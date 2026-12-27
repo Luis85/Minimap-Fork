@@ -562,7 +562,8 @@ function liftedRecord(head, rest, field, key) {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
-    if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
+    if (field)
+      return { reason: `Im Feld ${field} steht eine Zahl mit ausdrücklicher Typangabe, es muss Text sein`, head }
     if (key) return { reason: `Im Feld ${key} steht ein zusammengesetzter Zahlenschlüssel`, head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body

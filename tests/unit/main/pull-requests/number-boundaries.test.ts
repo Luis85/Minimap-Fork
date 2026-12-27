@@ -84,7 +84,7 @@ it('lehnt einen zusammengesetzten Zahlenschlüssel mit Datei und Feld ab', async
 
 it('sperrt den Branch einer beschädigten Akte mit einzeiligem Kopf', async () => {
   const { write, service, shown } = await setup('extra: 1.10', {}, folder)
-  await write(`---\n{schema_version: 3, id: ${id}, title: X, branch: 1.10}\n---\n\n# X\n`)
+  await write(`---\n{schema_version: 3, id: ${id}, title: X, branch: !!float 1.10}\n---\n\n# X\n`)
   expect((await shown()).item.damage).toMatchObject({ file, field: 'branch' })
   expect(await service.permits(folder, '1.10')).toMatchObject({ reason: 'damaged', damage: { file, field: 'branch' } })
   expect(await service.permits(folder, '42')).toEqual({ value: true })

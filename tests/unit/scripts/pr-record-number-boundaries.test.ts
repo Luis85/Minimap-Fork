@@ -93,7 +93,7 @@ it('hält den Platz und die Anführungszeichen eines numerischen Namens fest', (
 })
 
 it('nennt die beschädigte Akte beim Anlegen für einen Ziffernbranch aus einer Flow-Map', () => {
-  const source = text('{schema_version: 3, id: pr-x, title: Titel, branch: 1.10}')
+  const source = text('{schema_version: 3, id: pr-x, title: Titel, branch: !!float 1.10}')
   writeFileSync(path(), source)
   const result = run(['--new', '--branch', '1.10', '--title', 'Neu'])
   expect(result.status).toBe(1)
