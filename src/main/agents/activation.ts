@@ -1,5 +1,7 @@
 /** E89, E102, E154: Inhalt und Stufe der Aktivierung eines Agenten auf diesem Rechner. */
-import { covers, type GrantLevel } from '../../shared/agent-api/access'
+import * as v from 'valibot'
+import { covers, GRANT_LEVELS, type GrantLevel } from '../../shared/agent-api/access'
+import { readProfileDocument } from '../../shared/agent-profiles/read'
 import type { AgentDefinition } from '../../shared/agents/model'
 import { compareText } from '../../shared/util/compare'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -14,4 +16,12 @@ export function revisionOf(files: Pick<EnvironmentFiles, 'hash'>, agent: AgentDe
 /** Ohne gültige Freigabe bleibt dem Agenten nur die Ansicht. */
 export function effectiveLevel(requested: GrantLevel, granted: GrantLevel = 'view'): GrantLevel {
   return covers(granted, requested) ? requested : granted
+}
+
+/** Der Wunsch an das Tor ist unabhängig vom Berechtigungsprofil der CLI. */
+export function requestedLevel(profile: string): GrantLevel {
+  const head = readProfileDocument(profile)
+  if ('reason' in head) return 'view'
+  const requested = head.data['agent_api_access']
+  return v.is(v.picklist(GRANT_LEVELS), requested) ? requested : 'view'
 }

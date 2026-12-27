@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import { effectiveLevel, projectAgents, readActivation, revisionOf } from '@src/main/agents'
+import { readProfileFile } from '@src/shared/agent-profiles/read'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import { entryPath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -81,3 +82,29 @@ it('beschränkt die Freigabe auf den Wunsch und die wirksame Stufe ohne Freigabe
   expect(effectiveLevel('view', 'control')).toBe('view')
   expect(effectiveLevel('control')).toBe('view')
 })
+
+it.each(['view', 'see', 'control'] as const)(
+  'liest den Wunsch %s aus dem Kopf und bleibt für den bisherigen Leser gültig',
+  async (requested) => {
+    for (const [id, source] of [
+      ['reviewer', readFileSync('fixtures/agents/project/reviewer.md', 'utf8')],
+      ['helper', profile]
+    ] as const) {
+      const next = source.replace('name:', 'agent_api_access: ' + requested + '\nname:')
+      const file = id + '.md'
+      const original = readProfileFile(file, source)
+      expect(original).toMatchObject({ id })
+      expect(readProfileFile(file, next)).toEqual(original)
+      const files = memoryFiles({ ['.minimap/agents/' + file]: next })
+      expect(await readActivation(files, ROOT, id)).toMatchObject({ requested, profile: next })
+    }
+  }
+)
+
+it.each(['', 'agent_api_access: full', 'agent_api_access: true', 'agent_api_access: [control]'])(
+  'hält an view fest, wenn der Wunsch fehlt oder ungültig ist (%s)',
+  async (field) => {
+    const source = profile.replace('capability_profile: read-only', 'capability_profile: full\n' + field)
+    expect(await readActivation(memoryFiles({ [own]: source }), ROOT, 'helper')).toMatchObject({ requested: 'view' })
+  }
+)

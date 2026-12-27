@@ -11,7 +11,7 @@ import { MAX_AGENT_OVERVIEWS, type AgentOverview } from '../../shared/contract/m
 import { compareText } from '../../shared/util/compare'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
-import { revisionOf } from './activation'
+import { requestedLevel, revisionOf } from './activation'
 
 type Files = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'dataFolder' | 'guarded'>
 const direct = { follow: false }
@@ -130,6 +130,7 @@ export async function readActivation(given: Files & Pick<EnvironmentFiles, 'hash
     definition,
     revision: revisionOf(given, definition),
     profile: definition.profile,
+    requested: requestedLevel(definition.profile),
     tree: definition.treeSource ?? JSON.stringify(definition.tree),
     tools: definition.tools
   }
