@@ -109,11 +109,14 @@ async function save(draft: ServerDraft): Promise<void> {
   }
   // Wählte der Nutzer nach dem Scheitern wieder den alten Ort, geht auch der halb verschobene Server.
   const undone = half && half.scope !== draft.scope ? leftAt(half.scope) : undefined
+  const form = editing.value
   const unsaved = await write({
     ...(half && undone !== undefined && { [half.scope]: { remove: undone } }),
     ...(moved && { [before.scope]: { remove: before.server.name } }),
     [draft.scope]: { set: read.value, ...(replaces !== undefined && { replaces }) }
   })
+  // Brach der Nutzer inzwischen ab, gehört das Ergebnis nicht zu dem Formular, das jetzt offen ist.
+  if (editing.value !== form) return
   failure.value = unsaved?.failure
   if (unsaved?.written && moved) half = { scope: draft.scope, server: unsaved.written }
   if (!unsaved) editing.value = undefined

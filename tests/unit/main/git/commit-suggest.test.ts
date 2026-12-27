@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { commitTurns } from '@src/main/sessions'
+import { targets } from '@src/shared/provider-settings'
 import { createCommitSuggest as createWithCalls } from '@src/main/git/commit-suggest'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
@@ -22,18 +24,47 @@ const worktreeFiles: GitFiles = {
 }
 
 /** Der echte Startdienst über `print` (`claude -p`), wie ihn der Zusammenbau gibt (cli-aufrufe/03). */
-type Parts = Omit<Parameters<typeof createWithCalls>[0], 'calls'> & { print?: ClaudeProcess['printClaude'] }
-const createCommitSuggest = ({ print, ...parts }: Parts) =>
-  createWithCalls({ ...parts, calls: print && (() => cliCallsOver(print)) })
+type Parts = Omit<Parameters<typeof createWithCalls>[0], 'commitTurns'> & {
+  print?: ClaudeProcess['printClaude']
+  now?: () => number
+  timeoutMs?: number
+}
+const createCommitSuggest = ({ print, now = Date.now, timeoutMs = 60_000, ...parts }: Parts) =>
+  createWithCalls({
+    ...parts,
+    commitTurns: print
+      ? commitTurns(
+          undefined,
+          cliCallsOver(print),
+          { of: () => targets.background.instanceId, stopIn: () => undefined },
+          { now, timeoutMs }
+        )
+      : () => undefined
+  })
 
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 
 describe('createCommitSuggest (git-integration/07)', () => {
+  it('liest bei einem relativen Checkout keinen Diff und startet keinen Turn', async () => {
+    const stagedDiff = vi.fn()
+    const turn = vi.fn()
+    const suggest = createWithCalls({
+      cli: { stagedDiff },
+      files: { ...repoFiles, kind: async () => 'directory' },
+      commitTurns: () => turn,
+      platform: 'posix',
+      promptText: catalogueTexts('de')
+    })
+    expect(await suggest.suggest(absolutePath('relativ'), 1, 1)).toEqual({ ok: false, reason: 'no-repo' })
+    expect(stagedDiff).not.toHaveBeenCalled()
+    expect(turn).not.toHaveBeenCalled()
+  })
+
   it('nennt ein im Projekt ausgeschaltetes Standardkonto als Grund und liest keinen Diff (mehrere-konten/18)', async () => {
     const cli = fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) })
     const calls = () => ({ reason: 'account-off' as const })
     const suggest = createWithCalls({
-      ...{ cli, files: repoFiles, calls, platform: 'posix', promptText: catalogueTexts('de') }
+      ...{ cli, files: repoFiles, commitTurns: calls, platform: 'posix', promptText: catalogueTexts('de') }
     })
     expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'account-off' })
   })
@@ -76,7 +107,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
     const result = await suggest.suggest(absolutePath('/repo'), 1, 1)
     expect(result).toEqual({ ok: true, message: 'Git-Leiste: Vorschlag ergänzt' })
     expect(calls).toHaveLength(1)
-    expect(calls[0]!.args).toEqual(['-p'])
+    expect(calls[0]!.args).toEqual(['-p', '--no-session-persistence'])
     expect(calls[0]!.options.cwd).toBe('/repo')
     expect(calls[0]!.options.stdin).toContain(SAMPLE_DIFF)
     expect(calls[0]!.options.deadline).toBe(40_000)

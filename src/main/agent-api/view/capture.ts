@@ -94,7 +94,7 @@ export function captureHandler({ views, capture, stateFor, snapshotOf, hiddenFor
     const watch = shownFiles?.watchShown(state.window.windowId)
     async function clean(last: boolean) {
       const shown = await watch?.next(last)
-      if (!shown) return { reason: 'capture-failed' } as const
+      if (!shown || shown.environment !== environment) return { reason: 'capture-failed' } as const
       return (await hidden?.inWindow(environment, shown)) ? privateShown : undefined
     }
     const before = await clean(false)

@@ -6,6 +6,7 @@ import type { FakeApiOverrides } from '@tests/unit/fake-api'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { nativeChangesResult } from '@src/shared/sessions/native-changes'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
@@ -178,6 +179,7 @@ it.each(['changes', 'environment', 'preview'] as const)(
     })
     const { wrapper, settings } = desk({ native: { changes, preview } }, true)
     useEnvironmentStore().environment = { name: 'Beispiel', path: '/local' }
+    useSidebarStore().setArea('/local', 'explorer')
     const files = useShownFilesStore()
     expect(files.shown).toEqual({ entries: [], other: false })
     settings.set('nativeCompanions', { [sessionId]: kind })

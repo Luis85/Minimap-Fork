@@ -64,6 +64,26 @@ describe('Einstellungen › Anbieter › Ollama: MCP-Server (ollama-integration/
     expect(wrapper.find('.server-form').exists()).toBe(false)
   })
 
+  it.each([
+    ['gelingt', { ok: true }],
+    ['scheitert', { reason: 'unavailable' }]
+  ] as const)('ein Speichern, das nach „Abbrechen“ %s, trifft nicht das nächste Formular', async (_case, answer) => {
+    const { wrapper, api } = await entry({ folder: '/demo' })
+    let finish = (): void => undefined
+    api.answer(settingsContract.saveServers, () => new Promise((resolve) => (finish = () => resolve(answer))))
+    await wrapper.get('.add-server').trigger('click')
+    await wrapper.get('.server-name').setValue('files')
+    await wrapper.get('.server-command').setValue('npx')
+    await wrapper.get('.save').trigger('click')
+    await wrapper.get('.cancel').trigger('click')
+    await wrapper.get('.add-server').trigger('click')
+    await wrapper.get('.server-name').setValue('docs')
+    finish()
+    await flushPromises()
+    expect((wrapper.get('.server-name').element as HTMLInputElement).value).toBe('docs')
+    expect(wrapper.find('.server-form').text()).not.toContain('Nicht gespeichert')
+  })
+
   it('fügt einen HTTP-Server für alle Ordner hinzu; ohne Ordner gibt es keine Wahl der Geltung', async () => {
     const { wrapper, api } = await entry()
     await wrapper.get('.add-server').trigger('click')

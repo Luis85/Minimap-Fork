@@ -1,3 +1,4 @@
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
 import { it, expect, vi, afterEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
@@ -303,4 +304,37 @@ it('zeigt einen Skill mit unlesbarem Kopf mit Grund, aber nicht zur Auswahl', as
   expect(wrapper.get('textarea').element.value).toBe('/test')
   await type('/kaputt')
   expect(wrapper.findAll('[role=option]').map((item) => item.text())).toEqual(['/test-kaputtKopf unlesbar'])
+})
+
+it('meldet die @-Auswahl mit den Pfaden des Worktrees nur solange sie offen ist', async () => {
+  const { wrapper, field, type } = await setup()
+  const { surfaces } = useShownSurfacesStore()
+  expect(surfaces.size).toBe(0)
+  await wrapper.setProps({ cwd: '/worktree' })
+  await type('Teste @src/')
+  expect(wrapper.findAll('[role=option]')).toHaveLength(2)
+  expect([...surfaces.values()]).toEqual([{ paths: ['/worktree/src/main.ts', '/worktree/src/index.ts'] }])
+  await field.trigger('keydown', { key: 'Escape' })
+  expect(surfaces.size).toBe(0)
+})
+
+it('meldet den Anhang in der Warteschlange bis zum Entfernen', async () => {
+  const { wrapper, api } = await setup()
+  const { surfaces } = useShownSurfacesStore()
+  const draft = useNativeChatStore().draftFor(sessionId)
+  vi.mocked(api.pathOfFile).mockReturnValue('/anders/notiz.txt')
+  draft.queue.items.push({
+    id: 'test',
+    text: 'Weiter',
+    quote: '',
+    options: { model: 'm', profile: 'read-only', effort: null },
+    attachments: [new File(['Test'], 'notiz.txt')],
+    references: [{ kind: 'attachment', name: 'notiz.txt' }]
+  })
+  await flushPromises()
+  expect(wrapper.text()).toContain('notiz.txt')
+  expect([...surfaces.values()]).toEqual([{ paths: ['/anders/notiz.txt'] }])
+  draft.queue.items.length = 0
+  await flushPromises()
+  expect(surfaces.size).toBe(0)
 })

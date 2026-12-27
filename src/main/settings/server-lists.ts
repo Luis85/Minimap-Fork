@@ -44,7 +44,7 @@ import { maySetRights, type ServersRefusal, type SettingCaller, type SettingsSou
 import { withoutSecrets, type CoreSettingsLayer } from './moves'
 import { createOldValues } from './old-server-values'
 import { createOldServerLists, KEY, STEPS, type Target } from './old-server-lists'
-import { ALL, FOLDERS, plaintextsIn, withoutPlaintexts } from './plaintext-servers'
+import { ALL, FOLDERS, hasUnfitting, plaintextsIn, withoutPlaintexts } from './plaintext-servers'
 import type { SecretBox } from './secret-move'
 import { createStoredServerLists, placesOf, targetOf, type ServerLists, type Stored } from './stored-server-lists'
 
@@ -223,15 +223,21 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
     return held
   }
 
-  /** Steht in einer der alten Dateien noch Klartext? Auch, wenn eine sich nicht lesen lässt: Er könnte darin stehen. */
+  /**
+   * Steht in einer der alten Dateien noch Klartext? Auch, wenn sich eine nicht lesen lässt oder eine Liste darin nicht
+   * passt: Er könnte darin stehen.
+   */
   function hasPlaintext(): boolean {
     const contents = source.contents(COPIES)
-    return 'reason' in contents || contents.some((content) => plaintextsIn(content, idOf).length > 0)
+    return (
+      'reason' in contents ||
+      contents.some((content) => hasUnfitting(content) || plaintextsIn(content, idOf).length > 0)
+    )
   }
 
   /**
    * Welcher Klartext nach dem Umzug noch dasteht: In `settings.json` geht gleicher, abweichender bleibt. Aus den Kopien
-   * geht jeder, auch der eines Servers, den es nicht mehr gibt: Ein früherer Stand legte sie mit der ganzen Datei an.
+   * geht jeder, auch der eines Servers, den es nicht mehr gibt, und jede Liste, die nicht passt: Ein früherer Stand legte sie mit der ganzen Datei an.
    */
   async function clean(): Promise<SecretMoveResult> {
     if (TARGETS.some(oldPlace.isUnread)) return { reason: 'failed' }
@@ -240,7 +246,9 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
     const held = await heldValues()
     const isMoved = TARGETS.every((target) => layer.hasMoved(STEPS[target], target))
     const failed = source.rewrite(COPIES, (one, isCopy) =>
-      withoutPlaintexts(one, idOf, (place, value) => (isCopy && isMoved) || held.get(place) === value)
+      isCopy && isMoved
+        ? withoutSecrets(one)
+        : withoutPlaintexts(one, idOf, (place, value) => held.get(place) === value)
     )
     return failed || hasPlaintext() ? { reason: 'plaintext-left' } : { moved: true }
   }

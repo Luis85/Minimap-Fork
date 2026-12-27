@@ -121,6 +121,10 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
+      onDefaultChange: (listener) =>
+        parts.settings.onSet((key) => {
+          if (key === 'interactionsDefault') listener()
+        }),
       library,
       credentialFiles: () => parts.settings.get('credentialFiles')
     }

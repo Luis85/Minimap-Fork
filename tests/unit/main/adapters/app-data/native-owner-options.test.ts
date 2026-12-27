@@ -52,7 +52,7 @@ it('gilt nicht mehr, wenn eine ältere Fassung danach weitergearbeitet hat', () 
   expect(loaded(data)).toBeUndefined()
 })
 
-it('gilt weiter, wenn Minimap zwischen beiden Dateien endete', () => {
+it('gilt weiter, wenn Minimap zwischen beiden Dateien endete, bis eine ältere Fassung weiterarbeitet', () => {
   const data = nativeAppData()
   jsonNativeHistory(data).replace([chat(['a'], { ...approval, profile: 'workspace' })])
   const broken = { ...data, update: vi.fn(data.update) }
@@ -61,6 +61,8 @@ it('gilt weiter, wenn Minimap zwischen beiden Dateien endete', () => {
   )
   expect(jsonNativeHistory(broken).replace([chat(['a', 'b'], approval)])).toEqual({ reason: 'storage' })
   expect(loaded(data)).toEqual(approval)
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [chat(['a', 'c'])] }))
+  expect(loaded(data)).toBeUndefined()
 })
 
 it.each([

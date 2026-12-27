@@ -40,7 +40,7 @@ interface Shown {
   subject: ViewSubject
   panes?: ViewSubject[]
   /** Was das Fenster vor und nach der Aufnahme nennt; `null`: Es antwortet nicht. */
-  answers?: (ShownFiles | null)[]
+  answers?: ((ShownFiles & { environment?: string | null }) | null)[]
   level?: GrantLevel
 }
 
@@ -86,7 +86,8 @@ async function setup(situation: Situation, shownOf: (entry: string, context: Dat
         watchShown: () => ({
           next: async (last) => {
             asked.push(last)
-            return answers[asked.length - 1] ?? undefined
+            const reply = answers[asked.length - 1]
+            return reply ? { environment, ...reply } : undefined
           }
         })
       },
@@ -341,11 +342,35 @@ describe('view.capture', () => {
     expect(await answer('view.capture')).toMatchObject({ ok: true })
   })
 
+  it.each([
+    { before: true, environment: '/fremd' },
+    { before: false, environment: '/fremd' },
+    { before: false, environment: null }
+  ])('gibt bei abweichender oder wechselnder Umgebung kein Bild aus (%j)', async ({ before, environment }) => {
+    const changed = { ...CLEAR, environment }
+    const { answer, shots, inWindow, asked } = await setup('beside', () => ({
+      subject: OPEN,
+      answers: before ? [changed] : [CLEAR, changed]
+    }))
+    expect(await answer('view.capture')).toEqual({ reason: 'capture-failed' })
+    expect(shots).toEqual(before ? [] : [1])
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
+    expect(asked).toEqual(before ? [false] : [false, true])
+  })
+
+  it('verlangt eine Umgebung oder eine ausdrückliche Unsicherheit am Eingang', () => {
+    expect(v.is(shownFilesSchema, CLEAR)).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '' })).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: null })).toBe(true)
+  })
+
   it('begrenzt auch die Liste der Arbeitsordner am Eingang', () => {
     const companionRoots = Array.from({ length: MAX_SHOWN_FILES }, (_, i) => String(i))
-    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots })).toBe(true)
-    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots: [...companionRoots, 'mehr'] })).toBe(false)
-    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots: null })).toBe(true)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots })).toBe(true)
+    expect(
+      v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots: [...companionRoots, 'mehr'] })
+    ).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, environment: '/repo', companionRoots: null })).toBe(true)
   })
 
   it('antwortet das Fenster nicht, gibt es kein Bild', async () => {

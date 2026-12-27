@@ -348,6 +348,32 @@ describe('Eine neue Fassung gibt einer Einstellung Rechte', () => {
     }
   )
 
+  it.each([
+    ['nur im Hauptordner', '/main', 'worktree', false],
+    ['nur im Worktree', '/repo', 'worktree', false],
+    ['in einem fremden Ordner', '/fremd', 'worktree', true],
+    ['im angeblichen Hauptordner', '/main', 'own', true]
+  ])('in einem Worktree zählt auch der Hauptordner: alter Wert %s', async (_name, place, kind, expected) => {
+    const counterpart = '/main'
+    const link = kind === 'worktree' ? ({ kind, folder: root, counterpart } as const) : ({ kind: 'own' } as const)
+    const worktrees = { linkOf: () => link, worktreesOf: () => [], realPath: (path: string) => path }
+    const [written, empty] = [memoryFiles({}), memoryFiles({})]
+    const folder = absolutePath(place)
+    await written.makeFolder(folder, '.minimap/extension-settings' as never, { parents: true })
+    await written.update(folder, '.minimap/extension-settings/wetter.json' as never, () => '{"senden":true}', {
+      create: true
+    })
+    const manifest = oneSetting({ ...PLAIN, scope: 'folder', local: true, ...RIGHTS })
+    // Die Attrappe kennt nur einen Ordner; jeder andere ist leer.
+    const files: typeof written = {
+      ...written,
+      readText: (at, entry) => (at === folder ? written : empty).readText(at, entry)
+    }
+    const settings = extensionSettingsOver({ files, worktrees })
+    const instance: ExtensionInstance = { id: 'wetter', settings: manifest.settings }
+    expect(await settings.read(instance, root)).toEqual({ app: {}, folder: { senden: expected } })
+  })
+
   it('aus einem Text wird ein Geheimnis: Der Klartext von vorher geht nie heraus, und Setzen geht', async () => {
     const profile = memoryAppData()
     const secrets = memorySecretStore()
