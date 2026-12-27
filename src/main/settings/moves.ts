@@ -1,8 +1,8 @@
 /**
  * Der Umzug alter Schlüssel aus `settings.json` in die Einstellungsschicht (app-rahmen/120, E106, A28): eine Liste von
  * Schritten, je Gruppe von Schlüsseln einer mit eigener Fassung. Jeder läuft einmal je Profil, unabhängig von den
- * übrigen; welche liefen, steht in der Datei der Schicht. Die alte Datei bleibt unverändert liegen, dazu eine Kopie von
- * vor dem Schritt. Eine ältere App liest darum weiter die Werte von vor dem Umzug; was sie danach ändert, kommt nicht
+ * übrigen; welche liefen, steht in der Datei der Schicht. Die alte Datei bleibt unverändert liegen, dazu eine Kopie der
+ * Werte des Schritts von vorher. Eine ältere App liest darum weiter die Werte von vor dem Umzug; was sie danach ändert, kommt nicht
  * mehr herüber.
  *
  * Schritt 2 und 3 bringen Werte mit Rechten (app-rahmen/133): Lässt sich die alte Datei nicht lesen, gilt bis dahin der
@@ -32,13 +32,18 @@ export type CoreSettingsLayer = ReturnType<typeof createSettingsLayer<CoreSettin
 
 type Old = Readonly<Record<string, unknown>>
 
-/** Alter Schlüssel in `settings.json` → Schlüssel der Definition. */
+/**
+ * Alter Schlüssel in `settings.json` → Schlüssel der Definition, nie einer der Art `secret`: Der Umzug schriebe den
+ * Klartext. Geheimnisse ziehen mit `moveToSecretStore` um (`./secret-move.ts`).
+ */
 export interface SettingsMove<K extends DefinitionKey = DefinitionKey> {
   readonly version: number
   /** Der alte Wert ist ein Objekt je Ordner, und jeder Eintrag zieht ins Profil je Ordner. */
   readonly target?: 'folders'
   /** Der alte Wert, wo er sich aus mehreren Schlüsseln ergibt; `undefined` ohne einen. */
   readonly from?: Readonly<Partial<Record<SettingKey, (old: Old) => unknown>>>
+  /** Was `from` außer den Schlüsseln des Schritts liest; es kommt mit in die Kopie. */
+  readonly also?: readonly string[]
   readonly keys: Readonly<Partial<Record<SettingKey, K>>>
 }
 
@@ -91,24 +96,31 @@ export const MOVES = [
       mcpServerInbox: 'core.mcpServerInbox',
       mcpServerMinimap: 'core.mcpServerMinimap'
     },
-    from: { pluginSwitches: switchesOf }
+    from: { pluginSwitches: switchesOf },
+    also: ['disabledPlugins']
   },
   {
     version: 3,
     target: 'folders',
     keys: { markdownImageAccess: 'core.markdownImageAccess', agentApiAccess: 'core.agentApiAccess' }
   }
-] as const satisfies readonly SettingsMove<keyof CoreSettings>[]
+] as const satisfies readonly SettingsMove<MovableKey>[]
+
+type MovableKey = {
+  [K in keyof CoreSettings]: CoreSettings[K] extends { kind: 'secret' } ? never : K
+}[keyof CoreSettings]
 
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
+type Movable = Exclude<SettingDefinition, { kind: 'secret' }>
 
 /**
  * Was herüberkommt: der Wert, wie er in der Datei steht, damit nichts verloren geht. Läse ihn die Schicht anders als
  * bisher die App, kommt der Wert, der bisher galt. Mit Rechten kommt immer das Gespeicherte: Ein ungültiges muss
  * unlesbar bleiben, damit der strengste Wert gilt.
  */
-function valueToMove(definition: SettingDefinition, stored: unknown, applied: unknown, wasInvalid: boolean): unknown {
-  if (definition.kind === 'secret' || definition.rights || wasInvalid) return stored
+function valueToMove(definition: Movable, stored: unknown, applied: unknown, wasInvalid: boolean): unknown {
+  if (definition.rights || wasInvalid) return stored
   return sameJson(readSetting(definition, { value: stored }).value, applied) ? stored : applied
 }
 
@@ -123,7 +135,7 @@ function valuesOf(step: SettingsMove, definitions: SettingDefinitions, stored: O
     keysOf(step).flatMap(([old, key]) => {
       const definition = definitions[key]
       const value = storedAt(step, stored, old)
-      if (value === undefined || !definition) return []
+      if (value === undefined || !definition || definition.kind === 'secret') return []
       return [[key, valueToMove(definition, value, values[old], invalid.includes(old))]]
     })
   )
@@ -174,6 +186,12 @@ function unknownIn(step: SettingsMove, definitions: SettingDefinitions, stored: 
   return keysOf(step).flatMap(([old, key]) => (definitions[key]?.rights && isUnknown(old) ? [key] : []))
 }
 
+/** Für die Kopie: nur, was der Schritt liest, denn der Rest der Datei nennt auch Schlüssel von MCP-Servern (E134). */
+const partOf =
+  ({ keys, also = [] }: SettingsMove) =>
+  (stored: Old): Old =>
+    Object.fromEntries(Object.entries(stored).filter(([name]) => Object.hasOwn(keys, name) || also.includes(name)))
+
 /**
  * Lässt jeden Schritt laufen, der noch nicht lief. Ohne alte Datei gibt es nichts zu tun, und es entsteht keine neue. Ist
  * die alte nicht lesbar, versucht es der nächste Start wieder; warum, protokolliert, wer sie danach liest. Was Rechte
@@ -209,11 +227,11 @@ export function moveSettings({
     }
     layer.withhold(brokenFolders(step, old.values))
     const isEmpty = 'folders' in next ? next.folders.size === 0 : Object.keys(next.values).length === 0
-    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version, withoutSecrets)))
+    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version, partOf(step))))
   }
 }
 
-/** Für eine Kopie: Klartext der MCP-Server bleibt nur in der alten Datei selbst, bis er im Schlüsselbund liegt (E134). */
+/** Für die Kopie einer Liste von MCP-Servern: Der Klartext bleibt nur in der alten Datei, bis er im Schlüsselbund liegt (E134). */
 export const withoutSecrets = (stored: Old): Old => withoutPlaintexts(stored, String, () => true) ?? stored
 
 /** Werte je Ordner, die gar kein Objekt sind: Diesmal steht im Fenster, dass sie unlesbar waren. */

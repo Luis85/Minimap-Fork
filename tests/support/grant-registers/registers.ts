@@ -1,7 +1,7 @@
 /**
  * Die Register von Erteilungen (E136, app-rahmen/143): Was hier steht, gibt jemandem ein Recht und ist keine Einstellung.
  * Für jedes gelten dieselben drei Regeln: nur im Profil, nur der Besitzer erteilt, unlesbar heißt nichts erteilt.
- * `grant-registers.test.ts` prüft sie je Zeile; ohne Prüfstand in `worlds.ts` oder Eintrag in `CHECKED_IN_EXTENSION`
+ * `grant-registers.test.ts` prüft sie je Zeile; ohne Prüfstand in `tests/unit/main/app/grant-registers/worlds.ts` oder Eintrag in `CHECKED_IN_EXTENSION`
  * übersetzt eine neue Zeile nicht.
  *
  * Der Gerätebestand von Remote Control gehört nicht hierher: Er wird ein Wert, der Rechte trägt (E149).

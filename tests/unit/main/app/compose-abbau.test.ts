@@ -27,6 +27,7 @@ it('beendet in fester Reihenfolge: Terminals, dann Sandboxes, dann Einstellungen
     'sandboxes.delete',
     'extensions.relaunch',
     'native.stop',
+    'devices.save',
     'settings',
     'sessions.register',
     'mcp-endpoint.stop',

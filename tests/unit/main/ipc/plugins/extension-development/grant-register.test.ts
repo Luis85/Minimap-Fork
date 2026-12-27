@@ -6,8 +6,7 @@ import { createToolsGateway } from '@src/main/ipc/plugins/extension-development/
 import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
-import { describeRegister } from '../../../app/grant-registers/rules.testutil'
-import type { RegisterWorld } from '../../../app/grant-registers/worlds'
+import { describeRegister, type RegisterWorld } from '@tests/support/grant-registers/rules'
 
 const appData = (profile: string) => createAppData((file) => join(profile, file))
 const silent = { info: () => {}, error: () => {} }

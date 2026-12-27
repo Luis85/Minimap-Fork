@@ -92,10 +92,21 @@ describe('Ein altes Profil', () => {
     expect(log.info).not.toHaveBeenCalled()
   })
 
-  it('lässt die alte Datei unverändert und legt eine Kopie daneben', () => {
+  it('lässt die alte Datei unverändert und legt eine Kopie der umgezogenen Werte daneben', () => {
     start()
     expect(text(OLD)).toBe(readFileSync(fixture, 'utf8'))
-    expect(json(BACKUP)).toEqual(json(OLD))
+    const old = json(OLD)
+    // Die Fassung der Datei setzt `AppData`.
+    expect(json(BACKUP)).toEqual({ version: 1, ...Object.fromEntries(moved.map((name) => [name, old[name]])) })
+  })
+
+  it('schreibt keinen Klartext eines MCP-Servers in die Kopie (E134)', () => {
+    const servers = [{ name: 'a', command: 'a', env: { SCHLUESSEL: 'klartext-global' } }]
+    const folders = { '/p': [{ name: 'b', command: 'b', env: { SCHLUESSEL: 'klartext-ordner' } }] }
+    writeFileSync(at(OLD), JSON.stringify({ ...json(OLD), ollamaMcpServers: servers, ollamaFolderMcpServers: folders }))
+    start()
+    expect(json(BACKUP)).toMatchObject({ language: 'en' })
+    for (const name of [BACKUP, NEW]) expect(text(name), name).not.toMatch(/klartext|SCHLUESSEL/)
   })
 
   it('zieht einmal um: Ein zweiter Lauf ändert nichts, auch wenn eine ältere App die alte Datei änderte', () => {
@@ -198,9 +209,8 @@ describe('Der Weg der Schicht (E325)', () => {
 
   it.each([
     ['kaputten', '{ kaputt', 'corrupt'],
-    ['neueren', '{"version":99}', 'unsupported-version'],
-    ['Datei, die eine kaputte ersetzt', '{"version":1,"$replaced":true,"core.autoSave":true}', 'replaced']
-  ])('schreibt nichts in eine unlesbare oder ersetzte: %s', (_case, stored, reason) => {
+    ['neueren', '{"version":99}', 'unsupported-version']
+  ])('schreibt nichts in eine unlesbare: %s', (_case, stored, reason) => {
     writeFileSync(at(NEW), stored)
     const layer = layerOver(coreSettings)
     layer.move(step, none)
@@ -208,6 +218,28 @@ describe('Der Weg der Schicht (E325)', () => {
     expect(log.error).toHaveBeenCalledWith('setting-values.move', reason)
     // Auch im Speicher tritt der alte Wert nicht an die Stelle eines unlesbaren.
     expect(layer.current('core.language')).toBe('system')
+  })
+
+  it('schreibt nichts in eine Datei, die eine kaputte ersetzt, und nennt das bei keinem Start einen Fehler', () => {
+    const stored = '{"version":1,"$replaced":true,"core.autoSave":true}'
+    writeFileSync(at(NEW), stored)
+    const layer = layerOver(coreSettings)
+    layer.move(step, none)
+    expect(profile()).toEqual({ [NEW]: stored })
+    expect(log.error).not.toHaveBeenCalled()
+    expect(log.info).toHaveBeenCalledWith('setting-values.move', { reason: 'replaced' })
+    expect(layer.current('core.language')).toBe('system')
+  })
+
+  it('nimmt kein Geheimnis mit: Der Klartext bleibt, wo er war', () => {
+    const definitions = defineSettings({
+      ...coreSettings,
+      'core.token': { kind: 'secret', scope: 'app', title: 'menu.file.autoSave' }
+    })
+    writeFileSync(at(OLD), '{"language":"en","ollamaModel":"klartext"}')
+    const steps: SettingsMove[] = [{ version: 7, keys: { language: 'core.language', ollamaModel: 'core.token' } }]
+    moveSettings({ layer: layerOver(definitions), source: jsonSettings(disk()), definitions, steps })
+    expect(json(NEW)).toEqual({ version: 1, 'core.language': 'en', $moved: [7] })
   })
 
   it('prüft unter der Sperre: Was ein anderer nach dem Lesen schrieb, bleibt', () => {

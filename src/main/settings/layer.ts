@@ -514,7 +514,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
      * Schlüssel nur, wenn der neue Wert fehlt, und nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Die
      * Werte kommen, wie sie waren, auch ungültige; geprüft werden sie beim Lesen wie jeder gespeicherte. `backUp` sichert
      * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem,
-     * außer mit `carry: false`: Dann bleibt der Aufrufer bei der alten Stelle.
+     * außer mit `carry: false`: Dann bleibt der Aufrufer bei der alten Stelle. Ersetzt die Datei
+     * eine kaputte, bleibt das so bei jedem Start und ist darum kein Fehler im Protokoll.
      */
     move(
       step: MovedValues | MovedFolders,
@@ -523,7 +524,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     ): ReturnType<SettingValues['move']> {
       const refused = backUp() ?? store.move(step)
       if (refused && refused.reason !== 'moved') {
-        log.error('setting-values.move', refused.reason)
+        if (refused.reason === 'replaced') log.info('setting-values.move', { reason: refused.reason })
+        else log.error('setting-values.move', refused.reason)
         if (carry) carried.hold(step)
       }
       reload({ storage: 'app' })

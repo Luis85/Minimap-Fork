@@ -51,6 +51,9 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
   - Beleg: test · `tests/unit/main/app/access-parts.test.ts`: „Ein Worktree erbt den Zugriff seines Hauptordners“ (Register, Journal, Widerruf), bestanden · 824eaeb6d
   - Beleg: test · `unreadable-after-move.test.ts`: „erlaubt nichts, auch nicht mit eigenem Eintrag“, bestanden · 0472df59b
   - Beleg: test · `stale-window.test.ts`: „Ein Worktree, in dem gerade nichts gilt“, bestanden · 227d73869
+- [x] Ist `settings.json` beim Umzug unlesbar oder trat sie an die Stelle einer kaputten, zählt eine Einstellung mit Rechten als „unlesbar“, nicht als „fehlt“: Es gilt der strengste Wert, auch nach dem nächsten Speichern und nach einem Neustart (A28, E133).
+  - Prüfung: critical · Test je Fall mit Speichern und Neustart · manual
+  - Beleg: test · `rights-move.test.ts`: „bleibt streng, wenn die App danach eine neue Datei an die Stelle der kaputten schreibt“ und „scheitert das Ersetzen einer kaputten settings.json …“; `unsaved-choices.test.ts`: vor dem Umzug gesperrt, bestanden · 97bbcf02c
 
 ## Comments
 
@@ -109,3 +112,4 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - Tests: `ProviderOllamaServers.test.ts`, `server-scope.test.ts`, `unsaved-choices.test.ts`; 17 scheitern ohne die Behebung. Zwei Erwartungen in `server-scope.test.ts` nennen zusätzlich `written`.
 - Grenzen: Las dieser Lauf die Datei noch nie, lässt sich nicht sagen, wer eine Sperre darin wann setzte. Dann bleibt sie, auch gegen eine Erlaubnis, die der Nutzer während der Sperre wählte; er sieht sie danach und kann neu wählen. Zieht nach einem halben Verschieben der Klartext in den Schlüsselbund um, während das Formular offen ist, ändern sich die Verweise, und der zweite Klick sagt „Name schon vergeben“; verloren geht nichts.
 - Gelaufen für diese Befunde: die Tests unter `tests/unit/main/{app,settings,ipc/routes,agent-api,mcp-endpoint,local-agent,menu}`, `tests/unit/shared/{contract,agent-api,setting-definitions}` und `tests/unit/renderer/src/{components/,}settings`, rot nur `git-panel-native` und `package-sources`, beide bekannt für diesen Container. `quality:change` gegen aa4287b21 ohne sicheren neuen Befund (CRAP geschätzt), ESLint und oxlint über die geänderten Dateien, fünf Regeltests. Drei Teile von `npm run typecheck` bestehen; `vue-tsc` bricht weiter am Heap von 6 GB ab und besteht mit 10 GB. Nicht geprüft: echter Schlüsselbund, laufende App, E2E, Bau, CI, Windows und macOS.
+- 2026-12-27, mit Paket 05 zusammengeführt: Jede Kopie `settings-before-N.json` enthält nur noch, was ihr Schritt liest, bei den MCP-Servern dazu ohne die Werte der Variablen. `SecretMoveState.vue` steht jetzt über den MCP-Servern von Ollama; für 123, Kriterium 3, fehlen damit nur noch die CLI-Aufrufe (138).

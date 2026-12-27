@@ -69,7 +69,7 @@ describe('Ein ungespeicherter Entzug', () => {
     }
   })
 
-  it('während eines Abgleichs, der nichts lesen kann, leert den Bestand nicht', async () => {
+  it('während eines Abgleichs, der das Journal nicht lesen kann, nimmt nur dieses Gerät aus dem Bestand', async () => {
     const { devices, file, entries } = deviceStock()
     await devices.start()
     await pairOne(devices)
@@ -87,13 +87,32 @@ describe('Ein ungespeicherter Entzug', () => {
       return read()
     }
     await devices.check()
-    expect(await removal).toEqual({ reason: 'write-failed' })
+    expect(await removal).toEqual({ ok: true })
     expect(await granting).toEqual({ reason: 'not-saved' })
-    expect(file.stored).toHaveLength(2)
+    expect(file.stored).toMatchObject([{ name: 'Pixel' }])
     entries.unreadable = false
-    await devices.save()
+    await devices.check()
     expect(file.stored).toMatchObject([{ name: 'Pixel' }])
     expect(devices.recognize(kept)).toBeDefined()
+  })
+})
+
+describe('Ein Entzug, den weder Journal noch Bestand annahm', () => {
+  it('geht in den Bestand, sobald nur noch das Journal fehlt, auch bei einem Gerät dieses Laufs', async () => {
+    const { devices, start, lost, kept, names, detach, block, folder } = await onDisk()
+    const [first] = devices.list()
+    const attach = await detach('file')
+    expect(await devices.revoke(first!.id)).toEqual({ reason: 'write-failed' })
+    await devices.check()
+    await attach()
+    const restore = await block(join(folder, 'grants-0001.jsonl'))
+    await devices.save()
+    expect(devices.unsaved()).toBeUndefined()
+    expect(await names()).toEqual(['Pixel'])
+    await restore()
+    const next = await start()
+    expect(next.recognize(lost)).toBeUndefined()
+    expect(next.recognize(kept)).toBeDefined()
   })
 })
 
@@ -124,6 +143,78 @@ describe('Alle Geräte entfernen, ohne den Bestand zu kennen', () => {
     expect(await names()).toHaveLength(2)
     const next = await start()
     expect([next.recognize(lost), next.recognize(kept)]).toEqual([undefined, undefined])
+  })
+
+  it.each([
+    ['vor', false],
+    ['nach', true]
+  ])('gewinnt %s dem Lesen gegen einen Abgleich, der das Journal nicht lesen kann', async (_when, isLate) => {
+    const { file, entries } = deviceStock()
+    const before = deviceStock({ file, entries })
+    await before.devices.start()
+    const tokens = [await pairOne(before.devices), await pairOne(before.devices, 'Pixel')]
+    entries.unreadable = true
+    const { devices } = deviceStock({ file, entries })
+    const read = file.read.bind(file)
+    let removal: Promise<unknown> | undefined
+    file.read = async () => {
+      file.read = read
+      const early = isLate ? await read() : undefined
+      removal = devices.revokeAll()
+      return early ?? read()
+    }
+    await devices.start()
+    expect(await removal).toEqual({ ok: true })
+    expect([file.stored, devices.unsaved()]).toEqual([[], undefined])
+    entries.unreadable = false
+    await devices.check()
+    const next = deviceStock({ file, entries })
+    await next.devices.start()
+    for (const one of [devices, next.devices])
+      expect(tokens.map((token) => one.recognize(token))).toEqual([undefined, undefined])
+  })
+
+  it('heißt ungespeichert, wenn sich der Bestand nach dem Abgleich nicht leeren lässt', async () => {
+    const { file, entries } = deviceStock()
+    const before = deviceStock({ file, entries })
+    await before.devices.start()
+    const token = await pairOne(before.devices)
+    entries.unreadable = true
+    const { devices } = deviceStock({ file, entries })
+    const read = file.read.bind(file)
+    let removal: Promise<unknown> | undefined
+    file.read = async () => {
+      file.read = read
+      file.failWrites = true
+      removal = devices.revokeAll()
+      return read()
+    }
+    await devices.start()
+    expect(await removal).toEqual({ reason: 'write-failed' })
+    expect(devices.unsaved()).toBe('removal-unsaved')
+    file.failWrites = false
+    await devices.save()
+    expect([file.stored, devices.unsaved()]).toEqual([[], undefined])
+    entries.unreadable = false
+    await devices.check()
+    expect(devices.recognize(token)).toBeUndefined()
+  })
+
+  it('lässt auch ein Gerät nicht in die Datei, dessen Kopplung den kaputten Bestand gerade erst liest', async () => {
+    const { devices, file, entries } = deviceStock()
+    file.broken = true
+    await devices.start()
+    const read = file.read.bind(file)
+    let removal: Promise<unknown> | undefined
+    file.read = async () => {
+      file.read = read
+      removal = devices.revokeAll()
+      return read()
+    }
+    expect(await devices.pair('Neu')).toEqual({ reason: 'not-saved' })
+    expect(await removal).toEqual({ ok: true })
+    expect([file.stored, devices.notices()]).toEqual([[], []])
+    expect(entries.entries.some(({ kind }) => kind === 'device-paired')).toBe(false)
   })
 
   it('leert auch einen kaputten Bestand', async () => {

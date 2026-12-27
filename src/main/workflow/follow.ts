@@ -14,7 +14,7 @@ import type { BoardConfig } from '../ports/board-config'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ServiceViewer } from '../ports/environment-services'
 import type { WindowRegistry } from '../ports/window-registry'
-import { workflowConfigState } from './repo-config'
+import { workflowConfigState, workflowConfigWithEntry } from './repo-config'
 import type { LocalTemplates } from './templates'
 
 /** Wo die App ihre eigenen Dateien ablegt (`AppFiles.file`). */
@@ -47,14 +47,13 @@ export type RevisedConfig = WorkflowConfigState & { revision: string }
 
 /**
  * `workflowState` mit Stand: im Repository der der Datei, lokal der des gespeicherten Eintrags, denn die Datei im Profil
- * hält alle Umgebungen. Nicht der der gelesenen Konfiguration: Ihre Vorgaben folgen der Sprache der App.
+ * hält alle Umgebungen. Nicht der der gelesenen Konfiguration: Ihre Vorgaben folgen der Sprache der App. Beide kommen aus
+ * einem Lesen: Sonst trüge, was jemand währenddessen speichert, die Fassung davor (workflow-board/95).
  */
 export async function revisedConfig(parts: ConfigParts, environmentPath: AbsolutePath): Promise<RevisedConfig> {
-  // Zuerst der Stand: Speichert jemand dazwischen, gilt er als veraltet, statt dass der Nächste überschreibt.
-  const stored = parts.boardConfig.exportEntry(environmentPath)
-  const entry = 'reason' in stored ? undefined : stored.value
-  const state = await workflowState(parts, environmentPath)
-  return { ...state, revision: state.hash ?? parts.files.hash.sha256OfText(JSON.stringify(entry ?? null)) }
+  const { boardConfig, files } = parts
+  const { state, entry } = await workflowConfigWithEntry(boardConfig, files, environmentPath, processLanguage())
+  return { ...state, revision: state.hash ?? files.hash.sha256OfText(JSON.stringify(entry ?? null)) }
 }
 
 /**

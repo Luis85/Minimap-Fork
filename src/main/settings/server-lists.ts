@@ -152,8 +152,9 @@ export function createServerLists({ layer, source, secrets, log, worktrees, path
       target === 'app'
         ? { version, values: values(lists[0]?.[1]) }
         : { version, folders: new Map(lists.map(([folder, list]) => [folder as AbsolutePath, values(list)])) }
-    // Die Kopie ohne jeden Klartext: Der alte Wert selbst ist die Sicherung, bis alles abgelegt ist.
-    const backUp = () => source.backUp(version, withoutSecrets)
+    // Nur die eine Liste und ohne jeden Klartext: Der alte Wert selbst ist die Sicherung, bis alles abgelegt ist.
+    const list = target === 'app' ? ALL : FOLDERS
+    const backUp = () => source.backUp(version, (old) => ({ [list]: withoutSecrets(old)[list] }))
     return layer.move(step, backUp, { carry: false })
   }
 

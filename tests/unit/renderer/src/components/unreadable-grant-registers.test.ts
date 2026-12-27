@@ -1,6 +1,6 @@
 /**
  * Ist ein Register von Erteilungen unlesbar, gilt nichts als erteilt, und das Fenster sagt das mit einem Wort statt mit
- * einer leeren Liste (E136, app-rahmen/143): je Register aus `tests/unit/main/app/grant-registers/registers.ts` ein Fall. Die
+ * einer leeren Liste (E136, app-rahmen/143): je Register aus `tests/support/grant-registers/registers.ts` ein Fall. Die
  * Fälle der Erweiterungen Inbox und Erweiterungs-Entwicklung stehen bei deren Tests.
  */
 import { flushPromises } from '@vue/test-utils'

@@ -1,11 +1,12 @@
 /**
  * Die drei Regeln je Register von Erteilungen (E136, app-rahmen/143), über echten Dateien: Es liegt nur im Profil, nur der
- * Besitzer erteilt, und unlesbar heißt nichts erteilt. Welche Register es gibt, steht in `registers.ts`.
+ * Besitzer erteilt, und unlesbar heißt nichts erteilt. Welche Register es gibt, steht in `tests/support/grant-registers/registers.ts`.
  */
 import { existsSync } from 'node:fs'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { callerScope, createAccessRegister, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
+import { deviceOperations } from '@src/main/agent-api/device-admission'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { traitsOf, type AgentOperation } from '@src/shared/agent-api/define-operation'
@@ -24,8 +25,8 @@ import {
   registersNamedIn,
   type CoreRegisterName,
   type GrantRegisterName
-} from './registers'
-import { describeRegister } from './rules.testutil'
+} from '@tests/support/grant-registers/registers'
+import { describeRegister } from '@tests/support/grant-registers/rules'
 import { WORLDS } from './worlds'
 
 const NAMES = Object.keys(GRANT_REGISTERS) as GrantRegisterName[]
@@ -68,6 +69,7 @@ function gateOver(operation: AgentOperation) {
   for (const caller of [ownAgent, codex]) access.grant(holderOf(caller), U, 'control', 'app')
   return { gate, ran }
 }
+const device = { kind: 'device', id: 'phone', control: true, start: true, environment: U } as const
 const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
 
 describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () => {
@@ -77,10 +79,15 @@ describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () =
   )
   const entries = ways.flatMap(({ name, granting }) => ('entry' in granting ? [[name, granting.entry] as const] : []))
 
-  it.each(operations)('%s: Agent, Lauf, Client und Erweiterung bekommen human-only', async (_name, operation) => {
+  it.each(operations)('%s: Agent, Lauf, Client, Gerät und Erweiterung kommen nicht durch', async (_name, operation) => {
     const { gate, ran } = gateOver(operation)
     for (const caller of [ownAgent, ownRun, codex])
       expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
+    // Ein Gerät erreicht nur seinen eigenen Eingang (E149); an dieser Tür schließt es schon der Typ aus.
+    expect(await gate.answer({ operation: operation.id, caller: device as never, input: {} })).toEqual({
+      reason: 'no-access'
+    })
+    expect(deviceOperations).not.toContain(operation.id)
     const { call } = gate.forExtension('demo')
     expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
     expect(ran).not.toHaveBeenCalled()

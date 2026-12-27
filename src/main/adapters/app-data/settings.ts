@@ -47,10 +47,10 @@ export function jsonSettings(data: Pick<AppData, 'read' | 'update'>): SettingsSt
       if (!read.ok) return { reason: read.reason }
       return { values: read.value, ...(read.value?.[AFTER_CORRUPT] === true && { replaced: true as const }) }
     },
-    backUp(version, without = (content) => content) {
+    backUp(version, part) {
       const read = data.read(file)
       if (!read.ok) return { reason: read.reason }
-      const keep = (current: unknown) => (current === undefined ? without(read.value ?? {}) : undefined)
+      const keep = (current: unknown) => (current === undefined ? part(read.value ?? {}) : undefined)
       const reason = writeFailure(data.update(`settings-before-${version}.json`, keep, { onCorrupt: 'preserve' }))
       return reason && { reason }
     },

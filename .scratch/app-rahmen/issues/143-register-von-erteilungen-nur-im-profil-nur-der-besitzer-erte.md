@@ -18,7 +18,7 @@ Keine der 67 Zeilen: E136 führt die Register außerhalb der Schicht. Fundstelle
 
 - [x] Eine Liste neben dem Test nennt jedes Register mit Datei und Eigentümer: `workflow-policy.json`, `workflow-triggers.json`, `native-automations.json`, `extension-tools.json`, `entries` in `inbox-access-<id>.json`, `agent-api/clients.json`, `mcp-endpoint/token`.
   - Prüfung: standard · Regeltest: Jede Datei der Liste hat einen Test für die drei Regeln · manual
-  - Beleg: test · `tests/unit/main/app/grant-registers/grant-registers.test.ts`: 54 Tests bestanden; die Liste steht in `registers.ts` daneben, die Prüfungen laufen je Zeile · 7dbfc5380
+  - Beleg: test · `tests/unit/main/app/grant-registers/grant-registers.test.ts`: 54 Tests bestanden; die Liste steht in `tests/support/grant-registers/registers.ts`, die Prüfungen laufen je Zeile · 7dbfc5380
 - [x] Kein Register wird aus dem Projektordner gelesen.
   - Prüfung: critical · Test je Register: Eine gleichnamige Datei im Projekt bleibt ohne Wirkung · manual
   - Beleg: test · `tests/unit/main/app/grant-registers/grant-registers.test.ts`, „liegt nur im Profil“ je Register · 7dbfc5380
@@ -58,7 +58,6 @@ Keine der 67 Zeilen: E136 führt die Register außerhalb der Schicht. Fundstelle
 - Bei einer unlesbaren `clients.json` kann auch der Mensch kein neues Token anlegen (`not-loaded`), bis die Datei wieder lesbar oder entfernt ist und Minimap neu startet. Das war schon so und verhindert, dass ein Schreiben die alte Liste ersetzt.
 - In der Liste der Client-Tokens und der Werkzeuge fällt ein einzelner ungültiger Eintrag weg; die übrigen gelten weiter.
 - Neben dem Fenster legt `minimap token` am Terminal Client-Tokens an und entzieht sie (ADR 0059); das ist der Besitzer am Terminal und blieb unverändert.
-- Die Art `device` (E149) gibt es am Tor noch nicht; der Test nimmt sie auf, sobald es sie gibt.
 
 **Nicht geprüft:** die echte App, E2E und die Tests auf macOS und Windows.
 
@@ -72,4 +71,5 @@ Alle vier Befunde stimmten.
 - **P3, Beleg für Inbox und Endpunkt:** Beide Prüfstände kennen jetzt das Projekt, die Inbox über `createInboxAccess` mit `context`, der Endpunkt über `composeMcpEndpoint` mit einem Terminal im Projekt. Liest der Code probeweise aus dem Projekt, scheitern beide Fälle.
 
 **Frage:** Archiviert oder löscht jemand den Entwurf eines eingeschalteten Autopiloten in der Bibliothek statt über „Entfernen“, bleibt die Aktivierung bestehen. Nach dem Archivieren fehlt der Autopilot in der Liste, seine veröffentlichte Fassung kann weiter starten. Das ist auch bei lesbarem Register so und älter als dieses Ticket; ich habe es nur im Code gelesen. Soll Archivieren den Autopiloten ausschalten? Empfehlung: ja, wie „Entfernen“, und ablehnen, wenn das Ausschalten scheitert; als eigenes Ticket, weil es die Bibliothek ändert.
-- 2026-12-27: Die Fälle zweier Kern-Erweiterungen stehen jetzt bei deren Tests, damit die Probe „Entfernen“ besteht; kein Fall entfiel. „Werkzeuge der Erweiterungen“ prüft `tests/unit/main/ipc/plugins/extension-development/grant-register.test.ts` mit denselben Regeln (`tests/unit/main/app/grant-registers/rules.testutil.ts`), das Wort im Fenster `ExtensionDevelopmentSection.unreadable.test.ts` und `InboxCommunicationSettings.unreadable.test.ts`. Die Belege oben zählen sie noch in der gemeinsamen Datei.
+- 2026-12-27: Die Fälle zweier Kern-Erweiterungen stehen jetzt bei deren Tests, damit die Probe „Entfernen“ besteht; kein Fall entfiel. „Werkzeuge der Erweiterungen“ prüft `tests/unit/main/ipc/plugins/extension-development/grant-register.test.ts` mit denselben Regeln (`tests/support/grant-registers/rules.ts`), das Wort im Fenster `ExtensionDevelopmentSection.unreadable.test.ts` und `InboxCommunicationSettings.unreadable.test.ts`. Die Belege oben zählen sie noch in der gemeinsamen Datei.
+- 2026-12-27, nach dem Bericht zu `2bff065529`: `grant-registers.test.ts` prüft auch ein gekoppeltes Gerät (`device`, E149): Keine Operation, die ein Register erteilt, steht an seinem Eingang, und am Tor bekommt es `no-access`. `endpoint.test.ts` prüft, dass ein Terminal bei unlesbarem Token gar keine Variablen bekommt. Zwei Lücken aus dem Bericht stehen als eigene Tickets: agenten-zugriff/76 (Widerruf eines Client-Tokens) und erweiterungen/98 (Werkzeuge einer Erweiterung zurücknehmen).

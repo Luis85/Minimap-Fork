@@ -73,10 +73,10 @@ export interface SettingsSource {
    */
   stored(): { readonly values: Content | undefined; readonly replaced?: true } | Failure
   /**
-   * Legt vor dem Schritt `version` eine Kopie daneben. Eine vorhandene bleibt: Sie zeigt den ältesten Stand. `without`
-   * nimmt heraus, was in keiner weiteren Datei stehen darf.
+   * Legt vor dem Schritt `version` eine Kopie daneben, mit dem, was `part` aus der Datei nimmt: Der Rest kann Geheimnisse
+   * im Klartext enthalten. Eine vorhandene Kopie bleibt; sie zeigt den ältesten Stand.
    */
-  backUp(version: number, without?: (content: Content) => Content): Failure | undefined
+  backUp(version: number, part: (content: Content) => Content): Failure | undefined
   /** Setzt einen Schlüssel in der alten Datei, ungeprüft; nur für Werte, deren Umzug nicht gelang. */
   put(key: string, value: unknown): Failure | undefined
   /** Die alte Datei und jede Kopie aus `versions`, die es gibt. Lässt sich eine nicht lesen, weiß niemand, was darin steht. */

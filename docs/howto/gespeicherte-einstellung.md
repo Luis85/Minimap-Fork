@@ -67,13 +67,13 @@ Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118)
 
 ### Umzug alter Schlüssel
 
-`MOVES` in `src/main/settings/moves.ts` (app-rahmen/120) nennt Schritte, je Gruppe von Schlüsseln einen: `{ version, keys: { <alter Schlüssel>: 'core.<name>' } }`. Jeder läuft einmal je Profil, beim Start vor dem ersten Lesen, und unabhängig von den übrigen. Die Schicht schreibt ihn mit `move`, nie mit `set` (E325): nur fehlende Werte, nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Scheitert er, gelten die alten Werte weiter, und der nächste Start versucht es wieder. Das gilt nur, solange die neue Datei selbst sagt, dass der Schritt noch nicht lief: Ist sie unlesbar oder ersetzt sie eine kaputte (`stateOf` antwortet `unknown`), bleiben die alten Werte draußen, denn der Nutzer hat seither vielleicht etwas widerrufen (`src/main/settings/carried.ts`).
+`MOVES` in `src/main/settings/moves.ts` (app-rahmen/120) nennt Schritte, je Gruppe von Schlüsseln einen: `{ version, keys: { <alter Schlüssel>: 'core.<name>' } }`. Jeder läuft einmal je Profil, beim Start vor dem ersten Lesen, und unabhängig von den übrigen. Die Schicht schreibt ihn mit `move`, nie mit `set` (E325): nur fehlende Werte, nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Einen Schlüssel der Art `secret` nimmt er nicht; dafür gibt es `moveToSecretStore`. Scheitert er, gelten die alten Werte weiter, und der nächste Start versucht es wieder. Das gilt nur, solange die neue Datei selbst sagt, dass der Schritt noch nicht lief: Ist sie unlesbar oder ersetzt sie eine kaputte (`stateOf` antwortet `unknown`), bleiben die alten Werte draußen, denn der Nutzer hat seither vielleicht etwas widerrufen (`src/main/settings/carried.ts`).
 
 Ein weiterer Schritt:
 
 1. Die Definitionen in `core.ts`, mit denselben Grenzen und derselben Vorgabe wie in `SETTINGS`; der Eintrag dort bleibt für den Vertrag der Fenster. Beide vergleicht `tests/unit/shared/setting-definitions/core.test.ts`: die Schlüssel dort ergänzen.
 2. Der Schritt am Ende von `MOVES`, mit der nächsten Fassung. Einen ausgelieferten nie ändern: Wo er lief, liefe er nicht noch einmal.
-3. Ein Eintrag in [breaking-changes.md](../breaking-changes.md). Die alte Datei bleibt liegen, mit einer Kopie `settings-before-<fassung>.json`; eine ältere App sieht dort die Werte von vor dem Umzug.
+3. Ein Eintrag in [breaking-changes.md](../breaking-changes.md). Die alte Datei bleibt liegen, mit einer Kopie der Werte des Schritts in `settings-before-<fassung>.json`; eine ältere App sieht dort die Werte von vor dem Umzug.
 
 Weitere Formen eines Schritts (app-rahmen/133):
 
