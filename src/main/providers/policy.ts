@@ -1,3 +1,4 @@
+import type { AbsolutePath } from '../../shared/brands'
 import { harnessTurn, type BeginTurn, type TurnSource } from '../ports/harness-turn'
 import { choiceStop, providerOfInstance } from '../../shared/accounts/instance'
 import type { ProjectStop } from '../../shared/cli-calls/types'
@@ -75,7 +76,12 @@ export function createProviderPolicy(
       },
       cwd
     )
-  function turns(provider: AgentTurns, instanceId = backgroundId, source: TurnSource = 'inbox'): AgentTurns {
+  function turns(
+    provider: AgentTurns,
+    instanceId = backgroundId,
+    source: TurnSource = 'inbox',
+    environment?: AbsolutePath
+  ): AgentTurns {
     return {
       async *startTurn(input, signal) {
         if (!allows(input.cwd, { instanceId, kind: 'turn', model: input.model, autonomous: true })) {
@@ -90,7 +96,7 @@ export function createProviderPolicy(
             provider,
             input,
             signal,
-            begin && { begin, provider: instanceId, source }
+            begin && { begin, provider: instanceId, source, environment }
           )) {
             if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)
             if (event.kind === 'result' || event.kind === 'failure') {

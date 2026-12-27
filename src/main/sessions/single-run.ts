@@ -8,13 +8,14 @@ export function singleRun(
   source: NonNullable<SessionRecord['origin']['singleTurn']>,
   provider: string,
   cwd: AbsolutePath,
-  handle?: SessionId
+  handle?: SessionId,
+  environment = cwd
 ): (reason: SessionEndReason) => void {
   const row = book?.start({
     ...(handle && { handle }),
     kind: 'native',
     holder: 'core',
-    place: { environment: cwd, cwd },
+    place: { environment, cwd, ...(source === 'autopilot' && environment !== cwd && { worktree: cwd }) },
     provider,
     origin: { automatic: true, singleTurn: source }
   })

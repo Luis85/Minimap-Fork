@@ -1,7 +1,7 @@
 import { singleRun } from '../sessions'
 import { sessionServersOf, type SessionServerEndpoint } from './session-servers'
 import type { SessionBindings } from '../ports/session-origins'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -121,9 +121,9 @@ export function automaticTurns(
       const lease = turnOwnership.reserve(id, 'autopilot')
       return lease && { dispose: () => lease.release(true) }
     },
-    turnsFor(id: string) {
+    turnsFor(id: string, environment?: AbsolutePath) {
       const turns = providers.resolve(id)?.turns
-      return turns && policy.turns(turns, id, 'autopilot')
+      return turns && policy.turns(turns, id, 'autopilot', environment)
     }
   }
 }
@@ -248,7 +248,7 @@ export function composeProviders(
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
     profile.accountChoice,
-    (source, provider, cwd) => singleRun(sessionRegister, source, provider, cwd)
+    (source, provider, cwd, environment) => singleRun(sessionRegister, source, provider, cwd, undefined, environment)
   )
   return {
     preferences,

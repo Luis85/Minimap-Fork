@@ -42,7 +42,7 @@ function setup() {
     undefined,
     undefined,
     undefined,
-    (source, id, root) => singleRun(book, source, id, root)
+    (source, id, root, environment) => singleRun(book, source, id, root, undefined, environment)
   )
   const turns: AgentTurns = {
     async *startTurn(request) {
@@ -162,3 +162,56 @@ it('wertet eine nach dem Abbruch eintreffende Antwort nicht als Erfolg', async (
   ).toEqual({ reason: 'cancelled' })
   expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: 'stopped' }])
 })
+
+it('ordnet den Autopiloten im Worktree dem Projekt zu und behält die verweigerte Freigabe', async () => {
+  const { book, policy } = setup()
+  const worktree = absolutePath('/kopie')
+  const turns: AgentTurns = {
+    async *startTurn(request) {
+      yield { kind: 'session-bound', sessionId: request.session.id }
+      yield { kind: 'permission-required' }
+    }
+  }
+  const outcome = await ticketTurn(
+    { turnsFor: (id, root) => policy.turns(turns, id, 'autopilot', root), reserveTurn: reserve },
+    worktree,
+    'ticket',
+    { folder: '', providerId: account, prompt: input.prompt },
+    async () => true,
+    cwd
+  )
+  expect(outcome).toHaveProperty('failure')
+  expect(book.snapshot().records).toMatchObject([
+    { reason: 'failed', place: { environment: cwd, cwd: worktree, worktree } }
+  ])
+})
+
+it.each(['fehlend', 'doppelt', 'fremd'])(
+  'wertet eine ungültige Bindung des Assistenten als Fehler: %s',
+  async (mode) => {
+    const { book, policy, signal } = setup()
+    const turns = policy.turns(
+      {
+        async *startTurn(request) {
+          if (mode === 'fremd') yield { kind: 'session-bound', sessionId: input.session.id }
+          if (mode === 'doppelt') {
+            yield { kind: 'session-bound', sessionId: request.session.id }
+            yield { kind: 'session-bound', sessionId: request.session.id }
+          }
+          yield { kind: 'result', decision }
+        }
+      },
+      account,
+      'assistant'
+    )
+    const result = await readOnlyReply(
+      { provider: { turns }, lease: (_id, work) => work() },
+      cwd,
+      'studio',
+      input.prompt,
+      signal
+    )
+    expect(result).toEqual({ reason: 'invalid' })
+    expect(book.snapshot().records).toMatchObject([{ reason: 'failed' }])
+  }
+)
