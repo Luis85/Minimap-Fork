@@ -41,6 +41,14 @@ export type MailToolHandler = (input: {
   action: MailToolAction
 }) => Promise<NativeReply<string>>
 
+/** Aus dem isolierten Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
+export interface ReviewMeasurement {
+  inputTokens?: number
+  outputTokens?: number
+  costUSD?: number
+  timedOut?: true
+}
+
 /** Pro Gespräch genau eine Quelle. Erst das bestätigte Ereignis beendet einen Lauf. */
 export interface NativeAgentProvider {
   /** Einmaliger Lauf ohne Projektordner und ohne eigene Werkzeuge. Kein Rückgriff auf start(). */
@@ -50,6 +58,7 @@ export interface NativeAgentProvider {
     prompt: string
     allowed: () => boolean
     signal: AbortSignal
+    measured?(value: ReviewMeasurement): void
   }): Promise<NativeReply<string>>
   quota?(): import('../../shared/provider-quota').QuotaWindow[]
   /** Ob der Anbieter den letzten Turn wegen seines Limits ablehnte oder zuließ (mehrere-konten/10). */

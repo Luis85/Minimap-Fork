@@ -4,6 +4,9 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { SessionRegister } from './session-register'
 
+type Completion = Parameters<ReturnType<BeginTurn>>
+type Usage = Partial<NonNullable<Completion[1]>> & { costUSD?: number }
+
 const results = {
   exited: 'completed',
   failed: 'failed',
@@ -20,7 +23,7 @@ export function singleRun(
   cwd: AbsolutePath,
   handle?: SessionId,
   environment = cwd
-): ReturnType<BeginTurn> {
+): (reason: Completion[0], usage?: Usage, reached?: Completion[2]) => void {
   const row = book?.start({
     ...(handle && { handle }),
     kind: 'native',
@@ -41,7 +44,7 @@ export function singleRun(
       durationMs: elapsed >= 0 ? elapsed : null,
       inputTokens: usage?.inputTokens ?? null,
       outputTokens: usage?.outputTokens ?? null,
-      costUSD: null,
+      costUSD: usage?.costUSD ?? null,
       interventions: [],
       limits: reached ? [reached] : []
     })
