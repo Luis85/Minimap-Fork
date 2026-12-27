@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-docs-backlog-pflege-87d1c17"
 title: "Backlog aufräumen: elf Pläne aus offenen Pull Requests an einem Platz"
-stage: "refinement"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-27T20:56:56.160Z"
@@ -13,7 +13,7 @@ branch: "docs/backlog-pflege"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-27T20:56:56.160Z"
-updated_at: "2026-12-27T20:59:15.722Z"
+updated_at: "2026-12-27T21:05:01.496Z"
 github:
   number: 399
   url: "https://github.com/MichaelKayos/Minimap/pull/399"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-review"
   milestone: null
-  head_sha: "bb5e17b844fb44014aac748f548ab53fab8c24b4"
+  head_sha: "39bcff7c08dc60652e2a0257d25263704902cc20"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 2
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 1
+    skipped: 9
     failing_names: []
-  additions: 14920
+  additions: 14963
   deletions: 14
   changed_files: 169
-  commits: 12
+  commits: 13
   comments: 0
   closing_issues: []
   created_at: "2026-12-27T20:59:12Z"
-  updated_at: "2026-12-27T20:59:14Z"
+  updated_at: "2026-12-27T21:04:58Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-27T20:59:15.722Z"
+  synced_at: "2026-12-27T21:05:01.496Z"
 ---
 
 # Backlog aufräumen: elf Pläne aus offenen Pull Requests an einem Platz
 
-`pr-docs-backlog-pflege-87d1c17` · [#399](https://github.com/MichaelKayos/Minimap/pull/399) · Stufe: refinement
+`pr-docs-backlog-pflege-87d1c17` · [#399](https://github.com/MichaelKayos/Minimap/pull/399) · Stufe: in-review
 
 ## Worum es geht
 
