@@ -21,8 +21,6 @@ export function nodeMcpTokenFile(file: string): McpTokenFile {
       await tightenPrivateFile(file)
       return text.trim()
     },
-    async write(token) {
-      return (await writePrivateFile(file, `${token}\n`)) ? { ok: true } : { reason: 'write-failed' }
-    }
+    write: (token) => writePrivateFile(file, `${token}\n`)
   }
 }

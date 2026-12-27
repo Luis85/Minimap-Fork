@@ -196,6 +196,7 @@ it('lässt sich nichts festhalten, startet der Server nicht und legt kein neues 
   const { stock, turnOn } = await profile()
   stock.breakDisk()
   expect(await turnOn()).toEqual({ reason: 'certificate-not-saved' })
+  expect(stock.log.error).toHaveBeenCalledWith('agent-api.remote-certificate', 'write-failed (ENOSPC)')
   await expect(readFile(local)).rejects.toThrow()
   stock.breakDisk(false)
   expect(await turnOn()).toBe(await fingerprintIn(local))
@@ -205,7 +206,7 @@ it('lässt sich nichts festhalten, startet der Server nicht und legt kein neues 
 function lockOnce() {
   vi.mocked(rename).mockImplementationOnce(async (_from, to) => {
     expect(to).toBe(local)
-    throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    throw Object.assign(new Error(`EPERM: rename '${local}'`), { code: 'EPERM' })
   })
 }
 
@@ -222,6 +223,8 @@ it.each(['Erneuerung', 'erster Start'])(
     }
     lockOnce()
     expect(await turnOn()).toEqual({ reason: 'certificate' })
+    // Der Fehlercode des Systems, ohne den Pfad aus seiner Meldung.
+    expect(stock.log.error.mock.calls).toEqual([['agent-api.remote-certificate', 'keep-failed (EPERM)']])
     expect([stock.known.stored, lines()]).toEqual([before, []])
     const started = await turnOn()
     expect(started).toBe(await fingerprintIn(local))

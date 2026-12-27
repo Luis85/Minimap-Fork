@@ -128,7 +128,7 @@ describe('Umzug aus dem Ordner des Kontos (E187, A28)', () => {
   it('lässt die alte Datei stehen, solange sie sich nicht sichern lässt', async () => {
     await writeFile(old, both[0][1])
     await writeFile(join(root, 'agent-api'), 'kein Ordner')
-    expect(await open().moveOld()).toBe('failed')
+    expect(await open().moveOld()).toEqual({ reason: 'failed', code: expect.stringMatching(/^E[A-Z]+$/) })
     expect(await readFile(old, 'utf8')).toBe(both[0][1])
   })
 })

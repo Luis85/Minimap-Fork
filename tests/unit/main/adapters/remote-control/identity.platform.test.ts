@@ -13,7 +13,7 @@ const mode = async (path: string) => (await stat(path)).mode & 0o777
 /** Erzeugt ein Zertifikat und legt es ab, wie der Server beim ersten Start. */
 async function kept() {
   const made = await identity(folder, ['127.0.0.1'])
-  expect(await made?.keep?.()).toBe(true)
+  expect(await made?.keep?.()).toEqual({ ok: true })
   return join(folder, 'local.pem')
 }
 
