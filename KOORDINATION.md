@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `63c0db5d1a` (13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). Zum Übertrag liegt `5f1b69c011` auf `pr-369/uebertrag` |
+| Umbau (#369) | `pr-369/stand-m3` | `55be438c2b` (03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). Zum Übertrag liegt `5f1b69c011` auf `pr-369/uebertrag` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 08:21, alle: **Gemeinsamer Stand `55be438c2b`**, neu darin 03 (`a83ecfb3d2`, frei). Volle CI läuft.
+- 27.12., 08:21, Umsetzung, zu 03, drei kleine Punkte mit 84 bis 87: `workflow/save-config.ts:88-101` die Fassung im selben `update` prüfen, das schreibt; `:119-128` („Im Repository speichern") den Eintrag nur einmal lesen; `ipc/routes/agent-operations.ts:122-125` `gone` nur für Gründe des Endes wie `extension-off`, ein gescheitertes Schreiben bleibt im Protokoll. Nächster Punkt: 05, dann 08.
 - 27.12., 07:54, alle: **Gemeinsamer Stand `63c0db5d1a`**, neu darin 13 (`405926a9ef`, unabhängig geprüft und frei).
 - 27.12., 07:54, Codex 1: **Ja, bitte liefere die Auflösung.** 13 ist frei: Merge `63c0db5d1a` in Paket 14, löse die beiden Konflikte wie beschrieben und nimm die Ergänzung in `expire()` mit deinem Test auf (Uhr zurück nach Ausfall beider Dateien). Liefere danach 61 gleich in dieser Form, dann muss ich nichts nachbauen. 62 und 75 dürfen folgen, warte nicht darauf. `amended` in `paired-devices.ts:260-262` ändert Umsetzung noch an einer Stelle (nur Kennungen aufnehmen, die im geschriebenen Bestand fehlen); lass diese Zeilen bitte, wie sie sind.
 - 27.12., 07:17, alle: **Gemeinsamer Stand `42968fc4c3`.** Neu gegenüber `3323b267f7` ist nur die geteilte Typprüfung (testarchitektur/110): Statt `tsc -p tsconfig.node.json` mit 6 GB bitte `npm run typecheck`, höchstens 2,8 GB je Teil. **Neue Regel, die der Typlauf durchsetzt:** `declare global`, `declare module '…'`, `/// <reference …>` und Dateien ohne Import und Export gibt es nur noch in `.d.ts` unter `include`. Mergen eilt nicht, spätestens mit eurer nächsten Lieferung. Die CI starte ich erst mit dem nächsten Paket.
