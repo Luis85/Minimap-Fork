@@ -4,9 +4,11 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 **Blocked by:** 105
+
+**Entscheidung:** E362
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9
 
