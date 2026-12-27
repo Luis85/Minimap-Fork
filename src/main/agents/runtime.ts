@@ -55,7 +55,6 @@ import { createSerially } from '../../shared/util/serially'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Logger } from '../ports/logger'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { deliver } from './deliver'
 import { createBrain, type AgentBrain } from './brain'
@@ -64,37 +63,10 @@ import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
 import { createPauses } from './pauses'
 import { think, type ThoughtSession } from './think'
-import type { AgentThoughts } from './thought'
+import type { AgentRuntimeParts } from './runtime-parts'
 import { createWaiting, type Due } from './waiting'
 import { withProjectAgents } from './project-agents'
 import { createWindows, lockedOverview } from './windows'
-
-/**
- * Die schmale Naht zum Tor der Agenten-API: Das Mini-Brain liest nur darüber, nie über einen Handler. Der Zusammenbau
- * ruft das Tor dafür als `minimap-agent` ohne Session (agenten-zugriff/22).
- */
-export interface AgentOperations {
-  read(agentId: string, environment: AbsolutePath, operation: string): Promise<{ text: string } | { reason: string }>
-}
-
-interface AgentRuntimeParts {
-  /** Die Chats der Inbox; abgeschaltet keine. */
-  chats(): AgentChats | undefined
-  files: Parameters<typeof openAgentJournal>[0] & Pick<EnvironmentFiles, 'hash' | 'list'>
-  /** Der Name des Journals auf diesem Rechner, für niemanden sonst zu erraten; ohne ihn ruht der Agent. */
-  journalName(root: AbsolutePath, agentId: string): Promise<string | undefined>
-  operations: AgentOperations
-  thoughts: AgentThoughts
-  /** Agenten mit eigener Instanz. Die Projektdateien zeigt die Übersicht auch ohne Aktivierung. */
-  definitions(root: AbsolutePath): readonly AgentDefinition[]
-  /** Der auf diesem Rechner aktivierte Stand eines Agenten aus Projektdateien (`revisionOf`), oder keiner. */
-  activation(root: AbsolutePath, agentId: string): string | undefined
-  /** Der Stand eines Agenten hat sich geändert; der Zusammenbau meldet es den Fenstern. */
-  changed(): void
-  now(): number
-  uuid(): string
-  log: Pick<Logger, 'error'>
-}
 
 /** Woran eine Aktivierung hängt: Profil und Baum; ändert sich eines, ruht der Agent bis zur neuen. */
 export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile, tree }: AgentDefinition): string =>
