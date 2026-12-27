@@ -18,11 +18,18 @@ export function workflowDefaults(language: Language): WorkflowConfig {
   )
 }
 
-/** Ohne gespeicherten oder lesbaren Eintrag gilt die Vorgabe. Von Hand Geändertes wird geprüft. */
-export function workflowConfig(data: BoardConfig, environmentPath: AbsolutePath, language: Language): WorkflowConfig {
+/**
+ * Ohne gespeicherten oder lesbaren Eintrag gilt die Vorgabe. Von Hand Geändertes wird geprüft. `entry` ist der Eintrag, aus
+ * dem `config` entstand, wie er in der Datei steht.
+ */
+export function workflowConfig(
+  data: BoardConfig,
+  environmentPath: AbsolutePath,
+  language: Language
+): { config: WorkflowConfig; entry: unknown } {
   const defaults = workflowDefaults(language)
   const read = data.read(environmentPath, defaults)
-  return 'reason' in read ? defaults : read.value
+  return 'reason' in read ? { config: defaults, entry: undefined } : { config: read.value, entry: read.entry }
 }
 
 /** Der gespeicherte lokale Eintrag, so wie er in der Datei steht, samt unbekannter Schlüssel. */
