@@ -6,14 +6,20 @@
 import { readDecisionQuestion } from '../../../shared/workflows/decision-question'
 import type { UsedAnswer, WorkflowCheckpoint, WorkflowRun } from '../../../shared/workflows/journal'
 
+/** Lief der Schritt nach diesem Prüfpunkt belegt nicht weiter? `blocked`: Die Fortsetzung begann nie. */
+const stopped = ({ kind, outcome }: WorkflowCheckpoint) =>
+  kind === 'reject' || kind === 'blocked' || outcome === 'failed'
+
 /**
  * Gab dieser Prüfpunkt eine Entscheidung frei, ohne die Antwort zu nennen? So stehen sie in Journalen von vor
- * workflow-board/94. Ging der Schritt danach belegt nicht weiter, blieb die Antwort ungenutzt; sonst gilt sie als genutzt.
+ * workflow-board/94; dort ist auch eine Ablehnung nicht vermerkt (`refused`). Ging der Schritt danach belegt nicht weiter,
+ * blieb die Antwort ungenutzt; sonst gilt sie als genutzt.
  */
 function unnamed({ checkpoints }: WorkflowRun, point: WorkflowCheckpoint, interactionId: string): boolean {
-  if (point.kind !== 'answer' || readDecisionQuestion(point.questionId)?.interactionId !== interactionId) return false
-  const next = checkpoints.slice(point.sequence).find(({ invocationId }) => invocationId === point.issued[0])
-  return next?.kind !== 'reject' && next?.outcome !== 'failed'
+  if (point.kind !== 'answer' || point.refused) return false
+  if (readDecisionQuestion(point.questionId)?.interactionId !== interactionId) return false
+  const after = checkpoints.slice(point.sequence).filter(({ invocationId }) => invocationId === point.issued[0])
+  return !after.some(stopped)
 }
 
 function uses(run: WorkflowRun, answer: UsedAnswer, since: number): boolean {

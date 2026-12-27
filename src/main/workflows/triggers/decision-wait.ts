@@ -168,8 +168,10 @@ type Gate = NonNullable<ReturnType<typeof gateOf>>
 function stepFor(pending: Pending, released: boolean) {
   const { runId, revision, invocationId, questionId } = pending
   const address = { runId, revision, invocationId }
+  if (questionId && !released)
+    return { ...address, kind: 'answer', questionId, answer: REFUSED, refused: true } as const
   return questionId
-    ? ({ ...address, kind: 'answer', questionId, answer: released ? RELEASED : REFUSED } as const)
+    ? ({ ...address, kind: 'answer', questionId, answer: RELEASED } as const)
     : ({ ...address, kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
 }
 

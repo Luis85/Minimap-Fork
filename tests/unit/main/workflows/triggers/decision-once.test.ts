@@ -47,6 +47,8 @@ function setup(definitions: WorkflowDefinition[] = [chain('def', [gate, next])])
   const decisions = createFakeDecisions(environment)
   /** Je Ausführung des Schritts hinter der Freigabe der Lauf, und was dann schon im Journal stand. */
   const ran: { runId: string; used: string[] }[] = []
+  /** Ob die Umgebung den Workflows gerade etwas erlaubt. */
+  const trust = { allowed: true }
   let clock = 1000
   const tick = () => (clock += 1000)
   const usedBy = (runId: string) =>
@@ -79,7 +81,7 @@ function setup(definitions: WorkflowDefinition[] = [chain('def', [gate, next])])
         }
       },
       executors: [actor, service],
-      authority: () => ({ allowed: true, level: 'full', connected: true }),
+      authority: () => ({ allowed: trust.allowed, level: 'full', connected: true }),
       changed: vi.fn(),
       triggers: { now: () => clock, read: async () => undefined },
       decisions: () => decisions.port
@@ -114,9 +116,13 @@ function setup(definitions: WorkflowDefinition[] = [chain('def', [gate, next])])
     }
   }
   /** Die Antwort steht im Journal, die Fortsetzung lief nie: ein Absturz direkt nach dem Schreiben. */
-  function crashAfterAnswer(runId: string, usedAnswer?: { interactionId: string; eventId: string }) {
+  function crashAfterAnswer(
+    runId: string,
+    usedAnswer?: { interactionId: string; eventId: string },
+    text: 'released' | 'refused' = 'released'
+  ) {
     const { revision, invocationId, questionId = '' } = step(runId)!
-    const answer = { kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' } as const
+    const answer = { kind: 'answer', runId, revision, invocationId, questionId, answer: text } as const
     ok(journal.apply({ ...answer, ...(usedAnswer && { usedAnswer }) }, last(runId)!.sequence))
   }
   /** Die Freigabe, wie sie vor workflow-board/94 im Journal stand: ohne die genutzte Antwort. */
@@ -126,7 +132,7 @@ function setup(definitions: WorkflowDefinition[] = [chain('def', [gate, next])])
     ok(journal.apply({ kind: 'complete', runId, revision, invocationId }, last(runId)!.sequence))
   }
   return {
-    ...{ data, decisions, ran, monitor, open, journal, runs, last, status, step, usedBy },
+    ...{ data, decisions, ran, trust, monitor, open, journal, runs, last, status, step, usedBy },
     ...{ start, waits, completed, ticks, crashAfterAnswer, passUnnamed }
   }
 }
@@ -152,6 +158,31 @@ describe('Eine Freigabe gilt nur für einen Lauf', () => {
     await ticks()
     expect(ran.map(({ runId }) => runId)).toEqual([winner, other])
     expect(status(other)).toBe('completed')
+  })
+
+  it.each([
+    ['die Fortsetzung verweigert wird', 'denied'],
+    ['der Lauf vor der Fortsetzung stoppt', 'stop']
+  ])('eine Ablehnung nutzt keine Antwort, auch wenn %s: Die Korrektur gibt den nächsten Lauf frei', async (_, how) => {
+    const { monitor, decisions, ran, trust, runs, start, waits, last, step, ticks, completed } = setup()
+    const first = await start()
+    await waits(first)
+    if (how === 'denied') trust.allowed = false
+    decisions.answer('no')
+    await monitor.tick()
+    if (how === 'stop') ok(await monitor.control({ kind: 'stop', runId: first, sequence: last(first)!.sequence }))
+    await vi.waitFor(() => expect(last(first)?.kind).toBe(how === 'stop' ? 'stop' : 'blocked'))
+    const kinds = runs()[0]!.checkpoints.map(({ kind }) => kind)
+    expect(kinds).toContain('answer')
+    expect(kinds).not.toContain('reject')
+    trust.allowed = true
+    decisions.correct('yes')
+    const second = await start()
+    await waits(second)
+    expect(step(second)?.questionId).not.toContain('spent')
+    await ticks()
+    await completed(second)
+    expect(ran.map(({ runId }) => runId)).toEqual([second])
   })
 
   it('das Journal nimmt dieselbe Antwort von einem zweiten Lauf nicht an, auch wenn beide sie zugleich lasen', async () => {
@@ -290,6 +321,30 @@ describe('Journale von vor workflow-board/94 nennen die genutzte Antwort nicht',
     const second = await start()
     await waits(second)
     decisions.correct('yes')
+    await ticks()
+    await completed(second)
+  })
+
+  it.each([
+    ['die Fortsetzung verweigert war', 'blocked'],
+    ['sie ungewiss blieb und dann als gescheitert gemeldet wurde', 'unknown']
+  ])('auch wenn %s, bleibt die Antwort für einen anderen Lauf offen', async (_, how) => {
+    const { decisions, journal, start, waits, step, last, crashAfterAnswer, ticks, completed } = setup()
+    const first = await start()
+    await waits(first)
+    crashAfterAnswer(first, undefined, 'refused')
+    const { revision, invocationId } = step(first)!
+    const address = { runId: first, revision, invocationId }
+    const sequence = () => last(first)!.sequence
+    if (how === 'blocked') ok(journal.hold(first, sequence(), invocationId, 'denied'))
+    else {
+      ok(journal.apply({ ...address, kind: 'unknown' }, sequence()))
+      ok(journal.apply({ ...address, kind: 'reconcile', outcome: 'failed' }, sequence()))
+    }
+    decisions.answer('yes')
+    const second = await start()
+    await waits(second)
+    expect(step(second)?.questionId).not.toContain('spent')
     await ticks()
     await completed(second)
   })

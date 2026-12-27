@@ -34,8 +34,15 @@ interface Options {
   /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
   events?: Pick<EventSink, 'publish'> | undefined
 }
-/** Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns oder der Antwort, die den Schritt freigab. */
-type Applied = EngineEvent & { blockedBy?: HoldReason | undefined; usedAnswer?: UsedAnswer | undefined }
+/**
+ * Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns, der Antwort, die den Schritt freigab, oder dem
+ * Vermerk, dass die Entscheidung ihn nicht freigab.
+ */
+type Applied = EngineEvent & {
+  blockedBy?: HoldReason | undefined
+  usedAnswer?: UsedAnswer | undefined
+  refused?: true | undefined
+}
 type Step =
   | Applied
   | { kind: 'pause'; halt: RunHalt }
@@ -114,6 +121,7 @@ function record(
     kind: step.kind,
     blockedBy: 'blockedBy' in step ? step.blockedBy : undefined,
     usedAnswer: 'usedAnswer' in step ? step.usedAnswer : undefined,
+    refused: 'refused' in step ? step.refused : undefined,
     halt: 'halt' in step ? step.halt : undefined,
     ...(interventions.length ? { interventions } : {}),
     state,

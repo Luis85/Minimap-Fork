@@ -105,6 +105,8 @@ const checkpoint = v.object({
    * Journalen fehlt sie; dann gilt die Antwort als genutzt (`main/workflows/runs/used-answers.ts`).
    */
   usedAnswer: v.optional(usedAnswer),
+  /** Die Entscheidung gab den Schritt nicht frei (`answer` mit Ablehnung, Ablauf oder Schließen). Älteren Journalen fehlt es. */
+  refused: v.optional(v.literal(true)),
   blockedBy: v.optional(holdReasonSchema),
   /** Minimap hält den Lauf an, nicht ein Mensch (workflows/84); nur mit `pause`. */
   halt: v.optional(haltSchema),
