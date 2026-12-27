@@ -5,6 +5,7 @@
  */
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import type { AbsolutePath } from '../../shared/brands'
+import type { StartProgress } from '../../shared/remote/start-steps'
 import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
 
 /** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
@@ -38,7 +39,11 @@ export interface DeviceConnection {
   call(
     operation: string,
     input: unknown,
-    options?: { deviceCurrent?: (() => boolean) | undefined }
+    options?: {
+      deviceCurrent?: (() => boolean) | undefined
+      /** Erfährt die Schritte eines Starts. */
+      onProgress?: ((progress: StartProgress) => void) | undefined
+    }
   ): Promise<AgentApiAnswer>
   subscribe(
     operation: string,

@@ -12,13 +12,14 @@ import {
   type RemoteStarted
 } from '../../../../shared/remote'
 import type { RemoteStartRefusal } from '../../../../shared/remote/start-refusal'
+import type { StartProgress } from '../../../../shared/remote/start-steps'
 import type { Answer } from './client'
 import { settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
-/** `unconfirmed`: Ob die Session begann, ist offen; derselbe Aufruf klärt es. */
+/** `unconfirmed`: Ob die Session begann, ist offen; derselbe Aufruf klärt es. `occupied`: Ein anderer Start läuft noch. */
 export type StartProblem = Omit<RemoteStartRefusal, 'reason'> & {
-  reason: RemoteStartRefusal['reason'] | 'unconfirmed'
+  reason: RemoteStartRefusal['reason'] | 'unconfirmed' | 'occupied'
 }
 
 /** 202: Der Rechner arbeitet noch daran. Dieselbe Anfrage wartet weiter und beginnt nichts Neues. */
@@ -38,9 +39,10 @@ export async function readOffer(send: Send, project: string): Promise<RemoteOffe
 
 export async function startSession(
   send: Send,
-  order: RemoteStart
+  order: RemoteStart,
+  onProgress?: (progress: StartProgress) => void
 ): Promise<Extract<RemoteStarted, { row: unknown }> | StartProblem> {
-  const answer = await settled(send, remotePaths.start, order)
+  const answer = await settled(send, remotePaths.start, order, 0, onProgress)
   const status = 'status' in answer ? answer.status : undefined
   if (status === 403) return { reason: 'right' }
   // Abgelehnt, bevor etwas begann: Die Eingabe passt nicht (mehr) zu dem, was der Rechner annimmt.

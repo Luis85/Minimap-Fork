@@ -14,13 +14,13 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import type { useTreeStart } from '../../composables/use-tree-start'
 import PhoneComposer from '../composer/PhoneComposer.vue'
 import { mindmap, NODE } from '../../sessions/mindmap'
-import { startProblemText } from '../../start/start-choice'
 import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenOver from '../frame/ScreenOver.vue'
+import StartProgress from '../start/StartProgress.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 /** Rand der Karte. */
@@ -34,7 +34,12 @@ const props = defineProps<{
   starting: boolean
   problem: StartProblem | undefined
 }>()
-const emit = defineEmits<{ back: []; open: [row: RemoteRow] }>()
+const emit = defineEmits<{
+  back: []
+  open: [row: RemoteRow]
+  /** Den gescheiterten Start wiederholen. */
+  retry: []
+}>()
 /** Der Gedanke oder Auftrag im Eingabefeld. */
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
@@ -145,7 +150,11 @@ const field = computed(() => {
       @click="pick(true)"
       >{{ alone ? t.tree.concept(0) : t.tree.merge }}</UButton
     >
-    <ScreenOver :starting="starting" :problem="problem && startProblemText(problem, t)" />
+    <ScreenOver>
+      <template #start
+        ><StartProgress docked :starting="starting" :problem="problem" @retry="$emit('retry')"
+      /></template>
+    </ScreenOver>
     <template #footer>
       <ScreenDock v-if="device.start">
         <PhoneComposer

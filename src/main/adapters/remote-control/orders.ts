@@ -19,9 +19,10 @@ import { remoteInboxOrder } from '../../../shared/remote/inbox'
 import { remotePageOrder } from '../../../shared/remote/pages'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
+import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteHandover } from '../../../shared/remote/pulls'
-import type { Outcome } from './outcomes'
+import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 import { servedDecision, servedStart } from './served-ways'
 
@@ -55,11 +56,21 @@ async function syncPulls(scope: RequestScope) {
   reply(scope, done?.value)
 }
 
-/** Wie ein Auftrag ausging; 202, solange er noch läuft. */
-async function settle(scope: RequestScope, work: Promise<Outcome>) {
-  const done = await soon(scope, work)
+interface Shown {
+  progress?: OrderProgress | undefined
+  /** Der Schritt, den das Handy schon zeigt; ohne ihn wartet die Antwort nicht auf den nächsten. */
+  seen?: StartStep | undefined
+}
+
+/** Wie ein Auftrag ausging; 202, solange er noch läuft, mit dem Schritt, wenn es einen gibt. */
+async function settle(scope: RequestScope, work: Promise<Outcome>, shown: Shown = {}) {
+  const { progress, seen } = shown
+  const done = await soon(scope, progress && seen ? Promise.race([work, progress.past(seen)]) : work)
   if (!scope.allowed()) return scope.finish(401)
-  if (!done) return scope.finish(202)
+  if (!done?.value) {
+    const latest = progress?.latest()
+    return latest ? scope.finish(202, JSON.stringify(latest), 'application/json') : scope.finish(202)
+  }
   const { status, data } = done.value
   scope.finish(status, data, data === undefined ? undefined : 'application/json')
 }
@@ -68,8 +79,10 @@ async function settle(scope: RequestScope, work: Promise<Outcome>) {
 async function askOutcome(input: unknown, scope: RequestScope) {
   const asked = v.safeParse(remoteOutcome, input)
   if (!asked.success) return scope.finish(400)
-  const work = scope.outcomes.find(scope.token, asked.output.request)
-  return work ? settle(scope, work) : scope.finish(404)
+  const { request, seen } = asked.output
+  const work = scope.outcomes.find(scope.token, request)
+  if (!work) return scope.finish(404)
+  return settle(scope, work, { progress: scope.outcomes.progressIn(scope.token, request), seen })
 }
 
 /** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
@@ -77,16 +90,24 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean) => Promise<object>
+  work: (order: T, authorized: () => boolean, report: OrderProgress['report']) => Promise<object>
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
-  const done = work(order.output, authorized).then((value) => ({ status: 200, data: JSON.stringify(value) }))
+  const progress = progressOf()
+  const done = work(order.output, authorized, progress.report).then((value) => ({
+    status: 200,
+    data: JSON.stringify(value)
+  }))
   const request = 'request' in order.output ? order.output.request : undefined
-  await settle(scope, typeof request !== 'string' ? done : scope.outcomes.keep(token, request, done))
+  if (typeof request !== 'string') return settle(scope, done)
+  const kept = scope.outcomes.keep(token, request, done, progress)
+  const known = scope.outcomes.progressIn(token, request)
+  // Den ersten Schritt zeigt das Handy schon von selbst; ein wiederholter Auftrag wartet ab dem, der gerade läuft.
+  await settle(scope, kept, { progress: known, seen: known?.latest()?.running ?? 'checking' })
 }
 
 /** Angenommen, oder der Grund, warum nicht. */
@@ -152,10 +173,19 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, async (order, authorized) => {
+    return begin(remoteStart, input, scope, async (order, authorized, report) => {
       if (!attachesFew(order)) return { reason: 'changed' }
       const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
-      return chat.starts.start(order, () => authorized() && approves())
+      let step: StartStep | undefined
+      const value = await chat.starts.start(
+        order,
+        () => authorized() && approves(),
+        (progress) => {
+          step = progress.running
+          report(progress)
+        }
+      )
+      return 'reason' in value && step ? { ...value, step } : value
     })
   if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)

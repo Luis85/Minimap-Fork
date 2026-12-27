@@ -6,7 +6,7 @@ import NewSession from './NewSession.vue'
 const { navigation, opened, starts } = usePhone()
 const { route } = navigation
 const { form, source, inPull } = opened
-const { busy, named, problem } = starts
+const { starting, named, problem } = starts
 </script>
 
 <template>
@@ -17,7 +17,7 @@ const { busy, named, problem } = starts
     :pull="inPull"
     :named="named"
     :idea="!!route.idea"
-    :starting="busy"
+    :starting="starting"
     :problem="problem"
     @update:model-value="starts.write(form, $event)"
     @start="starts.start"

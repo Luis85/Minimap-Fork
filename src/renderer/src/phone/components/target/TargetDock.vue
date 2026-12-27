@@ -31,7 +31,7 @@ const { view, fresh, history, busy, refused, sending, handing, prompt } = useSes
 )
 // Aus dem Archiv zurück: Der Rechner kennt sie wieder.
 watch(view, () => (gone.value = false))
-const refusal = useRefusal(() => undefined, refused)
+const refusal = useRefusal(refused)
 const line = computed(() =>
   targetLine(
     {

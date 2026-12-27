@@ -20,6 +20,7 @@ const { starting, problem } = starts
     :problem="problem"
     :model-value="starts.written(treeForm(session.id))"
     @update:model-value="starts.write(treeForm(session!.id), $event)"
+    @retry="starts.again"
     @back="navigation.closeMap()"
     @open="navigation.openSession"
   />

@@ -221,7 +221,10 @@ describe('Weg in den neuen Chat', () => {
     const source = { session: id, parts: all }
     expect(await phone.post('/start', order({ source: { ...source, text: 'Verlauf' } as typeof source }))).toBe(400)
     expect(start).not.toHaveBeenCalled()
-    expect(await phone.post('/start', order())).toBe(200)
+    const wanted = order()
+    // Zuerst kommt der nächste Schritt, auf dieselbe Kennung danach das Ergebnis.
+    expect(await phone.post('/start', wanted)).toBe(202)
+    expect(await phone.post('/start', wanted)).toBe(200)
     expect(start).toHaveBeenCalledOnce()
   })
 })

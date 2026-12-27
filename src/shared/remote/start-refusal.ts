@@ -1,6 +1,7 @@
 /** Warum der Rechner auf Wunsch des Handys keine Session begann. */
 import * as v from 'valibot'
 import { missingRef } from './mentions'
+import { startStep } from './start-steps'
 
 /**
  * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
@@ -8,6 +9,7 @@ import { missingRef } from './mentions'
  * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt hier in keinem
  * Worktree und kommt aus einem Fork. `handed`: Der Pull Request ist beim Autopiloten, oder der fragt nicht mehr dasselbe.
  * `diverged`: Der Worktree lässt sich nicht auf den Stand von GitHub bringen.
+ * `slow`: Ein Schritt antwortete nicht in der Zeit, die er höchstens hat.
  * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 export const startRefusal = v.object({
@@ -29,11 +31,14 @@ export const startRefusal = v.object({
     'handed',
     'diverged',
     'github',
-    'no-item'
+    'no-item',
+    'slow'
   ]),
   /** Die Einträge, die mitgehen sollten und nicht mehr da sind. */
   missing: v.optional(v.array(missingRef)),
   /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
-  worktree: v.optional(v.string())
+  worktree: v.optional(v.string()),
+  /** Bei welchem Schritt es endete. */
+  step: v.optional(startStep)
 })
 export type RemoteStartRefusal = v.InferOutput<typeof startRefusal>

@@ -5,16 +5,18 @@
  * letzte Zeile und die Knöpfe.
  */
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
-import { useRemoteText } from '../../composables/use-remote-text'
-import ScreenNote from './ScreenNote.vue'
 import ScreenNotice from './ScreenNotice.vue'
 
-defineProps<{ starting: boolean; problem: string | undefined }>()
+defineProps<{
+  /** Was nicht ging. */
+  problem?: string | undefined
+}>()
 const slots = defineSlots<{
   /** Was sich zum Hinweis tun lässt. */
   default?(): unknown
+  /** Der Start eines Chats; er geht dem Hinweis vor. */
+  start?(): unknown
 }>()
-const t = useRemoteText()
 /** Was im Verlauf haftet, beginnt unter dem Hinweis: So hoch verdeckt er den Inhalt. */
 const over = useTemplateRef('over')
 const sizes = new ResizeObserver(() => {
@@ -27,8 +29,8 @@ onBeforeUnmount(() => sizes.disconnect())
 
 <template>
   <div ref="over" class="over">
-    <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
-    <ScreenNotice alert :text="problem">
+    <slot v-if="slots.start" name="start" />
+    <ScreenNotice v-else alert :text="problem">
       <template v-if="slots.default" #default><slot /></template>
     </ScreenNotice>
   </div>
@@ -44,9 +46,5 @@ onBeforeUnmount(() => sizes.disconnect())
   max-height: 100%;
   overflow-y: auto;
   background: var(--base);
-}
-
-.over > .note {
-  padding-top: 4px;
 }
 </style>

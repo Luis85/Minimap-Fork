@@ -38,6 +38,7 @@ import SessionHeader from './SessionHeader.vue'
 import ToEnd from './ToEnd.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenOver from '../frame/ScreenOver.vue'
+import StartProgress from '../start/StartProgress.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
@@ -65,6 +66,8 @@ const emit = defineEmits<{
   archived: []
   /** Der Grund, warum kein Chat begann, ist gelesen. */
   understood: []
+  /** Den gescheiterten Start wiederholen. */
+  retry: []
   map: []
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
@@ -125,7 +128,7 @@ const { word, heading, question } = useSessionWords({ view, status, complete, re
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
-const problem = useRefusal(() => props.unstarted, refused)
+const problem = useRefusal(refused)
 
 const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
   atEnd,
@@ -219,15 +222,20 @@ watch(showsDraft, async (shown) => {
       </ScreenContent>
       <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
-    <ScreenOver :starting="starting" :problem="about || menu ? undefined : problem">
-      <UButton
-        square
-        :icon="X"
-        color="neutral"
-        variant="ghost"
-        :aria-label="t.close"
-        @click="((refused = undefined), $emit('understood'))"
-      />
+    <ScreenOver :problem="about || menu ? undefined : problem">
+      <template v-if="starting || (unstarted && !about && !menu)" #start>
+        <StartProgress docked :starting="starting" :problem="unstarted" @retry="$emit('retry')">
+          <UButton
+            square
+            :icon="X"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t.close"
+            @click="$emit('understood')"
+          />
+        </StartProgress>
+      </template>
+      <UButton square :icon="X" color="neutral" variant="ghost" :aria-label="t.close" @click="refused = undefined" />
     </ScreenOver>
     <template #footer>
       <PublishBar

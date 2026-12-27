@@ -13,11 +13,11 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartChoice } from '../../composables/use-start-choice'
 import { useStartImages } from '../../composables/use-start-images'
 import StartDock from '../start/StartDock.vue'
-import { startProblemText, writing } from '../../start/start-choice'
+import { writing } from '../../start/start-choice'
 import OfferState from '../start/OfferState.vue'
 import StartOptions from '../start/StartOptions.vue'
 import StartPlace from '../start/StartPlace.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import StartProgress from '../start/StartProgress.vue'
 
 const props = defineProps<{
   pull: RemotePull
@@ -51,18 +51,18 @@ function submit(): void {
 <template>
   <div class="flex-none px-4">
     <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
-    <p v-if="starting" class="mt-3 mb-0 text-sm text-muted" role="status">{{ t.starting }}</p>
   </div>
-  <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
+  <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
   <StartDock
-    v-model="prompt"
+    :model-value="starting ? '' : prompt"
     :allowed="allowed"
-    :images="images"
+    :images="starting ? undefined : images"
     rests
     :ready="ready"
     :starting="starting"
     :label="t.ownAnswer"
     :action="t.reply"
+    @update:model-value="prompt = $event"
     @device="$emit('device')"
     @send="submit"
   >

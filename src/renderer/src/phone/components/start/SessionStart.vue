@@ -8,13 +8,12 @@ import type { RemoteStart } from '../../../../../shared/remote'
 import type { StartProblem } from '../../api/starts'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
-import { startProblemText } from '../../start/start-choice'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
+import StartProgress from './StartProgress.vue'
 import StartDock from './StartDock.vue'
 import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
 
 const props = defineProps<{
   starting: boolean
@@ -49,16 +48,23 @@ function submit(): void {
     <ScreenNote v-if="prompt || failed || (offer && !choice)">
       <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
     </ScreenNote>
-    <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
-    <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
-    <StartDock
-      v-model="prompt"
+    <StartProgress
+      docked
+      :starting="starting"
+      :problem="problem"
+      :text="prompt.trim()"
       :images="images"
+      @retry="submit"
+    />
+    <StartDock
+      :model-value="starting ? '' : prompt"
+      :images="starting ? undefined : images"
       allowed
       rests
       :ready="ready"
       :starting="starting"
       :hint="placeholder ?? t.newSession"
+      @update:model-value="prompt = $event"
       @send="submit"
     >
       <template #place><StartPlace v-bind="where" @choose="choose" @pick="pick" /></template>

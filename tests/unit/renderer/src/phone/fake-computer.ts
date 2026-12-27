@@ -1,4 +1,5 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
+import type { StartProgress } from '@src/shared/remote/start-steps'
 import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
@@ -125,8 +126,8 @@ export function fakeComputer() {
   const finds = new Map<string, RemoteFound>()
   /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
   const offers = new Map<string, RemoteOffer>()
-  /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
-  const starts: (RemoteStarted | 'pending' | 'lost')[] = []
+  /** Antworten auf den nächsten Start der Reihe nach; `pending` oder ein Schritt: Der Rechner arbeitet noch daran. */
+  const starts: (RemoteStarted | StartProgress | 'pending' | 'lost')[] = []
   /** Wohin der Draft-PR einer Idee ginge, und die Antworten auf „Draft-PR anlegen“ der Reihe nach. */
   const places = new Map<string, RemoteTarget>()
   const published: (RemotePublished | 'pending' | 'lost')[] = []
@@ -190,6 +191,7 @@ export function fakeComputer() {
     const answer = state.start ? answers.shift() : undefined
     if (answer === 'lost') throw new TypeError('Failed to fetch')
     if (answer === 'pending') return new Response('', { status: 202 })
+    if (answer && 'running' in answer) return Response.json(answer, { status: 202 })
     return found(answer, 403)
   }
   function mark(action: RemoteAction): void {

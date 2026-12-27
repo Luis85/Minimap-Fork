@@ -444,10 +444,10 @@ describe('Navigation über alle Bereiche', () => {
     await page.get('form').trigger('submit')
     await settle()
     await click(page, 'Backlog')
-    expect(page.find('.master .notice').exists()).toBe(false)
+    expect(page.find('.master [role="alert"]').exists()).toBe(false)
     await settle(2_000)
     expect(page.get('.master header').text()).toContain('Backlog')
-    expect(page.find('.master .notice').exists()).toBe(true)
+    expect(page.find('.master [role="alert"]').exists()).toBe(true)
   })
 
   it('wechselt den Abschnitt mit den Pfeiltasten reihum, nur der gewählte steht in der Tab-Reihenfolge', async () => {

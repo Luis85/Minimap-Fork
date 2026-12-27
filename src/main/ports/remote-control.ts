@@ -10,6 +10,7 @@ import type {
   RemoteView
 } from '../../shared/remote'
 import type { RemoteDetails } from '../../shared/remote/settings'
+import type { StartProgress } from '../../shared/remote/start-steps'
 import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
@@ -57,7 +58,12 @@ export interface RemoteStarts {
   projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
-  start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
+  /** `report` erfährt jeden Schritt; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
+  start(
+    input: RemoteStart,
+    authorized: () => boolean,
+    report?: (progress: StartProgress) => void
+  ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */
 export interface RemoteProjects {

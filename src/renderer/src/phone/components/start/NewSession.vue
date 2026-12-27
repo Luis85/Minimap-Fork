@@ -12,15 +12,13 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
 import StartDock from './StartDock.vue'
 import type { Continuation } from '../../route'
-import { startProblemText } from '../../start/start-choice'
-import ChatMessage from '../chat/ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
+import StartProgress from './StartProgress.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
@@ -80,25 +78,18 @@ function submit(): void {
       <template v-if="allowed">
         <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
         <OfferState :hint="hint" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
-        <template v-if="starting">
-          <ChatMessage
-            :text="prompt.trim()"
-            :images="images.list.length"
-            :files="images.files.map(({ name }) => name)"
-          />
-          <p class="state" role="status">{{ t.starting }}</p>
-        </template>
+        <StartProgress :starting="starting" :problem="problem" :text="prompt.trim()" :images="images" @retry="submit" />
       </template>
     </ScreenContent>
     <template #footer>
-      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
       <StartDock
-        v-model="prompt"
+        :model-value="starting ? '' : prompt"
         :allowed="allowed"
         :ready="ready"
         :starting="starting"
-        :images="images"
+        :images="starting ? undefined : images"
         :focused="!source"
+        @update:model-value="prompt = $event"
         @device="$emit('device')"
         @send="submit"
       >
@@ -122,12 +113,5 @@ function submit(): void {
   font-size: var(--text-page);
   font-weight: 650;
   text-align: center;
-}
-
-.state {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
 }
 </style>

@@ -17,6 +17,7 @@ import { remoteTarget } from './remote-target'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
+import { remoteStarting } from './remote-start'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -303,7 +304,7 @@ export const remote = {
   less: 'Weniger',
   unread: 'Angebot nicht lesbar',
   retry: 'Erneut versuchen',
-  starting: sessionStart.starting,
+  startSteps: remoteStarting,
   /** Warum keine Session begann (`RemoteStartRefusal`); `unconfirmed`: Ob sie begann, ist offen. */
   startProblem: {
     right: 'Gerät nicht freigeschaltet.',
@@ -324,6 +325,8 @@ export const remote = {
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    slow: 'Ein Schritt antwortete nicht rechtzeitig.',
+    occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,

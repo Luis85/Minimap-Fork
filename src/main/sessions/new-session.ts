@@ -501,7 +501,8 @@ export async function provisionChatWorktree(
   },
   owner: Connection,
   signal: AbortSignal,
-  permitted: (folder: string) => boolean
+  permitted: (folder: string) => boolean,
+  progress: (phase: StartPhase) => void = () => {}
 ) {
   const done = dependencies.terminals.beginStart(
     owner,
@@ -512,7 +513,7 @@ export async function provisionChatWorktree(
   const notes: StartNotes = {}
   const report: StartReport = {
     hold: done.hold,
-    progress: () => {},
+    progress,
     output: () => {},
     copyNote: () => {},
     signal,

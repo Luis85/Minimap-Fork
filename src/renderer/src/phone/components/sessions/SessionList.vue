@@ -21,7 +21,8 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, sessions, project, groups: own } = usePhone()
+const { navigation, sessions, project, starts, groups: own } = usePhone()
+const { starting } = starts
 const { editing } = own
 /** Fehlt, solange die erste Liste noch unterwegs ist. */
 const { rows, failed } = sessions
@@ -82,7 +83,7 @@ onUnmounted(() => own.edit(undefined))
     <ScreenContent>
       <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
       <ViewEmpty
-        v-else-if="!groups.length"
+        v-else-if="!groups.length && !starting"
         :icon="MessageCircle"
         :title="t.chats.empty"
         :text="device.start ? t.chats.first : t.chats.forbidden"
