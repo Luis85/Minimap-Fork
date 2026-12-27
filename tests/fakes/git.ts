@@ -3,6 +3,7 @@
  * `tests/git/conformance.ts`) statt `git`. Ohne Angabe fehlt ein Wert (`missing`, wie ohne `git`). Die Worktrees
  * sind leer: keine Liste, kein Worktree eines Tickets, jede Änderung `unknown`.
  */
+import { WHOLE_REPOSITORY } from '../../src/main/ports/repository-view'
 import type { Git, GitResult, GitWorktrees } from '../../src/main/ports/git'
 import type { GitScene } from '../git/conformance'
 
@@ -115,6 +116,7 @@ export function fakeGit(scene: GitScene = {}): Git {
     inbox: {
       trackedInbox: async () => on(scene.tracked?.map((path) => path + '\0').join('')),
       listWorktrees: async () => missing
-    }
+    },
+    view: async () => WHOLE_REPOSITORY
   }
 }

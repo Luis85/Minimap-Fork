@@ -10,7 +10,7 @@ import { readWorktreeText, readReviewDiff, type ReviewSnapshot } from './review-
 import type { WorktreeDiffTarget } from '../../shared/git/worktree-diff'
 import type { CleanUpSources } from './worktree-cleanup'
 import { createWorktreeCommits } from './worktree-commits'
-import type { OpenRows } from './repository-view'
+import type { OpenRows } from '../ports/repository-view'
 import { worktreeCommitsNow, worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
 import { agentView } from '../ports/data-folder'

@@ -12,8 +12,10 @@ import { agentView, type PathCaller } from '../ports/data-folder'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles, WorktreeFiles } from '../ports/git-files'
 import type { FileReviewStore } from '../ports/review-profile'
+import { readingFiles } from './git-folders'
 import { readMarkdownHead } from './markdown-head'
-import { repositoryView, type RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
+import { repositoryView } from './repository-view'
 import type { SetupApprovals } from './setup-approval'
 import { worktreeFileInside } from './worktree-details'
 import type { WorktreeSeen } from './worktree-reads'
@@ -52,7 +54,7 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       const view = await viewed()
       const at = await view?.at(path)
       if (!view || !at || (file !== undefined && (await at.shut(file)))) return outside
-      return read(view.whole ? undefined : { files, open: at.open }, view)
+      return read(view.whole ? undefined : { files: readingFiles(files, at.closed), open: at.open }, view)
     }
 
     /** Nennt der Kern `path` als Worktree der Umgebung? Nach dem ersten Blick: Vorher kennte er keinen. */
