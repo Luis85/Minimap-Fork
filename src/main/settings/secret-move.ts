@@ -8,11 +8,20 @@
  * legt der Baustein nicht an, denn auch sie enthielte den Klartext.
  */
 import type { SecretFailure, SecretMoveResult, SecretRef } from '../../shared/setting-definitions/secret'
+import type { Logger } from '../ports/logger'
 import type { SecretStore } from '../ports/secret-store'
+import { createSecretRemover } from './secrets'
 
 /** `undefined` heißt geschrieben. */
 type Written = { readonly reason: string } | undefined
 type Refs = Readonly<Record<string, SecretRef>>
+type Unmoved = Exclude<SecretMoveResult, { moved: true }>['reason']
+
+/** Der Schlüsselbund und wie Abgelegtes wieder verschwindet, das niemand mehr braucht. */
+interface Bond {
+  readonly store: SecretStore
+  readonly drop: ReturnType<typeof createSecretRemover>
+}
 
 /** Eine Stelle mit Klartext; die Namen der Werte wählt der Umzug, etwa Server und Variable. */
 export interface PlaintextSecrets {
@@ -20,38 +29,36 @@ export interface PlaintextSecrets {
   readonly values: Readonly<Record<string, string>>
   /** Die Verweise am neuen Ort, falls ein früherer Lauf sie schon schrieb; sonst `undefined`. */
   adopted(): Refs | undefined
-  /** Schreibt alle Verweise in einem Zug an den neuen Ort. Scheitert es, darf dort keiner stehen. */
+  /** Schreibt alle Verweise in einem Zug an den neuen Ort. Scheitert es, steht dort, was vorher stand. */
   adopt(refs: Refs): Promise<Written> | Written
-  /** Entfernt den Klartext am alten Ort. */
+  /** Entfernt am alten Ort genau `values`. Was inzwischen dazukam oder anders dort steht, bleibt für den nächsten Lauf. */
   clear(): Promise<Written> | Written
 }
 
-const discard = (store: SecretStore, refs: readonly SecretRef[]): void => refs.forEach((ref) => store.remove(ref))
-
 /** Legt einen Wert ab und liest ihn zurück: Erst dann ist sicher, dass der Klartext entbehrlich ist. */
-async function putProven(store: SecretStore, value: string): Promise<{ ref: SecretRef } | { reason: SecretFailure }> {
+async function putProven(
+  { store, drop }: Bond,
+  value: string
+): Promise<{ ref: SecretRef } | { reason: SecretFailure }> {
   const put = await store.put(value)
   if ('reason' in put) return put
   const back = await store.read(put.ref)
   if ('value' in back && back.value === value) return put
-  store.remove(put.ref)
+  drop(put.ref)
   return { reason: 'reason' in back && back.reason === 'unavailable' ? 'unavailable' : 'failed' }
 }
 
 /** Alle Werte oder keiner. */
 async function putAll(
-  store: SecretStore,
+  bond: Bond,
   values: PlaintextSecrets['values']
 ): Promise<{ refs: Refs } | { reason: SecretFailure }> {
   const refs: [string, SecretRef][] = []
   for (const [name, value] of Object.entries(values)) {
     // Nacheinander: Fragt das System nach dem Zugriff, fragt es nur einmal.
-    const put = await putProven(store, value)
+    const put = await putProven(bond, value)
     if ('reason' in put) {
-      discard(
-        store,
-        refs.map(([, ref]) => ref)
-      )
+      bond.drop(...refs.map(([, ref]) => ref))
       return put
     }
     refs.push([name, put.ref])
@@ -59,28 +66,54 @@ async function putAll(
   return { refs: Object.fromEntries(refs) }
 }
 
-/** Ein früherer Lauf brach nach `adopt` ab: Der Klartext darf nur weg, wenn sich jeder Verweis öffnen lässt. */
-async function firstFailure(store: SecretStore, refs: Refs): Promise<SecretFailure | undefined> {
-  const read = await Promise.all(Object.values(refs).map((ref) => store.read(ref)))
-  const failed = read.find((one) => 'reason' in one)
-  if (!failed || !('reason' in failed)) return undefined
-  return failed.reason === 'unavailable' ? 'unavailable' : 'failed'
+/** Was unter den Verweisen eines früheren Laufs liegt. Der Klartext darf nur weg, wenn sich jeder öffnen lässt. */
+async function openAll(
+  store: SecretStore,
+  refs: Refs
+): Promise<{ values: PlaintextSecrets['values'] } | { reason: SecretFailure }> {
+  const values: [string, string][] = []
+  for (const [name, ref] of Object.entries(refs)) {
+    const read = await store.read(ref)
+    if ('reason' in read) return { reason: read.reason === 'unavailable' ? 'unavailable' : 'failed' }
+    values.push([name, read.value])
+  }
+  return { values: Object.fromEntries(values) }
 }
 
-async function bring(store: SecretStore, plain: PlaintextSecrets): Promise<SecretFailure | undefined> {
-  const adopted = plain.adopted()
-  if (adopted) return firstFailure(store, adopted)
-  const put = await putAll(store, plain.values)
+/** Legt `values` ab und schreibt ihre Verweise zu denen, die am neuen Ort schon stehen. */
+async function addAll(bond: Bond, plain: PlaintextSecrets, values: PlaintextSecrets['values']) {
+  const put = await putAll(bond, values)
   if ('reason' in put) return put.reason
-  if (!(await plain.adopt(put.refs))) return undefined
-  discard(store, Object.values(put.refs))
+  if (!(await plain.adopt({ ...plain.adopted(), ...put.refs }))) return undefined
+  bond.drop(...Object.values(put.refs))
   return 'failed'
 }
 
-/** Ein zweiter Lauf ist erlaubt: Er holt nach, was fehlt, und ändert sonst nichts. */
-export async function moveToSecretStore(store: SecretStore, plain: PlaintextSecrets): Promise<SecretMoveResult> {
+async function bring(bond: Bond, plain: PlaintextSecrets): Promise<Unmoved | undefined> {
+  const opened = await openAll(bond.store, plain.adopted() ?? {})
+  if ('reason' in opened) return opened.reason
+  const isHeld = (name: string) => Object.hasOwn(opened.values, name)
+  const added = Object.entries(plain.values).filter(([name]) => !isHeld(name))
+  const reason = added.length > 0 ? await addAll(bond, plain, Object.fromEntries(added)) : undefined
+  if (reason) return reason
+  // Welcher der beiden Werte der neuere ist, weiß hier niemand: Der abgelegte gilt, der Klartext bleibt liegen.
+  const isDeviating = Object.entries(plain.values).some(
+    ([name, value]) => isHeld(name) && opened.values[name] !== value
+  )
+  return isDeviating ? 'plaintext-left' : undefined
+}
+
+/**
+ * Ein zweiter Lauf ist erlaubt: Er holt nach, was fehlt, auch Werte, die erst danach an den alten Ort kamen. Steht dort
+ * ein anderer Wert als unter dem Verweis, entfernt er nichts und antwortet `plaintext-left`.
+ */
+export async function moveToSecretStore(
+  store: SecretStore,
+  plain: PlaintextSecrets,
+  log: Pick<Logger, 'error'>
+): Promise<SecretMoveResult> {
   if (Object.keys(plain.values).length === 0) return { moved: true }
-  const reason = await bring(store, plain)
+  const reason = await bring({ store, drop: createSecretRemover(store, log) }, plain)
   if (reason) return { reason }
   return (await plain.clear()) ? { reason: 'plaintext-left' } : { moved: true }
 }

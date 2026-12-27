@@ -173,6 +173,62 @@ describe('Wenn etwas scheitert', () => {
   })
 })
 
+describe('Wenn die Datei der Einstellungen sich nicht lesen lässt', () => {
+  it.each(['io', 'corrupt', 'unsupported-version'] as const)(
+    'ist das Öffnen bei `%s` gescheitert, nicht „nicht gesetzt“, mit und ohne gemerkten Stand',
+    async (reason) => {
+      const [store, secrets] = [memorySettingValues(), memorySecretStore()]
+      const known = setUp({ store, secrets })
+      await known.layer.set(key, VALUE, owner)
+      await known.layer.get(key)
+      store.breakPlace(appPlace, reason)
+      expect(await setUp({ store, secrets }).layer.openSecret(key)).toEqual({ reason: 'failed' })
+      expect(await known.layer.openSecret(key)).toEqual({ reason: 'failed' })
+    }
+  )
+
+  it('meldet `get` keinen alten Stand als gesetzt, und wer ihn sah, erfährt davon', async () => {
+    const store = memorySettingValues()
+    const { layer, events } = setUp({ store })
+    await layer.set(key, VALUE, owner)
+    await layer.get(key)
+    store.breakPlace(appPlace, 'io')
+    expect(await layer.get(key)).toEqual({ secret: 'unset', invalid: true })
+    expect(events).toHaveLength(2)
+  })
+
+  it.each([SECOND, null])('schreibt Setzen nichts: Der alte Verweis ginge verloren (%s)', async (value) => {
+    const [files, secrets] = [memorySettingValues(), memorySecretStore()]
+    await setUp({ store: files, secrets }).layer.set(key, VALUE, owner)
+    // Nur das Lesen ist gestört; bis zum Schreiben hat das andere Programm die Datei wieder losgelassen.
+    const { layer } = setUp({ store: { ...files, read: () => ({ reason: 'io' }) }, secrets })
+    const before = refIn(files)
+    expect(await layer.set(key, value, owner)).toEqual({ reason: 'failed' })
+    expect(refIn(files)).toEqual(before)
+    expect(secrets.values()).toEqual([VALUE])
+  })
+})
+
+describe('Lässt sich der alte Wert nicht aus dem Schlüsselbund entfernen', () => {
+  it.each([SECOND, null])('steht es im Protokoll, und das nächste Setzen holt es nach (%s)', async (value) => {
+    const secrets = memorySecretStore()
+    let isLocked = false
+    const locking: SecretStore = {
+      ...secrets,
+      remove: (ref) => (isLocked ? { reason: 'failed' } : secrets.remove(ref))
+    }
+    const { layer, log } = setUp({ secrets: locking })
+    await layer.set(key, VALUE, owner)
+    isLocked = true
+    expect(await layer.set(key, value, owner)).toEqual({ secret: value ? 'set' : 'unset' })
+    expect(log.error.mock.calls).toEqual([['secrets.remove', 'failed']])
+    expect(secrets.values()).toContain(VALUE)
+    isLocked = false
+    await layer.set(key, null, owner)
+    expect(secrets.values()).toEqual([])
+  })
+})
+
 describe('Der Wert in Dateien, Protokoll, Journal und Ereignissen', () => {
   function onDisk(backend?: 'basic_text') {
     const profile = profileFolder()

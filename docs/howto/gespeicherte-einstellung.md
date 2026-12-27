@@ -70,10 +70,10 @@ Ein API-Schlüssel oder Token ist eine Definition der Art `secret` (app-rahmen/1
 'core.exampleKey': { kind: 'secret', scope: 'app', title: 'settingsPage.…' }
 ```
 
-- `get` antwortet mit `{ secret: 'set' }` oder `{ secret: 'unset' }`, mit `invalid: true`, wenn in der Datei etwas steht, das zu keinem Wert führt. `set` antwortet ebenso, nie mit dem Wert. Setzen darf nur der Besitzer; `null` entfernt das Geheimnis.
-- Den Wert liest nur der Kern, kurz bevor er ihn verwendet: `openSecret(key, folder?)`. Er kommt nie in ein Protokoll, ein Ereignis oder die Antwort einer Tür.
+- `get` antwortet mit `{ secret: 'set' }` oder `{ secret: 'unset' }`, mit `invalid: true`, wenn in der Datei etwas steht, das zu keinem Wert führt, oder die Datei gerade nicht lesbar ist. `set` antwortet ebenso, nie mit dem Wert. Setzen darf nur der Besitzer; `null` entfernt das Geheimnis.
+- Den Wert liest nur der Kern, kurz bevor er ihn verwendet: `openSecret(key, folder?)`. `unset` heißt nicht eingerichtet; `failed` und `unavailable` sind Störungen, dann nie ohne Schlüssel weitermachen. Er kommt nie in ein Protokoll, ein Ereignis oder die Antwort einer Tür.
 - Der Port ist `SecretStore` (`src/main/ports/secret-store.ts`), der Adapter `sealedSecretStore(data, cipher)` (`src/main/adapters/app-data/secret-store.ts`). Der Zusammenbau gibt ihn der Schicht als `secrets`; ohne ihn ist jedes Setzen `unavailable`, wie unter Linux ohne Anzeige.
-- Steht ein Geheimnis bisher im Klartext in einer Datei, zieht es mit `moveToSecretStore` (`src/main/settings/secret-move.ts`) um: Die Stelle nennt ihre `values` und sagt, wie sie Verweise schreibt (`adopt`), schon geschriebene findet (`adopted`) und den Klartext entfernt (`clear`). Scheitert etwas, bleibt der alte Wert unverändert. Das Ergebnis zeigt `SecretMoveState` in der Zeile der Einstellungsseite.
+- Steht ein Geheimnis bisher im Klartext in einer Datei, zieht es mit `moveToSecretStore` (`src/main/settings/secret-move.ts`) um: Die Stelle nennt ihre `values` und sagt, wie sie Verweise schreibt (`adopt`), schon geschriebene findet (`adopted`) und den Klartext entfernt (`clear`). Scheitert etwas, bleibt der alte Wert unverändert. `clear` entfernt genau `values`, nichts, was inzwischen dazukam. Ein späterer Lauf bringt neue Werte nach; weicht ein Klartext vom abgelegten Wert ab, bleibt er liegen (`plaintext-left`). Das Ergebnis zeigt `SecretMoveState` in der Zeile der Einstellungsseite.
 
 Tests nehmen `memorySecretStore` (`tests/fakes/secret-store.ts`); `break` nimmt den Schlüsselbund weg.
 

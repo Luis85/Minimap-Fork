@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import type { SettingReading, StoredSetting } from '../../shared/setting-definitions/read'
 import { secretRefSchema, type SecretReading, type SecretRef } from '../../shared/setting-definitions/secret'
+import type { Logger } from '../ports/logger'
 import type { SecretStore } from '../ports/secret-store'
 
 /** Gilt, solange niemand einen Schlüsselbund übergibt: Es lässt sich kein Geheimnis setzen. */
@@ -10,6 +11,26 @@ export const noSecretStore: SecretStore = {
   read: async () => ({ reason: 'unavailable' }),
   has: () => false,
   remove: () => undefined
+}
+
+/**
+ * Entfernt Werte, auf die kein Verweis mehr zeigt. Scheitert es, etwa weil die Datei gesperrt ist, steht es im Protokoll,
+ * und der nächste Aufruf versucht es noch einmal, auch ohne eigenen Verweis: Aus der Datei kennt ihn dann niemand mehr.
+ */
+export function createSecretRemover(store: SecretStore, log: Pick<Logger, 'error'>) {
+  const left = new Map<string, SecretRef>()
+  return (...refs: readonly SecretRef[]): void => {
+    for (const ref of refs) left.set(ref.secret, ref)
+    for (const [id, ref] of left) {
+      const failed = store.remove(ref)
+      if (failed) {
+        // Die übrigen träfen auf dasselbe Hindernis und warteten jedes Mal neu darauf.
+        log.error('secrets.remove', failed.reason)
+        return
+      }
+      left.delete(id)
+    }
+  }
 }
 
 /**

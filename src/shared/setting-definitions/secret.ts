@@ -11,7 +11,7 @@ export type SecretRef = v.InferOutput<typeof secretRefSchema>
 
 /**
  * Was jede Tür über ein Geheimnis erfährt. `invalid`: In der Datei steht etwas, das zu keinem Wert im Schlüsselbund
- * führt; es gilt als nicht gesetzt.
+ * führt, oder die Datei lässt sich gerade nicht lesen; es gilt als nicht gesetzt.
  */
 export interface SecretReading {
   readonly secret: 'set' | 'unset'
@@ -23,7 +23,7 @@ export type SecretFailure = 'unavailable' | 'failed'
 
 /**
  * Was aus Geheimnissen im Klartext wurde. Mit `unavailable` und `failed` ist nichts umgezogen, der alte Wert liegt
- * unverändert da. `plaintext-left`: Die Werte gelten aus dem Schlüsselbund, der Klartext ließ sich aber noch nicht
- * entfernen; der nächste Lauf holt es nach.
+ * unverändert da. `plaintext-left`: Die Werte gelten aus dem Schlüsselbund, der Klartext liegt aber noch da, weil er sich
+ * nicht entfernen ließ (der nächste Lauf holt es nach) oder weil er vom abgelegten Wert abweicht.
  */
 export type SecretMoveResult = { readonly moved: true } | Refused<SecretFailure | 'plaintext-left'>

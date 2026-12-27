@@ -11,7 +11,7 @@
  * Liest die Schicht eine Ablage neu, meldet sie jeden Wert darin, den sie zuletzt anders herausgab: Ein zweiter Prozess
  * oder der Nutzer selbst kann die Datei geändert haben. Was Rechte trägt, liest sie immer neu, damit eine strengere Wahl
  * sofort gilt; die übrigen Werte für alle Ordner bleiben gemerkt, bis hier etwas neu liest. Ist die Datei dann gerade
- * nicht lesbar, gelten sie weiter, auch nach einem `set`.
+ * nicht lesbar, gelten sie weiter, auch nach einem `set`. Ein Geheimnis kommt wie die Rechte immer frisch.
  *
  * Von einem Geheimnis (app-rahmen/123, E134) hält die Datei nur den Verweis, der Wert liegt im Schlüsselbund. Jede Tür
  * erfährt „gesetzt“ oder „nicht gesetzt“; den Wert öffnet nur der Kern selbst (`openSecret`).
@@ -41,7 +41,7 @@ import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
 import type { SecretStore } from '../ports/secret-store'
 import type { ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../ports/setting-values'
-import { noSecretStore, secretReading, storedSecret } from './secrets'
+import { createSecretRemover, noSecretStore, secretReading, storedSecret } from './secrets'
 
 /** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. `unavailable` nur bei einem Geheimnis: kein Schlüsselbund. */
 type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed' | 'unavailable'
@@ -159,7 +159,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 }) {
   const serially = createSerially()
   const delivered = createDelivered()
-  /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur für Einstellungen ohne Rechte. */
+  const dropSecrets = createSecretRemover(secrets, log)
+  /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur, wo `isOwned` nicht gilt. */
   let app: StoredSettings | undefined
   /** Seit `app` wurde hier geschrieben: Das nächste Lesen holt die Datei neu. */
   let isStale = false
@@ -197,10 +198,10 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   }
 
   /** Meldet einmal jede Einstellung aus `place`, die hier anders herausging, als `stored` sagt. */
-  function reportDeviations(place: Place, stored: StoredSettings, isRightsOnly = false): void {
+  function reportDeviations(place: Place, stored: StoredSettings, isOwnedOnly = false): void {
     const deviating = delivered.keys(place).filter((key) => {
       const definition = definitionOf(key) as SettingDefinition
-      if (isRightsOnly && !definition.rights) return false
+      if (isOwnedOnly && !isOwned(definition)) return false
       return delivered.differs(key, place, readingIn(definition, storedIn(stored, key)))
     })
     // Erst alle vergessen: Wer das erste Ereignis hört und dabei liest, meldete die übrigen sonst ein zweites Mal.
@@ -211,7 +212,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Liest die Ablage im Profil neu und meldet, was abweicht. */
   function reload(profile: ProfilePlace): StoredSettings {
     const stored = store.read(profile)
-    // Gerade nicht lesbar merkt sich niemand, und was ohne Rechte schon gemerkt ist, gilt so lange weiter.
+    // Gerade nicht lesbar merkt sich niemand, und was schon gemerkt ist, gilt so lange weiter, außer bei `isOwned`.
     const isKept = profile.storage === 'app' && isBusy(stored) && app !== undefined
     if (profile.storage === 'app' && !isBusy(stored)) {
       app = stored
@@ -221,9 +222,9 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     return stored
   }
 
-  /** Was statt `stored` gilt: ohne Rechte der gemerkte Stand, solange die Datei gerade nicht lesbar ist. */
+  /** Was statt `stored` gilt: der gemerkte Stand, solange die Datei gerade nicht lesbar ist, nie bei `isOwned`. */
   const heldOver = (profile: ProfilePlace, definition: SettingDefinition, stored: StoredSettings): StoredSettings =>
-    profile.storage === 'app' && !definition.rights && isBusy(stored) ? (app ?? stored) : stored
+    profile.storage === 'app' && !isOwned(definition) && isBusy(stored) ? (app ?? stored) : stored
 
   function storedAt(profile: ProfilePlace, definition: SettingDefinition): StoredSettings {
     if (profile.storage === 'app' && app && !isStale && !isOwned(definition)) return app
@@ -282,22 +283,32 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     return answer
   }
 
-  /** Der Verweis auf ein Geheimnis, wie er jetzt in der Datei steht. */
-  const refAt = (profile: ProfilePlace, key: string, definition: Secret) =>
-    storedSecret(storedIn(storedAt(profile, definition), key)).value
+  /** Der Verweis auf ein Geheimnis, wie er jetzt in der Datei steht; `unreadable`, wenn sie sich nicht lesen lässt. */
+  function refAt(profile: ProfilePlace, key: string, definition: Secret) {
+    const stored = storedAt(profile, definition)
+    if ('reason' in stored) return { unreadable: stored.reason }
+    return { ref: storedSecret(storedIn(stored, key)).value }
+  }
 
   /**
    * Legt den neuen Wert neben den alten und tauscht dann den Verweis: Scheitert etwas, gilt der alte weiter. `null`
-   * entfernt das Geheimnis, auch ohne Schlüsselbund.
+   * entfernt das Geheimnis, auch ohne Schlüsselbund. Ist die Datei gerade nicht lesbar, schreibt es nicht: Der alte
+   * Verweis ginge verloren, und sein Wert bliebe für immer im Schlüsselbund.
    */
   async function setSecret(profile: ProfilePlace, key: string, definition: Secret, value: string | null) {
     const put = value === null ? { ref: null } : await secrets.put(value)
     if ('reason' in put) return put
     // Ab hier ohne Warten: Zwei `set` zugleich sehen je den Verweis des anderen.
     const old = refAt(profile, key, definition)
+    if (old.unreadable === 'io') {
+      log.error('setting-values.read', old.unreadable)
+      if (put.ref) dropSecrets(put.ref)
+      return { reason: 'failed' } as const
+    }
     const answer = setInProfile(profile, key, definition, put.ref)
-    const unused = 'reason' in answer ? put.ref : old
-    if (unused) secrets.remove(unused)
+    const unused = 'reason' in answer ? put.ref : old.ref
+    // Auch ohne eigenen Verweis: Was beim letzten Mal liegen blieb, geht jetzt vielleicht.
+    dropSecrets(...(unused ? [unused] : []))
     return 'reason' in answer ? answer : ({ secret: put.ref ? 'set' : 'unset' } as const)
   }
 
@@ -324,7 +335,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
     /**
      * Öffnet ein Geheimnis für den Kern selbst, der es gleich verwendet. Der Wert geht durch keine Tür und steht in keinem
-     * Protokoll, Journal oder Ereignis.
+     * Protokoll, Journal oder Ereignis. `unset` heißt nicht eingerichtet; lässt sich die Datei nicht lesen, ist es
+     * `failed`.
      */
     async openSecret(
       key: SecretKey<D> & string,
@@ -333,7 +345,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       const definition = definitions[key as keyof D] as unknown as Secret
       const place = placeOf(key, definition, folder)
       if (!place || !('profile' in place)) return { reason: 'folder-required' }
-      const ref = refAt(place.profile, key, definition)
+      const { ref, unreadable } = refAt(place.profile, key, definition)
+      if (unreadable) return { reason: 'failed' }
       if (!ref) return { reason: 'unset' }
       const read = await secrets.read(ref)
       if ('value' in read) return read
