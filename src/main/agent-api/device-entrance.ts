@@ -27,7 +27,7 @@ interface Routes {
   subscribe(operation: AgentStream, request: OperationRequest, pass: DevicePass): ReturnType<Onward['subscribe']>
 }
 
-export type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
+type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
 
 export interface DeviceParts {
   devices?: DeviceRegister | undefined

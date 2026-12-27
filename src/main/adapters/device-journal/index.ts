@@ -93,46 +93,53 @@ export function fileDeviceJournal(
     if (times) times.set(entry.device, Math.max(entry.at, times.get(entry.device) ?? 0))
   }
 
-  /** Einmal einlesen, auch die Drosselung übersteht einen Neustart. Im Speicher bleiben nur Zeitpunkte. */
-  async function load() {
-    if (last) return last
-    const names = await readdir(folder, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+  function generations() {
+    return readdir(folder).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return []
       throw error
     })
+  }
+
+  async function scan(path: string) {
+    const meta = await lstat(path)
+    const text = meta.isFile() && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
+    let bytes = text?.endsWith('\n') ? Buffer.byteLength(text) : maxBytes
+    for (const line of text?.split('\n') ?? []) {
+      if (!line) continue
+      const entry = parse(action, line)
+      if (entry) remember(entry)
+      else bytes = maxBytes
+    }
+    return { bytes, modified: meta.mtimeMs }
+  }
+
+  /** Einmal einlesen, auch die Drosselung übersteht einen Neustart. Im Speicher bleiben nur Zeitpunkte. */
+  async function load() {
+    if (last) return last
+    const names = await generations()
     let tail = { number: 0, bytes: maxBytes, path: '', modified: 0 }
     for (const file of names) {
-      const match = FILE.exec(file.name)
+      const match = FILE.exec(file)
       if (!match) continue
       const number = Number(match[1])
-      const path = join(folder, file.name)
-      const meta = await lstat(path)
-      const text = meta.isFile() && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
-      let bytes = text?.endsWith('\n') ? Buffer.byteLength(text) : maxBytes
-      for (const line of text?.split('\n') ?? []) {
-        if (!line) continue
-        const entry = parse(action, line)
-        if (entry) remember(entry)
-        else bytes = maxBytes
-      }
-      if (number > tail.number) tail = { number, path, bytes, modified: meta.mtimeMs }
+      const path = join(folder, file)
+      const state = await scan(path)
+      if (number > tail.number) tail = { number, path, ...state }
     }
     last = tail
     return tail
   }
 
+  async function refresh() {
+    if (!last) return
+    const current = last
+    const newer = (await generations()).some((name) => Number(FILE.exec(name)?.[1]) > current.number)
+    const file = current.number && !newer ? await lstat(current.path).catch(() => undefined) : undefined
+    if (!file?.isFile() || file.size !== current.bytes || file.mtimeMs !== current.modified) last = undefined
+  }
   async function append(entry: Entry, retry = true): Promise<void> {
     // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
-    if (last) {
-      const current = last
-      const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return []
-        throw error
-      })
-      const newer = names.some((name) => Number(FILE.exec(name)?.[1]) > current.number)
-      const file = current.number && !newer ? await lstat(current.path).catch(() => undefined) : undefined
-      if (!file?.isFile() || file.size !== current.bytes || file.mtimeMs !== current.modified) last = undefined
-    }
+    await refresh()
     const tail = await load()
     if (entry.result === 'rate-limited') {
       const previous = limited.get(entry.device)
