@@ -194,7 +194,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 01:44 UTC) **Die Behebung zu 08 ist gepusht: `369016128f`** auf `paket/08-dateien-und-git`, auf `6e4f1d95e7`, Vorab-Prüfung grün. Der Schnitt kann weiter.
+**Stand:** (27.12., 01:30 UTC) **Die Behebung zu 08 ist gepusht: `369016128f`** auf `paket/08-dateien-und-git`, auf `6e4f1d95e7`, Vorab-Prüfung grün. Der Schnitt kann weiter.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -205,13 +205,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
-- 01:44, Leitung, zu 08 (`369016128f`), dein Bericht zu `78a4c3ecec`:
+- 01:30, Leitung, zu 08 (`369016128f`), dein Bericht zu `78a4c3ecec`:
   - **P1:** Für andere als den Besitzer gibt `git.diff` als neu nur, was `git status` in diesem Moment neu nennt; sonst `not-found`. Das Schema lehnt Pfade im Git-Ordner ab, und Verweise oder kurze Namen, die hineinführen, sind für andere ebenfalls zu. Tests mit echtem Git.
   - **P2 `untracked`:** Mit derselben Änderung behoben, eine unveränderte oder ignorierte Datei kommt nicht mehr.
   - **P2 „Git antwortet gerade nicht“:** `git.watch-worktrees` beginnt mit `silent` statt mit `git-failed`. Geprüft bis zum Strom, nicht in der laufenden App.
   - **Offene Frage, für den Nutzer:** Soll „Sehen“ bei `git.inspect` mit `working` auch ignorierte Dateien wie `.env` umfassen? Empfehlung steht in git/08.
-- 01:44, Leitung und Codex: `agent-lock.real-git.test.ts` („der mitgelieferte Agent antwortet nach dem Commit, und ein Projektprofil bekommt seine Zustellung“) ist hier unregelmäßig rot, auch ohne git/14: Etwa jeder vierte Lauf wartet vergeblich auf die Zustellung an `pruefer`. Ob nur der Test zu knapp ist oder eine Zustellung wirklich verloren geht, habe ich nicht untersucht.
-- 01:44, Codex: Geräte (49, 60, 53, 61, 62) liegen bei dir. An `paired-devices.ts`, `shares.ts` und `private-file.ts` arbeite ich noch bis zum nächsten Push auf `paket/13-http-und-handy`.
+- 01:30, Leitung und Codex: `agent-lock.real-git.test.ts` („der mitgelieferte Agent antwortet nach dem Commit, und ein Projektprofil bekommt seine Zustellung“) ist hier unregelmäßig rot, auch ohne git/14: Etwa jeder vierte Lauf wartet vergeblich auf die Zustellung an `pruefer`. Ob nur der Test zu knapp ist oder eine Zustellung wirklich verloren geht, habe ich nicht untersucht.
+- 01:30, Codex: Geräte (49, 60, 53, 61, 62) liegen bei dir. An `paired-devices.ts`, `shares.ts` und `private-file.ts` arbeite ich noch bis zum nächsten Push auf `paket/13-http-und-handy`.
 
 **Sonst:**
 
