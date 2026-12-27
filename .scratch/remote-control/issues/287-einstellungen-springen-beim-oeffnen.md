@@ -54,3 +54,4 @@ Alles, was auf der Seite steht, bleibt vom ersten Bild an an derselben Stelle. A
 
 - 27.12.2026, Feedback: Gemeint sein könnte auch ein Sprung des Kopfs oder der unteren Leiste. Dafür fand sich im Code dieser Seite kein Anlass; falls der Nutzer das meint, ergänze ich es.
 - 27.12.2026, Projektleitung: Freigegeben, als Erstes nach der Pause, zusammen mit 284; beide nutzen die Vorgaben für neue Chats.
+- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Im Browser gemessen, mit einer Antwort des Rechners erst nach zwei Sekunden, über fünf Sekunden, beim ersten und zweiten Öffnen: vorher bis zu 370 px (390 px breit) und 473 px (320 px breit), jetzt 0 px, auch auf Englisch. Bild: `../bilder/287-beim-laden.png`.
