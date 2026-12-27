@@ -7,6 +7,7 @@ import { startNative } from '@src/main/sessions'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { deferred } from '@tests/support/deferred'
 import { chat } from './device-chat'
 
 it('startet den ersten Auftrag im Lesemodus, selbst wenn ein anderes Profil zuerst angeboten wird', async () => {
@@ -71,6 +72,25 @@ it.each(['agent:hans', 'client:git', 'plugin:auto'])(
     expect(start).toHaveBeenCalledTimes(2)
   }
 )
+
+it('lässt nur ein Gerät gleichzeitig in denselben Lauf lenken', async () => {
+  const { phone, second, provider, begin } = await chat()
+  await begin()
+  const entered = deferred<void>()
+  const finish = deferred<void>()
+  provider.steer = vi.fn(async () => {
+    entered.resolve()
+    await finish.promise
+    return { value: true as const }
+  })
+  const { sequence } = (await phone.read())!
+  const first = phone.steer('Eins', sequence)
+  await entered.promise
+  expect(await second.steer('Zwei', sequence)).toEqual({ reason: 'changed' })
+  finish.resolve()
+  expect(await first).toEqual({ value: true })
+  expect(provider.steer).toHaveBeenCalledOnce()
+})
 
 it('bindet ans letzte Lenken, nicht an laufende Textausgabe, und ergänzt die Laufkennung selbst', async () => {
   const { phone, second, provider, begin, sessionId, item } = await chat()
@@ -230,7 +250,7 @@ it.each(['client:fremd', 'agent:zweiter', 'plugin:analyse'])(
     if ('reason' in found) throw Error(found.reason)
     expect(await found.value.resume()).toHaveProperty('value')
     const start = vi.spyOn(next, 'start')
-    const phone = nativeAccess(resumed, found.value, () => true, catalogueTexts('de'))
+    const phone = nativeAccess(new WeakSet(), resumed, found.value, () => true, catalogueTexts('de'))
     expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
     expect(start.mock.calls[0]![0].config.profile).toBe('approval')
   }

@@ -26,11 +26,20 @@ export async function chat() {
       }
     }
   })
+  const steering = new WeakSet<typeof item>()
   const access = { open: true, connected: true, paired: true }
   const expired = vi.fn()
   function device(id: string) {
     const order: DeviceOrder = { id, valid: () => access.paired, expired }
-    return nativeAccess(registry, item, () => access.open && access.connected, catalogueTexts('de'), undefined, order)
+    return nativeAccess(
+      steering,
+      registry,
+      item,
+      () => access.open && access.connected,
+      catalogueTexts('de'),
+      undefined,
+      order
+    )
   }
   async function begin(profile: NativeProfile = 'read-only', by = 'interactive') {
     const input = { ...draft, commandId: String(item.snapshot.sequence), options: { ...draft.options, profile } }
@@ -52,7 +61,8 @@ export async function chat() {
     session: () => absolutePath('/a'),
     project: () => undefined,
     hasWindow: () => true,
-    writer: (_id, current, order) => nativeAccess(registry, item, current, catalogueTexts('de'), undefined, order)
+    writer: (_id, current, order) =>
+      nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, order)
   })
   return { ...parts, connection, access, expired, phone: device('eins'), second: device('zwei'), begin, finish }
 }

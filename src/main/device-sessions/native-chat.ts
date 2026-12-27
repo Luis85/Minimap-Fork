@@ -16,8 +16,6 @@ import type { NativeItem } from './sources'
 
 export type { DeviceOrder }
 
-const steering = new WeakSet<NativeItem>()
-
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
   const config = state.phase === 'active' ? state.config : ownerOptions(item.entry)
@@ -53,6 +51,7 @@ function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteR
 }
 
 export function nativeAccess(
+  steering: WeakSet<NativeItem>,
   sessions: NativeSessions,
   item: NativeItem,
   current: () => boolean,
