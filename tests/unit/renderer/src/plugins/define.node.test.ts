@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
@@ -48,6 +49,25 @@ describe('Renderer-Teile der Erweiterungen (erweiterungen/03)', () => {
     defineRendererPlugin(moving, { pages: {}, views: { view: { load } } })
     const part = defineRendererPlugin(moving, { pages: {}, views: { view: { load, kept: () => [] } } })
     expect(part.views?.view.kept()).toEqual([])
+  })
+
+  it('verlangt auch ohne Umzug die geprüften Angaben für geparkte Inhalte', () => {
+    const view = {
+      regions: ['pane'],
+      title: () => 'Probe',
+      stored: false,
+      keep: 'mounted',
+      params: v.object({ id: v.string() })
+    } as const
+    const fixed = definePlugin({ id: 'bleibt', settings: {}, menuCommands: {}, pages: {}, views: { view } })
+    const load = async () => ({ default: page })
+    // @ts-expect-error Dem geparkten Inhalt fehlt die Kennung aus dem Schema.
+    defineRendererPlugin(fixed, { pages: {}, views: { view: { load, kept: () => [{ params: { nummer: 1 } }] } } })
+    const part = defineRendererPlugin(fixed, {
+      pages: {},
+      views: { view: { load, kept: () => [{ params: { id: 'a' } }] } }
+    })
+    expect(part.views?.view.kept?.()).toEqual([{ params: { id: 'a' } }])
   })
 
   it('eine Seite ist gleich geladen oder lazy', () => {

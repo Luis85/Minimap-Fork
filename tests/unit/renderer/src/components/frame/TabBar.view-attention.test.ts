@@ -2,6 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
+import { probeManifest, userProbe } from '@tests/support/user-probe'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
@@ -21,6 +22,7 @@ async function mountBar(language: 'de' | 'en' = 'de') {
   const terminal = draftView('probe.session', { name: 'session' })
   const describe = () => ({ title: 'Probe', ...(asks.value !== undefined && { attention: asks.value }) })
   const views = [probe, terminal].map(({ view }) => ({ ...view, describe }))
+  usePluginRegisterStore().connectUsers(() => [userProbe(probeManifest('probe'))])
   usePluginRegisterStore().connectViews(() => [{ id: 'probe', slots: {} as never, capabilities: {}, views }])
   useSessionsStore().sessions = [session({ id: 's1', status: 'needs-you' })]
   const view = useViewStore()
@@ -48,6 +50,22 @@ describe('„braucht dich“ aus einer Ansicht', () => {
     asks.value = ''
     await flushPromises()
     expect(page().find('.tab-status').exists()).toBe(false)
+  })
+
+  it('zeigt den Hinweis nur, solange die Erweiterung läuft', async () => {
+    const { asks, page } = await mountBar()
+    const register = usePluginRegisterStore()
+    asks.value = 'Freigabe offen'
+    await flushPromises()
+    expect(page().get('.tab-status-word').text()).toBe(messagesFor('de').status.session['needs-you'])
+    register.setEnabled('probe', false)
+    await flushPromises()
+    expect(register.running.has('probe')).toBe(false)
+    expect(page().find('.tab-status').exists()).toBe(false)
+    expect(page().attributes('aria-label')).not.toContain('Freigabe offen')
+    register.setEnabled('probe', true)
+    await flushPromises()
+    expect(page().attributes('title')).toContain('Freigabe offen')
   })
 
   it('meldet die Ansicht dieselbe Session, die dich schon braucht, zählt sie einmal', async () => {

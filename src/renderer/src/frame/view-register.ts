@@ -32,6 +32,8 @@ type ViewTypeRead = { readonly type: string } | { readonly reason: 'unknown-type
 export interface ViewRegister {
   /** Alle eingetragenen Ansichten, in der Folge der Anmeldung. */
   readonly all: readonly RegisteredView[]
+  /** Läuft die Erweiterung gerade? Ihre Einträge bleiben auch beim Abschalten im Register. */
+  runs(plugin: string): boolean
   /** Die Ansicht zu einer Typ-ID. */
   get(type: string): RegisteredView | undefined
   /**
@@ -112,6 +114,7 @@ export function registerViews(
   }
   return {
     all: registered,
+    runs,
     get: (type) => registered.find((view) => view.type === type),
     typeOf(name, params) {
       const named = registered.filter((view) => nameOf(view) === name)

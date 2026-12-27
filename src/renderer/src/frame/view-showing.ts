@@ -44,6 +44,10 @@ function written(_key: string, value: unknown): unknown {
   if (value instanceof Map) return { map: [...value] }
   if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
   if (!isData(value)) throw new TypeError('view-params-not-data')
+  if (value === undefined) return { undefined: true }
+  // Ein Feld namens „set“ ist kein Set. Nur die Feldnamen ordnen, die Folge einer Liste bleibt maßgeblich.
+  if (typeof value === 'object' && value !== null && !Array.isArray(value))
+    return { record: Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) }
   return value
 }
 
@@ -125,7 +129,7 @@ export function readNamed(register: ViewRegister, name: string, params: unknown)
 /** Warum ein Inhalt dich braucht (`attention` aus `describe`), leer für nein; ein Wurf ist kein Grund. */
 export function attentionOfNamed(register: ViewRegister, name: string, params: unknown): string {
   const read = readNamed(register, name, params)
-  if (!('view' in read)) return ''
+  if (!('view' in read) || !register.runs(read.view.plugin)) return ''
   try {
     return read.view.describe?.(read.params).attention ?? ''
   } catch {

@@ -7,6 +7,8 @@ import type { Frame } from '@src/renderer/src/frame/main-view'
 import { homeOf, identityOf, openingOf } from '@src/renderer/src/frame/view-identity'
 import { registerViews, type RegisteredView } from '@src/renderer/src/frame/view-register'
 import type { View } from '@src/renderer/src/frame/view-history'
+import { lifeOf } from '@src/renderer/src/frame/view-lifetime'
+import { readView, sameRead } from '@src/renderer/src/frame/view-showing'
 import { sid } from '@tests/fakes/session-id'
 
 const session = {
@@ -48,6 +50,36 @@ describe('identityOf', () => {
     expect(identityOf(files.view, { path: 'a.md' })).not.toBe(identityOf(files.view, { path: 'b.md' }))
     expect(identityOf(chat.view, {})).not.toBe(identityOf(terminal.view, {}))
     expect(identityOf(chat.view, undefined)).not.toBe(identityOf(terminal.view, undefined))
+  })
+})
+
+describe('Verschiedene Inhalte am selben Platz', () => {
+  const view = draftView('probe.wahl', {
+    params: v.object({ id: v.unknown() }),
+    identity: { of: 'wahl', param: 'id' }
+  }).view
+  const views = registerViews([{ id: 'probe', views: [view] }])
+  const read = (id: unknown) => readView(views, view.type, { id })
+
+  it.each([
+    ['Set', new Set(['a']), { set: ['a'] }],
+    ['Map', new Map([['k', 1]]), { map: [['k', 1]] }],
+    ['Zahl', Infinity, { number: 'Infinity' }],
+    ['leerer Wert', [undefined], [null]],
+    ['verschachtelt', { wert: new Set(['a']) }, { wert: { set: ['a'] } }]
+  ] as const)('verwechselt %s nicht mit gewöhnlichen Angaben', (_name, first, next) => {
+    const now = frame(0, { kind: view.type, id: first } as unknown as View)
+    const target = { view: view.type, params: { id: next } }
+    expect(lifeOf(views, now, view, { id: first })).toBe('drawn')
+    expect(openingOf(views, now, undefined, target)).toEqual({ fromRight: false })
+    expect(lifeOf(views, now, view, target.params)).toBe('gone')
+    const after = read(next)
+    expect(sameRead(read(first), after)).toBe(after)
+  })
+
+  it('erkennt dieselben Felder bei einer anderen Reihenfolge wieder', () => {
+    const first = read({ sitzung: 'a', wahl: 3 })
+    expect(sameRead(first, read({ wahl: 3, sitzung: 'a' }))).toBe(first)
   })
 })
 

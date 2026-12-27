@@ -33,7 +33,7 @@ export interface ViewPart<P = unknown> {
    * Was von ihr lebt, auch ohne Platz (geparkt), mit den Angaben, wie ihr Schema sie gab; ein anderes `build` baut neu.
    * Nur mit `keep: 'mounted'`, und mit `moves` Pflicht.
    */
-  kept?(): readonly { readonly params: unknown; readonly build?: number }[]
+  kept?(): readonly { readonly params: P; readonly build?: number }[]
   /**
    * Hält dieser Inhalt Ungespeichertes, oder schreibt er gerade noch? Sie fragt und sichert nichts und gilt auch für
    * einen Inhalt, den niemand zeichnet: verdeckt, noch nicht geladen oder ausgefallen und abgebaut. Darum liegt ein

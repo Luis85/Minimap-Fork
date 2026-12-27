@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { mountWithApp } from '@tests/unit/mount'
+import { mountWithApp, unmountLeftovers } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import { sid } from '@tests/fakes/session-id'
 import { liveText } from '@src/renderer/src/composables/use-announcer'
@@ -42,6 +42,8 @@ async function mountBar() {
 const tabsOf = (wrapper: Awaited<ReturnType<typeof mountBar>>['wrapper']) => wrapper.findAll('[role="tab"]')
 
 afterEach(() => {
+  // Sonst erreicht eine gebündelte Ansage noch den Live-Bereich des nächsten Tests.
+  unmountLeftovers()
   vi.useRealTimers()
   liveText.value = ''
 })
