@@ -162,6 +162,43 @@ describe('Eingaben und Meldungen beim Schreiben', () => {
     }
   )
 
+  it.each([
+    { change: false, timing: 'vorher' },
+    { change: false, timing: 'danach' },
+    { change: true, timing: 'vorher' },
+    { change: true, timing: 'danach' }
+  ])(
+    'wertet bis zum Nachlesen die alte Meldung beim Behalten nicht als gesichert (Eingabe $timing, Wechsel $change)',
+    async ({ change, timing }) => {
+      const second = deferred<FileSaveResult>()
+      const { model: first, confirmOverwrite, saveFile } = setup(() => second.promise)
+      saveFile.mockResolvedValueOnce({ ok: true, hash: 'h2' })
+      confirmOverwrite.mockResolvedValue(false)
+      first.accept(text('x', 'h1'))
+      first.draft.value = 'EINS'
+      expect(await first.save()).toBe(true)
+      first.draft.value = 'DREI'
+      const saving = first.save()
+      await Promise.resolve()
+      const model = change ? setup().model : first
+      if (change) model.restore(first.snapshot()!)
+      model.accept(text('x', 'h1'))
+      second.resolve({ ok: false, reason: 'changed', message: 'Konflikt' })
+      expect(await saving).toBe(false)
+      await vi.waitFor(() => expect(model.saving.value).toBe(false))
+      expect(model.notice.value).toBe('changed')
+      expect(model.needsRead()).toBe(true)
+      if (timing === 'vorher') model.draft.value = 'x'
+      model.keep()
+      if (timing === 'danach') model.draft.value = 'x'
+      expect(model.dirty.value).toBe(true)
+      model.accept(text('FREMD', 'h3'))
+      expect(model.draft.value).toBe('x')
+      expect(model.dirty.value).toBe(true)
+      expect(model.notice.value).toBe('changed')
+    }
+  )
+
   it('behält beim gescheiterten Zusammenführen die Rücknahme vor einem weiteren fremden Stand', async () => {
     const write = deferred<FileSaveResult>()
     const { model } = setup(() => write.promise)

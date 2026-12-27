@@ -175,7 +175,8 @@ export function createEditModel(options: EditModelOptions) {
     const wanted = notice.value
     notice.value = undefined
     if (!wanted) return
-    if (isEditable(latest.value)) {
+    // Während des Nachlesens kann die letzte Meldung noch aus einem früheren Auftrag stammen.
+    if (isEditable(latest.value) && !needsRead()) {
       base.value = { text: toLf(latest.value.text), hash: latest.value.hash }
     } else if (wanted === 'missing') {
       base.value = { text: undefined, hash: null }
@@ -234,6 +235,11 @@ export function createEditModel(options: EditModelOptions) {
     }
     writing.value = undefined
     deferred = undefined
+    applyDeferred(receipt, same)
+  }
+
+  /** Eine Meldung während des Schreibens kann die Antwort nur ergänzen, nicht ersetzen. */
+  function applyDeferred({ update, confirmed, conflict }: WriteReceipt, same: boolean): void {
     const matchesDraft = isEditable(update) && toLf(update.text) === draft.value
     // Nach einer Ablehnung belegt weder die Meldung vor dem Auftrag noch ein währenddessen
     // gemeldeter gleicher Text die Fassung auf der Platte. Auch „Meine Fassung behalten“ muss
