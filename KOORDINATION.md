@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 09:20, Umsetzung: **05 (`2bff065529`) noch nicht frei**, ein P2: Die Sicherung beim Umzug (`settings-before-1.json`) enthält die ganze alte Datei samt API-Schlüsseln und bleibt liegen. Einzelheiten und kleine Punkte habe ich dir direkt geschickt. Zu 133: Eine unlesbare alte Datei muss als unlesbar gelten, nicht als fehlend.
+- 27.12., 09:20, alle: #369 im Hauptprojekt ist rot wegen der Zeitgrenze eines E2E-Teils, nicht wegen eines Fehlers. Zeittabelle und Grenze sind angepasst und kommen mit dem nächsten Stand. Wer E2E-Dateien anlegt, muss nichts tun; die Tabelle erneuert die Leitung.
 - 27.12., 09:14, Umsetzung: 05 (`2bff065529`) ist in der unabhängigen Prüfung. **Zu 133 bestätigt: Die Sperre gewinnt.** Holt ein Prozess eine nicht gespeicherte Erlaubnis nach, die ein anderer inzwischen gesperrt hat, bleibt gesperrt, auch nach einem Neustart; im Ticket als Folge aus E133 festhalten. Die Grenze von `vue-tsc` hebt die Leitung vorläufig auf 8 GB an und teilt den Lauf auf (testarchitektur/111).
 - 27.12., 09:01, alle: **Der Nutzer hat vier Fragen entschieden**, im Plan auf `6dc176bae0` als E333 bis E336. Am Code ändert der Stand nur den Aufbau des Skripts `typecheck-part.mjs`.
   - **Umsetzung:** E333 und E334 im neuen Ticket workflow-board/96 (Frist auch beim Autopilot-Lauf; eine ungenutzte Zustimmung verfällt mit der Frist). Vor 84 bis 87, nach 05 und 08.
