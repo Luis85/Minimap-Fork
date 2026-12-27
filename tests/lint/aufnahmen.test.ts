@@ -6,7 +6,7 @@ import { globSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { expect, it } from 'vitest'
 import { parse } from 'vue/compiler-sfc'
-import { reportsSurface, unreported } from './aufnahmen-flaechen'
+import { fixedSelectors, reportsSurface, unreported } from './aufnahmen-flaechen'
 
 const root = 'src/renderer/src'
 const read = (file: string) => readFileSync(`${root}/${file}`, 'utf8')
@@ -249,10 +249,11 @@ const reviewed = [
 ]
 
 it('jede weitere schwebende Fläche meldet sich an oder verwendet eine erfasste Hülle', { timeout: 30_000 }, () => {
+  const shared = globSync('**/*.css', { cwd: root }).flatMap((file) => fixedSelectors(read(file)))
   const files = globSync('**/*.vue', { cwd: root })
   const results = files.flatMap((file) => {
     const text = read(file)
-    return unreported(file.replaceAll('\\', '/').replace(/^components\//, ''), text)
+    return unreported(file.replaceAll('\\', '/').replace(/^components\//, ''), text, shared)
   })
   expect(results.sort()).toEqual([...reviewed].sort())
 })
@@ -324,4 +325,27 @@ it('erkennt im Script definierte feste Seitenflächen und unbekannte Stile von a
   expect(unreported('Neu.vue', '<template><aside v-bind:style="props.style" /></template>')).toEqual([
     'Neu.vue (aside)'
   ])
+})
+
+it.each([
+  '<template><section style="position: fixed"/></template>',
+  '<template><div :style="{ position: \'fixed\' }"/></template>',
+  '<template><article class="card" /></template><style scoped>.card { position: fixed }</style>',
+  '<template><output /></template><style>output { top: 0; position:fixed!important }</style>',
+  '<script setup>const box = { position: "fixed" }</script><template><p :style="box"/></template>'
+])('erkennt feste Flächen unabhängig von Rolle, Name und Element %s', (text) => {
+  expect(unreported('Neu.vue', text)).toHaveLength(1)
+})
+
+it('zählt jede Anwendung einer festen CSS-Klasse auch neben einem gemeldeten Menü', () => {
+  const script = '<script setup>useOverlay("menu")</script>'
+  const template = '<template><button/><ul class="panel" role="menu" /><article class="panel" /></template>'
+  expect(unreported('Neu.vue', script + template + '<style>.panel { position:fixed }</style>')).toHaveLength(1)
+})
+
+it('prüft auch feste Flächen aus gemeinsamen Stylesheets neben nativen Popovern', () => {
+  const shared = fixedSelectors('.popup { position: fixed }')
+  expect(
+    unreported('Neu.vue', '<template><div class="popup" popover="auto"/><span class="popup"/></template>', shared)
+  ).toEqual(['Neu.vue (fixed)'])
 })

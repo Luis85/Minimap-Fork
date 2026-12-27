@@ -113,15 +113,53 @@ function mayBeFixed(prop: Element['props'][number]) {
   return fixed.test(prop.loc.source)
 }
 
-function surface(node: Element, fixedStyle: boolean) {
+/** Der letzte Teil eines Selektors bezeichnet das Element selbst. Bei Kombinationen genügt
+ * schon eine passende Klasse, Kennung oder Elementart, damit die Fläche geprüft wird. */
+export function fixedSelectors(css: string): string[] {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  if (!fixed.test(clean)) return []
+  const selectors: string[] = []
+  for (const [, list, rules] of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!list || !rules || !fixed.test(rules)) continue
+    for (const selector of list.split(',')) {
+      const target = selector
+        .trim()
+        .split(/[\s>+~]+/)
+        .at(-1)
+      const key = target?.match(/[.#][\w-]+|^[\w-]+/)?.[0]
+      if (!key) throw new Error('Unbekannter Selektor für eine feste Fläche: ' + selector)
+      selectors.push(key)
+    }
+  }
+  return selectors
+}
+
+function matches(node: Element, selectors: ReadonlySet<string>) {
+  if (selectors.has(node.tag)) return true
+  return node.props.some((prop) => {
+    if (prop.type === 6 && prop.name === 'id') return selectors.has('#' + prop.value?.content)
+    if (prop.type === 6 && prop.name === 'class')
+      return prop.value?.content.split(/\s+/).some((name) => selectors.has('.' + name))
+    if (prop.type !== 7 || prop.arg?.loc.source !== 'class') return false
+    return prop.exp?.loc.source.split(/[^\w-]+/).some((name) => selectors.has('.' + name))
+  })
+}
+
+function fixedElement(node: Element, styles: Set<string>, script: boolean) {
+  // Native Popover prüft das Fenster unabhängig vom Namen vor jeder Antwort.
+  if (node.props.some((prop) => prop.type === 6 && prop.name === 'popover')) return false
+  return matches(node, styles) || node.props.some((prop) => (script ? mayBeFixed(prop) : fixed.test(prop.loc.source)))
+}
+
+function surface(node: Element, local: boolean, styles: Set<string>, script: boolean) {
   const tag = node.tag.toLowerCase()
   if (tag === 'dialog') return 'dialog'
-  if (tag === 'aside' && (fixedStyle || node.props.some(mayBeFixed))) return 'aside'
+  if (tag === 'aside' && (local || node.props.some(mayBeFixed))) return 'aside'
   if (tag === 'teleport') {
     const children = node.children.filter((child) => child.type !== 3)
     if (!children.length || children.some((child) => child.type !== 1 || !delegates.has(child.tag))) return 'Teleport'
   }
-  return roleOf(node)
+  return roleOf(node) ?? (fixedElement(node, styles, script) ? 'fixed' : undefined)
 }
 
 function alwaysClosed(call: ts.CallExpression) {
@@ -154,13 +192,17 @@ function countLayer(node: ts.Node): number {
 }
 
 /** Eine Meldung schützt eine Fläche samt Inhalt. Geschwister außerhalb brauchen eine eigene Meldung. */
-export function unreported(path: string, text: string) {
-  if (!named.test(path) && !/<(?:aside|dialog|teleport)\b|\brole\b/i.test(text)) return []
+export function unreported(path: string, text: string, shared: readonly string[] = []) {
+  const common = shared.filter((selector) => text.includes(selector.replace(/^[.#]/, '')))
+  if (!common.length && !fixed.test(text) && !named.test(path) && !/<(?:aside|dialog|teleport)\b|\brole\b/i.test(text))
+    return []
   const { descriptor, errors } = parse(text, { filename: path })
   if (errors.length) throw new Error(`${path}: ${String(errors[0])}`)
   const setup = ts.createSourceFile('probe.ts', descriptor.scriptSetup?.content ?? '', ts.ScriptTarget.Latest, true)
   const count = setup.statements.reduce((sum, statement) => sum + countLayer(statement), 0)
-  const fixedStyle = descriptor.styles.some((style) => fixed.test(style.content))
+  const local = descriptor.styles.flatMap((style) => fixedSelectors(style.content))
+  const styles = new Set([...local, ...common])
+  const script = fixed.test(setup.text)
   const findings: string[] = []
   let delegated = false
   function visit(node: Child) {
@@ -169,11 +211,12 @@ export function unreported(path: string, text: string) {
       delegated = true
       return
     }
-    const issue = surface(node, fixedStyle)
+    const issue = surface(node, local.length > 0, styles, script)
     if (issue === 'Teleport') {
       const before = findings.length
       node.children.forEach(visit)
       if (before === findings.length) findings.push(issue)
+      else if (findings[before] === 'fixed') findings[before] = issue
     } else if (issue) findings.push(issue)
     else node.children.forEach(visit)
   }
