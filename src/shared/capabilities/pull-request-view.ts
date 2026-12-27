@@ -26,7 +26,7 @@ export const pullRequestView = defineCapability({
       }),
       /** Die Einzelheiten; fragt GitHub, wenn der PR dort liegt. Was fehlt, begründet `problem`. */
       read: method({
-        input: v.object({ root, id: v.string() }),
+        input: v.object({ root, id: v.string(), signal: v.instance(AbortSignal) }),
         output: v.object({ glance: prGlance, view: prView }),
         reasons: ['busy', 'missing'],
         sync: false

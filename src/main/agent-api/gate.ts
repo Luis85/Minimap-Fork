@@ -80,7 +80,7 @@ import {
   type OnwardOptions,
   type WithOnward
 } from './onward'
-import { deviceHandler, deviceCatalog } from './device-views'
+import { deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
 import type {
   AnyOperationHandler,
@@ -229,10 +229,11 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
   const { contributed } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
+  const views = deviceCatalog(operations, kernel)
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
   const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) => {
     if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
-    return deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+    return views.selectHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
   }
 
   /**
@@ -535,7 +536,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   return {
     forDevice: deviceEntrance(parts.devices, {
-      operations: deviceCatalog(operations, kernel),
+      operations: views.operations,
       call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
       subscribe: (operation, request, device) =>
         passed<AgentStream, AsyncIterable<StreamElement>>(operation, request, { device }, follow)

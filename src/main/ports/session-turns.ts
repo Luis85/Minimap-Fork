@@ -63,6 +63,12 @@ export interface SessionTurns {
   sendTurn(
     root: AbsolutePath,
     draft: NativeDraft,
-    options: { current(): boolean; by: string; attended: boolean; checkReferences(): Promise<boolean> }
+    options: {
+      current(): boolean
+      by: string
+      attended: boolean
+      profileSource?: 'device' | 'preserve'
+      checkReferences(): Promise<boolean>
+    }
   ): Promise<NativeReply<Conversation>>
 }

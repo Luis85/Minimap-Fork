@@ -181,7 +181,8 @@ export function createPullRequestClaims(parts: Parts) {
 
   async function claim(root: AbsolutePath, number: number): Promise<boolean> {
     const reply = await using(root, (store) => acquire(store, number))
-    fetches.written(root)
+    // Der Anspruch gilt in jeder Umgebung am Repository: Ein Abruf von davor vergäße ihn dort.
+    fetches.written(root, stateOf(root).repository)
     if ('value' in reply) {
       const [taken] = viewsOf([reply.value])
       remember(root, number, taken)
@@ -227,7 +228,7 @@ export function createPullRequestClaims(parts: Parts) {
     { first, signal = new AbortController().signal }: { first: boolean; signal?: AbortSignal | undefined }
   ): Promise<ClaimReply<PullClaim | null>> {
     const key = JSON.stringify(['claim', repository.toLowerCase(), number])
-    const reply = await fetches.run(root, { key, first, signal }, (until) =>
+    const reply = await fetches.run(root, { key, first, signal, repository }, (until) =>
       reached(
         root,
         within(repository, (store) => store.read(number, until))
@@ -281,7 +282,7 @@ export function createPullRequestClaims(parts: Parts) {
       return 'reason' in removed ? removed : { value: { stale: false, claim: undefined } }
     }
     const reply = await using(root, within(repository, clear))
-    fetches.written(root)
+    fetches.written(root, repository)
     if ('reason' in reply) return reply
     const { stale, claim } = reply.value
     remember(root, number, claim && viewsOf([claim])[0])

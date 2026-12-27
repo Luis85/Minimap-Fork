@@ -6,7 +6,6 @@ import { lazyOperations } from '@src/main/ipc/plugins/core-operations'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { de } from '@src/shared/i18n/de'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
-import { pullRequestOperations } from '@src/shared/plugins/contracts'
 import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
@@ -55,7 +54,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     contributed.add(
       lazyOperations({
         extension: { id: extension, calls: [] },
-        operations: pullRequestOperations,
+        operations: contributed.operations.filter(({ id }) => id.startsWith('pull-requests.')),
         make,
         activate: () => ({}),
         on: { enabled: (_, root) => root === U && enabled },
@@ -70,7 +69,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     ok: true,
     value: { sessions: { sessions: ['eine'] } }
   })
-  expect(inspect).toHaveBeenCalledWith(project, id)
+  expect(inspect).toHaveBeenCalledWith(project, id, expect.any(AbortSignal))
   real.dispose()
   expect(await read()).toEqual({ reason: 'no-access' })
   register('fremd')

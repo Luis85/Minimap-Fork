@@ -6,6 +6,12 @@
 import type { GitFacts } from '../../shared/git/git-location'
 import type { KnowsDataFolder } from './data-folder'
 
+/**
+ * Was unter einem Pfad liegt. `missing`: Dort ist sicher nichts. `unknown`: Es ließ sich nicht feststellen, etwa ohne Recht
+ * oder hinter einem Verweis ins Leere; wer davon abhängig etwas freigibt, sperrt dann.
+ */
+export type SureKind = 'directory' | 'file' | 'other' | 'missing' | 'unknown'
+
 /** Der Zugriff auf die Dateien außerhalb der App. */
 export interface GitFiles extends GitFacts, KnowsDataFolder {
   replaceConflict?(
@@ -29,6 +35,8 @@ export interface GitFiles extends GitFacts, KnowsDataFolder {
   /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */
   realPath?: WorktreeFiles['realPath']
   directoryId?: WorktreeFiles['directoryId']
+  /** Wie `kind`, trennt aber „gibt es nicht“ von „nicht feststellbar“; beim Dateiadapter immer vorhanden. */
+  sureKind?(path: string): Promise<SureKind>
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
