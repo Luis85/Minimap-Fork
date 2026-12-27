@@ -13,7 +13,7 @@
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
       "updated": "2026-12-27T12:22:22Z",
       "state": "arbeitet",
-      "doing": "hat den Übertragskandidaten freigegeben und klärt einen roten Test der CI; prüft daneben die neuen Lieferungen"
+      "doing": "wartet auf die Wiederholung eines CI-Jobs für den Übertrag; prüft daneben die neuen Lieferungen"
     },
     {
       "id": "umsetzung",
@@ -372,8 +372,7 @@
         "agenten-zugriff/62",
         "agenten-zugriff/75"
       ],
-      "started": true,
-      "commit": "d6a5512dfcc13aa5e66f98226958738e3eeaab1f"
+      "started": true
     },
     {
       "id": "paket-03-nachzug",
@@ -548,14 +547,28 @@
       "started": true
     },
     {
+      "id": "paket-05-schicht",
+      "title": "Paket 05, zweiter Teil: Einstellungen umziehen",
+      "benefit": "22 Einstellungen und die Geheimnisse liegen in der neuen, geschützten Schicht.",
+      "tickets": [
+        "app-rahmen/120",
+        "app-rahmen/123",
+        "app-rahmen/143"
+      ],
+      "started": true,
+      "commit": "dc85f8083ecfdea913afb09bc1fec76b1d7b8544",
+      "review": {
+        "verdict": "frei",
+        "commit": "dc85f8083ecfdea913afb09bc1fec76b1d7b8544"
+      }
+    },
+    {
       "id": "paket-05-rest",
       "title": "Paket 05, Rest: Einstellungen",
       "benefit": "Es gibt eine Einstellungsschicht im Kern: ein Format für alle Definitionen, eine Quelle für Seite und Suche, und Einstellungen, die Rechte tragen, ändert nur der Mensch.",
       "tickets": [
-        "app-rahmen/120",
         "app-rahmen/121",
         "app-rahmen/122",
-        "app-rahmen/123",
         "app-rahmen/124",
         "app-rahmen/133",
         "app-rahmen/134",
@@ -567,13 +580,11 @@
         "app-rahmen/140",
         "app-rahmen/141",
         "app-rahmen/142",
-        "app-rahmen/143",
         "erweiterungen/52",
         "erweiterungen/94",
         "agenten-zugriff/73"
       ],
-      "started": true,
-      "commit": "34db0a0c6448626a83a4a2d0231b1372c330f7cd"
+      "started": true
     },
     {
       "id": "paket-06-rest",
@@ -679,7 +690,7 @@
     {
       "id": "CI-1",
       "severity": "P2",
-      "title": "Ein Test der Board-Einstellungen scheitert in der CI gelegentlich",
+      "title": "Eine neue Datei ist kurz halb geschrieben lesbar; ein Test der CI scheitert daran gelegentlich",
       "state": "in Arbeit",
       "rule": "Tests sind verlässlich",
       "owner": "leitung"
@@ -2010,16 +2021,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-27T12:22:23Z",
-    "headline": "Der nächste Übertrag ins Hauptprojekt ist freigegeben; ein roter Test in der CI hält ihn noch auf.",
+    "updated": "2026-12-27T12:23:30Z",
+    "headline": "Der nächste Übertrag ins Hauptprojekt ist freigegeben; es fehlt nur die Wiederholung eines CI-Jobs.",
     "where": [
       "Im Hauptprojekt (#369) liegt unverändert der letzte Übertrag, dort ist die CI grün.",
       "Im neuen Schnitt liegen das Handy am gemeinsamen Tor, Git und Pull Requests für Agenten und der erste Teil der Einstellungen.",
-      "Produkt, UX und Architektur haben den Schnitt freigegeben. Wer zur älteren App zurückgeht, behält seine Chats.",
-      "Einstellungen mit Rechten und der Schutz der Geräte-Kopplung sind geliefert und werden geprüft."
+      "Produkt, UX und Architektur haben den Schnitt freigegeben, alle Electron-Tests unter Linux und Windows sind grün.",
+      "Einstellungen mit Rechten und die Nacharbeit zur Geräte-Kopplung sind geliefert und werden geprüft."
     ],
     "stuck": [
-      "Ein Test der Board-Einstellungen ist in der CI rot. Er war vorher grün, die Ursache wird gerade geklärt.",
+      "Ein CI-Job ist an einem Test gescheitert, der eine neue Datei halb geschrieben las. Er läuft noch einmal.",
       "Protokoll der Geräte und Bildschirmfotos für Agenten brauchen noch Nacharbeit.",
       "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
     ]
@@ -2109,7 +2120,7 @@
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
           "total": 51,
-          "built": 37,
+          "built": 22,
           "proven": 15,
           "delivered": 0,
           "tickets": [
@@ -2169,7 +2180,7 @@
         {
           "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
           "total": 104,
-          "built": 13,
+          "built": 12,
           "proven": 8,
           "delivered": 0,
           "tickets": [
@@ -2331,7 +2342,7 @@
       "metrics": {
         "next": "Der Weg zum Server für Remote Control geht vor; die übrigen Pakete folgen danach",
         "yours": 0,
-        "ready": 23,
+        "ready": 22,
         "criteria": {
           "done": 446,
           "total": 1563
@@ -2341,13 +2352,13 @@
             "id": "erweiterungen",
             "title": "Erweiterungen",
             "total": 44,
-            "built": 5
+            "built": 3
           },
           {
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 31
+            "built": 30
           },
           {
             "id": "sessions",
@@ -2359,7 +2370,7 @@
             "id": "app-rahmen",
             "title": "Einstellungen und App",
             "total": 26,
-            "built": 19
+            "built": 6
           },
           {
             "id": "workflow-board",
@@ -3395,7 +3406,7 @@
               {
                 "id": "agenten-zugriff/62",
                 "title": "Protokoll der Handlungen eines Geräts",
-                "built": true
+                "built": false
               },
               {
                 "id": "agenten-zugriff/63",
@@ -4692,12 +4703,12 @@
               {
                 "id": "app-rahmen/121",
                 "title": "Einstellungsseite und Suche aus den Definitionen",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/122",
                 "title": "settings.list, describe, get, set und watch im Katalog",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/123",
@@ -4707,57 +4718,57 @@
               {
                 "id": "app-rahmen/124",
                 "title": "Regel: Einstellungen nur über die Schicht",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/133",
                 "title": "Kern-Einstellungen, die Rechte tragen, als Definitionen",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/134",
                 "title": "Zustand der Oberfläche je Ordner verlässt settings.json",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/135",
                 "title": "Zustand der Oberfläche je Profil verlässt settings.json",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/136",
                 "title": "Einstellungen, die vom Profil ins Projekt wandern",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/137",
                 "title": "Anbieter, Konten und Rechnerbezeichnung als Definitionen",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/138",
                 "title": "CLI-Aufrufe als Einstellungen mit Rechten: Programmpfad, Abweichungen und Variablen",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/139",
                 "title": "Läufe ohne Klick und Prüfverlauf: Werte je Ordner im Profil",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/140",
                 "title": "Vertrauen und Freigaben je Ordner als Definitionen, die Rechte tragen",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/141",
                 "title": "Fünf Einstellungen der Inbox, des Studios und der Anbieter: Geltung und Schreibregel",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/142",
                 "title": "Vier Dateien des Projekts mit eigenem Format an der Einstellungsschicht",
-                "built": true
+                "built": false
               },
               {
                 "id": "app-rahmen/143",
@@ -4767,12 +4778,12 @@
               {
                 "id": "erweiterungen/52",
                 "title": "Einstellungen der Erweiterungen im selben Format, geprüft im Kern",
-                "built": true
+                "built": false
               },
               {
                 "id": "erweiterungen/94",
                 "title": "Einstellungen der Kern-Erweiterungen als Definitionen der Schicht",
-                "built": true
+                "built": false
               }
             ]
           }
