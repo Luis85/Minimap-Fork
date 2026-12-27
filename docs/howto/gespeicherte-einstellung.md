@@ -8,6 +8,8 @@ Beispiele: `workflowLayout` (Board oder Liste, nur die Oberfläche), `sidebarCol
 
 Gehört die Einstellung zu einer Kern-Erweiterung, steht ihr Schema in deren Daten (`settings` in `definePlugin`) statt in `SETTINGS`; der Schlüssel bleibt derselbe: Rezept [Neue Kern-Erweiterung](neue-kern-erweiterung.md) (erweiterungen/03).
 
+Was jemandem ein Recht erteilt (Freigaben, Auslöser, Automationen, Tokens), ist keine Einstellung, sondern ein Register von Erteilungen mit eigenen Regeln: siehe „Register von Erteilungen“ in [architecture.md](../architecture.md) (app-rahmen/143).
+
 Künftig führt die Einstellungsschicht alle Einstellungen aus Definitionen ([unten](#definition-für-die-einstellungsschicht)). Eine neue Einstellung des Kerns für alle Ordner und ohne Rechte bekommt zusätzlich zum Weg hier eine Definition und einen [Schritt des Umzugs](#umzug-alter-schlüssel); der verbindet ihren Namen mit dem in der Schicht. Alles andere geht vorerst nur den Weg hier, bis das Ticket seiner Gruppe es umzieht (app-rahmen/133 bis 140).
 
 ## Dateien in dieser Reihenfolge

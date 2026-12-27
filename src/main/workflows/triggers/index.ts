@@ -61,8 +61,19 @@ export function createTriggers(parts: Parts) {
   const stack = createStack(parts)
   const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, stack, pause })
 
+  /** Welche Register gerade unlesbar sind, wie `status` es zuletzt sagte; `undefined`, solange niemand fragte. */
+  let told: string | undefined
+  const unreadable = (state = storage.read()) => (!state ? 'triggers' : parts.policy.readable() ? '' : 'grants')
+  /** Ein Register wird unlesbar oder wieder lesbar, ohne dass jemand schreibt: Das Fenster liest dann neu (app-rahmen/143). */
+  function tellUnreadable() {
+    if (told === undefined || told === unreadable()) return
+    told = unreadable()
+    parts.changed('')
+  }
+
   function status() {
     const state = storage.identify()
+    told = unreadable(state)
     if (!state) return { reason: 'unavailable' } as const
     const entries = state.entries.map((row) => {
       const { file, id, version, status, reason, parallel, startsPerDay, existing, deferred, next, missed } = row
@@ -82,7 +93,7 @@ export function createTriggers(parts: Parts) {
         missed
       }
     })
-    return { actor: state.actor, entries }
+    return { actor: state.actor, entries, ...(told === 'grants' && { grantsUnreadable: true as const }) }
   }
 
   /** Die Rechte, mit denen die Aktivierung starten darf: nur, was ein Mensch erteilt hat (workflow-board/89). */
@@ -305,6 +316,7 @@ export function createTriggers(parts: Parts) {
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick() {
     if (parts.owns && !parts.owns()) return
+    tellUnreadable()
     active()
     await settleLate()
     if (!late.length) cursors.advance(source.now())

@@ -36,6 +36,8 @@ export const mcpServer = {
     port: 'Port',
     portRange: 'Port zwischen 1024 und 65535',
     token: 'Token',
+    /** Die Datei des Tokens ist unlesbar oder ungültig (app-rahmen/143). */
+    tokenUnreadable: 'Nicht lesbar. Bis du ihn erneuerst, kommt kein Client durch.',
     copy: 'Kopieren',
     copied: 'Kopiert',
     copyFailed: 'Nicht kopiert',
