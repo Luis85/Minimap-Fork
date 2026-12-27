@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fits, isSmallMachine, queues, takeTurn, whileLocked } from '../../../scripts/lib/machine-queue.mjs'
+import { NEEDS, fits, isSmallMachine, queues, takeTurn, whileLocked } from '../../../scripts/lib/machine-queue.mjs'
 
 const GB = 1024 ** 3
 const need = { gb: 8, cpu: 0.5 }
@@ -23,6 +23,15 @@ describe('fits', () => {
     expect(fits(need, [{ ...need, room: 12 }], 64)).toBe(false)
     expect(fits(need, [need, need], 64)).toBe(false)
     expect(fits({ gb: 1, cpu: 0.4 }, [{ gb: 1, cpu: 0.6 }], 64)).toBe(true)
+  })
+
+  it('lässt auf 16 GB jeden Befehl laufen, sobald er vorn steht, und ein zweites check:fast bis dahin warten', () => {
+    const fast = NEEDS['check:fast']
+    if (!fast) throw new Error('check:fast fehlt in NEEDS')
+    expect(fits(fast, [fast], 16)).toBe(false)
+    for (const each of Object.values(NEEDS)) expect(fits(each, [], 16)).toBe(true)
+    // Budget 12 GB: check:fast passt auch ohne Vorrang hinein.
+    expect(fast.gb).toBeLessThanOrEqual(12)
   })
 })
 

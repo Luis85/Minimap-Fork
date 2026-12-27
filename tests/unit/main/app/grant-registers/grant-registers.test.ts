@@ -1,6 +1,6 @@
 /**
  * Die drei Regeln je Register von Erteilungen (E136, app-rahmen/143), über echten Dateien: Es liegt nur im Profil, nur der
- * Besitzer erteilt, und unlesbar heißt nichts erteilt. Welche Register es gibt, steht in `registers.ts`.
+ * Besitzer erteilt, und unlesbar heißt nichts erteilt. Welche Register es gibt, steht in `tests/support/grant-registers/registers.ts`.
  */
 import { existsSync } from 'node:fs'
 import * as v from 'valibot'
@@ -24,8 +24,8 @@ import {
   registersNamedIn,
   type CoreRegisterName,
   type GrantRegisterName
-} from './registers'
-import { describeRegister } from './rules.testutil'
+} from '@tests/support/grant-registers/registers'
+import { describeRegister } from '@tests/support/grant-registers/rules'
 import { WORLDS } from './worlds'
 
 const NAMES = Object.keys(GRANT_REGISTERS) as GrantRegisterName[]
