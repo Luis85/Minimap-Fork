@@ -946,7 +946,7 @@
       "title": "„Speichern“ schreibt älteren Text über neueren (schon in main)",
       "state": "offen",
       "rule": "Eingaben gehen nicht verloren (A16)",
-      "owner": "umsetzung",
+      "owner": "codex2",
       "package": "paket-04"
     },
     {
@@ -955,7 +955,7 @@
       "title": "Zurückgenommene Änderung kommt beim Schließen still wieder (schon in main)",
       "state": "offen",
       "rule": "Eingaben gehen nicht verloren (A16)",
-      "owner": "umsetzung",
+      "owner": "codex2",
       "package": "paket-02"
     },
     {
@@ -3004,6 +3004,13 @@
         "minutes": 10080,
         "at": "2026-12-26T06:42:06Z",
         "used": 36,
+        "resets": "2027-01-01T18:00:00Z"
+      },
+      {
+        "account": "Claude",
+        "minutes": 10080,
+        "at": "2026-12-27T13:39:04Z",
+        "used": 71,
         "resets": "2027-01-01T18:00:00Z"
       }
     ],
