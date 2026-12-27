@@ -19,21 +19,22 @@ const exceptions = [
   { file: 'pairing.ts', module: 'node-hash', names: ['sha256OfText'] }
 ]
 
-function writeFailureType(node: ts.Node): boolean {
-  const clause = ts.isImportDeclaration(node) && node.importClause
-  const names = clause && clause.namedBindings
-  return !!(
-    clause &&
-    clause.isTypeOnly &&
-    !clause.name &&
-    names &&
-    ts.isNamedImports(names) &&
-    names.elements.length === 1 &&
-    names.elements[0]?.getText() === 'WriteFailure'
-  )
+/** Die benannten Importe; nichts bei Vorgabe, `* as`, leerer Liste oder einer anderen Anweisung. */
+function namedImports(node: ts.Node): readonly ts.ImportSpecifier[] | undefined {
+  const clause = ts.isImportDeclaration(node) ? node.importClause : undefined
+  if (!clause || clause.name || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) return undefined
+  const { elements } = clause.namedBindings
+  return elements.length > 0 ? elements : undefined
 }
 
-function permitted(file: string, node: ts.Node, specifier: string): boolean {
+function writeFailureType(node: ts.Node): boolean {
+  if (!ts.isImportDeclaration(node) || !node.importClause?.isTypeOnly) return false
+  const names = namedImports(node)
+  return names?.length === 1 && names[0]?.getText() === 'WriteFailure'
+}
+
+/** Der Pfad ab dem Stamm, mit und ohne Endung, Abfrage und `index`. */
+function targetOf(file: string, specifier: string): { path: string; target: string } {
   const path = specifier.startsWith('.')
     ? posix.join(posix.dirname(file), specifier)
     : posix.normalize(specifier.replace(/^@src\//, 'src/'))
@@ -42,7 +43,14 @@ function permitted(file: string, node: ts.Node, specifier: string): boolean {
     .replace(/[?#].*$/, '')
     .replace(/\.[cm]?[jt]sx?$/, '')
     .replace(/\/index$/, '')
-  if ((target !== 'src/main' && !target.startsWith('src/main/')) || own.test(path) || ports.has(target)) return true
+  return { path, target }
+}
+
+const outsideMain = (target: string) => target !== 'src/main' && !target.startsWith('src/main/')
+
+function permitted(file: string, node: ts.Node, specifier: string): boolean {
+  const { path, target } = targetOf(file, specifier)
+  if (outsideMain(target) || own.test(path) || ports.has(target)) return true
   // Der Port meldet den Grund für ein fehlgeschlagenes Speichern, ohne den Dateipfad zu verraten.
   if (file === 'src/main/ports/remote-control.ts' && target === 'src/main/ports/write-failure') {
     return writeFailureType(node)
@@ -50,27 +58,18 @@ function permitted(file: string, node: ts.Node, specifier: string): boolean {
   const allowed = exceptions.find(
     (rule) => file === 'src/main/adapters/remote-control/' + rule.file && target === 'src/main/adapters/' + rule.module
   )
-  if (!allowed || !ts.isImportDeclaration(node) || node.importClause?.name) return false
-  const bindings = node.importClause?.namedBindings
-  return (
-    !!bindings &&
-    ts.isNamedImports(bindings) &&
-    bindings.elements.length > 0 &&
-    bindings.elements.every((b) => allowed.names.includes((b.propertyName ?? b.name).text))
-  )
+  const names = allowed && namedImports(node)
+  return !!names && names.every((one) => allowed.names.includes((one.propertyName ?? one.name).text))
 }
+
+const loads = ({ expression }: ts.CallExpression) =>
+  expression.kind === ts.SyntaxKind.ImportKeyword || ['require', 'module.require'].includes(expression.getText())
 
 function imported(node: ts.Node) {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier
   if (ts.isExternalModuleReference(node)) return node.expression
   if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) return node.argument.literal
-  if (
-    ts.isCallExpression(node) &&
-    (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-      node.expression.getText() === 'require' ||
-      node.expression.getText() === 'module.require')
-  )
-    return node.arguments[0]
+  return ts.isCallExpression(node) && loads(node) ? node.arguments[0] : undefined
 }
 
 // Eine Liste auch für die Teile von RemoteSources: Ein neuer Dienst unter dem Namen eines alten
@@ -132,19 +131,22 @@ export function remoteBoundary(sources: readonly { file: string; text: string }[
       for (const member of members)
         if (!allowed?.includes(compact(member.getText()))) errors.push(file + ' → ' + name + '.' + member.getText())
     }
-    function visit(node: ts.Node) {
+    function checkImport(node: ts.Node) {
       const specifier = imported(node)
       if (specifier && (!ts.isStringLiteralLike(specifier) || !permitted(file, node, specifier.text)))
         errors.push(file + ' → ' + specifier.getText())
+    }
+    function checkParameters(node: ts.FunctionDeclaration) {
+      const name = node.name?.text
+      if (name === undefined || !Object.hasOwn(parameters, name)) return
+      missing.delete(name)
+      if (compact(node.parameters.map((p) => p.getText()).join(',')) !== compact(parameters[name] ?? ''))
+        errors.push(file + ' → ' + name)
+    }
+    function visit(node: ts.Node) {
+      checkImport(node)
       if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) checkFields(node)
-      if (ts.isFunctionDeclaration(node) && node.name) {
-        const name = node.name.text
-        if (Object.hasOwn(parameters, name)) {
-          missing.delete(name)
-          if (compact(node.parameters.map((p) => p.getText()).join(',')) !== compact(parameters[name] ?? ''))
-            errors.push(file + ' → ' + name)
-        }
-      }
+      if (ts.isFunctionDeclaration(node)) checkParameters(node)
       ts.forEachChild(node, visit)
     }
     visit(source)
