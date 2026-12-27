@@ -16,7 +16,7 @@ import {
   withDescription,
   withoutMirror
 } from '../../src/shared/record-body.ts'
-import { readRecordHead, readRecordTextFields } from '../../src/shared/record-head.ts'
+import { readRecordHead, readRecordTextFields, recordNumberKey } from '../../src/shared/record-head.ts'
 
 const SCHEMA_VERSION = 3
 
@@ -493,7 +493,13 @@ export function isLossy(text) {
   const parts = partsOf(text)
   if (!parts) return true
   const read = readHead(parts.head)
-  return !read || Boolean(read.invalidNumber) || read.faulty || read.lossy || read.document.warnings.length > 0
+  return (
+    !read ||
+    Boolean(read.invalidNumber ?? read.invalidKey) ||
+    read.faulty ||
+    read.lossy ||
+    read.document.warnings.length > 0
+  )
 }
 
 /** Warum das Skript diese Fassung nicht schreibt. */
@@ -529,18 +535,19 @@ export function readRecord(text) {
     const document = parseDocument(parts.head, { resolveKnownTags: false })
     if (document.errors[0]) throw document.errors[0]
     const field = readRecordTextFields(document)
-    return liftedRecord(document.toJS(), parts.rest, field)
+    return liftedRecord(document.toJS(), parts.rest, field, recordNumberKey(document))
   } catch (error) {
     return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
   }
 }
 
-function liftedRecord(head, rest, field) {
+function liftedRecord(head, rest, field, key) {
   try {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
     if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
+    if (key) return { reason: `Im Feld ${key} steht ein zusammengesetzter Zahlenschlüssel`, head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body
     return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
@@ -749,9 +756,21 @@ function headOf(meta, previous) {
   const next = `${yaml(meta)}\n`
   const old = previous && partsOf(previous)?.head
   const { schema_version: version } = /** @type {any} */ (old && readHead(old)?.data) || {}
+  let displaced
   const head = old
-    ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version], preserveNumbers: true })
+    ? keepYamlComments({
+        old,
+        next,
+        read: readHead,
+        moved: MOVED[version],
+        preserveNumbers: true,
+        movedNumberKey: (field) => {
+          displaced = field
+        }
+      })
     : next
+  if (displaced !== undefined)
+    throw new Error(`Der Zahlenschlüssel ${displaced} würde beim Schreiben seinen Platz ändern`)
   if (head === undefined) throw new Error('die Kommentare oder Zahlenschreibweisen im Kopf ließen sich nicht mitnehmen')
   return `---\n${head}---`
 }

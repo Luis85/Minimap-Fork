@@ -41,7 +41,7 @@ export const prReasons = [
   'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]
-/** `damage` nennt beim Anlegen die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
+/** `damage` nennt beim Anlegen oder Ändern die betroffene Akte und ihren Schaden. */
 interface RefusedPr extends Refused<PrReason> {
   damage?: PrDamage
 }
@@ -103,6 +103,8 @@ export const prDamageSchema = v.object({
   unread: v.exactOptional(v.literal(true))
 })
 export type PrDamage = v.InferOutput<typeof prDamageSchema>
+/** Ablehnung einer Änderung mit relativem Dateinamen und Grund, ohne den absoluten Ordner. */
+export type PrChangeDamage = Pick<PrDamage, 'kind' | 'file' | 'field'>
 export const pullRequestSchema = v.object({
   id: v.string(),
   title: v.string(),

@@ -242,3 +242,13 @@ describe('Zahlenschreibweisen einer PR-Akte', () => {
     expect(keepYamlComments({ old, next: text(dataOf(old)), read, preserveNumbers: true })).toBeUndefined()
   })
 })
+
+it('nennt den verschobenen Zahlenschlüssel unter einem frei benannten verschachtelten Feld', () => {
+  const old = 'Arbeitsfeld frei_innen:\n  vor: Wert\n  "1.10": bleibt\n'
+  const next = 'Arbeitsfeld frei_innen:\n  "1.10": bleibt\n'
+  const fields: string[] = []
+  expect(
+    keepYamlComments({ old, next, read, preserveNumbers: true, movedNumberKey: (field) => fields.push(field) })
+  ).toBeUndefined()
+  expect(fields).toEqual(['Arbeitsfeld frei_innen.1.10'])
+})

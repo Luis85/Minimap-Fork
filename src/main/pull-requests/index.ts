@@ -28,6 +28,7 @@ import { createCreation } from './create'
 import { fastlaneAt, setFastlane } from './fastlane'
 import { LINK_ROOM, persist, recordText, scan } from './files'
 import { recordMerges } from './merged-records'
+import { plannedLink } from './records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { lockedBy, placeOf } from './place'
 import { createProjectLock } from './project-lock'
@@ -92,18 +93,27 @@ function editable(p: PullRequest, action: PrAction) {
   return true
 }
 
+type PrRefusal = Extract<PrResult<never>, { reason: PrReason }>
+
 /**
  * Der Grund, wenn die Aktion die Akte schreibt und die Akte das nicht zulässt; ohne Akte gibt es nichts zu verlieren. Der
  * Merge zählt nicht: Er gilt über das Profil auch ohne Eintrag.
  */
-function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrReason | undefined {
+function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrRefusal | undefined {
   const source = w.catalog.records.get(p.id)
   const remote = action.kind === 'remote' ? action.request : undefined
   const writes = ['edit', 'stage', 'assign', 'dependencies', 'publish'].includes(action.kind)
   if (!source || !(remote ? !writesRemote(remote) : writes)) return undefined
   const links = action.kind === 'publish' || remote?.op === 'pair'
-  const text = recordText(recordItem(p, source.item), source, links ? LINK_ROOM : 0)
-  return 'reason' in text ? text.reason : undefined
+  const item = plannedLink(recordItem(p, source.item), action, w.view.platform)
+  const text = recordText(item, source, links ? LINK_ROOM : 0)
+  if (!('reason' in text)) return undefined
+  const { reason, field } = text
+  if (field === undefined) return { reason }
+  return {
+    reason,
+    damage: { kind: 'not-kept', file: source.path, field }
+  }
 }
 
 /** Was Koppeln, Lösen und Holen der Beschreibung am Stand der Plattform in der Akte ändern; `p`: der Stand davor. */
@@ -276,7 +286,7 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'edit') {
       // Noch einmal mit dem neuen Titel, bevor Tickets in die Arbeitskopie kommen.
       const refused = refusalOf(w, p, action)
-      if (refused) return refused
+      if (refused) return refused.reason
       const copy = await copyEditedTickets(w, p, action)
       if (copy) return copy
     }
@@ -353,7 +363,7 @@ export function createPullRequests(parts: PrParts) {
     return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
   }
 
-  async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
+  async function update(w: Workspace, action: PrAction): Promise<PrReason | PrRefusal | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return sortOpen(w, action.ids)
     const p = w.view.items.find((item) => item.id === action.id)
@@ -373,7 +383,7 @@ export function createPullRequests(parts: PrParts) {
     if (w.view.revision !== revision) return { reason: 'stale' }
     try {
       const failed = await update(w, action)
-      if (failed) return { reason: failed }
+      if (failed) return typeof failed === 'string' ? { reason: failed } : failed
       return checksBeforeResend(action) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.

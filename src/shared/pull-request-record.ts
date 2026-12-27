@@ -229,7 +229,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const parts = recordParts(source)
   if (!parts) return
   const head = recordHead(parts.yaml)
-  if (!head || head.invalidNumber || !isRecord(head.data)) return
+  if (!head || head.invalidNumber || head.invalidKey || !isRecord(head.data)) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output

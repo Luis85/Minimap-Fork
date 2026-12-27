@@ -8,6 +8,8 @@
  */
 import { isCollection, isMap, isScalar, isSeq, Lexer, type Document, type YAMLMap } from 'yaml'
 
+import { isNumericKeyName } from './yaml-head.ts'
+
 interface ReadHead {
   document: Document
   data: unknown
@@ -30,6 +32,8 @@ interface RewrittenHead {
   moved?: readonly MovedField[]
   /** Bei PR-Akten bleibt auch die Schreibweise von Zahlen und ihrer Schlüssel erhalten. */
   preserveNumbers?: boolean
+  /** Nennt den ersten Zahlenschlüssel, den der neue Kopf verschieben würde. */
+  movedNumberKey?: (field: string) => void
 }
 
 /** Ein Feld oder Listeneintrag mit seiner Stelle im Text; der ganze Kopf ist einer ohne `parent`. */
@@ -127,14 +131,16 @@ class Outline {
   readonly root: Entry
   readonly comments: readonly Comment[]
   private readonly dashes: readonly number[]
+  private readonly preserveNumbers: boolean
   private dash = 0
   readonly text: string
 
-  constructor(text: string, { document, data }: ReadHead) {
+  constructor(text: string, { document, data }: ReadHead, preserveNumbers: boolean) {
     const { comments, dashes } = marksIn(text)
     this.text = text
     this.comments = comments
     this.dashes = dashes
+    this.preserveNumbers = preserveNumbers
     this.root = this.filled(
       { name: undefined, key: undefined, data, parent: undefined, from: -1, indent: -1 },
       document.contents,
@@ -165,7 +171,7 @@ class Outline {
       start,
       to,
       kind: kindOf(value),
-      spelling: spellingOf(value)
+      spelling: this.preserveNumbers ? spellingOf(value) : undefined
     }
     if (base.parent) this.entries.push(entry)
     if (isMap(value)) this.addFields(entry, value)
@@ -188,9 +194,15 @@ class Outline {
       const name = names[at]!
       const [from, keyEnd] = places[at]!
       const data = (parent.data as Record<string, unknown>)[name]
-      const key = { to: keyEnd, spelling: spellingOf(node) }
+      const spelling = this.keySpelling(node, from, keyEnd)
+      const key = { to: keyEnd, spelling }
       parent.children.push(this.filled({ name, key, data, parent, from, indent }, value, keyEnd))
     }
+  }
+
+  private keySpelling(node: unknown, from: number, to: number): string | undefined {
+    if (!this.preserveNumbers) return undefined
+    return isScalar(node) && isNumericKeyName(node.value) ? this.text.slice(from, to) : spellingOf(node)
   }
 
   private addItems(parent: Entry, items: readonly unknown[]): void {
@@ -426,6 +438,18 @@ class Insertions {
   }
 }
 
+/** Der Feldpfad zu einem verschobenen Zahlenschlüssel, soweit er sich ohne Pfadzeichen melden lässt. */
+function displacedNumber(pairs: ReadonlyMap<Entry, Entry>): string | undefined {
+  for (const [old, next] of pairs) {
+    if (old.key?.spelling === undefined || old.position === next.position) continue
+    return [...ancestry(old)]
+      .flatMap(({ name }) => name ?? [])
+      .reverse()
+      .join('.')
+  }
+  return undefined
+}
+
 /**
  * `next` mit den Kommentaren aus `old`, jeder bei demselben Feld oder Eintrag, und mit jeder Zahl, die dieselbe blieb, in
  * ihrer Schreibweise aus `old`; ein Listeneintrag ist an seinem Inhalt zu erkennen. `undefined`, wenn ein Kopf sich nicht
@@ -436,21 +460,22 @@ export function keepYamlComments({
   next,
   read,
   moved = [],
-  preserveNumbers = false
+  preserveNumbers = false,
+  movedNumberKey
 }: RewrittenHead): string | undefined {
   if (!preserveNumbers && !old.includes('#')) return next
   const [before, after] = [read(old), read(next)]
   if (!before || !after) return undefined
-  const from = new Outline(old, before)
+  const from = new Outline(old, before, preserveNumbers)
   if (!preserveNumbers && !from.comments.length) return next
-  const into = new Outline(next, after)
+  const into = new Outline(next, after, preserveNumbers)
   const encode = preserveNumbers ? valueKey : (value: unknown) => JSON.stringify(value)
   const pairs = sameEntries(from, into, moved, ({ data }) => encode(data))
-  if (
-    preserveNumbers &&
-    [...pairs].some(([one, other]) => one.key?.spelling !== undefined && one.position !== other.position)
-  )
+  const displaced = preserveNumbers ? displacedNumber(pairs) : undefined
+  if (displaced !== undefined) {
+    movedNumberKey?.(displaced)
     return undefined
+  }
   let seen = -1
   const places = from.comments.flatMap((comment) => {
     while ((from.entries[seen + 1]?.from ?? Infinity) < comment.at) seen++

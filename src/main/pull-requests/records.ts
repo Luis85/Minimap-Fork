@@ -5,7 +5,7 @@
 import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
-import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import type { PrAction, PrCreate, PullRequest } from '../../shared/pull-requests'
 import { bodyHeading, bodyText, withDescription } from '../../shared/record-body'
 import { isRecord } from '../../shared/util/as-object'
 
@@ -200,6 +200,29 @@ function newHead(item: PullRequest, now: string) {
     ...fields,
     updated_at: now
   }
+}
+
+/** Der geplante Kopf beim Koppeln, bevor die Plattform Nummer und Metadaten liefert. */
+export function plannedLink(item: PullRequest, action: PrAction, kind: PrPlatform['kind'] = 'github'): PullRequest {
+  const link =
+    action.kind === 'publish'
+      ? action
+      : action.kind === 'remote' && action.request.op === 'pair'
+        ? action.request
+        : undefined
+  if (!link || item.platform) return item
+  const repository = kind === 'azure-devops' ? 'organisation/projekt/repository' : 'minimap/repository'
+  const platform: PrPlatform = {
+    kind,
+    repository,
+    number: 'number' in link ? link.number : 1,
+    head: link.head,
+    url: 'https://github.com/minimap/repository/pull/1',
+    labels: [],
+    author: '',
+    draft: false
+  }
+  return { ...item, platform }
 }
 
 /**

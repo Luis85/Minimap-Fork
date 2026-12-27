@@ -177,6 +177,11 @@ function isExact(value: number, source: string): boolean {
   return digits === digitsOf(String(value))
 }
 
+/** Auch ein quotierter Schlüssel mit der Schreibweise einer YAML-Zahl behält in einer Akte seinen Platz. */
+export const isNumericKeyName = (value: unknown): boolean =>
+  typeof value === 'string' &&
+  /^(?:[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?|0x[0-9a-f]+|0o[0-7]+|[-+]?\.inf|\.nan)$/i.test(value)
+
 /** Ein Schlüssel wie `42`, den JavaScript vor den übrigen einordnet. */
 const isIndex = (name: string): boolean => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1
 

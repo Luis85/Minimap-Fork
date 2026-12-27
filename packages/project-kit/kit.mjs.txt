@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 714952c720bf7b91b46fbe720ab460d6bb456e982a2a6e7c9308e02fbde3e2b4
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 0702becf258701acec8ded620777f18800012e4cec9fe12f82446e9a8036167d
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9278,6 +9278,8 @@ function isExact(value, source) {
 	if (digits === void 0) return !Number.isFinite(value) || Number.isSafeInteger(value);
 	return digits === digitsOf(String(value));
 }
+/** Auch ein quotierter Schlüssel mit der Schreibweise einer YAML-Zahl behält in einer Akte seinen Platz. */
+const isNumericKeyName = (value) => typeof value === "string" && /^(?:[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?|0x[0-9a-f]+|0o[0-7]+|[-+]?\.inf|\.nan)$/i.test(value);
 /** Ein Schlüssel wie `42`, den JavaScript vor den übrigen einordnet. */
 const isIndex = (name) => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1;
 /** Ob die Reihenfolge im neu aufgebauten Abschnitt einen numerischen Schlüssel verschiebt. */
@@ -12027,18 +12029,27 @@ const TEXT_FIELDS = [
 	"arbeitsstand",
 	"created_at",
 	"owner",
-	"assignees",
-	"collaborators",
-	"claim.pending_assignees",
-	"blocked_by.ref",
-	"github.assignees",
-	"github.labels",
+	"assignees[]",
+	"collaborators[]",
+	"claim.pending_assignees[]",
+	"blocked_by[].ref",
+	"github.assignees[]",
+	"github.labels[]",
 	"github.url",
 	"github.author",
 	"github.state",
 	"github.head_sha",
 	"github.head_repository",
 	"github.merged_at",
+	"github.created_at",
+	"github.updated_at",
+	"github.closed_at",
+	"github.synced_at",
+	"github.merged_by",
+	"github.node_id",
+	"github.reviews[].by",
+	"github.reviews[].at",
+	"github.reviews[].state",
 	"local_merged_at",
 	"azure_devops.repository",
 	"azure_devops.head_sha",
@@ -12047,18 +12058,34 @@ const TEXT_FIELDS = [
 const FIRST_FIELDS = [
 	"head",
 	"url",
-	"labels",
+	"labels[]",
 	"claim.owner",
 	"claim.worktree",
 	"author",
 	"state",
 	"head_sha",
-	"head_repository"
+	"head_repository",
+	"merged_at",
+	"updated_at",
+	"closed_at",
+	"synced_at",
+	"merged_by",
+	"node_id",
+	"reviews[].by",
+	"reviews[].at",
+	"reviews[].state"
 ];
-const itemsOf = (value) => (0, import_dist.isSeq)(value) ? value.items : [value];
-/** Die Werte am angegebenen Pfad, auch die Felder einzelner Blocker und die einzelnen Zuweisungen. */
+/** Nur ausdrücklich benannte Listen auflösen. Ein skalares Feld bleibt auch mit falscher Form skalar definiert. */
 function valuesAt(root, path) {
-	return path.split(".").reduce((nodes, name) => nodes.flatMap((node) => (0, import_dist.isMap)(node) ? itemsOf(node.get(name, true)) : []), [root]);
+	return path.split(".").reduce((nodes, part) => {
+		const list = part.endsWith("[]");
+		const name = list ? part.slice(0, -2) : part;
+		return nodes.flatMap((node) => {
+			if (!(0, import_dist.isMap)(node)) return [];
+			const value = node.get(name, true);
+			return list ? (0, import_dist.isSeq)(value) ? value.items : [] : [value];
+		});
+	}, [root]);
 }
 /** Nur eine unmarkierte Folge von Ziffern sagt hier genau denselben Text wie eine Zeichenkette. */
 function readDigits(node) {
@@ -12075,8 +12102,40 @@ function readRecordTextFields({ contents }, only) {
 	const first = (0, import_dist.isMap)(contents) && contents.get("schema_version") === 1;
 	const fields = only ?? (first ? [...TEXT_FIELDS, ...FIRST_FIELDS] : TEXT_FIELDS);
 	let invalid;
-	for (const field of fields) for (const node of valuesAt(contents, field)) if (!readDigits(node)) invalid ??= field;
+	for (const field of fields) for (const node of valuesAt(contents, field)) if (!readDigits(node)) invalid ??= field.replaceAll("[]", "");
 	return invalid;
+}
+/** Ob ein zusammengesetzter YAML-Schlüssel Zahlen enthält, die beim Umwandeln in einen Objektschlüssel verloren gingen. */
+function hasNumber(root) {
+	const nodes = [root];
+	for (const node of nodes) {
+		if ((0, import_dist.isScalar)(node) && (typeof node.value === "number" || isNumericKeyName(node.value))) return true;
+		if ((0, import_dist.isCollection)(node)) for (const child of node.items) nodes.push(child);
+		if ((0, import_dist.isPair)(node)) nodes.push(node.key, node.value);
+	}
+	return false;
+}
+/** Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde. */
+function recordNumberKey({ contents }) {
+	const entries = [{
+		node: contents,
+		field: ""
+	}];
+	for (const { node, field } of entries) {
+		if ((0, import_dist.isSeq)(node)) for (const item of node.items) entries.push({
+			node: item,
+			field
+		});
+		if (!(0, import_dist.isMap)(node)) continue;
+		for (const { key, value } of node.items) {
+			if ((0, import_dist.isCollection)(key) && hasNumber(key)) return field || "Kopf";
+			const name = (0, import_dist.isScalar)(key) ? String(key.value) : "";
+			entries.push({
+				node: value,
+				field: field && name ? `${field}.${name}` : field || name
+			});
+		}
+	}
 }
 /** Der Kopf einer Akte mit ihrer Textfeldregel und dem ersten unzulässigen Zahlenfeld. */
 function readRecordHead(yaml, maxLength) {
@@ -12091,7 +12150,8 @@ function readRecordHead(yaml, maxLength) {
 	});
 	return head && {
 		...head,
-		invalidNumber
+		invalidNumber,
+		invalidKey: recordNumberKey(head.document)
 	};
 }
 
@@ -12279,7 +12339,7 @@ function parseRecord(source) {
 	const parts = recordParts(source);
 	if (!parts) return;
 	const head = recordHead(parts.yaml);
-	if (!head || head.invalidNumber || !isRecord(head.data)) return;
+	if (!head || head.invalidNumber || head.invalidKey || !isRecord(head.data)) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;
