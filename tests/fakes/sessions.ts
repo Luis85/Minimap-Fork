@@ -19,7 +19,7 @@ interface FakeWorktrees {
   enabled?: () => boolean
   roots?: string[]
   removed?: string[]
-  sessionCwdsChanged?: (path: string) => void
+  sessionCwdsChanged?: (path: string, folders: readonly string[]) => void
   /** Der Sink der Ereignisse (erweiterungen/14, 20); ohne meldet die Abfrage nichts. */
   events?: Pick<EventSink, 'publish'>
   /** Die Kennungen im Register der nativen Sessions (session-ereignisse/02, Q11). */

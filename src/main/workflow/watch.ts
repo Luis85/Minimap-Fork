@@ -26,6 +26,8 @@ export const COLLECT_MS = 120
 interface BoardWatchParts extends BoardFolderParts {
   /** Der Basisordner aus der Konfiguration, wie sie gerade gilt. */
   rootOf(environment: AbsolutePath): Promise<string>
+  /** In diesem Worktree der Umgebung hat sich etwas am Board getan. */
+  worktreeTouched(environment: AbsolutePath, worktree: string): void
   /** Der Ordner der lokalen Vorlagen, für alle Umgebungen derselbe; ohne nur die der Umgebung. */
   localTemplates?: string | undefined
 }
@@ -123,7 +125,10 @@ function watchEnvironment(
   }, idle)
 
   const board: Topic<[BoardTouch]> = createTopic<[BoardTouch]>(() => {
-    const own = new BoardFolders(parts, environment, (touch) => board.emit(touch))
+    const own = new BoardFolders(parts, environment, (touch, worktree) => {
+      if (worktree !== undefined) parts.worktreeTouched(environment, worktree)
+      board.emit(touch)
+    })
     folders = own
     const moved = root.on(() => board.emit('root'))
     if (shown !== undefined) own.show(shown)
@@ -177,7 +182,9 @@ interface Unattended {
 type SnapshotListener = (environment: AbsolutePath, snapshot: WorkflowSnapshot) => void
 
 /** Die Wächter der Boards aller Umgebungen; der Zusammenbau baut sie einmal (architecture/94). */
-export function createBoardWatch(parts: BoardWatchParts) {
+export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched'>) {
+  const worktrees = createStateSource<[environment: AbsolutePath, worktree: string]>()
+  const parts: BoardWatchParts = { ...sources, worktreeTouched: (...touched) => worktrees.emit(...touched) }
   const snapshots = createStateSource<Parameters<SnapshotListener>>()
   const environments = new Map<string, ReturnType<typeof watchEnvironment>>()
   /** Je Umgebung die Leser für Fenster; nur der erste meldet eine Änderung weiter, sonst käme sie je Leser einmal. */
@@ -216,6 +223,8 @@ export function createBoardWatch(parts: BoardWatchParts) {
   return {
     /** Meldet jede mögliche Änderung am Board der Umgebung. */
     onBoard: (environment: AbsolutePath, listener: (touch: BoardTouch) => void) => of(environment).board.on(listener),
+    /** Meldet, in welchem Worktree einer Umgebung sich etwas am Board getan haben kann, solange jemand dem Board folgt. */
+    onWorktree: (listener: (environment: AbsolutePath, worktree: string) => void) => worktrees.on(listener),
     /** Meldet jede mögliche Änderung der Konfiguration (workflow-board/41). */
     onConfig: (environment: AbsolutePath, listener: () => void) => of(environment).config.on(listener),
     /** Meldet den neuen Basisordner, wenn er wechselt; mit oder ohne Fenster (releases/14). */
