@@ -45,6 +45,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    * Entwurf unter eigener ID weiter und beide bleiben erhalten.
    */
   const known = new Map<string, number>()
+  /** Nur die Verzweigung ändert die Kennung ohne neue Eingabe. Alle anderen Fassungen bleiben verschieden. */
+  const forkedFrom = new WeakMap<LocalDraft, LocalDraft>()
+  const inputOf = (draft?: LocalDraft) => draft && (forkedFrom.get(draft) ?? draft)
   /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
   let discarded = new Map<string, DiscardAnswer>()
   /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
@@ -140,7 +143,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!now || now.id !== draft.id) return Promise.resolve(false)
     // Eine späte Antwort darf keinen gesicherten oder zum Verwerfen vorgemerkten Entwurf neu anlegen.
     if (!unsaved.value.includes(id) || discarded.get(id)?.draft === now) return Promise.resolve(false)
-    drafts.value = { ...drafts.value, [id]: { ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() } }
+    const branch = { ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() }
+    forkedFrom.set(branch, forkedFrom.get(now) ?? now)
+    drafts.value = { ...drafts.value, [id]: branch }
     return save(id)
   }
 
@@ -236,10 +241,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   async function adopt(id: string, draftId: string): Promise<boolean> {
     const chosen = storedDrafts.value[id]?.find((draft) => draft.id === draftId)
     if (!chosen) return false
-    const before = drafts.value[id]
+    const before = inputOf(drafts.value[id])
     if (unsaved.value.includes(id) && !(await persist(id))) return false
-    // Auch nach einer erfolgreichen Sicherung kann unmittelbar davor noch eine Eingabe oder Löschung liegen.
-    if (drafts.value[id] !== before || unsaved.value.includes(id)) return false
+    // Zwischen Sicherungsantwort und Übernahme kann eine Eingabe oder Löschung liegen.
+    if (inputOf(drafts.value[id]) !== before || unsaved.value.includes(id)) return false
     clearTimeout(timers.get(id))
     withdraw()
     known.set(chosen.id, chosen.saved)

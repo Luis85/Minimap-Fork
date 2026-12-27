@@ -194,3 +194,32 @@ it.each(['Sicherung', 'Ablehnung'])(
     expect(api.workContexts.discardDraft).toHaveBeenLastCalledWith({ id, draftId: stored.id, known: 2 })
   }
 )
+
+it.each(['ohne Eingabe', 'mit anderem Titel', 'mit Rückkehr zum Titel'])(
+  'beachtet beim Übernehmen nach einer Verzweigung den Eingabestand (%s)',
+  async (change) => {
+    const drafts = useWorkContextDraftsStore()
+    const other = { ...stored, id: crypto.randomUUID(), saved: 1, title: 'Auswahl' }
+    await drafts.restore(id)
+    api.answer(requests.drafts, () => ({ value: [stored, other] }))
+    await drafts.loadStored(id)
+    const release = deferred<void>()
+    api.answer(requests.saveDraft, async ({ draft }) => {
+      if (draft.id !== stored.id) return { value: { ...draft, saved: 3 } }
+      await release.promise
+      return { reason: 'stale' }
+    })
+    drafts.rename(id, 1, 'Lokal')
+    const taking = drafts.adopt(id, other.id)
+    await settle()
+    if (change !== 'ohne Eingabe') drafts.rename(id, 1, 'Neuer Titel')
+    if (change === 'mit Rückkehr zum Titel') drafts.rename(id, 1, 'Lokal')
+    release.resolve()
+    expect(await taking).toBe(change === 'ohne Eingabe')
+    const saved = api.workContexts.saveDraft.mock.calls[1]![0].draft
+    expect(saved.id).not.toBe(stored.id)
+    expect(saved.title).toBe(change === 'mit anderem Titel' ? 'Neuer Titel' : 'Lokal')
+    expect(drafts.drafts[id]?.title).toBe(change === 'ohne Eingabe' ? other.title : saved.title)
+    expect(drafts.unsaved).toEqual([])
+  }
+)
