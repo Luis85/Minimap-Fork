@@ -99,7 +99,7 @@ export function terminalAccess(
       return { connection, terminal: JSON.stringify([owner.id, connection.identity]), stamp: stampOf(), stampOf }
     }
     const statusOf = async () => {
-      const listed = await list.listedNow(id)
+      const listed = await list.listedAfresh(id)
       return { listed, status: listed?.status ?? session.status ?? 'running' }
     }
     function ask(target: NonNullable<ReturnType<typeof source>>): Reading {
@@ -264,7 +264,8 @@ export function terminalAccess(
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
-        const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
+        const shown = (screen: TerminalScreen, pasted?: TerminalScreen) =>
+          frame(screen) === (pasted ? frame(pasted) : ticket.frame)
         let stamp = ticket.source
         let started = false
         const current = () =>
@@ -279,8 +280,12 @@ export function terminalAccess(
           return true
         }
         if ('keys' in input) {
-          const screen = await checkScreen()
-          if (!screen || !shown(screen) || !(await verifyTarget()) || !current()) return { reason: 'changed' }
+          // Eine schon veraltete Fassung scheidet sofort aus. Auch während der
+          // frischen Statusabfrage kann sich die Ausgabe ohne Tastendruck ändern.
+          const before = await checkScreen()
+          if (!before || !shown(before) || !(await verifyTarget())) return { reason: 'changed' }
+          const latest = await checkScreen()
+          if (!latest || !shown(latest)) return { reason: 'changed' }
           return written(write(input.keys))
         }
         if (!reader || !ticket.writable) return { reason: 'unsuited' }

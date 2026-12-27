@@ -265,7 +265,8 @@ it('erneuert nach einer Taste ohne Echo die Fassung aller acht Ströme', async (
   expect(await key()).toEqual({ reason: 'changed' })
   await vi.advanceTimersByTimeAsync(120)
   for (const phone of phones) expect(phone.changes).toEqual([sequence + 1])
-  expect(screen).toHaveBeenCalledTimes(3)
+  // Ein gemeinsamer Stand, zwei Prüfungen um die Statusabfrage und eine gemeinsame Auffrischung.
+  expect(screen).toHaveBeenCalledTimes(4)
   close()
 })
 
