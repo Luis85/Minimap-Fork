@@ -3,14 +3,25 @@
 /** Die vier Status einer Session, wie GLOSSARY.md sie nennt. */
 export type Status = 'needs-you' | 'running' | 'ready' | 'ended'
 
+/** Die ausgewählte Aussage gehört zu einer bestimmten Quelle und bei einer Prüfung zur bestätigten Fassung. */
+export interface ProjectFact {
+  key: 'idea' | 'goal' | 'observation' | 'outcome' | 'decision'
+  label: string
+  text: string
+  source: string
+  revision?: number
+}
+
 export interface Message {
   from: 'me' | 'agent' | 'tool'
   text: string
   report?: { title: string; text: string }
   approval?: 'once' | 'session' | 'all' | 'no'
+  prompt?: boolean
   response?: 'question'
   /** Bei „tool“: was darunter aufklappt. */
   detail?: string
+  transfer?: { pull: string; entries: ProjectFact[] }
   /** Noch nicht bestätigt, weil die Verbindung fehlt. */
   pending?: boolean | undefined
 }
@@ -42,13 +53,27 @@ export interface Chat extends ContextReading {
   worktree?: string | undefined
   access?: string
   wake?: boolean
-  activity?: undefined | { commands: number; reads: number; changes: number; other: number; failed: number; denied: number; approvals: number; summaries: number; wakes: number }
+  activity?:
+    | undefined
+    | {
+        commands: number
+        reads: number
+        changes: number
+        other: number
+        failed: number
+        denied: number
+        approvals: number
+        summaries: number
+        wakes: number
+      }
   usage?: undefined | { fresh: number; cached: number; stored: number; output: number }
   subscriptions?: string[]
   favorite?: boolean | undefined
   group?: string | undefined
   /** Woraus er entstand: Kennung eines Chats oder Pull Requests. */
   parent?: string | undefined
+  /** Weitere Gespräche, deren Auswahl zu dieser Idee geführt hat. Der direkte Ursprung bleibt parent. */
+  references?: string[] | undefined
   /** Der Pull Request, an dem er arbeitet. */
   pull?: string | undefined
   messages: Message[]
@@ -81,6 +106,8 @@ export interface Pull {
   title: string
   gist: string
   phase: PullPhase
+  /** Abschluss am Rechner. Der lokale Stand „abgeschlossen“ allein belegt keinen Merge. */
+  outcome?: 'merged' | 'closed'
   branch: string
   base: string
   parent?: string | undefined
@@ -89,6 +116,7 @@ export interface Pull {
   blocker?: string | undefined
   body: string
   question?: string | undefined
+  decision?: { question: string; answer: string }
   /** Steht noch in der Planung. */
   planned?: boolean
 }
@@ -154,7 +182,12 @@ export const events = [
   { id: 'ticket.moved', title: 'Ticket verschoben', detail: 'Ein Ticket wechselt die Spalte.' },
   { id: 'pull.checks-failed', title: 'Prüfungen fehlgeschlagen', detail: 'Die CI eines Pull Requests ist rot.' },
   { id: 'pull.opened', title: 'Pull Request geöffnet', detail: 'Ein Entwurf oder fertiger Pull Request entsteht.' },
-  { id: 'file.changed', title: 'Datei geändert', detail: 'Eine Datei des Projekts ändert sich.', locked: 'Quelle ohne sicheren Schutz vor Schleifen' }
+  {
+    id: 'file.changed',
+    title: 'Datei geändert',
+    detail: 'Eine Datei des Projekts ändert sich.',
+    locked: 'Quelle ohne sicheren Schutz vor Schleifen'
+  }
 ]
 
 export function sample() {
@@ -176,6 +209,7 @@ export function sample() {
         subscriptions: ['Prüfungen von #41 abgeschlossen'],
         usage: { fresh: 845, cached: 28540, stored: 1420, output: 1120 },
         gist: 'Kunden finden Artikel nicht, wenn sie sich vertippen',
+        references: ['ton'],
         status: 'ready',
         provider: 'Claude',
         age: '12 Min.',
@@ -187,11 +221,17 @@ export function sample() {
           { from: 'tool', text: 'Protokoll der Suche gelesen', detail: 'logs/suche.log, 214 Zeilen' },
           {
             from: 'agent',
-            report: { title: 'Suchen ohne Treffer', text: 'Von 214 Anfragen blieben 46 ohne Treffer. Bei 21 davon reicht die Korrektur eines Buchstabens. Ein Vergleich mit ähnlichen Begriffen könnte helfen.' },
+            report: {
+              title: 'Suchen ohne Treffer',
+              text: 'Von 214 Anfragen blieben 46 ohne Treffer. Bei 21 davon reicht die Korrektur eines Buchstabens. Ein Vergleich mit ähnlichen Begriffen könnte helfen.'
+            },
             text: 'Knapp die Hälfte enthält einen Tippfehler, zum Beispiel „Trinkflache“. Die Suche vergleicht nur ganze Wörter. Ein Index mit unscharfem Vergleich löst das, ohne die Seite umzubauen.'
           },
           { from: 'me', text: 'Dann mach daraus einen Pull Request.' },
-          { from: 'agent', text: 'Im Zweig „Suchindex bauen“ liegt der Entwurf #41. Filter und Tastaturbedienung können darauf aufbauen.' }
+          {
+            from: 'agent',
+            text: 'Im Zweig „Suchindex bauen“ liegt der Entwurf #41. Filter und Tastaturbedienung können darauf aufbauen.'
+          }
         ]
       },
       {
@@ -267,7 +307,10 @@ export function sample() {
         context: 96,
         messages: [
           { from: 'me', text: 'Wie soll die Meldung klingen?' },
-          { from: 'agent', text: '„Diese Hausnummer kennen wir nicht. Stimmt die Straße?“ nennt den Grund und den nächsten Schritt.' }
+          {
+            from: 'agent',
+            text: '„Diese Hausnummer kennen wir nicht. Stimmt die Straße?“ nennt den Grund und den nächsten Schritt.'
+          }
         ]
       },
       {
@@ -399,16 +442,49 @@ export function sample() {
     ] as Pull[],
     epics: [{ id: 'e1', title: 'Finden', goal: 'Kunden finden in zwei Schritten, was sie suchen.' }],
     features: [
-      { id: 'f1', title: 'Suche mit Tippfehlern', epic: 'e1', goal: 'Eine Suche ohne Treffer wird selten.', tickets: ['t1', 't2', 't3'] },
+      {
+        id: 'f1',
+        title: 'Suche mit Tippfehlern',
+        epic: 'e1',
+        goal: 'Eine Suche ohne Treffer wird selten.',
+        tickets: ['t1', 't2', 't3']
+      },
       { id: 'f2', title: 'Treffer eingrenzen', epic: 'e1', goal: 'Aus vielen Treffern werden wenige.', tickets: ['t4', 't5'] },
       { id: 'f3', title: 'Newsletter', goal: 'Neuigkeiten einmal im Monat.', tickets: ['t6'] }
     ] as Feature[],
     tickets: [
-      { id: 't1', title: 'Index anlegen', state: 'done', criteria: [{ text: 'Der Index entsteht beim Start', met: true }, { text: 'Neue Artikel stehen nach einer Minute darin', met: true }] },
-      { id: 't2', title: 'Unscharf vergleichen', state: 'building', criteria: [{ text: '„Trinkflache“ findet die Trinkflasche', met: true }, { text: 'Kurze Wörter liefern keinen Unsinn', met: false }] },
-      { id: 't3', title: 'Keine Treffer erklären', state: 'open', criteria: [{ text: 'Die Seite nennt eine ähnliche Suche', met: false }] },
+      {
+        id: 't1',
+        title: 'Index anlegen',
+        state: 'done',
+        criteria: [
+          { text: 'Der Index entsteht beim Start', met: true },
+          { text: 'Neue Artikel stehen nach einer Minute darin', met: true }
+        ]
+      },
+      {
+        id: 't2',
+        title: 'Unscharf vergleichen',
+        state: 'building',
+        criteria: [
+          { text: '„Trinkflache“ findet die Trinkflasche', met: true },
+          { text: 'Kurze Wörter liefern keinen Unsinn', met: false }
+        ]
+      },
+      {
+        id: 't3',
+        title: 'Keine Treffer erklären',
+        state: 'open',
+        criteria: [{ text: 'Die Seite nennt eine ähnliche Suche', met: false }]
+      },
       { id: 't4', title: 'Preisgrenzen', state: 'building', criteria: [{ text: 'Von und bis lassen sich setzen', met: false }] },
-      { id: 't5', title: 'Zeitraum wählen', state: 'open', blocker: 'Preisgrenzen', criteria: [{ text: 'Vorgabe sind vier Wochen', met: false }] },
+      {
+        id: 't5',
+        title: 'Zeitraum wählen',
+        state: 'open',
+        blocker: 'Preisgrenzen',
+        criteria: [{ text: 'Vorgabe sind vier Wochen', met: false }]
+      },
       { id: 't6', title: 'Anmeldung zum Newsletter', state: 'open', criteria: [{ text: 'Bestätigung per E-Mail', met: false }] }
     ] as Ticket[],
     threads: [
@@ -445,12 +521,38 @@ export function sample() {
       }
     ] as Thread[],
     agents: [
-      { id: 'planer', name: 'Planer', task: 'Schneidet Ideen in Tickets und fragt nach, was fehlt.', approved: true, abilities: ['Tickets schreiben'] },
-      { id: 'pruefer', name: 'Prüfer', task: 'Lässt Tests laufen und fasst zusammen, was rot ist.', approved: true, abilities: ['Befehle ausführen'] },
-      { id: 'triage', name: 'Triage', task: 'Liest neue Tickets und nennt offene Fragen.', approved: false, abilities: ['Tickets schreiben'] }
+      {
+        id: 'planer',
+        name: 'Planer',
+        task: 'Schneidet Ideen in Tickets und fragt nach, was fehlt.',
+        approved: true,
+        abilities: ['Tickets schreiben']
+      },
+      {
+        id: 'pruefer',
+        name: 'Prüfer',
+        task: 'Lässt Tests laufen und fasst zusammen, was rot ist.',
+        approved: true,
+        abilities: ['Befehle ausführen']
+      },
+      {
+        id: 'triage',
+        name: 'Triage',
+        task: 'Liest neue Tickets und nennt offene Fragen.',
+        approved: false,
+        abilities: ['Tickets schreiben']
+      }
     ] as Agent[],
     watchers: [
-      { id: 'w1', project: 'shop', event: 'pull.checks-failed', agent: 'pruefer', prompt: 'Nenne die Ursache der roten Prüfung.', state: 'active', last: { at: 'heute, 9:12', chat: 'index' } }
+      {
+        id: 'w1',
+        project: 'shop',
+        event: 'pull.checks-failed',
+        agent: 'pruefer',
+        prompt: 'Nenne die Ursache der roten Prüfung.',
+        state: 'active',
+        last: { at: 'heute, 9:12', chat: 'index' }
+      }
     ] as Watcher[]
   }
 }

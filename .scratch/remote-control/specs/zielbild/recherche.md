@@ -5,6 +5,7 @@
 - [Rahmen und Seiten](#rahmen-und-seiten)
 - [Bausteine und Zustände](#bausteine-und-zustände)
 - [Abläufe gemeinsam verbessern](#abläufe-gemeinsam-verbessern)
+- [Wie aus einem Gespräch Projektwissen wird](#wie-aus-einem-gespräch-projektwissen-wird)
 - [Gegenproben](#gegenproben)
 
 WCAG liefert Prüfkriterien. Die W3C-Erläuterungen und ARIA-Beispiele helfen bei der Auslegung. Beispiele aus anderen Produkten zeigen mögliche Vorgehensweisen. Die sieben bestehenden Entscheidungen und die Prioritäten **Projekte**, **Frage** und **kompakt** bleiben maßgeblich. Eine Studie mit Anwendern steht aus.
@@ -97,6 +98,32 @@ Der [Nuxt-UI-Stepper](https://github.com/nuxt/ui/blob/e44cb12dea772aed56485c5538
 [GOV.UK warnt ausdrücklich vor personenbezogenen Informationen in öffentlichen Repositories](https://github.com/alphagov/govuk-design-system/blob/8887eebf00765a5f545cbcd4c1166c439f7b553c/src/community/share-research-findings/index.md#L25-L33). Nur erfundene Beispiele verwenden. Prüfurteile und eigene Notizen getrennt von den simulierten Projektdaten halten. Kein automatischer Versand.
 
 [Tab-Speicher](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/api/window/sessionstorage/index.md#L11-L27) kann einen Reload überstehen. Bei lokal geöffneten Dateien oder gesperrtem Speicher gibt es [Einschränkungen](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/api/window/localstorage/index.md#L21-L36). Ein Ausfall darf die Bedienung nicht sperren. [Schreiben in die Zwischenablage](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/api/clipboard/writetext/index.md#L26-L38) kann abgelehnt werden. Dann muss sich der Text weiterhin von Hand markieren lassen.
+
+## Wie aus einem Gespräch Projektwissen wird
+
+### Wann entsteht der erste Knoten?
+
+[GOV.UK zum Einstieg in einen Dienst](https://github.com/alphagov/govuk-design-system/blob/8887eebf00765a5f545cbcd4c1166c439f7b553c/src/patterns/start-using-a-service/index.md#L22-L32) empfiehlt, vor dem Start den Nutzen zu erklären und nur die nötigen Voraussetzungen aufzuzählen. Die Einrichtung nennt zuerst den Weg von der Idee zum Pull Request. Erst in der Vorschau stehen die betroffenen Dateien. Im leeren Chat führt eine Frage zum eigenen Anliegen. Eine angebotene Beispielidee lässt sich vor dem Senden bearbeiten.
+
+**Prüfpunkt** — Das Projekt ist da, der Chat noch leer. Beim Wechsel zur Liste und wieder zurück darf weder ein leerer Knoten entstehen noch die erste Frage verloren gehen.
+
+### Was ist entschieden und für welchen Stand gilt es?
+
+Das [MADR-Muster für Entscheidungen](https://github.com/adr/madr/blob/0aeec91ad7d208ecc1e8244b4d8b73ee11aeb26d/template/adr-template.md#L34-L54) trennt Ergebnis, Begründung, Folgen und Prüfung. [W3C PROV zur Ableitung](https://github.com/w3c/prov/blob/aa82bd71b6bb1f7b735bf3f7f5b948fae87764f0/model/glossary.html#L27-L35) und [zur Revision](https://github.com/w3c/prov/blob/aa82bd71b6bb1f7b735bf3f7f5b948fae87764f0/model/glossary.html#L138-L141) beschreibt, wie aus einem bestehenden Gegenstand ein neuer Stand hervorgeht. Im Beispiel führt die Idee zu einem Prüfziel. Eine gewünschte Änderung bewahrt die Beobachtung zum alten Stand. Erst die Bestätigung der neuen Fassung zählt für den PR. Die Bezeichnungen dienen als Orientierung für die UX. Ein Dateiformat oder ein neuer Datenspeicher folgt daraus nicht.
+
+**Prüfpunkt** — Nach einer Nachbesserung muss erkennbar sein, an welchem Stand der Fehler auftrat und wer den nächsten Stand bestätigt hat.
+
+### Wie viel soll ein Agent sehen?
+
+[VS Code unterscheidet aktuellen Kontext, Verlauf, Anweisungen und Erinnerung](https://github.com/microsoft/vscode-docs/blob/98fd20ed40dfda56a143a4f10fa7f244e70ad07a/docs/agents/concepts/context.md#L34-L42). Ein gespeichertes Gespräch allein beantwortet noch nicht, welche Information der nächste Agent tatsächlich erhält. C4 zeigt vor dem Senden jede auswählbare Angabe. Im Folgechat lässt sich die übernommene Auswahl nachlesen. Fehlt der Zugriff auf die Quelle, bleibt der Auftrag ein Entwurf.
+
+[WAI empfiehlt bei komplexen Grafiken einen kurzen Einstieg und eine ausführliche Textalternative](https://github.com/w3c/wai-website/blob/5832e3e36066f3113916b26747d4b63f0561eb4b/pages/design-develop/tutorials/images/complex.md#L35-L49). Auf der Karte führt „Pfad lesen“ zur geordneten Folge derselben Stationen. Eine rein visuelle Kante reicht nicht, um die Herkunft zu erklären. Die Karte muss auch bei vielen Ästen zeigen, welche Auswahl der Pfad gerade beschreibt.
+
+### Wurde die Idee umgesetzt?
+
+GitHub dokumentiert [Schließen ohne Übernahme](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/pull-requests/how-tos/merge-and-close-pull-requests/closing-a-pull-request.md#L1-L4) und [Merge in den Zielbranch](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request.md#L1-L4) getrennt. Daher bleiben der bestätigte Studio-Stand und der gemeldete PR-Ausgang getrennt sichtbar. „Ohne Merge geschlossen“ belegt für diesen PR keine Übernahme. Auch ein Merge allein belegt keine Auslieferung.
+
+**Prüfpunkt** — Den gleichen Weg zweimal gehen, den Abschluss wechseln und im nächsten Chat erklären, welche Aussage durch den PR gedeckt ist. Bei beiden Ausgängen muss man zur ersten Idee zurückkommen.
 
 ## Gegenproben
 

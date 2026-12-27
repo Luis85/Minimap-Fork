@@ -8,20 +8,34 @@ import type { Chat, Pull } from '../data'
 import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { phaseWords, statusWords } from '../parts/words'
-import { go, inProject, isPull, newId, pathTo, pullName, reply, s } from '../store'
+import { firstChat, revision as studio } from '../first-project'
+import { pullWord, statusWords } from '../parts/words'
+import { chatOf, go, inProject, isPull, newId, pathTo, pullName, referencesFor, reply, s } from '../store'
 
 // Die Sonderfläche hat eigene Koordinaten. Zettel wachsen mit der Standardschrift wie ihr Inhalt.
 const typeScale = Math.max(1, Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16)
-const W = Math.round(150 * typeScale)
-const H = Math.round(106 * typeScale)
-const GAP = { x: 12, y: 34 }
 const box = useTemplateRef<HTMLElement>('box')
 const onlyPath = ref(false)
 const all = computed<(Chat | Pull)[]>(() => [
   ...s.chats.filter(inProject),
   ...s.pulls.filter((pull) => inProject(pull) && !s.is.noBacklog && !pull.planned && !(s.is.noGit && pull.number))
 ])
+// Im ersten Projekt passt ein kurzer, unverzweigter Weg ganz aufs Handy. Die Vorschau zeigt weiterhin den vollen Titel.
+const chain =
+  !!s.first &&
+  all.value.length > 1 &&
+  all.value.length <= 4 &&
+  all.value.some((one) => pathTo(one.id).length === all.value.length && pathTo(one.id).every((node) => all.value.includes(node)))
+const narrow = all.value.length === 4
+const W = Math.round((chain ? (narrow ? 66 : 80) : 150) * typeScale)
+const H = Math.round((chain ? 76 : 106) * typeScale)
+const GAP = { x: chain && !narrow ? 22 : 12, y: 34 }
+function marker(one: Chat | Pull) {
+  if (isPull(one)) return { name: 'PR ' + pullName(one), icon: pullWord(one).icon }
+  if (one.id === firstChat) return { name: 'Idee', icon: 'i-lucide-lightbulb' }
+  if (one.id === studio.value?.chat) return { name: 'Studio', icon: 'i-lucide-panels-top-left' }
+  return { name: 'Chat', icon: 'i-lucide-message-circle' }
+}
 const focus = computed(() => (all.value.some((one) => one.id === s.mapFocus) ? s.mapFocus : all.value[0]?.id))
 const path = computed(() => pathTo(focus.value ?? '').map(({ id }) => id))
 const visible = computed(() => (onlyPath.value ? all.value.filter(({ id }) => path.value.includes(id)) : all.value))
@@ -39,7 +53,9 @@ const nodes = computed(() => {
     const width = Math.max(...rows.map((row) => row.length)) * (W + GAP.x)
     for (const [level, row] of rows.entries()) {
       const left = origin + (width - row.length * (W + GAP.x)) / 2
-      row.forEach((one, index) => placed.push({ one, tree, x: left + index * (W + GAP.x), y: level * (H + GAP.y) }))
+      row.forEach((one, index) =>
+        placed.push({ one, tree, x: chain ? level * (W + GAP.x) : left + index * (W + GAP.x), y: chain ? 0 : level * (H + GAP.y) })
+      )
     }
     origin += width + 96
   }
@@ -54,6 +70,7 @@ const lines = computed(() =>
   nodes.value.flatMap((child) => {
     const parent = nodes.value.find(({ one }) => one.id === child.one.parent)
     if (!parent) return []
+    if (chain) return [{ id: child.one.id, on: path.value.includes(child.one.id), d: `M${parent.x + W} ${H / 2} H${child.x}` }]
     const [x1, y1, x2, y2] = [parent.x + W / 2, parent.y + H, child.x + W / 2, child.y]
     return [
       { id: child.one.id, on: path.value.includes(child.one.id), d: `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}` }
@@ -61,6 +78,22 @@ const lines = computed(() =>
   })
 )
 
+/** Gepunktete Querverweise ergänzen nur die Wahl. Die senkrechte Herkunft bleibt eindeutig. */
+const connections = computed(() => {
+  if (onlyPath.value || s.mapPick) return []
+  const current = nodes.value.find((node) => node.one.id === focus.value)
+  if (!current) return []
+  return referencesFor([current.one]).flatMap((other) => {
+    const from = nodes.value.find((node) => node.one === other)
+    if (!from) return []
+    const x1 = from.x + W / 2,
+      y1 = from.y + H / 2,
+      x2 = current.x + W / 2,
+      y2 = current.y + H / 2
+    return [{ id: other.id, d: `M${x1} ${y1} C${x1} ${y1 + H},${x2} ${y2 + H},${x2} ${y2}` }]
+  })
+})
+const minimum = Math.max(0.44, 44 / Math.min(W, H))
 const view = reactive({ x: 16, y: 16, k: 1 })
 const fingers = new Map<number, { x: number; y: number }>()
 let moved = false
@@ -89,7 +122,7 @@ function pan(event: PointerEvent) {
 }
 const up = (event: PointerEvent) => fingers.delete(event.pointerId)
 function zoom(by: number) {
-  const next = Math.min(1.6, Math.max(0.44, view.k * by))
+  const next = Math.min(1.6, Math.max(minimum, view.k * by))
   const { clientWidth: w = 0, clientHeight: h = 0 } = box.value ?? {}
   view.x = w / 2 - ((w / 2 - view.x) * next) / view.k
   view.y = h / 2 - ((h / 2 - view.y) * next) / view.k
@@ -97,18 +130,24 @@ function zoom(by: number) {
 }
 function fit() {
   const { clientWidth: w = 0, clientHeight: h = 0 } = box.value ?? {}
-  view.k = Math.max(0.44, Math.min(1, (w - 24) / size.value.w, (h - 24) / size.value.h))
+  view.k = Math.max(minimum, Math.min(1, (w - 24) / size.value.w, (h - 24) / size.value.h))
   view.x = (w - size.value.w * view.k) / 2
-  view.y = 12
+  view.y = chain ? (h - size.value.h * view.k) / 2 : 12
 }
 function center(id: string | undefined = focus.value) {
   const node = nodes.value.find(({ one }) => one.id === id)
   if (!node || !box.value) return
   const { clientWidth: width, clientHeight: height } = box.value
+  if (chain && size.value.w <= width - 16) {
+    view.k = 1
+    view.x = (width - size.value.w) / 2
+    view.y = (height - H) / 2
+    return
+  }
   // Die Wahl bleibt lesbar. Für den Überblick verkleinert man bei Bedarf selbst.
   view.k = 1
   view.x = (width - W) / 2 - node.x
-  view.y = node.y ? (height - H) / 2 - node.y : 10
+  view.y = node.y || nodes.value.length === 1 ? (height - H) / 2 - node.y : 10
 }
 function reveal(event: FocusEvent, id: string) {
   const button = event.currentTarget as HTMLButtonElement
@@ -125,7 +164,7 @@ function changeTree(direction: number) {
 }
 onMounted(() => {
   if (focus.value) s.mapFocus = focus.value
-  if (s.mapView && s.mapView.focus === focus.value) {
+  if (s.mapView && s.mapView.focus === focus.value && s.mapView.layout === (chain ? all.value.length : 0)) {
     const { x, y, k, only } = s.mapView
     Object.assign(view, { x, y, k })
     onlyPath.value = only
@@ -135,7 +174,7 @@ const project = s.project
 const revision = s.revision
 onBeforeUnmount(() => {
   if (focus.value && project === s.project && revision === s.revision && s.mapFocus === focus.value) {
-    s.mapView = { ...view, only: onlyPath.value, focus: focus.value }
+    s.mapView = { ...view, only: onlyPath.value, focus: focus.value, layout: chain ? all.value.length : 0 }
   }
 })
 async function toggle() {
@@ -161,7 +200,7 @@ function open(one: Chat | Pull) {
 }
 const selected = computed(() => all.value.find(({ id }) => id === focus.value))
 const inspect = ref(false)
-const selection = computed(() => s.chats.filter((one) => inProject(one) && s.mapPick?.includes(one.id)))
+const selection = computed(() => (s.mapPick ?? []).map(chatOf).filter((one): one is Chat => !!one && inProject(one)))
 function remove(id: string) {
   s.mapPick = s.mapPick?.filter((item) => item !== id)
   if (!selection.value.length) inspect.value = false
@@ -183,6 +222,7 @@ function merge() {
     context: 12,
     idea: true,
     parent: picked[0]!.id,
+    references: picked.slice(1).map((one) => one.id),
     messages: [{ from: 'me', text: `Führe zusammen: ${picked.map(({ title }) => title).join(', ')}` }]
   })
   s.mapFocus = id
@@ -191,7 +231,14 @@ function merge() {
     const chat = s.chats.find((one) => one.id === id)
     if (!chat) return
     chat.status = 'needs-you'
-    chat.request = { kind: 'question', text: 'Womit fangen wir an?', options: ['Adresse prüfen', 'Meldungen schreiben'] }
+    chat.request = {
+      kind: 'question',
+      text: 'Womit fangen wir an?',
+      options:
+        picked[0]?.id === 'adresse' && picked.some((one) => one.id === 'ton')
+          ? ['Adresse prüfen', 'Meldungen schreiben']
+          : ['Ziel klären', 'Prüfung planen']
+    }
   })
 }
 </script>
@@ -205,7 +252,11 @@ function merge() {
           ? 'Gefiltert'
           : !nodes.length
             ? 'Keine Chats'
-            : `Baum ${tree + 1} von ${roots.length}`
+            : nodes.length === 1
+              ? '1 Station'
+              : chain
+                ? `${nodes.length} Stationen`
+                : `Baum ${tree + 1} von ${roots.length}`
     }}
     <template #end>
       <UButton
@@ -234,6 +285,7 @@ function merge() {
     icon="i-lucide-workflow"
     title="Noch keine Zettel"
     description="Der erste Chat wird zur Wurzel."
+    :actions="s.first?.blank ? [{ label: 'Ersten Chat öffnen', onClick: () => go('C3', s.first?.blank?.id) }] : undefined"
     variant="naked"
   />
   <div
@@ -253,6 +305,15 @@ function merge() {
     >
       <svg class="absolute inset-0 overflow-visible" :width="size.w" :height="size.h" aria-hidden="true">
         <path
+          v-for="link in connections"
+          :key="link.id"
+          :d="link.d"
+          fill="none"
+          stroke="var(--ui-text-muted)"
+          stroke-width="2"
+          stroke-dasharray="3 5"
+        />
+        <path
           v-for="line in lines"
           :key="line.id"
           :d="line.d"
@@ -267,6 +328,7 @@ function merge() {
         type="button"
         class="absolute flex flex-col gap-1 overflow-hidden rounded-xl border-2 bg-elevated px-2 py-2 text-left"
         :class="[
+          chain && 'justify-center items-center !px-0.5',
           s.mapPick?.includes(one.id)
             ? 'border-success'
             : one.id === focus
@@ -279,38 +341,44 @@ function merge() {
         :style="{ left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px` }"
         :disabled="!!s.mapPick && isPull(one)"
         :aria-label="
-          view.k < 0.8
-            ? [
-                isPull(one) ? pullName(one) : 'Chat',
-                one.title,
-                isPull(one) ? phaseWords[one.phase].label : statusWords[one.status].label
-              ].join(' ')
-            : undefined
+          chain
+            ? [marker(one).name, one.title, isPull(one) ? pullWord(one).label : statusWords[one.status].label].join(' ')
+            : view.k < 0.8
+              ? [
+                  isPull(one) ? pullName(one) : 'Chat',
+                  one.title,
+                  isPull(one) ? pullWord(one).label : statusWords[one.status].label
+                ].join(' ')
+              : undefined
         "
         :aria-pressed="s.mapPick ? s.mapPick.includes(one.id) : one.id === focus"
         @focus="reveal($event, one.id)"
         @click="tap(one, $event)"
       >
         <UIcon v-if="s.mapPick?.includes(one.id)" name="i-lucide-circle-check" class="absolute right-2 top-1 size-5 text-success" />
-        <template v-if="view.k >= 0.8">
+        <template v-if="chain && view.k >= 0.8">
+          <UIcon :name="marker(one).icon" class="size-6 shrink-0" :class="one.id === focus ? 'text-primary' : 'text-muted'" />
+          <span class="text-sm font-semibold text-highlighted">{{ marker(one).name }}</span>
+        </template>
+        <template v-else-if="view.k >= 0.8">
           <span class="flex items-center gap-1 text-xs text-muted"
             ><UIcon :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'" class="size-3.5" />{{
               isPull(one) ? pullName(one) : 'Chat'
             }}</span
           >
           <span class="line-clamp-2 text-sm leading-tight font-semibold text-highlighted">{{ one.title }}</span>
-          <StateWord :word="isPull(one) ? phaseWords[one.phase] : statusWords[one.status]" quiet class="mt-auto !text-xs" />
+          <StateWord :word="isPull(one) ? pullWord(one) : statusWords[one.status]" quiet class="mt-auto !text-xs" />
         </template>
         <UIcon
           v-else
-          :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
+          :name="chain ? marker(one).icon : isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
           class="m-auto size-10 text-muted"
         />
       </button>
     </div>
   </div>
   <div v-if="nodes.length" class="flex shrink-0 flex-wrap items-center justify-between bg-muted px-2">
-    <div class="flex gap-1">
+    <div v-if="roots.length > 1" class="flex gap-1">
       <UButton
         icon="i-lucide-arrow-left"
         color="neutral"
@@ -330,7 +398,7 @@ function merge() {
         @click="changeTree(1)"
       />
     </div>
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-1" :class="roots.length <= 1 && 'mx-auto'">
       <UButton icon="i-lucide-minus" color="neutral" variant="ghost" square aria-label="Verkleinern" @click="zoom(0.8)" />
       <span class="text-sm text-muted">{{ Math.round(view.k * 100) }} %</span>
       <UButton icon="i-lucide-plus" color="neutral" variant="ghost" square aria-label="Vergrößern" @click="zoom(1.25)" />
@@ -353,8 +421,8 @@ function merge() {
     }}</UButton>
     <BottomSheet v-model:open="inspect" title="Gewählte Chats">
       <ul class="divide-y divide-default">
-        <li v-for="one in selection" :key="one.id" class="flex items-center justify-between gap-2">
-          <span>{{ one.title }}</span>
+        <li v-for="(one, index) in selection" :key="one.id" class="flex items-center justify-between gap-2">
+          <span><span class="block text-sm text-muted">{{ index ? 'Weitere Quelle' : 'Ursprung' }}</span>{{ one.title }}</span>
           <UButton
             color="neutral"
             variant="ghost"
@@ -369,13 +437,16 @@ function merge() {
     <UButton color="neutral" variant="ghost" @click="s.mapPick = undefined">Abbrechen</UButton>
   </div>
   <div v-else-if="selected" class="grid gap-2 border-t border-default p-3">
-    <div aria-live="polite" class="max-h-24 overflow-y-auto">
+    <div aria-live="polite" role="region" aria-label="Gewählte Station" tabindex="0" class="map-preview max-h-24 overflow-y-auto">
       <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
         {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' }}
-        <StateWord :word="isPull(selected) ? phaseWords[selected.phase] : statusWords[selected.status]" quiet />
+        <StateWord :word="isPull(selected) ? pullWord(selected) : statusWords[selected.status]" quiet />
       </div>
-      <b class="text-highlighted">{{ selected.title }}</b>
-      <p class="text-sm">{{ selected.gist }}</p>
+      <b class="text-highlighted wrap-anywhere">{{ selected.title }}</b>
+      <p v-if="selected.gist !== selected.title" class="text-sm wrap-anywhere">{{ selected.gist }}</p>
+      <p v-if="connections.length" class="text-sm text-muted">
+        {{ connections.length === 1 ? '1 weitere Quelle' : connections.length + ' weitere Quellen' }} im Pfad
+      </p>
     </div>
     <div class="flex flex-wrap gap-1.5">
       <UButton class="flex-1 px-2" @click="open(selected)">{{ linkedChat(selected) ? 'Chat öffnen' : 'PR öffnen' }}</UButton>

@@ -6,6 +6,7 @@
 import { computed, nextTick, reactive, watch } from 'vue'
 import { events, sample, type Agent, type Chat, type Message, type Pull, type PullPhase } from './data'
 import { viewIds, views, type ViewId } from './map'
+import type { FirstProject } from './first-project'
 
 export interface Place {
   view: ViewId
@@ -37,10 +38,12 @@ interface MapPosition {
   k: number
   focus: string
   only: boolean
+  layout: number
 }
 
 const fresh = () => ({
   ...sample(),
+  first: undefined as FirstProject | undefined,
   projectAgents: {} as Record<string, Agent[]>,
   projectPlans: {} as Record<string, Pick<ReturnType<typeof sample>, 'epics' | 'features' | 'tickets'>>,
   paired: true,
@@ -54,6 +57,7 @@ const fresh = () => ({
   search: {} as Record<string, string>,
   questions: {} as Record<string, boolean>,
   positions: {} as Record<string, number>,
+  receipts: {} as Record<string, boolean>,
   pullTab: {} as Record<string, string>,
   maps: {} as Record<string, MapPosition>,
   mapView: undefined as MapPosition | undefined,
@@ -142,6 +146,7 @@ export function chooseProject(id: string): void {
   }
   s.project = id
   openTab('C1')
+  if (s.first?.blank?.project === id) go('C3', s.first.blank.id)
 }
 
 /** Springt zu einer Ansicht, wie es ein Link aus der Sitemap tut, mit dem Weg darunter. */
@@ -172,7 +177,8 @@ export const projectName = (id?: string): string => s.projects.find((one) => one
 
 export const inProject = (one: { project: string }): boolean => one.project === s.project
 
-export const chatOf = (id?: string): Chat | undefined => s.chats.find((chat) => chat.id === id)
+export const chatOf = (id?: string): Chat | undefined =>
+  s.chats.find((chat) => chat.id === id) ?? (s.first?.blank?.id === id ? s.first?.blank : undefined)
 export const pullOf = (id?: string): Pull | undefined => s.pulls.find((pull) => pull.id === id)
 /** Vor einem erneuten Versuch erst die Zuordnung prüfen. Ein abgeschlossener PR sperrt keinen neuen (270). */
 export const checkingPull = (id?: string) => !!id && !!s.checkingPull['pull:' + id]
@@ -219,7 +225,8 @@ export const counts = computed(() => ({
 export function pathTo(id: string): (Chat | Pull)[] {
   const stations: (Chat | Pull)[] = []
   let next: Chat | Pull | undefined = chatOf(id) ?? pullOf(id)
-  while (next && !stations.includes(next)) {
+  const project = next?.project
+  while (next && next.project === project && !stations.includes(next)) {
     stations.unshift(next)
     next = chatOf(next.parent) ?? pullOf(next.parent)
   }
@@ -227,6 +234,32 @@ export function pathTo(id: string): (Chat | Pull)[] {
 }
 
 export const isPull = (one: Chat | Pull): one is Pull => 'branch' in one
+
+/** Weitere Quellen am Pfad in Lesereihenfolge. Querverweise ändern den Ursprung nicht und bleiben im Projekt. */
+export function referencesFor(stations: (Chat | Pull)[]): Chat[] {
+  const links = new Set<Chat>()
+  for (const one of stations) {
+    if (isPull(one) || !inProject(one)) continue
+    for (const id of one.references ?? []) {
+      const other = chatOf(id)
+      if (other && inProject(other) && !stations.includes(other)) links.add(other)
+    }
+  }
+  return [...links]
+}
+
+/** Nur das ausgewählte Beispiel zur Lieferadresse besitzt bereits fachlich ausgearbeitete Tickets. */
+export function ideaFor(chat: Chat) {
+  const answer = chat.messages.findLast((one) => one.response === 'question')?.text
+  const address = chat.parent === 'adresse' && chat.references?.includes('ton')
+  return {
+    result: address ? 'Kunden merken eine falsche Hausnummer, bevor sie bezahlen.' : chat.gist,
+    decision: address ? 'Die Prüfung nennt immer den Grund und den nächsten Schritt.' : answer || 'Noch keine Entscheidung',
+    tickets: address
+      ? ['Postleitzahl und Straße vergleichen', 'Meldung an der Kasse zeigen']
+      : ['Ziel für „' + chat.title + '“ klären', 'Vereinbartes Ergebnis prüfen']
+  }
+}
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function say(text: string): void {
@@ -298,7 +331,9 @@ export function followHash(): void {
   }
   read()
   addEventListener('hashchange', read)
-  watch(here, ({ view, id }) => history.replaceState(null, '', `#${view}${id ? `=${id}` : ''}`), { deep: true })
+  watch(here, ({ view, id }) => history.replaceState(null, '', s.first ? '#Start' : `#${view}${id ? `=${id}` : ''}`), {
+    deep: true
+  })
 }
 
 /** Eine Kopplung endet ohne alte Entwürfe, Verlauf des Geräts oder Sprungziel. */

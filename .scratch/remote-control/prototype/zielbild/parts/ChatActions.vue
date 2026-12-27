@@ -3,8 +3,9 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { Chat } from '../data'
 import { back, go, openTab, pathTo, pullName, pullOf, s, say, swap } from '../store'
+import { firstChat, revision } from '../first-project'
 import RowButton from './RowButton.vue'
-import { phaseWords } from './words'
+import { pullWord } from './words'
 
 const props = defineProps<{ chat: Chat }>()
 const pull = computed(() => pullOf(props.chat.pull))
@@ -14,6 +15,8 @@ const descendants = computed(() =>
 const mayEdit = computed(() => s.is.canApprove && !props.chat.readOnly && !props.chat.terminal)
 const reason = computed(() => {
   if (s.is.offline) return 'Getrennt. Änderungen sind erst mit Verbindung möglich.'
+  if (s.first && [firstChat, revision.value?.chat].includes(props.chat.id))
+    return 'Dieses Gespräch belegt die Entscheidung im laufenden Beispiel.'
   if (props.chat.status === 'running') return 'Warte mit dem Archivieren auf das Ende des Laufs.'
   if (props.chat.request) return 'Beantworte vor dem Archivieren die offene Anfrage.'
   return ''
@@ -57,7 +60,7 @@ function map() {
         icon="i-lucide-git-pull-request"
         @click="go('B2', pull.id)"
       >
-        Arbeitsstand · {{ phaseWords[pull.phase].label }}
+        Arbeitsstand · {{ pullWord(pull).label }}
       </RowButton>
       <UButton block color="neutral" variant="ghost" icon="i-lucide-route" class="!justify-start" @click="swap('C6', chat.id)"
         >Pfad · wie es dazu kam</UButton

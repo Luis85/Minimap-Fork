@@ -44,9 +44,11 @@ const own = {
     html
       .replace('<title>Clickdummy</title>', '<title>Clickdummy Remote Control</title>')
       .replace('<html lang="de">', '<html lang="de" class="dark">')
+      // Die komprimierte Einzeldatei meldet ihr Symbol vor dem verzögerten Start. Die Werkbank erlaubt Bilder als Blob.
       .replace(
         '</head>',
-        '<link rel="icon" href="data:," /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
+        (watching ? '' : '<link rel="icon" href="data:," />') +
+          '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
       )
 }
 

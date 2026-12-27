@@ -1,6 +1,6 @@
 # Remote Control am Handy ausprobieren
 
-**Entwurf vom 27.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386).** Die [30 Ansichten](../../specs/zielbild/sitemap.md) bilden [zwölf Abläufe](../../specs/zielbild/user-flows.md). Alle Projekte, Nachrichten und Ergebnisse sind Beispiele. Die gebaute Einzeldatei funktioniert offline. Sie schreibt weder an einen Rechner noch an GitHub.
+**Entwurf vom 27.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386).** Die [30 Ansichten](../../specs/zielbild/sitemap.md) begleiten [den Erststart und zwölf Abläufe](../../specs/zielbild/user-flows.md). Alle Projekte, Nachrichten und Ergebnisse sind Beispiele. Die gebaute Einzeldatei funktioniert offline. Sie schreibt weder an einen Rechner noch an GitHub.
 
 ## Bauen und starten
 
@@ -19,9 +19,21 @@ node .scratch/remote-control/prototype/zielbild/build.mjs --watch
 
 Die [Werkbank](../../../../docs/howto/clickdummy.md) liefert die Vite-Konfiguration. Der Clickdummy verwendet das eigene Theme für Nuxt UI und bindet die Schrift und seine Lucide-Zeichen ein. Desktop-Kit und Desktop-Stylesheet bleiben draußen.
 
+## Vom ersten Gespräch zur Projektkarte
+
+**Ohne Kennung oder mit `#Start`** beginnt die geführte Einrichtung am Rechner. Für bestehende Projekte „Beispielprojekte öffnen“ wählen oder direkt `#H1` anhängen. Die Prüfhilfe führt insgesamt durch **95 Aufgaben**, davon 20 im Erststart und 75 in UC1 bis UC12.
+
+1. **Einrichten.** „Installation durchspielen“ wählen, den Beispielnamen „Leseliste“ einsetzen und die Vorschau prüfen. Der erste Chat fragt „Was wollen wir als Erstes bauen?“. Mit „Beispiel einsetzen“ lässt sich der Gedanke vor dem Senden bearbeiten.
+2. **Prüfen.** Für das spielbare Beispiel die Leseliste und das vorgeschlagene Prüfziel übernehmen. Den Entwurf öffnen und „Prüfchat starten“ wählen. Im Studio den Artikel speichern, die Liste neu laden und den Befund bestätigen. Bei einer eigenen Idee eine eigene Beobachtung eintragen. Mit „Nachbessern“ eine neue Fassung im selben Gespräch prüfen.
+3. **Umsetzen.** Über „PR erstellen“ den Entwurf prüfen und anlegen. An den Autopiloten geben, die Rückfrage beantworten und auf „zur Prüfung“ warten. Die Antwort steht auch im Ticket.
+4. **Abschließen.** Unten „PR-Ausgang testen“ öffnen. Auf einem großen Bildschirm steht die Meldung auch neben dem Handy. „In main gemergt“ oder „Ohne Merge geschlossen“ wählen. Das spielt ausschließlich eine Rückmeldung vom Rechner ein.
+5. **Weiterarbeiten.** „Pfad zur Idee“ → „Auf Karte zeigen“ → „Pfad lesen“ → „Mit diesem Stand weiter“. Nur die nötigen Angaben markieren und einen neuen Auftrag senden. Im Gespräch „Übernommen aus PR #1“ aufklappen. Das Prüfziel öffnen, den Stand nachlesen und zurückgehen. Über „Mehr“ und „Pfad“ zurück zur ersten Idee.
+
+**Gegenprobe.** Nach der Ablehnung einer Fassung darf ihre Beobachtung nicht in der nächsten vorausgefüllt sein. Ein geschlossener PR ohne Merge lässt die Umsetzung offen. Prüfe, ob beide Unterschiede im [Projektwissen](../../specs/zielbild/projektkarte.md) nachvollziehbar sind.
+
 ## Vom Rahmen bis zur Komponente
 
-1. **Haus.** Das erste Ziel sind die Projekte. „Weiter, wo du warst“ bringt dich direkt zum letzten Chat, Pull Request oder zur Unterhaltung. Wähle „Shop“ für die meisten Beispiele.
+1. **Haus.** Öffne `#H1`. Das erste Ziel sind die Projekte. „Weiter, wo du warst“ bringt dich direkt zum letzten Chat, Pull Request oder zur Unterhaltung. Wähle „Shop“ für die meisten Beispiele.
 2. **Navigation.** Haus, Chats, Backlog, Inbox, Einstellungen. Leiste n2 zeigt Zeichen und die aktive Kapsel. Die Namen bleiben für Screenreader erhalten. „Backlog“ öffnet „Arbeitsstände“. Nach der ersten Kopplung ohne Projekt führen Chats, Backlog und Inbox zur Auswahl. Die Einstellungen bleiben erreichbar. Danach gilt für alle drei Listen das zuletzt gewählte Projekt (150).
 3. **Chatliste.** „Braucht dich“ filtert nach offenen Fragen. Die Liste zeigt die Frage im Wortlaut. Ordnen geht durch langes Drücken oder mit den Pfeilen unter „Ordnen“. Im Menü der Zeile lässt sich eine Gruppe wählen oder anlegen. Auf der Karte filtert „Nur Pfad“ den Ausschnitt. „Pfad lesen“ öffnet die Stationen der Auswahl.
 4. **Chat.** In „Suchindex bauen“ ersetzt Freigabe C das Feld. Alle Antworten sind einzelne Zeilen. In „Suche verbessern“ zeigt Feld a die feine Linie. Das Plus öffnet „Einfügen“ und „Foto oder Datei“. Nur „PR erstellen“ darf als Zusatzaktion neben „Senden“ stehen. „Verlauf“ zeigt die Aktivität. „Mehr“ führt zum Feedback. Auch die Einstellungen öffnen Feedback.
@@ -47,7 +59,7 @@ Die [Werkbank](../../../../docs/howto/clickdummy.md) liefert die Vite-Konfigurat
 
 [Prüfergebnisse](../../specs/zielbild/review.md) · [Gestaltung und Quellen](../../specs/zielbild/recherche.md) · [Schritte je Ablauf](../../specs/zielbild/user-flows.md)
 
-## Zwölf Wege
+## Zwölf weitere Wege
 
 Die Kennung als Fragment an die Adresse hängen oder unter „Prototyp“ wählen. Zum Beispiel beginnt `#UC3` direkt bei der Freigabe.
 
@@ -57,7 +69,7 @@ Die Kennung als Fragment an die Adresse hängen oder unter „Prototyp“ wähle
 | `#UC2` | Letzte Stelle fortsetzen, über das Haus Archiv und Website öffnen, in Inbox und Backlog wechseln | „Weiter, wo du warst“ öffnet das richtige Detail mit Rückweg in seine Liste |
 | `#UC3` | Befehl lesen, einmal erlauben, „Nächste“ antippen und die Frage beantworten | Die offenen Fragen sind erledigt |
 | `#UC4` | Auftrag eingeben, neuen Worktree wählen, senden, Frage beantworten und an einer Antwort abzweigen | Ein neuer Zweig mit Rückweg zum Ursprung |
-| `#UC5` | Zwei markierte Chats zusammenführen, antworten, Entwurf prüfen, Draft-PR anlegen, Autopilot beauftragen und antworten | Die Arbeit steht im Backlog zur Prüfung |
+| `#UC5` | In „Auswahl prüfen“ Ursprung und weitere Quelle ansehen, die zwei Chats zusammenführen, antworten, Entwurf prüfen, Draft-PR anlegen, Autopilot beauftragen und antworten | Die Arbeit steht im Backlog zur Prüfung |
 | `#UC6` | Von #42 abzweigen, Titel und Basis prüfen, anlegen, zur Session und über „Mehr“ zum Pfad und zur Karte | Die Karte zeigt die neue Arbeit unter #42. Dreimal zurück führt über Pfad und Chat zum Folge-PR |
 | `#UC7` | Epic und Feature anlegen, zwei Tickets wählen, PR planen, sichern, wieder öffnen, übernehmen und ein Ticket erledigen | Lokaler Arbeitsstand mit Fortschritt und Aktivität |
 | `#UC8` | „Ticket erstellt“ wählen, Triage und Prompt eintragen, Agent freigeben, Watcher aktivieren und Treffer öffnen | Die gestartete Session verweist zurück zum Watcher |
@@ -76,10 +88,12 @@ Nach dem Bau mit dem Playwright des Projekts und installiertem Chromium ausführ
 node .scratch/remote-control/prototype/zielbild/check.mjs
 ```
 
-Der Test bedient die Einzeldatei ohne Server. Er spielt alle zwölf Wege bei **320 × 568** und **390 × 844** CSS-Pixeln durch, öffnet jede Ansicht, prüft Überläufe und misst die Ziele gegen **44 × 44 px**. Bei der Karte ist der verschiebbare Ausschnitt beabsichtigt. Zusätzlich prüft er unter anderem den leeren Projektbereich, einen fehlgeschlagenen Start, Gruppen und Filter, die Rückkehr aus „Mehr“, die Übernahme aus einer fremden Session und fehlende Rechte. Mit echten Touchfolgen in Chromium prüft er langen Druck und Wischen auf der Karte, im Chat und im Menü. Die Gegenprobe zur Karte zieht langsam und setzt anschließend mit der Tastatur fort. Der Test misst die Mitte der Zeichen im Feld in Ruhe, mit Text, nach Zeilenumbruch und während eines Laufs (267). Die Prüfung deckt sechs Kontextanzeigen, die Rückkehr aus einem abgeschlossenen PR sowie Berührungs- und Fokusregeln ab (259, 270, 273). Nach einer frischen Kopplung prüft er alle drei Listen und die getrennten Geräteeinstellungen (150). Er gleicht auch die Zusammenhänge und Gegenproben mit der Anleitung ab. Er prüft die 75 Zielbedingungen in der Reihenfolge des jeweiligen Ablaufs und meldet JavaScript-Fehler und unerwartete Netzanforderungen. Weitere Gegenproben betreffen abweichende Entscheidungen, einen zu frühen Updateversuch, den Umweg über einen bestehenden Folge-PR, fehlende Rechte nach einer Auswahl, Dateierhalt, Empfängerwechsel, private Rückfragen, Tastaturfokus, kombinierte Hinweise sowie die Prüfhilfe mit und ohne Tab-Speicher. Alle 30 Ansichten sowie Terminal, Freigabe und Unterbrechung werden pro Breite zusätzlich mit doppelter Chromium-Standardschrift geöffnet.
+Der Test bedient die Einzeldatei ohne Server. Er spielt den Erststart mit beiden Abschlüssen und alle zwölf weiteren Wege bei **320 × 568** und **390 × 844** CSS-Pixeln durch, öffnet jede Ansicht, prüft Überläufe und misst die Ziele gegen **44 × 44 px**. Bei der Karte ist der verschiebbare Ausschnitt beabsichtigt. Zusätzlich prüft er unter anderem den leeren Projektbereich, einen fehlgeschlagenen Start, Gruppen und Filter, die Rückkehr aus „Mehr“, die Übernahme aus einer fremden Session und fehlende Rechte. Mit echten Touchfolgen in Chromium prüft er langen Druck und Wischen auf der Karte, im Chat und im Menü. Die Gegenprobe zur Karte zieht langsam und setzt anschließend mit der Tastatur fort. Der Test misst die Mitte der Zeichen im Feld in Ruhe, mit Text, nach Zeilenumbruch und während eines Laufs (267). Die Prüfung deckt sechs Kontextanzeigen, die Rückkehr aus einem abgeschlossenen PR sowie Berührungs- und Fokusregeln ab (259, 270, 273). Nach einer frischen Kopplung prüft er alle drei Listen und die getrennten Geräteeinstellungen (150). Er gleicht auch die Zusammenhänge und Gegenproben mit der Anleitung ab. Er prüft die 95 Zielbedingungen in der Reihenfolge des jeweiligen Ablaufs und meldet JavaScript-Fehler und unerwartete Netzanforderungen. Weitere Gegenproben betreffen abweichende Entscheidungen, einen zu frühen Updateversuch, den Umweg über einen bestehenden Folge-PR, fehlende Rechte nach einer Auswahl, Dateierhalt, Empfängerwechsel, private Rückfragen, Tastaturfokus, kombinierte Hinweise sowie die Prüfhilfe mit und ohne Tab-Speicher. Alle 30 Ansichten sowie Terminal, Freigabe und Unterbrechung werden pro Breite zusätzlich mit doppelter Chromium-Standardschrift geöffnet.
 
 ## Anders als später
 
+- **Erststart.** Das Beispiel setzt ab C3 ein gekoppeltes Gerät, einen freigegebenen Beispielagenten und einen neuen, leeren Ordner voraus. UC1 zeigt die Kopplung separat. Installation, Modell, Gerätewechsel und PR-Ausgang sind simuliert. Nur die unveränderte Leseliste hat einen interaktiven Prüfstand. Bei eigenen Ideen bleibt der Befund deine Angabe. Der Clickdummy greift auf kein echtes Projekt, ECS oder Studio zu.
+- **Projektwissen.** Die Kennungen und Verweise im Erststart bestehen im aktuellen Durchgang. Ein echter Reload beginnt den Weg von vorne. Das Projekt selbst wird weder im Tab-Speicher noch im Link abgelegt. Prüfeinträge enthalten nur deine freiwilligen Angaben.
 - **Eingabefeld.** `PhoneComposer` und `ScreenDock` kommen direkt aus dem älteren Stand von [#386 bei `223eac8ce7`](https://github.com/MichaelKayos/Minimap/tree/223eac8ce77f154088ffb0023537ff58611b4d38). Eigene Stile zeichnen die feine Linie und richten die Zeichen mittig aus (231, 267). Das Menü nutzt den vorhandenen Platz für Aktionen. Beim laufenden Chat zeigt das ältere Feld „Senden“ nur mit Text und Fokus. Nach der Rückkehr mit Entwurf steht dort bis zum Weiterschreiben „Unterbrechen“. Die Komponenten unter `src/` bleiben unverändert. Damit fehlen die neue Tastaturbewegung und das Suchblatt für Referenzen. Der Entwurf zeigt C4 mit beschrifteten Feldern und C5 als eigenen Schritt. #372 platziert die Vorgaben am Composer und wechselt direkt zwischen Gespräch und Entwurf. Aus [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971) wurde kein Code übernommen.
 - **Leiste und Feld.** Im Entwurf gilt 222 mit Chats vor Backlog. In #372 steht Backlog vor Chats (271). Anstelle eines Knopfs für einen offenen PR im Feld führt der Weg über „Mehr“ oder „Stand“. Erst nach Abschluss steht „PR erstellen“ wieder neben „Senden“ (270). Der Clickdummy zeigt noch keine Agentenwahl (268) und kein seitenübergreifendes Schreiben an eine laufende Session (269). Nach einer frischen Kopplung sind Agenten und Watcher erst im gewählten Projekt verfügbar.
 - **Gerät.** Tastaturhöhe, Einklappen und Bewegung mit der iPhone-Tastatur, Sicherheitsabstände, VoiceOver und die Systemauswahl von Kamera, Fotos und Dateien müssen noch auf einem echten Gerät geprüft werden. Der Entwurf erlaubt die Wischgeste zum Ausprobieren auch ohne Installation. Später gilt sie nur in der installierten iPhone-App.
@@ -88,17 +102,18 @@ Der Test bedient die Einzeldatei ohne Server. Er spielt alle zwölf Wege bei **3
 - **Rechner und Dienste.** Der laufende Chat „Filter nach Preis“ wartet im Beispiel auf einen manuellen Stopp. Eine wartende Nachricht lässt sich dabei zurücknehmen oder nach dem Stopp senden. Kopplung, Antworten, Rechte, Aktivitätszahlen, Git, Autopilot und Veröffentlichungen sind simuliert. Die Bestätigung am Rechner ist ein Beispielknopf. Es gibt keine echten Issues, Links zu neuen Issues oder GitHub-Aktionen. Die Beispiele zeigen die Wege und wichtige Fehlerfälle, keine konkurrierenden Änderungen in mehreren Arbeitskopien.
 - **Prüfhilfe.** Menü, Aufgaben, Urteile, Hinweise zu den Schritten und Export gibt es ausschließlich im Clickdummy. „Erreicht“ bezieht sich auf den beobachteten Beispielweg. Abweichende, ebenfalls sinnvolle Entscheidungen können außerhalb dieses Wegs liegen. „Alle Schritte“ lässt die Prüfung trotzdem zu. Ein Wechsel zu einer Direktansicht beendet die Führung. Die App meldet keine Daten an die Prüfhilfe außerhalb der Seite.
 - **Chatangaben.** Im Verlauf stehen ein Beispielbericht und Beispielzahlen. „Bei Änderung wecken“ zeigt einen Auslöser. Die weiteren Weckarten, echte Berichte und ihre dauerhafte Ablage auf dem Rechner sind nicht nachgebaut.
-- **Umfang.** Die Oberfläche zeigt Deutsch im dunklen Design. Das Anlegen neuer Querverweise, freies Sortieren der Arbeitsstände, das Priorisieren und Archivieren von Features und das Ändern der PR-Stufe aus #387 bleiben außerhalb der zwölf Wege.
+- **Umfang.** Die Oberfläche zeigt Deutsch im dunklen Design. Das freie Anlegen von Querverweisen außerhalb des Zusammenführens, freies Sortieren der Arbeitsstände, das Priorisieren und Archivieren von Features und das Ändern der PR-Stufe aus #387 bleiben außerhalb der zwölf Wege.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 | --- | --- |
 | `Prototype.vue`, `Phone.vue` | Testmenü, Rahmen und Zuordnung der Ansichten |
-| `map.ts`, `flows.ts` | Kennungen, Stand, Startdaten und Zielbedingungen für zwölf Abläufe |
+| `map.ts`, `flows.ts` | Kennungen, Stand, Startdaten und Zielbedingungen für den Erststart und zwölf weitere Abläufe |
+| `first-project.ts`, `views/SetupView.vue` | Erstes Projekt, Gespräch, Prüfstand, PR-Ausgang und Übergabe in den Folgechat |
 | `review.ts`, `ReviewSheet.vue` | Prüfschritte, Beurteilung, lokale Notizen und Export |
 | `check-flow-docs.mjs` | Vergleicht die Aufgaben und Ergebnisse mit der Anleitung im Zielbild |
-| `check.mjs`, `check-states.mjs`, `check-review.mjs` | Hauptwege, Gegenproben und Prüfhilfe in Chromium |
+| `check.mjs`, `check-start.mjs`, `check-states.mjs`, `check-review.mjs` | Hauptwege, Gegenproben und Prüfhilfe in Chromium |
 | `data.ts`, `store.ts`, `gestures.ts` | Beispieldaten, Navigation, Wiedereinstieg und Gesten |
 | `views/`, `parts/` | Seiten und [wiederverwendbare Komponenten](../../specs/zielbild/design-system.md) |
 | `theme.mjs`, `theme.css`, `system/` | Theme und Beispiele zum [Styleguide](../../specs/zielbild/styleguide.md) |

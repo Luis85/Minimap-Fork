@@ -2,6 +2,8 @@
 
 Wie Remote Control ordnet, benennt und verbindet, was man am Handy sieht. Die Kennungen (C1, B2 …) sind dieselben wie in der [Sitemap](sitemap.md) und den [User Flows](user-flows.md).
 
+Das Ziel ist eine [Projektkarte](projektkarte.md), die mit den Gesprächen wächst. Am Anfang stehen ein Projekt und eine offene Frage. Später erschließen Liste, Karte, Pfad und Backlog dieselbe Arbeit von verschiedenen Seiten.
+
 ## Drei Ebenen
 
 | Ebene | Was gilt hier | Ansichten |
@@ -38,6 +40,10 @@ flowchart LR
   P[Pull Request] -->|setzt um| T
   C -->|arbeitet an| P
   C -->|Zweig von| C
+  C -->|klärt| Z[Prüfziel]
+  Z -->|geprüft an| S[Studio-Stand]
+  S -->|hat| O[Beobachtung]
+  Z -->|wird Kriterium in| T
   P -->|baut auf| P
   A -->|bei Ereignis| C
 ```
@@ -53,6 +59,10 @@ flowchart LR
 - **Herkunft und Basis sind zweierlei.** Der Pfad im Chatbaum zeigt, wo ein Gedanke entstand; er ändert sich nie. „Baut auf“ nennt die aktuelle Git-Basis; sie kann sich ändern.
 
 **Ein Gegenstand, eine Ansicht.** Ein Pull Request erscheint in der Karte (C2) und in den Arbeitsständen (B1). Aus der Karte öffnet sich sein Chat (C3), bei fehlendem Chat direkt B2, aus dem Backlog seine Übersicht (B2). Im Chat öffnet „⋯“ das Menü mit dem verknüpften Pull Request an erster Stelle. Auch unter „Stand“ ist er erreichbar. In der Übersicht führt „Zur Session“ zurück zum Chat (260, 261). „Zurück“ führt immer dorthin, woher man kam.
+
+**Erststart vom 27.12.2026.** R0 öffnet das erste C3. Die Antwort macht das Gespräch zur Wurzel. C5 zeigt die Übergabe an einen freigegebenen Agenten. Im Prüfchat gehört jede Beobachtung zu einer einzelnen Fassung. Der PR erhält das bestätigte Ziel als Ticket. In C6 stehen Projektwissen und Herkunft, in C4 die auswählbaren Angaben für den nächsten Auftrag. Im Folgechat öffnet jede übernommene Aussage ihre eigene Quelle. Fehlt der Zugriff, bleibt nur ein Hinweis sichtbar. Die erste Einrichtung und das Zusammenspiel mit dem Studio sind [Entwurf](projektkarte.md#abgrenzung-zum-gelesenen-code).
+
+**Zusammenführen.** Das erste gewählte Gespräch ist der Ursprung. Weitere ausgewählte Gespräche bleiben als Querverweise erhalten. C2 markiert sie für die Auswahl gepunktet. C6 nennt erreichbare Quellen im Klartext und bietet den Rückweg zur vorherigen Stelle. Auf diese Weise bleiben Verzweigungen und weitere Ursprünge über denselben Bestand auffindbar.
 
 ## Wo man was sucht
 
@@ -131,9 +141,9 @@ Die Inhalte gehören zum gewählten Projekt.
 | **C1 Chats · Liste** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), 210, [#385](https://github.com/MichaelKayos/Minimap/pull/385) | Gespräche mit ihren Zweigen an festem Platz, Favoriten oben, eigene Gruppen; je Zeile Status als Wort, ausgeschriebene Frage, Worktree und Pull Request (133, 224, 237) | Öffnen, neuen Chat beginnen, per Ziehen sortieren, gruppieren, Favorit setzen | C3, C4, C2 |
 | **C2 Chats · Karte** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385), heute Mindmap | Derselbe Baum wie die Liste, mit Chats und Pull Requests als Zetteln; die Linie vom ersten Chat zur Auswahl | Baum wechseln, verschieben, zoomen, oben „Nur Pfad“ filtern, unten „Pfad lesen“, Zettel öffnen, Zweige zu einem Konzept zusammenführen | C3, C6, B2 |
 | **C3 Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Verlauf, offene Frage oder Freigabe C anstelle des Felds, wartende Nachrichten; im Kopf Titel, Status, Kontextkreis und „⋯“ (273). Zwei Sonderformen: „Nur lesen“ für fremde Sessions und der Bildschirm eines Terminals | Schreiben, antworten, freigeben, unterbrechen, an einer Antwort abzweigen, kopieren, Bericht oder Ausgangs-PR öffnen | C4, C5, C7, C8, B2, C1 |
-| **C4 Neuer Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Eingabefeld mit Projekt, Arbeitsordner, Berechtigung, Modell und Aufwand; bei fremder Session die Auswahl, was übernommen wird | Ersten Auftrag senden, „Idee mit Draft-PR“ wählen | C3 |
-| **C5 Entwurf einer Idee** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Ergebnis, Entscheidungen, offene Fragen und Tickets der Idee | PR-Entwurf prüfen, vorhandenen PR öffnen oder zum Gespräch zurück | C3, C7, B2 |
-| **C6 Pfad** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385) | Alle Stationen vom ersten Chat bis hierher, nummeriert, mit Kerngedanken und Querverweisen | Station öffnen, „Auf Karte zeigen“ oder zurück | C3, B2, C2 |
+| **C4 Neuer Chat** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Eingabefeld mit Projekt, Arbeitsordner, Berechtigung, Modell und Aufwand; bei fremder Session oder Anschluss an einen PR die übernehmbaren Inhalte | Quellen prüfen, Auftrag senden, „Idee mit Draft-PR“ wählen | C3, B2 |
+| **C5 Entwurf einer Idee** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Ergebnis, Entscheidungen, offene Fragen und Tickets der Idee. Beim Erststart der Verlauf der Prüfstände | Prüfchat starten, PR-Entwurf prüfen, vorhandenen PR öffnen oder zum Gespräch zurück | C3, C7, B2 |
+| **C6 Pfad** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385) | Alle Stationen vom ersten Chat bis hierher, nummeriert, mit Kerngedanken und Querverweisen | Station öffnen, „Auf Karte zeigen“, „Mit diesem Stand weiter“ oder zurück | C3, B2, C2, C4 |
 | **C7 Draft-PR anlegen** | geplant · [#385](https://github.com/MichaelKayos/Minimap/pull/385), 212 mit Vorschau heute, auch für Ideen | Titel, Beschreibung, Repository, öffentlich oder privat, Basis, neuer Branch, geänderte Dateien | Prüfen, ändern, anlegen, abbrechen, ohne Git lokal planen | B2, B7, C3, C5 |
 | **C8 Angaben und „Mehr“** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Zwei Blätter am selben Chat. „Stand“ zeigt Kontext, Kontingent, Ordner, Branch und Arbeitsstand. „Verlauf“ enthält Berichte, Aktivität und Verbrauch. „Umgebung“ nennt Anbieter, Modell, Recht und Projekt (237, 242, 255, 257, 261) | In „Mehr“ den PR, Pfad, die Karte oder Feedback öffnen, umbenennen, wecken, Archivieren bestätigen (260). In den Angaben den Arbeitsstand, Abos und Berichte öffnen | C3, C1, C2, C6, C7, B2, F1 |
 
@@ -144,11 +154,11 @@ Die Inhalte gehören zum gewählten Projekt.
 | Ansicht | Stand | Was dort steht | Was man dort tut | Führt zu |
 | --- | --- | --- | --- | --- |
 | **B1 Backlog · Arbeitsstände** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Arbeitsstände mit einem oder mehreren Pull Requests, gruppiert nach dem, was gerade geschieht, zuerst „Braucht dich“; Fortschritt, CI, nächster Blocker; letzte Aktivität mit Zeitpunkt | Filtern, sortieren, abgleichen, öffnen, neue Idee | B2, B5, B3, C4 |
-| **B2 Pull Request** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#385](https://github.com/MichaelKayos/Minimap/pull/385), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Vier Reiter: Übersicht mit dem, was zu tun ist, Änderungen, Prüfungen, Diskussion. Übersicht nennt Tickets, Feature, Sessions und die aktuelle Basis | Zur Session, Session starten, an Autopilot geben, Frage beantworten, PR abzweigen, Stufe und Blocker ändern (#387) | C3, C7, B6, B4, B1 |
+| **B2 Pull Request** | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#385](https://github.com/MichaelKayos/Minimap/pull/385), [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Vier Reiter: Übersicht mit dem, was zu tun ist, Änderungen, Prüfungen, Diskussion. Übersicht nennt Tickets, Feature, Sessions und die aktuelle Basis | Zur Session, Session starten, an Autopilot geben, Frage beantworten, PR abzweigen, „Pfad zur Idee“, Stufe und Blocker ändern (#387) | C3, C6, C7, B6, B4, B1 |
 | **B3 Backlog · Feature-Backlog** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Epics mit ihren Features, Features ohne Epic, Tickets ohne Pull Request | Suchen, anlegen, priorisieren, verschieben, archivieren, im Feature mehrere Tickets für „PR planen“ wählen | B4, dort B6 und B7 |
 | **B4 Epic oder Feature** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Ziel, Beschreibung, enthaltene Features oder Tickets, verknüpfte Pull Requests | Bearbeiten, zuordnen, Ticket anlegen, PR planen | B6, B7, B2 |
 | **B5 Backlog · Planung** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Entwürfe künftiger Pull Requests, nur lokal | Neuen PR planen, Entwurf fortsetzen oder verwerfen | B7 |
-| **B6 Ticket** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Beschreibung, Kriterien, Status, Zuständigkeit, Blocker, sein Feature und sein Pull Request | Status, Kriterien und Blocker ändern | B4, B2 |
+| **B6 Ticket** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Beschreibung, Kriterien, Status, Zuständigkeit, Blocker, Entscheidung am PR, sein Feature und sein Pull Request | Status, Kriterien und Blocker ändern | B4, B2 |
 | **B7 PR planen** | geplant · [#387](https://github.com/MichaelKayos/Minimap/pull/387) | Titel, Ziel, Umfang, gewählte Tickets in Reihenfolge, offene Fragen | Speichern, „In Arbeitsstände übernehmen“, verwerfen | B1, B5 |
 
 ### Inbox
@@ -193,6 +203,22 @@ Im Entwurf vom 27.12.2026 gelten zusätzlich diese Regeln aus der [Durchsicht](r
 - **Auftrag → Freigabe → Folge.** Bei einem Entzug bleibt der Grund für eine offene Frage sichtbar, wenn der Rechner ihn liefert. Das Gerät bietet nur erlaubte Handlungen an. Nach der Entscheidung steht ihr Umfang im Verlauf. Eine Freigabe für diese Session ist im Beispiel auf denselben Befehl beschränkt.
 - **Ablauf → Prüfschritt → Urteil.** Diese drei Begriffe gehören ausschließlich zur [Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Ein Schritt beschreibt den Ausgangspunkt und ein Ergebnis. Eine eigene Bewertung ist davon unabhängig. Die Testleiste fügt keine Produktansicht und kein weiteres Projektobjekt hinzu.
 
+## Erststart und Abschluss am Rechner
+
+R0 und R7 rahmen den [Erststart](user-flows.md#start--vom-ersten-chat-zum-ergebnis) ein. Die folgenden Übergänge beschreiben das Ziel auch für die übrigen [Rechnerschritte](sitemap.md#schritte-am-rechner). Am Handy sichtbar sind jeweils die Folgen, etwa die geänderten Rechte. Die Prüfhilfe simuliert die Rückmeldung zu R7.
+
+| Schritt | Einstieg | Rückweg | Leerzustand | Fehler | Wiedereinstieg |
+| --- | --- | --- | --- | --- | --- |
+| R0 | Erste Installation oder im Prototyp „Start“ | Vorschau → Name → Beginn. Beispielprojekte führen zu H1 | Erstes Projekt benennen oder Beispiel einsetzen | Ungültiger Name am Feld. Ordner gesperrt → Zugriff prüfen und erneut versuchen | Name bleibt beim Zurückgehen. Nach dem Einrichten führt C1 bis zur ersten Nachricht zum leeren C3 |
+| R1 | Smartphone-Symbol in der Titelleiste oder Startseite | Zur aufrufenden Seite | Remote Control einschalten | Code abgelaufen → neuen Zugangscode am Rechner holen | Bei bestehender Kopplung direkt H1, sonst Z1 |
+| R2 | Terminal mit Projektordner | Terminal verlassen, am Handy auf Rückmeldung achten | Ordner wählen | Weder Ordner noch Rechner erreichbar → Freigabe am Rechner prüfen | Verbindung neu prüfen, falls nötig über Z1 koppeln |
+| R3 | Zugriffsanfrage bzw. Gerät am Rechner | Zur Geräteliste | Beide zusätzlichen Rechte anfangs aus | Kennung weicht ab → nicht bestätigen. Entzug → Z3 | Aktuelle Rechte neu lesen und konkrete Aktion erneut prüfen |
+| R4 | Am Rechner Ordner auswählen oder Projekt öffnen | Zur Projektwahl | Erstes Projekt einrichten | Ohne Recht „Sessions starten“ ein geschlossenes Projekt am Rechner öffnen | In H1 dasselbe Projekt wählen |
+| R5 | Fehlende Anmeldung bei Anbieter oder GitHub | Zur vorherigen Arbeit | Konto am Rechner verbinden | Ohne Anmeldung keinen Auftrag oder öffentliche Aktion bestätigen | Zur jeweiligen Vorschau zurückkehren, Ziel und Konto prüfen |
+| R6 | Rechner wählen, auf dem der Autopilot arbeiten soll | Zum Arbeitsstand | Vor Übergabe mindestens ein Ticket zuordnen | Lauf oder offene Frage → im Chat klären | Stand des PR prüfen, nur ausstehende Übergabe auslösen |
+| R7 | B2 meldet „zur Prüfung“. Entschluss am Rechner, im Beispiel unter der aktuellen Prüfaufgabe | Ohne Entscheidung zu B2 | Ausgang ausstehend | Getrennt oder Zugriff fehlt → keine Bestätigung, erneut abgleichen | B2 und C6 nennen denselben gemeldeten Ausgang. Das Ticket zeigt die Entscheidung zum Test |
+| R8 | Agentenverwaltung am Rechner | Zur Agentenliste | Ersten Agenten anlegen | Agent fehlt → zugehörige Auswahl am Handy erneuern | E2 erneut lesen, Freigabe der eingesetzten Fassung prüfen |
+
 ## Einstieg und Rückkehr für alle 30 Ansichten
 
 Jede Zeile ist ein Prüffall für das Ziel. Bei Direktlinks gilt der angegebene Ersatzweg. Sonst hat der tatsächliche Ursprung Vorrang. „Leer“ meint bei Formularen den ersten sinnvollen Schritt und bei Detailseiten auch einen fehlenden Gegenstand. Ein Fehler löscht keine Eingabe. Bei einem entzogenen Zugang hat Z3 Vorrang.
@@ -203,16 +229,16 @@ Jede Zeile ist ein Prüffall für das Ziel. Bei Direktlinks gilt der angegebene 
 | Z2 | Gültiger Code | Abbrechen → Z1 | Bis zur Kennung warten | Abweichung → am Rechner ablehnen, Z1 | Offene Anfrage prüfen, sonst neu koppeln |
 | Z3 | Gerät entfernt oder Kopplung abgelaufen | Nur Z1 | Keine alten Inhalte | Rechner unerreichbar → Netz und Freigabe prüfen | Erneut koppeln |
 | H1 | Bekanntes Gerät, Haus, Z2 oder Reiter ohne gültiges Projekt | Browser verlassen | Wahl erklären, ohne freigegebenes Projekt R4, ohne letzte Stelle keine Zeile | Öffnen scheitert → am Projekt erklären, erneut versuchen | Projektwahl, optional „Weiter, wo du warst“ |
-| C1 | Projekt oder Chats | Haus | Ersten Auftrag schreiben | Startrecht fehlt → R3, bestehende Chats lesen | Eigene Ordnung, Filter, Scrollposition und Text je Projekt |
+| C1 | Projekt oder Chats | Haus | Im ersten Projekt „Ersten Chat öffnen“, sonst ersten Auftrag schreiben | Startrecht fehlt → R3, bestehende Chats lesen | Eigene Ordnung, Filter, Scrollposition und Text je Projekt |
 | C2 | Karte in C1, „Auf Karte zeigen“ in C6 oder C8, „Abgezweigte Chats“ in C8 | Aufrufende Ansicht | Ersten Chat in C1 beginnen | Zettel fehlt → Liste öffnen | Auswahl, Ausschnitt und Zoom je Projekt |
-| C3 | C1, C2, C4, B2, C6, E6, H1, anderer Chat oder Nachricht | Ursprung, bei Benachrichtigung C1 | Ersten Auftrag schreiben oder „Nur lesen“ erklären | Unbestätigt → Stand abfragen, nie blind wiederholen | Verlauf, Entwurf, wartende Frage und Warteschlange je Chat |
-| C4 | Auftrag in C1, „Neue Idee“ in B1 oder Fortsetzen in C3 | Zur Quelle | Auftrag und Vorgaben | Belegter Ordner → „Nur lesen“ oder neuer Worktree | Entwurf je Projekt, bei unklarem Start denselben prüfen |
-| C5 | „Entwurf ansehen“ in C3 | Gespräch | Bis zum ersten Ergebnis weiter klären | Offene Frage → C3, Autopilot wartet | Jüngste Fassung und offene Fragen |
-| C6 | C8 oder C2 | Derselbe Chat oder Kartenausschnitt | Nur die Wurzel zeigen | Station fehlt → zum letzten erreichbaren Zettel | Pfad zur gewählten Station |
+| C3 | R0, C1, C2, C4, C5, B2, C6, E6, H1, anderer Chat oder Nachricht | Ursprung, bei R0 oder Benachrichtigung C1 | Ersten Bauwunsch erfragen, Auftrag schreiben oder „Nur lesen“ erklären | Unbestätigt → Stand abfragen, nie blind wiederholen | Verlauf, Entwurf, wartende Frage und Warteschlange je Chat |
+| C4 | C1, „Neue Idee“ in B1, Fortsetzen in C3 oder „Mit diesem Stand weiter“ in C6 | Zur Quelle | Ohne Auswahl nur den Auftrag senden | Belegter Ordner → „Nur lesen“ oder neuer Worktree. Quelle fehlt → Zugriff prüfen | Entwurf je Projekt und Quelle. Auswahl beim Nachlesen bewahren. Bei unklarem Start denselben prüfen |
+| C5 | „Entwurf ansehen“ oder „Nachbessern“ in C3 | Zum Gespräch | Ziel ergänzen | Freigabe fehlt → E3. Offene Frage → C3, Autopilot wartet | Jüngste Fassung, vorherige Prüfstände und offene Fragen |
+| C6 | C8, C2 oder „Pfad zur Idee“ in B2 | Derselbe Chat, Kartenausschnitt oder PR | Nur die Wurzel zeigen | Station fehlt → zum letzten erreichbaren Zettel | Pfad zur gewählten Station |
 | C7 | C3, C5, C8 oder B2 | Abbrechen → Ursprung, aus „Stand“ zurück zu C3 | Titel ergänzen | Basis geändert → Vorschau erneuern, ohne Git lokal planen | Titel und Beschreibung behalten. Bei fehlender Bestätigung „PR-Status prüfen“, bei offenem PR direkt zu B2 |
 | C8 | Im Kopf von C3 den Kontextkreis für Angaben oder „⋯“ für „Mehr“, am Bericht direkt „Verlauf“ | Schließen → C3 an der Lesestelle | Beim Kontext „nicht gemessen“, sonst „unbekannt“, leeren „Verlauf“ ausblenden | Recht fehlt → R3, Branchwechsel → Zuordnung aktualisieren, Lesefehler nach Rechnerneustart → erneut abfragen | Vom PR ins aufrufende Blatt, beim Öffnen über den Kreis wieder „Stand“ |
 | B1 | Backlog, B7 | Haus | Neue Idee oder Planung | GitHub fehlt → lokalen Stand mit Zeitpunkt zeigen | Zur Gruppe mit Filter und Position zurück |
-| B2 | B1, C2, C3, C5, C6, C7, C8, B4, B6 oder H1 | Ursprungszeile, Chat oder dessen Blatt C8 | Keine Session → starten, keine Tickets benennen | Rote Prüfung → im Chat beheben, lokal keine GitHub-Daten | Gleicher PR und Detailreiter, Frage erneut prüfen |
+| B2 | B1, C2, C3, C5, C6, C7, C8, B4, B6 oder H1 | Ursprungszeile, Chat oder dessen Blatt C8 | Keine Session → starten, keine Tickets benennen | Rote Prüfung → im Chat beheben, lokal keine GitHub-Daten | Gleicher PR und Detailreiter, Frage erneut prüfen. Ausgang mit R7 abgleichen |
 | B3 | „Features“ im Backlog | Arbeitsstände oder Haus | Epic oder Feature anlegen | Kein Treffer → Suche ändern, beschädigten Eintrag kennzeichnen | Suche und Position je Projekt |
 | B4 | B3, B2 oder B6 | Zur Quelle | Erstes Feature im Epic oder Ticket im Feature anlegen | Konflikt → eigenen Stand zum Vergleich behalten | Gewählter Eintrag mit Tickets und PRs. Ganz leere Neuanlage entfällt |
 | B5 | „Planung“ oder Sichern in B7 | Arbeitsstände oder Haus | PR planen | Defekten Entwurf kennzeichnen, andere bleiben lesbar | Gespeicherten lokalen Entwurf wählen |

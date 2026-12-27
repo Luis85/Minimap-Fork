@@ -14,6 +14,12 @@ export const task = computed(() => active.value?.steps[position.value])
 export const recovery = computed(() => {
   const id = active.value?.id
   if (!id || finished.value) return
+  if (id === 'Start' && !s.first)
+    return {
+      message: 'Der Zugriff ist beendet. Zum Prüfen eines ersten Projekts kannst du den Erststart erneut durchspielen.',
+      label: 'Erststart wiederholen',
+      kind: 'restart'
+    }
   if (id === 'UC3' && position.value === 0 && !chatOf('index')?.request)
     return {
       message: 'Der Befehl ist schon entschieden. Für die einmalige Freigabe kannst du den Ablauf wiederholen.',

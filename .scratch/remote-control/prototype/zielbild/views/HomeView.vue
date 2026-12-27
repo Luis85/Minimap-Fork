@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Das Haus (H1): Projekt wählen. „Weiter, wo du warst“ führt mit einem Tipp zum letzten Chat, Pull Request oder zur Unterhaltung zurück. */
+import { logo } from '../brand'
 import { computed, ref, onBeforeUnmount } from 'vue'
 import GroupTitle from '../parts/GroupTitle.vue'
 import RowButton from '../parts/RowButton.vue'
@@ -49,7 +50,7 @@ function openClosed(id: string) {
 <template>
   <ScreenTop title="Projekte" root>
     <UIcon name="i-lucide-monitor" class="size-4" />Büro · {{ s.is.offline ? 'getrennt' : 'verbunden' }}
-    <template #end><img class="mr-2 size-10" src="../../../../../docs/brand/minimap-logo-klein.svg" alt="Minimap" /></template>
+    <template #end><img class="mr-2 size-10" :src="logo" alt="Minimap" /></template>
   </ScreenTop>
   <ScreenBody>
     <div class="home px-2 pb-6">

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { checkFlowDocs } from './check-flow-docs.mjs'
+import { checkStart } from './check-start.mjs'
 import { checkReview } from './check-review.mjs'
 import { checkStates, checkLarge, checkGestures } from './check-states.mjs'
 
@@ -231,8 +232,24 @@ async function check(page, width) {
       await title('Prüfe die Suche')
     },
     async () => {
+      await tap('Auswahl prüfen · 2')
+      await text('Ursprung')
+      await text('Weitere Quelle')
+      await tap('Schließen')
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
       await tap('2 zusammenführen')
       await tap('Adresse prüfen')
+      await tap('Mehr zum Chat')
+      await tap(/^Pfad/)
+      await tap(/^1 · Chat Lieferadresse prüfen/)
+      await title('Lieferadresse prüfen')
+      await back()
+      await title('Pfad')
+      await tap('Ton der Fehlermeldungen')
+      await title('Ton der Fehlermeldungen')
+      await back()
+      await title('Pfad')
+      await back()
       await tap('Entwurf ansehen')
       await tap('PR-Entwurf prüfen')
       await text('alle, das Repository ist öffentlich')
@@ -608,5 +625,6 @@ async function check(page, width) {
   await checkStates({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkGestures({ page, width, start, tap, composer, role })
   await checkLarge({ page, width, start, measure, views })
+  await checkStart({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkReview({ page, width, role, tap, button, field, start, text, measure, toggle, composer })
 }

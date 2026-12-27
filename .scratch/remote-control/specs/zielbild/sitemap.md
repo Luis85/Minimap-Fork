@@ -1,10 +1,24 @@
 # Sitemap
 
-Die 30 Ansichten der zwölf [Abläufe](user-flows.md). **Heute** bedeutet, der Kern steht im Code von [#372 bei `725359d511`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
+Die 30 Handyansichten tragen den neuen [Erststart](user-flows.md#start--vom-ersten-chat-zum-ergebnis) und die zwölf [Abläufe](user-flows.md). **Heute** bedeutet, der Kern steht im Code von [#372 bei `725359d511`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
 
 Durchgezogene Pfeile führen tiefer oder zum nächsten Schritt. Gestrichelte Pfeile wechseln den Zusammenhang. „Zurück“ folgt dem tatsächlichen Weg. Ein Blatt schließt zuerst. Alle Rückwege, Leer- und Fehlerzustände stehen in der [Informationsarchitektur](informationsarchitektur.md).
 
-Die Anleitung des [Clickdummys](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) liegt außerhalb der Sitemap. Sie begleitet **72 Aufgaben** in denselben 30 Ansichten. Ein Wechsel des Prüfschritts verändert weder den Weg im Handy noch seine Rücksprünge.
+Die Anleitung des [Clickdummys](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) liegt außerhalb der Sitemap. Sie begleitet **20 Schritte im Erststart** und **75 Aufgaben in UC1 bis UC12**. R0 und R7 sind Schritte am Rechner. Sie bekommen keinen eigenen Reiter auf dem Handy. Ein Wechsel des Prüfschritts verändert weder den Weg im Handy noch seine Rücksprünge.
+
+## Beim ersten Projekt
+
+Am Rechner führt **R0** durch Installation, Projektname und Vorschau. Die Einrichtung öffnet C3 mit „Was wollen wir als Erstes bauen?“. Auf einem neuen Handy kommt die Kopplung davor. Der erste Beitrag beginnt die [Projektkarte](projektkarte.md). Die erste Antwort des Agenten klärt, wie sich das Ergebnis prüfen lässt.
+
+| Ausgangspunkt | Nächster Schritt | Rückweg |
+| --- | --- | --- |
+| R0 · am Rechner | C3 · erster Chat | C1 enthält vor der ersten Nachricht den Einstieg ins Gespräch |
+| C3 · Idee mit Prüfziel | C5 · Übergabe prüfen | Erster Chat |
+| C5 · bestätigte Angaben | C3 · Prüfchat mit Studio | C5 mit allen bisherigen Ständen |
+| C3 · bestätigter Prüfstand | C7 und B2 | Prüfchat |
+| B2 · zur Prüfung bereit | R7 · Ausgang am Rechner | B2 zeigt das gemeldete Ergebnis, auch ohne Merge |
+| B2 · Pfad zur Idee | C6, C2 und zurück zu C6 | Derselbe PR bzw. dieselbe Auswahl |
+| C6 · bestätigter Stand | C4 · Angaben wählen, dann C3 | Der neue Chat hat den PR als Ursprung. Über C6 ist der erste Chat erreichbar. |
 
 ## Übersicht
 
@@ -33,7 +47,7 @@ flowchart TD
 
 In Z1 stehen sechs Felder für den Zugangscode. H1 ist die einzige Projektwahl. C1, B1 und I1 öffnen die Listen des aktuellen Projekts. E1 führt zu den Geräteeinstellungen und bei gewähltem Projekt auch zu dessen Agenten und Watchern. Das Haus führt zur Projektwahl zurück.
 
-Ein bekanntes Gerät beginnt gleich bei H1. Die Navigation unten zeigt von links **Haus, Chats, Backlog, Inbox, Einstellungen**. Die Leiste n2 zeigt ausschließlich Zeichen und Zahlen, mit Kapsel am aktuellen Reiter und zugänglichen Namen (222, 232). Im Haus wählt man das Projekt. „Weiter, wo du warst“ öffnet darin C3, B2 oder I2 über der passenden Liste (131). Chats, Backlog und Inbox nutzen das zuletzt gewählte Projekt. Ist es geschlossen, nicht zugänglich oder gab es noch keines, führt ein Tipp ins Haus mit „Wähle zuerst ein Projekt.“ E1 bleibt ohne Wahl erreichbar (150). Vor Abschluss der Kopplung gibt es keine Leiste.
+Ein bekanntes Gerät beginnt bei H1. Einzige Ausnahme ist die Übergabe aus R0 in den ersten Chat. Die Navigation unten zeigt von links **Haus, Chats, Backlog, Inbox, Einstellungen**. Die Leiste n2 zeigt ausschließlich Zeichen und Zahlen, mit Kapsel am aktuellen Reiter und zugänglichen Namen (222, 232). Im Haus wählt man das Projekt. „Weiter, wo du warst“ öffnet darin C3, B2 oder I2 über der passenden Liste (131). Chats, Backlog und Inbox nutzen das zuletzt gewählte Projekt. Ist es geschlossen, nicht zugänglich oder gab es noch keines, führt ein Tipp ins Haus mit „Wähle zuerst ein Projekt.“ E1 bleibt ohne Wahl erreichbar (150). Vor Abschluss der Kopplung gibt es keine Leiste.
 
 ## Chats
 
@@ -163,6 +177,7 @@ flowchart LR
 
 | Einstieg | Führt zu |
 | --- | --- |
+| Neues Projekt am Rechner · R0 | C3 mit erster Frage, auf einem neuen Handy zuvor UC1 |
 | QR-Code oder Adresse, noch nicht gekoppelt | Z1 Koppeln |
 | Lesezeichen oder Homescreen | H1 Projektauswahl |
 | Benachrichtigung | die Session (C3), der Pull Request (B2) oder die Unterhaltung (I2) |
@@ -193,11 +208,12 @@ Die Dateien liegen unter [`src/renderer/src/phone/`](https://github.com/MichaelK
 
 |  | Schritt | Stand | Warum nicht am Handy | Abläufe |
 | --- | --- | --- | --- | --- |
+| R0 | Installation und erstes Projekt | geplant · zusammenhängender Erststart | Beispielordner, Vorschau, erster Chat. Der bestehende Einrichtungsdialog ist eine Grundlage. | Start |
 | R1 | Remote Control einschalten | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Smartphone-Symbol in der Titelleiste oder auf der Startseite; zeigt QR-Code und Zugangscode | UC1 |
 | R2 | Freigabe am Terminal starten | geplant · [#384](https://github.com/MichaelKayos/Minimap/pull/384) | `minimap serve --remote --folder …` wählt die Projekte und zeigt den Code | UC1 |
 | R3 | Rechte vergeben, später Kennung bestätigen | Rechte heute, Kennung geplant · [#372](https://github.com/MichaelKayos/Minimap/pull/372), [#384](https://github.com/MichaelKayos/Minimap/pull/384) | Kennung vergleichen; „Sessions starten“ und „Freigaben und Terminaleingaben“ sind anfangs aus | UC1, UC3, UC4 |
-| R4 | Projektordner aufnehmen, Projekt öffnen | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Neue Ordner nimmt nur der Rechner auf; ohne „Sessions starten“ öffnet auch nur er | UC2 |
-| R5 | Anmelden bei Anbieter und GitHub | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Einmal je Rechner; ohne Anmeldung nennt das Handy den Grund | UC4, UC5, UC10 |
-| R6 | Autopilot einschalten | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Auf dem Rechner, der bauen soll | UC5 |
-| R7 | Mergen | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Am Rechner oder auf GitHub, nie am Handy | UC5, UC6 |
+| R4 | Projektordner aufnehmen, Projekt öffnen | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Neue Ordner nimmt nur der Rechner auf; ohne „Sessions starten“ öffnet auch nur er | Start, UC2 |
+| R5 | Anmelden bei Anbieter und GitHub | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Einmal je Rechner; ohne Anmeldung nennt das Handy den Grund | Start, UC4, UC5, UC10 |
+| R6 | Autopilot einschalten | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Auf dem Rechner, der bauen soll | Start, UC5 |
+| R7 | Über einen PR entscheiden | Merge am Rechner heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Am Rechner oder auf GitHub. Rückmeldung „gemergt“ oder „ohne Merge geschlossen“ im Erststart geplant. Das Handy liest das Ergebnis. | Start, UC5, UC6 |
 | R8 | Agent löschen, Zeichen und Farbe | heute · [#372](https://github.com/MichaelKayos/Minimap/pull/372) | Bleibt am Rechner | – |

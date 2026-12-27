@@ -1,0 +1,252 @@
+/** Erstes Projekt im Clickdummy. Gespräch, Entscheidung, Prüfstand und Ergebnis teilen ihre Kennungen mit der Karte. */
+import { computed } from 'vue'
+import { activity, type Chat, type Pull, type ProjectFact } from './data'
+import { chatOf, go, newId, openTab, pathTo, pullOf, s, say } from './store'
+
+export const exampleIdea = 'Eine Leseliste, damit ich gute Artikel später wiederfinde.'
+export const exampleGoal = 'Ein gespeicherter Artikel bleibt nach dem Neuladen in der Liste.'
+export const firstChat = 'erste-idee'
+const project = 'anfang'
+
+export interface Revision {
+  number: number
+  goal: string
+  chat: string
+  result?: 'accepted' | 'revise'
+  observation?: string
+  reading: { saved: string[]; visible?: string[] }
+  note: string
+}
+
+export const initialSelection = () => ({ idea: true, goal: true, observation: false, outcome: true, decision: false })
+
+export interface FirstProject {
+  stage: 'install' | 'folder' | 'preview' | 'chat'
+  name: string
+  idea: string
+  criterion: string
+  blank?: Chat | undefined
+  selection: ReturnType<typeof initialSelection>
+  revisions: Revision[]
+  request?: string
+  followUp?: string
+}
+
+export function startProject() {
+  s.first = { stage: 'install', name: '', idea: '', criterion: '', selection: initialSelection(), revisions: [] }
+  s.project = undefined
+  s.last = undefined
+  s.projects = []
+  s.chats = []
+  s.pulls = []
+  s.threads = []
+  s.agents = []
+  s.watchers = []
+  s.epics = []
+  s.features = []
+  s.tickets = []
+}
+
+export const inSetup = computed(() => !!s.first && s.first.stage !== 'chat')
+export const revision = computed(() => s.first?.revisions.at(-1))
+export const firstPull = computed(() => pullOf(s.first?.request))
+export const demo = computed(() => s.first?.idea === exampleIdea && revision.value?.goal === exampleGoal)
+export const startBlock = computed(() => {
+  if (s.is.noProjects) return 'Gib am Rechner einen Projektordner frei.'
+  if (s.is.offline) return 'Getrennt. Verbinde den Rechner, um fortzufahren.'
+  if (!s.is.canStart) return 'Erlaube am Rechner „Sessions starten“.'
+  return undefined
+})
+
+export const assistant = computed(() => s.agents.find((one) => one.id === 'minimap'))
+export const agentBlock = computed(() =>
+  s.first && !assistant.value?.approved
+    ? 'Gib den Agenten ' + (assistant.value?.name || 'Minimap') + ' in den Einstellungen frei.'
+    : undefined
+)
+
+/** Der leere Einstieg bleibt erreichbar, zählt aber erst nach der ersten Antwort als Gespräch. */
+export function finishSetup() {
+  const first = s.first
+  if (!first?.name.trim() || first.stage !== 'preview' || startBlock.value || s.is.refuseOpen) return
+  first.stage = 'chat'
+  first.name = first.name.trim()
+  first.blank = {
+    project,
+    id: firstChat,
+    title: 'Erster Chat',
+    gist: '',
+    idea: true,
+    model: s.defaults.model,
+    status: 'ready',
+    provider: 'Claude',
+    age: 'gerade eben',
+    context: null,
+    messages: []
+  }
+  s.projects = [{ id: project, name: first.name, open: true }]
+  s.agents = [
+    { id: 'minimap', name: 'Minimap', task: 'Idee klären und ein Beispiel zur Prüfung vorbereiten.', approved: true, abilities: [] }
+  ]
+  s.project = s.loadedProject = project
+  s.mapFocus = firstChat
+  openTab('C1')
+  go('C3', firstChat)
+}
+
+const short = (value: string) => (value.length <= 42 ? value : value.slice(0, 40).trimEnd() + ' …')
+
+export function beginIdea(chat: Chat, text: string) {
+  const first = s.first
+  if (!first || first.blank !== chat || startBlock.value || agentBlock.value) return
+  first.idea = text
+  chat.title = text === exampleIdea ? 'Artikel wiederfinden' : short(text)
+  chat.gist = text
+  chat.messages.push({ from: 'agent', text: 'Was wollen wir als Erstes bauen?', prompt: true }, { from: 'me', text })
+  chat.status = 'needs-you'
+  chat.request = {
+    kind: 'question',
+    text: 'Woran merken wir, dass es funktioniert?',
+    options: text === exampleIdea ? [exampleGoal] : []
+  }
+  s.chats.push(chat)
+  first.blank = undefined
+}
+
+export function recordGoal(chat: Chat, goal: string) {
+  if (!s.first || chat.id !== firstChat || s.first.request) return
+  s.first.criterion = goal
+  chat.status = 'ready'
+  chat.messages.push({
+    from: 'agent',
+    text: 'Ich habe das Prüfziel in den Entwurf aufgenommen. Du entscheidest, was ich im Studio prüfen soll.'
+  })
+}
+
+/** Die menschliche Bestätigung legt den Umfang fest. Ein neuer Prüfstand bleibt im selben Prüfgespräch. */
+export function sendToStudio() {
+  const first = s.first
+  const root = chatOf(firstChat)
+  if (!first || !root || !first.criterion.trim() || startBlock.value || agentBlock.value || first.request) return
+  const last = revision.value
+  if (last && last.result !== 'revise') return go('C3', last.chat)
+  let test = chatOf(last?.chat)
+  if (!test) {
+    test = {
+      project,
+      id: newId('studio'),
+      title: 'Im Studio prüfen',
+      gist: first.criterion.trim(),
+      createdByAgent: true,
+      parent: firstChat,
+      model: root.model,
+      status: 'ready',
+      provider: root.provider,
+      age: 'gerade eben',
+      worktree: 'erster-entwurf',
+      context: null,
+      messages: []
+    }
+    s.chats.push(test)
+  }
+  const stand: Revision = {
+    number: first.revisions.length + 1,
+    goal: first.criterion.trim(),
+    chat: test.id,
+    reading: { saved: [] },
+    note: ''
+  }
+  first.revisions.push(stand)
+  const detail = [first.idea, stand.goal].join('\n')
+  test.gist = stand.goal
+  root.messages.push({ from: 'tool', text: 'Prüfziel bestätigt · Stand ' + stand.number, detail: stand.goal })
+  test.messages.push(
+    { from: 'tool', text: 'Auftrag an ' + assistant.value?.name + ' · Stand ' + stand.number, detail },
+    {
+      from: 'agent',
+      text: demo.value
+        ? 'Ich habe das Speichern im Studio vorbereitet. Probiere es aus.'
+        : 'Ich habe dein Prüfziel übernommen. Was beobachtest du am Entwurf?'
+    }
+  )
+  s.mapFocus = test.id
+  go('C3', test.id)
+}
+
+export function assess(accept: boolean) {
+  const stand = revision.value
+  const chat = chatOf(stand?.chat)
+  if (!stand || !chat || stand.result || s.is.offline || !s.is.canApprove) return
+  const example = demo.value && stand.reading.visible?.includes('fluss')
+  if (accept && demo.value && !example) return
+  const observation = stand.note.trim() || (accept && example ? 'Der Artikel ist nach dem Neuladen noch da.' : '')
+  if (!observation) return
+  stand.observation = observation
+  stand.result = accept ? 'accepted' : 'revise'
+  chat.messages.push({
+    from: 'me',
+    text: (accept ? 'Stand ' + stand.number + ' bestätigt. ' : 'Bitte ändern. ') + observation
+  })
+  if (!accept) return go('C5', firstChat)
+  chat.messages.push({ from: 'agent', text: 'Das Prüfziel ist bestätigt. Prüfe den PR vor der Veröffentlichung.' })
+}
+
+/** Erst das gemeldete Ergebnis, nie ein lokales Schließen oder eine Prognose, belegt einen Merge. */
+export function receiveOutcome(outcome: NonNullable<Pull['outcome']>) {
+  const pull = firstPull.value
+  if (!pull || pull.phase !== 'review' || pull.outcome || s.is.offline || s.is.noGit || s.is.noBacklog) return
+  pull.phase = 'done'
+  pull.outcome = outcome
+  pull.checks = outcome === 'merged' ? 'green' : 'none'
+  pull.activity = activity(outcome === 'merged' ? 'In main gemergt' : 'Ohne Merge geschlossen')
+  for (const ticket of s.tickets.filter((one) => pull.tickets.includes(one.id))) {
+    ticket.state = outcome === 'merged' ? 'done' : 'open'
+    for (const criterion of ticket.criteria) criterion.met = outcome === 'merged'
+  }
+}
+
+/** Die Ansicht verwendet nur die freigegebenen Aussagen der zugehörigen Fassung, keinen vollständigen Chatverlauf. */
+export function contextFor(pull: Pull) {
+  const first = s.first
+  const stand = revision.value
+  if (
+    !first ||
+    !stand?.observation ||
+    stand.result !== 'accepted' ||
+    first.request !== pull.id ||
+    !pull.outcome ||
+    !s.project ||
+    s.project !== pull.project ||
+    s.is.noBacklog ||
+    s.is.noGit ||
+    !pathTo(pull.id).some((one) => one.id === firstChat) ||
+    !chatOf(stand.chat)
+  )
+    return
+  const result = pull.outcome === 'merged' ? 'In main gemergt.' : 'Ohne Merge geschlossen. Umsetzung offen.'
+  const rows: ProjectFact[] = [
+    { key: 'idea', label: 'Idee', text: first.idea, source: firstChat },
+    { key: 'goal', label: 'Prüfziel', text: stand.goal, source: stand.chat, revision: stand.number },
+    {
+      key: 'observation',
+      label: 'Studio · Stand ' + stand.number,
+      text: stand.observation,
+      source: stand.chat,
+      revision: stand.number
+    },
+    { key: 'outcome', label: 'PR #' + pull.number, text: result, source: pull.id }
+  ]
+  if (pull.decision)
+    rows.push({
+      key: 'decision',
+      label: 'Antwort an den Autopiloten',
+      text: pull.decision.question + ' ' + pull.decision.answer,
+      source: pull.id
+    })
+  return rows
+}
+
+export function continueProject(pull: Pull) {
+  if (startBlock.value) return say(startBlock.value)
+  if (contextFor(pull)) go('C4', pull.id)
+}

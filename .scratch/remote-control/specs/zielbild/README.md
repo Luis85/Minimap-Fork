@@ -1,6 +1,8 @@
 # Remote Control am Handy
 
-Im **Haus** wählst du ein Projekt. In **Chats** liest du die offene Frage direkt in der Liste. Im **Backlog** siehst du die Arbeitsstände und gelangst von einem Pull Request wieder in den Chat. In der **Inbox** entscheidest du, was ein Agent tun soll. Die **Einstellungen** trennen Projekt und Gerät.
+Minimap hilft Menschen und Agenten, das Wissen über ein Produkt gemeinsam aufzubauen. **Jedes Gespräch ist ein Knoten der Projektkarte.** Von einer Änderung soll man bis zur ersten Idee zurückfinden und für den nächsten Auftrag gezielt übernehmen, was bereits geklärt ist.
+
+Beim ersten Projekt führt die Einrichtung in einen Chat. Minimap fragt „Was wollen wir als Erstes bauen?“. Mit deiner ersten Nachricht beginnt die [Projektkarte](projektkarte.md). Im **Haus** wählst du danach ein Projekt. In **Chats** liest du die offene Frage direkt in der Liste. Im **Backlog** siehst du die Arbeitsstände und gelangst von einem Pull Request wieder in den Chat. In der **Inbox** entscheidest du, was ein Agent tun soll. Die **Einstellungen** trennen Projekt und Gerät.
 
 Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minimap/pull/386) wurden am 26.12.2026 angenommen. Diese Fassung vom **27.12.2026** ist ein neuer Entwurf für die mobile Bedienung. Die folgenden Entscheidungen sind gesetzt. Die neue Ausarbeitung selbst steht zur Prüfung.
 
@@ -8,9 +10,10 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 
 | Frage | Einstieg |
 | --- | --- |
+| Was nehmen wir in den nächsten Auftrag mit? | [Vom ersten Gespräch zum Wissensgraphen](projektkarte.md) |
 | Wie komme ich hin und zurück? | [Sitemap mit allen 30 Ansichten](sitemap.md) · A3 |
 | Welche Dinge hängen zusammen? | [Informationsarchitektur und Zustände](informationsarchitektur.md) · A4 |
-| Was passiert Schritt für Schritt? | [Zwölf User Flows mit 75 Prüfschritten](user-flows.md) · A1 |
+| Was passiert Schritt für Schritt? | [Erststart und zwölf User Flows mit 95 Prüfschritten](user-flows.md) · A1 |
 | Wo kann ich das ausprobieren? | [Clickdummy bauen, starten und prüfen](../../prototype/zielbild/README.md) · A2 |
 | Was hat die Prüfung ergeben? | [Impeccable-Review](review.md) und [Recherche mit Originalquellen](recherche.md) |
 | Wie wirken Schrift, Farbe und Abstände? | [Styleguide](styleguide.md) · A5 |
@@ -18,7 +21,7 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 
 ### Gemeinsam durchgehen
 
-Für den ersten kurzen Durchgang eignet sich **UC3**. Nach der Freigabe einen Schritt bewerten, die nächste Frage beantworten und nachsehen, ob der Zähler stimmt. [So funktioniert die Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Bei einem Problem zuerst die Beobachtung festhalten, dann den Vorschlag und im nächsten Durchgang das Ergebnis prüfen.
+Öffne **Start** für die gesamte Geschichte eines Projekts. Spiele „Leseliste“ durch und wähle am Ende in der Prüfhilfe, ob der PR gemergt oder ohne Merge geschlossen wurde. Vergleiche, was der Agent danach wissen darf. Für einen kurzen Durchgang eignet sich **UC3**. Nach der Freigabe einen Schritt bewerten, die nächste Frage beantworten und nachsehen, ob der Zähler stimmt. [So funktioniert die Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Bei einem Problem zuerst die Beobachtung festhalten, dann den Vorschlag und im nächsten Durchgang das Ergebnis prüfen.
 
 ## Entscheidungen
 
@@ -47,7 +50,8 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 | 27.12.2026 | 270 | Bei einem offenen PR verschwindet „PR erstellen“ neben „Senden“. Nach Abschluss erscheint es wieder. „Mehr“ führt zum verknüpften PR. |
 | 27.12.2026 | 271 · Abweichung | In #372 steht Backlog jetzt vor Chats. Im Zielbild und im Clickdummy bleiben Chats wie in 222 an zweiter Stelle. |
 | 27.12.2026 | 273 | Im Kopf von C3 zeigt ein Kreis den belegten Kontext. Den Wert liest man unter „Stand“. Ein Screenreader nennt ihn bereits am Knopf. |
-| 27.12.2026 | Gemeinsame Prüfung · UC1–12 | Nach einem erkannten Ergebnis wechselt die Aufgabe automatisch. Das Urteil ist freiwillig. Beobachtung und Verbesserungsvorschlag haben jeweils ein eigenes Feld. Diese Wahl betrifft nur den Clickdummy. |
+| 27.12.2026 | Produktziel · Setup 01 und Studio 01, 03, 14, 24, 28 | Jeder Chat ist ein Knoten der gemeinsamen Projektkarte. Der erste Chat fragt nach der Idee. Die [Verbindung von Einrichtung, Studio, Agenten und PR](projektkarte.md) ist als neuer Weg entworfen. |
+| 27.12.2026 | Gemeinsame Prüfung · Start und UC1–12 | Nach einem erkannten Ergebnis wechselt die Aufgabe automatisch. Das Urteil ist freiwillig. Beobachtung und Verbesserungsvorschlag haben jeweils ein eigenes Feld. Diese Wahl betrifft nur den Clickdummy. |
 
 ## Was „heute“ bedeutet
 
@@ -65,4 +69,5 @@ Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unt
 
 - Watcher ändern braucht wie bei Agenten beide Geräterechte. [#383](https://github.com/MichaelKayos/Minimap/pull/383) legt das noch nicht fest.
 - Der Feedback-Entwurf gehört zum Gerät und bleibt beim Projektwechsel getrennt vom Projektchat.
-- Browser, Terminal und Rechner werden nur soweit gezeigt, wie sie an den zwölf Wegen beteiligt sind.
+- Der Erststart setzt im Beispiel einen leeren Projektordner und ein bereits gekoppeltes Handy voraus. Er zeigt die Freigabe eines Beispielagenten als Teil der Einrichtung. Die Geräteverbindung selbst lässt sich in UC1 prüfen.
+- Browser, Terminal und Rechner werden nur so weit gezeigt, wie sie am Erststart und den zwölf Wegen beteiligt sind.

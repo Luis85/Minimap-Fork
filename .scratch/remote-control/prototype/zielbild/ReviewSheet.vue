@@ -3,7 +3,9 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { flows, type Flow } from './flows'
 import { views } from './map'
+import { inSetup } from './first-project'
 import { here, s } from './store'
+import OutcomeSample from './parts/OutcomeSample.vue'
 import BottomSheet from './parts/BottomSheet.vue'
 import {
   active,
@@ -178,7 +180,9 @@ defineExpose({ showTask, showOverview })
         </section>
 
         <div v-if="current && !fromOverview && !editing" class="grid gap-1">
-          <p class="text-sm text-muted">Du bist bei {{ here.view }} · {{ views[here.view].name }}</p>
+          <p class="text-sm text-muted">
+            Du bist bei {{ inSetup ? 'R0 · Einrichtung' : here.view + ' · ' + views[here.view].name }}
+          </p>
           <p v-if="finished" class="font-semibold text-success">
             Ablauf geschafft · {{ reached }} von {{ selected.steps.length }} Zielen erreicht
           </p>
@@ -186,6 +190,7 @@ defineExpose({ showTask, showOverview })
             <p class="text-warning">{{ recovery.message }}</p>
             <UButton block @click="resume">{{ recovery.label }}</UButton>
           </template>
+          <OutcomeSample v-else-if="index === position && step.view === 'R7'" @received="open = false" />
           <UButton v-else-if="index === position" block @click="open = false">Weiter ausprobieren</UButton>
           <UButton v-else block variant="soft" @click="showTask()">Zur laufenden Aufgabe</UButton>
         </div>

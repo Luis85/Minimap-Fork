@@ -19,6 +19,8 @@ import EventList from './views/EventList.vue'
 import FeatureView from './views/FeatureView.vue'
 import FeedbackChat from './views/FeedbackChat.vue'
 import FeedbackReview from './views/FeedbackReview.vue'
+import SetupView from './views/SetupView.vue'
+import { inSetup } from './first-project'
 import HomeView from './views/HomeView.vue'
 import IdeaDraft from './views/IdeaDraft.vue'
 import InboxList from './views/InboxList.vue'
@@ -33,6 +35,7 @@ import TicketView from './views/TicketView.vue'
 import WatcherForm from './views/WatcherForm.vue'
 import WatcherList from './views/WatcherList.vue'
 
+defineEmits<{ examples: [] }>()
 const screens: Record<ViewId, Component> = {
   Z1: PairingView,
   Z2: PairingView,
@@ -68,7 +71,7 @@ const screens: Record<ViewId, Component> = {
 /** Die drei Bereiche des Backlogs und „Mehr zum Chat“ sind Lagen derselben Ansicht und bauen sie nicht neu auf. */
 const same: Partial<Record<ViewId, ViewId>> = { B3: 'B1', B5: 'B1', C8: 'C3' }
 const key = computed(() => `${same[here.value.view] ?? here.value.view}=${here.value.id ?? ''}`)
-const gate = computed(() => here.value.view[0] === 'Z')
+const gate = computed(() => inSetup.value || here.value.view[0] === 'Z')
 
 const surface = useTemplateRef<HTMLElement>('surface')
 const callers = new WeakMap<Place, string>()
@@ -108,7 +111,10 @@ const warning = ref(false)
 const dismissed = ref(false)
 watch(
   () => s.is.offline,
-  () => (dismissed.value = false)
+  () => {
+    dismissed.value = false
+    s.toast = undefined
+  }
 )
 
 function reload() {
@@ -155,8 +161,9 @@ function reload() {
           <UButton aria-label="Updatehinweis schließen" variant="ghost" square icon="i-lucide-x" @click="s.is.newVersion = false" />
         </div>
       </div>
+      <SetupView v-if="inSetup" @examples="$emit('examples')" />
       <UEmpty
-        v-if="missing"
+        v-else-if="missing"
         :as="{ title: 'h1' }"
         class="m-auto"
         title="Nicht mehr verfügbar"

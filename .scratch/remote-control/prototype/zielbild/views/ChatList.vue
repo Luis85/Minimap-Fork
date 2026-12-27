@@ -184,7 +184,13 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
       Für neue Chats am Rechner „Sessions starten“ erlauben.
     </p>
     <UEmpty
-      v-if="!shown.length"
+      v-if="s.first?.blank"
+      title="Was wollen wir als Erstes bauen?"
+      variant="naked"
+      :actions="[{ label: 'Ersten Chat öffnen', onClick: () => go('C3', s.first?.blank?.id) }]"
+    />
+    <UEmpty
+      v-else-if="!shown.length"
       class="mt-8"
       icon="i-lucide-message-circle"
       title="Noch keine Chats"
@@ -289,7 +295,7 @@ const swallow = (event: TouchEvent) => dragged.value && event.cancelable && even
     </div>
   </BottomSheet>
   <MessageBox
-    v-if="s.is.canStart"
+    v-if="s.is.canStart && !s.first?.blank"
     keep
     attach
     :place="'new-' + s.project"

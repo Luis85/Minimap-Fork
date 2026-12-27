@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Pull Request (B2) mit vier Reitern; die Übersicht beginnt mit dem, was zu tun ist. */
+import { revision } from '../first-project'
 import { activity } from '../data'
 import { computed, ref, watch } from 'vue'
 import BottomSheet from '../parts/BottomSheet.vue'
@@ -7,10 +8,11 @@ import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { checkWords, phaseWords, ticketWords } from '../parts/words'
+import { checkWords, pullWord, ticketWords } from '../parts/words'
 import { chatOfPull, checkingPull, go, here, newId, pullName, pullOf, s, say } from '../store'
 
 const pull = computed(() => pullOf(here.value.id))
+const first = computed(() => !!pull.value && s.first?.request === pull.value.id)
 const chat = computed(() => pull.value && chatOfPull(pull.value.id))
 const part = computed({
   get: () => s.pullTab[here.value.id ?? ''] ?? 'overview',
@@ -72,12 +74,16 @@ function give() {
   onSync(() => {
     one.activity = activity('Autopilot hat eine Frage')
     one.phase = 'needs-you'
-    one.question = 'Soll ich die Änderung auch mit einem ungültigen Wert prüfen?'
+    one.question =
+      s.first?.request === one.id
+        ? 'Soll ich das Prüfziel als Test aufnehmen?'
+        : 'Soll ich die Änderung auch mit einem ungültigen Wert prüfen?'
   })
 }
 function answer(text: string) {
   if (unavailable.value || !pull.value?.question) return
   const one = pull.value!
+  one.decision = { question: pull.value.question, answer: text }
   one.activity = activity('Frage beantwortet')
   one.question = undefined
   one.phase = 'autopilot'
@@ -87,7 +93,7 @@ function answer(text: string) {
     one.activity = activity('Arbeit zur Prüfung bereitgestellt')
     one.phase = 'review'
     one.checks = 'green'
-    for (const ticket of assigned) ticket.state = 'done'
+    for (const ticket of assigned) ticket.state = s.first?.request === one.id ? 'building' : 'done'
   })
 }
 function begin(draft?: string) {
@@ -126,12 +132,10 @@ function close() {
 <template>
   <template v-if="pull">
     <ScreenTop v-if="pull.workItem" :title="`${pullName(pull)} · ${pull.title}`">
-      <StateWord :word="phaseWords[pull.phase]" quiet />
+      <StateWord :word="pullWord(pull)" quiet />
     </ScreenTop>
     <ScreenTop v-else :title="pull.title"
-      ><StateWord :word="phaseWords[pull.phase]" quiet /><span class="truncate"
-        >{{ pullName(pull) }} · {{ pull.branch }}</span
-      ></ScreenTop
+      ><StateWord :word="pullWord(pull)" quiet /><span class="truncate">{{ pullName(pull) }} · {{ pull.branch }}</span></ScreenTop
     >
     <div class="pull-parts shrink-0 px-1 pt-1">
       <UTabs
@@ -177,11 +181,39 @@ function close() {
           title="Blockiert"
           :description="pull.blocker"
         />
+        <section v-if="first" class="grid gap-1">
+          <h2 class="font-semibold text-highlighted">
+            {{
+              pull.outcome === 'merged'
+                ? 'In main gemergt'
+                : pull.outcome === 'closed'
+                  ? 'Ohne Merge geschlossen'
+                  : 'Aus dem ersten Gespräch'
+            }}
+          </h2>
+          <p v-if="pull.outcome" class="text-sm text-muted">
+            {{
+              pull.outcome === 'merged'
+                ? 'Die Änderung ist in main. Der Prüfstand bleibt mit dem PR verbunden.'
+                : 'Die Umsetzung ist offen. Der bestätigte Prüfstand bleibt erhalten.'
+            }}
+          </p>
+          <p v-else-if="pull.phase === 'review'" class="text-sm text-muted">
+            Die Entscheidung fällt am Rechner. Der Stand erscheint danach hier.
+          </p>
+          <p v-else class="text-sm text-muted">Prüfziel bestätigt · Studio, Stand {{ revision?.number }}</p>
+          <UButton block variant="soft" icon="i-lucide-route" @click="go('C6', pull.id)">Pfad zur Idee</UButton>
+        </section>
         <section v-if="pull.workItem">
           <h2 class="font-semibold text-highlighted">{{ pull.workItem.title }}</h2>
           <p class="mt-1 text-sm text-muted">{{ pull.activity.text }}</p>
         </section>
-        <p class="leading-relaxed">{{ pull.body }}</p>
+        <p class="leading-relaxed wrap-anywhere whitespace-pre-wrap">{{ pull.body }}</p>
+        <section v-if="pull.decision">
+          <h2 class="font-semibold text-highlighted">Deine Entscheidung</h2>
+          <p>{{ pull.decision.question }}</p>
+          <p class="font-semibold text-primary">{{ pull.decision.answer }}</p>
+        </section>
         <section>
           <h2 class="mb-1 font-semibold text-highlighted">Tickets</h2>
           <p v-if="!tickets.length" class="text-muted">Keine Tickets</p>
@@ -220,7 +252,7 @@ function close() {
             @click="go('C7', pull.id)"
             >{{ checkingPull(pull.id) ? 'PR-Status prüfen' : 'PR abzweigen' }}</UButton
           >
-          <UButton color="neutral" variant="outline" @click="close">{{
+          <UButton v-if="!first && !pull.outcome" color="neutral" variant="outline" @click="close">{{
             pull.phase === 'done' ? 'Wieder öffnen' : 'Abschließen'
           }}</UButton>
         </div>
@@ -229,6 +261,17 @@ function close() {
         v-else-if="!pull.number"
         title="Nur auf diesem Rechner"
         description="Für einen lokalen Pull Request gibt es hier noch keine GitHub-Daten."
+        variant="naked"
+      />
+      <section v-else-if="first && part === 'changes'" class="grid gap-2 p-4">
+        <h2 class="font-semibold">Prüfziel · Stand {{ revision?.number }}</h2>
+        <p class="wrap-anywhere">{{ revision?.goal }}</p>
+        <p class="text-sm text-muted">Beispiel für einen Entwurf. Der Clickdummy verändert keine Dateien.</p>
+      </section>
+      <UEmpty
+        v-else-if="first && part === 'talk'"
+        title="Noch keine Beiträge"
+        description="Die Abstimmung steht im Prüfchat."
         variant="naked"
       />
       <div v-else-if="part === 'changes'" class="grid gap-3 p-4">
@@ -252,7 +295,7 @@ function close() {
           <h2 class="font-semibold">Unit-Tests</h2>
           <StateWord :word="checkWords[pull.checks]" quiet />
         </div>
-        <div class="grid gap-1 px-3 py-2">
+        <div v-if="!first" class="grid gap-1 px-3 py-2">
           <h2 class="font-semibold">Format und Typen</h2>
           <div class="flex gap-2 text-sm text-muted"><StateWord :word="checkWords.green" quiet />38 s</div>
         </div>

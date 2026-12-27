@@ -428,6 +428,10 @@ button,
     max-height: none;
     overflow: visible;
   }
+  #phone .surface .map-preview {
+    max-height: none;
+    overflow: visible;
+  }
   #phone .surface > .touch-none {
     height: min(60dvh, 480px);
   }
@@ -483,6 +487,21 @@ button,
   }
   #phone .surface [data-slot='label'] {
     overflow-wrap: anywhere;
+  }
+  /* Die Trefferfläche bleibt beim Fokussieren unter dem Finger, auch wenn die Rechte eine eigene Zeile brauchen. */
+  #phone .surface > .dock {
+    --reading-inset: 8px;
+  }
+  #phone .surface > .dock .phone-composer .actions .choice {
+    display: block;
+    order: -2;
+    flex-basis: 100%;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #phone .surface > .dock .phone-composer .actions .grow-spacer {
+    display: block;
   }
   #phone .surface > .dock .phone-composer.rests {
     display: block;

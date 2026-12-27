@@ -6,7 +6,7 @@ import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { phaseWords, ticketWords } from '../parts/words'
+import { pullWord, ticketWords } from '../parts/words'
 import { go, here, newId, pullName, s } from '../store'
 
 const epic = computed(() => s.epics.find(({ id }) => id === here.value.id))
@@ -79,7 +79,7 @@ const toggle = (id: string) => (picked.value = picked.value.includes(id) ? picke
             </UFormField>
           </form>
         </section>
-        <section v-if="pulls.length"><h2 class="font-semibold text-highlighted">Pull Requests</h2><RowButton v-for="pull in pulls" :key="pull.id" class="-mx-3" :title="pull.title || 'Ohne Titel'" @click="go(pull.planned ? 'B7' : 'B2', pull.id)"><span>{{ pull.planned ? 'in Planung' : pullName(pull) }}</span><StateWord v-if="!pull.planned" :word="phaseWords[pull.phase]" quiet /></RowButton></section>
+        <section v-if="pulls.length"><h2 class="font-semibold text-highlighted">Pull Requests</h2><RowButton v-for="pull in pulls" :key="pull.id" class="-mx-3" :title="pull.title || 'Ohne Titel'" @click="go(pull.planned ? 'B7' : 'B2', pull.id)"><span>{{ pull.planned ? 'in Planung' : pullName(pull) }}</span><StateWord v-if="!pull.planned" :word="pullWord(pull)" quiet /></RowButton></section>
       </template>
     </div>
   </ScreenBody>

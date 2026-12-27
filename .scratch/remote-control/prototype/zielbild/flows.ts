@@ -1,8 +1,16 @@
-/** Die zwölf Prüfwege. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
+/** Der Erststart und die zwölf Prüfwege. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
+import { firstChat, firstPull, revision, startProject } from './first-project'
 import type { ViewId } from './map'
 import { chatOf, counts, here, jump, pullOf, reset, resumeReply, s } from './store'
 
-function step(view: ViewId, title: string, goal: string, hint: string, outcome: string, reached: () => boolean | undefined) {
+function step(
+  view: ViewId | 'R0' | 'R7',
+  title: string,
+  goal: string,
+  hint: string,
+  outcome: string,
+  reached: () => boolean | undefined
+) {
   return { view, title, goal, hint, outcome, reached }
 }
 const at = (view: ViewId, id?: string) => here.value.view === view && (!id || here.value.id === id)
@@ -41,6 +49,177 @@ export interface Flow {
 }
 
 export const flows: Flow[] = [
+  {
+    id: 'Start',
+    title: 'Vom ersten Chat zum Ergebnis',
+    relation:
+      'Ein Gespräch behält seine Kennung. Der Prüfchat verweist auf die Idee, der PR auf den Prüfchat und der nächste Auftrag auf den tatsächlichen Ausgang. Ein neuer Prüfstand bleibt im selben Gespräch.',
+    countercheck:
+      'Im Studio nachbessern und den zweiten Stand bestätigen. Am Rechner „Ohne Merge geschlossen“ einspielen. Der Pfad muss die offene Umsetzung benennen. Im Folgechat nur das Prüfziel und den Ausgang übernehmen.',
+    steps: [
+      step(
+        'R0',
+        'Minimap installieren',
+        'Starte die Einrichtung am Rechner.',
+        'Wähle „Installation durchspielen“. Das Gerät bleibt unverändert.',
+        'Minimap fragt nach dem ersten Projekt.',
+        () => s.first?.stage === 'folder'
+      ),
+      step(
+        'R0',
+        'Projekt wählen',
+        'Gib dem ersten Projekt einen Namen.',
+        'Nutze „Leseliste“ oder einen eigenen Namen. Tippe auf „Einrichtung prüfen“.',
+        'Die Vorschau nennt Ordner und Dateien.',
+        () => s.first?.stage === 'preview'
+      ),
+      step(
+        'R0',
+        'Einrichtung prüfen',
+        'Prüfe, was im leeren Projekt entsteht, und öffne das erste Gespräch.',
+        'Öffne „Dateien ansehen“, dann „Einrichten und Chat öffnen“.',
+        'Der erste Chat fragt „Was wollen wir als Erstes bauen?“',
+        () => at('C3', firstChat) && !!s.first?.blank
+      ),
+      step(
+        'C3',
+        'Idee beschreiben',
+        'Erzähle Minimap, was du bauen möchtest und wozu.',
+        'Für die interaktive Leseliste „Beispiel einsetzen“ und senden. Freitext ist möglich.',
+        'Das erste Gespräch ist auf der Karte. Minimap fragt nach einem überprüfbaren Ziel.',
+        () => !!s.first?.idea && !!chatOf(firstChat)?.request
+      ),
+      step(
+        'C3',
+        'Prüfziel klären',
+        'Woran lässt sich erkennen, ob die Idee funktioniert?',
+        'Wähle den Vorschlag zum Neuladen oder schreibe ein eigenes Prüfziel.',
+        'Idee und Prüfziel lassen sich im Entwurf prüfen.',
+        () => !!s.first?.criterion
+      ),
+      step(
+        'C3',
+        'Entwurf lesen',
+        'Vergleiche deine Idee mit dem Prüfziel.',
+        'Öffne „Entwurf ansehen“ im ersten Gespräch.',
+        'Die Übergabe an Minimap zeigt nur Idee und Prüfziel.',
+        () => at('C5', firstChat)
+      ),
+      step(
+        'C5',
+        'Prüfchat starten',
+        'Lege fest, was Minimap im Studio prüfen soll.',
+        'Ändere das Prüfziel bei Bedarf. Starte dann den Prüfchat.',
+        'Ein zweites Gespräch verweist auf das erste. Der Auftrag gehört zu einem konkreten Stand.',
+        () => !!revision.value && at('C3', revision.value.chat)
+      ),
+      step(
+        'C3',
+        'Im Studio prüfen',
+        'Prüfe, ob das Beispiel zum Ziel passt. Bestätige erst danach.',
+        'Speichere den Artikel und lade die Liste neu. Bei einem eigenen Ziel trägst du deine Beobachtung ein. Über „Nachbessern“ kannst du erneut prüfen.',
+        'Deine Beobachtung und die Bestätigung gehören zum selben Prüfstand.',
+        () => revision.value?.result === 'accepted'
+      ),
+      step(
+        'C3',
+        'PR vorbereiten',
+        'Sieh nach, was aus dem Prüfchat veröffentlicht würde.',
+        'Öffne „PR erstellen“ neben dem Sendepfeil.',
+        'Vor dem Anlegen siehst du Titel, Beschreibung, Leserkreis und Basis.',
+        () => at('C7', revision.value?.chat)
+      ),
+      step(
+        'C7',
+        'Entwurf anlegen',
+        'Prüfe Inhalt, Ziel und Leserkreis. Lege den Beispiel-PR an.',
+        'Verwende nur erfundene Daten. Tippe auf „Draft-PR anlegen“.',
+        'Der PR hat ein Ticket mit deinem Prüfziel und verweist auf das Gespräch.',
+        () => !!firstPull.value && at('B2', firstPull.value.id)
+      ),
+      step(
+        'B2',
+        'Umsetzung übergeben',
+        'Beauftrage den Autopiloten mit dem Ticket.',
+        'Wähle „An Autopilot geben“ und bestätige mit „Übergeben“.',
+        'Der Autopilot stellt am PR eine Rückfrage.',
+        () => !!firstPull.value?.question
+      ),
+      step(
+        'B2',
+        'Rückfrage klären',
+        'Entscheide, ob das Prüfziel als Test aufgenommen werden soll.',
+        'Antworte am PR. Warte, bis „zur Prüfung“ erscheint.',
+        'Der PR ist zur Prüfung bereit. Ein Merge steht noch aus.',
+        () => firstPull.value?.phase === 'review'
+      ),
+      step(
+        'R7',
+        'PR-Ausgang testen',
+        'Spiele in der Prüfhilfe ein, wie die Arbeit am Rechner endet.',
+        'Tippe unten auf die Aufgabe und wähle den Ausgang. Im echten Projekt entscheidet der Mensch am Rechner.',
+        'Der PR ist gemergt oder ohne Merge geschlossen. Nur beim Merge steht die Änderung in main.',
+        () => !!firstPull.value?.outcome
+      ),
+      step(
+        'B2',
+        'Herkunft lesen',
+        'Finde vom abgeschlossenen PR zur ursprünglichen Idee.',
+        'Öffne „Pfad zur Idee“.',
+        'Erste Idee, Prüfchat und Pull Request sind drei verknüpfte Stationen.',
+        () => !!firstPull.value && at('C6', firstPull.value.id)
+      ),
+      step(
+        'C6',
+        'Karte ansehen',
+        'Sieh dir an, wie aus den Gesprächen die Projektkarte gewachsen ist.',
+        'Tippe auf „Auf Karte zeigen“.',
+        'Die Karte wählt denselben PR aus.',
+        () => at('C2') && s.mapFocus === firstPull.value?.id
+      ),
+      step(
+        'C2',
+        'Zum Stand zurück',
+        'Öffne vom ausgewählten PR aus den lesbaren Pfad.',
+        'Wähle den PR und „Pfad lesen“.',
+        'Der Pfad zeigt den Prüfstand und das tatsächliche Ergebnis.',
+        () => !!firstPull.value && at('C6', firstPull.value.id)
+      ),
+      step(
+        'C6',
+        'Kontext prüfen',
+        'Bereite einen neuen Auftrag mit dem gesicherten Stand vor.',
+        'Tippe auf „Mit diesem Stand weiter“.',
+        'Alle möglichen Quellen stehen einzeln zur Wahl. Die persönliche Beobachtung ist anfangs abgewählt.',
+        () => !!firstPull.value && at('C4', firstPull.value.id)
+      ),
+      step(
+        'C4',
+        'Neuer Auftrag',
+        'Wähle nur die nötigen Angaben und sende einen Folgeauftrag.',
+        'Lass etwa die Idee weg. Frage „Was fehlt noch?“ und sende.',
+        'Das Folgegespräch verweist auf den PR und zeigt die übernommenen Angaben, wenn du welche ausgewählt hast.',
+        () => !!s.first?.followUp && at('C3', s.first.followUp)
+      ),
+      step(
+        'C3',
+        'Pfad prüfen',
+        'Verfolge die Herkunft des neuen Gesprächs.',
+        'Öffne „Mehr zum Chat“ und dann „Pfad“.',
+        'Der Pfad umfasst jetzt vier Stationen. Die ursprüngliche Idee ist erhalten.',
+        () => !!s.first?.followUp && at('C6', s.first.followUp)
+      ),
+      step(
+        'C6',
+        'Zur ersten Idee',
+        'Lies nach, mit welchem Wunsch das Projekt begonnen hat.',
+        'Wähle die erste Station im Pfad.',
+        'Die erste Nachricht, das Prüfziel und der Weg zum Prüfchat sind wieder erreichbar.',
+        () => at('C3', firstChat)
+      )
+    ],
+    start: startProject
+  },
   {
     id: 'UC1',
     title: 'Koppeln und erstes Projekt',

@@ -3,7 +3,7 @@
 import { computed, ref } from 'vue'
 import type { Chat } from '../data'
 import { chatPullAction, folderOf, go, inProject, projectName, pullName, pullOf, s, swap } from '../store'
-import { describeContext, phaseWords } from './words'
+import { describeContext, pullWord } from './words'
 import RowButton from './RowButton.vue'
 
 const props = defineProps<{ chat: Chat; report: boolean; blocked?: string | undefined }>()
@@ -62,7 +62,7 @@ const part = ref(props.report && reports.value.length ? 'history' : 'stand')
           icon="i-lucide-git-pull-request"
           @click="go('B2', pull.id)"
         >
-          {{ phaseWords[pull.phase].label }}
+          {{ pullWord(pull).label }}
         </RowButton>
         <p v-else-if="pullAction !== 'check'" class="mt-1 text-muted">
           {{ s.is.noBacklog ? 'Backlog ausgeschaltet' : s.is.noGit ? 'Ordner ohne Git' : 'Kein Arbeitsstand verknüpft' }}

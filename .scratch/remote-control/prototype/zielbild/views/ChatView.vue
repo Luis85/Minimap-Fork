@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
+import { logo } from '../brand'
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Message } from '../data'
 import ApprovalCard from '../parts/ApprovalCard.vue'
@@ -7,6 +8,9 @@ import ChatActions from '../parts/ChatActions.vue'
 import ChatDetails from '../parts/ChatDetails.vue'
 import ChatTools from '../parts/ChatTools.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
+import { agentBlock, assistant, beginIdea, exampleIdea, firstChat, recordGoal, revision, startBlock } from '../first-project'
+import StudioSample from '../parts/StudioSample.vue'
+import ContextReceipt from '../parts/ContextReceipt.vue'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -31,9 +35,13 @@ import {
 } from '../store'
 
 const chat = computed(() => chatOf(here.value.id))
+const opening = computed(() => !!chat.value && s.first?.blank === chat.value)
+const seedBlock = computed(() => (opening.value ? startBlock.value || agentBlock.value : undefined))
+const studio = computed(() => !!chat.value && revision.value?.chat === chat.value.id)
 const pullAction = computed(() => chat.value && chatPullAction(chat.value))
 const blocked = computed(() => {
   if (!chat.value) return
+  if (studio.value && revision.value?.result !== 'accepted') return 'Prüfe zuerst den Entwurf im Studio.'
   if (s.is.noBacklog) return 'Das Backlog ist am Rechner ausgeschaltet.'
   if (s.is.noGit) return 'Dieser Ordner hat kein Git. Plane den PR lokal im Backlog.'
   if (folderOf(chat.value) === 'Hauptordner') return 'Im Hauptordner geht das nicht. Beginne einen Chat in einem neuen Worktree.'
@@ -79,6 +87,11 @@ const sent = ref(0)
 function send(text: string) {
   const one = chat.value
   if (!one) return
+  if (opening.value) {
+    sent.value++
+    beginIdea(one, text)
+    return
+  }
   if (one.request?.kind === 'question') return answer(text)
   if (from.value !== undefined) return branch(text)
   sent.value++
@@ -89,6 +102,11 @@ function send(text: string) {
     return
   }
   one.messages.push(message)
+  if (s.first && (one.id === firstChat || studio.value)) {
+    if (!message.pending)
+      one.messages.push({ from: 'agent', text: 'Im Gespräch festgehalten. Der bestätigte Stand bleibt erhalten.' })
+    return
+  }
   if (!message.pending) reply(one, 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.')
 }
 function branch(text: string) {
@@ -125,12 +143,14 @@ function answer(text: string) {
   if (!s.is.canApprove) return
   const one = chat.value!
   if (s.is.offline) return say('Getrennt. Antworten geht wieder, sobald der Rechner da ist.')
+  if (s.first && one.id === firstChat && one.request) one.messages.push({ from: 'agent', text: one.request.text, prompt: true })
   one.request = undefined
   sent.value++
   delete s.drafts['answer-' + one.id]
   one.messages.push({ from: 'me', text, response: 'question' })
   answered.value = true
   void focusResult()
+  if (s.first && one.id === firstChat) return recordGoal(one, text)
   reply(one, 'Danke, damit mache ich weiter.')
 }
 function approve(how: 'once' | 'session' | 'all' | 'no' | 'stop') {
@@ -226,10 +246,12 @@ const confirmEnter = ref(false)
 
 <template>
   <template v-if="chat">
-    <ScreenTop :title="chat.title">
-      <StateWord :word="statusWords[chat.status]" quiet />
+    <ScreenTop :title="opening ? (s.first?.name ?? chat.title) : chat.title">
+      <span v-if="opening" class="text-sm text-muted">Erster Chat</span>
+      <StateWord v-else :word="statusWords[chat.status]" quiet />
       <template #end>
         <ChatTools
+          v-if="!opening"
           :reading="chat"
           :shown="more ? (actions ? 'actions' : 'details') : undefined"
           @details="go('C8', chat.id)"
@@ -238,9 +260,24 @@ const confirmEnter = ref(false)
       </template>
     </ScreenTop>
 
-    <ScreenBody :at-end="chat.messages.length + (chat.queued?.length ?? 0)" :sent="sent">
+    <ScreenBody
+      :at-end="opening || (studio && !revision?.result) ? undefined : chat.messages.length + (chat.queued?.length ?? 0)"
+      :sent="sent"
+    >
+      <section v-if="opening" class="first-chat flex min-h-full flex-col gap-3 p-5" aria-label="Erste Idee">
+        <p class="flex items-center gap-2 text-sm text-muted"><img class="size-7" :src="logo" alt="" />{{ assistant?.name }}</p>
+        <h2 class="text-2xl leading-tight font-bold tracking-tight text-highlighted">Was wollen wir als Erstes bauen?</h2>
+        <p>Mit deiner Idee beginnt die Projektkarte. Wir klären gemeinsam, woran du den Erfolg erkennst.</p>
+        <div v-if="!s.drafts[chat.id]?.trim()" class="mt-auto grid gap-2">
+          <p class="text-sm text-muted">Zum Beispiel „{{ exampleIdea }}“</p>
+          <UButton block variant="soft" icon="i-lucide-bookmark" @click="s.drafts[chat.id] = exampleIdea"
+            >Beispiel einsetzen</UButton
+          >
+        </div>
+        <p v-if="seedBlock" role="alert" class="text-sm text-warning">{{ seedBlock }}</p>
+      </section>
       <pre
-        v-if="chat.terminal"
+        v-else-if="chat.terminal"
         data-terminal
         class="m-3 overflow-x-auto rounded-lg border border-default bg-muted p-3 font-mono text-sm leading-6 text-default"
         >{{ chat.terminal.join('\n') }}</pre>
@@ -255,6 +292,14 @@ const confirmEnter = ref(false)
             chatOf(chat.parent)?.title ?? pullOf(chat.parent)?.title
           }}“
         </button>
+        <UButton
+          v-if="chat.id === firstChat"
+          class="justify-self-start text-sm -ml-2"
+          icon="i-lucide-workflow"
+          variant="ghost"
+          @click="((s.mapFocus = firstChat), (s.mapView = undefined), go('C2'))"
+          >Erste Idee auf der Karte</UButton
+        >
         <template v-for="(message, index) in chat.messages" :key="index">
           <div v-if="message.from === 'me'" class="ml-10 justify-self-end rounded-2xl rounded-br-md bg-accented px-4 py-2.5">
             {{ message.text }}
@@ -262,6 +307,12 @@ const confirmEnter = ref(false)
               ><UIcon name="i-lucide-clock" class="size-4" />Unbestätigt, geht mit der Verbindung ab</span
             >
           </div>
+          <ContextReceipt
+            v-else-if="message.transfer"
+            :transfer="message.transfer"
+            :title="message.text"
+            :place="chat.id + '-' + index"
+          />
           <UCollapsible v-else-if="message.from === 'tool'">
             <UButton
               color="neutral"
@@ -276,7 +327,10 @@ const confirmEnter = ref(false)
           </UCollapsible>
           <div v-else>
             <p class="leading-relaxed">{{ message.text }}</p>
-            <div v-if="message.report || (!chat.readOnly && !chat.request && s.is.canStart)" class="mt-1 -ml-2 flex flex-wrap">
+            <div
+              v-if="!message.prompt && (message.report || (!chat.readOnly && !chat.request && s.is.canStart))"
+              class="mt-1 -ml-2 flex flex-wrap"
+            >
               <UButton
                 v-if="message.report"
                 size="sm"
@@ -346,7 +400,11 @@ const confirmEnter = ref(false)
           >
         </div>
         <UButton
-          v-if="chat.idea && chat.messages.length > 1"
+          v-if="
+            chat.idea &&
+            chat.messages.length > 1 &&
+            (chat.id !== firstChat || chat.messages.some((message) => message.response === 'question'))
+          "
           block
           color="primary"
           variant="soft"
@@ -355,6 +413,7 @@ const confirmEnter = ref(false)
           >Entwurf ansehen</UButton
         >
       </div>
+      <StudioSample v-if="studio" class="mx-4 mb-4" />
     </ScreenBody>
 
     <div v-if="chat.readOnly" class="grid gap-2 border-t border-default p-3">
@@ -399,11 +458,11 @@ const confirmEnter = ref(false)
     <MessageBox
       v-if="!chat.readOnly && !chat.terminal && (!chat.request || (chat.request.kind === 'question' && s.is.canApprove))"
       :place="place"
-      :blocked="branchBlocked"
+      :blocked="opening ? seedBlock : branchBlocked"
       :access="chat.access ?? 'Erst fragen'"
       :running="chat.status === 'running'"
       attach
-      :label="from !== undefined ? 'Neuer Zweig' : chat.request ? 'Eigene Antwort' : 'Nachricht'"
+      :label="opening ? 'Deine Idee' : from !== undefined ? 'Neuer Zweig' : chat.request ? 'Eigene Antwort' : 'Nachricht'"
       @send="send"
       @stop="interrupt"
     >

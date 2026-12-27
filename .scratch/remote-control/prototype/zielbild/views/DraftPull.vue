@@ -1,22 +1,33 @@
 <script setup lang="ts">
 /** Die Prüfansicht vor einem Draft-PR (C7): Ziel, Leserkreis, Basis und Inhalt. Erst die Bestätigung legt etwas an. */
 import NativeField from '../parts/NativeField.vue'
+import { firstChat, revision } from '../first-project'
 import { activity } from '../data'
 import { computed, nextTick, ref, watch, useTemplateRef } from 'vue'
 import type { Pull } from '../data'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { back, chatOf, go, here, newId, pullName, pullOf, s, say, swap } from '../store'
+import { back, chatOf, go, here, ideaFor, newId, pullName, pullOf, s, say, swap } from '../store'
 
 const origin = here.value
 const source = computed(() => chatOf(origin.id))
 const parent = computed(() => pullOf(origin.id))
 const linked = computed(() => pullOf(source.value?.pull))
+const fromStudio = computed(() => !!s.first && !s.first.request && revision.value?.chat === origin.id)
+const summary = fromStudio.value && revision.value ? [s.first?.idea, 'Prüfziel · ' + revision.value.goal].join('\n\n') : undefined
+const repo = computed(() =>
+  s.first
+    ? s.first.name
+        .toLowerCase()
+        .replace(/[^a-zäöüß0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'projekt'
+    : (source.value?.project ?? parent.value?.project)
+)
 const existing = computed(() => (linked.value?.phase !== 'done' ? linked.value : undefined))
 const returnLabel = parent.value ? 'Zu ' + pullName(parent.value) : s.way.at(-2)?.view === 'C5' ? 'Zum Entwurf' : 'Zum Chat'
 const place = `pull:${here.value.id}`
-s.drafts[`${place}:title`] ??= parent.value ? '' : (source.value?.title ?? '')
-s.drafts[`${place}:body`] ??= parent.value ? '' : (source.value?.gist ?? '')
+s.drafts[`${place}:title`] ??= parent.value ? '' : fromStudio.value ? (chatOf(firstChat)?.title ?? '') : (source.value?.title ?? '')
+s.drafts[`${place}:body`] ??= parent.value ? '' : (summary ?? source.value?.gist ?? '')
 const title = computed({ get: () => s.drafts[`${place}:title`] ?? '', set: (value) => (s.drafts[`${place}:title`] = value) })
 const body = computed({ get: () => s.drafts[`${place}:body`] ?? '', set: (value) => (s.drafts[`${place}:body`] = value) })
 const base = computed(() => (parent.value ? `${pullName(parent.value)} · ${parent.value.branch}` : 'main'))
@@ -40,15 +51,17 @@ function refresh() {
   refreshed.value = true
 }
 const blocked = computed(() =>
-  !s.is.canStart
-    ? 'Erlaube am Rechner „Sessions starten“.'
-    : s.is.noGitHubAccount
-      ? 'Melde dich am Rechner bei GitHub an.'
-      : s.is.noGit
-        ? 'Dieser Ordner hat kein Git. Unter „Planung“ geht es ohne.'
-        : s.is.offline
-          ? 'Getrennt. Der Entwurf bleibt stehen.'
-          : undefined
+  fromStudio.value && revision.value?.result !== 'accepted'
+    ? 'Prüfe zuerst den Entwurf im Studio.'
+    : !s.is.canStart
+      ? 'Erlaube am Rechner „Sessions starten“.'
+      : s.is.noGitHubAccount
+        ? 'Melde dich am Rechner bei GitHub an.'
+        : s.is.noGit
+          ? 'Dieser Ordner hat kein Git. Unter „Planung“ geht es ohne.'
+          : s.is.offline
+            ? 'Getrennt. Der Entwurf bleibt stehen.'
+            : undefined
 )
 
 const notices = useTemplateRef<HTMLElement>('notices')
@@ -76,8 +89,13 @@ function create() {
     if (origin !== here.value || blocked.value || (s.is.unclearSend && !retry)) return
     delete s.checkingPull[place]
     const tickets: string[] = []
-    if (source.value?.idea) {
-      for (const label of ['Postleitzahl und Straße vergleichen', 'Meldung an der Kasse zeigen']) {
+    if (fromStudio.value && revision.value) {
+      const id = newId('ticket')
+      const goal = revision.value.goal
+      s.tickets.push({ id, title: 'Prüfziel umsetzen', state: 'open', criteria: [{ text: goal, met: false }] })
+      tickets.push(id)
+    } else if (source.value?.idea) {
+      for (const label of ideaFor(source.value).tickets) {
         const id = newId('ticket')
         s.tickets.push({ id, title: label, state: 'open', criteria: [] })
         tickets.push(id)
@@ -86,7 +104,7 @@ function create() {
     const pull: Pull = {
       id: newId('pr'),
       activity: activity('Entwurf angelegt'),
-      number: Math.max(...s.pulls.map((one) => one.number ?? 0)) + 1,
+      number: Math.max(0, ...s.pulls.map((one) => one.number ?? 0)) + 1,
       project: source.value?.project ?? parent.value!.project,
       title: title.value,
       gist: body.value.split('\n')[0] || title.value,
@@ -98,6 +116,7 @@ function create() {
       checks: 'running',
       body: body.value
     }
+    if (fromStudio.value && s.first) s.first.request = pull.id
     s.pulls.push(pull)
     s.createdPull = pull.id
     delete s.drafts[`${place}:title`]
@@ -184,7 +203,7 @@ function create() {
       />
       <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3">
         <dt class="text-muted">Ziel</dt>
-        <dd>beispiel/{{ source?.project ?? parent?.project }}</dd>
+        <dd class="min-w-0 wrap-anywhere">beispiel/{{ repo }}</dd>
         <dt class="text-muted">Lesbar für</dt>
         <dd class="font-semibold text-warning">alle, das Repository ist öffentlich</dd>
         <dt class="text-muted">Baut auf</dt>
@@ -192,13 +211,13 @@ function create() {
         <dt class="text-muted">Neuer Branch</dt>
         <dd class="break-all">{{ branch }}</dd>
         <dt class="text-muted">Dateien</dt>
-        <dd>{{ parent ? 'nur der Entwurf' : '2 geändert, 1 neu' }}</dd>
+        <dd>{{ parent || fromStudio ? 'nur der Entwurf' : '2 geändert, 1 neu' }}</dd>
       </dl>
     </div>
   </ScreenBody>
   <div v-if="!existing" class="grid grid-cols-2 gap-2 border-t border-default p-3">
     <p v-if="!s.is.noGit" class="col-span-full grid gap-0.5 text-sm">
-      <strong class="text-warning">Öffentlich · beispiel/{{ source?.project ?? parent?.project }}</strong>
+      <strong class="min-w-0 wrap-anywhere text-warning">Öffentlich · beispiel/{{ repo }}</strong>
       <span class="text-muted">Basis · {{ base }}</span>
     </p>
     <UButton color="neutral" variant="outline" @click="back">{{ sending || failed ? returnLabel : 'Abbrechen' }}</UButton>

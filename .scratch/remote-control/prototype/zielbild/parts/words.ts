@@ -31,6 +31,13 @@ export const phaseWords: Record<PullPhase, Word> = {
   done: { label: 'abgeschlossen', color: 'neutral', icon: 'i-lucide-check' }
 }
 
+/** Nur die Rückmeldung des Rechners belegt den Ausgang. */
+export function pullWord(pull: Pull): Word {
+  if (pull.outcome === 'merged') return { label: 'gemergt', color: 'success', icon: 'i-lucide-git-merge' }
+  if (pull.outcome === 'closed') return { label: 'geschlossen', color: 'neutral', icon: 'i-lucide-git-pull-request-closed' }
+  return phaseWords[pull.phase]
+}
+
 export const checkWords: Record<Pull['checks'], Word> = {
   green: { label: 'Prüfungen grün', color: 'success', icon: 'i-lucide-check' },
   red: { label: 'Prüfung rot', color: 'error', icon: 'i-lucide-x' },

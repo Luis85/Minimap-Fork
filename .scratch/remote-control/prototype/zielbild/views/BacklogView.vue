@@ -8,7 +8,7 @@ import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { checkWords, phaseWords } from '../parts/words'
+import { checkWords, pullWord } from '../parts/words'
 import { go, here, inProject, newId, phaseOrder, projectName, pullName, s, say, workItems } from '../store'
 
 const tabs = [
@@ -86,13 +86,14 @@ function addFeature() {
               </h3>
             </template>
             <RowButton v-for="pull in members" :key="pull.id" :title="`${pullName(pull)} · ${pull.title}`" :time="when(pull.activity.at)" @click="go('B2', pull.id)">
-              <StateWord :word="phaseWords[pull.phase]" quiet />
+              <StateWord :word="pullWord(pull)" quiet />
               <span class="basis-full text-default">{{ pull.activity.text }}</span>
               <span v-if="pull.blocker" class="basis-full">{{ pull.blocker }}</span>
             </RowButton>
           </UCard>
           <RowButton v-else :title="latest.title" :time="when(latest.activity.at)" @click="go('B2', latest.id)">
             <span class="font-semibold">{{ pullName(latest) }}</span>
+            <StateWord v-if="latest.outcome" :word="pullWord(latest)" quiet />
             <span>{{ latest.tickets.length ? `${done(latest.tickets)} von ${latest.tickets.length} erledigt` : 'Keine Tickets' }}</span>
             <StateWord v-if="latest.checks !== 'none' && !s.is.noGit" :word="checkWords[latest.checks]" quiet />
             <span class="basis-full text-default">{{ latest.activity.text }}</span>

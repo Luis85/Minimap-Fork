@@ -2,7 +2,7 @@
 
 Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `725359d511`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
 
-**Rahmen für alle zwölf Wege.** Das Haus führt zu den Projekten. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
+**Rahmen für den Erststart und die zwölf Wege.** Im ersten Projekt beginnt man mit einer Idee. Wer schon Projekte hat, wählt eines im Haus. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
 
 Zum Prüfen unter der Überschrift den Weg aufklappen. Jeder Schritt nennt Startansicht und Aufgabe. Der Pfeil führt zum sichtbaren Ergebnis. „Was zusammengehört“ benennt die beteiligten Dinge und ihre Beziehungen. Eine Gegenprobe beschreibt den nächsten Durchgang. Beides steht auch unter „Alle Schritte“ im Clickdummy. [Im Clickdummy](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) lassen sich Beobachtung und Verbesserung je Schritt festhalten.
 
@@ -10,6 +10,7 @@ Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md)
 
 |  | Ablauf | Stand |
 | --- | --- | --- |
+| Start | [Vom ersten Chat zum Ergebnis](#start--vom-ersten-chat-zum-ergebnis) | Erststart und gemeinsame Projektkarte · Entwurf |
 | UC1 | [Handy koppeln und das erste Projekt öffnen](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln mit sechs Feldern heute (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | Projekte, letzte Stelle und Listen im zuletzt gewählten Projekt heute (131, 132, 150, 208) |
 | UC3 | [Eine Frage beantworten oder etwas freigeben](#uc3--eine-frage-beantworten-oder-etwas-freigeben) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute einschließlich Freigabe C (235) |
@@ -22,6 +23,95 @@ Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md)
 | UC10 | [Feedback zu Minimap geben](#uc10--feedback-zu-minimap-geben) | [#390](https://github.com/MichaelKayos/Minimap/pull/390) geplant |
 | UC11 | [Unterbrechung: Abriss, Update, entzogener Zugang](#uc11--unterbrechung-abriss-update-entzogener-zugang) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Abriss und Update heute, eigene Entzugsansicht geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC12 | [Mehrere Pull Requests in einem Arbeitsstand](#uc12--mehrere-pull-requests-in-einem-arbeitsstand) | Gruppierung geplant, im Clickdummy |
+
+## Start · Vom ersten Chat zum Ergebnis
+
+**Neuer Leitweg vom 27.12.2026.** Der Einstieg beginnt am Rechner. Der erste Chat gehört dem Projekt und wird am bereits gekoppelten Handy weitergeführt. Ein neues Handy wird vorher mit [UC1](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) verbunden. Der Prototyp öffnet den Leitweg ohne Kennung oder mit `#Start`.
+
+> Was wollen wir als Erstes bauen?
+
+Mit dem Absenden der Antwort wird das Gespräch zum ersten Knoten der Projektkarte. Ein zweites Gespräch prüft die Idee. Der Mensch entscheidet, was gilt und welche Angaben den nächsten Auftrag begleiten. Der [Entwurf für die Projektkarte](projektkarte.md) erklärt Herkunft, Sichtbarkeit und Prüfstände.
+
+<details>
+<summary>Start in 20 Schritten prüfen</summary>
+
+1. **R0 · Minimap installieren**. Starte die Einrichtung am Rechner.<br/>
+   → Minimap fragt nach dem ersten Projekt.
+2. **R0 · Projekt wählen**. Gib dem ersten Projekt einen Namen.<br/>
+   → Die Vorschau nennt Ordner und Dateien.
+3. **R0 · Einrichtung prüfen**. Prüfe, was im leeren Projekt entsteht, und öffne das erste Gespräch.<br/>
+   → Der erste Chat fragt „Was wollen wir als Erstes bauen?“
+4. **C3 · Idee beschreiben**. Erzähle Minimap, was du bauen möchtest und wozu.<br/>
+   → Das erste Gespräch ist auf der Karte. Minimap fragt nach einem überprüfbaren Ziel.
+5. **C3 · Prüfziel klären**. Woran lässt sich erkennen, ob die Idee funktioniert?<br/>
+   → Idee und Prüfziel lassen sich im Entwurf prüfen.
+6. **C3 · Entwurf lesen**. Vergleiche deine Idee mit dem Prüfziel.<br/>
+   → Die Übergabe an Minimap zeigt nur Idee und Prüfziel.
+7. **C5 · Prüfchat starten**. Lege fest, was Minimap im Studio prüfen soll.<br/>
+   → Ein zweites Gespräch verweist auf das erste. Der Auftrag gehört zu einem konkreten Stand.
+8. **C3 · Im Studio prüfen**. Prüfe, ob das Beispiel zum Ziel passt. Bestätige erst danach.<br/>
+   → Deine Beobachtung und die Bestätigung gehören zum selben Prüfstand.
+9. **C3 · PR vorbereiten**. Sieh nach, was aus dem Prüfchat veröffentlicht würde.<br/>
+   → Vor dem Anlegen siehst du Titel, Beschreibung, Leserkreis und Basis.
+10. **C7 · Entwurf anlegen**. Prüfe Inhalt, Ziel und Leserkreis. Lege den Beispiel-PR an.<br/>
+   → Der PR hat ein Ticket mit deinem Prüfziel und verweist auf das Gespräch.
+11. **B2 · Umsetzung übergeben**. Beauftrage den Autopiloten mit dem Ticket.<br/>
+   → Der Autopilot stellt am PR eine Rückfrage.
+12. **B2 · Rückfrage klären**. Entscheide, ob das Prüfziel als Test aufgenommen werden soll.<br/>
+   → Der PR ist zur Prüfung bereit. Ein Merge steht noch aus.
+13. **R7 · PR-Ausgang testen**. Spiele in der Prüfhilfe ein, wie die Arbeit am Rechner endet.<br/>
+   → Der PR ist gemergt oder ohne Merge geschlossen. Nur beim Merge steht die Änderung in main.
+14. **B2 · Herkunft lesen**. Finde vom abgeschlossenen PR zur ursprünglichen Idee.<br/>
+   → Erste Idee, Prüfchat und Pull Request sind drei verknüpfte Stationen.
+15. **C6 · Karte ansehen**. Sieh dir an, wie aus den Gesprächen die Projektkarte gewachsen ist.<br/>
+   → Die Karte wählt denselben PR aus.
+16. **C2 · Zum Stand zurück**. Öffne vom ausgewählten PR aus den lesbaren Pfad.<br/>
+   → Der Pfad zeigt den Prüfstand und das tatsächliche Ergebnis.
+17. **C6 · Kontext prüfen**. Bereite einen neuen Auftrag mit dem gesicherten Stand vor.<br/>
+   → Alle möglichen Quellen stehen einzeln zur Wahl. Die persönliche Beobachtung ist anfangs abgewählt.
+18. **C4 · Neuer Auftrag**. Wähle nur die nötigen Angaben und sende einen Folgeauftrag.<br/>
+   → Das Folgegespräch verweist auf den PR und zeigt die übernommenen Angaben, wenn du welche ausgewählt hast.
+19. **C3 · Pfad prüfen**. Verfolge die Herkunft des neuen Gesprächs.<br/>
+   → Der Pfad umfasst jetzt vier Stationen. Die ursprüngliche Idee ist erhalten.
+20. **C6 · Zur ersten Idee**. Lies nach, mit welchem Wunsch das Projekt begonnen hat.<br/>
+   → Die erste Nachricht, das Prüfziel und der Weg zum Prüfchat sind wieder erreichbar.
+
+**Was zusammengehört.** Ein Gespräch behält seine Kennung. Der Prüfchat verweist auf die Idee, der PR auf den Prüfchat und der nächste Auftrag auf den tatsächlichen Ausgang. Ein neuer Prüfstand bleibt im selben Gespräch.
+
+**Gegenprobe.** Im Studio nachbessern und den zweiten Stand bestätigen. Am Rechner „Ohne Merge geschlossen“ einspielen. Der Pfad muss die offene Umsetzung benennen. Im Folgechat nur das Prüfziel und den Ausgang übernehmen.
+
+</details>
+
+```mermaid
+flowchart TD
+  R0{{"R0 · Installation und Projekt"}} --> A["C3 · Was wollen wir als Erstes bauen?"]
+  A -->|"Idee und Prüfziel"| D["C5 · Entwurf"]
+  D -->|"Umfang bestätigen"| S["C3 · Prüfchat mit dem Studio"]
+  S -->|"Nachbessern"| D
+  S -->|"Prüfziel bestätigt"| P["C7 · PR prüfen"]
+  P -->|"Anlegen"| B["B2 · Umsetzen und prüfen"]
+  B --> R7{{"R7 · Entscheidung am Rechner"}}
+  R7 -->|"Gemergt"| M["In main"]
+  R7 -->|"Ohne Merge geschlossen"| O["Umsetzung offen"]
+  M --> H["C6 · Was gilt und warum?"]
+  O --> H
+  H <-->|"Dieselbe Auswahl"| C["C2 · Projektkarte"]
+  H --> W["C4 · Kontext wählen"]
+  W --> F["C3 · Nächstes Gespräch"]
+  F -.->|"Über den Pfad"| A
+```
+
+| | Erststart |
+| --- | --- |
+| **Stand** | Übergreifender Entwurf. Die Simulation verwendet bestehende Bausteine für Chat und PR. Der durchgängige Zusammenhang ist geplant. |
+| **Person und Ziel** | Eine Person beginnt ein Projekt gemeinsam mit einem Agenten. Sie will später von der Umsetzung zur damaligen Entscheidung zurückfinden. |
+| **Auslöser** | Erstes Einrichten am Rechner oder „Start“ in der Prüfhilfe |
+| **Vorbedingung** | Leerer Beispielordner. Die Übergabe ans Handy setzt Kopplung, Projektauswahl und die jeweiligen Rechte voraus. |
+| **Alternativen** | Das Leselistenbeispiel ausprobieren oder ein eigenes Prüfziel mit eigener Beobachtung festhalten. Ein abgelehnter Stand bleibt in der Historie. |
+| **Fehler** | Ungültiger Ordnername bleibt änderbar. Ohne Zugriff bleiben die Eingaben stehen. Ohne bestätigten Prüfstand ist kein PR aus diesem Prüfchat möglich. Ohne PR-Bestätigung zuerst den Status prüfen. |
+| **Ergebnis** | Erster Chat, Prüfchat, PR und Folgegespräch bilden vier Stationen. Eine Schließung ohne Merge lässt die Umsetzung offen. |
+| **Rückweg** | C6 öffnet jede erreichbare Quelle. Der Rückweg stellt den bisherigen Pfad wieder her. |
+| **Wiedereinstieg** | Innerhalb der Simulation über H1, C1, B1 oder C2. Nach echtem Neuladen beginnt das Beispiel neu. Eigene Prüfnotizen bleiben bei verfügbarem Tab-Speicher erhalten. |
 
 ## UC1 · Handy koppeln und das erste Projekt öffnen
 

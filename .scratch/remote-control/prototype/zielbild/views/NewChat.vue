@@ -6,11 +6,16 @@ import type { Chat, Message } from '../data'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { chatOf, folderOf, here, newId, projectName, reply, s, say, swap } from '../store'
+import { agentBlock, assistant, contextFor, initialSelection } from '../first-project'
+import { chatOf, folderOf, go, here, newId, projectName, pullOf, reply, s, say, swap } from '../store'
 
 const source = computed(() => chatOf(here.value.id))
 const project = s.project ?? 'shop'
-const place = ref(source.value ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main')
+const origin = pullOf(here.value.id)
+const proof = computed(() => origin && contextFor(origin))
+const selected = ref(s.first?.selection ?? initialSelection())
+const draftKey = origin ? 'follow-' + origin.id : 'new-' + project
+const place = ref(source.value || origin ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main')
 const access = ref(s.defaults.access === 'Nur lesen' ? 'read' : 'ask')
 const model = ref(s.defaults.model)
 const effort = ref('Mittel')
@@ -39,24 +44,44 @@ watch(
 )
 
 function context(): Message[] {
+  if (origin && proof.value) {
+    const chosen = proof.value.filter((row) => selected.value[row.key])
+    return chosen.length
+      ? [
+          {
+            from: 'tool',
+            text: 'Übernommen aus PR #' + origin.number,
+            transfer: { pull: origin.id, entries: chosen }
+          }
+        ]
+      : []
+  }
   const chat = source.value
   if (!chat) return []
   const message = chat.messages.findLast((one) => one.from === 'me')
   const answer = chat.messages.findLast((one) => one.from === 'agent')
   const files = chat.changedFiles?.join(', ')
-  const selected = [take.value.message && message?.text, take.value.answer && answer?.text, take.value.files && files].filter(
+  const fragments = [take.value.message && message?.text, take.value.answer && answer?.text, take.value.files && files].filter(
     Boolean
   )
-  return selected.length ? [{ from: 'tool', text: 'Übernommen aus „' + chat.title + '“', detail: selected.join('\n') }] : []
+  return fragments.length ? [{ from: 'tool', text: 'Übernommen aus „' + chat.title + '“', detail: fragments.join('\n') }] : []
 }
 
 function start(text: string) {
+  if (origin && agentBlock.value) {
+    s.drafts[draftKey] = text
+    return say(agentBlock.value)
+  }
+  if (origin && !proof.value) {
+    s.drafts[draftKey] = text
+    return say('Die Quelle ist nicht mehr verfügbar. Prüfe den Projektzugriff.')
+  }
   if (!s.is.canStart || (busy.value && access.value !== 'read')) {
-    s.drafts['new-' + project] = text
+    s.drafts[draftKey] = text
     return say('Wähle „Nur lesen“ oder einen neuen Worktree.')
   }
   if (s.is.offline) {
-    s.drafts['new-' + project] = text
+    s.drafts[draftKey] = text
     return say('Getrennt. Dein Text bleibt stehen.')
   }
   const idea = place.value === 'idea'
@@ -73,11 +98,22 @@ function start(text: string) {
     model: model.value,
     context: 2,
     idea,
+    parent: origin?.id ?? source.value?.id,
     messages: [...context(), { from: 'me', text }]
   }
   s.chats.unshift(chat)
   const added = s.chats[0]!
   swap('C3', chat.id)
+  if (origin && s.first) {
+    s.first.followUp = chat.id
+    s.first.selection = initialSelection()
+    return reply(
+      added,
+      chat.messages.length > 1
+        ? 'Ich habe den ausgewählten Stand übernommen. Welche Änderung sollen wir als Nächstes prüfen?'
+        : 'Ich habe nur deinen neuen Auftrag bekommen. Was wollen wir als Nächstes prüfen?'
+    )
+  }
   reply(
     added,
     idea
@@ -101,6 +137,33 @@ function start(text: string) {
   }}</ScreenTop>
   <ScreenBody>
     <div class="grid gap-3 p-4 pt-3 min-[365px]:gap-4">
+      <section v-if="proof" class="grid gap-2">
+        <h2 class="font-semibold text-highlighted">Was soll {{ assistant?.name }} übernehmen?</h2>
+        <p class="text-sm text-muted">
+          Der Agent erhält deine Auswahl und den Auftrag. Die anderen Nachrichten bleiben in ihren Chats.
+        </p>
+        <UCheckbox v-for="row in proof" :key="row.key" v-model="selected[row.key]" :label="row.label" :description="row.text" />
+        <p v-if="!proof.some((row) => selected[row.key])" role="status" class="text-sm text-muted">
+          Nur dein neuer Auftrag geht an den Agenten.
+        </p>
+        <details>
+          <summary class="cursor-pointer py-3 font-semibold text-primary">Quellen ansehen</summary>
+          <div class="grid gap-1">
+            <UButton
+              v-for="row of proof.filter((item, index, all) => all.findIndex((other) => other.source === item.source) === index)"
+              :key="row.source"
+              block
+              color="neutral"
+              variant="ghost"
+              :icon="row.source === origin?.id ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
+              @click="go(row.source === origin?.id ? 'B2' : 'C3', row.source)"
+              >{{ row.source === origin?.id ? 'PR #' + origin?.number : chatOf(row.source)?.title }}</UButton
+            >
+          </div>
+        </details>
+        <p v-if="agentBlock" role="alert" class="text-warning">{{ agentBlock }}</p>
+      </section>
+      <p v-else-if="origin" role="alert" class="text-warning">Der Projektstand ist nicht mehr verfügbar. Prüfe den Zugriff.</p>
       <UAlert
         v-if="source"
         color="neutral"
@@ -142,8 +205,16 @@ function start(text: string) {
   <p v-if="!s.is.canStart" role="alert" class="p-4">Erlaube am Rechner „Sessions starten“.</p>
   <MessageBox
     v-else
-    :place="'new-' + project"
-    :blocked="busy && access !== 'read' ? 'Wähle „Nur lesen“ oder einen neuen Worktree.' : undefined"
+    :place="draftKey"
+    :blocked="
+      origin && agentBlock
+        ? agentBlock
+        : origin && !proof
+          ? 'Prüfe den Zugriff auf das Projekt.'
+          : busy && access !== 'read'
+            ? 'Wähle „Nur lesen“ oder einen neuen Worktree.'
+            : undefined
+    "
     attach
     :access="rights.find((one) => one.value === access)?.label"
     :label="place === 'idea' ? 'Deine Idee' : 'Dein Auftrag'"

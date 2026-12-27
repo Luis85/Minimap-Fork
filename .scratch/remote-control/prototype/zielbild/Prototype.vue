@@ -2,7 +2,9 @@
 /** Der Rahmen des Clickdummys: das Handy und, außerhalb der App, das Menü „Prototyp“ mit Abläufen, Ansichten und Lagen. */
 import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { inSetup } from './first-project'
 import { flows, reconnect } from './flows'
+import OutcomeSample from './parts/OutcomeSample.vue'
 import ReviewSheet from './ReviewSheet.vue'
 import { active, finished, position, rating, ratingNames, reached, records, recovery, reviewed, startFlow, task } from './review'
 import { viewIds, views } from './map'
@@ -42,6 +44,7 @@ const hasWork = () => dirty.value || active.value || attachments.images.size || 
 const previous = computed(() => reached.value > 0 && !finished.value)
 const promptAction = computed(() => {
   if (targetView.value) return targetView.value + ' öffnen'
+  if (nextFlow.value === 'Start' && active.value?.id !== 'Start') return 'Erststart ausprobieren'
   if (nextFlow.value && nextFlow.value !== active.value?.id) return nextFlow.value + ' starten'
   return 'Neu starten'
 })
@@ -113,13 +116,14 @@ watch(
 function visit(id: (typeof viewIds)[number]) {
   prompt.value = false
   startFlow()
+  if (s.first) reset()
   jump(id)
   if (id.startsWith('Z')) dirty.value = false
   page.value = 'phone'
 }
 function show(id: (typeof viewIds)[number]) {
   closeMenuThen(() => {
-    if (id.startsWith('Z') && hasWork()) {
+    if ((s.first || id.startsWith('Z')) && hasWork()) {
       targetView.value = id
       prompt.value = true
     } else visit(id)
@@ -130,6 +134,7 @@ onMounted(() => {
   const name = location.hash.slice(1)
   if (name === 'styleguide') page.value = 'style'
   else if (name === 'design-system') page.value = 'system'
+  else if (!name || name === 'Start') run('Start')
   else if (/^UC\d+$/.test(name)) run(name)
   followHash()
 })
@@ -144,7 +149,7 @@ onMounted(() => {
           @input.capture="dirty = true"
           @change.capture="dirty = true"
         >
-          <Phone :key="s.revision" />
+          <Phone :key="s.revision" @examples="run()" />
         </div>
         <aside v-if="active && task" class="hidden w-[332px] shrink-0 overflow-y-auto py-6 pr-3 lg:block" aria-label="Prüfablauf">
           <h2 class="text-xl font-bold text-highlighted">{{ active.id }} · {{ active.title }}</h2>
@@ -156,6 +161,7 @@ onMounted(() => {
             <UButton v-if="finished && nextFlowId" block trailing-icon="i-lucide-arrow-right" @click="requestRun(nextFlowId)"
               >Weiter mit {{ nextFlowId }}</UButton
             >
+            <OutcomeSample v-if="!finished && task.view === 'R7'" />
             <template v-if="recovery">
               <p role="status" class="text-warning">{{ recovery.message }}</p>
               <UButton block variant="soft" @click="guide?.showTask()">Anderen Weg prüfen</UButton>
@@ -231,7 +237,9 @@ onMounted(() => {
             </span>
             <UIcon name="i-lucide-chevron-up" class="size-4 shrink-0 text-muted" />
           </button>
-          <span class="hidden min-w-0 flex-1 text-muted lg:block">{{ here.view }} · {{ views[here.view].name }}</span>
+          <span class="hidden min-w-0 flex-1 text-muted lg:block">{{
+            inSetup ? 'R0 · Einrichtung' : here.view + ' · ' + views[here.view].name
+          }}</span>
           <UButton
             class="lg:hidden"
             size="sm"
@@ -368,6 +376,15 @@ onMounted(() => {
   }
   .toolbar.with-guide [data-flow] {
     display: none;
+  }
+}
+@media (18rem <= width < 22rem) {
+  .toolbar.with-guide {
+    gap: 0;
+    padding-inline: 4px;
+  }
+  .toolbar.with-guide [data-flow] {
+    gap: 4px;
   }
 }
 @media (width < 18rem) {

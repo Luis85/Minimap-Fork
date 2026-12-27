@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /** Der Pfad (C6): alle Stationen vom ersten Chat bis zu diesem. Herkunft, nicht Git-Basis. */
 import { computed } from 'vue'
+import { contextFor, continueProject, firstChat, firstPull, revision } from '../first-project'
+import { pullWord } from '../parts/words'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, here, isPull, pathTo, pullName, s } from '../store'
+import { go, here, inProject, isPull, pathTo, pullName, referencesFor, s } from '../store'
 
 const stations = computed(() =>
-  pathTo(here.value.id ?? '').filter((one) => !isPull(one) || (!s.is.noBacklog && !(s.is.noGit && one.number)))
+  pathTo(here.value.id ?? '').filter((one) => inProject(one) && (!isPull(one) || (!s.is.noBacklog && !(s.is.noGit && one.number))))
 )
 const items = computed(() =>
   stations.value.map((one, index) => ({
@@ -21,9 +23,9 @@ const focus = computed(() => {
   const last = stations.value.at(-1)
   return last && !isPull(last) && last.parent === last.pull && last.pull ? last.pull : (here.value.id ?? '')
 })
-const links = computed(() =>
-  s.chats.filter((chat) => chat.project === s.project && chat.id === 'adresse' && chat.id !== here.value.id)
-)
+const fromStart = computed(() => stations.value[0]?.id === firstChat)
+const handover = computed(() => fromStart.value && firstPull.value && contextFor(firstPull.value))
+const links = computed(() => referencesFor(stations.value))
 </script>
 
 <template>
@@ -42,6 +44,39 @@ const links = computed(() =>
   </ScreenTop>
   <ScreenBody>
     <div class="grid gap-6 p-4">
+      <section v-if="fromStart" class="grid gap-1">
+        <h2 class="font-bold text-highlighted">{{ s.first?.name }} · Projektwissen</h2>
+        <p v-if="handover && firstPull">
+          {{ firstPull.outcome === 'merged' ? 'In main gemergt.' : 'Ohne Merge geschlossen. Umsetzung offen.' }}
+        </p>
+        <p v-if="revision" class="text-sm text-muted">
+          Studio · Stand {{ revision.number }} ·
+          {{ revision.result === 'accepted' ? 'bestätigt' : revision.result === 'revise' ? 'Änderung gewünscht' : 'offen' }}
+        </p>
+        <p v-if="revision?.observation" class="wrap-anywhere">{{ revision.observation }}</p>
+        <details v-if="handover && firstPull?.decision">
+          <summary class="cursor-pointer py-3 font-semibold text-primary">Deine Entscheidung zu {{ pullName(firstPull) }}</summary>
+          <p>{{ firstPull.decision.question }}</p>
+          <p class="font-semibold">{{ firstPull.decision.answer }}</p>
+        </details>
+        <UButton
+          v-if="firstPull && !s.is.noGit && !s.is.noBacklog && !stations.includes(firstPull)"
+          class="mt-1"
+          variant="soft"
+          icon="i-lucide-git-pull-request"
+          @click="go('B2', firstPull.id)"
+          >{{ pullName(firstPull) }} · {{ pullWord(firstPull).label }}</UButton
+        >
+        <UButton
+          v-if="handover && firstPull"
+          class="mt-1"
+          block
+          variant="soft"
+          icon="i-lucide-message-circle-plus"
+          @click="continueProject(firstPull)"
+          >Mit diesem Stand weiter</UButton
+        >
+      </section>
       <UTimeline :items="items" :model-value="stations.length - 1" :ui="{ title: 'hidden', wrapper: 'pb-4 min-w-0' }">
         <template #description="{ item }">
           <button
@@ -55,7 +90,16 @@ const links = computed(() =>
               }}{{ item.one.id === here.id ? ' · hier bist du' : '' }}</span
             >
             <span class="block font-semibold text-highlighted">{{ item.one.title }}</span>
-            <span class="block text-sm">{{ item.one.gist }}</span>
+            <span class="block text-sm wrap-anywhere">{{ item.one.gist }}</span>
+            <span v-if="fromStart" class="mt-1 block text-sm text-primary">{{
+              item.one.id === firstChat
+                ? 'Erste Idee'
+                : item.one.id === revision?.chat
+                  ? 'Prüfchat mit Minimap'
+                  : isPull(item.one)
+                    ? pullWord(item.one).label
+                    : 'Folgegespräch'
+            }}</span>
           </button>
         </template>
       </UTimeline>

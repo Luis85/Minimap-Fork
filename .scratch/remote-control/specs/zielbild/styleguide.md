@@ -4,6 +4,7 @@
 
 ## Rahmen
 
+- **Erster Einstieg.** R0 zeigt „Am Rechner · Beispiel“, die aktuelle Nummer von drei und jeweils eine Hauptaktion. Dateinamen lassen sich aufklappen. Die Handy-Leiste beginnt erst im ersten Chat. Der erste Chat nennt das Projekt, zeigt die Frage in 24 px und bietet ein bearbeitbares Beispiel an. Erst beim Senden wird aus dem Entwurf ein Beitrag.
 - **Kopf.** Im Haus heißt die Seite „Projekte“. Kopf und Inhalt haben denselben Hintergrund. Unter dem Titel steht keine Linie (266 vom 27.12.). Hinweise und Reiter behalten ihre eigene Abgrenzung. Im Projekt steht der Name kleiner vor dem Bereich, etwa „Shop › Chats“. Details haben einen Rückweg, den Titel und höchstens zwei Aktionen. Ein langer Titel darf umbrechen. Der Kopf hat einen eigenen Rollbereich, wenn er sonst mehr als ein Drittel des Bildschirms einnähme.
 - **Inhalt.** Ein zusammenhängender Lesebereich rollt zwischen Kopf und Aktionen. Beim Zurückgehen bleibt die Stelle erhalten. Eine freie Fläche trennt Abschnitte. Eine feine Linie innerhalb der Liste verbindet zugehörige Zeilen.
 - **Untere Leiste n2** (222 vom 26.12., 232 vom 27.12.). Haus, Chats, Backlog, Inbox, Einstellungen. Nur Zeichen und bei Bedarf Zahlen, ohne Trennlinie und ohne Kasten. Die aktive Kapsel wirkt durch ihre eigene Fläche. Jeder Reiter behält einen Namen für Screenreader und der aktive trägt `aria-current`. Im Hochformat sind die Ziele 48 px hoch. Die Leiste belegt 56 px zuzüglich des sicheren Gerätebereichs. Bei sehr wenig Höhe sind es 44 px. Im Kontrastmodus zeigt eine Kontur die aktive Kapsel. Entfällt ein Bereich, teilen sich die übrigen Ziele den Platz.
@@ -15,7 +16,10 @@
 | --- | --- | --- |
 | H1 Projekte | Geöffnete Projekte mit gut lesbaren Namen. Am aktiven Projekt steht „zuletzt gewählt“. | „Weiter, wo du warst“ ist ein kurzer Link über der ersten Gruppe. Geschlossene Projekte folgen weiter unten. |
 | C1 Chats | Die vollständige offene Frage steht direkt nach dem Titel, warm hinterlegt. | Statuswort, Zeit, Worktree und PR bleiben beim Chat. „Braucht dich“ filtert auf Wunsch. Der Status verschiebt die Zeile nie. |
-| C3 Chat | Verlauf und anstehende Entscheidung. Im Kopf stehen ein Kreis für den belegten Kontext und „⋯“. | Der Kreis öffnet „Stand“ mit dem genauen Wert (273). „⋯“ öffnet die Aktionen unter „Mehr“, mit einem verknüpften PR an erster Stelle (260). |
+| C2 Karte | Im ersten Projekt sind bis zu vier Stationen eines einzelnen Pfads nebeneinander sichtbar, etwa Idee, Studio, PR und Chat. Bei größeren Bäumen steht die Auswahl im Mittelpunkt. | Durchgezogene Linien zeigen die Herkunft. Gepunktete Linien zur Auswahl bedeuten weitere Quellen. Die Vorschau nennt den vollen Titel und bietet „Pfad lesen“. |
+| C3 Chat | Verlauf und anstehende Entscheidung. Sobald das Gespräch beginnt, stehen im Kopf ein Kreis für den belegten Kontext und „⋯“. | Der Kreis öffnet „Stand“ mit dem genauen Wert (273). „⋯“ öffnet die Aktionen unter „Mehr“, mit einem verknüpften PR an erster Stelle (260). |
+| C3 Studio | „Studio · Stand 1“ benennt die Fassung. Prüfziel und ausprobierbare Handlung stehen vor der Bewertung. | Bestätigung nennt die prüfende Person und die Beobachtung. Bei „Nachbessern“ bleibt die bisherige Fassung lesbar. |
+| C4 Folgeauftrag | „Was soll Minimap übernehmen?“ steht vor Modell und Arbeitsordner. | Jede Angabe hat einen eigenen Haken mit Beschriftung. Die Quellen lassen sich vor dem Senden nachlesen. |
 | C6 Pfad | „Auf Karte zeigen“ steht oben neben der Zahl der Stationen und bei großer Schrift in einer eigenen Zeile. Lange Querverweise nutzen mehrere Zeilen. | Die zeitliche Herkunft bleibt von der aktuellen Git-Basis getrennt. |
 | C8 Angaben | Unter „Stand“ sind Kontext und Kontingent ohne Rollen lesbar. Die Höhe bleibt beim Reiterwechsel gleich. | „Verlauf“ mit „Erstellt“, Aktivität und Verbrauch entfällt ohne Inhalt. „Umgebung“ nennt Modell, Projekt und Berechtigung (237, 242, 254, 255, 257, 261). |
 | B1 Backlog | „Arbeitsstände“ steht zuerst. Name und Anzahl halten mehrere PRs zusammen. | Nummer oder „lokal“, Titel, Zeit, Stand und letzte Aktivität gehören zur einzelnen Zeile. Bei wenig Breite rückt die Zeit unter den Titel. |
@@ -90,7 +94,7 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 | Gegenstand | Wörter |
 | --- | --- |
 | Chat | braucht dich, läuft, frei, beendet |
-| Pull Request | braucht dich, Autopilot arbeitet, zur Prüfung, offen, abgeschlossen |
+| Pull Request | braucht dich, Autopilot arbeitet, zur Prüfung, offen, abgeschlossen. Bei bekanntem Ausgang „gemergt“ oder „geschlossen“. Der Pfad nennt ausdrücklich „Ohne Merge geschlossen“. |
 | Prüfungen | Prüfungen grün, Prüfung rot, Prüfungen laufen, keine Prüfungen |
 | Ticket | offen, in Arbeit, erledigt |
 | Agent | freigegeben, nicht freigegeben |

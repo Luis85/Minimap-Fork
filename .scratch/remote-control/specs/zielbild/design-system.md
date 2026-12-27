@@ -41,13 +41,28 @@ Diese Elemente bleiben eigenständig (137). Sie beziehen ihre Farben, Schrift un
 
 Das Plus öffnet am Knopf „Einfügen“ und „Foto oder Datei“. Einfügen nutzt die Schreibmarke. Fehlt die Browserfunktion, entfällt dieser Weg. Reine Textfelder, ungeeignete Modelle und die Anhanggrenze brauchen eine Erklärung. Die Wahl, Esc oder ein Tipp daneben schließen das Menü. **„Aus Minimap“ folgt im Zielbild später**, nur für Claude, Codex und Ollama (246). Der [Code von #372](sitemap.md#abgleich-mit-dem-code) enthält die erste Stufe bereits.
 
-**Karte und Pfad.** C2 ergänzt UButton und UIcon um Zettel, Verbindungen und einen verschiebbaren Ausschnitt. Ein Zettel nennt zuerst die Art „Chat“ oder die PR-Nummer, dann den Titel und den Stand. Der zugängliche Name folgt genau dieser Reihenfolge. Der Filter „Nur Pfad“ steht oben und zeigt seinen Zustand. „Pfad lesen“ unter der Auswahl öffnet C6. Die Zoomtasten stehen unter der Karte. Die Pfeile wechseln zum vorigen oder nächsten Baum. Die Karte startet bei 100 %. Unter 80 % zeigen die Zettel nur die Struktur und bleiben mindestens 44 px hoch. Der gewählte Eintrag bleibt unten in normaler Größe lesbar. Bei größerer Standardschrift wachsen die Zettel mit. Tastaturfokus holt einen Zettel in den Ausschnitt. Ein Häkchen und die Liste „Auswahl prüfen“ machen die Auswahl über Baumgrenzen hinweg zugänglich. In C6 verbindet UTimeline die Stationen. „Auf Karte zeigen“ führt zur gewählten Station. Eine Änderung der Git-Basis verändert den Pfad nicht.
+**Karte und Pfad.** C2 ergänzt UButton und UIcon um Zettel, Verbindungen und einen verschiebbaren Ausschnitt. Ein Zettel nennt zuerst die Art „Chat“ oder die PR-Nummer, dann den Titel und den Stand. Die kompakte Reihe des Erststarts nennt direkt die Rolle, etwa „Idee“ oder „Studio“. Titel und Stand folgen in der Vorschau. Der zugängliche Name folgt genau dieser Reihenfolge. Der Filter „Nur Pfad“ steht oben und zeigt seinen Zustand. „Pfad lesen“ unter der Auswahl öffnet C6. Die Zoomtasten stehen unter der Karte. Die Pfeile wechseln zum vorigen oder nächsten Baum. Die Karte startet bei 100 %. Unter 80 % zeigen große Zettel nur die Struktur. Auch in der kompakten Reihe entfällt beim Verkleinern unter 80 % das kurze Wort. Auch beim Herauszoomen bleiben alle Ziele mindestens 44 px hoch und breit. Der gewählte Eintrag bleibt unten in normaler Größe lesbar. Bei größerer Standardschrift wachsen die Zettel mit. Tastaturfokus holt einen Zettel in den Ausschnitt. Ein Häkchen und die Liste „Auswahl prüfen“ machen die Auswahl über Baumgrenzen hinweg zugänglich. In C6 verbindet UTimeline die Stationen. „Auf Karte zeigen“ führt zur gewählten Station. Eine Änderung der Git-Basis verändert den Pfad nicht.
 
 **Backlog.** UTabs verbindet Arbeitsstände, Planung und Features. UCard fasst mehrere Pull Requests eines Arbeitsstands zusammen. Jede Zeile öffnet die eigene Übersicht B2. Die vier Detailbereiche nutzen bei 320 px zwei Reihen. Ein lokaler Eintrag hat den Zusatz „lokal“. Im Beispiel `#UC12` öffnet man Suchindex, Filter und Tastaturbedienung aus derselben Gruppe.
 
 **Entscheidung und Rückfrage.** In I1 bleibt ein Entwurf mit dem gewählten Agenten im Projekt. Die Wahl in I2 gehört zur Nachricht und rollt mit ihr. Eine Rückfrage ohne Wahl bleibt eine Rückfrage. I3 schaltet das Teilen für das Projekt frei. Die einzelne Nachricht bleibt lokal, bis die Person für diese Nachricht „Öffentlich“ wählt und die Vorschau bestätigt. Bei fehlendem Git gibt es nur „Lokal“.
 
 **Feedback.** Ein UButton unter „Mehr“ in C8 und ein zweiter in E1 öffnen denselben getrennten Feedback-Chat F1. Die Eingabe des Projektchats bleibt erhalten. F2 zeigt das öffentliche Ziel, das Konto und nur die zur Veröffentlichung bestimmten Inhalte.
+
+## Erstes Projekt
+
+Die zusätzlichen Ansichten verwenden dieselben Grundelemente. Die [20 Prüfschritte](user-flows.md#start--vom-ersten-chat-zum-ergebnis) beginnen vor dem Handyrahmen.
+
+| Stelle | Aufbau | Verhalten |
+| --- | --- | --- |
+| R0 · `SetupView` | `ScreenBody`, UButton, UIcon, `NativeField`, aufklappbare Dateiliste | Drei Schritte mit Fokus auf der nächsten Überschrift. Ein ungültiger Name bleibt im Feld. Vor dem Anlegen steht die Vorschau. |
+| C3 · erster Chat | Projektname, Leitfrage, UButton und `MessageBox` | Eine Vorlage füllt nur das Feld. Erst „Senden“ erzeugt den Gesprächsknoten. Das leere Gespräch zeigt noch keine Werkzeuge zum Bearbeiten des Chats. |
+| C5 · `FirstDraft` | `ScreenTop`, `NativeField`, aufklappbare Prüfstände und UButton | Ziel bearbeiten und Übergabe prüfen. Eine Änderung übernimmt keine frühere Bestätigung. |
+| C3 · `StudioSample` | Abschnitt mit UIcon, UButton und `NativeField` | Nach dem Laden die Beobachtung bestätigen. Eigene Entwürfe brauchen einen eigenen Befund. Ein Änderungswunsch braucht einen Grund. |
+| C2 und C6 | Dieselben Kennungen für Karte, UTimeline und Querverweise | Der kurze Weg des Erststarts verwendet kompakte Zettel mit Zeichen und Wort. Die Textansicht enthält die Stationen in lesbarer Reihenfolge. |
+| C4 | UCheckbox mit Bezeichnung und tatsächlichem Inhalt, ausklappbare Quellen | Nur die Wahl und der Auftrag gehen an den Agenten. Die Auswahl bleibt bei der Rückkehr aus einer Quelle erhalten. |
+| C3 · `ContextReceipt` | UCollapsible und `RowButton` für jede übernommene Aussage | Die Zeile führt zum ersten Chat, zum Prüfchat mit Stand oder zum PR. Nach einer Änderung der Quelle oder der Rechte bleibt nur ein Hinweis. Ohne zusätzliche Angaben entfällt der Abschnitt. |
+| R7 · `OutcomeSample` | Zwei UButtons in der Prüfhilfe | Die simulierte Rückmeldung gilt einmalig für den aktuellen Beispiel-PR. In B2 gibt es keinen Knopf zum Mergen. |
 
 ## Prüfhilfe außerhalb der App
 

@@ -2,7 +2,7 @@
 /** Der rollende Inhalt. Er merkt sich seine Stelle je Ansicht; ein Gespräch beginnt am Ende. */
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { here, s } from '../store'
-const props = defineProps<{ atEnd?: number | string; sent?: number; section?: string }>()
+const props = defineProps<{ atEnd?: number | string | undefined; sent?: number; section?: string }>()
 const box = useTemplateRef<HTMLElement>('box')
 const places = s.positions
 const key = `${s.project}/${here.value.view === 'C8' ? 'C3' : here.value.view}=${here.value.id ?? ''}/${props.section ?? ''}`
