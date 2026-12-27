@@ -378,3 +378,86 @@ describe('Git-Abruf und Auswahl des Pull Requests', () => {
     expect(store.inspection).toEqual(info)
   })
 })
+
+describe('Konkurrierende Liste und Schreibantwort', () => {
+  const own = { ...record(edit.title), revision: 90 }
+  const foreign = { ...record('Extern'), revision: 8 }
+  function race() {
+    const view = opened()
+    const { api, store, change } = view
+    const list = deferred<PrResult<PrSnapshot>>()
+    const fresh = Promise.withResolvers<PrResult<PrSnapshot>>()
+    const read = vi.fn(() => fresh.promise).mockImplementationOnce(() => list.promise)
+    const write = vi.fn(() => change.promise)
+    api.answer(pullRequests.list, read)
+    api.answer(pullRequests.change, write)
+    const saving = store.change(edit)
+    const loading = store.load()
+    return { ...view, list, fresh, read, write, saving, loading }
+  }
+
+  it.each([true, false])('hält die erste Fassung bis zum einmaligen Neulesen (Liste zuerst: %s)', async (first) => {
+    const { store, change, list, fresh, read, write, saving, loading, inspect } = race()
+    if (first) {
+      list.resolve({ value: foreign })
+      await loading
+      change.resolve({ value: own })
+    } else {
+      change.resolve({ value: own })
+      expect(await saving).toBe(true)
+      list.resolve({ value: foreign })
+    }
+    await flushPromises()
+    expect(store.selected?.title).toBe(first ? 'Extern' : edit.title)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(store.loading).toBe(true)
+    fresh.resolve({ value: { ...record('Jetzt'), revision: 4 } })
+    expect(await saving).toBe(true)
+    await loading
+    await flushPromises()
+    expect(store.selected?.title).toBe('Jetzt')
+    expect(store.loading).toBe(false)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(write).toHaveBeenCalledOnce()
+    expect(inspect).toHaveBeenCalledOnce()
+  })
+
+  it.each(['Ordnerwechsel', 'Ablehnung', 'Fehler'])('schützt den sichtbaren Stand beim Neulesen: %s', async (kind) => {
+    const { store, change, list, fresh, read, saving, loading, switchTo } = race()
+    list.resolve({ value: foreign })
+    await loading
+    change.resolve({ value: own })
+    await flushPromises()
+    expect(read).toHaveBeenCalledTimes(2)
+    if (kind === 'Ordnerwechsel') {
+      switchTo('B')
+      switchTo('A')
+      fresh.resolve({ value: own })
+    } else if (kind === 'Fehler') fresh.reject(new Error('Liste'))
+    else fresh.resolve({ reason: 'offline' })
+    expect(await saving).toBe(true)
+    await flushPromises()
+    expect(store.selected?.title).toBe(kind === 'Ordnerwechsel' ? 'Jetzt' : 'Extern')
+    expect(store.problem).toBe(kind === 'Ordnerwechsel' ? undefined : kind === 'Fehler' ? 'unavailable' : 'offline')
+    expect(store.loading).toBe(false)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['gleicher Stand', 'alte Liste', 'abgelehnt'])('liest ohne Widerspruch nicht nach: %s', async (kind) => {
+    const { store, list, change, read, saving, loading } = race()
+    const failed = kind === 'abgelehnt'
+    if (failed) {
+      list.resolve({ value: foreign })
+      await loading
+      change.resolve({ reason: 'stale' })
+    } else {
+      change.resolve({ value: own })
+      await saving
+      list.resolve({ value: kind === 'alte Liste' ? record('Vorher') : own })
+    }
+    expect(await saving).toBe(!failed)
+    await loading
+    expect(store.selected?.title).toBe(failed ? 'Extern' : edit.title)
+    expect(read).toHaveBeenCalledOnce()
+  })
+})
