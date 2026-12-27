@@ -21,7 +21,10 @@ import { fakeApi } from '../../../api-module'
 export const LOST_BY_DISCARD = [31543, 33574, 51638, 52934] as const
 
 /** Ebenso mit Fenstern, die schließen (`closes`). */
-export const LOST_BY_DISCARD_CLOSING = [1273, 2551] as const
+export const LOST_BY_DISCARD_CLOSING = [2551] as const
+
+/** Startwerte mit `closes`, bei denen ein Fenster eine Zeile verwarf, die ein anderes, gerade schließendes noch zeigte. */
+export const LOST_WHILE_CLOSING = [1273] as const
 
 /** Startwerte mit `closes`, bei denen eine frühere Fassung beim Schließen Text verlor, den nur noch dieses Fenster hatte. */
 export const LOST_BY_CLOSING_BEFORE = [871, 2286] as const
@@ -43,6 +46,8 @@ export interface RandomResult {
   lost: string[]
   /** Wie `lost`, aber ein Verwerfen löschte eine Zeile, in der es stand, ohne dass das Fenster es zeigte (85). */
   discarded: string[]
+  /** Wie `discarded`, aber ein gerade schließendes Fenster zeigte es noch: verworfen zwischen Nachsehen und Ende. */
+  whileClosing: string[]
   /** Einmal bestätigt und danach ohne Zutun des Nutzers wieder fort. */
   removed: string[]
   /** Ein Fenster bekam seinen Rest nicht bestätigt. */
@@ -137,6 +142,9 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
   const typed = new Set<string>()
   const dropped = new Set<string>()
   const unseen = new Set<string>()
+  /** Die Fenster, die gerade schließen, und was jemand verwarf, während nur noch sie es zeigten. */
+  const closing = new Set<Drafts>()
+  const late = new Set<string>()
   const openIn = ({ drafts }: Drafts) => (drafts[id] ? textsOf([drafts[id]]) : [])
 
   function type(drafts: Drafts) {
@@ -162,7 +170,8 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
     for (const text of own) dropped.add(text)
     // Zeigt ein anderes Fenster den Text noch, muss er bleiben: Dann ist nicht das Verwerfen schuld.
     const shown = new Set(windows.flatMap(openIn))
-    for (const text of row ? textsOf([row]) : []) if (!shown.has(text)) unseen.add(text)
+    const leaving = new Set([...closing].flatMap(openIn))
+    for (const text of row ? textsOf([row]) : []) if (!shown.has(text)) (leaving.has(text) ? late : unseen).add(text)
     pending.push(drafts.discard(id))
     return ' verwirft'
   }
@@ -174,10 +183,12 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
   function close(drafts: Drafts) {
     const old = windows.indexOf(drafts)
     const editing = editingOf.get(drafts)!
+    closing.add(drafts)
     const answer = setInterval(() => editing.asking?.resolve('retry'), 100)
     pending.push(
       drafts.confirmLeave().then((isAllowed) => {
         clearInterval(answer)
+        closing.delete(drafts)
         if (isAllowed) drafts.leave()
       })
     )
@@ -221,8 +232,9 @@ async function run(seed: number, closes: boolean): Promise<RandomResult> {
   await look()
   return {
     trail: trail.join(', '),
-    lost: [...lost].filter((text) => !unseen.has(text)),
-    discarded: [...lost].filter((text) => unseen.has(text)),
+    lost: [...lost].filter((text) => !unseen.has(text) && !late.has(text)),
+    discarded: [...lost].filter((text) => unseen.has(text) && !late.has(text)),
+    whileClosing: [...lost].filter((text) => late.has(text)),
     removed: [...removed],
     isStuck: windows.some(({ drafts }) => drafts[id] !== undefined)
   }

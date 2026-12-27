@@ -6,7 +6,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
-import { DRAFT_DELAY_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { DRAFT_DELAY_MS, LEAVE_SAVE_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { workContextStock } from '@tests/support/work-context-stock'
 import { fakeApi } from '../../../api-module'
 
@@ -117,15 +117,39 @@ it('lässt sich nicht nachsehen, wird im Zweifel noch einmal gesichert', async (
   expect(await texts()).toEqual([['eins']])
 })
 
+/** Die Seite ist zu Ende: Was sie noch schickt, kommt an, aber keine Antwort erreicht sie mehr. */
+function endPage(api: ReturnType<typeof fakeApi>, drafts: Drafts) {
+  const send = vi.mocked(api.workContexts.saveDraft).getMockImplementation()!
+  api.answer(workContexts.saveDraft, (request) => {
+    void send(request)
+    return new Promise(() => undefined)
+  })
+  vi.mocked(api.workContexts.saveDraft).mockClear()
+  drafts.leave()
+  return vi.advanceTimersByTimeAsync(0)
+}
+
 it('endet die Seite ohne Rückfrage, geht auch Gesichertes noch einmal hinaus', async () => {
-  const { id, first, second, adopt, texts } = await twoWindows()
+  const { id, api, first, texts } = await twoWindows()
   first.change(id, 1, added('eins'))
   await saved()
-  await adopt(second)
-  await second.discard(id)
-  first.leave()
-  await vi.advanceTimersByTimeAsync(0)
+  await endPage(api, first)
+  // Löschte ein anderes Fenster die Zeile, weist der Bestand das ab, und niemand hört es: Grenze, siehe Ticket 105.
+  expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
   expect(await texts()).toEqual([['eins']])
+})
+
+it('was vor dem Schließen gesichert war, geht nicht noch einmal hinaus, außer das Fenster blieb dann doch offen', async () => {
+  const { id, api, first } = await twoWindows()
+  first.change(id, 1, added('eins'))
+  await saved()
+  expect(await first.confirmLeave()).toBe(true)
+  await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS - 1)
+  await endPage(api, first)
+  expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  await endPage(api, first)
+  expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
 })
 
 it('was während des Sicherns an einem anderen Stand getippt wird, ist danach auch gesichert', async () => {
