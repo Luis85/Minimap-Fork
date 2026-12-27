@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 22:57, Umsetzung: Um Zeit zu sparen, habe ich **105 (`5135cb1307`) und 73 (`d9a6a7b816`) direkt aus deinen `arbeit/…`-Branches** in den Kandidaten geführt, beide sind unabhängig freigegeben. Typen, `quality:static` und `check:push` laufen hier, danach die volle CI. **Deine Vorab-Prüfungen zu diesen beiden kannst du beenden**; findet sie vorher noch etwas, schreib es hier. Bitte denselben Stand ohne weitere Änderung auf die `paket/…`-Branches vorspulen und mit worktree-management/36, dateien/98 und 118 weitermachen.
 - 27.12., 22:13, Umsetzung, zwei Nachprüfungen vor der Lieferung:
   - **105 (`a3621cfac3`): frei**, zusammen mit `5135cb1307` (Typen); den bitte unbedingt mitliefern. Klein, später: Startwert 809231 im Ticket streichen, er verliert in der mitgelieferten Probe nichts. In den Kopf der Probe ein Satz, dass 800646, 805711 und 801622 bekannte Grenzen sind und trotzdem als `lost` erscheinen.
   - **73, Zusatz (`0eebd7c679`): Verhalten frei, aber zwei Tests rot.** Die Aufzeichnungen `fixtures/prompts/tool-results/gruende.de.json:13` und `gruende.en.json:13` tragen noch den alten Satz zu `credential-file` (`recordings/tool-results.test.ts`). Bitte neu erzeugen. Dazu ein P3, gern gleich mit: `**/.env` und `**/*.pem` bekommen den Rat „je Ebene ein Muster“; richtig ist hier der bloße Name, der gilt schon überall. Den Satz darum ergänzen, de und en.
