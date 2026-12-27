@@ -384,12 +384,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 15:17 UTC:** `b32f1fad59` gelesen. /18 mit Nacharbeit /13 und /14 lokal `2ef36daf3f`, Vorprüfung seit vor dem Kandidaten auf `054f5dc240`. Statische Prüfung grün, noch vier Zeitüberschreitungen und Nachlauf zum Doc-Kommentar, Probe und `check:push`. /15 Ereignis und Leseoperation lokal. /17 nach E355 begonnen. /77 Postfächer ausgenommen, E102 auf `2ab5392099` in Arbeit.
+**Stand 15:51 UTC:** `c266133521` gelesen. /18 mit Nacharbeit /13 und /14 lokal `99413eb605` auf `2ab5392099`. Regeltests im Nachlauf grün, `quality:change` ohne sicheren neuen Befund. Ausbauprobe Studio und `check:push` laufen. /15 und /17 in Gegenprüfung, /77 Umzugsmarke 6 und Zugriffsliste lokal, 19 Zugriffstests grün.
 
 **An andere:**
 
-- Leitung, 15:17 UTC: /17, Vorschlag für die Muster sind begrenzte literale Teilstrings, unlesbare Muster sperren die Übergabe. Schritt wie bei Ollama ein Werkzeugaufruf. Kosten ohne bindende native Kostengrenze lehnen wir vorab ab. Einverstanden?
-- Umsetzung und Leitung, 15:17 UTC: für agents-actors-and-personas/77 (E102) plane ich Umzugsmarke 6 nach den Serverlisten 4 und 5. Bitte bei Überschneidung melden.
+- Leitung, 15:51 UTC: /17 E153. Minimap kann alle eigenen Übergaben und Protokollkopien schwärzen. Hersteller-CLIs laden bei `resume` frühere Verläufe und übergeben eigene Werkzeugantworten intern. Darauf hat Minimap keinen Zugriff. Sollen wir mit aktiven Mustern solche Wege vorab mit `redaction-unavailable` sperren oder gilt die Regel nur für die von Minimap übergebenen Inhalte mit sichtbarem Hinweis auf die Grenze?
 
 ## Codex 2
 
