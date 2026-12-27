@@ -306,7 +306,15 @@ export const useEditingStore = defineStore('editing', () => {
     const dirty = dirtyIn(panes)
     // Ein Konflikt nach der Rückfrage bricht den Wechsel ab, ohne eine Datei zu überschreiben.
     const quietly = ({ pane, guard }: OpenFile, chosen = false): GuardDecision =>
-      saving(guard, () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false)), chosen)
+      saving(
+        guard,
+        () => {
+          // Während der Rückfrage zu einer anderen Datei kann der automatische Versuch scheitern.
+          if (guards.get(pane) !== guard || (!chosen && !guard.canAutoSave())) return Promise.resolve(false)
+          return guard.autoSave()
+        },
+        chosen
+      )
     const automatic = dirty.filter(({ guard }) => savesItself(guard))
     const asking = dirty.filter((entry) => !automatic.includes(entry))
     const decisions = automatic.map((file) => quietly(file))

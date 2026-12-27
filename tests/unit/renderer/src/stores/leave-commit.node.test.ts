@@ -7,6 +7,7 @@ import { leaveWindow, file } from '@tests/unit/renderer/src/stores/view.leave.te
 import { settle, typedFile } from '@tests/unit/renderer/src/frame/leave-probe.testutil'
 import { createEditorSession } from '@src/renderer/src/composables/use-editor-session'
 import { single } from '@src/renderer/src/frame/layout'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { leave, type GuardDecision } from '@src/renderer/src/frame/leaving'
 
 let api: ReturnType<typeof fakeApi>
@@ -234,3 +235,38 @@ describe('Ein sauberes Feld nach der Zustimmung', () => {
     }
   )
 })
+
+it.each(['save', 'discard', 'cancel'] as const)(
+  'die Antwort „%s“ zu B erlaubt nach einem Fehler in A keinen weiteren automatischen Versuch',
+  async (choice) => {
+    useSettingsStore().set('autoSave', true)
+    const a = typedFile('a.md', 'eins')
+    const b = typedFile('b.md', 'zwei')
+    a.guard.canAutoSave = () => true
+    await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file('a.md')) })
+    await w.view.navigate({ type: 'split', edge: 'right', content: file('b.md') })
+    w.view.panes.forEach(({ id }, at) => w.editing.register(id, [a, b][at]!.guard))
+    const onCommit = vi.fn()
+    const change = () => w.view.switchWorkspace(single('neu', file('z.md')), { onCommit })
+
+    const switching = change()
+    await settle()
+    expect(w.editing.asking?.message).toContain('b.md')
+    expect(w.editing.asking?.message).not.toContain('a.md')
+    // Während die Frage offen ist, hat die Automatik für A einen Schreibfehler gemeldet.
+    a.guard.canAutoSave = () => false
+    await w.answer(choice)
+    expect(await switching).toBe(false)
+    expect(onCommit).not.toHaveBeenCalled()
+    expect([a.disk, b.disk, b.discarded]).toEqual(['', '', []])
+
+    const again = change()
+    await settle()
+    expect(w.editing.asking?.message).toContain('a.md')
+    expect(w.editing.asking?.message).toContain('b.md')
+    await w.answer('save')
+    expect(await again).toBe(true)
+    expect(onCommit).toHaveBeenCalledOnce()
+    expect([a.disk, b.disk]).toEqual(['eins', 'zwei'])
+  }
+)
