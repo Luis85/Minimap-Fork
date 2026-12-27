@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
+import type { Plugin } from '@src/shared/plugins/define'
 import { corePlugins } from '@src/shared/plugins'
 import { isSwitchedOff } from '@src/shared/plugins/order'
 import type { SettingChange } from '@src/shared/settings'
@@ -141,7 +142,10 @@ describe('Bildregeln', () => {
 })
 
 it('Schalter: War die Datei nur beim Start gesperrt, löscht ein Klick kein gespeichertes „aus“', () => {
-  const [plugin] = corePlugins.filter(({ id }) => id === 'git-control-center')
+  // Irgendeine abschaltbare, damit der Test beim Entfernen einer Erweiterung bleibt.
+  const isOnByDefault = (one: Pick<Plugin, 'switch' | 'defaultSwitch'>) =>
+    one.switch !== 'fixed' && one.defaultSwitch !== 'off'
+  const plugin = corePlugins.find(isOnByDefault)
   profile.write('setting-values.json', { 'core.pluginSwitches': { [plugin!.id]: 'off' } })
   const { lock, settings } = lockable(APP_FILES.settingValues, 'read')
   const seen = settings.all().pluginSwitches

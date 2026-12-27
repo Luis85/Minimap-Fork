@@ -16,16 +16,19 @@
  *   früherer Prozess mitten im Fortsetzen verlor, beendet der nächste Takt als `uncertain`. Ablehnung, Ablauf,
  *   Schließen und eine andere Option enden in `refused`, die Session bleibt angehalten. Eigener Text, eine
  *   ausstehende Antwort und eine fehlende Interaktion lassen ihn warten.
+ * - Eine Freigabe gilt nur für einen Lauf (E358): Warten zwei, nimmt sie der erste, für den anderen ist sie verbraucht; das
+ *   entscheidet der Speicher der Läufe in einem Zug.
  * - Nach der Frist der Frage wartet keiner mehr (workflow-board/96, E333, E334): Eine Freigabe gilt dann nur noch für den
- *   Lauf, der sie schon genutzt hat (`released`); jeder andere endet in `refused` mit `expired`, auch wenn ein früherer
- *   Lauf sie verbrauchte oder keiner. Davor meldet der Takt, worauf Läufe mit verbrauchter Freigabe warten, und der Mensch
+ *   Lauf, der sie schon genutzt hat (`released`) oder schon wartete, als sie kam (`waitingSince`, E357); jeder andere endet in
+ *   `refused` mit `expired`. Kennt der Speicher der Fragen sie nicht mehr, zählt die Frist, die der Lauf sich merkte (`dueAt`).
+ *   Davor meldet der Takt, worauf Läufe mit verbrauchter Freigabe warten, und der Mensch
  *   kann sie am Fenster „Noch einmal freigeben“.
  *
  * Nur der Lauf mit seiner Session wartet: Jede Änderung geht mit dem erwarteten Stand an den Speicher, jede
  * Session-Aktion unter ihrer Leihe. Ohne Port der Interaktionsseiten rückt kein Lauf vor.
  */
 import { awaitedReporter } from '../../shared/interactions/awaited-report'
-import { isLapsed, unspent, type DecisionVerdict } from '../../shared/interactions/decision-release'
+import { cameWhileWaiting, isLapsed, unspent, type DecisionVerdict } from '../../shared/interactions/decision-release'
 import type { AbsolutePath } from '../../shared/brands'
 import type {
   AutopilotDecisionRequest,
@@ -56,6 +59,8 @@ interface Dependencies {
   decisions: () => WorkflowDecisions | undefined
   /** Der Text, mit dem die Session nach der Freigabe weiterläuft. */
   body: (run: AutopilotDecisionRun, released: Released) => string
+  /** Die Uhr, mit der auch die Fragen ihre Frist messen. */
+  now?: () => number
 }
 
 const OPEN_PHASES: readonly AutopilotDecisionRun['phase'][] = ['active', 'holding', 'waiting']
@@ -87,7 +92,7 @@ function asQuestion(run: AutopilotDecisionRun, body = ''): AutopilotQuestionRun 
 }
 
 export function createAutopilotDecisions(deps: Dependencies) {
-  const { runs, sessions } = deps
+  const { runs, sessions, now = Date.now } = deps
   /**
    * Die Läufe, die dieser Koordinator gerade fortsetzt (`resuming`); der Zusammenbau baut ihn einmal je Prozess. Steht
    * ein Lauf als `resuming` im Speicher und nicht hier, endete ein früherer Prozess mitten im Fortsetzen (I8): Ob die
@@ -125,17 +130,24 @@ export function createAutopilotDecisions(deps: Dependencies) {
     }
   }
 
+  /** Vergaß der Speicher die Frage, nachdem ihre Frist um war? Eine neue Antwort kommt dann nicht mehr. */
+  const isOver = (verdict: DecisionVerdict, { dueAt }: AutopilotDecisionRun) =>
+    verdict.kind === 'open' && verdict.cause === 'gone' && dueAt !== undefined && now() >= dueAt
+
   /** Wie die Entscheidung steht; `undefined` ohne Port der Interaktionsseiten. */
   const readVerdict = async (root: AbsolutePath, { interactionId, release }: AutopilotDecisionRun) =>
     deps.decisions()?.verdict(root, interactionId, release)
 
   /**
    * Was sie für diesen Lauf heißt: ohne verbrauchte Ergebnisse, und nach der Frist nur noch mit der Freigabe, die er schon
-   * genutzt hat (E333, E334).
+   * genutzt hat oder auf die er wartete, als sie kam (E333, E334, E357).
    */
   async function verdictOf(root: AbsolutePath, run: AutopilotDecisionRun): Promise<RunVerdict | undefined> {
     const verdict = await readVerdict(root, run)
-    if (!verdict || !isLapsed(verdict)) return verdict && unspent(verdict, run.spent ?? [])
+    if (!verdict) return undefined
+    if (!isLapsed(verdict) && !isOver(verdict, run)) return unspent(verdict, run.spent ?? [])
+    if (!run.released && verdict.kind === 'released' && cameWhileWaiting(verdict, run.waitingSince, run.spent ?? []))
+      return verdict
     return run.released ? { kind: 'released', ...run.released } : { kind: 'refused', cause: 'expired' }
   }
 
@@ -149,15 +161,15 @@ export function createAutopilotDecisions(deps: Dependencies) {
     else await resume(root, run, { eventId: verdict.eventId, version: verdict.version }, live)
   }
 
-  /** Angehalten wird nur für eine Entscheidung, die es gibt: ohne Port oder Interaktion arbeitet die Session weiter. */
-  async function exists(root: AbsolutePath, run: AutopilotDecisionRun) {
-    const verdict = await readVerdict(root, run)
-    return verdict !== undefined && !(verdict.kind === 'open' && verdict.cause === 'missing')
-  }
-
-  /** `active`: Anhalten erst, wenn es die Entscheidung gibt und der Zug der Session endet. */
+  /**
+   * `active`: Anhalten erst, wenn der Zug der Session endet, und nur für eine Entscheidung, die es gibt. Ohne Port oder
+   * Interaktion arbeitet die Session weiter; ist auch die Frist um, endet der Lauf, ohne sie anzuhalten.
+   */
   async function holdWhenFree(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
-    if (!(await exists(root, run))) return
+    const verdict = await readVerdict(root, run)
+    if (!verdict || !live()) return
+    if (isOver(verdict, run) && !run.released) return void (await refuse(root, run, 'expired'))
+    if (verdict.kind === 'open' && (verdict.cause === 'missing' || verdict.cause === 'gone')) return
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
     hold.seen(run, observed)
@@ -271,7 +283,8 @@ export function createAutopilotDecisions(deps: Dependencies) {
   return {
     tick,
     /** Meldet einen Ticketlauf auf eine benannte Entscheidung an (wiederholbar, siehe `AutopilotDecisionRuns`). */
-    wait: (root: AbsolutePath, request: AutopilotDecisionRequest) => runs.register(root, request),
+    wait: (root: AbsolutePath, request: AutopilotDecisionRequest) =>
+      runs.register(root, { ...request, waitingSince: now() }),
     answered,
     /** Folgt den Läufen der Umgebung im Takt von 1,5 s, bis das `Disposable` endet. */
     follow(root: AbsolutePath): Disposable {

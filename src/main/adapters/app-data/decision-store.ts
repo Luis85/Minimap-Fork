@@ -15,6 +15,7 @@ import {
 } from '../../ports/autopilot-decisions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
+import { orUndefined } from '../../../shared/util/lenient'
 import { folderEntries } from './folder-entries'
 import { text, waitingRunFields, waitingRuns } from './waiting-runs'
 
@@ -30,6 +31,8 @@ const runSchema = v.object({
     v.object({ anyAnswer: v.literal(true), version: v.exactOptional(v.number()) })
   ]),
   phase: v.picklist(['active', 'holding', 'waiting', 'resuming', 'resumed', 'delivered', 'refused', 'uncertain']),
+  waitingSince: orUndefined(v.number()),
+  dueAt: orUndefined(v.number()),
   spent: v.optional(v.array(text(200))),
   released: v.optional(v.object({ eventId: text(200), version: v.number() })),
   refused: v.optional(text(200))
@@ -46,6 +49,27 @@ function spentBy(runs: readonly AutopilotDecisionRun[], interactionId: string): 
   return [...new Set(ids)]
 }
 
+const withSpent = (run: AutopilotDecisionRun, eventId: string): AutopilotDecisionRun => ({
+  ...run,
+  spent: [...new Set([...(run.spent ?? []), eventId])]
+})
+
+/**
+ * Eine Freigabe gilt nur für einen Lauf (E358), auch wenn mehrere schon warteten, als sie kam: Der erste nimmt sie, für jeden
+ * anderen offenen ist sie damit verbraucht. Kommt einer zu spät, bleibt er, wie er war, und wartet auf eine neue.
+ */
+function claimed(runs: AutopilotDecisionRun[], index: number, before: AutopilotDecisionRun) {
+  const { interactionId, phase, released } = runs[index]!
+  if (!released || before.released?.eventId === released.eventId) return { runs, result: true }
+  const others = runs.filter((run, at) => at !== index && run.interactionId === interactionId)
+  const isUsed = others.some((run) => run.released?.eventId === released.eventId)
+  // `delivered` stellt nur fest, dass der Agent die Antwort schon hat.
+  if (isUsed && phase === 'resuming')
+    return { runs: runs.with(index, withSpent(before, released.eventId)), result: false }
+  const open = new Set(others.filter((run) => !finishedDecision(run) && run.released?.eventId !== released.eventId))
+  return { runs: runs.map((run) => (open.has(run) ? withSpent(run, released.eventId) : run)), result: true }
+}
+
 export function createAutopilotDecisionStore(
   appData: AppData,
   log: Pick<Logger, 'error'>,
@@ -53,7 +77,7 @@ export function createAutopilotDecisionStore(
 ): AutopilotDecisionRuns {
   const entries = folderEntries(appData, APP_FILES.autopilotDecisions, { platform, log, name: 'autopilot.decisions' })
 
-  const runs = waitingRuns<AutopilotDecisionRun>(entries, runSchema, finishedDecision)
+  const runs = waitingRuns<AutopilotDecisionRun>(entries, runSchema, finishedDecision, claimed)
   return {
     list: runs.list,
     update: runs.update,
