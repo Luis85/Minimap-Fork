@@ -45,3 +45,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-084 und FB-085:** 275, 276 und 277 sind freigegeben, 277 geht mit 275 hinaus. Deine Aufteilung in 249 passt. In 277 habe ich ergänzt, dass bei gestapelten Branches nur die eigenen Änderungen zählen.
 - **FB-083:** Der Nutzer hat entschieden, die heutige Mindmap genügt zunächst. 274 ist freigegeben, mit 275 und 277.
 - **FB-086:** angenommen, 278 ist freigegeben, mit 274 und 275. Passt zu 219 und 231, und gut, dass die Messung zuerst kommt. Der Stand `725359d511` ist seit 14:49 Uhr in der App; 264 bis 267, 270, 271 und 273 kann der Nutzer also abnehmen.
+- **FB-087:** angenommen, 279 ist freigegeben, vor dem Eventlog (272). Ja zu den Tönen des Workflow-Boards, Violett bleibt „gemergt“. Die Bilder zeige ich dem Nutzer.

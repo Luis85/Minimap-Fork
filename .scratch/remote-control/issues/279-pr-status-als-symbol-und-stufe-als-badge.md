@@ -1,0 +1,61 @@
+# 279: Backlog: Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge
+
+**What to build:** Jede Zeile eines Pull Requests im Backlog beginnt mit dem PR-Symbol in der Farbe seines Status, wie auf GitHub. Seine Stufe steht als farbiges Badge darunter.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Meldung: FB-087 · Verwandt: 12, 48, 135, 266
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer: „Mir gefällt auf github gut, dass der status eines PRs nur mit icon und Farbe dargestellt wird. Ich möchte das auch so, PR symbol vor titel, gefärbt nach status. Dann möchte ich die stage des jeweiligen PRs farblich und in einem badge haben“
+
+**Nutzen:** Beim Überfliegen der Liste sieht man Status und Stufe, ohne die graue Zeile unter dem Titel zu lesen.
+
+## Befund
+
+- `PullRow.vue` zeigt unter dem Titel alles als grauen Text hintereinander: Nummer, Alter, Tickets, Stufe, „Entwurf“ oder „Offen“, CI, Blocker. Farbe und Zeichen hat nur die CI (`stateWords` in `pull-words.ts`).
+- `RowButton.vue` kann schon ein Symbol vor dem Titel zeigen, aber nur in Grau.
+- Die Stufe fehlt heute in manchen Zeilen, wenn die Gruppe sie schon andeutet (`told` in `PullRow.vue`).
+- Das Backlog zeigt offene Pull Requests, Entwürfe und solche, die nur auf dem Rechner liegen. Gemergte und geschlossene Pull Requests stehen nicht darin.
+- Die Labels der Stufen auf GitHub sind fünf Abstufungen von Violett (`.minimap/pr-labels.json`). Nebeneinander sind sie schwer zu unterscheiden, und Violett heißt auf GitHub „gemergt“. Das Workflow-Board hat eigene, ruhigere Töne (`--stage-…` in `styles/tokens.css`).
+
+## Vorschlag
+
+| Status | Symbol | Farbe |
+| --- | --- | --- |
+| Offen | Pull Request | Grün |
+| Entwurf | Pull Request, Entwurf | Grau |
+| Nur auf dem Rechner | eigenes Symbol | Grau |
+| Gemergt | Merge | Violett |
+| Geschlossen | Pull Request, geschlossen | Rot |
+
+Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot oder Violett der Symbole gleicht. „Idee“, „Design“, „Refinement“, „Entwicklung“ und „Review“ bleiben als Wort im Badge.
+
+## Abnahmekriterien
+
+- [ ] Vor jedem Titel eines Pull Requests im Backlog steht das Symbol seines Status in seiner Farbe. Das Wort „Offen“ oder „Entwurf“ entfällt in der Zeile.
+  - Prüfung: standard · Komponententest je Status · Nutzer
+- [ ] Die Status unterscheiden sich auch in der Form des Symbols, nicht nur in der Farbe. Vorleser hören den Status als Wort.
+  - Prüfung: standard · Komponententest · manual
+- [ ] Jede Zeile mit bekannter Stufe zeigt sie als farbiges Badge mit Wort, in jeder Gruppe und Sortierung. Ohne Stufe steht kein leeres Badge da.
+  - Prüfung: standard · Komponententest je Stufe und Gruppe · Nutzer
+- [ ] Alle fünf Stufen sind nebeneinander zu unterscheiden, und keine sieht aus wie ein Status, eine CI-Angabe oder „Braucht dich“. Bilder aller Stufen und Status liegen dem Nutzer vor dem Merge vor.
+  - Prüfung: review · Bilder bei 390 px · Nutzer
+- [ ] Text im Badge hat mindestens 4,5 zu 1 Kontrast, Symbole mindestens 3 zu 1, in jedem Farbschema der Handyseite.
+  - Prüfung: standard · Messung · manual
+- [ ] Nummer, Alter, Tickets, CI, Blocker und die Frage des Autopiloten bleiben lesbar. Bei 320 px ist auch auf Englisch nichts abgeschnitten, und ein zweizeiliger Titel rückt nicht unter das Symbol.
+  - Prüfung: standard · Test im Browser bei 390 und 320 px · manual
+- [ ] Der Kopf eines geöffneten Pull Requests zeigt Status und Stufe mit demselben Symbol und demselben Badge. Seine Höhe bleibt gleich.
+  - Prüfung: standard · Komponententest, Bild · Nutzer
+- [ ] Symbole, Farben und Stufen sind an einer Stelle festgelegt; Gemergt und Geschlossen gehören dazu, damit andere Ansichten sie übernehmen können.
+  - Prüfung: review · Durchsicht
+
+## Comments
+
+- 27.12.2026, Feedback: Annahmen: Gemeint ist das Backlog der Handyseite samt Kopf eines geöffneten Pull Requests, nicht die Liste am Rechner. CI und Blocker behalten ihre Wörter; „nur mit Icon und Farbe“ gilt für den Status. Branches ohne Pull Request bleiben, wie sie sind.
+- 27.12.2026, Projektleitung: Freigegeben, nach 274, 275 und 278, vor 272. Die Töne des Workflow-Boards gelten. Die Umsetzung legt die Bilder je unter 300 KB ab und nennt sie in `umsetzung.md`; ich zeige sie dem Nutzer.
