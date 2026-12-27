@@ -174,6 +174,7 @@ const WITHOUT_TOOL = [
   'sessions.list',
   'sessions.get',
   'sessions.read',
+  'sessions.evaluations',
   'sessions.start',
   'sessions.end',
   'sessions.send',

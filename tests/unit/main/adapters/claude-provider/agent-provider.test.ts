@@ -227,5 +227,8 @@ describe('Agent-Provider für Claude-Sessions', () => {
     for await (const _ of provider.turns!.startTurn(input, new AbortController().signal));
     expect(promptText).toHaveBeenCalledWith('turn.decision')
     expect(stdin).toEqual(['Entscheidung\n\nAuftrag'])
+    const redact = (value: string) => value.replace('Entscheidung', '██')
+    for await (const _ of provider.turns!.startTurn(input, new AbortController().signal, { redact }));
+    expect(stdin.at(-1)).toEqual('██\n\nAuftrag')
   })
 })

@@ -9,7 +9,7 @@
  * Vertrauen (`src/main/ipc/plugins/user-extensions.ts`).
  */
 import * as v from 'valibot'
-import type { AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
+import type { AgentApiReason, AgentCall, AgentStream } from '../../../shared/agent-api/define-operation'
 import type { Owner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
@@ -114,14 +114,23 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
   }
 }
 
+/** Gründe, die nur sagen, dass mit dem Fenster auch endete, was es fragte. */
+const END_REASONS: readonly string[] = [
+  'extension-off',
+  'environment-not-open',
+  noEnvironment.reason,
+  'no-window'
+] satisfies readonly (AgentApiReason | typeof noEnvironment.reason)[]
+
 /**
  * Der Fehler, mit dem ein Eintrag eine Anfrage ablehnt, wenn das Tor einen Grund nennt, den er nicht kennt. Ist das Fenster
- * inzwischen fort, liest ihn niemand, und das Tor sagte nur, was das Ende schon beendet hat (etwa `extension-off`): Dann
- * ist es `gone` und kein Eintrag im Protokoll. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
+ * inzwischen fort und nennt der Grund nur dieses Ende (`END_REASONS`), ist es `gone` und kein Eintrag im Protokoll. Jeder
+ * andere bleibt ein Fehler, etwa ein gescheitertes Schreiben: Davon erführe sonst niemand. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
  */
 export function unknownReasonFor({ scopeOf }: Pick<AgentOperationParts, 'scopeOf'>, sender: WindowConnection) {
   const scope = scopeOf(sender)
-  return (reason: string): Failed => new Failed(scope.alive ? 'unexpected' : 'gone', reason)
+  return (reason: string): Failed =>
+    new Failed(!scope.alive && END_REASONS.includes(reason) ? 'gone' : 'unexpected', reason)
 }
 
 // Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.

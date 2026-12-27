@@ -22,10 +22,13 @@ function unnamed({ checkpoints }: WorkflowRun, point: WorkflowCheckpoint, intera
   return !after.some(stopped)
 }
 
+const names = (used: UsedAnswer, { interactionId, eventId }: UsedAnswer) =>
+  used.interactionId === interactionId && used.eventId === eventId
+
 function uses(run: WorkflowRun, answer: UsedAnswer, since: number): boolean {
   return run.checkpoints.some((point) => {
     const { usedAnswer } = point
-    if (usedAnswer) return usedAnswer.interactionId === answer.interactionId && usedAnswer.eventId === answer.eventId
+    if (usedAnswer) return names(usedAnswer, answer)
     return point.at >= since && unnamed(run, point, answer.interactionId)
   })
 }
@@ -36,6 +39,25 @@ function uses(run: WorkflowRun, answer: UsedAnswer, since: number): boolean {
  */
 export function usedElsewhere(runId: string, answer: UsedAnswer, all: readonly WorkflowRun[], since = 0): boolean {
   return all.some((run) => run.runId !== runId && uses(run, answer, since))
+}
+
+/** Ging der Lauf nach diesem Prüfpunkt belegt weiter? */
+const wentOn = ({ checkpoints }: WorkflowRun, point: WorkflowCheckpoint) =>
+  checkpoints
+    .slice(point.sequence)
+    .some(
+      (after) => after.invocationId === point.issued[0] && (after.kind === 'complete' || after.outcome === 'completed')
+    )
+
+/**
+ * Hat dieser Lauf die jüngste Antwort der Frage schon genutzt, gleich an welchem Schritt? Im Zweifel nein: Eine ungenannte
+ * zählt nur, wenn der Schritt belegt weiterlief, nachdem die Antwort gespeichert war (`at`); ohne diese Zeit zählt sie nicht.
+ */
+export function usedHere(run: WorkflowRun, answer: UsedAnswer, at = Infinity): boolean {
+  return run.checkpoints.some((point) => {
+    if (point.usedAnswer) return names(point.usedAnswer, answer)
+    return point.at > at && unnamed(run, point, answer.interactionId) && wentOn(run, point)
+  })
 }
 
 /** Beansprucht der neue Prüfpunkt von `run` eine Antwort, die ein anderer Lauf schon nennt? Fragt die Ablage beim Schreiben. */

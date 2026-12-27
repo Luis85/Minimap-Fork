@@ -2,7 +2,12 @@ import * as v from 'valibot'
 import { quotaReports } from '../provider-quota'
 import { reachedLimit } from '../../../shared/accounts/limit'
 import { imageNameOf } from '../../../shared/sessions/native-context'
-import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type {
+  MailToolHandler,
+  NativeAgentProvider,
+  NativeReply,
+  NativeRunInput
+} from '../../ports/native-agent-provider'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -193,16 +198,22 @@ function conversation(
     }
   }
 
-  async function send(input: NativeStart): Promise<NativeReply<true>> {
+  async function send({ preparing, ...input }: NativeRunInput): Promise<NativeReply<true>> {
     // Nur mit Verlauf setzt ein neuer App Server den Thread fort; einen leeren ersetzt `ready`.
     const next = await connect({ fresh: history && outdated() })
+    if (preparing?.aborted) return { reason: 'time-limit' }
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     if (!supports(next.capabilities, input)) return { reason: 'unsupported' }
-    return run(input, await follow(next, input.config.profile))
+    return run(input, await follow(next, input.config.profile), preparing)
   }
 
-  async function run(input: NativeStart, next: Awaited<ReturnType<typeof connect>>): Promise<NativeReply<true>> {
+  async function run(
+    input: NativeStart,
+    next: Awaited<ReturnType<typeof connect>>,
+    preparing?: AbortSignal
+  ): Promise<NativeReply<true>> {
+    if (preparing?.aborted) return { reason: 'time-limit' }
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     const turn = createTurn(
@@ -228,13 +239,13 @@ function conversation(
     )
     active = turn
     unused = false
-    const result = await turn.start()
+    const result = await turn.start(preparing)
     if ('reason' in result) active = undefined
     else history = true
     return result
   }
 
-  async function start(request: NativeStart): Promise<NativeReply<true>> {
+  async function start(request: NativeRunInput): Promise<NativeReply<true>> {
     if (closed) return { reason: 'connection-lost' }
     if (active || busy) return { reason: 'busy' }
     if (request.config.cwd !== cwd) return { reason: 'missing-folder' }

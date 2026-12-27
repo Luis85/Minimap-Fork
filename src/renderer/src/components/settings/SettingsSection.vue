@@ -21,7 +21,7 @@ const SECTIONS: Partial<Record<SectionId, Component>> = {
   'environment-file': lazy(() => import('../environment-file/SettingsEnvironmentFile.vue')),
 
   // Anbieter › Vorgaben (app-rahmen/86)
-  providers: lazy(() => import('./SettingsProviderDefaults.vue')),
+  providers: lazy(() => import('./SettingsProviders.vue')),
 
   // Anbieter › Konten (mehrere-konten/06)
   accounts: lazy(() => import('./SettingsAccounts.vue')),

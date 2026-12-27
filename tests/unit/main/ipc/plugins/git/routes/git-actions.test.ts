@@ -61,10 +61,15 @@ function setup({ platform, sessions, installation, ...overrides }: Overrides = {
     gitFiles: files,
     pty: ptys.port,
     platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
-    commitTurns: commitTurns(undefined, platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}), {
-      of: () => targets.background.instanceId,
-      stopIn: () => undefined
-    }),
+    commitTurns: commitTurns(
+      undefined,
+      platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
+      {
+        of: () => targets.background.instanceId,
+        stopIn: () => undefined
+      },
+      () => true
+    ),
     pathPlatform: 'posix',
     promptText: catalogueTexts('en'),
     registry,
@@ -93,7 +98,7 @@ describe('Route git-actions (git-integration/04)', () => {
     const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
-      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn })
+      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn }, () => true)
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,

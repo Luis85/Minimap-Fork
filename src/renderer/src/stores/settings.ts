@@ -10,6 +10,7 @@ import {
   type SettingValues
 } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
+import type { HarnessChange } from '../../../shared/sessions/harness-settings'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
@@ -22,6 +23,7 @@ type FolderKey =
   | 'requirementsImport'
   | 'studioDesignSystemsCollapsed'
   | 'ollamaFolderModels'
+type Standing = Awaited<ReturnType<typeof api.settings.standing>>
 type FolderEntry<K extends FolderKey> = SettingValues[K][string]
 
 /** Die Einträge mit dem Wert eines Ordners; `undefined` nimmt den Ordner heraus. */
@@ -49,6 +51,8 @@ export const useSettingsStore = defineStore('settings', () => {
    * Antwort zu den gemerkten Ordnern hinzu, statt die ganze Liste mit nur diesem Ordner zu ersetzen.
    */
   const pending = new Map<FolderKey, Record<string, unknown>>()
+  /** Was unlesbar ist und darum streng gilt, und der Umzug der Geheimnisse (app-rahmen/133). */
+  const standing = shallowRef<Standing>({ unreadable: [], secrets: { moved: true } })
   let loading = false
   let initial = Promise.resolve(false)
 
@@ -60,6 +64,7 @@ export const useSettingsStore = defineStore('settings', () => {
   /** Lädt alle Einstellungen einmal und folgt Änderungen, auch aus anderen Fenstern und dem Menü. */
   const follow = followOnce(() => {
     const stop = api.settings.onChanged(take)
+    const stopStanding = followStanding()
     loading = true
     initial = api.settings
       .all()
@@ -73,8 +78,39 @@ export const useSettingsStore = defineStore('settings', () => {
         return false
       })
       .finally(writePending)
-    return [stop]
+    return [stop, stopStanding]
   })
+
+  /** Folgt dem Stand neben den Werten; eine Meldung vor der ersten Antwort ist neuer als sie. */
+  function followStanding(): () => void {
+    let isTold = false
+    const stop = api.settings.onStandingChanged((now) => {
+      isTold = true
+      standing.value = now
+    })
+    api.settings
+      .standing()
+      .then((now) => {
+        if (!isTold) standing.value = now
+      })
+      .catch((error: unknown) => reportError('Zustand der Einstellungen lesen', error))
+    return stop
+  }
+
+  /** Gilt für `key` hier der strengste Wert, weil der gespeicherte unlesbar ist? `folder`: der Ordner des Fensters. */
+  const isUnreadable = (key: SettingKey, folder?: string): boolean =>
+    standing.value.unreadable.some((one) => one.key === key && (one.folder === undefined || one.folder === folder))
+
+  /** Muster bleiben im Formular. Auch Fehler können sie enthalten und gehören daher nicht ins Protokoll. */
+  const saveHarness = (change: HarnessChange) =>
+    api.settings.saveHarness(change).catch(() => ({ reason: 'failed' as const }))
+
+  /** Die MCP-Server von Ollama gehen nicht über `set`: Ihre Variablen brauchen den Schlüsselbund, und das kann scheitern. */
+  const saveServers = (lists: Parameters<typeof api.settings.saveServers>[0]) =>
+    api.settings.saveServers(lists).catch((error: unknown) => {
+      reportError('MCP-Server speichern', error)
+      return { reason: 'failed' as const }
+    })
 
   /** Nach der Antwort: die vorher gesetzten Einträge zu den gemerkten Ordnern, dann an den Hauptprozess. */
   function writePending(): void {
@@ -119,5 +155,16 @@ export const useSettingsStore = defineStore('settings', () => {
     api.app.setLanguage(value)
   }
 
-  return { values, initialRead: () => initial, follow, set, setEntry, setLanguage }
+  return {
+    values,
+    standing,
+    isUnreadable,
+    saveHarness,
+    saveServers,
+    initialRead: () => initial,
+    follow,
+    set,
+    setEntry,
+    setLanguage
+  }
 })

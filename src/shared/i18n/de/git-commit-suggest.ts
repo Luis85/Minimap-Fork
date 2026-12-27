@@ -19,6 +19,10 @@ export const gitCommitSuggest = {
     action: 'Ersetzen'
   },
   reasons: {
+    'step-limit': 'Schrittgrenze nicht einhaltbar',
+    'time-limit': 'Zeitgrenze nicht einhaltbar oder erreicht',
+    'cost-limit': 'Kostengrenze nicht einhaltbar',
+    'redaction-unavailable': 'Schwärzmuster nicht lesbar',
     'claude-missing': 'Claude Code nicht gefunden',
     'account-off': 'Standardkonto in diesem Projekt aus',
     'project-unknown': 'Projekt dieses Worktrees nicht feststellbar',

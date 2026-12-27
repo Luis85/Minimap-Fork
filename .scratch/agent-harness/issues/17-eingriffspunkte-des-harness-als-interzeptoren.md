@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 26, 33, 42, 133, 153
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 26, 33, 42, 133, 153, 355, 359
 
 **Anforderungen:** A8, A12, A17
 
@@ -18,10 +18,10 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
 
 - [ ] Die Kette läuft in fester Rangfolge: Regeln des Harness, dann der Nutzer, zuletzt das Mini-Brain des eigenen Agenten (E42).
   - Prüfung: standard · Unit-Test der Rangfolge · manual
-- [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend.
-  - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt · manual
-- [ ] Schwärzen: Eine Liste von Mustern wirkt auf alles, was an das Modell geht, und auf Journal und Logs. Die Liste ist eine Einstellung, die Rechte trägt.
-  - Prüfung: critical · Test sucht das Muster in Prompt, Journal und Log; Test: Schreiben nur als `owner` · manual
+- [ ] Grenzen je Lauf (Schritte, Zeit, Kosten) sind Einstellungen je Nutzer und je Ordner; es gilt der strengere Wert. Erreicht ein Lauf eine Grenze, endet er mit einem geschlossenen Grund, für jedes Backend. Kann ein Backend eine gesetzte Grenze nicht einhalten, startet der Lauf nicht; der Grund nennt die Grenze (E355).
+  - Prüfung: critical · Test je Grenze mit dem Fake-Anbieter; Test mit zwei Werten, der strengere gilt; Test mit einem Backend, das keine Kosten nennt · manual
+- [ ] Schwärzen: Eine Liste von Mustern wirkt auf alles, was Minimap an das Modell übergibt, und auf Journal und Logs. Die Liste ist eine Einstellung, die Rechte trägt. Sind Muster gesetzt und liest das Programm des Herstellers selbst, sagen Einstellung und Lauf deutlich, dass sie dafür nicht gelten (E359).
+  - Prüfung: critical · Test sucht das Muster in Prompt, Journal und Log; Test: Schreiben nur als `owner`; Test des Hinweises je Backend · manual
 - [ ] Kein Interzeptor schreibt um, was das Modell gesagt hat; jeder Eingriff steht im Journal.
   - Prüfung: critical · Test: Ausgabe des Modells vor und nach der Kette gleich; Eintrag im Journal · manual
 - [ ] Grenzen werden nur enger, ein Stopp wird nur vorgeschlagen (H2, M4).
@@ -32,3 +32,11 @@ Heute hat nur Ollama eine Schrittgrenze (`STEP_LIMIT` in `src/main/adapters/olla
   - Prüfung: critical · Test: Start einer Terminal-Session ruft die Kette nicht · manual
 
 ## Comments
+
+### 27.12.2026 · Laufgrenzen und Schwärzung
+
+- Pro Lauf gilt die jeweils engste Grenze aus den Vorgaben für Nutzer, Ordner und Arbeitskopie. Ein Schritt ist ein Werkzeugaufruf. Ollama begrenzt diese Aufrufe. Ohne bindende Zusage für eine gesetzte Grenze lehnt Minimap die Übergabe ab. Das betrifft gegenwärtig jede Kostengrenze.
+- Die Zeitgrenze umfasst auch die Vorbereitung beim Anbieter. Ein nicht bestätigter Abbruch bleibt ungewiss. Ein bestätigter später Abschluss hebt die erreichte Zeitgrenze nicht auf.
+- Die Muster sind wörtliche Teilstrings. Nur der Eigentümer kann sie ändern. Auch ein Treffer über zwei Ausgabestücke wird in der gespeicherten Kopie geschwärzt. Im Fenster bleibt die Antwort unverändert. Unlesbare Muster sperren die Übergabe und das Ersetzen eines Verlaufs mit Inhalten.
+- E359 gilt auch bei Wiederaufnahme eines früheren Laufs. Minimap kann die internen Lesezugriffe der Herstellerprogramme auf Dateien, Verläufe und Werkzeugantworten nicht filtern. Die Einstellung und die Laufansicht nennen diese Grenze in beiden Sprachen. Die Statusmeldung an die Fenster enthält nur die Information, ob eine Liste aktiv ist.
+- Linux mit Ersatzanbietern und nachgestellten CLI-Antworten. Die Nachprüfung von Übergabe, Berechtigungen, Schwärzung, Abbruch, Einzelwerten und Mini-Brain umfasst auch Arbeit während des Nutzerstopps und einen Start nach verspäteter Schreibreservierung. Echte Herstellerkonten, Windows und macOS wurden hier nicht geprüft.

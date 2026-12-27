@@ -1,0 +1,8 @@
+{
+  "id": "wetter",
+  "name": "Wetter",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "settings": { "token": { "kind": "secret", "scope": "folder", "title": "title" } },
+  "messages": { "en": { "title": "Title" } }
+}

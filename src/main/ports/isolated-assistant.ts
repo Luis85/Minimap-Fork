@@ -1,3 +1,5 @@
+/** Schmaler Zugang zu isolierten Vorschlägen des Studio-Assistenten über den Harness. */
+import type { HarnessRefusal } from '../../shared/harness/refusals'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
 /** Die Kennung stammt aus der Belegung. Das Modell erhält nur den freigegebenen Prompt, keinen Ordner. */
@@ -16,6 +18,6 @@ export type IsolatedAssistants = (account: string) =>
         root: AbsolutePath,
         input: IsolatedInput,
         check: (text: string) => T
-      ): Promise<T | undefined>
+      ): Promise<T | { reason: HarnessRefusal } | undefined>
     }
   | undefined

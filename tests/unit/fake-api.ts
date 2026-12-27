@@ -99,6 +99,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
+  fake.answer(contract.settings.harness, () => ({ all: {}, patterns: [] }))
+  fake.answer(contract.settings.standing, () => ({ unreadable: [], secrets: { moved: true } }))
+  fake.answer(contract.settings.saveServers, () => ({ ok: true }))
   // Die CLI-Aufrufe ohne Abweichungen (cli-aufrufe/10): der Teil „Aufruf“ der Einstellungen liest sie beim Öffnen.
   fake.answer(contract.cliCalls.preview, ({ path }) => {
     const preview = previewCall(path, {})

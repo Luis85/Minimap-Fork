@@ -22,6 +22,8 @@ import type {
   OllamaTool,
   OllamaToolCall
 } from '../../ports/ollama-api'
+import type { NativeRunInput } from '../../ports/native-agent-provider'
+import { protectedMessages, protectedTools, redactor } from './protection'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
@@ -61,8 +63,20 @@ export type LoopReason = Extract<
 >
 type RunEnd = { kind: 'completed' } | { kind: 'interrupted' } | { kind: 'failed'; reason: LoopReason }
 
+type Chat = Pick<OllamaApi, 'chat'>
+
+/** Die Schleife und die zusätzliche Entscheidungsanfrage senden nur die geschützte Kopie. */
+export function protectOllama(api: Chat, harness: NativeRunInput['harness']) {
+  const redact = redactor(harness)
+  const messages = protectedMessages(redact)
+  const guarded: Chat = {
+    chat: (request, signal, part) => api.chat({ ...request, messages: messages(request.messages) }, signal, part)
+  }
+  return { api: redact ? guarded : api, messages, harness }
+}
+
 export interface RunSetup {
-  api: Pick<OllamaApi, 'chat'>
+  api: Chat
   /** Ohne Register keine Werkzeuge: Das Modell kann keine (G6). */
   registry: ToolRegistry | undefined
   readOnly: boolean
@@ -76,11 +90,14 @@ export interface RunSetup {
   context: OllamaContext
   save(): Promise<boolean>
   emit(body: RunBody): void
+  /** Für das lokale Werkzeugbudget zählt auch ein einzeln gemeldeter Zähler als Untergrenze. */
+  contextMinimum?(tokens: number): void
   /** Wartet auf die Antwort; beim Unterbrechen gilt sie als abgelehnt (G16). */
   ask(request: Request): Promise<'approve' | 'deny'>
   signal: AbortSignal
   /** So viele Werkzeugaufrufe statt `STEP_LIMIT`; ein Agenten-Turn hat dazu seine Frist. */
   steps?: number | undefined
+  harness?: NativeRunInput['harness']
 }
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -211,7 +228,7 @@ async function callTool(
 interface Progress {
   tools: OllamaTool[]
   offered: ReadonlySet<string>
-  usage: { input: number; output: number }
+  usage: { input: number; output: number } | undefined
   steps: number
   /** Ob der Server in diesem Lauf schon antwortete. */
   answered: boolean
@@ -220,13 +237,14 @@ interface Progress {
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
- * die nächste Nachricht vollständig. Ergibt, ob die Schrittgrenze Aufrufe übersprang. */
+ * die nächste Nachricht vollständig. Bei expliziter Grenze endet der Lauf schon am letzten erlaubten Aufruf. */
 async function callTools(setup: RunSetup, progress: Progress, calls: readonly OllamaToolCall[]) {
+  const limit = Math.min(setup.steps ?? STEP_LIMIT, setup.harness?.steps ?? Infinity)
   let skipped = false
   for (const call of calls) {
     let answer: Awaited<ReturnType<typeof callTool>>
     if (setup.signal.aborted) answer = { text: setup.text('ollama.result.interrupted') }
-    else if (progress.steps >= (setup.steps ?? STEP_LIMIT) || !setup.registry) {
+    else if (progress.steps >= limit || !setup.registry) {
       skipped = true
       answer = { text: setup.text('ollama.result.step-limit') }
     } else {
@@ -242,28 +260,38 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
       ...(images && { images: images.map(({ data }) => data) })
     })
   }
-  return skipped
+  return skipped || (setup.harness?.steps !== undefined && progress.steps >= limit)
 }
 
 /**
  * Ob der Prompt das Fenster füllt (G33): Ollama kürzt still und ohne `done_reason: length`, darum gilt ein Prompt ab
  * `WINDOW_FULL` von `num_ctx` als voll. Stark verdichtender Inhalt (Trennlinien, Leerraum) zählt wenige Tokens und
- * löst die Regel nie aus. Ohne Zahl (0) kein Vergleich.
+ * löst die Regel nie aus. Ohne Zahl kein Vergleich.
  */
-export function windowFull(promptTokens: number, limit: number): boolean {
-  return promptTokens > 0 && promptTokens >= limit * WINDOW_FULL
+export function windowFull(promptTokens: number | undefined, limit: number): boolean {
+  return promptTokens !== undefined && promptTokens > 0 && promptTokens >= limit * WINDOW_FULL
+}
+
+/** Fehlt auch nur eine Messung, ist die Summe über alle Runden unbekannt. */
+function addUsage(previous: Progress['usage'], { promptTokens, outputTokens }: OllamaChatDone) {
+  if (!previous || promptTokens === undefined || outputTokens === undefined) return
+  const input = previous.input + promptTokens
+  const output = previous.output + outputTokens
+  if (Number.isSafeInteger(input) && Number.isSafeInteger(output)) return { input, output }
 }
 
 /** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7), auch still gekürzt (G33). */
 function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
   const { promptTokens, outputTokens, doneReason } = done
-  progress.usage.input += promptTokens
-  progress.usage.output += outputTokens
-  const used = promptTokens + outputTokens
+  progress.usage = addUsage(progress.usage, done)
   const limit = setup.contextLength
+  // Auch eine Untergrenze kann ein volles Fenster belegen, ist aber keine Messung.
+  const used = (promptTokens ?? 0) + (outputTokens ?? 0)
+  setup.contextMinimum?.(Math.min(used, limit))
+  const complete = promptTokens !== undefined && outputTokens !== undefined
   setup.emit({
     kind: 'context-usage',
-    usage: { used: Math.min(used, limit), limit, origin: 'reported', measuredAt: Date.now() }
+    usage: complete ? { used: Math.min(used, limit), limit, origin: 'reported', measuredAt: Date.now() } : null
   })
   return windowFull(promptTokens, limit) || doneReason === 'length' || used >= limit
 }
@@ -285,6 +313,7 @@ function brokenOff(
   reason: OllamaReason,
   calls: readonly OllamaToolCall[]
 ): RunEnd {
+  progress.usage = undefined
   const canceled = reason === 'canceled'
   unanswered(setup, calls, canceled ? 'ollama.result.interrupted' : 'ollama.result.broken-off')
   return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reason, setup, progress) }
@@ -311,7 +340,7 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
 /** Ein Lauf ab der Nachricht `prompt`; endet nie mit einer Ausnahme. Der Kontext ist danach gespeichert. */
 export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> {
   const listing = setup.registry && setup.model.tools ? setup.registry.list() : []
-  const tools = offeredTools(listing, setup.readOnly)
+  const tools = protectedTools(offeredTools(listing, setup.readOnly), redactor(setup.harness))
   const progress: Progress = {
     tools,
     offered: new Set(tools.map((tool) => tool.name)),
@@ -324,7 +353,7 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
   let end: RunEnd | undefined
   while (!end) end = await nextRound(setup, progress)
   const saved = await setup.save()
-  const { input, output } = progress.usage
-  if (input || output) setup.emit({ kind: 'usage', inputTokens: input, outputTokens: output })
+  if (progress.answered && progress.usage)
+    setup.emit({ kind: 'usage', inputTokens: progress.usage.input, outputTokens: progress.usage.output })
   return saved || end.kind === 'failed' ? end : { kind: 'failed', reason: 'storage' }
 }

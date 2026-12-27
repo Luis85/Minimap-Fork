@@ -171,6 +171,9 @@ export const nativeChat = {
   failed: 'Task failed',
   runEnds: {
     'step-limit': 'Step limit reached',
+    'time-limit': 'Time limit unsupported or reached',
+    'cost-limit': 'Cost limit unsupported or reached',
+    'redaction-unavailable': 'Redaction patterns unreadable',
     'context-full': 'Context full',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },

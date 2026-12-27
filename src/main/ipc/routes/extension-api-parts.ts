@@ -8,6 +8,7 @@ import { mergeTemplates } from '../../../shared/workflow/templates'
 import { createBoardTickets, localTemplates, readTemplateLists, type Board } from '../../workflow'
 import type { RouteDependencies } from './all'
 import type { ExtensionApiParts } from './extension-api'
+import { extensionInstances } from './extension-api-settings'
 
 type Parts = Pick<
   RouteDependencies,
@@ -22,9 +23,11 @@ type Parts = Pick<
   | 'appFiles'
   | 'log'
   | 'contributions'
+  | 'userExtensions'
+  | 'extensionHost'
 > & { git: Pick<RouteDependencies['git'], 'checkout'> } & {
   nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'>
-} & {
+} & { settings: Pick<RouteDependencies['settings'], 'extensions'> } & {
   board: Pick<Board, 'read' | 'state' | 'watch'>
 }
 
@@ -50,6 +53,7 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
     git: { state: (environment, checkout) => parts.git.checkout.state(environment, checkout) },
     commands: parts.commands,
     extensionProfile,
+    settings: { instanceOf: extensionInstances(parts), extensionSettings: parts.settings.extensions },
     log: parts.log
   }
 }
