@@ -167,6 +167,9 @@ it.each(['einrichten', 'abbrechen'])(
     const branch = 'workspaces/ann'
     const { parts, service, create, stored } = project({}, [[second, {}, branch]])
     const before = stored()
+    const released = vi.fn()
+    const claimed = vi.fn<typeof parts.git.nativeFolders.claimWriter>(async () => ({ value: { dispose: released } }))
+    parts.git.nativeFolders.claimWriter = claimed
     let other: unknown
     const prPersonalGit: PersonalGit = {
       username: async () => 'ann',
@@ -182,11 +185,14 @@ it.each(['einrichten', 'abbrechen'])(
     const answer = await ensurePersonal({ ...parts, ports: { ...parts.ports, prPersonalGit } }, root, service)
     expect(other).toEqual({ reason: 'busy' })
     if (step === 'abbrechen') {
+      expect(claimed).not.toHaveBeenCalled()
       expect(answer).toEqual({ reason: 'unavailable' })
       expect(stored()).toBe(before)
       expect(await create(branch, { reuse: true })).toHaveProperty('value')
     } else {
       expect(answer).toMatchObject({ value: { pr: { branch, title: branch, worktree: second } } })
+      expect(claimed).toHaveBeenNthCalledWith(1, root, second, { kind: 'git' })
+      expect(released).toHaveBeenCalledTimes(2)
       expect(await create(branch, { reuse: true })).toEqual({ reason: 'conflict' })
     }
   }

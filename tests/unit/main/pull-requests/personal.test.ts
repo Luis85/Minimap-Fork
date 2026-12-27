@@ -1,4 +1,5 @@
 import { gitCliOn } from '@src/main/adapters/git-cli/git-cli'
+import { gitEnvironment, spawnGit } from '@src/main/adapters/platform/git-launch'
 import { createNativeFolders } from '@src/main/git/native-folders'
 import { linkedFolders } from '@src/main/git/worktree-list'
 import { pathPlatformFor } from '@src/shared/path-containment'
@@ -26,13 +27,8 @@ import type { PrResult } from '@src/shared/pull-requests'
 import { parseWorktreeList } from '@src/shared/git/worktree-output'
 
 const exec = promisify(execFile)
-const runGit: HostPlatform['runGit'] = async (args, options) => {
-  try {
-    return { ...(await exec('git', [...args], { cwd: options.cwd, windowsHide: true })), exitCode: 0 }
-  } catch {
-    return { reason: 'failed' }
-  }
-}
+const runGit: HostPlatform['runGit'] = (args, { cwd, timeoutMs }) =>
+  spawnGit('git', args, { cwd, timeoutMs, env: gitEnvironment(process.env) })
 function ok<T>(reply: PrResult<T>): T {
   if ('reason' in reply) throw Error(reply.reason)
   return reply.value
@@ -387,3 +383,66 @@ it('sperrt bei Git-Timeout auch Unterordner eines Repositorys und verknüpfte Wo
     await rm(folder, { recursive: true, force: true })
   }
 })
+
+it.each([
+  ['offen', 'conflict'],
+  ['beschädigt', 'damaged'],
+  ['mit Chat', 'busy']
+] as const)(
+  'legt bei einem erst im persönlichen Branch sichtbaren Hindernis nichts an (M2-88): %s',
+  async (kind, reason) => {
+    const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-personal-branch-')))
+    try {
+      const { root, run, parts, ensure } = await repo(folder)
+      const branch = 'workspaces/Luisa'
+      const path = absolutePath(join(folder, 'Kopie'))
+      const entry = '.minimap/pull-requests/pr-alt.md'
+      if (kind === 'mit Chat') {
+        await run(root, 'worktree', 'add', '-b', branch, path)
+      } else {
+        await run(root, 'switch', '-c', branch)
+        await mkdir(join(root, '.minimap', 'pull-requests'), { recursive: true })
+        const stage = kind === 'offen' ? 'design' : 'kaputt'
+        const text = `---\nschema_version: 3\nid: pr-alt\ntitle: Alt\nstage: ${stage}\nbranch: ${branch}\nbase: main\n---\n\n# Alt\n`
+        await writeFile(join(root, entry), text)
+        await run(root, 'add', '--', entry)
+        await run(root, 'commit', '-m', 'Vorhandene Akte')
+        await run(root, 'switch', 'main')
+      }
+      const lease =
+        kind === 'mit Chat' ? await parts.git.nativeFolders.claimWriter(root, path, { kind: 'chat' }) : undefined
+      if (lease && 'reason' in lease) throw Error(lease.reason)
+      const snapshot = async () => ({
+        refs: await run(root, 'for-each-ref'),
+        checkouts: await run(root, 'worktree', 'list', '--porcelain'),
+        status: await run(root, 'status', '--porcelain', '--untracked-files=all'),
+        contexts: await parts.workContexts.as({ kind: 'user' }).list(root),
+        assignments: await parts.workContexts.assignments(root),
+        profile: parts.prProfile.records.read()
+      })
+      try {
+        const before = await snapshot()
+        const answer = await ensure()
+        expect(answer).toMatchObject({ reason })
+        if (reason === 'damaged') expect(answer).toMatchObject({ damage: { file: entry, field: 'stage' } })
+        expect(await snapshot()).toEqual(before)
+      } finally {
+        lease?.value.dispose()
+      }
+      if (!lease) {
+        // Der Branch bleibt erhalten. Eine Akte zu einem anderen Branch hindert die Einrichtung nicht.
+        await run(root, 'switch', branch)
+        const repaired = (await readFile(join(root, entry), 'utf8'))
+          .replace('kaputt', 'design')
+          .replace(branch, 'anders')
+        await writeFile(join(root, entry), repaired)
+        await run(root, 'commit', '-am', 'Reparatur')
+        await run(root, 'switch', 'main')
+      }
+      expect(ok(await ensure()).pr.branch).toBe(branch)
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
+  },
+  60000
+)

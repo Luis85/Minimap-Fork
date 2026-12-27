@@ -3,6 +3,9 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { PersonalGit } from '../ports/personal-git'
 import type { PersonalCreation } from './create'
+import { identityIn } from './damaged-identity'
+import { recordPlace, recordSource } from './record-source'
+import { open } from './workspace'
 import type { PrParts, createPullRequests } from './index'
 
 type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'withPersonal'>
@@ -126,6 +129,19 @@ async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result
   if ('reason' in found) return found.reason === 'unsupported' ? unavailable : found
   return found.value === root ? conflict : readTarget(scope, found.value, saved)
 }
+/** Vor dem Anlegen kann nur der Git-Stand zeigen, welche Akten der künftige Ordner enthält. */
+function permitsRecord(branch: string, name: string, text: string): PrResult<true> {
+  const source = recordSource(recordPlace(name), text)
+  if (!source) return { value: true }
+  const item = 'unread' in source ? source.unread.item : source.item
+  if (item.damage) {
+    const identity = identityIn(text)
+    if (item.branch === branch || identity.branch === branch || identity.doubtful.includes(branch))
+      return { reason: 'damaged', damage: item.damage }
+  }
+  return item.branch === branch && open(item) ? conflict : { value: true }
+}
+
 async function prepareNew(scope: Scope): Promise<Result> {
   const { root, git, service, key, parts } = scope
   const username = await git.username()
@@ -136,9 +152,16 @@ async function prepareNew(scope: Scope): Promise<Result> {
     root,
     scope.project,
     async (make) => {
-      const found = await git.checkout(root, username, () => make.permits(branch, operationId))
+      const found = await git.checkout(
+        root,
+        username,
+        () => make.permits(branch, operationId),
+        (name, text) => permitsRecord(branch, name, text)
+      )
       if ('reason' in found) return found
       if (found.value === root) return conflict
+      const held = await make.reserve(branch, operationId, found.value)
+      if ('reason' in held) return held
       const saved = await provision(scope, found.value, username, operationId, make)
       return 'reason' in saved ? saved : { value: { path: found.value, saved: saved.value } }
     }

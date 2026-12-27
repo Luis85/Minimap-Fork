@@ -2,6 +2,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { isSafeRefName } from '../../shared/git/ref-name'
 import type { PrCreate, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
+import type { CheckoutLease } from '../ports/native-folders'
 import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import type { createProjectLock } from './project-lock'
@@ -13,14 +14,26 @@ import { open, type PrParts, type Workspace } from './workspace'
 export interface PersonalCreation {
   current(): Promise<boolean>
   permits(branch: string, operationId: string): Promise<PrResult<true>>
+  reserve(branch: string, operationId: string, path: AbsolutePath): Promise<PrResult<true>>
   create(input: PrCreate): Promise<PrResult<PullRequest>>
 }
 type Read = (root: AbsolutePath, project: string) => Promise<PrResult<Workspace>>
 
+interface Held {
+  path: AbsolutePath
+  lease: CheckoutLease
+}
+
+/** Bei der persönlichen Anlage hält der Dienst den Ordner bereits selbst bis zur letzten Zuordnung. */
+async function stillFree({ lease }: Held): Promise<boolean> {
+  const valid = await lease.checkWriters?.()
+  return valid?.() ?? true
+}
+
 export function createCreation(parts: PrParts, lock: ReturnType<typeof createProjectLock>, read: Read) {
   const { files, git, workContexts, prProfile } = parts
 
-  async function existing(w: Workspace, input: PrCreate): Promise<PrResult<AbsolutePath>> {
+  async function existing(w: Workspace, input: PrCreate, held?: Held): Promise<PrResult<AbsolutePath>> {
     const path = w.catalog.branches.get(input.branch)
     if (!path) return { reason: 'missing' }
     const assigned = await workContexts.assignments(w.root)
@@ -29,6 +42,10 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
       (link) => link.contextId === input.contextId && link.status === 'present' && link.path === path
     )
     if (!match) return { reason: 'forbidden' }
+    if (held) {
+      if (held.path !== path) return { reason: 'stale' }
+      return (await stillFree(held)) ? { value: path } : { reason: 'busy' }
+    }
     const choices = await git.nativeFolders.list(w.root)
     if (!('value' in choices) || !choices.value.some((choice) => choice.path === path && !choice.busy))
       return { reason: 'busy' }
@@ -92,14 +109,14 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     const found = w.view.items.find((p) => open(p) && p.branch === input.branch)
     return found && duplicate(found, input)
   }
-  async function create(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest>> {
+  async function create(w: Workspace, input: PrCreate, held?: Held): Promise<PrResult<PullRequest>> {
     const { contextId, branch, base } = input
     const failure = await validate(w, input)
     if (failure) return { reason: failure }
     const present = await presentFor(w, input)
     if (present) return present
     const key = files.hash.sha256OfText(JSON.stringify([w.project, contextId, branch, base]))
-    const checkout = input.reuse ? await existing(w, input) : await reserve(w, branch, base, key)
+    const checkout = input.reuse ? await existing(w, input, held) : await reserve(w, branch, base, key)
     if ('reason' in checkout) return checkout
     const path = checkout.value
     const assigned = await workContexts.assign(w.root, contextId, path)
@@ -149,9 +166,10 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     project: string,
     work: (make: PersonalCreation) => Promise<PrResult<T>>
   ): Promise<PrResult<T>> {
+    let held: Held | undefined
     const current = async () => {
       const bound = await workContexts.projectId(root)
-      return 'value' in bound && bound.value === project
+      return 'value' in bound && bound.value === project && (!held || (await stillFree(held)))
     }
     async function onCurrent<U>(action: (w: Workspace) => Promise<PrResult<U>>): Promise<PrResult<U>> {
       if (!(await current())) return { reason: 'stale' }
@@ -161,9 +179,27 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     const make: PersonalCreation = {
       current,
       permits: (branch, operationId) => onCurrent((w) => permits(w, branch, operationId)),
-      create: (input) => onCurrent((w) => create(w, input))
+      reserve: (branch, operationId, path) =>
+        onCurrent(async (w) => {
+          if (held) return { reason: 'busy' }
+          const allowed = await permits(w, branch, operationId)
+          if ('reason' in allowed) return allowed
+          if (w.catalog.branches.get(branch) !== path) return { reason: 'stale' }
+          const claimed = await git.nativeFolders.claimWriter(root, path, { kind: 'git' })
+          if ('reason' in claimed) return { reason: 'busy' }
+          held = { path, lease: claimed.value }
+          return { value: true }
+        }),
+      create: (input) => onCurrent((w) => create(w, input, held))
     }
-    return lock.now(project, () => work(make)) ?? { reason: 'busy' }
+    const run = async () => {
+      try {
+        return await work(make)
+      } finally {
+        held?.lease.dispose()
+      }
+    }
+    return lock.now(project, run) ?? { reason: 'busy' }
   }
   return { create, permits, withPersonal }
 }
