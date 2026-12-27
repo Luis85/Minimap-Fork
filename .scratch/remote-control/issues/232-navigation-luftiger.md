@@ -26,11 +26,11 @@ Der Nutzer am 26.12.2026 zu denselben Bildern wie in 231: „Mir gefällt auch d
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau sieht der Nutzer am Handy einen Entwurf mit Wörtern und einen ohne und wählt.
+- [x] Vor dem Bau sieht der Nutzer am Handy einen Entwurf mit Wörtern und einen ohne und wählt.
   - Prüfung: review · Clickdummy · Nutzer
 - [ ] Zwischen Inhalt und Navigation steht keine Linie und kein Kasten. Der gewählte Reiter ist an Kapsel und Zeichen zu erkennen, auch ohne Farbe.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
-- [ ] Jeder Reiter hat einen Namen für Vorleser, auch wenn kein Wort dasteht, und ein Ziel von mindestens 44 px.
+- [x] Jeder Reiter hat einen Namen für Vorleser, auch wenn kein Wort dasteht, und ein Ziel von mindestens 44 px.
   - Prüfung: critical · Komponententest
 - [ ] Die Zahl, wie viele dich brauchen, bleibt am Reiter lesbar und verdeckt kein Zeichen.
   - Prüfung: standard · Komponententest und Bilder
@@ -47,3 +47,4 @@ Der Nutzer am 26.12.2026 zu denselben Bildern wie in 231: „Mir gefällt auch d
 - 26.12.2026, Projektleitung: Der Nutzer hat am Clickdummy 1 gewählt (Reiter mit Wörtern). Bauen nach 133.
 - 27.12.2026, Projektleitung: **Entschieden, anders als am 26.12.2026.** Der Nutzer hat den Clickdummy am iPhone in Remote Control geöffnet und gewählt: Leiste **n2**, nur Zeichen, keine Wörter. Der gewählte Reiter liegt in der Kapsel. Umso wichtiger sind die Kriterien zum Namen für Vorleser und zum Erkennen ohne Farbe. Bauen nach 133.
 - 27.12.2026, Umsetzung: **Gebaut** als n2, örtlich auf `halt/232`, noch nicht gepusht; Kriterien nach grüner CI. In Chromium gemessen: 56 px hoch (vorher 57), quer 44 px; Ziele 75 × 48 px bei 390 und 61 × 48 px bei 320. Den gewählten Reiter zeigen Kapsel, hellere Farbe und kräftigerer Strich; wer mit eigenen Farben liest, sieht statt der Kapsel einen Rand. Der Name steht für Vorleser da, mit der Maus beim Zeigen. Offen: der Balken von iOS am iPhone und der Styleguide in #386, der noch Wörter verlangt.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 3 belegt. Offen: 6: Der Styleguide verlangt noch Wörter. 2, 4, 5: Bilder und iPhone.

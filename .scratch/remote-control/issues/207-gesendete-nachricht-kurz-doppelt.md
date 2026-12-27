@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 207: Eine gesendete Nachricht steht kurz doppelt im Verlauf
@@ -8,7 +9,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-010 · Verwandt: 28 (eigener Text steht sofort da), 58 (ohne Flackern), 64 (Nachricht nach dem Lauf), 202 und 206 (ändern ebenfalls das Senden)
 
@@ -66,3 +67,4 @@ Im Test: Der neue Verlauf mit der Nachricht kommt an, bevor die Antwort auf das 
 - 26.12.2026, Projektleitung: angenommen. Kommt vor 202 und 206, weil alle drei das Senden ändern. Abgleich über die Kennung des Auftrags, nicht über den Text.
 - 26.12.2026, Umsetzung: Gebaut. Die Kennung, die das Handy jedem Senden mitgibt, ist jetzt auch die des Auftrags im Verlauf und in der Warteschlange; der Rechner nennt sie mit dem Verlauf. Sobald sie dort steht, verschwindet die eigene Zeile „unterwegs“, vorher nie, auch nicht, wenn das Nachladen scheitert. Nebenbei gilt dieselbe Kennung nun auch nach einem Neustart der App: Noch einmal geschickt, geht der Auftrag nicht noch einmal ab. Eine Terminal-Session zeigt den Bildschirm statt eines Verlaufs, dort gab es nichts Doppeltes. Bilder und Dateien gehen denselben Weg.
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `5fe98d415e` ([Lauf 51973853913](https://github.com/MichaelKayos/Minimap/actions/runs/51973853913)) mit Unit-Tests und E2E unter Linux. Die Tests mit Bild und Datei (`Images.test.ts`) kamen danach dazu und sind örtlich grün.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

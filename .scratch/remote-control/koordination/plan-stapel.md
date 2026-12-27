@@ -57,3 +57,16 @@ Schon gebaut: 296 · 287, 284, 293, 299 · 306, 155, 157 · 156. Danach: 288, 28
 | Feedback | Wünsche und Fehler aufnehmen | `feedback.md` |
 
 **Ein schwerer Lauf zur Zeit:** Vitest über mehr als ein paar Dateien, vue-tsc, Builds und E2E laufen am Rechner nur unter der gemeinsamen Sperre `flock ~/.cache/minimap-schwerer-lauf.lock <befehl>`. Das gilt für Umsetzung, Ausbau und Integration.
+
+## Gelernt, für #386
+
+Aus Etappe 1 (#385) bewusst weggelassen, am 27.12.2026. Für die Sitemap nur wieder aufnehmen, wenn es jemandem fehlt:
+
+- eigener Gedankenbaum neben Übersicht und Mindmap
+- Draft-PR ohne Änderungen
+- Pull Request ab einer älteren Antwort
+- Querverweise zwischen Chats von Hand
+- eigene Ansicht „Pfad“ (Entscheidung des Nutzers)
+- Zoomen der Karte
+
+Entschieden: Liste und Karte zeigen denselben Baum; Pull Requests sind nur auf der Karte eigene Knoten.

@@ -21,7 +21,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 
 - [ ] Koppeln, „getrennt“ und „neue Fassung“ sehen aus wie in `#Z1` und `#UC11`; Hinweise liegen über allem und lassen sich schließen.
   - Prüfung: review · Bilder · manual
-- [ ] Unter `src/renderer/src/phone/` gibt es keine eigenen Knöpfe, Felder und Blätter mehr neben Nuxt UI, außer den im Design-System genannten Ausnahmen.
+- [ ] Unter `src/renderer/src/phone/` gibt es keine eigenen Knöpfe, Felder und Blätter mehr neben Nuxt UI, außer den im Design-System genannten Ausnahmen und eigenen Bausteinen, die nach Entscheidung der Projektleitung bleiben und dort mit Grund eingetragen sind.
   - Prüfung: standard · Suche im Quelltext
 - [ ] Der Nutzer hat die ganze Seite am eigenen iPhone durchgespielt und angenommen.
   - Prüfung: review · am Gerät · Nutzer
@@ -42,3 +42,5 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Geprüft:** Handytests 562 (dom) und 118 (ohne DOM) grün; ESLint ohne Typwissen, `quality:static`, Regeln `gestaltung` und `feste-texte`, Bausatz grün. Im Browser bei 390 und 320 px auf Deutsch und Englisch: Koppeln, falscher Code, Chats, Chat, Blatt, getrennt; „neue Fassung“ nur auf Deutsch. Nichts abgeschnitten, Ziele ab 44 px. Kontrast gemessen ab 7,46 zu 1; die Koppelansicht nur angesehen, nicht gemessen.
   - **Typen:** Die geänderten Komponenten sind mit `vue-tsc` in Teilen fehlerfrei, die Testdateien mit `tsc` und Platzhalter für `.vue`.
   - **Offen:** E2E, iPhone.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft: noch kein Kriterium ganz belegt. Offen: 5: Kontrast der Koppelansicht. 4: E2E. 2: Eigene Bausteine bleiben nach Entscheidung der Projektleitung; das Kriterium schließt sie noch aus. 1, 3, 6: Bilder, Nutzer, Durchsicht.
+- 27.12.2026, Projektleitung: Kriterium zu eigenen Bausteinen an die Entscheidung angepasst.
