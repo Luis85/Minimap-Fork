@@ -4,7 +4,7 @@
  * des Handys Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
+import type { RemoteProvider, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
 import { shortMemory } from '../../shared/util/short-memory'
 import type { RemoteStarts } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
@@ -21,7 +21,7 @@ import { sessionStarter } from './session-start'
 interface StartsParts {
   sessions: NativeSessions
   sources: RemoteSources
-  remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf' | 'allowedProject'>
   projects: ReturnType<typeof openProjectIds>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
@@ -36,7 +36,15 @@ interface StartsParts {
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
 const FRESH_MS = 5000
 
-export function remoteStarts(parts: StartsParts): RemoteStarts {
+type Connections = Pick<RemoteProvider, 'id' | 'state'>[]
+
+export interface DeviceStarts extends Pick<RemoteStarts, 'start'> {
+  worktree(project: string): Promise<boolean>
+  connection(project: string): Promise<Connections | undefined>
+  capabilities(project: string): Promise<RemoteProvider[] | undefined>
+}
+
+export function remoteStarts(parts: StartsParts): DeviceStarts {
   const { sessions, sources, remote, projects, current, gate, begun, continued, inPull } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
@@ -45,21 +53,35 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     providers,
     worktrees,
     platform: sources.pathPlatform,
+    allowed: remote.allowedProject,
     pageOf: (root) => (current() ? remote.pageOf(root) : undefined),
     gate,
     log: sources.log
   })
-  const reading = shortMemory<RemoteOffer>(() => FRESH_MS, sources.clock.now)
-
-  async function read(root: AbsolutePath): Promise<RemoteOffer> {
-    const [worktree, offered] = await Promise.all([worktrees.available(root).catch(() => false), providers.list(root)])
-    return { worktree, providers: offered }
+  const connected = shortMemory<Connections>(() => FRESH_MS, sources.clock.now)
+  const offered = shortMemory<RemoteProvider[]>(() => FRESH_MS, sources.clock.now)
+  const available = shortMemory<boolean>(() => FRESH_MS, sources.clock.now)
+  const states = (root: AbsolutePath) => connected(root, () => providers.connections(root))
+  async function worktree(id: string) {
+    const project = await projects.checked(id)
+    return !!project && available(project.path, () => worktrees.available(project.path).catch(() => false))
   }
+  async function connection(id: string) {
+    const project = await projects.checked(id)
+    return project && states(project.path)
+  }
+  async function capabilities(id: string) {
+    const project = await projects.checked(id)
+    if (!project) return
+    const root = project.path
+    return offered(root, async () => providers.list(root, await states(root)))
+  }
+
   const messageOf = (root: AbsolutePath, prompt: string, source: ContinuationSource | undefined) => async () =>
     source ? continued(source, root, prompt) : { value: prompt }
 
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
-    const environment = projects.projectOf(input.project)
+    const environment = await projects.checked(input.project)
     if (!environment) return { reason: 'closed' }
     const { request, provider, model, effort, profile, folder } = input
     const root = environment.path
@@ -75,12 +97,5 @@ export function remoteStarts(parts: StartsParts): RemoteStarts {
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
   }
 
-  return {
-    projects: projects.list,
-    async offer(id) {
-      const environment = projects.projectOf(id)
-      return environment && reading(environment.path, () => read(environment.path))
-    },
-    start
-  }
+  return { worktree, connection, capabilities, start }
 }
