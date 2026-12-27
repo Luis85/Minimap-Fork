@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 279: Backlog: Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge
 
 **What to build:** Jede Zeile eines Pull Requests im Backlog beginnt mit dem PR-Symbol in der Farbe seines Status, wie auf GitHub. Seine Stufe steht als farbiges Badge darunter.
@@ -38,21 +42,21 @@ Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot
 
 ## Abnahmekriterien
 
-- [ ] Vor jedem Titel eines Pull Requests im Backlog steht das Symbol seines Status in seiner Farbe. Das Wort „Offen“ oder „Entwurf“ entfällt in der Zeile.
+- [x] Vor jedem Titel eines Pull Requests im Backlog steht das Symbol seines Status in seiner Farbe. Das Wort „Offen“ oder „Entwurf“ entfällt in der Zeile.
   - Prüfung: standard · Komponententest je Status · Nutzer
-- [ ] Die Status unterscheiden sich auch in der Form des Symbols, nicht nur in der Farbe. Vorleser hören den Status als Wort.
+- [x] Die Status unterscheiden sich auch in der Form des Symbols, nicht nur in der Farbe. Vorleser hören den Status als Wort.
   - Prüfung: standard · Komponententest · manual
-- [ ] Jede Zeile mit bekannter Stufe zeigt sie als farbiges Badge mit Wort, in jeder Gruppe und Sortierung. Ohne Stufe steht kein leeres Badge da.
+- [x] Jede Zeile mit bekannter Stufe zeigt sie als farbiges Badge mit Wort, in jeder Gruppe und Sortierung. Ohne Stufe steht kein leeres Badge da.
   - Prüfung: standard · Komponententest je Stufe und Gruppe · Nutzer
 - [ ] Alle fünf Stufen sind nebeneinander zu unterscheiden, und keine sieht aus wie ein Status, eine CI-Angabe oder „Braucht dich“. Bilder aller Stufen und Status liegen dem Nutzer vor dem Merge vor.
   - Prüfung: review · Bilder bei 390 px · Nutzer
 - [ ] Text im Badge hat mindestens 4,5 zu 1 Kontrast, Symbole mindestens 3 zu 1, in jedem Farbschema der Handyseite.
   - Prüfung: standard · Messung · manual
-- [ ] Nummer und Alter bleiben lesbar. Was sonst in der Zeile steht, regelt 315: Titel in einer Zeile, CI und Blocker nur als Besonderheit in der dritten.
+- [x] Nummer und Alter bleiben lesbar. Was sonst in der Zeile steht, regelt 315: Titel in einer Zeile, CI und Blocker nur als Besonderheit in der dritten.
   - Prüfung: standard · Test im Browser bei 390 und 320 px · manual
-- [ ] Der Kopf eines geöffneten Pull Requests zeigt Status und Stufe mit demselben Symbol und demselben Badge. Der volle Titel ist dort zu lesen; bei langen Titeln darf der Kopf höher werden (320).
+- [x] Der Kopf eines geöffneten Pull Requests zeigt Status und Stufe mit demselben Symbol und demselben Badge. Der volle Titel ist dort zu lesen; bei langen Titeln darf der Kopf höher werden (320).
   - Prüfung: standard · Komponententest, Bild · Nutzer
-- [ ] Symbole, Farben und Stufen sind an einer Stelle festgelegt; Gemergt und Geschlossen gehören dazu, damit andere Ansichten sie übernehmen können.
+- [x] Symbole, Farben und Stufen sind an einer Stelle festgelegt; Gemergt und Geschlossen gehören dazu, damit andere Ansichten sie übernehmen können.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -66,3 +70,4 @@ Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot
   - Die Stufe Review hat wie im Clickdummy ein helles Blau. Das Workflow-Board hatte dafür keinen Ton: Moosgrün läge zu nah am Grün für „Offen“, Violett heißt „gemergt“. Der neue Ton gilt nur für dieses Badge.
   - Lässt sich eine Akte nicht lesen und hat sie keine Nummer, steht ein Fragezeichen mit dem Wort „Unbekannt“ für Vorleser da.
 - 27.12.2026, Feedback: Das erweiterte Konzept (FB-118) ändert an Symbol und Badge nichts. Neu sind nur die Wörter, auch für Vorleser: „Arbeit“ statt „Pull Request“, „Übernommen“ statt „Gemergt“. Das regelt 323.
+- 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: Bilder beim Nutzer, und der Kontrast für „gemergt“ und „geschlossen“ ist nicht gemessen, weil die Liste sie noch nicht zeigt.

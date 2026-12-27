@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:59 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag vom 28.12., 00:21 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -10,12 +10,13 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Rot auf `2cf5b2d6d9`:** meine Schuld, die Vorlage des Projekt-Kits war nach 312 nicht neu gebaut. Behoben. Der Test läuft ab jetzt vor jedem Push mit.
 
-**Gepusht:** die Behebung zusammen mit 279, 280, 315 und 323. Handytests, Regeltests, ESLint und Typen sind örtlich grün. Bilder mit den neuen Wörtern liegen unter denselben Namen in `bilder/279-*.png`.
+**Grün und in der App:** `aeea5bf88c` mit 312, 279, 280, 315 und 323. Belegte Kriterien sind abgehakt, der Rest steht je Ticket im Kommentar.
 
-**Als Nächstes, jeweils eigener Push:**
-1. **313, Schritt 4:** `git status` nur bei Anlass, je Ordner nie zweimal zugleich. Gebaut und örtlich grün; Zahlen und Grenze im Ticket.
-2. **313, Schritt 3:** Verläufe seltener sichern.
-3. Danach 316, im Wechsel mit 156, 275 und 288.
+**Gepusht, CI läuft:** `17fc52b1d6` mit 313, Schritt 4 (`git status` nur bei Anlass). Nach dem Update misst ein Lauf von selbst fünf Minuten in der laufenden App, nur von außen.
+
+**Gebaut, wartet auf diese Messung:** 313, Schritt 3. Neue Textstücke landen weiter nach 250 ms auf der Platte, aber in einer kleinen Datei neben der großen: rund 6 statt 415 ms je Sicherung. Der Test mit hartem Abbruch ist grün. Eine Grenze beim Rückfall auf eine ältere Fassung steht im Ticket.
+
+**Danach:** 316, im Wechsel mit 156, 275 und 288. `main` hole ich über #357, sobald #369 grün ist, und nehme es mit einem ohnehin fälligen Push nach #372.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 

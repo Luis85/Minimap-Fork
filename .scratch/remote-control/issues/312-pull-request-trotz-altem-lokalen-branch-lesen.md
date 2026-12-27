@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 312: Ein alter lokaler Branch nimmt dem Pull Request Prüfungen und Diskussion
 
 **What to build:** Die Seite eines Pull Requests zeigt den Stand von GitHub, auch wenn der gleichnamige Branch auf dem Rechner älter ist. Eine Abweichung ist ein ruhiger Hinweis, kein Fehler.
@@ -39,19 +43,19 @@ Prüfungen, Diskussion und Änderungen von GitHub stehen da. Weicht der Rechner 
 
 ## Abnahmekriterien
 
-- [ ] Ist der lokale Branch nur älter als der auf GitHub, erscheinen Änderungen, Prüfungen und Diskussion des Stands auf GitHub, ohne Hinweis.
+- [x] Ist der lokale Branch nur älter als der auf GitHub, erscheinen Änderungen, Prüfungen und Diskussion des Stands auf GitHub, ohne Hinweis.
   - Prüfung: critical · Test mit echtem Git
-- [ ] Dasselbe gilt, wenn nur das Ziel lokal älter ist.
+- [x] Dasselbe gilt, wenn nur das Ziel lokal älter ist.
   - Prüfung: critical · Test mit echtem Git
-- [ ] Hat der Rechner eigene, nicht gepushte Commits, steht der Stand von GitHub da und dazu ein Satz wie „Auf dem Rechner liegen 2 Commits, die noch nicht auf GitHub sind“.
+- [x] Hat der Rechner eigene, nicht gepushte Commits, steht der Stand von GitHub da und dazu ein Satz wie „Auf dem Rechner liegen 2 Commits, die noch nicht auf GitHub sind“.
   - Prüfung: critical · Test mit echtem Git, Komponententest · Nutzer
-- [ ] Wurde der Branch auf GitHub umgeschrieben, steht der Stand von GitHub da, und ein Satz sagt es. „Erneut versuchen“ steht nur, wo es helfen kann.
+- [x] Wurde der Branch auf GitHub umgeschrieben, steht der Stand von GitHub da, und ein Satz sagt es. „Erneut versuchen“ steht nur, wo es helfen kann.
   - Prüfung: standard · Komponententest
-- [ ] Das Lesen verändert weder lokalen Branch noch Arbeitsordner.
+- [x] Das Lesen verändert weder lokalen Branch noch Arbeitsordner.
   - Prüfung: critical · Test mit echtem Git
-- [ ] Freigeben und Mergen prüfen weiter gegen genau den Commit, den man sieht. Eine Abweichung darf keine Freigabe erschleichen.
+- [x] Freigeben und Mergen prüfen weiter gegen genau den Commit, den man sieht. Eine Abweichung darf keine Freigabe erschleichen.
   - Prüfung: critical · vorhandene Tests, Unit-Test
-- [ ] Die Ansicht am Rechner verhält sich gleich.
+- [x] Die Ansicht am Rechner verhält sich gleich.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -64,3 +68,4 @@ Prüfungen, Diskussion und Änderungen von GitHub stehen da. Weicht der Rechner 
   - Sieben Fälle laufen mit echtem Git, jeder vergleicht vorher und nachher Branches, `HEAD` und Arbeitsordner.
   - **Schreiben bleibt streng, mit einer Folge:** Vor dem Mergen zählt weiter der lokale Branch. Ist er älter als der gezeigte Stand, lehnt Minimap mit „veraltet“ ab, bis er nachgezogen ist. Das war vorher auch so.
   - **Grenze:** Ob ein Branch umgeschrieben wurde, liest Minimap aus dem örtlichen Verlauf des geholten Branches. Fehlt der, erscheint nur die Zahl der eigenen Commits. Bei Forks ebenso.
+- 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Belegt mit echtem Git. Das strenge Freigeben und Mergen belegen zwei eigene Tests: Ein anderer Stand bei GitHub reicht nicht zum Mergen, und offene Änderungen sprechen weiter gegen eine Freigabe.

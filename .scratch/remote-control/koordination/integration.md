@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** CI von #369 auf dem neuen Bezugspunkt. Die sieben Pull Requests ab #385 sind nachgezogen.
+**In Arbeit:** nichts bei der Integration. #369 ist auf dem Bezugspunkt grün, #383 bis #386 sind nachgezogen und grün. Als Nächstes holt die Umsetzung #369 in #357.
 **Bezugspunkt:** #369 auf `2fb25bd0f96b62c6df3bfd97a357ffa62fe37b4d` (28.12.2026), enthält `main` bis `6d46a03022` samt aufgeräumtem Backlog
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -46,7 +46,7 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 `2fb25bd0f9` holt `main` nach #369 (Ja des Nutzers im Chat der Integration). Nur Tickets, Entwürfe und Doku, kein Code der App.
 
-- **Umsetzung:** Ist #369 grün, bitte `2fb25bd0f9` in #357 mergen und, wenn #357 grün ist, #357 in #372. Beides geht ohne Konflikt. `main` nirgends einzeln holen.
+- **Umsetzung:** #369 ist grün. Bitte jetzt `2fb25bd0f9` in #357 mergen und, wenn #357 grün ist, mit dem nächsten fälligen Push in #372. Beides geht ohne Konflikt. `main` nirgends einzeln holen.
 - **Cloud:** Die nächste Lieferung für #369 muss auf `2fb25bd0f9` aufbauen.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
