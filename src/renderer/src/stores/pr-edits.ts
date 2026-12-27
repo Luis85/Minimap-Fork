@@ -75,11 +75,16 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
     return (): boolean => {
       const current = edits.value.get(at) ?? NO_EDITS
       if (confirmed.get(at) !== saved) return false
-      if (fields.some((field) => current[field]?.held !== sent[field]?.held || (saved[field] ?? 0) >= request))
-        return false
-      for (const field of fields) saved[field] = request
-      put(at, withoutSent(current, sent, action))
-      return at === key(id)
+      // Eine spätere Wahl gilt nur für ihr Feld. Die anderen behalten den gespeicherten
+      // Stand als Grundlage für alles, was seit dem Absenden hinzugekommen ist.
+      const accepted = fields.filter(
+        (field) => current[field]?.held === sent[field]?.held && (saved[field] ?? 0) < request
+      )
+      if (!accepted.length) return false
+      for (const field of accepted) saved[field] = request
+      const part = Object.fromEntries(accepted.flatMap((field) => (sent[field] ? [[field, sent[field]]] : [])))
+      put(at, withoutSent(current, part, action))
+      return accepted.length === fields.length && at === key(id)
     }
   }
 

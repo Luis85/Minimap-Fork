@@ -80,3 +80,22 @@ it('bucht die Zusage in A, ohne nach der Rückkehr das Formular zu schließen', 
   expect(await saving).toBe(false)
   expect(usePrEditsStore().editsOf(record.id).description).toMatchObject({ from: 'Eins', to: 'Eins' })
 })
+
+it.each(['keep', 'take'] as const)('bestätigt trotz späterer Wahl (%s) nur die noch passenden Felder', (choice) => {
+  const drafts = usePrEditsStore()
+  drafts.open(record, ['title'])
+  drafts.input(record, 'title', 'Titel 1')
+  drafts.input(record, 'description', 'Eins')
+  const done = drafts.beginSave(record.id, ['title', 'description'], { ...edit('Eins'), title: 'Titel 1' })
+  folder('B')
+  folder('A')
+  drafts.input(record, 'title', 'Titel 2')
+  drafts.input(record, 'description', 'Mein Entwurf')
+  drafts[choice](record.id, 'description', 'Fremd')
+  const chosen = drafts.editsOf(record.id).description
+  expect(chosen).toMatchObject({ from: 'Fremd', to: choice === 'take' ? 'Fremd' : 'Mein Entwurf' })
+  expect(done()).toBe(false)
+  const current = drafts.editsOf(record.id)
+  expect(current.description).toBe(chosen)
+  expect(current.title).toMatchObject({ from: 'Titel 1', to: 'Titel 2' })
+})
