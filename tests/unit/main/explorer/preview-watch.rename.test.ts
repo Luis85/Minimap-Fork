@@ -235,3 +235,41 @@ it.each([true, false])(
     expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
   }
 )
+
+it('kontrolliert beim Nachlesen mit neuerem Stempel auch den Ersatz und dessen Schreibschutz', async () => {
+  const { shown, stat, readBytes, rename, disk } = await watch()
+  const old = { ...replacement, identity: path, stamp: 'g1' }
+  stat
+    .mockResolvedValueOnce(old)
+    .mockResolvedValueOnce({ ...old, stamp: 'g2' })
+    .mockResolvedValue({ ...replacement, writable: false })
+  readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
+  await vi.advanceTimersByTimeAsync(500)
+  expect.soft(shown.at(-1)).toMatchObject({ text: 'Ersatz', readOnly: true })
+  await rename()
+  await disk.createExclusive(root, other, bytes('Ersatz').data)
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
+})
+
+it('verwirft zwei überholte Lesungen und wartet bis zum nächsten Blick', async () => {
+  const { shown, stat, readBytes } = await watch()
+  const old = { ...replacement, identity: path, stamp: 'g1' }
+  stat
+    .mockResolvedValueOnce(old)
+    .mockResolvedValueOnce(old)
+    .mockResolvedValueOnce(replacement)
+    .mockResolvedValue({ ...replacement, stamp: 'g3', identity: 'neu', writable: false })
+  readBytes
+    .mockResolvedValueOnce(failed)
+    .mockResolvedValueOnce(bytes('Veraltet'))
+    .mockResolvedValueOnce(bytes('Auch veraltet'))
+    .mockResolvedValue(bytes('Aktuell'))
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
+  expect(readBytes).toHaveBeenCalledTimes(4)
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Aktuell', readOnly: true })])
+})

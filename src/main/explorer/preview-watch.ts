@@ -197,19 +197,28 @@ export function watchPreview(
       : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
   }
 
+  // Auch bei neuem Stempel kann der Pfad während des Nachlesens den Besitzer wechseln.
+  // Nur eine bestätigte Kennung und Schreibfreigabe gehören zum gelesenen Text. Nach
+  // einem zweiten Wechsel warten wir auf den nächsten Blick.
+  async function afterBlock(next: PreviewCheck | undefined) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!markdown || next?.identity === undefined) return next
+      next.recovered ??= await read()
+      if (next.recovered.kind !== 'text') return next
+      const current = await checkFile(next.stamp)
+      if (sameCheck(next, current)) return next
+      next = current
+    }
+    return undefined
+  }
+
   const poller = poll<PreviewCheck>({
     // Ein eigenes Schreiben vor oder während des Lesens macht den Versuch ungültig.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
       if (busy) return undefined
       const check = await checkFile(stamp)
-      if (!retry) return check
-      const next = await retry(check)
-      if (!markdown || next?.recovered?.kind !== 'text' || next.identity === undefined) return next
-      // Beim Ende einer Lesesperre kann schon eine andere Datei am Pfad liegen.
-      // Nur bei gleicher Kennung und gleichen Rechten gehört der gelesene Text zum geprüften Stand.
-      const current = await checkFile(stamp)
-      return sameCheck(next, current) ? next : current
+      return retry ? afterBlock(await retry(check)) : check
     },
     same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
     async apply(check, live) {
