@@ -77,6 +77,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 27.12., 17:07 UTC. Bei dateien/99 wählte `vitest --changed` 912 Dateien aus, darunter keine unter `tests/unit/main/app/`. Bei einem Übergang zwischen Oberfläche und Hauptprozess zusätzlich die betroffenen Tests zur Fenstersteuerung und zum App-Start direkt aufrufen.
 - 27.12., 15:40 UTC. Trotz freier Gigabytes wurden freie Dateieinträge knapp. Allein Grafik-Caches abgeschlossener App-Proben belegten über 22.000 Einträge. Vor langen Prüfläufen zusätzlich die freien Inodes ansehen. Nur eigene erzeugte Caches nach Abschluss und gesicherter Kontrolle wegräumen, die Belege behalten.
 - 27.12., 14:40 UTC. Zwei Editor-Modelle am selben JSON-Speicher zeigten den Verlust einer Sicherung, den unterschiedliche Beispieltexte verdeckt hatten. Bei konkurrierenden Fassungen auch gleichen Inhalt mit verschiedenen Revisionen sowie verzögerte Antworten prüfen.
 - 27.12., 13:45 UTC. Eine reine Standmeldung wartete hinter Vorabprüfung und Build länger als eine Stunde auf `check:push`. Empfehlung · Koordination vor langen Prüfläufen aktualisieren und die Meldung direkt nach jeder Lieferung im selben geprüften Befehl vorbereiten.
