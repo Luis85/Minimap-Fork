@@ -9,16 +9,12 @@ import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
+import type { DeviceOrder } from '../ports/device-orders'
 import { ownerOptions, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { NativeItem } from './sources'
 
-/** Eine Kopplung gilt nach Annahme auch ohne Verbindung und ohne Fenster, bis sie endet. */
-export interface DeviceOrder {
-  id: string
-  valid(): boolean
-  expired(): void
-}
+export type { DeviceOrder }
 
 const steering = new WeakSet<NativeItem>()
 

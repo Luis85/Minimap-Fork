@@ -6,16 +6,13 @@ import { createStateSource } from '../page/state-source'
 import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
+import type { DeviceOrder, DeviceStarts, DeviceWriter } from '../ports/device-orders'
 import type { Disposable } from '../ports/disposable'
 import type { PairedDevices, PairedDevice } from '../ports/remote-control'
 
 export interface DeviceTargets {
-  writer?: (
-    id: string,
-    current: () => boolean,
-    order: import('../device-sessions/native-chat').DeviceOrder
-  ) => ReturnType<typeof import('../device-sessions/native-chat').nativeAccess> | undefined
-  starts?: import('../device-sessions/starts').DeviceStarts
+  writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
+  starts?: DeviceStarts
   pulls?: Pick<ReturnType<typeof import('../device-sessions/pull-backend').createPullBackend>, 'list' | 'inspect'>
   sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
