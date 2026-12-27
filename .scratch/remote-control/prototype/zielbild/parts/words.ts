@@ -1,5 +1,5 @@
 /** Die Wörter und Farbrollen für Stände. Jeder Stand hat ein Wort und ein Zeichen; die Farbe kommt nur dazu. */
-import type { Agent, ContextReading, Pull, PullPhase, Status, Ticket, Watcher } from '../data'
+import type { Agent, Chat, ContextReading, Pull, PullPhase, Status, Ticket, Watcher } from '../data'
 
 /** Den Kreis, seinen Namen und „Stand“ aus derselben Messung ableiten (273). */
 export function describeContext({ context, estimated, lastKnown }: ContextReading) {
@@ -21,6 +21,12 @@ export const statusWords: Record<Status, Word> = {
   running: { label: 'läuft', color: 'info', icon: 'i-lucide-play' },
   ready: { label: 'frei', color: 'success', icon: 'i-lucide-check' },
   ended: { label: 'beendet', color: 'neutral', icon: 'i-lucide-square' }
+}
+
+/** Im Archiv bleiben die letzte Fassung und ihre Herkunft lesbar (248). */
+export const archivedWord: Word = { label: 'archiviert', color: 'neutral', icon: 'i-lucide-archive' }
+export function chatWord(chat: Chat): Word {
+  return chat.archived ? archivedWord : statusWords[chat.status]
 }
 
 export const phaseWords: Record<PullPhase, Word> = {
@@ -46,6 +52,7 @@ export const checkWords: Record<Pull['checks'], Word> = {
 }
 
 export const ticketWords: Record<Ticket['state'], Word> = {
+  review: { label: 'zur Prüfung', color: 'info', icon: 'i-lucide-eye' },
   open: { label: 'offen', color: 'neutral', icon: 'i-lucide-circle' },
   building: { label: 'in Arbeit', color: 'info', icon: 'i-lucide-play' },
   done: { label: 'erledigt', color: 'success', icon: 'i-lucide-check' }

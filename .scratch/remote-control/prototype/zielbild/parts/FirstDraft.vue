@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { agentBlock, assistant, revision, sendToStudio, startBlock } from '../first-project'
 import { back, go, s } from '../store'
 import NativeField from './NativeField.vue'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from './ScreenBody.vue'
 import ScreenTop from './ScreenTop.vue'
 
@@ -38,11 +39,11 @@ const blocked = computed(() => startBlock.value || agentBlock.value)
       </template>
     </div>
   </ScreenBody>
-  <div class="grid gap-1 border-t border-default p-3">
+  <ScreenDock class="form-actions grid">
     <UButton v-if="editing" block :disabled="!!blocked || !first.criterion.trim()" @click="sendToStudio">{{
       revision ? 'Neue Fassung prüfen' : 'Prüfchat starten'
     }}</UButton>
     <UButton v-else-if="revision" block @click="go('C3', revision.chat)">Prüfchat öffnen</UButton>
     <UButton block variant="ghost" color="neutral" @click="back">Zum Gespräch</UButton>
-  </div>
+  </ScreenDock>
 </template>

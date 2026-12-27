@@ -6,7 +6,7 @@ import BottomSheet from '../parts/BottomSheet.vue'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, here, newId, s, say } from '../store'
+import { go, here, newId, projectRepo, s, say } from '../store'
 
 const thread = computed(() => s.threads.find(({ id }) => id === here.value.id))
 const choice = computed({
@@ -81,7 +81,12 @@ const doOrder = (state: 'running' | 'stopped') => {
 <template>
   <template v-if="thread">
     <ScreenTop :title="thread.title">mit {{ thread.agent }}</ScreenTop>
-    <ScreenBody :at-end="thread.letters.length + (sendChoice ? '-wahl' : '')">
+    <ScreenBody
+      role="region"
+      aria-label="Nachrichtenverlauf"
+      tabindex="0"
+      :at-end="thread.letters.length + (sendChoice ? '-wahl' : '')"
+    >
       <div role="log" aria-label="Nachrichten" class="grid gap-3 p-4">
         <article
           v-for="(letter, index) in thread.letters"
@@ -165,7 +170,7 @@ const doOrder = (state: 'running' | 'stopped') => {
     <BottomSheet
       :open="!!checking"
       title="Öffentlich teilen?"
-      :description="`Öffentlich für alle auf beispiel/${thread.project}. Zurückholen lässt sich die Nachricht nicht.`"
+      :description="`Öffentlich für alle auf ${projectRepo(thread.project)}. Zurückholen lässt sich die Nachricht nicht.`"
       @update:open="checking = undefined"
     >
       <p class="rounded-lg border border-default bg-muted p-3">{{ checking }}</p>

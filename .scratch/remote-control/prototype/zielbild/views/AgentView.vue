@@ -2,11 +2,12 @@
 /** Ein Agent (E3). Jede Änderung nimmt die Freigabe zurück; sie gilt genau der gezeigten Fassung. */
 import NativeField from '../parts/NativeField.vue'
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { agentWord } from '../parts/words'
-import { back, here, s, say } from '../store'
+import { manageBlock, back, here, s, say } from '../store'
 
 const agent = computed(() => s.agents.find(({ id }) => id === here.value.id)!)
 const original = agent.value
@@ -25,7 +26,7 @@ const changed = computed(
     JSON.stringify(draft.value) !==
     JSON.stringify({ name: agent.value.name, task: agent.value.task, abilities: agent.value.abilities })
 )
-const mayChange = computed(() => s.is.canStart && s.is.canApprove)
+const mayChange = computed(() => !manageBlock.value)
 const nameError = computed(() => {
   if (!tried.value) return
   const name = draft.value.name.trim()
@@ -75,9 +76,9 @@ function approve() {
 
 <template>
   <ScreenTop :title="agent.name || 'Neuer Agent'"><StateWord :word="agentWord(agent)" quiet /></ScreenTop>
-  <ScreenBody>
+  <ScreenBody role="region" aria-label="Angaben zum Agenten" :tabindex="mayChange ? undefined : 0">
     <div ref="content" class="grid gap-5 p-4">
-      <p v-if="!mayChange" role="alert">Erlaube am Rechner „Sessions starten“ und „Freigaben und Terminaleingaben“.</p>
+      <p v-if="manageBlock" role="alert">{{ manageBlock }}</p>
       <NativeField label="Name" v-model="draft.name" required :error="nameError" :disabled="!mayChange" />
       <NativeField label="Aufgabe" v-model="draft.task" :error="taskError" :rows="3" :disabled="!mayChange" />
       <section>
@@ -102,9 +103,9 @@ function approve() {
       <p class="text-sm text-muted">Zeichen, Farbe und Löschen gehen am Rechner.</p>
     </div>
   </ScreenBody>
-  <div v-if="mayChange" class="grid border-t border-default p-3">
+  <ScreenDock v-if="mayChange" class="form-actions grid">
     <UButton v-if="changed || !agent.name" @click="save">Sichern</UButton
     ><UButton v-else-if="!agent.approved" @click="approve">Freigeben</UButton>
     <p v-else class="py-2 text-center text-sm text-muted">Freigegeben in dieser Fassung</p>
-  </div>
+  </ScreenDock>
 </template>

@@ -158,6 +158,8 @@ export function report(onlyChanges = false) {
       'Aufgabe · ' + step.goal,
       '',
       'Erwartet · ' + step.outcome,
+      '',
+      'Prüffrage · ' + flow.question,
       ''
     )
     for (const [label, value] of [

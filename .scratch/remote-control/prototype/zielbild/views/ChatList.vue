@@ -23,10 +23,10 @@ const questions = computed({
     if (s.project) s.questions[s.project] = value
   }
 })
-const shown = computed(() => s.chats.filter(inProject))
+const shown = computed(() => s.chats.filter((one) => inProject(one) && !one.archived))
 /** Der oberste Chat eines Gesprächs; Pull Requests dazwischen werden übersprungen. */
 function rootOf(chat: Chat): Chat {
-  return pathTo(chat.id).find((one): one is Chat => !isPull(one) && inProject(one)) ?? chat
+  return pathTo(chat.id).find((one): one is Chat => !isPull(one) && !one.archived && inProject(one)) ?? chat
 }
 const roots = computed(() => shown.value.filter((chat) => rootOf(chat) === chat))
 const groups = computed(() => {

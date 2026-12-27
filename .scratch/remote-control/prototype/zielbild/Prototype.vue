@@ -3,16 +3,31 @@
 import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { inSetup } from './first-project'
-import { flows, reconnect } from './flows'
+import { flows, openArchiveExample, reconnect } from './flows'
 import OutcomeSample from './parts/OutcomeSample.vue'
 import ReviewSheet from './ReviewSheet.vue'
 import { active, finished, position, rating, ratingNames, reached, records, recovery, reviewed, startFlow, task } from './review'
 import { viewIds, views } from './map'
 import Phone from './Phone.vue'
 import BottomSheet from './parts/BottomSheet.vue'
-import { followHash, here, jump, leave, reset, s } from './store'
+import { followHash, here, jump, leave, pullOf, reset, s } from './store'
 import DesignSystem from './system/DesignSystem.vue'
 import StyleGuide from './system/StyleGuide.vue'
+
+// Auch außerhalb des Erststarts kommt der GitHub-Ausgang aus der Prüfhilfe am Rand.
+const sample = computed(() => {
+  if (
+    here.value.view !== 'B2' ||
+    s.first?.request === here.value.id ||
+    !s.paired ||
+    s.is.noBacklog ||
+    s.is.noGit ||
+    s.is.noProjects
+  )
+    return
+  const pull = pullOf(here.value.id)
+  return pull?.number && pull.phase !== 'done' && pull.project === s.project ? pull : undefined
+})
 
 /** Beim Bau aus dem deutschen Sprachkatalog von Nuxt UI eingesetzt. */
 declare const __ZIELBILD_DE__: { code: 'de'; name: string; messages: Record<string, unknown> }
@@ -44,6 +59,7 @@ const hasWork = () => dirty.value || active.value || attachments.images.size || 
 const previous = computed(() => reached.value > 0 && !finished.value)
 const promptAction = computed(() => {
   if (targetView.value) return targetView.value + ' öffnen'
+  if (nextFlow.value === 'Archiv') return 'Karte mit 100 Chats öffnen'
   if (nextFlow.value === 'Start' && active.value?.id !== 'Start') return 'Erststart ausprobieren'
   if (nextFlow.value && nextFlow.value !== active.value?.id) return nextFlow.value + ' starten'
   return 'Neu starten'
@@ -65,8 +81,9 @@ function menuClosed() {
 }
 function run(id?: string, explain = false) {
   prompt.value = false
-  startFlow(id)
-  if (!id) reset()
+  startFlow(id === 'Archiv' ? undefined : id)
+  if (id === 'Archiv') openArchiveExample()
+  else if (!id) reset()
   dirty.value = false
   page.value = 'phone'
   if (explain && active.value) void nextTick(() => guide.value?.showTask())
@@ -105,6 +122,7 @@ watch(
   (empty) => {
     if (!empty) return
     s.project = undefined
+    s.archiveRoot = undefined
     s.last = undefined
     if (s.paired) jump('H1')
   }
@@ -134,6 +152,7 @@ onMounted(() => {
   const name = location.hash.slice(1)
   if (name === 'styleguide') page.value = 'style'
   else if (name === 'design-system') page.value = 'system'
+  else if (name === 'C2=archiv') run('Archiv')
   else if (!name || name === 'Start') run('Start')
   else if (/^UC\d+$/.test(name)) run(name)
   followHash()
@@ -158,6 +177,7 @@ onMounted(() => {
               {{ finished ? 'Ablauf geschafft' : 'Schritt ' + (position + 1) + ' von ' + active.steps.length }}
             </p>
             <p>{{ finished ? task.outcome : task.goal }}</p>
+            <p v-if="finished" class="font-semibold">{{ active.question }}</p>
             <UButton v-if="finished && nextFlowId" block trailing-icon="i-lucide-arrow-right" @click="requestRun(nextFlowId)"
               >Weiter mit {{ nextFlowId }}</UButton
             >
@@ -342,6 +362,15 @@ onMounted(() => {
             </button>
           </div>
           <div v-else class="mt-3 grid gap-2 px-2">
+            <OutcomeSample v-if="sample" :sample="sample" class="mb-3" @received="open = false" />
+            <UButton
+              block
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-workflow"
+              @click="closeMenuThen(() => requestRun('Archiv'))"
+              >Karte mit 100 Chats</UButton
+            >
             <UButton v-if="s.paired" color="error" variant="outline" @click="((open = false), leave('Z3'))"
               >Zugriff entziehen</UButton
             ><USwitch v-for="one in conditions" :key="one.key" v-model="s.is[one.key]" :label="one.label" />

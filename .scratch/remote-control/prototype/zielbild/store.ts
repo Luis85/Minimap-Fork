@@ -4,7 +4,8 @@
  * Ebene hoch. Darum kommt man nach einem Querverweis immer dorthin zurück, woher man kam.
  */
 import { computed, nextTick, reactive, watch } from 'vue'
-import { events, sample, type Agent, type Chat, type Message, type Pull, type PullPhase } from './data'
+import { copyText as writeClipboard } from '../../../../src/renderer/src/phone/clipboard'
+import { events, sample, type Agent, type Chat, type Message, type ProjectFact, type Pull, type PullPhase } from './data'
 import { viewIds, views, type ViewId } from './map'
 import type { FirstProject } from './first-project'
 
@@ -13,6 +14,7 @@ export interface Place {
   id?: string
   /** C8 bleibt am Chat. Auch nach dem Weg zum PR öffnet sich derselbe Teil. */
   panel?: 'actions' | 'report'
+  evidence?: ProjectFact['key']
 }
 
 /** Was dem Handy gerade fehlt oder zustößt; im Menü „Prototyp“ schaltbar. */
@@ -68,6 +70,16 @@ const fresh = () => ({
   way: [{ view: 'H1' }] as Place[],
   /** Angefangene Texte je Stelle; sie überstehen jeden Wechsel. */
   drafts: {} as Record<string, string>,
+  startOptions: {} as Record<
+    string,
+    {
+      place: string
+      access: string
+      model: string
+      effort: string
+      take: { message: boolean; answer: boolean; files: boolean }
+    }
+  >,
   sharing: {} as Record<string, boolean>,
   inboxTo: {} as Record<string, string>,
   publicPreview: undefined as string | undefined,
@@ -76,10 +88,18 @@ const fresh = () => ({
   notify: true,
   filter: 'all',
   selectedTickets: [] as string[],
-  feedback: { messages: [] as Message[], title: '', body: '', issue: undefined as number | undefined, unclear: false },
+  feedback: {
+    messages: [] as Message[],
+    title: '',
+    body: '',
+    issue: undefined as number | undefined,
+    unclear: false,
+    reviewed: false
+  },
   watcherDraft: { id: undefined as string | undefined, event: '', agent: '', prompt: '' },
   mapPick: undefined as string[] | undefined,
   mapFocus: 'suche',
+  archiveRoot: undefined as string | undefined,
   toast: undefined as string | undefined,
   is: conditions()
 })
@@ -89,6 +109,13 @@ export const s = reactive(fresh())
 export function reset(): void {
   Object.assign(s, fresh(), { revision: s.revision + 1 })
 }
+
+// E2 bis E6 ändern dieselbe Projektkonfiguration. Ein Gerät ohne beide Rechte kann sie nur lesen.
+export const manageBlock = computed(() => {
+  if (s.is.serverMode) return 'Zum Ändern den Rechner mit Fenster verwenden.'
+  if (s.is.offline) return 'Getrennt. Änderungen sind erst mit Verbindung möglich.'
+  if (!s.is.canStart || !s.is.canApprove) return 'Erlaube am Rechner „Sessions starten“ und „Freigaben und Terminaleingaben“.'
+})
 
 export const here = computed<Place>(() => s.way.at(-1) ?? { view: 'H1' })
 
@@ -138,6 +165,7 @@ export function chooseProject(id: string): void {
     s.agents = s.projectAgents[id] ?? sample().agents
     s.watcherDraft = { id: undefined, event: '', agent: '', prompt: '' }
     s.selectedTickets = []
+    s.archiveRoot = undefined
     s.filter = 'all'
     s.mapPick = undefined
     if (s.mapView) s.maps[previous] = s.mapView
@@ -175,25 +203,61 @@ export function jump(view: ViewId, id = views[view].sample): void {
 
 export const projectName = (id?: string): string => s.projects.find((one) => one.id === id)?.name ?? ''
 
+/** Der in der Vorschau sichtbare Zielort ist in PR und Inbox identisch. */
+export const toSlug = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-zäöüß0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+export const projectRepo = (id?: string) => 'beispiel/' + (s.first ? toSlug(s.first.name) || 'projekt' : id)
+export const visiblePull = (pull: Pull) => !s.is.noBacklog && !pull.planned && !(s.is.noGit && pull.number)
+
 export const inProject = (one: { project: string }): boolean => one.project === s.project
 
-export const chatOf = (id?: string): Chat | undefined =>
-  s.chats.find((chat) => chat.id === id) ?? (s.first?.blank?.id === id ? s.first?.blank : undefined)
+const nodes = computed(() => new Map<string, Chat | Pull>([...s.chats, ...s.pulls].map((item) => [item.id, item])))
+
+/** Die höchste erreichbare Station. Beschädigte Verweise enden spätestens beim ersten Wiedersehen. */
+function lineage(id: string) {
+  const result: (Chat | Pull)[] = []
+  const seen = new Set<string>()
+  let current = nodes.value.get(id)
+  const project = current?.project
+  while (current && current.project === project && !seen.has(current.id)) {
+    seen.add(current.id)
+    result.push(current)
+    current = current.parent ? nodes.value.get(current.parent) : undefined
+  }
+  return result.reverse()
+}
+
+/** Die Simulation zeigt ein Archiv nur innerhalb des zuvor geöffneten Baumes im freigegebenen Projekt (248). */
+export function canReadChat(chat: Chat): boolean {
+  if (!chat.archived) return true
+  return !!s.archiveRoot && s.paired && !s.is.noProjects && inProject(chat) && lineage(chat.id)[0]?.id === s.archiveRoot
+}
+
+export function chatOf(id?: string): Chat | undefined {
+  if (!id) return
+  const item = nodes.value.get(id)
+  if (item && !isPull(item) && canReadChat(item)) return item
+  return s.first?.blank?.id === id ? s.first.blank : undefined
+}
 export const pullOf = (id?: string): Pull | undefined => s.pulls.find((pull) => pull.id === id)
 /** Vor einem erneuten Versuch erst die Zuordnung prüfen. Ein abgeschlossener PR sperrt keinen neuen (270). */
 export const checkingPull = (id?: string) => !!id && !!s.checkingPull['pull:' + id]
 export function chatPullAction(chat: Chat): 'create' | 'check' | undefined {
-  if (!s.is.canStart || s.is.noBacklog || chat.readOnly || chat.terminal || chat.idea) return
+  if (!s.is.canStart || s.is.noBacklog || chat.archived || chat.readOnly || chat.terminal || chat.idea) return
   if (checkingPull(chat.id)) return 'check'
   if (!chat.pull || pullOf(chat.pull)?.phase === 'done') return 'create'
 }
 
+export const mergeLabel = (pull: Pull): string => 'In ' + pull.base.split(' · ').at(-1) + ' gemergt'
 export const pullName = (pull: Pull): string => (pull.number ? `#${pull.number}` : 'lokal')
-export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) => chat.pull === id)
+export const chatOfPull = (id: string): Chat | undefined => s.chats.find((chat) => chat.pull === id && canReadChat(chat))
 
 /** Ein Chat braucht dich, solange seine Frage offen ist. */
 export const waitingChats = (project: string): Chat[] =>
-  s.chats.filter((chat) => chat.status === 'needs-you' && chat.project === project)
+  s.chats.filter((chat) => !chat.archived && chat.status === 'needs-you' && chat.project === project)
 
 export const phaseOrder: PullPhase[] = ['needs-you', 'autopilot', 'review', 'open', 'done']
 
@@ -201,7 +265,7 @@ export const phaseOrder: PullPhase[] = ['needs-you', 'autopilot', 'review', 'ope
 export const workItems = computed(() => {
   const items = new Map<string, Pull[]>()
   for (const pull of s.pulls) {
-    if (!inProject(pull) || pull.planned || (s.is.noGit && pull.number)) continue
+    if (!inProject(pull) || !visiblePull(pull)) continue
     const id = pull.workItem?.id ?? pull.id
     const members = items.get(id)
     if (members) members.push(pull)
@@ -223,14 +287,7 @@ export const counts = computed(() => ({
 
 /** Die Stationen vom ersten Chat bis hierher: die Herkunft, nicht die Git-Basis. */
 export function pathTo(id: string): (Chat | Pull)[] {
-  const stations: (Chat | Pull)[] = []
-  let next: Chat | Pull | undefined = chatOf(id) ?? pullOf(id)
-  const project = next?.project
-  while (next && next.project === project && !stations.includes(next)) {
-    stations.unshift(next)
-    next = chatOf(next.parent) ?? pullOf(next.parent)
-  }
-  return stations
+  return lineage(id).filter((item) => (isPull(item) ? visiblePull(item) : canReadChat(item)))
 }
 
 export const isPull = (one: Chat | Pull): one is Pull => 'branch' in one
@@ -261,6 +318,23 @@ export function ideaFor(chat: Chat) {
   }
 }
 
+/** Eine Antwort des Rechners kommt frühestens beim Wiederverbinden an. */
+export function onSync(task: () => void, delay = 2500) {
+  const revision = s.revision
+  setTimeout(() => {
+    if (revision !== s.revision) return
+    if (!s.is.offline) return task()
+    const stop = watch(
+      () => [s.is.offline, s.revision],
+      () => {
+        if (s.is.offline && revision === s.revision) return
+        stop()
+        if (revision === s.revision) task()
+      }
+    )
+  }, delay)
+}
+
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 export function say(text: string): void {
   // Eine Aktion darf zunächst das Ziel wechseln. Ab dem nächsten Wechsel ist die Meldung überholt.
@@ -273,12 +347,7 @@ export function say(text: string): void {
 
 /** Kopieren meldet einen Erfolg erst nach Bestätigung durch den Browser. */
 export async function copyText(value: string) {
-  try {
-    await navigator.clipboard.writeText(value)
-    say('Kopiert')
-  } catch {
-    say('Markiere den Text und wähle „Kopieren“.')
-  }
+  say((await writeClipboard(value)) ? 'Kopiert' : 'Markiere den Text und wähle „Kopieren“.')
 }
 
 // Pro Chat gilt nur der jüngste Lauf. Ein unbestätigter Text ändert seine Identität nicht.
@@ -358,13 +427,18 @@ export function targetOf({ view, id }: Place) {
   if (view === 'I2' && !s.is.noInbox && !s.is.serverMode) return s.threads.find((one) => one.id === id)
   if (view === 'B2' && !s.is.noBacklog) {
     const pull = pullOf(id)
-    if (pull && !pull.planned && !(s.is.noGit && pull.number)) return pull
+    if (pull && visiblePull(pull)) return pull
   }
   return undefined
 }
 
 watch(here, (place) => {
   s.toast = undefined
+  if (place.view === 'C3') {
+    const chat = chatOf(place.id)
+    if (!chat || chat.archived) return
+    s.archiveRoot = lineage(chat.id)[0]?.id
+  }
   if (targetOf(place)) s.last = place
 })
 
@@ -382,11 +456,13 @@ export const missing = computed(() => {
     case 'B2':
       return !targetOf(here.value)
     case 'C5':
+      return !chatOf(id) || !!chatOf(id)?.archived
     case 'C8':
       return !chatOf(id)
     case 'C6':
+      return !chatOf(id) && !(id && targetOf({ view: 'B2', id }))
     case 'C7':
-      return !chatOf(id) && !pullOf(id)
+      return s.is.noBacklog || !!chatOf(id)?.archived || (!chatOf(id) && !(id && targetOf({ view: 'B2', id })))
     case 'B4':
       return ![...s.features, ...s.epics].some((item) => item.id === id)
     case 'B6':

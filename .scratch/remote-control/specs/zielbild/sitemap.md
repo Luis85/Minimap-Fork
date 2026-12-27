@@ -66,17 +66,18 @@ flowchart LR
   C1 --> C4
   C3 -. "Fremde Session fortsetzen" .-> C4
   C3 --> C5
-  C2 --> C3
+  C2 -- "Chat öffnen oder Verlauf lesen" --> C3
   C2 --> C6
   C4 --> C3
   C5 --> C7
   C8 --> C6
-  C8 -. "Abgezweigte Chats" .-> C2
+  C8 -. "Auf Karte zeigen oder abgezweigte Chats" .-> C2
   C6 -. "Auf Karte zeigen" .-> C2
   C6 -. "Station" .-> C3
   C6 -. "PR-Station" .-> B2
   C3 --> C7
   C3 -- "Kontextkreis oder Mehr" --> C8
+  C3 -. "Bestätigte Quelle nachlesen" .-> C3
   B2(["B2 · Pull Request"])
   C2 -. "PR ohne Chat" .-> B2
   C3 -. "Herkunft aus PR" .-> B2
@@ -90,6 +91,8 @@ flowchart LR
   classDef heute stroke-width:2px
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
 ```
+
+**Archiv · beschlossen am 27.12.2026 (248).** C8 nennt vorab die Zahl der Zweige. C1 blendet den archivierten Teilbaum aus. Auf der Karte C2 bleibt die Herkunft des geöffneten Chats lesbar. „Verlauf lesen“ führt in C3 zur ursprünglichen Session. Erst „Wiederherstellen“ holt das gewählte Gespräch zurück in die Liste. C6 zeigt auch eine archivierte Station im Pfad. Ohne Zugriff fehlt der Knoten samt Inhalt.
 
 ## Backlog
 
@@ -168,6 +171,8 @@ flowchart LR
   F1 --> F2
   C3(["C3 · Chat"])
   E6 -. "Session öffnen" .-> C3
+  C3 -. "Vom Watcher" .-> E6
+  F2 -. "Zurück oder Ergebnis" .-> F1
   E1 -. "Abmelden" .-> Z1(["Z1 · Koppeln"])
   classDef heute stroke-width:2px
   classDef geplant stroke-width:1px,stroke-dasharray:3 3
@@ -191,7 +196,7 @@ Die Dateien liegen unter [`src/renderer/src/phone/`](https://github.com/MichaelK
 | --- | --- | --- |
 | Z1 | `components/pairing/PairingView.vue` nimmt den QR-Code oder sechs Ziffern über `UPinInput` mit sechs Feldern. Die letzte Ziffer löst den Versuch aus (137). | Z2, Z3 und Kennungsvergleich gehören zu #384. |
 | H1 | `components/projects/ProjectList.vue`, `composables/use-last-place.ts` und `last-store.ts` zeigen Projekte und den letzten erreichbaren Gegenstand (131, 132). `composables/use-project-gate.ts`, `use-chosen-project.ts` und `defaults-store.ts` beschränken die drei Listen auf das letzte verfügbare Projekt. „Alle Projekte“ ist dort entfallen (150). | Im Code zeigen die Berichte im Haus und die Agenten ohne Auswahl weiterhin Inhalte mehrerer Projekte. Im Entwurf gehört die Agentenliste zu genau einem Projekt. Die gesonderte Berichtsliste liegt außerhalb der zwölf Wege. |
-| C1 | `components/sessions/SessionList.vue`, `SessionRow.vue`, `ChatFilters.vue` und `OrderRows.vue` enthalten Gruppen, Filter, Ordnen, Worktree und die wartende Frage auf bis zu zwei Zeilen. `composables/use-row-drag.ts` und `use-edge-swipe.ts` unterstützen langen Druck und Wischen aus der Mitte (133, 224, 225, 237). | Im neuen Entwurf ist die Frage vollständig lesbar. Die Mindmap in `MindMap.vue` ist ein Vorläufer der Karte. C2 und C6 folgen #385. |
+| C1 | `components/sessions/SessionList.vue`, `SessionRow.vue`, `ChatFilters.vue` und `OrderRows.vue` enthalten Gruppen, Filter, Ordnen, Worktree und die wartende Frage auf bis zu zwei Zeilen. `composables/use-row-drag.ts` und `use-edge-swipe.ts` unterstützen langen Druck und Wischen aus der Mitte (133, 224, 225, 237). | Im neuen Entwurf ist die Frage vollständig lesbar. Die Mindmap in `MindMap.vue` nutzt die Sessionzeilen. [`visible`](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/src/shared/remote/rows.ts#L25-L28) filtert archivierte Sessions und entfernte Arbeitsordner. Der bleibende Baum ist beschlossen (248). C2 und C6 folgen #385. |
 | C3, C4, C5 | `components/sessions/SessionHeader.vue` und `SessionView.vue` führen zum Chat, `DecisionDock.vue` und `ApprovalBox.vue` zeigen Freigabe C (235). In `components/start/NewSession.vue` hängen die Vorgaben am Feld. `DraftSwitch.vue` und `DraftView.vue` wechseln zwischen Entwurf und Gespräch (134). | C4 zeigt alle Vorgaben einzeln mit sichtbarer Beschriftung. C5 ist als eigener Schritt mit Rückweg ins Gespräch dargestellt. |
 | C3 im laufenden Chat | `components/sessions/SessionDock.vue`, `HaltDock.vue` und `composables/use-halt.ts` warnen beim Unterbrechen, wenn die nächste Nachricht ansteht (251). `src/main/remote-control/waiting-messages.ts` verwaltet wartende Nachrichten. | Für den Clickdummy genügt die Bestätigung mit Beispieltext. Eine echte Zustellung lässt sich damit nicht prüfen. |
 | C8 | `components/sessions/SessionHeader.vue` trennt das Menü `ChatMenu.vue` von den Angaben `ChatSheet.vue` mit drei Reitern in `ChatFacts.vue` (260, 261). `ChatWorkplace.vue` öffnet den Arbeitsstand, `ChatDoings.vue` zeigt die Aktivität. `src/shared/remote/about.ts` enthält die Daten dazu (237, 242). Bei einem Lesefehler oder einem unerwartet als geschlossen gemeldeten Projekt fragt `composables/use-about.ts` nach 2,5 Sekunden erneut nach (238). | Das Ziel führt zum Pfad C6 und zum Feedback F1. Die Angaben zum Branch werden vor dem Öffnen erneut geprüft. |

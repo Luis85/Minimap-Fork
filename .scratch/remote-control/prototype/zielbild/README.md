@@ -26,7 +26,7 @@ Die [Werkbank](../../../../docs/howto/clickdummy.md) liefert die Vite-Konfigurat
 1. **Einrichten.** „Installation durchspielen“ wählen, den Beispielnamen „Leseliste“ einsetzen und die Vorschau prüfen. Der erste Chat fragt „Was wollen wir als Erstes bauen?“. Mit „Beispiel einsetzen“ lässt sich der Gedanke vor dem Senden bearbeiten.
 2. **Prüfen.** Für das spielbare Beispiel die Leseliste und das vorgeschlagene Prüfziel übernehmen. Den Entwurf öffnen und „Prüfchat starten“ wählen. Im Studio den Artikel speichern, die Liste neu laden und den Befund bestätigen. Bei einer eigenen Idee eine eigene Beobachtung eintragen. Mit „Nachbessern“ eine neue Fassung im selben Gespräch prüfen.
 3. **Umsetzen.** Über „PR erstellen“ den Entwurf prüfen und anlegen. An den Autopiloten geben, die Rückfrage beantworten und auf „zur Prüfung“ warten. Die Antwort steht auch im Ticket.
-4. **Abschließen.** Unten „PR-Ausgang testen“ öffnen. Auf einem großen Bildschirm steht die Meldung auch neben dem Handy. „In main gemergt“ oder „Ohne Merge geschlossen“ wählen. Das spielt ausschließlich eine Rückmeldung vom Rechner ein.
+4. **Abschließen.** Unten „PR-Ausgang testen“ öffnen. Auf einem großen Bildschirm steht die Meldung auch neben dem Handy. „In main gemergt“ oder „Ohne Merge geschlossen“ wählen. Das spielt ausschließlich eine Rückmeldung vom Rechner ein. Im Ticket bleibt der Haken offen. Ein Testauftrag, ein Prüfergebnis und eine Abnahme sind drei verschiedene Dinge.
 5. **Weiterarbeiten.** „Pfad zur Idee“ → „Auf Karte zeigen“ → „Pfad lesen“ → „Mit diesem Stand weiter“. Nur die nötigen Angaben markieren und einen neuen Auftrag senden. Im Gespräch „Übernommen aus PR #1“ aufklappen. Das Prüfziel öffnen, den Stand nachlesen und zurückgehen. Über „Mehr“ und „Pfad“ zurück zur ersten Idee.
 
 **Gegenprobe.** Nach der Ablehnung einer Fassung darf ihre Beobachtung nicht in der nächsten vorausgefüllt sein. Ein geschlossener PR ohne Merge lässt die Umsetzung offen. Prüfe, ob beide Unterschiede im [Projektwissen](../../specs/zielbild/projektkarte.md) nachvollziehbar sind.
@@ -53,11 +53,13 @@ Die [Werkbank](../../../../docs/howto/clickdummy.md) liefert die Vite-Konfigurat
 
 **Wenn GitHub nicht antwortet.** In „Suche verbessern“ auf „PR erstellen“ tippen. Unter „Lagen“ die Option „GitHub antwortet nicht“ einschalten. Entwurf anlegen und nach der Warnung zum Chat zurückkehren. „PR-Status prüfen“ führt zum gesperrten Entwurf. „Prüfen und weiter“ sucht zuerst nach dem vorhandenen PR. In der Session verschwindet „PR erstellen“. Unter „Mehr“ muss der verknüpfte PR erreichbar sein.
 
+**Perspektive wechseln.** In „Alle Schritte“ unter „Zusammenhang und Gegenprobe“ steht eine Prüffrage zum gesamten Weg. Beim Bewerten lässt sich dieselbe Frage unter „Aufgabe und Ergebnis“ aufklappen. Sie geht mit den Notizen in den Export. Die [Produktprüfung](../../specs/zielbild/produktreview.md#jeden-weg-einmal-anders-gehen) schlägt für jeden Weg eine zweite Runde vor.
+
 **Beispiel für einen Durchgang.** Öffne `#UC3`. Prüfe, wie lange „Einmal erlauben“ gilt. Nach dem Tipp wechselt die Aufgabe zu „Nächste Frage“. Unter „1 bewerten“ kannst du etwa notieren, dass die Dauer erst im Verlauf verständlich wurde. Formuliere den Vorschlag getrennt und prüfe beim nächsten Versuch, ob er hilft.
 
 **Datenschutz.** Nur fiktive Beispiele eintragen. Im Tab-Speicher stehen ausschließlich Urteile und die beiden Notizfelder je Schritt. Ein echtes Neuladen startet die Simulation neu. Die Einträge bleiben bei verfügbarem Tab-Speicher erhalten. Bei gesperrtem Speicher bleiben sie im Arbeitsspeicher der Seite. Vor dem Schließen oder Neuladen exportieren. Der Export enthält außerdem die feste Aufgabe, ihre Kennung und das erwartete Ergebnis. Chattexte, Dateien und Projekteingaben werden nicht übernommen.
 
-[Prüfergebnisse](../../specs/zielbild/review.md) · [Gestaltung und Quellen](../../specs/zielbild/recherche.md) · [Schritte je Ablauf](../../specs/zielbild/user-flows.md)
+[Produktprüfung je Weg](../../specs/zielbild/produktreview.md#jeden-weg-einmal-anders-gehen) · [Impeccable-Review](../../specs/zielbild/review.md) · [Gestaltung und Quellen](../../specs/zielbild/recherche.md) · [Schritte je Ablauf](../../specs/zielbild/user-flows.md)
 
 ## Zwölf weitere Wege
 
@@ -80,6 +82,14 @@ Die Kennung als Fragment an die Adresse hängen oder unter „Prototyp“ wähle
 
 Weitere Einstiege sind `#H1`, `#C3=suche`, `#C3=filter` (während des Laufs schreiben und dann unterbrechen), `#C3=terminal`, `#C3=fremd`, `#B2=p42`, `#styleguide` und `#design-system`. Unter **Lagen** lassen sich etwa fehlende Projekte, Fehler beim Öffnen, Rechte, Git, GitHub-Konto, fehlende Bereiche, Rechner ohne Fenster, eine geänderte PR-Basis und eine ausbleibende Antwort einstellen. Unter `#C7=p42` lässt sich mit den letzten beiden Schaltern prüfen, wie der Entwurf bei einem neuen Commit und bei einer ausgebliebenen Antwort erhalten bleibt.
 
+## Gegenproben im selben Entwurf
+
+- **Chat aufräumen.** Mit `#C3=ton` im beendeten Chat „Ton der Fehlermeldungen“ beginnen. „Mehr“ → „Archivieren“ → bestätigen. In der Liste fehlt das Gespräch. „Karte“ → „Verlauf lesen“ öffnet dieselbe Quelle. Über „Wiederherstellen“ zurück in die Liste. Bei „Suche verbessern“ verhindern die laufenden Zweige das Archivieren.
+- **Großen Baum prüfen.** Unter „Prototyp“ → „Lagen“ → „Karte mit 100 Chats“ oder direkt mit `#C2=archiv` starten. „Navigation“ liegt zwischen dem ursprünglichen Auftrag und seinen Zweigen. 80 der 100 Chats sind archiviert. Dazu kommt PR #7. Die Karte verschieben, verkleinern, „Auswahl zentrieren“ und „Nur Pfad“ ausprobieren. Unter „Verlauf lesen“ → „Wiederherstellen“ den Chat zurückholen. In der Karte müssen sein Platz und seine Verbindungen gleich bleiben. Der Wechsel zu „Shop“ entfernt die Angaben aus „Website“ aus der Ansicht.
+- **Kontext mitnehmen.** In `#C3=fremd` „In neuem Chat fortsetzen“ wählen. Die Auszüge vergleichen, eine Angabe abwählen und den Auftrag beginnen. Über Chats eine zweite Idee schreiben. Der erste Entwurf und seine Auswahl bleiben bei „Lager abgleichen“.
+- **PR von außen schließen.** In `#B2=p42` unter „Prototyp“ → „Lagen“ die Schließung ohne Merge einspielen. Bei `#B2=p43` steht zusätzlich der Merge in die tatsächliche Basis zur Wahl. In B2 erscheint nur die Rückmeldung. Für rein lokale Arbeitsstände gibt es „Lokal abschließen“.
+- **Vorgang unterbrechen.** In `#F1` einen fiktiven Text eingeben und prüfen. Beim Veröffentlichen sofort zurückgehen. „Status prüfen“ zeigt die unveränderten Angaben und klärt, ob ein Issue entstanden ist.
+
 ## Prüfen
 
 Nach dem Bau mit dem Playwright des Projekts und installiertem Chromium ausführen. Für einen vorhandenen Systembrowser kann `CHROMIUM` den Pfad zur ausführbaren Datei enthalten.
@@ -94,6 +104,7 @@ Der Test bedient die Einzeldatei ohne Server. Er spielt den Erststart mit beiden
 
 - **Erststart.** Das Beispiel setzt ab C3 ein gekoppeltes Gerät, einen freigegebenen Beispielagenten und einen neuen, leeren Ordner voraus. UC1 zeigt die Kopplung separat. Installation, Modell, Gerätewechsel und PR-Ausgang sind simuliert. Nur die unveränderte Leseliste hat einen interaktiven Prüfstand. Bei eigenen Ideen bleibt der Befund deine Angabe. Der Clickdummy greift auf kein echtes Projekt, ECS oder Studio zu.
 - **Projektwissen.** Die Kennungen und Verweise im Erststart bestehen im aktuellen Durchgang. Ein echter Reload beginnt den Weg von vorne. Das Projekt selbst wird weder im Tab-Speicher noch im Link abgelegt. Prüfeinträge enthalten nur deine freiwilligen Angaben.
+- **Archiv und Rechte.** Das Beispiel zeigt den Verlauf im zuletzt geöffneten Baum des freigegebenen Projekts (248). Ein dauerhafter Abruf nach Neustart, entfernte Arbeitsordner, das helle Design und die Prüfung eines großen Baums am iPhone bleiben offen. Watcher setzen im Entwurf dieselben beiden Rechte voraus wie das Ändern von Agenten. Für Feedback gibt es einen getrennten Entwurf pro Gerät.
 - **Eingabefeld.** `PhoneComposer` und `ScreenDock` kommen direkt aus dem älteren Stand von [#386 bei `223eac8ce7`](https://github.com/MichaelKayos/Minimap/tree/223eac8ce77f154088ffb0023537ff58611b4d38). Eigene Stile zeichnen die feine Linie und richten die Zeichen mittig aus (231, 267). Das Menü nutzt den vorhandenen Platz für Aktionen. Beim laufenden Chat zeigt das ältere Feld „Senden“ nur mit Text und Fokus. Nach der Rückkehr mit Entwurf steht dort bis zum Weiterschreiben „Unterbrechen“. Die Komponenten unter `src/` bleiben unverändert. Damit fehlen die neue Tastaturbewegung und das Suchblatt für Referenzen. Der Entwurf zeigt C4 mit beschrifteten Feldern und C5 als eigenen Schritt. #372 platziert die Vorgaben am Composer und wechselt direkt zwischen Gespräch und Entwurf. Aus [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971) wurde kein Code übernommen.
 - **Leiste und Feld.** Im Entwurf gilt 222 mit Chats vor Backlog. In #372 steht Backlog vor Chats (271). Anstelle eines Knopfs für einen offenen PR im Feld führt der Weg über „Mehr“ oder „Stand“. Erst nach Abschluss steht „PR erstellen“ wieder neben „Senden“ (270). Der Clickdummy zeigt noch keine Agentenwahl (268) und kein seitenübergreifendes Schreiben an eine laufende Session (269). Nach einer frischen Kopplung sind Agenten und Watcher erst im gewählten Projekt verfügbar.
 - **Gerät.** Tastaturhöhe, Einklappen und Bewegung mit der iPhone-Tastatur, Sicherheitsabstände, VoiceOver und die Systemauswahl von Kamera, Fotos und Dateien müssen noch auf einem echten Gerät geprüft werden. Der Entwurf erlaubt die Wischgeste zum Ausprobieren auch ohne Installation. Später gilt sie nur in der installierten iPhone-App.
@@ -112,8 +123,9 @@ Der Test bedient die Einzeldatei ohne Server. Er spielt den Erststart mit beiden
 | `map.ts`, `flows.ts` | Kennungen, Stand, Startdaten und Zielbedingungen für den Erststart und zwölf weitere Abläufe |
 | `first-project.ts`, `views/SetupView.vue` | Erstes Projekt, Gespräch, Prüfstand, PR-Ausgang und Übergabe in den Folgechat |
 | `review.ts`, `ReviewSheet.vue` | Prüfschritte, Beurteilung, lokale Notizen und Export |
-| `check-flow-docs.mjs` | Vergleicht die Aufgaben und Ergebnisse mit der Anleitung im Zielbild |
+| `check-flow-docs.mjs` | Vergleicht Namen, Umsetzungsstand, Zustandsangaben, Prüffragen und Aufgaben mit dem Zielbild |
+| [`check-product.mjs`](check-product.mjs) | Quellen, Archiv, Rechtewechsel, Veröffentlichungen und Ereignisse |
 | `check.mjs`, `check-start.mjs`, `check-states.mjs`, `check-review.mjs` | Hauptwege, Gegenproben und Prüfhilfe in Chromium |
 | `data.ts`, `store.ts`, `gestures.ts` | Beispieldaten, Navigation, Wiedereinstieg und Gesten |
 | `views/`, `parts/` | Seiten und [wiederverwendbare Komponenten](../../specs/zielbild/design-system.md) |
-| `theme.mjs`, `theme.css`, `system/` | Theme und Beispiele zum [Styleguide](../../specs/zielbild/styleguide.md) |
+| `theme.mjs`, `theme.css`, `parts/message-box.css`, `system/` | Theme und Beispiele zum [Styleguide](../../specs/zielbild/styleguide.md) |

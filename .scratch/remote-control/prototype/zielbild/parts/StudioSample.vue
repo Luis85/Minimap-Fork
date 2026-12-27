@@ -26,7 +26,7 @@ function reload() {
 </script>
 
 <template>
-  <section class="grid min-w-0 gap-2 border-t border-default pt-3" aria-label="Studio">
+  <section data-evidence="goal" class="grid min-w-0 gap-2 border-t border-default pt-3" aria-label="Studio">
     <h2 class="flex items-center gap-2 font-semibold text-highlighted">
       <UIcon name="i-lucide-panels-top-left" class="size-5 shrink-0 text-primary" />
       Studio · Stand {{ stand.number }}
@@ -76,7 +76,7 @@ function reload() {
       <p class="flex items-start gap-2 text-success">
         <UIcon name="i-lucide-check" class="mt-1 size-4 shrink-0" />Von dir bestätigt
       </p>
-      <p class="wrap-anywhere">{{ stand.observation }}</p>
+      <p data-evidence="observation" class="wrap-anywhere">{{ stand.observation }}</p>
       <UButton v-if="s.first?.request && !s.is.noGit && !s.is.noBacklog" block variant="soft" @click="go('B2', s.first.request)"
         >Zum Pull Request</UButton
       >

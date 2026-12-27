@@ -16,7 +16,7 @@ Das Beispielprojekt heißt **Leseliste**. Wer einen Monat später dazukommt, sol
 4. **Prüfchat · C3.** Ein neuer Knoten verweist auf das erste Gespräch. Minimap erhält die Idee und das gewählte Ziel. Im Studio lässt sich ein Artikel speichern und die Liste neu laden. Bei einer eigenen Idee wird die eigene Beobachtung erfasst.
 5. **Entscheidung · C3 und C5.** Die Person bestätigt die Beobachtung oder beschreibt eine Abweichung. Nachbessern führt zu einem neuen Stand im selben Prüfchat. Der vorige Stand behält sein Ziel, den Änderungswunsch und die Quelle.
 6. **Umsetzung · C7, B2 und B6.** Vor dem Anlegen sind Titel, Beschreibung, Leserkreis, Ziel und Basis sichtbar. Das Ticket enthält das bestätigte Prüfziel. Der Autopilot fragt, ob er es auch als Test aufnehmen soll. Antwort und Rückfrage bleiben beim zugehörigen PR und sind im Ticket lesbar.
-7. **Abschluss · R7 und B2.** Am Rechner fällt die Entscheidung über den PR. Im Clickdummy spielt nur die Prüfhilfe die Rückmeldung ein. Ein Merge belegt die Übernahme in den Zielbranch. Beim Schließen ohne Merge bleibt die Umsetzung dieses Tickets im Beispiel offen. In beiden Fällen bleibt das Ergebnis im Studio nachvollziehbar.
+7. **Abschluss · R7 und B2.** Am Rechner fällt die Entscheidung über den PR. Im Clickdummy spielt nur die Prüfhilfe die Rückmeldung ein. Ein Merge belegt die Übernahme in den Zielbranch. Das Ticket steht weiter „zur Prüfung“, bis jemand seinen Stand ändert. Eine bestandene Prüfung braucht ihr eigenes Ergebnis. Beim Schließen ohne Merge bleibt die Umsetzung dieses Tickets im Beispiel offen. In beiden Fällen bleibt das Ergebnis im Studio nachvollziehbar.
 8. **Weiterarbeiten · C6, C2 und C4.** Die nächste Person liest den Pfad oder wählt einen Knoten auf der Karte. „Mit diesem Stand weiter“ zeigt die Quellen und jede auswählbare Angabe. Der nächste Agent bekommt die ausgewählten Inhalte und den neuen Auftrag. Sein Gespräch verweist auf den PR. In „Übernommen aus PR #1“ öffnet jede Angabe ihre eigene Quelle. So lässt sich das Prüfziel im richtigen Prüfchat nachlesen. Zurück führt zum aufgeklappten Abschnitt. Der erste Wunsch bleibt über den Pfad erreichbar.
 
 ```mermaid
@@ -56,6 +56,12 @@ Ein Knoten hat höchstens einen direkten Ursprung für den lesbaren Pfad. Weiter
 
 Die Liste C1, die Karte C2 und der Pfad C6 verweisen auf **dieselben Kennungen**. Der ausgewählte Knoten bestimmt den Ausschnitt. Bei einem PR steht in C6 separat, worauf er heute aufbaut. Wechselt die Basis, bleibt die Antwort auf „Wie kam es dazu?“ erhalten. Fehlt das Recht auf eine Quelle, dürfen Vorschau, Link und neuer Auftrag ihren Inhalt nicht preisgeben.
 
+### An der Quelle wieder einsteigen
+
+Wer später über den Pfad zur Idee geht, liest die ursprüngliche Nachricht. Ein Verweis auf „Studio · Stand 2“ führt zur Beobachtung für genau diesen Stand. Die Antwort an den Autopiloten steht mit der gestellten Frage im PR und im Ticket. Die Lesestelle eines gewöhnlichen Besuchs bleibt separat erhalten. Beim nächsten Auftrag muss niemand aus dem letzten Satz eines langen Chats auf den ursprünglichen Zweck schließen.
+
+**Beendet oder archiviert · 27.12.2026, 248.** Ein Gespräch bleibt Teil des Wissensgraphen. „Beendet“ erlaubt Fortsetzen und Zusammenführen. „Archiviert“ entfernt den Chat aus der Arbeitsliste und den Zählern. Wer den zugehörigen Baum im freigegebenen Projekt öffnet, kann den Verlauf noch lesen. Um damit weiterzuarbeiten, muss eine dazu berechtigte Person den Chat zuerst wiederherstellen. Der Entwurf schützt einen Zweig mit offener Arbeit vor versehentlichem Archivieren. [So lässt sich das prüfen](produktreview.md#was-sich-im-prototyp-geändert-hat).
+
 ## Was macht das Studio mit dem ECS?
 
 Im [Entwurf zum Entity Component System](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/.scratch/architecture/research/ecs.md) haben Gegenstände eine stabile Identität. Komponenten beschreiben ihren Zustand. Systeme ändern oder lesen den Zustand nach Regeln. Das Studio zeigt das Modell und macht einen Vorschlag überprüfbar.
@@ -76,6 +82,7 @@ Die Projektkarte erklärt, **warum** der Artikel darin bleiben soll. Das Modell 
 | „Wir wollen Artikel wiederfinden.“ | Nachricht im ersten Gespräch | Sagt noch nichts über die technische Lösung. |
 | „Der Artikel blieb nach dem Neuladen erhalten.“ | Bestätigter Stand mit Beobachtung | Gilt für die geprüfte Fassung. |
 | „Ein Test wurde gewünscht.“ | Frage des Autopiloten und „Ja“ im Ticket | Belegt weder einen geschriebenen noch einen erfolgreichen Test. |
+| „Das Ticket ist abgenommen.“ | Ausdrücklicher Stand und geprüfte Kriterien im Ticket | Ein bestätigter Entwurf im Studio betrifft eine frühere Fassung. |
 | „Die Änderung ist in main.“ | Mit Merge gemeldeter PR und Zielbranch | Eine Auslieferung braucht einen eigenen Nachweis. |
 | „Der PR ist geschlossen.“ | Schließmeldung ohne Merge | Die Übernahme über einen anderen PR bleibt ungeklärt. |
 

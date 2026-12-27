@@ -5,12 +5,12 @@ import { here, s } from '../store'
 const props = defineProps<{ atEnd?: number | string | undefined; sent?: number; section?: string }>()
 const box = useTemplateRef<HTMLElement>('box')
 const places = s.positions
-const key = `${s.project}/${here.value.view === 'C8' ? 'C3' : here.value.view}=${here.value.id ?? ''}/${props.section ?? ''}`
+const key = `${s.project}/${here.value.view === 'C8' ? 'C3' : here.value.view}=${here.value.id ?? ''}/${props.section ?? ''}/${here.value.evidence ?? ''}`
 const toEnd = () => nextTick(() => box.value?.scrollTo({ top: box.value.scrollHeight }))
 onMounted(() => {
   const place = places[key]
   if (place !== undefined) box.value?.scrollTo({ top: place })
-  else if (props.atEnd !== undefined) toEnd()
+  else if (props.atEnd !== undefined && !here.value.evidence) toEnd()
 })
 onBeforeUnmount(() => (places[key] = box.value?.scrollTop ?? 0))
 // Wer im Chat nach oben gerollt hat, liest ungestört. Erst eigenes Senden bringt ihn wieder ans Ende (263).

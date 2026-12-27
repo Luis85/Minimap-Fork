@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Ein Blatt pro Prüfschritt, die freie Schrittauswahl und die bearbeitbare Auswertung aller Wege. */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { copyText } from '../../../../src/renderer/src/phone/clipboard'
 import { flows, type Flow } from './flows'
 import { views } from './map'
 import { inSetup } from './first-project'
@@ -105,10 +106,8 @@ function selectText() {
   reportField.value?.select()
 }
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(markdown.value)
-    status.value = 'Notizen kopiert.'
-  } catch {
+  if (await copyText(markdown.value)) status.value = 'Notizen kopiert.'
+  else {
     selectText()
     status.value = 'Kopieren ist gesperrt. Kopiere den markierten Text von Hand.'
   }
@@ -176,6 +175,7 @@ defineExpose({ showTask, showOverview })
 
         <section v-else-if="tip" class="grid gap-1">
           <p>{{ step.goal }}</p>
+          <p class="text-sm text-muted">{{ selected.question }}</p>
           <p class="text-sm text-muted"><strong>Erwartet</strong> · {{ step.outcome }}</p>
         </section>
 
@@ -363,6 +363,7 @@ defineExpose({ showTask, showOverview })
       <template v-if="panel === 'steps' || (panel === 'task' && finished && current && !editing && !fromOverview)">
         <details class="border-t border-default text-sm">
           <summary class="min-h-11 cursor-pointer py-3 font-semibold text-primary">Zusammenhang und Gegenprobe</summary>
+          <p class="mb-2 font-semibold text-highlighted">{{ selected.question }}</p>
           <p>{{ selected.relation }}</p>
           <p class="mt-3"><strong>Beim nächsten Mal</strong> · {{ selected.countercheck }}</p>
           <p class="mt-2 text-muted">Ein anderer Weg kann die automatische Aufgabe offenlassen. Deine Notizen bleiben erhalten.</p>

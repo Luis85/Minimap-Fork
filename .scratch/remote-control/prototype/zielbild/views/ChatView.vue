@@ -2,7 +2,7 @@
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
 import { logo } from '../brand'
 import { computed, nextTick, ref, watch } from 'vue'
-import type { Message } from '../data'
+import { titleFrom, type Message } from '../data'
 import ApprovalCard from '../parts/ApprovalCard.vue'
 import ChatActions from '../parts/ChatActions.vue'
 import ChatDetails from '../parts/ChatDetails.vue'
@@ -12,10 +12,12 @@ import { agentBlock, assistant, beginIdea, exampleIdea, firstChat, recordGoal, r
 import StudioSample from '../parts/StudioSample.vue'
 import ContextReceipt from '../parts/ContextReceipt.vue'
 import MessageBox from '../parts/MessageBox.vue'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
+import RowButton from '../parts/RowButton.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
-import { statusWords } from '../parts/words'
+import { chatWord, statusWords } from '../parts/words'
 import {
   back,
   copyText,
@@ -28,6 +30,8 @@ import {
   newId,
   openTab,
   pullOf,
+  pullName,
+  visiblePull,
   reply,
   sendNext,
   s,
@@ -48,7 +52,17 @@ const blocked = computed(() => {
   if (chat.value.status === 'running') return 'Warte auf das Ende des Laufs.'
   return undefined
 })
-const branches = computed(() => s.chats.filter((one) => inProject(one) && one.parent === chat.value?.id))
+const branches = computed(() => s.chats.filter((one) => inProject(one) && !one.archived && one.parent === chat.value?.id))
+const parent = computed(() => {
+  const watcher = s.watchers.find((one) => inProject(one) && one.id === chat.value?.watcher)
+  if (watcher && !s.is.serverMode) return { title: 'Vom Watcher · ' + chat.value?.agentName, open: () => go('E6', watcher.id) }
+  const id = chat.value?.parent
+  const prior = chatOf(id)
+  if (prior && inProject(prior)) return { title: 'aus „' + prior.title + '“', open: () => go('C3', prior.id) }
+  const pull = pullOf(id)
+  if (pull && inProject(pull) && visiblePull(pull))
+    return { title: 'Aus PR ' + pullName(pull) + ' · ' + pull.title, open: () => go('B2', pull.id) }
+})
 const actions = computed(() => here.value.panel === 'actions')
 const more = computed({
   get: () => here.value.view === 'C8',
@@ -63,7 +77,9 @@ const place = computed(() => {
   if (chat.value?.request) return 'answer-' + id
   return from.value === undefined ? id : 'branch-' + id + '-' + from.value
 })
-const next = computed(() => s.chats.find((one) => one !== chat.value && inProject(one) && one.status === 'needs-you'))
+const next = computed(() =>
+  s.chats.find((one) => one !== chat.value && inProject(one) && !one.archived && one.status === 'needs-you')
+)
 const answered = ref(false)
 const branchBlocked = computed(() =>
   from.value !== undefined && !s.is.canStart ? 'Erlaube am Rechner „Sessions starten“. Dein Entwurf bleibt stehen.' : undefined
@@ -109,13 +125,22 @@ function send(text: string) {
   }
   if (!message.pending) reply(one, 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.')
 }
+function restore() {
+  const item = chat.value
+  if (!item?.archived || !s.is.canApprove || s.is.offline) return
+  item.archived = false
+  say('Chat wiederhergestellt')
+}
 function branch(text: string) {
   if (!s.is.canStart || s.is.offline) return
   const one = chat.value!
   const made = {
     ...one,
     id: newId('zweig'),
-    title: text.slice(0, 42),
+    watcher: undefined,
+    references: undefined,
+    changedFiles: undefined,
+    title: titleFrom(text),
     gist: text,
     parent: one.id,
     pull: undefined,
@@ -130,7 +155,7 @@ function branch(text: string) {
     wake: false,
     // Die neue Session übernimmt das Gespräch. Erstellte Seiten gehören weiterhin zur Quelle.
     messages: [
-      ...one.messages.slice(0, from.value! + 1).map(({ report: _report, ...message }) => message),
+      ...one.messages.slice(0, from.value! + 1).map(({ report: _report, evidence: _evidence, ...message }) => message),
       { from: 'me' as const, text }
     ]
   }
@@ -248,7 +273,7 @@ const confirmEnter = ref(false)
   <template v-if="chat">
     <ScreenTop :title="opening ? (s.first?.name ?? chat.title) : chat.title">
       <span v-if="opening" class="text-sm text-muted">Erster Chat</span>
-      <StateWord v-else :word="statusWords[chat.status]" quiet />
+      <StateWord v-else :word="chatWord(chat)" quiet />
       <template #end>
         <ChatTools
           v-if="!opening"
@@ -261,19 +286,24 @@ const confirmEnter = ref(false)
     </ScreenTop>
 
     <ScreenBody
+      role="region"
+      aria-label="Gespräch"
+      :tabindex="opening || chat.terminal || chat.archived ? 0 : undefined"
       :at-end="opening || (studio && !revision?.result) ? undefined : chat.messages.length + (chat.queued?.length ?? 0)"
       :sent="sent"
     >
       <section v-if="opening" class="first-chat flex min-h-full flex-col gap-3 p-5" aria-label="Erste Idee">
         <p class="flex items-center gap-2 text-sm text-muted"><img class="size-7" :src="logo" alt="" />{{ assistant?.name }}</p>
         <h2 class="text-2xl leading-tight font-bold tracking-tight text-highlighted">Was wollen wir als Erstes bauen?</h2>
-        <p>Mit deiner Idee beginnt die Projektkarte. Wir klären gemeinsam, woran du den Erfolg erkennst.</p>
-        <div v-if="!s.drafts[chat.id]?.trim()" class="mt-auto grid gap-2">
-          <p class="text-sm text-muted">Zum Beispiel „{{ exampleIdea }}“</p>
-          <UButton block variant="soft" icon="i-lucide-bookmark" @click="s.drafts[chat.id] = exampleIdea"
-            >Beispiel einsetzen</UButton
-          >
-        </div>
+        <template v-if="!s.drafts[chat.id]?.trim()">
+          <p>Mit deiner Idee beginnt die Projektkarte. Wir klären gemeinsam, woran du den Erfolg erkennst.</p>
+          <div class="mt-auto grid gap-2">
+            <p class="text-sm text-muted">Zum Beispiel „{{ exampleIdea }}“</p>
+            <UButton block variant="soft" icon="i-lucide-bookmark" @click="s.drafts[chat.id] = exampleIdea"
+              >Beispiel einsetzen</UButton
+            >
+          </div>
+        </template>
         <p v-if="seedBlock" role="alert" class="text-sm text-warning">{{ seedBlock }}</p>
       </section>
       <pre
@@ -282,16 +312,15 @@ const confirmEnter = ref(false)
         class="m-3 overflow-x-auto rounded-lg border border-default bg-muted p-3 font-mono text-sm leading-6 text-default"
         >{{ chat.terminal.join('\n') }}</pre>
       <div v-else role="log" aria-label="Chatverlauf" class="messages grid gap-4 px-4 py-5">
-        <button
-          v-if="chat.parent && (chatOf(chat.parent) || (!s.is.noBacklog && !(s.is.noGit && pullOf(chat.parent)?.number)))"
-          type="button"
-          class="flex min-h-11 items-center gap-2 text-left text-sm text-primary"
-          @click="chatOf(chat.parent) ? go('C3', chat.parent) : go('B2', chat.parent)"
+        <UButton
+          v-if="parent"
+          class="justify-self-start -ml-2 !justify-start text-left font-normal"
+          size="sm"
+          variant="ghost"
+          icon="i-lucide-corner-left-up"
+          @click="parent.open"
+          >{{ parent.title }}</UButton
         >
-          <UIcon name="i-lucide-corner-left-up" class="size-4" />aus „{{
-            chatOf(chat.parent)?.title ?? pullOf(chat.parent)?.title
-          }}“
-        </button>
         <UButton
           v-if="chat.id === firstChat"
           class="justify-self-start text-sm -ml-2"
@@ -301,7 +330,11 @@ const confirmEnter = ref(false)
           >Erste Idee auf der Karte</UButton
         >
         <template v-for="(message, index) in chat.messages" :key="index">
-          <div v-if="message.from === 'me'" class="ml-10 justify-self-end rounded-2xl rounded-br-md bg-accented px-4 py-2.5">
+          <div
+            v-if="message.from === 'me'"
+            :data-evidence="message.evidence"
+            class="ml-10 justify-self-end rounded-2xl rounded-br-md bg-accented px-4 py-2.5"
+          >
             {{ message.text }}
             <span v-if="message.pending" class="mt-1 flex items-center gap-1 text-sm font-semibold text-warning"
               ><UIcon name="i-lucide-clock" class="size-4" />Unbestätigt, geht mit der Verbindung ab</span
@@ -328,7 +361,7 @@ const confirmEnter = ref(false)
           <div v-else>
             <p class="leading-relaxed">{{ message.text }}</p>
             <div
-              v-if="!message.prompt && (message.report || (!chat.readOnly && !chat.request && s.is.canStart))"
+              v-if="!message.prompt && (message.report || (!chat.archived && !chat.readOnly && !chat.request && s.is.canStart))"
               class="mt-1 -ml-2 flex flex-wrap"
             >
               <UButton
@@ -342,14 +375,15 @@ const confirmEnter = ref(false)
                 :title="message.report.title"
                 @click="go('C8', chat.id, 'report')"
               />
-              <template v-if="!chat.readOnly && !chat.request && s.is.canStart">
+              <template v-if="!chat.archived && !chat.readOnly && !chat.request && s.is.canStart">
                 <UButton
                   size="sm"
-                  color="neutral"
-                  variant="ghost"
-                  icon="i-lucide-git-branch"
-                  class="text-muted"
-                  @click="from = index"
+                  :color="from === index ? 'primary' : 'neutral'"
+                  :variant="from === index ? 'soft' : 'ghost'"
+                  :icon="from === index ? 'i-lucide-check' : 'i-lucide-git-branch'"
+                  :class="from !== index && 'text-muted'"
+                  :aria-pressed="from === index"
+                  @click="from = from === index ? undefined : index"
                   >Abzweigen</UButton
                 >
                 <UButton
@@ -366,17 +400,18 @@ const confirmEnter = ref(false)
             </div>
           </div>
         </template>
-        <button
+        <RowButton
           v-for="one in branches"
           :key="one.id"
-          type="button"
-          class="flex min-h-11 items-center gap-2 rounded-lg border border-default px-3 text-left text-sm"
+          :return-id="one.id"
+          class="rounded-lg border border-default"
+          icon="i-lucide-git-branch"
+          :title="'Zweig: ' + one.title"
           @click="go('C3', one.id)"
+          plain
         >
-          <UIcon name="i-lucide-git-branch" class="size-4 shrink-0 text-muted" /><span class="min-w-0 flex-1 wrap-anywhere py-1"
-            >Zweig: {{ one.title }}</span
-          ><StateWord :word="statusWords[one.status]" quiet />
-        </button>
+          <StateWord :word="statusWords[one.status]" quiet />
+        </RowButton>
         <p v-if="chat.status === 'running'" class="flex items-center gap-2 text-sm text-info">
           <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" />arbeitet, zuletzt: Dateien gelesen
         </p>
@@ -401,6 +436,7 @@ const confirmEnter = ref(false)
         </div>
         <UButton
           v-if="
+            !chat.archived &&
             chat.idea &&
             chat.messages.length > 1 &&
             (chat.id !== firstChat || chat.messages.some((message) => message.response === 'question'))
@@ -416,13 +452,19 @@ const confirmEnter = ref(false)
       <StudioSample v-if="studio" class="mx-4 mb-4" />
     </ScreenBody>
 
-    <div v-if="chat.readOnly" class="grid gap-2 border-t border-default p-3">
+    <ScreenDock v-if="chat.archived" class="form-actions grid">
+      <p class="text-sm text-muted">Nur lesen. Der Chat bleibt auf der Projektkarte.</p>
+      <UButton v-if="s.is.canApprove" :disabled="s.is.offline" block icon="i-lucide-archive-restore" @click="restore"
+        >Wiederherstellen</UButton
+      >
+    </ScreenDock>
+    <ScreenDock v-else-if="chat.readOnly" class="form-actions grid">
       <p class="text-sm text-muted">Nur lesen. Der Chat läuft im Terminal am Rechner.</p>
       <UButton v-if="s.is.canStart" block variant="soft" icon="i-lucide-corner-down-right" @click="go('C4', chat.id)"
         >In neuem Chat fortsetzen</UButton
       >
-    </div>
-    <div v-else-if="chat.terminal" class="border-t border-default p-3">
+    </ScreenDock>
+    <ScreenDock v-else-if="chat.terminal" class="form-actions grid">
       <p v-if="!s.is.canApprove" class="text-sm text-muted">
         Tippen braucht das Recht „Freigaben und Terminaleingaben“. Du vergibst es am Rechner.
       </p>
@@ -438,7 +480,7 @@ const confirmEnter = ref(false)
         <UButton aria-label="Pfeil nach unten" icon="i-lucide-arrow-down" color="neutral" variant="soft" @click="key('down')" />
         <UButton @click="confirmEnter = true">Enter</UButton>
       </div>
-    </div>
+    </ScreenDock>
     <ApprovalCard v-else-if="chat.request?.kind === 'approval'" :request="chat.request" @decide="approve" />
     <div v-else-if="chat.request" class="grid min-h-0 gap-2 overflow-auto px-3 pt-2">
       <h2 data-question tabindex="-1" class="font-semibold text-highlighted">{{ chat.request.text }}</h2>
@@ -456,7 +498,12 @@ const confirmEnter = ref(false)
       </template>
     </div>
     <MessageBox
-      v-if="!chat.readOnly && !chat.terminal && (!chat.request || (chat.request.kind === 'question' && s.is.canApprove))"
+      v-if="
+        !chat.archived &&
+        !chat.readOnly &&
+        !chat.terminal &&
+        (!chat.request || (chat.request.kind === 'question' && s.is.canApprove))
+      "
       :place="place"
       :blocked="opening ? seedBlock : branchBlocked"
       :access="chat.access ?? 'Erst fragen'"
@@ -469,8 +516,8 @@ const confirmEnter = ref(false)
       <template #above>
         <p v-if="branchBlocked" role="alert" class="text-sm text-warning">{{ branchBlocked }}</p>
         <div v-if="from !== undefined" class="mb-2 flex items-center gap-2 rounded-lg bg-primary/10 py-1 pr-1 pl-3 text-sm">
-          <UIcon name="i-lucide-git-branch" class="size-4 text-primary" /><span class="min-w-0 flex-1 truncate"
-            >Neuer Zweig ab „{{ chat.messages[from]?.text }}“</span
+          <UIcon name="i-lucide-git-branch" class="size-4 text-primary" /><span class="min-w-0 flex-1"
+            >Zweig ab „{{ titleFrom(chat.messages[from]?.text ?? '', 24) }}“</span
           >
           <UButton
             icon="i-lucide-x"

@@ -1,25 +1,44 @@
 <script setup lang="ts">
 /** Ein neuer Chat (C4): Auftrag und die vier Vorgaben, die man vor dem Start ändern kann. */
 import NativeField from '../parts/NativeField.vue'
-import { computed, ref, watch } from 'vue'
-import type { Chat, Message } from '../data'
+import { computed, ref, toRefs, watch } from 'vue'
+import { titleFrom, type Chat, type Message } from '../data'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { agentBlock, assistant, contextFor, initialSelection } from '../first-project'
-import { chatOf, folderOf, go, here, newId, projectName, pullOf, reply, s, say, swap } from '../store'
+import { agentBlock, assistant, contextFor, initialSelection, openEvidence } from '../first-project'
+import { chatOf, folderOf, here, newId, projectName, pullOf, reply, s, say, swap } from '../store'
 
 const source = computed(() => chatOf(here.value.id))
 const project = s.project ?? 'shop'
 const origin = pullOf(here.value.id)
 const proof = computed(() => origin && contextFor(origin))
 const selected = ref(s.first?.selection ?? initialSelection())
-const draftKey = origin ? 'follow-' + origin.id : 'new-' + project
-const place = ref(source.value || origin ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main')
-const access = ref(s.defaults.access === 'Nur lesen' ? 'read' : 'ask')
-const model = ref(s.defaults.model)
-const effort = ref('Mittel')
-const take = ref({ message: true, answer: true, files: false })
+// Die Eingabe auf C1 gehört nur zum freien Chat. Eine Fortsetzung trägt die Kennung ihrer Quelle.
+const draftKey = origin
+  ? 'follow-' + origin.id
+  : source.value
+    ? 'continue-' + source.value.id
+    : here.value.id === 'idea'
+      ? 'idea-' + project
+      : 'new-' + project
+s.startOptions[draftKey] ??= {
+  place: source.value || origin ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main',
+  access: s.defaults.access === 'Nur lesen' ? 'read' : 'ask',
+  model: s.defaults.model,
+  effort: 'Mittel',
+  take: { message: true, answer: true, files: false }
+}
+const { place, access, model, effort, take } = toRefs(s.startOptions[draftKey]!)
+const options = computed(() => {
+  const chat = source.value
+  if (!chat) return []
+  return [
+    { key: 'message' as const, label: 'Letzte Nachricht', text: chat.messages.findLast((one) => one.from === 'me')?.text },
+    { key: 'answer' as const, label: 'Letzte Antwort', text: chat.messages.findLast((one) => one.from === 'agent')?.text },
+    { key: 'files' as const, label: 'Geänderte Dateien', text: chat.changedFiles?.join(', ') }
+  ].filter((one) => !!one.text)
+})
 const busy = computed(
   () =>
     place.value === 'main' &&
@@ -40,7 +59,8 @@ watch(
   () => s.is.canApprove,
   (may) => {
     if (!may && access.value === 'all') access.value = 'ask'
-  }
+  },
+  { immediate: true }
 )
 
 function context(): Message[] {
@@ -58,12 +78,7 @@ function context(): Message[] {
   }
   const chat = source.value
   if (!chat) return []
-  const message = chat.messages.findLast((one) => one.from === 'me')
-  const answer = chat.messages.findLast((one) => one.from === 'agent')
-  const files = chat.changedFiles?.join(', ')
-  const fragments = [take.value.message && message?.text, take.value.answer && answer?.text, take.value.files && files].filter(
-    Boolean
-  )
+  const fragments = options.value.filter((one) => take.value[one.key]).map((one) => one.text)
   return fragments.length ? [{ from: 'tool', text: 'Übernommen aus „' + chat.title + '“', detail: fragments.join('\n') }] : []
 }
 
@@ -88,7 +103,7 @@ function start(text: string) {
   const chat: Chat = {
     id: newId('chat'),
     project,
-    title: text.length > 42 ? `${text.slice(0, 40)} …` : text,
+    title: titleFrom(text),
     gist: text,
     status: 'running',
     provider: model.value === 'GPT' ? 'Codex' : model.value === 'Lokal' ? 'Ollama' : 'Claude',
@@ -96,11 +111,14 @@ function start(text: string) {
     access: rights.value.find((one) => one.value === access.value)?.label ?? 'Erst fragen',
     age: 'gerade eben',
     model: model.value,
+    effort: effort.value,
+    agentName: origin ? assistant.value?.name : undefined,
     context: 2,
     idea,
     parent: origin?.id ?? source.value?.id,
     messages: [...context(), { from: 'me', text }]
   }
+  delete s.startOptions[draftKey]
   s.chats.unshift(chat)
   const added = s.chats[0]!
   swap('C3', chat.id)
@@ -156,7 +174,7 @@ function start(text: string) {
               color="neutral"
               variant="ghost"
               :icon="row.source === origin?.id ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
-              @click="go(row.source === origin?.id ? 'B2' : 'C3', row.source)"
+              @click="openEvidence(row.source, row.key)"
               >{{ row.source === origin?.id ? 'PR #' + origin?.number : chatOf(row.source)?.title }}</UButton
             >
           </div>
@@ -173,9 +191,10 @@ function start(text: string) {
         description="Die fremde Session läuft unberührt weiter."
       />
       <div v-if="source" class="grid">
-        <UCheckbox v-model="take.message" label="Letzte Nachricht" />
-        <UCheckbox v-model="take.answer" label="Letzte Antwort" />
-        <UCheckbox v-if="source.changedFiles?.length" v-model="take.files" label="Geänderte Dateien" />
+        <UCheckbox v-for="row of options" :key="row.key" v-model="take[row.key]" :label="row.label" :description="row.text" />
+        <p v-if="!options.some((row) => take[row.key])" role="status" class="text-sm text-muted">
+          Nur dein neuer Auftrag geht an den Agenten.
+        </p>
       </div>
       <NativeField
         label="Arbeitsordner"

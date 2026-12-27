@@ -16,14 +16,14 @@
 | --- | --- | --- |
 | H1 Projekte | Geöffnete Projekte mit gut lesbaren Namen. Am aktiven Projekt steht „zuletzt gewählt“. | „Weiter, wo du warst“ ist ein kurzer Link über der ersten Gruppe. Geschlossene Projekte folgen weiter unten. |
 | C1 Chats | Die vollständige offene Frage steht direkt nach dem Titel, warm hinterlegt. | Statuswort, Zeit, Worktree und PR bleiben beim Chat. „Braucht dich“ filtert auf Wunsch. Der Status verschiebt die Zeile nie. |
-| C2 Karte | Im ersten Projekt sind bis zu vier Stationen eines einzelnen Pfads nebeneinander sichtbar, etwa Idee, Studio, PR und Chat. Bei größeren Bäumen steht die Auswahl im Mittelpunkt. | Durchgezogene Linien zeigen die Herkunft. Gepunktete Linien zur Auswahl bedeuten weitere Quellen. Die Vorschau nennt den vollen Titel und bietet „Pfad lesen“. |
+| C2 Karte | Im ersten Projekt sind bis zu vier Stationen eines einzelnen Pfads nebeneinander sichtbar, etwa Idee, Studio, PR und Chat. Bei größeren Bäumen steht die Auswahl im Mittelpunkt. | Durchgezogene Linien zeigen die Herkunft. Gepunktete Linien zur Auswahl bedeuten weitere Quellen. Die Vorschau nennt den vollen Titel und bietet „Pfad lesen“. „Beendet“ und „archiviert“ behalten Ort, Umriss und lesbares Statuswort. Nur die gedämpfte Farbe zu ändern reicht nicht (248). |
 | C3 Chat | Verlauf und anstehende Entscheidung. Sobald das Gespräch beginnt, stehen im Kopf ein Kreis für den belegten Kontext und „⋯“. | Der Kreis öffnet „Stand“ mit dem genauen Wert (273). „⋯“ öffnet die Aktionen unter „Mehr“, mit einem verknüpften PR an erster Stelle (260). |
 | C3 Studio | „Studio · Stand 1“ benennt die Fassung. Prüfziel und ausprobierbare Handlung stehen vor der Bewertung. | Bestätigung nennt die prüfende Person und die Beobachtung. Bei „Nachbessern“ bleibt die bisherige Fassung lesbar. |
 | C4 Folgeauftrag | „Was soll Minimap übernehmen?“ steht vor Modell und Arbeitsordner. | Jede Angabe hat einen eigenen Haken mit Beschriftung. Die Quellen lassen sich vor dem Senden nachlesen. |
 | C6 Pfad | „Auf Karte zeigen“ steht oben neben der Zahl der Stationen und bei großer Schrift in einer eigenen Zeile. Lange Querverweise nutzen mehrere Zeilen. | Die zeitliche Herkunft bleibt von der aktuellen Git-Basis getrennt. |
 | C8 Angaben | Unter „Stand“ sind Kontext und Kontingent ohne Rollen lesbar. Die Höhe bleibt beim Reiterwechsel gleich. | „Verlauf“ mit „Erstellt“, Aktivität und Verbrauch entfällt ohne Inhalt. „Umgebung“ nennt Modell, Projekt und Berechtigung (237, 242, 254, 255, 257, 261). |
 | B1 Backlog | „Arbeitsstände“ steht zuerst. Name und Anzahl halten mehrere PRs zusammen. | Nummer oder „lokal“, Titel, Zeit, Stand und letzte Aktivität gehören zur einzelnen Zeile. Bei wenig Breite rückt die Zeit unter den Titel. |
-| B2 Pull Request | Die Übersicht beginnt mit dem nächsten Schritt oder dem Hindernis. | Die vier Bereiche stehen bei 320 px in zwei Reihen, bei 390 px in einer. Der gewählte Bereich hat eine eigene Fläche. |
+| B2 Pull Request | Die Übersicht beginnt mit dem nächsten Schritt oder dem Hindernis. | Die vier Bereiche stehen bei 320 px in zwei Reihen, bei 390 px in einer. Der gewählte Bereich hat eine eigene Fläche. Eine einzige Aktion am unteren Rand nutzt die volle Breite. |
 | I1 und I2 Inbox | Die Frage führt zur Wahl und einer optionalen Notiz. | „Lokal“ ist die Vorgabe. Vor dem Veröffentlichen stehen genauer Text, Ziel und Leserkreis beieinander. |
 | E1 Einstellungen | Projekt und Gerät stehen in getrennten Abschnitten. | Feedback zu Minimap ist auch im Chat unter „Mehr“ erreichbar. Die Prüfansicht zeigt, was öffentlich wird. |
 
@@ -65,6 +65,10 @@ Bei Standardschrift bleibt die erste Frage in der kompakten Liste über dem leer
 
 Das Auge folgt nach einem Wechsel der neuen Frage oder dem Titel. Nur bedienbare Elemente und Texteingaben tragen beim Navigieren mit der Tastatur einen sichtbaren Fokusring. Bei reduziertem Bewegungsumfang wechseln Auswahl und Text ohne Fahrt oder Größenanimation. [Begründung und Quellen](recherche.md).
 
+**Vorschau.** Bei langen Nachrichten kürzt der Entwurf die automatisch vergebenen Titel mit „…“. Ein sichtbares Zeichen bleibt zusammen, auch wenn es aus mehreren Teilen besteht. Der vollständige Beitrag bleibt im Gespräch. Beim Abzweigen markieren wir die gewählte Antwort und zeigen ihren Anfang über dem Feld.
+
+**Lesestelle.** „Pfad“ führt zur gewählten Quelle. Beim ursprünglichen Wunsch steht die erste Nachricht im Blick, bei einer Entscheidung die zugehörige Antwort. Zurück führt wieder zur Station. Der gewöhnliche Aufruf merkt sich die eigene Position separat. Auch ein langer, rein lesbarer Verlauf und ein gesperrtes Formular müssen mit der Tastatur erreichbar sein. Der Fokusrahmen liegt dann innen.
+
 ## Farben und Kontrast
 
 Die Farben stammen aus [DESIGN.md](../../../../DESIGN.md). [Das Theme](../../prototype/zielbild/theme.mjs) verbindet die Rollen von Nuxt UI mit den [Farbwerten](../../prototype/zielbild/theme.css). Im dunklen Design gilt Stufe 400 der jeweiligen Reihe. Ein Stand besteht immer aus Wort und Zeichen. Die Farbe hilft zusätzlich.
@@ -85,6 +89,7 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 | Text auf der Seite | `#ebeff5` auf `#111419` | 16,0 zu 1 |
 | Offene Frage | `#ffe2b8` auf `#251f18` | 13,1 zu 1 |
 | Nebenzeile | `#a4afbf` auf `#1a1f27` | 7,5 zu 1 |
+| „beendet“ und „archiviert“ auf der Karte | `#a4afbf` auf `#15191f` | 7,9 zu 1 |
 | Gedimmter Text | `#8d98a9` auf `#1a1f27` | 5,7 zu 1 |
 | Hauptaktion | `#17233a` auf `#b7ceff` | 9,9 zu 1 |
 | Feldkante | `#69788d` auf `#1a1f27` | 3,7 zu 1 für den Umriss |
@@ -93,10 +98,10 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 
 | Gegenstand | Wörter |
 | --- | --- |
-| Chat | braucht dich, läuft, frei, beendet |
+| Chat | braucht dich, läuft, frei, beendet. Ein archivierter Verlauf heißt „archiviert“. |
+| Ticket | offen, in Arbeit, zur Prüfung, erledigt. Ein Merge ändert keinen Haken. |
 | Pull Request | braucht dich, Autopilot arbeitet, zur Prüfung, offen, abgeschlossen. Bei bekanntem Ausgang „gemergt“ oder „geschlossen“. Der Pfad nennt ausdrücklich „Ohne Merge geschlossen“. |
 | Prüfungen | Prüfungen grün, Prüfung rot, Prüfungen laufen, keine Prüfungen |
-| Ticket | offen, in Arbeit, erledigt |
 | Agent | freigegeben, nicht freigegeben |
 | Watcher | aktiv, pausiert, gesperrt |
 | Nachricht in der Inbox | Lokal, Ausstehend, Veröffentlicht |

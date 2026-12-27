@@ -15,6 +15,7 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 | Welche Dinge hängen zusammen? | [Informationsarchitektur und Zustände](informationsarchitektur.md) · A4 |
 | Was passiert Schritt für Schritt? | [Erststart und zwölf User Flows mit 95 Prüfschritten](user-flows.md) · A1 |
 | Wo kann ich das ausprobieren? | [Clickdummy bauen, starten und prüfen](../../prototype/zielbild/README.md) · A2 |
+| Wie prüfen Mensch und Agent das Ergebnis? | [Produktprüfung mit 13 Perspektiven und Gegenproben je Weg](produktreview.md) |
 | Was hat die Prüfung ergeben? | [Impeccable-Review](review.md) und [Recherche mit Originalquellen](recherche.md) |
 | Wie wirken Schrift, Farbe und Abstände? | [Styleguide](styleguide.md) · A5 |
 | Welche Bausteine sind wiederverwendbar? | [Design-System und Ausnahmen von Nuxt UI](design-system.md) · A6 |
@@ -43,6 +44,7 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 | 27.12.2026 | H1, C1, 131, 133 | Im Haus fallen die Projekte zuerst auf. Die kompakte Chatliste zeigt die aktuelle Frage vollständig. Details bekommen mehr Platz. |
 | 27.12.2026 | 150 · H1 | Chats, Backlog und Inbox öffnen die Liste des zuletzt genutzten Projekts, wenn es offen und sichtbar ist. Sonst bleibt man im Haus und wählt eines. Einstellungen sind immer erreichbar. |
 | 27.12.2026 | 266, 267 | Unter dem Seitentitel entfällt die Linie. Die Zeichen im Feld stehen mittig. Plus, „PR erstellen“ und „Senden“ messen 20 px, das Stoppquadrat 14 px. |
+| 27.12.2026 | [248](https://github.com/MichaelKayos/Minimap/blob/725359d511c56cc279e3779777244b81862f2971/.scratch/remote-control/issues/248-mindmap-behaelt-beendete-und-archivierte-sessions.md) · C2, C3, C6 | „Beendet“ bleibt wählbar. „Archiviert“ bleibt auf der Karte des geöffneten Baums lesbar. Zum Zusammenführen vorher wiederherstellen. Dafür gilt dasselbe Recht wie zum Archivieren. |
 | 27.12.2026 | 251 · UC4 | Liegt eine weitere Nachricht bereit, nennt „Unterbrechen“ den nächsten Auftrag und bietet „Zurücknehmen“ an. |
 | 27.12.2026 | 260, 261 · C3 und C8 | Der Kontextknopf öffnet die Angaben mit bis zu drei Reitern. „Stand“ kommt zuerst. „⋯“ öffnet „Mehr“ mit den Aktionen. Ein bestehender PR steht dort zuerst und auch unter „Stand“. |
 | 27.12.2026 | 254, 255, 257, 263 | Ein Bericht ist am Ende der Antwort und unter „Verlauf“ erreichbar. Die eingehenden Token enthalten gelesene und geschriebene Zwischenspeicheranteile. Senden springt zum Ende. Während man weiter oben liest, bleibt die Lesestelle auch bei einer neuen Antwort erhalten. |
@@ -55,9 +57,9 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 
 ## Was „heute“ bedeutet
 
-Gelesen am 27.12.2026 in [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 251, 254, 255, 257, 259–261, 263 und 266–273. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
+Gelesen am 27.12.2026 in [#372 bei `725359d511c56cc279e3779777244b81862f2971`](https://github.com/MichaelKayos/Minimap/tree/725359d511c56cc279e3779777244b81862f2971/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 248, 251, 254, 255, 257, 259–261, 263 und 266–273. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
 
-**Was beim Abgleich auffällt.** Der Code unterscheidet sich bei der Reihenfolge (271). Leiste n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. „Alle Projekte“ ist aus den drei Listen entfernt. Der Kopf hat keine Trennlinie mehr (150, 266). Auch die sechs Codefelder, die Gliederung nach Projekt und Gerät sowie die Auswahl direkt an der Inbox-Nachricht sind jetzt im Code zu sehen (135–137). Für das Backlog fehlt weiterhin die Gruppierung mehrerer PRs. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
+**Was beim Abgleich auffällt.** Der Code unterscheidet sich bei der Reihenfolge (271). Leiste n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. „Alle Projekte“ ist aus den drei Listen entfernt. Der Kopf hat keine Trennlinie mehr (150, 266). Auch die sechs Codefelder, die Gliederung nach Projekt und Gerät sowie die Auswahl direkt an der Inbox-Nachricht sind jetzt im Code zu sehen (135–137). Für das Backlog fehlt weiterhin die Gruppierung mehrerer PRs. Die archivierten Knoten aus 248 fehlen in der heutigen Mindmap. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
 
 Die [Sitemap](sitemap.md) trennt den Codebeleg vom Ziel. Ein vorhandener Kern bedeutet weder, dass die Ansicht schon so aussieht, noch dass sie auf dem iPhone geprüft ist. Der Clickdummy zeigt das Ziel mit Beispieldaten. Seine beiden echten Eingabekomponenten stammen aus der älteren Basis [#386 bei `223eac8ce7`](https://github.com/MichaelKayos/Minimap/tree/223eac8ce77f154088ffb0023537ff58611b4d38).
 
@@ -68,6 +70,7 @@ Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unt
 ### Annahmen im Entwurf
 
 - Watcher ändern braucht wie bei Agenten beide Geräterechte. [#383](https://github.com/MichaelKayos/Minimap/pull/383) legt das noch nicht fest.
+- Während ein Zweig arbeitet, eine Frage offen ist oder eine Nachricht wartet, bleibt der Baum in der Chatliste. Im Erststart schützt der Entwurf die beiden Gespräche, die den Prüfstand belegen.
 - Der Feedback-Entwurf gehört zum Gerät und bleibt beim Projektwechsel getrennt vom Projektchat.
 - Der Erststart setzt im Beispiel einen leeren Projektordner und ein bereits gekoppeltes Handy voraus. Er zeigt die Freigabe eines Beispielagenten als Teil der Einrichtung. Die Geräteverbindung selbst lässt sich in UC1 prüfen.
 - Browser, Terminal und Rechner werden nur so weit gezeigt, wie sie am Erststart und den zwölf Wegen beteiligt sind.

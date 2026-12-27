@@ -564,7 +564,7 @@ Die Bewertung oben gilt für den Ausgangsstand. Für die Überarbeitung zählen 
 
 | Befunde | Ausprobieren | Ergebnis im überarbeiteten Clickdummy |
 | --- | --- | --- |
-| F1, F14, F25, F26 | UC3 durchspielen, in UC10 das Blatt öffnen, zwischen Abläufen wechseln | Die kompakte Auswahl führt zu 75 einzeln prüfbaren Aufgaben. Eine erledigte Aufgabe zählt weiter. Der Tipp ist auch im offenen Blatt zugänglich. Ein Wechsel lässt sich abbrechen. Die Notizen bleiben erhalten. |
+| F1, F14, F25, F26 | UC3 durchspielen, in UC10 das Blatt öffnen, zwischen Abläufen wechseln | Die zwölf Wege umfassen 75 einzeln prüfbare Aufgaben. Eine erledigte Aufgabe zählt weiter. Der Tipp ist auch im offenen Blatt zugänglich. Ein Wechsel lässt sich abbrechen. Die Notizen bleiben erhalten. |
 | F2 | Terminal mit J, Esc, beiden Pfeilen und Enter bedienen. Dann J und Enter wiederholen | Der erste Weg bestätigt N. Nur der zweite führt im Beispiel zur Übertragung. |
 | F3, F21 | In UC3 „Nächste“ öffnen und zurückgehen. In UC8 den Agenten freigeben | Der Fokus erreicht Aktion, Frage und Ursprungszeile. Fehlt die Zeile im Filter, erreicht er die Überschrift. Ein Status hat seinen eigenen Platz vor der Navigation. |
 | F4, F5 | In I1 mit Entwurf zum Haus und zurück. In I2 nachfragen, ohne eine Wahl zu treffen | Der Empfänger bleibt „Prüfer“. Eine Rückfrage lässt Wahl und Entscheidungsbedarf bestehen. |
@@ -602,6 +602,26 @@ Die unabhängige Nachsicht fand fünf weitere Hürden in der Gestaltung und fün
 **Nach dem Codeabgleich.** Ohne Projekt führen alle drei Listen zurück zur Projektwahl (150). Der Titel hat keine Trennlinie (266). Der Test prüft die Ausrichtung der Zeichen am Eingabefeld (267), die Rückkehr aus einem abgeschlossenen PR mit Entwurf (270) und sechs Beispiele für den Kontextkreis samt zugänglichem Namen und Messwert unter „Stand“ (273). Auch nach einer fehlenden Bestätigung bleiben Titel und Beschreibung gesperrt. Der Rückweg führt zur Statusprüfung. Für 259 prüft der Test, ob die CSS-Regeln den Tastaturfokus erhalten und Berührungen keine Taste einfärben. Beim Griff des Menüs misst er dazu die tatsächliche Deckkraft. Die Reihenfolge der Leiste folgt dem Auftrag zu #386 (222). [Der gelesene Code weicht bei 271 ab](sitemap.md#abgleich-mit-dem-code).
 
 **Korrekturen aus der Browserprüfung.** Auf der Karte fand axe eine Abweichung zwischen sichtbarer Beschriftung und vorgelesenem Namen. Solange der Text zu sehen ist, bilden Art, Titel und Status den Namen direkt aus der Beschriftung. Beim Herauszoomen behalten auch die reinen Zeichen diesen Namen. Oben filtert „Nur Pfad“, unten öffnet „Pfad lesen“ die Stationen. Eine langsame Bewegung darf keinen Chat öffnen. Im neuen Chat heißt die erste Ordnerwahl „Hauptordner“. In I2 bleibt „Entscheidung senden“ nach der Wahl erreichbar. In C3 prüft eine verzögerte Antwort, dass die eigene Nachricht zuerst ans Ende führt und die Lesestelle beim anschließenden Hochrollen erhalten bleibt (263).
+
+### Erststart und gemeinsame Produktprüfung
+
+**27.12.2026 · Nach der zweiten Durchsicht.** Zum ersten Mal lässt sich ein eigener Wunsch bis zum Folgeauftrag verfolgen. Für die [Produktprüfung](produktreview.md) haben wir die Perspektive gewechselt. Wer im Folgechat beginnt, soll die Idee, den geprüften Stand und das Ergebnis eines PR auch ohne Wissen aus der ersten Sitzung verstehen können. Das gilt ebenso für einen Agenten, der nur ausgewählte Angaben erhält.
+
+Die 75 Aufgaben in UC1 bis UC12 bleiben erhalten. Der [Erststart](../../prototype/zielbild/check-start.mjs) ergänzt 20 Aufgaben. Die Prüfhilfe zeigt zu jedem der 13 Wege eine Frage und eine Gegenprobe. „Beobachtung“ und „Vorschlag“ lassen sich für denselben Schritt getrennt aufschreiben. Der [Dokumentabgleich](../../prototype/zielbild/check-flow-docs.mjs) vergleicht alle Aufgaben mit Ziel und Ergebnis, die Prüffragen, die Namen und den Stand der Handyansichten. Für 30 Ansichten und neun Stationen am Rechner prüft er, ob jeweils alle fünf Zustandsangaben vorliegen. Die Prüfung ihrer Bedeutung bleibt redaktionelle Arbeit.
+
+| Gegenprobe | Was im überarbeiteten Entwurf zu sehen ist |
+| --- | --- |
+| Ein Projekt anlegen, den ersten Chat vor dem Senden verlassen | Die Karte ist leer. Erst der eigene Wunsch erzeugt einen Knoten. Der Rückweg führt wieder zur Einstiegsfrage. |
+| Im Studio eine Änderung verlangen und erneut prüfen | Das Gespräch bleibt dasselbe. Die Beobachtung gehört zum ersten Stand. Der nächste Stand braucht eine eigene Bestätigung. |
+| Dem Autopiloten einen Test auftragen und anschließend beide PR-Ausgänge vergleichen | Der Auftrag bleibt nachlesbar. Der Merge nennt den Zielbranch. Auch jetzt ist kein Prüfergebnis erfunden. Ohne Merge bleibt im Beispiel die Umsetzung offen. |
+| Für den Folgeauftrag nur eine Entscheidung übernehmen und die Quelle öffnen | B2 zeigt die konkrete Antwort. Beim Prüfziel führt der Weg zum richtigen Stand. Der Pfad zur Idee öffnet den ursprünglichen Beitrag. Fehlen die Rechte, zeigt der Folgechat die gesperrten Angaben nicht an. |
+| Beim Zweig auf einen langen Satz mit einem mehrteiligen Emoji antworten | Die Markierung benennt die gewählte Antwort. Alle automatisch vergebenen Titel kürzen an einer Zeichengrenze. Der vollständige Text bleibt im Gespräch. |
+| Einen Chat aus der Arbeitsliste entfernen | Der berechtigte Leser findet den Verlauf über die Karte. „Archiviert“ hat im dunklen Design 7,9 zu 1 Kontrast. Bei fehlendem Recht entfällt „Wiederherstellen“. |
+| Dem Erststart die Verbindung nehmen, eine Veröffentlichung abschließen oder den Watcher sperren | In C3, I2 und E6 kann die letzte Aktion entfallen. Dort meldete axe einen Rollbereich ohne Tastaturzugang. Jetzt sind die Lesebereiche benannt und mit der Tastatur erreichbar. |
+
+**Karte mit vielen Gesprächen.** Im [Prüfbeispiel](produktreview.md#was-sich-am-wert-des-produkts-prüfen-lässt) wirken beim Herauszoomen alle Sprechblasen gleich. Für archivierte und beendete Chats zeigen wir dort die Zeichen ihrer Statuswörter. Im Kopf eines einzelnen Baums mit Archiv stehen der Umfang und die Zahl der archivierten Chats. Der lesbare Pfad und die Vorschau bleiben bei jeder Vergrößerung zugänglich.
+
+Die [Produktproben](../../prototype/zielbild/check-product.mjs) ergänzen die zwölf ursprünglichen Wege um Fehler bei Berechtigungen, falsche Projektbezüge und unterbrochene Veröffentlichungen. Die Änderungen an der Oberfläche verwenden die vorhandenen Bausteine. [Welche Komponenten wiederkehren](produktreview.md#welche-bausteine-reichen) lässt sich getrennt von den Ergebnissen der Bedienprüfung nachvollziehen.
 
 [Prüfung wiederholen](../../prototype/zielbild/README.md#prüfen) · [Jeden Ablauf einzeln durchgehen](user-flows.md) · [Quellen für die Gestaltung](recherche.md)
 

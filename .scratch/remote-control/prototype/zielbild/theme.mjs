@@ -28,7 +28,13 @@ export const themeComponents = {
   select: { slots: { item: 'min-h-11 text-base', base: 'w-full min-h-11 text-base rounded-lg' }, defaultVariants: { size: 'lg' } },
   tabs: { slots: { trigger: 'min-h-11 px-2 text-[length:var(--phone-text)]', root: 'gap-0' } },
   badge: { slots: { base: 'font-semibold' }, defaultVariants: { variant: 'subtle' } },
-  alert: { slots: { root: 'rounded-lg p-3', title: 'text-[length:var(--phone-text)]', description: 'text-[length:var(--phone-text)] opacity-100' } },
+  alert: {
+    slots: {
+      root: 'rounded-lg p-3',
+      title: 'text-[length:var(--phone-text)]',
+      description: 'text-[length:var(--phone-text)] opacity-100'
+    }
+  },
   empty: { slots: { root: 'p-6', title: 'text-lg', description: 'text-[length:var(--phone-text)]' } },
   formField: { slots: { label: 'text-[length:var(--phone-text)] font-semibold', help: 'text-sm', error: 'text-sm' } },
   switch: { slots: { root: 'min-h-11 items-center', label: 'text-[length:var(--phone-text)]' } },

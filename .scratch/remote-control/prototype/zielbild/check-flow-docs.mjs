@@ -2,10 +2,48 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import ts from 'typescript'
+import { viewIds, views } from './map.ts'
+
+/** Vergleicht auch mehrfach gezeichnete Stationen und die fünf Fragen pro Ansicht. */
+function checkMap(sitemap, architecture) {
+  function compare(matches) {
+    const found = new Set()
+    for (const [, id, title, stand] of matches) {
+      assert.equal(title, views[id]?.name, id + ' · Name')
+      assert.equal(stand, views[id]?.stand, id + ' · Stand')
+      found.add(id)
+    }
+    assert.deepEqual(found, new Set(viewIds))
+  }
+  compare(sitemap.matchAll(/^  ([A-Z]\d)\["\1 · (.+?)<br\/>(heute|geplant)"\]:::\3/gm))
+  compare(architecture.matchAll(/^\| \*\*([A-Z]\d) (.+?)\*\* \| (heute|geplant) /gm))
+  const desktop = [...sitemap.matchAll(/^\| (R\d) \| /gm)].map(([, id]) => id)
+  const expected = [...viewIds, ...desktop]
+  const rows = [...architecture.matchAll(/^\| ([A-Z]\d) \| (.+) \|$/gm)]
+  assert.deepEqual(rows.map(([, id]) => id).sort(), expected.sort(), 'Ansichten und Schritte am Rechner')
+  for (const [, id, row] of rows) {
+    const answers = row.split(' | ')
+    assert.equal(answers.length, 5, id)
+    assert.ok(
+      answers.every((value) => value.trim()),
+      id + ' · leere Angabe'
+    )
+  }
+  console.log(
+    viewIds.length,
+    'Ansichten und',
+    desktop.length,
+    'Stationen am Rechner,',
+    rows.length * 5,
+    'Zustandsangaben abgeglichen'
+  )
+}
 
 export async function checkFlowDocs() {
   const read = (file) => readFile(new URL(file, import.meta.url), 'utf8')
+  checkMap(await read('../../specs/zielbild/sitemap.md'), await read('../../specs/zielbild/informationsarchitektur.md'))
   const doc = await read('../../specs/zielbild/user-flows.md')
+  const product = await read('../../specs/zielbild/produktreview.md')
   const file = ts.createSourceFile('flows.ts', await read('flows.ts'), ts.ScriptTarget.Latest, true)
   let flows = 0
   let steps = 0
@@ -14,6 +52,13 @@ export async function checkFlowDocs() {
       const flow = flows++ === 0 ? 'Start' : 'UC' + (flows - 1)
       const id = node.parent.properties.find((prop) => ts.isPropertyAssignment(prop) && prop.name.getText(file) === 'id')
       assert.equal(id?.initializer.text, flow)
+      const question = node.parent.properties.find(
+        (prop) => ts.isPropertyAssignment(prop) && prop.name.getText(file) === 'question'
+      )
+      assert.ok(
+        question && product.includes('| ' + flow + ' | ' + question.initializer.text + ' |'),
+        flow + ' · Prüffrage überprüfen'
+      )
       const list = node.initializer.elements
       const summary = '<summary>' + flow + ' in ' + list.length + ' Schritten prüfen</summary>'
       const block = doc.split(summary)[1]?.split('</details>')[0]
@@ -41,5 +86,7 @@ export async function checkFlowDocs() {
   }
   visit(file)
   assert.equal(flows, 13)
+  assert.equal(steps, 95)
   console.log('Erststart und', flows - 1, 'Abläufe mit insgesamt', steps, 'Aufgaben mit der Anleitung abgeglichen')
+  return viewIds
 }

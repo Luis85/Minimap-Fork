@@ -55,20 +55,18 @@ function openClosed(id: string) {
   <ScreenBody>
     <div class="home px-2 pb-6">
       <p v-if="s.askProject" role="status" class="px-3 py-2 font-semibold text-primary">Wähle zuerst ein Projekt.</p>
-      <button
+      <RowButton
         v-if="last"
-        type="button"
-        class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-primary disabled:text-muted"
+        icon="i-lucide-history"
+        :title="projectName(last.project) + ' · ' + last.title"
         :disabled="s.is.offline"
         @click="resume"
       >
-        <UIcon name="i-lucide-history" class="size-5 shrink-0" />
-        <span class="min-w-0 flex-1 text-sm"
-          >Weiter, wo du warst · {{ lastKind
-          }}<span class="block font-medium text-default">{{ projectName(last.project) }} · {{ last.title }}</span></span
+        <template #before
+          ><span :class="s.is.offline ? 'text-muted' : 'text-primary'">Weiter, wo du warst · {{ lastKind }}</span></template
         >
-        <UIcon name="i-lucide-arrow-right" class="size-5 shrink-0" />
-      </button>
+        <template #end><UIcon name="i-lucide-arrow-right" class="size-5 shrink-0 text-muted" /></template>
+      </RowButton>
       <UEmpty
         v-if="!open.length"
         icon="i-lucide-folder"

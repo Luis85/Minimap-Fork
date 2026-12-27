@@ -2,8 +2,8 @@
 /** C3. Die Person sieht die tatsächlich ausgewählten Angaben und gelangt von dort zur jeweiligen Quelle. */
 import { computed } from 'vue'
 import type { Message, ProjectFact } from '../data'
-import { contextFor } from '../first-project'
-import { go, pullOf, s } from '../store'
+import { contextFor, openEvidence } from '../first-project'
+import { pullOf, s } from '../store'
 import RowButton from './RowButton.vue'
 
 const props = defineProps<{ place: string; title: string; transfer: NonNullable<Message['transfer']> }>()
@@ -26,7 +26,7 @@ const available = computed(() => {
   )
 })
 function source(entry: ProjectFact) {
-  if (available.value) go(entry.source === props.transfer.pull ? 'B2' : 'C3', entry.source)
+  if (available.value) openEvidence(entry.source, entry.key)
 }
 </script>
 

@@ -12,9 +12,27 @@ export interface ProjectFact {
   revision?: number
 }
 
+/** Gemeinsame Vorschau. Die Nachricht bleibt vollständig und ein Emoji gehört als Ganzes zum Titel. */
+const characters = new Intl.Segmenter('de', { granularity: 'grapheme' })
+export function titleFrom(text: string, limit = 42) {
+  const title = text.trim().replace(/\s+/g, ' ')
+  if (title.length <= limit) return title
+  const prefix: string[] = []
+  for (const { segment } of characters.segment(title)) {
+    if (prefix.length === limit) {
+      const space = prefix.lastIndexOf(' ', limit - 2)
+      const end = space >= limit / 2 ? space : limit - 2
+      return prefix.slice(0, end).join('').trimEnd() + ' …'
+    }
+    prefix.push(segment)
+  }
+  return title
+}
+
 export interface Message {
   from: 'me' | 'agent' | 'tool'
   text: string
+  evidence?: 'idea'
   report?: { title: string; text: string }
   approval?: 'once' | 'session' | 'all' | 'no'
   prompt?: boolean
@@ -49,9 +67,13 @@ export interface Chat extends ContextReading {
   status: Status
   provider: string
   age: string
+  archived?: boolean
   createdByAgent?: boolean
   worktree?: string | undefined
   access?: string
+  effort?: string
+  agentName?: string | undefined
+  watcher?: string | undefined
   wake?: boolean
   activity?:
     | undefined
@@ -80,7 +102,7 @@ export interface Chat extends ContextReading {
   request?: Request | undefined
   /** Liest das Handy nur: Er läuft in einem anderen Programm. */
   readOnly?: boolean
-  changedFiles?: string[]
+  changedFiles?: string[] | undefined
   /** Ein Terminal statt eines Gesprächs. */
   terminal?: string[]
   terminalInput?: 'j' | 'n' | ''
@@ -124,7 +146,7 @@ export interface Pull {
 export interface Ticket {
   id: string
   title: string
-  state: 'open' | 'building' | 'done'
+  state: 'open' | 'building' | 'review' | 'done'
   criteria: { text: string; met: boolean }[]
   blocker?: string | undefined
 }
@@ -168,6 +190,7 @@ export interface Agent {
 }
 
 export interface Watcher {
+  activation?: number
   project: string
   id: string
   event: string
@@ -178,10 +201,30 @@ export interface Watcher {
 }
 
 export const events = [
-  { id: 'ticket.created', title: 'Ticket erstellt', detail: 'Ein neues Ticket steht im Projekt.' },
-  { id: 'ticket.moved', title: 'Ticket verschoben', detail: 'Ein Ticket wechselt die Spalte.' },
-  { id: 'pull.checks-failed', title: 'Prüfungen fehlgeschlagen', detail: 'Die CI eines Pull Requests ist rot.' },
-  { id: 'pull.opened', title: 'Pull Request geöffnet', detail: 'Ein Entwurf oder fertiger Pull Request entsteht.' },
+  {
+    id: 'ticket.created',
+    title: 'Ticket erstellt',
+    detail: 'Ein neues Ticket steht im Projekt.',
+    question: 'Soll ich fehlende Angaben im Ticket sammeln?'
+  },
+  {
+    id: 'ticket.moved',
+    title: 'Ticket verschoben',
+    detail: 'Ein Ticket wechselt die Spalte.',
+    question: 'Soll ich die nächsten Schritte für diese Spalte prüfen?'
+  },
+  {
+    id: 'pull.checks-failed',
+    title: 'Prüfungen fehlgeschlagen',
+    detail: 'Die CI eines Pull Requests ist rot.',
+    question: 'Soll ich die fehlgeschlagenen Prüfungen untersuchen?'
+  },
+  {
+    id: 'pull.opened',
+    title: 'Pull Request geöffnet',
+    detail: 'Ein Entwurf oder fertiger Pull Request entsteht.',
+    question: 'Soll ich zuerst die Änderungen im PR prüfen?'
+  },
   {
     id: 'file.changed',
     title: 'Datei geändert',
@@ -189,6 +232,42 @@ export const events = [
     locked: 'Quelle ohne sicheren Schutz vor Schleifen'
   }
 ]
+
+/** 248. Derselbe Baum mit neun Bereichen und je zehn Prüfungen. Je ein Zweig wurde bereits zurückgeholt. */
+export function archiveBranches(root: Chat): Chat[] {
+  const sections = ['Angebot', 'Ablauf', 'Kontakt', 'Einstieg', 'Navigation', 'Suche', 'Bilder', 'Preise', 'Hilfe']
+  const checks = ['Reihenfolge', 'Kontrast', 'Abstände', 'Sprache', 'Ladezeit', 'Fokus', 'Links', 'Vorlesen', 'Zoom', 'Handy']
+  let sequence = 0
+  function branch(parent: string, title: string, gist: string, archived: boolean): Chat {
+    return {
+      id: 'website-' + ++sequence,
+      parent,
+      title,
+      gist,
+      archived,
+      project: root.project,
+      provider: root.provider,
+      model: root.model,
+      status: 'ready',
+      age: root.age,
+      context: null,
+      messages: [
+        { from: 'me', text: gist },
+        { from: 'agent', text: 'Ich habe die Stelle im Entwurf markiert.' }
+      ]
+    }
+  }
+  return sections.flatMap((section, i) => {
+    const archived = i < 8
+    const part = branch(root.id, section, 'Was brauchen wir im Bereich „' + section + '“?', archived)
+    return [
+      part,
+      ...checks.map((check, k) =>
+        branch(part.id, section + ' · ' + check, 'Prüfe „' + check + '“ im Bereich „' + section + '“.', archived && k < 9)
+      )
+    ]
+  })
+}
 
 export function sample() {
   const search = { id: 'product-search', title: 'Produktsuche' }
@@ -299,7 +378,7 @@ export function sample() {
         project: 'shop',
         title: 'Ton der Fehlermeldungen',
         gist: 'Freundlich, kurz, mit nächstem Schritt',
-        status: 'ready',
+        status: 'ended',
         provider: 'Claude',
         age: '1 Std.',
         parent: 'adresse',

@@ -1,7 +1,7 @@
 /** Erstes Projekt im Clickdummy. Gespräch, Entscheidung, Prüfstand und Ergebnis teilen ihre Kennungen mit der Karte. */
 import { computed } from 'vue'
-import { activity, type Chat, type Pull, type ProjectFact } from './data'
-import { chatOf, go, newId, openTab, pathTo, pullOf, s, say } from './store'
+import { activity, titleFrom, type Chat, type Pull, type ProjectFact } from './data'
+import { chatOf, go, here, mergeLabel, newId, openTab, pathTo, pullOf, s, say } from './store'
 
 export const exampleIdea = 'Eine Leseliste, damit ich gute Artikel später wiederfinde.'
 export const exampleGoal = 'Ein gespeicherter Artikel bleibt nach dem Neuladen in der Liste.'
@@ -11,6 +11,7 @@ const project = 'anfang'
 export interface Revision {
   number: number
   goal: string
+  agent: string
   chat: string
   result?: 'accepted' | 'revise'
   observation?: string
@@ -94,15 +95,17 @@ export function finishSetup() {
   go('C3', firstChat)
 }
 
-const short = (value: string) => (value.length <= 42 ? value : value.slice(0, 40).trimEnd() + ' …')
-
 export function beginIdea(chat: Chat, text: string) {
   const first = s.first
   if (!first || first.blank !== chat || startBlock.value || agentBlock.value) return
   first.idea = text
-  chat.title = text === exampleIdea ? 'Artikel wiederfinden' : short(text)
+  chat.title = text === exampleIdea ? 'Artikel wiederfinden' : titleFrom(text)
   chat.gist = text
-  chat.messages.push({ from: 'agent', text: 'Was wollen wir als Erstes bauen?', prompt: true }, { from: 'me', text })
+  chat.agentName = assistant.value?.name
+  chat.messages.push(
+    { from: 'agent', text: 'Was wollen wir als Erstes bauen?', prompt: true },
+    { from: 'me', text, evidence: 'idea' }
+  )
   chat.status = 'needs-you'
   chat.request = {
     kind: 'question',
@@ -152,6 +155,7 @@ export function sendToStudio() {
   const stand: Revision = {
     number: first.revisions.length + 1,
     goal: first.criterion.trim(),
+    agent: assistant.value!.name,
     chat: test.id,
     reading: { saved: [] },
     note: ''
@@ -159,9 +163,10 @@ export function sendToStudio() {
   first.revisions.push(stand)
   const detail = [first.idea, stand.goal].join('\n')
   test.gist = stand.goal
+  test.agentName = stand.agent
   root.messages.push({ from: 'tool', text: 'Prüfziel bestätigt · Stand ' + stand.number, detail: stand.goal })
   test.messages.push(
-    { from: 'tool', text: 'Auftrag an ' + assistant.value?.name + ' · Stand ' + stand.number, detail },
+    { from: 'tool', text: 'Auftrag an ' + stand.agent + ' · Stand ' + stand.number, detail },
     {
       from: 'agent',
       text: demo.value
@@ -170,7 +175,7 @@ export function sendToStudio() {
     }
   )
   s.mapFocus = test.id
-  go('C3', test.id)
+  openEvidence(test.id, 'goal')
 }
 
 export function assess(accept: boolean) {
@@ -192,16 +197,28 @@ export function assess(accept: boolean) {
 }
 
 /** Erst das gemeldete Ergebnis, nie ein lokales Schließen oder eine Prognose, belegt einen Merge. */
-export function receiveOutcome(outcome: NonNullable<Pull['outcome']>) {
-  const pull = firstPull.value
-  if (!pull || pull.phase !== 'review' || pull.outcome || s.is.offline || s.is.noGit || s.is.noBacklog) return
+export function receiveOutcome(outcome: NonNullable<Pull['outcome']>, pull = firstPull.value) {
+  if (
+    !pull?.number ||
+    pull.project !== s.project ||
+    pull.outcome ||
+    pull.phase === 'done' ||
+    s.is.offline ||
+    s.is.noGit ||
+    s.is.noBacklog ||
+    s.is.noProjects ||
+    ((pull === firstPull.value || outcome === 'merged') && pull.phase !== 'review')
+  )
+    return
+  pull.question = undefined
   pull.phase = 'done'
   pull.outcome = outcome
-  pull.checks = outcome === 'merged' ? 'green' : 'none'
-  pull.activity = activity(outcome === 'merged' ? 'In main gemergt' : 'Ohne Merge geschlossen')
-  for (const ticket of s.tickets.filter((one) => pull.tickets.includes(one.id))) {
-    ticket.state = outcome === 'merged' ? 'done' : 'open'
-    for (const criterion of ticket.criteria) criterion.met = outcome === 'merged'
+  pull.activity = activity(outcome === 'merged' ? mergeLabel(pull) : 'Ohne Merge geschlossen')
+  // GitHub meldet nur den PR-Ausgang. Den Stand einer Prüfung und die Haken im Ticket verändert das nicht.
+  if (outcome === 'closed') {
+    for (const ticket of s.tickets) {
+      if (pull.tickets.includes(ticket.id) && ticket.state === 'review') ticket.state = 'open'
+    }
   }
 }
 
@@ -223,7 +240,7 @@ export function contextFor(pull: Pull) {
     !chatOf(stand.chat)
   )
     return
-  const result = pull.outcome === 'merged' ? 'In main gemergt.' : 'Ohne Merge geschlossen. Umsetzung offen.'
+  const result = pull.outcome === 'merged' ? mergeLabel(pull) + '.' : 'Ohne Merge geschlossen. Umsetzung offen.'
   const rows: ProjectFact[] = [
     { key: 'idea', label: 'Idee', text: first.idea, source: firstChat },
     { key: 'goal', label: 'Prüfziel', text: stand.goal, source: stand.chat, revision: stand.number },
@@ -244,6 +261,15 @@ export function contextFor(pull: Pull) {
       source: pull.id
     })
   return rows
+}
+
+/** Verweist auf die Aussage. Das gewöhnliche Öffnen desselben Chats behält seine eigene Lesestelle. */
+export function openEvidence(id: string, key: ProjectFact['key']) {
+  if (key === 'outcome' || key === 'decision') {
+    s.pullTab[id] = 'overview'
+    go('B2', id)
+  } else go('C3', id)
+  here.value.evidence = key
 }
 
 export function continueProject(pull: Pull) {

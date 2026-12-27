@@ -4,6 +4,7 @@ import NativeField from '../parts/NativeField.vue'
 import { activity } from '../data'
 import { computed, ref } from 'vue'
 import type { Pull } from '../data'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { back, here, newId, openTab, pullOf, s, say } from '../store'
@@ -129,7 +130,13 @@ function up(id: string) {
         >
       </section>
       <NativeField label="Offene Frage oder Blocker" v-model="plan.question" placeholder="freiwillig" />
-      <UButton v-if="!dropping && (known || plan.title || plan.body || plan.question || chosen.length)" color="error" variant="ghost" @click="dropping = true">Entwurf verwerfen</UButton>
+      <UButton
+        v-if="!dropping && (known || plan.title || plan.body || plan.question || chosen.length)"
+        color="error"
+        variant="ghost"
+        @click="dropping = true"
+        >Entwurf verwerfen</UButton
+      >
       <div v-if="dropping" class="grid gap-2 rounded-xl bg-error/10 p-3">
         <p>Nur der Entwurf wird gelöscht. Die Tickets bleiben erhalten.</p>
         <UButton color="error" @click="drop">Entwurf verwerfen</UButton>
@@ -137,8 +144,8 @@ function up(id: string) {
       </div>
     </div>
   </ScreenBody>
-  <div class="grid gap-2 border-t border-default p-3">
+  <ScreenDock class="form-actions grid">
     <UButton block :disabled="!plan.title.trim()" @click="take">In Arbeitsstände übernehmen</UButton>
     <UButton block color="neutral" variant="outline" @click="keep">Als Entwurf sichern</UButton>
-  </div>
+  </ScreenDock>
 </template>

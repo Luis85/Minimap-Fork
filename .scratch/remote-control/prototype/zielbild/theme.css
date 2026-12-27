@@ -138,9 +138,37 @@ body {
   outline-offset: 2px;
 }
 
+/* Gleicher Fuß wie im vorhandenen PhoneComposer. Das Nuxt-Theme liefert Farbe und Schrift. */
+.surface > .dock.form-actions {
+  --text-m: 0.875rem;
+  display: grid;
+  align-items: stretch;
+  grid-auto-columns: minmax(0, 1fr);
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+/* Ziel, Leserkreis und Basis vor dem Teilen sowie in den Angaben am PR. */
+.publication-facts {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-lg);
+  background: var(--ui-bg-elevated);
+}
+.publication-facts dt {
+  color: var(--ui-text-muted);
+}
+
 /* Der Rahmen darf bei hoher Schrift rollen. Die Navigation behält ihren Platz. */
 .surface > .screen-body {
   min-height: min(48px, 12dvh);
+}
+/* Im reinen Lesemodus bleibt der Tastaturfokus innerhalb des sichtbaren Ausschnitts. */
+.surface > .screen-body:focus-visible {
+  outline-offset: -2px;
 }
 .surface > .touch-none {
   min-height: 160px;

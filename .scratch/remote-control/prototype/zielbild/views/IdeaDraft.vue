@@ -3,11 +3,20 @@
 import { computed } from 'vue'
 import FirstDraft from '../parts/FirstDraft.vue'
 import { firstChat } from '../first-project'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { back, chatOf, checkingPull, go, here, ideaFor, s } from '../store'
+import { back, chatOf, checkingPull, go, here, ideaFor, pullOf, s, visiblePull } from '../store'
 
 const chat = computed(() => chatOf(here.value.id))
+const pull = computed(() => pullOf(chat.value?.pull))
+const unavailable = computed(() =>
+  s.is.noBacklog
+    ? 'Das Backlog ist am Rechner ausgeschaltet.'
+    : pull.value && !visiblePull(pull.value)
+      ? 'Der PR ist in diesem Ordner nicht verfügbar.'
+      : undefined
+)
 const plan = computed(() => chat.value && ideaFor(chat.value))
 const parts = computed(() =>
   plan.value
@@ -38,18 +47,19 @@ const parts = computed(() =>
         </section>
       </div>
     </ScreenBody>
-    <div class="grid gap-2 border-t border-default p-3">
-      <p v-if="!s.is.canStart && !chat?.pull" role="alert">Erlaube am Rechner „Sessions starten“.</p>
+    <ScreenDock class="form-actions grid">
+      <p v-if="unavailable" class="text-sm text-muted">{{ unavailable }}</p>
+      <p v-else-if="!s.is.canStart && !chat?.pull" role="alert">Erlaube am Rechner „Sessions starten“.</p>
       <p v-else-if="chat?.request" class="text-sm text-muted">
         Eine Frage ist noch offen. Du kannst den PR anlegen. Der Autopilot wartet auf die Antwort.
       </p>
       <div class="grid grid-cols-2 gap-2">
-        <UButton color="neutral" variant="outline" @click="back">Weiter klären</UButton>
-        <UButton v-if="chat?.pull" @click="go('B2', chat.pull)">Zum Pull Request</UButton>
-        <UButton v-else :disabled="!s.is.canStart" @click="go('C7', chat?.id)">{{
+        <UButton class="only:col-span-full" color="neutral" variant="outline" @click="back">Weiter klären</UButton>
+        <UButton v-if="!unavailable && pull" @click="go('B2', pull.id)">Zum Pull Request</UButton>
+        <UButton v-else-if="!unavailable" :disabled="!s.is.canStart" @click="go('C7', chat?.id)">{{
           checkingPull(chat?.id) ? 'PR-Status prüfen' : 'PR-Entwurf prüfen'
         }}</UButton>
       </div>
-    </div>
+    </ScreenDock>
   </template>
 </template>

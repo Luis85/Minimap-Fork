@@ -4,10 +4,11 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { checkFlowDocs } from './check-flow-docs.mjs'
 import { checkStart } from './check-start.mjs'
+import { checkProduct } from './check-product.mjs'
 import { checkReview } from './check-review.mjs'
 import { checkStates, checkLarge, checkGestures } from './check-states.mjs'
 
-await checkFlowDocs()
+const views = await checkFlowDocs()
 const html = await readFile(new URL('dist/clickdummy.html', import.meta.url))
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
 const failures = []
@@ -68,14 +69,19 @@ async function check(page, width) {
     await page.locator('#app button:visible').first().waitFor()
     await page.evaluate(() => document.fonts.ready)
   }
+  const measured = { states: 0, targets: 0, min: Infinity }
   const measure = async (id) => {
-    const errors = await page.evaluate(() => {
+    const { errors, count, min } = await page.evaluate(() => {
       const result = []
+      let count = 0
+      let min = Infinity
       const targets = 'button, a[href], input, textarea, select, summary, [role=tab], [role=option], [role=menuitem]'
       for (const el of document.querySelectorAll(targets)) {
         const { width, height, left, right } = el.getBoundingClientRect()
         if (!width || !height || getComputedStyle(el).visibility === 'hidden' || el.closest('[aria-hidden=true]')) continue
         const name = el.getAttribute('aria-label') || el.innerText || el.tagName
+        count++
+        min = Math.min(min, width, height)
         if (width < 43.99 || height < 43.99) result.push([name, width, height])
         // Die frei verschiebbare Karte hat einen eigenen Ausschnitt.
         if (!el.closest('.touch-none') && (left < -0.5 || right > innerWidth + 0.5)) result.push([name, left, right])
@@ -110,46 +116,17 @@ async function check(page, width) {
         if (nav && nav.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1)
           result.push(['Navigation abgeschnitten'])
       }
-      return result
+      return { errors: result, count, min }
     })
+    measured.states++
+    measured.targets += count
+    measured.min = Math.min(measured.min, min)
     if (errors.length) failures.push({ width, id, errors })
   }
   const pin = async (digits) => {
     await page.locator('input').first().tap()
     await page.keyboard.type(digits)
   }
-  const views = [
-    'Z1',
-    'Z2',
-    'Z3',
-    'H1',
-    'C1',
-    'C2',
-    'C3',
-    'C4',
-    'C5',
-    'C6',
-    'C7',
-    'C8',
-    'B1',
-    'B2',
-    'B3',
-    'B4',
-    'B5',
-    'B6',
-    'B7',
-    'I1',
-    'I2',
-    'I3',
-    'E1',
-    'E2',
-    'E3',
-    'E4',
-    'E5',
-    'E6',
-    'F1',
-    'F2'
-  ]
   const cases = [
     async () => {
       await pin('111111')
@@ -626,5 +603,7 @@ async function check(page, width) {
   await checkGestures({ page, width, start, tap, composer, role })
   await checkLarge({ page, width, start, measure, views })
   await checkStart({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
+  await checkProduct({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkReview({ page, width, role, tap, button, field, start, text, measure, toggle, composer })
+  console.log(width, measured.states, 'Messungen mit', measured.targets, 'Zielen, kleinste Kante', measured.min.toFixed(2), 'px')
 }

@@ -9,16 +9,20 @@ import NativeField from '../parts/NativeField.vue'
 
 defineEmits<{ examples: [] }>()
 const path = [
-  { icon: 'i-lucide-folder', title: 'Projekt einrichten', detail: 'Du wählst den Ordner und prüfst, was Minimap darin anlegt.' },
+  {
+    icon: 'i-lucide-folder',
+    title: 'Projekt einrichten',
+    description: 'Du wählst den Ordner und prüfst, was Minimap darin anlegt.'
+  },
   {
     icon: 'i-lucide-message-circle',
     title: 'Eine Idee im Chat klären',
-    detail: 'Gemeinsam mit dem Agenten legst du fest, woran du den Erfolg erkennst.'
+    description: 'Gemeinsam mit dem Agenten legst du fest, woran du den Erfolg erkennst.'
   },
   {
     icon: 'i-lucide-git-pull-request',
     title: 'Die Umsetzung verfolgen',
-    detail: 'Vom ersten Versuch im Studio bis zum Pull Request bleibt das Gespräch verknüpft.'
+    description: 'Vom ersten Versuch im Studio bis zum Pull Request bleibt das Gespräch verknüpft.'
   }
 ]
 const setup = computed(() => s.first!)
@@ -61,16 +65,18 @@ watch(step, async () => {
           {{ step === 1 ? 'Minimap installieren' : step === 2 ? 'Dein erstes Projekt' : 'Einrichtung prüfen' }}
         </h1>
         <template v-if="step === 1">
-          <p>Aus dem ersten Gespräch wächst deine Projektkarte. Sie zeigt dir, was aus deiner Idee wird.</p>
-          <ol class="setup-path my-1 grid gap-3">
-            <li v-for="node in path" :key="node.icon" class="relative flex items-start gap-3">
-              <UIcon :name="node.icon" class="mt-0.5 size-5 shrink-0 text-primary" />
-              <div>
-                <span class="font-semibold">{{ node.title }}</span>
-                <p class="setup-detail text-sm text-muted">{{ node.detail }}</p>
-              </div>
-            </li>
-          </ol>
+          <p>Aus dem ersten Gespräch wächst deine Projektkarte.</p>
+          <UTimeline
+            :items="path"
+            size="xs"
+            class="setup-path my-1"
+            :ui="{
+              title: 'text-[length:var(--phone-text)] font-semibold text-default leading-snug',
+              description: 'text-sm text-muted',
+              indicator: 'bg-transparent text-primary text-xl',
+              wrapper: 'min-w-0 pb-2'
+            }"
+          />
           <p class="text-sm text-muted">Du probierst den Ablauf aus. Auf deinem Gerät wird nichts installiert.</p>
         </template>
         <template v-else-if="step === 2">
@@ -129,29 +135,9 @@ watch(step, async () => {
 </template>
 
 <style scoped>
-.setup-path li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 26px;
-  bottom: -10px;
-  left: 9px;
-  border-left: 1px solid var(--ui-border-accented);
-}
 @media (height < 44rem) {
-  .setup-detail {
+  .setup-path :deep([data-slot='description']) {
     display: none;
-  }
-}
-@media (height >= 44rem) {
-  .setup-path {
-    margin-block: 1rem;
-    gap: 1.5rem;
-  }
-  .setup-path li:not(:last-child)::after {
-    bottom: -20px;
-  }
-  .setup-detail {
-    margin-top: 0.25rem;
   }
 }
 </style>

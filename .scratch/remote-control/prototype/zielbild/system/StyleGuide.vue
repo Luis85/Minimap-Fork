@@ -2,8 +2,9 @@
 /** Der lebende Teil des Styleguides (A5): Werte aus dem Theme, gemessen und an Beispielen. Die Regeln stehen in `styleguide.md`. */
 import { onMounted, ref } from 'vue'
 import StateWord from '../parts/StateWord.vue'
-import { phaseWords, statusWords } from '../parts/words'
+import { archivedWord, phaseWords, statusWords } from '../parts/words'
 
+const examples = [...Object.values(statusWords), archivedWord, phaseWords.autopilot, phaseWords.review]
 const roles = [
   { name: 'primary', color: 'text-primary', use: 'die eine Hauptaktion, Links, Auswahl' },
   { name: 'warning', color: 'text-warning', use: 'braucht dich, öffentlich, unklar' },
@@ -24,6 +25,7 @@ const pairs = [
   { text: 'text-default', ground: 'bg-accented', use: 'eigene Nachricht' },
   { text: 'text-muted', ground: 'bg-default', use: 'Nebenzeile' },
   { text: 'text-muted', ground: 'bg-elevated', use: 'Nebenzeile im Kasten' },
+  { text: 'text-muted', ground: 'bg-muted', use: 'Beendet und archiviert' },
   { text: 'text-dimmed', ground: 'bg-elevated', use: 'Hinweis im Feld' },
   { text: 'text-[color:var(--question-text)]', ground: 'bg-[var(--question-bg)]', use: 'offene Frage' },
   { text: 'text-warning', ground: 'bg-default', use: 'braucht dich' },
@@ -141,18 +143,10 @@ const icons = [
       <p class="mb-3 text-muted">Dazu ein Zeichen und eine Farbe. Rechts ohne Farbe: Es bleibt lesbar.</p>
       <div class="grid grid-cols-2 gap-4">
         <div class="grid justify-items-start gap-2">
-          <StateWord
-            v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]"
-            :key="word.label"
-            :word="word"
-          />
+          <StateWord v-for="word in examples" :key="word.label" :word="word" />
         </div>
         <div class="grid justify-items-start gap-2 grayscale">
-          <StateWord
-            v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]"
-            :key="word.label"
-            :word="word"
-          />
+          <StateWord v-for="word in examples" :key="word.label" :word="word" />
         </div>
       </div>
     </section>

@@ -1,7 +1,8 @@
 /** Der Erststart und die zwölf Prüfwege. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
+import { archiveBranches } from './data'
 import { firstChat, firstPull, revision, startProject } from './first-project'
 import type { ViewId } from './map'
-import { chatOf, counts, here, jump, pullOf, reset, resumeReply, s } from './store'
+import { chatOf, chooseProject, counts, here, jump, pullOf, reset, resumeReply, s } from './store'
 
 function step(
   view: ViewId | 'R0' | 'R7',
@@ -42,6 +43,7 @@ const localPlan = () => s.pulls.find((item) => !item.planned && item.id.startsWi
 export interface Flow {
   id: string
   title: string
+  question: string
   relation: string
   countercheck: string
   steps: ReturnType<typeof step>[]
@@ -51,6 +53,7 @@ export interface Flow {
 export const flows: Flow[] = [
   {
     id: 'Start',
+    question: 'Welche Belege erklären, was aus der ersten Idee geworden ist?',
     title: 'Vom ersten Chat zum Ergebnis',
     relation:
       'Ein Gespräch behält seine Kennung. Der Prüfchat verweist auf die Idee, der PR auf den Prüfchat und der nächste Auftrag auf den tatsächlichen Ausgang. Ein neuer Prüfstand bleibt im selben Gespräch.',
@@ -222,6 +225,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC1',
+    question: 'Wie erkennst du, welches Gerät du mit dem Projekt verbindest?',
     title: 'Koppeln und erstes Projekt',
     relation:
       'Der Code gehört zu einer Einladung am Rechner. Erst die bestätigte Gerätekennung verbindet dieses Handy mit den freigegebenen Projekten und Rechten.',
@@ -259,6 +263,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC2',
+    question: 'In welches Projekt führt dich „Weiter, wo du warst“?',
     title: 'Zurückkommen, Projekt wechseln',
     relation:
       'Die letzte Stelle besteht aus Projekt, Art und Kennung des Ziels. Ein Wechsel zu #7 in der Website lässt den Entwurf zur Suche im Shop unberührt.',
@@ -336,6 +341,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC3',
+    question: 'Welchen Befehl erlaubst du und wie lange gilt das?',
     title: 'Beantworten und freigeben',
     relation:
       'Die Freigabe gilt einem bestimmten Befehl im Chat zur Suche. Die Frage zur Lieferadresse gehört zu einem zweiten Chat. Jede Antwort erledigt genau eine Bitte.',
@@ -382,6 +388,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC4',
+    question: 'Was übernimmt der neue Zweig aus dem bisherigen Gespräch?',
     title: 'Chat beginnen und führen',
     relation:
       'Der Auftrag startet einen Chat im gewählten Ordner. Ein Worktree erlaubt parallele Arbeit. Ein Zweig verweist auf die ursprüngliche Antwort und hat einen eigenen Verlauf.',
@@ -436,6 +443,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC5',
+    question: 'Welche Quellen erklären den Auftrag und was wurde schon geprüft?',
     title: 'Von der Idee zum Autopiloten',
     relation:
       'Aus den beiden Chats entsteht ein Ideengespräch. Sein Entwurf bündelt zwei Tickets. Erst nach der Prüfung in C7 gehören sie zum neuen PR, den der Autopilot bearbeitet.',
@@ -518,6 +526,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC6',
+    question: 'Was ist der Ursprung des Folge-PR und worauf baut er gerade auf?',
     title: 'Folge-PR abzweigen',
     relation:
       'Der neue PR und seine Session stammen von #42 ab. Der Pfad hält diesen Ursprung fest, auch wenn sich die Git-Basis ändert. Der bereits vorhandene Folge-PR #44 bleibt ein eigener Eintrag.',
@@ -593,6 +602,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC7',
+    question: 'Welche Arbeit bleibt ohne Git im Projekt erhalten?',
     title: 'Vom Feature zum Arbeitsstand',
     relation:
       'Das Epic enthält das Feature, das Feature die beiden Tickets. Aus ihrer Auswahl entsteht ein Plan. Beim Übernehmen bleiben dieselben Tickets mit dem lokalen PR verknüpft, auch ohne Git.',
@@ -691,6 +701,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC8',
+    question: 'Welche Regel hat diesen Agenten mit welcher Aufgabe gestartet?',
     title: 'Watcher und Treffer',
     relation:
       'Der Watcher verknüpft Ereignis, Auftrag und freigegebene Agentenfassung. Sein Treffer führt zum gestarteten Chat, aus dem man zum selben Treffer zurückkommt.',
@@ -758,6 +769,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC9',
+    question: 'Wer kann genau diese Nachricht lesen?',
     title: 'Entscheiden und teilen',
     relation:
       'Die Entscheidung gehört zur Unterhaltung mit dem Planer. Die Freischaltung gilt dem Projekt. Erst die Bestätigung der Vorschau veröffentlicht genau die gewählte Nachricht.',
@@ -817,6 +829,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC10',
+    question: 'Welcher Text wird öffentlich und was bleibt beim Projekt?',
     title: 'Feedback geben',
     relation:
       'Der Entwurf für das öffentliche Issue gehört zum Feedback an Minimap. Der begonnene Auftrag im Projekt bleibt getrennt und wird bei der Rückkehr wieder angezeigt.',
@@ -871,6 +884,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC11',
+    question: 'Was wartet noch auf Bestätigung und was darf nach einem Entzug nicht wiederkehren?',
     title: 'Abriss, Update, Entzug',
     relation:
       'Die Sendebestätigung gehört zur einzelnen Nachricht. Ein Update erhält den Textentwurf des Chats. Entzieht der Rechner dem Gerät den Zugang, verfallen Entwürfe und Wiedereinstieg.',
@@ -935,6 +949,7 @@ export const flows: Flow[] = [
   },
   {
     id: 'UC12',
+    question: 'Welche der drei Arbeiten braucht jetzt deine Entscheidung?',
     title: 'Produktsuche',
     relation:
       'Die Produktsuche fasst #41, #42 und #43 zusammen. Jeder PR behält seine letzte Aktivität und seinen Status. Für die Gruppe zählt der dringendste Status.',
@@ -989,6 +1004,23 @@ export const flows: Flow[] = [
 export function begin(id: string): void {
   reset()
   flows.find((flow) => flow.id === id)?.start()
+}
+
+/** Eigene Lage der Prüfhilfe, ohne weitere Ansicht oder vorgegebenen Weg. */
+export function openArchiveExample() {
+  reset()
+  const root = chatOf('startseite')!
+  chooseProject(root.project)
+  const branches = archiveBranches(root)
+  const selected = branches.find((one) => one.title === 'Navigation')!
+  const pull = pullOf('p7')!
+  selected.pull = pull.id
+  pull.parent = selected.id
+  s.chats.push(...branches)
+  s.last = { view: 'C3', id: root.id }
+  s.archiveRoot = root.id
+  s.mapFocus = selected.id
+  jump('C2', 'archiv')
 }
 
 /** Der simulierte Abgleich bestätigt jede wartende Nachricht genau einmal. */

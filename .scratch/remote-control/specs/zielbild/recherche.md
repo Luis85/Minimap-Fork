@@ -125,6 +125,18 @@ GitHub dokumentiert [Schließen ohne Übernahme](https://github.com/github/docs/
 
 **Prüfpunkt** — Den gleichen Weg zweimal gehen, den Abschluss wechseln und im nächsten Chat erklären, welche Aussage durch den PR gedeckt ist. Bei beiden Ausgängen muss man zur ersten Idee zurückkommen.
 
+## Produktprüfung nach dem ersten Durchgang
+
+**Welche Spuren bleiben nach dem Aufräumen?** [GitHub Projects](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/issues/planning-and-tracking-with-projects/managing-items-in-your-project/archiving-items-from-your-project.md#L18-L39) trennt den Erhalt des Zusammenhangs von der Sichtbarkeit in der laufenden Arbeit. Ein Eintrag lässt sich später wiederherstellen. Für den Gesprächsbaum in Minimap gilt die engere Entscheidung aus [248](README.md#entscheidungen). Nur im zugänglichen, geöffneten Baum darf eine archivierte Quelle lesbar bleiben. „Verlauf lesen“ und „Wiederherstellen“ sind getrennte Handlungen. Die Probe beginnt bei „Ton der Fehlermeldungen“ und endet mit der Kontrolle in einem anderen Projekt.
+
+**Was beweist ein Merge?** Bei [geschützten Branches auf GitHub](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches.md#L93-L96) können auch übersprungene oder neutrale Prüfungen die Bedingung für einen Merge erfüllen. Daraus lässt sich für ein bestimmtes Ticket kein erfolgreich gelaufener Test ableiten. Deshalb belegt die Antwort im Ticket den Auftrag, die Prüfungsseite das verfügbare Ergebnis und der PR die Übernahme. Beim Durchgang die drei Aussagen einzeln zeigen lassen.
+
+**Wie lange gilt eine Vorschau?** Beim [Wechsel des Basisbranches](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/pull-requests/how-tos/create-pull-requests/changing-the-base-branch-of-a-pull-request.md#L20-L21) können Commits aus dem Verlauf fallen und Kommentare ihren Bezug verlieren. Im Clickdummy lässt sich der kleinere Fall eines weiteren Commits auf derselben Basis auslösen. Vor einem erneuten Bestätigen aktualisiert C7 die Vorschau. Die Herkunft der Idee und die aktuelle Git-Basis beantworten weiterhin verschiedene Fragen.
+
+**Wer kann eine gesperrte Seite noch lesen?** [MDN zu Tastatur und Rollbereichen](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/css/reference/properties/overflow/index.md#L383-L386) empfiehlt bei Bedarf einen fokussierbaren Bereich mit verständlichem Namen und passender Rolle. Der Fall trat in C3, I2 und E6 auf, als die letzte bedienbare Aktion wegfiel. Die Nachprüfung umfasst Fokus per Tastatur und das Rollen zur ersten Nachricht. Auf dem iPhone bleibt die Prüfung mit VoiceOver erforderlich.
+
+Die [Produktprüfung](produktreview.md) beschreibt die Versuche und die daraus abgeleiteten Änderungen.
+
 ## Gegenproben
 
 - **Rahmen** — H1 öffnen. Ohne Einweisung das andere Projekt und danach den Arbeitsstand finden. Versteht man das Zeichen für Backlog?

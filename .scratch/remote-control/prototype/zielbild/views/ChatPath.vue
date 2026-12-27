@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /** Der Pfad (C6): alle Stationen vom ersten Chat bis zu diesem. Herkunft, nicht Git-Basis. */
 import { computed } from 'vue'
-import { contextFor, continueProject, firstChat, firstPull, revision } from '../first-project'
+import { contextFor, continueProject, firstChat, firstPull, openEvidence, revision } from '../first-project'
 import { pullWord } from '../parts/words'
 import ScreenBody from '../parts/ScreenBody.vue'
+import RowButton from '../parts/RowButton.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { go, here, inProject, isPull, pathTo, pullName, referencesFor, s } from '../store'
 
@@ -26,6 +27,12 @@ const focus = computed(() => {
 const fromStart = computed(() => stations.value[0]?.id === firstChat)
 const handover = computed(() => fromStart.value && firstPull.value && contextFor(firstPull.value))
 const links = computed(() => referencesFor(stations.value))
+
+function openStation(one: (typeof stations.value)[number]) {
+  if (one.id === firstChat) return openEvidence(one.id, 'idea')
+  if (one.id === revision.value?.chat) return openEvidence(one.id, 'goal')
+  go(isPull(one) ? 'B2' : 'C3', one.id)
+}
 </script>
 
 <template>
@@ -79,28 +86,33 @@ const links = computed(() => referencesFor(stations.value))
       </section>
       <UTimeline :items="items" :model-value="stations.length - 1" :ui="{ title: 'hidden', wrapper: 'pb-4 min-w-0' }">
         <template #description="{ item }">
-          <button
-            type="button"
-            class="min-h-11 w-full rounded-lg border px-3 py-2 text-left"
+          <RowButton
+            plain
+            :title="item.one.title"
+            :return-id="item.one.id"
+            :current="item.one.id === here.id"
+            class="rounded-lg border"
             :class="item.one.id === here.id ? 'border-primary bg-primary/10' : 'border-default bg-elevated'"
-            @click="isPull(item.one) ? go('B2', item.one.id) : go('C3', item.one.id)"
+            @click="openStation(item.one)"
           >
-            <span class="block text-sm text-muted"
-              >{{ item.value + 1 }} · {{ isPull(item.one) ? `Pull Request ${pullName(item.one)}` : 'Chat'
-              }}{{ item.one.id === here.id ? ' · hier bist du' : '' }}</span
-            >
-            <span class="block font-semibold text-highlighted">{{ item.one.title }}</span>
-            <span class="block text-sm wrap-anywhere">{{ item.one.gist }}</span>
-            <span v-if="fromStart" class="mt-1 block text-sm text-primary">{{
+            <template #before>
+              <span class="text-muted"
+                >{{ item.value + 1 }} · {{ isPull(item.one) ? 'Pull Request ' + pullName(item.one) : 'Chat'
+                }}{{ item.one.id === here.id ? ' · hier bist du' : '' }}</span
+              >
+            </template>
+            <span v-if="item.one.gist !== item.one.title" class="basis-full wrap-anywhere">{{ item.one.gist }}</span>
+            <span v-if="!isPull(item.one) && item.one.archived" class="basis-full">Archiviert · nur lesen</span>
+            <span v-else-if="fromStart" class="basis-full text-primary">{{
               item.one.id === firstChat
                 ? 'Erste Idee'
                 : item.one.id === revision?.chat
-                  ? 'Prüfchat mit Minimap'
+                  ? 'Prüfchat mit ' + revision?.agent
                   : isPull(item.one)
                     ? pullWord(item.one).label
                     : 'Folgegespräch'
             }}</span>
-          </button>
+          </RowButton>
         </template>
       </UTimeline>
       <UAlert

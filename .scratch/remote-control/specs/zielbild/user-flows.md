@@ -6,6 +6,12 @@ Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit
 
 Zum Prüfen unter der Überschrift den Weg aufklappen. Jeder Schritt nennt Startansicht und Aufgabe. Der Pfeil führt zum sichtbaren Ergebnis. „Was zusammengehört“ benennt die beteiligten Dinge und ihre Beziehungen. Eine Gegenprobe beschreibt den nächsten Durchgang. Beides steht auch unter „Alle Schritte“ im Clickdummy. [Im Clickdummy](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) lassen sich Beobachtung und Verbesserung je Schritt festhalten.
 
+**Zweite Runde.** Zu jedem Weg gibt es eine [Produktfrage mit Gegenprobe](produktreview.md#jeden-weg-einmal-anders-gehen). Beim Erststart nach dem Merge das Ticket öffnen. Prüfziel, Antwort an den Autopiloten, Ergebnis der Prüfungen und Haken sind einzeln nachzulesen. Bei der Wiederholung „Ohne Merge geschlossen“ wählen und vergleichen, welchen Stand der nächste Agent erhält.
+
+**Archiv ausprobieren · 248 vom 27.12.2026.** Im Beispielprojekt „Shop“ den Chat „Ton der Fehlermeldungen“ öffnen. Er ist beendet. „Mehr“ → „Archivieren“ → bestätigen. In der Liste fehlt der Chat. „Karte“ → „Verlauf lesen“ → „Mehr“ → „Pfad“ zeigt weiterhin, wie die Antwort entstanden ist. Zurück und „Wiederherstellen“ wählen. Nun lässt sich wieder schreiben. Die Gegenprobe ohne das Recht „Freigaben und Terminaleingaben“ lässt den Verlauf lesbar und blendet die Wiederherstellung aus.
+
+Für die Prüfung mit vielen Gesprächen öffnet „Prototyp“ → „Lagen“ → „Karte mit 100 Chats“ dieselbe Ansicht C2 mit 80 archivierten Gesprächen und einem Pull Request. [Den Versuch wiederholen](../../prototype/zielbild/README.md#gegenproben-im-selben-entwurf).
+
 Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md). Sechsecke stehen für den Rechner, Rauten für Entscheidungen und abgerundete Felder für Ergebnisse.
 
 |  | Ablauf | Stand |

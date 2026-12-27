@@ -97,11 +97,13 @@ watch(here, async (place, previous) => {
       (item) => !item.disabled && (item.dataset['return'] || item.getAttribute('aria-label') || item.textContent?.trim()) === name
     )
   const task = place.view === 'C3' && previous.view === 'C3' && root.querySelector<HTMLElement>('[data-question]')
-  const target = caller || task || root.querySelector<HTMLElement>('h1')
+  const evidence = place.evidence && root.querySelector<HTMLElement>('[data-evidence="' + place.evidence + '"]')
+  const target = caller || evidence || task || root.querySelector<HTMLElement>('h1')
   if (!target) return
-  if (target.tagName.startsWith('H')) target.tabIndex = -1
+  if (target.tagName.startsWith('H') || target === evidence) target.tabIndex = -1
   target.focus({ preventScroll: true })
-  if (caller || task) target.scrollIntoView({ block: 'nearest' })
+  if (target === evidence) target.scrollIntoView({ block: 'start' })
+  else if (caller || task) target.scrollIntoView({ block: 'nearest' })
   else root.scrollTop = 0
 })
 

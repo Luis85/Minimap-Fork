@@ -10,7 +10,9 @@ const props = defineProps<{ chat: Chat; report: boolean; blocked?: string | unde
 const pullAction = computed(() => chatPullAction(props.chat))
 const pull = computed(() => pullOf(props.chat.pull))
 const activity = computed(() => props.chat.activity)
-const branches = computed(() => s.chats.filter((one) => inProject(one) && one.createdByAgent && one.parent === props.chat.id))
+const branches = computed(() =>
+  s.chats.filter((one) => inProject(one) && !one.archived && one.createdByAgent && one.parent === props.chat.id)
+)
 const reports = computed(() => props.chat.messages.flatMap((message) => (message.report ? [message.report] : [])))
 const total = computed(() => {
   const values = activity.value
@@ -151,12 +153,20 @@ const part = ref(props.report && reports.value.length ? 'history' : 'stand')
       <section>
         <h3>Womit und wo</h3>
         <dl class="mt-3">
+          <template v-if="chat.agentName"
+            ><dt>Agent</dt>
+            <dd>{{ chat.agentName }}</dd></template
+          >
           <dt>Anbieter</dt>
           <dd>{{ chat.provider }}</dd>
           <dt>Modell</dt>
           <dd>{{ chat.model }}</dd>
+          <template v-if="chat.effort"
+            ><dt>Aufwand</dt>
+            <dd>{{ chat.effort }}</dd></template
+          >
           <dt>Berechtigung</dt>
-          <dd>{{ chat.readOnly ? 'Nur lesen' : (chat.access ?? 'Erst fragen') }}</dd>
+          <dd>{{ chat.archived || chat.readOnly ? 'Nur lesen' : (chat.access ?? 'Erst fragen') }}</dd>
           <dt>Projekt</dt>
           <dd>{{ projectName(chat.project) }}</dd>
           <dt>Ordner</dt>

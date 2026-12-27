@@ -9,16 +9,31 @@ import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
 import { firstChat, revision as studio } from '../first-project'
-import { pullWord, statusWords } from '../parts/words'
-import { chatOf, go, inProject, isPull, newId, pathTo, pullName, referencesFor, reply, s } from '../store'
+import { chatWord, pullWord } from '../parts/words'
+import {
+  canReadChat,
+  chatOf,
+  chatOfPull,
+  go,
+  inProject,
+  isPull,
+  newId,
+  pathTo,
+  pullName,
+  pullOf,
+  referencesFor,
+  reply,
+  s,
+  visiblePull
+} from '../store'
 
 // Die Sonderfläche hat eigene Koordinaten. Zettel wachsen mit der Standardschrift wie ihr Inhalt.
 const typeScale = Math.max(1, Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16)
 const box = useTemplateRef<HTMLElement>('box')
 const onlyPath = ref(false)
 const all = computed<(Chat | Pull)[]>(() => [
-  ...s.chats.filter(inProject),
-  ...s.pulls.filter((pull) => inProject(pull) && !s.is.noBacklog && !pull.planned && !(s.is.noGit && pull.number))
+  ...s.chats.filter((one) => inProject(one) && canReadChat(one)),
+  ...s.pulls.filter((one) => inProject(one) && visiblePull(one))
 ])
 // Im ersten Projekt passt ein kurzer, unverzweigter Weg ganz aufs Handy. Die Vorschau zeigt weiterhin den vollen Titel.
 const chain =
@@ -35,6 +50,13 @@ function marker(one: Chat | Pull) {
   if (one.id === firstChat) return { name: 'Idee', icon: 'i-lucide-lightbulb' }
   if (one.id === studio.value?.chat) return { name: 'Studio', icon: 'i-lucide-panels-top-left' }
   return { name: 'Chat', icon: 'i-lucide-message-circle' }
+}
+const archived = (one: Chat | Pull) => !isPull(one) && one.archived
+const muted = (one: Chat | Pull) => !isPull(one) && (one.archived || one.status === 'ended')
+const stateOf = (one: Chat | Pull) => (isPull(one) ? pullWord(one) : chatWord(one))
+const numberOf = (one: Chat | Pull) => {
+  const link = !isPull(one) && muted(one) && pullOf(one.pull)
+  return link && visiblePull(link) ? ' · ' + pullName(link) : ''
 }
 const focus = computed(() => (all.value.some((one) => one.id === s.mapFocus) ? s.mapFocus : all.value[0]?.id))
 const path = computed(() => pathTo(focus.value ?? '').map(({ id }) => id))
@@ -62,6 +84,17 @@ const nodes = computed(() => {
   return placed
 })
 const tree = computed(() => nodes.value.find(({ one }) => one.id === focus.value)?.tree ?? 0)
+const subtitle = computed(() => {
+  if (s.mapPick) return 'Chats auswählen'
+  if (onlyPath.value) return 'Gefiltert'
+  if (!nodes.value.length) return 'Keine Chats'
+  if (nodes.value.length === 1) return '1 Station'
+  if (roots.value.length > 1) return 'Baum ' + (tree.value + 1) + ' von ' + roots.value.length
+  const kept = visible.value.filter(archived).length
+  if (!kept) return nodes.value.length + ' Stationen'
+  const chats = visible.value.filter((one) => !isPull(one)).length
+  return chats + (chats === 1 ? ' Chat' : ' Chats') + ' · ' + kept + ' im Archiv'
+})
 const size = computed(() => ({
   w: Math.max(0, ...nodes.value.map(({ x }) => x)) + W,
   h: Math.max(0, ...nodes.value.map(({ y }) => y)) + H
@@ -185,6 +218,7 @@ async function toggle() {
 }
 function tap(one: Chat | Pull, event: MouseEvent) {
   if (event.detail > 0 && moved) return
+  if (s.mapPick && (isPull(one) || archived(one))) return
   if (s.mapPick && !isPull(one)) {
     s.mapPick = s.mapPick.includes(one.id) ? s.mapPick.filter((id) => id !== one.id) : [...s.mapPick, one.id]
     return
@@ -192,7 +226,7 @@ function tap(one: Chat | Pull, event: MouseEvent) {
   if (focus.value !== one.id) s.mapFocus = one.id
   else open(one)
 }
-const linkedChat = (one: Chat | Pull) => (isPull(one) ? s.chats.find((item) => item.pull === one.id && inProject(item)) : one)
+const linkedChat = (one: Chat | Pull) => (isPull(one) ? chatOfPull(one.id) : one)
 function open(one: Chat | Pull) {
   const chat = linkedChat(one)
   if (chat) go('C3', chat.id)
@@ -200,7 +234,9 @@ function open(one: Chat | Pull) {
 }
 const selected = computed(() => all.value.find(({ id }) => id === focus.value))
 const inspect = ref(false)
-const selection = computed(() => (s.mapPick ?? []).map(chatOf).filter((one): one is Chat => !!one && inProject(one)))
+const selection = computed(() =>
+  (s.mapPick ?? []).map(chatOf).filter((one): one is Chat => !!one && !one.archived && inProject(one))
+)
 function remove(id: string) {
   s.mapPick = s.mapPick?.filter((item) => item !== id)
   if (!selection.value.length) inspect.value = false
@@ -244,20 +280,8 @@ function merge() {
 </script>
 
 <template>
-  <ScreenTop title="Karte"
-    >{{
-      s.mapPick
-        ? 'Chats auswählen'
-        : onlyPath
-          ? 'Gefiltert'
-          : !nodes.length
-            ? 'Keine Chats'
-            : nodes.length === 1
-              ? '1 Station'
-              : chain
-                ? `${nodes.length} Stationen`
-                : `Baum ${tree + 1} von ${roots.length}`
-    }}
+  <ScreenTop title="Karte">
+    {{ subtitle }}
     <template #end>
       <UButton
         v-if="!s.mapPick && nodes.length"
@@ -336,19 +360,16 @@ function merge() {
               : path.includes(one.id)
                 ? 'border-sky-minimap-600'
                 : 'border-default',
+          muted(one) && 'text-muted !bg-muted',
           s.mapPick && isPull(one) && 'opacity-50'
         ]"
         :style="{ left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px` }"
-        :disabled="!!s.mapPick && isPull(one)"
+        :disabled="!!s.mapPick && (isPull(one) || !!archived(one))"
         :aria-label="
           chain
-            ? [marker(one).name, one.title, isPull(one) ? pullWord(one).label : statusWords[one.status].label].join(' ')
+            ? [marker(one).name, one.title, stateOf(one).label].join(' ')
             : view.k < 0.8
-              ? [
-                  isPull(one) ? pullName(one) : 'Chat',
-                  one.title,
-                  isPull(one) ? pullWord(one).label : statusWords[one.status].label
-                ].join(' ')
+              ? [isPull(one) ? pullName(one) : 'Chat' + numberOf(one), one.title, stateOf(one).label].join(' ')
               : undefined
         "
         :aria-pressed="s.mapPick ? s.mapPick.includes(one.id) : one.id === focus"
@@ -363,15 +384,25 @@ function merge() {
         <template v-else-if="view.k >= 0.8">
           <span class="flex items-center gap-1 text-xs text-muted"
             ><UIcon :name="isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'" class="size-3.5" />{{
-              isPull(one) ? pullName(one) : 'Chat'
+              isPull(one) ? pullName(one) : 'Chat' + numberOf(one)
             }}</span
           >
-          <span class="line-clamp-2 text-sm leading-tight font-semibold text-highlighted">{{ one.title }}</span>
-          <StateWord :word="isPull(one) ? pullWord(one) : statusWords[one.status]" quiet class="mt-auto !text-xs" />
+          <span class="line-clamp-2 text-sm leading-tight font-semibold" :class="!muted(one) && 'text-highlighted'">{{
+            one.title
+          }}</span>
+          <StateWord :word="stateOf(one)" quiet class="mt-auto !text-xs" />
         </template>
         <UIcon
           v-else
-          :name="chain ? marker(one).icon : isPull(one) ? 'i-lucide-git-pull-request' : 'i-lucide-message-circle'"
+          :name="
+            muted(one)
+              ? stateOf(one).icon
+              : chain
+                ? marker(one).icon
+                : isPull(one)
+                  ? 'i-lucide-git-pull-request'
+                  : 'i-lucide-message-circle'
+          "
           class="m-auto size-10 text-muted"
         />
       </button>
@@ -419,6 +450,7 @@ function merge() {
     <UButton :disabled="!selection.length || !s.is.canStart || s.is.offline" @click="merge">{{
       selection.length > 1 ? `${selection.length} zusammenführen` : 'Konzept anlegen'
     }}</UButton>
+    <p v-if="all.some(archived)" class="col-span-full text-sm text-muted">Archivierte Chats zuerst wiederherstellen.</p>
     <BottomSheet v-model:open="inspect" title="Gewählte Chats">
       <ul class="divide-y divide-default">
         <li v-for="(one, index) in selection" :key="one.id" class="flex items-center justify-between gap-2">
@@ -439,8 +471,8 @@ function merge() {
   <div v-else-if="selected" class="grid gap-2 border-t border-default p-3">
     <div aria-live="polite" role="region" aria-label="Gewählte Station" tabindex="0" class="map-preview max-h-24 overflow-y-auto">
       <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-        {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' }}
-        <StateWord :word="isPull(selected) ? pullWord(selected) : statusWords[selected.status]" quiet />
+        {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' + numberOf(selected) }}
+        <StateWord :word="stateOf(selected)" quiet />
       </div>
       <b class="text-highlighted wrap-anywhere">{{ selected.title }}</b>
       <p v-if="selected.gist !== selected.title" class="text-sm wrap-anywhere">{{ selected.gist }}</p>
@@ -449,7 +481,9 @@ function merge() {
       </p>
     </div>
     <div class="flex flex-wrap gap-1.5">
-      <UButton class="flex-1 px-2" @click="open(selected)">{{ linkedChat(selected) ? 'Chat öffnen' : 'PR öffnen' }}</UButton>
+      <UButton class="flex-1 px-2" @click="open(selected)">{{
+        archived(selected) ? 'Verlauf lesen' : linkedChat(selected) ? 'Chat öffnen' : 'PR öffnen'
+      }}</UButton>
       <UButton color="neutral" variant="outline" icon="i-lucide-route" @click="go('C6', selected.id)">Pfad lesen</UButton>
     </div>
   </div>

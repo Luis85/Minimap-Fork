@@ -10,15 +10,19 @@ import { pullWord } from './words'
 const props = defineProps<{ chat: Chat }>()
 const pull = computed(() => pullOf(props.chat.pull))
 const descendants = computed(() =>
-  s.chats.filter((other) => other !== props.chat && pathTo(other.id).some((item) => item.id === props.chat.id))
+  s.chats.filter((other) => other !== props.chat && !other.archived && pathTo(other.id).some((item) => item.id === props.chat.id))
 )
-const mayEdit = computed(() => s.is.canApprove && !props.chat.readOnly && !props.chat.terminal)
+const mayEdit = computed(() => s.is.canApprove && !props.chat.archived && !props.chat.readOnly && !props.chat.terminal)
 const reason = computed(() => {
   if (s.is.offline) return 'Getrennt. Änderungen sind erst mit Verbindung möglich.'
   if (s.first && [firstChat, revision.value?.chat].includes(props.chat.id))
     return 'Dieses Gespräch belegt die Entscheidung im laufenden Beispiel.'
   if (props.chat.status === 'running') return 'Warte mit dem Archivieren auf das Ende des Laufs.'
   if (props.chat.request) return 'Beantworte vor dem Archivieren die offene Anfrage.'
+  if (descendants.value.some((one) => one.status === 'running' || one.status === 'needs-you'))
+    return 'Ein Zweig arbeitet noch oder braucht deine Antwort. Öffne den Pfad, um ihn zu finden.'
+  if ([props.chat, ...descendants.value].some((one) => one.queued?.length || one.messages.some((item) => item.pending)))
+    return 'In diesem Gespräch warten noch Nachrichten.'
   return ''
 })
 const mode = ref<'menu' | 'name' | 'archive'>('menu')
@@ -38,8 +42,11 @@ function rename() {
 }
 function archive() {
   if (!mayEdit.value || reason.value) return
-  const remove = new Set([props.chat.id, ...descendants.value.map((one) => one.id)])
-  s.chats = s.chats.filter((one) => !remove.has(one.id))
+  const family = [props.chat, ...descendants.value]
+  for (const one of family) one.archived = true
+  s.mapPick = s.mapPick?.filter((id) => !family.some((one) => one.id === id))
+  s.mapFocus = props.chat.id
+  s.mapView = undefined
   s.last = undefined
   openTab('C1')
   say('Archiviert')
@@ -65,14 +72,7 @@ function map() {
       <UButton block color="neutral" variant="ghost" icon="i-lucide-route" class="!justify-start" @click="swap('C6', chat.id)"
         >Pfad · wie es dazu kam</UButton
       >
-      <UButton
-        v-if="descendants.length"
-        block
-        color="neutral"
-        variant="ghost"
-        icon="i-lucide-workflow"
-        class="!justify-start"
-        @click="map"
+      <UButton block color="neutral" variant="ghost" icon="i-lucide-workflow" class="!justify-start" @click="map"
         >Auf Karte zeigen</UButton
       >
       <UButton block color="neutral" variant="ghost" icon="i-lucide-megaphone" class="!justify-start" @click="swap('F1')"
@@ -91,7 +91,7 @@ function map() {
         >
         <div class="px-3"><USwitch v-model="chat.wake" :disabled="s.is.offline" label="Bei Änderung wecken" /></div>
         <p v-if="chat.wake" class="px-3 pb-2 text-sm text-muted">
-          Ändert sich src/suche/index.ts, bekommt der Chat eine Nachricht von dir.
+          Bei einer Änderung im Arbeitsordner bekommt der Chat eine Nachricht von dir.
         </p>
         <div class="mt-1 border-t border-default pt-1">
           <UButton
@@ -119,7 +119,7 @@ function map() {
       <p class="mb-2">
         Der Chat
         {{ descendants.length ? 'mit ' + descendants.length + (descendants.length === 1 ? ' Zweig' : ' Zweigen') : '' }}
-        verschwindet aus der Liste. Am Rechner kannst du ihn zurückholen.
+        verschwindet aus der Liste. Auf der Karte bleibt der Verlauf lesbar. Dort kannst du ihn wiederherstellen.
       </p>
       <UButton data-initial color="neutral" variant="outline" block @click="back">Abbrechen</UButton>
       <UButton block color="error" :disabled="!!reason || !mayEdit" @click="archive">Archivieren</UButton>
