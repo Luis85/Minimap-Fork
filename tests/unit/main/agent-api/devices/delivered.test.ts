@@ -1,9 +1,10 @@
 /** ADR 0054: Ein Entzug stoppt die Übergabe, ein zugestellter Auftrag darf nicht zum erneuten Senden verleiten. */
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
+import { deviceStartHandlers, deviceStartOperations } from '@src/main/agent-api/devices/device-starts'
 import { deviceWriteHandlers, deviceWriteOperations } from '@src/main/agent-api/devices/write-sessions'
 import { absolutePath } from '@src/shared/brands'
-import type { RemoteReceipt } from '@src/shared/remote'
+import type { RemoteReceipt, RemoteStarted } from '@src/shared/remote'
 import { deferred } from '@tests/support/deferred'
 import { deviceStock, pairOne } from '@tests/support/device-stock'
 
@@ -134,3 +135,57 @@ it.each(['vor', 'nach'] as const)('Entkopplung %s der Übergabe sperrt die Antwo
   expect(await result).toEqual({ reason: 'access-revoked' })
   expect(phone.provider).toHaveBeenCalledTimes(when === 'vor' ? 0 : 1)
 })
+
+it.each(['abgelehnt nach Entzug', 'gestartet vor Entzug', 'abgelehnt mit Recht'] as const)(
+  'wartender Start: %s',
+  async (scenario) => {
+    const { devices } = deviceStock()
+    await devices.start()
+    const token = await pairOne(devices)
+    const { id } = devices.recognize(token)!
+    await devices.setRights(id, { start: true })
+    const gate = createAgentApiGate({
+      devices,
+      operations: deviceStartOperations,
+      handlers: deviceStartHandlers,
+      access: { check: vi.fn() }
+    })
+    const waiting = deferred<void>()
+    const reply = deferred<RemoteStarted>()
+    const phone = gate.forDevice(token, {
+      session: () => undefined,
+      project: () => absolutePath('/a'),
+      hasWindow: () => true,
+      starts: {
+        worktree: vi.fn(),
+        capabilities: vi.fn(),
+        connection: vi.fn(),
+        start: () => {
+          waiting.resolve()
+          return reply.promise
+        }
+      }
+    })
+    const result = phone.call('sessions.start', {
+      project: crypto.randomUUID(),
+      request: crypto.randomUUID(),
+      kind: 'native',
+      provider: 'test',
+      model: 'test',
+      effort: null,
+      profile: 'read-only',
+      folder: 'worktree',
+      prompt: 'Hallo'
+    })
+    await waiting.promise
+    if (scenario !== 'abgelehnt mit Recht') await devices.setRights(id, { start: false })
+    const value: RemoteStarted =
+      scenario === 'gestartet vor Entzug'
+        ? { row: { id: session, title: 'Chat', kind: 'native', project: 'Repo', provider: 'test', status: 'free' } }
+        : { reason: 'worktree', worktree: 'nicht-freigeben' }
+    reply.resolve(value)
+    expect(await result).toEqual(
+      scenario === 'abgelehnt nach Entzug' ? { reason: 'access-revoked' } : { ok: true, value }
+    )
+  }
+)
