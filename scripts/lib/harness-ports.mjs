@@ -95,7 +95,7 @@ function violation(checker, node, file) {
 
 /** @param {ts.TypeChecker} checker @param {ts.SourceFile} file @returns {ts.Diagnostic[]} */
 export function harnessErrors(checker, file) {
-  const part = file.fileName.replaceAll('\\', '/').split('/src/main/')[1]
+  const part = file.fileName.replaceAll('\\', '/').split('/src/main/')[1] ?? ''
   if (!part || file.isDeclarationFile) return []
   /** @type {ts.Diagnostic[]} */
   const errors = []
