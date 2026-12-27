@@ -295,3 +295,16 @@ it('sichert bei einem älteren Stand die bisherige Wahl vor dem ersten fremden A
   expect(await phone.send('Weiter', (await phone.read())!.sequence)).toEqual({ value: true })
   expect(start.mock.calls[2]![0].config.profile).toBe('approval')
 })
+
+it.each(['read-only','workspace','full'] as const)('prüft nach der Reservierung erneut die Rechnerwahl %s', async profile => {
+ const {phone, begin, finish, item, start, ownership, draft} = await chat()
+ await begin('approval')
+ const reserve = vi.spyOn(ownership, 'request')
+ const waiting = phone.send('Danach',(await phone.read())!.sequence)
+ await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+ item.entry.ownerOptions = {...draft.options, profile}
+ finish()
+ expect(await waiting).toEqual({value:true})
+ expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
+ expect(item.entry.ownerOptions?.profile).toBe(profile)
+})

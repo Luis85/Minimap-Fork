@@ -2,7 +2,7 @@ import type { HarnessRuntime } from '../ports/harness-runtime'
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import { runId } from '../../shared/sessions/native-values'
+import { isUnattended, runId } from '../../shared/sessions/native-values'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -117,6 +117,10 @@ export function nativeTurns({
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
       const owner = turnOptions(entry, draft, by, inheritProfile)
+      if (inheritProfile) {
+        const { model, effort, profile } = owner
+        draft = { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
+      }
       return await dispatch(draft, { fence: turn.fence, owner }, guard, attended, currentPermission, handover, glance)
     } finally {
       finishIdle(turn.fence)
