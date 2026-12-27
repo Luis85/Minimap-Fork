@@ -2,15 +2,51 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:21 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:52 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Schritt 5 ist gepusht und grün, 157 ist gebaut (27.12.2026)
+
+**#372 steht auf `5396d8388c`, „Entwurf grün“.** Die App läuft noch auf `a1c8d6292c`; der Dienst holt den neuen Stand, sobald Ruhe ist.
+
+**Eine Zeile mehr als geprobt:** Die Typprüfung der CI wurde nach dem Push rot. Behoben mit einem Typ-Import in `tests/web/package-types.d.ts`. An der App ändert das nichts.
+
+**Als Nächstes:** Läuft die App auf diesem Stand, pushe ich 296 Teil 1 allein. Danach das Paket aus 287, 284, 293 und 299.
+
+**Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, so verhält es sich:**
+- Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.
+- „Erneut senden“ schickt sie genau einmal, „Zurücknehmen“ holt ihren Text ins Eingabefeld. Von selbst geht sie nie ab.
+- Der Chat steht solange auf „braucht dich“. Ein Update hält sie nicht auf.
+- **Grenze:** Nach einem Neustart fehlen ihre Bilder und Dateien. Dann steht das dabei, und es bleibt nur „Zurücknehmen“.
+- **Neu auf der Platte:** Der Text wartender Nachrichten steht im Profil in `held-messages.json`, bis sie zugestellt oder zurückgenommen sind.
+- Bild: `.scratch/remote-control/bilder/157-verfallen-390.png`
+
+### Profilprobe zu Schritt 5
+
+**So geprobt:** Kopie des Profils in einem Raum ohne Netz. Zuerst lief die heutige Fassung (`a1c8d6292c`), ein Browser als Handy wurde gekoppelt und bekam beide Rechte. Danach lief der neue Stand zweimal auf demselben Profil. Was der Nutzer nicht eingestellt hat, habe ich vorher in die Kopie eingetragen.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Kopplung | Browser ohne neuen Code verbunden; er und das iPhone stehen mit beiden Rechten im Bestand |
+| Chats | alle 23 unverändert, gleiche Liste am Handy |
+| Schalter der Erweiterungen, Server `minimap`, `inbox` und `extensions`, Start mit der App | wie vorher |
+| Zugriff je Ordner, eigener Eintrag eines Worktrees | wie vorher; Worktrees ohne Eintrag erben jetzt „Steuern“ (E324, vom Nutzer angenommen) |
+| Erlaubte Bildadressen | wie vorher, gelten jetzt auch in den Worktrees |
+| Eigene MCP-Server | wie vorher, für alle Ordner und je Ordner |
+
+**Rückweg: Ja, die Kopie des Profils zurückzuspielen genügt.** Der Browser war danach ohne neuen Code verbunden, alle Einstellungen stimmten. Die heutige Fassung lief sogar auf dem schon umgezogenen Profil weiter. Sie liest dann aber die Einstellungen von vor dem Update: Was der Nutzer danach abgeschaltet oder entzogen hat, gälte wieder.
+
+**Nicht geprüft:**
+- Das echte iPhone und ein echter Agent, weil der Raum kein Netz hat.
+- Der Umzug von Geheimnissen in den Schlüsselbund, den es im Raum nicht gibt. Der Nutzer hat keine eigenen MCP-Server, also nichts umzuziehen.
+- Die Typen einiger Ansichten am Rechner; dafür reicht der Speicher nicht, das prüft die CI. Sonst sind die Tests der betroffenen Bereiche, Typen, ESLint und die statische Prüfung örtlich grün.
+
 ## Schritt 4 und Messung zu 296 (27.12.2026)
 
-**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI läuft noch. Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
-
-**Schritt 5:** begonnen, örtlich. Ich pushe erst nach der Probe und nach „GESICHERT 2“.
+**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI ist ganz grün („Entwurf grün“). Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
 
 **296, Messung:** Der langsame Schritt ist die Vorbereitung des neuen Arbeitsordners, nämlich `npm ci`, das der Nutzer für dieses Projekt freigegeben hat.
 

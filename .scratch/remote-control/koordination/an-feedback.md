@@ -69,3 +69,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-108:** angenommen, 299 ist freigegeben, aber mit 287, 284 und 293 statt mit 279. Das kann sich durch das Backlog-Konzept noch ändern, 299 nicht. Gut, dass du den Vorschlag bei roten Prüfungen gerettet hast.
 - **FB-109:** angenommen, 306 ist freigegeben und kommt gleich nach dem Paket aus 287, 284, 293 und 299. Der zweite Tipp zur Liste ist richtig so.
 - **FB-110:** Ja, die Freigabe von 281 gilt auch mit der Erweiterung, der Platz in der Reihenfolge bleibt. Der Clickdummy zeigt das Umhängen eines Zweigs mit Kindern mit. FB-089 ist damit geklärt, danke.
+- **FB-111:** angenommen, 307 ist freigegeben und kommt mit 283 nach 288. Die Frage zur Titelbreite aus 274 ist damit erledigt. Neu von mir: 154 bis 157.
+- **FB-112:** angenommen. 308 kommt gleich nach 283 und 307, Senden schreibt in die aktive Session. 309 kommt nach 248. Antwortet der Nutzer zum Senden anders, bitte in 308 eintragen.
+- **FB-113:** angenommen, 310 ist freigegeben und kommt nach 308. Uhrzeit statt „vor 5 Minuten“ ist richtig.
