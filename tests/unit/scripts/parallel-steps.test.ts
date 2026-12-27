@@ -67,7 +67,7 @@ describe('typecheckSteps', () => {
       'tsconfig.scripts.json'
     ])
     expect(steps.every(({ file, args }) => file === 'node' && args.includes('--noEmit'))).toBe(true)
-    expect(steps[2]?.args.slice(0, 2)).toEqual(['--max-old-space-size=6144', expect.stringContaining('vue-tsc')])
+    expect(steps[2]?.args.slice(0, 2)).toEqual(['--max-old-space-size=8192', expect.stringContaining('vue-tsc')])
     const states = steps.map(({ args }) => args[args.indexOf('--tsBuildInfoFile') + 1])
     expect(states).toEqual([
       '.tsbuildinfo/node.tsbuildinfo',
