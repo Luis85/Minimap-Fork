@@ -69,8 +69,9 @@ export async function setup(lines: string, overrides: Partial<PullRequest> = {},
   const text = writeRecord({ ...newRecord(id, draft), ...overrides }).replace('\n---\n', `\n${lines}\n---\n`)
   const files = folder ? await onDisk(folder, text) : memoryFiles({ [file]: text })
   const git = fakeGit()
+  // Der einzige Checkout ist lesbar. Ein zusätzlicher, unsichtbarer Branchordner würde die Akte sperren (M2-91).
   git.workflow.listWorktrees = async () => ({
-    value: `worktree ${root}\nHEAD ${head}\nbranch refs/heads/main\n\nworktree /pr\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
+    value: `worktree ${root}\nHEAD ${head}\nbranch refs/heads/feature/csv\n\n`
   })
   git.workflow.tip = async () => ({ value: base })
   git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'key', busy: false }] })
