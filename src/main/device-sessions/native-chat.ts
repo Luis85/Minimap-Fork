@@ -13,6 +13,15 @@ import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { NativeItem } from './sources'
 
+/** Eine Kopplung gilt nach Annahme auch ohne Verbindung und ohne Fenster, bis sie endet. */
+export interface DeviceOrder {
+  id: string
+  valid(): boolean
+  expired(): void
+}
+
+const steering = new WeakSet<NativeItem>()
+
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
   const config = state.phase === 'active' ? state.config : state.lastRun?.config
@@ -43,7 +52,7 @@ async function initialOptions(item: NativeItem, sessions: NativeSessions) {
 function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteReceipt {
   if ('value' in result) return { value: true }
   const { reason } = result
-  if (reason === 'busy' || reason === 'folder-busy') return { reason: 'busy' }
+  if (reason === 'busy' || reason === 'folder-busy' || reason === 'session-busy') return { reason: 'busy' }
   return { reason: reason === 'wrong-run' || reason === 'wrong-request' ? 'changed' : 'failed' }
 }
 
@@ -52,15 +61,70 @@ export function nativeAccess(
   item: NativeItem,
   current: () => boolean,
   promptText: PromptTextOf,
-  gate?: ContextGate
+  gate?: ContextGate,
+  order?: DeviceOrder
 ) {
   const status = () => nativeStatus(item.snapshot)
-  const writable = () =>
-    status() === 'free' ||
-    (status() === 'running' &&
-      item.snapshot.phase === 'active' &&
-      !item.snapshot.control &&
-      !!sessions.providerFor(item.snapshot.providerId)?.steer)
+  const canSteer = () => item.snapshot.phase === 'active' && !!sessions.providerFor(item.snapshot.providerId)?.steer
+  function refuses(): 'busy' | 'unsuited' | 'changed' | undefined {
+    const state = item.snapshot
+    const writer = item.writer()
+    if (writer && writer !== 'interactive') return 'busy'
+    if (state.phase === 'free') return item.running() ? 'changed' : undefined
+    if (state.phase !== 'active' || state.control || state.pending.length || isUnattended(state.config.profile))
+      return 'unsuited'
+    if (!writer) return 'busy'
+    if (steering.has(item)) return 'changed'
+  }
+  async function submit(prompt: string, sequence: number, steerOnly: boolean): Promise<RemoteReceipt> {
+    if (!current()) return { reason: 'gone' }
+    if (messageVersion(item) !== sequence) return { reason: 'changed' }
+    const options = await optionsFor(item, sessions)
+    if (!current() || (order && !order.valid())) return { reason: 'gone' }
+    if (messageVersion(item) !== sequence) return { reason: 'changed' }
+    const reason = refuses()
+    if (reason) return { reason }
+    if (!options || !item.permits(options)) return { reason: 'unsuited' }
+    const state = item.snapshot
+    const { sessionId } = state
+    if (state.phase === 'active' && canSteer()) {
+      steering.add(item)
+      try {
+        const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
+        // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
+        if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
+        if (messageVersion(item) !== sequence) return { reason: 'changed' }
+      } finally {
+        steering.delete(item)
+      }
+    }
+    if (steerOnly) return { reason: 'unsuited' }
+    const queued = state.phase === 'active'
+    // Die gemeinsame Reservierung des Besitzers hält die Nachricht im Speicher bis zur Übergabe.
+    // Nur ein Start aus dem Leerlauf muss noch gegen einen gleichzeitigen Start abgesichert werden.
+    const input = {
+      sessionId,
+      commandId: crypto.randomUUID(),
+      options,
+      prompt,
+      references: [],
+      ...(!queued && { expectedSequence: sequence })
+    }
+    let expired = false
+    const valid = () => {
+      if (!order) return current()
+      if (!expired && !order.valid()) {
+        expired = true
+        if (queued) order.expired()
+      }
+      return !expired
+    }
+    const result = await startNative(item, input, { gate, current: valid, permission: valid })
+    if (expired) return { reason: 'gone' }
+    if (!queued && 'reason' in result && result.reason === 'busy' && messageVersion(item) !== sequence)
+      return { reason: 'changed' }
+    return receipt(result)
+  }
   return {
     async read(): Promise<RemoteView | undefined> {
       const before = messageVersion(item)
@@ -71,7 +135,7 @@ export function nativeAccess(
         ...runningState(item.snapshot),
         status: status(),
         turns: recentTurns(item, promptText),
-        writable: !!options && writable() && before === messageVersion(item)
+        writable: !!options && !refuses() && item.permits(options) && before === messageVersion(item)
       }
     },
     async act(input: RemoteAction): Promise<RemoteReceipt> {
@@ -97,26 +161,8 @@ export function nativeAccess(
       )
       return receipt(answer)
     },
-    async send(prompt: string, sequence: number): Promise<RemoteReceipt> {
-      const state = item.snapshot
-      if (!current()) return { reason: 'gone' }
-      if (messageVersion(item) !== sequence) return { reason: 'changed' }
-      if (!writable()) return { reason: 'unsuited' }
-      const options = await optionsFor(item, sessions)
-      const valid = () => current() && messageVersion(item) === sequence && writable()
-      if (!options) return { reason: 'unsuited' }
-      if (!valid()) return { reason: current() ? 'changed' : 'gone' }
-      if (state.phase === 'active')
-        return receipt(await item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt }))
-      const input = {
-        sessionId: state.sessionId,
-        commandId: crypto.randomUUID(),
-        expectedSequence: sequence,
-        options,
-        prompt,
-        references: []
-      }
-      return receipt(await startNative(item, input, { gate, current: valid, permission: valid }))
-    }
+    canSteer,
+    steer: (prompt: string, sequence: number) => submit(prompt, sequence, true),
+    send: (prompt: string, sequence: number) => submit(prompt, sequence, false)
   }
 }
