@@ -57,6 +57,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
+import { deviceAdminOf } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -260,7 +261,10 @@ export function routeAll(
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
           log,
-          host: parts.remote
+          host: parts.remote,
+          devices: parts.devices,
+          certificate: parts.remoteCertificate,
+          admin: deviceAdminOf(operations)
         },
         windowGlance({ gate: parts.agentGate, registry }),
         promptText,

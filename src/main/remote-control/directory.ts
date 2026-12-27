@@ -5,7 +5,7 @@
 import type { SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
-import type { RemoteChat } from '../ports/remote-control'
+import { remoteProfileId, type RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
@@ -116,7 +116,7 @@ export function directory(
     return current() ? readNow(id) : undefined
   }
   return {
-    id: 'minimap-app:' + sources.profile,
+    id: remoteProfileId(sources.profile),
     current,
     list,
     read,
