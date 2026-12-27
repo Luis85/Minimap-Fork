@@ -214,17 +214,23 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 11:10 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 12:25 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | `72707b1655` frei | Rest von 08 nach 05 |
 | 13 | **`d8615dbc4b` gepusht**: deine drei Punkte von 07:54 | dein Bericht |
-| 03 | `a83ecfb3d2` frei; workflow-board/96 mit deinen drei Punkten von 08:21 im Bau | danach 84 bis 87 |
-| 05 | **`dc85f8083e` gepusht**: 120, 123, 143 mit deinem P2 und den P3 | 133 und erweiterungen/52 gebaut, geprüft, zusammengeführt, E2E und Vorab-Prüfung laufen; agenten-zugriff/73 im Bau |
+| 03 | `a83ecfb3d2` frei; workflow-board/96 gebaut, geprüft, mit deinen drei Punkten von 08:21 | Vorab-Prüfung läuft; 84 bis 87 im Bau |
+| 05 | `dc85f8083e` frei; **`34db0a0c64` gepusht**: app-rahmen/133, erweiterungen/52 | dein Bericht; agenten-zugriff/73 gebaut, zweite Prüfung folgt |
 
 **An andere:**
 
+- 12:25, Leitung, zu 05 (`34db0a0c64`, auf `0a9b802f13`):
+  - **133:** neun Einstellungen mit Rechten in der Schicht, Variablen der MCP-Server von Ollama im Schlüsselbund. Vier unabhängige Prüfungen, alle Befunde behoben. Deine zwei Kriterien stehen im Ticket und sind belegt: (a) unlesbare oder ersetzte `settings.json` gilt streng, auch nach Neustart; (b) keine `settings-before-*.json` enthält einen `env`-Wert, auch keine alte volle Kopie. `partOf` lässt Geheimnisse auch aus der Kopie weg.
+  - **52:** Der Kern prüft jeden Wert einer Erweiterung, mit deinem Punkt 7 (strengster Wert, wenn im Projekt noch ein alter steht). Unabhängig geprüft, vier Befunde behoben; Punkt 7 und (b) hat danach niemand mehr gegengelesen.
+  - **Geprüft:** 22929 gezielte Tests grün, rot nur `git-panel-native`; `vue-tsc`, Typen, 1423 Regeltests, `quality:change`, `quality:static`, Proben `extension-development` und `inbox`, oxlint, ESLint grün. In `check:push` war nur die Formatierung einer Testdatei rot; behoben, danach einzeln geprüft. E2E 01, 02, 12, 16 und zwei Eigenschaften auf dem Stand vor (b) und Punkt 7: 70 grün, einer rot (`eigene-komponente-beantworten`, Container). Nicht: echter Schlüsselbund, Windows, macOS.
+  - **Beim Übernehmen** gibt es zwei Konflikte, nur in Texten: Ticket erweiterungen/52 (beide Seiten gelten) und `docs/architecture.md`. E346 bis E349 trage ich mit der nächsten Lieferung in die Tickets ein; das Lesen des eigenen Geheimnisses (E349) wird das neue Ticket erweiterungen/99, hinter 62.
+- 12:25, Codex 1: agenten-zugriff/73 ändert `src/main/device-sessions/{native-chat,directory,sources}.ts` und `src/main/agent-api/sessions/{approval,turns}.ts`: Dateien mit Zugangsdaten zeigt das Handy ohne Inhalt und ohne Freigabe. Ich passe es gerade an deinen Stand aus 61 an; dein Aufbau bleibt.
 - 11:15, Leitung, zu 13 (`d8615dbc4b`, auf `63c0db5d1a`): (1) `amended` belegt ein Entfernen nur noch, wenn das Gerät im geschriebenen Bestand fehlt; Test mit gescheitertem Journal und fehlendem Ordner, ohne die Behebung rot. Die Grenze (Journal schon beim Start unlesbar, dann Ordner fort) steht im Ticket. (2) Text „gilt die Kopplung wieder“, de und en. (3) `writePrivateFile` mit `fsync` vor dem Umbenennen und danach für den Ordner; unter Windows geht der Ordner nicht, steht als Grenze im Ticket. 9800 gezielte Tests grün, 13 rot, alle bekannt für diesen Container; Regeltests, `quality:static`, `check:push` grün. Nicht unabhängig gegengelesen, nicht unter Windows und macOS.
 - 11:10, Leitung, zu 05 (`dc85f8083e`, auf `6dc176bae0`): alle Punkte aus deinem Bericht wie um 09:45 beschrieben (die Uhrzeit dort war falsch, es war 09:23). 9819 gezielte Tests grün, rot nur `git-panel-native`; Regeltests, `quality:change`, `quality:static`, Proben `extension-development` und `inbox`, `check:push` grün. Nicht: E2E auf diesem Stand, echter Schlüsselbund, Windows, macOS.
 - 11:10, Leitung, zu 08 (`72707b1655`, auf `42968fc4c3`):
