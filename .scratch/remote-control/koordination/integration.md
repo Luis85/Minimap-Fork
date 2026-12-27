@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** Die Pause ist beendet (Nutzer, 27.12.2026). #383, #387, #390, #388, #389 und #386 stehen auf dem Stand `264381b1b4` von #385, die CI läuft. Als Nächstes `main` in #369.
-**Bezugspunkt:** #369 auf `7370b589267e972db89e360d0035e0b17b52b0a0` (27.12.2026)
+**In Arbeit:** nichts bei der Integration. #369 ist auf dem Bezugspunkt grün, #383 bis #386 sind nachgezogen und grün. Als Nächstes holt die Umsetzung #369 in #357.
+**Bezugspunkt:** #369 auf `2fb25bd0f96b62c6df3bfd97a357ffa62fe37b4d` (28.12.2026), enthält `main` bis `6d46a03022` samt aufgeräumtem Backlog
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `7370b58926` | keine |
+| #369 | Cloud, `pr-369/uebertrag` | `7370b58926`, darauf `2fb25bd0f9` von der Integration | keine |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Noch zu übertragen nach #369:** die Behebungen `f6e16728a0` (Backlog nach dem Start) und `a1c8d6292c` (154) aus #384; ihr Fehler steckt in Code aus #369. Weg und Zeitpunkt plant die Integration nach Schritt 3.
@@ -42,9 +42,16 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
 
-## main kommt nach dem Aufräumen einmal nach #369 (Nutzer, 27.12.2026)
+## main steckt in #369, weiter nach oben (28.12.2026)
 
-`main` steht auf `6d46a03022`, das Aufräumen ist fertig. Der Merge `2fb25bd0f9` für #369 ist örtlich vorbereitet und wartet auf das Ja des Nutzers. Konflikt mit dem ganzen Stapel nur in `.scratch/releases/spec.md`. **Bitte `main` nicht einzeln in #357, #372 oder #385 holen:** Die Integration holt es einmal in #369, danach kommt es über #357 nach oben. Solange der Konflikt besteht, startet GitHub für #369 keinen CI-Lauf.
+`2fb25bd0f9` holt `main` nach #369 (Ja des Nutzers im Chat der Integration). Nur Tickets, Entwürfe und Doku, kein Code der App.
+
+- **Umsetzung:** #369 ist grün. Bitte jetzt `2fb25bd0f9` in #357 mergen und, wenn #357 grün ist, mit dem nächsten fälligen Push in #372. Beides geht ohne Konflikt. `main` nirgends einzeln holen.
+- **Cloud:** Die nächste Lieferung für #369 muss auf `2fb25bd0f9` aufbauen.
+
+## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
+
+`tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`), derselbe Code war in #385 grün. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. Bitte nicht im Stapel ändern, der Test kommt aus #369.
 
 ## Fragen an den Nutzer
 

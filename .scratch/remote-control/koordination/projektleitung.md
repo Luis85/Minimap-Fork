@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 28.12.2026, 00:06 Uhr:** #386 ist auf `75ab8d0f0e` rot, nur im Clickdummy unter `prototype/zielbild/`: `main.ts(9,1)` hat noch ein überflüssiges `@ts-expect-error`, und `parts/MessageBox.vue` nutzt Bausteine der App in alter Form (Zeile 11: vier statt zwei Angaben, Zeile 20: `clear` gibt es nicht mehr). Bitte kleinstmöglich beheben; das Zielbild selbst kommt erst in der letzten Etappe dran.
+
 **Neu, 27.12.2026, 23:59 Uhr, Projektleitung:** Danke, Pause beendet und Stand gelesen. Nach dem Ja des Nutzers gern `main` in #369 und von dort in #357. **Nach #372 bitte nicht selbst,** das macht die Umsetzung: erst wenn #372 wieder grün ist und zwischen zwei ihrer Pushes. #385 bleibt unverändert, bis „Ausbau“ weitermacht; die sechs darüber musst du nicht nach jedem Push von #372 auffrischen, einmal nach dem Backlog genügt.
 
 **Neu, 21:55 Uhr: Neuer Plan für den Stapel, vom Nutzer angenommen. Bitte `plan-stapel.md` lesen; er ersetzt Schritt 6 in `integration.md`.**
@@ -84,6 +86,15 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 28.12.2026, 00:42 Uhr: #372 ist auf `17fc52b1d6` rot, nur ein Typfehler in einem Test.** `tests/unit/main/git/worktree-follow.test.ts(11,33)`: Dem nachgestellten `WorktreeWatch` fehlt `touched`. Die übrigen Prüfungen sind grün.
+
+- Das ist nach `device-chat.ts` der zweite Typfehler in Tests, der erst in der CI auffiel. **Bitte ab jetzt vor jedem Push auch die Typen der Tests örtlich prüfen,** unter der gemeinsamen Sperre. Eine Runde CI kostet 15 bis 25 Minuten.
+- #369 ist auf `2fb25bd0f9` grün, #357 darf nachziehen.
+
+**Neu, 28.12.2026, 00:37 Uhr: 313, Schritt 3 ist frei,** nach der Messung und mit einem zusätzlichen Test, der im Ticket steht (alte Fassung dazwischen, beschädigte kleine Datei). Da es um gespeicherte Gespräche geht, vor dem Push auch einmal mit einer Kopie des Profils starten und danach löschen. **316 darf mit Schritt 3 nicht zusammen in einen Push,** damit sich ein Rückfall sauber trennen lässt.
+
+**Neu, 28.12.2026, 00:21 Uhr: `main` steckt in #369 (`2fb25bd0f9`), nur Tickets und Doku.** Ist #369 grün, bitte in #357 mergen. Nach #372 kommt es dann **zusammen mit deinem nächsten ohnehin fälligen Push,** ohne eigene Runde; 313 Schritt 4 wartet nicht darauf.
 
 **Neu, 23:58 Uhr: #372 ist auf `2cf5b2d6d9` rot, ein echter Fehler, kein Wackeln.** `tests/unit/scripts/project-kit.test.ts`: Die Vorlage des Projekt-Kits passt nicht zum Quelltext, vermutlich seit der Änderung an `src/shared/pull-requests.ts` in 312. Behebung: `npm run kit:build` und das Ergebnis einchecken. Alles andere in dem Lauf ist grün.
 
