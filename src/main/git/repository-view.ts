@@ -83,7 +83,7 @@ export async function repositoryView(
   const located = await placesOf(environment, sources, shutFolder)
   if (!located) return undefined
   const { top, places } = located
-  const gitFolders = createGitFolders(located.gitFolders, sources)
+  const gitFolders = await createGitFolders(located.gitFolders, sources)
   /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
   function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
     async function shut(path: string): Promise<boolean> {
@@ -104,14 +104,14 @@ export async function repositoryView(
     places,
     (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
   )
-  const closed = gitFolders.closedIn(environment)
+  const closed = await gitFolders.closedIn(environment)
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
     if (folder === null) return { shut: main.shut, open: (files) => patchableOf(files, main.shutAmong), closed }
     if (await shutFolder(folder)) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
     const tree = seenAt([folder, ...places], await gitFolders.under(folder))
     const open: OpenRows = (files) => patchableOf(files, tree.shutAmong)
-    return { shut: tree.shut, open, closed: gitFolders.closedIn(folder) }
+    return { shut: tree.shut, open, closed: await gitFolders.closedIn(folder) }
   }
   const shutEntry = (entry: string): Promise<boolean> =>
     main.shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))

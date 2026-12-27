@@ -15,55 +15,70 @@ interface GitFolders {
   under(root: string): Promise<(path: string) => boolean>
   /**
    * Die Frage beim Lesen einer Datei aus `root`: zu ist, was am wirklichen Ort außerhalb davon oder in einem Git-Ordner
-   * liegt. Der Datei-Port stellt sie am geöffneten Ordner (`readingFiles`), darum zählt kein Tausch danach.
+   * liegt. Der Datei-Port stellt sie am geöffneten Ordner (`readingFiles`). `root` steht ab jetzt fest, wie die
+   * bekannten Git-Ordner: Verglichen werden Kennungen ab dem geöffneten Ordner, darum zählt kein Tausch danach.
    */
-  closedIn(root: string): ClosedAt
+  closedIn(root: string): Promise<ClosedAt>
 }
 
 interface FolderSources {
-  files: Pick<GitFiles, 'kind' | 'realPath'>
+  files: Pick<GitFiles, 'kind' | 'realPath' | 'directoryId'>
   platform: PathPlatform
 }
 
-export function createGitFolders(
+/** Löst die bekannten Git-Ordner gleich auf, vor jeder Frage: Später könnte an ihrem Pfad ein Verweis liegen. */
+export async function createGitFolders(
   known: readonly (string | undefined)[],
   { files, platform }: FolderSources
-): GitFolders {
+): Promise<GitFolders> {
   const paths = pathRulesFor(platform)
-  const folders = [...new Set(known.filter((folder) => folder !== undefined))]
   const real = async (path: string): Promise<string | undefined> => files.realPath?.(path)
+  /** Die Kennung eines Ordners, auch hinter dem Griff der Tür: Mit `/.` am Ende zählt der Ordner, nicht der Verweis. */
+  const idOf = async (folder: string): Promise<string | undefined> => files.directoryId?.(`${folder}/.`)
+  const named = [...new Set(known.filter((folder) => folder !== undefined))]
+  const places = await Promise.all(named.map(real))
+  const ids = new Set(await Promise.all(places.map(async (place) => place && idOf(place))))
+  /** Unter beiden Pfaden, dem genannten und dem wirklichen: Einer davon stimmt auch, wenn eben jemand tauschte. */
+  const folders = [...new Set([...named, ...places.filter((place) => place !== undefined)])]
   /** Die bekannten Git-Ordner in `base`. Liegt `base` selbst in einem, führt kein Weg darin zu dessen `config`. */
-  async function knownIn(base: string): Promise<string[]> {
-    const found = await Promise.all(folders.map(async (folder) => (await real(folder)) ?? folder))
-    return found.filter((folder) => containsPath(base, folder, platform))
-  }
+  const knownIn = (base: string): string[] => folders.filter((folder) => containsPath(base, folder, platform))
   /** Woran auch Git einen Git-Ordner erkennt. */
   async function looksLikeGit(folder: string): Promise<boolean> {
-    const kinds = await Promise.all(['HEAD', 'objects', 'refs'].map((name) => files.kind(paths.join(folder, name))))
+    const kinds = await Promise.all(['HEAD', 'objects', 'refs'].map((name) => files.kind(`${folder}/${name}`)))
     return kinds.join(' ') === 'file directory directory'
   }
-  async function anyLooksLikeGit(base: string, folder: string): Promise<boolean> {
-    for (let at = folder; containsPath(base, at, platform); at = paths.dirname(at)) {
-      if (await looksLikeGit(at)) return true
-      if (paths.dirname(at) === at) break
-    }
-    return false
+  /**
+   * Ist `opened` oder ein Ordner darüber, bis `base`, ein Git-Ordner, oder liegt `base` gar nicht darüber? Hinauf geht es
+   * mit `..` ab dem geöffneten Ordner, nicht über seinen Pfad: Dort kann inzwischen etwas anderes liegen.
+   */
+  async function shutAbove(opened: string, levels: number, baseId: string | undefined): Promise<boolean> {
+    const chain = Array.from({ length: levels + 1 }, (_folder, up) => `${opened}${'/..'.repeat(up)}`)
+    const [found, looks] = await Promise.all([Promise.all(chain.map(idOf)), Promise.all(chain.map(looksLikeGit))])
+    return found.at(-1) !== baseId || looks.includes(true) || found.some((id) => id !== undefined && ids.has(id))
   }
   return {
     async under(root) {
-      const base = (await real(root)) ?? root
-      const inside = await knownIn(base)
-      if (!inside.length) return () => false
-      return (path) => inside.some((folder) => containsPath(folder, paths.join(base, path), platform))
+      const bases = [...new Set([root, (await real(root)) ?? root])]
+      const inside = bases.flatMap((base) => knownIn(base).map((folder) => ({ base, folder })))
+      return (path) => inside.some(({ base, folder }) => containsPath(folder, paths.join(base, path), platform))
     },
-    closedIn: (root) => async (path) => {
-      // Der letzte Name bleibt, wie er ist: Einem Verweis dort folgt das Lesen nicht.
-      const [base, folder] = await Promise.all([real(root), real(paths.dirname(path))])
-      if (base === undefined || folder === undefined) return true
-      const target = paths.join(folder, paths.basename(path))
-      if (!containsPath(base, target, platform) || !outsideGitFolder(paths.relative(base, target))) return true
-      if ((await knownIn(base)).some((git) => containsPath(git, target, platform))) return true
-      return anyLooksLikeGit(base, folder)
+    async closedIn(root) {
+      const base = await real(root)
+      if (base === undefined) return async () => true
+      const baseId = await idOf(base)
+      const inside = knownIn(base)
+      return async (path) => {
+        // Der letzte Name bleibt, wie er ist: Einem Verweis dort folgt das Lesen nicht.
+        const opened = paths.dirname(path)
+        const folder = await real(opened)
+        // Ohne Griff (macOS, Windows) ist der gefragte Pfad schon aufgelöst: Führt er woandershin, wurde eben getauscht.
+        if (folder === undefined || (platform !== 'posix' && folder !== opened)) return true
+        const target = paths.join(folder, paths.basename(path))
+        if (!containsPath(base, target, platform) || !outsideGitFolder(paths.relative(base, target))) return true
+        if (inside.some((git) => containsPath(git, target, platform))) return true
+        const levels = paths.relative(base, folder).split(paths.sep).filter(Boolean).length
+        return shutAbove(opened, levels, baseId)
+      }
     }
   }
 }
