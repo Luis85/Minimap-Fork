@@ -1,9 +1,29 @@
+import { createStateSource } from '../page/state-source'
 import { remoteText } from '../../shared/i18n/remote'
 import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow } from 'electron'
 import { renderSVG } from 'uqr'
+import type { CertificateTrust, PairedDevices, RemoteChat, RemoteShare } from '../ports/remote-control'
 import { processLanguage, useLanguage } from '../../shared/i18n/current'
+import { createDevices } from '../agent-api'
 import { remoteHost } from './remote-host'
+
+/** Die Geräte der Probe, nur im Speicher: Sie enden mit ihr, und der Bestand der App bleibt unberührt. */
+function probeDevices() {
+  const ok = { ok: true } as const
+  return createDevices({
+    file: { read: async () => [], write: async () => ok, moveOld: async () => 'none' },
+    journal: { give: () => ok, take: () => {}, owes: () => false, devices: () => new Map() },
+    now: Date.now,
+    log: { warn: () => {}, error: () => {} },
+    changes: createStateSource()
+  })
+}
+
+/** Die Probe zeigt den Fingerabdruck selbst und gibt nichts frei; bekannt wird das Zertifikat dadurch keinem Profil. */
+const probeCertificate: CertificateTrust = {
+  check: async ({ keep }) => (!keep || (await keep()) ? { ok: true } : { reason: 'certificate' })
+}
 
 /** Eigenständige Paketprobe ohne Projekt, Agenten oder Sitzungsdaten. */
 export async function testRemoteControl() {
@@ -32,7 +52,9 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
   const turns = [{ prompt: t.test, answer: t.connected }]
   const id = randomUUID()
   let sequence = 0
-  const share = await remoteHost({
+  const devices = probeDevices()
+  await devices.start()
+  const chat: RemoteChat = {
     id: randomUUID(),
     current,
     list: async () => [{ id, title: t.test, project: 'Minimap', kind: 'native', provider: '', status: 'free' }],
@@ -54,12 +76,11 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
       sessions: async () => undefined
     },
     watch: () => ({ dispose: () => {} })
-  })
+  }
+  const share = await remoteHost(chat, devices, probeCertificate)
   const stop = () => {
-    if ('dispose' in share) {
-      share.dispose()
-      void share.forget().finally(() => app.quit())
-    } else app.quit()
+    if ('dispose' in share) share.dispose()
+    app.quit()
   }
   if (!current()) return stop()
   function show(message: string, content = '') {
@@ -81,14 +102,13 @@ async function runProbe(window: BrowserWindow, title: string, t: ReturnType<type
   if ('reason' in share) return show(t[share.reason])
   await showScan(share, show, t)
   if (!current()) return
-  follow(window, share, show, t, () => sequence > 0)
+  follow(window, devices, show, t, () => sequence > 0)
 }
-type Share = import('../ports/remote-control').RemoteShare
 type Show = (message: string, content?: string) => Promise<void>
-function networkStatus(info: ReturnType<Share['details']>, t: ReturnType<typeof remoteText>) {
+function networkStatus(info: ReturnType<RemoteShare['details']>, t: ReturnType<typeof remoteText>) {
   return info.firewall === 'blocked' ? t.blocked : t.checked
 }
-function showScan(share: Share, show: Show, t: ReturnType<typeof remoteText>) {
+function showScan(share: RemoteShare, show: Show, t: ReturnType<typeof remoteText>) {
   const svg = renderSVG(share.url + '/#' + share.code, { border: 4, ecc: 'M' })
   const info = share.details()
   const check = networkStatus(info, t)
@@ -108,7 +128,7 @@ function showScan(share: Share, show: Show, t: ReturnType<typeof remoteText>) {
 }
 function follow(
   window: BrowserWindow,
-  share: Share,
+  devices: Pick<PairedDevices, 'any'>,
   show: Show,
   t: ReturnType<typeof remoteText>,
   received: () => boolean
@@ -118,7 +138,7 @@ function follow(
     if (received()) {
       clearInterval(timer)
       void show(t.received)
-    } else if (!paired && share.remembered()) {
+    } else if (!paired && devices.any()) {
       paired = true
       void show(t.connected)
     }

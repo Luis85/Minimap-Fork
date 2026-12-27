@@ -428,6 +428,8 @@ export function createTerminals({
       return results.every((result) => result.status === 'fulfilled' && result.value.ok)
     },
     ...typingAccess(mayEnter, dispatch),
+    currentWriter: writers.currentWriter,
+    inputRevision: (id: SessionId) => attachedRuntime(id)?.inputRevision ?? 0,
     /**
      * Der eine Weg in jedes Terminal (terminal/76): `write`, `resize`, `ack` und `close`
      * für Sessions, Shells und Start-Terminals, nach `TerminalId` (terminal/77),

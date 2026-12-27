@@ -132,7 +132,7 @@ Für `/mcp/*` bleibt die Prüfung, wie sie ist, bis auf die zweite Adresse und `
 
 - Ein Aufrufer `device` trägt keine eigene Umgebung. Das Tor nimmt sie je Aufruf aus der Session oder dem Projekt, das die Eingabe nennt, bevor es den Handler wählt; der Auflöser aus agenten-zugriff/54 liefert danach die Dienste.
 - `sessions.list` und `sessions.watch` antworten einem Gerät ohne Umgebung, aus dem Verzeichnis der Sessions des Profils. So liest die Handyseite heute auch Sessions geschlossener Projekte (`src/main/remote-control/visible-sessions.ts`).
-- `remote.projects` antwortet einem Gerät ebenfalls ohne Umgebung (E235; dritte Prüfung, B2). Es verlangt nur die Kopplung und nennt Kennung und Name der Projekte, die in einem Fenster offen sind, nie einen Pfad; Angaben zum Starten nennt es nur mit „Sessions starten“. Die Pull Requests liest das Gerät je Projekt über `pullRequests.list`, mit der Kennung aus dieser Antwort. Sichtbar bleibt, was heute sichtbar ist (`src/main/remote-control/pulls.ts`).
+- `remote.projects` antwortet einem Gerät ebenfalls ohne Umgebung (E235; dritte Prüfung, B2). Es verlangt nur die Kopplung und nennt Kennung und Name der Projekte, die in einem Fenster offen sind, nie einen Pfad; Angaben zum Starten nennt es nur mit „Sessions starten“. Die Pull Requests liest das Gerät je Projekt über `pull-requests.list`, mit der Kennung aus dieser Antwort. Sichtbar bleibt, was heute sichtbar ist (`src/main/remote-control/pulls.ts`).
 - Lesen geht für alle Sessions des Profils, ohne dass der Kern dafür einen Ordner öffnet (E80).
 - Schreiben und starten geht nur in einer Umgebung, die in einem Fenster offen ist; sonst antwortet das Tor `no-window`, einen allgemeinen Grund des Tors (E224), und stellt nichts zu. Das prüft es bei der Annahme des Aufrufs. Ohne Fenster, auch unter `minimap serve`, liest ein Gerät nur (E148, E203).
 
@@ -140,12 +140,12 @@ Für `/mcp/*` bleibt die Prüfung, wie sie ist, bis auf die zweite Adresse und `
 
 | Recht | Kennungen |
 | --- | --- |
-| Kopplung | `sessions.list`, `sessions.get`, `sessions.read`, `sessions.watch`, `sessions.timeline`, `sessions.send`, `sessions.steer`, `pullRequests.list`, `pullRequests.inspect` (auch mit den Sessions des Pull Requests und mit Name und Spalte seiner Tickets, E219), `remote.projects` (Kennung und Name der offenen Projekte, E235), `remote.screen`, `remote.input` mit einem Auftrag |
+| Kopplung | `sessions.list`, `sessions.get`, `sessions.read`, `sessions.watch`, `sessions.timeline`, `sessions.send`, `sessions.steer`, `pull-requests.list`, `pull-requests.inspect` (auch mit den Sessions des Pull Requests und mit Name und Spalte seiner Tickets, E219), `remote.projects` (Kennung und Name der offenen Projekte, E235), `remote.screen`, `remote.input` mit einem Auftrag |
 | „Zusatzrechte“ | `sessions.answer`, `remote.input` mit Taste oder Text; Strg+C ist eine Taste |
 | „Zusatzrechte“ oder „Sessions starten“ | `sessions.interrupt` |
 | „Sessions starten“ | `sessions.start` für native Sessions, auch mit den Eingaben neuer Worktree, Bezug auf einen Pull Request (E222) und `source` (E236); das Feld von `remote.projects`, ob ein Start einen neuen Worktree anlegen kann, und seine übrigen Angaben zum Starten (E219, E235); die Operationen der Einträge `native.connection` (Anmeldung des Anbieters) und `native.capabilities` (Fähigkeiten, die die Regeln des Ordners erlauben) aus sessions/81 |
 
-- `pullRequests.inspect` nennt Namen und Zustand der Checks, dazu die Sessions des Pull Requests und Name und Spalte seiner Tickets (E219). `pullRequests.workflows` steht in keiner Form in der Liste: Läufe und Protokolle der CI erreichen kein Gerät.
+- `pull-requests.inspect` nennt Namen und Zustand der Checks, dazu die Sessions des Pull Requests und Name und Spalte seiner Tickets (E219). `pull-requests.workflow-runs`, `pull-requests.workflow-logs`, `pull-requests.claim`, `pull-requests.watch-state`, `pull-requests.watch-claims` stehen in keiner Form in der Liste: Läufe und Protokolle der CI erreichen kein Gerät.
 - Keine Antwort nennt einem Gerät einen Pfad (E219).
 - **Eingaben von `sessions.start` (E222, E236).** Ein neuer Worktree, der Bezug auf einen Pull Request und `source` sind Eingaben von `sessions.start`, keine eigenen Operationen der Liste. Sie gelten für jeden Aufrufer mit `control`; ein Gerät braucht dazu „Sessions starten“. `source` ist „In neuem Chat fortsetzen“ (dritte Prüfung, B3): Der Rechner liest den Verlauf der genannten Session und stellt ihn der neuen als ersten Auftrag zu (heute `src/main/remote-control/continuation.ts`). Das Fortsetzen einer Session über ihre Kennung ist etwas anderes (E114). Die Eingaben baut sessions/73, Kriterium 1; den Weg des Handys agenten-zugriff/61, Kriterium 1.
 - Von den sieben Einträgen aus sessions/81 stehen fünf nicht in der Liste: `native.discover` (Titel und Auszüge anderer Threads des Kontos), `native.folderFiles`, `native.folderSkills`, `native.runtime` und `native.folders`.
@@ -186,7 +186,7 @@ Terminal-Session; Rufender ist ein Gerät über `remote.input`:
 - Ein Auftrag verlangt die Kopplung, Taste und Text „Zusatzrechte“.
 - **Die Fassung** liest das Gerät aus `remote.screen`: eine Momentaufnahme mit Fassung, danach jede Änderung mit einer neuen (agenten-zugriff/60, Kriterium 8; dritte Prüfung, B1). `remote.input` prüft gegen diese Fassung.
 - **Kein `session-busy` in dieser Tabelle.** Am Tor tippen nur ein Aufrufer `owner` über `sessions.typePrompt` (E194, E211; einen gespeicherten Aufrufer gibt es nicht, ein eingereihter Auftrag bleibt nach einem Neustart zurückgehalten, bis der Mensch zustellt, E216) und Geräte über `remote.input` einen Auftrag in ein Terminal. Beide sind derselbe Schreiber (E201).
-- **Während ein Auftrag getippt wird (E220).** Heute antwortet der Rechner einem Gerät in dieser Lage `busy` (`exclusively` in `src/main/remote-control/terminal.ts`). Künftig antwortet der Kern mit dem Grund für eine veraltete Fassung, schreibt nichts und merkt nichts vor: `remote.input` schreibt nur gegen den Bildschirm, den das Gerät gelesen hat. Tasten des Nutzers am Fenster werden in derselben Lage vorgemerkt (E204).
+- **Während ein Auftrag getippt wird (E220).** Der Kern antwortet mit `changed`, schreibt nichts und merkt nichts vor. Jede Eingabe braucht eine aktuelle Fassung. Strg+C während eines Laufs gilt dem Terminal und demselben Lauf, auch bei neuer Ausgabe oder Eingabefassung. Der gemeldete Beginn muss übereinstimmen. Die CLI liefert keine Kennung je Auftrag. Ihr `startedAt` kann den Beginn der ganzen Session bezeichnen. Ohne beobachtete Pause sind dann zwei aufeinanderfolgende Aufträge am selben Terminal nicht unterscheidbar. In einer freien Session gelten für Strg+C die Regeln jeder anderen Taste. Tasten des Nutzers am Fenster werden in derselben Lage vorgemerkt (E204).
 - Die Erkennung der Eingabe ist Daten je Anbieter (E205). Bis sessions/94 erkennt der Kern nur die Eingabe von Claude Code; für jeden anderen Anbieter antwortet der Auftrag ins Terminal mit einem geschlossenen Grund.
 - Kriterien mit erwartetem Ergebnis je Zeile: agenten-zugriff/60, Kriterien 4 und 5, und 61, Kriterien 2 und 4 bis 6. Das Register für die gemeinsame Reservierung: sessions/71, Kriterien 2 und 3; agent-harness/11, Kriterium 4.
 
@@ -204,11 +204,13 @@ Terminal-Session; Rufender ist ein Gerät über `remote.input`:
 - Widerruf und Entzug gewinnen immer über eine ältere Zeile (E207): Ein widerrufenes Gerät und ein entzogenes Recht gelten nicht, auch wenn der Bestand sie wieder nennt.
 - Die Frist ist beim Lesen auf 90 Tage ab der Kopplung begrenzt. Der Abgleich liest auch die gedrehten Dateien des Journals.
 - **Umzug (E187).** Nach dem Umzug ins Profil wird jedes Gerät einmal neu gekoppelt; alte Einträge werden nicht ins Journal übernommen.
+- **Gebaut** mit agenten-zugriff/59: Bestand in `userData/agent-api/devices.json`, geändert nur über `devices.*` am Tor. Hat eine neuere Fassung ins Journal geschrieben, zählen nur die Zeilen dahinter, denn ihre Widerrufe kennt diese nicht.
 
 *Protokoll und Zertifikat (E188).*
 
 - Handlungen eines Geräts mit Wirkung stehen in einem eigenen Protokoll, nie ihr Inhalt.
 - Wechselt das Zertifikat von Remote Control, ohne dass Minimap es erneuert hat, startet der Server erst nach der Bestätigung des Besitzers. Fehlt der gespeicherte Fingerabdruck, während der Bestand Geräte nennt, gilt das ebenso (A28).
+- **Gebaut** mit agenten-zugriff/63: Fingerabdruck in `userData/agent-api/remote-certificate.json`, bestätigt nur über `devices.accept-certificate` am Tor. Als selbst erneuert zählt nur, was genau das bekannte Zertifikat ersetzt; ein gelöschtes oder vorher ausgetauschtes fragt ebenso.
 
 *Grenzwerte des Servers im LAN* bleiben, wie sie sind: dieselben Zahlen wie oben, dazu 5 s für den TLS-Handschlag, fünf Fehlversuche je Einladung und 90 Tage je Kopplung (ADR `0053`). Der Server zählt seine 64 Verbindungen vor der Anmeldung; agenten-zugriff/58, Kriterium 5, begrenzt sie je Absender auf 8 (E224).
 

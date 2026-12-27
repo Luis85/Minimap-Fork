@@ -457,6 +457,14 @@ describe('Namen der Journale', () => {
     expect(key.writes).toEqual([])
   })
 
+  it('nennt im Protokoll den Fehlercode, wenn sich ein neues nicht schreiben lässt', async () => {
+    const key = memoryTokenFile()
+    key.failWrites = true
+    const log = { error: vi.fn() }
+    expect(await journalNames(key, log)(root, 'assistant')).toBeUndefined()
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'write-failed (ENOSPC)']])
+  })
+
   it.each([
     ['zu kurz', 'x'],
     ['leer', ''],

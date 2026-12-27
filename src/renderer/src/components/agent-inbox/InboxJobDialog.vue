@@ -34,7 +34,8 @@ const choices = computed<Partial<Record<Choice, string>>>(() => {
   if (props.job.state !== 'failed') return action
   return { again, complete: action.complete, reassign: action.reassign }
 })
-const draft = useInboxActionDrafts().job(props.job.deliveryId)
+const drafts = useInboxActionDrafts()
+const draft = drafts.job(props.job.deliveryId)
 const kind = draft.choice(props.job.state === 'failed' ? 'again' : 'complete')
 const reassign = computed(() => !resolution.value && kind.value === 'reassign')
 const requiresConfirmation = computed(() => resolution.value || reassign.value)

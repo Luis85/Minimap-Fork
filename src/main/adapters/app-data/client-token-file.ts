@@ -54,7 +54,7 @@ export function nodeClientTokenFile(file: string): ClientTokenFile {
     },
     async write(entries) {
       const text = JSON.stringify({ version: VERSION, tokens: entries }, null, 2) + '\n'
-      return (await writePrivateFile(file, text)) ? { ok: true } : { reason: 'write-failed' }
+      return writePrivateFile(file, text)
     }
   }
 }

@@ -1,10 +1,12 @@
 /**
  * Das Journal der Erteilungen (agenten-zugriff/45, E84): eine Zeile je Erteilung, Hebung, Senkung und Ende einer Stufe
- * und je Anlegen und Widerruf eines Client-Tokens. Es macht eine erschlichene Stufe sichtbar, es verhindert sie nicht.
+ * und je Anlegen und Widerruf eines Client-Tokens, dazu je Kopplung, Entfernen und Recht eines Geräts und je Wechsel des Zertifikats von Remote Control. Es macht eine erschlichene Stufe sichtbar, es verhindert sie nicht.
  * Hier stehen die Form einer Zeile und was aus allen Zeilen folgt (`grantStandOf`); geschrieben wird im Hauptprozess
  * (`src/main/agent-api/grant-journal.ts`). Rein: kein Node, kein Electron.
  *
- * Eine Zeile trägt nie ein Token, seinen Hash oder seine gekürzte Form: Das Schema kennt dafür kein Feld.
+ * Eine Zeile trägt nie ein Token oder seine gekürzte Form: Das Schema kennt dafür kein Feld. Den Hash trägt nur die Zeile
+ * eines gekoppelten Geräts (agenten-zugriff/59): Der Abgleich des Bestands (`./device-stand.ts`) hielte sonst einen Eintrag
+ * mit getauschtem Hash für echt.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../brands'
@@ -12,6 +14,8 @@ import { sameFolderKey, type PathPlatform } from '../path-containment'
 import { ACCESS_DURATIONS, GRANT_LEVELS, type AccessLevel, type GrantLevel } from './access'
 import { holderKeySchema } from './caller'
 import { clientTokenNameSchema } from './caller-tokens'
+import { DEVICE_RIGHTS, deviceHashSchema, deviceIdSchema } from './devices'
+import { fingerprintSchema } from './remote-certificate'
 
 /**
  * Die Fassung einer Zeile (`v`). Sie steigt nur, wenn sich die Bedeutung der Zeilen über Stufen ändert; eine neue Art
@@ -82,6 +86,10 @@ const about = {
 }
 const stamp = { seq: grantSeqSchema, at: time }
 const held = { ...stamp, ...about, level, term: v.picklist(GRANT_TERMS) }
+/** Ein gekoppeltes Gerät: an keinen Ordner gebunden (E148) und ohne Halter. */
+const ofDevice = { ...stamp, device: deviceIdSchema, hash: deviceHashSchema }
+/** Das Zertifikat, mit dem Remote Control von da an startet. */
+const ofCertificate = { ...stamp, fingerprint: fingerprintSchema }
 const switched = { ...stamp, ...about, term: v.literal('stored') }
 
 export const grantEntrySchema = v.variant('kind', [
@@ -105,7 +113,16 @@ export const grantEntrySchema = v.variant('kind', [
   /** Die Anfrage nach `level` ist abgelehnt. */
   v.object({ kind: v.literal('declined'), ...stamp, ...about, level }),
   v.object({ kind: v.literal('token-created'), ...stamp, ...about, name: clientTokenNameSchema }),
-  v.object({ kind: v.literal('token-revoked'), ...stamp, ...about })
+  v.object({ kind: v.literal('token-revoked'), ...stamp, ...about }),
+  /** Ein Gerät von Remote Control ist gekoppelt; seine Frist zählt ab `at` (agenten-zugriff/59). */
+  v.object({ kind: v.literal('device-paired'), ...ofDevice }),
+  v.object({ kind: v.literal('device-removed'), ...ofDevice }),
+  v.object({ kind: v.literal('device-right-granted'), ...ofDevice, right: v.picklist(DEVICE_RIGHTS) }),
+  v.object({ kind: v.literal('device-right-withdrawn'), ...ofDevice, right: v.picklist(DEVICE_RIGHTS) }),
+  /** Der Besitzer hat ein Zertifikat übernommen, das Minimap in diesem Profil nicht kannte (agenten-zugriff/63). */
+  v.object({ kind: v.literal('certificate-confirmed'), ...ofCertificate }),
+  /** Minimap hat sein eigenes ersetzt, weil es abgelaufen war oder zur Adresse nicht mehr passte. */
+  v.object({ kind: v.literal('certificate-renewed'), ...ofCertificate })
 ])
 /** Ein Eintrag des Journals. */
 export type GrantEntry = v.InferOutput<typeof grantEntrySchema>
