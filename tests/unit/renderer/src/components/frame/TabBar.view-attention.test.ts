@@ -12,6 +12,8 @@ import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useUserExtensionsStore } from '@src/renderer/src/stores/user-extensions'
+import { contract } from '@src/shared/contract'
 import { messagesFor } from '@src/shared/i18n'
 
 /** Ein Tab dahinter mit der Seite `probe.a`, einer mit Session s1, vorn das Archiv. */
@@ -78,10 +80,16 @@ describe('„braucht dich“ aus einer Ansicht', () => {
 })
 
 it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleichem Namen', async () => {
-  const { wrapper } = mountWithApp(TabBar, { language: 'de' })
-  const { view } = draftView('probe.a', { name: 'studio' })
+  const { wrapper, api } = mountWithApp(TabBar, { language: 'de' })
+  const manifest = probeManifest('probe', {
+    renderer: 'dist/renderer.js',
+    contributes: { pages: { tafel: { title: 'title' } } },
+    messages: { en: { title: 'Studio' } }
+  })
+  api.answer(contract.userExtensions.list, () => [{ id: 'probe', place: 'user', state: { kind: 'ready' }, manifest }])
+  await useUserExtensionsStore().load()
+  const { view } = draftView('probe.a', { name: 'probe.tafel' })
   const register = usePluginRegisterStore()
-  register.connectUsers(() => [userProbe(probeManifest('probe'))])
   register.connectViews(() => [
     {
       id: 'probe',
@@ -90,7 +98,7 @@ it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleich
       views: [{ ...view, describe: () => ({ title: 'Aus der Erweiterung' }) }]
     }
   ])
-  await useViewStore().navigate({ type: 'page', kind: 'studio' })
+  await useViewStore().navigate({ type: 'page', kind: 'probe.tafel' })
   await flushPromises()
   const title = () => wrapper.get('.tab-title').text()
   expect(title()).toBe('Aus der Erweiterung')

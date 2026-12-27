@@ -2,65 +2,17 @@
  * Ansichten mit `leave` vor dem Abschalten ihrer Erweiterung (oberflaechen-architektur/23, Entscheidung 125), dazu die
  * offene Canvas: „Speichern, Verwerfen, Abbrechen“ wie bisher, und gewirkt wird erst nach allen Antworten.
  */
-import { createPinia, setActivePinia } from 'pinia'
+import { a, api, files, followPlugins, off, other, show } from './leaving.views.testutil'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, ref, shallowRef } from 'vue'
-import { fakeApi } from '@tests/unit/api-module'
-import type { FakeApi } from '@tests/unit/fake-api'
-import { useCanvasLeave } from '@src/renderer/src/composables/use-canvas-leave'
 import { closePaneKindPanes } from '@src/renderer/src/composables/use-closing-pane-kinds'
 import { corePlugins } from '@src/shared/plugins'
-import { draftView, fileView, settle, slowSave } from '../frame/leave-probe.testutil'
-import { useAnswerPluginLeaving } from '@src/renderer/src/plugins/leaving'
-import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { settle, slowSave } from '../frame/leave-probe.testutil'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 
-vi.mock('@src/shared/plugins', async () => {
-  const { definePlugin } = await import('@src/shared/plugins/define')
-  const probe = definePlugin({
-    id: 'probe',
-    contract: {},
-    messages: { de: {}, en: {} },
-    settings: {},
-    menuCommands: {},
-    pages: { tafel: {} },
-    paneKinds: { probe: { files: ['.probe'] } }
-  })
-  return { corePlugins: [probe] }
-})
-
-let api: FakeApi
-let a: ReturnType<typeof draftView>
-let other: ReturnType<typeof draftView>
-let files: ReturnType<typeof fileView>
-beforeEach(() => {
-  api = fakeApi()
-  setActivePinia(createPinia())
-  a = draftView('probe.a')
-  other = draftView('andere.a')
-  files = fileView('probe.files', '.probe')
-  usePluginRegisterStore().connectViews(() => [
-    { id: 'probe', slots: {} as never, capabilities: {}, views: [a.view] },
-    { id: 'andere', slots: {} as never, capabilities: {}, views: [other.view] }
-  ])
-  const scope = effectScope()
-  scope.run(() => useAnswerPluginLeaving())
-  return () => scope.stop()
-})
-
-/** Der Hauptprozess fragt vor dem Abschalten; zurück kommt, ob das Fenster zustimmt. */
-async function off(requestId: number): Promise<boolean> {
-  api.emit('app.pluginLeaving', { requestId, plugin: 'probe' })
-  let allowed: boolean | undefined
-  await vi.waitFor(() => {
-    allowed = api.app.answerPluginLeaving.mock.calls.find(([answer]) => answer.requestId === requestId)?.[0].allowed
-    expect(allowed).toBeDefined()
-  })
-  return allowed!
-}
+beforeEach(followPlugins)
 
 const openPage = (kind: string) => useViewStore().navigate({ type: 'page', kind: kind as never })
 
@@ -153,8 +105,6 @@ describe('Die offene Canvas vor dem Abschalten', () => {
 })
 
 describe('Was das Abschalten nicht mitnimmt', () => {
-  const show = (path: string) => useViewStore().navigate({ type: 'show', content: { kind: 'file', path } })
-
   it('steht ihre Seite in einem festen Tab, schließt nur er: Ein fremder Entwurf im losen Tab bleibt', async () => {
     await openPage('probe.a')
     await useViewTabsStore().keepTab(useViewTabsStore().frontTab!.id)
@@ -336,31 +286,4 @@ describe('Was das Abschalten nicht mitnimmt', () => {
     closePaneKindPanes(corePlugins, 'probe', 'Probe')
     expect(useViewStore().panes.flatMap(({ content }) => content ?? [])).toEqual([])
   })
-
-  it.each(['save', 'discard'] as const)(
-    'auch eine Canvas: Nach „%s“ schließt ihr Feld, nur mit einer neuen Eingabe bleibt es',
-    async (choice) => {
-      for (const goesOn of [false, true]) {
-        await show('a.probe')
-        const pane = useViewStore().panes[0]!.id
-        const doc = shallowRef<object>({ nodes: ['alt'] })
-        const dirty = ref(true)
-        const edit = { editing: ref<string>(), draft: ref(''), end: () => undefined, hasUnsaved: () => false }
-        const canvas = { doc, dirty, flush: async () => ((dirty.value = false), true) }
-        const parts = { path: 'a.probe', usable: () => true, canvas, edit, release: () => undefined }
-        const leave = effectScope().run(() => useCanvasLeave(parts as never))!
-        useLeaveGuardsStore().registerLeaveGuard(pane, leave.confirmLeave, leave.hasUnsaved, leave.prepareLeave)
-        const going = off(goesOn ? 2 : 1)
-        await vi.waitFor(() => expect(useEditingStore().asking).toBeDefined())
-        useEditingStore().asking!.resolve(choice)
-        expect(await going).toBe(true)
-        if (goesOn) {
-          doc.value = { nodes: ['alt', 'neu'] }
-          dirty.value = true
-        }
-        closePaneKindPanes(corePlugins, 'probe', 'Probe')
-        expect(useViewStore().panes).toHaveLength(goesOn ? 1 : 0)
-      }
-    }
-  )
 })

@@ -26,12 +26,6 @@ describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht s
     expect(api.listeners('terminal.exit')).toBe(2)
     expect(api.listeners('explorer.listing')).toBe(1)
     expect(api.listeners('sessions.changed')).toBe(1)
-    // Vor einer Aufnahme muss die ganze Umgebung die Frage nach sichtbaren Dateien beantworten.
-    expect(api.view.onAskShownFiles).toHaveBeenCalledOnce()
-    expect(api.listeners('view.askShownFiles')).toBe(1)
-    api.emit('view.askShownFiles', { requestId: 7, capture: 3, last: true })
-    await flushPromises()
-    expect(api.view.shownFiles).toHaveBeenCalledWith(expect.objectContaining({ requestId: 7 }))
     wrapper.unmount()
     mounted = undefined
     const events = Object.entries(contract).flatMap(([area, entries]) =>
@@ -40,6 +34,15 @@ describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht s
         .map(([name]) => `${area}.${name}` as Parameters<typeof api.listeners>[0])
     )
     expect(events.filter((name) => api.listeners(name) > 0)).toEqual([])
+  })
+
+  it('beantwortet vor einer Aufnahme die Frage nach sichtbaren Dateien', async () => {
+    const { api } = await view()
+    expect(api.view.onAskShownFiles).toHaveBeenCalledOnce()
+    expect(api.listeners('view.askShownFiles')).toBe(1)
+    api.emit('view.askShownFiles', { requestId: 7, capture: 3, last: true })
+    await flushPromises()
+    expect(api.view.shownFiles).toHaveBeenCalledWith(expect.objectContaining({ requestId: 7 }))
   })
 })
 
