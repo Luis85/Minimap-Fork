@@ -76,3 +76,32 @@ it('verweigert auch externen Clients, eigenen Agenten, Läufen und Erweiterungen
   expect(await gate.forExtension('plugin').call(operation, {}, { environment: U })).toEqual({ reason: 'no-access' })
   expect(targets.projects).not.toHaveBeenCalled()
 })
+
+it('hält bekannte CI-, Anspruchs- und Beobachtungsoperationen auch mit beiden Rechten geschlossen', async () => {
+  const { pullRequestOperations } = await import('@src/shared/plugins/pull-requests/operations')
+  const handlerFor = vi.fn(() => {
+    throw Error('Das Gerät erreicht keinen Fachdienst')
+  })
+  const gate = createAgentApiGate({
+    devices: { recognize: (id) => ({ id, control: true, start: true }), onChange: () => () => {} },
+    operations: [] as const,
+    handlers: {},
+    access: { check: vi.fn() },
+    contributed: {
+      operations: pullRequestOperations,
+      extensionOf: () => 'pull-requests',
+      handlerFor,
+      instructionsFor: () => [],
+      onChange: () => ({ dispose() {} })
+    }
+  })
+  const phone = gate.forDevice('A', { session: () => U, project: () => U, hasWindow: () => true })
+  for (const name of ['workflow-runs', 'workflow-logs', 'claim', 'watch-state', 'watch-claims']) {
+    const id = 'pull-requests.' + name
+    const operation = gate.operations.find((op) => op.id === id)
+    if (!operation) throw Error(id)
+    const method = operation.kind === 'stream' ? phone.subscribe : phone.call
+    expect(await method(id, { project: crypto.randomUUID() })).toEqual({ reason: 'no-access' })
+  }
+  expect(handlerFor).not.toHaveBeenCalled()
+})

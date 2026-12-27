@@ -1,5 +1,5 @@
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
-import { pullRequestsList, pullRequestsInspect } from '@src/shared/plugins/pull-requests/operations'
+import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { pullView } from '@src/main/agent-api/device-pulls'
 import { withViews } from '@src/main/agent-api/device-views'
 import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
@@ -97,7 +97,7 @@ export function nativeComputer({
     operations,
     contributed: {
       extensionOf: () => 'pull-requests',
-      operations: [pullRequestsList, pullRequestsInspect],
+      operations: pullRequestOperations,
       instructionsFor: () => [],
       onChange: () => ({ dispose() {} }),
       handlerFor: () =>
