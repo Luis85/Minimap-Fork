@@ -2,6 +2,7 @@
  * Das Session-Register eines Profils. Kennungen von Anbietern sind Suchschlüssel, keine neuen Sessions.
  * Die Datei enthält weder PTY-Ausgabe noch Nachrichten. Nur der letzte Stand einer Runde wird geschrieben.
  */
+import type { HarnessRules } from './harness-interceptors'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
 import { publishEvaluation } from './session-events'
@@ -52,7 +53,8 @@ export function createSessionRegister(
   file: SessionFile,
   log: Pick<Logger, 'error'>,
   now = Date.now,
-  events?: EventSink
+  events?: EventSink,
+  rules?: (root: AbsolutePath) => HarnessRules
 ) {
   const journal = runJournal(schedule)
   const read = file.read()
@@ -400,6 +402,7 @@ export function createSessionRegister(
   }
   return {
     start,
+    rules,
     evaluate,
     evaluations,
     forgetRuns: journal.forget,

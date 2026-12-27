@@ -82,6 +82,10 @@ export const turnFailureReasonSchema = v.picklist([
   ...CLI_CALL_STOPS,
   // Das Konto darf nicht starten (mehrere-konten/04).
   ...ACCOUNT_STOPS,
+  'step-limit',
+  'time-limit',
+  'cost-limit',
+  'redaction-unavailable',
   'timeout',
   'canceled',
   'failed',

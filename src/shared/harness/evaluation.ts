@@ -9,7 +9,9 @@ export const evaluation = v.strictObject({
   inputTokens: v.nullable(sequence),
   outputTokens: v.nullable(sequence),
   costUSD: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
-  interventions: v.array(v.picklist(['steered', 'resolved'])),
+  interventions: v.array(
+    v.picklist(['steered', 'resolved', 'redacted', 'tightened', 'answered', 'queued', 'stop-suggested'])
+  ),
   limits: v.array(v.picklist(['steps', 'time', 'cost']))
 })
 export type Evaluation = v.InferOutput<typeof evaluation>

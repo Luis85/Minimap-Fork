@@ -53,7 +53,9 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
-  const sessionRegister = own(createSessionRegister(profile.sessionRegister, log, Date.now, events))
+  const sessionRegister = own(
+    createSessionRegister(profile.sessionRegister, log, Date.now, events, settings.harness.rules)
+  )
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
     loggedParts,

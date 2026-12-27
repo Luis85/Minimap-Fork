@@ -22,6 +22,9 @@ export type SkillCatalog = NativeReply<string[]> & {
   /** Skills des Projekts, deren Kopf sich nicht lesen lässt: sichtbar, aber nicht wählbar (workflows/69). */
   unreadable?: string[]
 }
+export type NativeRunInput = NativeStart & {
+  harness?: { steps?: number | undefined; redact?(text: string): string } | undefined
+}
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
@@ -78,7 +81,7 @@ export interface NativeAgentProvider {
    * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
-  start(input: NativeStart): Acknowledgement
+  start(input: NativeRunInput): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
   /**

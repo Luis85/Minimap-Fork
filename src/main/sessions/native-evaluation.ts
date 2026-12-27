@@ -28,7 +28,8 @@ function outcome(
 function limits(event: NativeEvent): Evaluation['limits'] {
   if (event.kind !== 'failed') return []
   if (event.reason === 'step-limit') return ['steps']
-  if (event.reason === 'timeout') return ['time']
+  if (event.reason === 'cost-limit') return ['cost']
+  if (event.reason === 'time-limit' || event.reason === 'timeout') return ['time']
   return []
 }
 
