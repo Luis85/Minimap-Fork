@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 84: Board: Anforderungen importieren
 
 **What to build:** Ein Aufrufer öffnet eine Quelle für den Import von Anforderungen nach ihrem Pfad, rechnet Übersicht und Importplan und schreibt mit `control` Epics, Features und Tickets, ohne Fenster.

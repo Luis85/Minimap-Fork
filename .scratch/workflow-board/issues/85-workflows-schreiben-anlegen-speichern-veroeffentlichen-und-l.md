@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 85: Workflows schreiben: anlegen, speichern, veröffentlichen und löschen
 
 **What to build:** Ein Aufrufer mit `control` legt Workflows an, speichert, kopiert, benennt um, archiviert, löscht, veröffentlicht eine Fassung, stellt eine Fassung als Entwurf wieder her und legt einen importierten Workflow als Entwurf an, ohne Fenster.
