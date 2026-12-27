@@ -50,6 +50,8 @@ export const remoteAbout = v.object({
   /** Mit Freigabe auch für Befehle; auf dem Handy heißt das „Erst fragen“. */
   asksFirst: v.optional(v.literal(true)),
   project: v.string(),
+  /** Das Projekt ist am Rechner gerade zu; Verknüpfungen nennt er dann nicht. */
+  closed: v.optional(v.literal(true)),
   branch: v.optional(v.string()),
   folder: v.optional(v.picklist(['main', 'worktree'])),
   /** Der Name seines Worktrees, nie der Pfad. */
