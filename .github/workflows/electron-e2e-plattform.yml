@@ -146,7 +146,8 @@ jobs:
       # Die Dateien aus dem Job build, nach Zeit auf die Teile verteilt; leer heißt die ganze Stufe.
       - name: Prüfe die betroffenen Specs
         if: inputs.auswahl == 'affected'
-        timeout-minutes: 12
+        # Betrifft ein Entwurf die ganze Stufe, laufen je Teil rund 10 Minuten.
+        timeout-minutes: 15
         shell: bash
         env:
           DATEIEN: ${{ needs.build.outputs.dateien }}
