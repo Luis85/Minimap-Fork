@@ -75,7 +75,8 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
   overflow-wrap: normal;
 }
 
-/* Rahmen und Platz des Knopfs aus `CodeCopy.vue`: eine eigene Spalte, damit er auch beim Rollen keinen Code verdeckt. */
+/* Rahmen und Platz des Knopfs aus `CodeCopy.vue`: eine eigene Spalte, damit er auch beim Rollen keinen Code verdeckt. In
+   einem langen Block wandert er darin mit, bis zu dessen Unterkante (remote-control/247). */
 .text :deep(.chat-code) {
   display: flex;
   background: var(--inset);
@@ -92,8 +93,10 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
 }
 
 .text :deep(.chat-code-copy) {
-  position: relative;
+  position: sticky;
+  top: var(--covered-top, 0px);
   flex: none;
+  align-self: flex-start;
   min-width: 44px;
   min-height: 44px;
 }
