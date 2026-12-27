@@ -8,6 +8,7 @@ import { featureInfo, readTicket } from '../../shared/workflow/markdown'
 import { readIdea, type ProjectIdea } from '../../shared/workflow/project-ideas'
 import type { BoardTruncation, Feature, RootProblem, Ticket, WorkflowSnapshot } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
+import { createSerially } from '../../shared/util/serially'
 import { areaFolders, featureShape, ticketFiles, visibleEntries } from '../../shared/workflow/board-folders'
 import type { EnvironmentFiles, TextVersion } from '../ports/environment-files'
 
@@ -329,12 +330,16 @@ export const featureReader =
 /**
  * Das Lesen des Boards mit seinem Gedächtnis (workflow-board/54). Das Gedächtnis gehört zu dem Leser, den der
  * Zusammenbau baut (architecture/94), nicht zum Modul. Ein Fehler betrifft nur seine Datei.
+ *
+ * Wer denselben Ordner liest, während es schon jemand tut (beim Öffnen das Fenster und der Leser ohne Fenster), wartet
+ * und nimmt dann dessen Gedächtnis: Er listet selbst auf, liest aber nur, was sich seither geändert hat.
  */
 export function createWorkflowReader(): ReadWorkflow {
   const remembered = new Map<string, Memo>()
   /** Was gerade entsteht: Das Board liest alle Worktrees zugleich. */
   const reading = new Set<Memo>()
-  return async function readWorkflow(files, environmentPath, root, options = {}) {
+  const inTurn = createSerially()
+  const readFolder: ReadWorkflow = async (files, environmentPath, root, options = {}) => {
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
     const found = await boardFolders(files, environmentPath, root)
     if ('problem' in found) return { ...snapshot, problem: found.problem }
@@ -359,6 +364,10 @@ export function createWorkflowReader(): ReadWorkflow {
       remembered.delete(old)
     return { ...snapshot, root: found.root }
   }
+  return (files, environmentPath, root, options) =>
+    inTurn(JSON.stringify([environmentPath, root, options?.worktree === true]), () =>
+      readFolder(files, environmentPath, root, options)
+    )
 }
 
 /** Die Projektkarte folgt files.changed des Umgebungswächters. Je Nummer gewinnt

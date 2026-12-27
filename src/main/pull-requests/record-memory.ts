@@ -8,6 +8,7 @@
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
+import { createSerially } from '../../shared/util/serially'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { unreadFile, unreadRecord, type Unread } from './unread'
@@ -37,6 +38,7 @@ interface Stamped {
 
 export function recordMemory(files: Files) {
   const seen = agentView(files)
+  const inTurn = createSerially()
   /** Je Ordner und Datei, welcher Inhalt dort zuletzt stand. */
   const folders = new Map<AbsolutePath, Map<string, Stamped>>()
   /** Je Name und Fassung, was darin steht: Der Name entscheidet mit, ob es diese Akte ist. */
@@ -82,12 +84,16 @@ export function recordMemory(files: Files) {
 
   /**
    * Die Akten in `folder`, die `wanted` nimmt, auch die beschädigten, oder warum sich der Ordner nicht lesen ließ. Was
-   * keine Akte ist, fehlt.
+   * keine Akte ist, fehlt. Liest schon jemand diese Arbeitskopie, wartet der Nächste: Er listet selbst auf und liest nur,
+   * was sich seither geändert hat.
    */
-  async function read(
+  const read = (root: AbsolutePath, folder: EntryPath, wanted: (id: string) => boolean = () => true) =>
+    inTurn(root, () => readFolder(root, folder, wanted))
+
+  async function readFolder(
     root: AbsolutePath,
     folder: EntryPath,
-    wanted: (id: string) => boolean = () => true
+    wanted: (id: string) => boolean
   ): Promise<(ReadRecord | UnreadCopy)[] | { reason: FileReason }> {
     const list = await seen.list(root, folder, { stamps: true })
     if ('reason' in list) {

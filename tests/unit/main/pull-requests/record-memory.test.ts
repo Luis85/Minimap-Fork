@@ -51,3 +51,12 @@ it('nennt, was sich nicht lesen lässt, und versucht es beim nächsten Mal wiede
   await files.update(root, at('pr-a'), () => 'kein Datensatz')
   expect(await titles()).toEqual([undefined, 'pr-b'])
 })
+
+it('liest für zwei, die zugleich fragen, jede Akte nur einmal, und gibt jedem eine eigene Kopie', async () => {
+  const { readText, memory } = setup()
+  const [one, two] = await Promise.all([memory.read(root, folder), memory.read(root, folder)])
+  expect(readText).toHaveBeenCalledTimes(2)
+  expect(two).toEqual(one)
+  if ('reason' in one || 'reason' in two) throw new Error('nicht gelesen')
+  expect(two[0]!.item).not.toBe(one[0]!.item)
+})
