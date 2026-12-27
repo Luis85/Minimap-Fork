@@ -8,7 +8,7 @@ export interface DeviceView {
   handler: AnyOperationHandler
 }
 
-const extensionView = Symbol('Geräteansicht einer laufenden Erweiterung')
+const extensionView = Symbol('device-extension-view')
 type Resolve = (id: string) => DeviceView | undefined
 type Kernel = Readonly<Record<string, AnyOperationHandler | undefined>> & { [extensionView]?: Resolve }
 
