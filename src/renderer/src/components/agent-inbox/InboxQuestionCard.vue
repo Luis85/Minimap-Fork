@@ -27,7 +27,8 @@ const words = computed(() => t.value.inbox.questions)
 const attention = useInboxAttentionStore()
 const emit = defineEmits<{ jump: [id: string] }>()
 const drafts = useInboxActionDrafts()
-const { note: notes, option } = drafts.question(props.message.id, 'answer')
+const draft = drafts.question(props.message.id, 'answer')
+const notes = draft.note
 type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
 const { busy, failed, runEnded, finished, act } = useQuestionAction(
@@ -38,6 +39,7 @@ const { busy, failed, runEnded, finished, act } = useQuestionAction(
   }
 )
 const options = computed(() => props.message.question?.options ?? [])
+const option = draft.option(() => options.value)
 const references = computed(() =>
   [...props.message.references, ...props.thread.references].filter(
     (reference, index, entries) =>

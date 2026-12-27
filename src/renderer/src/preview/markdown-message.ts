@@ -31,7 +31,8 @@ function inlineText(token: Token, imageLabel?: string): string {
     (token.children ?? [])
       .map((child) => {
         if (child.type === 'softbreak' || child.type === 'hardbreak') return ' '
-        if (child.type === 'text' && imageLabel) return child.content.replace(/<img\s+[^>]*(?:>|$)/gi, imageLabel)
+        if (child.type === 'text' && imageLabel)
+          return child.content.replace(/<img\s+(?:[^>]*>|[^>]*\bsrc=[^>]*$)/gi, imageLabel)
         if (child.type === 'image') return child.content.trim() || imageLabel
         if (child.markup === '__') return child.markup
         return child.content
