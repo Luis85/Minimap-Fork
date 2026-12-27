@@ -21,7 +21,7 @@ import { remotesFromConfig, type GitSyncInfo } from '../../shared/git/remotes'
 import { historyLogOf, isMerge, type History, type HistoryCommit, type LineCommit } from '../../shared/git/history'
 import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../shared/git/stashes'
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
-import { changedFilesOf } from '../../shared/git/worktree-details'
+import { changedFilesOf, uncommittedOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
 import type { GitBarCli } from '../ports/git-cli'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
@@ -182,15 +182,22 @@ async function untrackedPatch(top: string, file: string, sources: GitBarSources)
 
 /**
  * Warum ein anderer als der Besitzer diesen Diff nicht bekommt; `undefined`, wenn doch. Es muss genau eine geänderte Datei
- * sein, mit ihrem alten Namen oder ohne: Einen Ordner nähme Git ebenso und zeigte alles darin.
+ * sein, mit ihrem alten Namen oder ohne: Einen Ordner nähme Git ebenso und zeigte alles darin. Eine neue liest Minimap
+ * selbst; darum muss `git status` sie als neu nennen, sonst käme auch eine ignorierte oder unveränderte heraus.
  */
 async function patchRefusal(top: string, target: GitDiffTarget, sources: GitBarSources) {
   const view = viewOf(sources)
   if (view.whole) return undefined
   const { path, from } = target
   if ((await view.shut(path)) || (from !== null && (await view.shut(from)))) return outside
-  if (target.kind === 'untracked') return undefined
   const { cli } = sources
+  if (target.kind === 'untracked') {
+    const run = await cli.status(top, 'removal')
+    const listed = 'reason' in run || run.exitCode !== 0 ? undefined : uncommittedOf(run.stdout)?.files
+    if (!listed) return { ok: false, reason: reasonOf(run) } as const
+    const isNew = listed.some((file) => file.change === 'untracked' && file.path === path)
+    return isNew ? undefined : ({ ok: false, reason: 'unknown' } as const)
+  }
   const run = await (target.kind === 'commit' || target.kind === 'stash'
     ? cli.commitFiles(top, target.hash)
     : cli.workingFiles(top, target.kind === 'staged'))
