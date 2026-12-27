@@ -11,31 +11,38 @@
       "id": "leitung",
       "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-27T01:20:02Z",
+      "updated": "2026-12-27T12:22:22Z",
       "state": "arbeitet",
-      "doing": "bereitet den nächsten Schnitt für #369 vor; die CI prüft ihn gerade"
+      "doing": "hat den Übertragskandidaten freigegeben und klärt einen roten Test der CI; prüft daneben die neuen Lieferungen"
     },
     {
       "id": "umsetzung",
       "title": "Umsetzung (Claude)",
       "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
-      "updated": "2026-12-27T01:20:02Z",
+      "updated": "2026-12-27T12:22:22Z",
       "state": "arbeitet",
-      "doing": "behebt den schweren Fehler im Git-Paket, danach Pull Requests lesen und die Punkte zu Paket 13"
+      "doing": "hat Einstellungen mit Rechten geliefert; baut Geheimnisschutz am Handy, Fristen im Board und die nächsten Board-Tickets"
     },
     {
       "id": "codex",
-      "title": "Codex",
-      "updated": "2026-12-27T01:20:02Z",
+      "title": "Codex 1",
+      "updated": "2026-12-27T12:22:22Z",
       "state": "arbeitet",
-      "doing": "baut die Geräte am Tor und schützt Eingetipptes in der Inbox"
+      "doing": "bessert das Protokoll der Geräte und die Bildschirmfotos für Agenten nach"
+    },
+    {
+      "id": "codex2",
+      "title": "Codex 2",
+      "updated": "2026-12-27T12:22:22Z",
+      "state": "arbeitet",
+      "doing": "schützt Eingetipptes in der Inbox und behebt offene Fehler"
     },
     {
       "id": "uebertrag",
       "title": "Übertrag ins Hauptprojekt",
-      "updated": "2026-12-27T01:20:02Z",
+      "updated": "2026-12-27T12:22:22Z",
       "state": "wartet",
-      "doing": "wartet auf den nächsten Schnitt; der letzte ist im Hauptprojekt angekommen"
+      "doing": "wartet auf den freigegebenen Schnitt; Commit 9d4625e0a6 folgt, sobald die CI grün ist"
     }
   ],
   "packages": [
@@ -365,7 +372,8 @@
         "agenten-zugriff/62",
         "agenten-zugriff/75"
       ],
-      "started": true
+      "started": true,
+      "commit": "d6a5512dfcc13aa5e66f98226958738e3eeaab1f"
     },
     {
       "id": "paket-03-nachzug",
@@ -536,7 +544,8 @@
         "workflow-board/85",
         "workflow-board/86",
         "workflow-board/87"
-      ]
+      ],
+      "started": true
     },
     {
       "id": "paket-05-rest",
@@ -563,7 +572,8 @@
         "erweiterungen/94",
         "agenten-zugriff/73"
       ],
-      "started": true
+      "started": true,
+      "commit": "34db0a0c6448626a83a4a2d0231b1372c330f7cd"
     },
     {
       "id": "paket-06-rest",
@@ -649,10 +659,36 @@
   ],
   "findings": [
     {
+      "id": "GER62-1",
+      "severity": "P2",
+      "title": "Ein Start von einem manipulierten Gerät kann im Protokoll fehlen",
+      "state": "in Arbeit",
+      "rule": "Jeder Start steht im Protokoll",
+      "owner": "codex",
+      "package": "paket-geraete-rest"
+    },
+    {
+      "id": "GER75-1",
+      "severity": "P1",
+      "title": "Liegt Minimaps Datenordner im Projekt, kann ein Agent weiter ein Bild mit Inhalten daraus bekommen",
+      "state": "in Arbeit",
+      "rule": "Aufnahmen zeigen nichts aus dem Datenordner",
+      "owner": "codex",
+      "package": "paket-geraete-rest"
+    },
+    {
+      "id": "CI-1",
+      "severity": "P2",
+      "title": "Ein Test der Board-Einstellungen scheitert in der CI gelegentlich",
+      "state": "in Arbeit",
+      "rule": "Tests sind verlässlich",
+      "owner": "leitung"
+    },
+    {
       "id": "GIT08-1",
       "severity": "P1",
       "title": "Mit „Sehen“ lässt sich über den Vergleich neuer Dateien jede Datei im Ordner lesen, auch Zugangsdaten von Git",
-      "state": "in Arbeit",
+      "state": "erledigt",
       "rule": "„Sehen“ gibt keine geschützten Dateien frei",
       "owner": "umsetzung",
       "package": "paket-08"
@@ -661,7 +697,7 @@
       "id": "BOARD94-1",
       "severity": "P1",
       "title": "Ein zweiter Workflow-Lauf wartet auf eine neue Freigabe, die man in der App noch nicht geben kann",
-      "state": "offen",
+      "state": "erledigt",
       "rule": "Kein Lauf hängt ohne Ausweg",
       "owner": "umsetzung",
       "package": "paket-03"
@@ -672,7 +708,7 @@
       "title": "Ein Klick auf einen Verweis in der Inbox verwirft, was man gerade tippt",
       "state": "in Arbeit",
       "rule": "Ungespeicherte Arbeit ist immer geschützt",
-      "owner": "codex"
+      "owner": "codex2"
     },
     {
       "id": "BERICHT-1",
@@ -1974,17 +2010,18 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-27T01:20:02Z",
-    "headline": "Der nächste Schnitt für den Server von Remote Control ist fast fertig, es fehlen eine Behebung im Git-Paket und die grüne CI.",
+    "updated": "2026-12-27T12:22:23Z",
+    "headline": "Der nächste Übertrag ins Hauptprojekt ist freigegeben; ein roter Test in der CI hält ihn noch auf.",
     "where": [
-      "Im Hauptprojekt (#369) liegen „Minimap ohne Fenster“ und „Board und Workflows“; der letzte Übertrag ist grün.",
-      "Im Fork liegen geprüft: Einstellungen, Session-Kern, Harness, Sessions im Katalog und die neue Inbox.",
-      "Gerätetokens und Zertifikat für das Handy sind geprüft, zwei kleine Punkte fehlen noch.",
-      "Codex baut jetzt die Geräte am Tor, das letzte Glied vor dem Server für Remote Control."
+      "Im Hauptprojekt (#369) liegt unverändert der letzte Übertrag, dort ist die CI grün.",
+      "Im neuen Schnitt liegen das Handy am gemeinsamen Tor, Git und Pull Requests für Agenten und der erste Teil der Einstellungen.",
+      "Produkt, UX und Architektur haben den Schnitt freigegeben. Wer zur älteren App zurückgeht, behält seine Chats.",
+      "Einstellungen mit Rechten und der Schutz der Geräte-Kopplung sind geliefert und werden geprüft."
     ],
     "stuck": [
-      "Im Git-Paket gibt „Sehen“ zu viele Dateien frei. Die Behebung ist beauftragt, der Übertrag wartet darauf.",
-      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner. Windows prüft die CI im Fork."
+      "Ein Test der Board-Einstellungen ist in der CI rot. Er war vorher grün, die Ursache wird gerade geklärt.",
+      "Protokoll der Geräte und Bildschirmfotos für Agenten brauchen noch Nacharbeit.",
+      "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
     ]
   },
   "strands": [
@@ -2072,8 +2109,8 @@
         {
           "title": "3 · Sessions und Einstellungen neu geordnet",
           "total": 51,
-          "built": 19,
-          "proven": 14,
+          "built": 37,
+          "proven": 15,
           "delivered": 0,
           "tickets": [
             "workflow-board/77",
@@ -2132,7 +2169,7 @@
         {
           "title": "4 · Alle übrigen Bereiche über dieselbe Tür",
           "total": 104,
-          "built": 12,
+          "built": 13,
           "proven": 8,
           "delivered": 0,
           "tickets": [
@@ -2294,23 +2331,23 @@
       "metrics": {
         "next": "Der Weg zum Server für Remote Control geht vor; die übrigen Pakete folgen danach",
         "yours": 0,
-        "ready": 22,
+        "ready": 23,
         "criteria": {
-          "done": 435,
-          "total": 1558
+          "done": 446,
+          "total": 1563
         },
         "areas": [
           {
             "id": "erweiterungen",
             "title": "Erweiterungen",
             "total": 44,
-            "built": 3
+            "built": 5
           },
           {
             "id": "agenten-zugriff",
             "title": "Zugang für Agenten",
             "total": 35,
-            "built": 30
+            "built": 31
           },
           {
             "id": "sessions",
@@ -2322,7 +2359,7 @@
             "id": "app-rahmen",
             "title": "Einstellungen und App",
             "total": 26,
-            "built": 3
+            "built": 19
           },
           {
             "id": "workflow-board",
@@ -2700,12 +2737,12 @@
     }
   ],
   "recent": [
+    "Der nächste Schnitt für #369 ist von Produkt, UX und Architektur freigegeben.",
+    "Aufträge, Antworten und das Terminal vom Handy laufen durch das gemeinsame Tor.",
+    "Agenten und die Befehlszeile lesen Git und Pull Requests.",
+    "Wer zur älteren App zurückgeht, behält seine Chats.",
     "Die Inbox zeigt Markdown, Titel und Übergaben jetzt vollständig.",
-    "Aufträge vom Handy laufen mit den Rechten, die am Rechner gewählt sind.",
-    "Sessions starten, lenken und beantworten geht jetzt über das gemeinsame Tor.",
-    "Der Session-Kern mit einem Register für alle Sessions ist übernommen.",
-    "„Board und Workflows“ ist ins Hauptprojekt übertragen.",
-    "Drei Fehler aus der letzten CI sind behoben."
+    "Aufträge vom Handy laufen mit den Rechten, die am Rechner gewählt sind."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -3318,7 +3355,7 @@
             "id": "handy",
             "title": "Handy",
             "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
-            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Das Protokoll der Geräte ist gebaut und in der Nachbesserung.",
+            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Protokoll der Geräte und Bildschirmfotos sind gebaut und in der Nachbesserung.",
             "tickets": [
               "agenten-zugriff/49",
               "agenten-zugriff/53",
@@ -3358,7 +3395,7 @@
               {
                 "id": "agenten-zugriff/62",
                 "title": "Protokoll der Handlungen eines Geräts",
-                "built": false
+                "built": true
               },
               {
                 "id": "agenten-zugriff/63",
@@ -4624,7 +4661,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Definitionen und eine sichere Schicht zum Lesen und Schreiben stehen. Der erste Umzug, Schlüsselbund und Erteilungen sind gebaut und in der Prüfung.",
+            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, Geheimnisse liegen im Schlüsselbund. Einstellungen mit Rechten sind gebaut und in der Prüfung.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
@@ -4650,92 +4687,92 @@
               {
                 "id": "app-rahmen/120",
                 "title": "Kern-Einstellungen ohne Rechte als Definitionen, mit dem Umzug der alten Schlüssel",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/121",
                 "title": "Einstellungsseite und Suche aus den Definitionen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/122",
                 "title": "settings.list, describe, get, set und watch im Katalog",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/123",
                 "title": "Schlüsselbund-Port und die Art secret",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/124",
                 "title": "Regel: Einstellungen nur über die Schicht",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/133",
                 "title": "Kern-Einstellungen, die Rechte tragen, als Definitionen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/134",
                 "title": "Zustand der Oberfläche je Ordner verlässt settings.json",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/135",
                 "title": "Zustand der Oberfläche je Profil verlässt settings.json",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/136",
                 "title": "Einstellungen, die vom Profil ins Projekt wandern",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/137",
                 "title": "Anbieter, Konten und Rechnerbezeichnung als Definitionen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/138",
                 "title": "CLI-Aufrufe als Einstellungen mit Rechten: Programmpfad, Abweichungen und Variablen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/139",
                 "title": "Läufe ohne Klick und Prüfverlauf: Werte je Ordner im Profil",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/140",
                 "title": "Vertrauen und Freigaben je Ordner als Definitionen, die Rechte tragen",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/141",
                 "title": "Fünf Einstellungen der Inbox, des Studios und der Anbieter: Geltung und Schreibregel",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/142",
                 "title": "Vier Dateien des Projekts mit eigenem Format an der Einstellungsschicht",
-                "built": false
+                "built": true
               },
               {
                 "id": "app-rahmen/143",
                 "title": "Register von Erteilungen: nur im Profil, nur der Besitzer erteilt, unlesbar heißt nichts erteilt",
-                "built": false
+                "built": true
               },
               {
                 "id": "erweiterungen/52",
                 "title": "Einstellungen der Erweiterungen im selben Format, geprüft im Kern",
-                "built": false
+                "built": true
               },
               {
                 "id": "erweiterungen/94",
                 "title": "Einstellungen der Kern-Erweiterungen als Definitionen der Schicht",
-                "built": false
+                "built": true
               }
             ]
           }
