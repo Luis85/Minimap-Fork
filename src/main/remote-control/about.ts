@@ -113,6 +113,7 @@ export function remoteAbouts({
       ...(limit && { limit }),
       ...(item && { usage: usageOf(item, now()), activity: activityOf(item, sessions), ...configOf(item) }),
       project: target.environment.name,
+      ...(!target.open && { closed: true as const }),
       ...(branch && { branch }),
       ...folderOf(target),
       ...(work && { work }),

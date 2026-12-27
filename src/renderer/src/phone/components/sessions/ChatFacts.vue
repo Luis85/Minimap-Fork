@@ -39,7 +39,8 @@ const t = useRemoteText()
 const messages = useMessages()
 const { about, loading, failed, refresh } = useAbout(
   props.session.id,
-  () => props.status + (props.session.closed ? ' closed' : '')
+  () => props.status + (props.session.closed ? ' closed' : ''),
+  () => !!props.session.closed
 )
 const words = computed(() => messages.value.providerSettings.quotaPanel)
 const windows = computed(() =>
