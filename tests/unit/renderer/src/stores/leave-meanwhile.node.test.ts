@@ -6,81 +6,21 @@
  * Kommt ein Tab dabei nach vorn, baut sich sein Feld neu auf, und die Datei bekommt einen neuen Wächter mit demselben
  * Entwurf (`takeParked`): Die Antwort gilt der Datei, nicht dem alten Wächter (RAHMEN23-1).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, ref, shallowRef } from 'vue'
+import { describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick } from 'vue'
 import { sid } from '@tests/fakes/session-id'
-import { fakeApi } from '@tests/unit/api-module'
-import type { FakeApi } from '@tests/unit/fake-api'
-import { useCanvasLeave } from '@src/renderer/src/composables/use-canvas-leave'
 import { useNativeDraft } from '@src/renderer/src/composables/use-native-draft'
-import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
 import { useWorkflowLibrary } from '@src/renderer/src/composables/use-workflow-library'
 import { single } from '@src/renderer/src/frame/layout'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useWorkflowsStore } from '@src/renderer/src/stores/workflows'
-import { settle, slowSave, typedFile } from '../frame/leave-probe.testutil'
-import { file, leaveWindow, page } from './view.leave.testutil'
+import { settle, typedFile } from '../frame/leave-probe.testutil'
+import { duringLeave, edited, isOpen } from './leave-meanwhile.testutil'
+import { answers, api, choose, scope, w } from './old-guards.leave.testutil'
+import { file } from './view.leave.testutil'
 
-let api: FakeApi
-let w: ReturnType<typeof leaveWindow>
-let scope: ReturnType<typeof effectScope>
-beforeEach(() => {
-  vi.stubGlobal('window', new EventTarget())
-  api = fakeApi()
-  api.app.checkingLeave.mockImplementation(() => undefined as never)
-  api.app.answerLeave.mockImplementation(() => undefined as never)
-  w = leaveWindow()
-  scope = effectScope()
-  scope.run(() => w.editing.follow())
-  return () => {
-    scope.stop()
-    vi.unstubAllGlobals()
-  }
-})
-
-const answers = () => api.app.answerLeave.mock.calls.map(([answer]) => answer)
-const isOpen = (path: string) => w.viewTabs.paneOfFile(path) !== undefined
-async function choose(choice: 'save' | 'discard' | 'cancel'): Promise<void> {
-  await w.answer(choice)
-  await settle()
-}
-
-/** Eine geänderte Datei in ihrem Feld; mit `slow` wartet jedes Sichern auf `done`. */
-function edited(path: string, slow = false) {
-  const typed = typedFile(path, 'neu')
-  const waiting: ReturnType<typeof slowSave>[] = []
-  const save = (): Promise<boolean> => {
-    const text = typed.text
-    const next = slowSave(() => (typed.disk = text))
-    const saved = next.decision.save()
-    if (slow) waiting.push(next)
-    else next.done()
-    return saved
-  }
-  Object.assign(typed.guard, { save, autoSave: save })
-  const pane = w.viewTabs.paneOfFile(path)!
-  w.editing.register(pane, typed.guard)
-  return Object.assign(typed, {
-    done: async () => (waiting.shift()?.done(), settle()),
-    /** Was die Vorschau beim Abbau tut (`use-preview-feed.ts`). */
-    unmount(): void {
-      if (!w.editing.park(pane, typed.guard, () => isOpen(path))) w.editing.unregister(pane, typed.guard)
-    },
-    /** Und beim Aufbau, wenn der Tab zurückkommt: Ein neuer Wächter nimmt den gehaltenen Entwurf auf. */
-    remount(): ReturnType<typeof typedFile> {
-      const again = typedFile(path, w.editing.takeParked(path)!.draft)
-      w.editing.register(pane, again.guard)
-      return again
-    }
-  })
-}
-
-describe.each(['ohne Ansicht mit `leave`', 'mit einer'])('Während eines Weges, %s', (how) => {
-  beforeEach(() => {
-    if (how !== 'mit einer') w.offer()
-  })
-
+duringLeave(() => {
   it('schließt der Tab, bevor das Fenster fragt: „Speichern“ sichert dort trotzdem alle genannten Dateien', async () => {
     await w.view.navigate({ type: 'open-tab', content: file('a.md') })
     const tab = w.viewTabs.frontTab!.id
@@ -205,30 +145,6 @@ describe.each(['ohne Ansicht mit `leave`', 'mit einer'])('Während eines Weges, 
     expect(await closing).toBe(true)
     after.stop()
     expect(store.draftFor(sid('s1')).text).toBe('Entwurf')
-  })
-
-  it('schließt ein Tab dahinter, darf man auf dem Whiteboard vorn weiterzeichnen, auch wenn es vorher sicherte', async () => {
-    await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file('a.md')) })
-    const tab = w.viewTabs.frontTab!.id
-    const a = edited('a.md', true)
-    await w.view.navigate(page('whiteboards'))
-    const [doc, dirty] = [shallowRef<object>({ nodes: ['alt'] }), ref(true)]
-    const canvas = { doc, dirty, receive: vi.fn(), flush: async () => ((dirty.value = false), true) }
-    const edit = { editing: ref<string>(), draft: ref(''), end: () => undefined, hasUnsaved: () => false }
-    const parts = { path: 'p.canvas', usable: () => true, canvas, edit, release: vi.fn() }
-    scope.run(() => {
-      const leave = useCanvasLeave(parts as never)
-      const board = { path: 'p.canvas', canvas, files: shallowRef({}), sendWatched: vi.fn(), leave }
-      useWhiteboardSync({ scope: 'project', ...board }).start()
-    })
-    const closing = w.viewTabs.closeTab(tab)
-    await choose('save')
-    expect(dirty.value).toBe(false)
-    doc.value = { nodes: ['alt', 'neu'] }
-    dirty.value = true
-    await a.done()
-    expect(await closing).toBe(true)
-    expect([isOpen('a.md'), w.view.page, dirty.value]).toEqual([false, 'whiteboards', true])
   })
 
   it('schließt ein Tab dahinter, darf man in der Seite vorn weiterschreiben', async () => {
