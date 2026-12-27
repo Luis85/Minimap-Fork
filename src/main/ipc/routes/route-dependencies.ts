@@ -47,6 +47,7 @@ import type { SessionServerFiles } from '../../ports/session-server-files'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { CommitTurns } from '../../ports/commit-turn'
 import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
@@ -115,8 +116,9 @@ export interface RouteDependencies
   workflowActors?: RunActors | undefined
   workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
-  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal und Commit-Vorschlag. */
+  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
+  commitTurns: CommitTurns
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
