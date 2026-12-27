@@ -58,18 +58,16 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               current: options?.deviceCurrent,
               ...(audit && { expired: audit.expired }),
               watch(changed) {
-                const listener = pass.watch(changed)
-                const timer =
-                  routes.journal &&
-                  setInterval(() => {
-                    if (!pass.recheck()) routes.journal?.seen(pass.caller.id)
-                  }, 60000)
-                return {
-                  dispose() {
-                    clearInterval(timer)
-                    listener.dispose()
+                // Der gemeinsame Takt der Kopplungen erfasst auch einen ruhenden Strom.
+                let last = performance.now()
+                return pass.watch(() => {
+                  changed()
+                  const now = performance.now()
+                  if (routes.journal && now - last >= 60_000 && !pass.recheck()) {
+                    last = now
+                    routes.journal.seen(pass.caller.id)
                   }
-                }
+                })
               }
             }
           )

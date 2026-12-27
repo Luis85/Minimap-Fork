@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { api } from '../../app/api'
-import { useInterval } from '../../composables/use-dom-event'
+import { useNow } from '../../composables/use-now'
 import { currentLanguage, currentLocale } from '../../composables/use-i18n'
 
 /** Eine Instanz je Geräteschlüssel. Die häufigen Bestandsabfragen des Dialogs lösen keine Journalabfragen aus. */
@@ -26,7 +26,13 @@ async function refresh() {
 }
 
 onMounted(refresh)
-useInterval(refresh, 60_000, () => props.sharing)
+const clock = useNow()
+watch(
+  () => Math.floor(clock.value / 60_000),
+  () => {
+    if (props.sharing) void refresh()
+  }
+)
 </script>
 <template>
   <dl v-if="activity">

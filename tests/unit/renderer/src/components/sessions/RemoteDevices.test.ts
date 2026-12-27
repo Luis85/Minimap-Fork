@@ -74,7 +74,7 @@ it('trennt je Gerät das letzte Lesen von der letzten Aktion, auch bei ausgescha
 })
 
 it('unterscheidet Lesefehler von fehlender Aktivität und aktualisiert im Minutentakt bis zum Entzug', async () => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
   try {
     const phone = { id: crypto.randomUUID(), name: 'Telefon', until: 0, control: false, start: false }
     const deviceActivity = vi
