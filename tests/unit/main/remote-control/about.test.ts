@@ -127,6 +127,8 @@ it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeiche
     sources: {},
     targetOf: () => target as never,
     links: { of: async () => undefined, look: async () => undefined },
+    sessions: { relations: () => ({ value: [] }) },
+    workOf: async () => undefined,
     chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
     current: () => true,
     now: () => at

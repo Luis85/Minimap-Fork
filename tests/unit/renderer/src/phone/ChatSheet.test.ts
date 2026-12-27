@@ -1,6 +1,6 @@
 /** „Mehr zum Chat“ hinter dem Kontextknopf (remote-control/221): was dort steht, wie es sich öffnet und schließt. */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteAbout } from '@src/shared/remote/about'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, pairedPage, settle } from './phone-page'
@@ -13,7 +13,13 @@ const window = (used: number, minutes: number, age = 0) => ({
 })
 const known: RemoteAbout = { quota: [window(40, 300, 12 * 60_000), window(85, 10080, 12 * 60_000)], project: 'minimap' }
 const fresh: RemoteAbout = {
-  ...{ quota: [window(42, 300), window(86, 10080)], project: 'minimap', branch: 'feature/csv', folder: 'worktree' },
+  ...{
+    quota: [window(42, 300), window(86, 10080)],
+    project: 'minimap',
+    branch: 'feature/csv',
+    folder: 'worktree',
+    worktree: 'csv-export'
+  },
   ...{ model: 'claude-opus-5-6', effort: 'high', profile: 'workspace' },
   usage: { runs: 3, inputTokens: 12_345, outputTokens: 678, costUSD: 0.42, ms: 65_000 }
 }
@@ -25,6 +31,7 @@ beforeEach(() => {
   computer = fakeComputer()
   computer.state.start = true
   computer.state.control = true
+  computer.state.pulls = true
   computer.add(
     { id: 'chat', title: 'Export', kind: 'native', provider: 'claude', project: 'minimap', nth: 1 },
     { writable: true, context }
@@ -67,7 +74,7 @@ function slow(): { answer(failed?: boolean): Promise<void> } {
 it('nennt Kontingent und Kontext zuerst, dann Verbrauch, womit und wo', async () => {
   const text = (await opened()).get('dialog').text()
   const order = ['Kontingent', '42', '86', 'Kontext', '45.000 von 200.000 Token', 'Verbrauch', '12.345 ein · 678 aus']
-  const places = [...order, 'claude-opus-5-6', 'feature/csv', 'Eigener Worktree'].map((word) => text.indexOf(word))
+  const places = [...order, 'claude-opus-5-6', 'feature/csv', 'csv-export'].map((word) => text.indexOf(word))
   expect(places).not.toContain(-1)
   expect(places).toEqual(places.toSorted((a, b) => a - b))
 })
@@ -154,4 +161,67 @@ it.each([
   expect(page.get('.view').element).toBe(view)
   expect(page.get<HTMLTextAreaElement>('textarea').element.value).toBe('Halb fertig')
   expect(document.activeElement).toBe(page.get('.meter').element)
+})
+
+describe('Arbeitsstand (remote-control/237)', () => {
+  const pull = { ...{ id: 'p', number: 12, title: 'CSV-Export', project: 'minimap', stage: null }, blockers: [] }
+  const row = { ...pull, draft: false, review: false, blocked: false }
+  const view = { description: 'Listen', author: 'kim', assignees: [], branch: 'csv', base: 'main' }
+  const shows = (work: RemoteAbout['work']) => {
+    if (work?.pull) computer.pullViews.set(work.pull.id, { row: work.pull, view })
+    const about = { ...fresh, work }
+    computer.abouts.set('chat', { known: about, fresh: about })
+  }
+
+  it('nennt auch einen gemergten und öffnet ihn; „Zurück“ führt in denselben Chat', async () => {
+    shows({ pull: row, state: 'merged' })
+    const page = await opened()
+    expect(sheet(page).get('.target').text()).toMatch(/#12 · Gemergt\s*CSV-Export/)
+    await sheet(page).get('.target').trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toContain('CSV-Export')
+    await page.get('.view header button').trigger('click')
+    await settle()
+    expect(sheet(page).exists()).toBe(true)
+    expect(page.text()).toContain('Der Export fehlt.')
+  })
+
+  it('öffnet nach einem Wechsel des Branches den neuen, nicht den, der noch dastand', async () => {
+    shows({ pull: row })
+    const page = await opened()
+    shows({ pull: { ...row, id: 'q', number: 13, title: 'Umlaute' } })
+    await sheet(page).get('.target').trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toContain('Umlaute')
+  })
+
+  it('sagt, wenn es keinen gibt, und führt nur dann zu „PR erstellen“, wenn einer entstehen kann', async () => {
+    shows({})
+    computer.works.set('chat', { title: 'Export', files: ['a.ts'], total: 1, version: 'a'.repeat(64) })
+    const page = await opened()
+    expect(sheet(page).text()).toContain('Keiner')
+    await sheet(page).get('.none button').trigger('click')
+    await settle()
+    expect(sheet(page).exists()).toBe(false)
+    computer.state.start = false
+    const other = await opened()
+    expect(sheet(other).text()).toContain('Keiner')
+    expect(sheet(other).text()).not.toContain('PR erstellen')
+  })
+})
+
+describe('Aktivität (remote-control/242)', () => {
+  const activity = {
+    ...{ tools: { command: 5, file: 3, read: 0, other: 1 }, failed: 2, begun: 0 },
+    ...{ approvals: 4, compactions: 1, wakes: 0 }
+  }
+  it('nennt die Zahlen unter Kontingent und Kontext und Unteragenten als unbekannt', async () => {
+    computer.abouts.set('chat', { known: { ...fresh, activity }, fresh: { ...fresh, activity } })
+    const text = sheet(await opened()).text()
+    expect(text.indexOf('Kontext')).toBeLessThan(text.indexOf('Aktivität'))
+    expect(text).toMatch(/Werkzeugaufrufe\s*9\s*Befehl\s5 · Datei\s3 · Werkzeug\s1/)
+    expect(text).toMatch(/Unteragenten\s*unbekannt/)
+    expect(text).toMatch(/Gescheitert oder abgelehnt\s*2/)
+    expect(text).toMatch(/Aktive Abos\s*0/)
+  })
 })

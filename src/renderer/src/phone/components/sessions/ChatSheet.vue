@@ -6,8 +6,10 @@
 import { computed, ref } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
 import type { RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { ChatLink } from '../../../../../shared/sessions/chat-links'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { DoingsPlace } from '../../sessions/doings'
 import BottomSheet from '../frame/BottomSheet.vue'
 import ChatFacts from './ChatFacts.vue'
 import ConfirmDock from './ConfirmDock.vue'
@@ -39,13 +41,25 @@ const props = defineProps<{
   offline: boolean
   /** Gerade nicht, etwa solange der Agent arbeitet. */
   locked: boolean
+  /** Aus seinen Änderungen kann jetzt ein Pull Request entstehen. */
+  creatable: boolean
+  /** Sein Gespräch hat eine Mindmap. */
+  mapped: boolean
 }>()
-const emit = defineEmits<{ close: []; archive: [] }>()
+const emit = defineEmits<{ close: []; archive: []; open: [pull: RemotePull]; create: []; map: [] }>()
 const t = useRemoteText()
 /** Ein nativer Chat eines offenen Projekts, den dieses Gerät ändern darf. */
 const native = computed(() => !!props.view?.control && !props.view.closed && props.session.kind === 'native')
 /** Vom Handy führt aus dem Archiv kein Weg zurück; darum fragt es nach und nennt die Zweige. */
 const step = ref<'name' | 'wake' | 'daily' | 'events' | 'archive'>()
+const ways = computed((): DoingsPlace[] => [
+  ...(props.mapped ? (['map'] as const) : []),
+  ...(native.value && props.view?.events ? (['events'] as const) : [])
+])
+function show(place: DoingsPlace): void {
+  if (place === 'map') emit('map')
+  else step.value = 'events'
+}
 const title = computed(() => {
   const titles = {
     name: t.value.rename,
@@ -118,6 +132,12 @@ async function save(work: Promise<boolean>): Promise<void> {
         :control="native"
         :locked="offline"
         :unlink="unlink"
+        :creatable="creatable"
+        :subscriptions="view?.events?.items.length ?? 0"
+        :ways="ways"
+        @open="$emit('open', $event)"
+        @create="$emit('create')"
+        @show="show"
       />
       <div class="ways">
         <!-- Umbenennen (remote-control/204) und wecken lässt sich ein nativer Chat eines offenen Projekts. -->

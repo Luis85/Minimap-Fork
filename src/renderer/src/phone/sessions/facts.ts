@@ -68,7 +68,7 @@ export function factsOf(facts: Facts, messages: Messages): { title: string; rows
   const place: Row[] = [
     [words.project, session.project],
     [options.branch, about?.branch],
-    [words.folder, about?.folder && words.folders[about.folder]],
+    [words.folder, about?.worktree ?? (about?.folder && words.folders[about.folder])],
     ...(pull ? [[pullWord, pull] satisfies Row] : [])
   ]
   // Von einer fremden Session weiß der Rechner weniger: Dort steht nur, was bekannt ist.

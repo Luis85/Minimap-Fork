@@ -2,6 +2,7 @@
 /** Kontingent und Kontext eines Chats, darunter Verbrauch, womit und wo er arbeitet (remote-control/221). */
 import { computed } from 'vue'
 import type { RemoteContext, RemoteRow } from '../../../../../shared/remote'
+import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { ChatLink } from '../../../../../shared/sessions/chat-links'
 import { targets } from '../../../../../shared/provider-settings'
 import { currentLocale, useMessages } from '../../../composables/use-i18n'
@@ -9,7 +10,10 @@ import { quotaPeriod } from '../../../settings/accounts'
 import { formatWhen, fractionPercent } from '../../../util/format'
 import { useAbout } from '../../composables/use-about'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { DoingsPlace } from '../../sessions/doings'
+import ChatDoings from './ChatDoings.vue'
 import ChatLinks from './ChatLinks.vue'
+import ChatWorkplace from './ChatWorkplace.vue'
 import { contextWords } from '../../sessions/context-words'
 import { factsOf, timeWord } from '../../sessions/facts'
 
@@ -25,7 +29,12 @@ const props = defineProps<{
   locked: boolean
   /** `false`, wenn der Rechner es nicht annahm. */
   unlink: (link: ChatLink) => Promise<boolean>
+  /** Aus seinen Änderungen kann jetzt ein Pull Request entstehen. */
+  creatable: boolean
+  subscriptions: number
+  ways: readonly DoingsPlace[]
 }>()
+const emit = defineEmits<{ open: [pull: RemotePull]; create: []; show: [place: DoingsPlace] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const { about, loading, failed, refresh } = useAbout(props.session.id, () => props.status)
@@ -67,6 +76,12 @@ const fill = computed(() => {
     state: notes.join(' · ')
   }
 })
+/** Der Branch kann inzwischen gewechselt haben: Es gilt, was der Rechner jetzt nennt. */
+async function openWork(): Promise<void> {
+  await refresh()
+  const pull = about.value?.work?.pull
+  if (pull) emit('open', pull)
+}
 const links = computed(() => about.value?.links ?? [])
 async function release(link: ChatLink): Promise<boolean> {
   const done = await props.unlink(link)
@@ -78,8 +93,8 @@ const facts = computed(() =>
     {
       ...{ session: props.session, about: about.value, allowsAll: props.allowsAll },
       ...{ words: t.value.about, pullWord: t.value.pulls.one },
-      // Unter den Verknüpfungen steht er schon.
-      pull: links.value.some(({ kind }) => kind === 'pull-request') ? undefined : props.pull
+      // Als Arbeitsstand oder unter den Verknüpfungen steht er schon.
+      pull: about.value?.work || links.value.some(({ kind }) => kind === 'pull-request') ? undefined : props.pull
     },
     messages.value
   )
@@ -107,6 +122,13 @@ const facts = computed(() =>
     </div>
     <p v-else>{{ t.about.unknown }}</p>
   </section>
+  <ChatWorkplace
+    v-if="about?.work"
+    :work="about.work"
+    :creatable="creatable"
+    @open="openWork"
+    @create="$emit('create')"
+  />
   <ChatLinks
     v-if="links.length"
     :links="links"
@@ -124,6 +146,13 @@ const facts = computed(() =>
       </div>
     </dl>
   </section>
+  <ChatDoings
+    v-if="about?.activity"
+    :activity="about.activity"
+    :subscriptions="subscriptions"
+    :ways="ways"
+    @show="$emit('show', $event)"
+  />
 </template>
 
 <style scoped>

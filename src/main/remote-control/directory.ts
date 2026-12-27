@@ -27,6 +27,7 @@ import { imageModels } from './image-models'
 import { goesOn, type GoesOn } from './resting'
 import { nativeAccess } from './native-chat'
 import { phoneNames, projectIds, sessionIds } from './phone-ids'
+import { chatWork } from './chat-work'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
@@ -309,7 +310,10 @@ export function directory(
       // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
       created: () => void pulls.sync()
     }),
-    abouts: remoteAbouts({ sources, targetOf, chatAt, links, current, now }),
+    abouts: remoteAbouts({
+      ...{ sources, targetOf, chatAt, links, sessions, current, now },
+      workOf: chatWork({ source: () => sources.pullSessions(), pulls })
+    }),
     pulls: {
       available: pulls.available,
       list: pulls.list,

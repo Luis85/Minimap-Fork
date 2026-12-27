@@ -81,7 +81,9 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   function toRequest(): void {
     const box = scroller.value
     const element = card.value?.$el
-    if (!box || !element) return
+    // Eine Freigabe steht am unteren Rand: Dann zählt das Ende des Verlaufs.
+    if (!element) return toEnd()
+    if (!box) return
     box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - MARGIN
     pinned = box.scrollTop
     look()

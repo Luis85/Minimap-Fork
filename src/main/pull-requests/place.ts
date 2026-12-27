@@ -35,7 +35,14 @@ export const placesOf = (items: readonly PullRequest[], catalog: Pick<Catalog, '
 /** Jeder Pull Request mit seinen ausdrücklich verknüpften Sessions (remote-control/238). */
 export const linkedPulls = (items: readonly PullRequest[]) =>
   items.map(({ id, title, branch, platform, merged, closed, sessions = [] }) => ({
-    ...{ id, title, sessions, ...(branch !== null && { branch }), ...(platform && { number: platform.number }) },
+    ...{
+      id,
+      title,
+      sessions,
+      ...(branch !== null && { branch }),
+      ...(platform && { number: platform.number, platform: platform.kind })
+    },
+    ...(platform?.fork && { fork: true as const }),
     state: merged ? ('merged' as const) : closed ? ('closed' as const) : ('open' as const)
   }))
 

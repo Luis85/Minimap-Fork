@@ -55,3 +55,10 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
 - 27.12.2026, Feedback: Annahmen: „Arbeitsstand“ meint den Eintrag im Backlog, also den Pull Request oder den nur lokalen Stand. Mit dem Namen des Worktrees ist der letzte Teil seines Ordners gemeint. Vorschlag: die Anzeige in der Liste mit 133, Blatt und Öffnen mit 134, wo der verknüpfte Pull Request ohnehin ins Blatt kommt.
 - 27.12.2026, Projektleitung: Angenommen in der vorgeschlagenen Aufteilung: Anzeige in der Liste mit 133, Blatt und Öffnen mit 134.
 - 27.12.2026, Umsetzung: **Teil der Liste gebaut**, mit 133, örtlich auf `halt/133`: In der Zeile steht der Ordnername des Worktrees mit Zeichen, gekürzt; im Hauptordner nichts. Ans Handy geht nur der Name. Blatt und Öffnen kommen mit 134.
+- 27.12.2026, Umsetzung: **Blatt und Öffnen gebaut.** Örtlich gebaut auf `halt/134`, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an.
+  - „Mehr zum Chat“ nennt unter „Ordner“ den Namen des Worktrees, sonst „Hauptordner“. Ein eigener Abschnitt „Arbeitsstand“ nennt den Pull Request mit Nummer und Titel, auch „Gemergt“ oder „Geschlossen“ oder „Nur auf dem Rechner“. Ein Tipp öffnet ihn, „Zurück“ führt in das Blatt desselben Chats.
+  - Ohne Arbeitsstand steht „Keiner“ da, mit „PR erstellen“ nur, wenn aus dem Chat gerade einer entstehen kann.
+  - Vor dem Öffnen fragt das Handy den Rechner noch einmal nach dem Stand. In einem Worktree zählt nur der Branch: Ein ausdrücklich verknüpfter Pull Request eines anderen Branches steht nur unter „Verknüpft mit“. Im Hauptordner zählt nur die Verknüpfung.
+  - Gelesen wird nur der Stand auf dem Rechner. Die Zeit zum Öffnen habe ich nicht vorher und nachher gemessen, E2E ist nicht gelaufen.
+  - Ein Branch ganz ohne Datensatz gilt als „Keiner“, denn das Backlog am Handy kann ihn nicht öffnen.
+  - Offen: Der Knopf im Kopf nimmt weiter den Pull Request aus der Liste, der bis zu 15 Sekunden alt sein kann und Verknüpfungen vorzieht. Er kann nach einem Branchwechsel vom Blatt abweichen.

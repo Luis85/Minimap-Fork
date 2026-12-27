@@ -102,6 +102,7 @@ const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean)
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 
 const work = useWork(props, (...pull) => emit('pull', ...pull))
+defineExpose({ work })
 
 /** „Alles erlauben“ fragt hier nach wie an einer Anfrage. */
 const confirming = ref(false)
@@ -119,9 +120,7 @@ function continueChat(): void {
   const projectId = props.view?.continueIn
   if (projectId) emit('continue', { projectId })
 }
-function interrupt(): void {
-  if (props.view?.runId) void props.orders.interrupt(props.view.runId)
-}
+const interrupt = (): unknown => props.view?.runId && props.orders.interrupt(props.view.runId)
 function sendMessage(): Promise<void> {
   const { id } = props.session
   const { list, files, clear } = images

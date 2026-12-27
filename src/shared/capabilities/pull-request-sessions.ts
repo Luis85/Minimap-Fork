@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
+import { prPlatformSchema } from '../pr-platform'
 import { defineCapability, method } from './define'
 
 const root = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -44,6 +45,9 @@ export const pullRequestSessions = defineCapability({
           v.object({
             id: v.string(),
             number: v.optional(v.number()),
+            platform: v.optional(prPlatformSchema.entries.kind),
+            /** Sein Branch liegt in einem Fork. */
+            fork: v.optional(v.literal(true)),
             title: v.string(),
             branch: v.optional(v.string()),
             state: v.picklist(['open', 'merged', 'closed']),

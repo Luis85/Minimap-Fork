@@ -4,11 +4,15 @@
  * letzte Stand mit seinem Alter.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import { worktreeName } from '../../shared/git/worktrees'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
 import { chatCost } from '../../shared/sessions/native-cost'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
+import type { NativeSessions } from '../sessions'
+import { activityOf } from './chat-activity'
 import type { ChatLinks } from './chat-links'
+import type { chatWork } from './chat-work'
 import type { NativeItem, RemoteSources } from './sources'
 import type { RemoteTarget } from './visible-sessions'
 
@@ -18,6 +22,8 @@ interface AboutParts {
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   links: Pick<ChatLinks, 'of' | 'look'>
+  sessions: Pick<NativeSessions, 'relations'>
+  workOf: ReturnType<typeof chatWork>
   current: () => boolean
   now: () => number
 }
@@ -67,13 +73,23 @@ function configOf({ snapshot }: NativeItem): Pick<RemoteAbout, 'model' | 'effort
   return { model, profile, ...(effort && { effort }), ...(asksFirst && { asksFirst }) }
 }
 
-function folderOf({ session, environment }: RemoteTarget): RemoteAbout['folder'] {
-  if (session.worktree !== undefined) return 'worktree'
-  if (session.cwd === environment.path) return 'main'
-  return session.kind === 'native' ? 'worktree' : undefined
+function folderOf({ session, environment }: RemoteTarget): Pick<RemoteAbout, 'folder' | 'worktree'> {
+  const { worktree, cwd, kind } = session
+  if (worktree === undefined && cwd === environment.path) return { folder: 'main' }
+  const place = worktree ?? (kind === 'native' ? cwd : undefined)
+  return place === undefined ? {} : { folder: 'worktree', worktree: worktreeName(place) }
 }
 
-export function remoteAbouts({ sources, targetOf, chatAt, links, current, now }: AboutParts): RemoteAbouts {
+export function remoteAbouts({
+  sources,
+  targetOf,
+  chatAt,
+  links,
+  sessions,
+  workOf,
+  current,
+  now
+}: AboutParts): RemoteAbouts {
   /** Das Konto des Chats. Ein nativer von Codex hat eine eigene Anmeldung neben der CLI. */
   function accountOf(target: RemoteTarget) {
     const { session } = target
@@ -84,20 +100,22 @@ export function remoteAbouts({ sources, targetOf, chatAt, links, current, now }:
     const target = targetOf(id)
     if (!target || !current()) return undefined
     const item = chatAt(target)
-    const [branch, linked] = await Promise.all([
-      sources.branchOf?.(target.session.cwd),
-      item && target.open ? links.of(item) : undefined
+    const branched = Promise.resolve(sources.branchOf?.(target.session.cwd))
+    const [branch, linked, work] = await Promise.all([
+      branched,
+      item && target.open ? links.of(item) : undefined,
+      branched.then((name) => workOf(target, name)).catch(() => undefined)
     ])
-    const folder = folderOf(target)
     const { windows, limit } = sources.quota?.known(accountOf(target)) ?? { windows: [] }
     if (!current() || !targetOf(id)) return undefined
     return {
       quota: windows,
       ...(limit && { limit }),
-      ...(item && { usage: usageOf(item, now()), ...configOf(item) }),
+      ...(item && { usage: usageOf(item, now()), activity: activityOf(item, sessions), ...configOf(item) }),
       project: target.environment.name,
       ...(branch && { branch }),
-      ...(folder && { folder }),
+      ...folderOf(target),
+      ...(work && { work }),
       ...(linked && { links: linked })
     }
   }

@@ -3,7 +3,7 @@
  * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
 import AppIcon from '../../../components/ui/AppIcon.vue'
@@ -112,6 +112,7 @@ const { request, requestKey, answered } = useAsked(view, decided)
 const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
+const dock = useTemplateRef('dock')
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
 const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
@@ -149,8 +150,7 @@ const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
   if (shown) return
   await nextTick()
-  if (request.value) toRequest()
-  else toEnd()
+  return request.value ? toRequest() : toEnd()
 })
 </script>
 
@@ -278,10 +278,16 @@ watch(showsDraft, async (shown) => {
         :unlink="orders.unlink"
         :offline="locked"
         :locked="locked || occupied"
+        :creatable="!!dock?.work.creatable"
+        :mapped="tree.others !== undefined"
+        @open="$emit('pull', $event.number, $event)"
+        @create="((about = false), dock?.work.toggle(true))"
+        @map="$emit('map')"
         @close="about = false"
         @archive="archiveChat"
       />
       <SessionDock
+        ref="dock"
         v-model="draft"
         v-model:reply="reply"
         v-model:shows-draft="showsDraft"
