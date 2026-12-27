@@ -23,8 +23,8 @@ const handlers: OperationHandlers<typeof operations> = {
   },
   'pull-requests.inspect': {
     scope: callerScope,
-    async run({ input, device }) {
-      const value = await device?.targets.pulls?.inspect(input.project, input.id)
+    async run({ input, device, signal }) {
+      const value = await device?.targets.pulls?.inspect(input.project, input.id, signal)
       if (!value) return { reason: 'missing' }
       if (!device?.caller.start && value.sessions) {
         const sessions = { ...value.sessions }
