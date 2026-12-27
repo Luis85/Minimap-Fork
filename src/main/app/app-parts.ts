@@ -184,7 +184,7 @@ export interface AppParts {
     log: Logger,
     paths: PathPlatform,
     events: import('../settings').SettingsEvents
-  ): import('../settings').SettingsBase
+  ): import('../settings').ProfileSettingsBase
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */

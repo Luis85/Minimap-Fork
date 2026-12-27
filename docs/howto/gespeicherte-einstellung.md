@@ -48,7 +48,7 @@ export const coreSettings = defineSettings({
 })
 ```
 
-- **Schlüssel:** `<besitzer>.<name>`; der Kern heißt `core`, eine Erweiterung wie ihre `id`.
+- **Schlüssel:** `<besitzer>.<name>`; der Kern heißt `core`, eine Erweiterung wie ihre `id`. Eine Nutzer-Erweiterung nennt ihre Definitionen im Manifest; was dort anders ist, steht in der [Erweiterungs-API](../erweiterungs-api.md#einstellungen-im-manifest-erweiterungen52), die Prüfung in `src/shared/extension-api/manifest-settings.ts`. Ein neues Merkmal einer Art kommt auch dort in die Tabelle.
 - **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `secret`; dazu `group` und `page` (mehrere Felder als ein Wert, `page` auf einer Unterseite) und `list` (mit `keys` ein Objekt mit Namen; `constructor`, `prototype` und `__proto__` sind keine). `nullable: true` erlaubt `null` für „nichts gewählt“; `other` an einer Auswahl erlaubt Werte neben ihren Worten.
 - **Geltung:** `scope: 'app'` liegt im Profil, `scope: 'folder'` im Projektordner und ist geteilt, `scope: 'folder', local: true` im Profil je Ordner.
 - **Rechte:** `rights: true` verlangt `strictest`, den Wert, der gilt, wenn der gespeicherte unlesbar ist. Einen solchen Wert setzt nur der Besitzer, und er liegt nie im Projektordner. Rechte trägt immer die ganze Einstellung, nie ein Feld einer Gruppe oder ein Eintrag einer Liste. Mehr unter [Einstellung, die Rechte trägt](#einstellung-die-rechte-trägt).

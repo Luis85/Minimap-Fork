@@ -24,7 +24,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { GitCheckout } from '../../ports/git'
 import { isTrusted, type AppRouter } from '../sender'
 import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
-import { extensionStore } from './extension-api-store'
+import { extensionSettingRoutes, type ExtensionSettingsParts } from './extension-api-settings'
 
 /** Was die Routen der API brauchen; `extensionApiParts` baut Tickets und Vorlagen aus dem Board. */
 export interface ExtensionApiParts {
@@ -51,7 +51,9 @@ export interface ExtensionApiParts {
    */
   git: Pick<GitCheckout, 'state'>
   commands: Pick<AppCommands, 'run'>
-  extensionProfile: ExtensionProfile
+  extensionProfile: Pick<ExtensionProfile, 'loadData' | 'saveData'>
+  /** Wer nach Einstellungen fragt, und die Schicht dahinter (erweiterungen/52). */
+  settings: ExtensionSettingsParts
   log: Logger
 }
 
@@ -71,10 +73,9 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
 }
 
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
-  const { registry, files, log } = parts
+  const { registry, files, log, extensionProfile } = parts
   /** Die Dateien, wie der Absender sie sieht. */
   const filesFor = (sender: Connection) => (isTrusted(sender) ? files : agentView(files, MAIN_PART))
-  const storeFor = (sender: Connection) => extensionStore({ ...parts, files: filesFor(sender) })
   /** Liegt der Eintrag für den Absender in Minimaps Datenordner? Ohne Eintrag die Umgebung selbst. */
   const isClosed = async (sender: Connection, environment: AbsolutePath, entry = '') =>
     !isTrusted(sender) && (await files.dataFolder?.closed(join(environment, entry), MAIN_PART)) === true
@@ -84,6 +85,11 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
   /** Das Fenster des Absenders oder, für den Host, das mit dem Fokus. */
   const windowFor = (sender: Connection): WindowConnection | null =>
     sender.kind === 'window' ? (sender as WindowConnection) : registry.focusedPage()
+  const settings = extensionSettingRoutes({
+    ...parts.settings,
+    isOpen: (environment) => pageOf(environment) !== undefined,
+    isClosed
+  })
 
   return router.area(extensionApi, {
     active: (_input, sender) => {
@@ -136,16 +142,10 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       parts.commands.run(window, id)
       return { ran: true }
     },
-    settings: ({ extension, environment }, sender) =>
-      storeFor(sender).settings(extension, environment && pageOf(environment) && environment),
-    setSetting: async (input, sender) => {
-      const store = storeFor(sender)
-      if (input.scope === 'app') return store.setAppSetting(input.extension, input.key, input.value)
-      if (!pageOf(input.environment)) return notOpen
-      return store.setFolderSetting(input.environment, input.extension, input.key, input.value)
-    },
-    loadData: ({ extension }, sender) => storeFor(sender).loadData(extension),
-    saveData: ({ extension, data }, sender) => storeFor(sender).saveData(extension, data),
+    settings: settings.read,
+    setSetting: settings.set,
+    loadData: ({ extension }) => extensionProfile.loadData(extension),
+    saveData: ({ extension, data }) => extensionProfile.saveData(extension, data),
     log: ({ extension, level, text }) => {
       const operation = `Erweiterung ${extension}`
       if (level === 'error') log.error(operation, text)

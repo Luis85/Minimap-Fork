@@ -4,8 +4,11 @@
  * - `app`: `setting-values.json` im Profil, je voller Schlüssel ein Wert.
  * - `local`: `folder-settings.json` im Profil, je Ordner (`folderKey`) dasselbe.
  * - Projekt: `.minimap/extension-settings/<besitzer>.json`, der Name ohne Besitzer. Es ist die Form, in der Erweiterungen
- *   ihre Werte je Ordner schon speichern (`ipc/routes/extension-api-store.ts`); in den Ordner schreibt nur der Kern
+ *   ihre Werte je Ordner schon speichern (`src/main/settings/extensions.ts`); in den Ordner schreibt nur der Kern
  *   (`shared/extension-api/guards.ts`).
+ *
+ * - Erweiterung, für alle Ordner: `extension-data/<id>/settings.json` im Profil unter `settings`, der Name ohne Besitzer
+ *   (erweiterungen/52). Was nur der Besitzer setzt, steht darin getrennt unter `$owned`.
  *
  * Eigene Angaben neben den Werten beginnen mit `$` und sind darum nie ein Schlüssel.
  */
@@ -13,7 +16,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brand
 import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import type {
   MovedFolders,
@@ -25,6 +28,7 @@ import type {
   StoredSettings
 } from '../../ports/setting-values'
 import { writeFailure, type StoredFailure } from '../../ports/stored-content'
+import { ownPart } from './extension-profile'
 
 /** Diese Datei trat an die Stelle einer kaputten. */
 const REPLACED = '$replaced'
@@ -40,6 +44,12 @@ const VERSION = '$version'
 const PROJECT_VERSION = 1
 
 const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'extension-settings')
+
+/** Rechte und Verweise auf Geheimnisse einer Erweiterung, neben den Werten, die sie selbst setzen darf. */
+const OWNED = '$owned'
+
+/** Vor den Schlüsseln, die eine Erweiterung aus einem Projektordner im Profil hat; kein Schlüssel beginnt so. */
+const FROM_PROJECT = 'project/'
 
 const withoutMarks = (stored: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(stored).filter(([name]) => !name.startsWith('$')))
@@ -64,6 +74,11 @@ function storedSettings(content: Record<string, unknown>, file = content): Store
 
 const mark = (isMarked: boolean) => (isMarked ? { [REPLACED]: true } : {})
 
+const isCorruptAt = (data: Pick<AppData, 'read'>, file: AppFile): boolean => {
+  const before = data.read(file)
+  return !before.ok && before.reason === 'corrupt'
+}
+
 function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatform) {
   const spelled = (folder: AbsolutePath) => (folderKey(folder, paths) === folder ? {} : { [SPELLING]: folder })
   const file = ({ storage }: ProfilePlace) => (storage === 'app' ? APP_FILES.settingValues : APP_FILES.folderSettings)
@@ -79,16 +94,12 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
   }
 
   function write(place: ProfilePlace, key: string, value: unknown) {
-    const isCorrupt = () => {
-      const before = data.read(file(place))
-      return !before.ok && before.reason === 'corrupt'
-    }
     const reason = writeFailure(
       data.update(
         file(place),
         (current) => {
           // Erst hier, unter der Sperre: Vorher könnte ein zweiter Prozess die Datei noch ersetzen.
-          const all: Record<string, unknown> = { ...asObject(current), ...mark(isCorrupt()) }
+          const all: Record<string, unknown> = { ...asObject(current), ...mark(isCorruptAt(data, file(place))) }
           if (place.storage === 'app') return { ...all, [key]: value }
           const folder = folderKey(place.folder, paths)
           const own = all[folder]
@@ -203,4 +214,89 @@ export function jsonSettingValues(
   paths: PathPlatform
 ): SettingValues {
   return { ...profileValues(data, paths), ...projectValues(files) }
+}
+
+/** Wessen Werte: `isOwned` nennt die Schlüssel, die nur der Besitzer setzt, `fromProject` eine Erweiterung aus einem Projektordner. */
+interface ExtensionValueOwner {
+  readonly id: string
+  readonly isOwned: (key: string) => boolean
+  readonly fromProject: boolean
+}
+
+/** Die Datei einer Erweiterung für alle Ordner. Ihre Werte tragen darin nur den Namen aus dem Manifest. */
+function extensionProfileValues(data: Pick<AppData, 'read' | 'update'>, { id, isOwned }: ExtensionValueOwner) {
+  const file: AppFile = `extension-data/${id}/settings.json`
+  const full = (part: Record<string, unknown>, wanted: boolean) =>
+    Object.entries(part)
+      .map(([name, value]) => [`${id}.${name}`, value] as const)
+      .filter(([key]) => isOwned(key) === wanted)
+
+  function read(): StoredSettings {
+    const stored = data.read(file)
+    if (!stored.ok) return { reason: stored.reason }
+    const part = ownPart(stored.value, 'settings')
+    const owned = part[OWNED]
+    // Ein kaputter Teil gilt wie eine ersetzte Datei: Was dort fehlt, ist unlesbar, nicht nie gewählt.
+    const isReplacedPart = isReplaced(part) || (owned !== undefined && !isRecord(owned))
+    return {
+      values: Object.fromEntries([...full(withoutMarks(part), false), ...full(asObject(owned), true)]),
+      ...(isReplacedPart && { replaced: true as const })
+    }
+  }
+
+  function write(key: string, value: unknown) {
+    const name = key.slice(id.length + 1)
+    const change = (current: unknown) => {
+      const part = ownPart(current, 'settings')
+      const owned = part[OWNED]
+      const wasBroken = isCorruptAt(data, file) || (owned !== undefined && !isRecord(owned))
+      const next = isOwned(key) ? { [OWNED]: { ...asObject(owned), [name]: value } } : { [name]: value }
+      return { settings: { ...part, ...mark(wasBroken), ...next } }
+    }
+    const reason = writeFailure(data.update(file, change, { onCorrupt: 'copy' }))
+    return reason && { reason }
+  }
+
+  return { read, write }
+}
+
+/** Die Werte je Ordner einer Erweiterung aus einem Projekt: im Profil unter eigenem Namen, die einer installierten sieht sie nicht. */
+function projectOwnValues(base: SettingValues): Pick<SettingValues, 'read' | 'readFolders' | 'write'> {
+  const own = (stored: StoredSettings): StoredSettings => {
+    if ('reason' in stored) return stored
+    const values = Object.entries(stored.values).flatMap(([key, value]) =>
+      key.startsWith(FROM_PROJECT) ? [[key.slice(FROM_PROJECT.length), value] as const] : []
+    )
+    return { ...stored, values: Object.fromEntries(values) }
+  }
+  return {
+    read: (place) => own(base.read(place)),
+    readFolders() {
+      const all = base.readFolders()
+      if ('reason' in all) return all
+      return { ...all, folders: new Map([...all.folders].map(([folder, stored]) => [folder, own(stored)])) }
+    },
+    write: (place, key, value) => base.write(place, `${FROM_PROJECT}${key}`, value)
+  }
+}
+
+/**
+ * Die Ablagen einer Erweiterung (erweiterungen/52): für alle Ordner ihre eigene Datei, sonst die der Schicht (`base`).
+ * Eine Erweiterung aus einem Projektordner kann heißen wie eine installierte. Darum liegt, was Rechte trägt oder auf ein
+ * Geheimnis verweist, für beide getrennt, und einen Wert ohne Rechte liest niemand als einen mit.
+ */
+export function extensionSettingValues(data: Pick<AppData, 'read' | 'update'>, base: SettingValues) {
+  return (owner: ExtensionValueOwner): SettingValues => {
+    const app = extensionProfileValues(data, owner)
+    const local = owner.fromProject ? projectOwnValues(base) : base
+    return {
+      read: (place) => (place.storage === 'app' ? app.read() : local.read(place)),
+      write: (place, key, value) => (place.storage === 'app' ? app.write(key, value) : local.write(place, key, value)),
+      readFolders: () => local.readFolders(),
+      // Erweiterungen haben keine alten Schlüssel, die umziehen.
+      move: () => ({ reason: 'moved' }),
+      readProject: (place) => base.readProject(place),
+      writeProject: (place, key, value) => base.writeProject(place, key, value)
+    }
+  }
 }
