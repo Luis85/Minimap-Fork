@@ -20,6 +20,7 @@ export interface PersonalCreation {
 type Read = (root: AbsolutePath, project: string) => Promise<PrResult<Workspace>>
 
 interface Held {
+  branch: string
   path: AbsolutePath
   lease: CheckoutLease
 }
@@ -43,7 +44,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     )
     if (!match) return { reason: 'forbidden' }
     if (held) {
-      if (held.path !== path) return { reason: 'stale' }
+      if (held.path !== path || held.branch !== input.branch) return { reason: 'stale' }
       return (await stillFree(held)) ? { value: path } : { reason: 'busy' }
     }
     const choices = await git.nativeFolders.list(w.root)
@@ -112,11 +113,14 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
   }
   /** Zwischen dem Reservieren und Schreiben kann Git den Branch wechseln. Die Zusage des
    * Schreibers nach der letzten Abfrage noch einmal ohne weitere Wartezeit auswerten. */
-  async function beforeRecord(w: Workspace, branch: string, held: Held): Promise<'stale' | 'busy' | undefined> {
+  async function beforeRecord(
+    { root, project }: Pick<Workspace, 'root' | 'project'>,
+    held: Held
+  ): Promise<'stale' | 'busy' | undefined> {
     const valid = await held.lease.checkWriters?.()
-    if ((await checkouts(w.root, git)).get(branch) !== held.path) return 'stale'
-    const project = await workContexts.projectId(w.root)
-    if (!('value' in project) || project.value !== w.project) return 'stale'
+    const bound = await workContexts.projectId(root)
+    if (!('value' in bound) || bound.value !== project) return 'stale'
+    if ((await checkouts(root, git)).get(held.branch) !== held.path) return 'stale'
     if (valid && !valid()) return 'busy'
   }
   async function create(w: Workspace, input: PrCreate, held?: Held): Promise<PrResult<PullRequest>> {
@@ -138,7 +142,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     item.worktree = path
     const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
     if (copy) return { reason: copy }
-    const stored = await persist(files, path, item, undefined, held && (() => beforeRecord(w, branch, held)))
+    const stored = await persist(files, path, item, undefined, held && (() => beforeRecord(w, held)))
     if ('value' in stored) {
       delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
@@ -187,8 +191,9 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
   ): Promise<PrResult<T>> {
     let held: Held | undefined
     const current = async () => {
+      if (held) return !(await beforeRecord({ root, project }, held))
       const bound = await workContexts.projectId(root)
-      return 'value' in bound && bound.value === project && (!held || (await stillFree(held)))
+      return 'value' in bound && bound.value === project
     }
     async function onCurrent<U>(action: (w: Workspace) => Promise<PrResult<U>>): Promise<PrResult<U>> {
       if (!(await current())) return { reason: 'stale' }
@@ -206,7 +211,7 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
           if (w.catalog.branches.get(branch) !== path) return { reason: 'stale' }
           const claimed = await git.nativeFolders.claimWriter(root, path, { kind: 'git' })
           if ('reason' in claimed) return { reason: 'busy' }
-          held = { path, lease: claimed.value }
+          held = { branch, path, lease: claimed.value }
           return { value: true }
         }),
       create: (input) => onCurrent((w) => create(w, input, held))

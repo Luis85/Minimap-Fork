@@ -404,7 +404,7 @@ export function recordText(
 }
 
 export async function persist(
-  files: Files,
+  files: Files & Pick<EnvironmentFiles, 'createExclusive'>,
   root: AbsolutePath,
   item: PullRequest,
   original?: Source,
@@ -421,9 +421,19 @@ export async function persist(
     const made = await files.makeFolder(root, directory, { parents: true })
     if (typeof made !== 'string') return { reason: 'unavailable' }
   }
-  const denied = beforeWrite && (await beforeWrite())
+  let denied = beforeWrite && (await beforeWrite())
   if (denied) return { reason: denied }
-  const result = await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
+  // Bei der persönlichen Anlage darf auch während der Dateivorbereitung der Checkout wechseln.
+  // Deshalb erst nach einem letzten Veto über den reservierten Ordner veröffentlichen.
+  const canPublish = async () => {
+    denied = await beforeWrite?.()
+    return !denied
+  }
+  const result =
+    beforeWrite && !original
+      ? await files.createExclusive(root, path, next.text, canPublish)
+      : await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
+  if (denied) return { reason: denied }
   if ('reason' in result) return failure(result.reason)
   return { value: item }
 }
