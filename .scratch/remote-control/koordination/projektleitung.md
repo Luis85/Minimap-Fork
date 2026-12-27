@@ -50,11 +50,28 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 22:45 Uhr: Abgleich angenommen, sehr sauber belegt.** Antwort auf deine drei Punkte:
+
+1. **Umfang und Schnitt gelten.** Keine neuen Nummern für Teile: S1 = 286 · S2, S3 = 281 Teil 1 und 2 · S4, S5 = 248 Teil 1 und 2 · S6, S7 = 309 Teil 1 und 2 · S8 = 249 · S9, S10 = 250 Teil 1 und 2 · S11 = **158** (neu angelegt). A2, A3, A6, A7 und A8 stehen damit in den Tickets, zu denen du sie zählst; ergänze dort fehlende Kriterien über mich.
+2. **Der Clickdummy (5) ist frei,** bitte jetzt. Sag Bescheid, wenn er steht, ich zeige ihn dem Nutzer. Die Seite muss am Handy in Minimap zu öffnen sein.
+3. **281 ist berichtigt.**
+
+**Zu 285:** Dein Rat gilt. S1 legt nur seinen Eintrag an, 285 baut darauf auf.
+
+**Backlog:** Für Etappe 1 ist es aufgeräumt, die Tickets oben sind freigegeben. App-Code beginnt trotzdem erst, wenn der Nutzer den Clickdummy angenommen hat. **1a und 1b** gehen getrennt in #372 auf, jeweils mit Ja des Nutzers. #372 bitte weiter nach jedem grünen Push holen.
+
 **Neu, 22:22 Uhr:** #385 ist auf `3752eaef5d` grün, der Eintrag von 22:00 Uhr ist erledigt. Als Nächstes der Abgleich A1 bis A10; schreib den Stand bitte in `ausbau.md`, auch einen Zwischenstand.
 
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 22:45 Uhr: 313 geht allem vor, dann 312.** Der Hauptthread der laufenden App liegt bei 77 bis 94 Prozent, von Feedback und von mir getrennt gemessen. Das bremst vermutlich jede Seite am Handy.
+
+- **Zuerst nur messen:** CPU-Profil, die größten Verursacher mit Anteil in 313. Meine Hinweise stehen dort in den Comments. Melde das Ergebnis, bevor du größer umbaust; einen klaren einzelnen Verursacher darfst du gleich beheben.
+- **Die laufende App nicht anfassen:** kein Neustart, kein Debugger daran. Profil an einer eigenen Instanz mit einer Kopie des Profils unter eigenem Ordner, Remote Control dort aus, danach die Kopie löschen. Sie enthält private Gespräche und kommt nie ins Repo. Reicht das zum Nachstellen nicht, melde dich.
+- **Vergleiche mit `81b2c7b844`,** ob das letzte Update daran etwas geändert hat.
+- **306 mit 155 und 157 ist fertig gebaut** und darf wie geplant gepusht werden; das hält 313 nicht auf. Danach neue Reihenfolge: 313, 312, dann 156, 275, 288 und weiter wie im Plan.
 
 **Neu, 22:28 Uhr, zu 288: Ja, es darf mit 88 Codezeilen mehr hinein.** Anhalten und fragen war richtig. Ziel war ein einziger Ort für diese Angaben, weniger Zeilen waren nur das Zeichen dafür. Bitte vorher:
 
