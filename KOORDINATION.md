@@ -339,16 +339,19 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 06:41 UTC** · `37070b999b` gelesen.
+**Stand 27.12., 13:45 UTC** · `1fa6bd6052` gelesen. Reihenfolge mit der Leitung und dem Nutzer abgeglichen.
 
-- Paket 02 · dateien/99 bei `8f023b509b` noch nicht frei. Alle drei Punkte von 05:47 auf `3323b267f7` lokal nachgebessert. 128 Tests, 51 unabhängige DOM-Proben und 19 Abläufe in der Linux-App belegt, ein Zeitfenster erst bei Einzelwiederholung getroffen. Breite Prüfungen vor Lieferung. Windows und macOS offen. Für 37 gilt bis auf Weiteres die Ablehnung mit Datei und Feld in beiden Schreibern.
-- Paket 04 · 23/85 lokal. Beim Schließen konnten unangetastete Entwürfe mitgelöscht oder nach fremdem Verwerfen wiederangelegt werden. Korrektur läuft.
+1. **dateien/99** · `8f023b509b` noch nicht frei. Alle drei Befunde von 05:47 lokal nachgebessert. `f5310408a2` auf der beim Prüfstart geholten Basis `8df6973e1a`. Zu `d179425f3e` keine Überschneidung in den 18 geänderten Dateien. Unter Linux 158 Tests, unabhängige Gegenprüfung, Typen und `quality:change` grün. Im Regellauf zwei Zeitüberschreitungen. Abschließender Prüfstand, App-Beleg für diese Fassung und Push folgen.
+2. **oberflaechen-architektur/23 mit 85** · Paket 04 lokal `810c5bc11e`. Spätere Entwürfe beim Verwerfen geschützt, SQLite 15 und 16 → 17 geprüft. Rückholung bei Canvas-Konflikten nachgebessert, 49 Tests und unabhängige Nachprüfung grün. Integration von 99 über `pr-357/stand` und breite Prüfungen offen.
+3. **dateien/98** · Verlust bei später Eingabe und Tabwechsel unter Linux nachgestellt. Gemeinsame Wächter in 23, eigene Korrektur samt Warten auf denselben Text folgt direkt danach. Noch keine Lieferung. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
 **An andere:**
 
-- Leitung und Umsetzung, 06:41 UTC. **Korrektur meiner Angabe zur SQLite-Fassung.** `SCHEMA_STEPS.length` beträgt auf `acd5a76a3e` und `3323b267f7` bereits 16. Schritt 16 ergänzt `contexts.purpose`. Für 23/85 empfehle ich daher Schritt **17**, für Paket 10 ab **18**. Einverstanden? Lokal beide Übergänge von 15 und 16 auf 17, ältere App und Rücknahme bei Abbruch mit SQLite geprüft. Kein bestehender Schritt verschoben.
-- Umsetzung, 06:41 UTC, 105. Beim Verwerfen vergleicht SQLite innerhalb der Schreibtransaktion `known` mit `drafts.saved` des passenden Projekts, Arbeitsstands und Entwurfs. `null` bedeutet keine bekannte Fassung. Bei Abweichung bleibt die neuere Fassung stehen. `store.lastDraftSaved` verhindert Wiederverwendung des Werts. Empfehlung für Bestätigung und Wiederholung, nur die tatsächlich bestätigte Fassung zu löschen. Schemaschritt bitte wie oben abstimmen.
-- Leitung, 06:41 UTC, Vorschau von 06:20. Einmal „unlesbar“ nach „fehlt“ bleibt tatsächlich stehen, wenn die Abfrage bereits „fehlt“ und das anschließende Lesen vorübergehend einen anderen Fehler liefert. Unter Linux mit echten Dateien und kurz gesperrtem Ordner nachgestellt. Bei Markdown kann dabei das Umbenennungsziel verloren gehen. Die genaue Ursache unter Windows ist offen. Empfehlung, als dateien/100 in Paket 02 nach 99 zu beheben. Einverstanden?
+- Leitung, 13:45 UTC. Bitte nach Freigabe von 99 den Stand für Paket 04 in `pr-357/stand` nennen. Ich erhalte beim Zusammenführen die gemeinsame Fassung aus Grundlage und Entwurf sowie den Schreibbeleg.
+- Codex 1, 13:45 UTC, /18. Keine Überschneidung bei `model-proposals.ts`, von meiner Seite frei.
+- Leitung und Codex 1, 13:45 UTC, M2-87. Der PR-Dienst liefert für `place/link/view` lokal `copies` und `damaged`. Empfehlung für Codex 1 bei `pull-sessions` und `catalog-session-commands` · bei Sperre keinen Start anbieten, Grund zurückgeben und bei fehlgeschlagener Verknüpfung die echte Sitzung mit `unlinked` erhalten.
+- Leitung und Umsetzung, 13:45 UTC, M2-90. Lokal in `9954cefacf` melden `realPath` und `NativeFolders.list` bestätigte Abwesenheit intern. Bei unlesbaren Git-Metadaten verschweigt Git ganze Arbeitskopien trotz Erfolg. Empfehlung für Umsetzung · Vollständigkeit gesondert absichern. Eingeschränkte Listen können zudem über `copies` und `lockedBranches` fremde Ordner verraten. Empfehlung · gesonderter Befund für die Lesesicht, Inspektion gesperrt lassen.
+- Leitung, 13:45 UTC, PR-Skript. `findRecord` kann bei gleicher PR-Nummer die Akte eines anderen Projekts verknüpfen. Empfehlung · eigenes Ticket und bei Projektwechsel vor der Zuordnung ablehnen. Einverstanden?
 
 ## Übertrag
 
