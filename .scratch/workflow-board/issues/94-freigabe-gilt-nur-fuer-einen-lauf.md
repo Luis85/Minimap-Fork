@@ -21,6 +21,7 @@ Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung er
   - Prüfung: critical · Test mit Neustart nach der Antwort und vor dem Schritt dahinter · manual
   - Beleg: test · tests/unit/main/workflows/triggers/decision-once.test.ts: Neustart nach der Antwort und vor dem Schritt dahinter, während ein zweiter Lauf wartet · 38b7f127da
   - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: genutzte Antwort bleibt nach der Frist gültig, auch nach einem Neustart (E332) · b011f990b3
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: ebenso, wenn vor der Frist noch eigener Text oder eine neue Fassung kam, mit Absturz und ohne · 1f389f276
 - [x] Der wartende Lauf hängt nicht fest: Eine neue oder korrigierte Antwort gibt ihn frei, und seine Anzeige sagt, worauf er wartet.
   - Prüfung: standard · Test am Monitor; Sichtprüfung in der laufenden App · manual
   - Beleg: test · tests/unit/main/app/workflow-release-again.test.ts: von der Route des Fensters bis zum freigegebenen Lauf, echtes Buch der Fragen; tests/unit/main/workflows/triggers/decision-once.test.ts am Monitor · 5f3bd28813
