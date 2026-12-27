@@ -186,3 +186,92 @@ describe('Whiteboard: laufendes Speichern', () => {
     expect(word()).toBe('Nicht gespeichert')
   })
 })
+
+describe('Whiteboard: weitere Eingaben beim Schließen des Fensters', () => {
+  async function typeNote({ surface, wrapper }: Awaited<ReturnType<typeof withFiles>>, text: string) {
+    await surface.trigger('dblclick', { clientX: 5, clientY: 5 })
+    await flushPromises()
+    const field = wrapper.get<HTMLTextAreaElement>('textarea')
+    await field.setValue(text)
+    expect(document.activeElement).toBe(field.element)
+    expect(field.element.value).toBe(text)
+  }
+
+  async function blankBesideSavingPage() {
+    const slow = slowSaves()
+    const host = await withFiles({}, { save: slow.save })
+    await host.drag([0, 0], [50, 50])
+    await host.press('s', save)
+    await flushPromises()
+    expect(slow.requests[0]?.target).toMatchObject({ kind: 'page' })
+    await host.press('Escape')
+    await flushPromises()
+    expect(host.store.shown).toBe(false)
+    host.store.openBlank()
+    await flushPromises()
+    expect(host.strokes()).toHaveLength(0)
+    return { ...host, slow }
+  }
+
+  it.each(['ohne Eingabe', 'mit Strich', 'mit erster Notiz'])(
+    'eine Seite schreibt noch, die leere Fläche bleibt offen bei neuer Eingabe (%s)',
+    async (input) => {
+      const host = await blankBesideSavingPage()
+      const { leaveWindow, slow, drag, editing, store, answer } = host
+      const allowed = leaveWindow()
+      await flushPromises()
+      expect(allowed()).toEqual([])
+      if (input === 'mit Strich') {
+        await drag([0, 0], [70, 70])
+        expect(store.boardOf('blank')?.strokes).toHaveLength(1)
+      }
+      if (input === 'mit erster Notiz') {
+        await typeNote(host, 'Später')
+        expect(store.boardOf('blank')).toBeUndefined()
+      }
+      await slow.finish(entry('Sessions'))
+      expect(editing.asking).toBeUndefined()
+      expect(allowed()).toEqual([input === 'ohne Eingabe'])
+      if (input === 'ohne Eingabe') return
+      const next = leaveWindow()
+      await flushPromises()
+      expect(editing.asking).toBeDefined()
+      await answer('cancel')
+      expect(next()).toEqual([false])
+      if (input === 'mit erster Notiz') expect(store.boardOf('blank')?.notes[0]?.text).toBe('Später')
+    }
+  )
+
+  it('nach „Verwerfen“ gilt ein neuer Strich auch während der Wiederholung einer gescheiterten Sicherung', async () => {
+    const { leaveWindow, slow, drag, answer, strokes } = await blankBesideSavingPage()
+    await drag([0, 0], [70, 70])
+    const allowed = leaveWindow()
+    await flushPromises()
+    await answer('discard')
+    await slow.finish({ reason: 'no-space' })
+    await answer('save')
+    expect(slow.requests).toHaveLength(2)
+    await drag([0, 0], [90, 90])
+    await slow.finish(entry('Sessions'))
+    expect(strokes()).toHaveLength(2)
+    expect(allowed()).toEqual([false])
+  })
+
+  it.each([false, true])(
+    '„Speichern“ übernimmt eine offene Notiz, weitere Eingabe während des Schreibens: %s',
+    async (later) => {
+      const slow = slowSaves()
+      const host = await withFiles({ sketch: { file: entry('Skizze'), board: board() } }, { save: slow.save })
+      await host.pick('Skizze')
+      await typeNote(host, 'Vorher')
+      const allowed = host.leaveWindow()
+      await flushPromises()
+      await host.answer('save')
+      expect(host.wrapper.find('dialog').exists()).toBe(false)
+      expect(slow.requests[0]?.board.notes.map(({ text }) => text)).toEqual(['Vorher'])
+      if (later) await typeNote(host, 'Nachher')
+      await slow.finish(entry('Skizze', { version: 'v2' }))
+      expect(allowed()).toEqual([!later])
+    }
+  )
+})

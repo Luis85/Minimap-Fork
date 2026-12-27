@@ -77,17 +77,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return write(drawing, base ? { ...target, base: plain(base) } : target)
   }
 
-  /** Nimmt die Zustimmung zum Schließen des Fensters zurück. */
-  let revoke: (() => void) | undefined
+  /** Jede Prüfung gilt nur bis zur nächsten Eingabe, die sie nicht mehr berücksichtigt. */
+  let leaving: { revoke: () => void; surfaceChecked: boolean; savesChecked: boolean } | undefined
   function withdraw(): void {
-    revoke?.()
-    revoke = undefined
+    leaving?.revoke()
+    leaving = undefined
   }
 
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
   function save(drawing: Drawing, run: Attempt['run']): Promise<boolean> {
-    // Das Fenster hat auf dieses Sichern nicht gewartet.
-    withdraw()
+    // Auf eine Wiederholung nach einem Fehler wartet das Fenster noch selbst.
+    if (leaving?.savesChecked) withdraw()
     const before = running.get(drawing)
     const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
@@ -149,12 +149,15 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
   editing.addLeaveCheck(
     async (invalidate, acknowledge) => {
-      revoke = undefined
+      // Die Fläche übernimmt die offene Notiz sofort. Was danach im Textfeld entsteht, fehlt in der Zeichnung.
+      const current = { revoke: invalidate, surfaceChecked: false, savesChecked: false }
+      leaving = current
       acknowledge()
       if (surface && !(await surface.confirmLeave())) return false
+      current.surfaceChecked = true
       if (!(await finishRunning())) return false
-      revoke = invalidate
-      return true
+      current.savesChecked = true
+      return leaving === current
     },
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
     () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
@@ -189,7 +192,13 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     return choice === 'discard'
   })
-  watch(() => store.boardOf(BLANK_PAGE), withdraw, { flush: 'sync' })
+  watch(
+    () => store.boardOf(BLANK_PAGE),
+    () => {
+      if (leaving?.surfaceChecked) withdraw()
+    },
+    { flush: 'sync' }
+  )
 
   watch(
     () => new Map(unsavedPages().map((drawing) => [drawing, drawing.board])),
