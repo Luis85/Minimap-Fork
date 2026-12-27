@@ -39,7 +39,13 @@ export interface RemotePulls {
   /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
   sessions(id: string): Promise<RemotePullSessions | undefined>
 }
+/** Nur im Speicher eines Profils. Kein Token und kein Auftragstext. */
+export interface CommandReceipt {
+  fingerprint: string
+  result?: RemoteReceipt | 'expired'
+}
 export interface RemoteChat {
+  receipts?: Map<string, CommandReceipt>
   withToken(token: string): RemoteChat
   /** Bereits vom Server abgewiesen. Das Tor protokolliert den Versuch ohne Ausführung. */
   refused(input: RemoteStart | RemoteAction): Promise<void>
