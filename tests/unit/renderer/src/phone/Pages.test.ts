@@ -50,7 +50,7 @@ async function tap(target: { trigger(event: string): Promise<void> }): Promise<v
 }
 /** Ein Bericht, der sein Ticket und einen Pull Request nennt. */
 function addReport() {
-  const pull = computer.addPull({ id: 'p', number: 12, title: 'CSV-Export', projectId: PROJECT })
+  const pull = computer.addPull({ id: 'p', number: 12, title: 'CSV-Export' })
   const view = { description: '', author: 'kim', assignees: [], branch: 'csv', base: 'main' }
   computer.pullViews.set('p', { row: pull, view: { ...view, tickets: { items: [], total: 0 } } })
   const row = computer.pages.add(

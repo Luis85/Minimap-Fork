@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import type { RemoteAction } from '@src/shared/remote'
+import type { RemoteAction, RemoteView } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
@@ -63,7 +63,7 @@ it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet 
   await meter(page).trigger('click')
   expect(page.get('dialog').text()).toMatch(/ca\. 96\s%/)
   expect(page.get('dialog').text()).toContain('Geschätzt · Fast voll')
-  const arcs = async (next: typeof view.context) => {
+  const arcs = async (next: RemoteView['context']) => {
     view.context = next
     computer.changed()
     await settle(1_000)

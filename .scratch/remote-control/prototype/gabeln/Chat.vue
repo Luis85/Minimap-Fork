@@ -66,6 +66,7 @@ function beantworte(): void {
         </button>
         <ContextMeter
           :context="{ used: 46000, limit: 200000, fraction: 0.23, current: true, level: 0 }"
+          measured
           :open="false"
         />
       </template>
