@@ -67,12 +67,9 @@ export function usePrChange() {
   )
   /** `from`: wo der Nutzer gehandelt hat, wenn davor schon auf etwas zu warten war. */
   async function change(action: PrAction, from = document.activeElement) {
-    const selected = store.selection
     const done = await store.change(action, problem, damage)
-    if (done) return true
-    if (selected !== store.selection && !problem.value) return false
-    // Ohne Grund lief schon etwas anderes.
-    problem.value ??= 'busy'
+    // Eine verworfene Antwort hat hier weder eine Meldung noch einen Fokuswechsel zur Folge.
+    if (done || !problem.value) return done
     await nextTick()
     const lost = !document.activeElement || document.activeElement === document.body
     if (lost && from instanceof HTMLElement) from.focus({ preventScroll: true })

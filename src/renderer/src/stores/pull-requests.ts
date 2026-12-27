@@ -158,9 +158,12 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   }
   /** `place` nimmt den Grund einer Ablehnung, wo er neben der Bedienung steht (`usePrChange`), sonst der Kopf der Seite. */
   async function change(action: PrAction, place?: Ref<PrReason | undefined>, damage?: Ref<PrChangeDamage | undefined>) {
-    if (!snapshot.value || saving.value || loading.value) return false
+    if (!snapshot.value || saving.value || loading.value) {
+      if (place !== undefined) place.value = snapshot.value ? 'busy' : 'unavailable'
+      return false
+    }
     const opened = selection.value
-    const listed = read
+    const { revision } = snapshot.value
     const reason = place ?? problem
     const detail = damage ?? changeDamage
     saving.value = true
@@ -168,12 +171,16 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     problem.value = undefined
     changeDamage.value = undefined
     try {
-      const reply = await requestClient(api).change({ revision: snapshot.value.revision, action })
+      const reply = await requestClient(api).change({ revision, action })
       if ('reason' in reply) {
         if (reply.reason === 'damaged' && reply.damage) {
-          if (opened !== selection.value || listed !== read || !('id' in action) || action.id !== id.value) return false
-          detail.value = reply.damage
-          if (place !== undefined) reason.value = reply.reason
+          if (opened !== selection.value || !('id' in action) || action.id !== id.value) return false
+          // Ein neuer Abruf kann denselben Stand liefern. Nur zu ihm gehören Datei und Feld der Ablehnung.
+          if (revision !== snapshot.value?.revision) reason.value = 'stale'
+          else {
+            detail.value = reply.damage
+            if (place !== undefined) reason.value = reply.reason
+          }
         } else reason.value = reply.reason
         return false
       }

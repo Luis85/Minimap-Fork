@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 0702becf258701acec8ded620777f18800012e4cec9fe12f82446e9a8036167d
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2db039ff026dd5977cef77e9eb0935cb6f10e24af2b37c2b4355d4049078becb
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12115,7 +12115,10 @@ function hasNumber(root) {
 	}
 	return false;
 }
-/** Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde. */
+/**
+* Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde.
+* `$` bezeichnet die Wurzel des Kopfs, wenn es kein übergeordnetes Feld gibt.
+*/
 function recordNumberKey({ contents }) {
 	const entries = [{
 		node: contents,
@@ -12128,7 +12131,7 @@ function recordNumberKey({ contents }) {
 		});
 		if (!(0, import_dist.isMap)(node)) continue;
 		for (const { key, value } of node.items) {
-			if ((0, import_dist.isCollection)(key) && hasNumber(key)) return field || "Kopf";
+			if ((0, import_dist.isCollection)(key) && hasNumber(key)) return field || "$";
 			const name = (0, import_dist.isScalar)(key) ? String(key.value) : "";
 			entries.push({
 				node: value,

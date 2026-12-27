@@ -107,14 +107,17 @@ function hasNumber(root: unknown): boolean {
   return false
 }
 
-/** Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde. */
+/**
+ * Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde.
+ * `$` bezeichnet die Wurzel des Kopfs, wenn es kein übergeordnetes Feld gibt.
+ */
 export function recordNumberKey({ contents }: Document): string | undefined {
   const entries: { node: unknown; field: string }[] = [{ node: contents, field: '' }]
   for (const { node, field } of entries) {
     if (isSeq(node)) for (const item of node.items) entries.push({ node: item, field })
     if (!isMap(node)) continue
     for (const { key, value } of node.items) {
-      if (isCollection(key) && hasNumber(key)) return field || 'Kopf'
+      if (isCollection(key) && hasNumber(key)) return field || '$'
       const name = isScalar(key) ? String(key.value) : ''
       entries.push({ node: value, field: field && name ? `${field}.${name}` : field || name })
     }

@@ -105,15 +105,15 @@ function refusalOf(w: Workspace, p: PullRequest, action: PrAction): PrRefusal | 
   const writes = ['edit', 'stage', 'assign', 'dependencies', 'publish'].includes(action.kind)
   if (!source || !(remote ? !writesRemote(remote) : writes)) return undefined
   const links = action.kind === 'publish' || remote?.op === 'pair'
-  const item = plannedLink(recordItem(p, source.item), action, w.view.platform)
+  const stored = recordItem(p, source.item)
+  // Beim Lösen entfällt der Azure-Block. Wie beim Speichern zählt auch ein erst im Abgleich erkannter Merge.
+  const item =
+    remote?.op === 'unpair' ? { ...stored, ...unpaired(w.state, p) } : plannedLink(stored, action, w.view.platform)
   const text = recordText(item, source, links ? LINK_ROOM : 0)
   if (!('reason' in text)) return undefined
   const { reason, field } = text
   if (field === undefined) return { reason }
-  return {
-    reason,
-    damage: { kind: 'not-kept', file: source.path, field }
-  }
+  return { reason, damage: { kind: 'not-kept', file: source.path, field } }
 }
 
 /** Was Koppeln, Lösen und Holen der Beschreibung am Stand der Plattform in der Akte ändern; `p`: der Stand davor. */
