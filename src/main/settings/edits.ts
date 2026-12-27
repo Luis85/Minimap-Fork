@@ -34,12 +34,14 @@ function orderOf(key: SettingKey, { folder }: Partial<Leaf>): readonly unknown[]
 
 /**
  * Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. Bei
- * `lists` ist `folder` das Feld und `name` ein Eintrag seiner Liste.
+ * `lists` ist `folder` das Feld, `name` ein Eintrag seiner Liste und `at` seine Stelle darin; ohne
+ * steht er am Ende, auch hinter dem, was inzwischen jemand anders ergänzte.
  */
 interface Leaf {
   readonly folder?: string
   readonly name?: string
   readonly value: unknown
+  readonly at?: number
 }
 type Leaves = ReadonlyMap<string, Leaf>
 export type Edits = { readonly whole: unknown } | { readonly leaves: Leaves }
@@ -62,10 +64,10 @@ export function createEdits(idOf: (folder: string) => string) {
     if (TABLES[key] === 'names') return new Map(namesIn(value))
     if (TABLES[key] === 'lists')
       return new Map(
-        Object.entries(asObject(value)).flatMap(([field, list]) =>
-          (list as readonly string[]).map((name) => [
+        Object.entries(asObject(value) as Record<string, readonly string[]>).flatMap(([field, list]) =>
+          list.map((name, at) => [
             JSON.stringify([field, name]),
-            { folder: field, name, value: true }
+            { folder: field, name, value: true, ...(at < list.length - 1 && { at }) }
           ])
         )
       )
@@ -118,13 +120,27 @@ export function createEdits(idOf: (folder: string) => string) {
     const all = [...leaves.values()]
     const names = (inside: readonly Leaf[]) => Object.fromEntries(inside.map(({ name, value }) => [name, value]))
     if (TABLES[key] === 'names') return names(all)
-    if (TABLES[key] === 'lists') {
-      const listed = (field: string) => all.flatMap(({ folder, name }) => (folder === field && name ? [name] : []))
-      return { patterns: listed('patterns'), exceptions: listed('exceptions') }
-    }
     const entries = all.filter(isEntry).map(({ folder }) => folder as string)
     const inside = (folder: string) => all.filter((one) => !isEntry(one) && idOf(one.folder as string) === idOf(folder))
     return Object.fromEntries(entries.map((folder) => [folder, names(inside(folder))]))
+  }
+
+  /**
+   * Listen mit den Änderungen: Erst geht, was entfernt ist, dann kommt jeder neue Eintrag an die Stelle, an der ihn der
+   * Wählende sah. So bleibt ein geänderter in seiner Zeile, und die Vorgabe steht wieder in ihrer Folge.
+   */
+  function patchedLists(stored: unknown, leaves: Leaves): unknown {
+    const changes = [...leaves.values()]
+    const added = changes
+      .filter(({ value }) => value !== undefined)
+      .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || 0)
+    const listed = Object.entries(asObject(stored)).map(([field, names]) => {
+      const isGone = (name: string) => changes.some((one) => one.folder === field && one.name === name)
+      const list = (names as readonly string[]).filter((name) => !isGone(name))
+      for (const { folder, name, at = list.length } of added) if (folder === field && name) list.splice(at, 0, name)
+      return [field, list]
+    })
+    return Object.fromEntries(listed)
   }
 
   /**
@@ -133,12 +149,12 @@ export function createEdits(idOf: (folder: string) => string) {
    */
   function patched(key: SettingKey, stored: unknown, edits: Edits): unknown {
     if ('whole' in edits) return edits.whole
+    if (TABLES[key] === 'lists') return patchedLists(stored, edits.leaves)
     const merged = new Map(leavesOf(key, stored))
     for (const [id, leaf] of edits.leaves) {
       const { folder, value } = leaf
       if (isEntry(leaf) && value === undefined) continue
-      if (TABLES[key] !== 'lists' && folder !== undefined && !merged.has(entryId(folder)))
-        merged.set(entryId(folder), { folder, value: true })
+      if (folder !== undefined && !merged.has(entryId(folder))) merged.set(entryId(folder), { folder, value: true })
       if (value === undefined) merged.delete(id)
       else merged.set(id, leaf)
     }

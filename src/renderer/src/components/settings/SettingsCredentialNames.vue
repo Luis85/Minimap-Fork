@@ -98,6 +98,17 @@ const remove = (index: number) =>
 </template>
 
 <style scoped>
+/* Eine Spalte für alle Knöpfe: „Hinzufügen“ ist breiter als „Entfernen“, die Felder enden trotzdem gleich. */
+.credential-names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+
+.credential-names > * {
+  grid-column: 1 / -1;
+}
+
 .credential-names-title {
   margin: 14px 0 6px;
   font-weight: 600;
@@ -105,9 +116,9 @@ const remove = (index: number) =>
 
 .credential-name {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 4px 8px;
+  row-gap: 4px;
   padding: 3px 0;
 }
 
@@ -115,6 +126,10 @@ const remove = (index: number) =>
   min-width: 0;
   margin: 0;
   font-family: var(--mono);
+}
+
+.credential-name .button {
+  justify-self: end;
 }
 
 .credential-preset,

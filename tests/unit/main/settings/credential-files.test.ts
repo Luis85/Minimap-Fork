@@ -63,6 +63,16 @@ describe('wer sie ändert', () => {
   })
 })
 
+it('ein geänderter Eintrag bleibt an seiner Stelle, und die Vorgabe steht danach in ihrer Folge', () => {
+  const settings = profile.start()
+  const { patterns, exceptions } = CREDENTIAL_FILES
+  const changed = ['*.env', ...patterns.slice(1, 10), 'geheim.txt']
+  choose(settings, { patterns: changed, exceptions: ['a.pem', ...exceptions] })
+  expect(listed()).toEqual({ patterns: changed, exceptions: ['a.pem', ...exceptions] })
+  choose(settings, CREDENTIAL_FILES)
+  expect(listed()).toEqual(CREDENTIAL_FILES)
+})
+
 describe('zwei Minimap mit demselben Profil', () => {
   it('eine Änderung gilt im anderen ab der nächsten Frage', () => {
     const [one, other] = [profile.start(), profile.start()]
