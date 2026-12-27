@@ -68,14 +68,15 @@ describe('Agentenprofile im Kern', () => {
     expect(readProfile('kein Frontmatter')).toEqual({ reason: 'invalid-frontmatter' })
   })
 
-  it('verwechselt Projektagenten nicht mit aktivierten Rollen und lässt den Journalordner allein frei', async () => {
+  it('unterscheidet ein Ordnerprofil von einem reinen Journalordner und lehnt Doppelungen ab', async () => {
     const agents = join(root, '.minimap', 'agents')
     const own = join(agents, 'assistant')
     await mkdir(join(own, 'journal'), { recursive: true })
     const read = () => readAgentProfile(environmentFiles, root, 'assistant')
     expect(await read()).toEqual({ reason: 'missing' })
     await writeFile(join(own, 'profile.md'), 'defekt')
-    expect(await read()).toEqual({ reason: 'invalid-fields' })
+    expect(await read()).toMatchObject({ ok: true })
+    expect(await read()).not.toHaveProperty('profile')
     await writeFile(join(agents, 'assistant.md'), reviewer.replace('id: reviewer', 'id: assistant'))
     expect(await read()).toEqual({ reason: 'invalid-fields' })
   })

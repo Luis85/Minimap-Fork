@@ -130,7 +130,7 @@ describe('Lokaler Austausch von Inbox-Inhalten', { timeout: 30000 }, () => {
     expect(await send({ kind: 'templates' }, other)).toMatchObject({ state: 'templates', items: [{ id: 'reviewer' }] })
     expect(await readdir(other)).toEqual([])
     expect(await apply({ kind: 'activate', id: 'reviewer' }, other)).toMatchObject({ state: 'done' })
-    const saved = await readFile(join(other, '.minimap', 'agents', 'reviewer.md'), 'utf8')
+    const saved = await readFile(join(other, '.minimap', 'agents', 'reviewer', 'profile.md'), 'utf8')
     expect(readProfile(saved)).toMatchObject({
       capabilityProfile: 'read-only',
       activation: 'manual',

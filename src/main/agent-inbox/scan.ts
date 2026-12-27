@@ -1,9 +1,10 @@
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { inboxIdSchema, type InboxDiagnostic, type InboxMessage, type Thread } from '../../shared/agent-inbox/model'
-import type { AgentProfile } from '../../shared/agent-profiles/model'
+import { profileIdSchema, type AgentProfile } from '../../shared/agent-profiles/model'
 import { profileIdOf, readProfileFile } from '../../shared/agent-profiles/read'
 import type { EnvironmentFiles, FolderEntry, Refused } from '../ports/environment-files'
+import { locateProfile } from '../agent-profiles'
 import { readMessage, readThread } from './markdown'
 
 const metadataDir = childEntry(ROOT_ENTRY, '.minimap')
@@ -34,7 +35,11 @@ export function hasDeliveryRequests(threads: InboxScan['threads']) {
 /** Ob das Projekt ein Profil mit dieser Kennung hat, auch ein unlesbares. */
 export function ownsProfile({ profiles, diagnostics }: Pick<InboxScan, 'profiles' | 'diagnostics'>, id: string) {
   const entry = childEntry(profileDir, id + '.md')
-  return profiles.some((profile) => profile.id === id) || diagnostics.some((problem) => problem.entry === entry)
+  const own = childEntry(profileDir, id, 'profile.md')
+  return (
+    profiles.some((profile) => profile.id === id) ||
+    diagnostics.some((problem) => problem.entry === entry || problem.entry === own)
+  )
 }
 
 type ReadFiles = Pick<EnvironmentFiles, 'kind' | 'list' | 'childNames' | 'readText' | 'checkReference'>
@@ -130,14 +135,25 @@ class Scan {
     return true
   }
 
-  async profile(found: FolderEntry): Promise<void> {
-    const entry = childEntry(profileDir, found.name)
+  async profile(name: string): Promise<void> {
+    const entry = childEntry(profileDir, name)
     if (!entry) return
-    if (!profileIdOf(found.name)) {
+    const id = profileIdOf(name)
+    if (!id) {
       this.problem(entry, 'profile', 'id-mismatch')
       return
     }
-    const profile = await this.read<AgentProfile>(entry, 'profile', found, (text) => readProfileFile(found.name, text))
+    const location = await locateProfile(this.files, this.root, id)
+    if ('reason' in location) {
+      if (location.reason !== 'missing') this.problem(entry, 'profile', location.reason)
+      return
+    }
+    const profile = await this.read<AgentProfile>(location.entry, 'profile', { name, kind: 'file' }, (text) => {
+      const parsed = readProfileFile(name, text)
+      if (!('reason' in parsed) && location.folder && parsed.schemaVersion !== 2)
+        return { reason: 'unsupported-version' }
+      return parsed
+    })
     if (profile) this.result.profiles.push(profile.value)
   }
 
@@ -340,8 +356,13 @@ export async function scanProfiles(files: ReadFiles, root: AbsolutePath, only?: 
   const scan = new Scan(files, root)
   const metadata = await scan.folder(metadataDir)
   if (metadata.some(({ name }) => name === 'agents')) {
-    for (const entry of filesWithSuffix(await scan.folder(profileDir))) {
-      if (!only || only.includes('agent:' + entry.name.slice(0, -3))) await scan.profile(entry)
+    const entries = await scan.folder(profileDir)
+    const names = new Set(filesWithSuffix(entries).map(({ name }) => name))
+    for (const { kind, name } of entries) {
+      if (kind === 'folder' && v.is(profileIdSchema, name)) names.add(name + '.md')
+    }
+    for (const name of names) {
+      if (!only || only.includes('agent:' + name.slice(0, -3))) await scan.profile(name)
     }
   }
   return { scan, metadata }

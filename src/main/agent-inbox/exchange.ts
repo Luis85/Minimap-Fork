@@ -8,7 +8,6 @@ import {
   type ExchangeCommand,
   type ExchangeResult
 } from '../../shared/agent-inbox/exchange'
-import { agentProfileFile } from '../../shared/agent-profiles/files'
 import type { InboxProfile } from '../ports/inbox-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxCoordinator } from './coordinator'
@@ -152,9 +151,9 @@ async function activate(
   items: GlobalTemplate[]
 ): Promise<ExchangeResult> {
   const template = items.find((t) => t.id === command.id)
-  const entry = agentProfileFile(command.id)
-  if (!template || !entry) return invalid
-  if (!(await absent(work, entry))) return exists
+  if (!template) return invalid
+  const current = await readAgentProfile(work.files, work.root, command.id)
+  if (!('reason' in current) || current.reason !== 'missing') return exists
   const preview = approval(work, command, template, template.name, 0, false, template.body)
   if (preview) return preview
   const { id, ...fields } = template

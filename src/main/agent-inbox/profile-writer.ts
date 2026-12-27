@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import { stringify } from 'yaml'
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../shared/brands'
+import { childEntry, type AbsolutePath } from '../../shared/brands'
 import { coversCapability } from '../../shared/agent-provider'
-import { agentProfileFile } from '../../shared/agent-profiles/files'
+import { agentProfileDir, agentProfileFile } from '../../shared/agent-profiles/files'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import {
   inboxProfileId,
@@ -18,10 +18,10 @@ import { isRecord } from '../../shared/util/as-object'
 import { readYamlHead } from '../../shared/yaml-head'
 import { patchYamlHead } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { profileFolder, profileWithId as sameProfile, readAgentProfile } from '../agent-profiles'
+import { locateProfile, profileFolder, profileWithId as sameProfile, readAgentProfile } from '../agent-profiles'
 import { readDocument } from './markdown'
 
-type InboxProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update'>
+type InboxProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
 const limits = { maxBytes: 65_536 }
 
 function headFor(
@@ -34,7 +34,7 @@ function headFor(
   const mailbox = provider === 'mailbox'
   return {
     ...previous,
-    schema_version: previous['schema_version'] ?? (fields.provider ? 2 : 1),
+    schema_version: previous['schema_version'] ?? 2,
     id,
     name: fields.name,
     description: fields.description,
@@ -134,7 +134,9 @@ export async function previewInboxProfile(
   if (command.kind === 'edit') {
     const opened = await readAgentProfile(files, root, id)
     if ('reason' in opened) return opened
-    const read = await files.readText(root, entry, limits)
+    const location = await locateProfile(files, root, id)
+    if ('reason' in location) return { reason: 'changed' }
+    const read = await files.readText(root, location.entry, limits)
     if ('reason' in read) return read
     if (read.version !== command.version || opened.version !== command.version) return { reason: 'changed' }
     old = read.text
@@ -142,6 +144,28 @@ export async function previewInboxProfile(
   const next = revisedProfile(command, root, id, old)
   if (next.reason) return { reason: next.reason }
   return { ok: true, id, markdown: next.content, approval: next.approval }
+}
+
+/** Neue Agenten entstehen als Ordner, bestehende Einzeldateien bleiben an ihrem Ort (E48, E154). */
+async function createProfile(
+  files: InboxProfileFiles,
+  root: AbsolutePath,
+  id: string,
+  command: InboxProfileWrite
+): Promise<InboxProfileWriteResult> {
+  const revision = revisedProfile(command, root, id, undefined)
+  if ('reason' in revision) return { reason: revision.reason }
+  if (revision.approval && revision.approval !== command.approval) return { reason: 'denied' }
+  const own = childEntry(agentProfileDir, id)
+  if (!own) return { reason: 'invalid-fields' }
+  const created = await files.makeFolder(root, own)
+  if (typeof created !== 'string') return created
+  if (created === 'exists' && (await files.kind(root, own, { follow: false })) !== 'folder')
+    return { reason: 'outside' }
+  const ignored = await files.createExclusive(root, childEntry(own, '.gitignore'), 'journal/\nwork/\n')
+  if ('reason' in ignored && ignored.reason !== 'exists') return ignored
+  const saved = await files.createExclusive(root, childEntry(own, 'profile.md'), revision.content)
+  return 'reason' in saved ? saved : { ok: true, id }
 }
 
 export async function saveInboxProfile(
@@ -160,15 +184,23 @@ export async function saveInboxProfile(
 
   const folder = await profileFolder(files, root, command.kind === 'new')
   if (folder) return folder
-  const kind = await files.kind(root, entry, { follow: false })
-  if (typeof kind === 'string' && kind !== 'file') return { reason: kind === 'link' ? 'outside' : 'not-a-file' }
-  if (typeof kind !== 'string' && kind.reason !== 'missing') return kind
+  const location = await locateProfile(files, root, id)
+  if (command.kind === 'new') {
+    if (!('reason' in location) || location.reason === 'duplicate-id') return { reason: 'exists' }
+    if (location.reason !== 'missing') return { reason: location.reason }
+    return createProfile(files, root, id, command)
+  }
+  if ('reason' in location) return { reason: location.reason === 'duplicate-id' ? 'invalid-fields' : location.reason }
 
   let refusal: 'too-large' | 'invalid-fields' | 'denied' | undefined
   const result = await files.update(
     root,
-    entry,
+    location.entry,
     (old) => {
+      if (location.folder && sameProfile(old, id)?.schemaVersion !== 2) {
+        refusal = 'invalid-fields'
+        return undefined
+      }
       const revision = revisedProfile(command, root, id, old)
       if ('reason' in revision) {
         refusal = revision.reason
@@ -180,7 +212,7 @@ export async function saveInboxProfile(
       }
       return revision.content
     },
-    { ...limits, expect: command.kind === 'new' ? 'absent' : { version: command.version } }
+    { ...limits, expect: { version: command.version } }
   )
   if (refusal) return { reason: refusal }
   return 'reason' in result ? result : { ok: true, id }

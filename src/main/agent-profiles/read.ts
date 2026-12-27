@@ -52,16 +52,39 @@ export function profileWithId(text: string, id: string): AgentProfile | undefine
   return 'reason' in profile || profile.id !== id ? undefined : profile
 }
 
-/** Der Ordner eines Journals allein belegt keine Adresse. Ein Ordnerprofil dagegen gehört dem Projekt,
- * auch wenn es fehlerhaft ist. Es darf nicht neben einer alten Rolle oder als mitgelieferter Agent laufen. */
-async function hasFolderProfile(files: ProfileFiles, root: AbsolutePath, id: string) {
+type Location = { entry: EntryPath; folder: boolean } | Refused | { reason: 'duplicate-id' | 'invalid-fields' }
+
+/** Ein Journal allein belegt keine Adresse. Die Profilformen schließen einander dagegen aus (E48). */
+export async function locateProfile(
+  files: Pick<EnvironmentFiles, 'kind'>,
+  root: AbsolutePath,
+  id: string
+): Promise<Location> {
+  const flat = agentProfileFile(id)
   const own = childEntry(agentProfileDir, id)
-  if (!own) return false
-  const kind = await files.kind(root, own, { follow: false })
-  if (typeof kind !== 'string') return kind.reason !== 'missing'
-  if (kind !== 'folder') return kind === 'link'
-  const profile = await files.kind(root, childEntry(own, 'profile.md'), { follow: false })
-  return typeof profile === 'string' || profile.reason !== 'missing'
+  if (!flat || !own || !v.is(profileIdSchema, id)) return { reason: 'invalid-fields' }
+  const old = await filePresent(files, root, flat)
+  if (typeof old !== 'boolean') return old
+  const folder = await files.kind(root, own, { follow: false })
+  if (folder === 'link') return { reason: 'outside' }
+  if (typeof folder !== 'string' && folder.reason !== 'missing') return folder
+  if (folder === 'folder') {
+    const entry = childEntry(own, 'profile.md')
+    const present = await filePresent(files, root, entry)
+    if (typeof present !== 'boolean') return present
+    if (present) return old ? { reason: 'duplicate-id' } : { entry, folder: true }
+  }
+  return old ? { entry: flat, folder: false } : { reason: 'missing' }
+}
+
+async function filePresent(
+  files: Pick<EnvironmentFiles, 'kind'>,
+  root: AbsolutePath,
+  entry: EntryPath
+): Promise<boolean | Refused> {
+  const kind = await files.kind(root, entry, { follow: false })
+  if (typeof kind !== 'string') return kind.reason === 'missing' ? false : kind
+  return kind === 'file' ? true : { reason: kind === 'link' ? 'outside' : 'not-a-file' }
 }
 
 /** Das Profil `id`; seine Rolle geht in Aufträge, darum liegt Minimaps Datenordner für jeden außerhalb (agenten-zugriff/65). */
@@ -71,17 +94,14 @@ export async function readAgentProfile(
   id: string
 ): Promise<ProfileOpenResult> {
   const files = agentView(given)
-  const entry = v.is(profileIdSchema, id) ? agentProfileFile(id) : undefined
-  if (!entry) return { reason: 'invalid-fields' }
+  if (!v.is(profileIdSchema, id)) return { reason: 'invalid-fields' }
   const folder = await profileFolder(files, root, false)
   if (folder) return folder
-  if (await hasFolderProfile(files, root, id)) return { reason: 'invalid-fields' }
-  const kind = await files.kind(root, entry, { follow: false })
-  if (typeof kind !== 'string') return kind
-  if (kind !== 'file') return { reason: kind === 'link' ? 'outside' : 'not-a-file' }
-
-  const read = await files.readText(root, entry, limits)
+  const location = await locateProfile(files, root, id)
+  if ('reason' in location) return { reason: location.reason === 'duplicate-id' ? 'invalid-fields' : location.reason }
+  const read = await files.readText(root, location.entry, limits)
   if ('reason' in read) return read
   const profile = profileWithId(read.text, id)
+  if (location.folder && profile?.schemaVersion !== 2) return { ok: true, version: read.version }
   return { ok: true, version: read.version, ...(profile ? { profile } : {}) }
 }

@@ -1,4 +1,5 @@
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
+import { scanProfiles } from '@src/main/agent-inbox/scan'
 import { createRoleAuthority } from '@src/main/agent-inbox/role-authority'
 import { createAppData } from '@src/main/adapters/app-data'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
@@ -34,7 +35,7 @@ describe('Agentenprofile schreiben', () => {
     temp = await realpath(await mkdtemp(join(tmpdir(), 'minimap-profile-')))
     root = absolutePath(join(temp, 'project'))
     await mkdir(root)
-    profile = join(root, '.minimap', 'agents', 'code-pruefer.md')
+    profile = join(root, '.minimap', 'agents', 'code-pruefer', 'profile.md')
   })
 
   afterEach(async () => {
@@ -51,7 +52,7 @@ describe('Agentenprofile schreiben', () => {
       const source = (await readFile(profile, 'utf8')).replace('\nmodel:', () => `\nx: ${value}\nmodel:`)
       await writeFile(profile, source)
       const { version } = await environmentFiles
-        .readText(root, entryPath('.minimap/agents/code-pruefer.md'))
+        .readText(root, entryPath('.minimap/agents/code-pruefer/profile.md'))
         .then((read) => {
           if ('reason' in read) throw new Error(read.reason)
           return read
@@ -214,6 +215,45 @@ describe('Agentenprofile schreiben', () => {
     expect(await readFile(profile, 'utf8')).toContain('capability_profile: read-only')
   })
 
+  it('legt den Ordner mit den Ausnahmen für lokale Daten an und weist Doppelungen auch vor der Zustellung ab', async () => {
+    const id = 'code-pruefer'
+    const agents = join(root, '.minimap', 'agents')
+    const flat = join(agents, id + '.md')
+    expect(await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })).toEqual({ ok: true, id })
+    expect(await readFile(join(agents, id, '.gitignore'), 'utf8')).toBe('journal/\nwork/\n')
+    const source = await readFile(profile, 'utf8')
+    expect(source).toContain('schema_version: 2')
+    const read = async () => (await scanProfiles(environmentFiles, root, ['agent:' + id])).scan.result
+    expect((await read()).profiles).toMatchObject([{ id, schemaVersion: 2 }])
+    const opened = await readAgentProfile(environmentFiles, root, id)
+    if ('reason' in opened) throw Error(opened.reason)
+    await writeFile(flat, source)
+    expect(await read()).toMatchObject({ profiles: [], diagnostics: [{ kind: 'profile', reason: 'duplicate-id' }] })
+    const edit = { kind: 'edit', id, fields, version: opened.version }
+    expect(await previewInboxProfile(environmentFiles, root, edit)).toEqual({ reason: 'invalid-fields' })
+    expect(await saveInboxProfile(environmentFiles, root, edit)).toEqual({ reason: 'invalid-fields' })
+    expect(await readFile(profile, 'utf8')).toBe(source)
+    expect(await readFile(flat, 'utf8')).toBe(source)
+  })
+
+  it('bearbeitet eine Einzeldatei am alten Ort, auch wenn schon ein Journalordner existiert', async () => {
+    const id = 'code-pruefer'
+    const agents = join(root, '.minimap', 'agents')
+    const flat = join(agents, id + '.md')
+    await mkdir(join(agents, id, 'journal'), { recursive: true })
+    const preview = await previewInboxProfile(environmentFiles, root, { kind: 'new', fields })
+    if ('reason' in preview) throw Error(preview.reason)
+    await writeFile(flat, preview.markdown.replace('schema_version: 2', 'schema_version: 1'))
+    expect(await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })).toEqual({ reason: 'exists' })
+    const opened = await readAgentProfile(environmentFiles, root, id)
+    if ('reason' in opened) throw Error(opened.reason)
+    const edit = { kind: 'edit', id, fields: { ...fields, name: 'Geändert' }, version: opened.version }
+    expect(await saveInboxProfile(environmentFiles, root, edit)).toEqual({ ok: true, id })
+    expect(await readFile(flat, 'utf8')).toContain('name: Geändert')
+    expect(await readFile(flat, 'utf8')).toContain('schema_version: 1')
+    await expect(readFile(profile)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('verlangt vor Änderung einer automatischen Rolle eine neue Freigabe', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     const loaded = await readAgentProfile(environmentFiles, root, 'code-pruefer')
@@ -231,7 +271,7 @@ describe('Agentenprofile schreiben', () => {
   it('erhält fremde Felder und die Version, ohne ein externes Postfach zu aktivieren', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     const current = (await readFile(profile, 'utf8'))
-      .replace('schema_version: 1', 'schema_version: 2\nextra: unverändert\ncapabilities: [review]')
+      .replace('schema_version: 2', 'schema_version: 2\nextra: unverändert\ncapabilities: [review]')
       .replace('provider: claude-code', 'provider: mailbox')
     await writeFile(profile, current)
     const opened = await readAgentProfile(environmentFiles, root, 'code-pruefer')
@@ -258,7 +298,7 @@ describe('Agentenprofile schreiben', () => {
 
   it('überschreibt ein Profil einer unbekannten Version auch bei passender Dateiversion nicht', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
-    const future = (await readFile(profile, 'utf8')).replace('schema_version: 1', 'schema_version: 88')
+    const future = (await readFile(profile, 'utf8')).replace('schema_version: 2', 'schema_version: 88')
     await writeFile(profile, future)
     const opened = await readAgentProfile(environmentFiles, root, 'code-pruefer')
     expect(opened).toHaveProperty('version')
@@ -304,6 +344,7 @@ describe('Agentenprofile schreiben', () => {
     await mkdir(agents)
     const file = join(foreign, 'other.md')
     await writeFile(file, 'bleibt erhalten')
+    await mkdir(join(agents, 'code-pruefer'))
     await symlink(foreign, profile, 'junction')
     expect(await readAgentProfile(environmentFiles, root, 'code-pruefer')).toEqual({ reason: 'outside' })
     expect(await readFile(file, 'utf8')).toBe('bleibt erhalten')
