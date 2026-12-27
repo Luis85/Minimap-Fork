@@ -66,6 +66,8 @@ export type StoredFolders =
 export interface SettingValues {
   read(place: ProfilePlace): StoredSettings
   readFolders(): StoredFolders
+  /** Vor dem Wegfall der alten Agentenzugriffe die unveränderte Ordnerablage sichern (nur im Kern, E102). */
+  backUpFolders?(): StoredFolders
   /** Setzt einen Wert; die übrigen bleiben. Eine kaputte Datei bleibt daneben als Sicherung liegen. */
   write(place: ProfilePlace, key: string, value: unknown): Saved
   /**

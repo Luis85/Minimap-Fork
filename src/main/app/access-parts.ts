@@ -36,13 +36,14 @@ import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { WindowRegistry } from '../ports/window-registry'
-import type { Settings } from '../settings'
+import type { OpenedSettings, Settings } from '../settings'
 
 interface AccessSources {
   events: EventSink
   platform: HostPlatform['id']
   settings: Pick<Settings, 'get' | 'setAtGate' | 'onSet'> &
-    Partial<Pick<Settings, 'readAsStored' | 'isSaved' | 'applied'>>
+    Partial<Pick<Settings, 'readAsStored' | 'isSaved' | 'applied'>> &
+    Partial<Pick<OpenedSettings, 'retireAgentAccess'>>
   files: Parameters<typeof projectAgents>[0]
   registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
   own: <R extends Disposable>(resource: R) => R
@@ -217,6 +218,7 @@ export function composeAccess(sources: AccessSources): {
     access.preGrantsChanged()
   })
   own({ dispose: stop })
+  settings.retireAgentAccess?.((next, before) => write(next, 'settings', before))
   return {
     access,
     agentAccess: { register: access, window },

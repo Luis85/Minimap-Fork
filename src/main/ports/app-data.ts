@@ -11,6 +11,8 @@ export const APP_FILES = {
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',
+  /** Die Werte je Ordner vor dem Wegfall der alten Agentenzugriffe (E102). */
+  beforeAgentActivations: 'folder-settings-before-6.json',
   /** Die Werte der Geheimnisse, vom System verschlüsselt, je Verweis (app-rahmen/123); nur ihr Adapter liest sie. */
   secrets: 'secrets.json',
   windowState: 'window-state.json',

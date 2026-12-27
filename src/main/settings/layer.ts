@@ -506,6 +506,18 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
     stateOf,
 
+    /** Sichert die Ordnerablage vor E102. Ohne Sicherung darf das Tor keine alten Einträge entfernen. */
+    backUpAccess(): ReadonlyMap<string, unknown> | undefined {
+      const copy = store.backUpFolders?.()
+      if (!copy || 'reason' in copy) {
+        if (copy) log.error('setting-values.backup', copy.reason)
+        return
+      }
+      return new Map(
+        [...copy.folders].map(([folder, one]) => [folder, 'reason' in one ? undefined : one.values[GATE_KEY]])
+      )
+    },
+
     /**
      * Der eine Weg, auf dem alte Werte hereinkommen (app-rahmen/120, E325), auch solche mit Rechten: Er schreibt je
      * Schlüssel nur, wenn der neue Wert fehlt, und nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Die
