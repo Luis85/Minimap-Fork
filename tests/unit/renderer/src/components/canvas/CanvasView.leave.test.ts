@@ -285,3 +285,41 @@ it.each(['Tab', 'Bibliothek'])(
     }
   }
 )
+
+it('lässt den Tab nach einer Kollision offen und schreibt den wiederhergestellten Text auf dem Fremdstand', async () => {
+  const path = 'konflikt.canvas'
+  const { wrapper, api, scope, editing, tabs, pane, original } = await openPreview(path)
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    await wrapper.get('button.begin-text').trigger('click')
+    const field = wrapper.get<HTMLTextAreaElement>('textarea.text-field')
+    await field.setValue('Mein Text')
+    await field.trigger('blur')
+    api.canvas.save
+      .mockResolvedValueOnce({
+        kind: 'changed',
+        state: { kind: 'text', text: TEXT.replace('Eins', 'Extern'), hash: 'extern' }
+      })
+      .mockResolvedValue({ kind: 'saved', hash: 'fertig' })
+    const closing = tabs.closeTab(original)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushPromises()
+    expect(editing.asking!.choices.map((one) => one.id)).toEqual(['discard', 'cancel'])
+    editing.asking!.resolve('cancel')
+    expect(await closing).toBe(false)
+    expect(tabs.paneOfFile(path)).toBe(pane)
+    expect(await useCanvasDocumentsStore().settle({ scope: 'project', path })).toBe(false)
+    expect(api.canvas.save).toHaveBeenCalledOnce()
+    await wrapper.get('.is-overwritten button').trigger('click')
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(await tabs.closeTab(original)).toBe(true)
+    expect(api.canvas.save).toHaveBeenCalledTimes(2)
+    expect(api.canvas.save.mock.lastCall?.[0].baseHash).toBe('extern')
+    expect(written(api).nodes[0]?.['text']).toBe('Mein Text')
+  } finally {
+    scope.stop()
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(1_000)
+    vi.useRealTimers()
+  }
+})

@@ -6,7 +6,13 @@
  */
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
-import { createDocumentRegistry, documentKey, type CanvasSource, type Held } from '../canvas/document-registry'
+import {
+  createDocumentRegistry,
+  documentKey,
+  type CanvasSource,
+  type Held,
+  type Release
+} from '../canvas/document-registry'
 import { createCanvasDocument } from '../composables/use-canvas-document'
 import { cancelableTimer } from '../util/timer'
 import { useCanvasWrites } from './canvas-writes'
@@ -14,11 +20,15 @@ import { useEnvironmentStore } from './environment'
 
 type CanvasDocument = ReturnType<typeof createCanvasDocument>
 
+type Stop = (how?: Release) => void
+
 interface Views {
   count: number
-  stop?: () => void
+  stop?: Stop
+  /** Beim gemeinsamen Abbau kann die erste Ansicht den bestätigten Konflikt schon entfernt haben. */
+  dismissed: WeakSet<object>
   /** Für eine gemeinsame Rückfrage am Fenster gilt „Verwerfen“ demselben Stand in beiden Ansichten. */
-  dropped: WeakMap<() => void, { doc: object; pending: object | undefined }>
+  dropped: WeakMap<() => void, { doc: object; pending: object | undefined; conflict: object | undefined }>
 }
 
 export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
@@ -31,23 +41,23 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
 
   /** Der Wächter der letzten Ansicht bleibt bis zur Sicherung oder bis eine neue das Dokument übernimmt. */
   function show(canvas: CanvasDocument) {
-    const owners: Views = views.get(canvas) ?? { count: 0, dropped: new WeakMap() }
+    const owners: Views = views.get(canvas) ?? { count: 0, dropped: new WeakMap(), dismissed: new WeakSet() }
     views.set(canvas, owners)
     owners.count++
     owners.stop?.()
-    const hide = (protect?: () => () => void) => {
+    const hide = (protect?: () => Stop) => {
       owners.count--
       if (owners.count || !protect) return
       const off = protect()
-      const stop = () => {
+      const stop: Stop = (how) => {
         if (owners.stop !== stop) return
         delete owners.stop
-        off()
+        off(how)
       }
       owners.stop = stop
       return stop
     }
-    return { hide, dropped: owners.dropped }
+    return { hide, dropped: owners.dropped, dismissed: owners.dismissed }
   }
 
   function saveOf({ scope, path }: CanvasSource): Parameters<typeof createCanvasDocument>[0]['save'] {

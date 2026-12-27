@@ -302,3 +302,138 @@ it('erhält beide Texte, wenn die zweite Antwort den gemeinsamen Weg abbricht', 
   await settle()
   expect(field.canvas.doc.value?.nodes.map((n) => n.text)).toEqual(['Feld', 'Bibliothek'])
 })
+
+const outside = state(doc(node('a', { text: 'Extern' })), 'extern')
+
+function ownText(pane?: PaneId) {
+  const view = mount(pane, 'unverändert')
+  view.edit.begin('a')
+  view.edit.draft.value = 'Mein Text'
+  view.edit.typed()
+  return view
+}
+
+function anotherConflict({ canvas }: ReturnType<typeof mount>) {
+  const seen = canvas.notice.value
+  if (seen?.kind !== 'overwritten') throw new Error('Der Konflikt fehlt')
+  // Zeichnung und vorgemerkte Texte bleiben gleich. Nur die wiederherstellbare Fassung wechselt.
+  canvas.notice.value = { ...seen, mine: doc(node('a', { text: 'Später' })) }
+}
+
+it.each(['beim Wechsel', 'nach Verwerfen eines Schreibfehlers'])(
+  'hält den letzten Konflikt %s bis zum Neuaufbau am Fenster',
+  async (when) => {
+    const field = ownText('p1')
+    if (when === 'nach Verwerfen eines Schreibfehlers') {
+      const closing = field.leave.confirmLeave()
+      await respond('discard')
+      expect(await closing).toBe(true)
+    }
+    api.canvas.save.mockResolvedValueOnce({ kind: 'changed', state: outside })
+    field.stop()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(field.canvas.dirty.value).toBe(false)
+    expect(field.canvas.doc.value?.nodes[0]?.text).toBe('Extern')
+    expect(await useCanvasDocumentsStore().settle(source)).toBe(false)
+    const question = await ask(1)
+    question.resolve('cancel')
+    await settle()
+    expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+    const next = mount('p1', 'unverändert')
+    expect(next.canvas).toBe(field.canvas)
+    next.canvas.receive(outside)
+    next.canvas.restoreOverwritten()
+    expect(next.canvas.doc.value?.nodes[0]?.text).toBe('Mein Text')
+    api.canvas.save.mockResolvedValue(saved)
+    expect(await useCanvasDocumentsStore().settle(source)).toBe(true)
+    expect(api.canvas.save.mock.lastCall?.[0].baseHash).toBe('extern')
+    expect(next.leave.hasUnsaved()).toBe(false)
+  }
+)
+
+it.each(['Wiederherstellen', 'neue Eingabe', 'anderen Konflikt'])(
+  'widerruft die gemeinsame Fensterantwort zum Konflikt durch %s',
+  async (how) => {
+    const field = ownText('p1')
+    const board = mount()
+    api.canvas.save.mockResolvedValueOnce({ kind: 'changed', state: outside })
+    const question = await ask(1)
+    question.resolve('discard')
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+    expect(w.editing.asking).toBeUndefined()
+    expect(field.leave.hasUnsaved()).toBe(true)
+    expect(board.canvas.notice.value?.kind).toBe('overwritten')
+    if (how === 'Wiederherstellen') board.canvas.restoreOverwritten()
+    else if (how === 'anderen Konflikt') anotherConflict(board)
+    else {
+      board.edit.begin('a')
+      board.edit.draft.value = 'Neu'
+      board.edit.typed()
+    }
+    await settle()
+    expect(answers().at(-1)).toEqual({ requestId: 1, allowed: false })
+  }
+)
+
+it('verwirft den Konflikt erst beim bestätigten Abbau der Bibliothek', async () => {
+  const board = ownText()
+  const field = mount('p1')
+  api.canvas.save.mockResolvedValueOnce({ kind: 'changed', state: outside })
+  const closing = board.leave.confirmLeave()
+  await respond('discard')
+  expect(await closing).toBe(true)
+  expect(field.canvas.notice.value?.kind).toBe('overwritten')
+  board.stop()
+  await settle()
+  expect(field.canvas.notice.value).toBeUndefined()
+  field.canvas.restoreOverwritten()
+  expect(field.canvas.doc.value?.nodes[0]?.text).toBe('Extern')
+  expect(field.leave.hasUnsaved()).toBe(false)
+  expect(api.canvas.save).toHaveBeenCalledOnce()
+})
+
+it('lässt den Workspace nach einer Kollision erst nach Bestätigung genau dieses Konflikts wechseln', async () => {
+  await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file(path)) })
+  const field = ownText(w.viewTabs.paneOfFile(path)!)
+  api.canvas.save.mockResolvedValueOnce({ kind: 'changed', state: outside })
+  const switchToNext = () => w.view.switchWorkspace(single('p2', file('andere.canvas')))
+  const saving = switchToNext()
+  await settle()
+  w.editing.asking!.resolve('save')
+  expect(await saving).toBe(false)
+  const outdated = switchToNext()
+  await settle()
+  anotherConflict(field)
+  w.editing.asking!.resolve('discard')
+  expect(await outdated).toBe(false)
+  const confirmed = switchToNext()
+  await settle()
+  w.editing.asking!.resolve('discard')
+  expect(await confirmed).toBe(true)
+  field.stop()
+  expect(api.canvas.save).toHaveBeenCalledOnce()
+  const next = useCanvasDocumentsStore().acquire(source)
+  expect(next.document).not.toBe(field.canvas)
+  next.release({ unsaved: false })
+})
+
+it('übernimmt die Fensterantwort in der zweiten Ansicht nur für denselben Konflikt', async () => {
+  const field = ownText('p1')
+  w.editing.addLeaveCheck(
+    async () => {
+      anotherConflict(field)
+      return true
+    },
+    () => false,
+    'revokes'
+  )
+  const board = mount()
+  api.canvas.save.mockResolvedValueOnce({ kind: 'changed', state: outside })
+  const question = await ask(1)
+  question.resolve('discard')
+  await respond('cancel')
+  expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  board.canvas.restoreOverwritten()
+  expect(board.canvas.doc.value?.nodes[0]?.text).toBe('Später')
+})
