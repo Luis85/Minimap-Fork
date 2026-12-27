@@ -180,7 +180,7 @@ Mit Befund oder wenn du etwas Wichtiges nicht prüfen konntest: Schreib alles in
   'ollama.result.reason.no-space': 'Die Platte ist voll.',
   'ollama.result.reason.read-only': 'Die Datei oder die Platte ist schreibgeschützt.',
   'ollama.result.reason.credential-file':
-    'Die Datei steht mit Name oder Ordner in der Liste „Dateien mit Zugangsdaten“ (Einstellungen, Allgemein) und bleibt für dich zu. Bitte den Nutzer, wenn du etwas daraus brauchst.',
+    'Die Datei steht in der Liste „Dateien mit Zugangsdaten“ (Einstellungen, Allgemein). Brauchst du etwas daraus, bitte den Nutzer.',
   'ollama.result.reason.failed': 'Das Werkzeug ist gescheitert.',
   'ollama.result.reason.unknown-tool': 'Es gibt kein Werkzeug mit diesem Namen.',
   'ollama.result.reason.invalid-input': 'Die Argumente passen nicht zu den Parametern des Werkzeugs.',
