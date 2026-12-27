@@ -102,3 +102,17 @@ Tests  5 passed | 49 skipped (54)
 27.12.2026 · Unter Linux bestanden nach der Behebung 347 Tests in 14 Dateien mit `npx vitest run --maxWorkers=1` (Exit 0). Davon prüft `pr-record-rumpf.test.ts` 54 Fälle gegen das echte Skript mit Dateien. `body-stays.test.ts` prüft 21 Fälle über `createPullRequests` mit Dateien und nachgebildetem Git und Plattformdienst. In beiden Richtungen lesen App und Skript dieselbe Akte. Beim Umbenennen mit `--migrate` in Kopien aller 68 vorhandenen Akten blieb der Rumpf vollständig gleich. Zusätzlich bestanden 2.048 Folgen zu je fünf Abgleichen mit den reinen Funktionen im Speicher, mit umsortierten Abschnitten, verschiedenen Zeilenenden und gleichlautenden Kommentaren.
 
 Formatierung, erzeugtes Projekt-Kit und gezielte Prüfungen mit ESLint und Oxlint bestanden. Einen zuerst von ESLint beanstandeten Testimport (`no-restricted-imports`, vier Ebenen) auf `@scripts` umgestellt. Die Paketprüfung und unabhängige Gegenprüfung stehen noch aus. Keine Prüfung am Fenster, gegen echtes GitHub, unter Windows oder macOS in diesem Schritt.
+
+27.12.2026 · Nacharbeit zur Gegenprüfung auf `e4ca9e7651`. Alle sechs Befunde waren mit elf neuen Prüfungen am echten Skript und am Dienst rot. Auch einzeln waren die elf Fälle rot (jeweils Exit 1). Fünf weitere Prüfungen der gemeinsamen Leseregel und eine zur kopierten Spiegelmarke ohne Treffer waren ebenfalls vor der Behebung rot, auch bei der Wiederholung.
+
+```text
+Tests  11 failed | 75 skipped (86)
+AssertionError: expected 'Text\n\n## Notizen\n\nAus dem PR\n\nE…' not to contain 'Eigene Ergänzung'
+AssertionError: expected 'Text\n\n## Kommentare auf GitHub\n\n-…' to be 'Text' // Object.is equality
+AssertionError: expected 2 to be 1 // Object.is equality
+AssertionError: expected +0 to be 1 // Object.is equality
+```
+
+Eine unpassende Endezeile erlaubt keine Aufnahme privater Abschnitte in die Beschreibung. Auch längere Überschriften wie „Kommentare zum Code“ bleiben ohne Herkunftsbeleg lokal. Nach einer Umbenennung mit unklarer Zuordnung steht die von Hand geänderte Passage vollständig bei den eigenen Abschnitten. Dadurch kann ein Satz sowohl in der geholten Beschreibung als auch in der lokalen Fassung stehen. Bei identischen Abschnitten hält der Vermerk `auch lokal` die lokale Herkunft für spätere Änderungen fest. Bei mehreren Spiegelmarken zählt die Liste mit den meisten belegten Zeilen. Eine alte Linkzeile muss zum Projekt und zur Nummer des Pull Requests passen.
+
+Nach der Behebung auf Linux mit einem Worker bestanden 149 Tests in sieben Dateien (Exit 0), darunter die 17 neuen Fälle. Die Hilfen aus der Gegenprüfung liefen ebenfalls erfolgreich, einschließlich aller fünf Dienstfälle und zweier Migrationen von Kopien aller 68 Akten mit unverändertem Rumpf. Format, Kit-Bau und gezieltes ESLint bestanden. Die unabhängige Nachprüfung und Gesamtprüfung folgen im Paket. Keine Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt.

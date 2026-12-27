@@ -5,7 +5,9 @@
  *
  * Eine Beschreibung kann selbst Überschriften wie `## Kommentare` enthalten. Dann sagt eine Zeile
  * `<!-- minimap: Ende der Beschreibung … -->`, wo sie aufhört; ihre Prüfsumme gilt dem Teil ab der ersten solchen
- * Überschrift. Ohne diese Zeile endet sie wie bisher vor der ersten.
+ * Überschrift. Ohne passenden Nachweis bleibt der mehrdeutige Teil bei den eigenen Abschnitten. Ist der Text
+ * dort derselbe wie in einer neu geholten Beschreibung, steht er nur einmal da. Der Zusatz `auch lokal` gibt
+ * ihn beim nächsten Austausch der Beschreibung an die eigenen Abschnitte zurück.
  *
  * Rein, ohne Node und ohne Importe: Die Skripte laden das Modul direkt.
  */
@@ -17,6 +19,10 @@ export interface RecordBody {
   rest: string
   /** Die Prüfsumme aus der Zeile am Ende der Beschreibung; stimmt sie nicht, hat jemand darin von Hand geändert. */
   mark?: string | undefined
+  /** Der Teil ab der ersten mehrdeutigen Überschrift stand zuvor auch bei den eigenen Abschnitten. */
+  alsoLocal?: boolean | undefined
+  /** Ein einziger nachträglicher Einschub. Er bleibt an Ort und Stelle, solange die Beschreibung dieselbe ist. */
+  edit?: { original: string; heading: string; text: string } | undefined
   /** Alles vor der Kennung einschließlich der ersten Überschrift. */
   intro?: string | undefined
   /** Der Titel, zu dem die Überschrift beim Lesen gehörte. */
@@ -30,8 +36,8 @@ export const EMPTY_REST = '## Kommentare'
 
 // `$` und `^` gälten mit `m` auch an anderen Zeichen als `\n`; hier zählt eine ganze Zeile.
 /** Hier endet die Beschreibung einer Akte ohne Endezeile. */
-const OWN_SECTION = /(?<![^\n])## (?:Kommentare(?: auf GitHub)?|Übergaben|Mitarbeit)[ \t]*(?![^\n])/
-const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8}) -->(?![^\n])/g
+const OWN_SECTION = /(?<![^\n])## (?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/
+const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal)? -->(?![^\n])/g
 /** So viele Endezeilen prüft der Leser; Minimap schreibt eine, weitere kommen nur mit kopiertem Text hinein. */
 const MAX_ENDS = 16
 /** An so vielen Zeilen sucht der Leser eigenen Text, den jemand in die Beschreibung schrieb. */
@@ -56,26 +62,38 @@ function checksum(text: string): string {
   return `${text.length}-${(hash >>> 0).toString(16).padStart(8, '0')}`
 }
 
-/** Die Endezeile, die zum Text davor passt; hat jemand ihn geändert, die letzte. */
-function endIn(content: string): { description: string; mark: string; rest: string } | undefined {
-  const ends = Array.from(content.matchAll(END))
-    .slice(-MAX_ENDS)
-    .map((match) => ({
-      description: content.slice(0, match.index).trim(),
-      mark: match[1]!,
-      rest: stripped(content.slice(match.index + match[0].length))
-    }))
-  return ends.findLast(({ description, mark }) => checksum(ambiguous(description)) === mark) ?? ends.at(-1)
+/** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
+function unmarked(content: string, suspect?: number): RecordBody {
+  const at = suspect === undefined ? cutAt(content, OWN_SECTION) : Math.min(suspect, cutAt(content, /(?<![^\n])## /))
+  return { description: content.slice(0, at).trim(), rest: stripped(content.slice(at)) }
+}
+
+/** Eine einzelne Ergänzung ist erkennbar, wenn der übrige Text wieder genau zur Endezeile passt. */
+function recovered(body: RecordBody): RecordBody | undefined {
+  const { description, mark } = body
+  const tail = ambiguous(description)
+  if (!mark || !tail) return
+  const extra = insertedIn(tail, mark)
+  if (!extra) return
+  const { before, heading, text } = extra
+  return {
+    ...body,
+    description: description.slice(0, -tail.length) + before,
+    edit: { original: description, heading, text }
+  }
 }
 
 function readContent(content: string): RecordBody {
-  const marked = endIn(content)
-  if (marked) return marked
-  const at = cutAt(content, OWN_SECTION)
-  return {
-    description: content.slice(0, at).trim(),
-    rest: stripped(content.slice(at))
-  }
+  const matches = Array.from(content.matchAll(END))
+  if (!matches.length) return unmarked(content)
+  const ends = matches.slice(-MAX_ENDS).map((match) => ({
+    description: content.slice(0, match.index).trim(),
+    mark: match[1]!,
+    alsoLocal: Boolean(match[2]),
+    rest: stripped(content.slice(match.index + match[0].length))
+  }))
+  const exact = ends.findLast(({ description, mark }) => checksum(ambiguous(description)) === mark)
+  return exact ?? recovered(ends.at(-1)!) ?? unmarked(content, matches[0]!.index)
 }
 
 const HEADING = /(?<![^\n])# [^\n]*/
@@ -107,13 +125,17 @@ export function bodyHeading({ intro = '', title: previous }: RecordBody, title: 
 }
 
 /** Der Rumpf als Text; ohne `mark` mit Endezeile nur, wenn er sich ohne sie anders läse. */
-export function bodyText({ description, rest, mark }: RecordBody): string {
-  const below = rest || EMPTY_REST
+export function bodyText({ description, rest, mark, alsoLocal, edit }: RecordBody): string {
+  const below = rest || (alsoLocal ? '' : EMPTY_REST)
   const plain = joined(description, below)
   const read = mark === undefined ? readContent(plain) : undefined
   if (read && !read.mark && read.description === description && read.rest === below) return plain
   const sum = mark ?? checksum(ambiguous(description))
-  return joined(description, `<!-- minimap: Ende der Beschreibung ${sum} -->`, below)
+  return joined(
+    edit?.original ?? description,
+    `<!-- minimap: Ende der Beschreibung ${sum}${alsoLocal ? ' auch lokal' : ''} -->`,
+    below
+  )
 }
 
 /** Fügt Text am Ende des Abschnitts `heading` an und legt ihn bei Bedarf darunter an. */
@@ -138,8 +160,10 @@ export function withoutMirror(rest: string): string {
 
 /** Wo in `text` eine Zeile beginnt, höchstens `MAX_PLACES`. */
 function lineStarts(text: string): number[] {
+  // Beim Lesen fremder Akten begrenzen wir auch die insgesamt geprüfte Textmenge.
+  const limit = Math.min(MAX_PLACES, Math.floor(8_000_000 / text.length))
   const starts = [0]
-  for (let at = text.indexOf('\n'); at >= 0 && starts.length < MAX_PLACES; at = text.indexOf('\n', at + 1))
+  for (let at = text.indexOf('\n'); at >= 0 && starts.length < limit; at = text.indexOf('\n', at + 1))
     starts.push(at + 1)
   return starts
 }
@@ -148,10 +172,10 @@ function lineStarts(text: string): number[] {
  * Der zusammenhängende Text, den jemand in den Teil mit der Prüfsumme `mark` geschrieben hat, mit der Überschrift
  * darüber; `undefined`, wenn mehr als das geändert ist.
  */
-function insertedIn(tail: string, mark: string): { heading: string; text: string } | undefined {
+function insertedIn(tail: string, mark: string) {
   const length = Number.parseInt(mark, 10)
   const extra = tail.length - length
-  if (extra <= 0) return undefined
+  if (extra <= 0 || !length) return undefined
   const at = [length, ...lineStarts(tail)].find(
     (start) =>
       (start === length || tail[start + extra - 1] === '\n') &&
@@ -164,18 +188,16 @@ function insertedIn(tail: string, mark: string): { heading: string; text: string
     .findLast((line) => line.startsWith('## '))
   // Ein Einschub unter einem Spiegel der Beschreibung gehört zu den eigenen Kommentaren.
   return {
+    before: tail.slice(0, at) + tail.slice(at + extra),
     heading: !heading || MIRROR.test(heading) ? EMPTY_REST : heading,
     text: stripped(tail.slice(at, at + extra))
   }
 }
 
-/** Alles unter der Beschreibung, dazu, was jemand von Hand in sie hineinschrieb: Beides kommt nicht aus ihr. */
-function ownText({ description, rest, mark }: RecordBody): string {
-  const tail = ambiguous(description)
-  if (mark === undefined || mark === checksum(tail)) return rest
-  const inserted = insertedIn(tail, mark)
-  // Lässt sich Eigenes nicht trennen, bleibt alles stehen: Doppelt ist besser als verloren.
-  return inserted ? appendUnder(rest, inserted.heading, inserted.text) : joined(tail, rest)
+/** Ein doppelt belegter Abschnitt gehört nach dem Austausch weiter zur Akte. Ebenso eine lokale Ergänzung. */
+function ownText({ description, rest, alsoLocal, edit }: RecordBody): string {
+  const kept = alsoLocal ? joined(ambiguous(description), rest) : rest
+  return edit ? appendUnder(kept, edit.heading, edit.text) : kept
 }
 
 const startsWithLines = (text: string, start: string): boolean =>
@@ -187,13 +209,11 @@ const startsWithLines = (text: string, start: string): boolean =>
  */
 export function withDescription(body: RecordBody, next: string): RecordBody {
   const description = next.replaceAll('\r\n', '\n').trim()
+  if (body.description === description) return body
   const tail = ambiguous(description)
-  const before = ambiguous(body.description)
-  if (tail && (tail === before || checksum(tail) === body.mark))
-    return { ...body, description: description.slice(0, description.length - tail.length) + before }
-  // Ohne Endezeile übernehmen wir nur eine vollständig wiedererkannte Beschreibung. Den unklaren Rest behalten wir.
-  const prefix = description.slice(0, description.length - tail.length).trimEnd()
-  const known = !body.mark && tail.includes('\n') && body.description === prefix && startsWithLines(body.rest, tail)
-  const rest = known ? stripped(body.rest.slice(tail.length)) : ownText(body)
-  return { ...body, description, rest, mark: tail ? checksum(tail) : undefined }
+  const kept = ownText(body)
+  // Gleichlautender Text belegt keine Herkunft. Der Zusatz an der Endezeile bewahrt den lokalen Anteil.
+  const alsoLocal = tail.includes('\n') && startsWithLines(kept, tail)
+  const rest = alsoLocal ? stripped(kept.slice(tail.length)) : kept
+  return { ...body, description, rest, edit: undefined, alsoLocal, mark: tail ? checksum(tail) : undefined }
 }
