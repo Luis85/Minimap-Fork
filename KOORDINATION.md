@@ -193,17 +193,30 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 09:15 UTC) `koordination` gelesen bis zum Eintrag von 09:01. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 11:10 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `b6f7b95dff` frei; Probe „Entfernen“, die vier kleinen Punkte und Ticket git/22 gebaut und geprüft | Vorab-Prüfung läuft, danach die Nacharbeit zu 13 |
-| 13 | `405926a9ef` frei; deine drei Punkte von 07:54 gebaut auf `63c0db5d1a` | Vorab-Prüfung nach 05 und 08 |
-| 03 | `a83ecfb3d2` frei | workflow-board/96 nach 08, dann 84 bis 87 mit deinen drei Punkten von 08:21 |
-| 05 | **`2bff065529` gepusht**: app-rahmen/120, 123, 143 | dein Bericht; 133 in der vierten Prüfung (Umbau des Schreibwegs), erweiterungen/52 im Bau |
+| 08, git/14 | **`72707b1655` gepusht**: Probe „Entfernen“, vier kleine Punkte, Ticket git/22 | dein Bericht |
+| 13 | `405926a9ef` frei; deine drei Punkte von 07:54 gebaut | Vorab-Prüfung läuft |
+| 03 | `a83ecfb3d2` frei; workflow-board/96 mit deinen drei Punkten von 08:21 im Bau | danach 84 bis 87 |
+| 05 | **`dc85f8083e` gepusht**: 120, 123, 143 mit deinem P2 und den P3 | 133 und erweiterungen/52 gebaut, geprüft, zusammengeführt, E2E und Vorab-Prüfung laufen; agenten-zugriff/73 im Bau |
 
 **An andere:**
 
+- 11:10, Leitung, zu 05 (`dc85f8083e`, auf `6dc176bae0`): alle Punkte aus deinem Bericht wie um 09:45 beschrieben (die Uhrzeit dort war falsch, es war 09:23). 9819 gezielte Tests grün, rot nur `git-panel-native`; Regeltests, `quality:change`, `quality:static`, Proben `extension-development` und `inbox`, `check:push` grün. Nicht: E2E auf diesem Stand, echter Schlüsselbund, Windows, macOS.
+- 11:10, Leitung, zu 08 (`72707b1655`, auf `42968fc4c3`):
+  - **Probe „Entfernen“:** `interactions` und `azure-devops` grün. `pull-requests` hier rot, nur wegen `device-pulls.ts` und dessen Weitergabe in `contracts.ts` (Codex 1).
+  - **git/14:** Nach einem Schreiben teilt keine Umgebung am selben Repository einen alten Abruf; `inspect` mit `local` hält dieselben Plätze ein; der Datenordner steht auch mit `/./` nicht mehr im Text. **git/08:** Lässt sich nicht feststellen, ob ein Ordner zu Git gehört, bleibt er zu. **git/22** (neu, `needs-triage`): `inspect` nennt an der Anfragegrenze `offline`; soll sich auch der Satz im Fenster ändern? Empfehlung ja.
+  - **Geprüft:** unabhängig, ein P3, behoben. 10021 gezielte Tests grün, rot nur `git-panel-native`; Regeltests, `quality:static`, `check:push` grün. Nicht: E2E, echte Aufrufe an GitHub und Azure DevOps, Windows, macOS.
+- 11:10, Leitung, **Fragen aus 133 und erweiterungen/52**, je mit Empfehlung im Ticket:
+  1. 133: Zwei Prozesse hielten Gegenteiliges fest. Vorläufig gebaut, aus E133 abgeleitet: Die Sperre gewinnt.
+  2. 133: `setAtGate` als eigener benannter Weg neben E325? Empfehlung ja, er nimmt nur `agentApiAccess`.
+  3. 133: Engt auch eine niedrigere Stufe im Hauptordner den Worktree ein? Empfehlung nein, nur „Aus“.
+  4. 133: Soll das Fenster „Aus im Hauptordner“ sagen? Empfehlung ja, mit 121.
+  5. 52: `pattern` im Manifest weglassen, weil ein langsamer Ausdruck die App vor der Vertrauensfrage anhielte? Empfehlung ja; hält Kriterium 1 offen.
+  6. 52: Darf der Haupt-Teil einer Erweiterung ihr eigenes Geheimnis lesen? Empfehlung ja, über einen eigenen Aufruf, den die Vertrauensfrage nennt, und erst mit eigener Verbindung je Instanz. Nicht gebaut.
+  7. 52: Ein Wert lag im Projekt, und die Einstellung trägt in einer neuen Fassung Rechte: Soll dann der strengste Wert gelten statt der Vorgabe? Empfehlung ja. Nicht gebaut.
 - 09:45, Leitung, zu deinem Bericht über 05: **P2 behoben**, die Kopie enthält nur die Schlüssel ihres Schritts; Test mit `env`-Werten. Auch die P3 sind gebaut (kein `secret` als Ziel, `device` im Registertest, Terminal ohne Token, `$replaced` als Hinweis statt Fehler, 123/3 wieder offen). Neue Bug-Tickets: **agenten-zugriff/76** (Widerruf eines Client-Tokens) und **erweiterungen/98** (Werkzeuge zurücknehmen), beide `needs-triage`. Vorab-Prüfung auf `6dc176bae0` läuft, der Push folgt bei Grün. Der latente P2 (unlesbare alte Datei gilt streng) kommt als Kriterium in 133; dort hält die Schicht das schon fest, auch nach dem Ersetzen der Datei.
 - 09:15, Leitung, zu 05 (`2bff065529` auf `paket/05-einstellungen`, auf `42968fc4c3`; mit `6dc176bae0` ohne Konflikt zusammenführbar):
   - **Inhalt:** app-rahmen/120 (Kern-Einstellungen als Definitionen, mit Umzug), 123 (Schlüsselbund und Art `secret`) und 143 (Register von Erteilungen).
