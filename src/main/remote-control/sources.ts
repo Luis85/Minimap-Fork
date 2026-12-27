@@ -19,7 +19,7 @@ export interface RemoteDeviceStock extends PairedDevices {
   list(): RemoteDevice[]
   notices(): readonly DeviceNotice[]
   unsaved(): RemoteUnsaved['reason'] | undefined
-  save(): Promise<void>
+  save(): Promise<void> | undefined
   /** Der Abgleich mit dem Journal der Erteilungen. */
   check(): Promise<void>
 }
