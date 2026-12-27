@@ -64,15 +64,18 @@ export function createEditorSession(options: EditorSessionOptions) {
     return model.save()
   }
 
+  /** Für die Wächter zählt erst, dass auch nichts Neueres offen ist (dateien/98): Der Nutzer kann weiterschreiben. */
+  const allSaved = async (written: Promise<boolean>): Promise<boolean> => (await written) && !model.dirty.value
+
   const guard: EditGuard = {
     path: options.path,
     name: options.name,
     isDirty: () => model.dirty.value,
     canAutoSave: model.canAutoSave,
-    save: saveNow,
+    save: () => allSaved(saveNow()),
     autoSave: () => {
       autoSaver.cancel()
-      return model.save({ silent: true })
+      return allSaved(model.save({ silent: true }))
     },
     snapshot: model.snapshot
   }

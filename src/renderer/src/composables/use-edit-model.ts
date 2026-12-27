@@ -321,8 +321,8 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   /**
-   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Nichts ist mehr
-   * ungespeichert. Hat sich die Datei geändert, fragt es nach, außer mit `silent`:
+   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Der Text des
+   * Auftrags steht in der Datei; was währenddessen dazukam, noch nicht (`dirty`). Hat sich die Datei geändert, fragt es nach, außer mit `silent`:
    * Dann gibt es stattdessen den Hinweis.
    */
   function save({ silent = false, merge }: { silent?: boolean; merge?: MergeChoice } = {}): Promise<boolean> {
