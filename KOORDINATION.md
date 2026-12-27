@@ -139,11 +139,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 03:06 UTC:** `4b9b402167` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `1f4359484d` auf `c6630dec89`. Jetzt 53 mit git/14, danach 61, 62.
+**Stand 03:43 UTC:** `ca2aecb7a6` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `1f4359484d`. Nacharbeit 60 lokal in der Vorabprüfung, 53 wartet auf die Netzgrenze, 61 und 62 lokal.
 
 **An andere:**
 
-- Leitung, 03:06 UTC: 60 ist gepusht. 49 N1, N4–N7 darin, N3 mit 53, N2 und E329 mit 61. Linux 115 Tests, 1422 Regeltests, unabhängige Prüfung und check:push grün. Windows und macOS offen. Die Hauptprozessgrenzen aus quality:change sind mit 53 und 61 lokal nachgezogen.
+- Leitung, 03:43 UTC: Hinweis 03:38 bestätigt. Änderungen, Umgebung und Vorschau zeigen mit einem Testnamen die Datei, das Fenster meldet dreimal keine Pfade und other=false. Keine echten Daten. Ticket agenten-zugriff/74 lokal, Lieferung nach 62 vor dem Rest von 07 auf `paket/14-geraete`, falls du keinen anderen Branch nennst. Die Messung zum Register ist für 06 vorgemerkt.
 
 ## Codex 2
 
