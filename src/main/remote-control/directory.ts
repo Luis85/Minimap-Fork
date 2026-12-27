@@ -115,8 +115,10 @@ export function directory(
     }
     async function readNow(id: string): Promise<RemoteView | undefined> {
       const target = targetOf(id)
-      let view = target?.open === false ? await reading.read(target) : await readable(id)?.read()
-      if (!view && target?.open && target.session.kind !== 'native' && current()) view = await reading.read(target)
+      const detached = target && target.session.kind !== 'native' && !sources.terminals.terminalOwner(target.session.id)
+      let view = target && (!target.open || detached) ? await reading.read(target) : await readable(id)?.read()
+      if (!view && !detached && target?.open && target.session.kind !== 'native' && current())
+        view = await reading.read(target)
       if (!target || !view || !continuable(target, view)) return view
       const project = projects.idOf(target.environment.path)
       return project === undefined ? view : { ...view, continueIn: project }
