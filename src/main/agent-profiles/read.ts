@@ -4,7 +4,7 @@
  * Ordner oder eine verlinkte Datei gilt als außerhalb.
  */
 import * as v from 'valibot'
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   agentProfileDir,
   agentProfileFile,
@@ -52,6 +52,18 @@ export function profileWithId(text: string, id: string): AgentProfile | undefine
   return 'reason' in profile || profile.id !== id ? undefined : profile
 }
 
+/** Der Ordner eines Journals allein belegt keine Adresse. Ein Ordnerprofil dagegen gehört dem Projekt,
+ * auch wenn es fehlerhaft ist. Es darf nicht neben einer alten Rolle oder als mitgelieferter Agent laufen. */
+async function hasFolderProfile(files: ProfileFiles, root: AbsolutePath, id: string) {
+  const own = childEntry(agentProfileDir, id)
+  if (!own) return false
+  const kind = await files.kind(root, own, { follow: false })
+  if (typeof kind !== 'string') return kind.reason !== 'missing'
+  if (kind !== 'folder') return kind === 'link'
+  const profile = await files.kind(root, childEntry(own, 'profile.md'), { follow: false })
+  return typeof profile === 'string' || profile.reason !== 'missing'
+}
+
 /** Das Profil `id`; seine Rolle geht in Aufträge, darum liegt Minimaps Datenordner für jeden außerhalb (agenten-zugriff/65). */
 export async function readAgentProfile(
   given: ProfileFiles,
@@ -63,6 +75,7 @@ export async function readAgentProfile(
   if (!entry) return { reason: 'invalid-fields' }
   const folder = await profileFolder(files, root, false)
   if (folder) return folder
+  if (await hasFolderProfile(files, root, id)) return { reason: 'invalid-fields' }
   const kind = await files.kind(root, entry, { follow: false })
   if (typeof kind !== 'string') return kind
   if (kind !== 'file') return { reason: kind === 'link' ? 'outside' : 'not-a-file' }

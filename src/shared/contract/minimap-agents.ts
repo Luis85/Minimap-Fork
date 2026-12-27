@@ -118,6 +118,8 @@ const agentOverviewSchema = v.object({
   id: profileIdSchema,
   name: v.pipe(v.string(), v.maxLength(1_000)),
   status: v.picklist(AGENT_STATUSES),
+  /** Nur die Herkunft oder der Grund, warum die Projektdefinition fehlt; nie der Text oder Baum. */
+  project: v.optional(v.picklist(['file', 'folder', 'duplicate', 'profile-invalid'])),
   /** Nur bei `brain-failed` und `delivery-failed`. */
   fault: v.optional(agentFaultSchema),
   /** Immer bei `halted`, dazu neben `thinking`, nie ein Grund einzelner Nachrichten: Der laufende Gedanke geht zu Ende, alles andere wartet. */
@@ -133,7 +135,8 @@ const agentOverviewSchema = v.object({
 })
 export type AgentOverview = v.InferOutput<typeof agentOverviewSchema>
 
-const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(1_000))
+export const MAX_AGENT_OVERVIEWS = 1_000
+const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(MAX_AGENT_OVERVIEWS))
 
 export const minimapAgents = {
   /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. Fragt neu, ob sie denken können. */

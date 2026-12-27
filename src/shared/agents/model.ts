@@ -150,3 +150,19 @@ export interface AgentDefinition {
   /** Der Baum, ungeprüft. */
   readonly tree: unknown
 }
+
+/** Eine Projektdefinition ist noch keine Aktivierung. Vom Gedächtnis liest das Verzeichnis nur die Namen. */
+export interface ProjectDefinition extends AgentDefinition {
+  readonly origin: 'project'
+  readonly profile: string
+  readonly tree: BehaviorNode
+  readonly tools: readonly string[]
+  readonly memory: readonly string[]
+}
+
+/** Auch ein fehlerhaftes Projektprofil hat einen Platz im Verzeichnis, aber keine ausführbare Definition. */
+export type ProjectAgent = { id: string; name: string } & (
+  | { project: 'folder' | 'file'; status: 'inactive'; definition: ProjectDefinition }
+  | { project: 'duplicate' | 'profile-invalid'; status: 'inactive' }
+  | { project: 'folder'; status: 'behavior-invalid' }
+)

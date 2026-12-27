@@ -66,6 +66,7 @@ import { createPauses } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, type Due } from './waiting'
+import { withProjectAgents } from './project-agents'
 import { createWindows, lockedOverview } from './windows'
 
 /**
@@ -79,12 +80,12 @@ export interface AgentOperations {
 interface AgentRuntimeParts {
   /** Die Chats der Inbox; abgeschaltet keine. */
   chats(): AgentChats | undefined
-  files: Parameters<typeof openAgentJournal>[0] & Pick<EnvironmentFiles, 'hash'>
+  files: Parameters<typeof openAgentJournal>[0] & Pick<EnvironmentFiles, 'hash' | 'list'>
   /** Der Name des Journals auf diesem Rechner, für niemanden sonst zu erraten; ohne ihn ruht der Agent. */
   journalName(root: AbsolutePath, agentId: string): Promise<string | undefined>
   operations: AgentOperations
   thoughts: AgentThoughts
-  /** Die Agenten einer Umgebung; bis agents-actors-and-personas/75 nur der mitgelieferte. */
+  /** Agenten mit eigener Instanz. Die Projektdateien zeigt die Übersicht auch ohne Aktivierung. */
   definitions(root: AbsolutePath): readonly AgentDefinition[]
   /** Der auf diesem Rechner aktivierte Stand eines Agenten aus Projektdateien (`revisionOf`), oder keiner. */
   activation(root: AbsolutePath, agentId: string): string | undefined
@@ -521,10 +522,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     brainChanged: brain.forget,
     async overview(environment, { recent } = {}) {
       const found = await instancesFor(environment)
-      if (found.length || !windows.isLocked(environment))
-        return Promise.all(found.map((instance) => instance.overview(environment, recent)))
-      const brainStop = await brain.recent(environment)
-      return parts.definitions(environment).map((agent) => lockedOverview(agent, brainStop))
+      if (!windows.isOpen(environment) || !parts.chats()) return []
+      if (!found.length && windows.isLocked(environment)) {
+        const brainStop = await brain.recent(environment)
+        return parts.definitions(environment).map((agent) => lockedOverview(agent, brainStop))
+      }
+      const active = await Promise.all(found.map((instance) => instance.overview(environment, recent)))
+      return withProjectAgents(parts.files, environment, active)
     },
     stop(environment: AbsolutePath, { agent, chat, message }: AgentThoughtRef) {
       return instanceIn(environment, agent)?.stopThought(chat, message) ?? false
