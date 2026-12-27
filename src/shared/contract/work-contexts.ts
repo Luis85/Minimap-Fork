@@ -159,8 +159,12 @@ export const workContexts = {
     in: v.object({ id: idSchema, draft }),
     out: access<WorkContextDraftState>(draftSchema)
   }),
+  /**
+   * Im Editor und beim Schließen gilt die zuletzt gesehene Fassung. `known: null` bedeutet,
+   * dass keine Sicherung bekannt war. Ohne Angabe verwirft der Aufrufer ausdrücklich nach ID.
+   */
   discardDraft: request('work-contexts.discard-draft', {
-    in: v.object({ id: idSchema, draftId: idSchema }),
+    in: v.object({ id: idSchema, draftId: idSchema, known: v.exactOptional(v.nullable(draftSchema.entries.saved)) }),
     out: access<true>(v.literal(true))
   }),
   /** Abschnittsrechte und alle Freigaben eines Stands, auch widerrufene (Ticket 51). */

@@ -257,4 +257,18 @@ describe('Zugriffe der Agenten auf Arbeitsstände (M15, Ticket 51)', () => {
     expect(await view.mark(env, id, 1, 'Agent')).toEqual(denied('user-only'))
     expect(await view.milestones(env, id)).toEqual({ value: [] })
   })
+
+  it('eine bekannte Fassung erlaubt Agenten weder vor noch nach Widerruf das Verwerfen', async () => {
+    const { contexts, id, own, grant } = await setup()
+    const draft = { id: crypto.randomUUID(), base: 1, operationId: crypto.randomUUID(), changes: [] }
+    const saved = await own.saveDraft(env, id, draft)
+    if (!('value' in saved)) throw new Error(saved.reason)
+    const view = contexts.as(agent)
+    const discard = () => view.discardDraft(env, id, draft.id, saved.value.saved)
+    expect(await discard()).toEqual(denied('user-only'))
+    await contexts.revoke(env, id, grant.id)
+    expect(await view.read(env, id)).toEqual(denied('revoked'))
+    expect(await discard()).toEqual(denied('user-only'))
+    expect(await own.drafts(env, id)).toEqual({ value: [saved.value] })
+  })
 })

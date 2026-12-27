@@ -1,3 +1,7 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openStore, SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
@@ -72,4 +76,74 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     })
     expect(valueOf(await store.drafts(projectId, id))).toEqual([])
   })
+
+  it('verwirft bei stehender Uhr weder eine spätere Sicherung noch eine Wiederanlage', async () => {
+    const draftId = crypto.randomUUID()
+    const draft = draftOf(draftId, 'Erste Fassung')
+    const first = valueOf(await store.saveDraft(projectId, id, draft))
+    const discard = (known: number | null) => store.discardDraft(projectId, id, draftId, known)
+    for (const invalid of [-1, 0.1, 2 ** 53]) expect(await discard(invalid)).toEqual({ reason: 'invalid' })
+    const later = valueOf(
+      await store.saveDraft(projectId, id, { ...draftOf(draftId, 'Fenster B'), known: first.saved })
+    )
+    expect(await discard(first.saved)).toEqual({ reason: 'stale' })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([later])
+    expect(await discard(later.saved)).toEqual({ value: true })
+    const again = valueOf(await store.saveDraft(projectId, id, draft))
+    expect(again.saved).toBeGreaterThan(later.saved)
+    expect(await discard(first.saved)).toEqual({ reason: 'stale' })
+    expect(await discard(null)).toEqual({ reason: 'stale' })
+    expect(await store.saveDraft(projectId, id, { ...draft, known: first.saved })).toEqual({ reason: 'stale' })
+    expect(valueOf(await store.drafts(projectId, id))).toEqual([again])
+  })
 })
+
+it(
+  'erhält alte Entwürfe und vergibt ihre Sicherungsstände nach Wiederanlage nicht erneut',
+  { timeout: 30_000 },
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'arbeitsstand-'))
+    const path = join(directory, 'work-contexts.sqlite')
+    const projectId = crypto.randomUUID()
+    const id = crypto.randomUUID()
+    const draft = draftOf(crypto.randomUUID(), 'Vor der Anhebung')
+    const oldStamp = 2000
+    try {
+      const before = SCHEMA_STEPS.slice(0, 15)
+      const old = openStore(path, before)
+      if ('reason' in old) throw new Error(old.reason)
+      try {
+        old.db.prepare('INSERT INTO projects VALUES(?,?,?,?,?)').run(projectId, 'git', 'Projekt', 'Ordner', 1)
+        old.db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,1)').run(id, projectId)
+        old.db
+          .prepare(
+            "INSERT INTO revisions(contextId,revision,generation,origin,title,created) VALUES(?,1,1,'user','Stand',1)"
+          )
+          .run(id)
+        old.db
+          .prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,?)')
+          .run(draft.id, id, draft.operationId, JSON.stringify(draft.changes), oldStamp)
+      } finally {
+        old.db.close()
+      }
+      const execute = workContextDatabase(path)
+      const current = workContextClient(
+        async (request) => execute(request),
+        () => 1000
+      )
+      try {
+        expect(valueOf(await current.drafts(projectId, id))).toEqual([{ ...draft, saved: oldStamp }])
+        valueOf(await current.discardDraft(projectId, id, draft.id, oldStamp))
+        const again = valueOf(await current.saveDraft(projectId, id, draft))
+        expect(again.saved).toBeGreaterThan(oldStamp)
+        expect(await current.discardDraft(projectId, id, draft.id, oldStamp)).toEqual({ reason: 'stale' })
+        expect(valueOf(await current.drafts(projectId, id))).toEqual([again])
+      } finally {
+        await current.close()
+      }
+      expect(openStore(path, before)).toEqual({ reason: 'unsupported-version' })
+    } finally {
+      await rm(directory, { force: true, recursive: true })
+    }
+  }
+)
