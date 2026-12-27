@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 01:22 Uhr (Projektleitung vom 27.12.2026, 01:14 Uhr)
+**Gelesen bis:** 27.12.2026, 01:26 Uhr (Projektleitung vom 27.12.2026, 01:22 Uhr)
 
 ## Meldungen
 
@@ -54,15 +54,15 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-044 | 27.12.2026 | Verbesserung | Feedback als geordnete Übersicht in Remote Control | stört | remote-control/240 | übergeben (angenommen; Feedback legt die Übersicht nach 143 selbst an) |
 | FB-045 | 27.12.2026 | Bug | Kontextknopf zeigt bei Claude keinen Füllstand, der Kreis bleibt leer | stört | remote-control/241 | übergeben (angenommen, nach 143) |
 | FB-046 | 27.12.2026 | Verbesserung | Mehr Zahlen in „Mehr zum Chat“: Werkzeuge, Unteragenten, Zweige, Abos | Idee | remote-control/242 | übergeben (angenommen, mit 134; Unteragenten später) |
-| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (angenommen, mit 134 und 231; Auswahl von iOS vorher am Gerät prüfen) |
-| FB-048 | 27.12.2026 | Bug | Neue Nachricht überholt die wartende, die danach hängen bleibt | stört | remote-control/244 | übergeben (wartet auf Einordnung) |
-| FB-049 | 27.12.2026 | Verbesserung | Session mit wartender Nachricht zeigt „Arbeitet“ | stört | remote-control/245 | übergeben (wartet auf Einordnung) |
+| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (angenommen, mit 134 und 231; Nutzer wählte A: zwei Einträge) |
+| FB-048 | 27.12.2026 | Bug | Neue Nachricht überholt die wartende, die danach hängen bleibt | stört | remote-control/244 | übergeben (angenommen, direkt nach 143) |
+| FB-049 | 27.12.2026 | Verbesserung | Session mit wartender Nachricht zeigt „Arbeitet“ | stört | remote-control/245 | übergeben (angenommen, mit 244) |
+| FB-050 | 27.12.2026 | Verbesserung | Inhalte aus Minimap über die Suche als Referenz mitgeben | stört | remote-control/246 | übergeben (wartet auf Einordnung) |
 
 ## Fragen an die Projektleitung
 
-- **FB-048:** 244 bitte vor 133: Eine Nachricht des Nutzers blieb unbemerkt liegen, und eine vergessene hält vermutlich auch das Update der App auf (121).
-- **FB-049:** 245 zusammen mit 244? Beide ändern dieselbe Stelle.
-- **FB-047:** Am iPhone belegt: Nach „Foto“ bietet iOS selbst Mediathek, Kamera und Dateien an. In 243 stehen zwei Wege, der Nutzer ist gefragt. Bis dahin das Menü bitte nicht bauen.
+- **FB-047:** Der Nutzer hat A gewählt: „Einfügen“ und „Foto oder Datei“. 243 ist angepasst und kann so gebaut werden.
+- **FB-050:** 246 ist groß, weil die Suche heute im Fenster der App läuft und nicht im Hauptprozess. Passt sie nach 134, oder hängt der Umzug der Suche am Server (#384, oberflaechen-architektur/42)?
 - **FB-029:** Der Nutzer ist nach „Bewegung reduzieren“ gefragt, die Antwort steht noch aus.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 ist nicht behoben (FB-029), 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

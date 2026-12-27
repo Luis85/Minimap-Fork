@@ -87,3 +87,19 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - **Lesen:** im Protokoll der App, Zeilen `remote-control.motion`. Je Bild steht dort eine Reihe mit den Werten aus dem Vorschlag, dazu, wann Safari `resize`, eine Verschiebung oder ein Rollen meldete.
   - **Inhalte:** Der Rechner nimmt nur Zahlen an; Text lehnt er ab (Test).
   - Eine Korrektur gibt es noch nicht; sie folgt aus den Zahlen.
+- 27.12.2026, Projektleitung: **Am iPhone des Nutzers gemessen**, App `a62e02cdf0`, vom Homescreen, 390 × 844, ohne „Bewegung reduzieren“. Zwölf Abläufe (sechsmal auf, sechsmal zu), der Kopf sprang. Zeilen `remote-control.motion` in `~/.config/Minimap/logs/main.log`, 00:29:08 bis 00:29:54 UTC.
+
+  | Beim Öffnen, in allen sechs Abläufen | `pageTop` | sichtbare Höhe | `innerHeight` | Rahmen | Feld oben–unten |
+  | --- | --- | --- | --- | --- | --- |
+  | Antippen, 0 ms | 0 | 797 | 797 | 797 | 620–664 |
+  | erstes Bild, 32 bis 35 ms | 0 | 797 | 797 | 401 | **299–343** |
+  | Gleiten beginnt, 39 bis 43 ms | 0 | 797 | 797 | 703 bis 705 | 601–645 bis 603–647 |
+  | iOS meldet sich, 118 bis 146 ms | **120,7** | 401 | 676 | 401 | 298,7–342,7 |
+
+  - **Belegt:** iOS verschiebt die Seite bei jedem Öffnen um 120,7 px, obwohl das Feld im Moment des Antippens schon frei über der Tastatur steht. Beim Schließen nimmt es das nach 56 bis 76 ms zurück. Der Rahmen gleicht es erst mit der Meldung aus; dazwischen wandert der Kopf vermutlich mit. Dieses Wandern selbst zeigen die Zahlen nicht, sie sehen nur die Seite.
+  - **Sehr wahrscheinlich:** iOS rückt das Feld in die **Mitte** des freien Teils. Mitte des Felds im ersten Bild 321, Mitte des freien Teils 401 / 2 = 200,5, Unterschied 120,5; auf ganze Gerätepixel gerundet 120,7.
+  - **Verdacht 1 (Gleiten) passt nicht:** Die Verschiebung ist immer gleich und passt zur Lage vor dem Gleiten. Zur Lage während des Gleitens gehörte ein größerer, wechselnder Wert.
+  - **Verdacht 2 passt nicht:** `safe-area-inset-top` bleibt 0 und der Abstand über dem Kopf 28. `innerHeight` ändert sich zwar, verschiebt den Kopf aber nicht.
+  - **Vorschlag für die Korrektur:** Im Moment des Antippens das Feld so stellen, dass seine Mitte schon in der Mitte des erwarteten freien Teils liegt, etwa mit einem `transform` am Eingabefeld. Dann hat iOS nichts zu verschieben. Vor dem nächsten Bild zurücknehmen und wie bisher gleiten; zu sehen ist die Zwischenlage dann nie. Das gilt für jede Höhe des Felds, auch mit mehreren Zeilen.
+  - **Prüfen:** Unit-Test auf die Lage beim Antippen, danach dieselbe Messung am Gerät: `pageTop` muss in jedem Bild 0 bleiben, bei einer und bei mehreren Zeilen. Die Messung bleibt so lange drin.
+  - **Nebenbei gesehen, Ursache offen:** Das Feld steht nach dem Schließen 48 px tiefer (668) als vor dem nächsten Öffnen (620). Neben der Tastatur ist es ebenso (347 und 299). Etwas unter dem Feld kommt oder geht also außerhalb der Bewegung. Bitte ansehen, ob das ein zweiter sichtbarer Ruck ist.

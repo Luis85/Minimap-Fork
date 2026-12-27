@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 01:14 Uhr (Feedback bis FB-047)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 01:30 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 219, die Messung am iPhone (`a62e02cdf0`, CI läuft). 143 ist gebaut und wird gepusht, sobald sie grün ist. Danach 241. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 219, die Korrektur nach der Messung. 143, 241, 244 und 245 sind gebaut und gepusht, die CI läuft. 241 war schon fertig, als 244 und 245 davor eingereiht wurden. Danach 236 (Commits in einem Branch). 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**CI:** `Entwurf grün` auf `b0d2c70f12` (https://github.com/MichaelKayos/Minimap/actions/runs/52027134511). Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
+**CI:** `Entwurf grün` auf `a62e02cdf0` (https://github.com/MichaelKayos/Minimap/actions/runs/52029768572). `93a7756ea0` war rot: zwei ungenutzte Exporte aus 143, behoben. Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 

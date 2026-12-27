@@ -1,6 +1,6 @@
 # 243: Das Plus im Eingabefeld öffnet ein Menü
 
-**What to build:** Ein Tipp auf das Plus öffnet nur ein kleines Menü mit „Einfügen“, „Foto“ und „Datei“. Jeder Weg steht genau einmal da und führt ohne zweite, gleiche Auswahl ans Ziel.
+**What to build:** Ein Tipp auf das Plus öffnet nur ein kleines Menü mit „Einfügen“ und „Foto oder Datei“. Jeder Weg steht genau einmal da und führt ohne zweite, gleiche Auswahl ans Ziel.
 
 **Type:** task
 
@@ -29,14 +29,12 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
 
 ## Abnahmekriterien
 
-- [ ] Das Plus öffnet ein Menü am Knopf mit genau drei Einträgen, jeweils Zeichen und Wort: Einfügen, Foto, Datei. Das Eingabefeld wächst nicht, und weder Verlauf noch Kopf bewegen sich.
+- [ ] Das Plus öffnet ein Menü am Knopf mit genau zwei Einträgen, jeweils Zeichen und Wort: „Einfügen“ und „Foto oder Datei“. Mit 246 kommt „Aus Minimap“ dazu. Das Eingabefeld wächst nicht, und weder Verlauf noch Kopf bewegen sich.
   - Prüfung: critical · Test im Browser, der die Lage misst, dazu am iPhone · Nutzer
 - [ ] Die heutige Reihe mit Knöpfen im Eingabefeld entfällt. Kein Weg steht an zwei Stellen von Minimap.
   - Prüfung: standard · Komponententest
-- [ ] „Datei“ führt am iPhone direkt in die Dateien, ohne noch einmal Fotos anzubieten. Alle Textdateien, die Minimap heute annimmt, bleiben wählbar.
+- [ ] „Foto oder Datei“ öffnet am iPhone das Menü von iOS mit Mediathek, Kamera und Dateien, jedes einmal. Alle Bilder und Textdateien, die Minimap heute annimmt, sind wählbar. Unter Android und am Rechner geht die übliche Auswahl des Systems auf.
   - Prüfung: standard · Unit-Test · am iPhone · manual
-- [ ] „Foto“ führt so direkt zu den Fotos, wie iOS es zulässt. Was davon nicht vermeidbar ist, steht nach der Probe am Gerät in den Comments.
-  - Prüfung: review · am iPhone · manual
 - [ ] „Einfügen“ übernimmt, was in der Zwischenablage liegt: ein Bild als Anhang, Text an der Schreibmarke. Kann der Browser das nicht, fehlt der Eintrag. Ein Nein zur Rückfrage von iOS ist kein Fehler.
   - Prüfung: standard · Unit-Test je Fall
 - [ ] Ein Tipp daneben, „Zurück“, Esc und die Wahl schließen das Menü. Angefangener Text, Schreibmarke und Tastatur bleiben, wie sie waren.
@@ -54,3 +52,5 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
   - **A, zwei Einträge (Vorschlag):** „Einfügen“ und „Foto oder Datei“. Der zweite öffnet das Menü von iOS, in dem Mediathek, Kamera und Dateien je einmal stehen. Nichts ist doppelt.
   - **B, drei Einträge:** „Einfügen“, „Foto“, „Datei“. „Datei“ geht mit eingeschränktem `accept` vermutlich direkt auf, aber nach „Foto“ steht „Dateien auswählen“ noch einmal da.
   - Wählt der Nutzer A, ändern sich die Kriterien zu „genau drei Einträge“, „Datei“ und „Foto“ entsprechend.
+- 27.12.2026, Projektleitung: Bis zur Wahl des Nutzers zwischen A und B auf `needs-info`. Meine Empfehlung ist A.
+- 27.12.2026, Feedback: **Der Nutzer hat A gewählt.** Titelsatz und Kriterien sind angepasst; die beiden Kriterien zu „Datei“ und „Foto“ sind zu einem geworden. Der dritte Eintrag „Aus Minimap“ kommt mit 246, das Menü soll dafür Platz haben.
