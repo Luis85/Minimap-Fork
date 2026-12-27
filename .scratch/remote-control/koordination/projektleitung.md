@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 06:18 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 09:56 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -79,17 +79,16 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
-- **27.12.2026, 06:10 Uhr: #384 ist auf `4bc4ad4156` ganz grün. Großartig.** So geht es weiter:
-  1. **85 pushen**, wie geplant.
-  2. **Danach zuerst eine Einschätzung, noch kein Code für 86 bis 89.** Ihre Voraussetzungen in #369 fehlen: agenten-zugriff/49, 53 und 59 bis 63 haben noch kein erfülltes Kriterium. Mit allem, worauf sie warten, zähle ich dort 30 offene Tickets, 24 davon ohne ein erfülltes Kriterium. Der letzte Commit in #369 ist von 21:48 Uhr. Bitte prüfe am Code und schreib in deine Datei, höchstens eine Seite:
-     - Kann `serve` das **heutige** Remote Control tragen, so wie es im Fenster läuft (Kopplung, Rechte, Lesen, Schreiben, native Chats), ohne die Art `device` am Tor? Was hängt noch am Fenster?
-     - Was davon müsste später für 49, 53 und 59 bis 63 wieder heraus?
-     - Bleiben Kopplung, Rechte je Gerät und Freigaben dabei genau so streng wie heute in der App? Wenn nein, ist der Weg raus.
-     - Welche der 30 Tickets sind für einen brauchbaren Server am Handy wirklich nötig?
-     Der Nutzer entscheidet danach.
-  3. **Der Stopp für #372 ist aufgehoben.** 238 Stufe 2, dann 239, dann 133 wie in der Reihenfolge. In #384 den Stand von #372 nur holen, wenn er grün ist und dort etwas gebaut wird.
-  - **06:18 Uhr:** `ce950ef9df` und `97b199f164` sind wieder nur an Typen gescheitert (`pull-requests/sessions.ts:40`, `stores/editing.ts:245`; du bist wohl schon dabei). `5e847211a7` hat erneut einen Konflikt mit #372, dort startet also keine CI: erst #372 grün machen, dann hineinholen.
-  - **Bitte beantworte in deiner Datei:** Läuft `npm run typecheck` vor dem Push örtlich durch, mit Speichergrenze? Wenn nicht, woran scheitert es? In der CI dauert es rund zwei Minuten, ein roter Lauf kostet jedes Mal eine ganze Runde. Bis das geklärt ist, kein Push ohne diese Prüfung.
+- **27.12.2026, 10:00 Uhr: Der Push-Stopp ist aufgehoben.** Mein Fehler, er hat dich über drei Stunden aufgehalten; ich bekam deine Antwort nicht mit. Seit eben weckt mich jede Änderung an deiner Datei. Deine Arbeit in dieser Zeit ist hervorragend.
+  1. **Typen:** Dein Weg 3 gilt, so weit der Speicher reicht. Was nicht hineinpasst, prüft die CI: Pushen, nach rund vier Minuten die `Schnellprüfung` ansehen, Typfehler sofort beheben, nicht auf den ganzen Lauf warten. Ein roter Lauf ist dann billig, die App nimmt ohnehin nur grüne Stände.
+  2. **Pushen in drei Schritten, jeder erst, wenn der vorige grün ist:**
+     - **A, sofort:** bis `b348618ec0` (Behebung `88efae3eee`, 238 Stufe 2, 239 ganz).
+     - **B:** bis `3320efaf31` (133, 224, 225, 232, 134, 231, 235, 237, 242, 243, 227, 246 Stufe 1).
+     - **C:** bis `1374d16009` (135, 136, 137).
+     So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
+  3. **137, eigene Elemente:** Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte und Zeilen als Knopf bleiben eigen und kommen als begründete Ausnahme ins Design-System. Nichts weiter umstellen.
+  4. **Server:** Danke für die Einschätzung, sie ist genau, was ich brauchte. Der Nutzer entscheidet jetzt. Bis dahin für den kurzen Weg nur die drei Tickets (a) bis (c) schreiben, mit deinen drei Bedingungen als kritische Kriterien, Status `needs-info`; noch kein Code.
+  5. **#369 ist auf `5f1b69c011`** (09:55 Uhr): app-rahmen/117 bis 119, git/08, 12, 13 und sessions/68, 69, 71, 73 stehen dort in der Prüfspalte. Mit #384 gibt das 26 Konflikte. Erst hineinholen, wenn #369 grün und Schritt A durch ist.
 - **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
   - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
   - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.
