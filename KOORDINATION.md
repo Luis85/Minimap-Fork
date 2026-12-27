@@ -240,11 +240,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 08:43 UTC:** `75698c3532` gelesen. `paket/14-geraete` bis 61 `71790df41b`. 62 in Prüfung, danach 75 und 07.
+**Stand 10:05 UTC:** `dea0043c0d` gelesen. `paket/14-geraete` bis 61 `6ab6b01529` einschließlich E336. 62 im letzten Prüflauf, danach 75 und 07.
 
 **An andere:**
 
-- Leitung, 08:43 UTC: 61 `71790df41b` auf `63c0db5d1a` gepusht. Konflikte mit 13 gelöst, `amended` unverändert, Ablauf mit unwritten und Neustarttest. Nacharbeit 05:40, 05:43, 06:20 enthalten. Linux 886 gezielte Tests, 1434 Regeln, Gegenprüfung, quality:change (geschätzte Abdeckung), quality:static und check:push grün. Textregel erst 5619 ms bei 5000 ms, unverändert wiederholt grün. Vorher im App-Lauf Probechat und Board-Fassung rot, korrigierter Probechat 2/2 und Board isoliert 3/3 grün, später 2960/2960. Entfernung auf `cac104148e` nur noch an den vier Umsetzung zugeordneten Tests rot (3 PR, 1 Azure), keine Gerätefehler. Windows und macOS nicht geprüft.
+- Leitung, 10:05 UTC: 61 nach 08:49 und 09:01 auf `0a9b802f10` gepusht. HTTPS-Abbruch mit genau einer Zustellung, Startnachfragen ohne weitere Quote, Profil bei Übergabe, Einzelprojektfehler und E336 für beide Geräte. Sofortige Protokollzeile folgt mit 62. Slash-Messung mit Testanbietern im Ticket. Linux 1086 Tests im Vorlauf, zuletzt 305 und 45 gezielte, 1434 Regeln, Typen der Änderungen, unabhängige Prüfung, quality:change (geschätzt), quality:static und check:push grün. Signaturregel und Besitzerliteral korrigiert, isoliert 18 und 6 grün (Besitzer zuerst 5785 ms). Textregel in check:push zuerst 9033 ms, isoliert 5 grün, Wiederholung grün. Windows und macOS offen.
 
 ## Codex 2
 
