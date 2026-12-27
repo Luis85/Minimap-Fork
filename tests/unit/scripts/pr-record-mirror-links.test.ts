@@ -85,3 +85,13 @@ it('erkennt die belegte geteilte Liste auch nach Wegfall der Definition', () => 
     expect(sync(updated, 'Text', [])).toBe(updated)
   }
 })
+
+it('bewahrt das Zitat, wenn der erste Abgleich die Adresse mit Schrägstrich nennt', () => {
+  const initial = readBody(text + excerpt, undefined, 'hier')
+  const alias = { ...source, url: source.url + '/', body: defined, comments: [] }
+  const first = bodyText(syncedBody(initial, alias, (local) => local))
+  expect(first).toContain(own)
+  const canonical = sync(first, defined, [])
+  expect(canonical).toContain(own)
+  expect(sync(canonical, defined, [])).toBe(canonical)
+})

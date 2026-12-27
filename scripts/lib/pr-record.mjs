@@ -678,7 +678,7 @@ function mirrorTarget({ lines, sections }, pr, stamp) {
   const known = mirrors.filter((section) => section.name === MIRROR)
   const fallback = known[0] ?? mirrors[0]
   const candidates = mirrors.filter((section, index) => mayTrace(lines, section, mirrors[index + 1], stamp))
-  const proof = { pr, ...traced(lines, candidates, stamp) }
+  const proof = traced(lines, candidates, stamp)
   if (proof.comments.size) {
     let first = lines.length
     for (const at of proof.comments) first = Math.min(first, at)
@@ -714,8 +714,7 @@ function replaceLines(lines, visible, target, fresh, mark) {
   if (!fresh.length && !next.some((line) => line.trim())) return []
   if (
     !fresh.length &&
-    (!markers.size ||
-      unmarkedLink(visible, target, { pr: target.pr, stamps: mirrorStamps, updating: target }) === undefined)
+    (!markers.size || unmarkedLink(visible, target, { stamps: mirrorStamps, updating: target }) === undefined)
   )
     return next
   // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
@@ -735,7 +734,6 @@ function withMirror(rest, pr, body, previous = body) {
   if (target) {
     const changed = previous.description !== body.description && layout.sections.some((s) => s.unresolvedMirror)
     protectQuotes(lines, layout, changed ? recordLayout(rest, body) : layout, MIRROR, {
-      pr,
       stamps: mirrorStamps,
       updating: updating ? target : undefined
     })
