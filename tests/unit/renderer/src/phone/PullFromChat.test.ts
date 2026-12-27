@@ -45,7 +45,7 @@ async function chat(
 }
 const pull = (page: VueWrapper) => page.find('.dock .pull')
 const bar = (page: VueWrapper) => page.find('.bar.work')
-const confirm = (page: VueWrapper) => bar(page).get('.primary')
+const confirm = (page: VueWrapper) => bar(page).findAll('button').at(-1)!
 async function tap(page: VueWrapper): Promise<void> {
   await pull(page).trigger('click')
   await settle(GUARD_MS)
@@ -164,7 +164,7 @@ describe('Gesperrt', () => {
     expect(pull(page).attributes('aria-disabled')).toBe('true')
     await tap(page)
     expect(bar(page).get('[role=alert]').text()).toBe(text)
-    expect(bar(page).find('.primary').exists()).toBe(false)
+    expect(bar(page).findAll('button')).toHaveLength(1)
   })
 
   it('solange der Agent arbeitet', async () => {

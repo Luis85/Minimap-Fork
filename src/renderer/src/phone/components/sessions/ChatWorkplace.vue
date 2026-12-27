@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der Arbeitsstand eines Chats im Blatt „Mehr zum Chat“ (remote-control/237): öffnen, was es gibt, sonst der Weg dorthin. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import { ChevronRight } from '@lucide/vue'
 import type { RemoteAbout } from '../../../../../shared/remote/about'
@@ -32,7 +33,7 @@ const note = computed(() => {
     </button>
     <div v-else class="none">
       <span>{{ t.about.noWork }}</span>
-      <button v-if="creatable" type="button" class="button" @click="$emit('create')">{{ t.work.create }}</button>
+      <UButton v-if="creatable" color="neutral" variant="outline" @click="$emit('create')">{{ t.work.create }}</UButton>
     </div>
   </section>
 </template>

@@ -4,6 +4,8 @@
  * aufklappbaren Werkzeuge des Agenten links, am Ende, was gerade läuft, wie es endete oder worauf die Session wartet.
  * Der Rechner schickt nur das Ende; Älteres kommt auf Antippen davor.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { MessageCircle } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemoteHistory, RemoteRow, RemoteRequest, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
@@ -22,6 +24,7 @@ import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 import WakeLine from './WakeLine.vue'
@@ -116,10 +119,21 @@ const afterwards = computed(() => {
 
 <template>
   <div class="history">
-    <button v-if="history?.from" type="button" class="button earlier" :disabled="loading" @click="$emit('earlier')">
+    <UButton
+      v-if="history?.from"
+      class="earlier"
+      color="neutral"
+      variant="outline"
+      :disabled="loading"
+      @click="$emit('earlier')"
+    >
       {{ t.earlier }}
-    </button>
-    <p v-if="!rows.length && !request && !asked && !running && sending === undefined" class="empty">{{ t.empty }}</p>
+    </UButton>
+    <ViewEmpty
+      v-if="!rows.length && !request && !asked && !running && sending === undefined"
+      :icon="MessageCircle"
+      :title="t.empty"
+    />
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />

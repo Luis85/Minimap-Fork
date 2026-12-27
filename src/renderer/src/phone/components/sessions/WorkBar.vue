@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Vor „PR erstellen“: was hineinkommt und wohin. Erst die Bestätigung legt an; geht es nicht, steht hier der Grund. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { ChatWork } from '../../composables/use-work'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -49,18 +50,12 @@ const next = computed(() => {
         </ul>
       </div>
       <div class="actions">
-        <button type="button" class="button" @click="work.toggle(false)">
+        <UButton color="neutral" variant="outline" @click="work.toggle(false)">
           {{ work.refusal ? t.close : t.cancel }}
-        </button>
-        <button
-          v-if="!work.refusal"
-          type="button"
-          class="button primary"
-          :disabled="locked || waiting || (!agreed && !retries)"
-          @click="next.run"
-        >
+        </UButton>
+        <UButton v-if="!work.refusal" :disabled="locked || waiting || (!agreed && !retries)" @click="next.run">
           {{ next.word }}
-        </button>
+        </UButton>
       </div>
     </template>
   </ScreenBar>

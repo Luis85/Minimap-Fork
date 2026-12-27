@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request und zur Mindmap ihres
- * Gesprächs. Ganz rechts steht, wie voll der Kontext ist; dahinter liegt mehr zum Chat.
+ * Der Kopf einer Session: ihr Name, Status und Projekt, rechts höchstens zwei Aktionen: der Weg zu ihrem Pull Request und
+ * der Kreis, der zeigt, wie voll der Kontext ist, und „Mehr zum Chat“ öffnet. Dort liegt alles Weitere, auch die Mindmap.
  */
 import { computed } from 'vue'
-import { GitPullRequest, Network } from '@lucide/vue'
+import { GitPullRequest } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
@@ -24,8 +24,6 @@ const props = defineProps<{
   question: string | undefined
   /** Ihr Pull Request, soweit bekannt. */
   linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
-  /** So viele andere Chats hat das Gespräch; fehlt, wo es keine Mindmap gibt. */
-  others: number | undefined
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
@@ -37,7 +35,6 @@ const props = defineProps<{
 }>()
 defineEmits<{
   back: []
-  map: []
   about: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
@@ -71,15 +68,6 @@ const waking = computed(() => {
       >
         <GitPullRequest :size="18" aria-hidden="true" />{{ linked.reference }}
       </button>
-      <button
-        v-if="others !== undefined"
-        type="button"
-        class="button map"
-        :aria-label="t.tree.open(others)"
-        @click="$emit('map')"
-      >
-        <Network :size="18" aria-hidden="true" />{{ others || '' }}
-      </button>
       <ContextMeter
         :context="context"
         :measured="session.kind === 'native'"
@@ -97,12 +85,5 @@ const waking = computed(() => {
   align-items: center;
   gap: 5px;
   min-width: 0;
-}
-
-.map {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding-inline: 12px;
 }
 </style>

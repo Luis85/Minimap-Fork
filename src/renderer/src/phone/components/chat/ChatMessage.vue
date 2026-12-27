@@ -16,6 +16,8 @@ defineProps<{
   closes?: boolean
   /** Dein Text ist noch unterwegs. */
   pending?: boolean
+  /** Sie wartet auf das Ende des Laufs. */
+  waits?: boolean
   /** So viele Bilder trägt deine Nachricht. */
   images?: number | undefined
   /** Die Namen ihrer Dateien. */
@@ -27,7 +29,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <div class="message" :class="{ own: !author, follows, pending }">
+  <div class="message" :class="{ own: !author, follows, pending, waits }">
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
@@ -84,13 +86,21 @@ const t = useRemoteText()
   overflow-wrap: anywhere;
   box-sizing: border-box;
   justify-self: end;
-  max-width: 100%;
+  /* Links bleibt Luft: So ist auch ein langer Auftrag als eigener zu erkennen. */
+  max-width: calc(100% - 40px);
   margin: 0;
-  padding: 8px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
+  padding: 10px 16px;
+  background: var(--hover);
+  border: 1px solid transparent;
+  border-radius: 16px 16px 6px;
   white-space: pre-wrap;
+}
+
+/* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */
+.waits .text {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--field-line);
 }
 
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Statt eines gesperrten Feldes: dass man hier nur liest, warum oder wo die Session läuft, und der Weg in einen neuen Chat. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import { Lock } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
@@ -38,10 +39,12 @@ const why = computed(() => {
       <Lock :size="16" aria-hidden="true" />
       <span><b>{{ t.readOnly }}</b>{{ why }}</span>
     </div>
-    <button v-if="reason === 'right'" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-    <button v-else-if="continuable" type="button" class="button primary" :disabled="locked" @click="$emit('continue')">
+    <UButton v-if="reason === 'right'" color="neutral" variant="outline" @click="$emit('device')">{{
+      t.toDevice
+    }}</UButton>
+    <UButton v-else-if="continuable" :disabled="locked" @click="$emit('continue')">
       {{ messages.nativeContinuation.action }}
-    </button>
+    </UButton>
   </ScreenDock>
 </template>
 
@@ -63,7 +66,7 @@ b {
 }
 
 @media (max-width: 350px) {
-  .button {
+  button {
     width: 100%;
   }
 }

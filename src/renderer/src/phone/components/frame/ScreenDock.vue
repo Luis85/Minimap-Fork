@@ -36,7 +36,7 @@ defineSlots<{ default(): unknown }>()
   overflow-wrap: anywhere;
 }
 
-.dock.choice > :deep(.button) {
+.dock.choice > :deep(button) {
   flex: 1;
 }
 </style>

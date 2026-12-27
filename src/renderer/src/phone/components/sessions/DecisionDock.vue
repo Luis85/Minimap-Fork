@@ -3,6 +3,7 @@
  * Antwort auf die offene Anfrage: eine Freigabe (`ApprovalBox.vue`) oder die Antwort auf eine Frage, die im Verlauf
  * steht. Nur „Alles erlauben“ fragt nach. Weil die Knöpfe von selbst erscheinen, gilt der erste Augenblick nicht (`useTapGuard`).
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
 import { lastingAsk } from '../../../../../shared/sessions/native-grants'
@@ -73,15 +74,16 @@ function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'ha
       @send="$emit('reply')"
     >
       <template #options>
-        <button
-          type="button"
-          class="button quiet deny"
+        <UButton
+          class="deny"
+          color="neutral"
+          variant="ghost"
           :disabled="inert"
           :aria-busy="pressed === 'deny'"
           @click="decide('deny')"
         >
           {{ t.deny }}
-        </button>
+        </UButton>
       </template>
     </PhoneComposer>
   </ScreenDock>

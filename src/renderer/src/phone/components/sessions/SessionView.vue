@@ -3,6 +3,7 @@
  * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
@@ -148,9 +149,8 @@ async function withdraw({ id, text }: RemoteQueued['messages'][number]): Promise
 }
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
-  if (shown) return
   await nextTick()
-  return request.value ? toRequest() : toEnd()
+  if (!shown) (request.value ? toRequest : toEnd)()
 })
 </script>
 
@@ -163,9 +163,7 @@ watch(showsDraft, async (shown) => {
         :word="word"
         :question="question"
         :linked="linked"
-        :others="tree.others"
         @back="$emit('back')"
-        @map="$emit('map')"
         :allows-all="!!view?.allowsAll"
         :wakes="[view?.wake, view?.daily, view?.events]"
         :context="view?.context"
@@ -215,9 +213,9 @@ watch(showsDraft, async (shown) => {
           :request="request"
           :heading="heading"
         />
-        <button v-else-if="complete && !request" type="button" class="button show" @click="showsDraft = true">
+        <UButton v-else-if="complete && !request" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
-        </button>
+        </UButton>
       </ScreenContent>
       <ToEnd v-if="offersEnd" :waits="requestBelow" :word="below" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
@@ -279,7 +277,7 @@ watch(showsDraft, async (shown) => {
         :offline="locked"
         :locked="locked || occupied"
         :creatable="!!dock?.work.creatable"
-        :mapped="tree.others !== undefined"
+        :others="tree.others"
         @open="$emit('pull', $event.number, $event)"
         @create="((about = false), dock?.work.toggle(true))"
         @map="$emit('map')"
@@ -320,9 +318,5 @@ watch(showsDraft, async (shown) => {
 <style scoped>
 .log {
   overflow-anchor: none;
-}
-
-.show {
-  margin-top: 16px;
 }
 </style>

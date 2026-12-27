@@ -3,6 +3,7 @@
  * Der untere Rand einer Session: was dieses Handy hier darf (`dockOf`), also schreiben, eine Anfrage beantworten, das
  * Terminal bedienen oder nur lesen. Steht der Entwurf einer Idee da, führt er zur offenen Anfrage.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
@@ -157,10 +158,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <ScreenDock v-if="showsDraft && request" choice>
-    <button type="button" class="button primary" @click="showsDraft = false">{{ toRequest }}</button>
+    <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
   <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
-    <button type="button" class="button primary" @click="$emit('look')">{{ t.toRequest }}</button>
+    <UButton @click="$emit('look')">{{ t.toRequest }}</UButton>
   </ScreenDock>
   <DecisionDock
     v-else-if="dock === 'decision' && request"

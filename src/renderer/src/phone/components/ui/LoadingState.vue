@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Noch nichts da: Platzhalter, solange es lädt, oder dass der Rechner nicht oder nicht lesbar antwortet. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 
@@ -13,7 +14,7 @@ const t = useRemoteText()
   <p v-if="!online" class="empty" role="status">{{ t.notLoaded }}</p>
   <div v-else-if="failed" class="empty">
     <p role="alert">{{ t.notLoaded }}</p>
-    <button type="button" class="button" @click="$emit('retry')">{{ t.retry }}</button>
+    <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
   </div>
   <div v-else class="lines" role="status">
     <span class="visually-hidden">{{ t.loading }}</span><i v-for="line in 4" :key="line" aria-hidden="true" />

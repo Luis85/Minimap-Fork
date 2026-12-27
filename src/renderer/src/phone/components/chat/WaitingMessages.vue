@@ -3,6 +3,7 @@
  * Deine Nachrichten, die am Rechner auf das Ende des Laufs warten, unter dem, was gerade geschieht (remote-control/64).
  * Hängen sie fest, sagt `PausedBar.vue`, warum. Eine, die noch unterwegs ist, steht gleich an ihrem späteren Platz (remote-control/217).
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -18,12 +19,18 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
 <template>
   <section :aria-label="t.waiting.title">
     <div v-for="message in waiting?.messages" :key="message.id">
-      <ChatMessage :text="message.text" :images="message.images" :files="message.files" />
+      <ChatMessage :text="message.text" :images="message.images" :files="message.files" waits />
       <div class="state">
         <span class="quiet">{{ state }}</span>
-        <button type="button" class="button quiet" :disabled="locked" @click="$emit('withdraw', message)">
+        <UButton
+          class="px-2 font-normal"
+          color="neutral"
+          variant="ghost"
+          :disabled="locked"
+          @click="$emit('withdraw', message)"
+        >
           {{ t.waiting.withdraw }}
-        </button>
+        </UButton>
       </div>
     </div>
     <div v-if="sending" :key="sending.request">
@@ -32,6 +39,7 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         :images="sending.images.length"
         :files="sending.files.map(({ name }) => name)"
         pending
+        waits
       />
       <div class="state coming">
         <span class="quiet">{{ t.sending }}</span>
@@ -63,9 +71,5 @@ section {
 
 .state .quiet {
   font-size: var(--text-s);
-}
-
-.state .button {
-  padding: 0 8px;
 }
 </style>

@@ -3,6 +3,7 @@
  * Der untere Rand eines neuen Chats: das Eingabefeld wie in jedem Chat, darüber der Ort, darunter Berechtigungen und
  * Modell (Slots). Ohne das Recht zu starten steht dort der Weg zu den Rechten.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import type { ImageInput } from '../../composables/use-images'
 import { useRemoteText } from '../../composables/use-remote-text'
 import PhoneComposer from '../composer/PhoneComposer.vue'
@@ -30,7 +31,7 @@ const t = useRemoteText()
 <template>
   <ScreenDock v-if="!allowed">
     <p>{{ t.noRight }}</p>
-    <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+    <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
   <ScreenDock v-else is="fieldset" :disabled="starting">
     <PhoneComposer

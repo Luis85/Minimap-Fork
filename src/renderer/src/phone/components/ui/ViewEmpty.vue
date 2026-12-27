@@ -3,12 +3,12 @@
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import type { Component } from 'vue'
 
-defineProps<{ icon: Component; title: string; text: string }>()
+defineProps<{ icon: Component; title: string; text?: string }>()
 const slots = defineSlots<{ default?(): unknown }>()
 </script>
 
 <template>
-  <UEmpty class="mt-8" :icon="icon" :title="title" :description="text" variant="naked">
+  <UEmpty class="mt-8" :icon="icon" :title="title" v-bind="text ? { description: text } : {}" variant="naked">
     <template v-if="slots.default" #actions><slot /></template>
   </UEmpty>
 </template>
