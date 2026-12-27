@@ -77,6 +77,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
+  base.connectSettings({ publish: events.publish, on: localEvents.on })
   const runtimes = studioRuntimes(parts, localEvents, providers, own)
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
   const guests = own(createGuests({ parts, watcher, log, tabStore: profile.windows.tabs, scopeOf }))

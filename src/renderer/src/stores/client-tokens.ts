@@ -13,11 +13,17 @@ import { reportError } from '../errors/report-error'
 export const useClientTokensStore = defineStore('client-tokens', () => {
   const rows = shallowRef<readonly ClientTokenRow[]>([])
 
+  /** Die Datei der Tokens ist unlesbar: Keines gilt; eine leere Liste hieße, es gäbe keine (app-rahmen/143). */
+  const unreadable = shallowRef(false)
+
   async function load(): Promise<void> {
-    rows.value = await api.clientTokens.list().catch((error: unknown) => {
+    const listed = await api.clientTokens.list().catch((error: unknown) => {
       reportError('Client-Tokens lesen', error)
-      return rows.value
+      return undefined
     })
+    if (!listed) return
+    unreadable.value = 'reason' in listed
+    rows.value = 'reason' in listed ? [] : listed
   }
 
   /** Legt ein Token an; das Ergebnis mit Klartext geht nur an den Aufrufer. Ein Fehler kommt ohne Eingabe ins Protokoll. */
@@ -46,5 +52,5 @@ export const useClientTokensStore = defineStore('client-tokens', () => {
     })
   ])
 
-  return { rows, load, create, revoke, follow }
+  return { rows, unreadable, load, create, revoke, follow }
 })

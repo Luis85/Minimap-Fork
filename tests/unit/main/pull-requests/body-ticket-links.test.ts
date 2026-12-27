@@ -97,3 +97,44 @@ it('setzt eine neu gewählte Ticketzeile mit Abstand vor die mehrzeilige Definit
   const section = '[csv\n Datei]: <' + ticket + '>\n\n[CSV][csv Datei]'
   await select(section, [], [ticket], row(ticket) + '\n\n' + section)
 })
+
+it('behält beim Abwählen des äußeren Tickets das gewählte untergeordnete Ticket', async () => {
+  const section = row(ticket) + '\n    ' + row(other)
+  await select(section, [ticket, other], [other], section.replace(ticket, '01-csv.md'))
+})
+
+it('erhält getrennte Listeneinträge mit ihren Vermerken beim Umordnen jeweils einmal', async () => {
+  const a = row(ticket) + '\n  Vermerk A'
+  const b = row(other) + '\n  Vermerk B'
+  await select(a + '\n\n' + b, [ticket, other], [other, ticket], b + '\n\n' + a)
+})
+
+it('trennt eine neue Ticketzeile vom folgenden eigenen Absatz mit einem Verweis', async () => {
+  const link = '[Früher](' + ticket + ')'
+  const section = link + '\n' + row(ticket) + '\n' + row(other)
+  await select(section, [ticket, other], [other, ticket], row(other) + '\n\n' + link + '\n' + row(ticket))
+})
+
+it.each([
+  ['Zitat', '> ~~~md\n> ' + row(next) + '\n> ~~~'],
+  ['Zitat mit Link', '> ```md\n> [Beispiel](' + next + ')\n> ```'],
+  ['Zitat im Zitat', '> > ~~~md\n> > ' + row(next) + '\n> > ~~~'],
+  ['Zitatzeichen im Code', '> ~~~md\n> > ' + row(next) + '\n> ~~~'],
+  ['Zaun im Code', '> ~~~md\n> > ~~~\n> ' + row(next) + '\n> ~~~'],
+  ['Zitat in einer Liste', '- > ~~~md\n  > ' + row(next) + '\n  > ~~~'],
+  ['eingerücktes Beispiel im Zitat', '>     ' + row(next)]
+])('erkennt im Codebeispiel keinen Ticketverweis (%s)', async (_kind, example) => {
+  const section = row(ticket) + '\n' + example
+  await select(section + '\n' + row(other), [ticket, other], [ticket], section)
+})
+
+it('hält eingerückte Beispiele am Anfang auch vor einer neuen Auswahl aus der Ticketliste heraus', async () => {
+  const example = '    ' + row(next)
+  await select(example + '\n' + row(ticket), [ticket], [other], example + '\n' + row(other))
+  await select(example, [], [ticket], example + '\n' + row(ticket))
+})
+
+it('liest nach dem Ende des Beispiels die echten Verweise im Zitat', async () => {
+  const section = row(ticket) + '\n> ~~~md\n> > Text\n> ~~~\n> ' + row(other)
+  await select(section, [ticket, other], [ticket], section.replace(other, '02-neu.md'))
+})

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
 import { createToolsGateway } from '@src/main/ipc/plugins/extension-development/tools-gateway'
-import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
+import { failingAppData, fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 
 const environment = absolutePath('/projekt')
@@ -124,6 +124,24 @@ describe('Fragen über die Pipe (erweiterungen/17)', () => {
       ok: true,
       result: { id: 'zaehler', place: 'folder', state: { kind: 'ready' } }
     })
+  })
+})
+
+describe('Das Register zuerst (E136, app-rahmen/143)', () => {
+  const status = { token: 'token-1', op: 'status' }
+
+  it('wird das Register im Lauf unlesbar, gilt auch das Token dieses Laufs nicht mehr', async () => {
+    const { tools, ask, appData } = setup()
+    await tools.start(environment, target)
+    expect(await ask(status)).toMatchObject({ ok: true })
+    vi.spyOn(appData, 'read').mockReturnValue({ ok: false, reason: 'corrupt' })
+    expect(await ask(status)).toEqual({ reason: 'not-granted' })
+  })
+
+  it('ließ sich der Grant nicht speichern, bekommt die Session nichts, und das Token gilt nicht', async () => {
+    const { tools, ask } = setup({ appData: failingAppData({ write: 'unsupported-version' }) })
+    expect(await tools.start(environment, target)).toBeUndefined()
+    expect(await ask(status)).toEqual({ reason: 'not-granted' })
   })
 })
 

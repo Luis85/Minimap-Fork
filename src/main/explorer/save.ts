@@ -10,7 +10,7 @@ import type { FileReason } from '../../shared/file-problem'
 import { messages } from '../../shared/i18n/current'
 import { saveProblemText } from '../../shared/explorer/save-problem'
 import { editorShape, encodeLike, stripBom, toLf, type LineEnding } from '../../shared/text-shape'
-import type { EnvironmentFiles } from '../ports/environment-files'
+import type { EnvironmentFiles, WrittenFile } from '../ports/environment-files'
 
 const failed = (message: string): FileSaveResult => ({ ok: false, reason: 'failed', message })
 const changed = (): FileSaveResult => ({ ok: false, reason: 'changed', message: messages().failures.save.changed })
@@ -89,7 +89,8 @@ export async function saveFile(
   text: unknown,
   expectedHash: unknown,
   overwrite: unknown,
-  remember?: (previous: string) => boolean
+  remember?: (previous: string) => boolean,
+  written?: (file: WrittenFile | undefined, hash: string) => void
 ): Promise<FileSaveResult> {
   if (typeof text !== 'string' || (expectedHash !== null && typeof expectedHash !== 'string')) {
     return failed(messages().failures.save.invalidInput)
@@ -97,6 +98,7 @@ export async function saveFile(
   let refused: 'changed' | 'too-large' | undefined
   let bytes = new Uint8Array()
   let previous: string | undefined
+  let published: WrittenFile | undefined
   const result = await files.update(
     environmentPath,
     entry,
@@ -118,13 +120,22 @@ export async function saveFile(
       previous = current === shaped ? undefined : current
       return shaped
     },
-    { create: true, maxBytes: PREVIEW_TEXT_BYTES }
+    {
+      create: true,
+      maxBytes: PREVIEW_TEXT_BYTES,
+      ...(written && {
+        onWritten: (file: WrittenFile | undefined) => {
+          published = file
+        }
+      })
+    }
   )
   if (refused === 'changed') return changed()
   if (refused === 'too-large') return failed(messages().failures.save.tooLarge)
   if ('reason' in result)
     return refusal({ files, environmentPath, entry, overwrite: overwrite === true }, result.reason)
   const hash = files.hash.sha1OfBytes(bytes)
+  if (result.written) written?.(published, hash)
   if (remember && previous !== undefined && !remember(toLf(stripBom(previous))))
     return { ok: true, hash, historyFailed: true }
   return { ok: true, hash }

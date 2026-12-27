@@ -145,3 +145,19 @@ it('fragt bei dauerhaft gegensätzlichen Antworten seltener nach und meldet das 
   await vi.advanceTimersByTimeAsync(62_000)
   expect(shown.slice(1)).toEqual([expect.objectContaining({ text: 'alt' })])
 })
+
+it('meldet eine anhaltende Lesesperre auch bei geänderten Schreibrechten nur einmal', async () => {
+  const { stat, readBytes, shown, start } = preview()
+  const file = { kind: 'file', identity: 'bleibt', executable: false } as const
+  stat.mockResolvedValue({ ...file, stamp: '000', writable: false })
+  readBytes.mockResolvedValue(failed)
+  start()
+  await vi.advanceTimersByTimeAsync(2_000)
+  stat.mockResolvedValue({ ...file, stamp: '200', writable: true })
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(shown).toEqual([unreadable])
+
+  readBytes.mockReset()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(shown.at(-1)).toMatchObject({ text: 'alt' })
+})

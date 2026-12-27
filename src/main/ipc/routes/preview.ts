@@ -78,6 +78,7 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
     openFile: async (path, sender) => (await openEntry(parts, environmentPathOf(sender), path, sender)) ?? null,
     save: ({ path, text, expectedHash, overwrite }, sender) => {
       const root = environmentPathOf(sender)
+      const markdown = is(markdownPath, path)
       return saveFile(
         files,
         root,
@@ -85,7 +86,8 @@ export function routePreview(router: AppRouter, parts: PreviewParts): Disposable
         text,
         expectedHash,
         overwrite,
-        is(markdownPath, path) ? (previous) => history.automatic(root, path, previous) : undefined
+        markdown ? (previous) => history.automatic(root, path, previous) : undefined,
+        markdown ? (file, hash) => parts.previews.written(root, path, file, hash) : undefined
       )
     }
   })
