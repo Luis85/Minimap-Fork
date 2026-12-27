@@ -7,6 +7,7 @@
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { SettingDefinition } from '../../shared/setting-definitions/definition'
 import { readSetting, type SettingReading, type StoredSetting } from '../../shared/setting-definitions/read'
+import { stricterLimits, type RunLimits } from '../../shared/sessions/harness-rules'
 import { asObject } from '../../shared/util/as-object'
 import type { WorktreeLink, WorktreeLinks } from '../ports/project-places'
 
@@ -31,6 +32,10 @@ const FORBIDDING: Readonly<Record<string, string>> = {
 
 /** `own` mit allem, was `main` für `key` verbietet. */
 function narrowedBy(key: string, own: unknown, main: unknown): unknown {
+  if (key === 'core.harnessFolderLimits') {
+    // Beide Werte sind von readSetting geprüft. Ein gesperrter Stand sperrt auch im Worktree.
+    return own && main ? stricterLimits(own as RunLimits, main as RunLimits) : null
+  }
   const forbidding = FORBIDDING[key]
   if (forbidding === undefined) return own
   const forbidden = Object.entries(asObject(main)).filter(([, value]) => value === forbidding)

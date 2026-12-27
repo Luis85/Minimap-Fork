@@ -98,6 +98,23 @@ export const settingsPage = {
   pending: 'Wartet',
   disableQuestion: (name: string) => `${name} abschalten? Laufende Sessions bleiben offen.`,
   rules: 'Regeln',
+  harness: {
+    title: 'Grenzen je Modelllauf',
+    steps: 'Schritte (Werkzeugaufrufe)',
+    timeMs: 'Zeit (ms)',
+    costUSD: 'Kosten (USD)',
+    patterns: 'Schwärzmuster',
+    lines: 'Ein Text pro Zeile, bis zu 64 Einträge mit je 1 bis 256 Zeichen',
+    redactionScope:
+      'Minimap schwärzt Treffer in den eigenen Übergaben, im Journal und in den Protokollen. Die Muster gelten nicht für Dateien, frühere Chatverläufe oder Werkzeugergebnisse, die Anbieterprogramme selbst lesen.',
+    effective: 'Wirksam',
+    save: 'Speichern',
+    saved: 'Gespeichert',
+    blocked: 'Nicht lesbar · Modellläufe gesperrt',
+    invalid: 'Ungültige Eingabe',
+    stale: 'Anderswo geändert',
+    reload: 'Neu laden'
+  },
   /** Inbox (app-rahmen/87). */
   density: 'Dichte',
   background: 'Weiter ausführen, wenn der Ordner geschlossen ist',

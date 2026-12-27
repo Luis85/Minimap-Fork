@@ -52,9 +52,10 @@ const CASES: Partial<Record<SettingKey, { strictest: unknown; yes: unknown[]; no
 const names = Object.keys(CASES) as SettingKey[]
 const definitionOf = (name: string) => coreSettings[`core.${name}` as keyof typeof coreSettings] as Exclude<SettingDefinition, { kind: 'secret' }> // prettier-ignore
 
-it('sind genau die neun aus dem Ticket', () => {
+it('sind genau die neun aus app-rahmen/133 und die drei aus agent-harness/17', () => {
   const withRights = Object.entries(coreSettings).flatMap(([key, one]) => ('rights' in one ? [key] : []))
-  expect(withRights.sort()).toEqual(names.map((name) => `core.${name}`).sort())
+  const harness = ['core.harnessLimits', 'core.harnessFolderLimits', 'core.harnessPatterns']
+  expect(withRights.sort()).toEqual([...names.map((name) => `core.${name}`), ...harness].sort())
   expect(names).toHaveLength(9)
 })
 

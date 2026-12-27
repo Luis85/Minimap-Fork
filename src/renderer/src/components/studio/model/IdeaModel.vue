@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isHarnessRefusal, type HarnessRefusal } from '../../../../../shared/harness/refusals'
 import IdeaComparison from './IdeaComparison.vue'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useStudioModelStore } from '../../../stores/studio-model'
@@ -29,7 +30,8 @@ const proposals = ref<IdeaProposal[]>([])
 const selected = ref(0)
 const withText = ref(true)
 const withType = ref(true)
-const error = ref<'declined' | 'unavailable' | 'sensitive' | 'invalid'>()
+type ProposalError = 'declined' | 'unavailable' | 'sensitive' | 'invalid' | HarnessRefusal
+const error = ref<ProposalError>()
 const pending = ref(false)
 const base = ref(0)
 const original = ref('')
@@ -81,7 +83,7 @@ function importDraft() {
   }
 }
 async function generate(agent = false) {
-  let failure: 'declined' | 'sensitive' | 'unavailable' | 'invalid' = agent ? 'unavailable' : 'invalid'
+  let failure: ProposalError = agent ? 'unavailable' : 'invalid'
   const ask: ProposeIdea = async (input) => {
     if (!props.environment) return
     const reply = await useStudioModelStore().proposals(
@@ -92,7 +94,8 @@ async function generate(agent = false) {
     )
     if ('reason' in reply) {
       if (reply.reason === 'denied') failure = 'declined'
-      else if (reply.reason === 'sensitive' || reply.reason === 'invalid') failure = reply.reason
+      else if (reply.reason === 'sensitive' || reply.reason === 'invalid' || isHarnessRefusal(reply.reason))
+        failure = reply.reason
       return
     }
     return JSON.parse(reply.body)

@@ -116,7 +116,7 @@ export function routeRequests(built: Built): void {
   const dependencies: RouteDependencies = {
     ...direct,
     isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
-    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount),
+    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.allows),
     preview: built.preview,
     cli: core.session.cli,
     data: core.session.data,

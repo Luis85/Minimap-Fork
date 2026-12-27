@@ -24,14 +24,18 @@ export function turnOwners(
   fresh: (row: SessionRecord) => boolean,
   host?: TurnProcess
 ) {
-  const roots = new Map<string, Record<string, number>>()
-  for (const [root, rows] of Object.entries(groups)) {
+  function ownersIn(rows: SessionRecord[]) {
     const active = new Map<string, number>()
     for (const row of rows) {
       if (!row.origin.singleTurn || row.lifecycle === 'ended') continue
       const pid = owner(previous, row) ?? (fresh(row) ? host?.pid : undefined)
       if (pid) active.set(row.id, pid)
     }
+    return active
+  }
+  const roots = new Map<string, Record<string, number>>()
+  for (const [root, rows] of Object.entries(groups)) {
+    const active = ownersIn(rows)
     if (active.size) roots.set(root, Object.fromEntries(active))
   }
   return Object.fromEntries(roots)

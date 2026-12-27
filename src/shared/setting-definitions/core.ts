@@ -20,6 +20,7 @@ import {
   OLLAMA_MODEL_NAME_MAX
 } from '../sessions/ollama'
 import { MAX_PLUGIN_SWITCHES, MAX_USER_AREAS, readerDefaults } from '../settings'
+import { harnessSettings } from './harness'
 import type { CheckedDefinition, SettingDefinitions } from './definition'
 import type { CatalogText } from './texts'
 
@@ -162,6 +163,7 @@ const mcpServers = {
 } as const
 
 export const coreSettings = defineSettings({
+  ...harnessSettings,
   'core.markdownSelection': { ...on, title: 'selectionActions.enable' },
   'core.markdownLinkPreview': { ...on, title: 'documentLinks.enable' },
   'core.markdownShortCode': { ...on, title: 'codeBlocks.shorten' },

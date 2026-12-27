@@ -3,18 +3,19 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
+import { expiredEvent, nativeGuard, type RulesFor } from './harness-native'
 import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
-import { steerTurn, interruptRun } from './native-commands'
+import { steerTurn, nativeInterrupts } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
 import { expiredRequests, type NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
-import { nativeEvents } from './native-events'
+import { acceptsEvent, nativeEvents } from './native-events'
 import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
 import { bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
@@ -39,11 +40,12 @@ export function createNativeConversation(
   index?: NativeIndex,
   access?: NativeAccess,
   observe?: NativeObserver,
-  sessions?: Pick<SessionEventSource, 'watchNative'>
+  sessions?: Pick<SessionEventSource, 'watchNative'>,
+  protection?: { rules: RulesFor | undefined; hidden: WeakSet<object> }
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
-  const { subscribe, replay, refresh } = events
+  const { subscribe, replay, refresh, measured } = events
   const inspection = createReview(entry.cwd, contextFiles)
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
@@ -53,11 +55,11 @@ export function createNativeConversation(
   let binding = false
   let lease: Disposable | undefined
   let generation = 0
-  let interrupting: { runId: string; by: string } | undefined
   let closing = false
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
+  const guard = nativeGuard(entry, provider, protection?.rules, protection?.hidden)
   const harness = harnessRuntime(provider, () => lost())
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage(
@@ -82,7 +84,8 @@ export function createNativeConversation(
     claimFolder: () => claim(false),
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
-    approvalAllowed
+    approvalAllowed,
+    protect: guard.text
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
@@ -102,13 +105,17 @@ export function createNativeConversation(
     if (event.kind === 'closed') writer.closed()
     if (next.phase === 'ended') writer.cancel()
     // Der Anbieter darf die Unterbrechung noch im Aufruf bestätigen, vor der Antwort.
-    if (event.kind === 'interrupted' && interrupting?.runId === event.runId) writer.takeover(interrupting.by)
+    if (event.kind === 'interrupted') interruptedBy(event.runId)
     if (next.phase === 'free' && !starting) writer.finish()
     if (next.phase !== 'active') release()
     if (!transient) entry.lastActivity = Date.now()
     save(transient, entry)
     if (!transient) changed(entry.environment)
-    events.publish(event)
+    const completed = next.phase !== 'active' && next.lastRun?.runId
+    events.publish(
+      event,
+      completed ? { actions: guard.actionsFor(completed), timedOut: harness.timedOut(completed) } : undefined
+    )
     answers.follow(next)
     observe?.(entry, event)
     if (compacted) observe?.(entry, compacted)
@@ -128,6 +135,7 @@ export function createNativeConversation(
     }
   }
   const lost = () => end('connection-lost')
+  const { interrupt, interruptedBy } = nativeInterrupts(harness, current, refresh, lost, writer.takeover)
 
   function recoveryFailed(before: Extract<NativeSnapshot, { phase: 'active' }>, restart: boolean, version: number) {
     if (restart) {
@@ -158,7 +166,7 @@ export function createNativeConversation(
       }
       lease = folder.value
       writer.begin('interactive')
-      harness.resume(before)
+      harness.resume(before, guard.time(), entry.conversation.history.at(-1)?.submittedAt)
     }
     answers.reset()
     refresh(restored)
@@ -175,9 +183,8 @@ export function createNativeConversation(
   function receive(event: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
     const state = current()
-    if (event.kind === 'started' && event.runId !== expected) return
-    if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
-    if (state.phase === 'active' && state.control === 'reconnecting') return
+    if (!acceptsEvent(state, event, expected)) return
+    event = expiredEvent(event, harness.timedOut)
     const next = applyNativeEvent(state, event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
@@ -206,7 +213,6 @@ export function createNativeConversation(
     events.reset()
     return true
   }
-
   function release() {
     finished?.()
     finished = undefined
@@ -281,7 +287,9 @@ export function createNativeConversation(
   }
 
   const start = nativeTurns({
+    measured,
     harness,
+    guard,
     entry,
     provider,
     writer,
@@ -312,23 +320,6 @@ export function createNativeConversation(
       lease = folder
     }
   })
-  async function interrupt(input: NativeInterrupt, by?: string) {
-    const previous = current()
-    const claim =
-      by && previous.phase === 'active' && !previous.control && previous.runId === input.runId
-        ? { by, runId: input.runId }
-        : undefined
-    if (claim) interrupting = claim
-    try {
-      const reply = await interruptRun(harness, current, refresh, lost, input)
-      const state = current()
-      if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) writer.takeover(by)
-      return reply
-    } finally {
-      if (claim && interrupting === claim) interrupting = undefined
-    }
-  }
-
   async function close(): Promise<NativeReply<true>> {
     if (running() || binding || changes.modifying) return { reason: 'busy' }
     if (current().phase === 'ended') return { reason: 'connection-lost' }
@@ -400,7 +391,9 @@ export function createNativeConversation(
     answer: answers.answer,
     grants: answers.grants,
     steer: async (input: NativeSteer): Promise<NativeReply<true>> =>
-      allowed() ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())) : denied(),
+      allowed()
+        ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current()), guard.text)
+        : denied(),
     interrupt,
     compact: compactions.request,
     compactionDone: compactions.done,

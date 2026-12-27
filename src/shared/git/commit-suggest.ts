@@ -5,12 +5,14 @@
  * Plattform, kein Dateisystem, keine Ausnahmen. Die Anweisung steht im Katalog
  * der Prompttexte (`commit.suggest`, cli-aufrufe/22).
  */
+import { HARNESS_REFUSALS } from '../harness/refusals'
 import { clip } from '../prompts/clip'
 import type { PromptTextOf } from '../prompts/text-of'
 import { MAX_MESSAGE_CHARS } from './action-args'
 
 /** Alle Gründe, warum ein Vorschlag nicht gelang; die Oberfläche zeigt jeden als Wort. */
 export const COMMIT_SUGGEST_REASONS = [
+  ...HARNESS_REFUSALS,
   'claude-missing',
   // Das Standardkonto ist in diesem Projekt aus (mehrere-konten/18).
   'account-off',

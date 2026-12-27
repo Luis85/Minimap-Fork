@@ -1,3 +1,5 @@
+import { flushPromises } from '@vue/test-utils'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
@@ -50,3 +52,29 @@ it('nennt Kontowechsel, fehlenden Ordner und Laufzeitfehler und sendet nichts er
   expect(wrapper.emitted('resume')).toBeUndefined()
   wrapper.unmount()
 })
+
+it.each(['de', 'en'] as const)(
+  'zeigt bei Anbieterprogrammen den Hinweis auf %s, ohne die Muster abzufragen',
+  async (language) => {
+    const { wrapper, api, pinia } = mountWithApp(NativeRunStatus, {
+      language,
+      props: { snapshot, reason: undefined, busy: false, refused: false, disconnected: false, fallback: '' }
+    })
+    const words = messagesFor(language).settingsPage.harness.redactionScope
+    const standing = { unreadable: [], secrets: { moved: true as const } }
+    useSettingsStore(pinia).follow()
+    await flushPromises()
+    expect(wrapper.text()).not.toContain(words)
+    api.emit('settings.standingChanged', { ...standing, redactionActive: true })
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toBe(words)
+    await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...snapshot, providerId: 'ollama' }) })
+    expect(wrapper.text()).not.toContain(words)
+    await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...snapshot, providerId: 'codex' }) })
+    expect(wrapper.text()).toContain(words)
+    api.emit('settings.standingChanged', standing)
+    await flushPromises()
+    expect(wrapper.text()).not.toContain(words)
+    expect(api.settings.harness).not.toHaveBeenCalled()
+  }
+)

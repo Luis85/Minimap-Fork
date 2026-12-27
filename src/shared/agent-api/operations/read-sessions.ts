@@ -1,5 +1,6 @@
 /** Sessions der eigenen Umgebung lesen. Der öffentliche Stand enthält keine internen Schreiber oder Verbindungskennungen. */
 import * as v from 'valibot'
+import { evaluation } from '../../harness/evaluation'
 import { conversation } from '../../contract/native'
 import { sessionList } from '../../contract/sessions'
 import { sessionHistorySchema } from '../../contract/session-history'
@@ -99,4 +100,14 @@ export const sessionsRead = defineOperation({
   reasons: { ...reasons, 'no-history': 'absent' },
   description:
     'Read the last limit entries of a session in your environment, up to length characters per entry. Never reads the screen. The details and snapshot flags are reserved for the app window. not-found: unknown session. no-history: no readable history. unavailable: no register.'
+})
+
+export const sessionsEvaluations = defineOperation({
+  ...read,
+  id: 'sessions.evaluations',
+  input: v.strictObject({ ...one, limit: v.optional(count(100), 50) }),
+  output: v.strictObject({ runs: v.array(evaluation), more: v.boolean() }),
+  reasons,
+  description:
+    'Read the most recent run evaluations of a session in your environment, oldest first. Unknown measurements are null. No prompt or output. not-found: unknown session. unavailable: register missing or unreadable.'
 })

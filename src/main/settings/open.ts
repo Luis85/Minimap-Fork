@@ -8,6 +8,7 @@ import type { WorktreeLinks } from '../ports/project-places'
 import type { SettingsSource, SettingsStore } from '../ports/settings-store'
 import type { ExtensionSettings } from './extensions'
 import { retireAgentAccess } from './retire-agent-access'
+import { harnessSettingsIn } from './harness'
 import { layeredSettings } from './layered-store'
 import { moveSettings, type CoreSettingsLayer } from './moves'
 import { ollamaServersIn } from './ollama'
@@ -63,6 +64,7 @@ export function openSettings({
   return {
     ...settings,
     retireAgentAccess: retireAgentAccess(settings, layer, store, paths),
+    harness: harnessSettingsIn(layer),
     /** Ändert die MCP-Server von Ollama aus dem Formular, nur vom Besitzer. */
     saveServers: servers.save,
     /** Die MCP-Server für einen Lauf in `folder`, mit Klartext: nur für den Kern, der sie gleich startet. */

@@ -18,6 +18,10 @@ export const gitCommitSuggest: typeof German = {
     action: 'Replace'
   },
   reasons: {
+    'step-limit': 'Cannot enforce the step limit',
+    'time-limit': 'Time limit reached or cannot be enforced',
+    'cost-limit': 'Cannot enforce the cost limit',
+    'redaction-unavailable': 'Cannot read the redaction patterns',
     'claude-missing': 'Claude Code not found',
     'account-off': 'Default account off in this project',
     'project-unknown': 'Cannot tell which project this worktree belongs to',

@@ -4,6 +4,8 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { harnessDetails } from '@src/shared/contract/harness-details'
 import { terminalTurns } from '@src/shared/harness/turns'
+import RunExplorer from '@src/renderer/src/components/harness-details/RunExplorer.vue'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
@@ -174,5 +176,30 @@ it('exportiert nur freigegebene Kennzahlen ohne Pfade, Texte und IDs', async () 
   expect(text).not.toMatch(/Sensitive|private|secret|session|demo/)
   await button('Copy Markdown').trigger('click')
   expect(vi.mocked(api.clipboard.writeText)).toHaveBeenCalledWith(text)
+  wrapper.unmount()
+})
+
+it('zeigt den Hinweis zur Schwärzung bei einem Herstellerlauf, aber nicht beim Terminal', async () => {
+  const rows = terminalTurns('session', 'codex', [{ kind: 'message', role: 'user', text: 'Start' }])
+  const { wrapper, pinia } = mountWithApp(RunExplorer, {
+    language: 'en',
+    props: {
+      turn: rows[0]!,
+      baseline: undefined,
+      rows,
+      session: 'session',
+      terminal: true,
+      name: 'Test',
+      date: '',
+      frozen: true,
+      panel: 'trace'
+    }
+  })
+  const store = useSettingsStore(pinia)
+  store.standing = { ...store.standing, redactionActive: true }
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('provider CLIs')
+  await wrapper.setProps({ terminal: false })
+  expect(wrapper.text()).toContain('provider CLIs')
   wrapper.unmount()
 })

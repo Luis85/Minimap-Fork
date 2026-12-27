@@ -31,7 +31,6 @@ export const nativeReason = v.picklist([
   'server-conflict',
   // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): Schrittgrenze (G27), Kontext voll (G7),
   // der lokale Server brach weg (G18).
-  'step-limit',
   'context-full',
   'server-crashed'
 ])

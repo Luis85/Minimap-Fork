@@ -11,7 +11,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 
-export type SettingsRouteParts = Pick<OpenedSettings, 'all' | 'fromWindow' | 'standing' | 'saveServers'>
+export type SettingsRouteParts = Pick<OpenedSettings, 'all' | 'fromWindow' | 'standing' | 'saveServers' | 'harness'>
 
 export function routeSettings(
   router: AppRouter,
@@ -21,6 +21,8 @@ export function routeSettings(
   return router.area(settingsContract, {
     all: () => settings.all(),
     set: (change, sender) => settings.fromWindow(change, sender, registry.environmentOf(sender)?.path),
+    harness: (_, sender) => settings.harness.read(registry.environmentOf(sender)?.path),
+    saveHarness: (change, sender) => settings.harness.save(change, sender, registry.environmentOf(sender)?.path),
     standing: () => settings.standing(),
     async saveServers({ all, folder }, sender) {
       // Den Ordner sagt das Fenster, nie die Eingabe.

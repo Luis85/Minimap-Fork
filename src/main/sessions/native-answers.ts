@@ -1,3 +1,4 @@
+import { atApproval } from './harness-interceptors'
 import { providerDecision, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import { granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
@@ -8,6 +9,7 @@ import { checkedAnswer, claimReason } from './native-recovery'
 type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 
 interface AnswerContext {
+  protect?: ReturnType<typeof import('./harness-native').nativeGuard>['text']
   current(): NativeSnapshot
   approvalAllowed(state: NativeSnapshot): boolean
   claimFolder(): Promise<NativeReply<Disposable>>
@@ -19,7 +21,7 @@ interface AnswerContext {
  * Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. Hier liegt auch die Erlaubnis
  * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg.
  */
-export function nativeAnswers({ current, approvalAllowed, claimFolder, before, provider }: AnswerContext) {
+export function nativeAnswers({ protect, current, approvalAllowed, claimFolder, before, provider }: AnswerContext) {
   const answering = new Set<string>()
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
@@ -63,12 +65,20 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
         return approved
       }
     }
-    if (!stillAllowed()) {
+    if (atApproval(stillAllowed()).decision === 'deny') {
       answering.delete(input.requestId)
       return { reason: 'permission-required' }
     }
     // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
     if (input.decision === 'approve-session') forSession.add(input.requestId)
+    if (input.decision === 'reply' && protect) {
+      const checkedText = protect(input.text)
+      if ('reason' in checkedText) {
+        answering.delete(input.requestId)
+        return checkedText
+      }
+      input = { ...input, text: checkedText.value }
+    }
     const result = await provider.answer(providerDecision(input))
     if ('reason' in result) forSession.delete(input.requestId)
     return result

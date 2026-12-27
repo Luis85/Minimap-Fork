@@ -136,9 +136,9 @@ export function createSettings({
   const standing = (): SettingsStanding => store.standing?.() ?? NOTHING_WRONG
   const hasRights = (key: SettingKey): boolean => store.hasRights?.(key) ?? false
   /** Sagt den Fenstern, wenn etwas unlesbar wurde oder wieder lesbar ist. */
-  function tellStanding(): void {
+  function tellStanding(force = false): void {
     const now = standing()
-    if (JSON.stringify(now) === told) return
+    if (!force && JSON.stringify(now) === told) return
     told = JSON.stringify(now)
     broadcast(settingsContract.standingChanged, now)
   }
@@ -220,7 +220,8 @@ export function createSettings({
     else tellStanding()
     catchUpSoon(key)
   }
-  store.follow?.(adopt)
+  // Auch das Entfernen der letzten Muster vor dem ersten all() muss offene Fenster erreichen.
+  store.follow?.(adopt, () => tellStanding(true))
 
   function set<K extends SettingKey>(key: K, value: SettingValue<K>): void {
     change({ key, value } as SettingChange)

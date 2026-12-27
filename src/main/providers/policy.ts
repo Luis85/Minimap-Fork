@@ -42,7 +42,8 @@ export function createProviderPolicy(
   developmentReady: () => boolean = () => true,
   runtime?: RuntimeObserver,
   choice: ProviderProfile['accountChoice'] = () => undefined,
-  begin?: BeginTurn
+  begin?: BeginTurn,
+  prepare?: import('../ports/turn-preparation').PrepareTurn
 ) {
   /**
    * Warum das Konto in diesem Projekt nicht gilt (mehrere-konten/18, D19, D24), sonst nichts. Es zählt jede Auswahl, in deren Ordner die Umgebung
@@ -96,7 +97,7 @@ export function createProviderPolicy(
             provider,
             input,
             signal,
-            begin && { begin, provider: instanceId, source, environment }
+            begin && { begin, prepare, provider: instanceId, source, environment }
           )) {
             if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)
             if (event.kind === 'result' || event.kind === 'failure') {

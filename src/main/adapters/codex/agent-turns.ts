@@ -185,7 +185,10 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     return { ...deps.folderServer, env: { ...deps.folderServer.env, ...env } }
   }
 
-  async function prepare(candidate: TurnInput): Promise<Prepared | Refused<TurnFailureReason>> {
+  async function prepare(
+    candidate: TurnInput,
+    redact: (text: string) => string
+  ): Promise<Prepared | Refused<TurnFailureReason>> {
     const read = v.safeParse(turnInputSchema, candidate)
     if (!read.success) return { reason: 'invalid-input' }
     const input = read.output
@@ -220,18 +223,18 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     const folder = codexNeedsFolderTools(input.capabilityProfile) ? await folderServer(cwd, writes) : undefined
     return {
       input,
-      text: composed.value,
+      text: redact(composed.value),
       start: { plan, file: plan.program, home, platform },
       own: { inbox, folder },
       ...(writes && {
-        writeTools: (server: string) => fillPlaceholders(promptText('turn.write-tools'), { server })
+        writeTools: (server: string) => redact(fillPlaceholders(promptText('turn.write-tools'), { server }))
       })
     }
   }
 
   return {
-    async *startTurn(candidate, signal) {
-      const prepared = await prepare(candidate)
+    async *startTurn(candidate, signal, harness) {
+      const prepared = await prepare(candidate, harness?.redact ?? ((text) => text))
       if (signal.aborted || 'reason' in prepared) {
         yield refusal('reason' in prepared ? prepared.reason : 'canceled', signal)
         return

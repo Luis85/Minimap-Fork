@@ -7,6 +7,7 @@
  * Verweis, und ein neuer Wert kommt nur herein.
  */
 import * as v from 'valibot'
+import { harnessChange, harnessValues } from '../sessions/harness-settings'
 import { mcpServerChange, storedMcpServer } from '../local-agent/mcp-servers'
 import {
   isWindowKey,
@@ -42,6 +43,7 @@ const refusal = <const R extends readonly [string, ...string[]]>(reasons: R) =>
 
 /** Neben den Werten: was unlesbar ist und darum streng gilt, und ob Klartext in den Schlüsselbund umzog. */
 const standing = v.object({
+  redactionActive: v.exactOptional(v.literal(true)),
   unreadable: v.array(v.object({ key: v.picklist(SETTING_KEYS), folder: v.optional(v.string()) })),
   secrets: v.union([v.object({ moved: v.literal(true) }), refusal(['unavailable', 'failed', 'plaintext-left'])])
 })
@@ -64,6 +66,11 @@ export const settings = {
       v.object({ reason: v.literal('failed'), written: v.optional(storedMcpServer) }),
       refusal(['unavailable', 'invalid', 'duplicate', 'not-allowed', 'no-folder'])
     ])
+  }),
+  harness: request('settings.harness', { in: none, out: harnessValues, reads: true }),
+  saveHarness: request('settings.save-harness', {
+    in: harnessChange,
+    out: v.union([v.object({ ok: v.literal(true) }), refusal(['failed', 'stale', 'no-folder'])])
   }),
   standing: request('settings.standing', { in: none, out: standing, reads: true }),
   standingChanged: event('settings.standing-changed', standing, { role: 'state' }),

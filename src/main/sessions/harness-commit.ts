@@ -8,11 +8,14 @@ import {
   type CommitSuggestOutcome,
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
+import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { CommitTurns } from '../ports/commit-turn'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { SessionRegister } from './session-register'
+import { prepareSingle } from './single-prompt'
+import { turnWindow } from '../ports/turn-preparation'
 import { singleRun } from './single-run'
 
 type Calls = Pick<CliCalls, 'pipes' | 'start' | 'forAccount'>
@@ -62,29 +65,41 @@ export function commitTurns(
   book: SessionRegister | undefined,
   service: Calls,
   accounts: Pick<UnattendedAccount, 'of' | 'stopIn'>,
+  allows: (root: string, use: ProviderUse, cwd?: string) => boolean,
   { now = Date.now, timeoutMs = SUGGEST_TIMEOUT_MS }: { now?: () => number; timeoutMs?: number } = {}
 ): CommitTurns {
   return (folder) => {
     const account = accounts.of(folder)
     if (!account) return
-    const off = accounts.stopIn(folder, account)
+    const use = { instanceId: account, kind: 'turn', autonomous: true } as const
+    const denied = (cwd?: AbsolutePath): ProjectStop | undefined =>
+      allows(folder, use, cwd) ? undefined : 'account-off'
+    const off = accounts.stopIn(folder, account) ?? denied()
     if (off) return { reason: off }
     const calls = service.forAccount?.(account) ?? service
     if (!calls.pipes) return
     return async (cwd, prompt, signal) => {
+      const plan = prepareSingle(book?.rules)(folder, cwd, prompt)
+      if ('reason' in plan) return fail(plan.reason)
       const finish = singleRun(book, 'commit', account, cwd, undefined, folder)
       let end: SessionEndReason = 'failed'
+      let timedOut = false
+      const start = now()
+      const window = turnWindow(signal, plan.timeMs, start + timeoutMs, start)
       try {
         const stop = (): ProjectStop | 'cancelled' | undefined =>
-          signal.aborted ? 'cancelled' : accounts.stopIn(folder, account, cwd)
+          signal.aborted ? 'cancelled' : (accounts.stopIn(folder, account, cwd) ?? denied(cwd))
         const stopped = stop()
         if (stopped) return fail(stopped)
-        const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs, stop)
+        const reply = await propose(calls, cwd, plan.prompt, window.signal, window.deadline, stop)
+        timedOut = window.expired() || (!reply.ok && reply.reason === 'timeout')
+        if (timedOut && window.deadline < start + timeoutMs) return fail('time-limit')
         if (reply.ok) end = 'exited'
         else if (reply.reason === 'cancelled') end = 'stopped'
         return reply
       } finally {
-        finish(signal.aborted ? 'stopped' : end)
+        window.dispose()
+        finish(signal.aborted ? 'stopped' : end, undefined, timedOut ? 'time' : undefined, plan.interventions)
       }
     }
   }

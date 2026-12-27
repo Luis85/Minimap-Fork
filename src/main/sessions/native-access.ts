@@ -116,3 +116,17 @@ export async function acceptChangedLogin<T>(parts: LoginChange<T>): Promise<Nati
   if ('reason' in resumed) refresh({ ...current(), accountId })
   return resumed
 }
+
+export function checkBinding(
+  snapshot: NativeSnapshot,
+  id: NativeSnapshot['sessionId'],
+  account: NativeSnapshot['accountId'],
+  providerId: NativeSnapshot['providerId'],
+  disposed: boolean,
+  permitted: boolean
+): 'wrong-session' | 'permission-required' | undefined {
+  if (!permitted) return 'permission-required'
+  if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
+    return 'wrong-session'
+  return undefined
+}

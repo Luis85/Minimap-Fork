@@ -10,6 +10,7 @@ import {
   type SettingValues
 } from '../../../shared/settings'
 import type { LanguageSetting } from '../../../shared/i18n'
+import type { HarnessChange } from '../../../shared/sessions/harness-settings'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
@@ -100,6 +101,10 @@ export const useSettingsStore = defineStore('settings', () => {
   const isUnreadable = (key: SettingKey, folder?: string): boolean =>
     standing.value.unreadable.some((one) => one.key === key && (one.folder === undefined || one.folder === folder))
 
+  /** Muster bleiben im Formular. Auch Fehler können sie enthalten und gehören daher nicht ins Protokoll. */
+  const saveHarness = (change: HarnessChange) =>
+    api.settings.saveHarness(change).catch(() => ({ reason: 'failed' as const }))
+
   /** Die MCP-Server von Ollama gehen nicht über `set`: Ihre Variablen brauchen den Schlüsselbund, und das kann scheitern. */
   const saveServers = (lists: Parameters<typeof api.settings.saveServers>[0]) =>
     api.settings.saveServers(lists).catch((error: unknown) => {
@@ -150,5 +155,16 @@ export const useSettingsStore = defineStore('settings', () => {
     api.app.setLanguage(value)
   }
 
-  return { values, standing, isUnreadable, saveServers, initialRead: () => initial, follow, set, setEntry, setLanguage }
+  return {
+    values,
+    standing,
+    isUnreadable,
+    saveHarness,
+    saveServers,
+    initialRead: () => initial,
+    follow,
+    set,
+    setEntry,
+    setLanguage
+  }
 })

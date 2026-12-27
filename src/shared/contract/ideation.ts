@@ -1,3 +1,4 @@
+import { HARNESS_REFUSALS } from '../harness/refusals'
 import { CALL_REFUSALS } from '../cli-calls/types'
 import * as v from 'valibot'
 import { isStudioId } from '../studio/ids'
@@ -62,7 +63,11 @@ export const ideation = {
       revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
       types: v.pipe(v.array(v.pipe(text, v.maxLength(160))), v.maxLength(32))
     }),
-    out: v.union([v.object({ body: v.pipe(v.string(), v.maxLength(64000)) }), refused])
+    out: v.union([
+      v.object({ body: v.pipe(v.string(), v.maxLength(64000)) }),
+      refused,
+      v.object({ reason: v.picklist(HARNESS_REFUSALS) })
+    ])
   }),
   start: request('ideation.start', { in: start, out: v.union([job, refused]) }),
   generate: request('ideation.generate', { in: job, out: v.union([ideaVersion, refused]) }),

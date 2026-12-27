@@ -136,9 +136,10 @@ export function createTurn(
     else rpc.close()
     return true
   }
-  async function start() {
-    const { model, effort, cwd } = input.config
+  async function prepare(preparing?: AbortSignal) {
+    const { cwd } = input.config
     const context = await codexInputs(input, rpc, known)
+    if (preparing?.aborted) return { reason: 'time-limit' } as const
     if ('reason' in context) return context
     // Vor der ersten möglichen Schreibwirkung. Bei Kanalverlust oder unklarer
     // Annahme entfernt ausschließlich das belegte Prozessende den Eintrag.
@@ -146,6 +147,16 @@ export function createTurn(
       writer = await rpc.markWriter(cwd, threadId)
       if (!writer) return { reason: 'busy' } as const
     }
+    return context
+  }
+  async function start(preparing?: AbortSignal) {
+    const { model, effort, cwd } = input.config
+    const context = await prepare(preparing)
+    if (preparing?.aborted) {
+      writer?.dispose()
+      return { reason: 'time-limit' } as const
+    }
+    if ('reason' in context) return context
     const response = await rpc.call('turn/start', {
       threadId,
       model,
@@ -166,6 +177,8 @@ export function createTurn(
     turnId = turn.output.turn.id
     emit({ kind: 'started', config: { ...input.config, effort: null } })
     for (const message of queued.splice(0)) processMessage(message)
+    // Kam die Frist während turn/start, fehlte interrupt bislang die Kennung.
+    if (preparing?.aborted && turnId) void interrupt()
     return { value: true } as const
   }
   let steering = false

@@ -80,7 +80,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
   const promptText = deps.promptText ?? catalogueTexts('en')
 
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, harness) {
       const read = v.safeParse(turnInputSchema, candidate)
       if (!read.success) {
         yield { kind: 'failure', reason: 'invalid-input' }
@@ -115,7 +115,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       const request = {
         values,
         profile: { id: input.capabilityProfile },
-        input: prompt,
+        input: { ...prompt, value: harness?.redact?.(prompt.value) ?? prompt.value },
         ...(deps.environment && { env: deps.environment() })
       }
       yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal)

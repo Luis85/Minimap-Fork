@@ -185,6 +185,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'sessions.list': [{}, { kind: 'terminal' }],
   'sessions.get': [{ session: 's1' }],
   'sessions.read': [{ session: 's1' }],
+  'sessions.evaluations': [{ session: 's1' }],
   'sessions.start': [{ kind: 'native', provider: 'codex', prompt: 'Hallo' }],
   'sessions.end': [{ session: 's1' }],
   'sessions.rename': [{ session: 's1', name: 'Plan' }],

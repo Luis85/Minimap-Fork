@@ -36,7 +36,7 @@ export interface SettingsStore {
   /** Welche Werte mit Rechten unlesbar sind, auch in Worktrees, wo darum nichts gilt, und was aus Geheimnissen im Klartext wurde. */
   standing?(): SettingsStanding
   /** Hört Änderungen, die nicht über `save` kamen. Ohne die Methode gibt es keine. */
-  follow?(listener: (change: SettingChange) => void): void
+  follow?(listener: (change: SettingChange) => void, standingChanged?: () => void): void
 }
 
 /**
@@ -53,6 +53,8 @@ export const maySetRights = (caller: SettingCaller, isGateKey: boolean): boolean
  * Was das Fenster neben den Werten wissen muss. `unreadable` nennt auch Worktrees, in denen nichts gilt, weil ihr
  * Hauptordner nicht feststeht oder unlesbar ist. `secrets`: der Umzug der Variablen der MCP-Server von Ollama. */
 export interface SettingsStanding {
+  /** E359: Für den Hinweis am Lauf nur den Schalter, nie Muster oder ihre Anzahl. */
+  readonly redactionActive?: true
   readonly unreadable: UnreadableSetting[]
   readonly secrets: SecretMoveResult
 }

@@ -22,6 +22,13 @@ export type SkillCatalog = NativeReply<string[]> & {
   /** Skills des Projekts, deren Kopf sich nicht lesen lässt: sichtbar, aber nicht wählbar (workflows/69). */
   unreadable?: string[]
 }
+export type NativeRunInput = NativeStart & {
+  /** Nur intern bis zur tatsächlichen Übergabe. Vor dem ersten Ereignis kennt interrupt den Lauf noch nicht. */
+  preparing?: AbortSignal | undefined
+  harness?: { steps?: number | undefined; redact?(text: string): string } | undefined
+  /** Zahlen für die Auswertung, auch wenn sie für das vollständige Verbrauchsereignis nicht ausreichen. */
+  measured?(value: ReviewMeasurement): void
+}
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 
@@ -41,6 +48,14 @@ export type MailToolHandler = (input: {
   action: MailToolAction
 }) => Promise<NativeReply<string>>
 
+/** Aus dem Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
+export interface ReviewMeasurement {
+  inputTokens?: number
+  outputTokens?: number
+  costUSD?: number
+  timedOut?: true
+}
+
 /** Pro Gespräch genau eine Quelle. Erst das bestätigte Ereignis beendet einen Lauf. */
 export interface NativeAgentProvider {
   /** Einmaliger Lauf ohne Projektordner und ohne eigene Werkzeuge. Kein Rückgriff auf start(). */
@@ -50,6 +65,7 @@ export interface NativeAgentProvider {
     prompt: string
     allowed: () => boolean
     signal: AbortSignal
+    measured?(value: ReviewMeasurement): void
   }): Promise<NativeReply<string>>
   quota?(): import('../../shared/provider-quota').QuotaWindow[]
   /** Ob der Anbieter den letzten Turn wegen seines Limits ablehnte oder zuließ (mehrere-konten/10). */
@@ -78,7 +94,9 @@ export interface NativeAgentProvider {
    * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
-  start(input: NativeStart): Acknowledgement
+  readonly supportsStepLimit?: boolean
+  readonly supportsMeasurements?: boolean
+  start(input: NativeRunInput): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
   /**

@@ -1,3 +1,4 @@
+import type { ReviewMeasurement } from '../../ports/native-agent-provider'
 import { claudeLimit } from '../provider-quota'
 import { createMeter } from './meter'
 import * as v from 'valibot'
@@ -14,10 +15,11 @@ const lineLimit = 512 * 1024
 const replyLimit = 256 * 1024
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const count = v.optional(v.fallback(v.optional(tokens), undefined))
 const final = v.object({
   modelUsage: v.optional(v.unknown()),
   is_error: v.boolean(),
-  usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: tokens, output_tokens: tokens })), undefined)),
+  usage: v.optional(v.fallback(v.optional(v.object({ input_tokens: count, output_tokens: count })), undefined)),
   total_cost_usd: v.optional(v.fallback(v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))), undefined)),
   error: v.optional(v.unknown()),
   subtype: v.string(),
@@ -134,7 +136,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       if (line.trim()) parse(line)
     }
   }
-  function end(result: NativePrintResult): Outcome {
+  function end(result: NativePrintResult, measured?: (value: ReviewMeasurement) => void): Outcome {
     if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
@@ -142,6 +144,13 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if ('reason' in result) return stopped(result.reason)
     if (pending) read('\n')
     if (invalid || !finalResult) return lost
+    // Nur ein bestätigtes Protokoll auswerten. Kein OutputHooks-Objekt für isolierte Prozesse freischalten.
+    const { usage, total_cost_usd } = finalResult
+    measured?.({
+      ...(usage?.input_tokens !== undefined && { inputTokens: usage.input_tokens }),
+      ...(usage?.output_tokens !== undefined && { outputTokens: usage.output_tokens }),
+      ...(total_cost_usd !== undefined && { costUSD: total_cost_usd })
+    })
     return confirmed(finalResult, result.exitCode)
   }
   /** Ohne Ausgabe beendet; ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts, nach einer Änderung wiederholbar. */
@@ -150,7 +159,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     return isCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
-    if (response.usage)
+    if (response.usage?.input_tokens !== undefined && response.usage.output_tokens !== undefined)
       extra?.consumption?.(
         response.usage.input_tokens,
         response.usage.output_tokens,

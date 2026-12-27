@@ -114,6 +114,7 @@ export function ollamaProvider({ api, installed, chat, turns }: OllamaDeps) {
   }
   const sessions = chat && ollamaSessions({ api, ...chat }, id)
   const native: NativeAgentProvider = {
+    supportsStepLimit: true as const,
     id,
     connection,
     signIn: connection,
