@@ -136,14 +136,22 @@ export function terminalAccess(
         if (source()?.terminal === original.terminal) tickets.delete(key)
         return
       }
+      return readFrame(original.terminal, status, listed)
+    }
+
+    async function readFrame(
+      terminal: string,
+      status: RemoteView['status'],
+      listed: ListedNow | undefined
+    ): Promise<RemoteView | undefined> {
       for (let attempt = 1; attempt <= 3; attempt++) {
         const target = source()
-        if (target?.terminal !== original.terminal) return
+        if (target?.terminal !== terminal) return
         const pending = ask(target)
         try {
           const screen = await pending.result
           const latest = source()
-          if (latest?.terminal !== original.terminal) return
+          if (latest?.terminal !== terminal) return
           if (!screen) return disconnected()
           if (!pending.stale && target.stamp === latest.stamp) return present(target, screen, status, listed)
           // Null liegt außerhalb aller gültigen Fassungen, auch für Strg+C in
