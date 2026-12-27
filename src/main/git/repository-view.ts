@@ -6,10 +6,11 @@
  * dagegen in jeder Liste stehen; nur ihren Inhalt gibt es nicht (`credentials`, agenten-zugriff/73).
  */
 import { isOwner } from '../../shared/agent-api/caller'
+import { CREDENTIAL_FILE } from '../../shared/credential-files'
 import { gitCommonDirOf, locateGit, mainFolderOf } from '../../shared/git/git-location'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
-import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { ClosedAt, DataFolder, NamesFrom, PathCaller } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
 import {
   WHOLE_REPOSITORY,
@@ -83,6 +84,21 @@ export async function repositoryView(
   const located = await placesOf(environment, sources, shutFolder)
   if (!located) return undefined
   const { top, places } = located
+  /** Dieselbe Umgebung in einem anderen Checkout, wenn sie nur ein Unterordner des Repositorys ist. */
+  const inTop = paths.relative(top, environment)
+  const isPart = containsPath(top, environment, sources.platform) && inTop !== ''
+  const measured = (folder: string): NamesFrom => ({
+    folder,
+    projects: isPart ? [folder, paths.join(folder, inTop)] : [folder]
+  })
+  /** Lesen misst ab dem Checkout; ist die Umgebung ein Teil davon, zählen die Pfade der Liste auch ab ihr. */
+  function closedFrom(folder: string, closed: ClosedAt): ClosedAt {
+    if (!isPart || !rule) return closed
+    const { projects } = measured(folder)
+    return async (path, options) =>
+      (await closed(path, options)) ||
+      (options?.content && (await rule.credentials(path, viewer, { ...options, projects })) ? CREDENTIAL_FILE : false)
+  }
   const gitFolders = await createGitFolders(located.gitFolders, sources)
   /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
   function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
@@ -97,7 +113,8 @@ export async function repositoryView(
       const closed = rule ? await closedPaths(left, folders, rule, viewer) : []
       return new Set([...shutNow, ...closed])
     }
-    const credentials: CredentialRows = async (files) => (rule ? credentialRows(files, folders, rule, viewer) : [])
+    const from = folders.map(measured)
+    const credentials: CredentialRows = async (files) => (rule ? credentialRows(files, from, rule, viewer) : [])
     return { shut, shutAmong, credentials }
   }
   const inGitFolder = await gitFolders.under(top)
@@ -105,12 +122,18 @@ export async function repositoryView(
     places,
     (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
   )
-  const closed = await gitFolders.closedIn(environment)
+  const closed = closedFrom(top, await gitFolders.closedIn(environment))
   const { credentials } = main
-  const isCredential = rule?.credentialNames(viewer) ?? (() => false)
+  const isCredentialIn = (folder: string) => rule?.credentialNames(viewer, measured(folder)) ?? (() => false)
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
     if (folder === null)
-      return { shut: main.shut, open: (files) => patchableOf(files, main.shutAmong), credentials, isCredential, closed }
+      return {
+        shut: main.shut,
+        open: (files) => patchableOf(files, main.shutAmong),
+        credentials,
+        isCredential: isCredentialIn(top),
+        closed
+      }
     if (await shutFolder(folder)) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
     const tree = seenAt([folder, ...places], await gitFolders.under(folder))
@@ -119,8 +142,8 @@ export async function repositoryView(
       shut: tree.shut,
       open,
       credentials: tree.credentials,
-      isCredential,
-      closed: await gitFolders.closedIn(folder)
+      isCredential: isCredentialIn(folder),
+      closed: closedFrom(folder, await gitFolders.closedIn(folder))
     }
   }
   const shutEntry = (entry: string): Promise<boolean> =>

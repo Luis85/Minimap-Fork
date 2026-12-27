@@ -27,8 +27,8 @@ type Trees = {
   closed?: (path: string, mainFolder: string | undefined) => Promise<boolean>
   /** Dieselbe Frage für eine im Ticket verknüpfte Datei, auch am Ziel eines Verweises. */
   sourceCredentials?: (path: string) => Promise<boolean>
-  /** Enthält die Datei Zugangsdaten (agenten-zugriff/73)? Das Material nennt sie dann nur, als ungeprüft. */
-  credentials?: (path: string) => boolean
+  /** Enthält die Datei des Worktrees Zugangsdaten (agenten-zugriff/73)? Das Material nennt sie dann nur, als ungeprüft. */
+  credentials?: (path: string, mainFolder: string | undefined) => boolean
 }
 
 /**
@@ -52,7 +52,7 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
     diff,
     room,
     closed && ((file) => closed(file, mainFolder)),
-    credentials
+    credentials && ((file) => credentials(file, mainFolder))
   )
   if (!changes?.length) return
   const brief = JSON.stringify({ original: assignment, head, changes })
@@ -65,9 +65,9 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
 }
 
 /** Der Auftrag ohne den Inhalt von Dateien mit Zugangsdaten; `withheld` nennt sie. */
-async function openAssignment(original: Assignment, { credentials, sourceCredentials }: Trees) {
+async function openAssignment(original: Assignment, { sourceCredentials }: Trees) {
   const paths = original.sources.map(({ path }) => path)
-  const listed = await Promise.all(paths.map(async (path) => credentials?.(path) || sourceCredentials?.(path)))
+  const listed = await Promise.all(paths.map(async (path) => sourceCredentials?.(path)))
   const withheld = paths.filter((_path, index) => listed[index])
   return { assignment: withoutSources(original, withheld), withheld }
 }
@@ -118,7 +118,7 @@ async function changesOf(
   diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>,
   room: number,
   closed: Closed,
-  credentials: Trees['credentials'] = () => false
+  credentials: (path: string) => boolean = () => false
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return

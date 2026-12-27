@@ -15,7 +15,7 @@ const seen = (requests: object[]) =>
 afterEach(() => setLanguage('de'))
 
 it('sagt bei einer Datei mit Zugangsdaten, warum der Inhalt fehlt und was zu tun ist', () => {
-  const held = { reason: 'credential-file', files: ['.env'] } as const
+  const held = { reason: 'credential-file', files: ['.env'] } satisfies RemoteRequest['held']
   expect(shown({ held }).text()).toBe(
     'Inhalt nicht angezeigt: Datei mit Zugangsdaten. Am Rechner prüfen und freigeben.'
   )

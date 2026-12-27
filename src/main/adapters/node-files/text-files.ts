@@ -7,7 +7,7 @@
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import type { EnvironmentFiles, UpdateChange, UpdateOptions } from '../../ports/environment-files'
 import { childNames } from './child-names'
-import { guardedDoor, isClosed, openDoor, type Door } from './door'
+import { guardedDoor, openDoor, type Door } from './door'
 import * as entries from './entries'
 import { sha1OfBytes, sha256OfText } from '../node-hash'
 import { folderSeenAt, referenceSeen, resolveSeen, textSeenAt } from './seen-places'
@@ -22,35 +22,35 @@ import { locked, writing } from './write'
  */
 const updateKey = (environment: string, entry: string): string => `\0update\0${environment}\0${entry}`
 
-/** Der Port durch eine Tür (`door.ts`): Sie entscheidet, wer welches Ziel erreicht. */
+/** Der Port durch eine Tür (`door.ts`): Sie entscheidet, wer welches Ziel erreicht, gemessen ab der Umgebung des Aufrufs. */
 export function filesThrough(door: Door): EnvironmentFiles {
   const files: EnvironmentFiles = {
-    readText: (...args) => entries.readText(door, ...args),
-    readLines: (...args) => entries.readLines(door, ...args),
-    readBytes: (...args) => entries.readBytes(door, ...args),
-    writeText: (...args) => entries.writeText(door, ...args),
+    readText: (...args) => entries.readText(door.within(args[0]), ...args),
+    readLines: (...args) => entries.readLines(door.within(args[0]), ...args),
+    readBytes: (...args) => entries.readBytes(door.within(args[0]), ...args),
+    writeText: (...args) => entries.writeText(door.within(args[0]), ...args),
     // Über das Objekt selbst: So gilt, was `readText` und `writeText` hier tun, auch für `update`.
     update(environment: AbsolutePath, entry: EntryPath, change: UpdateChange<string>, options?: UpdateOptions) {
       return locked(updateKey(environment, entry), () => updateText(files, environment, entry, change, options))
     },
-    createExclusive: (...args) => entries.createExclusive(door, ...args),
-    makeFolder: (...args) => entries.makeFolder(door, ...args),
-    childNames: (...args) => childNames(door, ...args),
-    remove: (...args) => entries.remove(door, ...args),
-    removeEmptyFolder: (...args) => entries.removeEmptyFolder(door, ...args),
-    probeMove: (...args) => entries.probeMove(door, ...args),
-    list: (...args) => entries.list(door, ...args),
-    kind: (...args) => entries.kind(door, ...args),
-    stat: (...args) => entries.stat(door, ...args),
-    checkReference: (...args) => referenceSeen(door, ...args),
+    createExclusive: (...args) => entries.createExclusive(door.within(args[0]), ...args),
+    makeFolder: (...args) => entries.makeFolder(door.within(args[0]), ...args),
+    childNames: (...args) => childNames(door.within(args[0]), ...args),
+    remove: (...args) => entries.remove(door.within(args[0]), ...args),
+    removeEmptyFolder: (...args) => entries.removeEmptyFolder(door.within(args[0]), ...args),
+    probeMove: (...args) => entries.probeMove(door.within(args[0]), ...args),
+    list: (...args) => entries.list(door.within(args[0]), ...args),
+    kind: (...args) => entries.kind(door.within(args[0]), ...args),
+    stat: (...args) => entries.stat(door.within(args[0]), ...args),
+    checkReference: (...args) => referenceSeen(door.within(args[0]), ...args),
     writing,
-    resolve: (...args) => resolveSeen(door, ...args),
+    resolve: (...args) => resolveSeen(door.within(args[0]), ...args),
     readTextAt: (...args) => textSeenAt(door, ...args),
     folderAt: (path) => folderSeenAt(door, path),
     hash: { sha1OfBytes, sha256OfText },
-    // Wer schon eine Regel trägt, wird sie nicht los: Es gelten beide.
+    // Wer schon eine Regel trägt, wird sie nicht los: Es gelten beide, und der Grund der ersten bleibt.
     guarded: (closed) =>
-      filesThrough(guardedDoor(async (...asked) => (await isClosed(door, ...asked)) || closed(...asked)))
+      filesThrough(guardedDoor(async (...asked) => (await door.closed?.(...asked)) || closed(...asked)))
   }
   return files
 }

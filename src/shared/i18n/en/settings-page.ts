@@ -86,8 +86,9 @@ export const settingsPage: SettingsPageMessages = {
   noImages: 'No permissions',
   credentials: {
     title: 'Files with credentials',
-    keywords: 'credentials secret key password .env',
+    keywords: 'credentials folder path secret key password .env',
     description: 'Minimap gives the content of these files to no agent, client, device or extension.',
+    help: 'A name such as “.env” applies in every folder. A folder such as “secrets/” is relative to the project folder and locks everything inside.',
     patterns: 'Patterns',
     exceptions: 'Exceptions',
     none: { patterns: 'No patterns: every file is readable', exceptions: 'No exceptions' },
@@ -101,7 +102,9 @@ export const settingsPage: SettingsPageMessages = {
     problems: {
       empty: 'Missing',
       'too-long': 'Too long',
-      folder: 'Only a file name, no folder',
+      absolute: 'Only a path relative to the project folder',
+      dots: 'No “.” or “..” as a folder',
+      'empty-part': 'Two slashes in a row',
       character: 'No colon',
       'only-wildcards': 'Matches every file',
       edge: 'No space at the edges, no dot at the end',

@@ -24,6 +24,8 @@ function setup() {
     credentialFiles: () => CREDENTIAL_FILES,
     personalFiles: [],
     places: {
+      isCheckout: async () => false,
+      holds: async () => false,
       async linksIn(folder) {
         const prefix = folder + '/'
         return [...links.keys()]

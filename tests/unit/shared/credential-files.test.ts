@@ -4,12 +4,12 @@ import {
   CREDENTIAL_FILES,
   CREDENTIAL_PATTERN,
   CREDENTIAL_PATTERN_MAX,
-  credentialMatcher,
   credentialPatternProblem
 } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 
-const byDefault = credentialMatcher(CREDENTIAL_FILES)
-const only = (...patterns: string[]) => credentialMatcher({ patterns, exceptions: [] })
+const byDefault = credentialList(CREDENTIAL_FILES).isListed
+const only = (...patterns: string[]) => credentialList({ patterns, exceptions: [] }).isListed
 
 describe('die Vorgabe', () => {
   it('nennt genau die Muster und Ausnahmen aus dem Ticket', () => {
@@ -61,7 +61,7 @@ describe('die Vorgabe', () => {
 })
 
 it('der Nutzer kann ein Muster der Vorgabe herausnehmen, etwa .envrc', () => {
-  const without = credentialMatcher({
+  const { isListed: without } = credentialList({
     ...CREDENTIAL_FILES,
     patterns: CREDENTIAL_FILES.patterns.filter((name) => name !== '.envrc')
   })
@@ -110,8 +110,22 @@ describe('Muster', () => {
     ['', 'empty'],
     ['   ', 'empty'],
     ['a'.repeat(CREDENTIAL_PATTERN_MAX + 1), 'too-long'],
-    ['config/.env', 'folder'],
-    ['config\\.env', 'folder'],
+    ['/etc/', 'absolute'],
+    ['\\\\server\\ablage', 'absolute'],
+    ['C:\\geheim', 'absolute'],
+    ['c:', 'absolute'],
+    ['~/.ssh/', 'absolute'],
+    ['../secrets/', 'dots'],
+    ['app/..', 'dots'],
+    ['./secrets/', 'dots'],
+    ['app//secrets', 'empty-part'],
+    ['secrets//', 'empty-part'],
+    ['app/.env:x', 'character'],
+    ['*/', 'only-wildcards'],
+    ['*/*', 'only-wildcards'],
+    ['app /x', 'edge'],
+    ['app/ x', 'edge'],
+    ['app./x', 'edge'],
     ['.env:x', 'character'],
     ['a\nb', 'character'],
     ['*', 'only-wildcards'],
@@ -122,8 +136,13 @@ describe('Muster', () => {
     ['.env ', 'edge']
   ])('%j geht nicht: %s', (pattern, problem) => expect(credentialPatternProblem(pattern)).toBe(problem))
 
+  it.each(['secrets/', 'secrets\\', '.aws/credentials', 'app\\*\\geheim-?.txt', 'a b/ü/'])(
+    '%j ist ein Ordner oder Pfad und gilt',
+    (pattern) => expect(credentialPatternProblem(pattern)).toBeUndefined()
+  )
+
   it('Grund und Schema sind sich einig', () => {
-    const samples = [...CREDENTIAL_FILES.patterns, ...CREDENTIAL_FILES.exceptions, 'ä*', '.a', 'a b', '* a', 'a.', ' a', '*', 'a:b', 'a/b', 'a\\b', 'a\nb', 'a\r', ''] // prettier-ignore
+    const samples = [...CREDENTIAL_FILES.patterns, ...CREDENTIAL_FILES.exceptions, 'ä*', '.a', 'a b', '* a', 'a.', ' a', '*', 'a:b', 'a/b', 'a\\b', 'secrets/', 'secrets\\', '.aws/credentials', '*/x', '/a', 'a//b', '..', '../a', 'a/..', '~/a', '~', 'a /b', '*/', 'a\nb', 'a\r', ''] // prettier-ignore
     for (const one of samples)
       expect(CREDENTIAL_PATTERN.test(one), JSON.stringify(one)).toBe(credentialPatternProblem(one) === undefined)
   })

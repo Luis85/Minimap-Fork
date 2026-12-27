@@ -88,7 +88,23 @@ async function heldPlace(base: string, name: string | undefined): Promise<RealPl
   return { path: join(path, name), ids: [`${entry.dev}:${entry.ino}`, ...folder.ids], missing: 0 }
 }
 
+async function holds(folder: string, [first, ...rest]: readonly ((name: string) => boolean)[]): Promise<boolean> {
+  if (!first) return true
+  try {
+    for (const name of await readdir(folder)) if (first(name) && (await holds(join(folder, name), rest))) return true
+    return false
+  } catch (error) {
+    return !isMissing(error)
+  }
+}
+
 export const realPlaces: RealPlaces = {
+  holds,
+  isCheckout: (folder) =>
+    lstat(`${folder}/.git`).then(
+      () => true,
+      (error: unknown) => (isMissing(error) ? false : undefined)
+    ),
   async linksIn(folder) {
     try {
       const entries = await readdir(folder, { withFileTypes: true })
@@ -100,7 +116,7 @@ export const realPlaces: RealPlaces = {
   async placeOf(path, { follow = true } = {}) {
     try {
       const open = follow ? undefined : heldParts(path)
-      if (open) return await heldPlace(open.base, open.name)
+      if (open) return { ...(await heldPlace(open.base, open.name)), held: true }
       return isAbsolute(path) ? await placeAt(resolve(path), follow, MAX_LINKS) : undefined
     } catch {
       return undefined

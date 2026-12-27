@@ -34,12 +34,15 @@ watch(
   },
   { immediate: true }
 )
+/** Beide Schrägstriche trennen Ordner. */
+const slashed = (name: string) => name.replaceAll('\\', '/')
 const isNew = (index: number) => index === props.names.length
 
 function problemAt(index: number): string | undefined {
   const draft = (drafts.value[index] ?? '').trim()
   if (draft === props.names[index] || (isNew(index) && draft === '')) return undefined
-  if (props.names.some((name, other) => other !== index && name === draft)) return words.value.problems.duplicate
+  if (props.names.some((name, other) => other !== index && slashed(name) === slashed(draft)))
+    return words.value.problems.duplicate
   if (isNew(index) && props.names.length >= CREDENTIAL_PATTERNS_MAX) return words.value.problems.full
   const problem = credentialPatternProblem(draft)
   return problem && words.value.problems[problem]

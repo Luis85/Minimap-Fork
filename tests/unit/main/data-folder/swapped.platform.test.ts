@@ -115,6 +115,7 @@ describe.each(doors)('ein Tausch zwischen Frage und Zugriff, %s', (_name, door) 
 it('die Probe selbst: Wer fragt und dann den Pfad noch einmal auflöst, fällt auf', async () => {
   const naive = (closed: ClosedAt): Door => ({
     closed,
+    within: () => naive(closed),
     read: async (target, step) => ((await closed(target)) ? outside : step(target, async () => {})),
     look: async (target, step) => ((await closed(target)) ? outside : step(target)),
     near: async (target, step) => ((await closed(target)) ? outside : step(target))

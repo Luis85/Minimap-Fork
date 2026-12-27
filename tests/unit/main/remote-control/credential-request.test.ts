@@ -5,7 +5,8 @@ import * as v from 'valibot'
 import { approvals } from '@src/main/adapters/codex/approvals'
 import { createToolStream } from '@src/main/adapters/codex/tool-stream'
 import { nativeAccess } from '@src/main/device-sessions/native-chat'
-import { CREDENTIAL_FILES, credentialMatcher } from '@src/shared/credential-files'
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { nativeStart } from '@src/shared/sessions/native-provider'
@@ -29,7 +30,7 @@ function chatWith(pending: object[]) {
     writer: () => 'interactive',
     answer
   }
-  const isCredential = credentialMatcher(CREDENTIAL_FILES)
+  const isCredential = credentialList(CREDENTIAL_FILES).isListed
   const chat = nativeAccess(
     new WeakSet(),
     { providerFor: () => undefined } as never,
@@ -48,7 +49,7 @@ function chatWith(pending: object[]) {
  * Verlauf behält davon keinen Diff (`display`).
  */
 async function fromCodex(changes: { path: string; diff: string; kind?: object }[]) {
-  const isCredential = credentialMatcher(CREDENTIAL_FILES)
+  const isCredential = credentialList(CREDENTIAL_FILES).isListed
   const parts = await deviceChat({ isCredential: async (path) => isCredential(path) })
   const { phone, provider, sessionId, begin } = parts
   const runId = await begin('approval')
@@ -129,7 +130,7 @@ it('nimmt die Freigabe auch von einem Gerät nicht an, das die Anzeige umgeht; a
 
 it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', async () => {
   const seen: string[] = []
-  const isCredential = async (path: string) => (seen.push(path), credentialMatcher(CREDENTIAL_FILES)(path))
+  const isCredential = async (path: string) => (seen.push(path), credentialList(CREDENTIAL_FILES).isListed(path))
   const { connection, phone, provider, item, sessionId, ownership, begin, finish } = await deviceChat({
     isCredential,
     control: true

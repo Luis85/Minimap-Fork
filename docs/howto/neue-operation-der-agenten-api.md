@@ -64,15 +64,15 @@ Minimaps Datenordner (`userData`) bleibt für jeden Aufrufer außer dem Besitzer
 
 ### Dateien mit Zugangsdaten (agenten-zugriff/73)
 
-Dieselbe Stelle sperrt den Inhalt von Dateien wie `.env` oder `id_rsa`; welche das sind, sagt die Liste des Nutzers (`core.credentialFiles`, Muster in `src/shared/credential-files.ts`). Anders als beim Datenordner darf jeder den Namen kennen. Der Grund heißt überall `credential-file` und gehört zu den allgemeinen Gründen des Tors; du trägst ihn nicht bei der Operation ein, nennst ihn aber in ihrer Beschreibung (`CREDENTIAL_WORDS`).
+Dieselbe Stelle sperrt den Inhalt von Dateien wie `.env` oder `id_rsa`; welche das sind, sagt die Liste des Nutzers (`core.credentialFiles`, Muster in `src/shared/credential-files.ts`, Vergleich in `credential-list.ts`). Sie nennt Namen wie `.env` und Pfade ab dem Projekt wie `secrets/`. Anders als beim Datenordner darf jeder den Namen kennen. Der Grund heißt überall `credential-file` und gehört zu den allgemeinen Gründen des Tors; du trägst ihn nicht bei der Operation ein, nennst ihn aber in ihrer Beschreibung (`CREDENTIAL_WORDS`).
 
 1. Über `agentView(files, caller)` ist nichts zu tun: Lesen, Schreiben und Löschen antworten mit `credential-file`, Listen nennen die Datei. Gib den Grund weiter, statt ihn zu `write-failed` oder `not-found` zu machen.
-2. Kommt der Inhalt nicht über diesen Port, frag `files.dataFolder.credentials(path, caller)`; es zählen der genannte Name und das Ziel eines Verweises. Für viele Dateien und frühere Stände gibt `credentialNames(caller)` eine Frage nach dem Namen.
+2. Kommt der Inhalt nicht über diesen Port, frag `files.dataFolder.credentials(path, caller, { projects: [environment] })`; es zählen der genannte Pfad und das Ziel eines Verweises. Für viele Dateien und frühere Stände gibt `credentialNames(caller, { folder, projects })` eine Frage nach dem Pfad ab `folder`. Nenn als Projekt immer den Ordner, den der Aufrufer geöffnet hat, dazu den Worktree: Ohne sperrt ein Pfad wie `secrets/` jeden Ordner dieses Namens, auch `src/secrets/`.
 3. Bei Git nimm `credentials(dateien)` aus `RepositoryView` oder `CheckoutView` und für einen Diff `credentialRefusal` (`src/main/git/covered-files.ts`): Es zählen auch der alte Name einer Umbenennung und ein Ordner, der jetzt eine Datei ist.
 4. Ein Text mit mehreren Dateien lässt nur den Inhalt der gesperrten weg und nennt sie (`withoutCredentials` in `src/shared/git/diff-parts.ts`, `cutDiff`).
 5. Was Minimap früher festhielt, prüfst du beim Herausgeben noch einmal gegen die Liste von jetzt, etwa den Auftrag eines Tickets (`assignmentSeen` in `src/main/workflow/review-reading.ts`): Die Liste kann sich seitdem geändert haben.
 
-Eine eigene Zeile im Test braucht es nicht: Die gemeinsame Probe läuft für jeden Eintrag ein weiteres Mal, und die abgelegten Dateien stehen dann in der Liste. Gibt ein Eintrag nur Nachrichten oder Namen heraus, sagt er `noContent`; der Test führt diese Ausnahmen wörtlich.
+Eine eigene Zeile im Test braucht es nicht: Die gemeinsame Probe läuft für jeden Eintrag zwei weitere Male, und die abgelegten Dateien oder ihr Ordner stehen dann in der Liste. Gibt ein Eintrag nur Nachrichten oder Namen heraus, sagt er `noContent`; der Test führt diese Ausnahmen wörtlich.
 
 ## Dienste der Umgebung (agenten-zugriff/54)
 

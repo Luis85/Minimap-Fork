@@ -11,6 +11,8 @@ export interface RealPlace {
   ids: readonly (string | undefined)[]
   /** So viele Namen am Ende von `path` gibt es noch nicht. */
   missing: number
+  /** Gefragt war über den Griff eines offenen Ordners: Der genannte Pfad sagt nichts, es zählt nur `path`. */
+  held?: true
 }
 
 export interface RealPlaces {
@@ -21,4 +23,11 @@ export interface RealPlaces {
   placeOf(path: string, options?: { follow?: boolean }): Promise<RealPlace | undefined>
   /** Die Namen der Verweise in `folder`, keine, wenn es ihn nicht gibt; `undefined`, wenn er sich nicht lesen lässt. */
   linksIn(folder: string): Promise<readonly string[] | undefined>
+  /** Ist der Ordner selbst ein Checkout, etwa ein Worktree (`.git` darin)? `undefined`, wenn es sich nicht feststellen lässt. */
+  isCheckout(folder: string): Promise<boolean | undefined>
+  /**
+   * Liegt in `folder` etwas, dessen Namen von oben auf `names` passen? Mit Wissen, das sich nicht lesen lässt, `true`:
+   * Danach entscheidet sich, ob ein ganzer Ordner fort darf (agenten-zugriff/73).
+   */
+  holds(folder: string, names: readonly ((name: string) => boolean)[]): Promise<boolean>
 }

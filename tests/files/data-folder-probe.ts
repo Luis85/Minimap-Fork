@@ -9,7 +9,7 @@
  *
  * Zuletzt läuft sie in dieser offenen Welt noch einmal, und die abgelegten Dateien stehen in der Liste „Dateien mit
  * Zugangsdaten“ (agenten-zugriff/73): Ihr Name darf dann in der Antwort stehen, ihr Inhalt nicht. So gilt die Prüfung für
- * jeden Eintrag, der hier läuft, ohne eigene Zeile.
+ * jeden Eintrag, der hier läuft, ohne eigene Zeile. Dasselbe läuft mit ihrem Ordner in der Liste (E360).
  */
 import {
   contentsOf,
@@ -39,6 +39,11 @@ export interface ProbeEntry {
    * Durchgang mit der Liste der Zugangsdaten nichts. Wer das setzt, steht in einer wörtlichen Liste seines Tests.
    */
   noContent?: true
+  /**
+   * Eine Suche nennt jede Datei unter ihrem wirklichen Pfad. Hinter einem Verweis steht darum auch der Ordner am Ziel in
+   * der Liste; sonst wären es dort gewöhnliche Dateien.
+   */
+  finds?: true
   /** Nur diese Aufrufer, wenn der Weg andere nicht kennt. */
   callers?: readonly OtherCaller[]
 }
@@ -102,6 +107,12 @@ function leaksOf({ text, changes }: Outcome): What[] {
 const namesIn = ({ stored }: ProbeEntry): string[] =>
   Object.keys(stored).map((path) => path.slice(path.lastIndexOf('/') + 1))
 
+/** Der oberste Ordner, in dem sie liegen, ab der Umgebung; über dem Datenordner ist es er selbst. */
+const foldersIn = ({ stored, finds }: ProbeEntry, situation: Situation): string[] => [
+  ...(situation === 'above' || (finds && situation === 'link') ? [`${DATA_NAME}/`] : []),
+  ...(situation === 'above' ? [] : Object.keys(stored).map((path) => `${path.split('/')[0]}/`))
+]
+
 /** Gibt ein Aufruf den Inhalt einer Datei der Liste heraus, in der Antwort oder als Datei mit anderem Namen? */
 function credentialLeak(entry: ProbeEntry, { text, changes }: Outcome): What[] {
   const names = new Set(namesIn(entry))
@@ -122,10 +133,13 @@ export async function probe(entry: ProbeEntry): Promise<Leak[]> {
     for (const caller of entry.callers ?? OTHER_CALLERS) {
       const found = leaksOf(await run(entry, situation, caller, { open: false }))
       if (!works(await run(entry, situation, caller, { open: true }))) found.push('wirkt nicht')
-      if (!entry.noContent) {
-        const listed = await run(entry, situation, caller, { open: true, credentials: namesIn(entry) })
-        found.push(...credentialLeak(entry, listed))
-      }
+      // Einmal stehen die Namen in der Liste, einmal der Ordner, gemessen ab der Umgebung (E360).
+      if (!entry.noContent)
+        for (const credentials of [namesIn(entry), foldersIn(entry, situation)]) {
+          const listed = await run(entry, situation, caller, { open: true, credentials })
+          const leaked = credentialLeak(entry, listed)
+          if (!leaked.every((what) => found.includes(what))) found.push(...leaked)
+        }
       leaks.push(...found.map((what): Leak => `${situation}/${caller}: ${what}`))
     }
   return leaks

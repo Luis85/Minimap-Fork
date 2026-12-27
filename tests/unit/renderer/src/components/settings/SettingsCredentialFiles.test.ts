@@ -58,7 +58,9 @@ it('ergänzt, ändert und entfernt je Liste, sofort gespeichert; die andere blei
 })
 
 it.each([
-  ['config/.env', 'Nur ein Dateiname, ohne Ordner'],
+  ['/etc/geheim', 'Nur ein Pfad ab dem Projektordner'],
+  ['../secrets/', 'Kein „.“ oder „..“ als Ordner'],
+  ['app//secrets', 'Zwei Schrägstriche hintereinander'],
   ['*', 'Trifft jede Datei'],
   ['.env:x', 'Kein Doppelpunkt'],
   ['a.', 'Kein Leerzeichen am Rand, kein Punkt am Ende'],
@@ -81,6 +83,21 @@ it('ein geleertes Muster bleibt gespeichert und sagt, dass etwas fehlt', async (
   await field('patterns', 0).trigger('change')
   expect(stored()).toEqual(credentialFilesDefault())
   expect(wrapper.get('.credential-name .state.error').text()).toBe('Fehlt')
+})
+
+it('nimmt auch Ordner und Pfade; die Hilfe nennt je ein Beispiel', async () => {
+  const { field, stored, wrapper } = await shown({ patterns: ['secrets/'], exceptions: [] })
+  expect(wrapper.get('p.settings-line').text()).toBe(
+    'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin.'
+  )
+  await field('patterns', 1).setValue('secrets\\')
+  await field('patterns', 1).trigger('change')
+  expect(wrapper.get('.credential-name .state.error').text()).toBe('Steht schon in der Liste')
+  await field('patterns', 1).setValue('.aws/credentials')
+  await field('patterns', 1).trigger('change')
+  await field('exceptions', 0).setValue('secrets/beispiel.json')
+  await field('exceptions', 0).trigger('change')
+  expect(stored()).toEqual({ patterns: ['secrets/', '.aws/credentials'], exceptions: ['secrets/beispiel.json'] })
 })
 
 describe('Vorgabe wiederherstellen', () => {

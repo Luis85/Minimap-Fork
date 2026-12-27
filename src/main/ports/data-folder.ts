@@ -37,8 +37,14 @@ export interface ClosedOptions {
   tree?: boolean
 }
 
+/** Ab welchen Ordnern ein Pfadmuster der Liste zählt (E360): die Umgebung, ihr Worktree, der Ordner einer Session. */
+interface CredentialOptions extends ClosedOptions {
+  /** Voll; ohne einen zählt das Muster überall im Pfad, denn dann steht nicht fest, wo das Projekt beginnt. */
+  projects?: readonly string[]
+}
+
 /** Die Frage eines Ports für Dateien. `content`: Der Inhalt der Datei geht heraus oder ändert sich, nicht nur ihr Name. */
-interface AccessOptions extends ClosedOptions {
+interface AccessOptions extends CredentialOptions {
   content?: boolean
 }
 
@@ -48,6 +54,13 @@ export type Closed = boolean | typeof CREDENTIAL_FILE
 /** Welche Dateien Zugangsdaten enthalten, wie die Liste es jetzt sagt. */
 export type CredentialNames = (path: string) => boolean
 
+/** Woran Pfade ohne Nachsehen gemessen werden. */
+export interface NamesFrom {
+  /** Der volle Ordner, ab dem die Pfade zählen. */
+  folder: string
+  projects: readonly string[]
+}
+
 export interface DataFolder {
   /**
    * Ist `path` (voller Pfad) für `caller` zu? Es zählt das aufgelöste Ziel; gibt es das noch nicht, sein tiefster
@@ -56,12 +69,16 @@ export interface DataFolder {
   closed(path: string, caller: PathCaller, options?: ClosedOptions): Promise<boolean>
   /**
    * Enthält die Datei `path` (voller Pfad) Zugangsdaten, die `caller` nicht bekommt (agenten-zugriff/73, E331)? Es zählt
-   * ihr Name nach der Liste des Nutzers, wie genannt und am aufgelösten Ziel. Wer Inhalt herausgibt, fragt das neben
-   * `closed`; der Name der Datei darf heraus. Wirft nie.
+   * ihr Name nach der Liste des Nutzers und ihr Pfad ab `projects`, wie genannt und am aufgelösten Ziel. Wer Inhalt
+   * herausgibt, fragt das neben `closed`; der Name der Datei darf heraus. `tree`: auch, wenn sie als Ordner etwas aus
+   * einem Pfad der Liste enthält. Wirft nie.
    */
-  credentials(path: string, caller: PathCaller, options?: Pick<ClosedOptions, 'follow'>): Promise<boolean>
-  /** Dasselbe allein nach dem Namen, für viele Dateien und frühere Stände: einmal je Liste geholt, dann ohne Warten. */
-  credentialNames(caller: PathCaller): CredentialNames
+  credentials(path: string, caller: PathCaller, options?: CredentialOptions): Promise<boolean>
+  /**
+   * Dasselbe allein nach dem Pfad, für viele Dateien und frühere Stände: einmal je Liste geholt, dann ohne Warten. Die
+   * Pfade kommen aus Git oder zählen danach noch einzeln: Einen Worktree zwischen `folder` und der Datei sieht es nicht.
+   */
+  credentialNames(caller: PathCaller, from?: NamesFrom): CredentialNames
   /**
    * Dasselbe für einen Pfad im Repository, auch für einen früheren Stand und eine gelöschte Datei: Es zählt sein Ort im
    * Hauptordner, gleich in welchem Worktree er gelesen wird.

@@ -12,7 +12,7 @@ stage: verify
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 126, 278, 325, 330, 331
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 126, 278, 325, 330, 331, 360
 
 Heute gibt `git.inspect` mit `working` mit „Sehen“ jede Textdatei des Projekts heraus, auch eine `.env` (`src/main/git/git-inspect.ts`). Dieselbe Frage stellt sich bei den Vergleichen (`git.diff`, `git.worktree-diff`, `git.review-diff`, `git.worktree-text`), bei Verlauf und Stash, wenn die Datei eingecheckt ist, und später bei dateien/93 bis 97 und beim Lesen vom Handy (agenten-zugriff/53). Eine Sperre aller ignorierten Dateien ist verworfen (E330).
 
@@ -48,6 +48,8 @@ Heute gibt `git.inspect` mit `working` mit „Sehen“ jede Textdatei des Projek
 - [x] `docs/breaking-changes.md` und die Beschreibung der Operationen nennen die Regel und ihre Grenze.
   - Prüfung: standard · Dokumente im Diff · manual
   - Beleg: commit · `docs/breaking-changes.md`, dazu die Beschreibungen von `git.*`, `pull-requests.inspect`, `pull-requests.workflow-logs` und `sessions.send` · 71f0b250c
+- [ ] Die Liste nennt auch Ordner und Pfade, etwa `secrets/` oder `.aws/credentials`, gemessen ab dem Projektordner und in jedem Worktree ab dessen Ordner; ein Ordner sperrt alles darin. Das gilt auch, wenn er selbst oder etwas darin geöffnet ist, über Verweise und unter dem alten Pfad einer verschobenen Datei. Ihn löscht und verschiebt nur der Besitzer. Ungültige Pfade lehnt die Einstellung mit Grund ab (E360).
+  - Prüfung: critical · Test je Art des Aufrufers an echten Dateien und mit echtem Git; die gemeinsame Probe je Operation auch mit dem Ordner in der Liste; Sichtprüfung der Einstellung · manual
 
 ## Comments
 
@@ -87,3 +89,17 @@ Heute gibt `git.inspect` mit `working` mit „Sehen“ jede Textdatei des Projek
 - 2026-12-27, **nach einer dritten unabhängigen Prüfung behoben**, zwei Befunde, beide mit Test:
   - **Liste im Lauf vorübergehend nicht lesbar:** Bisher galt die zuletzt bekannte, auch eine leere oder kürzere. Jetzt gelten ihre Muster und die der Vorgabe, Ausnahmen nur, wenn beide sie nennen. Das Fenster zeigt weiter den bekannten Wert.
   - **Zitat ab der ersten Zeile `@@`:** Es verlor den Namen seiner Datei. Jetzt steht er darüber; eine Auswahl, die im Kopf des Diffs beginnt, nennt weiter keinen und geht darum nur an den Besitzer.
+- 2026-12-27, **Nacharbeit nach der Lieferung**, vier Punkte:
+  - **Fund der CI unter Windows** (`f129494ca`): Belegt am Code und unter Linux nachgestellt. `textSeenAt` fragte den genannten Pfad vor dem Auflösen gegen die ganze Regel, um einen Namen aus der Liste zu erkennen. Die Regel für Git-Ordner (`createGitFolders.closedIn`) hält aber unter macOS und Windows einen Pfad über einen Verweis für eben getauscht, denn dort gibt es keinen offenen Ordner. Jetzt zählt vor dem Auflösen nur die Liste; ob der Ort zu ist, fragt die Tür wie zuvor am aufgelösten Ziel. Betroffen war auch macOS. Die Attrappe des Tests löste den Pfad selbst auf und verdeckte den Fehler; sie tut es nicht mehr.
+  - **Handy** (`b22a7b152`): Eine zurückgehaltene Anfrage trägt `held` mit dem Grund `credential-file` oder `unclear-files` und den sperrenden Dateien. Ein älteres Handy liest daran vorbei; einen fremden Grund liest ein neues als keinen.
+  - **Vorgabe** (`8eaa425b3`): `.env~` und `.envrc` stehen darin. In einer selbst geänderten Liste stehen sie nicht von selbst.
+  - **Ordner und Pfade** (E360): das neue Kriterium. Die frühere Frage nach Ordnern ist damit entschieden.
+- 2026-12-27, **Regeln für Pfade**, wo Plan und Ticket sie offenließen, je im strengsten Sinn:
+  - Ein Muster mit Schrägstrich ist ein Pfad, eines ohne ein Name. `secrets` allein meint darum eine Datei dieses Namens, nicht den Ordner. Ein Pfad trifft den Eintrag und alles darin, ob mit oder ohne Schrägstrich am Ende.
+  - Eine Ausnahme als bloßer Name öffnet nichts in einem gesperrten Ordner, auch `*.pub` aus der Vorgabe nicht. Das tut nur ein Pfad ab demselben Ordner, etwa `secrets/beispiel.json`; ein solcher öffnet auch eine Datei, die ihr Name sperrt, dann aber nur ab dem geöffneten Projekt.
+  - Ein Pfad zählt auch ab jedem Ordner über dem geöffneten Projekt: Minimap weiß nicht, ob es nur ein Teil eines anderen ist. Darunter zählt er ab jedem Ordner mit eigenem `.git` (Worktree, Submodul, eigenes Repository). Lässt sich das nicht feststellen, ist die Datei zu.
+  - Nennt ein Aufrufer kein Projekt, und liegt die Datei außerhalb, sperrt ein Pfad überall, wo er vorkommt.
+  - Ein Ordner über einem gesperrten lässt sich von anderen weder löschen noch verschieben, wenn darin wirklich etwas aus dem Pfad liegt; sonst wäre das Verschieben ein Weg hinaus.
+- 2026-12-27, **Folgen und Grenzen der Pfade:** Liegt das ganze Projekt in einem Ordner, dessen Name in der Liste steht (`~/secrets/projekt` mit `secrets/`), ist es für andere ganz zu; ein Platzhalter vorn (`*/config/`) trifft ebenso den Ordner `config/` des Projekts selbst. Löscht jemand das `.git` eines Worktrees im Projekt, zählt der Pfad dort nur noch ab dem Projekt. Hat Git eine Verschiebung nicht als solche erkannt, zeigt der Diff die neue Datei als gewöhnliche, wie bei Namen.
+- 2026-12-27, **dabei gefunden und behoben:** Zwei Sichten hintereinander (`agentView` auf eine Sicht) verloren den Grund der ersten. Ein Verweis mit gesperrtem Namen auf eine unverdächtige Datei war darum über solche Wege lesbar, etwa in `board.watch-templates`. Der Test steht in `credential-folders.platform.test.ts`.
+- 2026-12-27, **Dateien anderer Arbeiten** für diese Nacharbeit: `src/main/agent-api/sessions/{approval,turns}.ts` und `view/private-files.ts` (je das Projekt an der Frage), `src/main/device-sessions/{directory,native-chat,request-files}.ts`, `src/shared/remote/index.ts` und `src/renderer/src/phone/views/RequestCard.vue`. `src/main/pull-requests` und die Inbox blieben unberührt.

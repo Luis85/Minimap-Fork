@@ -115,7 +115,8 @@ export function createWorktreeReading(parts: WorktreeReadingParts) {
       async markdownHead(path: string) {
         const view = await viewed()
         if (!view || (await view.shutEntry(path))) return outside
-        if (await files.dataFolder?.credentials(join(environment, path), viewer)) return credentialFile
+        if (await files.dataFolder?.credentials(join(environment, path), viewer, { projects: [environment] }))
+          return credentialFile
         return readMarkdownHead(files, parts.cli, environment, path)
       },
       /** Die zugelassenen Befehle der Einrichtung aus dem Profil; `null`, solange der Nutzer keine zuließ. */

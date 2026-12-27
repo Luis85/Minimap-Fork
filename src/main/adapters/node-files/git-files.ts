@@ -272,14 +272,14 @@ function guardedFiles(closed: ClosedAt): NodeGitFiles {
   return {
     ...nodeGitFiles,
     ...guarded,
-    readReviewFile: (...args) => reviewFile(door, ...args),
+    readReviewFile: (...args) => reviewFile(door.within(args[0]), ...args),
     async readTextInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
-      return target === undefined ? undefined : textSeenAt(door, target, maxBytes)
+      return target === undefined ? undefined : textSeenAt(door.within(root), target, maxBytes)
     },
     async readStartInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
-      return target === undefined ? undefined : startSeen(door, target, maxBytes)
+      return target === undefined ? undefined : startSeen(door.within(root), target, maxBytes)
     },
     guarded: (also) => guardedFiles(async (...asked) => (await closed(...asked)) || also(...asked))
   }
