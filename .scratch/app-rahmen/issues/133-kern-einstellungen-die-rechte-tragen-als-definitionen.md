@@ -58,6 +58,9 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - [x] Ist `settings.json` beim Umzug unlesbar oder trat sie an die Stelle einer kaputten, zählt eine Einstellung mit Rechten als „unlesbar“, nicht als „fehlt“: Es gilt der strengste Wert, auch nach dem nächsten Speichern und nach einem Neustart (A28, E133).
   - Prüfung: critical · Test je Fall mit Speichern und Neustart · manual
   - Beleg: test · `rights-move.test.ts`: „bleibt streng, wenn die App danach eine neue Datei an die Stelle der kaputten schreibt“ und „scheitert das Ersetzen einer kaputten settings.json …“; `unsaved-choices.test.ts`: vor dem Umzug gesperrt, bestanden · 97bbcf02c
+- [x] Nach dem Umzug enthält auch keine `settings-before-*.json` einen Wert aus `env`, auch keine volle Kopie, die ein früherer Stand anlegte (E134).
+  - Prüfung: critical · Test mit einer vollen Kopie und einem Server, den es nicht mehr gibt · manual
+  - Beleg: test · `server-lists.test.ts`: „räumt eine volle Kopie aus einem früheren Stand auf, auch von Servern, die es nicht mehr gibt“; `moves.test.ts`: „schreibt keinen Klartext eines MCP-Servers in die Kopie“ und „nimmt kein Geheimnis mit“, bestanden · 1edd165bc
 
 ## Comments
 
