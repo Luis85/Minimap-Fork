@@ -31,7 +31,7 @@ import type { WorktreeFiles } from '../ports/git-files'
 import type { Logger } from '../ports/logger'
 import { checkUse, endFreeSessions, type WorktreeGuard } from './worktree-holds'
 import { listOf, NOT_MAIN, stateOf } from './worktree-list'
-import type { OpenRows } from './repository-view'
+import type { OpenRows } from '../ports/repository-view'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import type { WorktreeMemory } from './worktree-memory'
 

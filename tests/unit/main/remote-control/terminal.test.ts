@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { terminalAccess } from '@src/main/remote-control/terminal-access'
+import { terminalAccess } from '@src/main/device-sessions/terminal'
 import { nativeComputer, page } from './native-computer'
 
 /** Ein Anbieter nur aus Daten, dessen Sessions anders als bei Claude Code als *Terminal* in der Liste stehen. */
@@ -210,6 +210,15 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
       expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
       expect(write).not.toHaveBeenCalled()
     }
+  })
+
+  it('verwirft Enter bei identischem Bild nach einem Wechsel der Laufzeit', async () => {
+    const { access, state, write } = connected('running')
+    state.runningSince = 10
+    const { sequence } = (await access.read())!
+    state.runningSince = 20
+    expect(await press(access, 'enter', sequence)).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
   })
 
   it('erkennt auch einen neuen Lauf nach einem beendeten', async () => {

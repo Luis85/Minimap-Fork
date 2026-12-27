@@ -5,6 +5,9 @@
  */
 import * as v from 'valibot'
 import type { AgentStream } from '../../src/shared/agent-api/define-operation'
+import { nothingAsked } from '../../src/shared/contract/git-watch'
+import { claimStands, type ClaimStream } from '../../src/shared/pull-request-claim'
+import { prWatchStateSchema, type PrWatchStream } from '../../src/shared/pull-request-watch'
 import {
   boardWatch,
   boardWatchConfig,
@@ -16,9 +19,25 @@ import { gitWatchBranch, gitWatchCheckout, gitWatchWorktrees } from '../../src/s
 import { operationStreams } from '../../src/shared/contract/operation-streams'
 import type { FakeTransport } from './fake-transport'
 
+type StreamShape<Op extends AgentStream> = Pick<Op, 'id' | 'input' | 'snapshot' | 'change'>
+// Aus ihren Schemas statt aus der Erweiterung: Diese Datei muss auch ohne sie übersetzen (Probe „Entfernen“).
+const pullRequestsWatch = {
+  id: 'pull-requests.watch-state',
+  input: nothingAsked,
+  snapshot: prWatchStateSchema,
+  change: prWatchStateSchema
+} satisfies StreamShape<PrWatchStream>
+const pullRequestsClaims = {
+  id: 'pull-requests.watch-claims',
+  input: nothingAsked,
+  snapshot: claimStands,
+  change: claimStands
+} satisfies StreamShape<ClaimStream>
+
 const operations = [
   ...[boardWatch, boardWatchConfig, boardWatchTemplates, boardWatchMap],
-  ...[gitWatchRequirement, gitWatchBranch, gitWatchCheckout, gitWatchWorktrees]
+  ...[gitWatchRequirement, gitWatchBranch, gitWatchCheckout, gitWatchWorktrees],
+  ...[pullRequestsWatch, pullRequestsClaims]
 ] as const
 type Streams = (typeof operations)[number]
 type StreamId = Streams['id']

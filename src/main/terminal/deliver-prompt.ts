@@ -6,7 +6,7 @@ import { bracketedPaste } from '../../shared/prompts/encode/terminal'
 
 interface Connection {
   screen(): Promise<TerminalScreen | undefined>
-  write(data: string): boolean
+  write(data: string): boolean | Promise<boolean>
 }
 interface Access {
   /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`). */

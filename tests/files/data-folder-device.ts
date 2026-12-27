@@ -1,10 +1,7 @@
 import { expect } from 'vitest'
 import type { AgentApiGate } from '../../src/main/agent-api'
-import { terminalService } from '../../src/main/remote-control/terminal-screens'
 import type { AbsolutePath } from '../../src/shared/brands'
 import { firstOf } from '../support/stream-reader'
-import { fakePage } from '../fakes/connection'
-import { sid } from '../fakes/session-id'
 
 export const probeDevices = {
   recognize: (token: string) => (token === 'probe' ? { id: 'A', control: true, start: false } : undefined),
@@ -14,45 +11,28 @@ export const probeDevices = {
 /** Geräteoperationen brauchen die Kopplung, sonst erreicht die Probe den Handler nicht.
  * Anstelle eines Fensters liefern die Ports ein offenes Projekt mit einem beschreibbaren Terminal. */
 function paired(gate: AgentApiGate, environment: AbsolutePath) {
-  const page = fakePage(1)
-  const root = { path: environment, name: 'Test' }
-  const listed = async () => ({ status: 'free', location: 'background' }) as const
-  const line = '─'.repeat(30)
-  let draft = ''
-  const screen = async () => ({
-    rows: [line, '❯ ' + draft, line].map((text) => ({ text, solid: text })),
-    cursorRow: 1,
-    cursorColumn: 2 + draft.length
-  })
-  const write = (value: string) => {
-    draft = value.slice(6, -6)
-    return true
-  }
   return gate.forDevice('probe', {
     session: (id) => (id === 's1' ? environment : undefined),
-    project: () => undefined,
-    hasWindow: (path) => path === environment,
-    terminal: terminalService(
-      {
-        list: {
-          onListed: () => ({ dispose() {} }),
-          listedNow: listed,
-          listedAfresh: listed,
-          sessionInEnvironment: async () => true
-        },
-        permitted: () => true,
-        registry: { environmentPages: () => [{ page, environment: root }] },
-        terminals: {
-          terminalOwner: () => page,
-          terminalForInput: () => ({ identity: 'pty', screen, write }),
-          beginPrompt: () => true,
-          endPrompt() {},
-          isChanging: () => false,
-          observeOutput: () => ({ dispose() {} })
-        }
-      },
-      () => ({ session: { id: sid('s1'), cwd: environment, archived: false, lastActivity: 1 }, environment: root })
-    )
+    project: (id) => (id === 'p1' ? environment : undefined),
+    projects: () => [{ id: 'p1', name: 'Probe' }],
+    hasWindow: (root) => root === environment,
+    terminal: () => ({
+      screen: () => ({
+        snapshot: async () => ({
+          seq: 1,
+          value: {
+            sequence: 1,
+            status: 'free',
+            writable: true,
+            turns: [],
+            terminal: { lines: ['Test'], row: 0, column: 0, interactive: true }
+          }
+        }),
+        subscribe: () => ({ dispose() {} })
+      }),
+      send: async () => ({ value: true }),
+      act: async () => ({ value: true })
+    })
   })
 }
 
@@ -64,10 +44,6 @@ export async function deviceAnswer(
   stream: boolean
 ) {
   const device = paired(gate, environment)
-  if (!stream) {
-    const first = await firstOf((signal) => device.subscribe('remote.screen', { session: 's1' }, { signal }))
-    expect(first).toHaveProperty('snapshot')
-  }
   const reply = stream
     ? await firstOf((signal) => device.subscribe(operation, input, { signal }))
     : await device.call(operation, input)
@@ -79,6 +55,7 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
   return {
     'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
     'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
+    'remote.projects': none({}),
     'remote.screen': none({ session: 's1' }),
     'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
     'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),

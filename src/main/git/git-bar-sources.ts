@@ -8,7 +8,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { GitBarCli, GitCli, GitRun } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
 import { pathRulesFor } from '../platform'
-import { WHOLE_REPOSITORY, type RepositoryView } from './repository-view'
+import { WHOLE_REPOSITORY, type RepositoryView } from '../ports/repository-view'
 
 /** Was die Leiste von außen braucht. */
 export interface GitBarSources {

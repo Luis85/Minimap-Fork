@@ -1,3 +1,4 @@
+import { createStateSource } from '../../page/state-source'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`. Was der Zusammenbau den
@@ -242,6 +243,7 @@ export function routeAll(
         {
           operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
+          screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
@@ -262,6 +264,7 @@ export function routeAll(
           promptText,
           log,
           host: parts.remote,
+          dataFolder: files.dataFolder,
           deviceGate: parts.deviceGate,
           devices: parts.devices,
           certificate: parts.remoteCertificate,
