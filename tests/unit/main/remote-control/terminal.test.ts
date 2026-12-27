@@ -46,7 +46,12 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     state.value = data === '\r' ? '' : data.slice(6, -6)
     return true
   })
-  const listed = async () => ({ location, status: state.status, runningSince: state.runningSince })
+  const checking = vi.fn<() => void>()
+  const listed = async () => {
+    await Promise.resolve()
+    checking()
+    return { location, status: state.status, runningSince: state.runningSince }
+  }
   const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
   const { sources } = nativeComputer()
   sources.registry = { environmentPages: () => [{ page: state.owner, environment }] }
@@ -70,7 +75,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
   const terminal = terminalAccess(sources, async () => readOnly)
   const device = (id = 'a') =>
     terminal({ id: sid(id), providerId, cwd: '/repo', archived: false, lastActivity: 1 }, environment, () => true)
-  return { access: device(), device, state, write, readOnly, pasted: pasted.promise }
+  return { access: device(), device, state, write, checking, readOnly, pasted: pasted.promise }
 }
 
 it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Eingaben ab', async () => {
@@ -244,6 +249,33 @@ it.each(['# Titel', '!ls', '\n /exit'])(
 
 describe('Ein Schreiber für Fenster und Geräte', () => {
   const key = (sequence: number) => ({ id: 'a', sequence, decision: 'key', key: 'enter' }) as const
+
+  it('bestätigt keinen Dialog, der während der Statusprüfung für die Taste erscheint', async () => {
+    const { access, state, write, checking } = connected()
+    const { sequence } = (await access.read())!
+    checking.mockImplementationOnce(() => {
+      // Nur PTY-Ausgabe, keine neue Eingabe am Fenster und kein anderer Lauf.
+      state.value = 'Freigeben? [j/N]'
+    })
+    const answer = await access.act(key(sequence))
+    expect(write).not.toHaveBeenCalled()
+    expect(answer).toEqual({ reason: 'changed' })
+    expect(state.typing).toBe(false)
+  })
+
+  it('bestätigt keinen Dialog, der während der Statusprüfung nach dem Einfügen erscheint', async () => {
+    const { access, state, write, checking, pasted } = connected()
+    const { sequence } = (await access.read())!
+    const sending = access.send('Eins', sequence)
+    await pasted
+    checking.mockImplementationOnce(() => {
+      state.value = 'Freigeben? [j/N]'
+    })
+    const answer = await sending
+    expect(write.mock.calls).toEqual([['\x1b[200~Eins\x1b[201~']])
+    expect(answer).toEqual({ reason: 'failed' })
+    expect(state.typing).toBe(false)
+  })
 
   it('erkennt die Eingabe am Fenster auch vor dem Echo und akzeptiert die neu gelesene Fassung', async () => {
     const { access, state, write } = connected()
