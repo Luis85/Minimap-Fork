@@ -110,7 +110,12 @@ export const remoteUnsaved = v.strictObject({ ...remoteStock, reason: withdrawal
 export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
-export const remoteCommand = v.strictObject({ ...target, prompt: text, commandId: v.optional(uuid) })
+export const remoteCommand = v.strictObject({
+  ...target,
+  prompt: text,
+  commandId: uuid,
+  lookup: v.optional(v.literal(true))
+})
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteTerminalKey = v.picklist([
   'up',

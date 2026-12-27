@@ -446,10 +446,10 @@ describe('Verbindung', () => {
 
 it('zeigt den wartenden Auftrag und behält Kennung und Stand auch nach verlorener Antwort', async () => {
   computer.add({ id: ID }, { writable: true, sequence: 7 })
-  const sent: string[] = []
+  const sent: object[] = []
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     if (path === '/prompt') {
-      sent.push(String(init?.body))
+      sent.push(JSON.parse(String(init?.body)))
       if (sent.length === 1) return new Response('', { status: 202 })
       if (sent.length === 2) return new Response('', { status: 503 })
     }
@@ -467,7 +467,7 @@ it('zeigt den wartenden Auftrag und behält Kennung und Stand auch nach verloren
   computer.views.get(ID)!.sequence = 8
   await page.get('.back').trigger('click')
   await open(page)
-  await click(page, 'Senden')
-  expect(sent).toEqual([sent[0], sent[0], sent[0]])
+  await settle(1500)
+  expect(sent).toEqual([sent[0], { ...sent[0], lookup: true }, { ...sent[0], lookup: true }])
   expect(page.get('textarea').element.value).toBe('')
 })
