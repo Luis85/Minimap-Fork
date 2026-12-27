@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import type { PrDamage as Damage, PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import PrDamage from './PrDamage.vue'
+import PrDraftKept from './PrDraftKept.vue'
 
 defineProps<{ pr: PullRequest & { damage: Damage } }>()
 const t = usePrMessages()
@@ -18,6 +19,7 @@ const m = computed(() => t.value.pullRequests)
   <PrDamage :damage="pr.damage" />
   <h2>{{ m.description }}</h2>
   <p class="description">{{ pr.description || '–' }}</p>
+  <PrDraftKept :id="pr.id" />
 </template>
 <style scoped>
 .description {
