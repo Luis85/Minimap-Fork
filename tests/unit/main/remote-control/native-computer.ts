@@ -1,4 +1,15 @@
+import { createStateSource } from '@src/main/page/state-source'
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
+import { pullRequestOperations } from '@src/shared/plugins/contracts'
+import { pullView } from '@src/main/agent-api/device-pulls'
+import { withViews } from '@src/main/agent-api/device-views'
+import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
+import { turnHandlers } from '@src/main/agent-api/sessions/turns'
+import { sessionsGet, sessionsList, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
+import { sessionsSend, sessionsTimeline } from '@src/shared/agent-api/operations/native-turns'
+import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
+import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
@@ -67,10 +78,42 @@ export function nativeComputer({
     { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
   )
   const windows = [a, b, other]
+  const operations = [
+    remoteScreen,
+    remoteInput,
+    remoteProjects,
+    sessionsList,
+    sessionsWatch,
+    sessionsGet,
+    sessionsRead,
+    sessionsTimeline,
+    sessionsSend
+  ] as const
+  const handlers = withViews<typeof operations, typeof deviceSessionOperations>(
+    { ...remoteTerminalHandlers(), ...projectHandlers(), ...sessionHandlers(), ...turnHandlers() },
+    deviceSessionOperations,
+    deviceSessionHandlers,
+    pullView
+  )
   const gate = createAgentApiGate({
     devices: stock.devices,
-    operations: [remoteScreen, remoteInput] as const,
-    handlers: remoteTerminalHandlers(),
+    operations,
+    contributed: {
+      extensionOf: () => 'pull-requests',
+      operations: pullRequestOperations,
+      instructionsFor: () => [],
+      onChange: () => ({ dispose() {} }),
+      handlerFor: () =>
+        sources.pulls()
+          ? {
+              scope: async ({ caller }) => ({ environment: caller.environment, pageIncluded: true }),
+              run: async () => {
+                throw Error('Das Handy sieht niemals die vollständige Ansicht des Fensters.')
+              }
+            }
+          : undefined
+    },
+    handlers,
     access: {
       peek: () => {
         throw new Error('Kein Halter')
@@ -81,9 +124,11 @@ export function nativeComputer({
       }
     }
   })
+  const deviceGate = vi.fn(gate.forDevice)
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
+    screenChanges: createStateSource<[]>,
     devices: stock.devices,
-    deviceGate: gate.forDevice,
+    deviceGate,
     certificate: stock.certificate,
     admin: () => stock.admin,
     clock,
@@ -121,5 +166,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate }
 }

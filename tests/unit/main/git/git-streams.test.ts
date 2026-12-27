@@ -161,6 +161,7 @@ describe('git.watch-checkout für einen Agenten, der nicht jede Datei sieht', ()
     return setup({
       closed: async () => false,
       closedInRepository: isShut,
+      closedInRepositoryFolder: async (_folder: string, inside: string) => () => inside === 'daten',
       view: (files: object) => files
     } as unknown as GitFiles['dataFolder'])
   }

@@ -43,7 +43,7 @@ describe('Zulassung am Gerätetor', () => {
     'sessions.rename',
     'catalog.list',
     'core.status',
-    'pullRequests.workflows',
+    'pull-requests.workflows',
     'native.discover',
     'providers.runtime',
     'native.folder-files',

@@ -13,7 +13,7 @@ import { gitWithContract } from './git/contract'
 import { gitControlCenterWithContract } from './git-control-center/contract'
 import { inboxWithContract } from './inbox/contract'
 import { interactionsWithContract } from './interactions/contract'
-import { pullRequestsWithContract } from './pull-requests/contract'
+import { pullRequestsWithContract, pullRequestOperations as registeredPullRequests } from './pull-requests/contract'
 import { githubControlCenterWithContract } from './github-control-center/contract'
 import { studioAssistantsWithContract } from './studio-assistants/contract'
 import { systemMonitorWithContract } from './system-monitor/contract'
@@ -37,5 +37,8 @@ export const corePluginsWithContract = [
   azureDevOpsWithContract,
   extensionDevelopmentWithContract
 ] as const satisfies readonly Plugin[]
+
+/** Auch die Geräteansichten des Tors verwenden die Operationen aus dem Vertrag der Erweiterung. */
+export const pullRequestOperations = Object.freeze([...registeredPullRequests] as const)
 
 export type CorePluginsWithContract = typeof corePluginsWithContract

@@ -26,3 +26,5 @@
 - Schon ein Aufruf dauert Sekunden, der erste gemessen 27 s, ein großes Backlog braucht viele. Abrufe können also Minuten dauern; sie laufen auf Klick, sind abbrechbar und zeigen den letzten Stand mit Uhrzeit.
 - Inhalte fremder Work Items liegen im Repository und werden von Agenten gelesen. Sie sind als fremde Daten gekennzeichnet; vor dem ersten Abruf fragt Minimap nach.
 - Schreiben nach Azure DevOps braucht eine eigene Entscheidung.
+
+Nachtrag vom 26. Dezember 2026 (git/14, E288 im Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md)): „Sie laufen auf Klick“ gilt für den Menschen im Fenster. Ein Agent liest die Einzelheiten eines Pull Requests mit der Stufe Sehen (`pull-requests.inspect`) auch ohne Klick, wie bei GitHub, und nur über die Verbindung, die ein Mensch auf diesem Rechner bestätigt hat. Ein Aufruf liest einmal und endet mit dem, der ihn stellt. Einen Takt gibt es nicht.

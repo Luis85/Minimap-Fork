@@ -3,7 +3,7 @@
  * dessen wirklichen Ort und liest die Kennungen über den Griff: So gilt die Antwort dem Ordner, der offen ist, auch wenn
  * jemand den Pfad dorthin inzwischen getauscht hat.
  */
-import { lstat, readlink, realpath, stat } from 'node:fs/promises'
+import { lstat, readdir, readlink, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import type { RealPlace, RealPlaces } from '../../ports/real-places'
 import { heldParts } from './held-path'
@@ -89,6 +89,14 @@ async function heldPlace(base: string, name: string | undefined): Promise<RealPl
 }
 
 export const realPlaces: RealPlaces = {
+  async linksIn(folder) {
+    try {
+      const entries = await readdir(folder, { withFileTypes: true })
+      return entries.filter((entry) => entry.isSymbolicLink()).map(({ name }) => name)
+    } catch (error) {
+      return isMissing(error) ? [] : undefined
+    }
+  },
   async placeOf(path, { follow = true } = {}) {
     try {
       const open = follow ? undefined : heldParts(path)

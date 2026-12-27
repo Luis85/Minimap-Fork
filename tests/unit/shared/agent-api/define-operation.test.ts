@@ -207,7 +207,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'native.folders',
       'sessions.rename',
       'remote.screen',
-      'remote.input'
+      'remote.input',
+      'remote.projects'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -220,7 +221,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
-  it('nur core.status, der Katalog, die gekoppelten Geräte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
+  it('nur core.status, der Katalog, die gekoppelten Geräte, offene Projekte und die Installation von Git (git/08) gelten für das ganze Profil (E80, E148)', () => {
     // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
     expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
       'core.status',
@@ -230,6 +231,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke',
       'devices.revoke-all',
       'devices.accept-certificate',
+      'remote.projects',
       'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)

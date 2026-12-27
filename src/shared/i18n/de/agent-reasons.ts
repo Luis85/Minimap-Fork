@@ -139,7 +139,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'effect-pending': 'ein Schritt läuft noch',
   'unsafe-restart': 'offene Wirkungen zuerst klären',
   duplicate: 'schon übernommen',
-  stale: 'Schritt nicht mehr aktuell',
+  stale: 'nicht mehr aktuell',
   held: 'Ticket schon in Arbeit',
   'ticket-remote': 'Ticket auf einem anderen Rechner in Arbeit',
   'ticket-unknown': 'noch nicht bekannt, ob das Ticket frei ist',
