@@ -14,7 +14,7 @@ const only = (...patterns: string[]) => credentialMatcher({ patterns, exceptions
 describe('die Vorgabe', () => {
   it('nennt genau die Muster und Ausnahmen aus dem Ticket', () => {
     expect(CREDENTIAL_FILES).toEqual({
-      patterns: ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa', '.npmrc', '.netrc', '.pgpass'], // prettier-ignore
+      patterns: ['.env', '.env.*', '.env~', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa', '.npmrc', '.netrc', '.pgpass'], // prettier-ignore
       exceptions: ['.env.example', '.env.sample', '.env.template', '*.pub']
     })
   })
@@ -23,6 +23,8 @@ describe('die Vorgabe', () => {
     '.env',
     '.env.local',
     '.env.production.local',
+    '.env~',
+    '.envrc',
     'ca.pem',
     'server.key',
     'ablage.p12',
@@ -46,7 +48,7 @@ describe('die Vorgabe', () => {
     }
   )
 
-  it.each(['environment.ts', 'env', 'x.env', 'keyboard.ts', 'monkey', 'id_rsa.md', 'pem', '.envrc', ''])(
+  it.each(['environment.ts', 'env', 'x.env', 'keyboard.ts', 'monkey', 'id_rsa.md', 'pem', '.envrc.md', ''])(
     'lässt %j offen',
     (name) => expect(byDefault(name)).toBe(false)
   )
@@ -56,6 +58,15 @@ describe('die Vorgabe', () => {
     expect(byDefault('.env/bin/python')).toBe(false)
     expect(byDefault('.env/lib/ca.pem')).toBe(true)
   })
+})
+
+it('der Nutzer kann ein Muster der Vorgabe herausnehmen, etwa .envrc', () => {
+  const without = credentialMatcher({
+    ...CREDENTIAL_FILES,
+    patterns: CREDENTIAL_FILES.patterns.filter((name) => name !== '.envrc')
+  })
+  expect(without('.envrc')).toBe(false)
+  expect(without('.env~')).toBe(true)
 })
 
 describe('dieselbe Datei in anderer Schreibung', () => {

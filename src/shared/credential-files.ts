@@ -21,7 +21,7 @@ export interface CredentialFiles {
 /** Die Vorgabe. Sie gilt auch, wenn die Liste des Nutzers unlesbar ist: Eine leere öffnete alles. */
 export const CREDENTIAL_FILES = {
   patterns: [
-    ...['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa'],
+    ...['.env', '.env.*', '.env~', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa'],
     ...['.npmrc', '.netrc', '.pgpass']
   ],
   exceptions: ['.env.example', '.env.sample', '.env.template', '*.pub']
