@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Über der Übersicht der Chats: wonach sie gruppiert und sortiert und welches Projekt sie zeigt. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowDownUp, Check, GripVertical, Plus, Rows3 } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -26,11 +27,16 @@ const change = (part: Partial<ChatOrder>): void => void (order.value = { ...orde
 
 <template>
   <div class="chips" role="group" :aria-label="t.chats.view">
-    <button v-if="movable" type="button" class="create" :aria-pressed="ordering" @click="ordering = !ordering">
-      <component :is="ordering ? Check : GripVertical" :size="16" aria-hidden="true" />{{
-        ordering ? t.chats.arranged : t.chats.arrange
-      }}
-    </button>
+    <UButton
+      v-if="movable"
+      class="flex-none"
+      :icon="ordering ? Check : GripVertical"
+      color="neutral"
+      variant="outline"
+      :aria-pressed="ordering"
+      @click="ordering = !ordering"
+      >{{ ordering ? t.chats.arranged : t.chats.arrange }}</UButton
+    >
     <FilterChip
       :label="t.chats.group"
       :value="order.group"
@@ -41,15 +47,16 @@ const change = (part: Partial<ChatOrder>): void => void (order.value = { ...orde
     >
       <template #icon><Rows3 :size="16" aria-hidden="true" /></template>
     </FilterChip>
-    <button
+    <UButton
       v-if="grouping && order.group === 'own'"
       :id="groupSpot({})"
-      type="button"
-      class="create"
+      class="flex-none"
+      :icon="Plus"
+      color="neutral"
+      variant="outline"
       @click="$emit('create')"
+      >{{ t.groups.create }}</UButton
     >
-      <Plus :size="16" aria-hidden="true" />{{ t.groups.create }}
-    </button>
     <FilterChip
       :label="t.chats.sort"
       :value="order.sort"
@@ -63,29 +70,3 @@ const change = (part: Partial<ChatOrder>): void => void (order.value = { ...orde
     <ProjectFilter v-model="project" :projects="projects" />
   </div>
 </template>
-
-<style scoped>
-/* So hoch wie die Filter daneben; der Finger trifft auch knapp daneben. */
-.create {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  gap: 6px;
-  align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  color: inherit;
-  font-size: var(--text-m);
-  white-space: nowrap;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-  cursor: pointer;
-}
-
-.create::after {
-  position: absolute;
-  inset: -6px 0;
-  content: '';
-}
-</style>

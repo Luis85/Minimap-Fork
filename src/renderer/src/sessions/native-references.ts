@@ -75,6 +75,7 @@ export function referenceName(ref: Reference, messages: Messages) {
   if (ref.kind === 'skill' || ref.kind === 'attachment') return messages.nativeReferences[ref.kind] + ' · ' + name
   if (ref.kind === 'review-line') return messages.nativeChat.review[ref.side] + ' · ' + name
   if (ref.kind === 'quote') return messages.nativeChat.quoted + ' · ' + name
+  if (ref.kind === 'minimap-item') return messages.nativeReferences.items[ref.item] + ' · ' + name
   if (ref.kind === 'glance') return messages.nativeReferences.glance
   return name
 }

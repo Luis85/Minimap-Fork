@@ -75,7 +75,9 @@ it('zeigt nur die gewählten Projekte und ihre Sessions, auch wenn andere im sel
 })
 
 it('gibt eine fremde Session oder ein fremdes Projekt auch mit bekannter Kennung nicht her', async () => {
-  const { phone, foreign, chat, openProject } = await server()
+  const { phone, foreign, chat, openProject, provider } = await server()
+  const readImage = vi.fn(async () => ({ type: 'image/png', data: 'iVBORw0KGgo=' }))
+  provider.sentImage = readImage
   await phone.rows()
   const strangers = [idOf({ id: foreign, kind: 'native' }), idOf(inTerminal('andere')), idOf(inTerminal('dritte'))]
   for (const id of strangers) {
@@ -89,6 +91,9 @@ it('gibt eine fremde Session oder ein fremdes Projekt auch mit bekannter Kennung
     ])
       expect(await chat.act(action, () => true, 'handy')).toHaveProperty('reason')
     expect(await chat.read(id)).toBeUndefined()
+    expect(await chat.image(id, crypto.randomUUID(), 0)).toBeUndefined()
+    expect(readImage).not.toHaveBeenCalled()
+    expect(await chat.find({ session: id }, 'a')).toBeUndefined()
     expect(
       await chat.send(
         id,
@@ -102,6 +107,7 @@ it('gibt eine fremde Session oder ein fremdes Projekt auch mit bekannter Kennung
   for (const path of [other, third]) {
     const project = nameOf('project', path)
     expect(await chat.starts.offer(project)).toBeUndefined()
+    expect(await chat.find({ project }, 'a')).toBeUndefined()
     expect(await chat.projects.open({ request: crypto.randomUUID(), project }, () => true)).toEqual({
       reason: 'missing'
     })

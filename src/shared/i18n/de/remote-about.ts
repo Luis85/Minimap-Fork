@@ -19,6 +19,21 @@ export const remoteAbout = {
   cost: 'Kosten',
   runs: 'Aufträge',
   time: 'Laufzeit',
+  activity: {
+    title: 'Aktivität',
+    tools: 'Werkzeugaufrufe',
+    failed: 'Gescheitert oder abgelehnt',
+    subagents: 'Unteragenten',
+    begun: 'Abgezweigte Chats',
+    approvals: 'Freigaben',
+    compactions: 'Verdichtungen',
+    subscriptions: 'Aktive Abos',
+    wakes: 'Weckungen'
+  },
+  /** Der Eintrag im Backlog, in den der Chat schreibt (237). */
+  work: 'Arbeitsstand',
+  noWork: 'Keiner',
+  onlyHere: 'Nur auf dem Rechner',
   setup: 'Womit',
   access: 'Berechtigung',
   place: 'Wo',

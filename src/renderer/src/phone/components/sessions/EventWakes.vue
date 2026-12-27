@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Was der Agent dieses Chats abonniert hat (remote-control/138) und seine Wiedervorlage (139): jedes einzeln oder alle beenden, die Erlaubnis nehmen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { X } from '@lucide/vue'
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { RemoteView } from '../../../../../shared/remote'
@@ -34,30 +35,36 @@ onMounted(() => group.value?.focus({ preventScroll: true }))
     <ul v-else>
       <li v-for="row in rows" :key="row.id">
         <span class="what">{{ row.line }}<small>{{ row.lasts }}</small></span>
-        <button
-          type="button"
-          class="button quiet"
+        <UButton
+          color="neutral"
+          variant="ghost"
           :aria-label="t.wake.end(row.line)"
           :disabled="locked"
           @click="$emit('change', 'end', row.id)"
         >
           <X :size="18" aria-hidden="true" />
-        </button>
+        </UButton>
       </li>
     </ul>
     <div class="ways">
-      <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
-      <button v-if="rows.length > 1" type="button" class="button" :disabled="locked" @click="$emit('change', 'end')">
+      <UButton color="neutral" variant="outline" @click="$emit('close')">{{ t.close }}</UButton>
+      <UButton
+        v-if="rows.length > 1"
+        color="neutral"
+        variant="outline"
+        :disabled="locked"
+        @click="$emit('change', 'end')"
+      >
         {{ t.wake.endAll }}
-      </button>
-      <button
-        type="button"
-        class="button"
+      </UButton>
+      <UButton
+        color="neutral"
+        variant="outline"
         :disabled="locked"
         @click="$emit('change', events.allowed ? 'forbid' : 'allow')"
       >
         {{ events.allowed ? t.wake.forbid : t.wake.allow }}
-      </button>
+      </UButton>
     </div>
   </div>
 </template>

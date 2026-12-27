@@ -1,6 +1,8 @@
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
+import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
@@ -113,11 +115,13 @@ export const remote = {
     command: 'This session reads the first character as a command. Start the prompt with a word.',
     handed: 'Autopilot is working on it.',
     'no-file': 'Not a text file in the project.',
-    'no-name': 'The name is missing.'
+    'no-name': 'The name is missing.',
+    'no-item': 'Not sent: an item is no longer there.'
   },
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
   save: 'Save',
@@ -207,6 +211,8 @@ export const remote = {
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
   branchHere: 'Branch off from this answer',
   tree: remoteTree,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
@@ -298,6 +304,7 @@ export const remote = {
     'no-worktree': 'Pull request without a worktree.',
     handed: 'Autopilot has moved on.',
     diverged: 'The worktree cannot be brought up to date with GitHub.',
+    'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
     unconfirmed: 'Start unconfirmed.'
   },

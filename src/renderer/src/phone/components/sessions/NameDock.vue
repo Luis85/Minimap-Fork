@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand, solange etwas einen Namen bekommt; daneben ist Platz für einen weiteren Knopf. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -33,6 +34,7 @@ function enter({ isComposing }: KeyboardEvent): void {
     <input
       ref="field"
       v-model="text"
+      class="min-w-0 basis-full rounded-xl border-accented bg-elevated px-3 text-default placeholder:text-dimmed"
       type="text"
       enterkeyhint="done"
       autocomplete="off"
@@ -41,24 +43,10 @@ function enter({ isComposing }: KeyboardEvent): void {
       :maxlength="limit"
       @keydown.enter.prevent="enter"
     />
-    <button type="button" class="button" @click="$emit('close')">{{ t.cancel }}</button>
+    <UButton class="flex-1" color="neutral" variant="outline" @click="$emit('close')">{{ t.cancel }}</UButton>
     <slot />
-    <button
-      type="button"
-      class="button primary"
-      :aria-busy="underway"
-      :disabled="underway"
-      @click="$emit('save', text)"
-    >
-      {{ t.save }}
-    </button>
+    <UButton class="flex-1" :aria-busy="underway" :disabled="underway" @click="$emit('save', text)">{{
+      t.save
+    }}</UButton>
   </ScreenDock>
 </template>
-
-<style scoped>
-input {
-  flex: 1 1 100%;
-  box-sizing: border-box;
-  min-width: 0;
-}
-</style>

@@ -112,3 +112,4 @@ Zweiter Teil der Durchsicht, um die der Nutzer am 26.12.2026 bat (Zitat in 218).
   - **Nicht gemessen:** ein Feld mit mehreren Zeilen; in allen Abläufen war es 44 px hoch. Dafür gibt es nur den Unit-Test.
   - Die Messung kann wieder heraus, mit dem nächsten passenden Push.
 - 27.12.2026, Umsetzung: Die Messung ist wieder ausgebaut, `Entwurf grün` auf `da0309a7ab` (https://github.com/MichaelKayos/Minimap/actions/runs/52044272226). Kopf und Safari hat der Nutzer am iPhone bestätigt, mit einem einzeiligen Feld. Der Satz von 48 px beim Antippen geht an 134, darum bleibt „in einer Bewegung“ hier offen, ebenso die übrigen Kriterien ohne Haken.
+- 27.12.2026, Umsetzung: Der Satz von 48 px beim Antippen ist behoben: Das Feld wächst in einer Bewegung mit der Tastatur, in Chromium ein stetiger Zug ohne Sprung. Örtlich gebaut, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Am iPhone nicht geprüft.

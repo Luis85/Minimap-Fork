@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, openPage, pairedPage, settle } from './phone-page'
+import { button, chooseFor, click, narrow, openPage, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 let page: VueWrapper
@@ -28,21 +28,15 @@ const headings = () => page.findAll('h2').map((heading) => heading.text())
 /** Die Titel unter jeder Überschrift. */
 const listed = () =>
   Object.fromEntries(
-    page.findAll('section > .head').map((head) => {
-      const section = head.element.parentElement!
-      const titles = [...section.querySelectorAll('.row-title')].map((title) => title.textContent.trim())
-      return [head.get('h2').text(), titles]
+    page.findAll('.master section').map((group) => {
+      const section = group.element
+      const titles = [...section.querySelectorAll('[data-slot=row-title]')].map((title) => title.textContent.trim())
+      return [group.get('h2').text(), titles]
     })
   )
-const choice = (title: string) => page.get(`select[aria-label="Gruppe: ${title}"]`)
+const menuOf = (title: string) => page.get(`button[aria-label="Aktionen für „${title}“"]`)
 const field = () => page.get<HTMLInputElement>('input[aria-label="Name der Gruppe"]')
-async function choose(title: string, name: string): Promise<void> {
-  const option = choice(title)
-    .findAll('option')
-    .find((one) => one.text() === name)!
-  await choice(title).setValue(option.element.value)
-  await settle()
-}
+const choose = (title: string, entry: string) => chooseFor(page, title, entry)
 async function name(text: string): Promise<void> {
   await field().setValue(text)
   await click(page, 'Speichern')
@@ -87,7 +81,7 @@ it('legt ein Gespräch mit seinen Zweigen hinein, verschiebt es und nimmt es her
   await choose('Anfang', 'Eins')
   expect(orders()).toEqual([{ do: 'put', sessions: ['a', 'b'], group: 'g1' }])
   expect(listed()).toEqual({ 'Eins · 1': ['Anfang', 'Zweig'], 'Zwei · 0': [], 'Ohne Gruppe · 1': ['Anderer'] })
-  expect(document.activeElement).toBe(choice('Anfang').element)
+  expect(document.activeElement).toBe(menuOf('Anfang').element)
   await choose('Anfang', 'Zwei')
   expect(headings()).toEqual(['Eins · 0', 'Zwei · 1', 'Ohne Gruppe · 1'])
   await choose('Anfang', 'Ohne Gruppe')
@@ -100,7 +94,7 @@ it('legt ein Gespräch gleich in eine neue Gruppe; abgebrochen bleibt es, wo es 
   await choose('Anfang', 'Neue Gruppe …')
   await click(page, 'Abbrechen')
   expect(orders()).toEqual([])
-  expect(document.activeElement).toBe(choice('Anfang').element)
+  expect(document.activeElement).toBe(menuOf('Anfang').element)
   await choose('Anfang', 'Neue Gruppe …')
   await name('Themen')
   expect(orders()).toEqual([{ do: 'create', name: 'Themen', sessions: ['a', 'b'] }])
@@ -127,7 +121,7 @@ it('lässt Favoriten oben; ohne den Stern gilt ihre Gruppe wieder', async () => 
   Object.assign(computer.rows[2]!, { group: 'g1', favorite: true })
   await ownGroups()
   expect(listed()).toEqual({ 'Favoriten · 1': ['Anderer'], 'Eins · 0': [], 'Ohne Gruppe · 1': ['Anfang', 'Zweig'] })
-  await click(page, 'Favorit: Anderer')
+  await choose('Anderer', 'Favorit')
   expect(headings()).toEqual(['Eins · 1', 'Ohne Gruppe · 1'])
 })
 
@@ -137,7 +131,9 @@ it('zeigt Gruppen ohne das Recht, ändern lassen sie sich dann nicht; die Wahl d
   Object.assign(computer.rows[2]!, { group: 'g1' })
   await ownGroups()
   expect(headings()).toEqual(['Eins · 1', 'Ohne Gruppe · 1'])
-  expect(page.findAll('select[aria-label^="Gruppe: "], .create, .edit')).toHaveLength(0)
+  expect(
+    page.findAll('[aria-label^="Aktionen für"], [aria-label^="Gruppe bearbeiten"], [aria-label="Neue Gruppe"]')
+  ).toHaveLength(0)
   page.unmount()
   page = await openPage()
   expect(headings()).toEqual(['Eins · 1', 'Ohne Gruppe · 1'])

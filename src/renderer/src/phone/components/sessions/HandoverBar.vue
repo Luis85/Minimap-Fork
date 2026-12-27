@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Unter dem Entwurf einer Idee mit Draft-PR: was noch fehlt, die Übergabe an den Autopiloten und ihr Stand. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { RemoteDraft } from '../../../../../shared/remote/draft'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
@@ -48,17 +49,16 @@ const shown = computed(() => !!handed.value || !!open.value || !!ready.value || 
     <span v-else-if="open">{{ t.autopilot.unanswered(open) }}</span>
     <template v-else-if="ready">
       <span>{{ offer }}</span>
-      <button v-if="!allowed" type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
-      <button
+      <UButton v-if="!allowed" color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
+      <UButton
         v-else
-        type="button"
-        class="button"
-        :class="{ primary: main }"
+        :color="main ? 'primary' : 'neutral'"
+        :variant="main ? 'solid' : 'outline'"
         :disabled="locked || busy"
         @click="hand(ready.id, 'give')"
       >
         {{ t.autopilot.give }}
-      </button>
+      </UButton>
     </template>
   </ScreenBar>
 </template>

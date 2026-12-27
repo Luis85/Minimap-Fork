@@ -5,6 +5,7 @@ export const remoteProjects = {
   last: 'last used',
   mixed: 'Chats, inbox and work items together',
   none: 'Open a project on the computer.',
+  pickOne: 'Choose a project.',
   closed: 'Not open',
   onTap: 'The computer opens it when you tap',
   opening: 'Opening on the computer …',

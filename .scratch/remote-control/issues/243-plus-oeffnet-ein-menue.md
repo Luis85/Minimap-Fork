@@ -54,3 +54,4 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
   - Wählt der Nutzer A, ändern sich die Kriterien zu „genau drei Einträge“, „Datei“ und „Foto“ entsprechend.
 - 27.12.2026, Projektleitung: Bis zur Wahl des Nutzers zwischen A und B auf `needs-info`. Meine Empfehlung ist A.
 - 27.12.2026, Feedback: **Der Nutzer hat A gewählt.** Titelsatz und Kriterien sind angepasst; die beiden Kriterien zu „Datei“ und „Foto“ sind zu einem geworden. Der dritte Eintrag „Aus Minimap“ kommt mit 246, das Menü soll dafür Platz haben.
+- 27.12.2026, Umsetzung: Örtlich gebaut, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Das Plus öffnet ein Menü mit „Einfügen“ und „Foto oder Datei“, die Reihe im Feld ist weg. In Chromium bewegt das Menü weder Kopf noch Verlauf noch Feld, liegt ganz im Bild und schließt mit Tipp daneben und Esc; der Fokus bleibt im Text. Das Menü von iOS und die Rückfrage beim Einfügen sind am iPhone nicht geprüft.

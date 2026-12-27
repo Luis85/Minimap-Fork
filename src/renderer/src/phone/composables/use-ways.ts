@@ -5,7 +5,7 @@ import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
-import type { AgentPlace, Continuation, Route } from '../route'
+import type { AgentPlace, Continuation, Picture, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -103,6 +103,12 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const { link: _link, ...under } = route.value
     move(under)
   }
+  /** Ein gesendetes Bild groß; der Verlauf darunter bleibt, wo er ist, und den Fokus setzt es selbst. */
+  const openPicture = (picture: Picture): void => move({ ...route.value, picture })
+  function closePicture(): void {
+    const { picture: _picture, ...under } = route.value
+    move(under)
+  }
   useNotice({
     rows,
     pulls,
@@ -135,6 +141,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     closeTicket,
     openLink,
     closeLink,
+    openPicture,
+    closePicture,
     withdraw
   }
 }

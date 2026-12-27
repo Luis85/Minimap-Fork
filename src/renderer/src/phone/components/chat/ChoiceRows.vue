@@ -35,7 +35,7 @@ const t = useRemoteText()
   margin: 0 -8px;
   padding: 6px 8px;
   overflow-wrap: anywhere;
-  border-top: 1px solid var(--amber-line);
+  border-top: 1px solid var(--line);
 }
 
 /* Die ganze Zeile zeigt die Wahl, nicht nur der Punkt davor. */

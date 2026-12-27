@@ -11,8 +11,8 @@ import {
   type TextSearchFailure
 } from '../../../../shared/text-search'
 import type { HitGroup, OpenMode, SearchHit, SearchProgress, SearchSource } from '../app-search'
-import { visibleName } from '../../terminal/mention'
-import type { TextPart } from '../match'
+import { visibleName } from '../../../../shared/search/visible-name'
+import type { TextPart } from '../../../../shared/search/match'
 
 /** So lange wartet die Quelle nach der letzten Eingabe. */
 export const TEXT_DELAY_MS = 150

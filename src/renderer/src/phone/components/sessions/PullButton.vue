@@ -16,11 +16,10 @@ const label = computed(() => {
 <template>
   <button
     type="button"
-    class="icon-button pull"
+    class="pull"
     :aria-label="label"
     :title="label"
     :aria-disabled="blocked && !exists"
-    @mousedown.prevent
     @click="$emit('pull')"
   >
     <GitPullRequestCreate v-if="!exists" aria-hidden="true" />
@@ -29,19 +28,13 @@ const label = computed(() => {
 </template>
 
 <style scoped>
-/* Vor dem Platz von „Senden“ und „Unterbrechen“. */
 .pull {
   flex: none;
-  order: 1;
+  width: 44px;
   color: var(--accent);
-  background: var(--selected);
-  border: 0;
-  border-radius: var(--radius-round);
 }
 
 .pull[aria-disabled='true'] {
-  color: var(--composer-label);
-  background: transparent;
   opacity: 0.6;
 }
 </style>

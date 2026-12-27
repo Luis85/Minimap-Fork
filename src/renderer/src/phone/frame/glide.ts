@@ -5,9 +5,9 @@
  */
 
 /** Dauer und Verlauf der Tastatur von iOS. */
-const TIMING = { duration: 250, easing: 'cubic-bezier(0.38, 0.7, 0.125, 1)' }
+export const KEYBOARD_TIMING = { duration: 250, easing: 'cubic-bezier(0.38, 0.7, 0.125, 1)' }
 
-const moves = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches
+export const moves = (): boolean => !matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Der Rahmen und der Teil darin, an dessen Unterkante das Eingabefeld steht; darunter liegt nur die Navigation. */
 export interface Moved {
@@ -33,7 +33,7 @@ export function glider(moved: () => Moved) {
     stop()
     if (!frame || !panes || !seen) return
     // Erst bewegen, dann messen: In der neuen, größeren Höhe verlöre der Verlauf für ein Bild seine Stelle.
-    const move = (height: number): Animation => frame.animate([{ height: `${height}px`, offset: 0 }], TIMING)
+    const move = (height: number): Animation => frame.animate([{ height: `${height}px`, offset: 0 }], KEYBOARD_TIMING)
     running = move(seen.height)
     // Auch die Navigation kommt oder geht dabei: Zählt nur die Unterkante, springt das Eingabefeld nicht um ihre Höhe.
     const shift = seen.edge - panes.getBoundingClientRect().bottom

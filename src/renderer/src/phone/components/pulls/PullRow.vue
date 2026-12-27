@@ -7,10 +7,12 @@ import { usePrMessages } from '../../../composables/use-pr-messages'
 import { askedQuestion } from '../../pulls/asked-question'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowFocus } from '../../composables/use-view-focus'
-import { laneOf, laneTone } from '../../pulls/pull-list'
+import { laneOf } from '../../pulls/pull-list'
 import { pullNumber, stateWords } from '../../pulls/pull-words'
 import AgeWord from '../ui/AgeWord.vue'
 import TicketProgress from './TicketProgress.vue'
+import { pullLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{
   pull: RemotePull
@@ -32,22 +34,20 @@ useRowFocus(useTemplateRef('button'), () => props.pull.id)
 </script>
 
 <template>
-  <button ref="button" type="button" class="row-button pull">
+  <button ref="button" type="button" data-slot="row" class="row-button pull">
     <component :is="pull.draft ? GitPullRequestDraft : GitPullRequest" class="kind" :size="20" aria-hidden="true" />
     <span class="origin">
       <span class="truncate">{{ [pull.project, pullNumber(pull)].filter(Boolean).join(' ') }}</span>
       <AgeWord v-if="pull.quietMs !== undefined" :ms="pull.quietMs" />
     </span>
-    <span class="row-title">{{ pull.title }}</span>
+    <span data-slot="row-title" class="row-title">{{ pull.title }}</span>
     <span v-if="question" class="ask">{{ question.subject }}</span>
     <TicketProgress v-if="pull.progress" :progress="pull.progress" />
-    <span class="row-meta">
-      <span v-if="stated && lane !== 'open'" class="status-label" :class="laneTone[lane]"
-        ><span v-if="laneTone[lane]" class="status-dot" /><span :class="{ 'status-word': laneTone[lane] }">{{
-          t.pulls.lanes[lane]
-        }}</span></span
+    <span data-slot="row-meta" class="row-meta">
+      <StateWord v-if="stated && lane !== 'open'" :look="pullLooks[lane]" :text="t.pulls.lanes[lane]" />
+      <template v-for="{ text, look } in states" :key="text"
+        ><StateWord v-if="look" :look="look" :text="text" /><span v-else>{{ text }}</span></template
       >
-      <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
     </span>
   </button>
 </template>

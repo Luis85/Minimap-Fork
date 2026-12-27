@@ -39,7 +39,7 @@ const project = (name: string) => page.findAll('.master [data-slot="row"]').find
 /** Ohne die Zeile „Berichte“, die unter den Projekten steht (remote-control/143). */
 const names = () =>
   page
-    .findAll('.master :is([data-slot="row-title"], .row-title)')
+    .findAll('.master :is([data-slot="row-title"], [data-slot=row-title])')
     .map((title) => title.text())
     .filter((name) => name !== 'Berichte')
 const chosen = () => page.findAll('.master [aria-current] [data-slot="row-title"]').map((title) => title.text())
@@ -217,13 +217,13 @@ it('wechselt erst mit der neuen Liste in ein geöffnetes Projekt', async () => {
 it('macht einen offenen Chat bedienbar, sobald sein Projekt aufgeht, und nennt bis dahin das Öffnen', async () => {
   const gate = await reopening(remotePaths.switcher)
   await openTab(page, 'Chats')
-  await page.findAll('.master .row-button')[0]!.trigger('click')
+  await page.findAll('.master [data-slot=row]')[0]!.trigger('click')
   await settle()
   expect(page.text()).toContain('Nur lesen')
   await openTab(page, 'Projekte')
   await project('shop').trigger('click')
   await openTab(page, 'Chats')
-  await page.findAll('.master .row-button')[0]!.trigger('click')
+  await page.findAll('.master [data-slot=row]')[0]!.trigger('click')
   await settle()
   expect(page.text()).toContain('Wird am Rechner geöffnet …')
   expect(page.text()).not.toContain('Nur lesen')

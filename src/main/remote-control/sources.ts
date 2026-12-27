@@ -22,6 +22,7 @@ import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
+import type { MentionPlaces } from '../ports/mention-places'
 import type { PhoneKey } from '../ports/phone-key'
 import type { RemoteControl } from '../ports/remote-control'
 import type { ChatGroups } from '../ports/chat-groups'
@@ -146,6 +147,8 @@ export interface RemoteSources {
   linkOwnChat?: ((link: LinkOwnChat) => void) | undefined
   /** Wo Verknüpfungen stehen und welche davon Agenten setzten (238); Änderungen an einem Chat gehen nacheinander. */
   links: { places: LinkPlaces; marks: LinkMarks; serially: Serially }
+  /** Woraus die Suche nach Einträgen aus Minimap schöpft (246). */
+  mentions: MentionPlaces
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */

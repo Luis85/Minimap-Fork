@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { queryPieces } from '@src/renderer/src/util/fuzzy'
-import { nameParts } from '@src/renderer/src/search/name-parts'
+import { queryPieces } from '@src/shared/search/fuzzy'
+import { nameParts } from '@src/shared/search/name-parts'
 
 const marked = (filename: string, query: string): string =>
   nameParts(filename, queryPieces(query))

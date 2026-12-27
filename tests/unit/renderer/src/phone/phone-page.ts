@@ -79,6 +79,22 @@ export async function click(page: VueWrapper, text: string): Promise<void> {
   await settle()
 }
 export async function open(page: VueWrapper): Promise<void> {
-  await page.get('.row-button').trigger('click')
+  await page.get('[data-slot=row]').trigger('click')
+  await settle()
+}
+/** Öffnet das Menü an der Zeile eines Gesprächs und liefert seine Einträge; es liegt neben der Seite. */
+export async function rowMenu(page: VueWrapper, title: string): Promise<HTMLElement[]> {
+  const menu = page.get(`button[aria-label="Aktionen für „${title}“"]`)
+  if (menu.attributes('aria-expanded') !== 'true') await menu.trigger('click', { button: 0 })
+  await settle()
+  return [...document.querySelectorAll<HTMLElement>('[role=menu] :is([role=menuitem], [role=menuitemcheckbox])')]
+}
+/** Wählt dort den Eintrag mit diesem Wort. */
+export async function chooseFor(page: VueWrapper, title: string, entry: string): Promise<void> {
+  const items = await rowMenu(page, title)
+  const item = items.find(({ textContent }) => textContent.trim() === entry)
+  if (!item)
+    throw new Error(`Kein Eintrag „${entry}“: ${items.map(({ textContent }) => textContent.trim()).join(', ')}`)
+  item.click()
   await settle()
 }

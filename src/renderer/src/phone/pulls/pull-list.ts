@@ -23,9 +23,6 @@ export const noFilter = (): PullFilter => ({ sort: 'status' })
 export const unfiltered = ({ sort }: PullFilter): PullFilter => ({ sort })
 export const isFiltered = ({ lane, stage, ci }: PullFilter): boolean => !!(lane || stage || ci)
 
-/** Die Farbe eines Status; die übrigen Gruppen haben keine. */
-export const laneTone: Partial<Record<Lane, string>> = { question: 'status-needs-you', running: 'status-running' }
-
 export const laneOf = (pull: RemotePull): Lane =>
   pullNeedsYou(pull) ? 'question' : (pull.handover ?? (pull.review ? 'review' : 'open'))
 

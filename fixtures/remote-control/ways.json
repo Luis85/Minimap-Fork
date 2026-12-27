@@ -66,6 +66,13 @@
       ]
     },
     {
+      "way": "GET /image/",
+      "operations": [
+        "sessions.read"
+      ],
+      "why": "Ein gesendetes Bild aus dem Verlauf, der schon freigegeben ist; Projekt und Chat prüft der Weg wie beim Verlauf."
+    },
+    {
       "way": "GET /about/",
       "operations": [
         "sessions.get",
@@ -135,6 +142,11 @@
         "pullRequests.inspect"
       ],
       "why": "Ein Feld der Antwort (Z219)."
+    },
+    {
+      "way": "GET /find/",
+      "refused": true,
+      "why": "Die Suche nach Einträgen aus Minimap hat keinen Eintrag in der Liste je Gerät (E4)."
     },
     {
       "way": "POST /prompt",

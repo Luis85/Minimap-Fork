@@ -29,12 +29,12 @@ it('unterscheidet den Wisch vom Rollen, sobald sich der Finger genug bewegte', (
 })
 
 it('gilt weit genug oder schnell genug', () => {
-  expect(progress(36)).toBe(0.5)
-  expect(progress(200)).toBe(1)
-  expect(counts(72, 0)).toBe(true)
-  expect(counts(60, 0.1)).toBe(false)
-  expect(counts(30, 0.8)).toBe(true)
-  expect(counts(10, 3)).toBe(false)
+  expect(progress(36, false)).toBe(0.5)
+  expect(progress(200, false)).toBe(1)
+  expect(counts(72, 0, false)).toBe(true)
+  expect(counts(60, 0.1, false)).toBe(false)
+  expect(counts(30, 0.8, false)).toBe(true)
+  expect(counts(10, 3, false)).toBe(false)
   // Wer zurückzieht, bricht ab.
-  expect(counts(60, -1)).toBe(false)
+  expect(counts(60, -1, false)).toBe(false)
 })

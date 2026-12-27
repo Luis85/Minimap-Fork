@@ -1,11 +1,12 @@
 /**
- * Vor und Zurück mit einem Wisch vom Rand (remote-control/201). Nur vom Home-Bildschirm eines iPhones oder iPads: Dort
- * fehlt die Geste, in Safari und auf Android liefern Browser und System sie selbst, und zwei gingen zwei Schritte.
+ * Vor und Zurück mit einem Wisch, vom Rand (remote-control/201) oder von überall, wo nichts anderes dem Finger folgt
+ * (225). Nur vom Home-Bildschirm eines iPhones oder iPads: Dort fehlt die Geste, in Safari und auf Android liefern
+ * Browser und System sie selbst, und zwei gingen zwei Schritte.
  */
 import { onScopeDispose, shallowRef, type Ref } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
-import { counts, edgeAt, inward, isSwipe, progress, type Edge } from '../frame/edge-swipe'
-import { isGrip, isSelecting } from '../frame/pan'
+import { counts, edgeAt, inward, isSwipe, progress, sideOf, type Edge } from '../frame/edge-swipe'
+import { isFree, isGrip, isSelecting } from '../frame/pan'
 import { fromHomeScreen } from '../frame/status-bar'
 
 /** Was beim Ziehen zu sehen ist. */
@@ -16,7 +17,11 @@ export interface Pull {
 }
 
 interface Swipe {
-  edge: Edge
+  /** Mitten im Inhalt erst bekannt, sobald die Richtung feststeht. */
+  edge: Edge | undefined
+  /** Er begann nicht am Rand. */
+  inside: boolean
+  target: Element
   id: number
   x: number
   y: number
@@ -27,6 +32,10 @@ interface Swipe {
   /** Nimmt die Zuhörer am berührten Element weg. */
   end: AbortController
 }
+
+/** Der Finger gehört schon jemand anderem: Er zieht etwas oder markiert Text. */
+const isTaken = (target: Element): boolean =>
+  isGrip(target) || isSelecting(target) || getSelection()?.isCollapsed === false
 
 /** `ways`: was hinter dem Rand liegt, gefragt beim Beginn und noch einmal beim Loslassen; ohne geschieht nichts. */
 export function useEdgeSwipe(
@@ -49,14 +58,25 @@ export function useEdgeSwipe(
     const edge = edgeAt(finger.clientX, window.innerWidth)
     // Wer die Seite vergrößert hat, verschiebt mit dem Finger den Ausschnitt.
     const zoomed = (window.visualViewport?.scale ?? 1) > 1.01
-    const selected = isSelecting(target) || getSelection()?.isCollapsed === false
-    if (!edge || zoomed || selected || isGrip(target) || !ways[edge]()) return
+    if (zoomed || isTaken(target) || (edge && !ways[edge]())) return
     const { identifier: id, clientX: x, clientY: y } = finger
-    swipe = { edge, id, x, y, going: false, last: { x, at: event.timeStamp }, speed: 0, end: new AbortController() }
+    const last = { x, at: event.timeStamp }
+    swipe = { edge, inside: !edge, target, id, x, y, going: false, last, speed: 0, end: new AbortController() }
     // Am Element selbst: Nimmt ein neuer Stand es weg, kommt sein Ende nicht mehr beim Dokument an.
     const { signal } = swipe.end
     target.addEventListener('touchend', release, { signal })
     target.addEventListener('touchcancel', cancel, { signal })
+  }
+  /** Woher der Wisch kommt; `false`, wenn er keiner ist. Einmal entschieden, bleibt es dabei. */
+  function direction({ edge, inside, target, going }: Swipe, dx: number, dy: number): Edge | false | undefined {
+    if (edge && going) return edge
+    if (edge && !inside) {
+      const swiped = isSwipe(edge, dx, dy)
+      return swiped && edge
+    }
+    const side = sideOf(dx, dy)
+    // Inzwischen kann ein langer Druck die Zeile gegriffen oder Text markiert haben.
+    return side && !isTaken(target) && isFree(target, side) && ways[side]() ? side : side && false
   }
   function move(event: TouchEvent): void {
     const now = swipe
@@ -65,20 +85,24 @@ export function useEdgeSwipe(
     // Rollt der Browser schon, ist es sein Wisch.
     if (!finger || event.touches.length > 1 || !event.cancelable) return cancel()
     const dx = finger.clientX - now.x
-    const going = now.going || isSwipe(now.edge, dx, finger.clientY - now.y)
-    if (going === undefined) return
-    if (!going) return cancel()
+    const edge = direction(now, dx, finger.clientY - now.y)
+    if (edge === undefined) return
+    if (!edge) return cancel()
+    now.edge = edge
     now.going = true
+    // Er rollt nichts und löst den Knopf nicht aus, auf dem er begann.
     event.preventDefault()
     const ms = event.timeStamp - now.last.at
-    if (ms > 0) now.speed = (inward(now.edge, dx) - inward(now.edge, now.last.x - now.x)) / ms
+    if (ms > 0) now.speed = (inward(edge, dx) - inward(edge, now.last.x - now.x)) / ms
     now.last = { x: finger.clientX, at: event.timeStamp }
-    pull.value = { edge: now.edge, amount: progress(inward(now.edge, dx)) }
+    pull.value = { edge, amount: progress(inward(edge, dx), now.inside) }
   }
   function release(): void {
     const done = swipe
     cancel()
-    if (done?.going && counts(inward(done.edge, done.last.x - done.x), done.speed)) ways[done.edge]()?.()
+    if (!done?.edge || !done.going) return
+    const { edge, last, x, speed, inside } = done
+    if (counts(inward(edge, last.x - x), speed, inside)) ways[edge]()?.()
   }
 
   if (fromHomeScreen()) {

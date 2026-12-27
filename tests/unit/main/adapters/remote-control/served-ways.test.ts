@@ -1,7 +1,7 @@
 /** Was ein Handy am Server darf (remote-control/146): jeder gesperrte Weg endet vor dem Dienst, auch mit allen Rechten. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/remote-control/ways.json'
-import { remoteHeaders, remoteItems } from '@src/shared/remote'
+import { imagePath, remoteHeaders, remoteItems } from '@src/shared/remote'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
@@ -80,12 +80,13 @@ describe('Wege am Server', () => {
     expect(calls).toEqual([])
   })
 
-  it('lässt Lesen, Schreiben und die eigene wartende Nachricht durch', async () => {
+  it('lässt Lesen, gesendete Bilder, Schreiben und die eigene wartende Nachricht durch', async () => {
     calls.splice(0)
     expect((await device.call('/sessions')).status).toBe(200)
     await device.call('/chat/' + id)
+    await device.call(imagePath(id, crypto.randomUUID(), 0))
     await device.call('/prompt', { id, prompt: 'Hallo', sequence: 1 })
-    expect(calls).toEqual(['list', 'read', 'send'])
+    expect(calls).toEqual(['list', 'read', 'image', 'send'])
     // Unbekannt, aber gefragt: Der Weg selbst besteht.
     expect((await device.call('/outcome', { request: 'kaputt' })).status).toBe(400)
   })

@@ -112,7 +112,7 @@ it('behält das gewählte Projekt zwischen Sessions und Backlog und beginnt dari
   const page = await pairedPage()
   await page.get('.master .chips select[aria-label="Projekt"]').setValue('shop')
   await openTab(page, 'Backlog')
-  expect(page.findAll('.row-title').map((item) => item.text())).toEqual(['Druck'])
+  expect(page.findAll('[data-slot=row-title]').map((item) => item.text())).toEqual(['Druck'])
   await openTab(page, 'Chats')
   expect(page.get<HTMLSelectElement>('.dock select[aria-label="Projekt"]').element.value).toBe(other)
 })

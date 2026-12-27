@@ -19,7 +19,7 @@ import {
   type LinkRef
 } from '../../shared/sessions/chat-links'
 import type { LinkChat, LinkMark, LinkTarget } from '../ports/chat-links'
-import type { NativeSessions } from '../sessions'
+import { inheritedTalks, type NativeSessions } from '../sessions'
 import { askOnce } from './ask-once'
 import { readDocument } from './documents'
 import type { NativeItem, RemoteSources } from './sources'
@@ -109,6 +109,17 @@ export function linkedChats(
     const found = await places.targets(item.entry.environment, chatOf(item), human)
     const ids = idsOf(item)
     return { ...found, links: linksIn(found, marksOf(ids), ids) }
+  }
+
+  /** Ob es an einer Nachricht dieses Chats hing, auch an einer geerbten. */
+  function mentionedIn({ entry }: NativeItem, target: LinkRef): boolean {
+    const inherited = inheritedTalks((id) => {
+      const found = sessions.find(entry.environment, id)
+      return 'value' in found ? found.value.entry : undefined
+    }, entry)
+    return [...inherited.flatMap(({ turns }) => turns), ...entry.conversation.history].some(({ references = [] }) =>
+      references.some((ref) => ref.kind === 'minimap-item' && ref.item === target.kind && ref.id === target.id)
+    )
   }
 
   /** Die Marken nach einer Änderung, ohne solche, deren Verknüpfung ein Mensch löste. */
@@ -249,10 +260,12 @@ export function linkedChats(
         return undefined
       }
     },
-    /** Der Text eines Ziels, nur wenn dieser Chat damit verknüpft ist. */
+    /** Der Text eines Ziels, nur wenn dieser Chat damit verknüpft ist oder jemand es darin anhängte (246). */
     async look(item: NativeItem, target: LinkRef): Promise<RemoteLinked | undefined> {
       const { environment } = item.entry
-      const link = (await read(item, true)).links.find((one) => sameLink(one, target))
+      const { links, targets } = await read(item, true)
+      const attached = mentionedIn(item, target) ? targets.find((one) => sameLink(one, target)) : undefined
+      const link = links.find((one) => sameLink(one, target)) ?? attached
       const source = link && link.state !== 'gone' && (await places.sourceOf(environment, refOf(link)))
       if (!source) return undefined
       return 'entry' in source ? readDocument(sources.files, source, link.title ?? link.id) : source

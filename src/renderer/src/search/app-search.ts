@@ -6,7 +6,7 @@
  */
 import type { SearchIcon } from '../../../shared/search-icon'
 import type { TextSearchFailure } from '../../../shared/text-search'
-import type { TextPart } from './match'
+import type { TextPart } from '../../../shared/search/match'
 
 /** Die Filter-Reiter im Fuß, in dieser Folge (Q12). */
 export const SEARCH_TABS = ['all', 'sessions', 'actions', 'tickets', 'files', 'chats', 'text'] as const

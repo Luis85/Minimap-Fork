@@ -18,6 +18,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
+import { sentImage } from './sent-images'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
 import { checkAccess } from './access'
@@ -394,6 +395,7 @@ export function nativeClaudeProvider(
     start,
     interrupt,
     close,
+    sentImage: (query) => sentImage(platform.claudeDir(), query),
     dispose,
     // Die CLI verwaltet allein die Anmeldung. Minimap liest nur den Status.
     signIn: connection,

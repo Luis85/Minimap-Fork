@@ -3,7 +3,8 @@
  * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
 import AppIcon from '../../../components/ui/AppIcon.vue'
@@ -112,6 +113,7 @@ const { request, requestKey, answered } = useAsked(view, decided)
 const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
+const dock = useTemplateRef('dock')
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
 const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
@@ -141,16 +143,13 @@ watch(requestKey, (_now, before) => {
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
   if (before) reply.value = ''
 })
-/** Zurückgenommen steht der Text wieder im Feld, vor dem, was dort schon steht. */
-async function withdraw({ id, text }: RemoteQueued['messages'][number]): Promise<void> {
-  if (await orders.withdraw(id)) draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
+async function withdraw(message: RemoteQueued['messages'][number]): Promise<void> {
+  if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
-  if (shown) return
   await nextTick()
-  if (request.value) toRequest()
-  else toEnd()
+  if (!shown) (request.value ? toRequest : toEnd)()
 })
 </script>
 
@@ -163,9 +162,7 @@ watch(showsDraft, async (shown) => {
         :word="word"
         :question="question"
         :linked="linked"
-        :others="tree.others"
         @back="$emit('back')"
-        @map="$emit('map')"
         :allows-all="!!view?.allowsAll"
         :wakes="[view?.wake, view?.daily, view?.events]"
         :context="view?.context"
@@ -190,10 +187,11 @@ watch(showsDraft, async (shown) => {
       >
         <SessionContent
           :view="view"
+          :session="session.id"
           :history="history"
           :loading="loading"
           :provider="session.provider"
-          :asked="!!request"
+          :asked="request"
           :sending="sending"
           :awaited="awaited"
           :failed="failed"
@@ -208,16 +206,16 @@ watch(showsDraft, async (shown) => {
           @spot="tree.spot = $event"
         />
         <RequestCard
-          v-if="request"
+          v-if="request?.kind === 'question'"
           ref="card"
           :key="requestKey"
           v-model="choice"
           :request="request"
           :heading="heading"
         />
-        <button v-else-if="complete" type="button" class="button show" @click="showsDraft = true">
+        <UButton v-else-if="complete && !request" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
-        </button>
+        </UButton>
       </ScreenContent>
       <ToEnd v-if="offersEnd" :waits="requestBelow" :word="below" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
@@ -278,10 +276,17 @@ watch(showsDraft, async (shown) => {
         :unlink="orders.unlink"
         :offline="locked"
         :locked="locked || occupied"
+        :creatable="!!dock?.work.creatable"
+        :others="tree.others"
+        @open="$emit('pull', $event.number, $event)"
+        @create="((about = false), dock?.work.toggle(true))"
+        @map="$emit('map')"
         @close="about = false"
         @archive="archiveChat"
       />
+      <slot />
       <SessionDock
+        ref="dock"
         v-model="draft"
         v-model:reply="reply"
         v-model:shows-draft="showsDraft"
@@ -314,9 +319,5 @@ watch(showsDraft, async (shown) => {
 <style scoped>
 .log {
   overflow-anchor: none;
-}
-
-.show {
-  margin-top: 16px;
 }
 </style>

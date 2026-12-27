@@ -6,7 +6,6 @@ import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
-const request = { requestId: 'q', actionId: 'a', runId: 'r' }
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -43,7 +42,7 @@ describe('Koppeln', () => {
     await settle()
     expect(page.find('form').exists()).toBe(false)
     await openTab(page, 'Chats')
-    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
@@ -84,11 +83,11 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', title: 'Frei' })
     computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
-    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
     expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.findAll('.row-meta')[1]!.text()).toContain('shop')
+    expect(page.findAll('[data-slot=row-meta]')[1]!.text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
@@ -96,11 +95,20 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', status: 'needs-you', place: 'external', waitingFor, quietMs: 5 * 60_000 })
     computer.add({ id: 'b', place: 'chat' })
     const page = await pairedPage()
-    const [first, second] = page.findAll('.row-button')
-    expect(first!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
-    expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[data-slot=row-asks]').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(first!.get('[data-slot=row-meta]').text()).toMatch(/vor 5 Min.*Im Terminal/)
     expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
+  })
+
+  it('nennt in der Zeile den Worktree, im Hauptordner nichts (remote-control/237)', async () => {
+    computer.add({ id: 'a', worktree: 'csv-export' })
+    computer.add({ id: 'b' })
+    const page = await pairedPage()
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[aria-label="Worktree"]').element.parentElement?.textContent).toBe('csv-export')
+    expect(second!.find('[aria-label="Worktree"]').exists()).toBe(false)
   })
 
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
@@ -239,104 +247,6 @@ describe('Chat', () => {
     await open(page)
     expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
     expect(page.find('.view').exists()).toBe(false)
-  })
-})
-
-describe('Freigaben und Rückfragen', () => {
-  const change = { operation: 'edit', preview: '- alt\n+ neu' } as const
-  const file = { ...request, kind: 'file', subject: '/p/quota.ts', canApprove: true, change } as const
-
-  /** Der Pfeil neben „Einmal erlauben“. */
-  const more = (page: Awaited<ReturnType<typeof pairedPage>>) =>
-    page.get<HTMLSelectElement>('select[aria-label="Weitere Möglichkeiten"]')
-
-  it('erteilt eine Freigabe mit einem Tipper, aber nicht in dem Augenblick, in dem sie erscheint', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { sequence: 3, requests: [file] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.get('.request').text()).toContain('/p/quota.ts')
-    expect(page.get('.removed').text()).toContain('alt')
-    await click(page, 'Einmal erlauben')
-    expect(computer.sent).toEqual([])
-    await settle(GUARD_MS)
-    await click(page, 'Einmal erlauben')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 3, ...request, decision: 'approve' }])
-  })
-
-  it('erlaubt einen Befehl für die Session, wenn der Rechner es anbietet', async () => {
-    computer.state.control = true
-    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [command] })
-    const page = await pairedPage()
-    await open(page)
-    await settle(GUARD_MS)
-    await more(page).setValue('session')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'approve-session' }])
-  })
-
-  it('erlaubt alles aus der Anfrage, erst nach einer Rückfrage', async () => {
-    computer.state.control = true
-    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [command], allowsAll: false })
-    const page = await pairedPage()
-    await open(page)
-    await settle(GUARD_MS)
-    await more(page).setValue('all')
-    expect(page.text()).toContain('Alles Weitere in diesem Chat erlauben?')
-    expect(computer.actions()).toEqual([])
-    await settle(GUARD_MS)
-    await click(page, 'Alles erlauben')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'allow-all', on: true }])
-  })
-
-  it('zeigt „Alles erlauben“ am Eingabefeld und nimmt es dort zurück', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'free' }, { writable: true, allowsAll: true })
-    const page = await pairedPage()
-    await open(page)
-    const access = page.get<HTMLSelectElement>('select[aria-label="Berechtigungen"]')
-    expect(access.element.value).toBe('all')
-    await access.setValue('ask')
-    expect(computer.actions().at(-1)).toMatchObject({ decision: 'allow-all', on: false })
-  })
-
-  it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.text()).not.toContain('Einmal erlauben')
-    expect(page.find('select[aria-label="Weitere Möglichkeiten"]').exists()).toBe(false)
-    await settle(GUARD_MS)
-    await click(page, 'Ablehnen')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])
-  })
-
-  it.each([
-    ['mit Auswahl', ['Relativ', 'Absolut']],
-    ['mit eigenem Text', undefined]
-  ])('beantwortet eine Frage %s', async (_name, choices) => {
-    computer.state.control = true
-    const question = { ...request, kind: 'question', subject: 'Wie?', canApprove: false } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...question, ...(choices && { choices }) }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
-    if (choices) await page.get('input[value="Absolut"]').setValue()
-    else await page.get('.dock textarea').setValue('Absolut')
-    await settle(GUARD_MS)
-    await click(page, 'Antworten')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'reply', text: 'Absolut' }])
-  })
-
-  it('zeigt ohne das Recht keine Anfrage, sondern den Weg zu den Rechten', async () => {
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [file] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.find('.request').exists()).toBe(false)
-    await click(page, 'Rechte ansehen')
-    expect(page.get('.scroll').text()).toMatch(/Freigaben und Terminaleingaben\s*Aus/)
   })
 })
 

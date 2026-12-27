@@ -6,6 +6,7 @@ import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import { m } from '../../composables/use-i18n'
 import type { PullTab } from '../route'
+import { checkLooks, type StateLook } from '../state-looks'
 
 type Ci = NonNullable<RemotePull['ci']>
 
@@ -43,7 +44,8 @@ export const missingParts = ({
 
 interface StateWord {
   text: string
-  bad?: true
+  /** Nur die CI und eine beschädigte Akte haben Farbe und Zeichen. */
+  look?: StateLook
 }
 
 type Pull = Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers' | 'damage'>
@@ -60,7 +62,7 @@ function publishedWord({ number, draft, damage }: Pull, words: PullRequestsMessa
 function damageWord({ damage }: Pull, { damage: words }: PullRequestsMessages): StateWord[] {
   if (!damage) return []
   const { short } = { unsavable: words, unread: words, 'newer-version': words.newer, copies: words.copies }[damage]
-  return [{ text: short, bad: true }]
+  return [{ text: short, look: checkLooks.failed }]
 }
 
 /** Schaden an der Akte, Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
@@ -73,7 +75,7 @@ export function stateWords(
     ...damageWord(pull, words),
     ...(pull.stage ? [{ text: words.stages[pull.stage] }] : []),
     ...publishedWord(pull, words),
-    ...(pull.ci ? [{ text: ci[pull.ci], ...(pull.ci === 'failed' && { bad: true as const }) }] : []),
+    ...(pull.ci ? [{ text: ci[pull.ci], look: checkLooks[pull.ci === 'pending' ? 'running' : pull.ci] }] : []),
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]
 }

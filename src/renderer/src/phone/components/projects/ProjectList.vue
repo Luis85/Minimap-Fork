@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /** Der Anfang der Seite (remote-control/208): in welchem Projekt es weitergeht. Ein geschlossenes öffnet der Rechner. */
-import UEmpty from '@nuxt/ui/components/Empty.vue'
 import { FileText, Folder, FolderOpen, Layers } from '@lucide/vue'
 import { computed } from 'vue'
 import { useConnection } from '../../composables/use-connection'
@@ -13,6 +12,7 @@ import ScreenView from '../frame/ScreenView.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import RowButton from '../ui/RowButton.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import ProjectRow from './ProjectRow.vue'
 import ResumeButton from './ResumeButton.vue'
 
@@ -44,12 +44,11 @@ async function pick(id: string): Promise<void> {
         @resume="resume"
       />
       <LoadingState v-if="!known" :failed="failed" @retry="refresh" />
-      <UEmpty
+      <ViewEmpty
         v-else-if="!open.length"
         :icon="Folder"
         :title="t.noProject"
-        :description="t.projects.none"
-        variant="naked"
+        :text="closed.length ? t.projects.pickOne : t.projects.none"
       />
       <section v-if="open.length" class="-mx-2" aria-labelledby="open-projects">
         <GroupTitle id="open-projects">{{ t.projects.open }}</GroupTitle>

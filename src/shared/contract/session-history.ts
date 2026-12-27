@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { HistoryEntry } from '../session'
+import { minimapItemKind } from '../sessions/minimap-item'
 import { wokenList } from '../sessions/woken-by'
 import { schemaOf } from './define'
 
@@ -17,7 +18,10 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         text: v.string(),
         images: v.optional(v.number()),
         files: v.optional(v.array(v.string())),
-        woken: v.optional(wokenList)
+        woken: v.optional(wokenList),
+        mentions: v.optional(
+          v.array(v.object({ kind: minimapItemKind, id: v.optional(v.string()), title: v.string() }))
+        )
       }),
       v.object({
         kind: v.literal('tool'),

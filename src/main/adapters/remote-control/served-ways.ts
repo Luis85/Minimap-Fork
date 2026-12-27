@@ -11,6 +11,7 @@ const ITEMS: readonly string[] = [
   remoteItems.events,
   remoteItems.chat,
   remoteItems.history,
+  remoteItems.image,
   remoteItems.about,
   remoteItems.aboutAtOnce,
   remoteItems.offer,

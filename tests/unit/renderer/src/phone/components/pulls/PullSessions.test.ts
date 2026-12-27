@@ -84,9 +84,9 @@ const orders = () => computer.sent.map(({ body }) => body as RemoteStart)
 describe('Laufende Sessions', () => {
   it('stehen mit Status und Ort beim Pull Request; ein Tipp öffnet sie, Zurück führt zu ihm', async () => {
     const page = await openPull()
-    const rows = view(page).findAll('.row-button')
+    const rows = view(page).findAll('[data-slot=row]')
     expect(rows.map((item) => item.text())).toEqual([expect.stringMatching(/Export schreiben.*Im Terminal/)])
-    expect(rows[0]!.get('.status-word').text()).not.toBe('')
+    expect(rows[0]!.get('[data-slot=state]').text()).not.toBe('')
     await rows[0]!.trigger('click')
     await settle()
     expect(view(page).get('h1').text()).toBe('Export schreiben')
@@ -100,10 +100,10 @@ describe('Laufende Sessions', () => {
   it('sehen aus wie in der Liste, mit Grund des Wartens und Schloss, dazu der Status', async () => {
     Object.assign(computer.rows[0]!, { waitingFor: 'permission prompt', quietMs: 5 * 60_000 })
     const page = await openPull()
-    const [item] = view(page).findAll('.row-button')
-    expect(item!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
+    const [item] = view(page).findAll('[data-slot=row]')
+    expect(item!.get('[data-slot=row-asks]').text()).toBe('Wartet auf deine Erlaubnis')
     expect(item!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
-    expect(item!.get('.row-meta').text()).toMatch(/^braucht dich.*minimap.*Im Terminal.*vor 5 Min/)
+    expect(item!.get('[data-slot=row-meta]').text()).toMatch(/^braucht dich.*vor 5 Min.*minimap.*Im Terminal/)
   })
 
   it('kommen dazu, sobald die Liste sie kennt, ohne die Einzelheiten neu zu lesen', async () => {
@@ -112,7 +112,7 @@ describe('Laufende Sessions', () => {
     computer.pullSessions.set(PULL, { sessions: ['b'], worktree: true })
     computer.changed()
     await settle()
-    expect(view(page).get('.row-title').text()).toBe('Etwas anderes')
+    expect(view(page).get('[data-slot=row-title]').text()).toBe('Etwas anderes')
     expect(computer.reads.filter((path) => path === '/pull/' + PULL)).toHaveLength(1)
   })
 
@@ -121,12 +121,12 @@ describe('Laufende Sessions', () => {
     computer.pullSessions.set(PULL, { sessions: [] })
     computer.changed()
     await settle()
-    expect(view(page).get('.row-title').text()).toBe('Export schreiben')
+    expect(view(page).get('[data-slot=row-title]').text()).toBe('Export schreiben')
   })
 
   it('führt zum Pull Request, wenn die geöffnete endet, und sagt es dort', async () => {
     const page = await openPull()
-    await view(page).get('.row-button').trigger('click')
+    await view(page).get('[data-slot=row]').trigger('click')
     await settle()
     computer.rows.shift()
     computer.views.delete('a')

@@ -52,3 +52,8 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
 
 - 27.12.2026, Feedback: Annahmen: Der Nutzer ist mit dem Blatt zufrieden und möchte nur mehr Zahlen darin. „etc.“ habe ich mit Freigaben, Verdichtungen und Weckungen gefüllt, weil der Rechner sie schon kennt.
 - 27.12.2026, Projektleitung: Angenommen mit 134. Unteragenten stehen bis dahin als „unbekannt“; sie zu melden wird ein eigenes Ticket, wenn 134 fertig ist.
+- 27.12.2026, Umsetzung: Örtlich gebaut auf `halt/134`, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Der Abschnitt „Aktivität“ steht unten im Blatt, Kontingent und Kontext bleiben oben und sind bei 390 × 844 px ohne Rollen zu sehen (Chromium).
+  - Jeder Aufruf zählt einmal je Lauf. Gezählt wird der eigene Verlauf, der geerbte eines Zweigs nicht. „Gescheitert oder abgelehnt“ ist eine gemeinsame Zahl.
+  - Unteragenten stehen fest als „unbekannt“ da, kein Anbieter meldet sie als solche.
+  - „Abgezweigte Chats“ zählt nur, was der Agent begann, auch archivierte. Der Tipp öffnet die Mindmap des Gesprächs, die nur zeigt, was dieses Gerät sehen darf. „Aktive Abos“ führt zu den Abos; das Wecken bei einer Datei oder täglich zählt dort nicht mit.
+  - 4000 Ereignisse zählt der Rechner im Unit-Test in weniger als 200 ms. Das Öffnen des Blatts am Gerät habe ich nicht gemessen.

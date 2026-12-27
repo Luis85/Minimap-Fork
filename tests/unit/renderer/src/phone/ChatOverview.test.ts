@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import { fakeComputer } from './fake-computer'
-import { narrow, openPage, pairedPage, settle } from './phone-page'
+import { chooseFor, narrow, openPage, pairedPage, rowMenu, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 let page: VueWrapper
@@ -21,8 +21,10 @@ afterEach(() => {
 })
 
 const headings = () => page.findAll('h2').map((heading) => heading.text())
-const titles = () => page.findAll('.row-title').map((title) => title.text())
-const star = (title: string) => page.get(`button[aria-label="Favorit: ${title}"]`)
+const titles = () => page.findAll('[data-slot=row-title]').map((title) => title.text())
+const star = (title: string) => chooseFor(page, title, 'Favorit')
+const menuOf = (title: string) => page.get(`button[aria-label="Aktionen für „${title}“"]`)
+const isStarred = async (title: string) => (await rowMenu(page, title))[0]!.getAttribute('aria-checked')
 async function pick(label: string, value: string): Promise<void> {
   await page.get(`select[aria-label="${label}"]`).setValue(value)
   await settle()
@@ -32,14 +34,14 @@ it('stellt einen Favoriten nach oben, nennt dort seinen Status und nimmt ihn wie
   computer.add({ id: 'a', title: 'Frei', quietMs: 5 })
   computer.add({ id: 'b', title: 'Wartet', status: 'needs-you' })
   page = await pairedPage()
-  await star('Frei').trigger('click')
+  await star('Frei')
   expect(computer.actions()).toEqual([{ id: 'a', decision: 'favorite', on: true }])
   expect(headings()).toEqual(['Favoriten · 1', 'Weitere · 1'])
-  expect(page.get('.row-meta').text()).toContain('frei')
+  expect(page.get('[data-slot=row-meta]').text()).toContain('frei')
   await settle()
-  expect(document.activeElement).toBe(star('Frei').element)
-  expect(star('Frei').attributes('aria-pressed')).toBe('true')
-  await star('Frei').trigger('click')
+  expect(document.activeElement).toBe(menuOf('Frei').element)
+  expect(await isStarred('Frei')).toBe('true')
+  await star('Frei')
   await settle()
   expect(headings()).toEqual([])
   expect(titles()).toEqual(['Frei', 'Wartet'])
@@ -49,7 +51,7 @@ it('nimmt einem Gespräch den Favoriten auch, wenn ihn ein Zweig trägt', async 
   computer.add({ id: 'a', title: 'Anfang' })
   computer.add({ id: 'b', title: 'Zweig', favorite: true, origins: [{ session: 'a' }] })
   page = await pairedPage()
-  await star('Anfang').trigger('click')
+  await star('Anfang')
   await settle()
   expect(computer.actions()).toEqual([{ id: 'b', decision: 'favorite', on: false }])
   expect(headings()).toEqual([])
@@ -59,18 +61,18 @@ it('sagt, wenn der Rechner den Favoriten nicht annimmt, und zeigt wieder, was gi
   computer.add({ id: 'a', title: 'Frei' })
   computer.state.refuse = 'failed'
   page = await pairedPage()
-  await star('Frei').trigger('click')
+  await star('Frei')
   await settle()
   expect(page.text()).toContain('Favorit nicht geändert.')
-  expect(star('Frei').attributes('aria-pressed')).toBe('false')
+  expect(await isStarred('Frei')).toBe('false')
 })
 
-it('zeigt ohne das Recht dazu keinen Stern, aber die Favoriten', async () => {
+it('zeigt ohne das Recht dazu kein Menü, aber die Favoriten', async () => {
   computer.state.control = false
   computer.add({ id: 'a', title: 'Frei', favorite: true })
   page = await pairedPage()
   expect(headings()).toEqual(['Favoriten · 1'])
-  expect(page.find('button[aria-pressed]').exists()).toBe(false)
+  expect(page.find('button[aria-label^="Aktionen für"]').exists()).toBe(false)
 })
 
 it('gruppiert und sortiert, wie man es wählt, auch nach dem Neuladen', async () => {
@@ -106,10 +108,10 @@ it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session
   const filter = page.get<HTMLSelectElement>('select[aria-label="Projekt"]')
   expect(filter.findAll('option').map((row) => row.text())).toEqual(['Alle', 'minimap', 'shop', 'wiki'])
   await filter.setValue('shop')
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
+  expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Zwei'])
   computer.rows.splice(1, 1)
   computer.changed()
   await settle()
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
+  expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Eins', 'Drei'])
   expect(filter.element.value).toBe('')
 })

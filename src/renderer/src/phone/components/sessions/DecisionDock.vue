@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Antwort auf die offene Anfrage: ablehnen, einmal, für die Session oder alles erlauben, eine Frage beantworten.
- * Nur „Alles erlauben“ fragt nach. Weil die Knöpfe von selbst erscheinen, gilt der erste Augenblick nicht (`useTapGuard`).
+ * Antwort auf die offene Anfrage: eine Freigabe (`ApprovalBox.vue`) oder die Antwort auf eine Frage, die im Verlauf
+ * steht. Nur „Alles erlauben“ fragt nach. Weil die Knöpfe von selbst erscheinen, gilt der erste Augenblick nicht (`useTapGuard`).
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
 import { lastingAsk } from '../../../../../shared/sessions/native-grants'
@@ -10,7 +11,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { usePressed } from '../../composables/use-asked'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useTapGuard } from '../../composables/use-tap-guard'
-import ApproveButton from './ApproveButton.vue'
+import ApprovalBox from './ApprovalBox.vue'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from '../composer/PhoneComposer.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -37,17 +38,18 @@ const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const confirming = ref(false)
-const lasting = computed(() => {
-  const { kind } = props.request
-  return lastingAsk(kind) ? (kind === 'events' ? 'session' : 'allow') : undefined
-})
 const waiting = useTapGuard()
-const pressed = usePressed<'deny' | 'approve'>(() => props.locked)
+const pressed = usePressed<'deny' | 'approve' | 'approve-session'>(() => props.locked)
 const inert = computed(() => props.locked || waiting.value)
 
 function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
-  pressed.value = decision === 'deny' ? 'deny' : 'approve'
+  pressed.value = decision
   emit('decide', decision)
+}
+function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'halt'): void {
+  if (chosen === 'all') confirming.value = true
+  else if (chosen === 'halt') emit('interrupt')
+  else decide(chosen)
 }
 </script>
 
@@ -72,46 +74,32 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
       @send="$emit('reply')"
     >
       <template #options>
-        <button
-          type="button"
-          class="button quiet deny"
+        <UButton
+          class="deny"
+          color="neutral"
+          variant="ghost"
           :disabled="inert"
           :aria-busy="pressed === 'deny'"
           @click="decide('deny')"
         >
           {{ t.deny }}
-        </button>
+        </UButton>
       </template>
     </PhoneComposer>
   </ScreenDock>
-  <ScreenDock v-else choice role="group" :aria-label="t.asks(t[request.kind], request.subject)">
-    <button type="button" class="button" :disabled="inert" :aria-busy="pressed === 'deny'" @click="decide('deny')">
-      {{ t.deny }}
-    </button>
-    <ApproveButton
-      v-if="request.canApprove"
-      :locked="inert"
-      :busy="pressed === 'approve'"
-      :lasting="lasting"
-      :for-session="!!request.forSession"
-      :allowable="allowable && !lasting"
-      @approve="decide('approve')"
-      @approve-session="decide('approve-session')"
-      :interruptible="interruptible"
-      @interrupt="$emit('interrupt')"
-      @allow-all="confirming = true"
-    />
-  </ScreenDock>
+  <ApprovalBox
+    v-else
+    :request="request"
+    :inert="inert"
+    :pressed="pressed"
+    :allowable="allowable && !lastingAsk(request.kind)"
+    :interruptible="interruptible"
+    @answer="answerWith"
+  />
 </template>
 
 <style scoped>
-.dock .actions .button.deny {
+.deny {
   margin-right: auto;
-  font-size: var(--text-m);
-}
-
-/* „Ablehnen“ bleibt schmaler; beide stehen auch bei 320 px in einer Zeile. */
-.split-button {
-  flex: 2;
 }
 </style>

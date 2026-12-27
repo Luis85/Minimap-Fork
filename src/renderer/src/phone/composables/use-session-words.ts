@@ -2,6 +2,7 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteView } from '../../../../shared/remote'
 import { questionParts } from '../../../../shared/sessions/native-question'
+import { askWords } from '../chat/ask-words'
 import { sessionStatusWord } from '../../sessions/status'
 import type { useAsked } from './use-asked'
 import { useRemoteText } from './use-remote-text'
@@ -26,7 +27,8 @@ export function useSessionWords({ view, status, complete, request, answered }: T
   const question = computed(() => {
     const asked = request.value
     if (!asked || answered.value) return undefined
-    return asked.kind === 'question' ? questionParts(asked).question : t.value.asks(t.value[asked.kind], asked.subject)
+    if (asked.kind === 'question') return questionParts(asked).question
+    return [askWords(asked, t.value.approval).sentence, asked.subject].join(' ')
   })
   return { word, heading, question }
 }

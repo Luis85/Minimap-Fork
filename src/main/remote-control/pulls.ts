@@ -43,6 +43,12 @@ export interface PullTarget {
   number?: number | undefined
 }
 
+/** Was von einem Pull Request bekannt ist, den die Liste nicht führt. */
+interface PastPull extends Pick<PrGlance, 'id' | 'title'> {
+  number?: number | undefined
+  platform?: PrGlance['platform'] | undefined
+}
+
 const unavailable = { reason: 'unavailable' } as const
 
 const LIST_FRESH_MS = 5_000
@@ -115,6 +121,19 @@ export function remotePulls(parts: PullsParts) {
     if (!listed || 'reason' in listed) return new Map()
     const { project, items } = listed.value
     return new Map(items.map((glance) => [glance.id, rowOf(project, { path, name }, glance)]))
+  }
+
+  /** Die Zeile eines gemergten oder geschlossenen, den die Liste nicht mehr führt; mit ihr lässt er sich weiter öffnen. */
+  async function pastIn(
+    { path, name }: { path: AbsolutePath; name: string },
+    { id, number, title, platform }: PastPull
+  ): Promise<RemotePull | undefined> {
+    const offer = source()
+    const listed = offer && (await listAt(offer, path))
+    if (!listed || 'reason' in listed) return undefined
+    const unmarked = { stage: null, draft: false, review: false, blocked: false, blockers: [] }
+    const named = { id, title, ...(number !== undefined && { number }), ...(platform && { platform }) }
+    return rowOf(listed.value.project, { path, name }, { ...named, ...unmarked })
   }
 
   /** Die Pull Requests in `root`, an denen der Autopilot nach dem Stand auf dem Rechner arbeitet oder gleich arbeitet. */
@@ -245,6 +264,7 @@ export function remotePulls(parts: PullsParts) {
       return work
     },
     rowsIn,
+    pastIn,
     targetOf,
     at,
     available: () => current() && !!source(),

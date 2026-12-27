@@ -19,7 +19,7 @@ const t = useRemoteText()
     <ul class="rows">
       <li v-for="branch in branches" :key="branch.project + ' ' + branch.name">
         <span class="name">{{ branch.name }}</span>
-        <span class="row-meta">
+        <span data-slot="row-meta" class="row-meta">
           <span v-if="named">{{ branch.project }}</span>
           <span>{{ t.pulls.distance(branch) }}</span>
           <AgeWord v-if="branch.quietMs !== undefined" class="age" :ms="branch.quietMs" />

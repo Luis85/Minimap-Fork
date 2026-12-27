@@ -47,7 +47,7 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   await click(page, 'Archivieren')
   expect(computer.sent.at(-1)?.body as RemoteAction).toMatchObject({ id: 'chat', decision: 'archive' })
   // Noch bevor die nächste Liste es sagt.
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Anderes'])
+  expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Anderes'])
   expect(page.text()).not.toContain('nicht mehr verfügbar')
 })
 
@@ -100,7 +100,7 @@ it('zeigt beim Zurückkehren sofort den letzten Stand, ohne darauf etwas anzuneh
   await open(page)
   await openTab(page, 'Chats')
   computer.state.online = false
-  await page.get('.row-button').trigger('click')
+  await page.get('[data-slot=row]').trigger('click')
   expect(page.text()).toContain('Der Export fehlt.')
   await page.get('textarea').setValue('Weiter')
   expect(button(page, 'Senden').attributes('disabled')).toBeDefined()

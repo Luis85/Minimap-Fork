@@ -1,4 +1,5 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
+import type { RemoteFound, RemoteMentionRef } from '@src/shared/remote/mentions'
 import { vi } from 'vitest'
 import {
   idIn,
@@ -15,6 +16,7 @@ import {
   type RemoteView
 } from '@src/shared/remote'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
+import type { RemoteImage } from '@src/shared/remote/images'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
@@ -37,6 +39,8 @@ export interface Sent {
   body: unknown
 }
 
+const NOTHING: RemoteFound = { sessions: [], tickets: [], files: [], more: [] }
+
 /** So viele Einträge schickt dieser Rechner auf einmal. */
 export const PAGE = 4
 
@@ -46,13 +50,17 @@ export function fakeComputer() {
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge, das Eigene eines Zweigs und die Berichte je Session, mit Stellen im ganzen Verlauf. */
-  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages'>>()
+  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages' | 'pictures'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
+  /** Die Einträge des Aufrufs, auf dessen Freigabe ein Chat wartet. */
+  const waits = new Map<string, number[]>()
   /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
   const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
   /** Texte des Verknüpften, je Session, Art und Kennung wie in der Adresse. */
   const linked = new Map<string, RemoteLinked>()
+  /** Gesendete Bilder, je Session, Auftrag und Nummer wie in der Adresse. */
+  const pictures = new Map<string, RemoteImage>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -67,6 +75,7 @@ export function fakeComputer() {
     page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
     refuse: undefined as RemoteInputRefusal | undefined,
+    missing: undefined as RemoteMentionRef[] | undefined,
     /** Was er zum letzten Update der App sagt. */
     update: {} as RemoteUpdate
   }
@@ -100,6 +109,8 @@ export function fakeComputer() {
   const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
   const reads: string[] = []
+  /** Was die Suche nach Einträgen aus Minimap findet, je Eingabe. */
+  const finds = new Map<string, RemoteFound>()
   /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
   const offers = new Map<string, RemoteOffer>()
   /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
@@ -216,7 +227,7 @@ export function fakeComputer() {
     if (path === remotePaths.start) return begin(starts)
     if (path === remotePaths.publish) return begin(published)
     if (path === remotePaths.publishWork) return begin(worked)
-    if (state.refuse) return Response.json({ reason: state.refuse }, { status: 409 })
+    if (state.refuse) return Response.json({ reason: state.refuse, missing: state.missing }, { status: 409 })
     if (path === remotePaths.action) mark(body as RemoteAction)
     return new Response(null, { status: 204 })
   }
@@ -246,14 +257,16 @@ export function fakeComputer() {
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    const { turns, own, pages: cards } = marks.get(id) ?? {}
+    const { turns, own, pages: cards, pictures: sentIn } = marks.get(id) ?? {}
     return {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
+      ...(sentIn && { pictures: sentIn.filter(({ at }) => at >= from && at < end) }),
       ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
       ...(own !== undefined && own >= from && own < end && { own }),
-      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) })
+      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) }),
+      ...(waits.has(id) && { waits: waits.get(id) })
     }
   }
   /** Was das Handy nur mit dem passenden Recht erfährt. */
@@ -286,6 +299,8 @@ export function fakeComputer() {
     if (earlier !== undefined) return readEarlier(earlier)
     const project = idIn(remoteItems.offer, path)
     if (project !== undefined) return found(offers.get(project), 404)
+    const wanted = idIn(remoteItems.find, path)
+    if (wanted !== undefined) return found(finds.get(decodeURIComponent(wanted.split('/')[2] ?? '')) ?? NOTHING, 404)
     const idea = idIn(remoteItems.place, path)
     if (idea !== undefined) return found(state.start && places.get(idea), 403)
     const work = idIn(remoteItems.work, path)
@@ -298,6 +313,8 @@ export function fakeComputer() {
     if (sheet !== undefined) return found(abouts.get(sheet)?.known, 404)
     const connected = idIn(remoteItems.linked, path)
     if (connected !== undefined) return found(linked.get(connected), 404)
+    const picture = idIn(remoteItems.image, path)
+    if (picture !== undefined) return found(pictures.get(picture), 404)
     const fresh = idIn(remoteItems.about, path)
     if (fresh !== undefined) return found(abouts.get(fresh)?.fresh, 404)
     const chat = idIn(remoteItems.chat, path)
@@ -331,8 +348,10 @@ export function fakeComputer() {
     histories,
     abouts,
     linked,
+    pictures,
     marks,
     arrived,
+    waits,
     sent,
     state,
     inbox,
@@ -345,6 +364,7 @@ export function fakeComputer() {
     pullsAtOnce,
     pullSessions,
     reads,
+    finds,
     offers,
     starts,
     places,

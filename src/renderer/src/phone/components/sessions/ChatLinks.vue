@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Womit der Chat verknüpft ist (remote-control/238): öffnen, was es noch gibt, und jede Verknüpfung lösen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { X } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
 import { linkKey, linkName, type ChatLink } from '../../../../../shared/sessions/chat-links'
@@ -63,16 +64,16 @@ async function remove(link: ChatLink): Promise<void> {
           <span v-if="row.title">{{ row.title }}</span>
           <small v-if="row.notes">{{ row.notes }}</small>
         </component>
-        <button
+        <UButton
           v-if="control"
-          type="button"
-          class="button quiet"
+          color="neutral"
+          variant="ghost"
           :aria-label="t.linked.release(row.name)"
           :disabled="locked"
           @click="remove(row.link)"
         >
           <X :size="18" aria-hidden="true" />
-        </button>
+        </UButton>
       </li>
     </ul>
   </section>
@@ -104,7 +105,7 @@ li {
   gap: 8px;
 }
 
-li > .button {
+li > button:last-child:not(:first-child) {
   flex: none;
   width: 44px;
   min-height: 44px;

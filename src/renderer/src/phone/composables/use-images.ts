@@ -4,15 +4,21 @@
  */
 import { computed, inject, provide, reactive, ref, shallowReactive, type InjectionKey } from 'vue'
 import { MAX_IMAGES, type RemoteFile } from '../../../../shared/remote/images'
-import { copiedImages, isImage, pastesImages } from '../clipboard'
+import type { Attached } from '../api/sessions'
+import { isImage } from '../clipboard'
 import { readTextFile } from '../composer/read-text-file'
 import { shrinkImage } from '../composer/shrink-image'
+import type { FindScope, RemoteMentionRef } from '../../../../shared/remote/mentions'
+import type { MentionStore } from '../mentions-store'
+import { createMentionStore, useMentions } from './use-mentions'
 
-type Problem = 'limit' | 'model' | 'unreadable' | 'none' | 'denied' | 'file' | 'large'
+type Problem = 'limit' | 'model' | 'unreadable' | 'file' | 'large'
 interface Store {
   /** Die Bilder je Eingabefeld, als `data:`-Adressen. */
   images: Map<string, readonly string[]>
   files: Map<string, readonly RemoteFile[]>
+  /** Die Einträge aus Minimap; anders als die Dateien überstehen sie ein Neuladen (`place-store.ts`). */
+  mentions: MentionStore
   /** Vergisst die eines Feldes, ohne Angabe alle. */
   forget(place?: string): void
   /** Ob an irgendeinem Eingabefeld etwas hängt. */
@@ -28,19 +34,22 @@ export const startPlace = (form: string): string => `start ${form}`
 export function createImages(): Store {
   const images = shallowReactive(new Map<string, readonly string[]>())
   const files = shallowReactive(new Map<string, readonly RemoteFile[]>())
+  const mentions = createMentionStore()
   let era = 0
   function forget(place?: string): void {
     if (place === undefined) {
       era += 1
       images.clear()
       files.clear()
+      mentions.clear()
       return
     }
     images.delete(place)
     files.delete(place)
+    mentions.delete(place)
   }
   const any = (): boolean => [...images.values(), ...files.values()].some(({ length }) => length > 0)
-  return { images, files, forget, any, era: () => era }
+  return { images, files, mentions, forget, any, era: () => era }
 }
 
 /** Einmal je Seite (`use-page.ts`). */
@@ -60,15 +69,22 @@ export function useAttached(): () => boolean {
 
 /**
  * `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. `away`: Die
- * Nachricht ist unterwegs und zeigt sie selbst; das Eingabefeld ist so lange leer, wie sein Text.
+ * Nachricht ist unterwegs und zeigt sie selbst; das Eingabefeld ist so lange leer, wie sein Text. `scope`: worin sich
+ * Einträge aus Minimap suchen lassen.
  */
-export function useImages(place: () => string, allowed: () => boolean | undefined, away = () => false) {
+export function useImages(
+  place: () => string,
+  allowed: () => boolean | undefined,
+  away: () => boolean,
+  scope: () => FindScope | undefined
+) {
   const store = inject(imagesKey)
   if (!store) throw new Error('Keine Dateien: PhoneApp.vue stellt sie bereit.')
   const { images, files: texts, forget, era } = store
   const list = computed(() => (away() ? [] : (images.get(place()) ?? [])))
   const files = computed(() => (away() ? [] : (texts.get(place()) ?? [])))
   const count = computed(() => list.value.length + files.value.length)
+  const mentions = useMentions(store.mentions, place, scope, away)
   const reading = ref(false)
   const problem = ref<Problem>()
 
@@ -91,7 +107,7 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
   }
   async function add(found: readonly Blob[]): Promise<void> {
     if (reading.value) return
-    problem.value = found.length ? undefined : 'none'
+    problem.value = undefined
     const at = place()
     const began = era()
     // Inzwischen entkoppelt: Nichts davon bleibt.
@@ -111,17 +127,6 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
       reading.value = false
     }
   }
-  /** Aus der Zwischenablage, auf Knopfdruck: iOS bietet „Einfügen“ in einem Textfeld bei einem Bild nicht an. */
-  async function paste(): Promise<void> {
-    let found: Blob[]
-    try {
-      found = await copiedImages()
-    } catch {
-      problem.value = 'denied'
-      return
-    }
-    await add(found)
-  }
   function remove(index: number): void {
     problem.value = undefined
     images.set(place(), without(list.value, index))
@@ -130,25 +135,36 @@ export function useImages(place: () => string, allowed: () => boolean | undefine
     problem.value = undefined
     texts.set(place(), without(files.value, index))
   }
+  /**
+   * Übergibt, was gerade dranhängt. Kam es an, vergisst das Feld es, auch wenn inzwischen ein anderes dasteht; `lost` nimmt
+   * die Einträge entgegen, die es nicht mehr gibt.
+   */
+  async function handOver(
+    deliver: (attached: Attached, lost: (missing: readonly RemoteMentionRef[]) => void) => Promise<boolean>
+  ): Promise<boolean> {
+    const at = place()
+    const attached = { images: list.value, files: files.value, mentions: mentions.list }
+    const sent = await deliver(attached, (missing) => mentions.lose(missing, at))
+    if (sent) forget(at)
+    return sent
+  }
   return reactive({
     list,
     files,
+    mentions,
     /** Bilder und Dateien zusammen. */
     count,
     reading,
     problem,
     /** Hängen Bilder an einem Modell, das sie nicht liest, geht die Nachricht nicht hinaus. */
-    blocked: computed(() => reading.value || (list.value.length > 0 && !allowed())),
+    blocked: computed(() => reading.value || mentions.lost || (list.value.length > 0 && !allowed())),
     allowed: computed(allowed),
     /** Mehr nimmt eine Nachricht nicht. */
     full: computed(() => count.value >= MAX_IMAGES),
-    pastes: pastesImages(),
     add,
-    paste,
     remove,
     removeFile,
-    /** Vergisst, was gerade hinausging; auch wenn inzwischen ein anderes Feld dasteht. */
-    clear: forget
+    handOver
   })
 }
 export type ImageInput = ReturnType<typeof useImages>

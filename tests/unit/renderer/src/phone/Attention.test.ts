@@ -95,8 +95,8 @@ describe('Eine Zeile', () => {
   ] as const)('sagt, was die Session will: %s', async (kind, words) => {
     computer.add({ id: 'a', status: 'needs-you', place: 'chat', asks: { kind, subject: 'npm test' } })
     const page = await pairedPage()
-    expect(page.get('.waiting').text()).toBe(words)
-    expect(page.get('.row-meta').text()).not.toContain('Chat')
+    expect(page.get('[data-slot=row-asks]').text()).toBe(words)
+    expect(page.get('[data-slot=row-meta]').text()).not.toContain('Chat')
   })
 
   it('nennt ihren Pull Request; aus der Session führt ein Knopf zu ihm und „Zurück“ wieder in sie', async () => {
@@ -106,7 +106,7 @@ describe('Eine Zeile', () => {
     const view = { description: '', author: 'kim', assignees: [], branch: 'csv', base: 'main', tickets }
     computer.pullViews.set('p', { row: pull, view })
     const page = await pairedPage()
-    expect(page.get('.row-meta').text()).toContain('#33')
+    expect(page.get('[data-slot=row-meta]').text()).toContain('#33')
     await open(page)
     await page.get('[aria-label="Pull Request #33"]').trigger('click')
     await settle()

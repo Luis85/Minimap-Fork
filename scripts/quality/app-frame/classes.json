@@ -172,6 +172,7 @@
     "src/shared/project-kit/",
     "src/shared/ribbon-areas.ts",
     "src/shared/search-icon.ts",
+    "src/shared/search/",
     "src/shared/settings.ts",
     "src/shared/setup/",
     "src/shared/sidebar-width.ts",

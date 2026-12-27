@@ -14,6 +14,7 @@ import {
   type RemoteView
 } from '../../../../shared/remote'
 import type { RemoteFile } from '../../../../shared/remote/images'
+import type { RemoteMention, RemoteMentionRef } from '../../../../shared/remote/mentions'
 import type { Answer } from './client'
 import { settled } from './outcome'
 
@@ -35,6 +36,7 @@ export type Delivery =
   | 'handed'
   | 'no-file'
   | 'no-name'
+  | 'no-item'
 
 export function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
   if ('reason' in answer) return answer
@@ -56,10 +58,14 @@ export async function readEarlier(send: Send, id: string, before: number): Promi
   return read(remoteHistory, await send(historyPath(id, before)))
 }
 
+function refusalIn(text: string) {
+  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
+  return refused.success ? refused.output : undefined
+}
+
 /** Ohne lesbaren Grund gilt der Stand als veraltet. Scheiterte das Übergeben, kann ein Teil schon angekommen sein. */
 function refusedFor(text: string): Delivery {
-  const refused = v.safeParse(v.pipe(v.string(), v.parseJson(), remoteRefused), text)
-  const reason = refused.success ? refused.output.reason : 'changed'
+  const reason = refusalIn(text)?.reason ?? 'changed'
   if (reason === 'gone' || reason === 'changed') return 'stale'
   return reason === 'failed' ? 'unconfirmed' : reason
 }
@@ -75,7 +81,10 @@ function delivered(answer: Answer): Delivery {
 export interface Attached {
   images: readonly string[]
   files: readonly RemoteFile[]
+  /** Einträge aus Minimap; zum Rechner geht nur ihre Kennung. */
+  mentions: readonly RemoteMention[]
 }
+export const nothingAttached: Attached = { images: [], files: [], mentions: [] }
 
 /** Eine Nachricht; `request` bleibt, bis klar ist, dass sie ankam. */
 export interface Message extends Attached {
@@ -86,14 +95,26 @@ export interface Message extends Attached {
 /** So oft fragt das Handy nach einem Abriss nach, ob eine Nachricht ankam. */
 const LOST_TRIES = 4
 
-/** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
+/**
+ * `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. `lost` erfährt,
+ * welche Einträge es nicht mehr gibt.
+ */
 export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
-  { request, text, images, files }: Message
+  { request, text, images, files, mentions }: Message,
+  lost?: (missing: readonly RemoteMentionRef[]) => void
 ): Promise<Delivery> {
-  const order = { ...target, request, prompt: text, ...(images.length && { images }), ...(files.length && { files }) }
-  const result = delivered(await settled(send, remotePaths.prompt, order, LOST_TRIES))
+  const order = {
+    ...{ ...target, request, prompt: text },
+    ...(images.length && { images }),
+    ...(files.length && { files }),
+    ...(mentions.length && { mentions: mentions.map(({ kind, id }) => ({ kind, id })) })
+  }
+  const answer = await settled(send, remotePaths.prompt, order, LOST_TRIES)
+  const missing = 'text' in answer && answer.status === 409 ? refusalIn(answer.text)?.missing : undefined
+  if (missing) lost?.(missing)
+  const result = delivered(answer)
   return result === 'offline' ? 'unconfirmed' : result
 }
 

@@ -176,9 +176,9 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const { chat, allowed, finish, token, outcomes: kept } = scope
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success || !attachesFew(parsed.output)) return finish(400)
-  const { id, prompt, sequence, images, files, request = randomUUID() } = parsed.output
+  const { id, prompt, sequence, images, files, mentions, request = randomUUID() } = parsed.output
   const mayStart = () => scope.devices.starts(scope.token)
-  const attached = images || files ? { images, files } : undefined
+  const attached = images || files || mentions ? { images, files, mentions } : undefined
   const deliver = async (): Promise<Outcome> => {
     const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request, senderOf(scope))
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }

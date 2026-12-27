@@ -5,7 +5,6 @@ export const remoteGroups = {
   createFor: 'Neue Gruppe …',
   name: 'Name der Gruppe',
   rest: 'Ohne Gruppe',
-  of: (title: string): string => `Gruppe: ${title}`,
   edit: (name: string): string => `Gruppe bearbeiten: ${name}`,
   remove: 'Löschen',
   ask: (name: string): string => `Gruppe „${name}“ löschen?`,

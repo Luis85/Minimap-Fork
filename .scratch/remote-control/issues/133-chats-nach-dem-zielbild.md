@@ -36,3 +36,8 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
 - 26.12.2026, Projektleitung: Das Statuswort bleibt „frei“, wie in `GLOSSARY.md` und in der App; der Styleguide zieht nach.
+- 27.12.2026, Umsetzung: **Gebaut**, örtlich auf `halt/133`, noch nicht gepusht; Kriterien nach grüner CI. In Chromium angesehen bei 390 px und 320 px, Deutsch und Englisch: alle Ziele mindestens 44 px, nur die Filterleiste rollt seitlich. Der Kontrast ist nicht nachgemessen.
+  - Favorit, „Nach oben“, „Nach unten“ und die eigene Gruppe stehen jetzt in einem Menü je Zeile statt als Stern und Auswahlfeld. Ein Favorit zeigt dort den Stern.
+  - Zeichen und Farbe jedes Stands stehen in `state-looks.ts`, das Wort kommt aus dem Katalog. Tickets fehlen dort: Ihre Stände sind die Spalten des Projekts und haben keine Farbe.
+  - Abweichung: Unter dem Titel stehen bis zu fünf Angaben statt drei (Stand, Alter, Pull Request, Projekt, Ort oder Worktree). Was die Überschrift oder die Ansicht schon nennt, fällt weg.
+  - Geänderte Erwartungen in den Tests: Der Kopf nennt das Projekt, darunter „Chats“. Ohne Chats steht dort, was hier stünde, und bei fehlendem Recht dessen Name. In der Zeile kommt das Alter vor Projekt und Ort, die offene Frage zuletzt. Die Knöpfe für Favorit und Gruppe sind Einträge im Menü. Selektoren greifen über `data-slot`; auch die noch nicht umgestellten Zeilen von Backlog, Inbox und Agenten tragen diese Namen.

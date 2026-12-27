@@ -28,9 +28,6 @@ export type ChatGroup = { key: string; trees: ChatTree[] } & (
 
 export const isFavorite = ({ members }: ChatTree): boolean => members.some(({ favorite }) => favorite)
 
-/** Der Stern eines Gesprächs im Dokument. */
-export const starOf = ({ root }: ChatTree): string => 'star-' + root.id
-
 /** Wie lange das ganze Gespräch ruht; wovon es niemand weiß, steht am Ende. */
 const quiet = ({ members }: ChatTree): number | undefined => {
   const known = members.flatMap(({ quietMs }) => quietMs ?? [])

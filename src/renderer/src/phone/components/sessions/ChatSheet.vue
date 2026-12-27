@@ -3,11 +3,14 @@
  * „Mehr zum Chat“ (remote-control/221): Kontingent, Kontext, Verbrauch und Umgebung, darunter, was mit ihm selbst geht:
  * umbenennen, wecken (124, 139), was sein Agent darf (138), archivieren (67). Jeder dieser Schritte nimmt den Platz der Angaben ein.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
 import type { RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { ChatLink } from '../../../../../shared/sessions/chat-links'
 import { useRemoteText } from '../../composables/use-remote-text'
+import type { DoingsPlace } from '../../sessions/doings'
 import BottomSheet from '../frame/BottomSheet.vue'
 import ChatFacts from './ChatFacts.vue'
 import ConfirmDock from './ConfirmDock.vue'
@@ -39,13 +42,25 @@ const props = defineProps<{
   offline: boolean
   /** Gerade nicht, etwa solange der Agent arbeitet. */
   locked: boolean
+  /** Aus seinen Änderungen kann jetzt ein Pull Request entstehen. */
+  creatable: boolean
+  /** So viele andere Chats hat sein Gespräch; fehlt, wo es keine Mindmap gibt. */
+  others: number | undefined
 }>()
-const emit = defineEmits<{ close: []; archive: [] }>()
+const emit = defineEmits<{ close: []; archive: []; open: [pull: RemotePull]; create: []; map: [] }>()
 const t = useRemoteText()
 /** Ein nativer Chat eines offenen Projekts, den dieses Gerät ändern darf. */
 const native = computed(() => !!props.view?.control && !props.view.closed && props.session.kind === 'native')
 /** Vom Handy führt aus dem Archiv kein Weg zurück; darum fragt es nach und nennt die Zweige. */
 const step = ref<'name' | 'wake' | 'daily' | 'events' | 'archive'>()
+const ways = computed((): DoingsPlace[] => [
+  ...(props.others !== undefined ? (['map'] as const) : []),
+  ...(native.value && props.view?.events ? (['events'] as const) : [])
+])
+function show(place: DoingsPlace): void {
+  if (place === 'map') emit('map')
+  else step.value = 'events'
+}
 const title = computed(() => {
   const titles = {
     name: t.value.rename,
@@ -118,18 +133,35 @@ async function save(work: Promise<boolean>): Promise<void> {
         :control="native"
         :locked="offline"
         :unlink="unlink"
+        :creatable="creatable"
+        :subscriptions="view?.events?.items.length ?? 0"
+        :ways="ways"
+        @open="$emit('open', $event)"
+        @create="$emit('create')"
+        @show="show"
       />
       <div class="ways">
+        <UButton v-if="others !== undefined" color="neutral" variant="outline" @click="$emit('map')">
+          {{ t.tree.open(others) }}
+        </UButton>
         <!-- Umbenennen (remote-control/204) und wecken lässt sich ein nativer Chat eines offenen Projekts. -->
         <template v-if="native">
-          <button type="button" class="button" @click="step = 'name'">{{ t.rename }}</button>
-          <button type="button" class="button" @click="step = 'wake'">{{ t.wake.title }}</button>
-          <button type="button" class="button" @click="step = 'daily'">{{ t.wake.daily }}</button>
-          <button v-if="view?.events" type="button" class="button" @click="step = 'events'">{{ t.wake.events }}</button>
+          <UButton color="neutral" variant="outline" @click="step = 'name'">{{ t.rename }}</UButton>
+          <UButton color="neutral" variant="outline" @click="step = 'wake'">{{ t.wake.title }}</UButton>
+          <UButton color="neutral" variant="outline" @click="step = 'daily'">{{ t.wake.daily }}</UButton>
+          <UButton v-if="view?.events" color="neutral" variant="outline" @click="step = 'events'">{{
+            t.wake.events
+          }}</UButton>
         </template>
-        <button v-if="branches !== undefined" type="button" class="button" :disabled="locked" @click="step = 'archive'">
+        <UButton
+          v-if="branches !== undefined"
+          color="neutral"
+          variant="outline"
+          :disabled="locked"
+          @click="step = 'archive'"
+        >
           {{ t.tree.archive(branches) }}
-        </button>
+        </UButton>
       </div>
     </div>
   </BottomSheet>

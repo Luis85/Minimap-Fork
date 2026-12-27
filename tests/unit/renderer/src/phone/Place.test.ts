@@ -85,6 +85,32 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   expect(again.find('.view').exists()).toBe(false)
 })
 
+it('behält den angefangenen Text über jeden Reiter und eine getrennte Verbindung (remote-control/134)', async () => {
+  const page = await pairedPage()
+  const text = () => page.get('.view textarea')
+  await open(page)
+  await text().setValue('Angefangen')
+  for (const tab of ['Projekte', 'Backlog', 'Einstellungen']) {
+    await openTab(page, tab)
+    await openTab(page, 'Chats')
+    if (!page.find('.view').exists()) await open(page)
+    expect((text().element as HTMLTextAreaElement).value, tab).toBe('Angefangen')
+  }
+  const connected = globalThis.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+  )
+  await settle(20_000)
+  expect((text().element as HTMLTextAreaElement).value).toBe('Angefangen')
+  await text().setValue('Angefangen, getrennt weiter')
+  vi.stubGlobal('fetch', connected)
+  await settle(60_000)
+  expect((text().element as HTMLTextAreaElement).value).toBe('Angefangen, getrennt weiter')
+})
+
 it('steht nach dem Neuladen bei den Chats mit dem angefangenen Auftrag', async () => {
   const page = await pairedPage()
   await page.get('textarea').setValue('Prüfe die Tests')
@@ -150,16 +176,16 @@ it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee d
   const page = await pairedPage()
   await openTab(page, 'Backlog')
   await openTab(page, 'Chats')
-  await page.findAll('.row-button').at(-1)!.trigger('click')
+  await page.findAll('[data-slot=row]').at(-1)!.trigger('click')
   await settle()
   await click(page, 'Entwurf')
   page.unmount()
   const again = await openPage()
-  expect(again.get('.view .outcome').text()).toBe('Eine Datei')
+  expect(again.get('.view [role=region] section p').text()).toBe('Eine Datei')
   await click(again, '#12')
   expect(again.get('.view h1').text()).toBe('CSV-Export')
   vi.spyOn(history, 'go').mockImplementation(() => {})
   await click(again, 'Zurück')
   expect(again.get('.view h1').text()).toBe('Export')
-  expect(again.find('.view .outcome').exists()).toBe(true)
+  expect(again.find('.view [role=region] section p').exists()).toBe(true)
 })

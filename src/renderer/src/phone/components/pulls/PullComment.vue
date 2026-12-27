@@ -10,7 +10,7 @@ const t = useRemoteText()
 
 <template>
   <li>
-    <p class="row-meta">
+    <p data-slot="row-meta" class="row-meta">
       <b>{{ comment.author }}</b><AgeWord v-if="comment.agoMs !== undefined" class="age" :ms="comment.agoMs" />
     </p>
     <p v-if="comment.place" class="place">{{ comment.place }}</p>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
 import { FileText, Image } from '@lucide/vue'
+import type { SentMention } from '../../mentions-store'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
+import SentImage from './SentImage.vue'
+import SentMentions from '../mentions/SentMentions.vue'
 
 defineProps<{
   text: string
@@ -16,10 +19,20 @@ defineProps<{
   closes?: boolean
   /** Dein Text ist noch unterwegs. */
   pending?: boolean
+  /** Sie wartet auf das Ende des Laufs. */
+  waits?: boolean
   /** So viele Bilder trägt deine Nachricht. */
   images?: number | undefined
+  /** Der Chat und der Auftrag, unter denen der Rechner sie zeigen kann. */
+  sent?: { session: string; turn: string } | undefined
+  /** Die Bilder selbst, solange die Nachricht unterwegs ist. */
+  previews?: readonly string[] | undefined
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
+  /** Ihre Einträge aus Minimap. */
+  mentions?: readonly SentMention[] | undefined
+  /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
+  recorded?: boolean
 }>()
 /** Was mit einem Ergebnis noch geht. */
 defineSlots<{ default?(): unknown }>()
@@ -27,7 +40,7 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <div class="message" :class="{ own: !author, follows, pending }">
+  <div class="message" :class="{ own: !author, follows, pending, waits }">
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
@@ -36,12 +49,24 @@ const t = useRemoteText()
       <MessageText :text="text" :grows="grows" />
     </div>
     <p v-else class="text">{{ text }}</p>
-    <span v-if="images" class="quiet images"
+    <div v-if="sent && images" class="pictures">
+      <SentImage
+        v-for="nth in images"
+        :key="nth"
+        :session="sent.session"
+        :picture="{ turn: sent.turn, index: nth - 1, count: images }"
+      />
+    </div>
+    <div v-else-if="previews?.length" class="pictures" role="img" :aria-label="t.images.attached(previews.length)">
+      <img v-for="(preview, nth) in previews" :key="nth" :src="preview" alt="" />
+    </div>
+    <span v-else-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
     <span v-for="name in files" :key="name" class="quiet images"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
+    <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
     <CopyAnswer v-if="!author" class="under" :text="text" bare />
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
@@ -84,13 +109,38 @@ const t = useRemoteText()
   overflow-wrap: anywhere;
   box-sizing: border-box;
   justify-self: end;
-  max-width: 100%;
+  /* Links bleibt Luft: So ist auch ein langer Auftrag als eigener zu erkennen. */
+  max-width: calc(100% - 40px);
   margin: 0;
-  padding: 8px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
+  padding: 10px 16px;
+  background: var(--hover);
+  border: 1px solid transparent;
+  border-radius: 16px 16px 6px;
   white-space: pre-wrap;
+}
+
+/* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */
+.waits .text {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--field-line);
+}
+
+/* Eine Vorschau unterwegs ist so groß wie die spätere (`SentImage.vue`). */
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.pictures > img {
+  box-sizing: border-box;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
 }
 
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */

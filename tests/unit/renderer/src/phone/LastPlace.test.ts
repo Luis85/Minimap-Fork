@@ -35,7 +35,7 @@ async function restart(): Promise<void> {
 }
 async function openRow(title: string): Promise<void> {
   await page
-    .findAll('.master .row-button')
+    .findAll('.master [data-slot=row]')
     .find((row) => row.text().includes(title))!
     .trigger('click')
   await settle()

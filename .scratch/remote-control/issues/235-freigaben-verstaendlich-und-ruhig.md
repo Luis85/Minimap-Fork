@@ -54,3 +54,11 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
 - 27.12.2026, Umsetzung: Der Satz statt Ereignisname und JSON ist mit 233 gebaut. Der Clickdummy liegt unter `prototype/freigaben/` mit drei Entwürfen (A Kasten, B Verlauf, C Zeilen) und allen Arten von Freigaben. Die Wahl des Nutzers steht aus, bis 144 ihn am Handy zeigt.
 - 27.12.2026, Projektleitung: Der Nutzer hat `b0d2c70f12` am Handy angesehen: „passt alles“. Das betrifft nur den Satz beim Abo; der Clickdummy steht noch aus.
 - 27.12.2026, Projektleitung: **Entschieden.** Der Nutzer hat den Clickdummy am iPhone in Remote Control geöffnet und gewählt: Entwurf **C**. Der Kasten steht am Platz des Eingabefelds, jede Antwort steht offen als Zeile da, nichts liegt hinter drei Punkten. Bauen mit 134.
+- 27.12.2026, Umsetzung: Örtlich gebaut, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Entwurf C:
+  - Der Kasten steht am Platz des Eingabefelds: Satz, das Genaue, dann jede Antwort als Zeile. „Lauf anhalten“ steht abgesetzt darunter. Der Satz je Art hat einen Unit-Test (`ask-words.node.test.ts`).
+  - Befehl und Dateiänderung stehen ohne Tipp da. Langes rollt im Kasten und nennt „noch n Zeilen“; die Antworten bleiben dabei sichtbar. Wer nicht rollt, kann also zustimmen, ohne das Ende gesehen zu haben.
+  - Texte des Agenten tragen bei einem Zweig „Text des Agenten“. Namen im Satz verlieren Anführungszeichen, Umbrüche und unsichtbare Zeichen und werden gekürzt.
+  - Dauer: „Einmal erlauben“, bei Ereignissen „Für diesen Chat erlauben“, bei Berichten „Für dieses Projekt erlauben“.
+  - Der Rechner nennt dem Handy jetzt den wartenden Aufruf (`waits`), das Handy lässt ihn im Verlauf weg.
+  - Rückfragen mit Auswahl bleiben als Karte im Verlauf, mit dem Eingabefeld für eine eigene Antwort, nur ruhiger gestaltet.
+  - Angesehen in Chromium bei 390, 320 und 844 px mit sieben Beispielen: Alle Antworten sind sichtbar und mindestens 44 px hoch. Bei 320 px und quer bleibt neben einem langen Kasten vom Verlauf fast nichts übrig. Am iPhone nicht geprüft.

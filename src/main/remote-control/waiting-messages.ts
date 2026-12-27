@@ -7,21 +7,27 @@
 import { randomUUID } from 'node:crypto'
 import type { RemotePause, RemoteReceipt, RemoteRow, RemoteView } from '../../shared/remote'
 import type { RemoteAttached } from '../../shared/remote/images'
+import { mentionKey, type RemoteMention } from '../../shared/remote/mentions'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { Disposable } from '../ports/disposable'
+import type { Mentioned } from './mentions'
 import type { NativeItem } from './sources'
 
 type RunId = Extract<NativeSnapshot, { phase: 'active' }>['runId']
+/** Diese Einträge, die mitgehen sollten, gibt es nicht mehr. */
+type Missing = Extract<Mentioned, { reason: unknown }>
 /**
  * `early`: Es ging nichts hinaus, gleich noch einmal. `refused`: Sie bleibt liegen. `unclear`: Ob sie ankam, ist offen.
  * `revoked`: Der Zugang des Geräts ist entzogen.
  */
-export type WaitingOutcome = 'sent' | 'early' | 'refused' | 'unclear' | 'revoked'
+export type WaitingOutcome = 'sent' | 'early' | 'refused' | 'unclear' | 'revoked' | Missing
 /** Mit `after` geht sie von selbst auf diesen Lauf; ohne hat gerade jemand „Fortsetzen“ gewählt. */
 export type StartWaiting = (commandId: string, after: RunId | undefined) => Promise<WaitingOutcome>
 interface Message {
   text: string
   attached: RemoteAttached | undefined
+  /** Die angehängten Einträge mit ihren Titeln. */
+  named?: readonly RemoteMention[] | undefined
   start: StartWaiting
   /** Das Gerät, dem sie gehört; ohne gehört sie allen (die App mit Fenster). */
   sender: string | undefined
@@ -31,6 +37,8 @@ interface Waiting extends Message {
   id: string
   /** Die Kennung, unter der das Handy sie schickte. */
   request: string
+  /** Welche ihrer Einträge es nicht mehr gibt. */
+  missing?: ReadonlySet<string>
   /** Sie ging schon einmal hinaus; der nächste Versuch ist ein neuer Auftrag. */
   tried?: boolean
 }
@@ -118,6 +126,8 @@ export function waitingMessages() {
     queue.sending = true
     const outcome = await deliver(item, first, queue.after)
     queue.sending = false
+    const missing = typeof outcome === 'object' ? outcome.missing : []
+    first.missing = new Set(missing.map(mentionKey))
     if (outcome === 'sent') shift(item, queue)
     if (outcome === 'revoked') {
       shift(item, queue)
@@ -129,7 +139,7 @@ export function waitingMessages() {
     // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.
     if (sent || (outcome === 'early' && state.phase === 'active'))
       queue.after = state.phase === 'active' ? state.runId : state.lastRun?.runId
-    else pause(queue, 'blocked')
+    else pause(queue, missing.length ? 'missing' : 'blocked')
     queue.unclear = outcome === 'unclear'
     follow(item, queue)
     changed()
@@ -237,11 +247,14 @@ export function waitingMessages() {
     viewOf(item: NativeItem): Pick<RemoteView, 'waiting'> {
       const queue = queues.get(item)
       if (!queue) return {}
-      const messages = shown(item, queue).map(({ id, text, attached }) => ({
+      const messages = shown(item, queue).map(({ id, text, attached, named, missing }) => ({
         id,
         text,
         ...(attached?.images && { images: attached.images.length }),
-        ...(attached?.files && { files: attached.files.map(({ name }) => name) })
+        ...(attached?.files && { files: attached.files.map(({ name }) => name) }),
+        ...(named?.length && {
+          mentions: named.map((one) => ({ ...one, ...(missing?.has(mentionKey(one)) && { gone: true as const }) }))
+        })
       }))
       if (!messages.length) return {}
       const { paused } = queue

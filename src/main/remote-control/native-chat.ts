@@ -18,6 +18,7 @@ import { ideaDraft } from './idea-draft'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
+import type { Mentions } from './mentions'
 import type { WaitingMessages } from './waiting-messages'
 import type { Wakes } from './wakes'
 import type { IdeaPublisher } from './idea-publisher'
@@ -53,6 +54,7 @@ export function nativeAccess(
     waiting,
     wakes,
     links,
+    mentions,
     goesOn,
     held,
     authorized
@@ -63,6 +65,7 @@ export function nativeAccess(
     waiting: WaitingMessages
     wakes: Wakes
     links: Pick<ChatLinks, 'disconnect'>
+    mentions: Pick<Mentions, 'resolve'>
     goesOn: GoesOn
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
     held: () => Promise<boolean>
@@ -162,6 +165,12 @@ export function nativeAccess(
       if (!current()) return { reason: 'gone' }
       // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
       if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
+      const mentioned = await mentions.resolve(item.entry.environment, attached?.mentions)
+      if ('reason' in mentioned) return mentioned
+      const { items, named } = mentioned.value
+      if (!current()) return { reason: 'gone' }
+      // Inzwischen noch einmal geschickt.
+      if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
       // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
       const behind = waiting.has(item)
       if (!behind && messageVersion(item) !== sequence) return { reason: 'changed' }
@@ -172,6 +181,7 @@ export function nativeAccess(
           sessions,
           prompt,
           attached,
+          mentions,
           current,
           held,
           authorized,
@@ -179,7 +189,7 @@ export function nativeAccess(
           gate,
           promptText
         })
-        return waiting.add(item, { request, text: prompt, attached, start, sender })
+        return waiting.add(item, { request, text: prompt, attached, named, start, sender })
       }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
@@ -203,7 +213,7 @@ export function nativeAccess(
             expectedSequence,
             options,
             prompt,
-            ...attachmentsOf(attached ?? {})
+            ...attachmentsOf(attached ?? {}, items)
           },
           { gate, current: still, permission: still, promptText }
         )

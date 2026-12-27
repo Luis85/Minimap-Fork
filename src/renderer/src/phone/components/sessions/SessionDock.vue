@@ -3,12 +3,20 @@
  * Der untere Rand einer Session: was dieses Handy hier darf (`dockOf`), also schreiben, eine Anfrage beantworten, das
  * Terminal bedienen oder nur lesen. Steht der Entwurf einer Idee da, führt er zur offenen Anfrage.
  */
-import { computed, ref } from 'vue'
-import { MESSAGE_LIMIT, type RemoteRequest, type RemoteRow, type RemoteView } from '../../../../../shared/remote'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { computed } from 'vue'
+import {
+  MESSAGE_LIMIT,
+  type RemoteQueued,
+  type RemoteRequest,
+  type RemoteRow,
+  type RemoteView
+} from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useAllowAll } from '../../composables/use-allow-all'
 import { useImages } from '../../composables/use-images'
 import type { ChatPlace } from '../../composables/use-branches'
 import { useWork, type LinkedPull } from '../../composables/use-work'
@@ -94,7 +102,8 @@ const composer = computed(() => ({
 const images = useImages(
   () => props.session.id,
   () => props.view?.images,
-  () => props.sending
+  () => props.sending,
+  () => ({ session: props.session.id })
 )
 const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.reply : t.value.toRequest))
 /** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
@@ -102,45 +111,32 @@ const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean)
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 
 const work = useWork(props, (...pull) => emit('pull', ...pull))
+defineExpose({ work, regain })
 
-/** „Alles erlauben“ fragt hier nach wie an einer Anfrage. */
-const confirming = ref(false)
-function setAllowAll(on: boolean): void {
-  confirming.value = on
-  if (!on) void props.orders.allowAll(false)
-}
-async function allowAll(): Promise<void> {
-  await props.orders.allowAll(true)
-  confirming.value = false
-}
+const { confirming, choose: setAllowAll, allow: allowAll } = useAllowAll((on) => props.orders.allowAll(on))
 
 /** Beginnt im selben Projekt einen neuen Chat, der weiterführt, was man hier nur liest. */
 function continueChat(): void {
   const projectId = props.view?.continueIn
   if (projectId) emit('continue', { projectId })
 }
-function interrupt(): void {
-  if (props.view?.runId) void props.orders.interrupt(props.view.runId)
-}
-function sendMessage(): Promise<void> {
-  const { id } = props.session
-  const { list, files, clear } = images
-  return sendDraft(async (text) => {
-    const sent = await props.orders.prompt(text, { images: list, files })
-    if (sent) clear(id)
-    return sent
-  })
-}
+const interrupt = (): unknown => props.view?.runId && props.orders.interrupt(props.view.runId)
+const sendMessage = (): Promise<void> =>
+  sendDraft((text) => images.handOver((attached, lost) => props.orders.prompt(text, attached, lost)))
 /** Die Nachricht beginnt einen eigenen Chat ab der gewählten Antwort; dieser bleibt, wie er ist. */
 async function branchOff(): Promise<void> {
   const { id } = props.session
   const text = draft.value
-  const { list, files, clear } = images
   const turn = props.tree.spot?.turn
   const branches = [{ session: id, ...(turn !== undefined && { turn }) }]
-  if (!(await props.begin(props.session, { branches, prompt: text.trim(), images: list, files }))) return
-  clear(id)
-  props.delivered(id, text)
+  const order = { branches, prompt: text.trim() }
+  if (await images.handOver((attached) => props.begin(props.session, { ...order, ...attached })))
+    props.delivered(id, text)
+}
+/** Eine zurückgenommene Nachricht steht wieder im Feld, vor dem, was dort schon steht. */
+function regain({ text, mentions = [] }: RemoteQueued['messages'][number]): void {
+  images.mentions.add(mentions)
+  draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
 }
 async function sendReply(): Promise<void> {
   const text = reply.value
@@ -158,10 +154,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <ScreenDock v-if="showsDraft && request" choice>
-    <button type="button" class="button primary" @click="showsDraft = false">{{ toRequest }}</button>
+    <UButton @click="showsDraft = false">{{ toRequest }}</UButton>
   </ScreenDock>
   <ScreenDock v-else-if="dock === 'decision' && request && below" choice>
-    <button type="button" class="button primary" @click="$emit('look')">{{ t.toRequest }}</button>
+    <UButton @click="$emit('look')">{{ t.toRequest }}</UButton>
   </ScreenDock>
   <DecisionDock
     v-else-if="dock === 'decision' && request"

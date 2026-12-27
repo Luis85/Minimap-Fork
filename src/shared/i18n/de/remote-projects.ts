@@ -5,6 +5,7 @@ export const remoteProjects = {
   last: 'zuletzt gewählt',
   mixed: 'Chats, Inbox und Arbeitsstände gemischt',
   none: 'Öffne am Rechner ein Projekt.',
+  pickOne: 'Wähle ein Projekt.',
   closed: 'Nicht geöffnet',
   onTap: 'Der Rechner öffnet es beim Antippen',
   opening: 'Wird am Rechner geöffnet …',

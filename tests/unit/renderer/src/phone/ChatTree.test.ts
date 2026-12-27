@@ -56,7 +56,7 @@ afterEach(() => {
   sessionStorage.clear()
 })
 const order = () => computer.sent.at(-1)?.body as RemoteStart
-const titles = (page: VueWrapper) => page.findAll('.row-title').map((row) => row.text())
+const titles = (page: VueWrapper) => page.findAll('[data-slot=row-title]').map((row) => row.text())
 /** Ein Gespräch aus zwei fertigen Aufträgen. */
 function talk(part: Partial<RemoteRow> = {}): void {
   computer.add(chat('a', 1, { title: 'Export', ...part }), { writable: true, status: part.status ?? 'free' })
@@ -90,9 +90,9 @@ describe('Liste', () => {
     computer.add(chat('c', 3, { title: 'Tests' }))
     const page = await pairedPage()
     expect(titles(page)).toEqual(['Export', 'Format', 'Tests'])
-    expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'braucht dich', 'frei'])
+    expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich', 'frei'])
     const branches = page.get('ul[aria-label="Zweige unter „Export“"]')
-    expect(branches.get('[role=img]').attributes('aria-label')).toBe('Zweig von „Export“')
+    expect(branches.get('[data-slot=row-meta]').text()).toContain('Zweig von „Export“')
     expect(page.findAll('nav.tabs button').map((tab) => tab.text())).toEqual([
       'Projekte',
       'Chats1 braucht dich',
@@ -102,7 +102,7 @@ describe('Liste', () => {
     expect(page.get('.view h1').text()).toBe('Export')
     vi.spyOn(history, 'go').mockImplementation(() => {})
     await click(page, 'Zurück')
-    await page.get('.branches .row-button').trigger('click')
+    await page.get('ul[aria-label^="Zweige unter"] [data-slot=row]').trigger('click')
     await settle()
     expect(page.get('.view h1').text()).toBe('Format')
   })
@@ -123,9 +123,9 @@ describe('Liste', () => {
   it('zeigt einen Chat ohne Zweige allein, mit seinem Status', async () => {
     talk()
     const page = await pairedPage()
-    expect(page.get('.row-title').text()).toBe('Export')
-    expect(page.get('.row-meta .status-word').text()).toBe('frei')
-    expect(page.find('.branches, .row-title svg').exists()).toBe(false)
+    expect(page.get('[data-slot=row-title]').text()).toBe('Export')
+    expect(page.get('[data-slot=state]').text()).toBe('frei')
+    expect(page.find('ul[aria-label^="Zweige unter"]').exists()).toBe(false)
   })
 
   it('führt daneben in die Mindmap; ein einzelner Chat hat dort keinen Knopf', async () => {
@@ -133,14 +133,14 @@ describe('Liste', () => {
     computer.add(chat('b', 2, { origins: [{ session: 'a' }] }))
     computer.add(chat('c', 3))
     const page = await pairedPage()
-    expect(page.findAll('.rows .map')).toHaveLength(1)
-    await page.get('.rows [aria-label="Mindmap, 1 Zweig"]').trigger('click')
-    expect(page.findAll('.node')).toHaveLength(2)
+    expect(page.findAll('[aria-label^="Mindmap, "]')).toHaveLength(1)
+    await page.get('[aria-label="Mindmap, 1 Zweig"]').trigger('click')
+    expect(page.findAll('[data-slot=node]')).toHaveLength(2)
   })
 
   it('fragt ohne Chats, was entstehen soll', async () => {
     const page = await pairedPage()
-    expect(page.get('.empty').text()).toBe('Was soll entstehen?')
+    expect(page.get('.master').text()).toContain('Noch keine ChatsSchreib unten, was entstehen soll.')
     expect(page.get('textarea').attributes('placeholder')).toBe('Neuer Chat')
   })
 })
@@ -261,11 +261,11 @@ describe('Mindmap', () => {
       })
     )
     const page = await pairedPage()
-    await page.get('.rows [aria-label^="Mindmap, "]').trigger('click')
+    await page.get('[aria-label^="Mindmap, "]').trigger('click')
     await settle()
     return page
   }
-  const nodes = (page: VueWrapper) => page.findAll('.node')
+  const nodes = (page: VueWrapper) => page.findAll('[data-slot=node]')
 
   it('zeigt jeden Chat mit Kern oder offener Frage und Stand und öffnet ihn', async () => {
     const page = await map()
@@ -275,7 +275,7 @@ describe('Mindmap', () => {
       'JSONSchema stehtfreiaus „Export“',
       'RechteWer darf?braucht dichaus „Export“'
     ])
-    expect(page.get('.node[aria-current]').text()).toContain('Rechte')
+    expect(page.get('[data-slot=node][aria-current]').text()).toContain('Rechte')
     await nodes(page)[1]!.trigger('click')
     await settle()
     expect(page.get('.view h1').text()).toBe('JSON')
@@ -287,8 +287,11 @@ describe('Mindmap', () => {
       chat('b', 2, { title: 'JSON', status: 'running', pull: computer.pulls.rows[0]!, origins: [{ session: 'a' }] })
     )
     const page = await pairedPage()
-    await page.get('.rows .map').trigger('click')
-    expect(nodes(page).map((node) => node.get('.state').text())).toEqual(['#44', 'läuft#44'])
+    await page.get('[aria-label^="Mindmap, "]').trigger('click')
+    expect(nodes(page).map((node) => node.text())).toEqual([
+      expect.stringMatching(/^Export\D*#44$/),
+      expect.stringMatching(/^JSON.*läuft.*#44/)
+    ])
   })
 
   it('zweigt mit einem Gedanken ab dem Chat ab, bei dem sie steht', async () => {

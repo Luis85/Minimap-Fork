@@ -2,7 +2,16 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
-import { readSession, sendAction, sendPrompt, type Attached, type Delivery, type Message } from '../api/sessions'
+import { mentionKey, type RemoteMentionRef } from '../../../../shared/remote/mentions'
+import {
+  nothingAttached,
+  readSession,
+  sendAction,
+  sendPrompt,
+  type Attached,
+  type Delivery,
+  type Message
+} from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
 import { useLive } from './use-live'
@@ -89,20 +98,22 @@ export function useSession(id: string, gone: () => void, following: () => boolea
 
   /** Eine Nachricht, von der offen ist, ob sie ankam: Unverändert noch einmal geschickt, kommt sie nicht doppelt an. */
   let open: Message | undefined
-  function messageOf(text: string, { images, files }: Attached): Message {
-    const now = [...images, ...files]
-    const before = open && [...open.images, ...open.files]
+  const parts = ({ images, files, mentions }: Attached) => [...images, ...files, ...mentions.map(mentionKey)]
+  function messageOf(text: string, attached: Attached): Message {
+    const now = parts(attached)
+    const before = open && parts(open)
     const same = before?.length === now.length && before.every((item, index) => item === now[index])
     if (open?.text === text && same) return open
-    return { request: crypto.randomUUID(), text, images: [...images], files: [...files] }
+    return { request: crypto.randomUUID(), text, ...attached }
   }
 
-  async function hand(message: Message): Promise<boolean> {
+  type Lost = (missing: readonly RemoteMentionRef[]) => void
+  async function hand(message: Message, lost?: Lost): Promise<boolean> {
     decided.value = false
     handed = false
     underway.value = message
     const sent = await deliver(async (target) => {
-      const result = await sendPrompt(send, target, message)
+      const result = await sendPrompt(send, target, message, lost)
       handed = result === 'done'
       return result
     })
@@ -113,11 +124,12 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const unconfirmed = (sent: boolean, message: Message): Message | undefined =>
     !sent && refused.value === 'unconfirmed' ? message : undefined
 
-  async function prompt(text: string, attached: Attached = { images: [], files: [] }): Promise<boolean> {
+  /** `lost` erfährt, welche angehängten Einträge es nicht mehr gibt. */
+  async function prompt(text: string, attached = nothingAttached, lost?: Lost): Promise<boolean> {
     if (busy.value) return false
     const message = messageOf(text, attached)
     handing.value = true
-    const sent = await hand(message)
+    const sent = await hand(message, lost)
     open = unconfirmed(sent, message)
     handing.value = false
     return sent
@@ -129,7 +141,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     if (busy.value) return
     // Steht die offene schon im Verlauf, gilt der Tipper einer neueren Antwort.
     const again = judged?.text === text && !arrived(judged.request) ? judged : undefined
-    const message = again ?? { request: crypto.randomUUID(), text, images: [], files: [] }
+    const message = again ?? { request: crypto.randomUUID(), text, ...nothingAttached }
     judged = unconfirmed(await hand(message), message)
   }
 

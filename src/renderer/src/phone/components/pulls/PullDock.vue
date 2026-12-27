@@ -36,7 +36,7 @@ const { allowed, projects, project, closed, offer: listed, failed, hint, load } 
 
 const offer = computed(() => listed.value && writing(listed.value))
 const { choice, pick } = useStartChoice(offer)
-const { images, attached } = useStartImages(props.pull.id, offer, choice)
+const { images, attached } = useStartImages(props.pull.id, offer, choice, project)
 const missing = computed(() => hint.value ?? (offer.value?.providers.length ? undefined : t.value.idea.noWriting))
 const message = computed(() => [props.answer, prompt.value.trim()].filter(Boolean).join('\n\n'))
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!message.value)

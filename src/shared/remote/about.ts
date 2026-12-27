@@ -7,6 +7,7 @@ import * as v from 'valibot'
 import { quotaWindow } from '../provider-quota'
 import { chatLink, type LinkRef } from '../sessions/chat-links'
 import { remoteItems } from './index'
+import { remotePull } from './pulls'
 
 const amount = v.pipe(v.number(), v.minValue(0))
 const remoteUsage = v.object({
@@ -20,12 +21,29 @@ const remoteUsage = v.object({
 })
 export type RemoteUsage = v.InferOutput<typeof remoteUsage>
 
+/** Was der Chat selbst getan hat (remote-control/242): nur Zahlen, keine Befehle, Pfade oder Eingaben. */
+const remoteActivity = v.object({
+  /** Jeder Aufruf einmal, je Art. */
+  tools: v.object({ command: amount, file: amount, read: amount, other: amount }),
+  /** Davon gescheitert oder abgelehnt. */
+  failed: amount,
+  /** Chats, die sein Agent begonnen hat. */
+  begun: amount,
+  /** Bitten um Erlaubnis, die ein Mensch zu sehen bekam. */
+  approvals: amount,
+  compactions: amount,
+  /** Aufträge, die Minimap statt eines Menschen schickte. */
+  wakes: amount
+})
+export type RemoteActivity = v.InferOutput<typeof remoteActivity>
+
 export const remoteAbout = v.object({
   /** Die zuletzt gemeldeten Zeitfenster des Kontos, mit dem der Chat läuft; leer, wo es keine gibt. */
   quota: v.array(quotaWindow),
   /** Das Konto ist am Limit; `until`, wenn der Anbieter den Zeitpunkt nennt. */
   limit: v.optional(v.object({ until: v.optional(v.number()) })),
   usage: v.optional(remoteUsage),
+  activity: v.optional(remoteActivity),
   model: v.optional(v.string()),
   effort: v.optional(v.string()),
   profile: v.optional(v.picklist(['read-only', 'approval', 'workspace', 'full'])),
@@ -34,6 +52,10 @@ export const remoteAbout = v.object({
   project: v.string(),
   branch: v.optional(v.string()),
   folder: v.optional(v.picklist(['main', 'worktree'])),
+  /** Der Name seines Worktrees, nie der Pfad. */
+  worktree: v.optional(v.string()),
+  /** Der Arbeitsstand dazu (remote-control/237); leer, wo es keinen gibt, und ohne Angabe, wo es niemand weiß. */
+  work: v.optional(v.object({ pull: v.optional(remotePull), state: v.optional(v.picklist(['merged', 'closed'])) })),
   /** Womit er verknüpft ist (remote-control/238); fehlt, wo es keine Verknüpfungen gibt oder sie nicht zu lesen sind. */
   links: v.optional(v.array(chatLink))
 })

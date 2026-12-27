@@ -81,7 +81,7 @@ it('schickt eingefügte Bilder mit und stellt sie zurück ins Feld, wenn sie nic
 it('behält Bilder auf dem Weg zur Liste und zurück, je Chat', async () => {
   computer.add({ id: 'b', title: 'Anderer' }, { writable: true, images: true })
   const page = await chat()
-  const rows = () => page.findAll('.row-button')
+  const rows = () => page.findAll('[data-slot=row]')
   await click(page, 'Zurück')
   await rows()
     .find((row) => row.text().includes('Chat'))!
@@ -102,26 +102,46 @@ it('behält Bilder auf dem Weg zur Liste und zurück, je Chat', async () => {
   expect(shown(page)).toEqual([url('EINS')])
 })
 
-it('liest auf Knopfdruck die Zwischenablage, weil iOS dort kein „Einfügen“ anbietet', async () => {
-  const read = vi.fn(async () => [{ types: ['image/png'], getType: async () => image('KOPIE') }])
+const clip = (type: string, content: string) => ({ types: [type], getType: async () => new Blob([content], { type }) })
+const status = (page: VueWrapper) => page.get('.phone-composer > [role="status"]').text()
+
+it('liest auf Knopfdruck die Zwischenablage: ein Bild als Anhang, Text an der Schreibmarke', async () => {
+  const read = vi.fn(async () => [clip('image/png', 'KOPIE')])
   vi.spyOn(navigator.clipboard, 'read').mockImplementation(read as never)
+  const page = await chat()
+  const paste = async () => {
+    await click(page, 'Hinzufügen')
+    await click(page, 'Einfügen')
+  }
+  await paste()
+  expect(shown(page)).toEqual([url('KOPIE')])
+  expect(page.find('[role=menu]').exists()).toBe(false)
+  const { element } = page.get('textarea')
+  await page.get('textarea').setValue('Lies bitte')
+  element.setSelectionRange(5, 5)
+  read.mockResolvedValueOnce([clip('text/plain', 'das ')])
+  await paste()
+  expect([element.value, element.selectionStart]).toEqual(['Lies das bitte', 9])
+  read.mockResolvedValueOnce([])
+  await paste()
+  expect(status(page)).toBe('Nichts zum Einfügen.')
+})
+
+it('nimmt ein Nein von iOS hin und nennt nur einen gesperrten Zugriff', async () => {
+  vi.spyOn(navigator.clipboard, 'read').mockRejectedValue(new Error('verweigert'))
+  const query = vi.spyOn(navigator.permissions, 'query').mockRejectedValue(new TypeError('unbekannt'))
   const page = await chat()
   await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
-  expect(shown(page)).toEqual([url('KOPIE')])
-  expect(page.find('.ways').exists()).toBe(false)
-  read.mockResolvedValueOnce([{ types: ['text/plain'], getType: async () => image('') }])
+  expect(status(page)).toBe('')
+  query.mockResolvedValue({ state: 'denied' } as never)
   await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
-  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Bild in der Zwischenablage.')
-  read.mockRejectedValueOnce(new Error('verweigert'))
-  await click(page, 'Einfügen')
-  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Zugriff auf die Zwischenablage.')
+  expect(status(page)).toBe('Kein Zugriff auf die Zwischenablage.')
 })
 
 it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', async () => {
   const page = await chat()
-  await click(page, 'Hinzufügen')
   const input = page.get<HTMLInputElement>('input[type="file"]')
   const files = ['A', 'B', 'C', 'D', 'E', 'F'].map(image)
   Object.defineProperty(input.element, 'files', { value: files, configurable: true })
@@ -130,7 +150,10 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
   await settle()
   expect(shown(page)).toHaveLength(5)
   expect(page.text()).toContain('Höchstens 5 Anhänge.')
-  expect(button(page, 'Hinzufügen').attributes('disabled')).toBeDefined()
+  await click(page, 'Hinzufügen')
+  expect(button(page, 'Foto oder Datei').attributes('disabled')).toBeDefined()
+  expect(page.get('[role=menu]').text()).toContain('5 von 5 Anhängen')
+  await click(page, 'Hinzufügen')
   await click(page, 'Bild 1 entfernen')
   await paste(page, [image('kaputt')])
   expect(shown(page)).toHaveLength(4)

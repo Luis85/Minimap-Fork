@@ -4,8 +4,10 @@
  * aufklappbaren Werkzeuge des Agenten links, am Ende, was gerade läuft, wie es endete oder worauf die Session wartet.
  * Der Rechner schickt nur das Ende; Älteres kommt auf Antippen davor.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { MessageCircle } from '@lucide/vue'
 import { computed } from 'vue'
-import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
+import type { RemoteHistory, RemoteRow, RemoteRequest, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
 import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -22,6 +24,7 @@ import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
 import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
 import WakeLine from './WakeLine.vue'
@@ -29,12 +32,14 @@ import PageCard from './PageCard.vue'
 
 const props = defineProps<{
   view: RemoteView
+  /** Die Kennung des Chats. */
+  session: string
   /** Fehlt, solange der Rechner keinen Verlauf lesen konnte. */
   history: RemoteHistory | undefined
   loading: boolean
   provider: string
-  /** Eine Anfrage steht schon als Karte darunter, mit Knöpfen am unteren Rand. */
-  asked: boolean
+  /** Die offene Anfrage; eine Frage steht als Karte darunter, eine Freigabe am unteren Rand. */
+  asked: RemoteRequest | undefined
   /** Deine Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
   /** Sie steht schon im Verlauf, aber der Rechner hat ihren Auftrag noch nicht als begonnen gemeldet. */
@@ -63,13 +68,18 @@ const running = computed(() => props.view.status === 'running')
 const queued = computed(() => (props.view.queues ? props.sending : undefined))
 const joins = computed(() => (queued.value ? undefined : props.sending))
 const works = computed(() => running.value || props.awaited)
-const rows = computed(() =>
-  chatRows(
-    besideRequest(entries.value, request.value),
-    props.history?.from,
-    running.value || props.asked || !!request.value
+const rows = computed(() => {
+  const { from, waits = [] } = props.history ?? {}
+  const beside = besideRequest(entries.value, request.value)
+  const open = running.value || !!props.asked || !!request.value
+  // Worauf die Freigabe wartet, steht schon an ihr.
+  const asked = new Set(props.asked && waits.map((at) => entries.value[at - (from ?? 0)]))
+  return chatRows(
+    beside.filter((entry) => !asked.has(entry)),
+    from,
+    open
   )
-)
+})
 /** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
 const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
 /** Die Antwort, unter der die Daumen stehen: die neueste, solange keine eigene Nachricht auf sie folgt. */
@@ -91,6 +101,10 @@ const cards = computed(() =>
     props.history?.pages
   )
 )
+/** Der Auftrag, unter dem der Rechner die Bilder einer Nachricht zeigen kann. */
+const pictured = computed(
+  () => new Map(props.history?.pictures?.map(({ at, turn }) => [at, { session: props.session, turn }]))
+)
 /** Vor dieser Zeile beginnt das Eigene; ohne bekannte Stelle steht der Ursprung ganz oben. */
 const begins = computed(
   () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
@@ -111,10 +125,21 @@ const afterwards = computed(() => {
 
 <template>
   <div class="history">
-    <button v-if="history?.from" type="button" class="button earlier" :disabled="loading" @click="$emit('earlier')">
+    <UButton
+      v-if="history?.from"
+      class="earlier"
+      color="neutral"
+      variant="outline"
+      :disabled="loading"
+      @click="$emit('earlier')"
+    >
       {{ t.earlier }}
-    </button>
-    <p v-if="!rows.length && !request && !asked && !running && sending === undefined" class="empty">{{ t.empty }}</p>
+    </UButton>
+    <ViewEmpty
+      v-if="!rows.length && !request && !asked && !running && sending === undefined"
+      :icon="MessageCircle"
+      :title="t.empty"
+    />
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />
@@ -123,7 +148,10 @@ const afterwards = computed(() => {
         v-else-if="row.entry.role === 'user'"
         :text="row.entry.text"
         :images="row.entry.images"
+        :sent="pictured.get(row.key)"
         :files="row.entry.files"
+        :mentions="row.entry.mentions"
+        recorded
       />
       <ChatMessage
         v-else
@@ -153,7 +181,9 @@ const afterwards = computed(() => {
       v-if="joins"
       :text="joins.text"
       :images="joins.images.length"
+      :previews="joins.images"
       :files="joins.files.map(({ name }) => name)"
+      :mentions="joins.mentions"
       pending
     />
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />

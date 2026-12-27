@@ -4,6 +4,7 @@
  * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach. Die Rückfrage zu
  * Enter gilt nur für den Bildschirm, auf dem getippt wurde; Strg+C meint das Laufende und gilt für den aktuellen Stand.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref, watch } from 'vue'
 import type { RemoteView } from '../../../../../shared/remote'
 import type { TerminalKey } from '../../composables/use-session'
@@ -68,9 +69,9 @@ function confirm(): void {
       @send="$emit('send')"
     >
       <template v-if="steers" #options>
-        <button type="button" class="button quiet type" :disabled="locked || !canType(draft)" @click="type">
+        <UButton class="type" color="neutral" variant="ghost" :disabled="locked || !canType(draft)" @click="type">
           {{ t.type }}
-        </button>
+        </UButton>
       </template>
     </PhoneComposer>
   </ScreenDock>

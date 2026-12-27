@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** Kein Chat offen: die Übersicht der Sessions, oben die Favoriten, darunter wie gewählt gruppiert und sortiert. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { MessageCircle } from '@lucide/vue'
 import { computed, nextTick, onUnmounted } from 'vue'
 import { useChatMoves } from '../../composables/use-chat-moves'
 import { useChatOrder } from '../../composables/use-chat-order'
@@ -7,12 +9,14 @@ import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { groupSpot, projectsOf, sessionGroups, starOf } from '../../sessions/session-groups'
+import { groupSpot, projectsOf, sessionGroups } from '../../sessions/session-groups'
 import { treesOf, type ChatTree } from '../../sessions/tree'
 import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
+import OrderHint from './OrderHint.vue'
 import SessionGroup from './SessionGroup.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -31,10 +35,10 @@ const order = useChatOrder()
 const shown = computed(() => (rows.value ?? []).filter((row) => !project.value || row.project === project.value))
 /** Ohne einen Chat gäbe es nichts zu ordnen. */
 const latest = computed(() => (shown.value.length ? sessionGroups(shown.value, order.value, own.list.value) : []))
-const { groups, ordering, possible, hold, move, step, said } = useChatMoves(
-  latest,
-  () => device.value.control && order.value.sort === 'own'
-)
+const { groups, ordering, possible, ready, stuck, hold, move, step, said } = useChatMoves(latest, {
+  control: () => device.value.control,
+  own: () => order.value.sort === 'own'
+})
 /** Der Filter blendet aus, was in anderen Projekten wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(() => {
   if (!project.value) return 0
@@ -45,7 +49,7 @@ const elsewhere = computed(() => {
 async function favor(tree: ChatTree): Promise<void> {
   const done = sessions.favor(tree)
   await nextTick()
-  document.getElementById(starOf(tree))?.focus({ preventScroll: true })
+  document.getElementById(groupSpot({ tree }))?.focus({ preventScroll: true })
   await done
 }
 /** Das Feld geht zu; der Fokus geht dorthin zurück, wo es aufging, oder zu „Neue Gruppe“. */
@@ -56,15 +60,19 @@ async function closeEditing(): Promise<void> {
   const spot = (from && document.getElementById(groupSpot(from))) ?? document.getElementById(groupSpot({}))
   spot?.focus({ preventScroll: true })
 }
+function sortOwn(): void {
+  order.value = { ...order.value, sort: 'own' }
+  stuck.value = undefined
+}
 onUnmounted(() => own.edit(undefined))
 </script>
 
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="t.tabs.chats" root>
-        <span v-if="chosen" class="truncate">{{ chosen }}</span>
-        <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
+      <ScreenTop :title="chosen || t.allProjects" root>
+        <span>{{ t.tabs.chats }}</span>
+        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
       <ChatFilters
         v-if="rows?.length"
@@ -80,11 +88,16 @@ onUnmounted(() => own.edit(undefined))
     <ScreenContent>
       <LoadingState v-if="!rows" :failed="failed" @retry="sessions.refresh" />
       <NoProject v-else-if="!groups.length && device.start && nowhere" />
-      <p v-else-if="!groups.length && device.start" class="empty">{{ t.idea.welcome }}</p>
-      <div v-else-if="!groups.length" class="empty">
-        <p>{{ t.noRight }}</p>
-        <button type="button" class="button" @click="navigation.toSettings">{{ t.toDevice }}</button>
-      </div>
+      <ViewEmpty
+        v-else-if="!groups.length"
+        :icon="MessageCircle"
+        :title="t.chats.empty"
+        :text="device.start ? t.chats.first : t.chats.forbidden"
+      >
+        <UButton v-if="!device.start" color="neutral" variant="outline" @click="navigation.toSettings">{{
+          t.toDevice
+        }}</UButton>
+      </ViewEmpty>
       <SessionGroup
         v-for="group in groups"
         :key="group.key"
@@ -92,7 +105,9 @@ onUnmounted(() => own.edit(undefined))
         :alone="groups.length === 1"
         :grouping="order.group === 'own'"
         :ordering="ordering"
+        :movable="possible"
         :within="chosen"
+        :ready="() => ready(group)"
         @favor="favor"
         @hold="hold"
         @move="(from, to) => move(group, from, to)"
@@ -101,6 +116,7 @@ onUnmounted(() => own.edit(undefined))
       <span class="visually-hidden" role="status">{{ said }}</span>
     </ScreenContent>
     <template #footer>
+      <OrderHint v-if="stuck" :why="stuck" @close="stuck = undefined" @sort="sortOwn" />
       <GroupDock v-if="editing" :key="groupSpot(editing)" :editing="editing" @close="closeEditing" />
     </template>
   </ScreenView>

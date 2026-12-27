@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Navigation am unteren Rand, immer sichtbar, Inbox und Pull Requests nur mit ihrer Erweiterung; an jedem Reiter
- * steht, wie viele darin dich brauchen.
+ * steht, wie viele darin dich brauchen. Zu sehen sind nur Zeichen (remote-control/232); den Namen hören Vorleser.
  */
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import { computed } from 'vue'
@@ -26,7 +26,7 @@ const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !==
 <template>
   <!-- Der Balken des iPhones braucht weniger, als es meldet: Die Reiter dürfen in den freien Rand darüber. -->
   <nav
-    class="tabs flex-none border-t border-default px-1 pt-1 pb-[max(4px,calc(env(safe-area-inset-bottom)-12px))] low:py-0"
+    class="tabs flex-none px-2 pt-1 pb-[max(4px,calc(env(safe-area-inset-bottom)-12px))] low:py-0"
     :aria-label="t.title"
   >
     <div class="mx-auto flex max-w-xl">
@@ -35,22 +35,27 @@ const shown = computed(() => tabs.filter((item) => (item !== 'pulls' && item !==
         :key="item"
         type="button"
         data-slot="tab"
-        class="relative flex min-h-12 min-w-11 flex-auto cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs focus-visible:-outline-offset-2 active:bg-accented low:min-h-11 low:flex-row low:gap-1.5"
-        :class="tab === item ? 'bg-primary/10 font-bold text-primary' : 'text-muted'"
+        class="group flex min-h-12 min-w-11 flex-1 cursor-pointer items-center justify-center rounded-full text-muted focus-visible:-outline-offset-2 aria-[current]:text-highlighted low:min-h-11"
+        :title="t.tabs[item]"
         :aria-current="tab === item ? 'page' : undefined"
         @click="$emit('select', item)"
       >
-        <component :is="icons[item]" class="size-5 flex-none" aria-hidden="true" />
-        <span class="max-w-full truncate">{{ t.tabs[item] }}</span>
-        <!-- Am Zeichen steht nur die Zahl; das Wort dazu wird vorgelesen und steht über der Liste. -->
-        <UBadge
-          v-if="waitingAt(item)"
-          color="warning"
-          size="sm"
-          class="absolute top-0.5 left-[calc(50%+7px)] rounded-full low:static"
-          >{{ waitingAt(item)
-          }}<span class="sr-only">{{ ' ' }}{{ statusCountWord('needs-you', waitingAt(item)) }}</span></UBadge
+        <!-- Den Rand zeigt nur, wer mit eigenen Farben liest: Dort fehlt der Grund der Kapsel. -->
+        <span
+          class="relative grid h-10 w-15 max-w-full place-items-center rounded-full group-active:bg-accented group-aria-[current]:border group-aria-[current]:border-transparent group-aria-[current]:bg-accented"
         >
+          <component :is="icons[item]" :size="23" :stroke-width="tab === item ? 2.5 : 1.75" aria-hidden="true" />
+          <span class="sr-only">{{ t.tabs[item] }}</span>
+          <!-- Am Zeichen steht nur die Zahl; das Wort dazu wird vorgelesen und steht über der Liste. -->
+          <UBadge
+            v-if="waitingAt(item)"
+            color="warning"
+            size="sm"
+            class="absolute top-0 left-[calc(50%+11px)] rounded-full"
+            >{{ waitingAt(item)
+            }}<span class="sr-only">{{ ' ' }}{{ statusCountWord('needs-you', waitingAt(item)) }}</span></UBadge
+          >
+        </span>
       </button>
     </div>
   </nav>

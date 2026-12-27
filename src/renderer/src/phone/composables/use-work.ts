@@ -64,6 +64,9 @@ export function useWork(
     return work.value && 'reason' in work.value ? work.value.reason : undefined
   })
 
+  /** Aus den Änderungen dieses Chats kann jetzt einer entstehen. */
+  const creatable = computed(() => offered.value && !exists.value && !refusal.value)
+
   async function look(): Promise<void> {
     const read = await readWork(send, id)
     work.value = isUnread(read) ? undefined : read
@@ -115,5 +118,20 @@ export function useWork(
     }
     sending.value = false
   }
-  return reactive({ offered, exists, number, refusal, shown, place, failed, open, sending, tap, toggle, load, create })
+  return reactive({
+    offered,
+    creatable,
+    exists,
+    number,
+    refusal,
+    shown,
+    place,
+    failed,
+    open,
+    sending,
+    tap,
+    toggle,
+    load,
+    create
+  })
 }

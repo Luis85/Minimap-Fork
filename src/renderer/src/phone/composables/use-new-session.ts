@@ -4,19 +4,30 @@
  */
 import { reactive, ref, shallowRef } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
+import type { RemoteMentionRef } from '../../../../shared/remote/mentions'
 import { startSession, type StartProblem } from '../api/starts'
 import { useConnection } from './use-connection'
+import { startPlace } from './use-images'
 
 type Order = Omit<RemoteStart, 'request'>
 
 /** Das Eingabefeld, das aus einem Gespräch einen neuen Chat beginnt; `session`: der Chat, bei dem es steht. */
 export const treeForm = (session: string): string => `tree ${session}`
+/** Wo die Anhänge eines Formulars hängen können: am Formular selbst oder am Chat, bei dem es steht. */
+const placesOf = (form: string): string[] => [startPlace(form), ...(form.startsWith('tree ') ? [form.slice(5)] : [])]
 
 /** Zu welchem Formular ein Start gehört: der fortgesetzten Session, dem Pull Request oder, leer, „Neue Session“. */
 const formOf = ({ source, folder }: Order): string => source?.session ?? (typeof folder === 'object' ? folder.pull : '')
 
-/** `linked`: ob die Session mit ihrem Pull Request verknüpft ist; ohne Pull Request immer. */
-export function useNewSession(done: (row: RemoteRow, linked: boolean) => void, kept: [string, string][] = []) {
+/**
+ * `linked`: ob die Session mit ihrem Pull Request verknüpft ist; ohne Pull Request immer. `lost`: Diese Einträge aus Minimap,
+ * die an einem dieser Eingabefelder hängen, gibt es nicht mehr.
+ */
+export function useNewSession(
+  done: (row: RemoteRow, linked: boolean) => void,
+  kept: [string, string][] = [],
+  lost: (places: string[], missing: readonly RemoteMentionRef[]) => void = () => {}
+) {
   const { send } = useConnection()
   /** Die nicht abgeschickten Aufträge je Formular, anfangs die von vor dem Neuladen. */
   const drafts = reactive(new Map<string, string>(kept))
@@ -59,6 +70,7 @@ export function useNewSession(done: (row: RemoteRow, linked: boolean) => void, k
     }
     if (result.reason !== 'unconfirmed') open = undefined
     problem.value = result
+    if (result.missing) lost(placesOf(form.value), result.missing)
     return false
   }
 

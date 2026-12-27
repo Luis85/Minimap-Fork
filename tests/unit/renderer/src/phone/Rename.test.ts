@@ -45,7 +45,7 @@ it('benennt nur den geöffneten Chat um, auch während er arbeitet; der Name ste
   expect(heading(page)).toBe('Umsetzung')
   expect(page.find('input[aria-label="Name des Chats"]').exists()).toBe(false)
   await click(page, 'Zurück')
-  expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Umsetzung', 'Format'])
+  expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Umsetzung', 'Format'])
 })
 
 it('lässt sich verlassen, ohne etwas zu ändern', async () => {

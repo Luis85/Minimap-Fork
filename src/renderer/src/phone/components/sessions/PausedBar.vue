@@ -3,6 +3,7 @@
  * Über dem Eingabefeld, solange deine wartenden Nachrichten festhängen (remote-control/244): warum, und was sie weiterbringt.
  * Hier steht es auch dann, wenn man im Verlauf weiter oben liest.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -28,10 +29,16 @@ const goOn = computed(() => {
   <ScreenBar class="paused">
     <span role="status">{{ reason }}</span>
     <div class="actions">
-      <button v-if="doubtful" type="button" class="button" :disabled="locked" @click="$emit('withdraw', doubtful)">
+      <UButton
+        v-if="doubtful"
+        color="neutral"
+        variant="outline"
+        :disabled="locked"
+        @click="$emit('withdraw', doubtful)"
+      >
         {{ t.waiting.withdraw }}
-      </button>
-      <button type="button" class="button" :disabled="locked" @click="$emit('go-on')">{{ goOn }}</button>
+      </UButton>
+      <UButton color="neutral" variant="outline" :disabled="locked" @click="$emit('go-on')">{{ goOn }}</UButton>
     </div>
   </ScreenBar>
 </template>

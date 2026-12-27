@@ -2,10 +2,6 @@
  * Was die Inhalte der Handyseite teilen: Knöpfe, Felder, Zeilen und Angaben. Tokens und Grundregeln kommen aus styles.css;
  * Rahmen, Kopf, Inhalt und Fuß bringen ihre Stile selbst mit (`components/frame/`).
  */
-.remote {
-  --composer-target: 44px;
-}
-
 /* Fingerbreite Ziele und Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
 .remote :is(.button, .segmented > button) {
   min-height: 44px;

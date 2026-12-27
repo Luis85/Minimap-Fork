@@ -4,6 +4,8 @@ import { computed, useTemplateRef } from 'vue'
 import type { AgentGlance } from '../../../../../shared/agent-editing'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRowFocus } from '../../composables/use-view-focus'
+import { unapprovedLook } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{ agent: AgentGlance; /** Kennung der Zeile, zu der es zurückgeht. */ row: string }>()
 defineEmits<{ open: [] }>()
@@ -19,13 +21,11 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <button ref="button" type="button" class="row-button" @click="$emit('open')">
-    <span class="row-title">{{ agent.name }}</span>
+  <button ref="button" type="button" data-slot="row" class="row-button" @click="$emit('open')">
+    <span data-slot="row-title" class="row-title">{{ agent.name }}</span>
     <span v-if="agent.description && agent.description !== agent.name" class="about">{{ agent.description }}</span>
-    <span class="row-meta">
-      <span v-if="agent.unapproved" class="status-label status-needs-you"
-        ><span class="status-dot" /><span class="status-word">{{ t.agents.unapproved }}</span></span
-      >
+    <span data-slot="row-meta" class="row-meta">
+      <StateWord v-if="agent.unapproved" :look="unapprovedLook" :text="t.agents.unapproved" />
       <span v-for="fact in facts" :key="fact">{{ fact }}</span>
     </span>
   </button>

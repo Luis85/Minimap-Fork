@@ -1,5 +1,5 @@
 // Die eigene Reihenfolge der Chats (remote-control/210): Sie bleibt stehen, und der Nutzer stellt sie um.
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import { fakeComputer } from './fake-computer'
 import { narrow, openPage, pairedPage, settle } from './phone-page'
@@ -22,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const titles = () => page.findAll('.row-title').map((title) => title.text())
+const titles = () => page.findAll('[data-slot=row-title]').map((title) => title.text())
 const named = (label: string) => page.findAll('button').find((button) => button.text() === label)
 const moves = () => computer.actions().filter((action) => 'side' in (action as object))
 async function changed(): Promise<void> {
@@ -34,12 +34,16 @@ async function arrange(): Promise<void> {
   await named('Ordnen')!.trigger('click')
 }
 
+/** Die Liste der Gespräche; Zweige haben ihre eigene. */
+const listOf = () => page.get('.master section > ul').element
+const shifts = () => [...listOf().children].map((row) => (row as HTMLElement).style.transform)
+
 /** Jede Zeile ist 60 px hoch; happy-dom kennt keine Maße. */
 function layOut(): void {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const rows = [...page.element.querySelectorAll('.rows > li')]
+    const rows = [...listOf().children]
     const at = rows.indexOf(this)
-    const inside = this.matches('.rows')
+    const inside = this === listOf()
     return at < 0
       ? new DOMRect(0, inside ? 100 : 0, 390, inside ? rows.length * 60 : 800)
       : new DOMRect(0, 100 + at * 60, 390, 60)
@@ -57,7 +61,7 @@ const finger = (type: string, clientY: number, over: PointerEventInit = {}) =>
   })
 /** Greift die Zeile `at` in ihrer Mitte. */
 async function grab(at: number): Promise<void> {
-  page.findAll('.grip')[at]!.element.dispatchEvent(finger('pointerdown', 130 + at * 60))
+  page.findAll('[data-grip]')[at]!.element.dispatchEvent(finger('pointerdown', 130 + at * 60))
   await settle()
 }
 async function to(type: 'pointermove' | 'pointerup' | 'pointercancel', y: number, over?: PointerEventInit) {
@@ -70,7 +74,7 @@ it('lässt ein Gespräch stehen, wenn sich sein Status ändert oder eine Antwort
   Object.assign(computer.rows[2]!, { status: 'needs-you', quietMs: 0 })
   await changed()
   expect(titles()).toEqual(['Eins', 'Zwei', 'Drei'])
-  expect(page.findAll('.row-meta .status-word').map((word) => word.text())).toEqual(['frei', 'frei', 'braucht dich'])
+  expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'frei', 'braucht dich'])
   computer.rows.unshift({ ...computer.rows[0]!, id: 'neu', title: 'Neu', rank: -1 })
   await changed()
   expect(titles()).toEqual(['Neu', 'Eins', 'Zwei', 'Drei'])
@@ -121,11 +125,7 @@ it('zieht ein Gespräch am Griff; ein neuer Stand verschiebt dabei nichts, und e
   layOut()
   await grab(2)
   await to('pointermove', 125)
-  expect(page.findAll('.rows > li').map((row) => (row.element as HTMLElement).style.transform)).toEqual([
-    'translateY(60px)',
-    'translateY(60px)',
-    'translateY(-125px)'
-  ])
+  expect(shifts()).toEqual(['translateY(60px)', 'translateY(60px)', 'translateY(-125px)'])
   computer.add({ id: 'neu', title: 'Neu', rank: -1 })
   await changed()
   expect(titles()).toEqual(['Eins', 'Zwei', 'Drei'])
@@ -153,7 +153,7 @@ it.each<[string, () => Promise<void>]>([
   await finish()
   expect(moves()).toEqual([])
   expect(titles()).toEqual(['Eins', 'Zwei', 'Drei'])
-  expect(page.findAll('.rows > li').every((row) => !(row.element as HTMLElement).style.transform)).toBe(true)
+  expect(shifts().every((shift) => !shift)).toBe(true)
 })
 
 it('zieht innerhalb der Favoriten und nimmt die Zweige mit', async () => {
@@ -188,4 +188,102 @@ it('bietet das Ordnen nur mit dem Recht dazu und in der eigenen Reihenfolge an',
   page = await openPage()
   await settle()
   expect(named('Ordnen')).toBeUndefined()
+})
+
+/** Legt den Finger auf die Zeile `at` und lässt ihn `ms` liegen. */
+async function rest(at: number, ms = 500): Promise<void> {
+  const row = page.findAll('.master section > ul > li > div [data-slot=row]')[at]!.element
+  row.dispatchEvent(finger('pointerdown', 130 + at * 60, { pointerType: 'touch' }))
+  await settle(ms)
+}
+/** Der Klick, den der Browser nach dem Loslassen schickt. */
+async function released(at: number): Promise<void> {
+  await page.findAll('.master section > ul > li > div [data-slot=row]')[at]!.trigger('click')
+  await settle()
+}
+const isOpen = () => page.find('.view h1').exists()
+
+describe('Langes Drücken (remote-control/224)', () => {
+  it('hebt die Zeile an, folgt dem Finger, speichert beim Loslassen und öffnet nichts', async () => {
+    page = await pairedPage()
+    layOut()
+    await rest(2)
+    expect(listOf().children[2]!.hasAttribute('data-grip')).toBe(true)
+    await to('pointermove', 125)
+    expect(shifts()).toEqual(['translateY(60px)', 'translateY(60px)', 'translateY(-125px)'])
+    await to('pointerup', 125)
+    await released(0)
+    expect(moves()).toEqual([{ id: 'Drei', decision: 'move', beside: 'Eins', side: 'before' }])
+    expect(titles()).toEqual(['Drei', 'Eins', 'Zwei'])
+    expect(isOpen()).toBe(false)
+    // Der nächste Tipp öffnet wieder.
+    await rest(0, 50)
+    await to('pointerup', 130)
+    await released(0)
+    expect(isOpen()).toBe(true)
+  })
+
+  it('beginnt nicht, wenn der Finger vorher losgeht, und öffnet bei kurzem Tippen', async () => {
+    page = await pairedPage()
+    layOut()
+    await rest(2, 200)
+    await to('pointermove', 230)
+    await settle(500)
+    expect(shifts().every((shift) => !shift)).toBe(true)
+    await to('pointerup', 230)
+    expect(moves()).toEqual([])
+    await released(2)
+    expect(isOpen()).toBe(true)
+  })
+
+  it('markiert keinen Text und öffnet kein Menü des Handys, solange der Finger liegt', async () => {
+    page = await pairedPage()
+    layOut()
+    expect(listOf().classList).toContain('select-none')
+    await rest(1, 100)
+    const menu = new Event('contextmenu', { bubbles: true, cancelable: true })
+    page.get('[data-slot=row]').element.dispatchEvent(menu)
+    expect(menu.defaultPrevented).toBe(true)
+    await to('pointercancel', 190)
+  })
+
+  it('nimmt die Zweige mit', async () => {
+    computer.add({ id: 'zweig', title: 'Zweig', origins: [{ session: 'Drei' }], rank: 9 })
+    page = await pairedPage()
+    layOut()
+    await rest(2)
+    await to('pointermove', 125)
+    await to('pointerup', 125)
+    expect(titles()).toEqual(['Drei', 'Zweig', 'Eins', 'Zwei'])
+  })
+
+  it('sagt bei anderer Sortierung, warum nichts geht, und stellt erst auf Wunsch um', async () => {
+    page = await pairedPage()
+    const sorting = page.get<HTMLSelectElement>('select[aria-label="Sortierung"]')
+    await sorting.setValue('title')
+    layOut()
+    await rest(1)
+    await to('pointerup', 190)
+    await released(1)
+    expect(page.text()).toContain('Ziehen geht nur in der eigenen Reihenfolge.')
+    expect(sorting.element.value).toBe('title')
+    expect(isOpen()).toBe(false)
+    await named('Eigene Reihenfolge')!.trigger('click')
+    await settle()
+    expect(sorting.element.value).toBe('own')
+    expect(page.text()).not.toContain('Ziehen geht nur')
+  })
+
+  it.each<[string, () => void, string]>([
+    ['ohne das Recht', () => (computer.state.control = false), 'Erlaube am Rechner „Freigaben und Terminaleingaben“'],
+    ['bei nur einem Chat', () => computer.rows.splice(1), 'steht nur ein Chat']
+  ])('sagt %s den Grund', async (_name, given, reason) => {
+    given()
+    page = await pairedPage()
+    layOut()
+    await rest(0)
+    await to('pointerup', 130)
+    expect(page.text()).toContain(reason)
+    expect(moves()).toEqual([])
+  })
 })

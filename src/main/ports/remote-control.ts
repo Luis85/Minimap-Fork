@@ -13,7 +13,8 @@ import type {
 } from '../../shared/remote'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
-import type { RemoteAttached } from '../../shared/remote/images'
+import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
 import type {
   RemoteAgentAnswer,
   RemoteAgentDone,
@@ -156,6 +157,10 @@ export interface RemoteChat {
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
   earlier(id: string, before: number): Promise<RemoteHistory | undefined>
+  /** Das `index`-te Bild, das mit dem Auftrag `turn` in diesem Chat gesendet wurde. */
+  image(id: string, turn: string, index: number): Promise<RemoteImage | undefined>
+  /** Sucht Einträge im Projekt dieses Chats oder in diesem offenen Projekt (remote-control/246); sonst nichts. */
+  find(scope: FindScope, query: string): Promise<RemoteFound | undefined>
   /** `mayStart`: ob das Gerät Sessions starten darf; der Chat einer Idee beginnt nach seinem Ende einen neuen Lauf. */
   send(
     id: string,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand, um einen Chat bei Änderungen an einer Datei (remote-control/124) oder täglich (139) wecken zu lassen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -42,19 +43,13 @@ onMounted(() => group.value?.$el.focus({ preventScroll: true }))
     <label
       ><span>{{ t.wake.text }}</span><textarea v-model="text" rows="2" :maxlength="MESSAGE_LIMIT"></textarea>
     </label>
-    <button type="button" class="button" @click="$emit('close')">{{ t.close }}</button>
-    <button v-if="wake" type="button" class="button" :disabled="locked" @click="$emit('set', undefined)">
+    <UButton color="neutral" variant="outline" @click="$emit('close')">{{ t.close }}</UButton>
+    <UButton v-if="wake" color="neutral" variant="outline" :disabled="locked" @click="$emit('set', undefined)">
       {{ t.wake.off }}
-    </button>
-    <button
-      v-if="!wake || changed"
-      type="button"
-      class="button primary"
-      :disabled="locked || !ready"
-      @click="$emit('set', on)"
-    >
+    </UButton>
+    <UButton v-if="!wake || changed" :disabled="locked || !ready" @click="$emit('set', on)">
       {{ t.wake.on }}
-    </button>
+    </UButton>
   </ScreenDock>
 </template>
 

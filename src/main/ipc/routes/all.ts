@@ -54,6 +54,7 @@ import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { linkPlaces } from './link-places'
+import { mentionPlaces } from './mention-places'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
@@ -256,6 +257,7 @@ export function routeAll(
             marks: parts.chatLinks,
             serially: createSerially()
           },
+          mentions: mentionPlaces({ ...parts, files }, parts.recentItems),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           ownerOf: startOwner(registry, parts.opener),

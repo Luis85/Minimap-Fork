@@ -4,6 +4,8 @@ import { computed } from 'vue'
 import type { RemotePullView } from '../../../../../shared/remote/pulls'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { durationWord, inUrgency } from '../../pulls/pull-words'
+import { checkLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
 const props = defineProps<{ checks: RemotePullView['view']['checks'] }>()
 const t = useRemoteText()
@@ -16,8 +18,11 @@ const ordered = computed(() => inUrgency(props.checks ?? []))
     <li v-for="(check, index) in ordered" :key="index">
       <span class="name">{{ check.name }}</span>
       <span class="result"
-        ><span :class="{ bad: check.state === 'failed' }">{{ t.pulls.check[check.state] }}</span
-        ><template v-if="check.ms !== undefined"> · {{ durationWord(check.ms) }}</template></span
+        ><StateWord :look="checkLooks[check.state]" :text="t.pulls.check[check.state]" /><template
+          v-if="check.ms !== undefined"
+        >
+          · {{ durationWord(check.ms) }}</template
+        ></span
       >
     </li>
   </ul>

@@ -127,7 +127,7 @@ describe('Auswahl', () => {
     computer.state.start = false
     const page = await form()
     expect(page.find('textarea, select').exists()).toBe(false)
-    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
     await click(page, 'Rechte ansehen')
     expect(page.get('.scroll').text()).toMatch(/Sessions starten\s*Aus/)
   })

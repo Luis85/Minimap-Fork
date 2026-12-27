@@ -31,7 +31,7 @@ async function agents(): Promise<VueWrapper> {
 }
 async function openAgent(): Promise<VueWrapper> {
   const page = await agents()
-  await page.get('.view .row-button').trigger('click')
+  await page.get('.view [data-slot=row]').trigger('click')
   await settle()
   return page
 }
