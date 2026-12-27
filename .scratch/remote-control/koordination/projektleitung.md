@@ -48,7 +48,13 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) und `a1c8d6292c` (154, `collect()` in `visible-sessions.ts`) betreffen auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
 
+## An den Ausbau
+
+**27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
+
 ## Start hier: an die Umsetzung
+
+**Neu, 22:00 Uhr: Ticketstände nachziehen, neben der schnellen Spur.** Diese 38 Tickets sind `ready-for-agent` ohne `stage: verify`, obwohl es Commits dazu gibt: 133–137, 149, 150, 224, 225, 227, 231, 232, 235, 237–239, 242, 243, 246, 247, 251, 254, 255, 257–267, 270, 271, 273, 296. Bitte je Ticket am Code prüfen, erfüllte Kriterien mit Beleg abhaken und bei fertigen `stage: verify` setzen. Was fehlt, bleibt offen und bekommt einen Satz im Verlauf. Ein Commit allein ist kein Beleg. Ein Subagent darf das lesend vorbereiten. Ein Commit für alle reicht; neue Fehler aus dem Feedback gehen vor. Schließen bleibt beim Nutzer.
 
 **Neu, 21:55 Uhr: `plan-stapel.md` gilt ab jetzt.** Du behältst die **schnelle Spur** und bleibst einziger Schreiber in #372. Eine neue Session „Ausbau“ baut die Etappen, zuerst den Chatbaum (#385).
 
