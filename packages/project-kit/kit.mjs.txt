@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 441bba208217d5676327dbf9894edf3373cac95f7048ec41770cde55e7e82ba1
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ab556629c2bf65b21e8dfd2a4f452a620352425df5d863c8daf931774ff0a2ff
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11856,6 +11856,8 @@ const MIRROR = /^## Kommentare auf GitHub[ \t]*$/;
 const EMPTY_REST = "## Kommentare";
 /** Hier endet die Beschreibung einer Akte ohne Endezeile. */
 const OWN_SECTION = /(?<![^\n])## (?:Kommentare|Übergaben|Mitarbeit)(?![^ \t\n])/;
+const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/;
+const SECTION = /(?<![^\n])## /;
 const END = /(?<![^\n])<!-- minimap: Ende der Beschreibung (\d+-[0-9a-f]{8})( auch lokal)? -->(?![^\n])/g;
 /** An so vielen Zeilen sucht der Leser eigenen Text, den jemand in die Beschreibung schrieb. */
 const MAX_PLACES = 2e3;
@@ -11865,6 +11867,7 @@ function cutAt(text, heading) {
 }
 /** Ohne äußere Leerzeilen. Einrückung und Leerzeichen am Zeilenende bleiben, etwa für Markdown-Umbrüche. */
 const stripped = (text) => text.replace(/^(?:[ \t]*\n)+/, "").replace(/\n+$/, "");
+const joined = (...parts) => parts.filter(Boolean).join("\n\n");
 /** Der Teil der Beschreibung, der sich ohne Endezeile wie eigene Abschnitte läse. */
 const ambiguous = (text) => text.slice(cutAt(text, OWN_SECTION));
 /** Länge und FNV-1a: Sie erkennt einen geänderten Text wieder, sie schützt nichts. */
@@ -11875,7 +11878,11 @@ function checksum(text) {
 }
 /** Gibt es keine verlässliche Grenze, bleiben die fraglichen Abschnitte privat, auch eine kopierte Endezeile. */
 function unmarked(content, suspect) {
-	const at = suspect === void 0 ? cutAt(content, OWN_SECTION) : Math.min(suspect, cutAt(content, /(?<![^\n])## /));
+	let at = cutAt(content, OWN_SECTION);
+	if (suspect !== void 0) {
+		const first = cutAt(content, SECTION);
+		at = first < suspect ? first : 0;
+	}
 	return {
 		description: content.slice(0, at).trim(),
 		rest: stripped(content.slice(at))
@@ -11899,16 +11906,50 @@ function recovered(body) {
 		}
 	};
 }
-function readContent(content) {
-	const matches = Array.from(content.matchAll(END));
-	if (!matches.length) return unmarked(content);
+/** Nur der nachgewiesene Anfang bleibt öffentlich, auch wenn die Rauten der Überschrift fehlen. */
+function uncertain(content, prefix, end) {
+	const part = content.slice(prefix.length, end?.index);
+	const rest = end ? content.slice(end.index + end[0].length) : "";
+	return {
+		description: prefix.trim(),
+		rest: joined(stripped(part), stripped(rest))
+	};
+}
+function marked(content, prefix, mark) {
+	const matches = Array.from(content.matchAll(END)).filter((match) => match[1] === mark);
 	const ends = matches.slice(-16).map((match) => ({
 		description: content.slice(0, match.index).trim(),
-		mark: match[1],
+		mark,
 		alsoLocal: Boolean(match[2]),
 		rest: stripped(content.slice(match.index + match[0].length))
 	}));
-	return ends.findLast(({ description, mark }) => checksum(ambiguous(description)) === mark) ?? recovered(ends.at(-1)) ?? unmarked(content, matches[0].index);
+	const exact = ends.findLast(({ description }) => description.startsWith(prefix) && checksum(description.slice(prefix.length)) === mark);
+	if (exact) return exact;
+	const last = ends.at(-1);
+	const edited = last && recovered(last);
+	if (edited?.description.startsWith(prefix) && checksum(edited.description.slice(prefix.length)) === mark) return edited;
+	return uncertain(content, prefix, matches.at(-1));
+}
+function readContent(content, id = "") {
+	const start = BEGIN.exec(content);
+	if (!start) {
+		const end = content.search(END);
+		return unmarked(content, end === -1 ? void 0 : end);
+	}
+	if (start.index > 0) {
+		const before = unmarked(content.slice(0, start.index));
+		return {
+			...before,
+			rest: joined(before.rest, content.slice(start.index))
+		};
+	}
+	const body = stripped(content.slice(start[0].length));
+	const prefix = body.slice(0, Number.parseInt(start[2], 10));
+	if (checksum(id) !== start[1] || checksum(prefix) !== start[2]) return {
+		description: "",
+		rest: content
+	};
+	return marked(body, prefix, start[3]);
 }
 const HEADING = /(?<![^\n])# [^\n]*/;
 const LABEL = /(?<![^\n])`([a-zA-Z0-9._-]+)` · (?:[^\n]* · )?Stufe: [^\n]*/;
@@ -11922,11 +11963,16 @@ function readBody(text, title, id) {
 	const label = LABEL.exec(start);
 	const heading = HEADING.exec(start);
 	const at = label && (!id || id === label[1]) ? label : heading;
-	if (!at) return readContent(source);
+	const owner = id ?? label?.[1];
+	if (!at) return {
+		...readContent(source, id),
+		id
+	};
 	const end = at.index + at[0].length;
 	const intro = stripped(source.slice(0, at === label ? at.index : end));
 	return {
-		...readContent(stripped(source.slice(end))),
+		...readContent(stripped(source.slice(end)), owner),
+		id: owner,
 		intro,
 		title
 	};

@@ -143,3 +143,38 @@ describe.each(['pull', 'form'] as const)('Schutz der eigenen Abschnitte bei %s',
     expect((await service.shown()).item.description).toBe('Neu')
   })
 })
+
+describe.each(['pull', 'form'] as const)('Herkunft im Dienst bei %s', (way) => {
+  const note = 'Interne Notiz'
+  it.each(['### Notizen', 'Notizen'])('bewahrt die umgeschriebene Passage „%s“ privat', async (heading) => {
+    const service = await open()
+    const block = '## Kommentare\n\nAus dem PR'
+    const text = 'Text\n\n' + block
+    await service[way](text)
+    await service.write((await service.now())!.replace(block, heading + '\n\n' + note))
+    expect((await service.shown()).item.description).toBe('Text')
+    for (const next of [text, text, 'Neu', 'Neu']) {
+      await service[way](next)
+      expect((await service.shown()).item.description).toBe(next)
+      expect(countOf(await service.body(), note)).toBe(1)
+    }
+  })
+  it.each(['', '## Kommentare\n\n- Eigen\n\n'])(
+    'übernimmt auch bei gleicher ID keine kopierte Endezeile nach „%s“',
+    async (local) => {
+      const service = await open()
+      const original = (await service.now())!
+      await service[way]('A\n\n## Kommentare\n\n' + note)
+      const copied = (await service.body()).split('A\n\n')[1]!.split(' -->')[0] + ' -->'
+      await service.write(original.replace(own, local + copied + '\n\n' + own))
+      expect((await service.shown()).item.description).not.toContain(note)
+      for (const next of ['Neu', 'Neu', 'Kurz']) {
+        await service[way](next)
+        expect((await service.shown()).item.description).toBe(next)
+        const body = await service.body()
+        expect(countOf(body, copied)).toBe(1)
+        expect(body).toContain(local + copied + '\n\n' + own)
+      }
+    }
+  )
+})

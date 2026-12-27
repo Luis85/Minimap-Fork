@@ -221,7 +221,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     '',
     '`' + item.id + '`' + label + ' · Stufe: ' + (item.stage ?? '–'),
     '',
-    bodyText(body),
+    bodyText({ ...body, id: item.id }),
     ''
   ].join('\n')
 }

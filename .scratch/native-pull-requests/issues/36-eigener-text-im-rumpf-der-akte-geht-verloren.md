@@ -116,3 +116,23 @@ AssertionError: expected +0 to be 1 // Object.is equality
 Eine unpassende Endezeile erlaubt keine Aufnahme privater Abschnitte in die Beschreibung. Auch längere Überschriften wie „Kommentare zum Code“ bleiben ohne Herkunftsbeleg lokal. Nach einer Umbenennung mit unklarer Zuordnung steht die von Hand geänderte Passage vollständig bei den eigenen Abschnitten. Dadurch kann ein Satz sowohl in der geholten Beschreibung als auch in der lokalen Fassung stehen. Bei identischen Abschnitten hält der Vermerk `auch lokal` die lokale Herkunft für spätere Änderungen fest. Bei mehreren Spiegelmarken zählt die Liste mit den meisten belegten Zeilen. Eine alte Linkzeile muss zum Projekt und zur Nummer des Pull Requests passen.
 
 Nach der Behebung auf Linux mit einem Worker bestanden 149 Tests in sieben Dateien (Exit 0), darunter die 17 neuen Fälle. Die Hilfen aus der Gegenprüfung liefen ebenfalls erfolgreich, einschließlich aller fünf Dienstfälle und zweier Migrationen von Kopien aller 68 Akten mit unverändertem Rumpf. Format, Kit-Bau und gezieltes ESLint bestanden. Die unabhängige Nachprüfung und Gesamtprüfung folgen im Paket. Keine Prüfung am Fenster, gegen echtes GitHub oder unter Windows oder macOS in diesem Schritt.
+
+27.12.2026 · Zweite Gegenprüfung, auf `ef5883472f` nachvollzogen. Vier zusätzliche Dienstproben zeigten beim Lesen die private Notiz in der Beschreibung. Nach dem Holen fehlte sie in der Akte. Die vier Proben aus dem Prüfbericht und 19 neue Regressionstests waren vor der Änderung auch einzeln mit Exit 1 rot. Fünf der neuen Fälle laufen über das echte Skript, acht über den Dienst mit Holen und Formular, vier über die gemeinsame Leseregel und zwei über die Spiegelregel mit jeweils abweichender Kennung oder abweichendem Projekt.
+
+```text
+Tests  13 failed | 3 passed | 84 skipped (100)
+AssertionError: expected +0 to be 1 // Object.is equality
+AssertionError: expected 'Text\n\n## Kommentare\n\nInterne Kopie' to be 'Text' // Object.is equality
+AssertionError: expected 'Text\n\nNotizen\n\nLokaler Zusatz' to be 'Text' // Object.is equality
+AssertionError: expected 2 to be 1 // Object.is equality
+Tests  4 failed (4)
+Tests  2 failed (2)
+```
+
+Die erste Korrektur bestand alle 168 Prüfungen in neun Dateien und die 800 Abgleiche der Gegenprüfung. Bei einem weiteren Versuch mit mehrfach erneut geteilter Spiegelüberschrift schlugen neun von 32 Schritten fehl. Zwei zusätzliche Tests waren auch einzeln mit Exit 1 rot. Beim ersten kamen zwei Leerzeilen hinzu, beim zweiten erschien die eigene Zeile zweimal (`AssertionError: expected 2 to be 1`). Neue Kommentare stehen jetzt hinter den vorhandenen lokalen Zeilen. Alle 32 Schritte und die 800 Abgleiche der Gegenprüfung bestanden anschließend.
+
+Eine mehrdeutige Beschreibung trägt jetzt auch am Anfang eine Marke. Sie verbindet die Kennung der Akte mit dem Teil vor der ersten mehrdeutigen Überschrift und dem Teil bis zur Endezeile. Eine fremde Endezeile allein weist keinen Abschnitt als öffentlich aus. Selbst wenn die Überschrift weggefallen ist, bleibt der fragliche Teil lokal. Für den Spiegel gilt die Prüfsumme jeder Zeile nur zur Akte, Adresse und Nummer des Pull Requests. Ein zugleich lokaler Abschnitt und die aktuellen gespiegelten Zeilen erhalten nach dem Ersetzen der Beschreibung eine gemeinsame Überschrift. Alte Zeilen ohne Herkunftsbeleg bleiben vorsorglich in der Akte.
+
+Eine weitere Gegenprobe kopierte den fremden Spiegel mitsamt Überschrift vor den hiesigen. Der eigene Kommentar stand danach zweimal da (`Tests  1 failed | 170 passed (171)`, einzeln wieder `AssertionError: expected 2 to be 1`, Exit 1). Unter mehreren Spiegeln sucht der Abgleich jetzt zuerst den belegten Abschnitt dieser Akte. Erst ohne passenden Herkunftsbeleg zählt eine alte Kommentarzeile mit Link auf denselben Pull Request.
+
+Abschließend bestanden unter Linux mit `npx vitest run --maxWorkers=1` alle 171 Prüfungen in neun Dateien (Exit 0). Darunter sind 67 Fälle über das echte Skript und 33 Dienstfälle mit Dateien. Dazu bestanden die neun Dienstproben der Gegenprüfung. Deren Skripte zeigten die fremden Zeilen nach dem Abgleich weiterhin einmal, die Notiz nur lokal und beim Wechsel der Beschreibung einen aktuellen Spiegel. Zwei Migrationen von Kopien aller 68 Akten ließen die Rümpfe unverändert. Format, gezieltes ESLint, Kit-Bau und Vergleich der Kit-Prüfsumme bestanden. Git und Plattformdienst sind in den Dienstproben nachgebildet. Das Fenster, echtes GitHub, Windows und macOS wurden hier nicht geprüft. Die Gesamtprüfung und unabhängige Nachprüfung gehören zum Paket.

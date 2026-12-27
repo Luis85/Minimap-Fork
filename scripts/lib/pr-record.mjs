@@ -564,7 +564,11 @@ const MIRROR = '## Kommentare auf GitHub'
 const STAMP = /^<!-- minimap: GitHub((?: [0-9a-f]{24})*) -->$/
 const LEGACY =
   /^- \d{4}-\d{2}-\d{2} · [^·]+ · .* \(\[Link\]\((https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+))#issuecomment-\d+\)\)$/
-const stamp = (line) => createHash('sha256').update(line).digest('hex').slice(0, 24)
+/** Die Prüfsumme gilt nur für diese Akte und genau diesen Pull Request, auch bei Kommentaren ohne Link. */
+function stampFor(id, pr) {
+  const source = JSON.stringify([id, pr.url, pr.number])
+  return (line) => createHash('sha256').update(source).update(line).digest('hex').slice(0, 24)
+}
 
 /** Je Kommentar Datum, Autor, erste Zeile und Verweis. */
 function commentLine(c) {
@@ -584,27 +588,41 @@ function occurrences(keys) {
 
 /**
  * Eine Prüfsumme je gespiegelter Zeile, auch für gleichlautende Kommentare. Ohne diesen Nachweis zählt nur die
- * alte Form mit GitHub-Verweis oder ein gerade wieder gelesener Kommentar. Zweifelhafte Zeilen bleiben stehen.
+ * alte Form mit Verweis auf denselben Pull Request. Zweifelhafte Zeilen bleiben stehen.
  */
-function mirrored(previous, fresh, pr) {
-  const counts = occurrences(previous ?? fresh.map(stamp))
-  return (line) => {
-    const key = stamp(line)
-    const left = counts.get(key)
-    if (!left) {
-      const match = !previous && LEGACY.exec(line)
-      return match && match[1] === pr.url && Number(match[2]) === pr.number
+function mirrored(lines, pr, stamp) {
+  const { marker, previous } = mirrorStamp(lines, stamp)
+  if (!previous)
+    return {
+      marker,
+      matches: (line) => {
+        const match = LEGACY.exec(line)
+        return match && match[1] === pr.url && Number(match[2]) === pr.number
+      }
     }
-    counts.set(key, left - 1)
-    return true
+  const counts = occurrences(previous)
+  const indices = new Set()
+  for (let at = marker - 1; at >= 0; at--) {
+    const key = stamp(lines[at])
+    const left = counts.get(key)
+    if (left) {
+      counts.set(key, left - 1)
+      indices.add(at)
+    }
   }
+  return { marker, matches: (_line, index) => indices.has(index) }
 }
 
 /** Eine kopierte Marke hinter dem Spiegel überstimmt keine Liste mit belegten Zeilen. */
-function mirrorStamp(lines) {
-  const keys = occurrences(lines.filter((line) => line.startsWith('- ')).map(stamp))
+function mirrorStamp(lines, stamp) {
+  const keys = new Map()
   let best = { marker: -1, previous: undefined, matches: 0 }
   for (const [marker, line] of lines.entries()) {
+    if (line.startsWith('- ')) {
+      const key = stamp(line)
+      keys.set(key, (keys.get(key) ?? 0) + 1)
+      continue
+    }
     const match = STAMP.exec(line)
     if (!match) continue
     const previous = match[1].split(' ').slice(1)
@@ -618,42 +636,60 @@ function mirrorStamp(lines) {
 }
 
 /** Ersetzt nur erkannte Kommentarzeilen. Eigene Zeilen davor, dazwischen und dahinter behalten ihre Reihenfolge. */
-function refreshed(lines, fresh, pr) {
-  const { marker, previous } = mirrorStamp(lines)
-  const fromGitHub = mirrored(previous, fresh, pr)
-  return replaceLines(lines, marker, fromGitHub, fresh)
+function refreshed(lines, fresh, pr, stamp) {
+  const { marker, matches } = mirrored(lines, pr, stamp)
+  const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
+  return replaceLines(lines, marker, matches, fresh, mark)
 }
 
-function replaceLines(lines, marker, fromGitHub, fresh) {
+function replaceLines(lines, marker, fromGitHub, fresh, mark) {
   const next = []
   let used = 0
-  let at = 0
+  let at
   for (const [index, line] of lines.entries()) {
     if (index === marker) continue
-    if (!fromGitHub(line)) next.push(line)
+    if (!fromGitHub(line, index)) next.push(line)
     else {
       if (used < fresh.length) next.push(fresh[used++])
       at = next.length
     }
   }
   if (!fresh.length && !next.some((line) => line.trim())) return []
-  const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
-  if (!fresh.length) return marker >= 0 && !next.includes(mark) ? [mark, ...next] : next
+  if (!fresh.length && (marker < 0 || next.includes(mark))) return next
+  // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
+  at ??= next.findLastIndex((line) => line.trim()) + 1
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
 }
 
-/** Der Spiegel reicht bis zur nächsten Überschrift. Ein neuer steht unter den eigenen Abschnitten. */
-function withMirror(rest, pr) {
-  const lines = rest.split('\n')
-  const start = lines.findIndex((line) => line.trimEnd() === MIRROR)
-  const fresh = pr.comments.map(commentLine)
-  if (start < 0) {
-    if (!fresh.length) return rest
-    return [rest, '', MIRROR, '', ...refreshed([], fresh, pr)].join('\n')
+/** Eine fremde Kopie kann auch ihre eigene Überschrift mitbringen. Dann zählt der belegte Spiegel der Akte. */
+function mirrorTarget(lines, pr, stamp) {
+  const headings = lines.flatMap((line, at) => (line.startsWith('## ') ? [at] : []))
+  const sections = headings.flatMap((start, index) =>
+    lines[start].trimEnd() === MIRROR ? [{ start, next: headings[index + 1] ?? lines.length }] : []
+  )
+  if (sections.length < 2) return sections[0]
+  let linked
+  for (const section of sections) {
+    const inside = lines.slice(section.start + 1, section.next)
+    const { marker, matches } = mirrored(inside, pr, stamp)
+    if (marker >= 0) return section
+    if (inside.some(matches)) linked ??= section
   }
-  const end = lines.findIndex((line, i) => i > start && line.startsWith('## '))
-  const next = end < 0 ? lines.length : end
-  const inside = refreshed(lines.slice(start + 1, next), fresh, pr)
+  return linked ?? sections[0]
+}
+
+/** Der Spiegel reicht bis zur nächsten Überschrift. Ein neuer steht unter den eigenen Abschnitten. */
+function withMirror(rest, pr, id) {
+  const stamp = stampFor(id, pr)
+  const lines = rest.split('\n')
+  const target = mirrorTarget(lines, pr, stamp)
+  const fresh = pr.comments.map(commentLine)
+  if (!target) {
+    if (!fresh.length) return rest
+    return [...(rest ? [rest, ''] : []), MIRROR, '', ...refreshed([], fresh, pr, stamp)].join('\n')
+  }
+  const { start, next } = target
+  const inside = refreshed(lines.slice(start + 1, next), fresh, pr, stamp)
   return [...lines.slice(0, start), ...(inside.length ? [lines[start], ...inside] : []), ...lines.slice(next)]
     .join('\n')
     .replace(/\n+$/, '')
@@ -663,7 +699,7 @@ function withMirror(rest, pr) {
 export function syncedBody(previous, pr, change) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
   const sections = change(body.rest) || (body.alsoLocal ? '' : EMPTY_REST)
-  const rest = Array.isArray(pr.comments) ? withMirror(sections, pr) : sections
+  const rest = Array.isArray(pr.comments) ? withMirror(sections, pr, body.id) : sections
   return { ...body, rest }
 }
 
@@ -731,7 +767,7 @@ export function renderWithBody(meta, body, previous = '') {
     headOf(meta, previous),
     bodyHeading(body, meta.title),
     `\`${meta.id}\` · ${where} · Stufe: ${meta.stage ?? 'keine'}`,
-    bodyText({ ...body, description: body.description || '_Keine Beschreibung._' })
+    bodyText({ ...body, id: meta.id, description: body.description || '_Keine Beschreibung._' })
   ]
   return `${parts.join('\n\n')}\n`
 }

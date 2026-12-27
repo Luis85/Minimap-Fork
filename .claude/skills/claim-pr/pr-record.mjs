@@ -224,7 +224,8 @@ function fromGitHub(pr) {
   if (!found) refuseSynced(files, key.branch)
   return onRecord(found?.file ?? `#${pr.number}`, () => {
     const meta = updateMeta(found?.meta ?? null, pr, options())
-    return write(meta, syncedBody(found?.parsed.body, pr, withContributor), found)
+    const body = { ...(found?.parsed.body ?? { description: '', rest: '' }), id: meta.id }
+    return write(meta, syncedBody(body, pr, withContributor), found)
   })
 }
 

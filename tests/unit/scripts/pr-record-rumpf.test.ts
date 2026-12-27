@@ -330,3 +330,88 @@ it('behält eine kopierte Spiegelmarke ohne passende Kommentarzeile auch nach ne
     expect(countOf(get(), 'Nur auf GitHub')).toBe(list.length)
   }
 })
+
+describe('Herkunft kopierter Abschnitte', () => {
+  const other = 'pr-y-9876543'
+  const mirrorTitle = '## Kommentare auf GitHub'
+  const comment = (body: string, url?: string) => ({ author: { login: 'kim' }, body, createdAt: '2026-12-22', url })
+  const sync = (text: string, comments: unknown[] = []) => run(['--sync'], pull(text, comments))
+
+  function donor(linkedComments: boolean) {
+    const url = 'https://github.com/x/y/pull/999'
+    put(
+      other,
+      record(ownSections, linked.replace('o/r/pull/7', 'x/y/pull/999').replace('number: 7', 'number: 999'), other)
+    )
+    const comments = ['Kopie eins', 'Kopie zwei'].map((body, i) =>
+      comment(body, linkedComments ? url + '#issuecomment-' + i : undefined)
+    )
+    run(['--sync'], { ...pull('Text\n\n## Kommentare\n\nInterne Kopie', comments), number: 999, url })
+    const text = bodyOf(get(other))
+    rmSync(join(folder, other + '.md'))
+    return text
+  }
+
+  it.each([true, false])('bewahrt den fremden Spiegel mit zwei Treffern, mit Link %s', (withLink) => {
+    const copied = donor(withLink).split(mirrorTitle)[1]!.trim()
+    put(id, record(ownSections, linked))
+    const first = [comment('Hier gespiegelt')]
+    sync('Text', first)
+    put(id, get() + '\n' + copied + '\n')
+    for (const comments of [first, [comment('Hier geändert')], [], [], first]) {
+      sync('Text', comments)
+      const once = bodyOf(get())
+      expect(countOf(once, copied)).toBe(1)
+      for (const phrase of ['Hier gespiegelt', 'Hier geändert']) {
+        expect(countOf(once, phrase)).toBe(comments[0]?.body === phrase ? 1 : 0)
+      }
+      sync('Text', comments)
+      expect(bodyOf(get())).toBe(once)
+    }
+  })
+
+  it('bewahrt die Kopie der Beschreibung samt Endezeile unter dem gleichen Anfang', () => {
+    const copied = donor(true).split('Text\n\n')[1]!.split(' -->')[0] + ' -->'
+    put(id, record(copied + '\n\n' + ownSections, linked))
+    expect(parseRecordFile(get())?.description).toBe('Text')
+    expect(parseRecord(get())?.item.description).toBe('Text')
+    for (const text of ['Neu', 'Neu', 'Kurz']) {
+      sync(text)
+      expect(countOf(get(), copied)).toBe(1)
+      expect(get()).toContain(ownSections)
+      expect(parseRecordFile(get())?.description).toBe(text)
+    }
+  })
+
+  it('hält eine geänderte Passage ohne Rauten privat', () => {
+    const text = 'Text\n\n## Kommentare\n\nAus dem PR'
+    put(id, record(ownSections, linked))
+    sync(text)
+    put(id, get().replace('## Kommentare\n\nAus dem PR', 'Notizen\n\nLokaler Zusatz'))
+    expect(parseRecordFile(get())?.description).toBe('Text')
+    for (const next of [text, text, 'Neu', 'Neu']) {
+      sync(next)
+      expect(countOf(get(), 'Lokaler Zusatz')).toBe(1)
+      expect(countOf(get(), 'Ende der Beschreibung')).toBe(1)
+      expect(parseRecordFile(get())?.description).toBe(next)
+    }
+  })
+
+  it('führt nach dem Austausch einer gleichlautenden Beschreibung nur einen aktuellen Spiegel', () => {
+    const note = mirrorTitle + '\n\n- Meine Zeile'
+    put(id, record(note + '\n\n## Übergaben\n\n- Bleibt', linked))
+    sync('Text')
+    sync('Text\n\n' + note, [comment('Erster Stand')])
+    for (const comments of [[comment('Zweiter Stand')], [], [], [comment('Zweiter Stand')]]) {
+      sync('Andere', comments)
+      const once = bodyOf(get())
+      expect(countOf(once, mirrorTitle)).toBe(1)
+      expect(countOf(once, '- Meine Zeile')).toBe(1)
+      expect(once).toContain('- Bleibt')
+      expect(once).not.toContain('Erster Stand')
+      expect(countOf(once, 'Zweiter Stand')).toBe(comments.length)
+      sync('Andere', comments)
+      expect(bodyOf(get())).toBe(once)
+    }
+  })
+})
