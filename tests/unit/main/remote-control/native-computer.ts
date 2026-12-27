@@ -1,5 +1,8 @@
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
 import { vi } from 'vitest'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
+import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
@@ -62,8 +65,19 @@ export function nativeComputer({
   )
   const windows = [a, b, other]
   const stock = deviceStock()
+  const gate = createAgentApiGate({
+    devices: stock.devices,
+    operations: [remoteScreen, remoteInput] as const,
+    handlers: remoteTerminalHandlers(),
+    access: {
+      check: () => {
+        throw new Error('Das Gerät fragt das Register der Erweiterungen nie.')
+      }
+    }
+  })
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
     devices: stock.devices,
+    deviceGate: gate.forDevice,
     certificate: stock.certificate,
     admin: () => stock.admin,
     clock,
