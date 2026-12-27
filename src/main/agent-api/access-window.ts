@@ -83,14 +83,16 @@ export function createWindowAccess(parts: WindowAccessParts) {
   async function preGrants(environment: AbsolutePath): Promise<PreGrantRow[]> {
     const stored = storedIn(environment)
     const { grants, requests } = register.overview(environment)
+    const agents = await parts.agentsIn(environment)
     const holders = [
-      ...(await parts.agentsIn(environment)).map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
+      ...agents.map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
       ...(parts.clientsIn?.(environment) ?? []).map((clientId): AccessHolder => ({ kind: 'client', clientId })),
       ...[...stored.keys()].flatMap((key) => holderFromKey(key) ?? []),
       ...[...grants, ...requests].map((one) => one.holder),
       ...register.holdersIn(environment)
     ]
-    const unique = holders.filter((one, index) => holders.findIndex((other) => sameHolder(one, other)) === index)
+    const eligible = holders.filter((one) => one.kind === 'client' || agents.includes(one.agentId))
+    const unique = eligible.filter((one, index) => eligible.findIndex((other) => sameHolder(one, other)) === index)
     return unique
       .map((holder) => ({ holder, name: nameOf(holder), level: stored.get(holderKey(holder)) ?? defaultLevel(holder) }))
       .sort((a, b) => a.holder.kind.localeCompare(b.holder.kind) || a.name.localeCompare(b.name))
