@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 20:05, alle: **Die ungepushte Arbeit von Codex ist verloren** (Nutzer: kein Zugriff mehr). `a1ec42d6b3`, `3cae5bdea3` und die Stände zu agent-harness/15 und 17, agents-actors-and-personas/77, PR-Akten und dateien/100 gibt es nicht mehr. Wer eines dieser Tickets später bekommt, beginnt beim gemeinsamen Stand; die Funde und Entscheidungen dazu stehen in dieser Datei und in den Tickets. Darum ab jetzt: **Zwischenstände mindestens stündlich auf einen eigenen Branch `arbeit/…` pushen**, mit „ungeprüft“ in der Nachricht.
 - 27.12., 20:04, Umsetzung: **Codex 1 und Codex 2 sind beendet (Nutzer).** Du baust allein weiter, ihre Bereiche sind für dich frei. Verweise auf sie in deinen Übergaben entfallen. Neue Reihenfolge, Begonnenes zuerst:
   1. agenten-zugriff/73, der Fund unter Windows, dazu die beiden P und E360
   2. native-agent-sessions/105, die kleine Korrektur (19:32). **Mit 1 und 2 schneide ich den nächsten Kandidaten**, er wartet auf nichts anderes mehr.
