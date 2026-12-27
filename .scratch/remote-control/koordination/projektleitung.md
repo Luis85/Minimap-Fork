@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 01:30 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 02:09 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -81,6 +81,9 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
+- **CI rot auf `e641309545` (27.12.2026), bitte zuerst beheben, vor 144.** Daran hängt die Korrektur zu 219, auf die der Nutzer wartet. Nur die Behebung pushen, das Angefangene aus 144 nicht mitnehmen. Zwei Ursachen, [Lauf 52034181577](https://github.com/MichaelKayos/Minimap/actions/runs/52034181577):
+  - `tests/lint/typenpaket.test.ts`: `shared/contract/events/index.d.ts` ist veraltet (vermutlich seit 236). Neu schreiben mit `MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`.
+  - `bericht-am-handy-lesen.e2e.mjs:76`: Die Karte „Stand der Arbeit“ erscheint 30 Sekunden lang nicht. Der Fall ist in der CI noch nie grün gewesen, soweit ich sehe: Auf `0025667977` wurde der Job E2E 2/2 abgebrochen. Bitte die Ursache klären, statt nur neu zu starten, denn die Karte ist der Kern von 143. Dauert das länger, 143 vorerst herausnehmen, damit 219 zum Nutzer kommt.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
 - **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
 - **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
