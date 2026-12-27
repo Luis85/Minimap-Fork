@@ -690,7 +690,7 @@
     {
       "id": "CI-1",
       "severity": "P2",
-      "title": "Eine neue Datei ist kurz halb geschrieben lesbar; ein Test der CI scheitert daran gelegentlich",
+      "title": "Genau beim Anlegen gilt die Board-Konfiguration kurz als ungültig; ein Test der CI scheitert daran gelegentlich",
       "state": "in Arbeit",
       "rule": "Tests sind verlässlich",
       "owner": "leitung"
@@ -2030,7 +2030,7 @@
       "Einstellungen mit Rechten und die Nacharbeit zur Geräte-Kopplung sind geliefert und werden geprüft."
     ],
     "stuck": [
-      "Ein CI-Job ist an einem Test gescheitert, der eine neue Datei halb geschrieben las. Er läuft noch einmal.",
+      "Ein CI-Job scheiterte, weil Minimap eine Datei genau beim Anlegen kurz für ungültig hielt. Er läuft noch einmal, die Behebung folgt.",
       "Protokoll der Geräte und Bildschirmfotos für Agenten brauchen noch Nacharbeit.",
       "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
     ]
