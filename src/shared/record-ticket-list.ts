@@ -8,7 +8,9 @@ function quoteBlock(lines: string[], start: number) {
   let depth = Infinity
   for (let i = start; i < lines.length; i++) {
     const row: number[] = []
-    marker.lastIndex = 0
+    // Der äußere Listeneinzug kann mehr als drei Spalten belegen. Eigene Codezeilen
+    // sind im Layout bereits maskiert. Im Zitat bleibt der weitere Einzug erhalten.
+    marker.lastIndex = Math.max(0, lines[i]!.search(/\S/))
     while (marker.test(lines[i]!)) row.push(marker.lastIndex)
     if (!row.length) break
     offsets.push(row)
