@@ -19,6 +19,7 @@
  *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
+import { createStateSource } from '../page/state-source'
 import * as v from 'valibot'
 import {
   clientTokenRowsIn,
@@ -192,7 +193,10 @@ export function composeAgentApiWiring(
         .filter((entry) => sameFolder(entry.environment, environment, platform))
         .map(({ clientId }) => clientId)
   })
-  const devices = journal && api.deviceFile && createDevices({ file: api.deviceFile, journal, now, log: api.log })
+  const devices =
+    journal &&
+    api.deviceFile &&
+    createDevices({ file: api.deviceFile, journal, now, log: api.log, changes: createStateSource() })
   // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
   void devices?.start()
   // Der Abschnitt „Journal“ der Fenster liest neu.

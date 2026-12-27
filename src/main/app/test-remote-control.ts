@@ -1,3 +1,4 @@
+import { createStateSource } from '../page/state-source'
 import { remoteText } from '../../shared/i18n/remote'
 import { randomUUID } from 'node:crypto'
 import { app, BrowserWindow } from 'electron'
@@ -14,7 +15,8 @@ function probeDevices() {
     file: { read: async () => [], write: async () => ok, moveOld: async () => 'none' },
     journal: { give: () => ok, take: () => {}, owes: () => false, devices: () => new Map() },
     now: Date.now,
-    log: { warn: () => {}, error: () => {} }
+    log: { warn: () => {}, error: () => {} },
+    changes: createStateSource()
   })
 }
 

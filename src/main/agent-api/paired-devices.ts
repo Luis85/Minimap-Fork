@@ -30,8 +30,8 @@ import {
 } from '../../shared/agent-api/devices'
 import type { GrantFact } from '../../shared/agent-api/grant-journal'
 import { createSerially } from '../../shared/util/serially'
-import { createStateSource } from '../page/state-source'
 import type { DeviceFile, OldDevices, StoredDevice } from '../ports/devices'
+import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { PairedDevice, PairedDevices } from '../ports/remote-control'
 import type { GrantJournal } from './grant-journal'
@@ -53,6 +53,8 @@ interface DeviceParts {
   journal: Pick<GrantJournal, 'give' | 'take' | 'owes' | 'devices'>
   now: () => number
   log: Pick<Logger, 'warn' | 'error'>
+  /** Wer hört, dass sich ein Gerät änderte: die eine Form der Zustandsquellen, vom Zusammenbau. */
+  changes: { on(listener: () => void): Disposable; emit(): void }
 }
 
 const ok = { ok: true } as const
@@ -88,7 +90,7 @@ function pairsAgain(old: OldDevices | undefined, stand: Stand): boolean {
   return old === 'now' || old === 'failed'
 }
 
-export function createDevices({ file, journal, now, log }: DeviceParts) {
+export function createDevices({ file, journal, now, log, changes }: DeviceParts) {
   let devices: readonly StoredDevice[] = []
   let notices: readonly DeviceNotice[] = []
   let old: OldDevices | undefined
@@ -109,7 +111,6 @@ export function createDevices({ file, journal, now, log }: DeviceParts) {
   let hadEntries = false
   /** Jedes Gerät, das in diesem Lauf galt; seine Zeile steht im Journal. */
   const known = new Set<string>()
-  const changes = createStateSource<[]>()
   const inOrder = createSerially()
 
   const active = () => devices.filter(({ until }) => now() < until)

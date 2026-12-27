@@ -2,6 +2,7 @@
  * Die gekoppelten Geräte über einem echten Journal der Erteilungen im Speicher (agenten-zugriff/59) und das echte Tor
  * davor, wie die Route eines Fensters es fragt.
  */
+import { createStateSource } from '@src/main/page/state-source'
 import { vi } from 'vitest'
 import { createAgentApiGate, createDevices, createGrantJournal, createRemoteCertificate } from '@src/main/agent-api'
 import type { Devices, RemoteCertificate } from '@src/main/agent-api'
@@ -27,7 +28,7 @@ export function deviceStock({
 } = {}) {
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const journal = createGrantJournal({ file: entries, now, platform: 'posix', log })
-  const devices = createDevices({ file, journal, now, log })
+  const devices = createDevices({ file, journal, now, log, changes: createStateSource() })
   const certificate = createRemoteCertificate({
     ...{ file: known, journal, log },
     devicesNamed: devices.named,
