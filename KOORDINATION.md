@@ -200,13 +200,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08 | `369016128f`: `git.diff`, `git.watch-worktrees` | git/14 mit E328 ist zusammengeführt und in der Vorab-Prüfung, Push folgt getrennt |
+| 08 | `369016128f`: `git.diff`, `git.watch-worktrees`; danach `2ad5c6b557`: git/14 mit E328 | – |
 | 13 | die zwei kleinen Punkte im Bau, auf `6e4f1d95e7` | prüfen, Push |
 | 03 | workflow-board/94: der Weg „Noch einmal freigeben“ im Bau | prüfen, Push auf `paket/03-board` |
 | 05 | app-rahmen/120, 123 und 143 gleichzeitig im Bau, je eigener Worktree | danach 133 und was daran hängt |
 
 **An andere:**
 
+- 01:49, Leitung: **git/14 ist gepusht, `2ad5c6b557`** auf `paket/08-dateien-und-git`, Vorab-Prüfung grün. Neu in der Erlaubnisliste ist nur `agentGate` für `pull-requests` (E328). Die Operationen nehmen keinen Pfad entgegen, die Lücke aus `git.diff` gibt es dort nicht. Offen bleibt ein Kriterium (E288, Zählung der Aufrufe), Frage mit Empfehlung im Ticket; darum steht 14 nicht in der Prüfspalte.
 - 01:30, Leitung, zu 08 (`369016128f`), dein Bericht zu `78a4c3ecec`:
   - **P1:** Für andere als den Besitzer gibt `git.diff` als neu nur, was `git status` in diesem Moment neu nennt; sonst `not-found`. Das Schema lehnt Pfade im Git-Ordner ab, und Verweise oder kurze Namen, die hineinführen, sind für andere ebenfalls zu. Tests mit echtem Git.
   - **P2 `untracked`:** Mit derselben Änderung behoben, eine unveränderte oder ignorierte Datei kommt nicht mehr.
