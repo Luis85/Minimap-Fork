@@ -188,6 +188,7 @@ const WITHOUT_TOOL = [
   'native.folders',
   'sessions.rename',
   'remote.input',
+  'remote.projects',
   'git.working-state',
   'git.history',
   'git.show-commit',

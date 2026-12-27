@@ -2,18 +2,24 @@ import * as v from 'valibot'
 import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
+import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteRefused, remoteView } from '@src/shared/remote'
 
 const target = { session: 's', sequence: 10 }
 const send = (input: unknown) => v.safeParse(remoteInput.input, input)
 
-it('beschränkt die beiden Terminaloperationen auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
-  expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([remoteScreen, remoteInput])
-  for (const operation of [remoteScreen, remoteInput]) {
+it('beschränkt Terminal und offene Projekte auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
+  expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([
+    remoteScreen,
+    remoteInput,
+    remoteProjects
+  ])
+  for (const operation of [remoteScreen, remoteInput, remoteProjects]) {
     expect(isMcpTool(operation)).toBe(false)
     expect(traitsOf(operation).stability).toBe('experimental')
-    expect(Object.keys(operation.reasons)).toEqual(remoteRefused.entries.reason.options)
+    if (operation !== remoteProjects)
+      expect(Object.keys(operation.reasons)).toEqual(remoteRefused.entries.reason.options)
   }
 })
 
