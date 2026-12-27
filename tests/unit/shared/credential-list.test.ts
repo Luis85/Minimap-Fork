@@ -102,6 +102,11 @@ it('nennt, was in einem Ordner liegen müsste, damit sein Verschieben etwas aus 
   expect(names('app')).toEqual([[['web', 'geheim', 'x'], ['geheim']], [['x']]])
   expect(names('app/web')).toEqual([[['geheim']]])
   expect(names('web')).toEqual([])
+  // Ab einem Worktree darin zählt jedes Pfadmuster ganz, eine Ausnahme und ein bloßer Name nie.
+  const { inProject } = credentialList({ patterns: ['app/geheim/', '.env'], exceptions: ['app/x'] })
+  expect(inProject.map((rest) => rest.map((fits) => ['app', 'geheim', 'x', '.env'].filter(fits)))).toEqual([
+    [['app'], ['geheim']]
+  ])
 })
 
 it('ohne Pfad in der Liste hängt keine Antwort am Projekt', () => {

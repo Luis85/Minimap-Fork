@@ -126,10 +126,21 @@ export interface KnowsDataFolder {
   /**
    * Derselbe Port für jemanden, dem nicht jeder Ort offen steht (M2-68): Er löst einmal auf, fragt `closed` nach genau
    * diesem wirklichen Ziel und handelt genau dort. Was zu ist, ist `outside`. Aufrufer nehmen `agentView`. Wie weit
-   * das je System trägt, steht am Adapter (`adapters/node-files/door.ts`).
+   * das je System trägt, steht am Adapter (`adapters/node-files/door.ts`). Trägt der Port schon eine Regel, gelten beide,
+   * und `projects` sind weitere Projekte, ab denen die erste misst (`bothClosed`).
    */
-  guarded?(closed: ClosedAt): object
+  guarded?(closed: ClosedAt, projects?: readonly string[]): object
 }
+
+/**
+ * Zwei Regeln hintereinander: Zu ist, was eine sperrt, und der Grund der ersten geht vor. Die erste misst dazu ab
+ * `projects`, in derselben Frage: Eine Ausnahme als Pfad gilt ab jedem Projekt, zwei Antworten mit ODER sperrten sie.
+ */
+export const bothClosed =
+  (first: ClosedAt | undefined, second: ClosedAt, projects: readonly string[] = []): ClosedAt =>
+  async (path, options = {}) =>
+    (await first?.(path, { ...options, projects: [...(options.projects ?? []), ...projects] })) ||
+    second(path, options)
 
 /**
  * Ein Ausschnitt des Ports (`Pick`, `CoreFields`), der die Regel mitnimmt, muss auch `guarded` mitnehmen: Allein fragte

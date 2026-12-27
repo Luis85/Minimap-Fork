@@ -26,6 +26,7 @@ function setup() {
     places: {
       isCheckout: async () => false,
       holds: async () => false,
+      checkoutHolds: async () => false,
       async linksIn(folder) {
         const prefix = folder + '/'
         return [...links.keys()]

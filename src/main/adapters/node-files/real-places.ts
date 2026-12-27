@@ -98,8 +98,30 @@ async function holds(folder: string, [first, ...rest]: readonly ((name: string) 
   }
 }
 
+/** Der Ordner und alle darin, bis zum ersten Treffer. */
+async function checkoutBelow(folder: string, lists: Parameters<RealPlaces['checkoutHolds']>[1]): Promise<boolean> {
+  try {
+    const entries = await readdir(folder, { withFileTypes: true })
+    if (entries.some(({ name }) => name.toLowerCase() === '.git'))
+      for (const names of lists) if (await holds(folder, names)) return true
+    for (const entry of entries)
+      if (entry.isDirectory() && (await checkoutBelow(join(folder, entry.name), lists))) return true
+    return false
+  } catch (error) {
+    return !isMissing(error)
+  }
+}
+
 export const realPlaces: RealPlaces = {
   holds,
+  async checkoutHolds(folder, lists) {
+    if (lists.length === 0) return false
+    try {
+      return (await lstat(folder)).isDirectory() && (await checkoutBelow(folder, lists))
+    } catch (error) {
+      return !isMissing(error)
+    }
+  },
   isCheckout: (folder) =>
     lstat(`${folder}/.git`).then(
       () => true,

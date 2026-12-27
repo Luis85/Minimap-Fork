@@ -30,8 +30,8 @@ function limitedText(text: string, separator: string): InspectionText {
  */
 export async function workingText(top: string, file: string, sources: GitBarSources) {
   if (!isRelativeInside(file) || file.endsWith('/')) return undefined
-  const { whole, closed } = viewOf(sources)
-  const read = (whole && sources.readInside) || readingFiles(sources.files, closed).readTextInside
+  const view = viewOf(sources)
+  const read = (view.whole && sources.readInside) || readingFiles(sources.files, view).readTextInside
   return read?.(top, file, MAX_PATCH_BYTES)
 }
 

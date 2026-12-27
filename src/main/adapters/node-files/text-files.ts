@@ -5,6 +5,7 @@
  * zusammen. Wem nicht jeder Ort offen steht, der bekommt dieselben Methoden durch eine andere Tür (`guarded`, `door.ts`).
  */
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
+import { bothClosed } from '../../ports/data-folder'
 import type { EnvironmentFiles, UpdateChange, UpdateOptions } from '../../ports/environment-files'
 import { childNames } from './child-names'
 import { guardedDoor, openDoor, type Door } from './door'
@@ -49,8 +50,7 @@ export function filesThrough(door: Door): EnvironmentFiles {
     folderAt: (path) => folderSeenAt(door, path),
     hash: { sha1OfBytes, sha256OfText },
     // Wer schon eine Regel trägt, wird sie nicht los: Es gelten beide, und der Grund der ersten bleibt.
-    guarded: (closed) =>
-      filesThrough(guardedDoor(async (...asked) => (await door.closed?.(...asked)) || closed(...asked)))
+    guarded: (closed, projects) => filesThrough(guardedDoor(bothClosed(door.closed, closed, projects)))
   }
   return files
 }
