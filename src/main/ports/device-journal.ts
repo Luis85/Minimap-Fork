@@ -12,8 +12,10 @@ export type DeviceOperation = (typeof DEVICE_OPERATIONS)[number]
 export interface DeviceJournal {
   /** Jeder Aufruf einer gültigen Kopplung, auch ein lesender. Keine Zeile im Protokoll. */
   seen(id: string): void
-  /** Nur die Kennung vom Handy und das Ergebniswort, nie die Eingabe. */
+  /** Nur die dauerhafte Sessionkennung und das Ergebniswort, nie die Eingabe. */
   record(id: string, operation: DeviceOperation, session: string | undefined, result: string): void
   /** Millisekunden seit 1970. `acted` zählt nur erfolgreiche Handlungen. */
-  read(id: string): Promise<{ seen?: number; acted?: number }>
+  read(id: string): Promise<{ seen?: number; acted?: number; unavailable?: true }>
+  /** Vor dem Beenden auch ausstehende Gruppen abschließen. */
+  save?(): Promise<void>
 }

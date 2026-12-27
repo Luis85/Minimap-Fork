@@ -19,6 +19,8 @@ export interface DeviceTargets {
     | Promise<import('../../shared/remote').RemoteProject[]>
   allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
   terminal?: import('./device-terminal').DeviceTerminal
+  /** Nur für das Protokoll im Kern, nie für die Antwort ans Gerät. */
+  sessionId?(id: string): string | undefined
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

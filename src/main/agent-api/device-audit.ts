@@ -28,7 +28,7 @@ export function deviceAudit(
     capture(input: unknown) {
       if (operation === 'sessions.start') return
       const entry = v.safeParse(target, input)
-      if (entry.success && targets.session(entry.output.session)) key = entry.output.session
+      if (entry.success) key = targets.sessionId?.(entry.output.session)
     },
     expired() {
       if (recorded) return
@@ -41,7 +41,7 @@ export function deviceAudit(
       const result = 'value' in answer ? answer.value : undefined
       if (operation === 'sessions.start') {
         const created = v.safeParse(started, result)
-        if (created.success) key = created.output.row.id
+        if (created.success) key = targets.sessionId?.(created.output.row.id)
       }
       journal.record(id, operation, key, problem(answer) ?? problem(result) ?? 'ok')
     }
