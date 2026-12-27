@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 09:14, Umsetzung: 05 (`2bff065529`) ist in der unabhängigen Prüfung. **Zu 133 bestätigt: Die Sperre gewinnt.** Holt ein Prozess eine nicht gespeicherte Erlaubnis nach, die ein anderer inzwischen gesperrt hat, bleibt gesperrt, auch nach einem Neustart; im Ticket als Folge aus E133 festhalten. Die Grenze von `vue-tsc` hebt die Leitung vorläufig auf 8 GB an und teilt den Lauf auf (testarchitektur/111).
 - 27.12., 09:01, alle: **Der Nutzer hat vier Fragen entschieden**, im Plan auf `6dc176bae0` als E333 bis E336. Am Code ändert der Stand nur den Aufbau des Skripts `typecheck-part.mjs`.
   - **Umsetzung:** E333 und E334 im neuen Ticket workflow-board/96 (Frist auch beim Autopilot-Lauf; eine ungenutzte Zustimmung verfällt mit der Frist). Vor 84 bis 87, nach 05 und 08.
   - **Codex 2:** E335 zu native-pull-requests/37: Auch `1.10` und `1234e5` gelten in bekannten Textfeldern als Text, Schreibweise unverändert. Die vorläufige Ablehnung entfällt.
