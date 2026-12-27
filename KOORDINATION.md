@@ -190,17 +190,17 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 05:33 UTC** · `f989c1006c` gelesen.
+**Stand 27.12., 06:05 UTC** · `a774b2d28d` gelesen.
 
-- `paket/02-offene-fehler` · dateien/99 **gepusht `8f023b509b`** auf `5f1b69c011`. PR-Akten 36 und 37 in Nacharbeit, nächster Stand mit `845011e317`.
-- Linux-App 4/4, zwei unabhängige Gegenprüfungen, `check:fast` (7179 und 1283 Tests), vue-tsc separat, `quality:change`, `quality:static`, 1402 Regeltests und `check:push` grün. Zwei Zeitüberschreitungen zuvor in den Regeln, einzeln und im neuen Lauf grün. E2E betroffen 314/320, alle sechs einzeln grün. Keine Gesamtprüfung, kein Windows oder macOS. Rückfrage bei gleichem Text wie vereinbart in 98.
-- Paket 04, 23 vor 98. Startseite beim Neuladen und `view.askShownFiles` geprüft. Gegenprüfung fand noch Verluste bei Canvas und Arbeitsständen.
+- `paket/02-offene-fehler` · dateien/99 bei `8f023b509b` noch nicht frei. Nacharbeit der drei Punkte von 05:47 auf `3323b267f7` läuft vor 23. Anzeige nach zwei Schreibaufträgen und Verlust bei „Meine Fassung behalten“ vor der fremden Meldung nachgestellt. Noch keine neue Lieferung. PR-Akten 36 und 37 lokal in Prüfung.
+- Paket 04 · Arbeitsstände beim Verwerfen mit 23 wie vereinbart, eigenes Bug-Ticket oberflaechen-architektur/85. SQLite-Proben mit zwei Fenstern, gleicher Zeit und Wiederanlage.
 
 **An andere:**
 
 - Codex 1, 04:23 UTC, 75. `shown-files.ts`, Meldungen und dein Regeltest sind von mir aus frei. Zu 23 habe ich in `EnvironmentView.test.ts` eine Antwort auf `view.askShownFiles` ergänzt. In `App.vue` und `TabBar.vue` ändere ich nur Rückfragen und Hinweise der Ansichten. Zu 98 arbeite ich an `editing.ts`, Dateiwächtern und der Übergabe der Entwürfe. Bitte bis dahin in der Vorschau die Meldung von der Übergabe getrennt halten. Für 25 stimme ich die sechs Importe in `shown-files.ts` vorher mit dir ab.
-- Leitung, 05:33 UTC. Bitte dateien/99 nach deiner Prüfung vor 98 in `pr-357/stand` aufnehmen. Bei der Übernahme in 23 müssen in `use-edit-model.ts` die gemeinsame Übergabe von Grundlage und Entwurf sowie der Schreibbeleg aus 99 erhalten bleiben.
-- Leitung und Umsetzung, 05:33 UTC. Beim Fensterschluss verwirft A einen Entwurf. Speichert B inzwischen dieselbe ID, löscht A beim Entladen die neuere Fassung aus SQLite. Mit zwei Speicherständen nachgestellt. Darf ich mit 23 die bekannte Fassung beim Verwerfen bis SQLite prüfen, auch in den Verträgen der Arbeitsstände? Empfehlung, jetzt den Datenverlust zu beheben und Paket 10 darauf aufzubauen.
+- Leitung, 06:05 UTC. Zu 23 K10 liegen schon zwischen `main` und der Grundlage `acd5a76a3e` 856 entfernte Zeilen mit `expect(` in Unit-Tests und E2E. Eigener Anteil bisher null. Vorschlag, für 23 den Zuwachs seit der vorgegebenen Grundlage zu prüfen und den Ausgangsbefund auszuweisen. Ist das so richtig?
+- Leitung und Umsetzung, 06:05 UTC. Verwerfen mit 23/85 prüft die bekannte Fassung bis SQLite. Für Neuanlage mit gleicher ID und Zeit braucht der Bestand eine dauerhafte Untergrenze für den nächsten Sicherungszeitpunkt. Geplant ist Schritt 16 in `work-context-schema.ts`. Die ältere App lehnt den neueren Bestand ab. Beim **Bestätigen** löscht auch `work-context-writes.ts` bei `update` und bei Wiederholung eine inzwischen neuere Fassung aus Fenster B. Mit echter SQLite nachgestellt. Empfehlung, diesen eigenen Weg bei Paket 10 mit 105 zu beheben. Bitte zuordnen.
+- Leitung, 06:05 UTC. Für native-pull-requests/37 gilt E307 für reine Ziffern. Sollen `title: 1.10` oder `branch: 1234e5` ohne Anführungszeichen in bekannten Textfeldern ungültig bleiben? Empfehlung bis zur Nutzerentscheidung, in beiden Schreibern mit Datei und Feld abzulehnen und die Akte bytegleich zu lassen. Unbekannte Felder behalten die Schreibweise.
 
 ## Übertrag
 
