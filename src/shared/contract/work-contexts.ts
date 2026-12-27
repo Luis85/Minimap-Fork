@@ -104,6 +104,11 @@ const draft = v.object({
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   /**
+   * Das vorige Sichern desselben Entwurfs, dessen Antwort noch fehlt: Steht genau das in der Zeile, ist es die eigene
+   * Fassung und wird trotz abweichendem `known` überschrieben (native-agent-sessions/118).
+   */
+  pending: v.optional(v.object({ title: v.optional(title), changes })),
+  /**
    * Vom Ende der Seite, die keine Antwort mehr hört: Statt `stale` steht der Entwurf danach unter dieser neuen ID, außer
    * er steht schon genau so in der Zeile oder ist bestätigt (native-agent-sessions/118).
    */

@@ -107,6 +107,9 @@ export function rebase(draft: LocalDraft, sent: LocalDraft, outcome: Outcome, op
 /** Ob es nichts mehr zu bestätigen gibt. */
 export const isEmpty = (draft: LocalDraft) => draft.changes.length === 0 && draft.title === undefined
 
+/** Der Text eines Entwurfs ohne Kennungen, wie der Bestand ihn mit einer Zeile vergleicht. */
+export const textOf = ({ title, changes }: LocalDraft) => ({ ...(title !== undefined && { title }), changes })
+
 type Kept = Pick<LocalDraft, 'changes'> & { title?: string | undefined }
 
 /** Steht alles aus `draft` genau so in der gesicherten Zeile `row`? */

@@ -120,6 +120,7 @@ export interface WorkContextChange {
 
 export type DraftInput = Omit<WorkContextDraftState, 'saved'> & {
   known?: number | undefined
+  pending?: Pick<WorkContextDraftState, 'title' | 'changes'> | undefined
   fallbackId?: string | undefined
 }
 
@@ -258,6 +259,10 @@ const draftInput = v.object({
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Das eigene vorige Sichern ohne Antwort: Steht genau das in der Zeile, wird es überschrieben (118). */
+  pending: v.optional(
+    v.object({ title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))), changes: changeList })
+  ),
   /** Weicht der Stand ab, geht der Entwurf unter diese neue ID, statt abgewiesen zu werden (118). */
   fallbackId: v.optional(idSchema)
 })

@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { DRAFT_DELAY_MS, LEAVE_SAVE_MS } from '@src/renderer/src/stores/work-context-drafts'
 import { added, close, delaySave, endPage, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
 
 beforeEach(() => void vi.useFakeTimers())
@@ -158,18 +159,107 @@ it('endet die Seite, während das Sichern noch läuft, entsteht der Entwurf nich
   expect(await world.texts()).toEqual([['eins']])
 })
 
-it('endet sie, während die Bestätigung noch läuft, entsteht das Bestätigte nicht noch einmal als Entwurf', async () => {
-  const world = await twoWindows()
-  const { id, first, texts, entries } = world
-  first.change(id, 1, added('eins'))
-  await saved()
-  first.change(id, 1, added('zwei'))
-  void first.commit(id)
-  await vi.advanceTimersByTimeAsync(0)
-  await endPage(world, first)
-  expect(await entries()).toEqual(['eins', 'zwei'])
-  expect(await texts()).toEqual([])
+it('sichert ein anderes Fenster denselben Text noch einmal, verschwindet er beim Verwerfen trotzdem', async () => {
+  const resaves: ((world: Awaited<ReturnType<typeof twoWindows>>) => Promise<unknown>)[] = [
+    async ({ id, first }) => {
+      const third = openWindow()
+      third.change(id, 1, added('anderer'))
+      await saved()
+      await first.loadStored(id)
+      expect(await first.adopt(id, third.drafts[id]!.id)).toBe(true)
+      await third.discard(id)
+    },
+    async ({ id, api, first }) => {
+      api.answer(workContexts.update, () => ({ reason: 'busy' }))
+      expect(await first.commit(id)).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(0)
+    },
+    async (world) => endPage(world, world.first)
+  ]
+  for (const resave of resaves) {
+    const world = await twoWindows()
+    const { id, api, first, second, adopt, texts } = world
+    first.change(id, 1, added('eins'))
+    await saved()
+    await adopt(second)
+    vi.mocked(api.workContexts.saveDraft).mockClear()
+    await resave(world)
+    expect(api.workContexts.saveDraft).toHaveBeenCalled()
+    expect(await second.discard(id)).toBe(true)
+    expect(second.newer).toEqual([])
+    expect(await texts()).toEqual([])
+  }
 })
+
+it('endet die Seite nach weiterem Tippen neben einem laufenden Sichern, steht nur die Endfassung da', async () => {
+  const world = await twoWindows()
+  const { id, first, texts } = world
+  const entry = added('Zwischenstand')
+  first.change(id, 1, entry)
+  delaySave(world)
+  await saved()
+  first.change(id, 1, { kind: 'edit', id: entry.entry.id, text: 'Endfassung' })
+  await endPage(world, first)
+  expect(await texts()).toEqual([['Endfassung']])
+})
+
+it('schrieb ein anderes Fenster das laufende Sichern schon weiter, bleiben beim Ende beide Fassungen', async () => {
+  const world = await twoWindows()
+  const { id, first, second, adopt, texts } = world
+  first.change(id, 1, added('eins'))
+  delaySave(world)
+  await saved()
+  await adopt(second)
+  second.change(id, 1, added('zwei'))
+  await saved()
+  first.change(id, 1, added('drei'))
+  await endPage(world, first)
+  expect((await texts()).toSorted()).toEqual([
+    ['eins', 'drei'],
+    ['eins', 'zwei']
+  ])
+})
+
+it('bleibt die Antwort auf ein Sichern lange aus, sichert das nächste in dieselbe Zeile', async () => {
+  const world = await twoWindows()
+  const { id, first, texts } = world
+  first.change(id, 1, added('eins'))
+  const arrive = delaySave(world)
+  await saved()
+  const { id: row } = first.drafts[id]!
+  first.change(id, 1, added('zwei'))
+  await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS + LEAVE_SAVE_MS)
+  expect(await texts()).toEqual([['eins', 'zwei']])
+  // Die überholte Antwort nimmt dem Fenster seinen neueren Stand nicht.
+  await arrive()
+  first.change(id, 1, added('drei'))
+  await saved()
+  expect(first.drafts[id]!.id).toBe(row)
+  expect(await texts()).toEqual([['eins', 'zwei', 'drei']])
+})
+
+it.each([true, false])(
+  'endet sie, während die Bestätigung noch läuft, entsteht das Bestätigte nicht noch einmal als Entwurf (vorher gesichert: %s)',
+  async (isSavedBefore) => {
+    const world = await twoWindows()
+    const { id, api, first, texts, entries } = world
+    first.change(id, 1, added('eins'))
+    if (isSavedBefore) await saved()
+    first.change(id, 1, added('zwei'))
+    // Der Bestand schreibt; die Antwort erreicht die Seite nicht mehr.
+    const confirm = vi.mocked(api.workContexts.update).getMockImplementation()!
+    api.answer(workContexts.update, (request) => {
+      void confirm(request)
+      return new Promise(() => undefined)
+    })
+    void first.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(await entries()).toEqual(['eins', 'zwei'])
+    await endPage(world, first)
+    expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
+    expect(await texts()).toEqual([])
+  }
+)
 
 it('schließt ein Fenster nach dem Verwerfen, entsteht nichts neu', async () => {
   const { id, first, texts } = await twoWindows()
