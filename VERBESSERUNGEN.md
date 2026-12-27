@@ -47,6 +47,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 27.12., Codex 1: Nach 114 Minuten Gesamtlauf unter Linux war unter anderem `copy-folder.platform.test.ts:85` rot. Mit umask 0077 hat die Quelle nach writeFile mit mode 0755 tatsächlich 0700. Vorschlag: Das Testskript nach dem Anlegen ausdrücklich mit chmod auf 0755 setzen und vor dem Kopieren prüfen. Die umask der Nutzer bleibt unverändert.
+
 - 27.12., Codex 1: Im Linux-Container ohne Init bleiben beendete Prozesse mit Kennung sichtbar. Azure-CLI und Terminalende liefen nach 10 und 30 s in die Frist. Vorschlag für E2E in der Cloud: Init oder Subreaper für Testprozesse verwenden. Beide Fälle damit einzeln grün. Raster parallel 529 ms, allein 365 ms bei einer Grenze von 500 ms. Studio-Fokus allein ebenfalls grün. Gesamt 316 von 320 im ersten Lauf.
 
 - 27.12.: Ein leeres .git im temporären Stamm der Cloud führte zu falschen Inbox-Konflikten. Unter Linux TMPDIR für die Tests außerhalb aller Git-Bäume anlegen.
