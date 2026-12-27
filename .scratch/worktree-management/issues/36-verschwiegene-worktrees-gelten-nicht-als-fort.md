@@ -27,7 +27,7 @@ Stellen, die heute aus dem Fehlen schließen: `src/main/git/squash-branch.ts` (B
   - Prüfung: critical · Test je Stelle aus der Liste oben · manual
   - Beleg: test · npx vitest run hidden worktrees/events work-begun: echtes Git mit verschwiegenem Eintrag für `branch -d`, Squash, `prune`, „Erneut versuchen“, Abbrechen, Verwerfen, dazu Beobachter und `worktrees.removed`; bestanden, 24 Fälle scheitern, wenn die Prüfung immer „vollständig“ sagt · 0b17a2a7b
   - Beleg: test · npx vitest run hidden-branch-actions worktree-memory worktree-watch.hidden: echtes Git, Git-Leiste mit `branch -d`, `branch -D` und `switch`; entfernt, neu angelegt und verschwiegen; bestanden, 6 und 2 Fälle scheitern ohne die Änderung · 6925af40f
-  - Beleg: test · npx vitest run hidden-worktree pull-workspace git-launch git-environment git-terminal, echtes Git 2.56.1: Auch die Pflege, die Git nach einem Abruf selbst anstößt, nimmt den Eintrag nicht mit; 2 Fälle scheitern ohne die Änderung · @@
+  - Beleg: test · npx vitest run hidden-worktree pull-workspace git-launch git-environment git-terminal, echtes Git 2.56.1: Auch die Pflege, die Git nach einem Abruf selbst anstößt, nimmt den Eintrag nicht mit; 2 Fälle scheitern ohne die Änderung · 0736a8be6
 - [x] Ist die Liste unvollständig, gilt ein Branch nicht als „nirgends ausgecheckt“: Commits, Merges und Arbeitsordner für Pull Requests und Workflows lehnen ab, statt an anderer Stelle zu schreiben. Steht der gesuchte Worktree in der Liste, geht alles weiter.
   - Prüfung: critical · Test je Stelle · manual
   - Beleg: test · npx vitest run hidden pull-workspace: vorhandener Branch, Worktree des Tickets, lokaler Merge, persönliche Kopie und Arbeitsordner eines Laufs lehnen ab; steht der gesuchte in der Liste, geht es weiter · 0b17a2a7b
