@@ -2,23 +2,25 @@
 import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { handoffSections, renderMessageMarkdown } from '../../preview/markdown-message'
+import { messagePreview } from '../../agent-inbox/lists'
+import { handoffSections, messageReferences, renderMessageMarkdown } from '../../preview/markdown-message'
 import MarkdownView from '../preview/MarkdownView.vue'
 const props = defineProps<{ message: InboxMessage }>()
 const emit = defineEmits<{ follow: [event: MouseEvent] }>()
 const t = useMessages()
 const words = computed(() => t.value.inbox.chatWrites)
-const sections = computed(() =>
-  handoffSections(props.message.body).map((section) => ({
-    title: section.title,
-    html: renderMessageMarkdown(section.body, currentLanguage())
+const sections = computed(() => {
+  const references = messageReferences(props.message.body)
+  return handoffSections(props.message.body).map((section) => ({
+    title: section.title.length > 256 ? section.title : messagePreview(section.title) || section.title,
+    html: renderMessageMarkdown(section.body, currentLanguage(), references)
   }))
-)
+})
 const html = computed(() => renderMessageMarkdown(props.message.body, currentLanguage()))
 </script>
 <template>
   <details v-if="message.kind === 'handoff'" class="handoff">
-    <summary>{{ t.inbox.kinds.handoff }} · {{ message.body.replace(/^#+/, '').slice(0, 90) }}</summary>
+    <summary>{{ t.inbox.kinds.handoff }} · {{ messagePreview(message.body).slice(0, 90) }}</summary>
     <template v-for="(section, index) in sections" :key="index">
       <details v-if="section.title" :open="index === 0 || index === sections.length - 1">
         <summary>{{ section.title }}</summary>
@@ -66,7 +68,13 @@ const html = computed(() => renderMessageMarkdown(props.message.body, currentLan
   margin-bottom: 0;
 }
 
+.written,
+.handoff {
+  min-width: 0;
+  max-width: 100%;
+}
 .handoff summary {
+  overflow-wrap: anywhere;
   cursor: pointer;
   padding: 6px 0;
 }

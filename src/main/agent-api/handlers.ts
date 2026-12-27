@@ -1,3 +1,5 @@
+import { preflightHandlers } from './sessions/preflight'
+import { turnHandlers } from './sessions/turns'
 import { sessionCommands } from './sessions/commands'
 /**
  * Das Register der Handler (agenten-zugriff/14): je Operation des Kerns (`KERNEL_OPERATIONS`) genau ein Handler.
@@ -73,6 +75,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
   return {
     ...sessionHandlers(parts.sessionReaders),
     ...sessionCommands(parts.sessionReaders),
+    ...turnHandlers(parts.sessionReaders),
+    ...preflightHandlers(parts.sessionReaders),
     ...viewHandlers(parts),
     ...showHandlers(parts),
     ...ecsHandlers(parts),

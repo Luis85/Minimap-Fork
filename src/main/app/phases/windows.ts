@@ -149,13 +149,25 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     {
       endpoint: base.mcpEndpoint,
       sessionReaders: {
+        list: (root) => late.get('sessions').environmentList(root),
+        onList: (root, notify) => late.get('sessions').onList(root, notify),
+        overviews: () => late.get('sessions').sessionOverviews(),
+        native: () => late.get('nativeSessions'),
+        files,
         commands: {
           start: (...args) => late.get('sessionCommands').start(...args),
           edit: (...args) => late.get('sessionCommands').edit(...args)
         },
         register: core.sessionRegister,
         lookup: (root, id) =>
-          lookupSession(core.sessionRegister, late.get('nativeSessions').overview, late.get('sessions'), root, id),
+          lookupSession(
+            core.sessionRegister,
+            late.get('nativeSessions').overview,
+            late.get('sessions'),
+            root,
+            id,
+            (error) => log.error('sessions:list', error)
+          ),
         hidden: () => late.get('sessions').hiddenSessionIds(),
         async refresh(root) {
           late.get('nativeSessions').overview.list(root)

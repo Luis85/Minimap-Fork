@@ -11,9 +11,9 @@ async function show() {
   const question = {
     from: 'agent:tester',
     to: ['human:owner'],
-    question: { reason: 'Grund', recommendation: 'Bevorzugt A', waiting: ['Prüfer'], options: ['A', 'B'] }
+    question: { reason: 'Grund', recommendation: 'Bevorzugt **A**', waiting: ['Prüfer'], options: ['A', 'B'] }
   }
-  const first = message(1, question)
+  const first = message(1, { ...question, body: '**Freigabe** für `test.ts`?' })
   const second = message(2, { ...question, kind: 'decision_request' })
   const answer = vi.fn().mockResolvedValue({ ok: true, id: message(3).id })
   const { wrapper, pinia, api } = mountWithApp(InboxView, {
@@ -30,7 +30,7 @@ afterEach(() => mounted?.unmount())
 describe('Aktionen derselben Unterhaltung', () => {
   it('springt nur nach ausdrücklichem Weiter zur zweiten Frage und lässt ihre Entscheidung offen', async () => {
     const { wrapper, one, two, first, second, answer, attention } = await show()
-    expect(one.text()).toContain('Bevorzugt A')
+    expect(one.get('dd strong').text()).toBe('A')
     await one.findAll('.options input')[2]!.setValue()
     expect(one.get('.ask-actions>button').attributes('disabled')).toBeDefined()
     await one.get('textarea').setValue('Eigener Vorschlag')
@@ -51,6 +51,8 @@ describe('Aktionen derselben Unterhaltung', () => {
     const { wrapper, one, first, answer, attention } = await show()
     await one.get('.question-menu button').trigger('click')
     const dialog = wrapper.get('.question-action-dialog')
+    expect(dialog.get('.question-context strong').text()).toBe('Freigabe')
+    expect(dialog.get('.question-context code').text()).toBe('test.ts')
     await dialog.get('textarea').setValue('Was meinst du?')
     await dialog.get('form').trigger('submit')
     await flushPromises()

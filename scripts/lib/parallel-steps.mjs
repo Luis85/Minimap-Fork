@@ -25,11 +25,12 @@ export function projectChecks(node, root, { incremental }) {
   const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc')
   const vueTsc = join(root, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
   return [
+    // Mit dem Katalog der Operationen und seinen Tests gut 4,6 GB (gemessen mit `--extendedDiagnostics`), darum 6 GB.
     {
       name: 'Typen: Hauptprozess und Skripte der Tests',
       project: 'tsconfig.node.json',
       file: node,
-      args: [tsc, ...check('node', 'tsconfig.node.json', incremental)]
+      args: ['--max-old-space-size=6144', tsc, ...check('node', 'tsconfig.node.json', incremental)]
     },
     {
       name: 'Typen: E2E',
