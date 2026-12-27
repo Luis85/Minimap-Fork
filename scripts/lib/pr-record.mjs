@@ -765,16 +765,40 @@ function migrateStamps(lines, layout, id, linked, stamp) {
   }
 }
 
+/** Vor dem Wechsel zählt für alte Linkzeilen ausschließlich der bisherige Aktenkopf. Eine Zeile,
+ * die erst zur neuen Schreibweise passt, ist kein Beleg. Die Marken erhalten diese Unterscheidung
+ * auch dann, wenn GitHub die Kommentare erst beim nächsten Abgleich liefert. */
+function markOldLinks(lines, layout, linked, pr, stamp) {
+  const prior = mirrorTarget(layout, linked, stamp)
+  if (!prior || prior.markers.size) return false
+  const next = mirrorTarget(layout, pr, stamp)
+  if (!next) return false
+  for (const row of prior.comments) lines[row] += '\n<!-- minimap: GitHub ' + stamp(lines[row]) + ' -->'
+  for (const row of next.comments) {
+    if (!prior.comments.has(row)) lines[row] += '\n<!-- minimap: GitHub -->'
+  }
+  return prior.comments.size > 0 || next.comments.size > 0
+}
+
+/** Maßgeblich sind die Verweise und die Adresse vor dem Ersetzen der Beschreibung. */
+function beforeSync(rest, previous, id, linked, pr) {
+  const address = githubAddress(pr)
+  const stamp = stampFor(id, address ?? pr.url, pr.number)
+  const lines = rest.split('\n')
+  const layout = recordLayout(rest, previous)
+  if (address && id && linked && githubAddress(linked) === address) {
+    if (linked.url !== address) migrateStamps(lines, layout, id, linked, stamp)
+    if (linked.url !== pr.url && markOldLinks(lines, layout, linked, pr, stamp)) {
+      const marked = lines.join('\n')
+      return { lines: marked.split('\n'), layout: recordLayout(marked, previous), stamp }
+    }
+  }
+  return { lines, layout, stamp }
+}
+
 /** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
 function withMirror(rest, pr, body, previous = body, linked) {
-  const address = githubAddress(pr)
-  const stamp = stampFor(body.id, address ?? pr.url, pr.number)
-  const lines = rest.split('\n')
-  // Für alte Linkzeilen zählt die Definition vor dem Ersetzen der Beschreibung.
-  const layout = recordLayout(rest, previous)
-  if (address && body.id && linked && linked.url !== address && githubAddress(linked) === address) {
-    migrateStamps(lines, layout, body.id, linked, stamp)
-  }
+  const { lines, layout, stamp } = beforeSync(rest, previous, body.id, linked, pr)
   const target = mirrorTarget(layout, pr, stamp)
   const fresh = Array.isArray(pr.comments) ? pr.comments.map(commentLine) : []
   const updating = Array.isArray(pr.comments) && Boolean(fresh.length || target?.comments.size)
