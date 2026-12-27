@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-minimap-agenten-0284778"
 title: "Minimap Agenten: Epic an einem Platz entwerfen, spezifizieren und schneiden"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-27T11:48:07.073Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/minimap-agenten"
 base: "main"
 worktree: ".claude/worktrees/feature-minimap-agenten"
 created_at: "2026-12-27T11:48:07.073Z"
-updated_at: "2026-12-27T11:48:07.073Z"
-github: null
+updated_at: "2026-12-27T11:49:39.088Z"
+github:
+  number: 395
+  url: "https://github.com/MichaelKayos/Minimap/pull/395"
+  node_id: "PR_kwDOWAAyNc8AAAABalTzCQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "075c64e9914921fe8ab6a531e5cbb514aa7bbcc6"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 211
+  deletions: 0
+  changed_files: 4
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-27T11:49:36Z"
+  updated_at: "2026-12-27T11:49:38Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-27T11:49:39.088Z"
 ---
 
 # Minimap Agenten: Epic an einem Platz entwerfen, spezifizieren und schneiden
 
-`pr-feature-minimap-agenten-0284778` · noch nicht auf GitHub · Stufe: design
+`pr-feature-minimap-agenten-0284778` · [#395](https://github.com/MichaelKayos/Minimap/pull/395) · Stufe: design
 
 ## Worum es geht
 
@@ -70,5 +108,9 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-minimap-agenten-0284778 -->
 
 ## Kommentare
