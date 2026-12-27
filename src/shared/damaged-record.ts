@@ -55,11 +55,12 @@ const linesOf = (text: string): string[] =>
 /** Die Nummer der Zeile, die den Kopf beendet; -1 ohne Anfang oder Ende. */
 const endOf = (lines: readonly string[]): number => (lines[0] === '---' ? lines.indexOf('---', 1) : -1)
 
-type Whole = { data: Record<string, unknown> } | { duplicates: YAMLMap }
+type Whole = { data: Record<string, unknown> } | { fields: YAMLMap }
 
 /**
  * Der YAML-Leser erkennt auch eingerückte Zuordnungen, Anker und explizite Schlüssel.
- * Bei doppelten Schlüsseln ist nur der Baum brauchbar, niemals der zusammengefallene Wert.
+ * Bei doppelten Schlüsseln oder einem Folgedokument zählen nur die direkten Felder
+ * des ersten Dokuments. Wie bei der Anzeige wird aus dem zweiten nichts übernommen.
  */
 export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Whole | undefined {
   const lines = linesOf(text)
@@ -80,13 +81,8 @@ export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Whole 
       ? { data: data as Record<string, unknown> }
       : undefined
   }
-  if (fault.kind !== 'duplicate-key' || skipped.length || document.errors.length) return undefined
-  const { contents, range } = document
-  if (!isMap(contents) || !range) return undefined
-  // Nach dem Dokumentende sind Kommentare zulässig, ein zweites Dokument nicht.
-  const rest = yaml.slice(range[2]).split('\n')
-  if (rest.some((line) => !/^\s*(?:#|$)/.test(line))) return undefined
-  return { duplicates: contents }
+  if (fault.kind === 'syntax' || skipped.length || document.errors.length) return undefined
+  return isMap(document.contents) ? { fields: document.contents } : undefined
 }
 
 /**
@@ -110,8 +106,21 @@ interface HeadLines {
   isUnsure: boolean
 }
 
+/** Auch bei einem Syntaxfehler im ersten Dokument kann das nächste noch lesbar sein.
+ * Dessen Felder gehören nicht zur Akte. Ein erster expliziter Dokumentanfang ist erlaubt. */
+function firstDocument(lines: string[]) {
+  let started = false
+  for (let i = lines[0] === '---' ? 1 : 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (line === '---') break
+    if (/^\.\.\.(?:[ \t]|$)/.test(line) || (started && /^---[ \t]/.test(line))) return lines.slice(0, i + 1)
+    if (!/^\s*(?:#|%|$)/.test(line)) started = true
+  }
+  return lines
+}
+
 function headLines(text: string): HeadLines {
-  const lines = linesOf(text)
+  const lines = firstDocument(linesOf(text))
   const end = endOf(lines)
   const title = titleOf(lines)
   const upToTitle = title < 0 ? lines : lines.slice(0, title + 1)
@@ -384,7 +393,7 @@ function nameOfNode(node: unknown, readers: Readers) {
  * Dieselbe Zuordnung in Block- und Flussschreibweise. Nur Felder der Akte zählen,
  * weder Kommentare noch gleichnamige Einträge in fremden Unterfeldern.
  */
-function duplicateIdentity(contents: YAMLMap, readers: Readers): Omit<RecordIdentity, 'cut'> {
+function identityFromMap(contents: YAMLMap, readers: Readers): Omit<RecordIdentity, 'cut'> {
   const fields = (key: string) => direct(contents, key)
   const versions = [...new Set(fields('schema_version').map(valueOf))]
   const keys = branchKeys(versions)
@@ -421,10 +430,10 @@ function identityIn(head: HeadLines, readers: Readers): Omit<RecordIdentity, 'cu
 /** Jede gelesene Nummer und ID zählt, auch wenn sie in einer zweiten Fassung desselben Felds steht. */
 export function recordIdentity(text: string, readers: Readers, head?: Whole): RecordIdentity {
   const lines = headLines(text)
-  const duplicates = head && 'duplicates' in head ? duplicateIdentity(head.duplicates, readers) : undefined
+  const fields = head && 'fields' in head ? identityFromMap(head.fields, readers) : undefined
   const known =
-    head && 'data' in head ? identityOf(head.data, text, lines, readers) : (duplicates ?? identityIn(lines, readers))
+    head && 'data' in head ? identityOf(head.data, text, lines, readers) : (fields ?? identityIn(lines, readers))
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
-  return { ...known, doubtful, cut: !duplicates && known.branch === undefined ? cutNames(lines.possible, readers) : [] }
+  return { ...known, doubtful, cut: !fields && known.branch === undefined ? cutNames(lines.possible, readers) : [] }
 }

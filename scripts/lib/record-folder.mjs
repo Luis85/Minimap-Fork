@@ -33,14 +33,19 @@ const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head
 const numberOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
 
 /** Steht in einem Text für das Zeichen selbst. */
-const ESCAPED = /\\(?:U[0-9a-fA-F]{8}|[uU][0-9a-fA-F]{4}|[xX][0-9a-fA-F]{2}|["/]|\r?\n[ \t]*)/g
+const ESCAPED = /\\(?:U[0-9a-fA-F]{8}|[uU][0-9a-fA-F]{4}|[xX][0-9a-fA-F]{2}|["/_NLP]|\r?\n[ \t]*)/g
+const spaces = new Map([
+  ['\\_', '\u00a0'],
+  ['\\N', '\u0085'],
+  ['\\L', '\u2028'],
+  ['\\P', '\u2029']
+])
 function character(/** @type {string} */ source) {
   if (source.includes('\n')) return ''
-  if (source.length === 2) return source.slice(1)
+  if (source.length === 2) return spaces.get(source) ?? source.slice(1)
   const code = Number.parseInt(source.slice(2), 16)
   return code <= 0x10ffff ? String.fromCodePoint(code) : source
 }
-const unescaped = (/** @type {string} */ text) => text.replace(ESCAPED, character).replaceAll("''", "'")
 
 /**
  * Ob der Name eines Branchs irgendwo im Text steht, als ganzer: `zweig` trifft weder `zweig-2` noch `feature/zweig`, aber
@@ -53,7 +58,10 @@ export function mentionsBranch(text, branch) {
   const char = String.raw`[\p{L}\p{M}\p{N}_-]`
   const start = String.raw`(?:(?<=(?:origin|heads|tree)/)|(?<!${char})(?<!${char}[.+@#%/]))`
   const whole = new RegExp(`${start}${name}(?!${char})(?![.+@#%/]${char})`, 'u')
-  return [text, unescaped(text)].some((one) => whole.test(one.normalize('NFC')))
+  // Innerhalb doppelter Anführungszeichen sind zwei Apostrophe wörtlich gemeint.
+  // Deshalb beide YAML-Schreibweisen unabhängig voneinander lesen.
+  const values = [text, text.replace(ESCAPED, character), text.replaceAll("''", "'")]
+  return values.some((one) => whole.test(one.normalize('NFC')))
 }
 
 /** @param {string} file */

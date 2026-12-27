@@ -267,6 +267,25 @@ describe('geschlossener YAML-Kopf mit doppeltem Schlüssel und anderer Schreibwe
 
   it('verwendet auch vor einem echten zweiten YAML-Dokument keine Flusszuordnung als vollständigen Kopf', () => {
     const head = `${duplicateMap}\n...\n--- {branch: zweites, id: zweites, github: {number: 99}}`
-    expect(readAll(yamlRecord(head))).toEqual({ branch: undefined, cut: [], doubtful: [], numbers: [], ids: [] })
+    const text = yamlRecord(head)
+    expect(wholeHead(text, readers)).not.toHaveProperty('data')
+    expect(readAll(text)).toEqual({ branch: 'feature/csv', cut: [], doubtful: [], numbers: [7], ids: ['1.10'] })
+  })
+})
+
+describe('Zugehörigkeit vor einem weiteren YAML-Dokument', () => {
+  const second = '--- # zweites Dokument\nid: fremd\nbranch: other\ngithub:\n  number: 87'
+  const own = { branch: 'feature/csv', cut: [], doubtful: [], numbers: [7], ids: ['1.10'] }
+  it.each([
+    ['doppelte Angabe', duplicateMap],
+    ['nur ein Titel', duplicateMap.replace('title: Alt, ', '')]
+  ])('wertet nur die direkten Angaben des ersten Dokuments aus (%s)', (_, head) => {
+    const text = yamlRecord(head + '\n...\n' + second)
+    expect(readAll(text)).toEqual(own)
+  })
+
+  it.each(['...\n', ''])('begrenzt auch die Ersatzsuche auf das erste Dokument (%j)', (end) => {
+    const first = 'schema_version: 3\nid: 1.10\nbranch: feature/csv\ngithub:\n  number: 7\n}\n'
+    expect(readAll(yamlRecord(first + end + second))).toEqual(own)
   })
 })
