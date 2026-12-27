@@ -78,7 +78,7 @@ function valuesAt(root: unknown, path: string): readonly unknown[] {
 }
 
 /** E307 und E335 erhalten bei impliziten Zahlen die genaue Schreibweise des Textfelds. */
-function readTextNumber(node: unknown): boolean {
+export function readTextNumber(node: unknown): boolean {
   if (!isScalar(node) || typeof node.value !== 'number') return true
   if (node.tag || !node.source) return false
   node.value = node.source

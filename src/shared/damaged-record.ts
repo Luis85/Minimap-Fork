@@ -13,12 +13,12 @@
  * Rein, ohne Node. Aufrufer geben den YAML-Leser und die Prüfung von Branchnamen mit.
  */
 import { isMap, isScalar, Lexer } from 'yaml'
-import { readRecordTextFields } from './record-head.ts'
-import type { YamlHeadOptions } from './yaml-head.ts'
+import { readRecordTextFields, readTextNumber } from './record-head.ts'
+import type { readYamlHead } from './yaml-head.ts'
 
 interface Readers {
   /** `readYamlHead`. */
-  read: (yaml: string, options: YamlHeadOptions) => { data: unknown } | undefined
+  read: typeof readYamlHead
   /** `isSafeRefName`. */
   isBranch: (name: string) => boolean
 }
@@ -337,6 +337,64 @@ function identityOf(
   }
 }
 
+/** Alle gleichnamigen Felder auf genau dieser Ebene. yaml.get würde nur einen Wert zurückgeben. */
+function direct(map: unknown, key: string): unknown[] {
+  return isMap(map)
+    ? map.items.flatMap((pair) => (isScalar(pair.key) && pair.key.value === key ? [pair.value] : []))
+    : []
+}
+
+const valueOf = (node: unknown): unknown => (isScalar(node) ? node.value : undefined)
+
+/** Für Textfelder gilt E335 auch dann, wenn derselbe Schlüssel mehrfach vorkommt. */
+function textOf(node: unknown): unknown {
+  readTextNumber(node)
+  return valueOf(node)
+}
+
+/** Was ein ganzes Feld des beschädigten Kopfs noch über den Branch aussagt. */
+function flowName(node: unknown, readers: Readers) {
+  const value = textOf(node)
+  if (!isScalar(node)) return {}
+  const name = typeof value === 'number' ? node.source : value
+  if (!isName(name, readers)) return {}
+  const quoted = node.type === 'QUOTE_DOUBLE' || node.type === 'QUOTE_SINGLE'
+  const certain = typeof value === 'string' && !node.anchor && (!node.tag || node.tag === 'tag:yaml.org,2002:str')
+  return { name, branch: certain && (quoted || isPlain(name)) ? name : undefined }
+}
+
+/**
+ * In einer geschlossenen Flusszuordnung stehen mehrere Felder auf einer Zeile. Nur bei doppelten
+ * Schlüsseln ohne Syntaxfehler ist der Baum noch vollständig. Weder Kommentare noch beliebige
+ * Unterfelder dürfen hier einen Branch sperren.
+ */
+function flowIdentity(text: string, readers: Readers): Omit<RecordIdentity, 'cut'> | undefined {
+  const lines = linesOf(text)
+  const end = endOf(lines)
+  if (end < 0) return undefined
+  const yaml = `${lines.slice(1, end).join('\n')}\n`
+  const parsed = readers.read(yaml, { ignore: 'errors', maxLength: MAX_WHOLE })
+  if (parsed?.fault?.kind !== 'duplicate-key' || parsed.skipped.length) return undefined
+  const { contents, errors, range } = parsed.document
+  if (errors.length || !isMap(contents) || !contents.flow || !range || yaml.slice(range[2]).trim()) return undefined
+  const fields = (key: string) => direct(contents, key)
+  const versions = [...new Set(fields('schema_version').map(valueOf))]
+  const keys = branchKeys(versions)
+  const names = keys.flatMap(fields).map((node) => flowName(node, readers))
+  const found = new Set(names.map(({ branch }) => branch))
+  const branch = names.length <= MAX_VALUES && found.size === 1 ? names[0]?.branch : undefined
+  const numbers = [
+    ...(keys.includes('head') ? fields('number') : []),
+    ...(keys.includes('branch') ? fields('github').flatMap((node) => direct(node, 'number')) : [])
+  ]
+  return {
+    branch,
+    doubtful: names.flatMap(({ name }) => (name && name !== branch ? [name] : [])),
+    numbers: [...new Set(numbersOf(numbers.map(valueOf)))],
+    ids: [...new Set(idsOf(fields('id').map(textOf)))]
+  }
+}
+
 /** Dasselbe Feld für Feld aus einem Kopf mit Fehlern. */
 function identityIn(head: HeadLines, readers: Readers): Omit<RecordIdentity, 'cut'> {
   const { sure: lines } = head
@@ -359,8 +417,16 @@ export function recordIdentity(
   head?: Readonly<Record<string, unknown>>
 ): RecordIdentity {
   const lines = headLines(text)
-  const known = head ? identityOf(head, text, lines, readers) : identityIn(lines, readers)
+  const flow =
+    !head &&
+    lines.sure
+      .find((line) => !/^\s*(?:#|$)/.test(line))
+      ?.trimStart()
+      .startsWith('{')
+      ? flowIdentity(text, readers)
+      : undefined
+  const known = head ? identityOf(head, text, lines, readers) : (flow ?? identityIn(lines, readers))
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
-  return { ...known, doubtful, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }
+  return { ...known, doubtful, cut: !flow && known.branch === undefined ? cutNames(lines.possible, readers) : [] }
 }
