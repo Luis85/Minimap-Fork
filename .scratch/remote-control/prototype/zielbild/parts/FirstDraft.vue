@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** C5. Vor der ersten Übergabe sieht man alle Angaben, die der Agent im neuen Gespräch bekommen soll. */
 import { computed } from 'vue'
-import { agentBlock, assistant, revision, sendToStudio, startBlock } from '../first-project'
+import { agentBlock, assistant, hasReadingList, revision, sendToStudio, startBlock } from '../first-project'
 import { back, go, s } from '../store'
 import NativeField from './NativeField.vue'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
@@ -33,7 +33,17 @@ const blocked = computed(() => startBlock.value || agentBlock.value)
         </section>
       </details>
       <template v-if="editing">
-        <NativeField v-model="first.criterion" label="Prüfziel" required :rows="3" />
+        <NativeField
+          v-model="first.criterion"
+          label="Prüfziel"
+          required
+          :rows="3"
+          :help="
+            !first.criterion.trim() || hasReadingList(first.criterion)
+              ? undefined
+              : 'Prüfe deinen Entwurf außerhalb des Clickdummys. Im Prüfchat hältst du das Ergebnis fest.'
+          "
+        />
         <p class="text-sm text-muted">{{ assistant?.name }} erhält nur Idee und Prüfziel. Die Dateien bleiben unverändert.</p>
         <p v-if="blocked" role="alert" class="text-warning">{{ blocked }}</p>
       </template>

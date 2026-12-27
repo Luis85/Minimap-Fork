@@ -60,9 +60,7 @@ function reload() {
         :label="demo ? 'Anmerkung' : 'Was hast du beobachtet?'"
         :rows="2"
         :help="
-          demo
-            ? 'Für einen Änderungswunsch hier den Grund angeben.'
-            : 'Eigene Idee. Prüfe deinen Entwurf und beschreibe das Ergebnis.'
+          demo ? 'Für einen Änderungswunsch hier den Grund angeben.' : 'Beschreibe, was du außerhalb des Clickdummys geprüft hast.'
         "
       />
       <p v-if="denied" role="alert" class="text-sm text-warning">{{ denied }}</p>

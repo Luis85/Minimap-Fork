@@ -109,6 +109,14 @@ export async function checkStart({
     await tap('Entwurf ansehen')
     await at(6)
     assert.equal(await field('Prüfziel').inputValue(), example ? goal : ownGoal)
+    const manual = page.getByText(/^Prüfe deinen Entwurf außerhalb/)
+    if (example) {
+      assert.equal(await manual.count(), 0)
+      await field('Prüfziel').fill(ownGoal)
+      await manual.waitFor()
+      await field('Prüfziel').fill(goal)
+      assert.equal(await manual.count(), 0)
+    } else await manual.waitFor()
     if (!example) {
       await field('Prüfziel').fill('')
       assert.ok(await button('Prüfchat starten').isDisabled())
@@ -142,6 +150,7 @@ export async function checkStart({
       await text('Nach dem Neuladen noch da')
       await measure('Studio nach erneutem Laden')
     } else {
+      await text('Beschreibe, was du außerhalb des Clickdummys geprüft hast.')
       await field('Was hast du beobachtet?').fill(reason)
       await tap('Nachbessern')
       await text('Stand 1 · Änderung gewünscht')

@@ -52,7 +52,8 @@ export const inSetup = computed(() => !!s.first && s.first.stage !== 'chat')
 export const revision = computed(() => s.first?.revisions.at(-1))
 export const pendingReview = computed(() => (revision.value && !revision.value.result ? revision.value : undefined))
 export const firstPull = computed(() => pullOf(s.first?.request))
-export const demo = computed(() => s.first?.idea === exampleIdea && revision.value?.goal === exampleGoal)
+export const hasReadingList = (goal?: string) => s.first?.idea === exampleIdea && goal?.trim() === exampleGoal
+export const demo = computed(() => hasReadingList(revision.value?.goal))
 export const startBlock = computed(() => {
   if (s.is.noProjects) return 'Gib am Rechner einen Projektordner frei.'
   if (s.is.offline) return 'Getrennt. Verbinde den Rechner, um fortzufahren.'
@@ -173,7 +174,7 @@ export function sendToStudio() {
       from: 'agent',
       text: demo.value
         ? 'Ich habe das Speichern im Studio vorbereitet. Probiere es aus.'
-        : 'Ich habe dein Prüfziel übernommen. Was beobachtest du am Entwurf?'
+        : 'Ich habe das Prüfziel übernommen. Was hast du an deinem Entwurf beobachtet?'
     }
   )
   s.mapFocus = test.id

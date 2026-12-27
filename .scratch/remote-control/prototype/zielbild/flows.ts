@@ -135,8 +135,8 @@ export const flows: Flow[] = [
       step(
         'C3',
         'Im Studio prüfen',
-        'Prüfe, ob das Beispiel zum Ziel passt. Bestätige erst danach.',
-        'Speichere den Artikel und lade die Liste neu. Bei einem eigenen Ziel trägst du deine Beobachtung ein. Über „Nachbessern“ kannst du erneut prüfen.',
+        'Prüfe den Entwurf am vereinbarten Ziel. Bestätige erst danach.',
+        'Speichere den Artikel und lade die Liste neu. Eigene Entwürfe prüfst du außerhalb des Clickdummys. Trage die Beobachtung ein oder wähle „Nachbessern“.',
         'Deine Beobachtung und die Bestätigung gehören zum selben Prüfstand.',
         () => revision.value?.result === 'accepted'
       ),

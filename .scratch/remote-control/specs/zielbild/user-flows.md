@@ -55,7 +55,7 @@ Mit dem Absenden der Antwort wird das Gespräch zum ersten Knoten der Projektkar
    → Die Übergabe an Minimap zeigt nur Idee und Prüfziel.
 7. **C5 · Prüfchat starten**. Lege fest, was Minimap im Studio prüfen soll.<br/>
    → Ein zweites Gespräch verweist auf das erste. Der Auftrag gehört zu einem konkreten Stand.
-8. **C3 · Im Studio prüfen**. Prüfe, ob das Beispiel zum Ziel passt. Bestätige erst danach.<br/>
+8. **C3 · Im Studio prüfen**. Prüfe den Entwurf am vereinbarten Ziel. Bestätige erst danach.<br/>
    → Deine Beobachtung und die Bestätigung gehören zum selben Prüfstand.
 9. **C3 · PR vorbereiten**. Sieh nach, was aus dem Prüfchat veröffentlicht würde.<br/>
    → Vor dem Anlegen siehst du Titel, Beschreibung, Leserkreis und Basis.
@@ -113,7 +113,7 @@ flowchart TD
 | **Person und Ziel** | Eine Person beginnt ein Projekt gemeinsam mit einem Agenten. Sie will später von der Umsetzung zur damaligen Entscheidung zurückfinden. |
 | **Auslöser** | Erstes Einrichten am Rechner oder „Start“ in der Prüfhilfe |
 | **Vorbedingung** | Leerer Beispielordner. Die Übergabe ans Handy setzt Kopplung, Projektauswahl und die jeweiligen Rechte voraus. |
-| **Alternativen** | Das Leselistenbeispiel ausprobieren oder ein eigenes Prüfziel mit eigener Beobachtung festhalten. Ein abgelehnter Stand bleibt in der Historie. |
+| **Alternativen** | Das Leselistenbeispiel ausprobieren oder den eigenen Entwurf außerhalb des Clickdummys prüfen und die Beobachtung festhalten. Ein abgelehnter Stand bleibt in der Historie. |
 | **Fehler** | Ungültiger Ordnername bleibt änderbar. Ohne Zugriff bleiben die Eingaben stehen. Ohne bestätigten Prüfstand ist kein PR aus diesem Prüfchat möglich. Ohne PR-Bestätigung zuerst den Status prüfen. |
 | **Ergebnis** | Erster Chat, Prüfchat, PR und Folgegespräch bilden vier Stationen. Eine Schließung ohne Merge lässt die Umsetzung offen. |
 | **Rückweg** | C6 öffnet jede erreichbare Quelle. Der Rückweg stellt den bisherigen Pfad wieder her. |
