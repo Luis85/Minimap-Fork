@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-084 · Verwandt: 143 (Verweise in Berichten), 238 (Ticket, Feature und Epic am Handy lesen), 246 (Inhalte aus Minimap als Referenz), 254 (Berichte am Ende der Nachricht), 276 (Weblinks)
 
@@ -51,3 +51,4 @@ Der Nutzer am 27.12.2026: „links und referenzen im chat müssen klickbar sein�
 
 - 27.12.2026, Feedback: Annahmen: Gemeint ist der Chat am Handy. Beliebige Dateien sind nicht dabei, weil es dafür noch keine Ansicht gibt; das wäre ein eigenes Ticket.
 - 27.12.2026, Feedback: Weblinks samt Probe am iPhone stehen auf Bitte der Projektleitung in 276.
+- 27.12.2026, Projektleitung: Freigegeben, nach 269.

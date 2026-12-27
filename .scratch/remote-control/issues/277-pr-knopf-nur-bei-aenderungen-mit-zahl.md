@@ -1,0 +1,52 @@
+# 277: „PR erstellen“ erscheint nur bei Änderungen und zeigt ihre Zahl
+
+**What to build:** Der PR-Knopf steht im Eingabefeld nur, wenn der Branch des Chats Änderungen enthält. Ein Punkt am Knopf nennt, wie viele Dateien es sind.
+
+**Type:** task
+
+**Blocked by:** 270
+
+**Status:** needs-triage
+
+Meldung: FB-085 · Verwandt: 212 (Knopf „PR erstellen“), 249 und 250 (Blatt für Pull Requests), 260 (Menü „⋯“), 267 (Zeichen ausrichten), 270 (Knopf entfällt bei vorhandenem Pull Request)
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer am 27.12.2026: „Der PR erstellen Button soll nur erscheinen wenn Änderungen im branch der session sind. Er soll auch die Anzahl der Änderungen in einem dot anzeigen.“
+
+**Nutzen:** Der Knopf ist selbst die Nachricht: Hier ist Arbeit, die noch nicht im Pull Request ist, und so viel davon.
+
+**Geändert gegenüber 249:** Dort steht der Knopf immer da, auch ohne Änderungen und im Hauptordner.
+
+## Befund
+
+**Belegt** (nur gelesen):
+
+- Der Rechner kennt die Zahl schon: `look` in `work-publish.ts` sammelt die Dateien, die gegenüber dem Hauptbranch committet, geändert oder neu sind, und das Handy bekommt sie als `total`. Ohne Änderungen antwortet er `empty`.
+- In drei Fällen nennt er nur einen Grund und keine Zahl: solange der Agent arbeitet (`busy`), wenn ein fremdes Gespräch im selben Worktree arbeitete (`shared`) und bei Commits von vor dem Worktree (`foreign`).
+- Ein Chat im Hauptordner hat keinen eigenen Branch (`main`, `branch`).
+
+## Abnahmekriterien
+
+- [ ] Der Knopf erscheint, wenn der eigene Branch des Chats gegenüber dem Hauptbranch mindestens eine Datei ändert, ob committet oder nicht, auch bei neuen Dateien. Sonst fehlt er ohne Lücke.
+  - Prüfung: standard · Test am Hauptprozess je Art der Änderung, Komponententest
+- [ ] Im Hauptordner und bei vorhandenem offenem Pull Request (270) fehlt er.
+  - Prüfung: standard · Komponententest
+- [ ] Der Punkt zeigt die Zahl der geänderten Dateien, ab 100 „99+“. Sie stimmt mit der Zahl im Blatt überein.
+  - Prüfung: standard · Komponententest
+- [ ] Nach jedem Lauf stimmt die Zahl von selbst. Während der Agent arbeitet, bleiben Knopf und letzte Zahl stehen und flackern nicht.
+  - Prüfung: standard · Komponententest
+- [ ] Gibt es Änderungen, aus denen gerade kein Pull Request werden kann (`shared`, `foreign`), steht der Knopf mit Zahl da, und ein Tipp nennt den Grund.
+  - Prüfung: standard · Komponententest je Grund
+- [ ] Ein neuer Pull Request beginnt in jedem Chat weiter über das Menü „⋯“, sobald 249 gebaut ist, auch ohne Änderungen und im Hauptordner.
+  - Prüfung: standard · Komponententest
+- [ ] Der Punkt verdeckt weder das Zeichen noch „Senden“, ist bei 320 Pixel lesbar, und das Zeichen bleibt mittig (267). Vorleser hören „PR erstellen, 12 geänderte Dateien“.
+  - Prüfung: review · Bilder bei 320 und 390 Pixel, Komponententest · Nutzer
+- [ ] Das Zählen bremst den Chat nicht, auch bei 2.000 geänderten Dateien.
+  - Prüfung: standard · Messung am Hauptprozess
+
+## Comments
+
+- 27.12.2026, Feedback: Annahme: „Anzahl der Änderungen“ sind geänderte Dateien, weil das Blatt dieselbe Zahl zeigt, nicht Zeilen oder Commits.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 275
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-084 · Verwandt: 275 (Verweise in Minimap), 143 (Verweise in Berichten)
 
@@ -42,3 +42,4 @@ Der Nutzer am 27.12.2026: „links und referenzen im chat müssen klickbar sein�
 ## Comments
 
 - 27.12.2026, Feedback: Auf Bitte der Projektleitung aus 275 herausgelöst. Die GitHub-Adresse eines Pull Requests des Projekts öffnet nach 275 direkt in Minimap.
+- 27.12.2026, Projektleitung: Freigegeben, nach 275 und 272. Die Probe am iPhone kommt vor dem Bau; die Umsetzung meldet sie in `umsetzung.md`, ich zeige sie dem Nutzer.

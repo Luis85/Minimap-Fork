@@ -51,7 +51,7 @@ Vor dem Bau:
 
 Blatt:
 
-- [ ] Der Knopf ist nie ohne Wirkung: Ein Tipp öffnet das Blatt, auch im Hauptordner, ohne Änderungen und während der Agent arbeitet. Ohne das Recht „Sessions starten“ fehlt er wie heute, bei schon offenem Pull Request nach 270. Dann öffnet ein Eintrag im Menü „⋯“ dasselbe Blatt für einen weiteren.
+- [ ] Ein Eintrag im Menü „⋯“ öffnet das Blatt in jedem Chat, auch im Hauptordner, ohne Änderungen, bei schon offenem Pull Request und während der Agent arbeitet. Der Knopf im Eingabefeld öffnet dasselbe Blatt; wann er dasteht, sagen 270 und 277. Ohne das Recht „Sessions starten“ fehlen beide.
   - Prüfung: standard · Komponententest je Fall
 - [ ] Alle Felder der Tabelle sind beim Öffnen ausgefüllt, soweit der Rechner sie kennt. Was fehlt, ist am Feld benannt. Es startet dafür kein Lauf des Agenten.
   - Prüfung: standard · Komponententest
@@ -71,3 +71,4 @@ Blatt:
 - 27.12.2026, Projektleitung: angenommen, der Nutzer löst damit die Sperre aus 212 ab. Der Schnitt passt, Stufe 2 wird ein eigenes Ticket (schreibt Feedback): Sie baut Git-Verhalten am Rechner und wird getrennt geprüft. Reihenfolge: Stufe 1 nach Schritt C und dem ersten Serverversuch, vor 248. Vorher die Probe am iPhone. `needs-triage` bleibt, bis Stufe 2 herausgelöst ist. Vorgabe: Das Blatt so bauen, dass #385 (Pull Request aus dem Chatbaum) dasselbe nutzt; keinen zweiten Weg zum Anlegen.
 - 27.12.2026, Projektleitung: freigegeben. Zuerst die Probe am iPhone, erst danach bauen.
 - 27.12.2026, Entscheidung des Nutzers (FB-075): Hat der Chat schon einen offenen Pull Request, fehlt der Knopf im Eingabefeld (270). Annahme von Feedback: „Immer möglich“ bleibt über das Menü „⋯“ erhalten.
+- 27.12.2026, Entscheidung des Nutzers (FB-085): Der Knopf im Eingabefeld erscheint nur bei Änderungen im Branch des Chats (277). „Immer möglich“ gilt damit für das Menü „⋯“.
