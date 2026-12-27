@@ -5,9 +5,8 @@
  * unterstützt; ein neuer Lauf nur mit gültiger Erlaubnis. Ohne beides bleibt
  * der Auftrag sichtbar ausstehend.
  *
- * Claude Code kann ein Ereignis nicht in eine laufende Session geben, und die
- * Erlaubnis zum Start eines Laufs fehlt bis Ticket 10: Die App nimmt darum
- * `NO_REACH`.
+ * Nur für die Proben der Zustellregeln. In der App führt ein ausdrücklich
+ * erlaubter Hinweis über sessions.send (agent-harness/13, #343).
  */
 import type { SessionId } from '../../shared/brands'
 import type { OutstandingDelivery } from '../../shared/interactions/delivery'

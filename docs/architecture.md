@@ -204,8 +204,8 @@ flowchart LR
 | Kern ohne Fenster mit API | `minimap serve` startet den ganzen Kern ohne Fenster, noch in Electron, mit lokaler Tür, `minimap stop`, `minimap token` und `core.status`; App und Kern teilen einen Prozess; `minimap autopilot` bleibt ein eigener Prozess ohne Türen; im Spike läuft der Kern samt lokaler Tür auch unter reinem Node | im Bau | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit den Operationen ihres Katalogs, die der Interaktionsseiten nur in eigenen Sessions, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
-| Harness-Laufzeit für jede native Session | zwei Ports (`NativeAgentProvider`, `AgentTurns`) über einem Startdienst; Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` | geplant | kein Ticket |
-| Agent-Runtime über der Harness-Laufzeit | der mitgelieferte Agent mit Takt, Journal und Gedanken über `AgentTurns` (`src/shared/agents/`, `src/main/agents/`); noch nicht über Harness und Session-Register | im Bau | agents-actors-and-personas/71, 75 bis 78 |
+| Harness-Laufzeit für jede native Session | Native Sessions und einzelne Turns haben einen Eintrag im Register. Die unabhängige Prüfung endet mit der Auswertung des Urteils. | im Bau | agent-harness/10 bis 18 |
+| Agent-Runtime über der Harness-Laufzeit | Der mitgelieferte Agent führt seine Gedanken über den Harness aus. Takt und Journal liegen in `src/main/agents/`. | im Bau | agents-actors-and-personas/71, 75 bis 78 |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
@@ -297,6 +297,10 @@ Die [Schichten und ihre Zuständigkeiten](howto/architektur-einstieg.md) zeigen 
 Die folgenden Abschnitte beschreiben den vorhandenen Code. Der [Integrationsplan](../.scratch/architecture/specs/plugin-app-core.md) kennzeichnet Arbeiten, die erst auf den offenen PRs aufbauen.
 
 ## Anbieter und Sessions
+
+[Einzelne Turns](../src/main/ports/harness-turn.ts) von Inbox, Autopilot mit anderem Anbieter, Assistenten und Agentengedanken laufen nach der Kontowahl und Rechteprüfung durch den Harness. Je Aufruf entsteht eine eigene [Session](../src/main/sessions/single-run.ts), auch wenn der Anbieter ein Gespräch fortsetzt. Im Register stehen Herkunft und Ergebnis. Prompts, Antworten und Zugangsdaten bleiben außerhalb des Registers. Die unabhängige Prüfung verwendet ihre eigene Sessionkennung. Erst ein gültiges Urteil zählt als Erfolg.
+
+Interaktionsseiten behalten die Antwort bis zur Bestätigung beim Controller. [Ein Hinweis](../src/main/interaction-mcp/session-delivery.ts) über `sessions.send` setzt eine ausdrückliche Erlaubnis für genau dieses Ereignis und diese Session voraus. Bei offenem Warten entfällt der Hinweis. Der Zusammenbau erteilt keine Erlaubnis (Q28, E147).
 
 Für einen einzelnen strukturierten Auftrag verwenden Claude und Gemini [AgentTurns](../src/main/ports/agent-provider.ts). Der jeweilige Adapter prüft Zugang und Rechte und setzt den Auftrag zusammen. [streamCliTurn](../src/main/adapters/turn-stream.ts) startet ihn über [CliCalls](../src/main/ports/agent-cli.ts), verbindet den Abbruch mit dem Prozess und liefert genau ein Abschlussereignis. Die Anbieter lesen ihre eigenen JSON-Ereignisse. Die gemeinsame Basis begrenzt Text, bindet das Gespräch und meldet den Verbrauch. Eine Fortsetzung muss zur angeforderten ID passen. Bei einem neuen Gemini-Gespräch vergibt die CLI die ID.
 
