@@ -29,3 +29,25 @@ export const deviceNoticeSchema = v.variant('kind', [
   v.strictObject({ kind: v.picklist(['unreadable', 'journal-unreadable', 'old-devices']) })
 ])
 export type DeviceNotice = v.InferOutput<typeof deviceNoticeSchema>
+
+export const DEVICE_OPERATIONS = [
+  'sessions.send',
+  'sessions.steer',
+  'sessions.interrupt',
+  'sessions.answer',
+  'sessions.start',
+  'remote.input'
+] as const
+export type DeviceOperation = (typeof DEVICE_OPERATIONS)[number]
+
+/** Geräteverlauf für das eigene Fenster. Keine Gerätekennung oder Nutzereingabe in den Zeilen. */
+export const DEVICE_HISTORY_LIMIT = 20
+export const deviceAction = v.strictObject({
+  at: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000)),
+  operation: v.picklist(DEVICE_OPERATIONS),
+  session: v.nullable(v.pipe(v.string(), v.uuid())),
+  result: v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,79}$/)),
+  multipleSessions: v.optional(v.literal(true)),
+  count: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2)))
+})
+export type DeviceAction = v.InferOutput<typeof deviceAction>

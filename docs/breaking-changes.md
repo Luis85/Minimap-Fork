@@ -155,6 +155,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
   - Der Besitzer sieht `remote.screen` und `remote.input` im Katalog. Aufrufen kann sie nur ein gekoppeltes Gerät. Die allgemeinen Gründe umfassen jetzt `no-window` und `rate-limited`.
   - Auch `remote.projects` (agenten-zugriff/53) ist nur für Geräte aufrufbar. Die Antwort enthält Kennungen und Anzeigenamen der offenen Projekte. Die Geräteansichten der Session- und Pull-Request-Operationen ändern den Vertrag der anderen Aufrufer nicht.
 - **Gekoppelte Geräte im Katalog** (agenten-zugriff/59, Stand 26. Dezember 2026), `AGENT_API_VERSION` 1.11:
+  - **Dazu nur für den Menschen:** `devices.activity` (agenten-zugriff/62) liest mit `id` die Zeitpunkte des letzten Kontakts und der letzten erfolgreichen Handlung im Profil.
   - **Dazu nur für den Menschen:** `devices.accept-certificate` (agenten-zugriff/63) mit `fingerprint`. Nur hinzugefügt.
   - **Neu im Katalog, nur für den Menschen:** `devices.set-rights`, `devices.revoke` und `devices.revoke-all`. Sie gelten für das ganze Profil, also auch von der Startseite, und stehen für keinen Agenten in `catalog.list`. Nur hinzugefügt.
 - **Sessions im Katalog** (sessions/72 und 73, Stand 26. Dezember 2026); `AGENT_API_VERSION` steigt auf 1.10:

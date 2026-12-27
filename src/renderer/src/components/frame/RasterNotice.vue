@@ -5,6 +5,7 @@
  * der nächste Schritt (L7, U4).
  */
 import { computed } from 'vue'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import ErrorDetails from '../ui/ErrorDetails.vue'
@@ -15,6 +16,7 @@ defineProps<{ empty: boolean }>()
 
 const store = useSessionsStore()
 const t = useMessages()
+useShownSurface(() => (store.failure || store.nativeFailure ? {} : undefined))
 /** Der Satz um „/bg“ herum; das Kommando selbst steht als Code. */
 const hint = computed(() => {
   const [before = '', after = ''] = t.value.environment.view.emptyHint.split('/bg')

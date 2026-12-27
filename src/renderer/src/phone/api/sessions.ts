@@ -63,12 +63,16 @@ export async function sendPrompt(
   send: Send,
   target: { id: string; sequence: number },
   prompt: string,
-  commandId: string = crypto.randomUUID()
+  commandId: string = crypto.randomUUID(),
+  lookup = false
 ) {
-  const answer = await send(remotePaths.prompt, { ...target, prompt, commandId })
-  if ('status' in answer && answer.status === 202) return 'waiting' as const
-  const result = delivered(answer)
-  return result === 'unconfirmed' && 'status' in answer && answer.status === 409 ? ('failed' as const) : result
+  const answer = await send(remotePaths.prompt, { ...target, prompt, commandId, ...(lookup && { lookup }) })
+  if ('status' in answer) {
+    if (answer.status === 202) return 'waiting' as const
+    if (answer.status === 410) return 'expired' as const
+    if (answer.status === 503) return 'unavailable' as const
+  }
+  return delivered(answer)
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {
