@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
+import type { GitHubCall } from '@src/main/adapters/github-cli/command'
 import { stackOrder } from '@src/shared/pr-dependencies'
 const repository = 'org/project'
 const head = 'a'.repeat(40)
@@ -59,6 +60,31 @@ it('nennt ohne Netz offline und ohne Anmeldung signed-out, nicht forbidden, auch
     expect(await request(repository, { ...command, op: 'logs' })).toEqual({ reason })
     expect(await request(repository, { ...command, op: 'rerun' })).toEqual({ reason })
   }
+})
+it.each(['rate-limit', 'offline', 'signed-out', 'unavailable'] as const)(
+  'nennt den Grund von gh, an welchem Schritt es auch scheitert: %s',
+  async (reason) => {
+    const steps = { user: 'list', '/pulls/4': 'list', 'head_sha=': 'list', '/71': 'logs', run: 'logs' } as const
+    for (const [step, op] of Object.entries(steps)) {
+      const { gh } = setup()
+      const failing: GitHubCall = async (args, _signal, failed) => {
+        if (step !== 'run' && !args[3]!.includes(step)) return gh(args)
+        if (step === 'run' && args[0] !== 'run') return gh(args)
+        failed?.(reason)
+        return undefined
+      }
+      const request = createGitHubClient(failing).workflows!
+      const input = op === 'list' ? { ...identity, op } : { ...command, op }
+      // Auch auf dem Weg mit Signal, den jeder Abruf nimmt.
+      for (const signal of [undefined, new AbortController().signal])
+        expect([step, await request(repository, input, signal)]).toEqual([step, { reason }])
+    }
+  }
+)
+it('stale heißt nur: GitHub hat geantwortet, und der Kopf ist ein anderer', async () => {
+  const { request } = setup()
+  const moved = { ...identity, head: 'b'.repeat(40) }
+  expect(await request(repository, { op: 'list', ...moved })).toEqual({ reason: 'stale' })
 })
 it('vergleicht das Konto beim Lesen nur, wenn der Aufrufer eins nennt, und beginnt nach dem Abbruch nichts mehr', async () => {
   const { request, gh } = setup()

@@ -140,6 +140,20 @@ describe('ohne Netz', () => {
     expect(world.asked()).toBe(asked)
   })
 
+  it('nimmt GitHub keine Anfragen mehr an, sagen es CI-Läufe und Protokoll', async () => {
+    const world = pullRequestWorld({
+      gh: async (args, _signal, failed) => {
+        if (args[3] === 'user') return onlineGh(args)
+        failed?.('rate-limit')
+        return undefined
+      }
+    })
+    const { cli } = await faces(world)
+    expect(await cli('pull-requests.workflow-runs', { id: 'hub' })).toEqual({ reason: 'rate-limit' })
+    const run = { id: 'hub', run: 71, attempt: 2 }
+    expect(await cli('pull-requests.workflow-logs', run)).toEqual({ reason: 'rate-limit' })
+  })
+
   it('GitHub nennt offline, neben dem lokalen Vergleich und für die CI-Läufe', async () => {
     const world = pullRequestWorld({ gh: offlineGh })
     const { cli } = await faces(world)
