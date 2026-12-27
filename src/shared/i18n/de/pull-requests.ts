@@ -79,6 +79,13 @@ export const pullRequests = {
   unpublished: 'Unveröffentlicht',
   draft: 'Draft',
   platforms: { github: 'GitHub', 'azure-devops': 'Azure DevOps' },
+  /** Der Branch auf dem Rechner weicht ab; gezeigt wird der Stand der Plattform. */
+  ahead: (count: number, platform: string): string =>
+    count === 1
+      ? `Auf dem Rechner liegt 1 Commit, der noch nicht auf ${platform} ist`
+      : `Auf dem Rechner liegen ${count} Commits, die noch nicht auf ${platform} sind`,
+  rewritten: (platform: string): string =>
+    `Der Branch wurde auf ${platform} umgeschrieben, auf dem Rechner liegt noch der alte Stand`,
   open: 'Offen',
   priority: 'Priorität · Rang 1 zuerst',
   restricted: 'Ausgeblendete PRs behalten ihren Rang',

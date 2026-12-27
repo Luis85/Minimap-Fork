@@ -35,7 +35,7 @@ Der Nutzer: „in der session overview im kontextmenü möchte ich bäume auf/zu
   - Prüfung: standard · Komponententest
 - [ ] Beim Klappen bleibt die Zeile unter dem Finger stehen, und der Fokus bleibt am Menü. Mit „Bewegung reduzieren“ gibt es keinen Übergang.
   - Prüfung: standard · Test im Browser
-- [ ] „n weitere Zweige“ ab dem vierten bleibt im aufgeklappten Zustand wie bisher.
+- [ ] Aufgeklappt stehen alle Zweige da; die Zeile „n weitere Zweige“ ab dem vierten entfällt.
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
@@ -43,3 +43,4 @@ Der Nutzer: „in der session overview im kontextmenü möchte ich bäume auf/zu
 - 27.12.2026, Feedback: Annahme: Geklappt wird je Gespräch und je Gerät, wie bei den Filtern (215). „Alle zuklappen“ hat der Nutzer nicht genannt und gehört nicht dazu.
 - 27.12.2026, Feedback: Vorschlag: vor 281, damit untergeordnete Chats gleich mitklappen.
 - 27.12.2026, Projektleitung: Freigegeben, 285 und 286 zusammen, nach 279 und 280, vor 272 und 281. Die Annahmen gelten.
+- 27.12.2026, Projektleitung: „n weitere Zweige“ ab dem vierten Zweig entfällt, sobald sich ganze Gespräche zuklappen lassen. Es gibt dann nur eine Art zu klappen, und jeder Zweig ist beim Ziehen (281) erreichbar. Gilt mit der Annahme des Clickdummys.

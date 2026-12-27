@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { usePrApart } from '../../composables/use-pr-apart'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import PrRemote from './PrRemote.vue'
@@ -19,10 +20,9 @@ const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'history'] as const
-/** Ein anderer Stand auf der Plattform ist bei lokaler Arbeit normal und kein Fehler. */
+const apart = usePrApart(() => ({ platform: props.pr.platform?.kind, apart: store.inspection?.apart }))
 const problem = computed(() => {
-  const remote = store.inspection?.remoteProblem
-  const found = store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  const found = store.inspectionProblem ?? store.inspection?.remoteProblem
   // Das sagt schon `PrDamage`, mit Datei und Ordner.
   const said = props.pr.damage && (found === 'damaged' || found === 'copies')
   return said ? undefined : found
@@ -62,6 +62,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
     <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
   </div>
   <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
+  <p v-if="apart" class="pr-muted pr-apart" role="status">{{ apart }}</p>
   <template v-if="store.tab === 'overview'">
     <PrNextStep :pr="pr" @prepare="prepare" />
     <PrOverview :pr="pr" />

@@ -187,8 +187,7 @@ function filesOf({ diff, files }: PrInspection): Pick<PrView, 'files'> {
   return { files: { items, total: all.length, added: sum('added'), removed: sum('removed') } }
 }
 
-const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
-  differs: 'differs',
+const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
   offline: 'offline',
   'signed-out': 'signed-out',
   stale: 'stale',
@@ -201,7 +200,7 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
 
 function inspected(result: PrResult<PrInspection>): Partial<PrView> {
   if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
-  const { head, commits, files, remoteProblem, messages, diffMissing } = result.value
+  const { head, commits, files, remoteProblem, messages, diffMissing, apart } = result.value
   return {
     ...(head && { head }),
     ...(!diffMissing && {
@@ -210,6 +209,7 @@ function inspected(result: PrResult<PrInspection>): Partial<PrView> {
     }),
     ...checksOf(result.value),
     ...commentsOf(messages),
+    ...(apart && { apart }),
     ...(remoteProblem && { problem: NAMED[remoteProblem] ?? 'unavailable' })
   }
 }

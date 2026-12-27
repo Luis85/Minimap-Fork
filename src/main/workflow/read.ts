@@ -31,15 +31,22 @@ const PARALLEL_READS = 32
 interface Memo {
   tickets: Map<string, { stamp: string; ticket: Ticket }>
   specs: Map<string, { stamp: string; spec: TextVersion }>
+  /** Die wievielte Lesung dieses Lesers es war. */
+  turn: number
 }
 
-const newMemo = (): Memo => ({ tickets: new Map(), specs: new Map() })
+const newMemo = (): Memo => ({ tickets: new Map(), specs: new Map(), turn: 0 })
 
 /**
- * So viele Basisordner (je Umgebung oder Worktree und Wurzel) halten ihren Stand; der am längsten nicht
- * gelesene fällt heraus. Ein Fenster liest den Hauptordner und jeden aktiven Worktree (worktree-management/12).
+ * So viele Basisordner (je Umgebung oder Worktree und Wurzel) halten ihren Stand in jedem Fall. Darüber fällt nur heraus,
+ * was `FORGOTTEN_AFTER` Durchgänge durch alle Ordner lang niemand las, etwa ein entfernter Worktree. Eine feste Grenze
+ * allein genügt nicht: Ein Fenster liest den Hauptordner und jeden aktiven Worktree reihum (worktree-management/12), und
+ * schon mit einem Ordner mehr als erlaubt fiele immer der heraus, der als Nächstes an der Reihe ist. Jede Änderung läse
+ * dann alle Tickets aller Ordner neu (remote-control/313). Gezählt werden Lesungen, keine Minuten: Nach einer Pause gilt
+ * das Gedächtnis weiter.
  */
-const MAX_REMEMBERED = 32
+const KEPT = 32
+const FORGOTTEN_AFTER = 20
 
 /**
  * Der Stand der letzten Lesung und der, der bei dieser entsteht. `worktree`: Der Basisordner liegt in
@@ -338,6 +345,7 @@ export function createWorkflowReader(): ReadWorkflow {
   const remembered = new Map<string, Memo>()
   /** Was gerade entsteht: Das Board liest alle Worktrees zugleich. */
   const reading = new Set<Memo>()
+  let turn = 0
   const inTurn = createSerially()
   const readFolder: ReadWorkflow = async (files, environmentPath, root, options = {}) => {
     const snapshot: WorkflowSnapshot = { root, features: [], tickets: [], unreadable: [] }
@@ -359,9 +367,11 @@ export function createWorkflowReader(): ReadWorkflow {
     }
     // Das jüngste Lesen gilt; der Schlüssel rückt ans Ende der Reihenfolge.
     remembered.delete(key)
+    memo.after.turn = ++turn
     remembered.set(key, memo.after)
-    for (const old of [...remembered.keys()].slice(0, Math.max(0, remembered.size - MAX_REMEMBERED)))
-      remembered.delete(old)
+    const oldest = turn - FORGOTTEN_AFTER * remembered.size
+    for (const [old, memory] of [...remembered].slice(0, Math.max(0, remembered.size - KEPT)))
+      if (memory.turn < oldest) remembered.delete(old)
     return { ...snapshot, root: found.root }
   }
   return (files, environmentPath, root, options) =>

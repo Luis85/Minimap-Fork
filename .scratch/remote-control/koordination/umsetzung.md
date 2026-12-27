@@ -2,9 +2,25 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 22:28 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:05 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## 313: Verursacher gefunden, zwei Schritte gebaut (27.12.2026)
+
+**Das Board las bei jeder Änderung alle 89.155 Tickets aus 39 Ordnern neu.** Sein Gedächtnis hielt nur 32 Ordner und traf dadurch nie. Das letzte Update hat daran nichts geändert.
+
+| Eigene Instanz, eine Änderung alle 5 s, ohne Chats | Hauptthread belegt |
+| --- | --- |
+| vorher | 75 % |
+| mit Schritt 1, Gedächtnis hält alle Ordner | 52 % |
+| mit Schritt 2, nur berührte Worktrees neu lesen | 8,5 % |
+
+Für die laufende App ist das noch nicht gemessen, dort arbeiten zusätzlich Chats. Anteile und Messweg stehen in 313. **Das Speichern der Verläufe** verursacht fast die ganze Schreibmenge, aber nur etwa 14 % eines Kerns, darum kommt es als Schritt 3 nach deinen Bedingungen.
+
+**Nächste Pushes:** Schritt 1, sobald `2739db6ee6` in der App läuft, dann Schritt 2, dann 312.
+
+**Auf #372:** 306, 155 und 157 (`2739db6ee6`), CI grün, belegte Kriterien abgehakt. Die App startet damit, sobald kein Chat arbeitet.
 
 ## 288: gebaut, darf hinein (27.12.2026)
 
@@ -14,10 +30,9 @@ Der Umbau liegt örtlich auf `halt/372-288`, mit 88 Codezeilen mehr (1501 vorher
 
 **Auf #372:** Das Paket aus 287, 284, 293 und 299 (`9ae1fc5d24`). Der zweite Versuch ist grün, und die App läuft darauf. Die belegten Kriterien der vier Tickets sind abgehakt.
 
-**Fertig, noch nicht gepusht**, in dieser Folge, jeder Push erst, wenn der vorige grün ist und in der App läuft:
-1. 306, 155 und 157
-2. 156
-3. 275. Es steht nicht in deiner neuen Liste, war aber schon begonnen, darum ist es zu Ende gebaut. Es gilt für Chats, die Minimap führt, nicht für Terminal-Sessions.
+**Fertig, noch nicht gepusht**, nach 313 und 312, jeder Push erst, wenn der vorige grün ist und in der App läuft:
+1. 156
+2. 275. Es steht nicht in deiner neuen Liste, war aber schon begonnen, darum ist es zu Ende gebaut. Es gilt für Chats, die Minimap führt, nicht für Terminal-Sessions.
 
 Danach 288. Von den Tickets, die zum Ausbau gehen, habe ich keines begonnen.
 

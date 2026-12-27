@@ -2,16 +2,14 @@
 
 Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`, immer genau eine.
 
-**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385): Der Abgleich ist fertig, kein App-Code. #385 steht auf `0b326a90d5` und enthält #372 bis `9ae1fc5d24`; die CI läuft.
+**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385, `264381b1b4`): **Der Clickdummy hat die bestätigte Ziehgeste,** kein App-Code. #385 enthält #372 bis `2739db6ee6`, der App-Code ist gleich. Es fehlt nur noch die Annahme durch den Nutzer.
 
-**Wartet auf die Projektleitung:**
-1. Umfang (2) und Schnitt (3) bestätigen, Nummern vergeben, dazu die Frage zu 285 unter 3.
-2. Freigabe für den Clickdummy (5). Den baue ich als Nächstes, auch während das Backlog aufgeräumt wird.
-3. In 281 steht als Annahme, die Mindmap behalte den Ursprung. Das gilt nach der Antwort des Nutzers (4) nicht mehr, bitte dort ändern.
+**An die Projektleitung:**
+1. **Seite angepasst:** „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“, Fassung 2, Quelle `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit, dazu Rollen, Drücken und Tippen mit Fingerereignissen in Chromium. Nicht geprüft: das echte iPhone.
+2. **Bitte in 281 und 318 ergänzen: „Anheben und Loslassen ohne Bewegung ändert nichts.“** In der Vorlage (`backlog-konzept/clickdummy`) löst sich dabei das letzte Kind einer Gruppe heraus: Die Oberkante der Karte liegt genau auf der Grenze zweier Ebenen, und die zählt als „von unten“. Nachgestellt mit zwei untergeordneten Pull Requests. Bei uns bleibt die Karte auf ihrer Ebene, bis sie gut 20 px darunter ist.
+3. **Der Nutzer entscheidet mit der Seite:** ob der Chatbaum so gebaut wird (281, 286, 248, 309) und ob in Titel und Beschreibung mit offener Tastatur nichts springt (Probe zu 249).
 
-**Entschieden vom Nutzer:** Tickets und App-Code beginnen erst, wenn der Product Manager das Backlog aufgeräumt hat.
-
-**An die Integration:** Die rote Zeile in #385 ist behoben, `3752eaef5d` (`Gedanken.vue` nutzt `../hauptchat/ScreenHeader.vue`). #383 und #387 brauchen nur noch diesen Stand; #390 und #386 haben eigene Zeilen.
+**Entschieden vom Nutzer:** App-Code beginnt erst, wenn er den Clickdummy angenommen hat. Das Backlog ist für diese Etappe aufgeräumt.
 
 Verglichen: Entwurf `specs/pr-stack.md` samt Clickdummy auf `origin/feature/remote-pr-stack` mit dem Code von #372 auf `81b2c7b844`. Nur gelesen, nichts ausgeführt. Abkürzungen: `P/` = `src/renderer/src/phone/`, `D/` = `src/main/device-sessions/`.
 
@@ -88,7 +86,7 @@ Ohne Rückfrage nehme ich an: Ein untergeordneter Chat steht in Gruppe und Favor
 Eine Seite mit Beispieldaten in der echten Übersicht und der heutigen Mindmap, nicht der alte „Gedankenbaum“.
 
 1. **Umhängen:** einen Zweig mit zwei Ebenen Kindern unter einen anderen Chat ziehen, herauslösen, „An den Ursprung zurück“, „Rückgängig“.
-2. **Sortieren und Unterordnen in einer Liste:** zwischen zwei Zeilen sortiert; kurz auf der Mitte einer Zeile bleiben ordnet unter. Vor dem Loslassen steht da, was passiert. Verbotene Ziele (er selbst, eigene Kinder) sind schon beim Ziehen erkennbar. Rollen, Tippen und Wischen gehen weiter.
+2. **Sortieren und Unterordnen in einer Liste:** zwischen zwei Zeilen sortiert; kurz auf der Mitte einer Zeile bleiben ordnet unter. Vor dem Loslassen steht da, was passiert. Eigene Kinder gehen mit und sind deshalb kein Ziel. Rollen, Tippen und Wischen gehen weiter.
 3. **Zuklappen:** mit Zahl der verborgenen Chats und Hinweis, wenn einer darunter den Nutzer braucht.
 4. **Karte:** Pull Requests und Tickets als kleinere Knoten, einer davon von zwei Chats geteilt, ein- und ausblendbar; Beendetes und Archiviertes ausgegraut. Nach dem Umhängen zeigt die Karte den neuen Platz.
 5. **Kontext von der Karte:** Chat wählen (308), Pull Request antippen, er steht am Eingabefeld; zweiter Tipp nimmt ihn heraus.
