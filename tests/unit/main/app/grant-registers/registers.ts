@@ -1,7 +1,8 @@
 /**
  * Die Register von Erteilungen (E136, app-rahmen/143): Was hier steht, gibt jemandem ein Recht und ist keine Einstellung.
  * Für jedes gelten dieselben drei Regeln: nur im Profil, nur der Besitzer erteilt, unlesbar heißt nichts erteilt.
- * `grant-registers.test.ts` prüft sie je Zeile; ohne Prüfstand in `worlds.ts` übersetzt eine neue Zeile nicht.
+ * `grant-registers.test.ts` prüft sie je Zeile; ohne Prüfstand in `worlds.ts` oder Eintrag in `CHECKED_IN_EXTENSION`
+ * übersetzt eine neue Zeile nicht.
  *
  * Der Gerätebestand von Remote Control gehört nicht hierher: Er wird ein Wert, der Rechte trägt (E149).
  */
@@ -70,6 +71,13 @@ export const GRANT_REGISTERS = {
 } as const satisfies Record<string, GrantRegister>
 
 export type GrantRegisterName = keyof typeof GRANT_REGISTERS
+
+/** Gehört das Register einer Kern-Erweiterung, prüft sie es selbst: Sie kann fehlen, ohne dass hier etwas bricht. */
+export const CHECKED_IN_EXTENSION = {
+  'Werkzeuge der Erweiterungen': 'tests/unit/main/ipc/plugins/extension-development/grant-register.test.ts'
+} as const satisfies Partial<Record<GrantRegisterName, string>>
+
+export type CoreRegisterName = Exclude<GrantRegisterName, keyof typeof CHECKED_IN_EXTENSION>
 
 /** Woran man ein Register in einer Liste von Schlüsseln erkennt: sein Dateiname ohne Endung, in jeder Schreibweise. */
 const MARKS: Readonly<Record<GrantRegisterName, readonly string[]>> = {

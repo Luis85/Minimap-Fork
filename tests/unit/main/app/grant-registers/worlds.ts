@@ -7,14 +7,11 @@ import { vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { automationStore } from '@src/main/adapters/app-data/automation-store'
 import { nodeClientTokenFile } from '@src/main/adapters/app-data/client-token-file'
-import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { nodeMcpTokenFile } from '@src/main/adapters/mcp-http/token-file'
 import { createClientTokens } from '@src/main/agent-api'
 import { createInboxAccess, type InboxChannel } from '@src/main/agent-inbox/access'
 import { composeMcpEndpoint, mcpTokenPath } from '@src/main/app/mcp-endpoint-parts'
-import { createExtensionToolAnswers } from '@src/main/ipc/plugins/extension-tool-answers'
-import { createToolsGateway } from '@src/main/ipc/plugins/extension-development/tools-gateway'
 import type { AppFiles } from '@src/main/host'
 import { stored } from '@src/main/ports/automation-store'
 import type { PtyPort, PtySpawnRequest } from '@src/main/ports/pty'
@@ -24,12 +21,11 @@ import { settingDefaults } from '@src/shared/settings'
 import type { EffectPlan } from '@src/shared/workflows/effects'
 import * as v from 'valibot'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { emptyToolServer, fakeMcpHttpHost } from '@tests/fakes/mcp-endpoint'
 import { harness } from '../../workflows/triggers/trigger-harness'
-import { GRANT_REGISTERS, INBOX_ID, type GrantRegisterName } from './registers'
+import { GRANT_REGISTERS, INBOX_ID, type CoreRegisterName } from './registers'
 
-interface RegisterWorld {
+export interface RegisterWorld {
   grant(profile: string): Promise<void>
   takesEffect(profile: string): Promise<boolean>
 }
@@ -98,37 +94,6 @@ const automations = (project: AbsolutePath): RegisterWorld => {
       await jobs.tick()
       jobs.dispose()
       return find.mock.calls.length > 0
-    }
-  }
-}
-
-const extensionTools = (project: AbsolutePath): RegisterWorld => {
-  const target = { id: 'zaehler', place: 'folder' } as const
-  function gateway(profile: string) {
-    const host = fakeLocalToolHost()
-    const answers = createExtensionToolAnswers({
-      userFolder: absolutePath(join(profile, 'extensions')),
-      extensions: {
-        list: async () => [{ ...target, state: { kind: 'ready' } }],
-        readyManifests: () => []
-      },
-      supervisor: { failures: () => new Map(), refresh: async () => {}, forget: () => {} },
-      developmentFolder: () => absolutePath(join(project, '.minimap', 'extensions', target.id)),
-      platform: 'posix'
-    })
-    const extensionProfile = jsonExtensions(appData(profile), silent)
-    const tools = createToolsGateway({ host, extensionProfile, answers, quitting: () => false, token: () => 'neu' })
-    return { host, tools }
-  }
-  return {
-    async grant(profile) {
-      if (!(await gateway(profile).tools.start(project, target))) throw new Error('kein Grant')
-    },
-    async takesEffect(profile) {
-      const { host, tools } = gateway(profile)
-      await tools.resume(project)
-      if (host.configs.size === 0) return false
-      return !('reason' in (await host.connect().send({ token: 'neu', op: 'status' })))
     }
   }
 }
@@ -233,11 +198,11 @@ const endpointToken = (project: AbsolutePath): RegisterWorld => {
   }
 }
 
-export const WORLDS: Readonly<Record<GrantRegisterName, (project: AbsolutePath) => RegisterWorld>> = {
+/** Ohne die Register, deren Erweiterung ihren Prüfstand selbst mitbringt (`CHECKED_IN_EXTENSION`). */
+export const WORLDS: Readonly<Record<CoreRegisterName, (project: AbsolutePath) => RegisterWorld>> = {
   'Freigaben der Workflows': workflowGrants,
   'Auslöser der Workflows': triggers,
   'Automationen nativer Sessions': automations,
-  'Werkzeuge der Erweiterungen': extensionTools,
   'Zugriffe der Inbox': inbox,
   'Client-Tokens': clientTokens,
   'Token des MCP-Endpunkts': endpointToken
