@@ -141,13 +141,18 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
       recheck() {
-        // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
-        const current = devices.recognize(token)
-        if (!current || current.id !== id || (control && !current.control) || (canStart && !current.start))
+        try {
+          // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
+          const current = devices.recognize(token)
+          if (!current || current.id !== id || (control && !current.control) || (canStart && !current.start))
+            return 'access-revoked'
+          if (resolve?.() !== environment) return 'outside-scope'
+          if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
+          return undefined
+        } catch {
+          // Ein fehlgeschlagener Bestandszugriff darf weder den Zeitgeber noch weitere Beobachter abbrechen.
           return 'access-revoked'
-        if (resolve?.() !== environment) return 'outside-scope'
-        if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
-        return undefined
+        }
       }
     }
   }

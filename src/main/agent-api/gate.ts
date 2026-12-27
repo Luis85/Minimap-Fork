@@ -69,7 +69,7 @@ import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
-import { isOwner } from '../../shared/agent-api/caller'
+import { hasHolder } from '../../shared/agent-api/caller'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
@@ -357,7 +357,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
-      snapshotBytes: isOwner(caller) ? undefined : MCP_REPLY_MAX_BYTES,
+      snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [
