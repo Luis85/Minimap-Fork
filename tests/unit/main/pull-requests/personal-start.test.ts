@@ -139,3 +139,96 @@ it('M2-88 beachtet den Projektwechsel während der letzten Git-Abfrage', async (
   expect(queries).toBe(2)
   expect(await state(p)).toEqual(before)
 })
+
+/** Die erste Anlage prüft den Ort, die zweite liegt im Speichervorgang der neuen Akte. */
+async function beforeFirstRecord(
+  p: Personal,
+  path: Awaited<ReturnType<typeof linked>>,
+  change: () => void | Promise<void>,
+  restore: () => void | Promise<void>
+) {
+  const { files, prProfile, workContexts } = p.parts
+  const other = row('fremd', false)
+  await mkdir(join(path, directory), { recursive: true })
+  await writeFile(join(path, file), other)
+  const profile = prProfile.records.read()
+  const original = files.makeFolder
+  const write = vi.spyOn(files, 'writeText')
+  let calls = 0
+  let changed = false
+  files.makeFolder = async (...args) => {
+    const result = await original(...args)
+    if (args[0] === path && args[1] === directory && ++calls === 2) {
+      await change()
+      changed = true
+    }
+    return result
+  }
+  const refused = await p.ensure()
+  expect(changed).toBe(true)
+  expect(await readFile(join(path, file), 'utf8')).toBe(other)
+  expect(await readdir(join(path, directory))).toEqual(['pr-alt.md'])
+  expect(write).not.toHaveBeenCalled()
+  expect(prProfile.records.read()).toEqual(profile)
+  expect(refused).toHaveProperty('reason')
+
+  await restore()
+  files.makeFolder = original
+  const started = ok(await p.ensure()).pr
+  expect(started).toMatchObject({ branch, worktree: path })
+  expect(await readFile(join(path, file), 'utf8')).toBe(other)
+  expect((await readdir(join(path, directory))).sort()).toEqual([started.id + '.md', 'pr-alt.md'].sort())
+  expect(prProfile.records.read()).not.toEqual(profile)
+  expect(ok(await workContexts.assignments(p.root))).toHaveLength(1)
+}
+
+it('M2-88 hält die Akte nach spätem Entzug des Projekts ungeschrieben', async () => {
+  const p = await repo(folder)
+  const path = await linked(p)
+  const { workContexts } = p.parts
+  const projectId = workContexts.projectId
+  await beforeFirstRecord(
+    p,
+    path,
+    () => {
+      workContexts.projectId = async () => ({ reason: 'forbidden' })
+    },
+    () => {
+      workContexts.projectId = projectId
+    }
+  )
+})
+
+it('M2-88 schreibt nach echtem Branchwechsel beim Anlegen des Aktenverzeichnisses keine Akte', async () => {
+  const p = await repo(folder)
+  const path = await linked(p)
+  await beforeFirstRecord(
+    p,
+    path,
+    async () => {
+      await p.run(path, 'switch', '-c', 'fremd')
+      expect((await p.run(path, 'branch', '--show-current')).trim()).toBe('fremd')
+    },
+    async () => {
+      await p.run(path, 'switch', branch)
+    }
+  )
+})
+
+it('M2-88 schreibt bei einer zweiten späten Arbeitskopie des persönlichen Branches keine Akte', async () => {
+  const p = await repo(folder)
+  const path = await linked(p)
+  const other = absolutePath(join(folder, 'Andere Kopie'))
+  await p.run(p.root, 'worktree', 'add', '--detach', other)
+  await beforeFirstRecord(
+    p,
+    path,
+    async () => {
+      await p.run(other, 'symbolic-ref', 'HEAD', 'refs/heads/' + branch)
+      expect((await p.folders()).filter((entry) => entry.branch === branch)).toHaveLength(2)
+    },
+    async () => {
+      await p.run(other, 'switch', '--detach')
+    }
+  )
+})
