@@ -73,7 +73,7 @@ function remember() {
   <article class="run-explorer">
     <div class="meta">{{ turn.provider }} · {{ c.turn }} {{ turn.ordinal }} · {{ date }}</div>
     <h2>{{ name }}</h2>
-    <RedactionNotice :provider="turn.provider" />
+    <RedactionNotice v-if="!terminal" :provider="turn.provider" />
     <RunMetrics :turn="turn" :estimate="estimate?.total" />
     <nav class="views" :aria-label="c.title">
       <button v-for="item in tabs" :key="item" :aria-pressed="tab === item" @click="show(item)">{{ c[item] }}</button>

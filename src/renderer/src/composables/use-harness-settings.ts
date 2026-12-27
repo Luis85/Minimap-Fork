@@ -27,43 +27,52 @@ export function useHarnessSettings() {
   const edits = ref({ all: draft(), folder: draft(), patterns: '' })
   const states = ref<Partial<Record<Scope, State>>>({})
   const busy = ref(false)
-  const failed = ref(false)
+  const failed = ref<Scope | 'initial'>()
   const effective = computed(() => stricterLimits(values.value?.all ?? {}, values.value?.folder ?? {}))
+  // Nur der Stand, aus dem ein Entwurf entstanden ist, darf dessen Überschreiben erlauben.
+  let seen: HarnessValues | undefined
   let generation = 0
 
-  async function load() {
+  function accept(read: HarnessValues, scope?: Scope) {
+    values.value = read
+    if (!scope || !seen) {
+      seen = read
+      edits.value = { all: draft(read.all), folder: draft(read.folder), patterns: read.patterns?.join('\n') ?? '' }
+      states.value = {}
+      return
+    }
+    seen = { ...seen, [scope]: read[scope] }
+    if (scope === 'patterns') edits.value.patterns = read.patterns?.join('\n') ?? ''
+    else edits.value[scope] = draft(read[scope])
+    if (failed.value === scope) failed.value = undefined
+    delete states.value[scope]
+  }
+
+  async function load(scope?: Scope) {
     const current = ++generation
-    values.value = undefined
-    failed.value = false
+    if (!scope) values.value = undefined
+    failed.value = undefined
     busy.value = true
     try {
       const read = await api.settings.harness()
-      if (current !== generation) return
-      edits.value = { all: draft(read.all), folder: draft(read.folder), patterns: read.patterns?.join('\n') ?? '' }
-      states.value = {}
-      values.value = read
+      if (current === generation) accept(read, scope)
     } catch {
-      if (current === generation) failed.value = true
+      if (current === generation) failed.value = scope ?? 'initial'
     } finally {
       if (current === generation) busy.value = false
     }
   }
 
-  watch(() => environment.environment?.path, load, { immediate: true })
-
-  // Nur den gerade gespeicherten Entwurf ersetzen, damit die anderen ihren Vergleichsstand behalten.
-  function accept(scope: Scope, read: HarnessValues) {
-    if (!values.value) return
-    values.value = { ...values.value, [scope]: read[scope] }
-    if (scope === 'patterns') edits.value.patterns = read.patterns?.join('\n') ?? ''
-    else edits.value[scope] = draft(read[scope])
-    states.value[scope] = 'saved'
-  }
+  watch(
+    () => environment.environment?.path,
+    () => load(),
+    { immediate: true }
+  )
 
   async function save(scope: Scope) {
-    if (!values.value || busy.value) return
+    if (!seen || busy.value) return
     const value = draftValue(edits.value[scope])
-    const change = v.safeParse(harnessChange, { scope, value, seen: values.value[scope] })
+    const change = v.safeParse(harnessChange, { scope, value, seen: seen[scope] })
     if (!change.success) {
       states.value[scope] = 'invalid'
       return
@@ -79,7 +88,8 @@ export function useHarnessSettings() {
       }
       const read = await api.settings.harness()
       if (current !== generation) return
-      accept(scope, read)
+      accept(read, scope)
+      states.value[scope] = 'saved'
     } catch {
       if (current === generation) states.value[scope] = 'failed'
     } finally {

@@ -23,7 +23,10 @@ const status = (scope: (typeof sections)[number]) => {
 <template>
   <h2 data-setting="harness">{{ words.title }}</h2>
   <p v-if="failed" role="alert">
-    {{ page.notLoaded }} <button class="button" type="button" @click="load">{{ words.reload }}</button>
+    {{ page.notLoaded }}
+    <button class="button" type="button" :disabled="busy" @click="load(failed === 'initial' ? undefined : failed)">
+      {{ words.reload }}
+    </button>
   </p>
   <p v-if="blocked" role="alert">{{ words.blocked }}</p>
   <form
@@ -54,7 +57,7 @@ const status = (scope: (typeof sections)[number]) => {
     </p>
     <div class="actions">
       <span role="status">{{ status(scope) }}</span>
-      <button v-if="states[scope] === 'stale'" type="button" class="button" :disabled="busy" @click="load">
+      <button v-if="states[scope] === 'stale'" type="button" class="button" :disabled="busy" @click="load(scope)">
         {{ words.reload }}
       </button>
       <button type="submit" class="button" :disabled="busy">{{ words.save }}</button>

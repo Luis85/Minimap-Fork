@@ -82,3 +82,40 @@ it('behält bei Schreibfehlern den Entwurf und zeigt nur den neutralen Fehler an
   expect(field.element.value).toBe('draft')
   expect(api.settings.harness).toHaveBeenCalledTimes(1)
 })
+
+it('zeigt nach dem Speichern die aktuelle Gesamtgrenze und vergleicht jeden Entwurf mit seinem eigenen Stand', async () => {
+  const { wrapper, api } = await setup()
+  const all = wrapper.get('[data-harness="all"]')
+  const folder = wrapper.get('[data-harness="folder"]')
+  const patterns = wrapper.get('[data-harness="patterns"]')
+  const steps = all.get<HTMLInputElement>('[name=steps]')
+  await steps.setValue('6')
+  await patterns.get('textarea').setValue('draft')
+  await folder.get('[name=steps]').setValue('7')
+  api.settings.harness.mockResolvedValue({ all: { steps: 2 }, folder: { steps: 7 }, patterns: ['other'] })
+  await folder.trigger('submit')
+  await flushPromises()
+  expect(folder.text()).toContain('Wirksam 2')
+  expect(steps.element.value).toBe('6')
+
+  api.settings.saveHarness.mockResolvedValue({ reason: 'stale' })
+  await all.trigger('submit')
+  await flushPromises()
+  expect(api.settings.saveHarness).toHaveBeenLastCalledWith({
+    scope: 'all',
+    value: { steps: 6 },
+    seen: { steps: 3 }
+  })
+  expect(steps.element.value).toBe('6')
+  await all.get('button[type=button]').trigger('click')
+  await flushPromises()
+  expect(steps.element.value).toBe('2')
+  expect(patterns.get('textarea').element.value).toBe('draft')
+  await patterns.trigger('submit')
+  await flushPromises()
+  expect(api.settings.saveHarness).toHaveBeenLastCalledWith({
+    scope: 'patterns',
+    value: ['draft'],
+    seen: ['secret']
+  })
+})
