@@ -22,6 +22,13 @@ function setup() {
   const dataFolder = createDataFolder({
     personalFiles: [],
     places: {
+      async linksIn(folder) {
+        const prefix = folder + '/'
+        return [...links.keys()]
+          .filter((path) => path.startsWith(prefix))
+          .map((path) => path.slice(prefix.length))
+          .filter((name) => !name.includes('/'))
+      },
       async placeOf(path, options) {
         if (path === '/unknown') return
         return { path: options?.follow === false ? path : (links.get(path) ?? path), missing: 0, ids: [undefined] }
