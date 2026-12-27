@@ -2,7 +2,7 @@
 stage: build
 ---
 
-# 37: Ein Worktree, den Git verschweigt, gilt nicht als fort
+# 36: Ein Worktree, den Git verschweigt, gilt nicht als fort
 
 **What to build:** Kann Git den Eintrag eines Worktrees nicht lesen, fehlt er in `git worktree list`, und der Befehl meldet trotzdem Erfolg. Minimap merkt das und trifft keine Entscheidung mehr, die Dateien, Branches oder Einträge ändert, aus dem bloßen Fehlen in der Liste.
 
