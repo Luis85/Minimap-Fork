@@ -44,6 +44,7 @@ import {
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
 import {
   devicesAcceptCertificate,
+  devicesActivity,
   devicesRevoke,
   devicesRevokeAll,
   devicesSetRights
@@ -327,6 +328,7 @@ export const KERNEL_OPERATIONS = [
   devicesRevoke,
   devicesRevokeAll,
   devicesAcceptCertificate,
+  devicesActivity,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,

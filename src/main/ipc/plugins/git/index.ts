@@ -57,9 +57,8 @@ interface GitCore {
   worktreeHolds: WorktreeHoldChecks
   /** Womit ein Fenster die Operationen dieser Erweiterung am Tor fragt (git/08). */
   agentGate: AgentOperationParts['gate']
-  /** Der Startdienst über `claude` für den Commit-Vorschlag (cli-aufrufe/03). */
-  claudeCalls: GitActionsRouteParts['claudeCalls']
-  unattendedAccount: GitActionsRouteParts['unattendedAccount']
+  /** Nur der Commit-Vorschlag im Standardkonto des Ordners. */
+  commitTurns: GitActionsRouteParts['commitTurns']
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/22). */
   prompts: Pick<Prompts, 'filled'>
 }
@@ -91,8 +90,7 @@ export function gitMain(sealed: SealedGit) {
       list: { environmentSessions: true },
       nativeSessions: { claimWriter: true },
       worktreeHolds: true,
-      claudeCalls: true,
-      unattendedAccount: { of: true, stopIn: true },
+      commitTurns: true,
       prompts: { filled: true },
       agentGate: true
     } satisfies CoreFields<GitCore>,
@@ -151,8 +149,7 @@ export function gitMain(sealed: SealedGit) {
         scopeOf,
         checkouts: provided.checkouts,
         operations,
-        claudeCalls: parts.claudeCalls,
-        unattendedAccount: parts.unattendedAccount,
+        commitTurns: parts.commitTurns,
         promptText: (id) => parts.prompts.filled(id)
       })
       return {

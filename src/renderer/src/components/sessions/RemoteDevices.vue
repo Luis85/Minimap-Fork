@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage, currentLocale } from '../../composables/use-i18n'
 import type { RemoteDevice, RemoteSettings, RemoteStock } from '../../../../shared/remote'
+import RemoteDeviceActivity from './RemoteDeviceActivity.vue'
 const t = computed(() => remoteText(currentLanguage()))
 /** `sharing`: Nur dann lässt sich ein weiteres koppeln. */
 const props = defineProps<{ stock: RemoteStock; pending: boolean; sharing: boolean; inviting?: boolean }>()
@@ -41,6 +42,7 @@ function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
         </button>
       </div>
       <small>{{ t.expires }} {{ new Date(phone.until).toLocaleDateString(currentLocale()) }}</small>
+      <RemoteDeviceActivity :id="phone.id" :sharing="sharing" />
       <label
         ><input
           type="checkbox"

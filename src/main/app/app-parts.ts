@@ -11,7 +11,7 @@ import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { OllamaProbe } from '../ports/ollama-api'
 import type { LocalToolSources } from '../ports/local-tools'
-import type { Settings } from '../settings'
+import type { OpenedSettings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -184,7 +184,7 @@ export interface AppParts {
     log: Logger,
     paths: PathPlatform,
     events: import('../settings').SettingsEvents
-  ): import('../settings').CoreSettingsLayer
+  ): import('../settings').ProfileSettingsBase
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
@@ -198,6 +198,7 @@ export interface AppParts {
   /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
   grantJournalFile(appFiles: AppFiles): GrantJournalFile
   /** Der Bestand der gekoppelten Geräte von Remote Control im Profil (agenten-zugriff/59). */
+  deviceJournal(appFiles: AppFiles, log: Pick<Logger, 'warn'>): import('../ports/device-journal').DeviceJournal
   deviceFile(appFiles: AppFiles): DeviceFile
   /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
   certificateFile(appFiles: AppFiles): CertificateFile
@@ -290,7 +291,7 @@ export interface AppParts {
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
-    settings?: () => Pick<Settings, 'get'>,
+    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>,
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
