@@ -85,6 +85,11 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
   function decide(round: Round): Promise<boolean> {
     const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
     const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking, round.reloads)) || undefined
+    // Wer sich erst während der Dateifrage oder einer Sicherung anmeldet, hat keinen Widerruf bekommen.
+    const asked: WindowLeaveParts['checks'] = new Map()
+    let complete = false
+    const covered = () =>
+      !complete || [...checks].every(([check, entry]) => asked.get(check) === entry || !entry.unsaved())
     const unsaved = () => [
       ...[...checks.values()].flatMap(({ later }) => unsavedAt(later)),
       ...unsavedFiles(answered())
@@ -94,29 +99,31 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
       hold,
       async older() {
         const decisions: GuardDecision[] = []
-        for (const [check, { later }] of checks) {
+        for (const [check, entry] of checks) {
           const allowed = await ask(check)
           if (!allowed) return undefined
-          decisions.push(...(allowed === true ? [{ of: unsavedAt(later) }] : allowed))
+          asked.set(check, entry)
+          decisions.push(...(allowed === true ? [{ of: unsavedAt(entry.later) }] : allowed))
         }
+        complete = true
         const open = await files(answered(), hold.asking)
         return open && [...decisions, ...open]
       },
       async again() {
-        for (const [check, { later }] of checks) if (!later && !(await ask(check))) return false
+        for (const [check, entry] of checks) {
+          if (entry.later) continue
+          if (!(await ask(check))) return false
+          asked.set(check, entry)
+        }
         return true
       },
       unsaved,
-      current: () => !round.revoked,
+      current: () => !round.revoked && covered(),
       act(decisions) {
         // Der Hauptprozess entscheidet erst nach allen Fenstern. Beim nächsten Auftrag ersetzt er diese Zustimmung.
         const accepted = [{ of: unsaved() }]
-        // Wer sich später erst anmeldet, hat auch dann keinen eigenen Widerruf, wenn er sonst selbst widerruft.
-        const asked = new Set(checks.keys())
         stop = observe(
-          () =>
-            answersTo(accepted, unsaved()) &&
-            [...checks].every(([check, entry]) => asked.has(check) || !entry.unsaved()),
+          () => answersTo(accepted, unsaved()) && covered(),
           () => {
             stopObserving()
             hold.revoke()

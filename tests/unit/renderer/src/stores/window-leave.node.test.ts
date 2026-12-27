@@ -12,6 +12,7 @@ import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
+import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { MAX_STORED_PANES } from '@src/shared/contract/stored-layout'
@@ -299,6 +300,28 @@ describe('Wer nach der Antwort weiterarbeitet', () => {
     probe.respond = async () => [slow.decision]
     return { typed, done: async () => (slow.done(), settle()) }
   }
+
+  it.each(['vor', 'nach'] as const)(
+    'erst während des Sicherns angemeldet, Eingabe %s dem Ja des Fensters',
+    async (when) => {
+      const file = typedFile('a.md', 'Entwurf')
+      const slow = slowSave(() => (file.disk = file.text))
+      editing.register('p1', { ...file.guard, save: slow.decision.save })
+      await request()
+      await choose('save')
+      expect(answers()).toEqual([])
+      const drafts = useWorkContextDraftsStore()
+      const change = () => drafts.rename('7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11', 1, 'Geändert')
+      if (when === 'vor') change()
+      slow.done()
+      await settle()
+      if (when === 'nach') {
+        expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+        change()
+      }
+      expect(answers().at(-1)).toEqual({ requestId: 1, allowed: false })
+    }
+  )
 
   it('eine Datei, die erst beim Sichern einer Ansicht geändert wird, hält das Fenster offen', async () => {
     const { typed, done } = await saving()
