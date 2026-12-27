@@ -74,19 +74,8 @@ function budget(limit: number) {
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
-  // Der Bestand meldet Entzüge sofort, aber weder das Erreichen der Ablaufzeit noch den Verlust des
-  // letzten Fensters. Ein Lebenszeichen je Beobachtung weckt dafür auch ruhende Ströme.
-  function watch(changed: () => void): Disposable {
-    const stop = devices.onChange(changed)
-    const clock = setInterval(changed, 1_000)
-    clock.unref()
-    return {
-      dispose() {
-        clearInterval(clock)
-        stop()
-      }
-    }
-  }
+  // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann sofort.
+  const watch = (changed: () => void): Disposable => ({ dispose: devices.onChange(changed) })
   return (token: string, targets: DeviceTargets, operation: string, input: unknown): Admission => {
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
