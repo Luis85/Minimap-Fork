@@ -12,7 +12,7 @@ import CopyAnswer from '@src/renderer/src/phone/components/chat/CopyAnswer.vue'
 import DraftSwitch from '@src/renderer/src/phone/components/sessions/DraftSwitch.vue'
 import DraftView from '@src/renderer/src/phone/components/sessions/DraftView.vue'
 import RequestCard from '@src/renderer/src/phone/components/chat/RequestCard.vue'
-import ViewHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.vue'
+import ViewHeader from '../hauptchat/ScreenHeader.vue'
 import PhoneComposer from '@src/renderer/src/phone/components/composer/PhoneComposer.vue'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import type { Gespraeche } from './baum'
@@ -66,6 +66,7 @@ function beantworte(): void {
         </button>
         <ContextMeter
           :context="{ used: 46000, limit: 200000, fraction: 0.23, current: true, level: 0 }"
+          measured
           :open="false"
         />
       </template>

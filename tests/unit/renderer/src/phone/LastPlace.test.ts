@@ -24,7 +24,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const line = () => page.find('.master .resume')
+const line = () => page.findAll('.master button').find((button) => button.text().startsWith('Weiter, wo du warst'))
 const tab = () => page.get('nav.tabs [aria-current]').text()
 /** Die installierte App neu gestartet: Der Tab von vorhin ist weg. */
 async function restart(): Promise<void> {
@@ -60,15 +60,15 @@ const places = {
 it.each(Object.entries(places))('führt nach dem Neustart zurück zum Geöffneten: %s', async (list, add) => {
   add()
   page = await pairedPage()
-  expect(line().exists()).toBe(false)
+  expect(line()).toBeUndefined()
   await openTab(page, list)
   await openRow('Export planen')
   await restart()
   expect(tab()).toBe('Projekte')
-  expect(line().text()).toContain('Weiter, wo du warst')
-  expect(line().text()).toContain('Export planen')
-  expect(line().text()).toContain('shop')
-  await line().trigger('click')
+  expect(line()!.text()).toContain('Weiter, wo du warst')
+  expect(line()!.text()).toContain('Export planen')
+  expect(line()!.text()).toContain('shop')
+  await line()!.trigger('click')
   await settle()
   expect(page.get('.view h1').text()).toBe('Export planen')
   expect(localStorage.getItem('minimap-project')).toBe('shop')
@@ -86,19 +86,19 @@ it('fehlt, wenn es die Stelle nicht mehr gibt oder ihr Projekt zu ist, und warte
   await openRow('Export planen')
   computer.state.online = false
   await restart()
-  expect(line().attributes('disabled')).toBeDefined()
-  await line().trigger('click')
+  expect(line()!.attributes('disabled')).toBeDefined()
+  await line()!.trigger('click')
   expect(tab()).toBe('Projekte')
   computer.state.online = true
   await settle(30_000)
-  expect(line().attributes('disabled')).toBeUndefined()
+  expect(line()!.attributes('disabled')).toBeUndefined()
   Object.assign(computer.rows[0]!, { closed: true })
   computer.changed()
   await settle()
-  expect(line().exists()).toBe(false)
+  expect(line()).toBeUndefined()
   computer.rows.length = 0
   await restart()
-  expect(line().exists()).toBe(false)
+  expect(line()).toBeUndefined()
 })
 
 it('steht beim ersten Öffnen nicht da und lässt nach dem Abmelden nichts zurück', async () => {

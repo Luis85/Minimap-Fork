@@ -24,12 +24,18 @@ export const eventNames: EventNameTexts = {
     environment: 'Environment',
     extension: 'Extension',
     access: 'Agent access',
+    app: 'App',
     'mcp-endpoint': 'MCP endpoint',
     'system-monitor': 'System monitor'
   },
   events: {
     'pull-requests.label-added': { label: 'Label added', chosen: { label: (value) => `Label “${value}” added` } },
     'pull-requests.opened': { label: 'Opened' },
+    'pull-requests.commit-pushed': { label: 'New commit' },
+    'pull-requests.branch-pushed': {
+      label: 'New commits in a branch',
+      fields: { from: 'Previous commit', to: 'New commit' }
+    },
     'pull-requests.ready-for-review': { label: 'Ready for review' },
     'pull-requests.checks-finished': { label: 'Checks finished' },
     'pull-requests.review-submitted': { label: 'Review submitted' },
@@ -72,6 +78,7 @@ export const eventNames: EventNameTexts = {
     'access.requested': { label: 'Requested' },
     'access.granted': { label: 'Granted' },
     'access.ended': { label: 'Ended' },
+    'app.updated': { label: 'Updated', fields: { from: 'Previous version', to: 'New version' } },
     'mcp-endpoint.token-renewed': { label: 'Token renewed' },
     'system-monitor.pressure-changed': { label: 'Load changed' }
   },
@@ -80,8 +87,10 @@ export const eventNames: EventNameTexts = {
     branch: 'Branch',
     by: 'Rejected by',
     canvas: 'Canvas',
+    change: 'Change',
     checkout: 'Working copy',
     commit: 'Commit',
+    commits: 'Number of commits',
     duration: 'Duration',
     end: 'End',
     ending: 'End',
@@ -113,6 +122,7 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    change: { pushed: 'New commits', rewritten: 'History rewritten (force push)', deleted: 'Branch deleted' },
     duration: { '15m': '15 minutes', '1h': '1 hour', app: 'Until the app quits' },
     end: {
       exited: 'Exited',

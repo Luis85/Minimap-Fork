@@ -11,7 +11,7 @@ import type { LabelLooks } from '../../shared/pr-labels'
 import type { PrAction, PrInspection, PrReason, PullRequest } from '../../shared/pull-requests'
 import type { ClaimRemote, ClaimReply } from './pull-request-claims'
 import type { PullRequestPlatform } from './pull-request-platform'
-import type { KnownPulls, PullsReply } from './pull-request-watch'
+import type { KnownBranch, KnownPulls, PullsReply } from './pull-request-watch'
 
 /** Welcher PR auf welcher Plattform. */
 type PlatformRef = Pick<PrPlatform, 'kind' | 'repository' | 'number'>
@@ -95,7 +95,7 @@ export interface PullRequestGit {
   /** Dieselben Vorgänge, dazu mit einer weiteren Plattform; welche gilt, entscheidet `origin`. */
   withPlatform?(other: (env: string) => PullRequestPlatform): PullRequestGit
   /** Der Stand für die Ereignisse (workflows/71); `known` eines anderen Repositorys gilt nicht. */
-  watched(env: string, known?: KnownPulls): Promise<PullsReply>
+  watched(env: string, known?: KnownPulls, branches?: readonly KnownBranch[]): Promise<PullsReply>
   /** Der Zugang zu den Ansprüchen im Repository der Umgebung (workflows/85). */
   claims(env: string): Promise<ClaimReply<ClaimRemote>>
   /** Setzt oder entfernt das Label der Fastlane, nur auf Klick eines Menschen; steht es schon so, ist es getan. */

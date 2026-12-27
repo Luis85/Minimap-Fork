@@ -9,8 +9,6 @@ import { useNotifications } from './use-notifications'
 import { useOpenProjects } from './use-projects'
 import { useSeen } from './use-seen'
 
-/** Womit ein Tipper die letzte Antwort beantwortet; so steht es auch im Verlauf. */
-export type Verdict = 'accepted' | 'denied'
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
 /** `following`: Der Leser steht am Ende des Verlaufs. */
@@ -36,9 +34,15 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   const handing = ref(false)
   /** Der Rechner hat sie angenommen; sein nächster Stand gilt. */
   let handed = false
+  const recorded = (request: string): boolean => !!history.value?.arrived?.includes(request)
   const arrived = (request: string): boolean =>
-    !!history.value?.arrived?.includes(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
+    recorded(request) || !!view.value?.waiting?.messages.some(({ id: of }) => of === request)
   const sending = computed(() => (underway.value && !arrived(underway.value.request) ? underway.value : undefined))
+  /**
+   * Sie steht im Verlauf, aber die Antwort auf das Senden und damit der Beginn ihres Auftrags fehlt noch
+   * (remote-control/217). Nimmt der Rechner sie nicht an, ist auch das vorbei.
+   */
+  const awaited = computed(() => !!underway.value && recorded(underway.value.request))
   /** Er liegt im Archiv; dass es ihn hier dann nicht mehr gibt, ist kein Verlust. */
   let archived = false
 
@@ -119,8 +123,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
   }
 
   let judged: Message | undefined
-  /** Beantwortet die letzte Antwort; was im Eingabefeld steht, bleibt davon unberührt. */
-  async function judge(text: Verdict): Promise<void> {
+  /** Beantwortet die letzte Antwort mit einem Tipper; was im Eingabefeld steht, bleibt davon unberührt. */
+  async function judge(text: string): Promise<void> {
     if (busy.value) return
     // Steht die offene schon im Verlauf, gilt der Tipper einer neueren Antwort.
     const again = judged?.text === text && !arrived(judged.request) ? judged : undefined
@@ -162,6 +166,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     sending,
+    awaited,
     handing,
     decided,
     prompt,
@@ -173,6 +178,12 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     allowAll: (on: boolean) => answer((target) => sendAction(send, { ...target, decision: 'allow-all', on })),
     wake: (on: { file: string; text: string } | undefined) =>
       deliver((target) => sendAction(send, { ...target, decision: 'wake', ...(on && { on }) })),
+    daily: (on: { time: string; text: string } | undefined) =>
+      deliver((target) => sendAction(send, { ...target, decision: 'daily', ...(on && { on }) })),
+    events: (change: 'allow' | 'forbid' | 'end', subscription?: string) =>
+      deliver((target) =>
+        sendAction(send, { ...target, decision: 'events', change, ...(subscription && { subscription }) })
+      ),
     rename: (name: string) => deliver((target) => sendAction(send, { ...target, decision: 'rename', name })),
     withdraw: (message: string) => deliver((target) => sendAction(send, { ...target, decision: 'withdraw', message })),
     goOn: () => deliver((target) => sendAction(send, { ...target, decision: 'go-on' })),

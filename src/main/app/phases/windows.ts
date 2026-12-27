@@ -72,7 +72,9 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       chats: {
         rename: (...asked) => late.get('nativeSessions').overview.rename(...asked),
         // Ein Zweig braucht ein Fenster des Projekts, an das sein Worktree gebunden ist.
-        branch: async (order) => (headless ? { reason: 'unavailable' } : late.get('chatBranches')(order))
+        branch: async (order) => (headless ? { reason: 'unavailable' } : late.get('chatBranches')(order)),
+        requestPages: async (chat) => (headless ? { reason: 'unavailable' } : late.get('chatPages')(chat)),
+        wakes: () => (headless ? undefined : late.get('chatWakes'))
       },
       log,
       door

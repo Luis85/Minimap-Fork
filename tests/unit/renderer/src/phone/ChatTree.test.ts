@@ -192,6 +192,8 @@ describe('Abzweigen', () => {
     await open(page)
     await branch(page, 'JSON')
     expect(page.get('.view [role="alert"]').text()).toBe('Arbeitsordner belegt.')
+    // Über dem Verlauf, nicht im Fuß: Dort schöbe der Hinweis die Zeile weg, die man liest (219).
+    expect(page.find('.footer [role="alert"]').exists()).toBe(false)
     expect(page.get('textarea').element.value).toBe('JSON')
     await click(page, 'Schließen')
     expect(page.find('.view [role="alert"]').exists()).toBe(false)

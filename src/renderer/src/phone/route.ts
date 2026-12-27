@@ -1,9 +1,10 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
+import type { RemotePageRow } from '../../../shared/remote/page-row'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
-export const tabs = ['home', 'chats', 'inbox', 'pulls', 'device'] as const
+export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })
@@ -26,6 +27,8 @@ export interface Route {
   draft?: true
   /** Über `session` liegt die Mindmap ihres Gesprächs. */
   map?: true
+  /** Über `session` liegt das Blatt mit mehr zu ihr (remote-control/221). */
+  about?: true
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -36,6 +39,12 @@ export interface Route {
   agents?: true
   /** Darüber einer von ihnen; ohne `id` ein neuer. */
   agent?: AgentPlace
+  /** Die Berichte der offenen Projekte. */
+  pages?: true
+  /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
+  page?: RemotePageRow
+  /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
+  ticket?: string
 }
 
 /** Ein Agent und die Kennung seines Projekts. */
@@ -63,9 +72,13 @@ export const depthOf = (route: Route): number =>
     route.session,
     route.form,
     route.map,
+    route.about,
     route.inbox,
     route.agents,
-    route.agent
+    route.agent,
+    route.pages,
+    route.page,
+    route.ticket
   ].filter(Boolean).length
 
 /** Ob über den Listen etwas offen ist. */
@@ -80,9 +93,13 @@ export function samePlace(one: Route, other: Route): boolean {
       route.form,
       route.pull?.id,
       route.map,
+      route.about,
       route.inbox?.id,
       route.agents,
-      route.agent
+      route.agent,
+      route.pages,
+      route.page?.id,
+      route.ticket
     ])
   return key(one) === key(other)
 }

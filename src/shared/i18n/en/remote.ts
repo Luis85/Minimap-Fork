@@ -1,19 +1,24 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
+import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Tool',
   branch: 'Start a branch',
+  events: 'Let this chat wake itself',
+  pages: 'Publish reports',
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
@@ -78,13 +83,7 @@ export const remote = {
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
   afterwards: 'Draft for later',
-  waiting: {
-    title: 'Waiting messages',
-    queued: 'Waiting',
-    paused: 'Paused',
-    withdraw: 'Take back',
-    goOn: 'Continue'
-  },
+  waiting: remoteWaiting,
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
@@ -133,6 +132,8 @@ export const remote = {
     failed: 'Task failed',
     interrupted: 'Task interrupted',
     unknown: 'Outcome unknown',
+    maybeDone: 'The task may still have been carried out.',
+    goesOn: 'Your next message continues the chat.',
     reason: {
       'rate-limited': 'Limit reached',
       'signed-out': 'Signed out',
@@ -176,16 +177,19 @@ export const remote = {
   tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
-  context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
+  about: remoteAbout,
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
   state: 'State',
   app: 'App',
   version: 'Version',
+  motion: 'Measure keyboard, 10 minutes',
+  motionArrived: (count: number): string => `${count} on the computer`,
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,
+  reports: remotePages,
   signOut: 'Sign out',
   confirmSignOut: 'Sign this device out?',
   marker: 'ID',

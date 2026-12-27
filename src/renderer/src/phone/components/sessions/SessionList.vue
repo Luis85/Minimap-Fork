@@ -15,7 +15,7 @@ import ChatFilters from './ChatFilters.vue'
 import GroupDock from './GroupDock.vue'
 import SessionGroup from './SessionGroup.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, sessions, projects: available, groups: own } = usePhone()
@@ -62,10 +62,10 @@ onUnmounted(() => own.edit(undefined))
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.chats" root>
+      <ScreenTop :title="t.tabs.chats" root>
         <span v-if="chosen" class="truncate">{{ chosen }}</span>
         <span v-if="elsewhere" class="status-needs-you status-word">{{ t.elsewhere(elsewhere) }}</span>
-      </ScreenHeader>
+      </ScreenTop>
       <ChatFilters
         v-if="rows?.length"
         v-model:project="project"

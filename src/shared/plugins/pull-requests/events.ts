@@ -5,7 +5,7 @@
  */
 import * as v from 'valibot'
 import { coreEvent, environment } from '../../contract/events/define'
-import { branchName, commitHash } from '../../git/checkout-ids'
+import { branchName, commitCount, commitHash } from '../../git/checkout-ids'
 import { CHECK_RESULTS, labelName, pullRequestNumber, REVIEW_VERDICTS } from '../../pull-request-watch'
 
 /** `commit` ist der Kopf des Pull Requests. */
@@ -30,6 +30,7 @@ export const pullRequestEvents = [
   coreEvent('pull-requests.opened', 'A new pull request was opened, as a draft or not.', pull, example, {
     standing: () => [{}]
   }),
+  coreEvent('pull-requests.commit-pushed', 'The branch of an open pull request has a new head commit.', pull, example),
   coreEvent(
     'pull-requests.ready-for-review',
     'A pull request is no longer a draft, or was opened without draft status.',
@@ -49,6 +50,26 @@ export const pullRequestEvents = [
     'Someone submitted a review that approves a pull request or requests changes.',
     { ...pull, verdict: v.picklist(REVIEW_VERDICTS) },
     { ...example, verdict: 'approved' }
+  ),
+  coreEvent(
+    'pull-requests.branch-pushed',
+    'A branch on GitHub has new commits, with or without a pull request. "where" must name one branch.',
+    {
+      environment,
+      branch: branchName,
+      change: v.picklist(['pushed', 'rewritten', 'deleted']),
+      from: v.optional(commitHash),
+      to: v.optional(commitHash),
+      commits: v.optional(commitCount)
+    },
+    {
+      environment: '/projects/demo',
+      branch: 'main',
+      change: 'pushed',
+      from: '3f9a1c0e5b7d2a4f6c8e0b1d3a5f7c9e2b4d6f80',
+      to: '8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c',
+      commits: '3'
+    }
   ),
   coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example, { merged: true })
 ]

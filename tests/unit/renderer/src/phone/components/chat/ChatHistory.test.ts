@@ -163,3 +163,32 @@ it('behält den Verlauf, wenn der Rechner ihn einmal nicht lesen konnte', async 
   await update(() => computer.histories.delete(ID))
   expect(shown(page)).toEqual(['Eins'])
 })
+
+it('zeigt eine Weckung als stille Zeile und erst aufgeklappt, was der Agent bekam', async () => {
+  const text = 'Eingetreten:\n- pull-requests.checks-finished: number "372"'
+  const event = { by: 'event', event: 'pull-requests.checks-finished', number: '372' } as const
+  const again = { by: 'again', reason: 'Nachsehen' } as const
+  const page = await open([
+    { kind: 'message', role: 'user', text, woken: [event] },
+    say('Alles grün.'),
+    { kind: 'message', role: 'user', text: 'Zwei Dinge', woken: [event, again] },
+    say(text, 'user')
+  ])
+  const [one, two] = page.findAll('.wake')
+  expect(one!.get('summary').text()).toBe('Ereignis empfangen Prüfungen beendet · #372')
+  expect(two!.get('summary').text()).toContain('2 Ereignisse empfangen')
+  // Nur die eigene Nachricht mit demselben Text gehört dem Nutzer.
+  expect(page.findAll('.own')).toHaveLength(1)
+  expect(shown(page)).toEqual(['Alles grün.', text])
+  expect(one!.text()).not.toContain('Eingetreten')
+  for (const line of [one!, two!]) {
+    ;(line.element as HTMLDetailsElement).open = true
+    await line.trigger('toggle')
+  }
+  expect(one!.get('.text').text()).toBe(text)
+  expect(one!.find('li').exists()).toBe(false)
+  expect(two!.findAll('li').map((item) => item.text())).toEqual([
+    'Prüfungen beendet · #372',
+    'Wiedervorlage · Nachsehen'
+  ])
+})

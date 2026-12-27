@@ -2,40 +2,71 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 26.12.2026, 20:13 Uhr
+**Gelesen bis:** 27.12.2026, 01:26 Uhr (Projektleitung vom 27.12.2026, 01:22 Uhr)
 
 ## Meldungen
 
 | Kennung | Datum | Art | Kurztitel | Dringlichkeit | Ticket | Stand |
 | --- | --- | --- | --- | --- | --- | --- |
-| FB-001 | 26.12.2026 | Bug | Schreiben wird trotz „alles erlauben“ ohne Anfrage abgelehnt | stört | remote-control/200 | übergeben (gebaut, Abnahme offen) |
-| FB-002 | 26.12.2026 | Verbesserung | Wischgesten für Vor und Zurück in der Homescreen-App | stört | remote-control/201 | übergeben (gebaut, CI läuft) |
-| FB-003 | 26.12.2026 | Verbesserung | Nach dem Senden Eingabefeld und Tastatur einklappen | stört | remote-control/202 | übergeben (gebaut, Abnahme offen) |
-| FB-004 | 26.12.2026 | Verbesserung | Nach dem Abzweigen fehlt der ursprüngliche Chat in der Übersicht | stört | remote-control/203 | übergeben (gebaut, Abnahme offen) |
-| FB-005 | 26.12.2026 | Verbesserung | Chat am Handy umbenennen | stört | remote-control/204 | übergeben (gebaut, Abnahme offen) |
+| FB-001 | 26.12.2026 | Bug | Schreiben wird trotz „alles erlauben“ ohne Anfrage abgelehnt | stört | remote-control/200 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-002 | 26.12.2026 | Verbesserung | Wischgesten für Vor und Zurück in der Homescreen-App | stört | remote-control/201 | erledigt (geht am iPhone; der Wunsch nach mehr Fläche ist FB-028) |
+| FB-003 | 26.12.2026 | Verbesserung | Nach dem Senden Eingabefeld und Tastatur einklappen | stört | remote-control/202 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-004 | 26.12.2026 | Verbesserung | Nach dem Abzweigen fehlt der ursprüngliche Chat in der Übersicht | stört | remote-control/203 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-005 | 26.12.2026 | Verbesserung | Chat am Handy umbenennen | stört | remote-control/204 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-006 | 26.12.2026 | Verbesserung | Agent kann seine Session umbenennen | stört | remote-control/127 (eigene Session), sessions/73 (fremde) | übergeben (gebaut; eigene Session am 26.12.2026 erfolgreich umbenannt, Abnahme offen) |
-| FB-007 | 26.12.2026 | Verbesserung | Code und Nachrichten im Chatverlauf am Handy kopieren | stört | remote-control/205 | übergeben (gebaut, Abnahme offen) |
-| FB-008 | 26.12.2026 | Verbesserung | Daumen hoch/runter unter Antworten senden „accepted“ / „denied“ | Idee | remote-control/206 | übergeben (gebaut, Abnahme offen) |
+| FB-007 | 26.12.2026 | Verbesserung | Code und Nachrichten im Chatverlauf am Handy kopieren | stört | remote-control/205 | übergeben (Codeblock kopieren am iPhone bestätigt, übrige Abnahme offen) |
+| FB-008 | 26.12.2026 | Verbesserung | Daumen hoch/runter unter Antworten senden „accepted“ / „denied“ | Idee | remote-control/206 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-009 | 26.12.2026 | Verbesserung | Objekt „Scene“ im Actors/ECS-Konzept (nicht Remote Control) | Idee | – | offen (zurückgestellt, eigener Branch) |
-| FB-010 | 26.12.2026 | Bug | Gesendete Nachricht steht kurz doppelt im Verlauf | stört | remote-control/207 | übergeben (gebaut, Abnahme offen) |
-| FB-011 | 26.12.2026 | Verbesserung | Projektauswahl als Startseite mit Haus-Symbol statt Schalter in den Einstellungen | stört | remote-control/208 | übergeben (angenommen, nach 130) |
-| FB-012 | 26.12.2026 | Bug | Kopf der installierten App liegt im unscharfen Bereich unter der iOS-Statusleiste | stört | remote-control/209 | übergeben (angenommen, nach 130) |
-| FB-013 | 26.12.2026 | Verbesserung | Chats bleiben an ihrem Platz und lassen sich per Ziehen sortieren | stört | remote-control/210 | übergeben (gebaut, Abnahme offen) |
-| FB-014 | 26.12.2026 | Verbesserung | Agent zweigt aus seinem Chat ab und stößt dort eine größere Aufgabe an | Idee | remote-control/211 | übergeben (angenommen, eigener Worktree, nach 212) |
-| FB-015 | 26.12.2026 | Verbesserung | „PR erstellen“ statt „Abzweigen“ neben Senden | stört | remote-control/212 | übergeben (angenommen, im Hauptordner gesperrt, nach 213) |
-| FB-016 | 26.12.2026 | Bug | Backlog und Pull Requests öffnen langsam und reagieren träge | stört | remote-control/213 | übergeben (angenommen, nach 214) |
-| FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben (angenommen, vor 213) |
-| FB-018 | 26.12.2026 | Verbesserung | Gewählte Filter bleiben am Gerät gespeichert | stört | remote-control/215 | übergeben (gebaut, CI offen) |
-| FB-019 | 26.12.2026 | Bug | Beim Laden des Projekts stehen die Chats flach und gesperrt da und springen dann um | stört | remote-control/216 | übergeben (angenommen, vor 211) |
-| FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | remote-control/217 | übergeben |
-| FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | remote-control/218, 219 | übergeben |
-| FB-022 | 26.12.2026 | Verbesserung | Fragezeichen neben den Daumen sendet „update me, help“ | Idee | remote-control/220 | übergeben |
+| FB-010 | 26.12.2026 | Bug | Gesendete Nachricht steht kurz doppelt im Verlauf | stört | remote-control/207 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-011 | 26.12.2026 | Verbesserung | Projektauswahl als Startseite mit Haus-Symbol statt Schalter in den Einstellungen | stört | remote-control/208 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-012 | 26.12.2026 | Bug | Kopf der installierten App liegt im unscharfen Bereich unter der iOS-Statusleiste | stört | remote-control/209 | erledigt (scharf am iPhone bestätigt; weiter oben ist FB-032) |
+| FB-013 | 26.12.2026 | Verbesserung | Chats bleiben an ihrem Platz und lassen sich per Ziehen sortieren | stört | remote-control/210 | erledigt (Ziehen über „Ordnen“ vom Nutzer am iPhone bestätigt; langes Drücken siehe FB-027) |
+| FB-014 | 26.12.2026 | Verbesserung | Agent zweigt aus seinem Chat ab und stößt dort eine größere Aufgabe an | Idee | remote-control/211 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-015 | 26.12.2026 | Verbesserung | „PR erstellen“ statt „Abzweigen“ neben Senden | stört | remote-control/212 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-016 | 26.12.2026 | Bug | Backlog und Pull Requests öffnen langsam und reagieren träge | stört | remote-control/213 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-017 | 26.12.2026 | Verbesserung | Backlog und Pull Requests hängen zu stark an ihren Integrationen | stört | remote-control/214 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-018 | 26.12.2026 | Verbesserung | Gewählte Filter bleiben am Gerät gespeichert | stört | remote-control/215 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-019 | 26.12.2026 | Bug | Beim Laden des Projekts stehen die Chats flach und gesperrt da und springen dann um | stört | remote-control/216 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-020 | 26.12.2026 | Bug | Zeile springt beim Wechsel von „Wird gesendet“ zu „Arbeitet“ | stört | remote-control/217 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-021 | 26.12.2026 | Verbesserung | Durchsicht von Verlauf und Eingabefeld auf Sprünge | stört | remote-control/218, 219 | übergeben (218 und 219 gebaut und in der App, Abnahme offen) |
+| FB-022 | 26.12.2026 | Verbesserung | Fragezeichen neben den Daumen bittet um einen kurzen Stand | Idee | remote-control/220 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-023 | 26.12.2026 | Verbesserung | Kontextknopf soll Kontingent und Kontextfenster zeigen (Knopf selbst geht) | stört | remote-control/221 | übergeben (gebaut und in der App; Lage siehe FB-033, Kosten siehe FB-034) |
+| FB-024 | 26.12.2026 | Verbesserung | Kontextknopf öffnet ein Fenster mit Statistik der Session und Umgebung | Idee | remote-control/221 | übergeben (gebaut und in der App; Lage siehe FB-033, Kosten siehe FB-034) |
+| FB-025 | 26.12.2026 | Verbesserung | Backlog vor Inbox in der unteren Leiste | Idee | remote-control/222 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-026 | 26.12.2026 | Bug | „Ausgang unbekannt“, obwohl der Auftrag erledigt ist | stört | remote-control/223 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-027 | 26.12.2026 | Verbesserung | Chats durch langes Drücken ziehen; heute markiert es Text | stört | remote-control/224 | übergeben (angenommen, zusammen mit 133) |
+| FB-028 | 26.12.2026 | Verbesserung | Wischen für Vor und Zurück von überall, nicht nur vom Rand | stört | remote-control/225 | übergeben (angenommen, mit 224 und 133) |
+| FB-029 | 26.12.2026 | Bug | Beim Öffnen des Eingabefelds springen Kopf und Layout | stört | remote-control/219 (ergänzt) | offen (219 am iPhone nicht behoben; Messung am Gerät steht ganz oben) |
+| FB-030 | 26.12.2026 | Verbesserung | Nur eine Zeile über der Tastatur statt zwei | stört | remote-control/226 | erledigt (Nutzer: nichts weiter zu tun; 226 zurückgestellt) |
+| FB-031 | 26.12.2026 | Verbesserung | Gesendete Bilder im Verlauf wieder öffnen | stört | remote-control/227 | übergeben (angenommen, zusammen mit 134) |
+| FB-032 | 26.12.2026 | Verbesserung | Kopf so weit oben wie in installierten Apps | stört | remote-control/228 | offen (228 auf Wunsch des Nutzers zurückgestellt) |
+| FB-033 | 26.12.2026 | Bug | „Mehr zum Chat“ sitzt zu tief und wirkt nach rechts verschoben | stört | remote-control/230 | erledigt (230 vom Nutzer am iPhone bestätigt) |
+| FB-034 | 26.12.2026 | Bug | Kosten in „Mehr zum Chat“ vielfach zu hoch (von Feedback bemerkt) | stört | remote-control/229 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-035 | 26.12.2026 | Verbesserung | Eingabefeld nach dem Vorbild einer anderen App gestalten | Idee | remote-control/231 | übergeben (angenommen, Nutzer wählte Entwurf A 1, mit 134) |
+| FB-036 | 26.12.2026 | Verbesserung | Untere Navigation luftiger, ohne Linie und Kasten | Idee | remote-control/232 | übergeben (angenommen, Nutzer wählte Entwurf A 1 mit Wörtern, mit 133) |
+| FB-037 | 27.12.2026 | Verbesserung | Empfangenes Ereignis im Verlauf wie ein Werkzeugaufruf zeigen | stört | remote-control/233 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-038 | 27.12.2026 | Verbesserung | Kopierknopf rechts unter der eigenen Nachricht | stört | remote-control/234 | übergeben (gebaut und in der App, Abnahme offen) |
+| FB-039 | 27.12.2026 | Verbesserung | Freigaben sind schwer verständlich und wirken unruhig | stört | remote-control/235 | übergeben (Satz beim Abo in der App; Entwürfe folgen, Bau mit 134) |
+| FB-040 | 27.12.2026 | Verbesserung | Mehr Ereignisse von Git und GitHub zum Abonnieren | stört | remote-control/236 | übergeben (angenommen: Commits in einem Branch zuerst, Filter Pflicht, dann Rest von Stufe 1 und 2) |
+| FB-041 | 27.12.2026 | Verbesserung | Worktree einer Session sehen und ihren Arbeitsstand öffnen | stört | remote-control/237 | übergeben (angenommen: Liste mit 133, Blatt und Öffnen mit 134) |
+| FB-042 | 27.12.2026 | Verbesserung | Agent verknüpft seine Session mit Ticket, Feature, Epic, Pull Request, Branch und mehr | stört | remote-control/238 | übergeben (angenommen: Stufe 1 und 2 nach 236) |
+| FB-043 | 27.12.2026 | Verbesserung | Agent abonniert die Ereignisse seiner Verknüpfungen | stört | remote-control/239 | übergeben (angenommen, nach 238, Pull Request und Branch zuerst) |
+| FB-044 | 27.12.2026 | Verbesserung | Feedback als geordnete Übersicht in Remote Control | stört | remote-control/240 | übergeben (angenommen; Feedback legt die Übersicht nach 143 selbst an) |
+| FB-045 | 27.12.2026 | Bug | Kontextknopf zeigt bei Claude keinen Füllstand, der Kreis bleibt leer | stört | remote-control/241 | übergeben (angenommen, nach 143) |
+| FB-046 | 27.12.2026 | Verbesserung | Mehr Zahlen in „Mehr zum Chat“: Werkzeuge, Unteragenten, Zweige, Abos | Idee | remote-control/242 | übergeben (angenommen, mit 134; Unteragenten später) |
+| FB-047 | 27.12.2026 | Verbesserung | Plus im Eingabefeld öffnet ein Menü: Einfügen, Foto, Datei | stört | remote-control/243 | übergeben (angenommen, mit 134 und 231; Nutzer wählte A: zwei Einträge) |
+| FB-048 | 27.12.2026 | Bug | Neue Nachricht überholt die wartende, die danach hängen bleibt | stört | remote-control/244 | übergeben (angenommen, direkt nach 143) |
+| FB-049 | 27.12.2026 | Verbesserung | Session mit wartender Nachricht zeigt „Arbeitet“ | stört | remote-control/245 | übergeben (angenommen, mit 244) |
+| FB-050 | 27.12.2026 | Verbesserung | Inhalte aus Minimap über die Suche als Referenz mitgeben | stört | remote-control/246 | übergeben (wartet auf Einordnung) |
 
 ## Fragen an die Projektleitung
 
-- **FB-022:** 220 ist eine kleine Ergänzung zu 206 in derselben Knopfzeile, die 218 festlegt. Vorschlag: zusammen mit 218.
-- **FB-020:** 217 ist klein und die Ursache belegt. Vorschlag: gleich nach 216.
-- **FB-021:** 134 baut Chat und Eingabefeld neu. Vorschlag: 218 davor, damit sein Test im Browser den Umbau absichert; 219 zusammen mit 134 oder kurz davor. Bitte einordnen.
+- **FB-047:** Der Nutzer hat A gewählt: „Einfügen“ und „Foto oder Datei“. 243 ist angepasst und kann so gebaut werden.
+- **FB-050:** 246 ist groß, weil die Suche heute im Fenster der App läuft und nicht im Hauptprozess. Passt sie nach 134, oder hängt der Umzug der Suche am Server (#384, oberflaechen-architektur/42)?
+- **FB-029:** Der Nutzer ist nach „Bewegung reduzieren“ gefragt, die Antwort steht noch aus.
+- **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 ist nicht behoben (FB-029), 229 hat der Nutzer noch nicht genannt.
+- **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
+- **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
 - **FB-013:** Der Nutzer hat inzwischen gesehen, dass sich das Umspringen schon heute über Gruppierung und Sortierung abstellen lässt. Den Wunsch nach eigener Reihenfolge per Ziehen hat er nicht zurückgenommen; an 210 ändert sich nichts.
 - **FB-011:** 208 ist nach eurer Annahme ergänzt: Auf Wunsch des Nutzers entfällt der Projektfilter über den Listen, sobald ein Projekt gewählt ist.
 - **FB-009:** Beantwortet: zurückgestellt, eigener Branch in `studio-ecs`, sobald der Nutzer es angehen will. Die Angaben bleiben hier stehen:

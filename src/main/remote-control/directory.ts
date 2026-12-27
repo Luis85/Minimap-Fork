@@ -3,7 +3,7 @@
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { RemoteRow, RemoteView } from '../../shared/remote'
+import type { RemoteHistory, RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
 import type { Disposable } from '../ports/disposable'
 import type { RemoteChat } from '../ports/remote-control'
@@ -11,6 +11,7 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { IdeaPublisher } from './idea-publisher'
+import { remoteAbouts } from './about'
 import { remoteAgents } from './agents'
 import { chatPublisher } from './chat-publisher'
 import { remoteIdeas } from './ideas'
@@ -22,12 +23,15 @@ import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { imageModels } from './image-models'
-import { goesOn } from './resting'
+import { goesOn, type GoesOn } from './resting'
 import { nativeAccess } from './native-chat'
 import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
+import { motionLog } from './motion-log'
+import { withPages } from './page-cards'
+import { remotePages } from './pages'
 import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { NativeItem, RemoteSources } from './sources'
@@ -36,7 +40,7 @@ import { terminalAccess } from './terminal'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 import { waitingMessages } from './waiting-messages'
 import { startWaiting } from './waiting-start'
-import { chatWakes } from './wakes'
+import { chatWakes, type Wakes } from './wakes'
 
 export function directory(
   sessions: NativeSessions,
@@ -44,16 +48,18 @@ export function directory(
   publisher: IdeaPublisher,
   current: () => boolean,
   gate?: ContextGate
-): RemoteChat & Disposable {
+): RemoteChat & Disposable & { wakes: Wakes } {
   const { now } = sources.clock
-  const remote = remoteSessions(sessions, sources)
-  const reading = remoteReading(sessions, sources, remote)
+  const waiting = waitingMessages()
+  /** Auch ein beendeter Chat, für den noch eine Nachricht wartet, bleibt stehen, bis der Nutzer über sie entscheidet. */
+  const stays: GoesOn = (item) => waiting.has(item) || goesOn(item, sources.wakes)
+  const remote = remoteSessions(sessions, sources, stays)
+  const reading = remoteReading(sessions, sources, remote, stays)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const nameOf = phoneNames(sources.phoneKey.read())
   const { idOf, knownId, targetOf, keepOnly } = sessionIds(nameOf)
   const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
-  const waiting = waitingMessages()
   const arrivals = remoteArrivals()
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const sessionOf = (id: string) => targetOf(id)?.session
@@ -70,11 +76,13 @@ export function directory(
     const row = { ...rowOf(idOf(target), target, now()), ...favorite, ...(group !== undefined && { group }) }
     if (target.session.kind !== 'native') return row
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
+    const item = target.open ? chatAt(target) : undefined
+    const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
       const session = knownId({ ...target.session, id: sessionId })
       return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]
     })
-    return { ...row, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
+    return { ...row, ...waits, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
@@ -130,7 +138,7 @@ export function directory(
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
     // Ein Chat im Gesprächsbaum und der einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
-    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item, sources.wakes)
+    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !stays(item)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
@@ -147,6 +155,7 @@ export function directory(
         arrivals,
         waiting,
         wakes,
+        goesOn: stays,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
       },
@@ -192,6 +201,16 @@ export function directory(
     platform: sources.pathPlatform,
     now
   })
+  const pages = remotePages({
+    ...{ source: sources.agentPages, files: sources.files, events: sources.events },
+    ...{ remote, projects, pullsIn: pulls.rowsIn, current, now }
+  })
+  /** Der Verlauf mit den Karten der Berichte, die der Agent dieses Chats anlegte (143). */
+  async function carded(target: RemoteTarget, history: RemoteHistory): Promise<RemoteHistory> {
+    const item = target.open ? chatAt(target) : undefined
+    if (!item) return history
+    return withPages(history, item, await pages.ofChat(target.environment, target.session.id), sources.promptText)
+  }
   const pullSessions = pullSessionAccess({
     sources,
     sessions,
@@ -214,12 +233,12 @@ export function directory(
       return undefined
     },
     waits: waiting.has,
-    starter(item, prompt) {
+    starter(item, prompt, woken) {
       const { environment } = item.entry
       const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)
       const open = () => current() && remote.isOpen(environment)
       return startWaiting(item, {
-        ...{ sessions, prompt, gate, promptText: sources.promptText, attached: undefined },
+        ...{ sessions, prompt, woken, gate, promptText: sources.promptText, attached: undefined },
         ...{ current: open, authorized: open, mayStart: () => true },
         held: async () =>
           !!session && pullSessions.isHeld({ environment: { path: environment, name: '' }, open: true, session })
@@ -248,6 +267,7 @@ export function directory(
   async function readNow(id: string): Promise<RemoteView | undefined> {
     const target = targetOf(id)
     const view = await (target?.open === false ? reading.read(target) : readable(id)?.read())
+    if (target && view?.history) view.history = await carded(target, view.history)
     if (!target || !view || !continuable(target, view)) return view
     const project = projects.idOf(target.environment.path)
     return project === undefined ? view : { ...view, continueIn: project }
@@ -261,6 +281,7 @@ export function directory(
     return current() ? readNow(id) : undefined
   }
   return {
+    wakes,
     id: 'minimap-app:' + sources.profile,
     current,
     list,
@@ -268,8 +289,9 @@ export function directory(
     async earlier(id, before) {
       const target = targetOf(id)
       const page = target && current() ? await reading.earlier(target, before) : undefined
+      const shown = target && page && (await carded(target, page))
       // Trennen oder Ausblenden gilt auch, während gelesen wird.
-      return current() && targetOf(id) ? page : undefined
+      return current() && targetOf(id) ? shown : undefined
     },
     projects: projectSwitcher({ sources, remote, projects, current }),
     groups: groups.access,
@@ -283,6 +305,7 @@ export function directory(
       // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
       created: () => void pulls.sync()
     }),
+    abouts: remoteAbouts({ sources, targetOf, chatAt, current, now }),
     pulls: {
       available: pulls.available,
       list: pulls.list,
@@ -295,6 +318,8 @@ export function directory(
     },
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
+    measured: motionLog(sources.log),
+    pages,
     dispose() {
       projectsChanged.dispose()
       wakes.dispose()
@@ -309,7 +334,8 @@ export function directory(
               found.value.subscribe(changed, changed),
               publisher.onChanged(changed),
               waiting.onChanged(changed),
-              wakes.onChanged(changed)
+              wakes.onChanged(changed),
+              pages.onChanged(changed)
             ]
             return { dispose: () => parts.forEach((part) => part.dispose()) }
           }
@@ -320,7 +346,7 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      const parts = [native, other, ...[favorites, groups, order].map((own) => own.onChanged(changed))]
+      const parts = [native, other, ...[favorites, groups, order, waiting].map((own) => own.onChanged(changed))]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {

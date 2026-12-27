@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import type { RemoteAction } from '@src/shared/remote'
+import type { RemoteAction, RemoteView } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
@@ -39,7 +39,7 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   await open(page)
   expect(meter(page).text()).toMatch(/^23\s?%$/)
   await meter(page).trigger('click')
-  expect(page.get('.dock').text()).toContain('Kontext: 45.000 von 200.000 Token')
+  expect(page.get('dialog').text()).toContain('45.000 von 200.000 Token')
   await click(page, 'Mit 1 Zweig archivieren')
   expect(page.get('.dock').text()).toContain('Mit 1 Zweig archivieren?')
   expect(computer.actions()).toEqual([])
@@ -49,6 +49,28 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   // Noch bevor die nächste Liste es sagt.
   expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Anderes'])
   expect(page.text()).not.toContain('nicht mehr verfügbar')
+})
+
+// remote-control/241
+it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet „nicht gemessen“ von 0 %', async () => {
+  const view = computer.views.get('chat')!
+  view.context = { ...context, fraction: 0.96, used: 192_000, estimated: true, level: 3 }
+  const page = await pairedPage()
+  await open(page)
+  expect(meter(page).text()).toMatch(/^≈\s96\s%$/)
+  expect(meter(page).attributes('aria-label')).toMatch(/ca\. 96\s%, Geschätzt, Fast voll$/)
+  expect(meter(page).find('path').exists()).toBe(true)
+  await meter(page).trigger('click')
+  expect(page.get('dialog').text()).toMatch(/ca\. 96\s%/)
+  expect(page.get('dialog').text()).toContain('Geschätzt · Fast voll')
+  const arcs = async (next: RemoteView['context']) => {
+    view.context = next
+    computer.changed()
+    await settle(1_000)
+    return [meter(page).findAll('circle').length, meter(page).text()]
+  }
+  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([2, '0\u00a0%'])
+  expect(await arcs(undefined)).toEqual([1, '–'])
 })
 
 it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht und bei fremden Sessions nicht an', async () => {
@@ -62,7 +84,7 @@ it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht u
   const other = await pairedPage()
   await open(other)
   await meter(other).trigger('click')
-  expect(other.get('.dock').text()).toContain('Kontext:')
+  expect(other.get('dialog').text()).toContain('45.000 von')
   expect(other.text()).not.toContain('Archivieren')
   other.unmount()
   computer.rows[0]!.projectId = A

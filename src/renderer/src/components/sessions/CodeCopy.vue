@@ -12,7 +12,7 @@ const props = defineProps<{
   /** Die dargestellte Antwort. */
   root: HTMLElement | null
   html: string
-  /** Der Text wächst noch: Ein Block an seinem Ende ist vielleicht erst halb da und bekommt keinen Knopf. */
+  /** Der Text wächst noch: Ein Block an seinem Ende ist vielleicht erst halb da und bekommt nur den Platz für den Knopf. */
   grows?: boolean
   /** Schreibt in die Zwischenablage; `false`, wenn es nicht ging. */
   write: (text: string) => Promise<boolean>
@@ -53,10 +53,11 @@ watch(
   [() => props.root, () => props.html, () => props.grows],
   ([root]) => {
     const all = Array.from(root?.querySelectorAll<HTMLPreElement>('pre') ?? [])
-    const found = props.grows && root ? all.filter((pre) => followed(pre, root)) : all
+    // Den Rahmen bekommt jeder gleich, sonst änderte der Block mit dem Knopf seine Breite (remote-control/218).
+    const framed = all.map((pre) => ({ pre, host: frame(pre) }))
+    const found = props.grows && root ? framed.filter(({ pre }) => followed(pre, root)) : framed
     const previous = new Map(blocks.value.map((block) => [block.pre, block]))
-    blocks.value = found.map((pre) => {
-      const host = frame(pre)
+    blocks.value = found.map(({ pre, host }) => {
       const known = previous.get(pre)
       return known?.host === host ? known : { id: ++serial, pre, host }
     })

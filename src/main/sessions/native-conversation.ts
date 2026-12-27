@@ -160,8 +160,7 @@ export function createNativeConversation(
       !state.control &&
       !closing
     ) {
-      void reconnect(state)
-      return
+      return void reconnect(state)
     }
     if (state.phase === 'active' && state.control === 'interrupting' && event.kind === 'completed') {
       return lost()

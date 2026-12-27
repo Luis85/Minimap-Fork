@@ -11,6 +11,7 @@ import { hostOf } from '../extension-host-parts'
 import { nativeHistoryGuard, nativePreview } from '../native-lifecycle'
 import { ownQuitDrain } from '../quit-drain'
 import { quietUpdateOf } from '../quiet-update-parts'
+import { reportUpdate } from '../app-stand'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
@@ -100,8 +101,11 @@ export function composeSurface(
       routeRequests: () =>
         routeRequests({
           ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
-          agentBranches: (chatBranches) => late.bind({ chatBranches })
+          agentBranches: (chatBranches) => late.bind({ chatBranches }),
+          agentWakes: (chatWakes) => late.bind({ chatWakes }),
+          askForPages: (chatPages) => late.bind({ chatPages })
         }),
+      reportUpdate: () => reportUpdate({ info: shell.info(), git: git.workflow, last: profile.lastStand, events }),
       followUpdate:
         request && quietUpdateOf({ request, base, core, window, work, quitting, share: () => share(), opened }),
       menuParts: {

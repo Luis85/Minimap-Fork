@@ -82,7 +82,9 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
   ],
   // Ticket 30: Bericht; nur der Inhalt wird geprüft, eine Antwort gibt es nicht.
   report: [
-    { path: '/content/findings', rule: 'too_few', when: 'no finding' },
+    { path: '/content/findings', rule: 'too_few', when: 'neither a finding nor a table' },
+    { path: '/content/tables/<i>/id', rule: 'unique_ids', when: 'two tables share an id' },
+    { path: '/content/tables/<i>/rows/<i>/cells', rule: 'too_few', when: 'row with fewer cells than columns' },
     { path: '/content/findings/<i>/source', rule: 'required', when: 'finding with neither source nor unverified' },
     {
       path: '/content/findings/<i>/unverified',

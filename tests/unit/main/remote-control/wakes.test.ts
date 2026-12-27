@@ -180,7 +180,7 @@ it('erkennt nach einem Absturz am Verlauf, ob die letzte Weckung ankam', async (
   const arrived = item.entry.conversation.history[0]!.commandId
   await shares.change({ enabled: false })
   disk.content = 'neu'
-  wakes.save(session, { ...now, sent: { id: arrived, content: now.seen } })
+  wakes.save(session, { file: { ...now.file!, sent: { id: arrived, content: now.file!.seen } } })
   await shares.change({ enabled: true })
   expect(wakes.of(session)).toEqual(now)
   await settle()

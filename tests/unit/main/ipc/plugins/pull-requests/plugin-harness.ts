@@ -2,6 +2,7 @@
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
@@ -32,9 +33,10 @@ export function setUp(listed: PullRequest[] = []) {
   const events = recordingEvents()
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
+  const chatWakes = jsonChatWakes(appData)
   const world: { reply: PullsReply } = { reply: pullsRead([pull(1)]) }
   const [page, other] = [fakePage(1), fakePage(2)]
-  const watched = vi.fn(async () => world.reply)
+  const watched = vi.fn<PullRequestGit['watched']>(async () => world.reply)
   const fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
   const touch = vi.fn()
   const github = fakeGitHubClaims()
@@ -46,6 +48,7 @@ export function setUp(listed: PullRequest[] = []) {
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
     workflows,
+    chatWakes,
     workContexts: { projectId: async () => ({ value: 'project' }) },
     machine: { identity: () => ({ machineId: 'id-1', label: 'Büro' }) },
     ports: {
@@ -106,6 +109,7 @@ export function setUp(listed: PullRequest[] = []) {
     contributions,
     activations,
     activate,
+    chatWakes,
     settings
   }
 }

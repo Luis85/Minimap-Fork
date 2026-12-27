@@ -10,7 +10,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { openQuestion } from '../../inbox/inbox-reply'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import ConfirmDock from '../sessions/ConfirmDock.vue'
@@ -64,7 +64,7 @@ async function archive(): Promise<void> {
 <template>
   <ScreenView v-if="shown">
     <template #header>
-      <ScreenHeader :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
+      <ScreenTop :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
         <span class="truncate">{{ context }}</span>
         <template #end>
           <button
@@ -78,7 +78,7 @@ async function archive(): Promise<void> {
             <Archive :size="20" :stroke-width="1.5" aria-hidden="true" />
           </button>
         </template>
-      </ScreenHeader>
+      </ScreenTop>
     </template>
     <ScreenContent ref="content" chat @scroll.passive="scrolled">
       <LoadingState v-if="!chat" :failed="failed" @retry="refresh" />

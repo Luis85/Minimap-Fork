@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
  * Die Titelleiste jeder Ansicht: links zurück, daneben der Name mit seinem Stand, rechts die Aktionen in einer Kapsel.
- * Beim Öffnen geht der Fokus auf den Namen.
+ * Beim Öffnen geht der Fokus auf den Namen. Die Fassung der Seite bis remote-control/132; die Prototypen behalten sie.
  */
 import { onMounted, useTemplateRef } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
-import { offerWayBack } from '../../composables/use-way-back'
-import { useRemoteText } from '../../composables/use-remote-text'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
+import { offerWayBack } from '@src/renderer/src/phone/composables/use-way-back'
+import { useRemoteText } from '@src/renderer/src/phone/composables/use-remote-text'
 
 const props = defineProps<{
   title: string

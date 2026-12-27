@@ -67,7 +67,7 @@ export async function shareComputer() {
 export async function pairPhone({ url, code }) {
   const phone = await openPhone(url)
   await phone.page.getByLabel('Zugangscode').fill(code)
-  await expect(byRole('heading', 'Projekte', phone.page)).toBeVisible()
+  await expect(byRole('heading', 'Projekt wählen', phone.page)).toBeVisible()
   // Am Reiter kann stehen, wie viele Chats dich brauchen.
   await phone.page
     .getByRole('navigation')

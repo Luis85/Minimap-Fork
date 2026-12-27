@@ -32,12 +32,13 @@ describe('Vergleich der Pull Requests', () => {
       [{ kind: 'checks-finished', result: 'passed' }]
     ],
     ['gescheiterte Prüfungen', {}, { checks: 'failed' }, [{ kind: 'checks-finished', result: 'failed' }]],
-    ['laufende Prüfungen nicht', { checks: 'passed' }, { checks: 'running', commit: commitOf('b') }, []],
+    ['einen neuen Commit', {}, { commit: commitOf('b') }, [{ kind: 'commit-pushed', pull: { commit: commitOf('b') } }]],
+    ['laufende Prüfungen nicht', { checks: 'passed' }, { checks: 'running' }, []],
     [
       'dasselbe Ergebnis auf einem neuen Kopf',
       { checks: 'passed' },
       { checks: 'passed', commit: commitOf('b') },
-      [{ kind: 'checks-finished', result: 'passed' }]
+      [{ kind: 'commit-pushed' }, { kind: 'checks-finished', result: 'passed' }]
     ],
     [
       'eine Freigabe',
@@ -52,7 +53,8 @@ describe('Vergleich der Pull Requests', () => {
     ],
     ['eine verworfene Review nicht', {}, { reviews: [{ id: 'r1', verdict: null, commit: null }] }, []],
     ['den Merge', {}, { open: false, merged: true }, [{ kind: 'merged' }]],
-    ['das Schließen ohne Merge nicht', {}, { open: false }, []]
+    ['das Schließen ohne Merge nicht', {}, { open: false }, []],
+    ['einen Commit nach dem Schließen nicht', {}, { open: false, commit: commitOf('b') }, []]
   ])('meldet %s, und beim nächsten Lesen nichts mehr', (_name, before, after, changes) => {
     const { second, again } = compare([pull(3, before)], [pull(3, after)])
     expect(second.changes).toMatchObject(changes)

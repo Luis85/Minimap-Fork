@@ -25,12 +25,13 @@ const binding = { sessionId, providerId, accountId, threadId }
 // `serverEntry`: bei einem fremden MCP-Werkzeug der Fingerabdruck seines Servereintrags, an dem die Erlaubnis hängt
 // (G35).
 // `branch`: Minimap fragt selbst, ob der Agent mit der Aufgabe in `subject` einen Zweig beginnen darf (`native-asks.ts`).
+// `events`: ebenso, ob er diesen Chat von Ereignissen wecken lassen darf; `subject` ist das erste.
 // `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“; dem Nutzer stellt sie sich nicht.
 // `files`: die Dateien einer Änderung relativ zum Arbeitsordner; fehlt, wenn der Anbieter sie nicht sicher nennt.
 const request = v.strictObject({
   requestId,
   actionId,
-  kind: v.picklist(['question', 'command', 'file', 'tool', 'branch']),
+  kind: v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages']),
   subject: requestSubject,
   tool: v.optional(identifier),
   serverEntry: v.optional(identifier),
@@ -108,7 +109,8 @@ export const nativeEvent = v.variant('kind', [
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
   reasoning,
-  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
+  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen. `costUSD` und `meter.models`
+  // stehen hier, wie der Anbieter sie zählt; auswerten nur über `native-cost.ts`.
   v.strictObject({
     ...runEvent,
     kind: v.literal('usage'),

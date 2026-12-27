@@ -276,3 +276,9 @@ export const sessionEnvironment = (text) =>
       return at > 0 && !value.startsWith("$'") ? [[line.slice(0, at), value]] : []
     })
   )
+
+/**
+ * Ob diese Befehlszeile aus `/proc` die App aus ihrem Arbeitsordner startet (`electron .`). Electron überschreibt seine
+ * eigene: Dann steht sie als ein Text mit Leerzeichen da, sonst trennen Nullzeichen.
+ */
+export const opensOwnFolder = (cmdline) => /^[^\0]*electron[\0 ]\.(?:[\0 ]|$)/.test(cmdline)

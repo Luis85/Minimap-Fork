@@ -5,12 +5,15 @@
 import type { BranchRefusal } from '../../shared/agent-api/operations/branch-your-own-chat'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
+import type { AccountLimit, QuotaWindow } from '../../shared/provider-quota'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
+import type { CoreEvent } from '../../shared/contract/events'
 import type { ChatWakes } from '../ports/chat-wakes'
+import type { EventJournal } from '../ports/event-journal'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
@@ -26,6 +29,8 @@ import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
+import type { AskForPages } from './agent-pages'
+import type { AgentWakes } from './wake-subscribe'
 
 /** Ein nativer Chat, wie der Session-Manager ihn führt. */
 export type NativeItem = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -35,6 +40,7 @@ export type PullSessions = ImplOf<'pull-request-sessions', 'main'>
 export type PullHandover = ImplOf<'pull-request-handover', 'main'>
 export type InboxChats = ImplOf<'inbox-chats', 'main'>
 export type AgentProfiles = ImplOf<'agent-profiles', 'main'>
+export type AgentPages = ImplOf<'agent-pages', 'main'>
 
 /** `setup`: Die Befehle der Vorbereitung brauchen eine Zustimmung. `branch`: der Worktree, der dabei entstand und bleibt. */
 export type NewChatWorktree = { path: string; branch: string } | { reason: 'setup' | 'worktree'; branch?: string }
@@ -76,6 +82,18 @@ export interface BranchOrder {
 export type BranchOutcome = { value: { chat: SessionId; name?: string } } | { reason: BranchRefusal }
 export type AgentBranches = (order: BranchOrder) => Promise<BranchOutcome>
 
+/** `instance`: das Konto. `native`: ein Chat der App; bei Codex hat er eine eigene Anmeldung. */
+interface ChatAccount {
+  instance: string
+  native: boolean
+}
+interface ChatQuota {
+  /** Das zuletzt Gelesene; fragt nichts ab. */
+  known(account: ChatAccount): { windows: QuotaWindow[]; limit?: AccountLimit | undefined }
+  /** Liest über den Zwischenspeicher nach; `known` nennt danach den Stand, auch wenn es scheiterte. */
+  renew(account: ChatAccount): Promise<unknown>
+}
+
 interface RemoteStartSources {
   /** Das Standardkonto des Ordners für Claude, wie bei jedem Start ohne Wahl eines Kontos. */
   account(root: AbsolutePath): string | undefined
@@ -88,6 +106,14 @@ interface Clock {
   wait(ms: number): Promise<void>
 }
 
+/** Der Strom der Ereignisse und sein Journal, wie ihn die Auslöser der Workflows lesen (138). */
+export interface WakeFeed {
+  every(handler: (event: CoreEvent) => void): () => void
+  since: EventJournal['since']
+  /** Ob das Ereignis zum Katalog gehört, also seine Erweiterung läuft. */
+  accepts(name: string): boolean
+}
+
 export interface RemoteSources {
   clock: Clock
   favorites: SessionFavorites
@@ -97,6 +123,8 @@ export interface RemoteSources {
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes
   watcher: Pick<FileWatcher, 'watch'>
+  /** Die Ereignisse, die ein Agent für seinen Chat abonniert (138); ohne sie gibt es nur Dateien. */
+  events?: WakeFeed | undefined
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
@@ -104,6 +132,10 @@ export interface RemoteSources {
   shared?: ((current: () => { messageWaits(): boolean } | undefined) => void) | undefined
   /** Nimmt entgegen, womit ein Agent aus seinem eigenen Chat abzweigt (211); unabhängig von der Freigabe. */
   agentBranches?: ((branch: AgentBranches) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent seinen eigenen Chat wecken lässt (138). */
+  agentWakes?: ((wakes: AgentWakes) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent um das Anlegen von Berichten bittet (143); unabhängig von der Freigabe. */
+  askForPages?: ((ask: AskForPages) => void) | undefined
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */
@@ -116,6 +148,10 @@ export interface RemoteSources {
   recentEnvironments(): readonly (OpenEnvironment & Pick<RecentEnvironment, 'missing'>)[]
   /** Öffnet ein zuletzt geöffnetes Projekt in seinem Fenster; ob es gelang, sagt danach das Register der Fenster. */
   openProject(path: AbsolutePath): Promise<void>
+  /** Der ausgecheckte Branch eines Ordners; ohne Git oder ohne Branch nichts. */
+  branchOf?: ((cwd: string) => Promise<string | undefined>) | undefined
+  /** Das Kontingent des Kontos, mit dem ein Chat läuft (remote-control/221); fehlt es, ist keines bekannt. */
+  quota?: ChatQuota | undefined
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
@@ -128,6 +164,8 @@ export interface RemoteSources {
   /** Wer die Unterhaltungen der Inbox (remote-control/80) und ihre Agenten (81) kennt, ebenso. */
   inboxChats: () => InboxChats | undefined
   agentProfiles: () => AgentProfiles | undefined
+  /** Wer die Berichte der Projekte kennt (remote-control/143), ebenso. */
+  agentPages: () => AgentPages | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */

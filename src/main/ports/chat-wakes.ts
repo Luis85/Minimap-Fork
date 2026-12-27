@@ -1,5 +1,13 @@
-/** Welche Chats Minimap weckt, sobald sich eine Datei ihres Projekts ändert (remote-control/124), über Neustarts hinweg. */
-export interface ChatWake {
+/**
+ * Welche Chats Minimap weckt, über Neustarts hinweg: sobald sich eine Datei ändert, die ein Mensch wählte
+ * (remote-control/124), bei Ereignissen, die der Agent des Chats selbst abonniert hat (138), oder nach Zeit (139).
+ */
+import type { AbsolutePath, EventId } from '../../shared/brands'
+import type { WhereData } from '../../shared/contract/events/where'
+import type { WokenBy } from '../../shared/sessions/woken-by'
+import type { Disposable } from './disposable'
+
+export interface FileWake {
   /** Relativ zum Projekt, mit `/`. */
   file: string
   /** Der feste Text, der in den Chat geht; der Inhalt der Datei gelangt nie hinein. */
@@ -11,10 +19,77 @@ export interface ChatWake {
   /** Die Aufträge der letzten Weckungen; daran erkennt Minimap, ob dazwischen ein Mensch schrieb. */
   ids: string[]
 }
+
+/** Worauf ein Abo hört: ein Ereignis des Katalogs mit seinem Filter oder eine Datei des Projekts. */
+export type SubscribedTo = { event: string; where?: WhereData | undefined } | { file: string; seen: string }
+
+export interface Subscription {
+  id: string
+  to: SubscribedTo
+  /** Endet mit der ersten Weckung. */
+  once: boolean
+  /** In Millisekunden seit 1970, wie jede Zeit hier. */
+  since: number
+  until: number
+}
+
+/** Was eintrat und noch nicht gemeldet ist; `line` ist die fertige Zeile der Nachricht. */
+export interface WakeNews {
+  id: string
+  subscription: string
+  line: string
+  /** Fehlt bei dem, was vor remote-control/233 eintrat. */
+  by?: WokenBy | undefined
+}
+
+/** Die eine offene Wiedervorlage, um die der Agent bat (139). */
+interface Again {
+  id: string
+  at: number
+  /** Eine Zeile des Agenten; am Handy sichtbar und in der Weckung. */
+  reason: string
+}
+
+export interface EventWakes {
+  environment: AbsolutePath
+  /** Der Mensch hat zugestimmt; `false`, seit er es entzog. */
+  allowed: boolean
+  items: Subscription[]
+  news: WakeNews[]
+  again?: Again | undefined
+  /** Die zuletzt gesehenen Commits: Meldet sie danach ein anderes Ereignis, ist es nichts Neues (236). */
+  heads?: { event: string; branch: string; commit: string }[] | undefined
+  /** Bis hierhin sind die Ereignisse gelesen. */
+  cursor?: { id: EventId; at: number } | undefined
+  sent?: { id: string; news: string[] } | undefined
+  /** Die letzten Weckungen als Auftrag und Zeit, für die Grenzen. */
+  woken: { id: string; at: number }[]
+}
+
+/** Die tägliche Uhrzeit, die ein Mensch festlegte (139). */
+export interface DailyWake {
+  /** `HH:MM` nach der Uhr des Rechners. */
+  time: string
+  text: string
+  /** Seit wann sie gilt oder wann sie zuletzt weckte; die nächste folgt darauf. */
+  since: number
+  sent?: { id: string; at: number } | undefined
+  /** Wie bei `EventWakes`. */
+  woken: { id: string; at: number }[]
+}
+
+export interface ChatWake {
+  file?: FileWake | undefined
+  daily?: DailyWake | undefined
+  events?: EventWakes | undefined
+}
+
 export interface ChatWakes {
   /** `session`: die Kennung des nativen Chats. */
   of(session: string): ChatWake | undefined
   sessions(): string[]
-  /** Ohne `wake` ist es aus. `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
+  /** Ohne `wake` oder ohne einen Teil darin ist es aus. `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
   save(session: string, wake: ChatWake | undefined): boolean
+  /** Nach jedem Speichern. */
+  onSaved(listener: () => void): Disposable
 }

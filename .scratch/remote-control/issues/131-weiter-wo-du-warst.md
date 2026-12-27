@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 131: Am Haus steht „Weiter, wo du warst“
 
 **What to build:** Über den Projekten führt eine Zeile mit einem Tipp zurück zur letzten Arbeit.
@@ -21,14 +25,15 @@ Plan: [Zielbild](https://github.com/MichaelKayos/Minimap/blob/feature/remote-sit
 
 - [ ] Nach einem Neustart der installierten App nennt die Zeile den zuletzt geöffneten Chat, Pull Request oder die Unterhaltung mit Titel und Projekt und öffnet sie mit einem Tipp, im richtigen Projekt.
   - Prüfung: standard · Komponententest · manual
-- [ ] Gibt es die Stelle nicht mehr oder ist ihr Projekt nicht geöffnet, fehlt die Zeile oder nennt den Grund; sie führt nie ins Leere.
+- [x] Gibt es die Stelle nicht mehr oder ist ihr Projekt nicht geöffnet, fehlt die Zeile oder nennt den Grund; sie führt nie ins Leere.
   - Prüfung: standard · Komponententest
-- [ ] Beim ersten Öffnen und nach dem Abmelden steht keine Zeile da, und am Gerät ist nichts mehr davon gespeichert.
+- [x] Beim ersten Öffnen und nach dem Abmelden steht keine Zeile da, und am Gerät ist nichts mehr davon gespeichert.
   - Prüfung: critical · Unit-Test
-- [ ] „Zurück“ führt von dort über die Liste ins Haus.
+- [x] „Zurück“ führt von dort über die Liste ins Haus.
   - Prüfung: standard · Komponententest
 
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
 - 26.12.2026, Umsetzung: Gebaut. Am Gerät stehen nur Art, Kennung, Titel und Projekt der letzten Stelle, neben dem Zugang; mit ihm verschwinden sie. Ob es die Stelle noch gibt, sagt die Liste vom Rechner: Bis sie da ist, steht die Zeile gesperrt da, damit darunter nichts springt. Gibt es die Stelle nicht mehr oder ist ihr Projekt zu, fehlt die Zeile. Der Tipp wählt das Projekt und führt über die Liste hinein. Nach einem Agenten, einer Mindmap oder einem angefangenen neuen Chat führt die Zeile zum zuletzt geöffneten Chat, Pull Request oder zur Unterhaltung davor.
+- 26.12.2026, Umsetzung: `Entwurf grün` für `9f9bc9b4c9` ([Lauf 51996508063](https://github.com/MichaelKayos/Minimap/actions/runs/51996508063)), mit den betroffenen E2E-Tests. In der Prüfspalte. Offen: Neustart der installierten App am iPhone; der Komponententest dazu ist grün.

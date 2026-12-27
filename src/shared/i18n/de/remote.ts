@@ -1,19 +1,25 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
+import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Werkzeug',
   branch: 'Zweig beginnen',
+  events: 'Sich selbst wecken lassen',
+  /** Als `events` eine Bitte des Agenten; `reports` ist die Ansicht dazu. */
+  pages: 'Berichte anlegen',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
@@ -80,14 +86,7 @@ export const remote = {
   followUp: 'Nachricht nachreichen',
   /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
-  /** Nachrichten, die am Rechner auf das Ende des Laufs warten. */
-  waiting: {
-    title: 'Wartende Nachrichten',
-    queued: 'Wartet',
-    paused: 'Pausiert',
-    withdraw: 'Zurücknehmen',
-    goOn: 'Fortsetzen'
-  },
+  waiting: remoteWaiting,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
@@ -138,6 +137,8 @@ export const remote = {
     failed: 'Auftrag fehlgeschlagen',
     interrupted: 'Auftrag unterbrochen',
     unknown: 'Ausgang unbekannt',
+    maybeDone: 'Der Auftrag kann trotzdem ausgeführt sein.',
+    goesOn: 'Die nächste Nachricht setzt den Chat fort.',
     reason: {
       'rate-limited': 'Limit erreicht',
       'signed-out': 'Abgemeldet',
@@ -185,17 +186,20 @@ export const remote = {
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
-  /** Der belegte Kontext eines Chats (remote-control/60). */
-  context: { used: (used: string, limit: string): string => `Kontext: ${used} von ${limit} Token` },
+  about: remoteAbout,
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
   state: 'Zustand',
   app: 'App',
   version: 'Version',
+  /** Die Messung der Tastatur (remote-control/219), vorübergehend. */
+  motion: 'Tastatur messen, 10 Minuten',
+  motionArrived: (count: number): string => `${count} am Rechner`,
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,
+  reports: remotePages,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',

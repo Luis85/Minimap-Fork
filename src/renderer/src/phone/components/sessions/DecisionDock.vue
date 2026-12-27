@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue'
 import type { RemoteRequest } from '../../../../../shared/remote'
+import { lastingAsk } from '../../../../../shared/sessions/native-grants'
 import { useMessages } from '../../../composables/use-i18n'
 import { usePressed } from '../../composables/use-asked'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -36,6 +37,10 @@ const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const confirming = ref(false)
+const lasting = computed(() => {
+  const { kind } = props.request
+  return lastingAsk(kind) ? (kind === 'pages' ? 'allow' : 'session') : undefined
+})
 const waiting = useTapGuard()
 const pressed = usePressed<'deny' | 'approve'>(() => props.locked)
 const inert = computed(() => props.locked || waiting.value)
@@ -87,8 +92,9 @@ function decide(decision: 'approve' | 'approve-session' | 'deny'): void {
       v-if="request.canApprove"
       :locked="inert"
       :busy="pressed === 'approve'"
+      :lasting="lasting"
       :for-session="!!request.forSession"
-      :allowable="allowable"
+      :allowable="allowable && !lasting"
       @approve="decide('approve')"
       @approve-session="decide('approve-session')"
       :interruptible="interruptible"

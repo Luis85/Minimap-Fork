@@ -1,14 +1,19 @@
 <script setup lang="ts">
-/** Ein Projekt zur Wahl: ob es zuletzt gewählt war, wie viele Chats dich dort brauchen und wie das Öffnen steht. */
-import { Check } from '@lucide/vue'
+/** Ein Projekt zur Wahl: wie viele Chats dich dort brauchen, ob es zuletzt gewählt war und wie das Öffnen steht. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import type { Component } from 'vue'
 import { statusCountWord } from '../../../sessions/status'
 import type { ProjectProblem } from '../../api/projects'
 import { useRemoteText } from '../../composables/use-remote-text'
+import RowButton from '../ui/RowButton.vue'
 
 defineProps<{
   name: string
+  icon: Component
   chosen: boolean
   waiting?: number
+  /** Was dort steht, wenn dich nichts braucht. */
+  calm: string
   disabled: boolean
   /** Der Rechner öffnet es gerade. */
   opening?: boolean
@@ -21,56 +26,27 @@ const t = useRemoteText()
 
 <template>
   <li>
-    <button
-      type="button"
-      class="row-button"
+    <RowButton
+      :title="name"
+      :icon="icon"
       :aria-current="chosen || undefined"
       :disabled="disabled"
       @click="$emit('pick')"
     >
-      <span class="row-title">{{ name }}</span>
-      <span v-if="waiting" class="status-label status-needs-you"
-        ><span class="status-dot" /><span class="status-word"
+      <span v-if="opening" role="status">{{ t.projects.opening }}</span>
+      <template v-else>
+        <span v-if="waiting" class="font-semibold text-warning"
           >{{ waiting }} {{ statusCountWord('needs-you', waiting) }}</span
-        ></span
-      >
-      <Check v-if="chosen" class="chosen" :size="18" aria-hidden="true" />
-    </button>
-    <p v-if="opening" role="status">{{ t.projects.opening }}</p>
-    <template v-else-if="problem">
-      <p role="alert">{{ t.projects.problem[problem] }}</p>
-      <button v-if="problem !== 'right'" type="button" class="button quiet" :disabled="disabled" @click="$emit('pick')">
-        {{ t.retry }}
-      </button>
-    </template>
+        >
+        <span v-else>{{ calm }}</span>
+        <span v-if="chosen">{{ t.projects.last }}</span>
+      </template>
+    </RowButton>
+    <div v-if="problem && !opening" class="flex flex-wrap items-center gap-2 px-3 pb-2">
+      <p role="alert" class="m-0 flex-1 text-sm text-error">{{ t.projects.problem[problem] }}</p>
+      <UButton v-if="problem !== 'right'" variant="soft" :disabled="disabled" @click="$emit('pick')">{{
+        t.retry
+      }}</UButton>
+    </div>
   </li>
 </template>
-
-<style scoped>
-li .row-button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-height: 48px;
-}
-
-.row-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.status-label,
-.chosen {
-  flex: none;
-}
-
-.chosen {
-  color: var(--accent);
-}
-
-p {
-  margin: 0;
-  padding-bottom: 11px;
-  color: var(--muted);
-}
-</style>

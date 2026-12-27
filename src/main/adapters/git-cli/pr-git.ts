@@ -144,11 +144,13 @@ export function createPullRequestGit(
       }),
     platform: async (env) => (await originOf(env))?.platform.kind,
     withPlatform: (added) => createPullRequestGit(platform, gh, added),
-    async watched(env, known) {
+    async watched(env, known, branches = []) {
       try {
         const origin = await remote(run, env, [gh])
         if (!origin) return { reason: 'no-repository' }
-        return await gh.watched(origin.repository, known?.repository === origin.repository ? known : undefined)
+        const same = known?.repository === origin.repository
+        const heads = same ? branches : branches.map(({ branch }) => ({ branch }))
+        return await gh.watched(origin.repository, same ? known : undefined, heads)
       } catch {
         return { reason: 'unavailable' }
       }

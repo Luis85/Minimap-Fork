@@ -41,7 +41,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'pull-request-sessions': 'one',
       'pull-request-handover': 'one',
       'inbox-chats': 'one',
-      'agent-profiles': 'one'
+      'agent-profiles': 'one',
+      'agent-pages': 'one'
     })
   })
 
@@ -87,8 +88,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(capabilities['pull-request-handover'].main.methods.hand.sync).toBe(false)
   })
 
-  it.each(['inbox-chats', 'agent-profiles'] as const)(
-    '%s: nur Kern, ein Anbieter, asynchron (remote-control/80, 81)',
+  it.each(['inbox-chats', 'agent-profiles', 'agent-pages'] as const)(
+    '%s: nur Kern, ein Anbieter, asynchron (remote-control/80, 81, 143)',
     (name) => {
       const spec = capabilities[name] as CapabilitySpec
       expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
@@ -155,6 +156,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'inbox-chats.act': 'uncertain',
       'agent-profiles.save': 'uncertain',
       'agent-profiles.approve': 'uncertain',
+      'agent-pages.allow': 'unsaved',
       'pull-request-source.interact': 'maybe-written',
       'pull-request-source.publish': 'maybe-written',
       'pull-request-source.merge': 'maybe-written'

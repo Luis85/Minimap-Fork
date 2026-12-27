@@ -2,12 +2,14 @@
  * `pull-requests.*` über den Schalter der Liste (workflows/71): Eine Aktivierung in der Ablage weckt das Lesen, der
  * Vergleich meldet in den Sink, „Synchronisieren“ geht denselben Weg.
  */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { pullRequests } from '@src/shared/contract/pull-requests'
+import { branchName } from '@src/shared/git/checkout-ids'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent } from '@tests/fakes/event-sink'
-import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
+import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { root, settled, setUp } from './plugin-harness'
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
@@ -74,6 +76,46 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     const facts = contributions.pullRequestFacts()
     expect(facts?.latest(root)).toMatchObject({ pulls: [{ number: 1 }] })
     expect(await facts?.read(absolutePath('/projects/other'))).toBe(false)
+  })
+
+  it('liest GitHub, solange ein Chat der Umgebung ein Ereignis der Pull Requests abonniert hat (remote-control/138)', async () => {
+    const { contributions, chatWakes, watched } = setUp()
+    contributions.environmentOpened(root)
+    await settled()
+    const subscribe = (event: string, environment = root, until = Date.now() + 60_000) => {
+      const one = { id: 'x', to: { event }, once: false, since: 0, until }
+      chatWakes.save('chat', { events: { environment, allowed: true, items: [one], news: [], woken: [] } })
+      return settled()
+    }
+    await subscribe('ticket.moved')
+    await subscribe('pull-requests.merged', absolutePath('/projects/other'))
+    await subscribe('pull-requests.merged', root, 1)
+    expect(watched).not.toHaveBeenCalled()
+    await subscribe('pull-requests.checks-finished')
+    expect(watched).toHaveBeenCalledOnce()
+  })
+
+  it('liest nur die Branches, auf die ein Chat der Umgebung hört, und meldet neue Commits (remote-control/236)', async () => {
+    const { contributions, chatWakes, watched, world, events, route, page } = setUp()
+    contributions.environmentOpened(root)
+    const to = (branch: string) => ({ event: 'pull-requests.branch-pushed', where: { branch } })
+    const items = ['main', 'main', 'kein name'].map((branch, at) => ({
+      ...{ id: String(at), to: to(branch), once: false, since: 0, until: Date.now() + 60_000 }
+    }))
+    const main = v.parse(branchName, 'main')
+    const reply = (commit: string) => ({
+      value: { ...pullsRead([]).value, branches: [{ branch: main, commit: commitOf(commit), commits: 2 }] }
+    })
+    world.reply = reply('a')
+    chatWakes.save('chat', { events: { environment: root, allowed: true, items, news: [], woken: [] } })
+    await settled()
+    expect(watched).toHaveBeenLastCalledWith(root, undefined, [{ branch: 'main', commit: undefined }])
+    world.reply = reply('b')
+    await route.call(pullRequests.readNow, undefined, page)
+    const moved = events.events.filter(({ name }) => name === 'pull-requests.branch-pushed')
+    expect(moved.map(({ payload }) => payload)).toEqual([
+      { environment: root, branch: 'main', change: 'pushed', from: commitOf('a'), to: commitOf('b'), commits: '2' }
+    ])
   })
 
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {

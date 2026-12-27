@@ -50,7 +50,7 @@ async function chat(view: object = {}): Promise<VueWrapper> {
   return page
 }
 
-it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', async () => {
+it('schickt eingefügte Bilder mit und stellt sie zurück ins Feld, wenn sie nicht ankamen', async () => {
   const page = await chat()
   expect((await paste(page, [image('EINS'), image('ZWEI')])).defaultPrevented).toBe(true)
   expect(shown(page)).toEqual([url('EINS'), url('ZWEI')])
@@ -58,7 +58,11 @@ it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', a
   await click(page, 'Bild 1 entfernen')
   await page.get('textarea').setValue('Was ist das?')
   computer.state.refuse = 'busy'
+  const answers = holdOrders(computer)
   await page.get('form').trigger('submit')
+  await settle()
+  expect(shown(page)).toEqual([])
+  answers.release()
   await settle()
   expect(shown(page)).toEqual([url('ZWEI')])
   computer.state.refuse = undefined
@@ -238,6 +242,8 @@ it('zeigt eine Nachricht mit Bild und Datei auch dann einmal, wenn der Verlauf v
   const own = () => page.findAll('.message.own')
   expect(own()).toHaveLength(1)
   expect(page.get('.pending').text()).toContain('daten.csv')
+  // Sie stehen an der Nachricht, wie ihr Text (remote-control/217).
+  expect(shown(page)).toEqual([])
   computer.histories.set(ID, [{ kind: 'message', role: 'user', text: 'Was ist das?', images: 1, files: ['daten.csv'] }])
   computer.arrived.set(ID, [request])
   computer.changed()

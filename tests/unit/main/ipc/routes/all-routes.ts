@@ -55,6 +55,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
         interactionStore: () => ({})
       },
       agentProvider: {},
+      // Remote Control liest das Kontingent erst, wenn ein Chat danach fragt (remote-control/221).
+      providers: { quota: {} },
       // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
       // Die Prompttexte ohne Abweichungen; Studio und Workflow-Assistent lesen sie beim Aufruf (cli-aufrufe/22).
       prompts: { onChanged: () => () => {}, filled: catalogueTexts('de') },

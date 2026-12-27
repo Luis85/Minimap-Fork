@@ -18,7 +18,7 @@ import PullSync from './PullSync.vue'
 import SyncButton from './SyncButton.vue'
 import SyncProblems from './SyncProblems.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const { navigation, opened, backlog } = usePhone()
@@ -59,7 +59,7 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.pulls" root>
+      <ScreenTop :title="t.tabs.pulls" root>
         <span v-if="chosen" class="truncate">{{ chosen }}</span>
         <PullSync v-if="list" :projects="states" />
         <template #end>
@@ -75,7 +75,7 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
             <AppIcon name="plus" />
           </button>
         </template>
-      </ScreenHeader>
+      </ScreenTop>
       <PullFilters
         v-if="list && (list.rows.length || filtered)"
         v-model:project="project"

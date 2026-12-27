@@ -19,7 +19,7 @@ import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartPlace from './StartPlace.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
@@ -74,7 +74,7 @@ function submit(): void {
 
 <template>
   <ScreenView>
-    <template #header><ScreenHeader :title="title" @back="$emit('back')" /></template>
+    <template #header><ScreenTop :title="title" @back="$emit('back')" /></template>
     <ScreenContent :class="{ greets: greeting }" :chat="!!greeting">
       <p v-if="greeting" class="welcome">{{ greeting }}</p>
       <template v-if="allowed">

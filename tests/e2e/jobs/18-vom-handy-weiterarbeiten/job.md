@@ -107,3 +107,21 @@ Was darunter liegt: jeder Grund, der gegen Ruhe spricht (`tests/unit/main/quit/c
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln; seine Seite nennt eine ältere Fassung → „Neue Fassung der Seite“.
 2. „Sessions starten erlauben“, Auftrag vom Handy → die Antwort; die Seite lud nicht von selbst neu.
 3. Text eintippen, „Neu laden“ → derselbe Chat, der Text steht im Eingabefeld, der Auftrag ging einmal ab.
+
+## 6. Einen Bericht lesen
+
+Datei: `bericht-am-handy-lesen.e2e.mjs`
+
+- **Auslöser:** Der Agent legt in seinem Chat einen Bericht an.
+- **Ergebnis:** Seine Karte erscheint im Chat auf dem Handy und öffnet ihn; ein Ticket darin lässt sich lesen, „Zurück“ führt jedes Mal an dieselbe Stelle.
+- **Grenzen:** Speicher der Seiten und Ticket auf der Platte, die Erweiterung hinter der Fähigkeit `agent-pages`, HTTPS mit Inhaltsrichtlinie.
+
+Was darunter liegt: Liste, Stelle der Karte und Verweise (`tests/unit/main/remote-control/pages.test.ts`, `page-cards.test.ts`), Rechte (`tests/unit/main/adapters/remote-control/pages.test.ts`), die Bitte um Erlaubnis (`tests/unit/main/remote-control/agent-pages.test.ts`), Pull Request und neue Fassung (`tests/unit/renderer/src/phone/Pages.test.ts`).
+
+### Journey: Die Karte erscheint im Chat, öffnet den Bericht und das Ticket darin, und „Zurück“ führt an dieselbe Stelle
+
+1. Umgebung Nordlicht öffnen, freigeben, „Beim Start von Minimap aktivieren“, Handy koppeln, Auftrag vom Handy → die Antwort.
+2. Der Agent legt einen Bericht an (Datei des Speichers, Neustart der App) → im selben Chat steht seine Karte; die Seite lud nicht neu.
+3. Karte antippen → der Bericht; das Ticket des Projekts ist ein Knopf, `fremd/9` bleibt Text.
+4. Ticket antippen → sein Text; „Zurück“ → der Bericht; „Zurück“ → der Chat mit der Karte.
+5. „Projekte“, „Berichte“ → derselbe Bericht.

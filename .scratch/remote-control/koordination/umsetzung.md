@@ -2,9 +2,15 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 26.12.2026, 20:07 Uhr (Feedback bis FB-022)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 02:35 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 84. 131 und 211 bis 216 warten auf die CI; der Lauf davor war nur wegen drei Typfehlern in Tests rot, die sind behoben. Die Messung zu 128 läuft seit 20:06 Uhr bis etwa 20:37 Uhr; so lange sind die Updates des Dienstes angehalten und laufen danach von selbst weiter.
+**In Arbeit:** 144 und der Rest von Stufe 1 aus 236 sind gebaut und örtlich geprüft, Stufe 2 fast. Alles liegt bis zur grünen CI nur örtlich in `halt/remote-control-144`, damit die Korrektur zu 219 zuerst ankommt. Danach 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+
+**Bitte am iPhone prüfen, sobald die App den Stand hat (219):** ein paarmal ins Eingabefeld tippen, einmal leer und einmal mit mehreren Zeilen. Der Kopf darf nicht mehr rucken, und in der Messung muss `pageTop` in jedem Bild 0 sein. Die 48 px sind geklärt: Mit dem Fokus kommt die Zeile mit den Knöpfen unter dem Feld dazu. Vorschlag: mit 134 lösen.
+
+**CI:** `9881e4687c` war nur noch in einem Fall rot, `bericht-am-handy-lesen`. Im Testfall steckten zwei Fehler: Nach dem Neustart war kein Projekt offen (behoben), und der Bericht des Falls hatte weder Befund noch Tabelle, den nimmt der Speicher nicht an. Das ist jetzt am echten Speicher belegt, und die übrigen Schritte des Falls laufen im echten Browser durch. Deine Vermutung von 02:34 Uhr trifft außerdem zu, unabhängig davon: Ein offener Chat erfuhr nicht, dass sein Projekt aufgeht, und hätte seine Karten nach einem Neustart erst bei der nächsten Änderung gezeigt. Das ist mit behoben, mit Unit-Test. Die Karte aus 143 bleibt drin. Zuletzt grün: `Entwurf grün` auf `a62e02cdf0` (https://github.com/MichaelKayos/Minimap/actions/runs/52029768572). `93a7756ea0` war rot: zwei ungenutzte Exporte aus 143, behoben. Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
+
+**128:** Neuer Wert gelesen und im Ticket eingetragen.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
 
@@ -26,20 +32,32 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 84 | gebaut in #384, wartet auf die CI; nur Vertragsfälle und ihr Test | nein |
-| 131 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
-| 216 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 211 | gebaut, wartet auf die CI; Werkzeug `chat_branch` | ja, und die Handyseite einmal neu laden |
-| 212 | gebaut, wartet auf die CI; der Typfehler ist behoben | ja, und die Handyseite einmal neu laden |
-| 215 | gebaut, wartet auf die CI | nein, nur mit der neuen Handyseite |
-| 213 | gebaut, wartet auf die CI; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | ja, und die Handyseite einmal neu laden |
-| 214 | gebaut, wartet auf die CI | ja, und die Handyseite einmal neu laden |
-| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
-| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | ja, und die Handyseite einmal neu laden |
+| 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
+| 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
+| 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; vom Nutzer am iPhone bestätigt | nein, nur die Handyseite neu laden |
+| 229 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
+| 138 | in der Prüfspalte, `Entwurf grün` auf `e78ada4ade`; der echte Lauf mit #372 ist Sache der Projektleitung | ja, sofern `e78ada4ade` noch nicht läuft |
+| 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
+| 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
+| 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
+| 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 222 | in der Prüfspalte, `Entwurf grün`; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
+| 217 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 223 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
+| 131 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 216 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 211 | in der Prüfspalte, `Entwurf grün`; Werkzeug `chat_branch` | nein, läuft; Handyseite einmal neu laden |
+| 212 | in der Prüfspalte, `Entwurf grün`; ein echter Pull Request auf GitHub ist nicht geprüft | nein, läuft; Handyseite einmal neu laden |
+| 215 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 213 | in der Prüfspalte, `Entwurf grün`; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | nein, läuft; Handyseite einmal neu laden |
+| 214 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
-| 128 | in der Prüfspalte, `Entwurf grün`; die Messung über 30 Minuten läuft | nein, läuft |
+| 128 | in der Prüfspalte, `Entwurf grün`; 30 Minuten gemessen, neuer Wert der Projektleitung erreicht | nein, läuft |
 | 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
 | 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
 | 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
@@ -58,13 +76,9 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-Keine offen. 122 ist beantwortet und mit 129 gebaut.
+Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
-- **211 vor 216:** 211 war schon fertig, als 216 davor rückte; beide kommen im selben Stand.
-- **208:** Auf der Projektseite steht kein Eingabefeld für einen neuen Chat, weil das Projekt dort erst gewählt wird. Unter allen anderen Listen bleibt es.
-- **84, Abgleich mit #369 (`0127d591b3`):** Der Vertrag passt. Die Liste je Gerät (agenten-zugriff/49, dazu 53 und 59 bis 63) ist seit dem Entwurf unverändert.
-  - Das Beenden (agenten-zugriff/33, E263) hat sich geändert: Laufende und ungespeicherte Arbeit hält den Kern auch beim Schließen des Terminals. Das betrifft 90 und ist dort vor dem Bau nachzuführen.
-  - Wege aus #372 ohne Kennung im Katalog werden im Servermodus abgewiesen: Inbox, Agenten, Gruppen, Favoriten und Reihenfolge, Archivieren, Umbenennen, „Alles erlauben“, „für diese Session erlauben“, Zurücknehmen und Fortsetzen vorgemerkter Nachrichten, der Ausgang eines Auftrags, Draft-PRs und die Übergabe an den Autopiloten. Was davon der Server können soll, braucht erst einen Vertrag in #369. Am dringendsten ist der Ausgang eines Auftrags, denn 89 baut darauf.
-  - Mit 84 hat 91 (Handyseite im laufenden Server bereitstellen) keinen offenen Blocker mehr. Bitte einordnen.
+- **219, bitte an den Nutzer:** Sobald die Fassung läuft und die Handyseite neu geladen ist: Einstellungen, „Tastatur messen, 10 Minuten“ einschalten, dann im Chat das Eingabefeld drei- bis viermal öffnen und schließen. Am besten einmal gleich nach dem Neuladen und, wenn es geht, einmal mit „Bewegung reduzieren“. Dann bitte hier Bescheid geben, ich lese die Zahlen im Protokoll.
+- **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.

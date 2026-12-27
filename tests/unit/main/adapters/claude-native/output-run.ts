@@ -45,8 +45,10 @@ export function setup(profile: 'read-only' | 'approval' = 'read-only', shell = f
   const send = vi.fn()
   const stop = vi.fn()
   const consumption = vi.fn()
+  const discarded = vi.fn()
   const output = readOutput(session_id, send, stop, {
     consumption,
+    discarded,
     profile,
     shell,
     agentApi,
@@ -78,6 +80,7 @@ export function setup(profile: 'read-only' | 'approval' = 'read-only', shell = f
     denied,
     refusal,
     serverMissing,
-    consumption
+    consumption,
+    discarded
   }
 }

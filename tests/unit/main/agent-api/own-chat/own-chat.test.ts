@@ -1,5 +1,5 @@
 /**
- * „Den eigenen Chat benennen“ (remote-control/127) mit echten Tokens, echtem Register der Zugriffe und echten nativen
+ * „Den eigenen Chat benennen“ (remote-control/127) und wecken lassen (138) mit echten Tokens, echtem Register der Zugriffe und echten nativen
  * Chats: Welcher Chat gemeint ist, sagt nur das Token.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -30,6 +30,15 @@ import { root, shared, startable } from '../../remote-control/computer'
 
 async function setup() {
   const branch = vi.fn<AgentApiHandlerParts['chats']['branch']>(async () => ({ value: { chat: 'neu' } }))
+  const requestPages = vi.fn<AgentApiHandlerParts['chats']['requestPages']>(async () => ({ value: { allowed: true } }))
+  const wakes = {
+    subscribe: vi.fn(async () => ({ value: { subscription: 'abo', until: 'bald' } })),
+    list: () => ({ value: { allowed: true, subscriptions: [] } }),
+    unsubscribe: () => ({ value: { ended: 0 } }),
+    schedule: vi.fn(async () => ({ value: { at: 'bald' } })),
+    scheduled: () => ({ value: { allowed: true } }),
+    unschedule: () => ({ value: { ended: false } })
+  }
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const { chat, sessions } = await shared({ provider })
@@ -56,7 +65,13 @@ async function setup() {
       capture: fakeWindowCapture().capture,
       ecsModel: () => undefined,
       autopilots: noProposals,
-      chats: { ...noChats, rename: (...asked) => sessions.overview.rename(...asked), branch },
+      chats: {
+        ...noChats,
+        rename: (...asked) => sessions.overview.rename(...asked),
+        branch,
+        requestPages,
+        wakes: () => wakes
+      },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({}),
       nameOf: () => 'Claude'
@@ -78,7 +93,7 @@ async function setup() {
   /** Die Namen am Rechner und auf dem Handy. */
   const computer = () => sessions.overview.list(root).sessions.map(({ id, title }) => [id, title] as const)
   const phone = async () => (await chat.list()).map(({ title }) => title).sort()
-  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, sessions }
+  return { access, ask, begin, branch, callerIn, computer, gate, granted, phone, requestPages, sessions, wakes }
 }
 
 const idOf = (rows: readonly (readonly [SessionId, string | undefined])[], title: string) =>
@@ -191,5 +206,59 @@ describe('chat.branch', () => {
   it('sagt dem Modell, wofür es ist und was in die Aufgabe gehört', () => {
     expect(chatBranch.description).toContain('larger, self-contained task')
     expect(chatBranch.description).toContain('put everything it needs into the task')
+  })
+})
+
+describe('chat.subscribe', () => {
+  it('nimmt den Chat nur aus dem Token und reicht Ereignis und Filter weiter', async () => {
+    const { ask, begin, callerIn, computer, wakes } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    const order = { event: 'pull-requests.checks-finished', where: { number: '12' } }
+    expect(await ask(callerIn(own), order, 'chat.subscribe')).toEqual({
+      ok: true,
+      value: { subscription: 'abo', until: 'bald' }
+    })
+    expect(wakes.subscribe).toHaveBeenCalledExactlyOnceWith({ ...order, environment: root, session: own })
+    expect(await ask(callerIn(own), { ...order, session: 'andere' }, 'chat.subscribe')).toMatchObject({
+      reason: 'invalid-input'
+    })
+    expect(await ask(callerIn(own), { ...order, days: 8 }, 'chat.subscribe')).toMatchObject({ reason: 'invalid-input' })
+    expect(await ask(callerIn(own), {}, 'chat.subscriptions')).toMatchObject({ ok: true })
+    expect(await ask(callerIn(own), {}, 'chat.unsubscribe')).toEqual({ ok: true, value: { ended: 0 } })
+    expect(await ask(callerIn(), order, 'chat.subscribe')).toMatchObject({ reason: 'no-own-chat' })
+  })
+})
+
+describe('chat.schedule', () => {
+  it('legt nur den Chat aus dem Token wieder vor, zeigt und nimmt es zurück', async () => {
+    const { ask, begin, callerIn, computer, wakes } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    const order = { minutes: 30, reason: 'Migration ansehen' }
+    expect(await ask(callerIn(own), order, 'chat.schedule')).toEqual({ ok: true, value: { at: 'bald' } })
+    expect(wakes.schedule).toHaveBeenCalledExactlyOnceWith({ ...order, environment: root, session: own })
+    for (const wrong of [{ ...order, session: 'andere' }, { ...order, reason: ' \n' }, { minutes: 30 }])
+      expect(await ask(callerIn(own), wrong, 'chat.schedule')).toMatchObject({ reason: 'invalid-input' })
+    expect(await ask(callerIn(own), {}, 'chat.scheduled')).toEqual({ ok: true, value: { allowed: true } })
+    expect(await ask(callerIn(own), {}, 'chat.unschedule')).toEqual({ ok: true, value: { ended: false } })
+    expect(await ask(callerIn(), order, 'chat.schedule')).toMatchObject({ reason: 'no-own-chat' })
+  })
+})
+
+describe('chat.request-pages', () => {
+  it('bittet nur im Chat aus dem Token, nimmt keine Angaben an und nennt den Grund der Ablehnung', async () => {
+    const { ask, begin, callerIn, computer, requestPages } = await setup()
+    await begin('Plane die Woche')
+    const own = computer()[0]![0]
+    expect(await ask(callerIn(own), {}, 'chat.request-pages')).toEqual({ ok: true, value: { allowed: true } })
+    expect(requestPages).toHaveBeenCalledExactlyOnceWith({ environment: root, session: own })
+    expect(await ask(callerIn(own), { project: 'fremd' }, 'chat.request-pages')).toMatchObject({
+      reason: 'invalid-input'
+    })
+    requestPages.mockResolvedValueOnce({ reason: 'declined' })
+    expect(await ask(callerIn(own), {}, 'chat.request-pages')).toEqual({ reason: 'declined' })
+    expect(await ask(callerIn(), {}, 'chat.request-pages')).toMatchObject({ reason: 'no-own-chat' })
+    expect(requestPages).toHaveBeenCalledTimes(2)
   })
 })

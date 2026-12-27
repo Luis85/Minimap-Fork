@@ -70,6 +70,7 @@ import { routeExtensionApi } from './extension-api'
 import { routePrompts } from './prompts'
 import { routeCliCalls } from './cli-calls'
 import { routeTemplateVariables } from './template-variables'
+import { currentBranchOf } from '../../../shared/git/worktree-output'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -220,6 +221,8 @@ export function routeAll(
           autoStart: settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
           agentBranches: parts.agentBranches,
+          agentWakes: parts.agentWakes,
+          askForPages: parts.askForPages,
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
@@ -232,6 +235,7 @@ export function routeAll(
           order: parts.chatOrder,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
+          events: feed && { ...feed, accepts: (name) => pluginEvents.refusal(name) === undefined },
           watcher,
           start: {
             account: parts.unattendedAccount.of,
@@ -246,10 +250,13 @@ export function routeAll(
           pullHandover: () => parts.capabilities?.get('pull-request-handover'),
           inboxChats: () => parts.capabilities?.get('inbox-chats'),
           agentProfiles: () => parts.capabilities?.get('agent-profiles'),
+          agentPages: () => parts.capabilities?.get('agent-pages'),
           promptText,
           files,
           publish: parts.ideaPublish,
           publishWork: parts.workPublish,
+          quota: parts.providers.quota.ofChat,
+          branchOf: async (cwd) => currentBranchOf(await parts.gitCli.currentBranch(cwd)),
           branches: parts.handedPulls,
           log,
           host: parts.remote

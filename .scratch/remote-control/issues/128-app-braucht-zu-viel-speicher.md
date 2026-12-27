@@ -36,7 +36,7 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 
 - [x] Die Ursache der Spitzen steht mit Messwerten in den Comments.
   - Prüfung: standard · Profil vor der Änderung, die größten Verursacher mit Anteil · manual
-- [ ] Mit einer Chatablage von mindestens 5 MB und einem arbeitenden Chat bleibt der Hauptprozess 30 Minuten lang unter 600 MB. Ist das nach der Messung kein sinnvoller Wert, steht der begründete neue in den Comments.
+- [x] Mit einer Chatablage von mindestens 5 MB und einem arbeitenden Chat bleibt der Hauptprozess 30 Minuten lang unter 600 MB. Ist das nach der Messung kein sinnvoller Wert, steht der begründete neue in den Comments.
   - Prüfung: standard · Speicher über 30 Minuten vorher und nachher · manual
 - [x] Ist das Schreiben der Chatablage ein Verursacher, schreibt eine Änderung an einem Chat nicht mehr alle Chats neu, und nach einem Absturz fehlt nicht mehr als heute.
   - Prüfung: standard · Unit-Test an der Ablage · unit
@@ -59,3 +59,8 @@ Erst messen, dann ändern: im Hauptprozess festhalten, was die Speicherspitzen a
 - 26.12.2026, Umsetzung: Das Sichern der Chats ist kein wesentlicher Verursacher. Ein Dauerlauf außerhalb der App mit einer Kopie der Ablage (15 Chats, 5 bis 6 MB) und vier Sicherungen je Sekunde blieb bei höchstens 145 MB für den ganzen Prozess. Darum bleibt das Format der Ablage, wie es ist, und das dritte Kriterium greift nicht. Übrig bleiben 66 ms Rechenzeit je Sicherung; wer das senken will, tut es mit agent-providers/08 und 09.
 - 26.12.2026, Umsetzung: Offen ist die Messung über 30 Minuten. Eine eigene Instanz passt neben der laufenden App nicht in den Speicher (2 GB frei). Vorschlag: nach dem nächsten Neustart mit diesem Stand an der laufenden App messen, nur lesend. Der Sockel des Boards erklärt gut 600 MB von rund 1,6 GB; ob der Rest vom ständigen Neulesen kam, zeigt sich erst dort.
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `1d81957885` ([Lauf 51987757849](https://github.com/MichaelKayos/Minimap/actions/runs/51987757849)). Das dritte Kriterium ist abgehakt, weil das Sichern nach Messung kein Verursacher ist. Offen bleibt die Messung über 30 Minuten nach dem Neustart.
+- 26.12.2026, Umsetzung: 30 Minuten an der laufenden App gemessen, nur lesend, 20:05:45 bis 20:36:31 Uhr, 124 Werte. **Das Ziel ist nicht erreicht:** 22 Werte liegen über 600 MB, der höchste bei 1036 MB (`VmHWM` 1080 MB). Mittel 513, Median 489, niedrigster 340 MB. Die Ablage ist rund 5,5 MB groß und wurde dabei mindestens 47-mal geschrieben, es arbeitete also ein Chat.
+  - Der Speicher wächst nicht mehr an: Mittel 522, 557, 512 und 444 MB in den vier Abschnitten. Vor den Änderungen waren es 1,4 bis 2,1 GB. Die Werte über 600 MB sind kurze Spitzen, die meist nach 15 bis 45 Sekunden vorbei sind.
+  - Woher diese Spitzen kommen, ist nicht belegt.
+  - Vorschlag an die Projektleitung: entweder als neuer Wert „im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen“, oder ein eigenes Ticket für die Spitzen. Das Kriterium bleibt offen, bis das entschieden ist.
+- 26.12.2026, Projektleitung: Neuer Wert angenommen: im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen über 30 Minuten. Grund: Die Messung erreicht ihn (513 MB im Mittel, höchstens 1080 MB), und kurze Spitzen haben den Rechner nicht an die Grenze gebracht; das tat der dauerhafte Sockel. Die Ursache der Spitzen bleibt offen.

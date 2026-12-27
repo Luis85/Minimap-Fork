@@ -4,6 +4,7 @@
  */
 import type { NativeDraft } from '../../shared/contract/native'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { WokenBy } from '../../shared/sessions/woken-by'
 import { withoutContext, type ContextGate } from '../work-contexts'
 import type { NativeSessions } from './native-sessions'
 
@@ -23,19 +24,21 @@ interface NativeStartOptions {
   attended?: boolean
   /** Die Texte des Katalogs: Die erste Nachricht eines Chats im Gesprächsbaum sagt dem Agenten, was dieses Gespräch ist. */
   promptText?: PromptTextOf | undefined
+  /** Minimap weckt den Chat (remote-control/233): Das merkt sich der Auftrag. */
+  woken?: WokenBy[] | undefined
 }
 
 export async function startNative(
   item: Item,
   input: NativeDraft,
-  { gate, current, permission, glanceOf, attended = !input.after, promptText }: NativeStartOptions
+  { gate, current, permission, glanceOf, attended = !input.after, promptText, woken }: NativeStartOptions
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
   if ('reason' in prepared) return prepared
   const { branch, idea, conversation } = item.entry
   const opens = branch && !idea && conversation.history.length === 0
-  const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }) }
+  const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }), ...(woken && { woken }) }
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
   let locked = false
   const alive = async () => {

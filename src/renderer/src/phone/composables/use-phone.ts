@@ -18,6 +18,7 @@ import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
 import { useLastPlace } from './use-last-place'
+import { useMotion } from './use-motion'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
 import { providePage } from './use-page'
@@ -53,8 +54,16 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayForward,
     reading
   } = useRoute(kept.routes, (before) => {
+    // Das Blatt über einer Session gibt ihn selbst zurück (`ContextMeter.vue`).
+    if (before.about) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-    const over = before.session?.id ?? before.pull?.id ?? before.inbox?.id ?? (before.agent && agentKey(before.agent))
+    const over =
+      before.ticket ??
+      before.page?.id ??
+      before.session?.id ??
+      before.pull?.id ??
+      before.inbox?.id ??
+      (before.agent && agentKey(before.agent))
     settle(before.form ? (over ? undefined : createRow) : over)
   })
   const wide = useWide()
@@ -71,6 +80,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  const motion = useMotion()
   const agents = useAgents(() => !!route.value.agents)
   const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
   const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows, letters: inbox.rows })
@@ -97,6 +107,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     origin,
     show,
     showDraft,
+    showAbout,
     part,
     closeForm,
     openPull,
@@ -108,6 +119,11 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     openInbox,
     openAgents,
     openAgent,
+    openPages,
+    openPage,
+    closePage,
+    openTicket,
+    closeTicket,
     withdraw
   } = useWays({
     route,
@@ -223,6 +239,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         origin,
         show,
         showDraft,
+        showAbout,
         part,
         closeForm,
         openPull,
@@ -234,6 +251,11 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openInbox,
         openAgents,
         openAgent,
+        openPages,
+        openPage,
+        closePage,
+        openTicket,
+        closeTicket,
         toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },
@@ -261,6 +283,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         written,
         write: (form: string, text: string) => start.drafts.set(form, text)
       },
+      motion,
       installation: { installed, needsHelp, install }
     }
   }

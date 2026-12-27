@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request und zur Mindmap ihres
- * Gesprächs. Ganz rechts steht, wie voll der Kontext ist.
+ * Gesprächs. Ganz rechts steht, wie voll der Kontext ist; dahinter liegt mehr zum Chat.
  */
+import { computed } from 'vue'
 import { GitPullRequest, Network } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
@@ -11,9 +12,9 @@ import NativeProviderMark from '../../../components/sessions/NativeProviderMark.
 import { statusClass } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 
-defineProps<{
+const props = defineProps<{
   session: RemoteRow
   status: RemoteRow['status']
   /** Der Status als Wort, bei einer Idee auch, dass sie vollständig ist. */
@@ -24,36 +25,40 @@ defineProps<{
   linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
   /** So viele andere Chats hat das Gespräch; fehlt, wo es keine Mindmap gibt. */
   others: number | undefined
-  /** Es lässt sich von hier archivieren. */
-  archives: boolean
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
-  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124); auch das steht immer da. */
-  wake: RemoteView['wake']
-  /** Seine Zahlen stehen unten da. */
-  measuring: boolean
+  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124), täglich (139) oder bei Ereignissen (138); auch das steht immer da. */
+  wakes: [RemoteView['wake'], RemoteView['daily'], RemoteView['events']]
+  /** Mehr zum Chat steht darüber. */
+  about: boolean
 }>()
 defineEmits<{
   back: []
   map: []
-  measure: []
+  about: []
   pull: [number: number | undefined, known: RemotePull | undefined]
 }>()
 const t = useRemoteText()
 const messages = useMessages()
+/** Eines davon angehalten zählt mehr als eines, das noch weckt. */
+const waking = computed(() => {
+  const [file, daily, events] = props.wakes
+  if (props.wakes.some((one) => one?.halted)) return t.value.wake.halted
+  return file || daily || events?.items.length || events?.again ? t.value.wake.active : undefined
+})
 </script>
 
 <template>
-  <ScreenHeader :title="session.title" long @back="$emit('back')">
+  <ScreenTop :title="session.title" long @back="$emit('back')">
     <span class="status-label" :class="statusClass(status)" role="status"
       ><span class="status-dot" /><span class="status-word">{{ word }}</span
       ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
     >
-    <span v-if="wake" class="truncate">{{ wake.halted ? t.wake.halted : t.wake.active }}</span>
+    <span v-if="waking" class="truncate">{{ waking }}</span>
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>
-    <span v-else-if="!wake" class="project"
+    <span v-else-if="!waking" class="project"
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
@@ -76,15 +81,14 @@ const messages = useMessages()
         <Network :size="18" aria-hidden="true" />{{ others || '' }}
       </button>
       <ContextMeter
-        v-if="context || archives"
         :context="context"
-        :archives="archives"
+        :measured="session.kind === 'native'"
         :short="!!linked"
-        :open="measuring"
-        @toggle="$emit('measure')"
+        :open="about"
+        @show="$emit('about')"
       />
     </template>
-  </ScreenHeader>
+  </ScreenTop>
 </template>
 
 <style scoped>

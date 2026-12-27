@@ -5,6 +5,7 @@
  * kurze Abstände wählen, wo der Adapter nach einer fehlenden Wurzel sieht:
  * Die Fälle warten höchstens `WAIT`.
  */
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -132,6 +133,28 @@ export function fileWatcherConformance(name: string, create: () => FileWatcher):
       events = []
       await writeFile(join(root, 'b.txt'), '1')
       await vi.waitFor(() => expect(touched()).toContain(join(root, 'b.txt')), WAIT)
+    })
+
+    it('folgt einer Wurzel, die gelöscht und im selben Zug neu angelegt wird', async ({ skip }) => {
+      // Windows gibt den Namen erst frei, wenn der letzte Griff zu ist.
+      skip(process.platform === 'win32')
+      const root = join(base, 'root')
+      const folder = join(root, 'a')
+      const seed = (): void => {
+        mkdirSync(folder, { recursive: true })
+        writeFileSync(join(folder, '01.md'), 'alt')
+      }
+      seed()
+      await watch(root, { depth: 2 })
+
+      // Ohne Pause dazwischen: Der Adapter sieht den Ordner nie fehlen, und ext4 vergibt seine Nummer gleich wieder.
+      rmSync(root, { recursive: true })
+      seed()
+      await vi.waitFor(() => expect(rescans()).toBeGreaterThan(0), WAIT)
+      await pause(150)
+      events = []
+      await writeFile(join(folder, '02.md'), 'neu')
+      await vi.waitFor(() => expect(touched()).toContain(join(folder, '02.md')), WAIT)
     })
 
     // Windows ersetzt mit `rename` keinen vorhandenen Ordner (EPERM); den Fall dort deckt „gelöscht und ersetzt“ oben ab.

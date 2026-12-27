@@ -18,9 +18,8 @@ import { nodesOf, pathTo, treeOf } from '../../sessions/tree'
 import BranchSpot from './BranchSpot.vue'
 import MapNode from './MapNode.vue'
 import ScreenDock from '../frame/ScreenDock.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
-import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
+import ScreenOver from '../frame/ScreenOver.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 /** Rand der Karte. */
@@ -106,12 +105,12 @@ const field = computed(() => {
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="(tree?.root ?? session).title" @back="$emit('back')">
+      <ScreenTop :title="(tree?.root ?? session).title" @back="$emit('back')">
         <span>{{ t.tree.chats(members.length) }}</span>
         <template v-if="picking" #end>
           <button type="button" class="button cancel" @click="pick(false)">{{ t.cancel }}</button>
         </template>
-      </ScreenHeader>
+      </ScreenTop>
     </template>
     <div ref="area" class="area" tabindex="0" role="region" :aria-label="t.tree.map" @focusin="show">
       <div class="map" :style="{ width: `${map.width}px`, height: `${map.height}px` }">
@@ -138,9 +137,8 @@ const field = computed(() => {
     <button v-if="device.start && !picking" type="button" class="button merge" @click="pick(true)">
       <Merge :size="18" aria-hidden="true" />{{ alone ? t.tree.concept(0) : t.tree.merge }}
     </button>
+    <ScreenOver :starting="starting" :problem="problem && startProblemText(problem, t)" />
     <template #footer>
-      <ScreenNotice alert :text="problem && startProblemText(problem, t)" />
-      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
       <ScreenDock v-if="device.start">
         <PhoneComposer
           v-model="text"

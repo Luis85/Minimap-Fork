@@ -6,10 +6,12 @@
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
+import { remotePageRow } from './page-row'
 import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
+import { whereSchema } from '../contract/events/where'
 import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -43,7 +45,11 @@ export const remotePaths = {
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
-  agents: '/agents'
+  agents: '/agents',
+  /** Messwerte zur Tastatur (`./motion`), nur zum Schreiben. */
+  motion: '/motion',
+  /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
+  pages: '/pages'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
@@ -51,6 +57,9 @@ export const remoteItems = {
   events: '/events/',
   chat: '/chat/',
   history: '/history/',
+  /** Angaben zu einem Chat (`./about`); `aboutAtOnce` wartet nicht auf das Kontingent. */
+  about: '/about/',
+  aboutAtOnce: '/about-at-once/',
   offer: '/offer/',
   /** Wohin der Draft-PR eines Chats ginge. */
   place: '/place/',
@@ -62,7 +71,10 @@ export const remoteItems = {
   pullSessions: '/pull-sessions/',
   inboxChat: '/inbox-chat/',
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
-  agent: '/agent/'
+  agent: '/agent/',
+  page: '/page/',
+  /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
+  pageTicket: '/page-ticket/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
@@ -156,6 +168,8 @@ export const remoteCommand = v.strictObject({
   files: remoteFiles
 })
 export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+/** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
+export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
@@ -172,6 +186,18 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({ ...target, decision: v.literal('go-on') }),
   /** Weckt einen nativen Chat, sobald sich die Datei seines Projekts ändert, mit diesem festen Text; ohne `on` nicht mehr. */
   v.strictObject({ ...target, decision: v.literal('wake'), on: v.optional(v.strictObject({ file: wakeFile, text })) }),
+  /** Weckt ihn jeden Tag um diese Uhrzeit des Rechners mit diesem Text (remote-control/139); ohne `on` nicht mehr. */
+  v.strictObject({ ...target, decision: v.literal('daily'), on: v.optional(v.strictObject({ time: wakeTime, text })) }),
+  /**
+   * Was sein Agent abonniert hat (remote-control/138): `end` beendet eines oder ohne `subscription` alle, `forbid` alle und
+   * nimmt ihm die Erlaubnis, `allow` gibt sie zurück.
+   */
+  v.strictObject({
+    ...target,
+    decision: v.literal('events'),
+    change: v.picklist(['allow', 'forbid', 'end']),
+    subscription: v.optional(v.pipe(v.string(), v.maxLength(100)))
+  }),
   /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
   v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
@@ -240,7 +266,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
@@ -258,6 +284,8 @@ export const remoteRow = v.object({
   ),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** So viele Nachrichten vom Handy warten noch; bei `needs-you` hängen sie fest (remote-control/245). */
+  waits: v.optional(v.number()),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
@@ -312,6 +340,8 @@ export const remoteHistory = v.object({
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
   own: v.optional(v.number()),
+  /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */
+  pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
   arrived: v.optional(v.array(v.string()))
 })
@@ -326,15 +356,26 @@ const remoteEnding = v.object({
 })
 export type RemoteEnding = v.InferOutput<typeof remoteEnding>
 
-/** `fraction` nur aus gemeldeten Werten; ohne `current` der zuletzt bekannte Stand. `level` wie am Rechner (`contextView`). */
+/**
+ * Wie voll der Kontext ist. Anders als am Rechner nennt das Handy den Anteil auch, wenn er berechnet und nicht gemeldet
+ * ist (`estimated`, remote-control/241). Ohne `current` der zuletzt bekannte Stand; `level` wie dort (`contextView`).
+ */
 const remoteContext = v.object({
   used: v.number(),
   limit: v.number(),
-  fraction: v.optional(v.number()),
+  fraction: v.number(),
+  estimated: v.optional(v.literal(true)),
   current: v.boolean(),
   level: v.picklist([0, 1, 2, 3])
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
+
+/**
+ * Warum wartende Nachrichten pausieren (remote-control/244): Im Lauf davor lehnte jemand eine Freigabe ab oder ließ sie
+ * offen, er wurde unterbrochen oder scheiterte, oder der Chat nahm die Nachricht nicht an.
+ */
+const remotePause = v.picklist(['denied', 'unanswered', 'interrupted', 'failed', 'blocked'])
+export type RemotePause = v.InferOutput<typeof remotePause>
 
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
 const remoteWaiting = v.object({
@@ -347,6 +388,7 @@ const remoteWaiting = v.object({
     })
   ),
   paused: v.optional(v.literal(true)),
+  why: v.optional(remotePause),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>
@@ -363,6 +405,30 @@ export const remoteView = v.object({
    * Menschen. `run`: Der letzte Lauf endete nicht mit einer Antwort. Beides endet mit der nächsten Nachricht.
    */
   wake: v.optional(v.object({ file: v.string(), text: v.string(), halted: v.optional(v.picklist(['limit', 'run'])) })),
+  /** Die tägliche Uhrzeit, zu der Minimap ihn weckt (139); `halted` wie bei `events`. */
+  daily: v.optional(v.object({ time: v.string(), text: v.string(), halted: v.optional(v.picklist(['day', 'run'])) })),
+  /**
+   * Was der Agent dieses Chats abonniert hat (remote-control/138); fehlt, solange er nie durfte. `day`: Die Tagesgrenze ist
+   * erreicht, bis ein Mensch schreibt oder sie abläuft. `run`: wie bei `wake`.
+   */
+  events: v.optional(
+    v.object({
+      allowed: v.boolean(),
+      halted: v.optional(v.picklist(['day', 'run'])),
+      /** Seine offene Wiedervorlage (139). */
+      again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),
+      items: v.array(
+        v.object({
+          id: v.string(),
+          event: v.optional(v.string()),
+          where: v.optional(whereSchema),
+          file: v.optional(v.string()),
+          once: v.boolean(),
+          until: v.number()
+        })
+      )
+    })
+  ),
   /** Die nächste Nachricht beginnt einen neuen Lauf; dafür braucht ein Gerät das Recht zu starten. */
   restarts: v.optional(v.literal(true)),
   // Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest.

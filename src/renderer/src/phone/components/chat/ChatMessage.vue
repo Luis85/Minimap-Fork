@@ -31,19 +31,18 @@ const t = useRemoteText()
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
     <div v-if="author" class="body">
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
+      <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
+      <span v-else class="beside place" />
       <MessageText :text="text" :grows="grows" />
     </div>
-    <div v-else class="said">
-      <CopyAnswer v-if="!pending" class="beside" :text="text" bare />
-      <p class="text">{{ text }}</p>
-    </div>
+    <p v-else class="text">{{ text }}</p>
     <span v-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
     <span v-for="name in files" :key="name" class="quiet images"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
-    <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
+    <CopyAnswer v-if="!author" class="under" :text="text" bare />
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -73,10 +72,9 @@ const t = useRemoteText()
   margin: -10px -8px -9px 0;
 }
 
-.said {
-  display: flex;
-  justify-content: flex-end;
-  min-width: 0;
+.place {
+  width: 44px;
+  height: 44px;
 }
 
 .own .text {
@@ -85,13 +83,20 @@ const t = useRemoteText()
   line-height: 1.6;
   overflow-wrap: anywhere;
   box-sizing: border-box;
-  max-width: calc(100% - 44px);
+  justify-self: end;
+  max-width: 100%;
   margin: 0;
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   white-space: pre-wrap;
+}
+
+/* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
+.under {
+  justify-self: end;
+  margin: -4px -14px -20px 0;
 }
 
 /* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */
@@ -107,11 +112,6 @@ const t = useRemoteText()
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  justify-self: end;
-  font-size: var(--text-s);
-}
-
-.sending {
   justify-self: end;
   font-size: var(--text-s);
 }

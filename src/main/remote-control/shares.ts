@@ -10,6 +10,7 @@ import type { ContextGate } from '../work-contexts'
 import { directory } from './directory'
 import { ideaPublisher } from './idea-publisher'
 import type { RemoteSources } from './sources'
+import { agentWakes } from './wake-subscribe'
 
 /** Beim Anmelden am Rechner steht das WLAN oft noch nicht: So oft und in diesem Abstand beginnt die Freigabe erneut. */
 const LAUNCH_ATTEMPTS = 20
@@ -22,7 +23,7 @@ export function remoteShares(
   gate?: ContextGate
 ) {
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
-  type Slot = { chat?: Disposable; share?: RemoteShare; watching?: Disposable | undefined }
+  type Slot = { chat?: ReturnType<typeof directory>; share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
   /** Der Beginn der App schaltet die Freigabe noch ein; endet, sobald jemand sie selbst ein- oder ausschaltet. */
   let launching = false
@@ -140,6 +141,7 @@ export function remoteShares(
     }
     launching = false
   }
+  sources?.agentWakes?.(agentWakes(sessions, sources, () => slot?.chat?.wakes))
   return {
     change,
     launch,

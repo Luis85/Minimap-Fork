@@ -1,0 +1,162 @@
+/** Angaben zu einem Chat fürs Handy (remote-control/221): Kontingent seines Kontos, Verbrauch, Ort; nie Pfade oder Konten. */
+import * as v from 'valibot'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createQuotaService } from '@src/main/providers/quota'
+import { remoteAbouts } from '@src/main/remote-control/about'
+import { remoteAbout } from '@src/shared/remote/about'
+import type { QuotaWindow } from '@src/shared/provider-quota'
+import { targets } from '@src/shared/provider-settings'
+import { instanceId } from '@src/shared/sessions/provider-target'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
+import { computer, inTerminal } from './computer'
+import { pairedDevice } from '../adapters/remote-control/paired-device'
+
+const FURTHER = 'claude:0b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
+const at = Date.now()
+const used = (percent: number, part: Partial<QuotaWindow> = {}): QuotaWindow => ({
+  ...{ minutes: 300, used: percent, resetsAt: at + 3_600_000, reportedAt: at },
+  ...part
+})
+const id = (value: string) => v.parse(instanceId, value)
+const cleanups: (() => unknown)[] = []
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0)) await cleanup()
+})
+
+/** Zwei Konten von Claude, die Verschiedenes melden. */
+function accounts(read = { first: async () => [used(10)], further: async () => [used(90)] }) {
+  const service = createQuotaService(
+    [
+      { id: 'claude', read: read.first },
+      { id: FURTHER, read: read.further }
+    ],
+    () => true,
+    () => [id('claude'), id(FURTHER)],
+    () => []
+  )
+  cleanups.push(() => service.dispose())
+  return service
+}
+
+describe('das Kontingent', () => {
+  it('ist das des Kontos, mit dem der Chat läuft, ohne Summe über die Konten', async () => {
+    const quota = accounts()
+    const { chat, rows } = await computer({ sources: { quota: quota.ofChat } })
+    rows.push(inTerminal('erstes'), inTerminal('weiteres', { account: FURTHER }))
+    const list = await chat.list()
+    const about = (title: string) => chat.abouts.read(list.find((row) => row.title === title)!.id)
+    expect((await about('erstes'))?.quota.map((one) => one.used)).toEqual([10])
+    expect((await about('weiteres'))?.quota.map((one) => one.used)).toEqual([90])
+  })
+
+  it('kommt sofort mit dem letzten Stand und behält ihn mit seinem Alter, wenn das Lesen scheitert', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    cleanups.push(() => vi.useRealTimers())
+    const first = vi.fn(async () => [used(10, { resetsAt: null })])
+    const quota = accounts({ first, further: async () => [] })
+    const account = { instance: 'claude', native: false }
+    expect(quota.ofChat.known(account).windows).toEqual([])
+    await quota.ofChat.renew(account)
+    first.mockRejectedValue(new Error('CLI fehlt'))
+    vi.setSystemTime(Date.now() + 10 * 60_000)
+    await quota.ofChat.renew(account)
+    expect(first).toHaveBeenCalledTimes(2)
+    expect(quota.ofChat.known(account).windows).toEqual([used(10, { resetsAt: null })])
+    // Ein Fenster, das inzwischen zurückgesetzt ist, sagt nichts mehr.
+    first.mockResolvedValue([used(50, { resetsAt: Date.now() + 1000 })])
+    vi.setSystemTime(Date.now() + 10 * 60_000)
+    await quota.ofChat.renew(account)
+    expect(quota.ofChat.known(account).windows).toEqual([])
+  })
+
+  it('nennt dieselben Zahlen wie die Anzeige am Rechner', async () => {
+    const quota = accounts()
+    const shown = await quota.read(id('claude'), 'cached')
+    expect(quota.ofChat.known({ instance: 'claude', native: true }).windows).toEqual(shown.windows)
+  })
+
+  it('nimmt für einen Chat mit eigener Anmeldung nur seine Meldungen, nie die der CLI', async () => {
+    const codex = targets.chat.instanceId
+    const read = vi.fn(async () => [used(70)])
+    const quota = createQuotaService(
+      [{ id: codex, read }],
+      () => true,
+      () => [codex],
+      () => [used(100)],
+      () => undefined,
+      (one) => one === codex
+    )
+    cleanups.push(() => quota.dispose())
+    await quota.ofChat.renew({ instance: codex, native: true })
+    expect(read).not.toHaveBeenCalled()
+    const own = quota.ofChat.known({ instance: codex, native: true })
+    expect(own.windows.map((one) => one.used)).toEqual([100])
+    expect(own.limit).toEqual({ until: at + 3_600_000 })
+    await quota.ofChat.renew({ instance: codex, native: false })
+    expect(quota.ofChat.known({ instance: codex, native: false }).windows.map((one) => one.used)).toEqual([70])
+  })
+})
+
+it('nennt Verbrauch, Modell, Berechtigung und Ort eines nativen Chats; Ungemeldetes fehlt', async () => {
+  const { chat, sessions, provider } = await computer({ sources: { branchOf: async () => 'feature/csv' } })
+  const [row] = await chat.list()
+  const about = await chat.abouts.readAtOnce(row!.id)
+  expect(about).toMatchObject({
+    ...{ quota: [], model: 'm', profile: 'read-only', project: 'A', branch: 'feature/csv', folder: 'main' },
+    usage: { runs: 1 }
+  })
+  expect(about?.usage).not.toHaveProperty('inputTokens')
+  expect(about?.usage).not.toHaveProperty('costUSD')
+  expect([sessions, provider]).toHaveLength(2)
+})
+
+it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeicherten Chats; Token je Lauf schon', async () => {
+  const turn = (costUSD: number, sequence: number) => ({
+    ...{ commandId: `lauf-${sequence}`, prompt: 'Weiter' },
+    events: [{ kind: 'usage', runId: 'r', sessionId: 's', sequence, inputTokens: 10, outputTokens: 5, costUSD }]
+  })
+  const snapshot = { providerId: 'claude', phase: 'free', lastRun: null }
+  const history = [turn(0.17, 1), turn(0.21, 2), turn(0.9, 3)]
+  const target = {
+    session: { kind: 'native', cwd: '/root', providerId: 'claude' },
+    environment: { name: 'A', path: '/root' }
+  }
+  const abouts = remoteAbouts({
+    sources: {},
+    targetOf: () => target as never,
+    chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
+    current: () => true,
+    now: () => at
+  })
+  const usage = (await abouts.readAtOnce('chat'))?.usage
+  expect(usage).toMatchObject({ runs: 3, inputTokens: 30, outputTokens: 15, costUSD: 0.9 })
+})
+
+it('gibt weder Pfade noch Konten hinaus', async () => {
+  const { chat, rows } = await computer({
+    sources: { quota: accounts().ofChat, branchOf: async () => 'main' }
+  })
+  rows.push(inTerminal('weiteres', { account: FURTHER, cwd: '/home/kim/geheim', worktree: '/home/kim/geheim' }))
+  for (const { id: session } of await chat.list()) {
+    const about = await chat.abouts.read(session)
+    const text = JSON.stringify(about)
+    expect(text).not.toMatch(/\/root|\/other|\/home|kim|claude:|0b0c7c1e/)
+    expect(Object.keys(v.parse(v.strictObject(remoteAbout.entries), about))).toContain('quota')
+  }
+  expect(await chat.abouts.read(crypto.randomUUID())).toBeUndefined()
+})
+
+it('liest über den Server jedes gekoppelte Gerät; dauert das Kontingent, fragt es noch einmal', async () => {
+  const about = { quota: [], project: 'A' }
+  let ready = () => {}
+  const slow = new Promise<void>((resolve) => (ready = resolve))
+  const { call } = await pairedDevice(
+    fakeRemoteChat({ abouts: { readAtOnce: async () => about, read: () => slow.then(() => about) } }),
+    cleanups
+  )
+  const one = crypto.randomUUID()
+  expect(await call('/about-at-once/' + one)).toMatchObject({ status: 200, data: JSON.stringify(about) })
+  const first = call('/about/' + one)
+  ready()
+  expect((await first).status).toBe(200)
+})

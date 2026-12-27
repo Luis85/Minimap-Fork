@@ -53,3 +53,20 @@ it('hält die Session nach einem Abriss, bis der alte Prozess nachweislich endet
   expect(closed).toHaveBeenCalledWith({ value: true })
   expect(await provider.open(input, () => {})).toHaveProperty('value')
 })
+
+it('schreibt den Grund eines offenen Ausgangs ohne Inhalte ins Protokoll (remote-control/223)', async () => {
+  const warn = vi.fn()
+  const { provider, connect, events } = setup(
+    async (_args, _options, stdout) => {
+      stdout(line(init) + line(delta) + 'geheimer Text\n')
+      return exit
+    },
+    undefined,
+    { warn }
+  )
+  await connect()
+  expect(await provider.start(request)).toEqual({ value: true })
+  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('connection-lost'))
+  const { runId } = request
+  expect(warn.mock.calls).toEqual([['claude-native.discarded', { reason: 'line', sessionId, runId }]])
+})

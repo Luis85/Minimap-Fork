@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { InlineConfig } from 'vitest/node'
+import { phoneUi } from './scripts/phone/nuxt-ui.ts'
 
 // Tests importieren src, tests und fixtures über Aliase statt über ../../../../ (quality/35); gilt für jedes
 // Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json. `@clickdummy` ist die
@@ -213,8 +214,9 @@ export default defineConfig({
           }
         },
         {
-          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010).
-          plugins: [vue(), fakeApiModule()],
+          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010). Die Handyseite benutzt
+          // Nuxt UI, dessen Komponenten erst sein Plugin vollständig macht (remote-control/132).
+          plugins: [vue(), phoneUi(), fakeApiModule()],
           resolve: resolveAlias,
           define: { __MINIMAP_E2E__: 'false' },
           test: {

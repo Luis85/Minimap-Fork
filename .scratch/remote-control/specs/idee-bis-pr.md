@@ -115,7 +115,7 @@ Aus dem zweiten Review vom 25.12.2026, das der Nutzer mit Blick auf Bedienung un
 Vom Nutzer am 25.12.2026: „We will have a title bar with a back button top left, page title, action buttons. Main Content, Composer, bottom navigation bar.“ Vorbilder: die Apps von Claude und GitHub für iOS.
 
 44. **Vier Teile je Ansicht:** Titelleiste, Inhalt, Eingabefeld, Navigation. In der Titelleiste stehen links „Zurück“, daneben Name und Stand, rechts die Aktionen in einer Kapsel. Ein Reiter selbst hat kein „Zurück“.
-45. **Navigation unten:** Projekte mit dem Haus, Chats, Inbox, Backlog, Einstellungen (geändert am 26.12.2026, Ticket 208) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
+45. **Navigation unten:** Projekte mit dem Haus, Chats, Backlog, Inbox, Einstellungen (geändert am 26.12.2026, Tickets 208 und 222) in einer Kapsel am unteren Rand. Beim Tippen weicht sie der Tastatur. Ersetzt die Reiter am oberen Rand.
 46. **Filter und Sortierung im Backlog:** in einer Zeile unter dem Titel, die seitlich rollt: Sortierung, Projekt, Status, Stufe, CI. Vorgabe bleibt die Gruppierung nach Status (19); jede andere Sortierung ist eine Liste, in der die Zeile den Status selbst nennt.
 47. **Plus heißt neue Idee:** oben rechts in Sessions und Backlog, seit 58 nicht mehr im Chat. „Idee mit Draft-PR“ ist vorgewählt und bleibt änderbar.
 48. **Neue Session ohne Umweg:** Unter der Liste der Sessions steht ein Eingabefeld; die erste Nachricht beginnt sie. Den Knopf „Neue Session“ gibt es nicht mehr. Das Projekt der Liste wechselt man am Titel, wie im Chat.
@@ -184,7 +184,7 @@ Das Aussehen ändert sich dabei nicht.
 
 ### Inbox und Agenten (Nutzer am 26.12.2026)
 
-90. **Vierter Reiter „Inbox“** zwischen Chats und Backlog, nur solange die Erweiterung läuft. Zuerst steht, was dich braucht. Das Eingabefeld darunter beginnt eine Unterhaltung mit einem Agenten, keinen Chat: Es gehört wie überall zur Ansicht darüber.
+90. **Reiter „Inbox“** nach dem Backlog (bis zum 26.12.2026 davor, Ticket 222), nur solange die Erweiterung läuft. Zuerst steht, was dich braucht. Das Eingabefeld darunter beginnt eine Unterhaltung mit einem Agenten, keinen Chat: Es gehört wie überall zur Ansicht darüber.
 91. **Eine offene Frage hat Vorrang.** Das Eingabefeld beantwortet die älteste; eine Entscheidung braucht eine der Möglichkeiten. Was mehrere Agenten gemeinsam bearbeiten, entscheidet man am Rechner.
 92. **„PR erstellen“ neben Senden** (FB-015, remote-control/212): Aus den Änderungen eines Chats wird nach einer Bestätigung ein Draft-PR. Nur in seinem eigenen Worktree; im Hauptordner ist der Knopf gesperrt und nennt den Grund. Ändert 71.
 92. **Rechte:** Inbox und Agenten lesen darf jedes gekoppelte Gerät, wie Sessions und Pull Requests. In der Inbox handeln braucht „Sessions starten“, denn danach arbeiten Agenten. Agenten ändern braucht beide Rechte, denn das bestimmt, was künftige Läufe dürfen.

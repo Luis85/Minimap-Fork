@@ -8,11 +8,13 @@ import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
 import { imageNameOf } from '../sessions/native-context'
 import { toolTarget } from '../sessions/tool-target'
+import type { WokenBy } from '../sessions/woken-by'
 import { withoutFullPaths } from './history-page'
 
 interface Turn {
   prompt: string
   events: readonly NativeEvent[]
+  woken?: WokenBy[] | undefined
   references?: readonly { readonly kind: string; readonly name?: string }[] | undefined
 }
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
@@ -44,7 +46,11 @@ function toolEntry({ action, exploration, target, refusal }: Tool, cwd: string):
 const taskOf = (prompt: string, text: PromptTextOf): string => ideaTask(handoverTask(prompt, text), text)
 
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
-function turnRows({ prompt, events, references = [] }: Turn, cwd: string, promptText: PromptTextOf): HistoryEntry[] {
+function turnRows(
+  { prompt, events, woken, references = [] }: Turn,
+  cwd: string,
+  promptText: PromptTextOf
+): HistoryEntry[] {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
   function say(role: 'user' | 'assistant', text: string): void {
@@ -59,7 +65,8 @@ function turnRows({ prompt, events, references = [] }: Turn, cwd: string, prompt
   rows.push({
     kind: 'message',
     role: 'user',
-    text: taskOf(prompt, promptText),
+    text: woken ? prompt : taskOf(prompt, promptText),
+    ...(woken && { woken }),
     ...(images && { images }),
     ...(files.length && { files })
   })

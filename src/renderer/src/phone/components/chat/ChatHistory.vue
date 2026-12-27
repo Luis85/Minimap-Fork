@@ -14,9 +14,9 @@ import { providerShortName } from '../../../sessions/session-identity'
 import type { Message } from '../../api/sessions'
 import { chatRows } from '../../chat/chat-rows'
 import { branchesIn, turnAt } from '../../chat/chat-tree'
+import { pagesIn } from '../../chat/chat-pages'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import { useRemoteText } from '../../composables/use-remote-text'
-import type { Verdict } from '../../composables/use-session'
 import BranchOff from './BranchOff.vue'
 import BranchRows from './BranchRows.vue'
 import ChatActivity from './ChatActivity.vue'
@@ -24,6 +24,8 @@ import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
 import VerdictButtons from './VerdictButtons.vue'
 import WaitingMessages from './WaitingMessages.vue'
+import WakeLine from './WakeLine.vue'
+import PageCard from './PageCard.vue'
 
 const props = defineProps<{
   view: RemoteView
@@ -35,6 +37,8 @@ const props = defineProps<{
   asked: boolean
   /** Deine Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
+  /** Sie steht schon im Verlauf, aber der Rechner hat ihren Auftrag noch nicht als begonnen gemeldet. */
+  awaited: boolean
   /** Was an ihm hängt: Zweige, Ursprung und die Stelle, ab der die nächste Nachricht abzweigt. */
   tree: ChatPlace
   /** Ein Auftrag ist unterwegs, oder der Rechner ist nicht erreichbar. */
@@ -47,8 +51,7 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
-  'go-on': []
-  judge: [verdict: Verdict]
+  judge: [text: string]
 }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -56,6 +59,10 @@ const author = computed(() => providerShortName(props.provider, messages.value.p
 const entries = computed(() => props.history?.entries ?? [])
 const request = computed(() => (props.asked ? undefined : waitingRequest(props.view, entries.value)))
 const running = computed(() => props.view.status === 'running')
+/** Wartet sie auf das Ende des Laufs, steht sie gleich bei den wartenden. */
+const queued = computed(() => (props.view.queues ? props.sending : undefined))
+const joins = computed(() => (queued.value ? undefined : props.sending))
+const works = computed(() => running.value || props.awaited)
 const rows = computed(() =>
   chatRows(
     besideRequest(entries.value, request.value),
@@ -78,15 +85,27 @@ const placed = computed(() =>
     props.tree.branches
   )
 )
+const cards = computed(() =>
+  pagesIn(
+    rows.value.map(({ key }) => key),
+    props.history?.pages
+  )
+)
 /** Vor dieser Zeile beginnt das Eigene; ohne bekannte Stelle steht der Ursprung ganz oben. */
 const begins = computed(
   () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
 )
 const ending = computed(() => {
   const end = props.view.ending
-  if (!end || props.sending !== undefined) return undefined
+  if (!end || props.sending !== undefined || props.awaited) return undefined
   const words = t.value.ending
   return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
+})
+/** Bei offenem Ausgang: dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223). */
+const afterwards = computed(() => {
+  if (!ending.value || props.view.ending?.kind !== 'unknown') return undefined
+  const { maybeDone, goesOn } = t.value.ending
+  return props.view.writable ? `${maybeDone} ${goesOn}` : maybeDone
 })
 </script>
 
@@ -99,6 +118,7 @@ const ending = computed(() => {
     <template v-for="row in rows" :key="row.key">
       <ChatOrigins v-if="row.key === begins" :rows="tree.origins" @open="$emit('open', $event)" />
       <ReadingTools v-if="row.kind === 'tools'" :row="row" />
+      <WakeLine v-else-if="row.entry.woken" :woken="row.entry.woken" :text="row.entry.text" />
       <ChatMessage
         v-else-if="row.entry.role === 'user'"
         :text="row.entry.text"
@@ -127,24 +147,28 @@ const ending = computed(() => {
         :rows="placed.after.get(row.key) ?? []"
         @open="$emit('open', $event)"
       />
+      <PageCard v-for="page in cards.get(row.key) ?? []" :key="page.id" :page="page" />
     </template>
-    <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <ChatMessage
-      v-if="sending"
-      :text="sending.text"
-      :images="sending.images.length"
-      :files="sending.files.map(({ name }) => name)"
+      v-if="joins"
+      :text="joins.text"
+      :images="joins.images.length"
+      :files="joins.files.map(({ name }) => name)"
       pending
     />
+    <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <p v-if="ending" class="ending" :class="{ bad: view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
-    <ChatActivity v-if="running && sending === undefined" :last="entries.at(-1)" :run-ms="view.runMs" />
+    <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
+    <ChatActivity v-if="works || joins" :works="works" :sending="!!joins" :last="entries.at(-1)" :run-ms="view.runMs" />
+    <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->
+    <span class="visually-hidden" role="status">{{ sending && t.sending }}</span>
     <WaitingCard v-if="request" :request="request" />
     <WaitingMessages
-      v-if="view.waiting"
+      v-if="view.waiting || queued"
       :waiting="view.waiting"
+      :sending="queued"
       :locked="locked"
       @withdraw="$emit('withdraw', $event)"
-      @go-on="$emit('go-on')"
     />
   </div>
 </template>
@@ -167,17 +191,40 @@ const ending = computed(() => {
   font-size: var(--text-m);
 }
 
+.afterwards {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
 .history :deep(.tools) {
   margin-top: 6px;
+}
+
+/* Rechts unter der eigenen Nachricht steht ihr Kopierknopf und ragt in die nächste Zeile (remote-control/234). */
+.history :deep(.own + .tools .tool),
+.history :deep(.own + .activity) {
+  max-width: calc(100% - 44px);
+  box-sizing: border-box;
 }
 
 .history :deep(.tools + .message) {
   margin-top: 4px;
 }
 
-/* Neben den Daumen reicht dem Kopieren auf dem schmalsten Handy sein Zeichen. */
-@container (max-width: 340px) {
-  .history :deep(.more:has(.verdict) .copy .word) {
+/* Auf dem Handy reicht dem Kopieren sein Zeichen: So passt die Zeile auch mit drei Knöpfen daneben und springt nicht, wenn sie fehlen. */
+@container (max-width: 430px) {
+  .history :deep(.more .copy) {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .history :deep(.verdict) {
+    gap: 2px;
+  }
+
+  .history :deep(.more .copy .word) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -186,8 +233,9 @@ const ending = computed(() => {
   }
 }
 
-/* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante. */
-.history :deep(summary.tool) {
+/* Fingerbreit wie die Knöpfe (`phone.css`), der Pfeil an der Textkante; ohne Ziel genauso hoch. */
+.history :deep(.tool) {
+  align-items: center;
   min-height: 44px;
   margin-left: 0;
   box-sizing: border-box;

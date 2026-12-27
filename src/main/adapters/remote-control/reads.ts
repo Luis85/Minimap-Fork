@@ -75,13 +75,17 @@ function readProjects(scope: RequestScope) {
   reply(scope, scope.devices.starts(scope.token) ? known : known.filter(({ closed }) => !closed))
 }
 
+/** Was lange dauern kann: Mit 202 fragt das Handy noch einmal. */
+async function readSlowly(scope: RequestScope, work: Promise<unknown>) {
+  const answer = await soon(scope, work)
+  if (!answer && scope.allowed()) return scope.finish(202)
+  reply(scope, answer?.value)
+}
+
 /** Was zu einem Draft-PR vorab zu wissen ist: nur mit dem Recht zu starten. */
 async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
-  const { allowed, devices, token, finish } = scope
-  if (!devices.starts(token)) return finish(403)
-  const answer = await soon(scope, work())
-  if (!answer && allowed()) return finish(202)
-  reply(scope, answer?.value)
+  const { devices, token, finish } = scope
+  return devices.starts(token) ? readSlowly(scope, work()) : finish(403)
 }
 
 /** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
@@ -125,12 +129,21 @@ async function readEarlier(rest: string, scope: RequestScope) {
   reply(scope, await scope.chat.earlier(id, Number(before)))
 }
 
+/** `rest`: Seite und Ticket, wie `pageTicketPath` sie schreibt. */
+async function readTicket(rest: string, scope: RequestScope) {
+  const [, page, ticket] = rest.match(/^([\w-]{1,100})\/([a-z0-9][a-z0-9-]*\/\d{1,5})$/) ?? []
+  if (!page || !ticket) return scope.finish(400)
+  return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
+}
+
 async function readItem(url: string, response: ServerResponse, scope: RequestScope) {
   const { chat: chatOf } = scope
   const {
     events,
     chat,
     history,
+    about,
+    aboutAtOnce,
     offer,
     place: target,
     work,
@@ -138,7 +151,9 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     pullAtOnce,
     pullSessions,
     inboxChat,
-    agent
+    agent,
+    page,
+    pageTicket
   } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
@@ -146,6 +161,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (session !== undefined) return readSession(session, scope)
   const place = idIn(history, url)
   if (place !== undefined) return readEarlier(place, scope)
+  const known = idIn(aboutAtOnce, url)
+  if (known !== undefined) return reply(scope, await chatOf.abouts.readAtOnce(known))
+  const detailed = idIn(about, url)
+  if (detailed !== undefined) return readSlowly(scope, chatOf.abouts.read(detailed))
   const project = idIn(offer, url)
   if (project !== undefined) return readStarts(scope, project)
   const published = idIn(target, url)
@@ -158,6 +177,10 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (thread !== undefined) return readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(thread))
   const profile = idIn(agent, url)
   if (profile !== undefined) return readAgent(profile, scope)
+  const report = idIn(page, url)
+  if (report !== undefined) return readSlowly(scope, scope.chat.pages.read(report))
+  const named = idIn(pageTicket, url)
+  if (named !== undefined) return readTicket(named, scope)
   const atOnce = idIn(pullAtOnce, url)
   if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)
@@ -175,6 +198,7 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
+  if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list())
   if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
   return readItem(url, response, scope)
 }

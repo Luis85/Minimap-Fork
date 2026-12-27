@@ -13,6 +13,7 @@
  */
 import * as v from 'valibot'
 import { accessEvents } from './access'
+import { appEvents } from './app'
 import { corePlugins } from '../../plugins'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
@@ -33,6 +34,7 @@ export const kernelEvents = [
   ...fileEvents,
   ...extensionSwitchEvents,
   ...workflowEvents,
+  ...appEvents,
   ...mcpEndpointEvents,
   ...accessEvents
 ] as const

@@ -9,7 +9,7 @@ import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow } from '../../composables/use-view-focus'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
@@ -28,7 +28,7 @@ const allowed = computed(() => device.value.control && device.value.start)
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.agents.title" @back="navigation.go({ tab: 'device' }, createRow)" />
+      <ScreenTop :title="t.agents.title" @back="navigation.go({ tab: 'device' }, createRow)" />
     </template>
     <ScreenContent>
       <LoadingState v-if="!projects" :failed="failed" @retry="refresh" />

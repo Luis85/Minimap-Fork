@@ -22,6 +22,7 @@ import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
 import { jsonSessionChoices } from './session-choices'
+import { jsonLastStand } from './last-stand'
 import { jsonOpenProjects } from './open-projects'
 import { jsonPhoneKey } from './phone-key'
 import { jsonChatWakes } from './chat-wakes'
@@ -80,6 +81,7 @@ export function jsonProfile(
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     openProjects: jsonOpenProjects(data),
+    lastStand: jsonLastStand(data),
     calls: jsonCallFiles(data),
     accounts: storedFile(data, APP_FILES.accounts),
     sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)

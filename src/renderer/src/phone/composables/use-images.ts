@@ -58,13 +58,16 @@ export function useAttached(): () => boolean {
   return () => !!store?.any()
 }
 
-/** `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. */
-export function useImages(place: () => string, allowed: () => boolean | undefined) {
+/**
+ * `allowed`: ob das gewählte Modell Bilder liest; ohne Antwort ist es noch offen, und nur das Senden wartet. `away`: Die
+ * Nachricht ist unterwegs und zeigt sie selbst; das Eingabefeld ist so lange leer, wie sein Text.
+ */
+export function useImages(place: () => string, allowed: () => boolean | undefined, away = () => false) {
   const store = inject(imagesKey)
   if (!store) throw new Error('Keine Dateien: PhoneApp.vue stellt sie bereit.')
   const { images, files: texts, forget, era } = store
-  const list = computed(() => images.get(place()) ?? [])
-  const files = computed(() => texts.get(place()) ?? [])
+  const list = computed(() => (away() ? [] : (images.get(place()) ?? [])))
+  const files = computed(() => (away() ? [] : (texts.get(place()) ?? [])))
   const count = computed(() => list.value.length + files.value.length)
   const reading = ref(false)
   const problem = ref<Problem>()

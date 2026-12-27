@@ -114,6 +114,10 @@ export interface RouteDependencies
     | undefined
   /** Reicht den Weg, auf dem ein Agent aus seinem Chat abzweigt, an die Agenten-API (remote-control/211). */
   agentBranches?: import('../../remote-control').RemoteSources['agentBranches']
+  /** Ebenso den, auf dem er seinen Chat von Ereignissen wecken lässt (remote-control/138). */
+  agentWakes?: import('../../remote-control').RemoteSources['agentWakes']
+  /** Ebenso den, auf dem er um das Anlegen von Berichten bittet (remote-control/143). */
+  askForPages?: import('../../remote-control').RemoteSources['askForPages']
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined

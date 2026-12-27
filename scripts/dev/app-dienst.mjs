@@ -14,7 +14,7 @@ import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 import { chatCopies } from '../lib/app-dienst-chats.mjs'
-import { keepRunning, nextVersion, sessionEnvironment, unitOf, verdictOf } from '../lib/app-dienst.mjs'
+import { keepRunning, nextVersion, opensOwnFolder, sessionEnvironment, unitOf, verdictOf } from '../lib/app-dienst.mjs'
 
 const UNIT = 'minimap-app.service'
 const COMMAND_LIMIT_MS = 60_000
@@ -105,8 +105,9 @@ function alreadyIn(worktree) {
     .some((pid) => {
       try {
         if (basename(readlinkSync(`/proc/${pid}/exe`)) !== 'electron') return false
-        const [, folder] = readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0')
-        return folder === '.' && readlinkSync(`/proc/${pid}/cwd`) === worktree
+        return (
+          opensOwnFolder(readFileSync(`/proc/${pid}/cmdline`, 'utf8')) && readlinkSync(`/proc/${pid}/cwd`) === worktree
+        )
       } catch {
         // Fremde und eben beendete Prozesse lassen sich nicht lesen.
         return false

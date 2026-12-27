@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { HistoryEntry } from '../session'
+import { wokenList } from '../sessions/woken-by'
 import { schemaOf } from './define'
 
 export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
@@ -15,7 +16,8 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         role: v.picklist(['user', 'assistant']),
         text: v.string(),
         images: v.optional(v.number()),
-        files: v.optional(v.array(v.string()))
+        files: v.optional(v.array(v.string())),
+        woken: v.optional(wokenList)
       }),
       v.object({
         kind: v.literal('tool'),

@@ -3,7 +3,6 @@
 import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
-import type { Verdict } from '../../composables/use-session'
 import ChatHistory from '../chat/ChatHistory.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -21,6 +20,8 @@ defineProps<{
   asked: boolean
   /** Die eigene Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
+  /** Sie steht im Verlauf, ihr Auftrag hat aber noch nicht begonnen. */
+  awaited: boolean
   tree: ChatPlace
   locked: boolean
   /** Die letzte Antwort lässt sich mit einem Daumen beantworten. */
@@ -32,8 +33,7 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
-  'go-on': []
-  judge: [verdict: Verdict]
+  judge: [text: string]
 }>()
 </script>
 
@@ -48,12 +48,12 @@ defineEmits<{
     :provider="provider"
     :asked="asked"
     :sending="sending"
+    :awaited="awaited"
     :tree="tree"
     :locked="locked"
     :judges="judges"
     @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
-    @go-on="$emit('go-on')"
     @earlier="$emit('earlier')"
     @open="$emit('open', $event)"
     @spot="$emit('spot', $event)"

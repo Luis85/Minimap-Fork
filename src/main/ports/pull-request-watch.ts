@@ -4,6 +4,7 @@ import type { branchName, commitHash } from '../../shared/git/checkout-ids'
 import type { CHECK_RESULTS, labelName, PrWatchReason, REVIEW_VERDICTS } from '../../shared/pull-request-watch'
 
 type BranchName = v.InferOutput<typeof branchName>
+type Commit = v.InferOutput<typeof commitHash>
 type Verdict = (typeof REVIEW_VERDICTS)[number]
 
 /** Ein Pull Request, soweit die Ereignisse ihn brauchen (workflows/71): ohne Titel, Beschreibung und Kommentare. */
@@ -12,7 +13,7 @@ export interface WatchedPull {
   branch: BranchName
   base: BranchName
   /** Der Kopf des Pull Requests. */
-  commit: v.InferOutput<typeof commitHash>
+  commit: Commit
   draft: boolean
   open: boolean
   merged: boolean
@@ -40,6 +41,22 @@ export interface KnownPulls {
   open: number[]
 }
 
+/** Ein Branch auf GitHub, auf dessen Commits jemand hört (remote-control/236), mit seinem zuletzt gelesenen Kopf. */
+export interface KnownBranch {
+  branch: BranchName
+  commit?: Commit | null | undefined
+}
+
+export interface BranchHead {
+  branch: BranchName
+  /** `null`: Es gibt ihn nicht. */
+  commit: Commit | null
+  /** Wie viele Commits seit dem bekannten Kopf dazukamen; fehlt, wenn GitHub es nicht sagt. */
+  commits?: number
+  /** Der bekannte Kopf gehört nicht mehr zum Verlauf. */
+  rewritten?: boolean
+}
+
 /**
  * Der gelesene Stand: jeder offene Pull Request; mit `KnownPulls` dazu jeder, der seither geschlossen wurde, auch einer, der
  * dazwischen erst entstand.
@@ -50,6 +67,8 @@ export interface PullsRead {
   /** Der angemeldete Login; `null`, wenn GitHub ihn nicht nennt. */
   login: string | null
   pulls: WatchedPull[]
+  /** Fehlt, wo niemand auf Branches hört. */
+  branches?: BranchHead[]
 }
 export type PullsReply = { value: PullsRead } | { reason: PrWatchReason }
 

@@ -10,8 +10,8 @@ import { identifier, requestSubject } from './native-values'
  * `command` gilt für genau denselben Befehl, Zeichen für Zeichen (remote-control, Entscheidung 12). Fragen bleiben
  * einmalig (G3).
  * `all` erteilt der Nutzer mit „Alles erlauben“ (remote-control/27) und nimmt es mit „Wieder fragen“ zurück: Der Lauf
- * fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr, stellt aber weiter seine Fragen. Allein gehalten und am
- * Chat gespeichert (remote-control/57).
+ * fragt dann vor Befehlen, Dateien und Werkzeugen nicht mehr, stellt aber weiter seine Fragen. Auch ob Ereignisse den
+ * Chat wecken dürfen, fragt er einmal (remote-control/138). Allein gehalten und am Chat gespeichert (remote-control/57).
  */
 export const nativeGrant = v.variant('kind', [
   v.strictObject({ kind: v.literal('all') }),
@@ -44,8 +44,14 @@ function sameGrant(one: NativeGrant, other: NativeGrant) {
   return one.kind === other.kind
 }
 
+/** Eine Erlaubnis, die bleibt: `events` weckt diesen Chat ohne den Menschen, `pages` gilt für alle Chats des Projekts. */
+export const lastingAsk = (kind: Request['kind']): boolean => kind === 'events' || kind === 'pages'
+
+/** Was immer der Mensch beantwortet: Fragen des Laufs und was über diesen Lauf hinaus gilt (`lastingAsk`). */
+const asksHuman = ({ kind }: Pick<Request, 'kind'>): boolean => kind === 'question' || lastingAsk(kind)
+
 export function granted(grants: readonly NativeGrant[], request: Request): boolean {
-  if (allowsAll(grants)) return request.kind !== 'question'
+  if (allowsAll(grants)) return !asksHuman(request)
   const grant = grantFor(request)
   return !!grant && grants.some((item) => sameGrant(item, grant))
 }

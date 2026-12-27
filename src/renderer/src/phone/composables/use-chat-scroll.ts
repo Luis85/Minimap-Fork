@@ -1,11 +1,14 @@
 /**
  * Wohin der Verlauf rollt: Wer unten liest, folgt dem Ende; wer weiter oben liest, bleibt dort und erfährt nur, dass unten
- * etwas ist (remote-control/28). Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will.
+ * etwas ist (remote-control/28). Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will. Nur hier
+ * entscheidet sich das, wodurch der Inhalt auch wächst (remote-control/218); solange ein Finger rollt, gar nicht.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
 import { isAtEnd } from '../../sessions/reading'
 import { endOf } from '../sessions/session-history'
+import { heldLine } from './held-line'
+import { useFinger } from './use-finger'
 
 /** Abstand der Anfrage zum oberen Rand. */
 const MARGIN = 12
@@ -41,11 +44,19 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   let pinned: number | undefined
   /** Die Höhe des Verlaufs, zu der `atEnd` gehört. */
   let height = 0
+  /** Die Höhe des Inhalts und die Stelle darin, zu denen es gehört. */
+  let inside = 0
+  let top = 0
+  const line = heldLine()
+  const finger = useFinger(keep)
 
   function look(): void {
     const box = scroller.value
     if (!box) return
     height = box.clientHeight
+    inside = box.scrollHeight
+    top = box.scrollTop
+    line.note(box)
     atEnd.value = isAtEnd(box)
     if (atEnd.value) unseen.value = false
     const element = card.value?.$el
@@ -54,7 +65,13 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   }
   /** Wird der Verlauf niedriger, rollt der Browser von selbst; ob jemand am Ende liest, ändert das nicht. */
   function scrolled(): void {
-    if (!height || height === scroller.value?.clientHeight) look()
+    const box = scroller.value
+    if (!box) return
+    finger.moved()
+    if (height && height !== box.clientHeight) return
+    // Am Ende wuchs der Inhalt, und die Seite rollt gleich nach: Niemand ist nach oben gerollt.
+    const grew = atEnd.value && inside > 0 && inside < box.scrollHeight && box.scrollTop >= top
+    if (!grew) look()
   }
   function toEnd(): void {
     pinned = undefined
@@ -69,22 +86,48 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     pinned = box.scrollTop
     look()
   }
-  /** Tastatur, Drehen oder ein höherer unterer Rand: Was man las, bleibt im Bild. */
-  function resized(): void {
+  /** Die oberste sichtbare Zeile bleibt, wo sie ist, auch wenn darüber etwas dazukommt. */
+  function hold(): void {
+    const box = scroller.value
+    const shift = box ? line.shift(box) : 0
+    if (box && Math.abs(shift) >= 1) box.scrollTop += shift
+    look()
+  }
+  /** Inhalt, Tastatur, Drehen oder ein höherer unterer Rand: Was man las, bleibt im Bild. */
+  function keep(): void {
+    if (finger.rolls()) return
     if (pinned !== undefined && pinned === scroller.value?.scrollTop) toRequest()
     else if (atEnd.value) toEnd()
-    else look()
+    else hold()
   }
-  const observer = new ResizeObserver(resized)
-  onMounted(() => {
-    if (scroller.value) observer.observe(scroller.value)
+  const sizes = new ResizeObserver(keep)
+  const watched = new Set<Element>()
+  /** Beobachtet den Rahmen und jeden Teil des Inhalts. */
+  function measure(): void {
+    const box = scroller.value
+    const parts = new Set<Element>(box ? [box, ...box.children] : [])
+    for (const part of watched) if (!parts.has(part)) sizes.unobserve(part)
+    for (const part of parts) if (!watched.has(part)) sizes.observe(part)
+    watched.clear()
+    for (const part of parts) watched.add(part)
+  }
+  const parts = new MutationObserver(measure)
+  /** Der Entwurf einer Idee nimmt den Platz des Gesprächs ein: Danach ist es ein neues Element. */
+  function attach(now: HTMLElement | undefined, before?: HTMLElement): void {
+    if (before) finger.leave(before)
+    parts.disconnect()
+    if (now) {
+      finger.follow(now)
+      parts.observe(now, { childList: true })
+    }
+    measure()
+  }
+  onMounted(() => attach(scroller.value))
+  watch(scroller, attach)
+  onBeforeUnmount(() => {
+    attach(undefined, scroller.value)
+    sizes.disconnect()
   })
-  // Der Entwurf einer Idee nimmt den Platz des Gesprächs ein: Danach ist es ein neues Element.
-  watch(scroller, (now, before) => {
-    if (before) observer.unobserve(before)
-    if (now) observer.observe(now)
-  })
-  onBeforeUnmount(() => observer.disconnect())
 
   /** Die Anfrage, zu der zuletzt gerollt wurde; wechselt sie, bestimmt sie allein, wohin es geht. */
   let reached = requestKey.value
@@ -93,8 +136,9 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     const follows = !before || atEnd.value
     await nextTick()
     if (now?.terminal) return
+    if (finger.rolls()) return
     if (follows) toEnd()
-    else look()
+    else hold()
   })
   // Älteres kommt oben dazu: Was man gerade liest, bleibt an seiner Stelle.
   watch(history, async (now, before) => {
@@ -104,6 +148,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     const below = box.scrollHeight - box.scrollTop
     await nextTick()
     box.scrollTop = box.scrollHeight - below
+    look()
   })
   watch(sending, async (message) => {
     if (!message) return
@@ -120,7 +165,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
     if (document.activeElement === document.body)
       ((follows && card.value?.$el) || scroller.value)?.focus({ preventScroll: true })
-    if (!follows) look()
+    if (!follows) hold()
     else if (key) toRequest()
     else toEnd()
   })

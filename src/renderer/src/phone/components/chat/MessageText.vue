@@ -94,6 +94,8 @@ const html = computed(() => inertHtml(renderMessageMarkdown(props.text, currentL
 .text :deep(.chat-code-copy) {
   position: relative;
   flex: none;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .text :deep(.chat-code-copy .icon-button) {

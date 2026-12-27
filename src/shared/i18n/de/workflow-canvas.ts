@@ -67,6 +67,7 @@ export const workflowCanvas = {
     invalidCondition: 'Ungültige Bedingung',
     typeMismatch: 'Datentypen stimmen nicht überein',
     unwatchedPath: 'Der Pfad liegt außerhalb des Wächters der Umgebung',
+    missingBranch: 'Der Filter nennt keinen Branch',
     triggerInputs: 'Eine Eingabe aus dem Ereignis passt nicht zu ihrem Startfeld',
     commandPrompt: 'Der Auftrag beginnt mit / oder ! und wird nicht gesendet. Skill im eigenen Feld wählen',
     sessionRights: 'Neue Session höchstens mit „Bearbeiten“, bestehende Session nur mit „Vollzugriff“',
