@@ -350,6 +350,8 @@ export const remote = {
     /** Über dem Backlog (`PullFilters.vue`). */
     filter: { name: 'Filter and sort', lane: 'Status', stage: 'Stage', ci: 'CI', sort: 'Sort', clear: 'Clear filters' },
     sorts: { status: 'By status', newest: 'Recently updated', oldest: 'Least recently updated' },
+    row: { noNumber: 'No number', answer: 'Waiting for your answer', ci: 'CI is failing', chat: 'Chat is working' },
+    synced: 'Synced',
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Sessions',

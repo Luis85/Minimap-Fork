@@ -16,6 +16,8 @@ const props = defineProps<{
   root?: boolean
   /** Der Name darf auch über seinem Stand zwei Zeilen haben. */
   long?: boolean
+  /** Der ganze Name steht da, der Kopf wächst mit. */
+  whole?: boolean
 }>()
 const emit = defineEmits<{ back: [] }>()
 const slots = defineSlots<{ default?(): unknown; end?(): unknown }>()
@@ -43,7 +45,7 @@ onMounted(() => props.root || heading.value?.focus())
         ref="heading"
         tabindex="-1"
         class="m-0 text-lg leading-tight font-bold wrap-anywhere text-highlighted"
-        :class="long ? 'line-clamp-2 short:line-clamp-1' : 'line-clamp-1'"
+        :class="!whole && (long ? 'line-clamp-2 short:line-clamp-1' : 'line-clamp-1')"
       >
         {{ title }}
       </h1>

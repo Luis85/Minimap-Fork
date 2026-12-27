@@ -56,11 +56,11 @@ it('zeigt nach dem Neuladen den letzten Stand mit seinem Alter, bis der Rechner 
   const { page, release } = await reloaded()
   expect(titles(page)).toEqual(['CSV-Export', 'Hilfe'])
   expect(page.get('[data-slot=row]').text()).toContain('vor 11 Min.')
-  expect(page.get('[data-slot=sync]').text()).toBe('Letzter Abgleich vor 15 Min.')
+  expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 15 Min.')
   computer.addPull({ id: 'b', title: 'Import', quietMs: 0 })
   await release()
   expect(titles(page)).toEqual(['Import', 'CSV-Export', 'Hilfe'])
-  expect(page.get('[data-slot=sync]').text()).toBe('Letzter Abgleich vor 5 Min.')
+  expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
 })
 
 it('reagiert auf Reiter, Filter und Öffnen, während die Abfrage läuft', async () => {

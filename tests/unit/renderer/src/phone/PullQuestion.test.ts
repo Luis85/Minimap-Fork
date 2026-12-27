@@ -69,10 +69,11 @@ async function openPull(part = asking): Promise<VueWrapper> {
 }
 const posts = (path: string) => computer.sent.filter((sent) => sent.path === path).map(({ body }) => body)
 
-it('steht im Backlog unter „Braucht dich“, ohne ihre Antworten', async () => {
+it('steht im Backlog unter „Braucht dich“, ohne den Wortlaut der Frage', async () => {
   const page = await backlog()
   expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
-  expect(page.get('[data-slot=row] [data-slot=row-asks]').text()).toBe('Welches Format?')
+  expect(page.get('[data-slot=row-note]').text()).toBe('Wartet auf deine Antwort')
+  expect(page.get('[data-slot=row]').text()).not.toContain('Welches Format?')
 })
 
 describe('am Pull Request', () => {

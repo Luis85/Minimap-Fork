@@ -9,6 +9,8 @@ import PullRow from './PullRow.vue'
 defineProps<{
   lane: Lane | undefined
   rows: RemotePull[]
+  /** Die Kennungen derer, an denen ein Chat arbeitet. */
+  working: ReadonlySet<string>
   /** Das Projekt, das schon über der Liste steht; leer: keines. */
   within: string
   /** Die Kennung des geöffneten Pull Requests. */
@@ -25,7 +27,7 @@ const t = useRemoteText()
       <li v-for="pull in rows" :key="pull.id">
         <PullRow
           :pull="pull"
-          :stated="!lane"
+          :working="working.has(pull.id)"
           :named="pull.project !== within"
           :aria-current="selected === pull.id || undefined"
           @click="$emit('open', pull)"

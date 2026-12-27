@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests des gewählten Projekts, gefiltert und sortiert, darunter die Branches ohne einen. Darüber, wie alt der Abgleich ist. */
+/** Das Backlog: die Pull Requests des gewählten Projekts, gefiltert und sortiert, darunter die Branches ohne einen. Wie alt der Abgleich ist, steht im Kopf. */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { GitPullRequest, Lightbulb } from '@lucide/vue'
+import { GitPullRequest, Lightbulb, RefreshCw } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
 import { pullNeedsYou } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
@@ -17,13 +17,13 @@ import NoProject from '../ui/NoProject.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import PullFilters from './PullFilters.vue'
 import PullGroup from './PullGroup.vue'
-import PullSync from './PullSync.vue'
+import PullSyncAge from './PullSyncAge.vue'
 import SyncProblems from './SyncProblems.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, backlog, project } = usePhone()
+const { navigation, opened, backlog, project, sessions } = usePhone()
 /**
  * Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. `syncing`: Der Abgleich, den jemand
  * hier verlangte, läuft.
@@ -62,6 +62,11 @@ const known = computed(() =>
 const elsewhere = computed(
   () => (list.value?.rows ?? []).filter((pull) => pull.project !== project.value && pullNeedsYou(pull)).length
 )
+/** Woran gerade ein Chat arbeitet, nach der Liste der Sessions. */
+const working = computed(
+  () =>
+    new Set((sessions.rows.value ?? []).flatMap(({ status, pull }) => (status === 'running' && pull ? [pull.id] : [])))
+)
 /** Der Filter lässt nichts übrig, obwohl es etwas gibt. */
 const hidden = computed(() => filtered.value && all.value.length + loose.value.length > 0)
 </script>
@@ -70,25 +75,40 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
   <ScreenView>
     <template #header>
       <ScreenTop :title="chosen || t.tabs.pulls" root>
-        <span v-if="chosen">{{ t.tabs.pulls }}</span>
-        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
+        <!-- Was woanders wartet, bleibt ganz lesbar: Auf schmalem Schirm weicht ihm erst das Alter, dann der Name des Reiters. -->
+        <span v-if="chosen" :class="{ 'max-[379px]:hidden': elsewhere }">{{ t.tabs.pulls }}</span>
+        <span v-if="elsewhere" class="min-w-0 shrink truncate font-semibold text-warning">{{
+          t.elsewhere(elsewhere)
+        }}</span>
+        <PullSyncAge :class="{ 'max-[439px]:hidden': elsewhere }" :projects="states" />
         <template #end>
+          <UButton
+            :icon="RefreshCw"
+            color="neutral"
+            variant="ghost"
+            square
+            :ui="{ leadingIcon: syncing ? 'motion-safe:animate-spin' : '' }"
+            :aria-label="messages.pullRequests.sync(undefined)"
+            :aria-busy="syncing"
+            :disabled="syncing || !online"
+            @click="backlog.sync"
+          />
           <UButton
             ref="create"
             :icon="Lightbulb"
             color="neutral"
             variant="ghost"
+            square
+            :aria-label="t.newIdea"
             :disabled="!online"
             @click="navigation.go({ tab: 'pulls', form: true, idea: true })"
-            >{{ t.newIdea }}</UButton
-          >
+          />
         </template>
       </ScreenTop>
       <PullFilters v-if="list && (list.rows.length || filtered)" v-model:filter="filter" :rows="all" />
     </template>
     <ScreenContent :steady="list">
       <template v-if="list">
-        <PullSync :projects="states" :syncing="syncing" @sync="backlog.sync" />
         <SyncProblems :projects="states" />
         <NoProject v-if="!list.projects.length" />
         <ViewEmpty v-else-if="!groups.length && hidden" :icon="GitPullRequest" :title="messages.pullRequests.noResults">
@@ -103,6 +123,7 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
           :lane="group.lane"
           :rows="group.rows"
           :within="project"
+          :working="working"
           :selected="selected"
           @open="navigation.go({ tab: 'pulls', pull: $event })"
         />

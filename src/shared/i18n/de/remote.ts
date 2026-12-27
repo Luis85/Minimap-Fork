@@ -376,6 +376,10 @@ export const remote = {
       clear: 'Filter zurücksetzen'
     },
     sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
+    /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */
+    row: { noNumber: 'Ohne Nummer', answer: 'Wartet auf deine Antwort', ci: 'CI ist rot', chat: 'Chat arbeitet' },
+    /** Davor steht „Backlog“, dahinter das Alter. */
+    synced: 'Abgeglichen',
     built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).

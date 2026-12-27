@@ -86,12 +86,12 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('[data-slot=row]').map((row) => row.text())
     expect(first).toMatch(/Neu.*vor 1 Min.*Blockiert durch #9/s)
-    expect(second).toMatch(/#12.*Draft.*CI läuft/s)
-    expect(page.get('[data-slot=sync]').text()).toBe('Letzter Abgleich vor 5 Min.')
+    expect(second).toMatch(/^CSV-Export\s*#12\s*Design$/)
+    expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
 
-  it('ordnet nach Geschehen, mit gebauten Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
+  it('ordnet nach Geschehen, ohne die Zahl der Tickets, und behält das Projekt auf dem Weg in einen und zurück', async () => {
     csv()
     computer.addPull({ id: 'b', title: 'Import', handover: 'running', progress: { built: 2, total: 5 }, quietMs: 9 })
     computer.addPull({ id: 'c', title: 'Suche', handover: 'question' })
@@ -108,7 +108,7 @@ describe('Liste', () => {
       'Offen · 1'
     ])
     expect(titles(page)).toEqual(['Suche', 'Import', 'Druck', 'Hilfe', 'CSV-Export'])
-    expect(page.get('[data-slot=progress]').text()).toBe('2 von 5 Tickets gebaut')
+    expect(page.get('.master').text()).not.toContain('Tickets')
     computer.pullViews.set('a', { row: computer.pulls.rows[0]!, view: local })
     await page.findAll('[data-slot=row]').at(-1)!.trigger('click')
     await settle()
@@ -141,7 +141,7 @@ describe('Liste', () => {
     await pick('Sortierung', 'oldest')
     expect(titles(page)).toEqual(['Suche', 'Import'])
     expect(page.find('.master h2').exists()).toBe(false)
-    expect(page.get('[data-slot=row-meta]').text()).toContain('Braucht dich')
+    expect(page.get('[data-slot=row-note]').text()).toBe('Wartet auf deine Antwort')
     await openTab(page, 'Chats')
     await openTab(page, 'Backlog')
     expect(titles(page)).toEqual(['Suche', 'Import'])
@@ -176,7 +176,7 @@ describe('Liste', () => {
     const page = await pairedPage()
     await click(page, 'Backlog')
     expect(page.get('[data-slot=sync-problems]').text()).toBe(word)
-    expect(page.get('[data-slot=sync]').text()).toMatch(/Letzter Abgleich vor 5 Min/)
+    expect(page.get('[data-slot=sync]').text()).toMatch(/Abgeglichen vor 5 Min/)
     expect(titles(page)).toEqual(['CSV-Export'])
   })
 
@@ -186,15 +186,15 @@ describe('Liste', () => {
     const lists = () => computer.reads.filter((path) => path === '/pulls').length
     const before = lists()
     await page.get('.back').trigger('click')
-    expect(page.get('[data-slot=row-meta]').text()).toContain('CI rot')
+    expect(page.get('[data-slot=row-note]').text()).toBe('CI ist rot')
     expect(lists()).toBe(before)
     // Der Rechner nennt weiter seinen älteren Stand.
     await settle(61_000)
     expect(lists()).toBeGreaterThan(before)
-    expect(page.get('[data-slot=row-meta]').text()).toContain('CI rot')
+    expect(page.get('[data-slot=row-note]').text()).toBe('CI ist rot')
     computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
     await settle(61_000)
-    expect(page.get('[data-slot=row-meta]').text()).toContain('CI läuft')
+    expect(page.find('[data-slot=row-note]').exists()).toBe(false)
     expect(computer.reads.filter((path) => path === '/pull/a')).toHaveLength(1)
   })
 
@@ -224,7 +224,7 @@ describe('Liste', () => {
   })
 
   it.each([
-    [{ problem: 'unsupported', fetchedMs: 5 * 60_000 }, 'Letzter Abgleich vor 5 Min.'],
+    [{ problem: 'unsupported', fetchedMs: 5 * 60_000 }, 'Abgeglichen vor 5 Min.'],
     [{ problem: 'unsupported' }, 'Nur auf diesem Rechner'],
     [{ problem: 'unsupported', fetchFailed: true }, 'Git-Server nicht erreichbar'],
     [{ syncedMs: 0, fetchFailed: true }, 'Git-Server nicht erreichbar']
