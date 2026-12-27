@@ -34,11 +34,14 @@ export function hasDeliveryRequests(threads: InboxScan['threads']) {
 
 /** Ob das Projekt ein Profil mit dieser Kennung hat, auch ein unlesbares. */
 export function ownsProfile({ profiles, diagnostics }: Pick<InboxScan, 'profiles' | 'diagnostics'>, id: string) {
-  const entry = childEntry(profileDir, id + '.md')
-  const own = childEntry(profileDir, id, 'profile.md')
+  const entries = [
+    childEntry(profileDir, id + '.md'),
+    childEntry(profileDir, id),
+    childEntry(profileDir, id, 'profile.md')
+  ]
   return (
     profiles.some((profile) => profile.id === id) ||
-    diagnostics.some((problem) => problem.entry === entry || problem.entry === own)
+    diagnostics.some((problem) => problem.kind === 'profile' && entries.some((entry) => entry === problem.entry))
   )
 }
 
@@ -135,7 +138,8 @@ class Scan {
     return true
   }
 
-  async profile(name: string, entry: EntryPath | undefined): Promise<void> {
+  async profile(name: string): Promise<void> {
+    const entry = childEntry(profileDir, name)
     if (!entry) return
     const id = profileIdOf(name)
     if (!id) {
@@ -144,7 +148,7 @@ class Scan {
     }
     const location = await locateProfile(this.files, this.root, id)
     if ('reason' in location) {
-      if (location.reason !== 'missing') this.problem(entry, 'profile', location.reason)
+      if (location.reason !== 'missing') this.problem(location.rejected ?? entry, 'profile', location.reason)
       return
     }
     const profile = await this.read<AgentProfile>(location.entry, 'profile', { name, kind: 'file' }, (text) => {
@@ -356,13 +360,12 @@ export async function scanProfiles(files: ReadFiles, root: AbsolutePath, only?: 
   const metadata = await scan.folder(metadataDir)
   if (metadata.some(({ name }) => name === 'agents')) {
     const entries = await scan.folder(profileDir)
-    const names = new Map(filesWithSuffix(entries).map(({ name }) => [name, childEntry(profileDir, name)]))
+    const names = new Set(filesWithSuffix(entries).map(({ name }) => name))
     for (const { kind, name } of entries) {
-      if (kind === 'folder' && v.is(profileIdSchema, name) && !names.has(name + '.md'))
-        names.set(name + '.md', childEntry(profileDir, name, 'profile.md'))
+      if ((kind === 'folder' || kind === 'link') && v.is(profileIdSchema, name)) names.add(name + '.md')
     }
-    for (const [name, entry] of names) {
-      if (!only || only.includes('agent:' + name.slice(0, -3))) await scan.profile(name, entry)
+    for (const name of names) {
+      if (!only || only.includes('agent:' + name.slice(0, -3))) await scan.profile(name)
     }
   }
   return { scan, metadata }

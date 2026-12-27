@@ -52,7 +52,10 @@ export function profileWithId(text: string, id: string): AgentProfile | undefine
   return 'reason' in profile || profile.id !== id ? undefined : profile
 }
 
-type Location = { entry: EntryPath; folder: boolean } | Refused | { reason: 'duplicate-id' | 'invalid-fields' }
+/** Der abgelehnte Eintrag dient nur der Diagnose beim Scan. Die öffentliche Antwort nennt nur den Grund. */
+type Location =
+  | { entry: EntryPath; folder: boolean }
+  | { reason: Refused['reason'] | 'duplicate-id' | 'invalid-fields'; rejected?: EntryPath }
 
 /** Ein Journal allein belegt keine Adresse. Die Profilformen schließen einander dagegen aus (E48). */
 export async function locateProfile(
@@ -64,14 +67,14 @@ export async function locateProfile(
   const own = childEntry(agentProfileDir, id)
   if (!flat || !own || !v.is(profileIdSchema, id)) return { reason: 'invalid-fields' }
   const old = await filePresent(files, root, flat)
-  if (typeof old !== 'boolean') return old
+  if (typeof old !== 'boolean') return { reason: old.reason, rejected: flat }
   const folder = await files.kind(root, own, { follow: false })
-  if (folder === 'link') return { reason: 'outside' }
-  if (typeof folder !== 'string' && folder.reason !== 'missing') return folder
+  if (folder === 'link') return { reason: 'outside', rejected: own }
+  if (typeof folder !== 'string' && folder.reason !== 'missing') return { reason: folder.reason, rejected: own }
   if (folder === 'folder') {
     const entry = childEntry(own, 'profile.md')
     const present = await filePresent(files, root, entry)
-    if (typeof present !== 'boolean') return present
+    if (typeof present !== 'boolean') return { reason: present.reason, rejected: entry }
     if (present) return old ? { reason: 'duplicate-id' } : { entry, folder: true }
   }
   return old ? { entry: flat, folder: false } : { reason: 'missing' }
