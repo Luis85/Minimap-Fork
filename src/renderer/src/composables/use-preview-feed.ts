@@ -108,25 +108,18 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
-  let draftAtRead: string | undefined
+  let reading: 'requested' | 'edited' | undefined
   function checkDisk(): void {
-    draftAtRead = model.draft.value
+    reading = 'requested'
     reload()
   }
 
   function received(update: FilePreview): void {
-    const before = draftAtRead
-    draftAtRead = undefined
+    const edited = reading === 'edited'
+    reading = undefined
     // Das Nachlesen kann vor einer weiteren Eingabe begonnen haben. Eine ältere Meldung darf
     // diese Eingabe nicht als schon gesichert bestätigen, auch wenn der Text zufällig passt.
-    if (
-      before !== undefined &&
-      before !== model.draft.value &&
-      model.dirty.value &&
-      !model.saving.value &&
-      update.kind === 'text' &&
-      toLf(update.text) === model.draft.value
-    ) {
+    if (edited && model.dirty.value && update.kind === 'text' && toLf(update.text) === model.draft.value) {
       checkDisk()
       return
     }
@@ -161,6 +154,14 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
+      // Auch eine Eingabe mit anschließender Rücknahme ist neuer als die angeforderte Lesung.
+      watch(
+        model.draft,
+        () => {
+          if (reading) reading = 'edited'
+        },
+        { flush: 'sync' }
+      ),
       watch(model.saving, (saving) => {
         if (!saving && model.needsRead()) checkDisk()
       }),

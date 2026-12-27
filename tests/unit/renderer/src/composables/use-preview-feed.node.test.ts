@@ -456,3 +456,74 @@ it.each(['FREMD', 'x'])(
     feed.stop()
   }
 )
+
+it.each(['nochmals sichern', 'Text ändern und zurücknehmen'])(
+  'belegt auch bei weiterer Arbeit nach Beginn der Lesung nur die neueste Eingabe (%s)',
+  async (step) => {
+    const { feed, services, send } = setup()
+    const first = deferred<{ ok: boolean; hash: string }>()
+    const second = deferred<void>()
+    services.edits.savePreview.mockReturnValueOnce(first.promise).mockImplementationOnce(async () => {
+      await second.promise
+      throw new Error('Gescheitert')
+    })
+    feed.start()
+    const receive = (value: string) => send({ slot: pane, path: 'Plan.md', preview: text(value) })
+    receive('x')
+    feed.session.input('EINS')
+    const saving = feed.session.saveNow()
+    await Promise.resolve()
+    const again = step === 'nochmals sichern'
+    if (!again) feed.session.input('x')
+    receive('x')
+    first.resolve({ ok: true, hash: 'EINS' })
+    expect(await saving).toBe(true)
+    expect(services.preview.show).toHaveBeenCalledTimes(2)
+    if (!again) feed.session.input('y')
+    feed.session.input('x')
+    if (again) {
+      const queued = feed.session.saveNow()
+      await Promise.resolve()
+      expect(services.edits.savePreview).toHaveBeenCalledTimes(2)
+      receive('x')
+      second.resolve()
+      expect(await queued).toBe(false)
+    } else receive('x')
+    receive('FREMD')
+    const { model } = feed.session
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(true)
+    expect(model.notice.value).toBe('changed')
+    if (again) expect(model.failure.value).toBe('Gescheitert')
+    feed.stop()
+  }
+)
+
+it('holt eine Meldung des alten Felds nach, wenn auf die erste Lesung des neuen Felds noch keine Antwort kam', async () => {
+  const edits = fakeEdits()
+  const write = deferred<{ ok: boolean; hash: string }>()
+  edits.savePreview.mockReturnValueOnce(write.promise)
+  const before = setup({ edits, held: () => true })
+  before.feed.start()
+  before.send({ slot: pane, path: 'Plan.md', preview: text('x') })
+  before.feed.session.input('EINS')
+  const saving = before.feed.session.saveNow()
+  await Promise.resolve()
+  before.feed.session.input('DREI')
+  const foreign = text('FREMD')
+  before.send({ slot: pane, path: 'Plan.md', preview: foreign })
+  before.feed.stop()
+  const { feed, send, services } = setup({ edits })
+  feed.start()
+  write.resolve({ ok: true, hash: 'EINS' })
+  expect(await saving).toBe(true)
+  const { model } = feed.session
+  await vi.waitFor(() => expect(model.saving.value).toBe(false))
+  expect(model.latest.value).toBe(foreign)
+  expect(services.preview.show).toHaveBeenCalledTimes(2)
+  send({ slot: pane, path: 'Plan.md', preview: text('EINS') })
+  expect(model.draft.value).toBe('DREI')
+  expect(model.dirty.value).toBe(true)
+  expect(model.notice.value).toBeUndefined()
+  feed.stop()
+})
