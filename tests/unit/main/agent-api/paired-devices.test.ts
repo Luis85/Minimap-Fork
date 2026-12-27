@@ -97,6 +97,26 @@ describe('Bestand und Journal', () => {
     expect([devices.recognize(tokens[0]!), devices.any()]).toEqual([undefined, false])
   })
 
+  it('lässt eine abgelaufene Kopplung beim Zurückstellen der Uhr nicht wieder aufleben', async () => {
+    let now = 1_000
+    const { devices } = deviceStock({ now: () => now })
+    await devices.start()
+    const older = await pairOne(devices)
+    const { id, until } = devices.list()[0]!
+    expect(await devices.setRights(id, { control: true, start: true })).toEqual(ok)
+    now += 100
+    const newer = await pairOne(devices, 'Pixel')
+    now = until - 1
+    expect(devices.recognize(older)).toEqual({ id, control: true, start: true })
+    now = until
+    expect(devices.recognize(older)).toBeUndefined()
+    now = until - 1
+    expect(devices.recognize(older)).toBeUndefined()
+    expect(devices.recognize(newer)).toBeDefined()
+    expect(devices.list().map(({ name }) => name)).toEqual(['Pixel'])
+    expect(await devices.setRights(id, { start: true })).toEqual({ reason: 'not-found' })
+  })
+
   it('nennt ein unbekanntes Gerät, statt etwas zu ändern', async () => {
     const { devices, entries } = await pair()
     const before = entries.entries.length
