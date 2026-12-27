@@ -11,6 +11,7 @@ import { KERNEL_OPERATIONS } from '../../shared/agent-api/kernel-operations'
 import { holds, type HeldLines } from '../../shared/util/async-iterable'
 import {
   agentApiHandlers,
+  probeOperations,
   createAgentApiGate,
   minimapMcpServer,
   type AccessRegister,
@@ -213,4 +214,15 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
     server: minimapMcpServer({ gate, callerOf: parts.callerOf })
   })
   return { gate, dispose: () => mounted.dispose() }
+}
+
+/** Die Paketprobe benutzt nur den Geräteeingang. Kein Fenster, keine lokalen Clients oder Profile. */
+export function composeProbeGate(devices: NonNullable<AgentApiWiring['paired']>): AgentApiGate['forDevice'] {
+  const deny = () => ({ reason: 'no-access', askable: false }) as const
+  return createAgentApiGate({
+    devices,
+    operations: probeOperations,
+    handlers: agentApiHandlers('probe'),
+    access: { check: deny, peek: deny, onChange: () => ({ dispose: () => {} }) }
+  }).forDevice
 }
