@@ -1,4 +1,5 @@
 /** Auswertung eines bestätigten Laufs nach dem Eintrag im Verlauf (agent-harness/15). */
+import { interventionsOf } from './harness-native'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeEntry } from './native-store'
 
@@ -40,7 +41,7 @@ export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event
   const at = turn?.observed?.[event.sequence]
   const start = turn?.submittedAt
   const durationMs = at != null && start != null && at >= start ? at - start : null
-  const interventions: Evaluation['interventions'] = []
+  const interventions: Evaluation['interventions'] = interventionsOf(entry, end.runId)
   let usage: Extract<NativeEvent, { kind: 'usage' }> | undefined
   for (const item of turn?.events ?? []) {
     if (!('runId' in item) || item.runId !== end.runId) continue

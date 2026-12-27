@@ -1,3 +1,4 @@
+import { journalCopy } from './harness-journal'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -67,7 +68,9 @@ export function createNativeSessions(
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
     const keep = logs.enabled()
-    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
+    return store.replace(
+      Array.from(loaded.value.values(), (item) => journalCopy(retainTimings(item.entry, keep), sessionRegister?.rules))
+    )
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
@@ -87,7 +90,8 @@ export function createNativeSessions(
         index,
         accessOf(entry.conversation.snapshot.providerId),
         observers.notify,
-        sessions
+        sessions,
+        sessionRegister?.rules
       )
     )
   function registry(): NativeReply<Registry> {
@@ -285,7 +289,8 @@ export function createNativeSessions(
       accessOf(provider.id),
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
-      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
+      sessionRegister?.rules
     )
     if (!item.attach(snapshot)) {
       await abandon(provider, snapshot)

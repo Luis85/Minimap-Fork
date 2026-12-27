@@ -81,6 +81,7 @@ export interface NativeAgentProvider {
    * Anbieter ihn ersetzen. Fehlt bei Anbietern, deren leerer Thread jeden Prozess überdauert.
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
+  readonly supportsStepLimit?: boolean
   start(input: NativeRunInput): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement

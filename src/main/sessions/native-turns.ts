@@ -43,6 +43,7 @@ function deliveryDraft(
 
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
+  guard: ReturnType<typeof import('./harness-native').nativeGuard>
   harness: HarnessRuntime
   provider: NativeAgentProvider
   writer: ReturnType<typeof nativeWriter>
@@ -68,6 +69,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
 export function nativeTurns({
   entry,
   harness,
+  guard: protection,
   provider,
   writer,
   first,
@@ -198,6 +200,19 @@ export function nativeTurns({
     const expected = parse(runId, randomUUID())
     expectRun(expected)
     const sent = recordPrompt(history, draft)
+    const checked = protection.prepare({
+      sessionId,
+      runId: expected,
+      config: { ...options, cwd: entry.cwd },
+      prompt: sent,
+      references,
+      ...(context.value.length ? { contents: context.value } : {})
+    })
+    if ('reason' in checked) {
+      history.pop()
+      release()
+      return { reason: checked.reason }
+    }
     const previous = entry.ownerOptions
     entry.ownerOptions = owner
     const saved = save()
@@ -209,14 +224,7 @@ export function nativeTurns({
     }
     // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
     handover?.()
-    const result = await harness.start({
-      sessionId,
-      runId: expected,
-      config: { ...options, cwd: entry.cwd },
-      prompt: sent,
-      references,
-      ...(context.value.length ? { contents: context.value } : {})
-    })
+    const result = await harness.start(checked.value, checked.timeMs)
     if ('reason' in result) {
       const refusal = refusedStart(entry, result.reason)
       if (refusal.reason === 'unclear') lost()

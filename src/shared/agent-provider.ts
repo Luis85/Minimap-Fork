@@ -1,3 +1,4 @@
+import { HARNESS_REFUSALS } from './harness/refusals'
 import { ACCOUNT_STOPS, CLI_CALL_STOPS, stopReasonOf, type StartRefusal } from './cli-calls/types'
 import * as v from 'valibot'
 import { sessionServerCommandSchema } from './agent-api/session-server-command'
@@ -82,10 +83,7 @@ export const turnFailureReasonSchema = v.picklist([
   ...CLI_CALL_STOPS,
   // Das Konto darf nicht starten (mehrere-konten/04).
   ...ACCOUNT_STOPS,
-  'step-limit',
-  'time-limit',
-  'cost-limit',
-  'redaction-unavailable',
+  ...HARNESS_REFUSALS,
   'timeout',
   'canceled',
   'failed',

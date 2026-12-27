@@ -3,6 +3,7 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
+import { nativeGuard, type RulesFor } from './harness-native'
 import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
@@ -39,7 +40,8 @@ export function createNativeConversation(
   index?: NativeIndex,
   access?: NativeAccess,
   observe?: NativeObserver,
-  sessions?: Pick<SessionEventSource, 'watchNative'>
+  sessions?: Pick<SessionEventSource, 'watchNative'>,
+  rules?: RulesFor
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
@@ -58,6 +60,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
+  const guard = nativeGuard(entry, provider, rules)
   const harness = harnessRuntime(provider, () => lost())
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage(
@@ -82,7 +85,8 @@ export function createNativeConversation(
     claimFolder: () => claim(false),
     before: (run, action, proposal) =>
       inspection.before(run, action, (item, text) => changes.points.before(item, text, proposal)),
-    approvalAllowed
+    approvalAllowed,
+    protect: guard.text
   })
 
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
@@ -158,7 +162,7 @@ export function createNativeConversation(
       }
       lease = folder.value
       writer.begin('interactive')
-      harness.resume(before)
+      harness.resume(before, guard.time(), entry.conversation.history.at(-1)?.submittedAt)
     }
     answers.reset()
     refresh(restored)
@@ -178,6 +182,8 @@ export function createNativeConversation(
     if (event.kind === 'started' && event.runId !== expected) return
     if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
     if (state.phase === 'active' && state.control === 'reconnecting') return
+    if (event.kind === 'interrupted' && harness.timedOut(event.runId))
+      event = { ...event, kind: 'failed', reason: 'time-limit', reusable: true }
     const next = applyNativeEvent(state, event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
@@ -282,6 +288,7 @@ export function createNativeConversation(
 
   const start = nativeTurns({
     harness,
+    guard,
     entry,
     provider,
     writer,
@@ -400,7 +407,9 @@ export function createNativeConversation(
     answer: answers.answer,
     grants: answers.grants,
     steer: async (input: NativeSteer): Promise<NativeReply<true>> =>
-      allowed() ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())) : denied(),
+      allowed()
+        ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current()), guard.text)
+        : denied(),
     interrupt,
     compact: compactions.request,
     compactionDone: compactions.done,

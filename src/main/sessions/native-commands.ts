@@ -13,11 +13,14 @@ export async function steerTurn(
   provider: NativeAgentProvider,
   state: Conversation['snapshot'],
   input: NativeSteer,
-  connected: boolean
+  connected: boolean,
+  protect?: ReturnType<typeof import('./harness-native').nativeGuard>['text']
 ): Promise<NativeReply<true>> {
   if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'wrong-run' }
   if (!connected || state.control || state.pending.length) return { reason: 'busy' }
-  return provider.steer?.(input) ?? { reason: 'unsupported' }
+  const checked = protect?.(input.text)
+  if (checked && 'reason' in checked) return checked
+  return provider.steer?.(checked ? { ...input, text: checked.value } : input) ?? { reason: 'unsupported' }
 }
 /** Unterbricht den laufenden Auftrag; eine Ablehnung hebt die Markierung wieder auf, ein Verlust beendet. */
 export async function interruptRun(
