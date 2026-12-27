@@ -43,3 +43,9 @@ Zu große Teile fallen für die Anzeige weg oder werden gekürzt, die Antwort se
 ## Comments
 
 - 27.12.2026, Projektleitung: Vorrang vor allen kleinen Handypunkten, weil dabei eine Antwort verloren geht. Bis dahin sollten Agenten keine Bilder über etwa 350 KB lesen.
+- 27.12.2026, Umsetzung: Gebaut, CI steht aus. Neu ist `claude-native/output-lines.ts`: In einer Zeile über 512 KB fällt schon beim Lesen weg, was in einem Text über 300.000 Zeichen hinausgeht; der Rest der Zeile bleibt lesbar. Getestet mit Bildern von 660 KB, 5 MB und 20 MB, je doppelt in der Zeile wie bei der CLI.
+  - Die Grenze von 8 MB für die ganze Ausgabe ist weg, die Zahl der Zeilen steigt von 50.000 auf 500.000. Sie hätte lange Läufe ebenso getroffen: Jedes Stück Antwort ist eine Zeile. Der Antworttext zählt jetzt je Antwort zwischen zwei Werkzeugen (256 KB) und je Lauf (4 MB).
+  - Eine Zeile ohne Ende endet nach 128 MB, außerhalb eines Texts nach 16 MB. Messung mit 100 MB in einer Zeile: 36 ms und 6 MB mehr Speicher bei Bilddaten, 1,8 s und 29 MB bei einem Text voller Escapes.
+  - Eine Freigabe zum Schreiben kann nie mit gekürztem Inhalt durchgehen: Minimap lehnt schon ab 262.144 Zeichen ab, gekürzt wird erst darüber (Test).
+  - Bricht Minimap doch ab, steht „Auftrag fehlgeschlagen · Ausgabe zu groß“ und „Die nächste Nachricht setzt den Chat fort.“ da, und der Chat geht weiter (Test am ganzen Anbieter). Lässt sich das Ende des Prozesses nicht bestätigen, bleibt es bei „Ausgang unbekannt“.
+  - Codex geprüft (am Code gelesen): Dort gibt es keine solche Grenze, eine lange Zeile bricht nichts ab.

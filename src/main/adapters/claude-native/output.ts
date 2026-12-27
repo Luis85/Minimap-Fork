@@ -9,9 +9,13 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import { activities, type Discard, type OutputHooks } from './activities'
 import { messages } from './messages'
 import { contextUsage } from './context-usage'
+import { outputLines } from './output-lines'
 
-const lineLimit = 512 * 1024
+/** So lang darf eine Antwort zwischen zwei Werkzeugen sein, und so lang alle eines Laufs zusammen. */
 const replyLimit = 256 * 1024
+const runLimit = 4 * 1024 * 1024
+/** Jedes Stück Text ist eine Zeile: Ein langer Lauf hat Zehntausende, ein entgleister hört hier auf. */
+const lineCount = 500_000
 const header = v.object({ type: v.string(), subtype: v.optional(v.string()), session_id: v.optional(v.string()) })
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const final = v.object({
@@ -44,14 +48,14 @@ function failure(result: v.InferOutput<typeof final>): NativeReason {
 }
 /** Ein Parser je Prozess. Erst eine bestätigte Bindung erlaubt Text, erst das Prozessende einen Abschluss. */
 export function readOutput(id: SessionId, send: (text: string) => void, stop: () => void, extra?: OutputHooks) {
-  let pending = ''
   let bound = false
   let invalid: Discard | undefined
   let finalResult: v.InferOutput<typeof final> | undefined
-  let length = 0
+  const lines = outputLines()
   let count = 0
   let limit: ReturnType<typeof claudeLimit>
   let streamed = 0
+  let answer = 0
   const actions = activities(extra)
   const meter = createMeter()
   const context = contextUsage(extra?.usage, extra?.compacted, meter.observe)
@@ -66,10 +70,15 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     extra?.discarded?.(reason)
     return { kind: 'connection-lost' }
   }
+  function tooLarge(): Outcome {
+    extra?.discarded?.('limit')
+    return { kind: 'failed', reason: 'output-limit', reusable: true }
+  }
   function delta(text: string) {
     if (!text) return
     streamed += text.length
-    if (streamed > replyLimit) return invalidate('limit')
+    answer += text.length
+    if (answer > replyLimit || streamed > runLimit) return invalidate('limit')
     for (let i = 0; i < text.length; i += 100000) send(text.slice(i, i + 100000))
   }
   /** Dieselbe Grenze wie der Antworttext; darüber hinaus fällt die Überlegung weg, der Lauf geht weiter. */
@@ -96,6 +105,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   }
   function payload(data: unknown, type: string) {
     if (type === 'result') return finish(data)
+    if (type === 'user') answer = 0
     const accepted = type === 'stream_event' ? content.stream(data) : content.accept(data, type === 'user')
     if (!accepted) invalidate(type === 'stream_event' ? 'stream' : 'message')
   }
@@ -126,14 +136,11 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   }
   function read(part: string) {
     if (invalid) return
-    length += part.length
-    if (length > 8 * 1024 * 1024) return invalidate('limit')
-    const lines = (pending + part).split('\n')
-    pending = lines.pop() ?? ''
-    if (pending.length > lineLimit) return invalidate('limit')
-    for (const line of lines) {
+    const complete = lines.read(part)
+    if (!complete) return invalidate('limit')
+    for (const line of complete) {
       if (invalid) return
-      if (line.length > lineLimit || ++count > 50000) return invalidate('limit')
+      if (++count > lineCount) return invalidate('limit')
       if (line.trim()) parse(line)
     }
   }
@@ -141,9 +148,12 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
+    // Minimap brach selbst ab, und der Prozess ist beendet: Der Ausgang ist bekannt, der Chat geht weiter.
+    if (invalid === 'limit' && !('reason' in result && result.reason !== 'canceled')) return tooLarge()
     if (invalid) return lost(invalid)
     if ('reason' in result) return stopped(result.reason)
-    if (pending) read('\n')
+    if (lines.open()) read('\n')
+    if (invalid === 'limit') return tooLarge()
     if (invalid || !finalResult) return lost(invalid ?? 'no-result')
     return confirmed(finalResult, result.exitCode)
   }
@@ -165,6 +175,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (response.is_error || (limit?.limited && !limit.model)) return failed(response)
     if (exitCode !== 0 || response.subtype !== 'success') return lost('exit')
     if (!content.answered() && response.result) delta(response.result)
+    if (invalid === 'limit') return tooLarge()
     return (streamed || actions.last()) && !invalid ? { kind: 'completed' } : lost(invalid ?? 'empty')
   }
   /** Eine Ablehnung wegen des Limits ist der Grund, auch wenn das Ergebnis ihn nicht nennt. */

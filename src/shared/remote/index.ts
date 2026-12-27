@@ -379,7 +379,14 @@ export const remoteHistory = v.object({
 })
 export type RemoteHistory = v.InferOutput<typeof remoteHistory>
 
-export const endingReasons = ['rate-limited', 'signed-out', 'step-limit', 'context-full', 'server-crashed'] as const
+export const endingReasons = [
+  'rate-limited',
+  'signed-out',
+  'step-limit',
+  'context-full',
+  'output-limit',
+  'server-crashed'
+] as const
 
 /** `reason` nur, wo sich daraus etwas tun lässt. `unknown`: Die Verbindung zum Anbieter riss ab. */
 const remoteEnding = v.object({

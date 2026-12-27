@@ -157,6 +157,7 @@ export const remote = {
       'signed-out': 'Abgemeldet',
       'step-limit': 'Schrittgrenze erreicht',
       'context-full': 'Kontext voll',
+      'output-limit': 'Ausgabe zu groß',
       'server-crashed': 'Ollama abgestürzt'
     }
   },

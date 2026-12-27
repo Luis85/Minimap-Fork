@@ -77,6 +77,18 @@ describe('Lauf', () => {
     }
   )
 
+  it.each([
+    [true, 'Die nächste Nachricht setzt den Chat fort.'],
+    [false, undefined]
+  ])('nennt eine zu große Ausgabe als Grund (153, schreibbar: %s)', async (writable, words) => {
+    computer.add({ id: ID }, { writable, ending: { kind: 'failed', reason: 'output-limit' } })
+    computer.histories.set(ID, [user('Los')])
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('.ending').text()).toBe('Auftrag fehlgeschlagen · Ausgabe zu groß')
+    expect(page.find('.afterwards').exists() ? page.get('.afterwards').text() : undefined).toBe(words)
+  })
+
   it('zeigt den eigenen Text sofort und stellt ihn zurück ins Feld, wenn er nicht ankam', async () => {
     computer.add({ id: ID }, { writable: true })
     computer.state.refuse = 'busy'
