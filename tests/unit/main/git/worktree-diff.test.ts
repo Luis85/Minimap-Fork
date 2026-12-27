@@ -22,7 +22,7 @@ const listing = gitOutput(
 )
 
 /** Git mit den aufgezeichneten Listen und einem Diff, dazu Ordner und Gedächtnis. */
-function setup(answers: Parameters<typeof fakeGitCli>[0] = {}, base: string | null = null) {
+function setup(answers: Parameters<typeof fakeGitCli>[0] = {}, base: string | null = null, environment = '/repo') {
   const cli = fakeGitCli({
     listWorktrees: listing,
     status: gitOutput(table.uncommitted[0]!.output),
@@ -36,7 +36,7 @@ function setup(answers: Parameters<typeof fakeGitCli>[0] = {}, base: string | nu
   return {
     files,
     diff: (path: string, comparison: WorktreeComparison, worktree: string | null = WORKTREE) =>
-      worktreeDiff('/repo', { worktree, comparison, path }, sources, memory as never, createWorktreeCommits(cli)),
+      worktreeDiff(environment, { worktree, comparison, path }, sources, memory as never, createWorktreeCommits(cli)),
     diffCalls: () => cli.calls.filter(({ command }) => command === 'fileDiff').map(({ args }) => args)
   }
 }
@@ -104,6 +104,15 @@ describe('worktreeDiff: eine offene Änderung', () => {
     const { diff, diffCalls } = setup()
     expect(await diff('alt.txt', uncommitted, null)).toMatchObject({ ok: true, change: 'deleted' })
     expect(await diff('alt.txt', branch, null)).toEqual({ ok: false, reason: 'unlisted' })
+    expect(diffCalls()).toEqual([['/repo', 'HEAD', ['alt.txt']]])
+  })
+
+  it('ist die Umgebung ein Unterordner, läuft er im obersten Ordner: Ab dort nennt Git die Pfade', async () => {
+    const { diff, diffCalls, files } = setup({}, null, '/repo/sub')
+    files.links['/repo/.git'] = '/repo/.git'
+    files.starts['/repo/lose ö.txt'] = { text: 'neu\n', truncated: false }
+    expect(await diff('alt.txt', uncommitted, null)).toMatchObject({ ok: true })
+    expect(await diff('lose ö.txt', uncommitted, null)).toMatchObject({ ok: true, change: 'untracked' })
     expect(diffCalls()).toEqual([['/repo', 'HEAD', ['alt.txt']]])
   })
 

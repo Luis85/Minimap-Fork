@@ -7,15 +7,22 @@ import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
+import { trustedUserData, userTrust } from '@tests/unit/main/ipc/plugins/trusted-user-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
+
+/** Den Erweiterungen der Nutzerdaten ist vertraut; die Frage danach prüft `user-data-trust.test.ts` (erweiterungen/97). */
+let trusted: Awaited<ReturnType<typeof userTrust>>
+beforeAll(async () => {
+  trusted = await userTrust(absolutePath(resolve(places, 'nutzerdaten')))
+})
 
 const loader = (appVersion = '0.1.0') =>
   createUserExtensions({
@@ -23,12 +30,30 @@ const loader = (appVersion = '0.1.0') =>
     userFolder: absolutePath(resolve(places, 'nutzerdaten')),
     appVersion,
     reserved: ['inbox', 'canvas'],
-    data: jsonExtensions(fakeAppData(), { error: () => {} })
+    data: jsonExtensions(memoryAppData(trusted).appData, { error: () => {} })
   })
 
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
 
 describe('Orte und Vorrang (erweiterungen/10, Q16)', () => {
+  // `core.<name>` sind die Einstellungen des Kerns: Eine Erweiterung dieses Namens läse und setzte sie (erweiterungen/52).
+  it('eine Erweiterung namens `core` ist reserviert', async () => {
+    const manifest = { id: 'core', name: 'X', version: '1.0.0', minAppVersion: '0.1.0', messages: { en: {} } }
+    const extensions = createUserExtensions({
+      files: {
+        list: async () => [{ name: 'core', kind: 'folder' }] as never,
+        readText: async () => ({ text: JSON.stringify(manifest), version: '1' }) as never,
+        readBytes: async () => ({ reason: 'missing' })
+      },
+      userFolder: absolutePath('/nutzerdaten'),
+      appVersion: '0.1.0',
+      reserved: [],
+      data: jsonExtensions(memoryAppData().appData, { error: () => {} })
+    })
+    const state = { kind: 'failed', reason: 'reserved-id' }
+    expect(await extensions.list(absolutePath('/repo'))).toMatchObject([{ id: 'core', place: 'user', state }])
+  })
+
   it('liest Nutzerdaten und Ordner: Vorrang des Nutzers, reservierte IDs, Gründe als Wort', async () => {
     const listed = await loader().list(folder)
     expect(listed.map(({ id, place, state }) => ({ id, place, state }))).toEqual([
@@ -127,7 +152,9 @@ describe('Folge der bereiten Manifeste (erweiterungen/35)', () => {
         userFolder: absolutePath(join(temp, 'nutzerdaten')),
         appVersion: '0.1.0',
         reserved: [],
-        data: jsonExtensions(memoryAppData().appData, { error: () => {} })
+        data: jsonExtensions((await trustedUserData(absolutePath(join(temp, 'nutzerdaten')))).appData, {
+          error: () => {}
+        })
       })
       const asked = await extensions.list(environment)
       const hashes = Object.fromEntries(asked.flatMap(({ id, hash }) => (hash ? [[id, hash]] : [])))

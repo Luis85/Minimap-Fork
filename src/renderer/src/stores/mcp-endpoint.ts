@@ -31,6 +31,8 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
   const door = shallowRef<AgentDoorState>({ state: 'opening' })
   /** Bleibt im Speicher des Fensters; geht nie ins Protokoll. */
   const token = shallowRef<string | undefined>()
+  /** Die Datei des Tokens ist unlesbar: Es gilt keiner, bis der Mensch ihn erneuert (app-rahmen/143). */
+  const tokenUnreadable = shallowRef(false)
   /** Ein Ereignis, das vor der ersten Antwort kam, ist neuer als sie. */
   const heard = { state: false, monitor: false, door: false }
 
@@ -83,7 +85,9 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
 
   async function readToken(): Promise<void> {
     try {
-      token.value = (await api.mcpEndpoint.token()).token
+      const read = await api.mcpEndpoint.token()
+      tokenUnreadable.value = 'reason' in read
+      token.value = 'reason' in read ? undefined : read.token
     } catch (error) {
       reportError('Token lesen', error)
     }
@@ -126,6 +130,7 @@ export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
     state,
     monitor,
     token,
+    tokenUnreadable,
     door,
     follow,
     start: () => run('start'),

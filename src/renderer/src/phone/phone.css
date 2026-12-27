@@ -1,35 +1,14 @@
 /*
- * Was die Inhalte der Handyseite teilen: Knöpfe, Felder, Zeilen und Angaben. Tokens und Grundregeln kommen aus styles.css;
+ * Was die Inhalte der Handyseite teilen: Felder, Filter und Überschriften. Tokens und Grundregeln kommen aus styles.css;
  * Rahmen, Kopf, Inhalt und Fuß bringen ihre Stile selbst mit (`components/frame/`).
  */
-.remote {
-  --composer-target: 44px;
-}
-
-/* Fingerbreite Ziele und Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
-.remote :is(.button, .segmented > button) {
-  min-height: 44px;
-}
-
-.remote .button {
-  border-radius: var(--radius-round);
-}
-
-.remote .split-button > .main:not(:last-child) {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.remote .split-button > .split-arrow {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-
+/* Der Knopf der App zum Kopieren von Code (`CodeCopy.vue`) ist hier fingerbreit. */
 .remote .icon-button {
   width: 44px;
   height: 44px;
 }
 
+/* Fingerbreite Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
 .remote :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   min-height: 44px;
   font-size: var(--text-l);
@@ -46,24 +25,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.remote .button[aria-busy='true'] {
-  animation: busy 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes busy {
-  to {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .remote .button[aria-busy='true'] {
-    animation: none;
-  }
-}
-
-.remote :is(.button, .icon-button, .row-button, .tabs button):active:not(:disabled) {
-  filter: brightness(1.15);
+/*
+ * Dorthin geht der Fokus nur von der Seite aus, für Vorleser und die Tab-Taste (remote-control/258); ein Rahmen sähe wie
+ * ausgewählt aus. Knöpfe behalten ihren, auch die ruhenden Reiter mit `tabindex="-1"`.
+ */
+.remote [tabindex='-1']:not(button):focus {
+  outline: none;
 }
 
 /* Filter in einer Zeile, die seitlich rollt; der angeschnittene Knopf zeigt, dass es weitergeht. */
@@ -77,109 +44,10 @@
   scrollbar-width: none;
 }
 
-.remote .rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.remote .rows > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.remote .row-button {
-  display: block;
-  width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 11px 8px;
-  color: inherit;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-
-.remote .row-button:is(:hover, [aria-current]) {
-  background: var(--hover);
-}
-
-.remote .row-button:focus-visible {
-  outline-offset: -2px;
-}
-
-.remote .row-title {
-  display: -webkit-box;
-  overflow: hidden;
-  font-weight: 600;
-  font-size: var(--text-reader);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.remote .row-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-
-.remote .row-meta .age {
-  margin-left: auto;
-}
-
-/* Eine leise Angabe neben oder unter dem Eigentlichen. */
-.remote .quiet {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-m);
-  font-variant-numeric: tabular-nums;
-}
-
-.remote .bad {
-  color: var(--red);
-}
-
-/* Ein Zeichen mit seinem Wort. */
-.remote .word {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-
 .remote :where(h2) {
   margin: 22px 0 6px;
   font-size: var(--text-base);
   font-weight: 650;
-}
-
-.remote .empty {
-  margin: 48px 0;
-  color: var(--muted);
-  text-align: center;
-}
-
-.remote .facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 16px;
-  margin: 0;
-  font-size: var(--text-m);
-}
-
-.remote .facts dt {
-  color: var(--muted);
-}
-
-.remote .facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 /* Ein anderer Chat des Gesprächs, mitten im Verlauf. */

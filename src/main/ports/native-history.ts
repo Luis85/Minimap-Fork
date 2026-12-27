@@ -9,7 +9,7 @@ import { nativeIdea } from '../../shared/sessions/native-idea'
 import { parentLink } from '../../shared/sessions/native-team'
 import { compactionLog } from '../../shared/sessions/native-compaction'
 import { storedConversation } from '../../shared/contract/native'
-import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
+import { cwd, identifier, nativeReason, options } from '../../shared/sessions/native-values'
 import type { NativeReply } from './native-agent-provider'
 
 export const nativeHistoryEntry = v.strictObject({
@@ -18,6 +18,8 @@ export const nativeHistoryEntry = v.strictObject({
   ),
   verifiedDiffs: v.optional(v.fallback(v.optional(v.array(savedDiff)), undefined)),
   retainedThrough: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Letzte Wahl des Besitzers. Auch ein fremder Leselauf lässt sie stehen (E329). Gespeichert in einer eigenen Datei. */
+  ownerOptions: v.optional(options),
   mailTools: v.optional(v.literal(true)),
   /** Archiviert (native-agent-sessions/81); ohne Angabe oder bei ungültiger Angabe nicht. */
   archived: v.optional(v.fallback(v.optional(v.literal(true)), undefined)),
@@ -34,6 +36,8 @@ export const nativeHistoryEntry = v.strictObject({
   branch: v.optional(v.fallback(v.optional(nativeBranch), undefined)),
   /** „Alles erlauben“ (remote-control/57): gilt über Ende und Neustart, bis der Nutzer es zurücknimmt. */
   allowsAll: v.optional(v.fallback(v.optional(v.literal(true)), undefined)),
+  /** Der Lauf, in dem Minimap eine Rückfrage ablehnte, weil niemand mehr antworten konnte (remote-control/151). */
+  unanswered: v.optional(v.fallback(v.optional(identifier), undefined)),
   /** Der frühere Hauptchat seines Projekts (remote-control/29); heute ein Chat wie jeder in einem Baum. */
   main: v.optional(v.fallback(v.optional(v.literal(true)), undefined)),
   refusals: v.optional(v.array(v.strictObject({ commandId: identifier, reason: nativeReason }))),

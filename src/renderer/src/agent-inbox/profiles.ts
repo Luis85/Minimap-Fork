@@ -50,9 +50,10 @@ export function providerLimits(
   return capabilityProfile === 'full' ? [codexLimits.readsOutside, codexLimits.silentSandbox] : [noPdf]
 }
 
-/** Das Modell als Wort; die übrigen Anbieter nennen ihre Modelle selbst. */
+/** Das Modell als Wort. Ein fest eingetragenes heißt, wie es dasteht: Es folgt keinem Alias auf eine neuere Fassung. */
 export function modelName({ provider, model }: Pick<AgentProfile, 'provider' | 'model'>, t: ProfileMessages): string {
-  return namesOwnModels(provider) && model && model !== 'default' ? model : t.inboxProfile.models[modelChoice(model)]
+  const own = model && model !== 'default' && (namesOwnModels(provider) || model.startsWith('claude-'))
+  return own ? model : t.inboxProfile.models[modelChoice(model)]
 }
 
 export function profileProblem(reason: InboxDiagnostic['reason'], texts: ProfileMessages): string {

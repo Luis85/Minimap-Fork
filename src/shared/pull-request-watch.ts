@@ -3,6 +3,7 @@
  * die Kennungen der Ereignisse und der Stand des regelmäßigen Lesens.
  */
 import * as v from 'valibot'
+import type { AgentStream } from './agent-api/define-operation'
 import { payloadWord } from './contract/events/define'
 
 /** Die Nummer eines Pull Requests als Kennung: Eine Nutzlast trägt keine Zahl. */
@@ -18,6 +19,8 @@ export const labelName = v.pipe(payloadWord, v.maxLength(200), v.brand('LabelNam
 
 export const CHECK_RESULTS = ['passed', 'failed'] as const
 export const REVIEW_VERDICTS = ['approved', 'changes'] as const
+/** Ob, wer kommentiert, im Repository schreiben darf. */
+export const COMMENT_AUTHORS = ['writer', 'outsider'] as const
 
 /**
  * Warum das letzte Lesen scheiterte: ohne Netz, nicht angemeldet, Anfragegrenze, kein GitHub-Remote, sonst nicht
@@ -33,3 +36,12 @@ export const prWatchStateSchema = v.object({
   reason: v.exactOptional(v.picklist(PR_WATCH_REASONS))
 })
 export type PrWatchState = v.InferOutput<typeof prWatchStateSchema>
+
+/** Der Strom dazu, wie die Oberfläche ihn abonniert: Der Kern dort importiert die Erweiterung nicht. */
+export type PrWatchStream = AgentStream<
+  'pull-requests.watch-state',
+  v.StrictObjectSchema<Record<never, never>, undefined>,
+  typeof prWatchStateSchema,
+  typeof prWatchStateSchema,
+  never
+>

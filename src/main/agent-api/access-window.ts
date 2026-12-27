@@ -18,12 +18,13 @@ import {
   type AgentId,
   type ClientId
 } from '../../shared/agent-api/caller'
+import { storedLevels, type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import type { AccessRegister, PreGrantedAccess } from './access-register'
+import type { AccessRegister, GrantingRegister } from './access-register'
 
 interface WindowAccessParts {
-  register: Pick<AccessRegister, 'overview' | 'grant' | 'holdersIn'>
+  register: Pick<AccessRegister, 'overview' | 'holdersIn'> & Pick<GrantingRegister, 'grant'>
   /** Der Name eines Halters für die Oberfläche: bis Ticket 15 die Kennung. */
   nameOf: (holder: AccessHolder) => string
   preGranted: () => PreGrantedAccess
@@ -61,18 +62,21 @@ export function createWindowAccess(parts: WindowAccessParts) {
     const request = register.overview(environment).requests.find((one) => sameHolder(one.holder, input.holder))
     if (!request) return { reason: 'no-request' }
     if (!covers(request.level, input.level)) return { reason: 'above-request' }
-    register.grant(input.holder, environment, input.level, durationFor(input.level, input.duration))
-    return { ok: true }
+    return register.grant(
+      input.holder,
+      environment,
+      input.level,
+      durationFor(input.level, input.duration),
+      'window-card'
+    )
   }
 
-  /** Die gespeicherten Stufen der Umgebung je Halter. */
+  /** Die gespeicherten Stufen der Umgebung je Halter; bei zwei Schreibweisen des Ordners die höhere, denn sie gilt. */
   function storedIn(environment: AbsolutePath): Map<string, AccessLevel> {
-    const stored = new Map<string, AccessLevel>()
-    for (const [folder, byHolder] of Object.entries(parts.preGranted())) {
-      if (!sameFolder(folder, environment, platform)) continue
-      for (const [key, level] of Object.entries(byHolder)) stored.set(key, level)
-    }
-    return stored
+    const here = [...storedLevels(parts.preGranted(), platform).values()].filter((one) =>
+      sameFolder(one.environment, environment, platform)
+    )
+    return new Map(here.map(({ holder, level }) => [holder, level]))
   }
 
   /** Je Agent der Umgebung und je bekanntem Client eine Zeile; Agenten zuerst, dann nach Name. */

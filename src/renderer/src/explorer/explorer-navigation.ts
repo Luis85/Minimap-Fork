@@ -2,7 +2,7 @@
  * Tippsuche und Bild-Tasten im Datei-Baum, ohne Oberfläche. `FileExplorer.vue`
  * ruft sie nur auf und setzt das Ergebnis um.
  */
-import { visibleName } from '../terminal/mention'
+import { visibleName } from '../../../shared/search/visible-name'
 import { TypedWord } from '../terminal/typed-word'
 
 /** Was die Suche von einer Zeile des Baums wissen muss. */

@@ -35,7 +35,8 @@ Then per section, following the template's comment:
 - Lists the state determines (tickets with their stand, changed parts, checks) are rewritten from the state, not extended: `Änderungen` and `Prüfung` describe the head commit within the template's limits. Before you drop an older result, make sure it stands under `## Comments` of its ticket.
 - Check boxes are ticked only with evidence on the head commit: a green CI job, or a result recorded for that commit. A check you cannot see stays unticked.
 - `**Vorhaben:**` holds a title from `docs/ueberblick/roadmap.md` or `neben der Roadmap`; an empty one is proposed from the content and confirmed with the diff.
-- `Von Hand prüfen` or `Offen` with nothing to say gets `nichts`. Keep the template's HTML comments out of the result.
+- The block from `<!-- factory:start -->` to `<!-- factory:ende -->` belongs to the Delivery Manager (`factory`): keep it byte for byte, markers included, in its place. On a package PR (title `Paket <nn>:`) leave that prefix.
+- `Von Hand prüfen` or `Offen` with nothing to say gets `nichts`. Keep the template's own HTML comments out of the result.
 
 Done when: every section has its new text, each change has a reason, and someone who reads only the text above `## Tickets` can say what is built, for whom it is better and how success shows.
 

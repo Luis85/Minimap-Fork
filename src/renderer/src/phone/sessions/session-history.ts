@@ -10,8 +10,8 @@ export const KEPT_ENTRIES = 500
 
 export const endOf = ({ from, entries }: RemoteHistory): number => from + entries.length
 
-type Turns = RemoteHistory['turns']
-const joined = (before: Turns, after: Turns): Turns => (before || after) && [...(before ?? []), ...(after ?? [])]
+const joined = <T>(before: T[] | undefined, after: T[] | undefined): T[] | undefined =>
+  (before || after) && [...(before ?? []), ...(after ?? [])]
 
 /** Ob eine Frage noch offen ist, weiß nur das frische Ende. */
 function settled(entry: HistoryEntry): HistoryEntry {
@@ -32,6 +32,14 @@ export function withLatest(held: RemoteHistory, latest: RemoteHistory): RemoteHi
     turns: joined(
       held.turns?.filter(({ at }) => at <= latest.from),
       latest.turns
+    ),
+    pictures: joined(
+      held.pictures?.filter(({ at }) => at < latest.from),
+      latest.pictures
+    ),
+    pages: joined(
+      held.pages?.filter(({ at }) => at <= latest.from),
+      latest.pages
     )
   }
 }
@@ -43,6 +51,8 @@ export function withEarlier(held: RemoteHistory, page: RemoteHistory): RemoteHis
     ...held,
     from: page.from,
     entries: [...page.entries, ...held.entries],
-    turns: joined(page.turns, held.turns)
+    turns: joined(page.turns, held.turns),
+    pictures: joined(page.pictures, held.pictures),
+    pages: joined(page.pages, held.pages)
   }
 }

@@ -1,9 +1,10 @@
 /**
- * Was dieses Gerät sich merkt: das gewählte Projekt und womit ein neuer Chat auf diesem Gerät beginnt (remote-control/45). Im `localStorage` neben dem Zugang: Die Handyseite
+ * Was dieses Gerät sich merkt: das gewählte Projekt, die Ordnung der Chats und womit ein neuer Chat beginnt (remote-control/45). Im `localStorage` neben dem Zugang: Die Handyseite
  * hat keine App-Daten, und jedes Gerät hat seine eigenen Vorgaben. Es steht nur da, was der Nutzer selbst wählte.
  */
 import * as v from 'valibot'
 import { remoteProfile } from '../../../shared/remote'
+import { chatGroupings, chatSorts, usualOrder, type ChatOrder } from './sessions/session-groups'
 
 const startDefaults = v.object({
   provider: v.exactOptional(v.string()),
@@ -31,6 +32,30 @@ export function storeDefaults(value: StartDefaults): void {
     localStorage.setItem(KEY, JSON.stringify(value))
   } catch {
     // Behält der Browser nichts, gelten sie bis zum Neuladen.
+  }
+}
+
+/** Gruppierung und Sortierung der Chats (remote-control/96); was sich nicht lesen lässt, gilt wie nicht gewählt. */
+const ORDER = 'minimap-chat-order'
+const chatOrder = v.object({
+  group: v.fallback(v.picklist(chatGroupings), usualOrder().group),
+  sort: v.fallback(v.picklist(chatSorts), usualOrder().sort)
+})
+
+export function storedOrder(): ChatOrder {
+  try {
+    const read = v.safeParse(chatOrder, JSON.parse(localStorage.getItem(ORDER) ?? ''))
+    return read.success ? read.output : usualOrder()
+  } catch {
+    return usualOrder()
+  }
+}
+
+export function storeOrder(value: ChatOrder): void {
+  try {
+    localStorage.setItem(ORDER, JSON.stringify(value))
+  } catch {
+    // Behält der Browser nichts, gilt sie bis zum Neuladen.
   }
 }
 

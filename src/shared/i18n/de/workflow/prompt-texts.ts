@@ -42,6 +42,7 @@ export const promptTexts = {
     main: 'Chat vom Handy',
     branch: 'Zweig eines Chats',
     idea: 'Idee vom Handy',
+    wake: 'Geweckter Chat',
     assistant: 'Workflow-Assistent',
     commit: 'Commit-Vorschlag',
     'document-review': 'Dokument-Prüfung',

@@ -44,6 +44,17 @@ describe('foldDiff', () => {
     })
   })
 
+  it('klappt den Rest eines sehr langen Laufs von Änderungen ein, ohne eine Zeile zu verlieren (geteilte-domaene/11)', () => {
+    const { view, gaps } = foldDiff(lineDiff('', text(numbered(2_500))))
+    expect(view.hunks.map(({ lines }) => lines.length)).toEqual([1_000])
+    expect(gaps.map((gap) => gap.length)).toEqual([0, 1_500])
+    expect(gaps[1]?.[0]).toEqual({ kind: 'added', old: null, new: 1_001, text: 'z1001' })
+    // Zwischen zwei Läufen bleibt die Reihenfolge, auch hinter einer Lücke aus Änderungen.
+    const mixed = foldDiff(lineDiff(text(['a', 'k', 'z']), text([...numbered(1_200), 'k', 'x'])))
+    expect(mixed.gaps.map((gap) => gap.length)).toEqual([0, 201])
+    expect(mixed.view.hunks[1]?.lines.map(({ text: line }) => line)).toEqual(['k', 'z', 'x'])
+  })
+
   it('behält die Nummern der gefalteten Zeilen', () => {
     const { gaps } = foldDiff(lineDiff(text(numbered(8)), text([...numbered(7), 'x'])))
     expect(gaps[0]?.map((line) => [line.old, line.new])).toEqual([

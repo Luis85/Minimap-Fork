@@ -9,6 +9,7 @@ import { asTyped, MARKERS, messageLine, textOf, type Json } from '../../../share
 import { isRecord } from '../../../shared/util/as-object'
 import { readWholeLines } from './follow-lines'
 import { openQuestions } from './open-question'
+import { shownToolName } from '../../../shared/agent-api/session-tools'
 import { toolTarget } from '../../../shared/sessions/tool-target'
 
 /** Namen der Werkzeuge, die einen Subagent starten. */
@@ -25,7 +26,7 @@ function toolEntry(block: Json, cwd: string | undefined): ToolEntry | undefined 
   const label = [input['description'], kind].find((value): value is string => typeof value === 'string' && value !== '')
   if (subagent) return { kind: 'tool', name: label ?? block['name'], subagent }
   const target = toolTarget(input, cwd)
-  return { kind: 'tool', name: block['name'], subagent, ...(target ? { target } : {}) }
+  return { kind: 'tool', name: shownToolName(block['name'], input), subagent, ...(target ? { target } : {}) }
 }
 
 /** Sammelt den Verlauf Stück für Stück. Gedanken und Ergebnisse von Werkzeugen fehlen. */

@@ -1,27 +1,29 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests der offenen Projekte, gefiltert und sortiert, darunter die Branches ohne einen. Im Kopf, wie alt der Abgleich ist. */
+/** Das Backlog: die Pull Requests des gewählten Projekts, gefiltert und sortiert, darunter die Branches ohne einen. Darüber, wie alt der Abgleich ist. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { GitPullRequest, Lightbulb } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
+import { pullNeedsYou } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
+import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
-import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
-import { looseBranches, pullGroups, pullsIn } from '../../pulls/pull-list'
+import { isFiltered, looseBranches, pullGroups, pullsIn, unfiltered } from '../../pulls/pull-list'
 import BranchList from './BranchList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import NoProject from '../ui/NoProject.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import PullFilters from './PullFilters.vue'
 import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
-import SyncButton from './SyncButton.vue'
 import SyncProblems from './SyncProblems.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, backlog } = usePhone()
+const { navigation, opened, backlog, project } = usePhone()
 /**
  * Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. `syncing`: Der Abgleich, den jemand
  * hier verlangte, läuft.
@@ -32,8 +34,12 @@ const filter = computed({ get: () => backlog.filter.value, set: backlog.choose }
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
-useRowFocus(useTemplateRef('create'), () => createRow)
-const { project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
+const create = useTemplateRef<{ $el: HTMLElement }>('create')
+useRowFocus(
+  computed(() => create.value?.$el ?? null),
+  () => createRow
+)
+const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
 /** Nach Status in Gruppen, sonst eine Liste ohne Überschrift. */
@@ -42,66 +48,69 @@ const groups = computed(() => {
   return rows.value.length ? [{ lane: undefined, rows: rows.value }] : []
 })
 /** Branches haben weder Stufe noch CI: Wer danach filtert, sucht keine. */
-const branches = computed(() => {
-  const { lane, stage, ci } = filter.value
-  return lane || stage || ci ? [] : looseBranches(list.value?.branches ?? [], project.value)
-})
-const states = computed(() => list.value?.projects.filter(({ name }) => !project.value || name === project.value) ?? [])
+const loose = computed(() => looseBranches(list.value?.branches ?? [], project.value))
+const filtered = computed(() => isFiltered(filter.value))
+const branches = computed(() => (filtered.value ? [] : loose.value))
+const states = computed(() => list.value?.projects.filter(({ name }) => name === project.value) ?? [])
 /** Ohne jeden Abgleich ist offen, ob es welche gibt: Dann steht nur da, was im Weg ist. */
 const known = computed(() =>
   states.value.every(
     ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
   )
 )
-const nothing = computed(() => (all.value.length ? messages.value.pullRequests.noResults : t.value.pulls.empty))
+/** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
+const elsewhere = computed(
+  () => (list.value?.rows ?? []).filter((pull) => pull.project !== project.value && pullNeedsYou(pull)).length
+)
+/** Der Filter lässt nichts übrig, obwohl es etwas gibt. */
+const hidden = computed(() => filtered.value && all.value.length + loose.value.length > 0)
 </script>
 
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="t.tabs.pulls" root>
-        <PullSync v-if="list" :projects="states" />
+      <ScreenTop :title="chosen || t.tabs.pulls" root>
+        <span v-if="chosen">{{ t.tabs.pulls }}</span>
+        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
         <template #end>
-          <SyncButton v-if="list" :syncing="syncing" @click="backlog.sync" />
-          <button
+          <UButton
             ref="create"
-            type="button"
-            class="icon-button"
-            :aria-label="t.newIdea"
+            :icon="Lightbulb"
+            color="neutral"
+            variant="ghost"
             :disabled="!online"
             @click="navigation.go({ tab: 'pulls', form: true, idea: true })"
+            >{{ t.newIdea }}</UButton
           >
-            <AppIcon name="plus" />
-          </button>
         </template>
-      </ScreenHeader>
-      <PullFilters
-        v-if="list?.rows.length"
-        v-model:project="project"
-        v-model:filter="filter"
-        :rows="all"
-        :projects="names"
-      />
+      </ScreenTop>
+      <PullFilters v-if="list && (list.rows.length || filtered)" v-model:filter="filter" :rows="all" />
     </template>
-    <ScreenContent>
+    <ScreenContent :steady="list">
       <template v-if="list">
-        <SyncProblems :projects="states" :named="names.length > 1" />
+        <PullSync :projects="states" :syncing="syncing" @sync="backlog.sync" />
+        <SyncProblems :projects="states" />
         <NoProject v-if="!list.projects.length" />
-        <p v-else-if="!groups.length && known" class="empty">{{ nothing }}</p>
+        <ViewEmpty v-else-if="!groups.length && hidden" :icon="GitPullRequest" :title="messages.pullRequests.noResults">
+          <UButton color="neutral" variant="outline" @click="filter = unfiltered(filter)">{{
+            t.pulls.filter.clear
+          }}</UButton>
+        </ViewEmpty>
+        <ViewEmpty v-else-if="!groups.length && known" :icon="GitPullRequest" :title="t.pulls.empty" />
         <PullGroup
           v-for="group in groups"
           :key="group.lane ?? ''"
           :lane="group.lane"
           :rows="group.rows"
+          :within="project"
           :selected="selected"
           @open="navigation.go({ tab: 'pulls', pull: $event })"
         />
-        <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
+        <BranchList v-if="branches.length" :branches="branches" />
       </template>
-      <div v-else-if="failed" class="empty">
-        <p role="alert">{{ t.pulls.unread }}</p>
-        <button type="button" class="button" @click="backlog.refresh">{{ t.retry }}</button>
-      </div>
+      <ViewEmpty v-else-if="failed" role="alert" :icon="GitPullRequest" :title="t.pulls.unread">
+        <UButton color="neutral" variant="outline" @click="backlog.refresh">{{ t.retry }}</UButton>
+      </ViewEmpty>
       <LoadingState v-else />
     </ScreenContent>
   </ScreenView>

@@ -71,10 +71,21 @@ export const interactions: InteractionMessages = {
   request: 'Request',
   confirm: 'Confirm',
   field: (name, value) => `${name}: ${value}`,
+  dropped: {
+    heading: 'Not kept because the field name is not allowed:',
+    name: (name) => `“${name}”`,
+    more: 'and more'
+  },
   listed: (parts) => parts.join(' · '),
   sendOwn: 'Send own answer',
   cancel: 'Cancel',
   sent: 'Sent',
+  again: {
+    status: 'Run waiting',
+    waits:
+      'A run is waiting for a new answer. It receives the previous one again, and the session receives it as a correction.',
+    release: 'Release again'
+  },
   notSent: 'Not sent',
   outdated: 'Outdated',
   limitReached: 'Limit reached',

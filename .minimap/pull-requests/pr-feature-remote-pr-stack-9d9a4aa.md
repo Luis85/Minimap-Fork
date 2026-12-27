@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/remote-pr-stack"
-base: "feature/remote-backlog"
+base: "feature/idee-bis-backlog"
 worktree: ".claude/worktrees/feature-remote-pr-stack"
 created_at: "2026-12-26T11:44:20.105Z"
 updated_at: "2026-12-26T13:00:18.759Z"

@@ -10,6 +10,7 @@ import { closeInputSchema, createFrameSchema, INTERACTION_STATES, reviseInputSch
 import { TEMPLATE_GOALS, TEMPLATE_SCOPES } from './templates/template'
 import { DOC_PATHS } from './docs/paths'
 import { componentDefinitionSchema } from './components/definition'
+import { wholeRecord } from '../util/whole-record'
 
 /** Was list_templates und get_template lesen: Vorlagen (Standard) oder Definitionen eigener Komponenten (59). */
 const CATALOG_KINDS = ['template', 'component'] as const
@@ -76,7 +77,7 @@ export const interactionInputSchemas = {
     requestKey: requestKeySchema,
     id: localIdSchema,
     version: counterSchema,
-    data: v.optional(v.record(v.string(), v.unknown())),
+    data: v.optional(wholeRecord(v.string(), v.unknown())),
     waitMs: v.optional(waitMsSchema)
   }),
   get_docs: v.strictObject({ path: v.optional(v.picklist(DOC_PATHS)), majorVersion: v.optional(counterSchema) }),

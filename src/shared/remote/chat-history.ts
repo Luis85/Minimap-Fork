@@ -7,13 +7,20 @@ import { ideaTask } from '../prompts/idea'
 import type { PromptTextOf } from '../prompts/text-of'
 import type { HistoryEntry } from '../session'
 import { imageNameOf } from '../sessions/native-context'
+import type { MinimapItem } from '../sessions/minimap-item'
 import { toolTarget } from '../sessions/tool-target'
+import type { WokenBy } from '../sessions/woken-by'
 import { withoutFullPaths } from './history-page'
+
+/** Ein Anhang oder ein Eintrag aus Minimap; andere Arten schickt das Handy nicht. */
+type Reference = MinimapItem | { readonly kind: string; readonly name?: string }
+const isItem = (ref: Reference): ref is MinimapItem => ref.kind === 'minimap-item'
 
 interface Turn {
   prompt: string
   events: readonly NativeEvent[]
-  references?: readonly { readonly kind: string; readonly name?: string }[] | undefined
+  woken?: WokenBy[] | undefined
+  references?: readonly Reference[] | undefined
 }
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
 interface Item {
@@ -25,10 +32,11 @@ type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 const toolName = /^\w+_[\w-]+$/
 
 /** Name und Ziel eines Aufrufs, maskiert und gekürzt. Seine Ausgabe bleibt am Rechner. */
-function toolEntry({ action, exploration, target }: Tool, cwd: string): HistoryEntry {
+function toolEntry({ action, exploration, target, refusal }: Tool, cwd: string): HistoryEntry {
   const { nativeChat, nativeExecution } = messages()
   const word = exploration === 'search' ? nativeExecution.search : nativeChat.tool[action]
-  const entry = { kind: 'tool', name: word, subagent: false } as const
+  const note = refusal && { note: nativeChat.refusedBy(nativeChat.refusal[refusal]) }
+  const entry = { kind: 'tool', name: word, subagent: false, ...note } as const
   if (target === undefined) return entry
   if (action === 'other') return toolName.test(target) ? { ...entry, name: target } : entry
   if (action === 'command') {
@@ -42,8 +50,18 @@ function toolEntry({ action, exploration, target }: Tool, cwd: string): HistoryE
 /** Die Worte des Nutzers in einer ersten Nachricht, ohne was Minimap dahinter schrieb. */
 const taskOf = (prompt: string, text: PromptTextOf): string => ideaTask(handoverTask(prompt, text), text)
 
+/** Ein Aufruf und seine Einträge, je Datei einer. */
+interface Call extends Pick<Tool, 'action' | 'status'> {
+  entries: HistoryEntry[]
+  targets: Set<string | undefined>
+}
+
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
-function turnRows({ prompt, events, references = [] }: Turn, cwd: string, promptText: PromptTextOf): HistoryEntry[] {
+function turnRows(
+  { prompt, events, woken, references = [] }: Turn,
+  cwd: string,
+  promptText: PromptTextOf
+): { rows: HistoryEntry[]; calls: ReadonlyMap<string, Call> } {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
   function say(role: 'user' | 'assistant', text: string): void {
@@ -53,21 +71,26 @@ function turnRows({ prompt, events, references = [] }: Turn, cwd: string, prompt
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
   const files = references.flatMap((ref) =>
-    ref.kind === 'attachment' && ref.name !== undefined && imageNameOf(ref) === undefined ? [ref.name] : []
+    ref.kind === 'attachment' && 'name' in ref && ref.name !== undefined && imageNameOf(ref) === undefined
+      ? [ref.name]
+      : []
   )
+  const mentions = references.filter(isItem).map(({ item, id, title }) => ({ kind: item, id, title }))
   rows.push({
     kind: 'message',
     role: 'user',
-    text: taskOf(prompt, promptText),
+    text: woken ? prompt : taskOf(prompt, promptText),
+    ...(woken && { woken }),
     ...(images && { images }),
-    ...(files.length && { files })
+    ...(files.length && { files }),
+    ...(mentions.length && { mentions })
   })
-  const calls = new Map<string, { status: Tool['status']; entries: HistoryEntry[]; targets: Set<string | undefined> }>()
+  const calls = new Map<string, Call>()
   function use(tool: Tool): void {
-    const { actionId, status, target } = tool
+    const { actionId, action, status, target } = tool
     let call = calls.get(actionId)
     if (!call) {
-      call = { status, entries: [], targets: new Set() }
+      call = { action, status, entries: [], targets: new Set() }
       calls.set(actionId, call)
       rows.push(call.entries)
     }
@@ -86,24 +109,43 @@ function turnRows({ prompt, events, references = [] }: Turn, cwd: string, prompt
     if (event.kind === 'steered') say('user', event.text)
     if (event.kind === 'tool') use(event.tool)
   }
-  return rows.flat()
+  return { rows: rows.flat(), calls }
 }
 
 /**
  * Was aus einem Auftrag schon wurde: Ein laufender Chat liest das Handy mehrmals je Sekunde, seine früheren Aufträge
  * ändern sich dabei nicht. `texts`: die Texte der Sprache, in der es dasteht.
  */
-const known = new WeakMap<Turn, { events: number; texts: Messages; rows: HistoryEntry[] }>()
+const known = new WeakMap<Turn, { events: number; texts: Messages; said: ReturnType<typeof turnRows> }>()
+
+function turnSaid(turn: Turn, cwd: string, promptText: PromptTextOf): ReturnType<typeof turnRows> {
+  const texts = messages()
+  const events = turn.events.length
+  const before = known.get(turn)
+  if (before?.events === events && before.texts === texts) return before.said
+  const said = turnRows(turn, cwd, promptText)
+  known.set(turn, { events, texts, said })
+  return said
+}
 
 /** Aufträge, nachgereichte Nachrichten, Antworten und Werkzeuge. */
 export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryEntry[] {
-  const texts = messages()
-  return entry.conversation.history.flatMap((turn) => {
-    const events = turn.events.length
-    const before = known.get(turn)
-    if (before?.events === events && before.texts === texts) return before.rows
-    const rows = turnRows(turn, entry.cwd, promptText)
-    known.set(turn, { events, texts, rows })
-    return rows
-  })
+  return entry.conversation.history.flatMap((turn) => turnSaid(turn, entry.cwd, promptText).rows)
+}
+
+/**
+ * Die Einträge des Aufrufs, auf dessen Freigabe der Chat wartet (remote-control/235); dieselben Objekte wie im Verlauf. Fragt
+ * Minimap selbst, kennt die Anfrage den Aufruf nicht: Dann ist es der letzte eigene, der noch läuft.
+ */
+export function waitingCall(
+  { entry }: Item,
+  { kind, actionId }: { kind: string; actionId: string },
+  promptText: PromptTextOf
+): readonly HistoryEntry[] {
+  const turn = entry.conversation.history.at(-1)
+  if (!turn) return []
+  const { calls } = turnSaid(turn, entry.cwd, promptText)
+  const asked = calls.get(actionId)
+  if (asked || ['command', 'file', 'tool', 'question'].includes(kind)) return asked?.entries ?? []
+  return [...calls.values()].findLast(({ action, status }) => action === 'other' && status === 'running')?.entries ?? []
 }

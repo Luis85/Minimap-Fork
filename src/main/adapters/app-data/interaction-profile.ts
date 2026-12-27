@@ -34,7 +34,7 @@ export function jsonInteractions(
   platform: PathPlatform
 ): InteractionProfile {
   return {
-    questions: (sameEnvironment) => createInteractionStore(data, Date.now, sameEnvironment),
+    questions: (sameEnvironment, lives) => createInteractionStore(data, Date.now, sameEnvironment, lives),
     settings: watched(
       folderEntries(data, APP_FILES.interactionSettings, { platform, log, name: 'interaction-settings' })
     ),

@@ -4,14 +4,19 @@
  */
 import type { NativeDraft } from '../../shared/contract/native'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { WokenBy } from '../../shared/sessions/woken-by'
 import { withoutContext, type ContextGate } from '../work-contexts'
-import type { NativeSessions } from './native-sessions'
+import type { NativeConversation as Item } from './native-conversation'
 
-type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 /** Der Blick des eigenen Fensters für den Turn (agenten-zugriff/11), wie `item.start` ihn nimmt. */
 type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
 
 interface NativeStartOptions {
+  by?: string
+  /** Ein Folgeauftrag vom Gerät übernimmt das Profil ohne selbst eines zu wählen. */
+  profileSource?: 'device' | 'preserve'
+  onHandover?: () => void
+  checkReferences?: () => Promise<boolean>
   /** Der Grundkontext der Arbeitsstände; ohne geht der Auftrag, wie er ist. */
   gate?: ContextGate | undefined
   /** Ob der Auftrag noch gelten soll, zuletzt unmittelbar vor der Übergabe gefragt. */
@@ -23,23 +28,37 @@ interface NativeStartOptions {
   attended?: boolean
   /** Die Texte des Katalogs: Die erste Nachricht eines Chats im Gesprächsbaum sagt dem Agenten, was dieses Gespräch ist. */
   promptText?: PromptTextOf | undefined
+  /** Minimap weckt den Chat (remote-control/233): Das merkt sich der Auftrag. */
+  woken?: WokenBy[] | undefined
 }
 
 export async function startNative(
   item: Item,
   input: NativeDraft,
-  { gate, current, permission, glanceOf, attended = !input.after, promptText }: NativeStartOptions
+  {
+    gate,
+    current,
+    permission,
+    glanceOf,
+    attended = !input.after,
+    by = 'interactive',
+    profileSource,
+    onHandover,
+    checkReferences,
+    promptText,
+    woken
+  }: NativeStartOptions
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
   if ('reason' in prepared) return prepared
   const { branch, idea, conversation } = item.entry
   const opens = branch && !idea && conversation.history.length === 0
-  const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }) }
+  const draft = { ...prepared.draft, ...(opens && { frame: promptText?.('main.frame') }), ...(woken && { woken }) }
   // Sperrt erst der Arbeitsstand unmittelbar vor der Übergabe, ist das keine Frage des Rechteprofils.
   let locked = false
   const alive = async () => {
-    if (!current()) return false
+    if (!current() || (checkReferences && !(await checkReferences()))) return false
     locked = !(await prepared.allowed())
     return !locked
   }
@@ -50,8 +69,18 @@ export async function startNative(
   try {
     const handover = () => {
       handedOver = true
+      onHandover?.()
     }
-    reply = await item.start(draft, alive, attended, permission, handover, glanceOf?.(prepared.draft))
+    reply = await item.start(
+      draft,
+      alive,
+      attended,
+      permission,
+      handover,
+      glanceOf?.(prepared.draft),
+      by,
+      profileSource
+    )
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply
   } finally {

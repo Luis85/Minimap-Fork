@@ -3,6 +3,8 @@ export const nativeReferences = {
   worktree: 'This file belongs to another working folder. Select a file with @ here.',
   addBoth: 'Add file or choose skill',
   search: { files: 'Search files', skills: 'Search skills' },
+  /** Ein Eintrag aus Minimap, vom Handy angehängt. */
+  items: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'File' },
   files: 'Files',
   skills: 'Skills',
   add: 'Add file',

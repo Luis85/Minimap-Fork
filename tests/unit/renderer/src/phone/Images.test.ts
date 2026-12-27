@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RemoteOffer } from '@src/shared/remote'
-import { fakeComputer } from './fake-computer'
+import { fakeComputer, holdOrders } from './fake-computer'
 import { button, click, open, openTab, pairedPage, settle } from './phone-page'
 
 // happy-dom zeichnet nicht: Jedes Bild wird zu einer Adresse mit seinem Inhalt, „kaputt“ zu keiner.
@@ -50,7 +50,7 @@ async function chat(view: object = {}): Promise<VueWrapper> {
   return page
 }
 
-it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', async () => {
+it('schickt eingefügte Bilder mit und stellt sie zurück ins Feld, wenn sie nicht ankamen', async () => {
   const page = await chat()
   expect((await paste(page, [image('EINS'), image('ZWEI')])).defaultPrevented).toBe(true)
   expect(shown(page)).toEqual([url('EINS'), url('ZWEI')])
@@ -58,7 +58,11 @@ it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', a
   await click(page, 'Bild 1 entfernen')
   await page.get('textarea').setValue('Was ist das?')
   computer.state.refuse = 'busy'
+  const answers = holdOrders(computer)
   await page.get('form').trigger('submit')
+  await settle()
+  expect(shown(page)).toEqual([])
+  answers.release()
   await settle()
   expect(shown(page)).toEqual([url('ZWEI')])
   computer.state.refuse = undefined
@@ -77,7 +81,7 @@ it('schickt eingefügte Bilder mit und leert das Feld erst, wenn sie ankamen', a
 it('behält Bilder auf dem Weg zur Liste und zurück, je Chat', async () => {
   computer.add({ id: 'b', title: 'Anderer' }, { writable: true, images: true })
   const page = await chat()
-  const rows = () => page.findAll('.row-button')
+  const rows = () => page.findAll('[data-slot=row]')
   await click(page, 'Zurück')
   await rows()
     .find((row) => row.text().includes('Chat'))!
@@ -98,26 +102,46 @@ it('behält Bilder auf dem Weg zur Liste und zurück, je Chat', async () => {
   expect(shown(page)).toEqual([url('EINS')])
 })
 
-it('liest auf Knopfdruck die Zwischenablage, weil iOS dort kein „Einfügen“ anbietet', async () => {
-  const read = vi.fn(async () => [{ types: ['image/png'], getType: async () => image('KOPIE') }])
+const clip = (type: string, content: string) => ({ types: [type], getType: async () => new Blob([content], { type }) })
+const status = (page: VueWrapper) => page.get('.phone-composer > [role="status"]').text()
+
+it('liest auf Knopfdruck die Zwischenablage: ein Bild als Anhang, Text an der Schreibmarke', async () => {
+  const read = vi.fn(async () => [clip('image/png', 'KOPIE')])
   vi.spyOn(navigator.clipboard, 'read').mockImplementation(read as never)
+  const page = await chat()
+  const paste = async () => {
+    await click(page, 'Hinzufügen')
+    await click(page, 'Einfügen')
+  }
+  await paste()
+  expect(shown(page)).toEqual([url('KOPIE')])
+  expect(page.find('[role=menu]').exists()).toBe(false)
+  const { element } = page.get('textarea')
+  await page.get('textarea').setValue('Lies bitte')
+  element.setSelectionRange(5, 5)
+  read.mockResolvedValueOnce([clip('text/plain', 'das ')])
+  await paste()
+  expect([element.value, element.selectionStart]).toEqual(['Lies das bitte', 9])
+  read.mockResolvedValueOnce([])
+  await paste()
+  expect(status(page)).toBe('Nichts zum Einfügen.')
+})
+
+it('nimmt ein Nein von iOS hin und nennt nur einen gesperrten Zugriff', async () => {
+  vi.spyOn(navigator.clipboard, 'read').mockRejectedValue(new Error('verweigert'))
+  const query = vi.spyOn(navigator.permissions, 'query').mockRejectedValue(new TypeError('unbekannt'))
   const page = await chat()
   await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
-  expect(shown(page)).toEqual([url('KOPIE')])
-  expect(page.find('.ways').exists()).toBe(false)
-  read.mockResolvedValueOnce([{ types: ['text/plain'], getType: async () => image('') }])
+  expect(status(page)).toBe('')
+  query.mockResolvedValue({ state: 'denied' } as never)
   await click(page, 'Hinzufügen')
   await click(page, 'Einfügen')
-  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Bild in der Zwischenablage.')
-  read.mockRejectedValueOnce(new Error('verweigert'))
-  await click(page, 'Einfügen')
-  expect(page.get('.phone-composer > [role="status"]').text()).toBe('Kein Zugriff auf die Zwischenablage.')
+  expect(status(page)).toBe('Kein Zugriff auf die Zwischenablage.')
 })
 
 it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', async () => {
   const page = await chat()
-  await click(page, 'Hinzufügen')
   const input = page.get<HTMLInputElement>('input[type="file"]')
   const files = ['A', 'B', 'C', 'D', 'E', 'F'].map(image)
   Object.defineProperty(input.element, 'files', { value: files, configurable: true })
@@ -126,7 +150,10 @@ it('nimmt Fotos aus der Auswahl, höchstens fünf, und nennt ein unlesbares', as
   await settle()
   expect(shown(page)).toHaveLength(5)
   expect(page.text()).toContain('Höchstens 5 Anhänge.')
-  expect(button(page, 'Hinzufügen').attributes('disabled')).toBeDefined()
+  await click(page, 'Hinzufügen')
+  expect(button(page, 'Foto oder Datei').attributes('disabled')).toBeDefined()
+  expect(page.get('[role=menu]').text()).toContain('5 von 5 Anhängen')
+  await click(page, 'Hinzufügen')
   await click(page, 'Bild 1 entfernen')
   await paste(page, [image('kaputt')])
   expect(shown(page)).toHaveLength(4)
@@ -224,4 +251,44 @@ it('setzt den Fokus nach dem Entfernen auf das nächste Bild, nach dem letzten i
     if (left) expect(activeElement?.getAttribute('aria-label')).toBe(left)
     else expect(activeElement?.tagName).toBe('TEXTAREA')
   }
+})
+
+it('zeigt eine Nachricht mit Bild und Datei auch dann einmal, wenn der Verlauf vor der Antwort kommt', async () => {
+  const page = await chat()
+  await paste(page, [image('EINS'), new File(['a,b'], 'daten.csv', { type: 'text/csv' })])
+  await page.get('textarea').setValue('Was ist das?')
+  const answers = holdOrders(computer)
+  const request = '00000000-0000-4000-8000-000000000207'
+  vi.spyOn(crypto, 'randomUUID').mockReturnValue(request)
+  await page.get('form').trigger('submit')
+  await settle()
+  const own = () => page.findAll('.message.own')
+  expect(own()).toHaveLength(1)
+  expect(page.get('.pending').text()).toContain('daten.csv')
+  // Sie stehen an der Nachricht, wie ihr Text (remote-control/217).
+  expect(shown(page)).toEqual([])
+  computer.histories.set(ID, [{ kind: 'message', role: 'user', text: 'Was ist das?', images: 1, files: ['daten.csv'] }])
+  computer.arrived.set(ID, [request])
+  computer.changed()
+  await settle()
+  expect(own()).toHaveLength(1)
+  expect(page.find('.pending').exists()).toBe(false)
+  answers.release()
+  await settle()
+  expect(own()).toHaveLength(1)
+  expect(shown(page)).toEqual([])
+})
+
+it('schickt mit einem Daumen keine Anhänge des Entwurfs mit und lässt sie stehen', async () => {
+  computer.histories.set(ID, [
+    { kind: 'message', role: 'user', text: 'Los' },
+    { kind: 'message', role: 'assistant', text: 'Passt das?' }
+  ])
+  const page = await chat()
+  await paste(page, [image('EINS')])
+  await click(page, '„accepted“ senden')
+  const order = computer.sent.at(-1)?.body
+  expect(order).toMatchObject({ prompt: 'accepted' })
+  expect(order).not.toHaveProperty('images')
+  expect(shown(page)).toEqual([url('EINS')])
 })

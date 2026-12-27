@@ -5,7 +5,7 @@ import { agentBench, answer, ROOT } from './runtime-bench.testutil'
 
 /** Alles, was gerade ansteht, zu Ende bringen: Hier gibt es keine Zeitgeber, nur Promises. */
 const settle = async () => {
-  for (let turn = 0; turn < 200; turn++) await Promise.resolve()
+  for (let turn = 0; turn < 400; turn++) await Promise.resolve()
 }
 
 describe('Ein eigenes Profil des Projekts mit seiner Kennung', () => {

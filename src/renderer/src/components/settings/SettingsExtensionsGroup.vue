@@ -2,7 +2,7 @@
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen, am Ende (erweiterungen/07, Abnahme 06): verbindet die Liste
  * (`SettingsExtensions.vue`) mit dem Schalter und den Einstellungen der Erweiterungen (`use-extension-list.ts`), dazu
- * Vertrauen erfragen und zurücknehmen für den Ordner (erweiterungen/11), im abgesicherten Start die Zeile mit
+ * Vertrauen erfragen und zurücknehmen für den Ordner und die Nutzerdaten (erweiterungen/11, 97), im abgesicherten Start die Zeile mit
  * „Normal neu starten“ (erweiterungen/12) und „Neu laden“ einer Erweiterung im Entwicklungsordner (erweiterungen/13).
  * Den Entwicklermodus selbst bringt die Kern-Erweiterung „Erweiterungs-Entwicklung“ als Abschnitt unter ihrer Zeile
  * (erweiterungen/32); „Neue Erweiterung…“ klappt ihn über `expand` auf.
@@ -10,12 +10,23 @@
 import { useExtensionList } from '../../composables/use-extension-list'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import SettingsExtensions from '../extensions/SettingsExtensions.vue'
+import { useMessages } from '../../composables/use-i18n'
+import { useSettingsStore } from '../../stores/settings'
+import SettingRightsState from './SettingRightsState.vue'
 
-const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart, reload } = useExtensionList()
+const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart, reload, reloadWindow } =
+  useExtensionList()
 const page = useSettingsPageStore()
+const settings = useSettingsStore()
+const t = useMessages()
 </script>
 
 <template>
+  <SettingRightsState
+    v-if="settings.isUnreadable('pluginSwitches')"
+    source="strictest"
+    :effect="t.settingsPage.strictest.extensions"
+  />
   <SettingsExtensions
     :entries="entries"
     :origins="origins"
@@ -24,6 +35,7 @@ const page = useSettingsPageStore()
     @toggle="toggle"
     @setting="setting"
     @reload="reload"
+    @reload-window="reloadWindow"
     @trust="trust"
     @revoke-trust="revokeTrust"
     @restart="restart"

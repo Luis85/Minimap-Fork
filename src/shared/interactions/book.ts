@@ -13,6 +13,7 @@ import {
   closeInteraction,
   openInteraction,
   readCloseRequest,
+  readContent,
   readCreateRequest,
   readRevisionRequest,
   revisedContent,
@@ -21,6 +22,7 @@ import {
   type Interaction,
   type Owner
 } from './interaction'
+import { quickNewProblem } from './quick/read'
 import { refuse, type Refusal } from './reasons'
 import {
   EMPTY_LEDGER,
@@ -118,6 +120,27 @@ function once(
   return { book: { ...storeInteraction(book, changed), requests }, interaction: changed, repeated: false }
 }
 
+type ReadRequest = Exclude<ReturnType<typeof readCreateRequest> | ReturnType<typeof readRevisionRequest>, Refusal>
+
+/** Ob dieser Schlüssel schon mit genau diesen Nutzdaten gemerkt ist. */
+function isRepeat(book: InteractionBook, scope: RequestScope, request: ReadRequest): boolean {
+  const found = lookupRequest(book.requests, scope, request.requestKey, requestFingerprint({ ...request }))
+  return !('reason' in found) && found.kind === 'repeat'
+}
+
+/**
+ * Was der Inhalt nur als neue Fassung verletzt (82). Eine Wiederholung bringt keine neue: Ihr Inhalt ist schon
+ * gespeichert, auch wenn er aus der Zeit vor der Regel stammt.
+ */
+function newProblem(
+  book: InteractionBook,
+  scope: RequestScope,
+  request: ReadRequest
+): Refusal<'invalid_input'> | undefined {
+  const problem = request.content && quickNewProblem(request.content)
+  return problem && !isRepeat(book, scope, request) ? problem : undefined
+}
+
 interface CreateContext {
   now: number
   /** Erzeugt die ID einer neuen Interaktion; nur bei einer echten Anlage aufgerufen. */
@@ -131,9 +154,12 @@ export function createInBook(
   raw: unknown,
   { now, newId }: CreateContext
 ): (Written & { waitMs: number }) | Refusal {
-  const request = readCreateRequest(raw)
+  const request = readCreateRequest(raw, readContent)
   if ('reason' in request) return request
-  const result = once(book, { ...caller, tool: 'create_interaction' }, { ...request }, () => {
+  const scope = { ...caller, tool: 'create_interaction' } as const
+  const problem = newProblem(book, scope, request)
+  if (problem) return problem
+  const result = once(book, scope, { ...request }, () => {
     const stale = staleExpiry(request, now)
     if (stale) return stale
     const id = newId()
@@ -144,11 +170,14 @@ export function createInBook(
 
 /** update_interaction mit vollständigem Inhalt oder Teilersetzungen (Ticket 17) und Idempotenz. */
 export function reviseInBook(book: InteractionBook, caller: Owner, raw: unknown, now: number): Written | Refusal {
-  const request = readRevisionRequest(raw)
+  const request = readRevisionRequest(raw, readContent)
   if ('reason' in request) return request
+  const scope = { ...caller, tool: 'update_interaction' } as const
+  const problem = newProblem(book, scope, request)
+  if (problem) return problem
   const interaction = ownInteraction(book, caller, request.interactionId)
   if ('reason' in interaction) return interaction
-  return once(book, { ...caller, tool: 'update_interaction' }, { ...request }, () => {
+  return once(book, scope, { ...request }, () => {
     // Teilersetzungen (Ticket 17) entstehen am Inhalt der gezeigten Fassung und werden dann wie ein ganzer geprüft.
     const next = revisedContent(interaction, request)
     return 'reason' in next ? next : reviseInteraction(interaction, { ...request, content: next.content }, now)
@@ -184,8 +213,7 @@ export function repeatsInBook(
   tool: 'create_interaction' | 'update_interaction',
   raw: unknown
 ): boolean {
-  const request = tool === 'create_interaction' ? readCreateRequest(raw) : readRevisionRequest(raw)
-  if ('reason' in request) return false
-  const found = lookupRequest(book.requests, { ...scope, tool }, request.requestKey, requestFingerprint({ ...request }))
-  return !('reason' in found) && found.kind === 'repeat'
+  const read = tool === 'create_interaction' ? readCreateRequest : readRevisionRequest
+  const request = read(raw, readContent)
+  return !('reason' in request) && isRepeat(book, { ...scope, tool }, request)
 }

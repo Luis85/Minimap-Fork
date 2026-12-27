@@ -13,6 +13,7 @@ import {
   kindOf,
   quizContentProblem,
   quizContentSchema,
+  quizKeyProblem,
   quizModelOf,
   QUIZ_TASK_KINDS,
   type QuizContent
@@ -96,6 +97,7 @@ export const quizType: QuickType<'quiz', QuizContent> = {
   type: 'quiz',
   content: quizContentSchema,
   rules: quizContentProblem,
+  newRules: quizKeyProblem,
   title: (content) => content.title,
   // Ein Quiz hat keine Antwort an den Agenten; ein Ergebnis teilt erst 29 als `quiz_result`.
   checkAnswer: (_content, _payload, base) => breach(base, 'invalid_value'),

@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import type { PullRequest } from '@src/shared/pull-requests'
@@ -48,6 +50,37 @@ async function setup() {
 }
 
 describe('Pull Requests mit echtem Git', () => {
+  it('der lokale Stand ändert sich mit jedem Commit, einer offenen Änderung, einem Push und origin, sonst nicht', async () => {
+    const r = await setup()
+    try {
+      const stand = async () => {
+        const found = await r.port.stand!(r.cwd, pr)
+        if ('reason' in found) throw Error(found.reason)
+        return found.value
+      }
+      const keys = [(await stand()).key]
+      expect((await stand()).key).toBe(keys[0])
+      const step = async (...args: string[]) => {
+        await r.git(args)
+        keys.push((await stand()).key)
+      }
+      await step('commit', '--allow-empty', '-qm', 'Neu')
+      await step('update-ref', 'refs/heads/main', 'HEAD')
+      await step('update-ref', 'refs/remotes/origin/feature/topic', 'HEAD')
+      await step('remote', 'add', 'origin', 'https://github.com/a/b.git')
+      await writeFile(join(r.cwd, 'offen.txt'), 'neu')
+      const last = await stand()
+      expect(new Set([...keys, last.key]).size).toBe(6)
+      expect(last.compared).toMatchObject({ value: { dirty: true } })
+      // Der gelesene Vergleich gilt; ein zweites Mal liest es ihn nicht.
+      await r.git(['commit', '--allow-empty', '-qm', 'Danach'])
+      const head = 'value' in last.compared! ? last.compared.value.head : ''
+      expect(await r.port.inspect(r.cwd, pr, undefined, last)).toMatchObject({ value: { head, dirty: true } })
+    } finally {
+      await r.dispose()
+    }
+  })
+
   it('prüft gesperrte Arbeitskopien und schlägt eine Übernahme erst bei echter Abstammung vor', async () => {
     const r = await setup()
     try {

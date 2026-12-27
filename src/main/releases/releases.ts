@@ -17,7 +17,6 @@ import { lineDiff } from '../../shared/util/line-diff'
 import { createSerially } from '../../shared/util/serially'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Connection } from '../ports/connection'
-import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 import { planFolder } from './folder'
 import { ReleasesOfWindow, type ReleaseWatchParts } from './watch'
@@ -25,8 +24,6 @@ import { ReleasesOfWindow, type ReleaseWatchParts } from './watch'
 interface ReleaseParts extends ReleaseWatchParts {
   files: Pick<EnvironmentFiles, 'list' | 'readText' | 'resolve' | 'kind' | 'update' | 'createExclusive' | 'makeFolder'>
   scopeOf: ScopeOf
-  /** Meldet, welchen Basisordner das Board eines Fensters zeigt (`board.watch.onSnapshot`). */
-  onBoard(listener: (environment: AbsolutePath, connection: Connection, board: { root: string }) => void): Disposable
 }
 
 type WriteRefusal = Refused<ReleaseWriteReason>
@@ -70,9 +67,6 @@ export function createReleases(parts: ReleaseParts) {
       windows.all().forEach((window: ReleasesOfWindow) => window.written(environment))
     }
   }
-  const board = parts.onBoard((environment, connection, { root }) =>
-    windows.find(scopeOf(connection))?.rootShown(environment, root)
-  )
 
   /** Der gelesene Text einer Datei, wenn sie noch den Stand der Änderung hat. */
   async function currentText(
@@ -201,7 +195,6 @@ export function createReleases(parts: ReleaseParts) {
       }),
 
     dispose(): void {
-      board.dispose()
       windows.dispose()
     }
   }

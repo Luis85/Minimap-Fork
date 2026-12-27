@@ -1,0 +1,8 @@
+{
+  "id": "wetter",
+  "name": "Wetter",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "settings": { "laut": { "kind": "toggle", "scope": "app", "default": false, "title": "title", "visible": { "when": { "key": "core.mcpServerInbox", "equals": true } } } },
+  "messages": { "en": { "title": "Title" } }
+}

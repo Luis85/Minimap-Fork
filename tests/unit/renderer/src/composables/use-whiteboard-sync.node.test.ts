@@ -93,6 +93,15 @@ describe('useWhiteboardSync: Board der Bibliothek und Hauptprozess (whiteboard-c
     expect(removed).toHaveBeenCalled()
   })
 
+  it.each([true, false])('sagt dem Kern ohne Rückfrage, ob das Board Ungespeichertes hat: %s (E263)', (unsaved) => {
+    const add = vi.spyOn(useEditingStore(), 'addLeaveCheck')
+    const { sync, leave } = setup('project', unsaved)
+    sync.start()
+    expect(add.mock.calls.at(-1)![1]()).toBe(unsaved)
+    expect(leave.confirmLeave).not.toHaveBeenCalled()
+    sync.stop()
+  })
+
   it('meldet beim Stopp alles ab und schließt die Canvas', () => {
     const { sync, leave } = setup()
     sync.start()

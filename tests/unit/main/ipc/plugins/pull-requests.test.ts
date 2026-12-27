@@ -17,11 +17,13 @@ function setUp(environment: { sandbox?: true } | null) {
     files: {},
     prProfile: {},
     workflows: {},
+    opener: { openEnvironments: () => [] },
+    chatWakes: { onSaved: () => ({ dispose: () => {} }) },
     workContexts: { projectId: async () => ({ value: 'projekt' }) },
     board: {},
     boardConfig: {},
     ports: { pullRequestGit: {}, prPersonalGit: { once } },
-    autopilot: { touch: vi.fn() },
+    ...{ agentGate: {}, scopes: {}, autopilot: { touch: vi.fn() } },
     registry: { environmentOf: () => environment && { path: absolutePath('/box'), name: 'box', ...environment } }
   }
   const { call } = routeHarness(

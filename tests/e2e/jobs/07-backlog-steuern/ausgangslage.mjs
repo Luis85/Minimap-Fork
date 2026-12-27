@@ -320,6 +320,8 @@ export function usePackageRepo(startPage) {
     directory = await realpath(await mkdtemp(join(e2eRoot, 'paket-')))
     target = join(directory, 'Lieferprojekt')
     await mkdir(join(target, '.git'), { recursive: true })
+    // Wie echtes Git: Ohne HEAD gälte der Ordner für die Inbox dauerhaft als gesperrt.
+    await writeFile(join(target, '.git', 'HEAD'), 'ref: refs/heads/main\n')
     await cp(scratch, join(target, '.scratch'), { recursive: true })
     await writeFile(
       answersFile,

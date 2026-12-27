@@ -15,12 +15,14 @@ defineSlots<{ title(): unknown; default(): unknown }>()
 .ask-card {
   margin-top: 16px;
   padding: 14px;
-  background: var(--amber-bg);
-  border: 1px solid var(--amber-line);
-  border-radius: var(--radius-l);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 
 h2 {
   margin: 0;
+  color: var(--amber);
+  font-size: var(--text-m);
 }
 </style>

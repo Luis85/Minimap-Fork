@@ -1,4 +1,6 @@
-import { remoteInfo, remoteLaunching, remotePending, remoteSettings, remoteUnsaved } from '../remote'
+import { devicesActivity } from '../agent-api/operations/manage-paired-devices'
+import { operationRequest } from './operation-request'
+import { remoteInfo, remoteLaunching, remoteStock, remoteSettings, remoteUnsaved } from '../remote/settings'
 import { verificationRequest, verificationOutcome } from '../sessions/native-verification'
 import * as v from 'valibot'
 import {
@@ -34,6 +36,7 @@ import {
   sequence,
   nativeSessionId as sessionId
 } from '../sessions/native-values'
+import { wokenList } from '../sessions/woken-by'
 import { sessionList } from './sessions'
 import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
@@ -70,6 +73,8 @@ const historyOf = (item?: typeof storedNativeEvent) =>
       submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
       promptPrefix: v.optional(nativeMessage.prompt),
+      /** Kein Mensch schrieb ihn: Minimap weckte den Chat (remote-control/233). */
+      woken: v.optional(v.fallback(v.optional(wokenList), undefined)),
       prompt: nativeMessage.prompt,
       references: v.optional(nativeMessage.references),
       events: eventList(true, item)
@@ -117,6 +122,7 @@ const draft = v.strictObject({
 export type NativeDraft = v.InferOutput<typeof draft>
 
 export const native = {
+  deviceActivity: operationRequest(devicesActivity),
   remote: request('native.remote', {
     in: remoteSettings,
     out: v.union([
@@ -124,9 +130,18 @@ export const native = {
       remoteUnsaved,
       /** `right-not-granted`: Ein Recht ließ sich nicht speichern und gilt nicht; die Freigabe läuft weiter. */
       v.strictObject({
-        ...remotePending,
+        ...remoteStock,
         ...remoteLaunching,
-        reason: v.picklist(['certificate', 'network', 'unbuilt', 'unavailable', 'off', 'right-not-granted'])
+        reason: v.picklist([
+          'certificate',
+          'certificate-changed',
+          'certificate-not-saved',
+          'network',
+          'unbuilt',
+          'unavailable',
+          'off',
+          'right-not-granted'
+        ])
       })
     ])
   }),
@@ -192,7 +207,10 @@ export const native = {
     }),
     out: current
   }),
-  resume: request('native.resume', { in: sessionId, out: current }),
+  resume: request('native.resume', {
+    in: v.union([sessionId, v.strictObject({ sessionId, confirmLost: v.literal(true) })]),
+    out: current
+  }),
   /** Setzt mit der Anmeldung fort, die das Konto jetzt hat; nur auf Klick (mehrere-konten/20, D22). */
   acceptLogin: request('native.accept-login', { in: sessionId, out: current }),
   start: request('native.start', { in: draft, out: current }),
@@ -245,6 +263,14 @@ export const native = {
     reads: true
   }),
   unsubscribe: message('native.unsubscribe', { in: sessionId, reads: true }),
-  resynced: event('native.resynced', nativeSnapshot, { key: 'sessionId', role: 'state' }),
+  resynced: event(
+    'native.resynced',
+    v.union([
+      nativeSnapshot,
+      v.strictObject({ sessionId, disconnected: v.literal(true) }),
+      v.strictObject({ sessionId, reload: v.literal(true) })
+    ]),
+    { key: 'sessionId', role: 'state' }
+  ),
   updated: event('native.updated', nativeEvent, { key: 'sessionId', role: 'stream' })
 }

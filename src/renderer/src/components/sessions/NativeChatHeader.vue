@@ -87,7 +87,13 @@ function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
 </script>
 <template>
   <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="menu?.openAt($event)">
-    <NativeChatIdentity :session-id="sessionId" :title="title" :status="status" :provider-id="snapshot?.providerId" />
+    <NativeChatIdentity
+      :unclear="status === 'ended' && !!session?.unclear"
+      :session-id="sessionId"
+      :title="title"
+      :status="status"
+      :provider-id="snapshot?.providerId"
+    />
     <NativeChatOrigin :session="session" />
     <slot />
     <NativeContext

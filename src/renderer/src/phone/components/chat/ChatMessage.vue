@@ -1,42 +1,74 @@
 <script setup lang="ts">
 /** Eine Nachricht wie im Chat der App: Antworten als Markdown, deine Aufträge (ohne `author`) rechts im Wortlaut. */
 import { FileText, Image } from '@lucide/vue'
+import type { SentMention } from '../../mentions-store'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
+import SentImage from './SentImage.vue'
+import SentMentions from '../mentions/SentMentions.vue'
 
 defineProps<{
   text: string
   author?: string | undefined
   /** Eine weitere Antwort desselben Agenten: Der Name ist nur noch vorgelesen. */
   follows?: boolean
-  /** Ein fertiges Ergebnis; es lässt sich im Ganzen kopieren. */
-  copyable?: boolean
+  /** Der Agent schreibt noch daran; kopieren lässt sie sich erst danach. */
+  grows?: boolean
+  /** Das Ergebnis eines Auftrags: Darunter steht, was noch damit geht. */
+  closes?: boolean
   /** Dein Text ist noch unterwegs. */
   pending?: boolean
+  /** Sie wartet auf das Ende des Laufs. */
+  waits?: boolean
   /** So viele Bilder trägt deine Nachricht. */
   images?: number | undefined
+  /** Der Chat und der Auftrag, unter denen der Rechner sie zeigen kann. */
+  sent?: { session: string; turn: string } | undefined
+  /** Die Bilder selbst, solange die Nachricht unterwegs ist. */
+  previews?: readonly string[] | undefined
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
+  /** Ihre Einträge aus Minimap. */
+  mentions?: readonly SentMention[] | undefined
+  /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
+  recorded?: boolean
 }>()
-/** Was mit einer fertigen Antwort noch geht. */
+/** Was mit einem Ergebnis noch geht. */
 defineSlots<{ default?(): unknown }>()
 const t = useRemoteText()
 </script>
 
 <template>
-  <div class="message" :class="{ own: !author, follows, pending }">
+  <div class="message" :class="{ own: !author, follows, pending, waits }">
     <h2 class="author" :class="{ 'visually-hidden': !author || follows }">{{ author ?? t.you }}</h2>
-    <MessageText v-if="author" :text="text" :copyable="copyable" />
+    <div v-if="author" class="body">
+      <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
+      <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
+      <span v-else class="beside place" />
+      <MessageText :text="text" :grows="grows" />
+    </div>
     <p v-else class="text">{{ text }}</p>
-    <span v-if="images" class="quiet images"
+    <div v-if="sent && images" class="pictures">
+      <SentImage
+        v-for="nth in images"
+        :key="nth"
+        :session="sent.session"
+        :picture="{ turn: sent.turn, index: nth - 1, count: images }"
+      />
+    </div>
+    <div v-else-if="previews?.length" class="pictures" role="img" :aria-label="t.images.attached(previews.length)">
+      <img v-for="(preview, nth) in previews" :key="nth" :src="preview" alt="" />
+    </div>
+    <span v-else-if="images" class="images text-muted"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
-    <span v-for="name in files" :key="name" class="quiet images"
+    <span v-for="name in files" :key="name" class="images text-muted"
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
-    <span v-if="pending" class="quiet sending">{{ t.sending }}</span>
-    <div v-if="author && copyable" class="more"><CopyAnswer :text="text" /><slot /></div>
+    <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
+    <CopyAnswer v-if="!author" class="under" :text="text" bare />
+    <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
 
@@ -59,20 +91,62 @@ const t = useRemoteText()
   font-weight: 650;
 }
 
+/* Fingerbreit neben der ersten Zeile; der Rand nimmt der Nachricht die zusätzliche Höhe wieder. */
+.body .beside {
+  float: right;
+  margin: -10px -8px -9px 0;
+}
+
+.place {
+  width: 44px;
+  height: 44px;
+}
+
 .own .text {
-  justify-self: end;
   min-width: 0;
   font-size: var(--text-reader);
   line-height: 1.6;
   overflow-wrap: anywhere;
   box-sizing: border-box;
-  max-width: 86%;
+  justify-self: end;
+  /* Links bleibt Luft: So ist auch ein langer Auftrag als eigener zu erkennen. */
+  max-width: calc(100% - 40px);
   margin: 0;
-  padding: 8px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
+  padding: 10px 16px;
+  background: var(--hover);
+  border: 1px solid transparent;
+  border-radius: 16px 16px 6px;
   white-space: pre-wrap;
+}
+
+/* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */
+.waits .text {
+  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--field-line);
+}
+
+/* Eine Vorschau unterwegs ist so groß wie die spätere (`SentImage.vue`). */
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.pictures > img {
+  box-sizing: border-box;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+}
+
+/* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
+.under {
+  justify-self: end;
+  margin: -4px -14px -20px 0;
 }
 
 /* Fingerbreit, aber ohne die Lücke zur nächsten Nachricht zu vergrößern. */
@@ -83,16 +157,32 @@ const t = useRemoteText()
   margin: -4px 0 -14px -8px;
 }
 
+/* Wird die Reihe eng, bleiben die Zeichen; die Wörter hören dann nur Vorleser. */
+@container (max-width: 340px) {
+  .more :deep(.word) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@container (max-width: 440px) {
+  .more:has(:deep([data-slot='page-mark'])) :deep(.word) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 .images {
   overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  justify-self: end;
-  font-size: var(--text-s);
-}
-
-.sending {
   justify-self: end;
   font-size: var(--text-s);
 }

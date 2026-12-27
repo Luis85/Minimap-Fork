@@ -123,11 +123,17 @@ export function createManagedInbox(parts: Parts) {
   }
 
   async function execute(run: Run, start: Start): Promise<TurnOutcome> {
-    try {
-      return (await parts.lease(run.input.session.id, () => launch(run, start))) ?? refused
-    } catch {
-      return { reason: 'unclear' }
+    let started = false
+    const begin: Start = (input) => {
+      started = true
+      return start(input)
     }
+    const outcome = await parts
+      .lease(run.input.session.id, () => launch(run, begin))
+      .catch(() => ({ reason: 'unclear' }) as const)
+    // Der Abbruch kam vor dem Anbieter: Das ist keine verweigerte Berechtigung und kein unklares Ende.
+    if (run.signal.aborted && !started) return { reason: 'canceled' }
+    return outcome ?? refused
   }
 
   async function handle(peer: Peer, request: ToolCall) {

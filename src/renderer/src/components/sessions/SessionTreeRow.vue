@@ -65,6 +65,7 @@ const providerId = computed(() => {
 })
 const statusWord = computed(() => {
   const row = node.value
+  if (row.kind === 'session' && row.session.unclear) return t.value.status.unclearSession
   if (row.kind === 'session') return sessionStatusWord(row.session.status) || t.value.providerSettings.unknown
   if (row.kind !== 'shell' || !providerId.value) return ''
   return row.shell.ended ? t.value.environment.shell.ended : t.value.environment.shell.agentOpen

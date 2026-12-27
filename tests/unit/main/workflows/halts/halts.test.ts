@@ -182,7 +182,7 @@ describe('Fortsetzen', () => {
     const context = await working()
     await context.halt()
     const { runId, checkpoints } = context.run()
-    await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length }, context.page)
+    await context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length })
     expect(context.sessions.wake).toHaveBeenCalledTimes(1)
     expect(context.state()?.status).toBe('waiting')
   })
@@ -221,7 +221,7 @@ describe('Fortsetzen', () => {
   it('weckt nie, was ein Mensch pausierte', async () => {
     const context = await working()
     const { runId, checkpoints } = context.run()
-    await context.monitor.control({ kind: 'pause', runId, sequence: checkpoints.length }, context.page)
+    await context.monitor.control({ kind: 'pause', runId, sequence: checkpoints.length })
     expect(await context.halt()).toEqual({ reason: 'paused' })
     expect(await context.resume()).toEqual({ reason: 'not-halted' })
     context.reopen()
@@ -265,11 +265,28 @@ describe('Fortsetzen', () => {
     context.world.now += MINUTE
     expect(await context.resume()).toEqual({ state: 'resumed' })
   })
+  it('ohne Fenster löst „Fortsetzen“ nur einen Halt, für den keine Session zu wecken ist (workflow-board/91)', async () => {
+    const byHand = async (context: ReturnType<typeof haltHarness>) => {
+      await context.halt()
+      context.world.shown = false
+      const { runId, checkpoints } = context.run()
+      return context.monitor.control({ kind: 'resume', runId, sequence: checkpoints.length })
+    }
+    const asleep = await working()
+    expect(await byHand(asleep)).toEqual({ reason: 'unavailable' })
+    expect(asleep.sessions.wake).not.toHaveBeenCalled()
+    expect(asleep.monitor.halts.list()).toMatchObject([{ sessions: ['s1'] }])
+    const timed = haltHarness(join(directory, 'zweite'), [timerNode, promptNode()])
+    await timed.begin(0)
+    await timed.waits()
+    expect(await byHand(timed)).toEqual({ runId: timed.run().runId })
+    expect(timed.monitor.halts.list()).toEqual([])
+  })
   it('weckt nichts mehr, wenn der Lauf im Halt beendet wurde', async () => {
     const context = await working()
     await context.halt()
     const { runId, checkpoints } = context.run()
-    await context.monitor.control({ kind: 'stop', runId, sequence: checkpoints.length }, context.page)
+    await context.monitor.control({ kind: 'stop', runId, sequence: checkpoints.length })
     expect(context.monitor.halts.list()).toEqual([])
     expect(await context.resume()).toEqual({ reason: 'not-halted' })
     expect(context.sessions.wake).not.toHaveBeenCalled()

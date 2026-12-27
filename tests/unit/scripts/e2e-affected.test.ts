@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AREAS,
   CI_PARTS,
+  LONGEST_PART_SECONDS,
   CI_PART_SECONDS,
   affectedSpecs,
   ciSelection,
@@ -81,7 +82,8 @@ describe('affectedSpecs', () => {
     ['src/renderer/src/components/browser/StudioView.vue', browser],
     ['src/renderer/src/phone/components/sessions/SessionList.vue', ['jobs/18-']],
     ['src/renderer/src/components/sessions/RemoteControl.vue', ['jobs/18-']],
-    ['src/main/remote-control/starts.ts', ['jobs/18-']],
+    ['src/main/device-sessions/starts.ts', ['jobs/18-']],
+    ['src/main/device-sessions/starts.ts', ['jobs/18-']],
     ['src/main/adapters/remote-control/index.ts', ['jobs/18-']],
     ['src/renderer/src/git-bar/diff-rows.ts', ['jobs/06-', 'jobs/07-', 'jobs/13-']],
     ['src/renderer/src/autopilot/rows.ts', autopilot],
@@ -183,7 +185,7 @@ describe('affectedSpecs', () => {
 
 // Die Auswahl eines Entwurfs in der CI (scripts/quality/e2e-auswahl.mjs, testarchitektur/65).
 describe('ciSelection', () => {
-  const timings = Object.fromEntries(specs.map((spec) => [spec, 30]))
+  const timings = Object.fromEntries(specs.map((spec) => [spec, 3]))
 
   it('fährt bei Unbekanntem die ganze Stufe in zwei Teilen, ohne Dateiliste', () => {
     const selection = ciSelection(['src/shared/x.ts'], specs, timings)
@@ -199,18 +201,31 @@ describe('ciSelection', () => {
     expect(ciSelectionLine(selection)).toMatch(/^Betroffen: keine Spec-Datei, es läuft der Kern, in 1 Teil: /)
   })
 
-  it('nimmt so viele Teile, wie die gemessene Zeit braucht, höchstens zwei', () => {
+  it('nimmt einen dritten Teil erst, wenn zwei zu lang würden, und nie einen vierten', () => {
+    const files = specs.slice(0, 4)
+    const changed = files.map((spec) => `tests/e2e/${spec}`)
+    const partsAt = (seconds: number) =>
+      ciSelection(changed, specs, Object.fromEntries(specs.map((spec) => [spec, seconds / files.length]))).parts
+    expect([160, 161, 2 * LONGEST_PART_SECONDS, 2 * LONGEST_PART_SECONDS + 4, 9_000].map(partsAt)).toEqual([
+      1, 2, 2, 3, 3
+    ])
+    const all = ciSelection(['src/shared/x.ts'], specs, Object.fromEntries(specs.map((spec) => [spec, 30])))
+    expect(all.parts).toBe(3)
+  })
+
+  it('nimmt so viele Teile, wie die gemessene Zeit braucht, sonst höchstens zwei', () => {
     const spec = 'jobs/07-backlog-steuern/ticket-anlegen.e2e.mjs'
     expect(ciSelection([`tests/e2e/${spec}`], specs, timings)).toEqual({ scope: 'files', files: [spec], parts: 1 })
     const many = ciSelection(['src/renderer/src/sessions/x.ts'], specs, timings)
-    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 30) / CI_PART_SECONDS)))
+    expect(many.parts).toBe(Math.min(CI_PARTS, Math.ceil((many.files.length * 3) / CI_PART_SECONDS)))
   })
 
   it('startet keinen leeren Teil: nie mehr Teile als Dateien', () => {
     const spec = 'eigenschaften/shell-unter-last.e2e.mjs'
     const selection = ciSelection([`tests/e2e/${spec}`], specs, { [spec]: 900 })
     expect(selection.parts).toBe(1)
-    const job = ciSelection([`tests/e2e/${job07}ausgangslage.mjs`], specs, timings)
+    const slow = Object.fromEntries(specs.map((name) => [name, 10]))
+    const job = ciSelection([`tests/e2e/${job07}ausgangslage.mjs`], specs, slow)
     expect(job.parts).toBe(CI_PARTS)
     for (let index = 1; index <= job.parts; index++)
       expect(timedShard(job.files, timings, index, job.parts), String(index)).not.toEqual([])

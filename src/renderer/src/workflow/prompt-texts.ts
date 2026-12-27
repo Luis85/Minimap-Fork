@@ -19,6 +19,7 @@ export const PROMPT_GROUPS = [
   'main',
   'branch',
   'idea',
+  'wake',
   'assistant',
   'commit',
   'document-review',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Wovon die Nachricht abzweigt, über dem Eingabefeld: ein Chat oder eine Antwort darin; dort führt das Kreuz zurück ans Ende. */
-import { Split } from '@lucide/vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { Split, X } from '@lucide/vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 defineProps<{ text: string; ends?: boolean }>()
@@ -12,9 +12,16 @@ const t = useRemoteText()
 <template>
   <span class="spot"
     ><Split aria-hidden="true" /><span class="truncate">{{ text }}</span
-    ><button v-if="ends" type="button" class="icon-button" :aria-label="t.tree.atEnd" @click="$emit('end')">
-      <AppIcon name="close" /></button
-  ></span>
+    ><UButton
+      v-if="ends"
+      class="flex-none"
+      square
+      :icon="X"
+      color="neutral"
+      variant="ghost"
+      :aria-label="t.tree.atEnd"
+      @click="$emit('end')"
+  /></span>
 </template>
 
 <style scoped>

@@ -2,12 +2,15 @@
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { computed } from 'vue'
 import { active, nameOf } from '../../pull-requests/list'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const contexts = useWorkContextsStore()
 const actions = useSidebarActions()
 const t = usePrMessages()
@@ -19,7 +22,7 @@ function stageChange(event: Event) {
   if (!(el instanceof HTMLSelectElement)) return
   const stage = prStages.find((s) => s === el.value)
   el.value = props.pr.stage ?? ''
-  if (stage) void store.change({ kind: 'stage', id: props.pr.id, stage })
+  if (stage) void change({ kind: 'stage', id: props.pr.id, stage })
 }
 </script>
 <template>
@@ -30,7 +33,7 @@ function stageChange(event: Event) {
       :aria-pressed="pr.favorite"
       :aria-label="m.favorite"
       :disabled="busy"
-      @click="store.change({ kind: 'favorite', id: pr.id })"
+      @click="change({ kind: 'favorite', id: pr.id })"
     >
       {{ pr.favorite ? '★' : '☆' }}
     </button>
@@ -52,6 +55,7 @@ function stageChange(event: Event) {
       {{ context.title }}
     </button>
   </div>
+  <PrProblem :reason="problem" />
 </template>
 <style scoped>
 .meta {

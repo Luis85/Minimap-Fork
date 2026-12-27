@@ -4,6 +4,7 @@ import { expect, vi } from 'vitest'
 import * as v from 'valibot'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
+import type { Logger } from '@src/main/ports/logger'
 import type { CheckoutOwners } from '@src/main/ports/checkout-owners'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
@@ -45,7 +46,8 @@ export function setup(
     stdout(stream.slice(12))
     return exit
   },
-  owners?: CheckoutOwners
+  owners?: CheckoutOwners,
+  log?: Pick<Logger, 'warn'>
 ) {
   let account: unknown = auth
   const cli = { version: '2.1.346', help, sealed: false }
@@ -70,7 +72,9 @@ export function setup(
     owners,
     undefined,
     // Eine andere Version oder Hilfe heißt: Das Programm wurde ausgetauscht (cli-aufrufe/49).
-    cliCallsOver(print, () => JSON.stringify(cli))
+    cliCallsOver(print, () => JSON.stringify(cli)),
+    undefined,
+    log
   )
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))

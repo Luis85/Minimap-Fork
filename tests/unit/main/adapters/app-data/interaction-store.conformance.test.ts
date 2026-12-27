@@ -20,8 +20,18 @@ afterEach(() => {
 
 interactionStoreConformance('Ersatz im Speicher', (): StoreHarness => {
   let now = T0
-  const fake = memoryInteractionStore(() => now)
-  return { store: fake.store, restart: fake.restart, failWrites: fake.fail, advance: (ms) => void (now += ms) }
+  let kept = false
+  const fake = memoryInteractionStore(
+    () => now,
+    () => kept
+  )
+  return {
+    store: fake.store,
+    restart: fake.restart,
+    failWrites: fake.fail,
+    advance: (ms) => void (now += ms),
+    keepSession: (on) => void (kept = on)
+  }
 })
 
 interactionStoreConformance('Adapter über den App-Daten', (): StoreHarness => {
@@ -45,6 +55,19 @@ interactionStoreConformance('Adapter über den App-Daten', (): StoreHarness => {
     }
   }
   let now = T0
-  const make = () => createInteractionStore(appData(), () => now)
-  return { store: make(), restart: make, failWrites: (on) => (failing = on), advance: (ms) => void (now += ms) }
+  let kept = false
+  const make = () =>
+    createInteractionStore(
+      appData(),
+      () => now,
+      undefined,
+      () => kept
+    )
+  return {
+    store: make(),
+    restart: make,
+    failWrites: (on) => (failing = on),
+    advance: (ms) => void (now += ms),
+    keepSession: (on) => void (kept = on)
+  }
 })

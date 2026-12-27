@@ -13,9 +13,24 @@ import { fullHash, filledPath, sessionId } from './values'
 import { none, request, schemaOf } from './define'
 
 /** Was ein aufgeklappter Commit der Liste zeigt (worktree-management/34). */
-const commit = schemaOf<WorktreeCommit>()(v.object({ body: v.string(), files: committedFiles, fileCount: count }))
+export const worktreeCommit = schemaOf<WorktreeCommit>()(
+  v.object({ body: v.string(), files: committedFiles, fileCount: count })
+)
 
 const branchName = v.nullable(v.string())
+
+/** Was die Rückfrage beim Aufräumen nennt (worktree-management/11). */
+export const cleanUpPreview = v.object({
+  path: v.string(),
+  branch: branchName,
+  ignored: v.array(v.string()),
+  untracked: v.array(v.string())
+})
+
+/** Was die Rückfrage bei „Eintrag entfernen …“ nennt (Q30). */
+export const removeEntriesPreview = v.object({
+  entries: v.array(v.object({ path: v.string(), branch: branchName }))
+})
 
 /**
  * Der Worktree und die freien Sessions, die die Rückfrage unter „Wird beendet“
@@ -40,12 +55,12 @@ export const worktrees = {
   /**
    * Nachricht und Dateien eines Commits aus der Liste der Ansicht
    * (worktree-management/34), nur lesend, je Hash einmal gelesen. Der
-   * Hauptprozess nimmt nur Hashes, die er selbst für diesen Worktree nannte.
+   * Hauptprozess nimmt nur Hashes, die er für diesen Worktree nannte oder jetzt nennte.
    */
   worktreeCommit: request('git.worktree-commit', {
     in: v.object({ worktree: filledPath, hash: fullHash }),
     out: v.variant('ok', [
-      v.object({ ok: v.literal(true), ...commit.entries }),
+      v.object({ ok: v.literal(true), ...worktreeCommit.entries }),
       v.object({ ok: v.literal(false), reason: v.picklist(WORKTREE_COMMIT_REASONS) })
     ]),
     reads: true
@@ -58,13 +73,7 @@ export const worktrees = {
   cleanUpPreview: request('git.clean-up-preview', {
     in: worktreePath,
     out: v.variant('ok', [
-      v.object({
-        ok: v.literal(true),
-        path: v.string(),
-        branch: branchName,
-        ignored: v.array(v.string()),
-        untracked: v.array(v.string())
-      }),
+      v.object({ ok: v.literal(true), ...cleanUpPreview.entries }),
       v.object({ ok: v.literal(false), reason: v.picklist(['unknown', 'git']) })
     ]),
     reads: true
@@ -111,7 +120,7 @@ export const worktrees = {
   removeEntriesPreview: request('git.remove-entries-preview', {
     in: none,
     out: v.variant('ok', [
-      v.object({ ok: v.literal(true), entries: v.array(v.object({ path: v.string(), branch: branchName })) }),
+      v.object({ ok: v.literal(true), ...removeEntriesPreview.entries }),
       v.object({ ok: v.literal(false), reason: v.picklist(REMOVE_ENTRIES_REASONS) })
     ]),
     reads: true

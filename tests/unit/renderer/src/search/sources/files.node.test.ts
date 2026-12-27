@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { FileHit } from '@src/renderer/src/search/file-index'
+import type { FileHit } from '@src/shared/search/file-index'
 import { fileSource } from '@src/renderer/src/search/sources/files'
 
 const hit = (path: string): FileHit => ({ path, name: path.split('/').at(-1)! })

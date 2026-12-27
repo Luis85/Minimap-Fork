@@ -1,4 +1,4 @@
-/** Der Projektumschalter des Handys (remote-control/83): die Projekte des Rechners, offen oder zuletzt geöffnet, ohne Pfade. */
+/** Die Projektauswahl des Handys (remote-control/83): die Projekte des Rechners, offen oder zuletzt geöffnet, ohne Pfade. */
 import * as v from 'valibot'
 
 const uuid = v.pipe(v.string(), v.uuid())

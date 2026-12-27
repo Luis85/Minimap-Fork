@@ -38,12 +38,18 @@ export interface Backgrounded {
 
 export interface SessionListingOptions {
   includeStopped?: boolean
-  onUnreadable?: (count: number) => void
+  /** Hört die Zahl der nicht lesbaren Einträge, bei mehreren Konten je Konto; ohne `account` gehören sie dem ersten. */
+  onUnreadable?: (count: number, account?: string) => void
   /**
    * Hört jedes Konto, dessen Liste sich nicht lesen ließ, während die übrigen antworteten (mehrere-konten/03). Ohne
    * Zuhörer scheitert dann die ganze Liste, damit niemand eine unvollständige für vollständig hält.
    */
   onUnreadAccount?: (account: string) => void
+  /**
+   * Hört je gescheitertem Konto, woran es lag, auch wenn alle scheiterten (agenten-zugriff/68). Erklärt nur; ob eine
+   * unvollständige Liste gilt, entscheidet `onUnreadAccount`.
+   */
+  onAccountFailure?: (account: string, failure: Failure) => void
 }
 
 /**

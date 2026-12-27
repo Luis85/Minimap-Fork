@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand einer Unterhaltung: antworten, solange eine Frage offen ist, sonst an einen Agenten schreiben. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { InboxMove } from '../../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../../shared/remote/inbox'
@@ -21,7 +22,8 @@ const props = defineProps<{
 }>()
 const t = useRemoteText()
 const { online, device } = useConnection()
-const { navigation, sessions } = usePhone()
+const { navigation, sessions, target } = usePhone()
+const { shown: linked } = target
 const question = computed(() => openQuestion(props.chat))
 const picked = ref('')
 const to = computed(
@@ -58,8 +60,13 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
+  <!-- Verknüpft schreibt das Feld darunter an die Session; wer hier antworten will, löst sie. -->
+  <ScreenDock v-if="linked && question && device.start" choice>
+    <UButton @click="target.release">{{ t.reply }}</UButton>
+  </ScreenDock>
+  <template v-else-if="linked && !chat.row.archived" />
   <StartDock
-    v-if="!device.start"
+    v-else-if="!device.start"
     :model-value="''"
     :allowed="false"
     :ready="false"
@@ -68,18 +75,17 @@ async function submit(): Promise<void> {
   />
   <ScreenDock v-else-if="chat.row.archived">
     <p>{{ t.inbox.archived }}</p>
-    <button
-      type="button"
-      class="button"
+    <UButton
+      color="neutral"
+      variant="outline"
       :disabled="locked || !online"
       @click="move({ kind: 'archive', chat: chat.row.id, on: false })"
+      >{{ t.inbox.reopen }}</UButton
     >
-      {{ t.inbox.reopen }}
-    </button>
   </ScreenDock>
   <ScreenDock v-else-if="!question && !to">
     <p>{{ t.inbox.noAgent }}</p>
-    <button type="button" class="button" @click="navigation.openAgents()">{{ t.agents.title }}</button>
+    <UButton color="neutral" variant="outline" @click="navigation.openAgents()">{{ t.agents.title }}</UButton>
   </ScreenDock>
   <StartDock
     v-else

@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import RemoteChoices from './RemoteChoices.vue'
+import RemoteOff from './RemoteOff.vue'
 import RemotePanel from './RemotePanel.vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useInterval } from '../../composables/use-dom-event'
-import type { RemoteInfo, RemoteLaunch, RemoteSettings, RemoteUnsaved } from '../../../../shared/remote'
+import type {
+  RemoteInfo,
+  RemoteLaunch,
+  RemoteSettings,
+  RemoteStock,
+  RemoteUnsaved
+} from '../../../../shared/remote/settings'
 import { Smartphone } from '@lucide/vue'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { remoteText } from '../../../../shared/i18n/remote'
@@ -27,13 +34,19 @@ const open = ref(false)
 const pending = ref(false)
 const share = ref<RemoteInfo>()
 const error = ref('')
-/** Der Entzug, der gilt, aber nicht gespeichert ist: immer aus der letzten Antwort des Rechners, nie selbst gemerkt. */
-const unsaved = ref<RemoteUnsaved['reason']>()
+/** Geräte, Hinweise, der ungespeicherte Entzug und ein unbestätigtes Zertifikat: immer aus der letzten Antwort des Rechners, nie selbst gemerkt. */
+const stock = ref<RemoteStock>({})
+const unsaved = computed(() => stock.value.unsaved)
 /** Wie es um das Einschalten mit der App steht, solange die Freigabe aus ist. */
 const launch = ref<RemoteLaunch>()
 type Reply = Awaited<ReturnType<typeof store.remote>>
 function show(reply: Reply) {
-  unsaved.value = reply.unsaved
+  stock.value = {
+    devices: reply.devices,
+    notices: reply.notices,
+    unsaved: reply.unsaved,
+    certificate: reply.certificate
+  }
   launch.value = 'launch' in reply ? reply.launch : undefined
   if ('url' in reply) share.value = reply
   else if (reply.reason === 'off') share.value = undefined
@@ -70,7 +83,9 @@ async function change(enabled: boolean, options: Omit<RemoteSettings, 'enabled'>
     const reply = await store.remote({ enabled, ...options })
     show(reply)
     if (isUnsaved(reply)) withdrawn = true
-    else if ('reason' in reply && reply.reason !== 'off') error.value = t.value[reply.reason]
+    // `RemoteCertificate` sagt selbst, worauf der Start wartet.
+    else if ('reason' in reply && reply.reason !== 'off' && reply.reason !== 'certificate-changed')
+      error.value = t.value[reply.reason]
   } catch {
     error.value = t.value.unavailable
   } finally {
@@ -113,8 +128,8 @@ async function keepFocus() {
     @dismiss="open = false"
   >
     <b>{{ t.title }}</b>
-    <RemotePanel v-if="share" :share="share" :pending="pending" @change="change" />
-    <p v-else>{{ autoStart ? t.intro : `${t.intro} ${t.ends}` }}</p>
+    <RemotePanel v-if="share" :share="share" :stock="stock" :pending="pending" @change="change" />
+    <RemoteOff v-else :stock="stock" :pending="pending" :ends="!autoStart" @change="change" />
     <p v-if="!share && (pending || launch === 'waiting')" role="status">{{ t.pairing }}</p>
     <p v-else-if="launch && launch !== 'waiting'" role="alert">{{ t[launch] }}</p>
     <p v-if="error" role="alert">{{ error }}</p>

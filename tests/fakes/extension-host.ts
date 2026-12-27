@@ -58,7 +58,7 @@ export function supervised(
     runtime,
     start: hosts.start,
     parts: () => reads(),
-    disabled: () => off,
+    isOff: (id: string) => off.includes(id),
     safeMode,
     core: () => core,
     environmentOpen,

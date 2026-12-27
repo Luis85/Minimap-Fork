@@ -3,7 +3,7 @@
  * je Seite gebaut (`main.ts`), jede Ansicht holt sie mit `useConnection`.
  */
 import { computed, inject, ref, type InjectionKey } from 'vue'
-import { remotePaths } from '../../../../shared/remote'
+import { NOT_SERVED, remotePaths } from '../../../../shared/remote'
 import { follow, request, type Answer } from '../api/client'
 import type { Invitation } from '../pairing/invitation'
 import { storedToken, storeToken } from '../token-store'
@@ -14,7 +14,8 @@ type PairingProblem = 'denied' | 'offline'
 /** Ein kürzeres Funkloch bleibt unerwähnt; beim Lesen fragt die Seite ohnehin gleich noch einmal. */
 const GAP_MS = 3_000
 
-export function createConnection(scope: string) {
+/** `version`: die Fassung dieser Seite, wie der Rechner sie auslieferte. */
+export function createConnection(scope: string, version = '') {
   const token = ref('')
   const problem = ref<PairingProblem>()
   const pairing = ref(false)
@@ -27,8 +28,12 @@ export function createConnection(scope: string) {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false })
+  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' })
+  /** Der letzte Auftrag ging an etwas, das der Rechner im Servermodus nicht anbietet (remote-control/146). */
+  const barred = ref(false)
   const streams = ref(0)
+  /** So viele Aufträge sind unterwegs; ein Neuladen nähme ihnen die Antwort. */
+  const writes = ref(0)
 
   let missing: ReturnType<typeof setTimeout> | undefined
   /** `awaited`: Jemand wartet auf diese Antwort; dann zählt schon die erste, die ausbleibt. */
@@ -47,10 +52,13 @@ export function createConnection(scope: string) {
     const used = token.value
     // Abgemeldet, während ein Auftrag noch nachfragt.
     if (!used) return { reason: 'offline' }
+    if (body !== undefined) writes.value++
     const answer = await request(used, path, body, left)
+    if (body !== undefined) writes.value--
     // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
     if (used !== token.value || left?.aborted) return answer
     heard(answer, body !== undefined)
+    if (body !== undefined && 'status' in answer) barred.value = answer.status === 404 && answer.text === NOT_SERVED
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {
       token.value = ''
@@ -109,10 +117,17 @@ export function createConnection(scope: string) {
     leave,
     paired: computed(() => token.value !== ''),
     live: computed(() => streams.value > 0),
+    writing: computed(() => writes.value > 0),
+    /** Die Fassung, die der Rechner inzwischen ausliefert; fehlt, solange es die dieser Seite ist. */
+    newer: computed(() => {
+      const { page } = device.value
+      return version && page && page !== version ? page : undefined
+    }),
     problem,
     pairing,
     offered,
     unsaved,
+    barred,
     online,
     cut,
     seenAt,

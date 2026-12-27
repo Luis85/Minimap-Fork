@@ -6,7 +6,7 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
-import { CLEAN, folders, HEAD, listing, settle, VERSION } from './worktree-watch-fakes'
+import { CLEAN, folders, HEAD, listing, settle, VERSION, showIn } from './worktree-watch-fakes'
 import { fakePage } from '@tests/fakes/connection'
 
 const WORKTREE = '/repo.worktrees/a-01'
@@ -41,7 +41,7 @@ function watched(answers: {
     rootsChanged: vi.fn()
   })
   const window = page(1)
-  worktrees.show('/repo', window, scopes.scopeOf)
+  showIn(worktrees, '/repo', window, scopes.scopeOf)
   const behindCalls = () =>
     cli.calls.filter(({ command, args }) => command === 'countCommits' && args[1] === BRANCH).length
   return {

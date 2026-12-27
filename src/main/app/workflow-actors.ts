@@ -1,5 +1,6 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
+import { agentView } from '../ports/data-folder'
 import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
 import { targets } from '../../shared/provider-settings'
 import { folderKey, pathPlatformFor } from '../../shared/path-containment'
@@ -41,7 +42,8 @@ async function localMessage(parts: RouteDependencies, input: WorkflowExecution):
 
 function localAuthority(parts: RouteDependencies, agents: WorkflowAgents): WorkflowAuthority {
   return ({ definition, effect, environment, node }) => {
-    const active = parts.registry.environmentPages().some((item) => item.environment.path === environment)
+    // Offen heißt mit Fenster oder ohne (workflow-board/77).
+    const active = parts.opener.openEnvironments().includes(environment)
     const target = effect.right !== 'message' || effect.target === 'human:local'
     // Die Freigabe im Plan ersetzt nicht die Einzelbestätigung im Fenster.
     const reuse = permitsSessionReuse(node, effect)
@@ -125,6 +127,7 @@ async function reserveStep(input: WorkflowExecution, parts: RouteDependencies, a
 function guarded(executor: WorkflowExecutor, parts: RouteDependencies, agents: WorkflowAgents): WorkflowExecutor {
   return {
     available: executor.available,
+    needsWindow: executor.needsWindow,
     async execute(input) {
       const hold = await reserveStep(input, parts, agents)
       if (hold === 'free') return executor.execute(input)
@@ -196,7 +199,8 @@ export function withWorkflowActors(
     git: { head: (folder) => parts.git.workflow.head(folder) }
   })
   const services = createServiceExecutor({
-    files,
+    // Ziel und Arbeitsordner stehen in der BPMN-Datei, die ein Agent schreiben kann (agenten-zugriff/65).
+    files: agentView(files),
     shell,
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })

@@ -24,6 +24,8 @@ interface ExtensionToolsHttpWiring {
   platform: PathPlatform
   /** `packages/extension-api/template` aus dem Paket der App. */
   template: string
+  /** Minimaps Datenordner (agenten-zugriff/65). */
+  dataFolder?: ExtensionToolsHttpParts['dataFolder']
 }
 
 /**
@@ -31,12 +33,13 @@ interface ExtensionToolsHttpWiring {
  * Schleife von Ollama (ollama-integration/10). Offen ist eine Umgebung, solange ein Fenster sie zeigt.
  */
 export function extensionToolsServed(
-  parts: Pick<ExtensionToolsHttpWiring, 'tools' | 'registry' | 'platform' | 'template'>
+  parts: Pick<ExtensionToolsHttpWiring, 'tools' | 'registry' | 'platform' | 'template' | 'dataFolder'>
 ): ExtensionToolsHttpParts {
   return {
     template: parts.template,
     environments: () => parts.registry.environmentPages().map(({ environment }) => environment.path),
     platform: parts.platform,
+    dataFolder: parts.dataFolder,
     target: (environment) => parts.tools.atEndpoint(environment)
   }
 }

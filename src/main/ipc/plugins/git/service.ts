@@ -31,10 +31,12 @@ import {
   readCheckout,
   readCheckoutState,
   readSettledCheckout,
+  repositoryView,
   reviewHead
 } from '../../../git'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { ReviewProfile } from '../../../ports/review-profile'
+import { agentView } from '../../../ports/data-folder'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git, GitWorktrees } from '../../../ports/git'
@@ -157,7 +159,8 @@ export function createGit(parts: GitServiceParts) {
     },
     workflow: gitWorkflow(cli),
     nativeFolders: nativeFoldersOf(platform, worktrees, gitFiles, (root) => parts.occupied(root)),
-    inbox: gitInbox(cli)
+    inbox: gitInbox(cli),
+    view: (environment, viewer) => repositoryView(environment, { files: agentView(gitFiles, viewer), platform }, viewer)
   }
   const internals = { cli, files: gitFiles, worktrees: prepared, setupApprovals, reviews }
   // Endet mit der App: die laufenden Vorbereitungen neuer Worktrees.
@@ -172,6 +175,21 @@ export function createGit(parts: GitServiceParts) {
 
 /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
 export type GitInternals = ReturnType<typeof createGit>['internals']
+
+/**
+ * `GitInternals`, verschlossen auf dem Weg durch den Zusammenbau (git/08): Er reicht sie an die Liste der Haupt-Teile,
+ * kann sie aber nicht lesen. Öffnen darf nur `gitMain`; diese Datei holt außer ihr nur `git-assembly.ts`
+ * (`tests/lint/ein-weg-zu-git.test.ts`).
+ */
+export class SealedGit {
+  readonly #internals: GitInternals
+  constructor(internals: GitInternals) {
+    this.#internals = internals
+  }
+  static open(sealed: SealedGit): GitInternals {
+    return sealed.#internals
+  }
+}
 
 /** Die CLI prüft den Ordner vor dem Aufbau der Wächter und ihrer Abonnements. */
 export function createStartupChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {

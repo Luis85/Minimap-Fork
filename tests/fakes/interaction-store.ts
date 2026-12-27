@@ -14,7 +14,7 @@ import type {
   PendingDelivery,
   Restored
 } from '@src/main/ports/interaction-store'
-import { settledLongAgo } from '@src/main/ports/interaction-store'
+import { settledLongAgo, type SessionLives } from '@src/main/ports/interaction-store'
 import { sameJson } from '@src/shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { acknowledge } from '@src/shared/interactions/delivery'
@@ -59,7 +59,10 @@ export interface InteractionStoreFake {
   fail(on: boolean): void
 }
 
-export function memoryInteractionStore(now: () => number = Date.now): InteractionStoreFake {
+export function memoryInteractionStore(
+  now: () => number = Date.now,
+  lives: SessionLives = () => false
+): InteractionStoreFake {
   const memory = new Map<string, Map<string, Entry>>()
   let failing = false
 
@@ -67,7 +70,7 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
   const entries = (environment: string): Map<string, Entry> => {
     const found = memory.get(environment)
     if (found) {
-      for (const [id, { restored, jobs }] of found) if (settledLongAgo(restored, jobs, now())) found.delete(id)
+      for (const [id, { restored, jobs }] of found) if (settledLongAgo(restored, jobs, now(), lives)) found.delete(id)
       return found
     }
     const made = new Map<string, Entry>()
@@ -123,6 +126,10 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
       const entry = entries(environment).get(id)
       return entry ? { ...copy(entry.restored), losses: [] } : { reason: 'missing' }
     },
+    answeredAt: (environment, id, eventId) =>
+      entries(environment)
+        .get(id)
+        ?.jobs.find((job) => job.eventId === eventId)?.storedAt,
     versions(environment, id) {
       const entry = entries(environment).get(id)
       return entry ? copy(entry.versions) : { reason: 'missing' }

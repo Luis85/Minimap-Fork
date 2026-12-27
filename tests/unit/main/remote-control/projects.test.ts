@@ -1,6 +1,6 @@
 // Der Projektumschalter am Rechner (remote-control/83): was zur Wahl steht und wie ein Projekt vom Handy aufgeht.
 import { expect, it, vi } from 'vitest'
-import type { RemoteSources } from '@src/main/remote-control'
+import type { RemoteSources } from '@src/main/device-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { shared } from './computer'
 
@@ -28,7 +28,7 @@ async function startPage() {
 
 it('nennt ohne offenes Projekt die zuletzt geöffneten, ohne Pfade', async () => {
   const { projects, chat } = await startPage()
-  expect(chat.starts.projects()).toEqual([])
+  expect(await chat.starts.projects()).toEqual([])
   expect(projects.list()).toEqual([
     { id: expect.any(String), name: 'Root', closed: true },
     { id: expect.any(String), name: 'Other', closed: true }
@@ -41,7 +41,7 @@ it('öffnet ein Projekt unter derselben Kennung; danach beginnt darin eine Sessi
   const { id } = projects.list()[0]!
   expect(await projects.open(order(id), yes)).toEqual({})
   expect(openProject).toHaveBeenCalledExactlyOnceWith(absolutePath('/root'))
-  expect(chat.starts.projects().map((project) => project.id)).toEqual([id])
+  expect((await chat.starts.projects()).map((project) => project.id)).toEqual([id])
   expect(projects.list().map(({ name, closed }) => [name, closed])).toEqual([
     ['A', undefined],
     ['Other', true]
@@ -58,7 +58,7 @@ it('öffnet nichts Unbekanntes und nichts ohne Recht oder nach dem Ende der Frei
   expect(await projects.open(order(id), () => false)).toEqual({ reason: 'missing' })
   await shares.change({ enabled: false })
   expect(await projects.open(order(id), yes)).toEqual({ reason: 'missing' })
-  expect(projects.list()).toEqual([])
+  expect(() => projects.list()).toThrow('gone')
   expect(openProject).not.toHaveBeenCalled()
 })
 

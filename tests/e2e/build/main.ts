@@ -6,7 +6,8 @@ import './impact'
 import './profile'
 import { azurePortsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
-import { isolatedRemote } from './remote-host'
+import { emptyProviders } from './empty-provider'
+import { isolatedRemote, isolatedServed } from './remote-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
@@ -16,7 +17,9 @@ import { claudeAgentCli } from '../../../src/main/adapters/platform/agent-cli'
 import { callPreparation, createCliCalls, noPrograms } from '../../../src/main/cli-calls'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { compose } from '../../../src/main/app/compose'
-import { hostParts, hostShell } from '../../../src/main/app/host-parts'
+import type { AppParts } from '../../../src/main/app/app-parts'
+import { serveProgram } from '../../../src/main/app/serve-core'
+import { hostParts, hostShell, prepareServeProcess } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
 import type { PersonalGit } from '../../../src/main/ports/personal-git'
 import { platform, terminalFixture } from '../../fakes/platform'
@@ -31,7 +34,7 @@ const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
 const chats = process.env['MINIMAP_E2E_KONTEN'] === '1'
 const providers = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
 // Nie die Fernsteuerung des Nutzers: Sie hätte denselben Port und dieselben Kopplungen (`remote-host.ts`).
-const native = { ...providers, remote: isolatedRemote }
+const native = { ...providers, remote: isolatedRemote, servedRemote: isolatedServed }
 // Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
 const isolated = mail ? 'mail-' : chats ? 'konten-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }
@@ -58,6 +61,11 @@ const pluginPorts = { ...parts.pluginPorts, prPersonalGit, inboxBundling, ...azu
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)
+// `minimap serve` (agenten-zugriff/32) nimmt dieselben Ersatzteile, nur ohne Startfenster.
+function start(given: AppParts, shell: typeof hostShell): void {
+  if (!process.argv.slice(2).includes('serve')) return void compose(given, shell)
+  serveProgram(given, shell, prepareServeProcess(), process.argv.slice(2))
+}
 if (mcpServer)
   void import('../../../src/main/app/mcp-server-mode')
     .then(({ runMcpServer }) => runMcpServer(mcpServer))
@@ -67,7 +75,7 @@ if (mcpServer)
     )
 else if (asksForMcpServer(process.argv)) hostShell.exit(1)
 else
-  compose(
+  start(
     {
       ...parts,
       native,
@@ -125,7 +133,7 @@ else
         const fakeClaude = { ...services.agentProvider, turns }
         const local = ollamaE2E
           ? (services.additionalProviders ?? []).filter((item) => item.instanceId === 'ollama')
-          : []
+          : emptyProviders
         return {
           ...services,
           ...system,

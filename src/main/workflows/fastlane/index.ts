@@ -99,7 +99,7 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
     if (!waiting.length) return false
     give(key)
     for (const member of new Set(survey.rows().map((one) => one.member)))
-      if (waitsIn(member, key)) await member.controls?.drain(member.place.page())
+      if (waitsIn(member, key)) await member.controls?.drain()
     return !!first()
   }
 
@@ -115,15 +115,15 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
   /** Hält an oder setzt fort; ein Lauf tut immer nur eines, und was offen bleibt, holt der nächste Takt nach. */
   function apply({ member, run }: Seen, kind: 'halt' | 'resume') {
     const { runId } = run
-    const { controls, place } = member
+    const { controls } = member
     if (!controls || busy.has(runId)) return
     busy.add(runId)
-    const work = kind === 'halt' ? halt(controls, runId, place) : controls.halts.resume(runId, place.page())
+    const work = kind === 'halt' ? halt(controls, runId) : controls.halts.resume(runId)
     void work.catch(() => undefined).finally(() => busy.delete(runId))
   }
 
-  async function halt({ halts }: Controls, runId: string, place: Place) {
-    const result = await halts.halt(runId, 'fastlane', place.page())
+  async function halt({ halts }: Controls, runId: string) {
+    const result = await halts.halt(runId, 'fastlane')
     if ('state' in result) return void (result.state === 'halting' && asked.add(runId))
     survey.read()
     const count = survey.seen().find(({ run }) => run.runId === runId)?.run.checkpoints.length ?? 0
@@ -252,6 +252,8 @@ export function createFastlane(data: Pick<WorkflowProfile, 'runs' | 'triggers'>,
           member.controls = controls
           survey.read()
         },
+        /** Der Laufmonitor ist mit seiner Umgebung zu Ende (workflow-board/77); der Platz bleibt für den nächsten. */
+        detach: () => void (member.controls = undefined),
         ...laneOf(member),
         /** Ein Mensch setzt den Lauf selbst fort: Bis zum Ende dieses Halts bleibt er am Arbeiten. */
         spare: (runId: string) => void spared.add(runId),
