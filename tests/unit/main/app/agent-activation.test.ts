@@ -25,14 +25,14 @@ const question = { caller, environment, required: 'see', pageIncluded: true } as
 
 function setup(source = profile, platform: PathPlatform = 'posix') {
   const files = memoryFiles({ [file]: source })
-  let raw: unknown
+  let raw: Record<string, unknown> | undefined
   const store = createAgentActivations({
     key: (root) => folderKey(root, platform),
     read: () => ({ ok: true, value: raw }),
     update: (_, change) => {
       const next = change(raw)
       if (!next) return { ok: false, reason: 'unchanged' }
-      raw = next
+      raw = v.parse(v.record(v.string(), v.unknown()), next)
       return { ok: true }
     }
   })
