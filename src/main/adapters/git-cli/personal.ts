@@ -9,10 +9,15 @@ import type { PersonalGit } from '../../ports/personal-git'
 import type { HostPlatform } from '../../ports/host-platform'
 import { git } from './publish-access'
 import { oid, type GitCall } from './publish-status'
+import { checkRecords } from './personal-records'
 
 const failure = { reason: 'unavailable' } as const
 const conflict = { reason: 'conflict' } as const
 const unsafe = { reason: 'unsafe-config' } as const
+const localObjects =
+  (run: GitCall): GitCall =>
+  (cwd, args) =>
+    run(cwd, ['--no-lazy-fetch', ...args])
 
 async function hash(run: GitCall, folder: string, ref: string) {
   const result = (await run(folder, ['rev-parse', '--verify', ref + '^{commit}']))?.trim()
@@ -100,27 +105,56 @@ async function refusalBefore(run: GitCall, root: AbsolutePath, permitted: Checko
   return refusal && 'reason' in refusal ? refusal : undefined
 }
 
-async function checkout(run: GitCall, ...[root, user, permitted]: Checkout): Promise<PrResult<AbsolutePath>> {
+async function checkout(run: GitCall, readTip: ReadTip, ...input: Checkout): Promise<PrResult<AbsolutePath>> {
+  const [root, user, permitted] = input
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,80}$/.test(user)) return { reason: 'invalid' }
   const inside = (await run(root, ['rev-parse', '--is-inside-work-tree']))?.trim()
   if (inside === undefined && (await withoutRepository(root))) return { reason: 'unsupported' }
   if (inside !== 'true') return failure
-  const main = await hash(run, root, 'refs/heads/main')
+  const main = await hash(localObjects(run), root, 'refs/heads/main')
   if (!main) return { reason: 'missing' }
   const refusal = await refusalBefore(run, root, permitted)
   if (refusal) return refusal
   const branch = 'workspaces/' + user
   const existing = await linked(run, root, branch)
   if (existing) return existing
-  return add(run, root, user, main)
+  return add(run, readTip, main, ...input)
 }
-async function add(run: GitCall, root: AbsolutePath, user: string, main: string): Promise<PrResult<AbsolutePath>> {
+
+type ReadTip = (root: string, branch: string) => Promise<string | null | undefined>
+
+/** Nur Exit 2 belegt den fehlenden Ref. Eine Auflistung kann unlesbare Ref-Ordner still übergehen. */
+async function personalTip(platform: Pick<HostPlatform, 'runGit'>, run: GitCall, root: string, branch: string) {
+  const ref = 'refs/heads/' + branch
+  const found = await platform.runGit(['--no-lazy-fetch', 'show-ref', '--exists', ref], { cwd: root, timeoutMs: 10000 })
+  if ('reason' in found) return
+  if (found.exitCode === 2) return null
+  if (found.exitCode !== 0) return
+  return hash(localObjects(run), root, ref)
+}
+
+async function add(
+  run: GitCall,
+  readTip: ReadTip,
+  main: string,
+  ...[root, user, permitted, checkRecord]: Checkout
+): Promise<PrResult<AbsolutePath>> {
   const branch = 'workspaces/' + user
   const parent = root + '.worktrees'
   const path = join(parent, 'workspace-' + user)
   if (!(await absent(parent)) && (await realpath(parent)) !== parent) return conflict
   if (!(await absent(path)) || dirname(path) !== parent) return conflict
-  const tip = await hash(run, root, 'refs/heads/' + branch)
+  const tip = await readTip(root, branch)
+  if (tip === undefined) return failure
+  if (checkRecord) {
+    const checked = await checkRecords(run, root, tip ?? main, checkRecord)
+    if ('reason' in checked) return checked
+  }
+  const allowed = await permitted?.()
+  if (allowed && 'reason' in allowed) return allowed
+  const current = await readTip(root, branch)
+  if (current === undefined) return failure
+  if (tip !== current || (!tip && (await hash(localObjects(run), root, 'refs/heads/main')) !== main)) return conflict
   const args = tip ? [path, branch] : ['--no-track', '-b', branch, path, main]
   const result = await run(root, ['-c', 'submodule.recurse=false', 'worktree', 'add', '--lock', ...args])
   if (result === undefined) return failure
@@ -198,6 +232,7 @@ export function createPersonalGit(
   local = () => userInfo().username
 ): PersonalGit {
   const run = git(platform)
+  const readTip: ReadTip = (root, branch) => personalTip(platform, run, root, branch)
   const inFlight = new Map<string, Promise<PrResult<PersonalTarget>>>()
   return {
     once(project, operation) {
@@ -214,7 +249,7 @@ export function createPersonalGit(
         .replace(/^-+|-+$/g, '')
         .slice(0, 81)
     },
-    checkout: async (...input) => checkout(run, ...input).catch(() => failure),
+    checkout: async (...input) => checkout(run, readTip, ...input).catch(() => failure),
     advance: async (folder, branch, draft, permitted) =>
       advance(run, folder, branch, draft, permitted).catch(() => failure)
   }
