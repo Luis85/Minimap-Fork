@@ -7,8 +7,8 @@ it('nennt im Kopf Schaden und CI als Wort und lässt Unbekanntes weg', () => {
   const words = (pull: Parameters<typeof stateWords>[0]) =>
     stateWords(pull, pullRequests, remote.pulls.ci).map(({ text }) => text)
   expect(words({})).toEqual([])
-  expect(words({ ci: 'pending' })).toEqual(['CI läuft'])
-  expect(words({ ci: 'failed', damage: 'unread' })).toEqual([pullRequests.damage.short, 'CI rot'])
+  expect(words({ ci: 'pending' })).toEqual(['Prüfungen laufen'])
+  expect(words({ ci: 'failed', damage: 'unread' })).toEqual([pullRequests.damage.short, 'Prüfung fehlgeschlagen'])
 })
 it('nennt den Status, auch wenn die Akte unlesbar ist', () => {
   expect(pullStatus({ number: 3, draft: true })).toBe('draft')

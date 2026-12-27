@@ -39,7 +39,7 @@ it.each([
 ] as const)(
   'nennt in Liste und Ansicht eine Akte, an der nichts speicherbar ist (%s, %s)',
   async (language, damage, text) => {
-    const unpublished = language === 'de' ? 'Unveröffentlicht' : 'Unpublished'
+    const unpublished = language === 'de' ? 'Nur auf dem Rechner' : 'On the computer only'
     const row = computer.addPull({ id: 'b', title: 'CSV', damage })
     computer.pullViews.set('b', { row, view: local })
     setLanguage(language)
@@ -55,8 +55,8 @@ it.each([
 )
 
 it.each([
-  ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Unveröffentlicht'],
-  ['en', 'Record in two versions, nothing can be saved', 'Unpublished']
+  ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Nur auf dem Rechner'],
+  ['en', 'Record in two versions, nothing can be saved', 'On the computer only']
 ] as const)('nennt zwei Fassungen einer gelesenen Akte nicht beschädigt (%s)', async (language, text, unpublished) => {
   computer.addPull({ id: 'b', title: 'CSV', damage: 'copies' })
   setLanguage(language)

@@ -1,0 +1,104 @@
+/**
+ * Das Backlog auf dem Handy (remote-control/12; Teil von `remote.ts`); Stufen und Reiter stehen im Katalog der Pull
+ * Requests. Hier heißt ein Pull Request „Arbeit“, und Fachwörter aus Git kommen nur in den Einzelheiten vor (323).
+ */
+export const remotePulls = {
+  /** Wo sie steht (`PullStatus`). */
+  status: {
+    open: 'Offen',
+    draft: 'Entwurf',
+    unpublished: 'Nur auf dem Rechner',
+    merged: 'Übernommen',
+    closed: 'Geschlossen',
+    unknown: 'Unbekannt'
+  },
+  /** Wie ein PR im Backlog steht (`pull-list.ts`). */
+  lanes: {
+    question: 'Braucht dich',
+    running: 'Autopilot arbeitet',
+    queued: 'Wartet auf Autopilot',
+    review: 'Zur Prüfung',
+    open: 'Offen'
+  },
+  /** Über dem Backlog (`PullFilters.vue`). */
+  filter: {
+    name: 'Filter und Sortierung',
+    lane: 'Status',
+    stage: 'Stufe',
+    ci: 'Prüfungen',
+    sort: 'Sortierung',
+    clear: 'Filter zurücksetzen'
+  },
+  sorts: { status: 'Nach Status', newest: 'Zuletzt geändert', oldest: 'Am längsten unverändert' },
+  /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */
+  row: {
+    noNumber: 'Ohne Nummer',
+    answer: 'Wartet auf deine Antwort',
+    ci: 'Prüfung fehlgeschlagen',
+    chat: 'Chat arbeitet'
+  },
+  /** Davor steht „Backlog“, dahinter das Alter. */
+  synced: 'Abgeglichen',
+  built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
+  one: 'Arbeit',
+  // Sessions zu einem Pull Request (remote-control/13).
+  sessions: 'Sessions',
+  noWorktree: 'Keiner',
+  unlinked: 'Session gestartet, aber nicht mit der Arbeit verknüpft.',
+  empty: 'Keine Arbeit in den offenen Projekten',
+  unread: 'Arbeit nicht lesbar',
+  oneUnread: 'Arbeit nicht lesbar',
+  worktree: 'Worktree',
+  gone: 'Diese Arbeit ist nicht mehr verfügbar.',
+  neverSynced: 'Noch nicht abgeglichen',
+  noServer: 'Nur auf diesem Rechner',
+  fetchFailed: 'Git-Server nicht erreichbar',
+  branches: 'Weitere Branches',
+  distance: ({ ahead, behind }: { ahead: number; behind: number }): string => `${ahead} voraus, ${behind} zurück`,
+  ci: { passed: 'Prüfungen bestanden', failed: 'Prüfung fehlgeschlagen', pending: 'Prüfungen laufen' },
+  blocked: 'Blockiert',
+  blockedBy: (refs: string): string => `Blockiert durch ${refs}`,
+  check: {
+    passed: 'Bestanden',
+    failed: 'Fehlgeschlagen',
+    running: 'Läuft',
+    skipped: 'Übersprungen',
+    cancelled: 'Abgebrochen',
+    unknown: 'Unbekannt'
+  },
+  tickets: 'Tickets',
+  ticketUnread: 'Nicht lesbar',
+  details: 'Details',
+  branch: 'Branch',
+  commits: (count: number, more: boolean): string => (count === 1 ? '1 Commit' : `${count}${more ? '+' : ''} Commits`),
+  files: (count: number): string => (count === 1 ? '1 Datei' : `${count} Dateien`),
+  cut: 'Gekürzt',
+  /** Warum an einer Datei Zeilen fehlen (`PrFileView.gap`); `same`: Es gibt keine, etwa beim Umbenennen. */
+  gap: { none: 'Ohne Diff', cut: 'Diff gekürzt', large: 'Diff zu groß', same: 'Ohne geänderte Zeilen' },
+  newest: (shown: number, total: number): string => `Die jüngsten ${shown} von ${total}`,
+  first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
+  failedChecks: (count: number): string =>
+    count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
+  /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
+  /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
+  suggestFix: 'Auftrag vorschlagen',
+  fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
+  noChecks: 'Keine Prüfungen',
+  noComments: 'Keine Kommentare',
+  noDiff: 'Kein Diff verfügbar',
+  notRead: 'Kein Stand der Plattform',
+  without: (parts: string[], reason: string): string =>
+    parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
+  /** Warum Angaben fehlen (`PrView.problem`). */
+  problem: {
+    limited: 'GitHub-Limit erreicht',
+    offline: 'Plattform nicht erreichbar',
+    'signed-out': 'Nicht angemeldet',
+    unavailable: 'Nicht verfügbar',
+    stale: 'Stand veraltet',
+    missing: 'Branch auf dem Rechner nicht gefunden',
+    conflict: 'Angaben auf dem Rechner widersprechen sich',
+    busy: 'Eine andere Aktion läuft',
+    unsupported: 'Repository nicht unterstützt'
+  }
+}

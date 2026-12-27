@@ -46,7 +46,7 @@ it('gibt jedem Status ein eigenes Zeichen, eine Farbe und ein Wort für Vorleser
     }
   })
   expect(marks.map(({ word }) => word)).toEqual([
-    ...['Offen', 'Draft', 'Unveröffentlicht', 'Gemergt', 'Geschlossen', 'Unbekannt']
+    ...['Offen', 'Entwurf', 'Nur auf dem Rechner', 'Übernommen', 'Geschlossen', 'Unbekannt']
   ])
   expect(new Set(marks.map(({ shape }) => shape)).size).toBe(6)
   expect(marks.map(({ html }) => /text-(success|error|muted|\(--stage-violet\))/.exec(html)?.[1])).toEqual([
@@ -109,9 +109,9 @@ it('zeigt im geöffneten denselben Status und dieselbe Stufe und den ganzen Tite
   const page = await backlog()
   await open(page)
   const state = page.get('[data-slot=pull-state]')
-  expect(state.get('[data-slot=pull-status]').attributes('aria-label')).toBe('Draft')
+  expect(state.get('[data-slot=pull-status]').attributes('aria-label')).toBe('Entwurf')
   expect(state.get('[data-slot=stage]').text()).toBe('Review')
-  expect(state.text()).toContain('CI grün')
+  expect(state.text()).toContain('Prüfungen bestanden')
   expect(page.get('.view h1').classes().join(' ')).not.toContain('line-clamp')
 })
 

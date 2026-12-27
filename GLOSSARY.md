@@ -254,9 +254,14 @@ _Avoid_: Features (als Name der Seite), Übersicht (im sichtbaren Text), Backlog
 _English_: Feature Backlog
 
 **Backlog** (Handyseite):
-Der Reiter mit den offenen Pull Requests der offenen Projekte, gelesen aus den Branches in Git und ergänzt um GitHub, filterbar nach Projekt, Status, Stufe und CI und, solange nichts anderes gewählt ist, gruppiert nach dem, was gerade geschieht: *Braucht dich*, *Autopilot arbeitet*, *Wartet auf Autopilot*, *Zur Prüfung*, *Offen*. Rote CI steht unter *Braucht dich*, solange keine Session und kein Autopilot daran arbeitet. Er zeigt Pull Requests, keine Features.
+Der Reiter mit der offenen *Arbeit* des gewählten Projekts, gelesen aus den Branches in Git und ergänzt um GitHub. Eine Zeile zeigt Status, Titel, Nummer, *Stufe* und letzte Aktivität, darunter höchstens eine Besonderheit; was dich braucht, geht dabei allem anderen vor. Filtern und Sortieren gilt je Gerät.
 _Avoid_: Feature Backlog (die Seite am Rechner), PR-Liste
 _English_: Backlog
+
+**Arbeit** (Backlog der *Handyseite*):
+Ein *Pull Request*, wie ihn das *Backlog* der Handyseite nennt: ein Vorhaben mit Titel, *Stufe* und Stand, zu verstehen ohne Git. Geht sie in ihr Ziel, heißt sie „übernommen“. Nummer, Branch und Ziel stehen in den Einzelheiten. Nur ein Wort der Oberfläche: Chat, *Mindmap*, Rechner, Code und Tickets sagen Pull Request. Nicht gemeint ist der *Arbeitsstand*, der lokale Bestand zu einem Vorhaben, an dem Sessions schreiben.
+_Avoid_: PR, Pull Request (im sichtbaren Text des Backlogs), Arbeitsstand (dafür)
+_English_: Work
 
 **Ticket**:
 Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers (`docs/agents/issue-tracker.md`). Ihr Pfad relativ zur Umgebung identifiziert sie; der *Triage-Status* steht in `Status:`, die Spalte des Boards optional als `stage` im Frontmatter.

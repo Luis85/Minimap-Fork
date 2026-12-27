@@ -12,11 +12,11 @@ import {
   Monitor
 } from '@lucide/vue'
 import { computed, type Component } from 'vue'
-import { usePrMessages } from '../../../composables/use-pr-messages'
+import { useRemoteText } from '../../composables/use-remote-text'
 import type { PullStatus } from '../../pulls/pull-words'
 
 const props = defineProps<{ status: PullStatus }>()
-const messages = usePrMessages()
+const t = useRemoteText()
 const marks: Record<PullStatus, { icon: Component; color: string }> = {
   open: { icon: GitPullRequest, color: 'text-success' },
   draft: { icon: GitPullRequestDraft, color: 'text-muted' },
@@ -36,6 +36,6 @@ const mark = computed(() => marks[props.status])
     :class="mark.color"
     role="img"
     :aria-hidden="false"
-    :aria-label="messages.pullRequests[status]"
+    :aria-label="t.pulls.status[status]"
   />
 </template>
