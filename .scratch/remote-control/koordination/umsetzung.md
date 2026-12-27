@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, mit 247 und 248 (Feedback bis FB-052)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, mit 247 bis 249 (Feedback bis FB-053)
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
