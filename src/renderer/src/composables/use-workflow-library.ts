@@ -17,15 +17,22 @@ function useWorkflowLeave() {
   const dialogs = useDialogsStore()
   const store = useWorkflowsStore()
   const t = useMessages()
-  const protects = () => (store.dirty || store.busy) && { state: store.draft }
-  function ask() {
-    if (!store.dirty) return Promise.resolve(!store.busy)
+  const protects = () => (store.dirty || store.busy) && { state: store.draft, base: store.busy }
+  async function ask(acknowledge?: () => void) {
+    if (store.busy) return false
+    if (!store.dirty) return true
+    const asked = store.draft
     const l = t.value.workflows.library
-    return dialogs.confirm({ title: l.leave, body: store.draft?.name, action: l.discard, destructive: true })
+    acknowledge?.()
+    const discard = await dialogs.confirm({ title: l.leave, body: asked?.name, action: l.discard, destructive: true })
+    return discard && asked === store.draft && !store.busy
   }
   onScopeDispose(
     editing.addLeaveCheck(
-      ask,
+      async (_revoke, acknowledge) => {
+        const of = unsavedOf(store, protects)
+        return (await ask(acknowledge)) && [{ of }]
+      },
       () => !!protects(),
       () => unsavedOf(store, protects)
     )

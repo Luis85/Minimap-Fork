@@ -44,7 +44,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    */
   const known = new Map<string, number>()
   /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
-  const discarded = new Set<string>()
+  const discarded = new Map<string, LocalDraft>()
   /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
   let revokeLeave: (() => void) | undefined
 
@@ -57,10 +57,13 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     // Läuft noch ein Abgleich mit dieser ID, bekommt der veränderte Entwurf eine eigene.
     return sent.get(id)?.operationId === draft.operationId ? { ...draft, operationId: crypto.randomUUID() } : draft
   }
-  function put(id: string, draft: LocalDraft) {
+  function withdraw(): void {
     revokeLeave?.()
     revokeLeave = undefined
-    discarded.delete(id)
+    discarded.clear()
+  }
+  function put(id: string, draft: LocalDraft) {
+    withdraw()
     drafts.value = { ...drafts.value, [id]: draft }
     mark(id, false)
     clearTimeout(timers.get(id))
@@ -197,6 +200,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const stored = await loadStored(id)
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
+    withdraw()
     const draft = localDraftOf(latest)
     known.set(latest.id, latest.saved)
     drafts.value = { ...drafts.value, [id]: draft }
@@ -219,6 +223,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!chosen) return false
     if (drafts.value[id] && !(await persist(id))) return false
     clearTimeout(timers.get(id))
+    withdraw()
     known.set(chosen.id, chosen.saved)
     drafts.value = { ...drafts.value, [id]: localDraftOf(chosen) }
     mark(id, true)
@@ -228,15 +233,27 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Sichert alle Entwürfe, höchstens `LEAVE_SAVE_MS` lang. */
   async function saveAll(): Promise<boolean> {
-    const all = Promise.all(Object.keys(drafts.value).map(persist)).then((results) => results.every(Boolean))
+    let expired = false
+    async function saveOpen(): Promise<boolean> {
+      let ids = Object.keys(drafts.value)
+      while (ids.length && !expired) {
+        const before = drafts.value
+        const results = await Promise.all(ids.map(persist))
+        // Ein neuer Text macht das vorige Ergebnis ungültig. Ein Fehler für den aktuellen Text braucht eine Frage.
+        if (ids.some((id, at) => !results[at] && drafts.value[id] === before[id])) return false
+        ids = unsaved.value
+      }
+      return !expired
+    }
     let timer: ReturnType<typeof setTimeout> | undefined
     // Ohne Antwort gilt ein Sichern als aufgegeben: Ein erneuter Versuch wartet nicht darauf.
     const giveUp = (resolve: (value: false) => void) => {
+      expired = true
       saving.clear()
       resolve(false)
     }
     const late = new Promise<false>((resolve) => (timer = setTimeout(() => giveUp(resolve), LEAVE_SAVE_MS)))
-    return Promise.race([all, late]).finally(() => clearTimeout(timer))
+    return Promise.race([saveOpen(), late]).finally(() => clearTimeout(timer))
   }
 
   /** Vor dem Schließen und Beenden: sichern, sonst fragen. Verwerfen gilt erst mit dem Ende des Fensters. */
@@ -245,11 +262,14 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     discarded.clear()
     for (;;) {
       if (await saveAll()) {
+        if (unsaved.value.length) continue
         revokeLeave = revoke
         return true
       }
       // Die Rückfrage dieses Fensters steht; der Hauptprozess fragt nicht zusätzlich.
       acknowledge()
+      const asked = drafts.value
+      const open = unsaved.value
       const text = m().workContexts.draft
       const choice = await editing.ask({
         message: text.leaveUnsaved,
@@ -264,7 +284,11 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       })
       if (choice === 'cancel') return false
       if (choice === 'discard') {
-        for (const id of Object.keys(drafts.value)) discarded.add(id)
+        if (asked !== drafts.value) return false
+        for (const id of open) {
+          const draft = asked[id]
+          if (draft) discarded.set(id, draft)
+        }
         // Bleibt das Fenster doch offen, wird wieder gesichert.
         editing.onLeaveEnd((how) => how === 'stays' && discarded.clear())
         revokeLeave = revoke
@@ -276,7 +300,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
   function leave() {
-    for (const id of Object.keys(drafts.value)) void (discarded.has(id) ? discard(id) : persist(id))
+    for (const [id, draft] of Object.entries(drafts.value))
+      void (discarded.get(id) === draft ? discard(id) : persist(id))
   }
   // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
   if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)
