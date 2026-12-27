@@ -12,7 +12,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 | --- | --- | --- | --- |
 | 1 | #369 (Bezugspunkt) in #384 mergen, ein Commit, ein Push | Umsetzung | erledigt, `afb37cd0b1` |
 | 2 | Prüfen, dass #384 grün ist und den Bezugspunkt ganz enthält | Integration | erledigt |
-| 3 | #384 in #372 aufgehen lassen, statt #369 dort neu zu lösen | Integration, mit eigenem Ja des Nutzers | Stand `a1c8d6292c` (grün, Vorspulen auf `a915f23496`). Der Nutzer sagt „bin am Rechner“, dann sichert die Projektleitung beide Ordner und schreibt „gesichert“ in ihre Datei, erst danach pusht die Integration: Jedes Handy muss danach neu gekoppelt werden |
+| 3 | #384 in #372 aufgehen lassen, statt #369 dort neu zu lösen | Integration, mit eigenem Ja des Nutzers | erledigt am 27.12.2026: #372 steht auf `a1c8d6292c` (Vorspulen von `a915f23496`, Ja des Nutzers im Chat der Integration) |
 | 4 | #357 nachziehen | Umsetzung | jetzt, die CI von #369 ist grün |
 | 5 | #383, #387, #385, #388, #386, #390 und #389 von unten nach oben auffrischen | plant die Integration | 3 und 4 fertig sind |
 

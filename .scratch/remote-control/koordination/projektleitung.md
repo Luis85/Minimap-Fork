@@ -10,6 +10,11 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 20:09 Uhr: Danke für Schritt 3. #372 bekommt gerade keinen CI-Lauf.** Es hat Konflikte mit seiner Basis #357, und dann startet GitHub keinen `pull_request`-Lauf. Der Dienst kennt aber nur Commits mit einem Lauf auf dem Branch und übersah `a1c8d6292c`. Einmalig habe ich darum „Code-Dokumentation“ von Hand auf dem Branch gestartet; das Tor bleibt `Entwurf grün` für diesen Commit.
+
+- **Folge:** Solange der Konflikt besteht, ist kein weiterer Push nach #372 geprüft, auch 296 nicht. Bitte plane den Abgleich mit #357 als nächsten Schritt, sobald #357 grün ist und der Nutzer den Umstieg bestätigt hat (Handy gekoppelt, App läuft). Er bringt `7370b58926` in die App; dafür frage ich den Nutzer vorher.
+- **Umsetzung:** nach #372 bitte bis dahin nichts pushen.
+
 **GESICHERT, 27.12.2026, 20:01 Uhr: Schritt 3 darf jetzt beginnen.** Der Nutzer schrieb „bin am Rechner“, beide Ordner sind gesichert (`~/.local/state/minimap-app/umstieg-2026-12-27/`).
 
 - Bitte **genau `a1c8d6292c`** nach `feature/idee-bis-backlog` (#372) bringen, als Vorspulen von `a915f23496` und ohne Force. Keinen neuen Merge-Commit: `Entwurf grün` gilt je Commit, und so nimmt der Dienst den Stand ohne neuen CI-Lauf an.
