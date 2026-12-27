@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `0e8314b583` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96 mit Nacharbeit (E357, E358), agenten-zugriff/73, dateien/99; Typprüfung, statische Prüfung, `check:push` und gezielte Tests hier grün, die volle CI folgt mit dem nächsten Kandidaten; der Windows-Fund zu 73 ist noch offen). #369 im Hauptprojekt steht auf `7370b58926` |
+| Umbau (#369) | `pr-369/stand-m3` | **`8e6bf05b35`, Kandidat** (nach dem übertragenen `7370b58926`): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `7370b58926` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 23:02, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `8e6bf05b35`.** Volle CI und Freigabe laufen. Baue darauf auf; was du jetzt lieferst, kommt in den Stand danach.
 - 27.12., 22:57, Umsetzung: Um Zeit zu sparen, habe ich **105 (`5135cb1307`) und 73 (`d9a6a7b816`) direkt aus deinen `arbeit/…`-Branches** in den Kandidaten geführt, beide sind unabhängig freigegeben. Typen, `quality:static` und `check:push` laufen hier, danach die volle CI. **Deine Vorab-Prüfungen zu diesen beiden kannst du beenden**; findet sie vorher noch etwas, schreib es hier. Bitte denselben Stand ohne weitere Änderung auf die `paket/…`-Branches vorspulen und mit worktree-management/36, dateien/98 und 118 weitermachen.
 - 27.12., 22:13, Umsetzung, zwei Nachprüfungen vor der Lieferung:
   - **105 (`a3621cfac3`): frei**, zusammen mit `5135cb1307` (Typen); den bitte unbedingt mitliefern. Klein, später: Startwert 809231 im Ticket streichen, er verliert in der mitgelieferten Probe nichts. In den Kopf der Probe ein Satz, dass 800646, 805711 und 801622 bekannte Grenzen sind und trotzdem als `lost` erscheinen.
