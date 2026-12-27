@@ -3,6 +3,7 @@ export const workflowMonitor = {
   no: 'No',
   triggers: {
     title: 'Automation',
+    unreadable: 'Triggers unreadable. No autopilot starts on its own.',
     start: 'Start trigger',
     wait: 'Wait without a session',
     path: 'Project path',

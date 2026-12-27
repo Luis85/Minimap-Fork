@@ -4,6 +4,10 @@
  * Server hinter den Pfaden (`mount`, die Naht der Tickets 04 und 05). Was eine Anfrage darf, prüft `guard.ts`; wer
  * verbunden ist und was aufgerufen wurde, hält `monitor.ts` (Ticket 06).
  *
+ * Ist die Datei des Tokens unlesbar oder steht darin keiner, gilt kein Token (E136, app-rahmen/143): Jede Anfrage bekommt
+ * 401, und Terminals bekommen keine Variablen. Einen neuen gibt es erst, wenn der Mensch ihn am Fenster erneuert. Nur wo
+ * noch gar keine Datei liegt, legt der erste Start sie an.
+ *
  * Starten und Stoppen laufen nacheinander: Ein Stopp während des Startens wartet den Start ab, zwei Starts binden
  * einmal. Ein belegter Port ist `port-in-use`, ohne zweiten Versuch und ohne anderen Port (Q10).
  */
@@ -46,15 +50,15 @@ export interface McpEndpoint {
   state(): McpEndpointState
   /** Jeder Wechsel des Zustands; gibt das Abmelden zurück. */
   onChange(listener: (state: McpEndpointState) => void): () => void
-  /** Liest den Token des Rechners oder legt ihn beim ersten Start an. */
+  /** Liest den Token des Rechners oder legt ihn beim ersten Start an; ein unlesbarer bleibt ungültig, bis er lesbar ist. */
   prepare(): Promise<void>
   start(): Promise<McpEndpointState>
   stop(): Promise<McpEndpointState>
   /**
    * Der Token für die Zeile zum Kopieren der Einstellungen (Ticket 07), nur an Fenster; legt ihn beim ersten Lesen an.
-   * Er geht nie ins Protokoll.
+   * Er geht nie ins Protokoll. `unreadable`: Es gilt keiner, bis der Mensch ihn erneuert.
    */
-  token(): Promise<string>
+  token(): Promise<{ token: string } | { reason: 'unreadable' }>
   /** Schreibt einen neuen Token; der alte gilt sofort nicht mehr, alle offenen Verbindungen enden. */
   renewToken(): Promise<{ ok: true } | { reason: 'write-failed' }>
   /** Nach jedem erneuerten Token (ohne ihn); gibt das Abmelden zurück. */
@@ -107,11 +111,13 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     return next
   }
 
-  /** Fehlend, nicht lesbar oder fremd: Der Endpunkt nimmt einen neuen Token, die Clients holen ihn sich neu. */
+  /** Nur eine fehlende Datei ergibt einen neuen Token; einen unlesbaren oder fremden Inhalt ersetzt nur der Mensch. */
   async function loadToken(): Promise<void> {
-    const read = v.safeParse(tokenSchema, await tokenFile.read())
-    if (read.success) {
-      token = read.output
+    const stored = await tokenFile.read()
+    if (stored !== undefined) {
+      const read = v.safeParse(tokenSchema, stored)
+      if (read.success) token = read.output
+      else log.error('MCP-Endpunkt: Token lesen', 'unreadable')
       return
     }
     const fresh = newToken()
@@ -121,7 +127,11 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     token = fresh
   }
 
-  const prepare = (): Promise<void> => (preparing ??= loadToken())
+  /** Liest einmal; ohne gültigen Token liest der nächste Aufruf neu, falls die Datei wieder lesbar ist. */
+  const prepare = (): Promise<void> =>
+    (preparing ??= loadToken().finally(() => {
+      if (token === undefined) preparing = undefined
+    }))
 
   async function bind(): Promise<McpEndpointState> {
     if (current.state === 'running' || current.state === 'starting') return current
@@ -205,7 +215,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     stop: () => serial(unbind),
     async token() {
       await prepare()
-      return token ?? ''
+      return token === undefined ? { reason: 'unreadable' } : { token }
     },
     renewToken: () => serial(renewToken),
     onTokenChange(listener) {

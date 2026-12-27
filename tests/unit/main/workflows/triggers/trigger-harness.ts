@@ -55,7 +55,8 @@ export function harness(
   directory: string,
   trigger: Record<string, unknown>,
   wait?: Record<string, unknown>,
-  extra?: WorkflowNode
+  extra?: WorkflowNode,
+  place = environment
 ) {
   const document = {
     definition: definition(trigger, wait, extra),
@@ -143,7 +144,7 @@ export function harness(
     createRunMonitor({
       lane,
       data: profile(),
-      environment,
+      environment: place,
       library: {
         version: async () => (source.broken ? { reason: 'binding', entry: '.minimap/workflows' } : document),
         list: async () => ({

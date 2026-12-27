@@ -135,6 +135,7 @@ const revokeButtons = (): HTMLElement[] => [
         </button>
       </li>
     </ul>
+    <p v-else-if="store.unreadable" class="unreadable" role="status">{{ words.unreadable }}</p>
     <p v-else class="settings-empty">{{ words.none }}</p>
     <div v-if="created" class="created" data-created>
       <strong role="status">{{ words.once }}</strong>
@@ -208,6 +209,10 @@ const revokeButtons = (): HTMLElement[] => [
 .meta,
 .failure {
   color: var(--muted);
+}
+
+.unreadable {
+  color: var(--red);
 }
 
 .created,

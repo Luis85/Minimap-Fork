@@ -25,6 +25,7 @@ export const nativeAutomation = {
   refresh: 'Refresh',
   checking: 'Checking…',
   failed: 'The check could not be updated. Refresh and verify access.',
+  unreadable: 'Scheduled checks unreadable. None is running.',
   blocked: 'The provider or project is unavailable. Check sign-in, permissions and the working folder.',
   conflict: 'This check changed or is running. Refresh and try again.',
   partial: 'Incomplete results',

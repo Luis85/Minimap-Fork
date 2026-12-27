@@ -204,22 +204,33 @@ describe('Token des Rechners', () => {
     expect(endpoint.environment()).toMatchObject({ MINIMAP_MCP_TOKEN: VALID })
   })
 
-  it('ersetzt einen fremden Inhalt der Datei durch einen neuen Token', async () => {
-    const tokenFile = memoryTokenFile('kein token')
-    const { endpoint } = setup({ tokenFile })
-    await endpoint.prepare()
-    expect(tokenFile.writes).toHaveLength(1)
-    expect(tokenFile.content).toMatch(/^mm_/)
+  it.each([
+    ['fremder Inhalt', () => memoryTokenFile('kein token')],
+    ['nicht lesbar', () => Object.assign(memoryTokenFile(VALID), { failReads: true })]
+  ])('%s: Kein Token gilt, bis der Mensch ihn erneuert (E136, app-rahmen/143)', async (_name, file) => {
+    const tokenFile = file()
+    const { endpoint, http, lines } = setup({ tokenFile })
+    endpoint.mount('inbox', emptyToolServer())
+    await endpoint.start()
+    expect(await endpoint.token()).toEqual({ reason: 'unreadable' })
+    expect(endpoint.environment()).toEqual({})
+    const admit = http.handlers()!.admit
+    for (const tried of [VALID, 'kein token', ''])
+      expect(admit(authorized(tried)), tried).toEqual({ reason: 'unauthorized' })
+    expect(tokenFile.writes).toEqual([])
+    expect(lines).toContainEqual(['MCP-Endpunkt: Token lesen', 'unreadable'])
+
+    expect(await endpoint.renewToken()).toEqual({ ok: true })
+    expect(admit(authorized(tokenFile.writes[0]!))).toMatchObject({ server: 'inbox' })
   })
 
-  it('nimmt auch für eine nicht lesbare Datei einen neuen Token', async () => {
+  it('wird die Datei wieder lesbar, gilt ihr Token beim nächsten Lesen, ohne Neustart', async () => {
     const tokenFile = memoryTokenFile(VALID)
     tokenFile.failReads = true
     const { endpoint } = setup({ tokenFile })
     await endpoint.prepare()
-    expect(tokenFile.writes).toHaveLength(1)
-    expect(tokenFile.content).toMatch(/^mm_/)
-    expect(tokenFile.content).not.toBe(VALID)
+    tokenFile.failReads = false
+    expect(await endpoint.token()).toEqual({ token: VALID })
   })
 
   it('„Token erneuern“ schreibt einen neuen, trennt alle Verbindungen, und der alte bekommt 401', async () => {
@@ -239,11 +250,11 @@ describe('Token des Rechners', () => {
   it('gibt den Token für die Zeile zum Kopieren (07), legt ihn beim ersten Lesen an und folgt dem Erneuern', async () => {
     const tokenFile = memoryTokenFile(VALID)
     const { endpoint } = setup({ tokenFile })
-    expect(await endpoint.token()).toBe(VALID)
+    expect(await endpoint.token()).toEqual({ token: VALID })
     await endpoint.renewToken()
-    expect(await endpoint.token()).toBe(tokenFile.content)
+    expect(await endpoint.token()).toEqual({ token: tokenFile.content })
     const fresh = setup()
-    expect(await fresh.endpoint.token()).toMatch(/^mm_[A-Za-z0-9_-]{43}$/)
+    expect(await fresh.endpoint.token()).toEqual({ token: expect.stringMatching(/^mm_[A-Za-z0-9_-]{43}$/) })
   })
 
   it('„Token erneuern“ mit Fehler beim Schreiben behält den alten', async () => {

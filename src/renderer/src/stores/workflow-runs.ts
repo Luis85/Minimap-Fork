@@ -31,11 +31,14 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
   /** Die Workflows, die der Lauf aufruft, mit ihren Rechten (workflows/64). */
   const calls = shallowRef<CalledWorkflow[]>([])
   const automation = shallowRef<TriggerStatus>()
+  /** Das Register der Auslöser ließ sich nicht lesen: Keiner löst aus, und keiner steht als aktiv da (app-rahmen/143). */
+  const triggersUnreadable = ref(false)
   async function loadTriggers() {
     try {
       const response = await api.workflowRuns.triggers()
+      triggersUnreadable.value = 'reason' in response
       if ('reason' in response) problem.value = response.reason
-      else automation.value = response
+      automation.value = 'reason' in response ? undefined : response
     } catch {
       automation.value = undefined
     }
@@ -187,6 +190,7 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       }
     },
     automation,
+    triggersUnreadable,
     loadTriggers,
     configure,
     items,

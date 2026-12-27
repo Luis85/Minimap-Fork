@@ -21,7 +21,7 @@ import type { HostPlatform } from '../../ports/host-platform'
 import type { AppRouter } from '../sender'
 import { askGate, reasonFrom, type AgentOperationParts } from './agent-operations'
 
-type ClientTokenRouteParts = Pick<ManagedClientTokens, 'list'>
+type ClientTokenRouteParts = Pick<ManagedClientTokens, 'list' | 'unreadable'>
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface ClientTokensDependencies {
@@ -39,7 +39,8 @@ export function routeClientTokens(
   const askCreate = askGate(operations, operationRequest(clientTokensCreate))
   const askRevoke = askGate(operations, operationRequest(clientTokensRevoke))
   return router.area(contract, {
-    list: (_input, sender): ClientTokenRow[] => {
+    list: (_input, sender): ClientTokenRow[] | { reason: 'not-loaded' } => {
+      if (parts?.unreadable()) return { reason: 'not-loaded' }
       const environment = operations.registry.environmentOf(sender)?.path
       return environment ? clientTokenRowsIn(parts?.list() ?? [], environment, platform) : []
     },

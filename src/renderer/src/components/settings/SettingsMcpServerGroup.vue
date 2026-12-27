@@ -59,6 +59,7 @@ function toggle(server: McpServerName, on: boolean): void {
     :with-app="settings.values.mcpEndpointAutoStart"
     :port="settings.values.mcpEndpointPort"
     :token="endpoint.token"
+    :token-unreadable="endpoint.tokenUnreadable"
     :windows="api.host.id === 'win32'"
     :servers="servers"
     :folder="folder"

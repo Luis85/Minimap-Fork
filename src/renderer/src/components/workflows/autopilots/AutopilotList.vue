@@ -82,6 +82,9 @@ async function toggle(autopilot: Autopilot, on: boolean) {
     </button>
   </div>
   <p v-if="problem" class="notice problem" role="alert">{{ problem }}</p>
+  <p v-if="runs.triggersUnreadable" class="notice problem" role="status">
+    {{ t.workflows.monitor.triggers.unreadable }}
+  </p>
   <div class="autopilots">
     <ul class="rows" :aria-label="l.title">
       <TicketAutopilotRow @problem="problem = $event" />
