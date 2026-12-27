@@ -136,14 +136,14 @@ export function fixedSelectors(css: string): string[] {
 
 function selectorNames(setup: ts.SourceFile, selectors: string[]) {
   const names = new Set(selectors)
-  for (const statement of setup.statements) {
-    if (!ts.isVariableStatement(statement)) continue
-    for (const item of statement.declarationList.declarations) {
-      if (!item.initializer || !ts.isStringLiteralLike(item.initializer)) continue
-      for (const name of item.initializer.text.split(/\s+/)) {
-        if (names.has('.' + name)) names.add('.' + item.name.getText())
-        if (names.has('#' + name)) names.add('#' + item.name.getText())
-      }
+  const declarations = setup.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations)
+  for (const item of declarations) {
+    if (!item.initializer || !ts.isStringLiteralLike(item.initializer)) continue
+    for (const name of item.initializer.text.split(/\s+/)) {
+      if (names.has('.' + name)) names.add('.' + item.name.getText())
+      if (names.has('#' + name)) names.add('#' + item.name.getText())
     }
   }
   return names
@@ -188,18 +188,20 @@ function alwaysClosed(call: ts.CallExpression) {
   return first && ts.isReturnStatement(first) && (!first.expression || truth(first.expression) === false)
 }
 
+function countCall(node: ts.CallExpression): number {
+  if (node.expression.getText() === 'useOverlay' && alwaysClosed(node)) return 0
+  if (layers.has(node.expression.getText()) || reportsSurface(node)) return 1
+  if (node.expression.getText() !== 'useWindowKey') return 0
+  const options = node.arguments[1]
+  if (!options || !ts.isObjectLiteralExpression(options)) return 0
+  const owner = options.properties.find((prop) => prop.name?.getText() === 'owner')
+  return owner && ts.isPropertyAssignment(owner) ? countLayer(owner.initializer) : 0
+}
+
 /** Nur unmittelbar im Setup ausgewertete Ausdrücke zählen. Auch das owner-Feld von useWindowKey
  * wird sofort ausgewertet, anders als Zweige einer Bedingung oder der Inhalt eines Rückrufs. */
 function countLayer(node: ts.Node): number {
-  if (ts.isCallExpression(node)) {
-    if (node.expression.getText() === 'useOverlay' && alwaysClosed(node)) return 0
-    if (layers.has(node.expression.getText()) || reportsSurface(node)) return 1
-    if (node.expression.getText() !== 'useWindowKey') return 0
-    const options = node.arguments[1]
-    if (!options || !ts.isObjectLiteralExpression(options)) return 0
-    const owner = options.properties.find((prop) => prop.name?.getText() === 'owner')
-    return owner && ts.isPropertyAssignment(owner) ? countLayer(owner.initializer) : 0
-  }
+  if (ts.isCallExpression(node)) return countCall(node)
   if (ts.isExpressionStatement(node)) return countLayer(node.expression)
   if (ts.isVariableStatement(node))
     return node.declarationList.declarations.reduce(
