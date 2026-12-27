@@ -1,6 +1,7 @@
 // Ein Workflow-Zweig wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47) – mit dem lokalen
 // Fake der Interaktionsseiten, ohne echte Hintergrundaufträge oder Sessions. Ablauf:
 // start → split → [gate (wartet auf release-1) → next] ∥ [other] → end.
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -65,6 +66,7 @@ function definition(wait: Record<string, unknown>, prep: boolean): WorkflowDefin
     name: 'Freigabe',
     nodes,
     lanes: [],
+    settings: { startFields: [{ name: 'id', type: 'string' }] },
     flows: pairs.map(([sourceId, targetId], index) => ({ id: 'f' + String(index), sourceId, targetId }))
   }
 }
@@ -104,9 +106,9 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
   const monitor = fresh()
   const list = () => ok(monitor.list()).items
   const last = () => list()[0]?.run.checkpoints.at(-1)
-  async function start() {
+  async function start(values: Record<string, string> = {}) {
     const p = ok(await monitor.preview(version)).plan
-    return ok(await monitor.start({ plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
+    return ok(await startGranted(monitor, { plan: p, keys: p.permissions.map((row) => row.key), values }))
   }
   const gatePending = () => last()?.state.pending.find((p) => p.nodeId === 'gate')
   return { monitor, fresh, decisions, ran, list, last, start, gatePending, leave: () => void (owned = false) }
@@ -137,6 +139,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.answer('yes')
     const port = decisions.port
     decisions.port = {
+      ...port,
       async verdict(...args) {
         const result = await port.verdict(...args)
         leave()
@@ -251,7 +254,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(last()?.kind).not.toBe('answer')
   })
 
-  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als fehlgeschlagen ab', async () => {
+  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als abgelehnt ab', async () => {
     const { fresh, decisions, ran, start, gatePending, last } = setup()
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
@@ -259,19 +262,19 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.decline()
     const restarted = fresh()
     await restarted.tick()
-    await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
     expect(ran).toEqual(['other', 'other2'])
   })
 
-  it('gibt eine Freigabe vor dem Ablaufdatum frei, auch wenn der Takt erst danach kommt', async () => {
-    const { monitor, decisions, ran, start, gatePending, last } = setup()
+  it('gibt eine Freigabe von vor dem Ablaufdatum nicht mehr frei, wenn sie bis dahin kein Lauf nutzte (E334)', async () => {
+    const { monitor, decisions, ran, start, gatePending } = setup()
     await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
     decisions.answer('yes')
     decisions.expire()
     await monitor.tick()
-    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
-    expect(ran).toContain('next')
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
+    expect(ran).not.toContain('next')
   })
 
   it('lässt eine schon geltende Freigabe einen weiteren Lauf nicht freigeben, erst eine neue Antwort', async () => {
@@ -324,6 +327,59 @@ describe('Warten auf eine benannte Entscheidung', () => {
     await monitor.tick()
     await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
     expect(ran).toContain('next')
+  })
+
+  it.each(['fork', 'restart'] as const)(
+    '%s: Ein wiederholter Lauf verbraucht die alte Freigabe nicht noch einmal (E319)',
+    async (kind) => {
+      // `prep` ermittelt beim Neustart dieselbe ID noch einmal; darum steht sie dort in den Startwerten.
+      const field = kind === 'fork' ? 'prep.id' : 'start.id'
+      const { decisions, monitor, ran, list, start, gatePending } = setup(
+        { ...gate, interactionId: `{{${field}}}` },
+        true,
+        kind === 'fork'
+      )
+      const { runId } = await start(kind === 'fork' ? {} : { 'start.id': 'release-1' })
+      await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+      const runOf = (id: string) => list().find(({ run }) => run.runId === id)!.run
+      const asking = runOf(runId).checkpoints.findLast(({ state }) =>
+        state.pending.some((p) => p.nodeId === 'gate' && p.status === 'waiting')
+      )!.sequence
+      decisions.answer('yes')
+      await monitor.tick()
+      await vi.waitFor(() => expect(runOf(runId).checkpoints.at(-1)?.state.status).toBe('completed'))
+      const sequence = kind === 'fork' ? asking : runOf(runId).checkpoints.length
+      const { runId: again } = ok(await monitor.control({ kind, runId, sequence }, false))
+      const at = () => {
+        const point = runOf(again).checkpoints.at(-1)!
+        return { point, step: point.state.pending.find((p) => p.nodeId === 'gate') }
+      }
+      if (kind === 'fork') {
+        for (const next of [{ kind: 'reconcile', outcome: 'failed' }, { kind: 'retry' }] as const) {
+          const { point, step } = at()
+          const address = { runId: again, sequence: point.sequence, invocationId: step!.invocationId }
+          ok(await monitor.control({ ...next, ...address }, false))
+        }
+      }
+      await vi.waitFor(() => expect(at().step?.status).toBe('waiting'))
+      for (let i = 0; i < 3; i++) await monitor.tick()
+      expect(at().step?.status).toBe('waiting')
+      expect(ran.filter((id) => id === 'next')).toHaveLength(1)
+      // Eine neue Entscheidung des Menschen gilt.
+      decisions.correct('yes')
+      await monitor.tick()
+      await vi.waitFor(() => expect(ran.filter((id) => id === 'next')).toHaveLength(2))
+    }
+  )
+
+  it('hinter einer abgelehnten Entscheidung zweigt jeder ab: Niemand gab frei', async () => {
+    const { decisions, monitor, start, gatePending, last } = setup()
+    const { runId } = await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    decisions.decline()
+    await monitor.tick()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
+    expect(await monitor.control({ kind: 'fork', runId, sequence: last()!.sequence }, false)).toHaveProperty('runId')
   })
 
   it('hält bei fester ID eine Freigabe zurück, die vor dem Erreichen des Schritts schon galt', async () => {

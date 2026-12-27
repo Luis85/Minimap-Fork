@@ -54,6 +54,19 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
     expect(state.config.prompt).toContain('{{datei}}')
   })
 
+  it('gilt nicht als ungültig, wenn die Datei während des Lesens entsteht', async () => {
+    const text = JSON.stringify({ version: 1, root: 'docs/neu' })
+    const files: typeof environmentFiles = {
+      ...environmentFiles,
+      async readText(...asked) {
+        const read = await environmentFiles.readText(...asked)
+        if ('reason' in read) await put('.minimap/workflow.json', text)
+        return read
+      }
+    }
+    expect(await readRepoConfig(files, environment, 'de')).toMatchObject({ kind: 'ok', config: { root: 'docs/neu' } })
+  })
+
   it('liest .scratch/workflow.json nicht mehr und legt .minimap beim Anlegen an', async () => {
     await put('.scratch/workflow.json', JSON.stringify({ version: 1, root: 'alt' }))
     expect(await readRepoConfig(environmentFiles, environment, 'de')).toEqual({ kind: 'none' })
@@ -64,6 +77,23 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
     ).toMatchObject({ kind: 'saved' })
     expect(JSON.parse(await readFile(join(environment, '.minimap/workflow.json'), 'utf8')).root).toBe('docs/features')
     expect(JSON.parse(await readFile(join(environment, '.scratch/workflow.json'), 'utf8')).root).toBe('alt')
+  })
+
+  it('meldet eine eben erst entstehende Datei nicht als ungültig', async () => {
+    let early = true
+    const files = {
+      ...environmentFiles,
+      // Das erste Lesen kommt der neuen Datei knapp zuvor.
+      async readText(...asked: Parameters<typeof environmentFiles.readText>) {
+        const read = await environmentFiles.readText(...asked)
+        if (early) await put('.minimap/workflow.json', JSON.stringify({ version: 1, root: 'docs/features' }))
+        early = false
+        return read
+      }
+    }
+    const state = await workflowConfigState(local(), files, environment, 'de')
+    expect(state).toMatchObject({ source: 'repo', config: { root: 'docs/features' } })
+    expect(state.problem).toBeUndefined()
   })
 
   it('fällt bei einer kaputten Datei oder neueren Fassung auf die lokale zurück und sagt es', async () => {

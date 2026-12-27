@@ -65,7 +65,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
-  ownership?: SessionOwnership
+  ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
   scopeOf: ScopeOf
   /**
@@ -270,6 +270,8 @@ export function createTerminals({
     const end = (session?: StartedJob & { directCommand?: DirectCommand }): void => {
       openStarts.end(start)
       if (session?.attachId) work.noteStarted(session.attachId)
+      if (session && !session.direct)
+        ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
@@ -426,6 +428,8 @@ export function createTerminals({
       return results.every((result) => result.status === 'fulfilled' && result.value.ok)
     },
     ...typingAccess(mayEnter, dispatch),
+    currentWriter: writers.currentWriter,
+    inputRevision: (id: SessionId) => attachedRuntime(id)?.inputRevision ?? 0,
     /**
      * Der eine Weg in jedes Terminal (terminal/76): `write`, `resize`, `ack` und `close`
      * für Sessions, Shells und Start-Terminals, nach `TerminalId` (terminal/77),

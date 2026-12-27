@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/54, workflow-board/68, 62
+**Blocked by:** agenten-zugriff/54, workflow-board/68, 70
 
 **Status:** ready-for-agent
 
@@ -37,5 +37,5 @@ Einträge (12): `inbox.askReview`, `inbox.discardReview`, `inbox.defer`, `inbox.
 
 ## Comments
 
-- 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `inboxArtifacts.copy` nimmt jede Datei der Umgebung über ihren Pfad (`src/main/agent-inbox/artifacts.ts`), und `inboxArtifacts.preview` (62) gibt ihren Text zurück. 62 braucht nichts Eigenes: Es liest nur Kopien im Chat-Ordner.
+- 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. `inboxArtifacts.copy` nimmt jede Datei der Umgebung über ihren Pfad (`src/main/agent-inbox/artifacts.ts`), und `inboxArtifacts.preview` (70) gibt ihren Text zurück. 70 braucht nichts Eigenes: Es liest nur Kopien im Chat-Ordner.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

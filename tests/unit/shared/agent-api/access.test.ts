@@ -12,12 +12,12 @@ import {
   type AccessRecord,
   type GrantLevel
 } from '@src/shared/agent-api/access'
-import { agentIdSchema, clientIdSchema, holderFromKey, type Caller } from '@src/shared/agent-api/caller'
+import { agentIdSchema, clientIdSchema, holderFromKey, type HeldCaller } from '@src/shared/agent-api/caller'
 
 type Case = (typeof table.cases)[number]
 
 /** Der Aufrufer des Falls mit seinen Marken, geprüft über die Schemas. */
-function callerOf(raw: Case['caller']): Caller {
+function callerOf(raw: Case['caller']): HeldCaller {
   const environment = absolutePath(raw.environment)
   if (raw.kind === 'minimap-agent') {
     const agentId = v.parse(agentIdSchema, (raw as { agentId: string }).agentId)
@@ -83,7 +83,7 @@ describe('Stufen und Fristen', () => {
 
 describe('Windows: dieselbe Umgebung ohne Rücksicht auf Groß und klein', () => {
   it('ein Fenster unter C:\\Repo gehört zur Umgebung c:\\repo', () => {
-    const caller: Caller = {
+    const caller: HeldCaller = {
       kind: 'minimap-agent',
       agentId: v.parse(agentIdSchema, 'minimap'),
       environment: absolutePath('C:\\Repo')

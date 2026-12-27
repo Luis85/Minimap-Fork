@@ -153,13 +153,14 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'closing',
         // Entscheidungen, die auf eine Übergabe warten, und die Übergabe über die Inbox (agent-driven-interactions/21).
         'decisionWaits',
-        'environmentOpened',
         'handoverInbox',
         'keepsAlive',
         'ownSessions',
         'running',
         'tray',
-        'trayArrived'
+        'trayArrived',
+        // Nur mit Fenster, nicht `environmentOpened`: Die Zustellung setzt Sessions im Hintergrund fort (workflow-board/77).
+        'windowOpened'
       ].sort()
     )
     // Ohne laufende Zustellung hält die Inbox nichts auf und hat noch keinen Tray-Abschnitt; ihre Sessions stehen im Journal.
@@ -257,7 +258,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       watcher: { watch: () => ({ close() {}, dispose() {} }) },
       contributions: { workflowDecisions: () => ({ verdict }) }
     })
-    const opened = added.get('inbox')?.environmentOpened?.(root)
+    const opened = added.get('inbox')?.windowOpened?.(root)
     expect(ledger.read(root)).toMatchObject([{ source: { owner: 'inbox', name: 'attention', kind: 'observers' } }])
     try {
       await vi.waitFor(() => expect(verdict).toHaveBeenCalledWith(root, 'release-1', run.release))

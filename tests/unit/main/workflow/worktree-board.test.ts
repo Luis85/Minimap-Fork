@@ -108,6 +108,20 @@ describe('Das Board liest die Worktrees (worktree-management/12)', () => {
     expect(second.tickets[0]!.worktree).toBe(worktree.path)
   })
 
+  it('liest wenige Worktrees zugleich, damit andere Leser nicht hinter allen warten', async () => {
+    let now = 0
+    let most = 0
+    const reader = async () => {
+      most = Math.max(most, ++now)
+      await new Promise((resolve) => setImmediate(resolve))
+      now--
+      return { root: '.scratch', features: [], tickets: [], unreadable: [] }
+    }
+    const many = Array.from({ length: 12 }, (_, at) => ({ ...worktree, path: `${worktree.path}-${at}` }))
+    await readBoard(reader, environmentFiles, environment, '.scratch', many, log)
+    expect(most).toBe(4)
+  })
+
   it('ein Worktree, den es nicht gibt, ändert nichts', async () => {
     const gone: BoardWorktree = { path: join(temp, 'weg'), owner: { kind: 'none' }, changed: [], committed: [] }
     const snapshot = await readBoard(createWorkflowReader(), environmentFiles, environment, '.scratch', [gone], log)
@@ -306,6 +320,20 @@ describe('Einstellen und Anlegen mit Worktrees (worktree-management/12)', () => 
     expect(await text(worktree.path, KARTE)).toContain('wontfix')
     expect(await text(environment, KARTE)).toBe(ticketText('12: Karte'))
     expect(await text(environment, LISTE)).toContain('wontfix')
+  })
+
+  it('ein eingestelltes Feature, das es nur im Worktree gibt, nimmt keine andere Spalte an (BOARD67-1)', async () => {
+    const path = entryPath('.scratch/neu/issues/01-eins.md')
+    await put(worktree.path, path, ticketText('01: Eins'))
+    await put(worktree.path, '.scratch/neu/spec.md', '# Neu\n\n**Status:** sunset\n')
+    const write = writeOf(boardOf([worktree]))
+    const { hash } = (
+      await readBoard(createWorkflowReader(), environmentFiles, environment, '.scratch', [worktree], log)
+    ).tickets.find((one) => one.path === path)!
+    expect(await updateTicket(write, path, hash, { kind: 'stage', stage: 'build' })).toEqual({
+      kind: 'refused',
+      reason: 'sunset'
+    })
   })
 
   it('eine neue Nummer ist auch in keinem aktiven Worktree vergeben', async () => {

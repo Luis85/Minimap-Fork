@@ -1,34 +1,30 @@
 <script setup lang="ts">
-/** Steht nur da, wenn der Rechner nicht antwortet: Das Gezeigte bleibt stehen und nennt seinen Stand. */
-import { computed } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
+/** Steht nur da, wenn der Rechner nicht antwortet: Das Gezeigte bleibt stehen und nennt seinen Stand. Geschlossen kommt er erst beim nächsten Abriss wieder. */
+import { WifiOff } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
 import { currentLocale } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
+import TopAlert from '../frame/TopAlert.vue'
 
 const { online, seenAt } = useConnection()
 const t = useRemoteText()
 const seen = computed(
   () => seenAt.value && new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(seenAt.value)
 )
+const closed = ref(false)
+watch(online, () => (closed.value = false))
 </script>
 
 <template>
-  <p v-if="!online" class="offline" role="alert">
-    <AppIcon name="warning" />{{ t.disconnected }}<template v-if="seen"> · {{ t.asOf(seen) }}</template>
-  </p>
+  <TopAlert
+    v-if="!online && !closed"
+    data-slot="offline"
+    role="alert"
+    color="warning"
+    :icon="WifiOff"
+    :title="t.disconnected"
+    :text="seen ? t.asOf(seen) : undefined"
+    @close="closed = true"
+  />
 </template>
-
-<style scoped>
-.offline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 16px;
-  color: var(--red);
-  font-size: var(--text-m);
-  background: var(--red-bg);
-  border-bottom: 1px solid var(--red-line);
-}
-</style>

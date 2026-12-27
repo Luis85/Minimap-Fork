@@ -22,10 +22,13 @@ export interface FakeWebContents extends EventEmitter {
   isDestroyed(): boolean
   isCrashed(): boolean
   isLoading(): boolean
+  isLoadingMainFrame(): boolean
   getURL(): string
   /** Zustand, den ein Test setzt. */
   url: string
   loading: boolean
+  /** Nur ein Unterrahmen lädt, etwa die HTML-Vorschau. */
+  frameLoading: boolean
   crashed: boolean
   destroyed: boolean
   /** Wie Electron: meldet `destroyed` und danach ist der Inhalt weg. */
@@ -41,8 +44,11 @@ export interface FakeWindow extends EventEmitter {
   focused: boolean
   maximized: boolean
   destroyed: boolean
-  /** Sichtbar, bis `hide` es verbirgt; `show` zeigt es wieder. */
+  /** Nicht verborgen: `hide` verbirgt es, `show` zeigt es wieder. Was Electron meldet, sagt `isVisible`. */
   visible: boolean
+  minimized: boolean
+  /** Unter Linux meldet Electron ein minimiertes Fenster als sichtbar, unter Windows und macOS nicht (Vorgabe). */
+  visibleWhenMinimized: boolean
   isDestroyed(): boolean
   isFocused(): boolean
   isMaximized(): boolean
@@ -53,9 +59,13 @@ export interface FakeWindow extends EventEmitter {
   setTitle: ReturnType<typeof vi.fn<(title: string) => void>>
   /** Wie Electron: setzt den Fokus und meldet `focus`. */
   focus: ReturnType<typeof vi.fn<() => void>>
+  /** Wie Electron: zeigt das Fenster und meldet `show`. */
   show: ReturnType<typeof vi.fn<() => void>>
   hide: ReturnType<typeof vi.fn<() => void>>
+  /** Wie Electron: Ein minimiertes Fenster ist nicht sichtbar, außer mit `visibleWhenMinimized`. */
   isVisible(): boolean
+  isMinimized(): boolean
+  restore: ReturnType<typeof vi.fn<() => void>>
   isFullScreen(): boolean
   setFullScreen: ReturnType<typeof vi.fn<(flag: boolean) => void>>
   /** Wie Electron: meldet `close`, dann `closed`, und das Fenster ist zerstört. */
@@ -79,6 +89,7 @@ export function createFakeWebContents(
     id: nextId++,
     url: '',
     loading: false,
+    frameLoading: false,
     crashed: false,
     destroyed: false,
     ...fields,
@@ -88,7 +99,8 @@ export function createFakeWebContents(
     openDevTools: vi.fn(),
     isDestroyed: () => contents.destroyed,
     isCrashed: () => contents.crashed,
-    isLoading: () => contents.loading,
+    isLoading: () => contents.loading || contents.frameLoading,
+    isLoadingMainFrame: () => contents.loading,
     getURL: () => contents.url,
     destroy: () => {
       if (contents.destroyed) return
@@ -113,6 +125,8 @@ export function createFakeWindow(
     maximized: false,
     destroyed: false,
     visible: true,
+    minimized: false,
+    visibleWhenMinimized: false,
     ...fields,
     bounds,
     normalBounds: fields.normalBounds ?? bounds,
@@ -134,12 +148,17 @@ export function createFakeWindow(
     }),
     show: vi.fn(() => {
       window.visible = true
+      window.emit('show')
     }),
     hide: vi.fn(() => {
       window.visible = false
       window.focused = false
     }),
-    isVisible: () => window.visible,
+    isVisible: () => window.visible && (!window.minimized || window.visibleWhenMinimized),
+    isMinimized: () => window.minimized,
+    restore: vi.fn(() => {
+      window.minimized = false
+    }),
     isFullScreen: () => false,
     setFullScreen: vi.fn(),
     close: vi.fn(() => {

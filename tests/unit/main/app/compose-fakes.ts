@@ -1,5 +1,6 @@
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { extensionSettingValues, jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
@@ -16,24 +17,29 @@ import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
 import { costParts, type CostBookNeeds } from '@src/main/app/cost-parts'
+import { memorySecretStore } from '@tests/fakes/secret-store'
+import { settingsLayerOver } from '@src/main/app/settings-layer-parts'
 import type { ScopeOf } from '@src/main/page/connection-scope'
 import type { MenuParts } from '@src/main/menu/menu'
 import type { Diagnostics } from '@src/main/ports/diagnostics'
 import type { MenuHost } from '@src/main/ports/menu-host'
-import type { AppShell, AppShellEvents } from '@src/main/ports/app-shell'
+import type { AppShell, AppShellEvents, StartKind } from '@src/main/ports/app-shell'
 import type { ClaudeCli } from '@src/main/ports/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
 import type { AppIpcEvent } from '@src/main/ipc/sender'
+import { createViews } from '@src/main/view'
 import type { AppWindows, WindowParts } from '@src/main/windows/windows'
+import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
@@ -49,11 +55,14 @@ import { channelMain } from '@tests/connection-ipc/node-port'
 import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { memoryCertificateFile } from '@tests/fakes/certificate-file'
+import { memoryDeviceFile } from '@tests/fakes/devices'
+import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
-export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
+export const started = { order: [] as string[], pages: [] as unknown[], visible: true, minimized: false }
 /** Was die Teile vom Zusammenbau bekommen: den Bereich der Fenster und wie viele Menüs gerade angemeldet sind. */
 export const host = { scopeOf: undefined as ScopeOf | undefined, menus: 0, windowParts: [] as WindowParts[] }
 
@@ -64,6 +73,20 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
   started.order.push('fenster.anlegen')
   host.scopeOf = scopeOf
   host.windowParts.push(windowParts)
+  const registry = {
+    pages: () => started.pages,
+    focusedPage: () => null,
+    environmentPages: () => [],
+    // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
+    environmentOf: () => ({ path: absolutePath(run.project || run.folder), name: run.project || run.folder }),
+    // Kein Fenster hat eine Lage: Für die Agenten-API ist jedes `tray`.
+    windowPresence: () => null,
+    startPage: () => null,
+    focusPage: () => {
+      throw new Error('Fenster weg')
+    }
+  }
+  const views = createViews({ registry, scopeOf })
   return {
     isAppPage: () => true,
     // Jede Seite im Test gehört zu einem Fenster der App (`ipc/sender.ts`).
@@ -71,23 +94,16 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showAppMenu: vi.fn(),
     showStartWindow: step('fenster.start'),
     bringAppToFront: step('fenster.nachVorn'),
-    hasVisibleWindow: () => started.visible,
+    hasOpenWindow: () => started.visible,
+    // Wie Windows und macOS: Ein minimiertes Fenster ist offen, aber nicht sichtbar.
+    hasVisibleWindow: () => started.visible && !started.minimized,
     hidesOnClose: () => windowParts.hidesOnClose(),
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
     closeWindow: vi.fn(),
-    registry: {
-      pages: () => started.pages,
-      focusedPage: () => null,
-      environmentPages: () => [],
-      // Jede Seite zeigt den Testordner als Umgebung; so erreichen Nachrichten die Teile je Fenster.
-      environmentOf: () => ({ path: run.folder }),
-      startPage: () => null,
-      focusPage: () => {
-        throw new Error('Fenster weg')
-      }
-    }
+    views,
+    registry: { ...registry, reportView: views.changed }
   } as unknown as AppWindows
 }
 
@@ -149,8 +165,9 @@ type Listener = (...args: never[]) => void
 /** Die Hülle als Fake: merkt sich, was angemeldet ist, und wann. */
 export function fakeShell({
   single = true,
-  ready = Promise.resolve()
-}: { single?: boolean; ready?: Promise<void> } = {}) {
+  ready = Promise.resolve(),
+  display = true
+}: { single?: boolean; ready?: Promise<void>; display?: boolean } = {}) {
   const { order } = started
   const handlers = new Map<string, unknown>()
   const listeners = new Map<string, unknown>()
@@ -160,10 +177,12 @@ export function fakeShell({
   let isReady = false
   const shell = {
     setAppUserModelId: vi.fn(() => void order.push('hülle.appId')),
-    requestSingleInstance: vi.fn(() => {
+    requestSingleInstance: vi.fn((_start: StartKind) => {
       order.push('hülle.einzigeInstanz')
       return single
     }),
+    canShowWindows: () => display,
+    showInDock: vi.fn(),
     info: vi.fn(() => {
       order.push('hülle.angaben')
       return {
@@ -294,6 +313,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     pty: vi.fn(() => pty),
     platform,
     files: memoryFiles({}),
+    realPlaces,
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
@@ -306,7 +326,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     imageNetwork: async () => ({ reason: 'blocked' as const }),
     costs: (needs: CostBookNeeds) =>
       costParts({ usageTranscripts: { read: async () => ({ sessions: {} }) }, platform }, needs),
-    gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
+    gitFiles: { kind: async () => 'missing' } as unknown as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
     sandbox: {
@@ -316,10 +336,19 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       lock: () => ({ acquire: () => true, dispose: vi.fn() })
     },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
+    settingsLayer: settingsLayerOver((file, log, paths) => {
+      const data = createAppData(file, log)
+      const store = jsonSettingValues(data, memoryFiles({}), paths)
+      return { store, extensions: extensionSettingValues(data, store), secrets: memorySecretStore() }
+    }),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
     clientTokenFile: () => memoryClientTokenFile(),
+    grantJournalFile: () => memoryGrantJournalFile(),
+    deviceJournal: () => ({ seen() {}, record() {}, read: async () => ({}) }),
+    deviceFile: () => memoryDeviceFile(),
+    certificateFile: () => memoryCertificateFile(),
     agentDoorHost: () => memoryAgentDoor().host,
     agentJournalKey: () => memoryTokenFile(),
     windowCapture: fakeWindowCapture().capture,
@@ -378,17 +407,22 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 export const processListeners = () =>
   process.listenerCount('unhandledRejection') + process.listenerCount('uncaughtExceptionMonitor')
 
-/** Der Ordner des laufenden Falls; `useComposeFolder` legt ihn an und räumt ihn weg. */
-export const run = { folder: '' }
+/**
+ * Der Ordner des laufenden Falls; `useComposeFolder` legt ihn an und räumt ihn weg. `project`: die Umgebung der Fenster,
+ * wenn sie nicht im Datenordner der App liegen darf; ohne Angabe derselbe Ordner.
+ */
+export const run = { folder: '', project: '' }
 
 /** Legt vor jedem Fall den Ordner an, setzt den Zähler zurück und räumt danach auf. */
 export function useComposeFolder(): void {
   beforeEach(() => {
     // Aufgelöst: Unter Windows kann TEMP ein Kurzname sein, und Sandboxes gelten nur unter ihrem echten Pfad.
     run.folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-compose-')))
+    run.project = ''
     started.order.length = 0
     started.pages = []
     started.visible = true
+    started.minimized = false
     host.scopeOf = undefined
     host.menus = 0
     host.windowParts = []

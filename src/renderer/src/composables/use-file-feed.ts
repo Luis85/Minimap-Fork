@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
-import type { FileHit } from '../search/file-index'
+import type { FileHit } from '../../../shared/search/file-index'
 import type { SearchRequest, SearchState } from '../search/search-messages'
 
 /** Der Index der Dateinamen, solange die Komponente steht: für `FileSearch.vue` und die Quelle „Dateien“ (suche/04). */

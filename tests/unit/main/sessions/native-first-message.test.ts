@@ -51,7 +51,9 @@ describe('vor der ersten Nachricht', () => {
 
   it('sendet nichts an einen Thread, den schon ein anderes Gespräch belegt', async () => {
     const { provider, item, draft, start, ownership } = await chat()
-    expect(ownership.reserve(draft.sessionId.replace(/^./, 'x') as typeof draft.sessionId, alias('neu'))).toBeDefined()
+    expect(
+      ownership.reserve(draft.sessionId.replace(/^./, 'x') as typeof draft.sessionId, 'test', alias('neu'))
+    ).toBeDefined()
     provider.ready = async () => ({ value: fresh })
     expect(await item.start(draft)).toEqual({ reason: 'busy' })
     expect(start).not.toHaveBeenCalled()

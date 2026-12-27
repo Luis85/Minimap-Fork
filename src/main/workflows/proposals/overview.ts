@@ -1,4 +1,4 @@
-/** Was ein Agent vor einem Vorschlag liest (workflows/78): Autopiloten, Vorlagen, Workflows, Vorschläge. */
+/** Was ein Agent vor einem Vorschlag liest, und das Fenster ohne Halter (workflows/78): Autopiloten, Vorlagen, Workflows, Vorschläge. */
 import { holderKey, type AccessHolder } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
@@ -43,9 +43,9 @@ function sourceOf(id: string, name: string, definition: WorkflowDefinition): Aut
   }
 }
 
-function proposalRow(entry: StoredProposal, holder: AccessHolder): AutopilotOverview['proposals'][number] {
+function proposalRow(entry: StoredProposal, holder: AccessHolder | undefined): AutopilotOverview['proposals'][number] {
   const { id, name, proposer, trigger, parallel, startsPerDay, existing, source } = entry
-  const own = entry.holder === holderKey(holder)
+  const own = holder !== undefined && entry.holder === holderKey(holder)
   return { id, name, proposer, own, [source.kind]: source.id, trigger, parallel, startsPerDay, existing }
 }
 
@@ -53,7 +53,7 @@ export async function autopilotOverview(
   parts: { data: WorkflowProfile; library: Library; templates: readonly AutopilotTemplate[] },
   environment: AbsolutePath,
   proposals: readonly StoredProposal[],
-  holder: AccessHolder
+  holder: AccessHolder | undefined
 ): Promise<AutopilotOverview | { reason: 'unavailable' }> {
   const { data, library, templates } = parts
   const [listing, all] = await Promise.all([library.list(), library.documents()])

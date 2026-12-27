@@ -3,6 +3,8 @@ import type { Failure } from './failure'
 import type { Messages } from './i18n'
 import type { SessionId } from './brands'
 import type { SetupOrigin } from './git/worktree-setup'
+import type { MinimapItemKind } from './sessions/minimap-item'
+import type { WokenBy } from './sessions/woken-by'
 
 /** Die vier Status, der dringendste zuerst. */
 export const sessionStatuses = ['needs-you', 'free', 'running', 'ended'] as const
@@ -103,6 +105,8 @@ export interface SessionList {
 
 /** Eine Session der Umgebung, so wie ihre Kachel sie zeigt. */
 export interface Session {
+  /** Der frühere Prozess ist noch nicht sicher beendet. */
+  unclear?: true | undefined
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
   providerId?: string | undefined
@@ -182,18 +186,22 @@ export interface OpenQuestion {
 
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
-  /** `images`: so viele Bilder trug die Nachricht. */
+  /** `images`: so viele Bilder trug die Nachricht. `woken`: Kein Mensch schrieb sie, Minimap weckte den Chat. */
   | {
       kind: 'message'
       role: 'user' | 'assistant'
       text: string
       images?: number | undefined
       files?: string[] | undefined
+      woken?: WokenBy[] | undefined
+      /** Einträge aus Minimap, die der Nutzer anhängte; ohne `id` ist nicht bekannt, wo es sie zu sehen gibt. */
+      mentions?: { kind: MinimapItemKind; id?: string | undefined; title: string }[] | undefined
     }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
    * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.
    * `questions` steht nur an einem Aufruf, der den Nutzer fragt und noch keine Antwort hat (remote-control/06).
+   * `note`: warum Minimap den Aufruf selbst ablehnte (remote-control/200).
    */
   | {
       kind: 'tool'
@@ -201,6 +209,7 @@ export type HistoryEntry =
       subagent: boolean
       target?: string | undefined
       questions?: OpenQuestion[] | undefined
+      note?: string | undefined
     }
 
 /** Die Session mit dieser ID. Nach `/bg` kann es ihre frühere sein. */

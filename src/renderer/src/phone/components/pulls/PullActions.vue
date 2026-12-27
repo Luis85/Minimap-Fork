@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Wege am unteren Rand eines Pull Requests: ihn übergeben und in seinen Chat, den vorhandenen oder einen neuen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -22,14 +23,12 @@ const t = useRemoteText()
 
 <template>
   <ScreenDock choice>
-    <button v-if="giving" type="button" class="button" :disabled="locked" @click="$emit('give')">
-      {{ t.autopilot.give }}
-    </button>
-    <button v-if="chat" type="button" class="button primary" @click="$emit('open', chat)">
-      {{ t.pulls.enter }}
-    </button>
-    <button v-else-if="beginIn" type="button" class="button primary" :disabled="waits" @click="$emit('begin', beginIn)">
-      {{ t.pulls.start }}
-    </button>
+    <UButton v-if="giving" class="flex-1" color="neutral" variant="outline" :disabled="locked" @click="$emit('give')">{{
+      t.autopilot.give
+    }}</UButton>
+    <UButton v-if="chat" class="flex-1" @click="$emit('open', chat)">{{ t.pulls.enter }}</UButton>
+    <UButton v-else-if="beginIn" class="flex-1" :disabled="waits" @click="$emit('begin', beginIn)">{{
+      t.pulls.start
+    }}</UButton>
   </ScreenDock>
 </template>

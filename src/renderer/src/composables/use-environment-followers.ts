@@ -5,6 +5,7 @@ import { onWindowNotice } from '../frame/window-notices'
 import { followCommands } from '../menus/window-commands'
 import { useBrowserMarkingStore } from '../stores/browser-marking'
 import { useBrowserTabsStore } from '../stores/browser-tabs'
+import { useShownFilesStore } from '../stores/shown-files'
 import { useAutopilotStore } from '../stores/autopilot'
 import { useDeletingStore } from '../stores/deleting'
 import { useDialogsStore } from '../stores/dialogs'
@@ -143,7 +144,9 @@ function laterFollowers() {
     // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
     useBrowserMarkingStore(),
     // Die Ansicht des Fensters für die Agenten-API (agenten-zugriff/05).
-    usePageContextStore()
+    usePageContextStore(),
+    // Welche Dateien das Fenster zeigt, für eine Aufnahme eines Agenten (agenten-zugriff/65).
+    useShownFilesStore()
     // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).
   ]
 }

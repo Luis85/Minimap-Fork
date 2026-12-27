@@ -8,7 +8,8 @@
  */
 export type PromptUnit = 'chars' | 'bytes'
 
-const CLIP_MARK = '\n[…]\n'
+/** Steht zwischen Kopf und Ende eines gekürzten Texts. */
+export const CLIP_MARK = '\n[…]\n'
 
 /** Größe eines Codepunkts; eine einzelne Hälfte eines Ersatzpaars kodiert UTF-8 als U+FFFD mit drei Bytes. */
 function sizeOf(point: string, unit: PromptUnit): number {

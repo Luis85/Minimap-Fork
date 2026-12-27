@@ -1,3 +1,4 @@
+import { activateGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -48,7 +49,7 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
     const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     const plan = await context.plan()
     const keys = plan.permissions.map((row) => row.key)
-    expect(await context.monitor.triggers.activate({ plan, keys, values: { 'start.pr': '1' } })).toEqual({
+    expect(await activateGranted(context.monitor, { plan, keys, values: { 'start.pr': '1' } })).toEqual({
       reason: 'inputs'
     })
   })
@@ -64,6 +65,22 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
     await vi.waitFor(() => expect(context.values()).toHaveLength(2))
     const expected = { 'start.pr': moved.ticket, 'start.branch': 'done' }
     expect(context.values()).toEqual([expected, expected])
+  })
+
+  it('startet für ein Ticket aus Minimaps Datenordner nichts, live und nachgeholt (agenten-zugriff/65)', async () => {
+    const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
+    ok(await context.activate(undefined, 2))
+    context.source.closed = moved.ticket
+    await context.deliver('ticket.moved', moved)
+    context.happen('ticket.moved', moved)
+    await context.deliver('ticket.moved', { ...moved, ticket: '.scratch/a/issues/02-b.md' })
+    await vi.waitFor(() =>
+      expect(context.values()).toEqual([{ 'start.pr': '.scratch/a/issues/02-b.md', 'start.branch': 'done' }])
+    )
+    context.happen('ticket.moved', moved)
+    await context.fresh().open()
+    expect(context.values()).toHaveLength(1)
+    expect(context.row()).toMatchObject({ status: 'active', queued: 0 })
   })
 
   it.each([

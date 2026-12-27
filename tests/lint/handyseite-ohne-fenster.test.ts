@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { expect, it } from 'vitest'
+import { sources } from './quellen'
 
 const ENTRY = 'src/renderer/src/phone/main.ts'
 /** Stores, `app/` mit `window.minimap`, der Transport dahinter, Preload und Hauptprozess, dazu ihre Pakete. */
@@ -57,4 +58,11 @@ it('erkennt einen Store hinter einer Komponente', { timeout: 30_000 }, () => {
   const found = forbidden(hull('src/renderer/src/components/sessions/RemoteControl.vue'))
   expect(found.some((way) => way.includes('src/renderer/src/stores/native-chat.ts'))).toBe(true)
   expect(found.some((way) => way.endsWith('pinia'))).toBe(true)
+})
+
+it('hat Nuxt UI und Tailwind für sich: Die Desktop-App benutzt sie nirgends (remote-control/132)', () => {
+  const using = sources.filter(({ text }) => /['"](@nuxt\/ui|tailwindcss)/.test(text)).map(({ file }) => file)
+  expect(using.length).toBeGreaterThan(0)
+  expect(using.filter((file) => !file.startsWith('src/renderer/src/phone/'))).toEqual([])
+  expect(readFileSync('electron.vite.config.ts', 'utf8')).not.toMatch(/@nuxt\/ui|tailwind|scripts\/phone/)
 })

@@ -89,7 +89,7 @@ export function receive(ctx: Context, event: TaskEvent): EngineReason | undefine
     else fail(ctx, t, p, false)
     return undefined
   }
-  if (p.status !== 'running') return 'stale'
+  if (p.status !== (event.kind === 'reject' && event.settles ? 'unknown' : 'running')) return 'stale'
   return deliver(ctx, t, p, event)
 }
 function deliver(ctx: Context, t: Token, p: Pending, event: TaskEvent): EngineReason | undefined {

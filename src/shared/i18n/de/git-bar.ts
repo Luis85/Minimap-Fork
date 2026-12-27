@@ -104,7 +104,9 @@ export const gitBar = {
     position: (at: number, n: number) => 'Datei ' + at + ' von ' + n,
     old: (n: number) => 'Alte Zeile ' + n,
     new: (n: number) => 'Neue Zeile ' + n,
-    lines: (n: number) => n + ' ' + (n === 1 ? 'Zeile' : 'Zeilen')
+    lines: (n: number) => n + ' ' + (n === 1 ? 'Zeile' : 'Zeilen'),
+    /** Der eingeklappte Rest eines sehr langen Laufs von Änderungen (geteilte-domaene/11). */
+    changedLines: (n: number) => n + ' ' + (n === 1 ? 'geänderte Zeile' : 'geänderte Zeilen')
   },
   diff: {
     working: 'Arbeitsordner',

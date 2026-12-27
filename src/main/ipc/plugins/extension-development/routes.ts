@@ -8,6 +8,7 @@
 import { extensionDevelopment } from '../../../../shared/contract/extension-development'
 import type { Disposable } from '../../../ports/disposable'
 import type { DialogHost } from '../../../ports/host-dialog'
+import type { ExtensionProfile } from '../../../ports/extension-profile'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { AppRouter } from '../../sender'
 import type { ExtensionDevelopment } from './development'
@@ -17,10 +18,15 @@ export function routeExtensionDevelopment(
   development: Pick<ExtensionDevelopment, 'state' | 'choose'>,
   registry: Pick<WindowRegistry, 'environmentOf'>,
   dialog: Pick<DialogHost, 'chooseFolder'>,
-  chosen: () => void
+  chosen: () => void,
+  grants: Pick<ExtensionProfile, 'grantsUnreadable'>
 ): Disposable {
   return router.area(extensionDevelopment, {
-    state: (_input, sender) => ({ ...development.state(), here: !!registry.environmentOf(sender) }),
+    state: (_input, sender) => ({
+      ...development.state(),
+      here: !!registry.environmentOf(sender),
+      ...(grants.grantsUnreadable() && { grantsUnreadable: true as const })
+    }),
     chooseFolder: async (_input, sender) => {
       const picked = await dialog.chooseFolder(sender)
       if (picked === null) return { reason: 'cancelled' }

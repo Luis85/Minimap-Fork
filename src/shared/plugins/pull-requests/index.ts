@@ -12,6 +12,8 @@ export const pullRequestsPlugin = definePlugin({
   capabilities: ['pull-request-view', 'pull-request-sessions', 'pull-request-handover'],
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
   catalog: catalogType<typeof pullRequestsMessages>(),
+  // Die Operationen dazu stehen in `./operations.ts` und kommen erst in `./contract.ts` dazu.
+  reasonWords: (m) => m.pullRequestReasons,
   settings: {
     /** So viele Pull Requests beansprucht dieser Rechner höchstens zugleich, über alle Umgebungen (workflows/86). */
     pullRequestsAtOnce: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(50)), 3),

@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
+import type { GitWorktreesStream } from '../../../shared/contract/git-watch'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { promptForWorktree } from '../../../shared/git/worktree-agent'
 import { preselectWorktree } from '../../../shared/git/worktree-preselect'
 import type { WorktreeSupport, WorktreeView } from '../../../shared/git/worktrees'
@@ -67,12 +69,13 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   const toggled = reactive(new Map<string, boolean>())
   /** Beginnt zu beobachten, einmal je Fenster; der Bereich der Umgebung meldet ab (architecture/100). */
   const follow = followOnce(() => {
-    const stops = [
-      api.git.onWorktreeSupport((now) => (support.value = now)),
-      api.git.onWorktrees((now) => (worktrees.value = now))
-    ]
-    api.git.watchWorktrees()
-    return stops
+    const seen = (now: { support: WorktreeSupport; worktrees: WorktreeView[] }): void => {
+      support.value = now.support
+      worktrees.value = now.worktrees
+    }
+    // Bricht der Strom ab, gilt der letzte Stand, bis er wieder beginnt.
+    const handlers = { snapshot: seen, change: seen, failed: () => undefined }
+    return [followStream<GitWorktreesStream>('git.watch-worktrees', {}, handlers)]
   })
 
   /** „Pfad kopieren“ (Q30): der Pfad, wie Git ihn nennt. */

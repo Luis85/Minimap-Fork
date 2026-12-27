@@ -276,7 +276,9 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   async function resumeNative(session: Session) {
-    const result = await api.native.resume(session.id).catch(() => undefined)
+    const result = await api.native
+      .resume(session.unclear ? { sessionId: session.id, confirmLost: true } : session.id)
+      .catch(() => undefined)
     if (!result || 'reason' in result) notices.showNotice(m().sessionDialogs.newSession.native.resumeFailed)
     newFocusIntent()
     openReading(session.id)

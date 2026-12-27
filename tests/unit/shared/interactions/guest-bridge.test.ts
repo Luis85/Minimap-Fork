@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BRIDGE_BINDING,
   GUEST_SDK_SOURCE,
+  guestProposalsOf,
   guestSdkSource,
   readGuestMessage,
   withGuestSdk
@@ -101,6 +102,37 @@ describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
     const many = Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`f${index}`, index]))
     expect(reject({ values: many })).toBeUndefined()
     expect(reject({ values: { note: 'a'.repeat(9_000) } })).toBeUndefined()
+  })
+})
+
+describe('Feldnamen des Gastes (agent-driven-interactions/83)', () => {
+  const message = (kind: 'request' | 'checkpoint', body: string) => `{"v":1,"kind":"${kind}","${kind}":${body}}`
+
+  it('liest prototype und constructor wie jedes andere Feld', () => {
+    const body = '{"action":"x","prototype":1,"constructor":"c"}'
+    const data = { prototype: 1, constructor: 'c' }
+    expect(readGuestMessage(message('request', body))).toEqual({ kind: 'request', action: 'x', data })
+    const state = { values: data }
+    expect(readGuestMessage(message('checkpoint', JSON.stringify(state)))).toEqual({ kind: 'checkpoint', state })
+  })
+
+  it('gibt zu einem nicht erlaubten Namen zuerst den Namen, dann den Rest weiter', () => {
+    const own = '{"__proto__":{"polluted":true},"_x":[1],"ok":1}'
+    expect(readGuestMessage(message('checkpoint', `{"values":${own}}`))).toBeUndefined()
+    expect(guestProposalsOf(message('checkpoint', `{"step":2,"values":${own}}`))).toEqual([
+      { kind: 'dropped', fields: ['__proto__', '_x'] },
+      { kind: 'checkpoint', state: { step: 2, values: { ok: 1 } } }
+    ])
+    const [, proposal] = guestProposalsOf(message('request', `{"action":"x",${own.slice(1)}`))
+    expect(proposal).toEqual({ kind: 'request', action: 'x', data: { ok: 1 } })
+    expect(proposal).not.toHaveProperty('data.polluted')
+    expect({}).not.toHaveProperty('polluted')
+  })
+
+  it('gibt eine Nachricht ohne solche Namen einmal weiter und ein ungültiges Feld gar nicht', () => {
+    expect(guestProposalsOf(message('checkpoint', '{"step":1}'))).toEqual([{ kind: 'checkpoint', state: { step: 1 } }])
+    expect(guestProposalsOf(message('request', '{"action":"x","ok":{"a":1}}'))).toEqual([])
+    expect(guestProposalsOf('{')).toEqual([])
   })
 })
 

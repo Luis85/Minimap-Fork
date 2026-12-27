@@ -5,9 +5,10 @@ import { useMessages } from '../../../composables/use-i18n'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
 import { activationLine } from '../../../workflows/autopilots/lines'
-import { grantsOf, missingCalls } from '../../../workflows/called-grants'
+import { grantOf, missingCalls } from '../../../workflows/called-grants'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import RunRights from '../monitor/RunRights.vue'
+import UnreadableGrants from '../monitor/UnreadableGrants.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
@@ -22,6 +23,7 @@ const current = computed(() => store.automation?.entries.find((row) => row.id ==
 const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined : trigger.value))
 const activeDialog = computed(() => (visible.value ? automatic.value : undefined))
 const status = computed(() => {
+  if (store.triggersUnreadable) return l.value.unreadableShort
   const row = current.value
   return row ? activationLine(row, l.value) : l.value.disabled
 })
@@ -55,8 +57,8 @@ async function show() {
 }
 async function activate() {
   if (!store.plan || blocked.value) return
-  const calls = grantsOf(store.calls, called.value)
-  if (await store.configure({ plan: store.plan, keys: [...checked.value], calls, values: {} })) visible.value = false
+  const grant = grantOf(store.plan, checked.value, store.calls, called.value)
+  if (await store.configure({ plan: store.plan, values: {} }, grant)) visible.value = false
 }
 onMounted(() => {
   if (trigger.value?.kind !== 'manual') void store.loadTriggers()
@@ -81,6 +83,7 @@ onMounted(() => {
       <strong>{{ l[activeDialog.kind] }} {{ detail }}</strong>
       <span>{{ owner }}</span>
       <p class="hint">{{ l.hint }}</p>
+      <UnreadableGrants />
       <section v-if="current" class="existing">
         <strong>{{ current.version }} · {{ status }}</strong>
         <button

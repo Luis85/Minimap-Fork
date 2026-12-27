@@ -6,11 +6,13 @@
  */
 import { computed } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 
 const props = defineProps<{ worktree: string }>()
 const t = useMessages()
+useShownSurface(() => ({ paths: [props.worktree] }))
 const name = computed(() => worktreeName(props.worktree))
 </script>
 

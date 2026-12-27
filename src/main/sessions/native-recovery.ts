@@ -3,7 +3,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import { permittedNativeProfiles, type NativeAnswer, type NativeResume } from '../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeReason } from '../../shared/sessions/native-values'
-import { grantFor } from '../../shared/sessions/native-grants'
+import { grantFor, lastingAsk } from '../../shared/sessions/native-grants'
 import { lastKnown } from '../../shared/sessions/native-context-usage'
 
 // Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
@@ -80,7 +80,7 @@ export function reattached(after: NativeSnapshot, before: NativeSnapshot): Nativ
 }
 
 export async function startAllowed(
-  provider: NativeAgentProvider,
+  provider: Pick<NativeAgentProvider, 'connection' | 'capabilities'>,
   snapshot: NativeSnapshot,
   options: NativeDraft['options']
 ): Promise<NativeReply<true>> {
@@ -97,21 +97,39 @@ export async function startAllowed(
   return { value: true }
 }
 
+/** Eine einzige Liste für die Karte im Fenster und den Katalog. */
+export function availableDecisions(
+  state: NativeSnapshot,
+  pending: Active['pending'][number]
+): NativeAnswer['decision'][] {
+  if (
+    state.phase !== 'active' ||
+    state.control ||
+    !state.pending.includes(pending) ||
+    (pending.deadline !== undefined && pending.deadline <= Date.now())
+  )
+    return []
+  if (pending.kind === 'question') return ['reply', 'deny']
+  if (!canGrant(state.config, pending.kind)) return ['deny']
+  return grantFor(pending) ? ['approve', 'approve-session', 'deny'] : ['approve', 'deny']
+}
+
 export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): NativeReply<Active['pending'][number]> {
   if (state.phase !== 'active' || input.runId !== state.runId || state.control) return { reason: 'wrong-run' }
   const pending = state.pending.find((item) => item.requestId === input.requestId)
   if (!pending || pending.actionId !== input.actionId || pending.subject !== input.subject)
     return { reason: 'wrong-request' }
   if (pending.deadline !== undefined && pending.deadline <= Date.now()) return { reason: 'expired' }
-  if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
-  // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt.
-  if (input.decision === 'approve-session' && (!canGrant(state.config, pending.kind) || !grantFor(pending)))
-    return { reason: 'unsupported' }
-  if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
+  if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
+    return { reason: 'invalid-input' }
+  if (!availableDecisions(state, pending).includes(input.decision)) return { reason: 'unsupported' }
   return { value: pending }
 }
 // Ein Werkzeug der eigenen Schleife (`tool`, ollama-integration/10, /11) fragt wie eine Dateiänderung.
 function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
+  // Minimaps eigene Frage hängt nicht daran, wovor der Anbieter fragt; nur ein lesender Chat lagert nichts aus.
+  if (kind === 'branch') return config.profile !== 'read-only'
+  if (lastingAsk(kind)) return true
   if (config.profile !== 'approval') return false
   return kind === 'file' || kind === 'tool' || (kind === 'command' && config.shell === true)
 }

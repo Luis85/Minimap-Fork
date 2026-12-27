@@ -18,7 +18,7 @@
  *   nur im Inhalt, nie im Modell: Sie ändern weder Bewertung noch Schlüssel.
  */
 import * as v from 'valibot'
-import { counterSchema, filledText, localIdSchema } from '../ids'
+import { counterSchema, filledText, isPlainKey, localIdSchema } from '../ids'
 import { readQuiz, type Quiz } from '../quiz-model'
 import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
@@ -211,6 +211,21 @@ export function quizContentProblem(content: QuizContent): Refusal<'invalid_input
   return 'reason' in read
     ? breach(contentPath(read.path), read.rule ?? 'invalid_value')
     : poolProblem(content, read.quiz)
+}
+
+/**
+ * Die Regel nur für eine neue Fassung (82): Kennungen, unter denen eine Antwort steht (Aufgabe, Vorgabe, Lücke), taugen
+ * als Schlüssel. Ein schon gespeichertes Quiz bleibt ohne sie lesbar und lösbar. Pfad ab `/content`.
+ */
+export function quizKeyProblem({ items }: QuizContent): Refusal<'invalid_input'> | undefined {
+  const keys = items.flatMap((item, index) => {
+    const at = `/content/items/${index}`
+    const parts = (list: readonly { id: string }[] = [], field: string) =>
+      list.map(({ id }, part) => ({ id, path: `${at}/${field}/${part}/id` }))
+    return [{ id: item.id, path: `${at}/id` }, ...parts(item.prompts, 'prompts'), ...parts(item.gaps, 'gaps')]
+  })
+  const unfit = keys.find(({ id }) => !isPlainKey(id))
+  return unfit && breach(unfit.path, 'invalid_value')
 }
 
 /** Das geprüfte Modell aus 27 zu einem Inhalt; `undefined`, wenn der Inhalt die Regeln verletzt. */

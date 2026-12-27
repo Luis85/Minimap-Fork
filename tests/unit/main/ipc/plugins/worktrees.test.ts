@@ -26,7 +26,8 @@ function setUp() {
     worktrees: worktrees as never,
     registry: { environmentOf: () => environment },
     system: { shell },
-    worktreeHolds: { held: held as never }
+    worktreeHolds: { held: held as never },
+    scopes: { scopeOf: vi.fn() }
   }
   // Nur die Routen: Gestartet bräuchte sie Git (`uses`) und die Wächter für `worktrees.*` (architecture/127).
   const route = routeHarness((router) =>

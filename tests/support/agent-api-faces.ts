@@ -1,6 +1,7 @@
 /**
  * Die vier Zugänge der Agenten-API über einem Tor (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über HTTP
- * und stdio, mit offenen MCP-Verbindungen. Jeder antwortet mit der Hülle `{ apiVersion, ok, result | reason }`.
+ * und stdio, mit offenen MCP-Verbindungen. Jeder antwortet mit der Hülle `{ apiVersion, ok, result | reason, detail? }`;
+ * `detail` nennt `path` und `rule`, wenn das Tor die Eingabe nach dem Schema ablehnt.
  */
 import { PassThrough } from 'node:stream'
 import { expect } from 'vitest'
@@ -16,9 +17,11 @@ import {
   type AgentApiGate
 } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
+import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import { AGENT_TOKEN_HEADER, CLIENT_TOKEN_HEADER } from '@src/shared/agent-api/caller-tokens'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { kebabOf } from '@src/shared/agent-api/cli-face'
-import { AGENT_API_VERSION, toolNameOf } from '@src/shared/agent-api/define-operation'
+import { AGENT_API_VERSION, isMcpTool, toolNameOf } from '@src/shared/agent-api/define-operation'
 import { agentApiReply } from '@src/shared/agent-api/mcp-face'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 
@@ -84,8 +87,8 @@ export async function facesOver(gate: AgentApiGate, known: Known, folder: string
 }
 
 /** Der Server `minimap` über stdio, wie ihn ein Client startet: Zeilen hinein, Zeilen heraus. */
-function stdioClient(
-  door: ReturnType<typeof memoryAgentDoor>['client'],
+export function stdioClient(
+  door: AgentDoorClient,
   env: Record<string, string>,
   cwd: string,
   ending: (() => unknown)[]
@@ -114,9 +117,14 @@ function stdioClient(
 type Faces = Awaited<ReturnType<Awaited<ReturnType<typeof facesOver>>['facesOf']>>
 export const FACES = ['gate', 'cli', 'http', 'stdio'] as const satisfies readonly (keyof Faces)[]
 
+/** Die Zugänge, die eine Operation hat: Ohne das Merkmal `mcpTool` ist sie über MCP kein Werkzeug. */
+export const facesOfOperation = (id: string): readonly (keyof Faces)[] =>
+  AGENT_OPERATIONS.some((operation) => operation.id === id && isMcpTool(operation)) ? FACES : ['gate', 'cli']
+
 export const refused = (reason: string) => ({ apiVersion: AGENT_API_VERSION, ok: false, reason })
 
-/** Fragt alle Zugänge nacheinander und verlangt von jedem denselben Grund. */
+/** Fragt alle Zugänge der Operation nacheinander und verlangt von jedem denselben Grund. */
 export async function allRefuse(faces: Faces, id: string, input: Input, reason: string) {
-  for (const face of FACES) expect(await faces[face](id, input), `${face} ${id}`).toEqual(refused(reason))
+  for (const face of facesOfOperation(id))
+    expect(await faces[face](id, input), `${face} ${id}`).toEqual(refused(reason))
 }

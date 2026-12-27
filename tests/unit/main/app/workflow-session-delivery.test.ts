@@ -9,6 +9,9 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import { workflowAccounts } from '@src/main/app/workflow-account'
+import { nativePrompts, type NativePrompts } from '@src/main/app/workflow-native-delivery'
+import { chat } from '../sessions/device-chat'
+import { setup as setupNative } from '../sessions/native-session-setup'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 
 const environment = absolutePath('/a')
@@ -33,7 +36,7 @@ function accountsOf({ signedOut = false, hold = undefined as AccountHold | undef
   )
   return { accounts, asked }
 }
-function setup(attach = true, { accounts } = accountsOf(), account?: string) {
+function setup(attach = true, { accounts } = accountsOf(), account?: string, native?: NativePrompts) {
   const page = fakePage(1)
   const start = vi.fn(async (): Promise<StartSessionResult> => ({ ok: true, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -67,6 +70,7 @@ function setup(attach = true, { accounts } = accountsOf(), account?: string) {
     .fn<import('@src/main/ports/native-folders').NativeFolders['claimWriter']>()
     .mockResolvedValue({ value: { dispose: vi.fn() } })
   const port = createPromptPort({
+    native,
     claimWriter,
     permitted,
     accepts: async () => true,
@@ -334,4 +338,47 @@ describe('Startprompt über den Kodierer terminal (cli-aufrufe/20)', () => {
     await port.send({ ...request, prompt: ' Prüfe\u001b[201~ das\r Ticket\0\r\n', skill: 'review' })
     expect(promptOf(start)).toBe('Skill review\nPrüfe[201~ das Ticket')
   })
+})
+
+it('prüft vor der Wiederverwendung das Modell des Besitzers, auch nach einem fremden Lauf', async () => {
+  const { item, registry, draft, start } = await setupNative('complete')
+  item.entry.ownerOptions = { profile: 'approval', effort: null, model: 'privat' }
+  expect(await item.start(draft)).toHaveProperty('value')
+  expect(item.snapshot.lastRun?.config.model).toBe('m')
+  const { port, request, permitted } = setup(true, accountsOf(), undefined, nativePrompts(registry, 'posix'))
+  permitted.mockReturnValue(false)
+  expect(await port.send({ ...request, readOnly: false, target: 'selected:' + draft.sessionId, reuse })).toEqual({
+    reason: 'fail'
+  })
+  expect(permitted).toHaveBeenCalledWith(environment, environment, expect.objectContaining({ model: 'privat' }))
+  expect(start).toHaveBeenCalledOnce()
+})
+
+it('übernimmt für den bestätigten Workflow die Wahl am Rechner auch nach der Begrenzung am Gerät', async () => {
+  const { begin, finish, registry, item, start, phone, sessionId } = await chat()
+  await begin('workspace')
+  finish()
+  expect(await phone.send('Lies', (await phone.read())!.sequence)).toEqual({ value: true })
+  expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
+  finish()
+  const request = {
+    environment: item.entry.environment,
+    page: fakePage(1),
+    prompt: 'Weiter',
+    target: 'selected:' + sessionId,
+    readOnly: false,
+    reuse: { level: 'full' as const, nodeId: 'task', runId: 'run', invocationId: 1 },
+    stillAllowed: async () => true
+  }
+  const workflow = nativePrompts(registry, 'posix')
+  expect(
+    await workflow.reuse(
+      item,
+      request,
+      request.prompt,
+      () => true,
+      async () => true
+    )
+  ).toEqual({ sessionId })
+  expect(start.mock.calls[2]![0].config.profile).toBe('workspace')
 })

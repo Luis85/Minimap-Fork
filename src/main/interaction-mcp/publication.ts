@@ -73,6 +73,9 @@ export const repeatsInController =
     return repeatsInBook(controller.book(), caller, request.tool, request.input)
   }
 
+/** Ob der Gast antwortet: nicht, wenn der Rahmen die Option wählt (Ticket 20) oder die Seite nichts fragt (remote-control/144). */
+const guestAnswers = ({ answer, question }: CustomPage): boolean => answer !== 'frame' && question !== undefined
+
 /** Ein Entwurf, der nicht entstand, als Befund der Pfadprüfung; `failed` ist kein Befund. */
 function stageFinding(reason: PackageReason, page: CustomPage): FindingInput | undefined {
   const target = page.package === undefined ? {} : { target: page.package }
@@ -107,18 +110,19 @@ export function createPublication(parts: PublicationParts) {
     if (!trial) return { skipped: 'unavailable' }
     const ran = await trial.run({ root: draft.root, entry: page.entry, widths: TRIAL_WIDTHS, signal })
     if ('reason' in ran) return { skipped: 'unavailable' }
-    // Wählt der Rahmen die Option (Ticket 20), zählt ein fehlendes `minimap.select` auch im Prüflauf nicht.
+    // Antwortet nicht der Gast, zählt ein fehlendes `minimap.select` auch im Prüflauf nicht.
     const findings = trialFindings(ran)
-    return page.answer === 'frame' ? findings.filter(({ kind }) => kind !== 'no_answer_path') : findings
+    return !guestAnswers(page) ? findings.filter(({ kind }) => kind !== 'no_answer_path') : findings
   }
 
   /** Der Bericht über genau die Bytes des Entwurfs; der Prüflauf nur, wenn statisch nichts sperrt. */
   async function check(draft: PackageDraft, page: CustomPage, signal: AbortSignal): Promise<PublicationReport> {
     const paths = skippedFindings(draft)
     const resources = checkResources(draft.files, page.entry)
-    // Wählt der Rahmen die Option (Ticket 20), braucht die Seite keinen Antwortweg; alles andere wird geprüft.
-    const answer =
-      page.answer === 'frame' ? ({ skipped: 'not_applicable' } as const) : checkAnswerPath(draft.files, page.entry)
+    // Antwortet nicht der Gast, braucht die Seite keinen Antwortweg; alles andere wird geprüft.
+    const answer = guestAnswers(page)
+      ? checkAnswerPath(draft.files, page.entry)
+      : ({ skipped: 'not_applicable' } as const)
     const model = checkContentModel(page)
     const before = publicationReport({ paths, resources, answer, model, render: { skipped: 'unavailable' } })
     if (blocksPublication(before)) return publicationReport({ paths, resources, answer, model, render: failedBefore })

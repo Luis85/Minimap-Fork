@@ -24,15 +24,15 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Gehört dazu:** `alle`
 
-### Agenten und Mensch arbeiten über Minimap zusammen
+### Von unterwegs weiterarbeiten
 
-**Warum:** Agenten sollen dort zeigen, fragen und erklären, wo der Mensch ohnehin arbeitet, statt in langen Texten im Terminal. Begonnenes läuft zu Ende; Neues beginnt erst, wenn Minimap rund ist.
+**Warum:** Lange Läufe enden oft, wenn niemand am Rechner sitzt. Laufende Sessions lassen sich schon vom Handy bedienen, neue dort noch nicht starten.
 
-**Fertig, wenn:** Die vier genannten Pull Requests sind gemergt.
+**Fertig, wenn:** Vom Handy aus ist zu sehen, was wartet, und eine Antwort ist möglich.
 
-**Entschieden:** 2026-12-24 · Luis85
+**Entschieden:** 2026-12-26 · Luis85
 
-**Gehört dazu:** `agenten-zugriff`, `agent-inbox`, `agent-driven-interactions`, #343, #351, #352, #353
+**Gehört dazu:** #306, #358
 
 ## Danach
 
@@ -54,13 +54,15 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Gehört dazu:** `epic:autopilot`, #333
 
-### Von unterwegs weiterarbeiten
+### Agenten und Mensch arbeiten über Minimap zusammen
 
-**Warum:** Lange Läufe enden oft, wenn niemand am Rechner sitzt. Laufende Sessions lassen sich schon vom Handy bedienen, neue dort noch nicht starten.
+**Warum:** Agenten sollen dort zeigen, fragen und erklären, wo der Mensch ohnehin arbeitet, statt in langen Texten im Terminal. Begonnenes läuft zu Ende; Neues beginnt erst, wenn Minimap rund ist.
 
-**Fertig, wenn:** Vom Handy aus ist zu sehen, was wartet, und eine Antwort ist möglich.
+**Fertig, wenn:** Die vier genannten Pull Requests sind gemergt.
 
-**Gehört dazu:** #306, #358
+**Entschieden:** 2026-12-26 · Luis85
+
+**Gehört dazu:** `agenten-zugriff`, `agent-inbox`, `agent-driven-interactions`, #343, #351, #352, #353
 
 ### Mehrere Konten je Projekt
 

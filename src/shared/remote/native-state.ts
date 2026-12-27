@@ -1,5 +1,5 @@
 /** Der Stand eines nativen Chats, an den das Handy seine Eingaben bindet, und die Anfragen, die es beantworten kann. */
-import { grantFor } from '../sessions/native-grants'
+import { grantFor, lastingAsk } from '../sessions/native-grants'
 import { openRequests, type NativeEvent, type NativeSnapshot } from '../sessions/native-session'
 import { contextView, selectedModel } from '../sessions/native-context-usage'
 import { endingReasons, type RemoteContext, type RemoteEnding, type RemoteRequest } from './index'
@@ -36,8 +36,10 @@ export function runningState(state: NativeSnapshot): { runId?: string; requests?
   const { runId, config } = state
   const requests = openRequests(state).map(({ files: _files, automatic: _automatic, ...request }) => {
     const canApprove =
-      config.profile === 'approval' &&
-      (request.kind === 'file' || request.kind === 'tool' || (request.kind === 'command' && config.shell === true))
+      lastingAsk(request.kind) ||
+      (request.kind === 'branch' && config.profile !== 'read-only') ||
+      (config.profile === 'approval' &&
+        (request.kind === 'file' || request.kind === 'tool' || (request.kind === 'command' && config.shell === true)))
     return { ...request, runId, canApprove, forSession: canApprove && !!grantFor(request) }
   })
   return { runId, requests }
@@ -49,10 +51,8 @@ export function contextOf(state: NativeSnapshot): { context?: RemoteContext } {
   const view = contextView(usage, selectedModel(state, undefined))
   if (view.used === undefined || view.limit === undefined) return {}
   const { used, limit, level } = view
-  const fraction = usage?.origin === 'reported' ? used / limit : undefined
-  return {
-    context: { used, limit, level, current: view.state !== 'last-known', ...(fraction !== undefined && { fraction }) }
-  }
+  const estimated = usage?.origin !== 'reported' && { estimated: true as const }
+  return { context: { used, limit, fraction: used / limit, ...estimated, level, current: view.state !== 'last-known' } }
 }
 
 /** Wie der letzte Auftrag endete, wenn nicht wie gewünscht; solange einer läuft, nichts. */

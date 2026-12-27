@@ -77,6 +77,8 @@ export interface MemoryTokenFile extends McpTokenFile {
   content: string | undefined
   readonly writes: string[]
   failWrites: boolean
+  /** Es gibt die Datei, sie lässt sich aber gerade nicht lesen. */
+  failReads: boolean
 }
 
 export function memoryTokenFile(initial?: string): MemoryTokenFile {
@@ -84,9 +86,10 @@ export function memoryTokenFile(initial?: string): MemoryTokenFile {
     content: initial,
     writes: [],
     failWrites: false,
-    read: async () => file.content,
+    failReads: false,
+    read: async () => (file.failReads ? { reason: 'unreadable' } : file.content),
     write: async (token) => {
-      if (file.failWrites) return { reason: 'write-failed' }
+      if (file.failWrites) return { reason: 'write-failed', code: 'ENOSPC' }
       file.writes.push(token)
       file.content = token
       return { ok: true }

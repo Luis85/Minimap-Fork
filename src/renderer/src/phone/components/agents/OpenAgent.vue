@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Agent im Ganzen, oder ein neuer: das Formular, darüber eine offene Freigabe, unten Speichern. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import { useAgent } from '../../composables/use-agent'
 import { useConnection } from '../../composables/use-connection'
@@ -8,7 +9,7 @@ import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { withTemplate } from '../../agents/agent-fields'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenNotice from '../frame/ScreenNotice.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
@@ -46,6 +47,20 @@ const widens = computed(() =>
   asking.value && draft.value ? t.value.agents.right[draft.value.fields.capabilityProfile] : undefined
 )
 const saved = ref(false)
+/** Es wurde versucht, ohne Namen zu speichern. */
+const nameless = ref(false)
+/** Ein Fehler, der zu einem Feld gehört, steht dort; der Rest steht über dem Formular. */
+const errors = computed(() => {
+  const words = t.value.agents
+  if (nameless.value && !draft.value?.fields.name.trim()) return { name: words.nameMissing }
+  if (problem.value === 'exists') return { name: words.problem.exists }
+  return problem.value === 'too-large' ? { prompt: words.problem['too-large'] } : {}
+})
+const notice = computed(() =>
+  problem.value && problem.value !== 'exists' && problem.value !== 'too-large'
+    ? t.value.agents.problem[problem.value]
+    : undefined
+)
 
 function pickTemplate(id: string): void {
   if (!draft.value) return
@@ -54,6 +69,8 @@ function pickTemplate(id: string): void {
 }
 async function store(confirmed: boolean): Promise<void> {
   saved.value = false
+  nameless.value = !draft.value?.fields.name.trim()
+  if (nameless.value) return
   const { id, confirm } = await save(confirmed)
   asking.value = !!confirm
   if (id === undefined) return
@@ -81,35 +98,35 @@ const back = (): void => navigation.openAgents(place.id === undefined ? undefine
 <template>
   <ScreenView>
     <template #header>
-      <ScreenHeader :title="title" @back="back">
+      <ScreenTop :title="title" @back="back">
         <span v-if="project" class="truncate">{{ project.name }}</span>
-      </ScreenHeader>
-      <ScreenNotice alert :text="problem && t.agents.problem[problem]">
-        <button v-if="problem === 'changed'" type="button" class="button quiet" @click="reload">
-          {{ t.agents.reload }}
-        </button>
+      </ScreenTop>
+      <ScreenNotice alert :text="notice">
+        <UButton v-if="problem === 'changed'" color="neutral" variant="ghost" @click="reload">{{
+          t.agents.reload
+        }}</UButton>
       </ScreenNotice>
     </template>
     <ScreenContent chat>
       <LoadingState v-if="!draft" :failed="failed" @retry="load" />
-      <template v-else>
+      <div v-else class="grid gap-5 py-4">
         <AgentReviewCard v-if="loaded?.review && !changed" :review="loaded.review" />
         <AgentFields
           :draft="draft"
           :templates="templates"
           :targets="targets"
           :locked="acting || asking || !allowed"
+          :errors="errors"
           @write="write"
           @template="pickTemplate"
         />
-      </template>
+      </div>
     </ScreenContent>
     <template v-if="draft" #footer>
       <span class="visually-hidden" role="status">{{ saved && !changed ? t.agents.saved : '' }}</span>
       <AgentDock
         :allowed="allowed"
         :changed="changed || isNew"
-        :ready="!!draft.fields.name.trim()"
         :waits="!!loaded?.review"
         :widens="widens"
         :locked="acting || !online"

@@ -59,7 +59,9 @@ export function nativeRegistry(
   folders: NativeFolders,
   { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
-  sessions: Pick<SessionEventSource, 'watchNative'>,
+  sessions: Pick<SessionEventSource, 'watchNative'> & {
+    sessionRegister?: import('../sessions').SessionRegister | undefined
+  },
   prompts?: Pick<Prompts, 'filled'>
 ) {
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
@@ -69,6 +71,7 @@ export function nativeRegistry(
     laterProvider: chat.later,
     accountStop: chat.accountStop,
     sessions,
+    sessionRegister: sessions.sessionRegister,
     // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
     promptText: prompts && ((id) => prompts.filled(id))
   })
@@ -221,5 +224,6 @@ export function nativeOccupancy(
 }
 
 export function nativeTools({ native, handedPulls }: AppParts) {
-  return { extensions: native.extensions, remote: native.remote, ideaPublish: native.ideaPublish, handedPulls }
+  const { extensions, remote, ideaPublish, workPublish } = native
+  return { extensions, remote, ideaPublish, workPublish, handedPulls }
 }

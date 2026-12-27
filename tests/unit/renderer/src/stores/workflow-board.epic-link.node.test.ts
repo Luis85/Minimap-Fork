@@ -15,8 +15,6 @@ let started: (link: SessionLink, sessionId: SessionId) => void
 beforeEach(() => {
   setActivePinia(createPinia())
   fakeApi().workflow.linkEpicSession.mockResolvedValue({ kind: 'saved' })
-  // Ohne Stand der Einstellungen meldete `follow` einen Lesefehler; hier zählt nur, wer nach dem Start schreibt.
-  fakeApi().workflow.config.mockResolvedValue({ source: 'local' } as never)
   const register = vi.spyOn(useNewSessionStore(), 'onTicketSessionStarted')
   useWorkflowBoardStore().follow()
   started = register.mock.calls[0]![0]

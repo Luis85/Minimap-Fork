@@ -1,87 +1,67 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Session: ihr Name, Status und Projekt, rechts der Weg zu ihrem Pull Request und zur Mindmap ihres
- * Gesprächs. Ganz rechts steht, wie voll der Kontext ist.
+ * Der Kopf einer Session: ihr Name, Status und Projekt, rechts seine Aktionen: der Weg zur Mindmap, wenn es eine gibt
+ * (274), der Kreis, der zeigt, wie voll der Kontext ist, und „Mehr zum Chat“ öffnet, und „⋯“ mit allem, was sich mit ihr tun lässt, auch der Weg zu ihrem Pull Request.
  */
-import { GitPullRequest, Network } from '@lucide/vue'
-import type { RemoteContext, RemoteRow } from '../../../../../shared/remote'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
+import { computed } from 'vue'
+import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
 import NativeProviderMark from '../../../components/sessions/NativeProviderMark.vue'
-import { statusClass } from '../../../sessions/status'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
-import ScreenHeader from '../frame/ScreenHeader.vue'
+import MapButton from './MapButton.vue'
+import MenuButton from './MenuButton.vue'
+import ScreenTop from '../frame/ScreenTop.vue'
+import { chatLooks } from '../../state-looks'
+import StateWord from '../ui/StateWord.vue'
 
-defineProps<{
+const props = defineProps<{
   session: RemoteRow
   status: RemoteRow['status']
   /** Der Status als Wort, bei einer Idee auch, dass sie vollständig ist. */
   word: string
   /** Die offene Frage, nur zum Vorlesen. */
   question: string | undefined
-  /** Ihr Pull Request, soweit bekannt. */
-  linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
-  /** So viele andere Chats hat das Gespräch; fehlt, wo es keine Mindmap gibt. */
-  others: number | undefined
-  /** Es lässt sich von hier archivieren. */
-  archives: boolean
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
   allowsAll: boolean
-  /** Seine Zahlen stehen unten da. */
-  measuring: boolean
+  /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124), täglich (139) oder bei Ereignissen (138); auch das steht immer da. */
+  wakes: [RemoteView['wake'], RemoteView['daily'], RemoteView['events']]
+  /** Die Liste der Chats. */
+  rows: readonly RemoteRow[] | undefined
+  /** Mehr zum Chat steht darüber. */
+  about: boolean
+  /** Ihr Menü steht darüber; fehlt, wo sich mit ihr nichts tun lässt. */
+  menu: boolean | undefined
 }>()
-defineEmits<{
-  back: []
-  map: []
-  measure: []
-  pull: [number: number | undefined, known: RemotePull | undefined]
-}>()
+defineEmits<{ back: []; map: []; about: []; menu: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
+/** Eines davon angehalten zählt mehr als eines, das noch weckt. */
+const waking = computed(() => {
+  const [file, daily, events] = props.wakes
+  if (props.wakes.some((one) => one?.halted)) return t.value.wake.halted
+  return file || daily || events?.items.length || events?.again ? t.value.wake.active : undefined
+})
 </script>
 
 <template>
-  <ScreenHeader :title="session.title" long @back="$emit('back')">
-    <span class="status-label" :class="statusClass(status)" role="status"
-      ><span class="status-dot" /><span class="status-word">{{ word }}</span
-      ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
+  <ScreenTop :title="session.title" long @back="$emit('back')">
+    <StateWord :look="chatLooks[status]" :text="word" role="status"
+      ><span v-if="question" class="sr-only">: {{ question }}</span></StateWord
     >
+    <span v-if="waking" class="truncate">{{ waking }}</span>
     <span v-if="allowsAll" class="truncate">{{ messages.nativeDecision.all }}</span>
-    <span v-else class="project"
+    <span v-else-if="!waking" class="project"
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
-      <button
-        v-if="linked"
-        type="button"
-        class="button pull"
-        :aria-label="[t.pulls.one, linked.reference].filter(Boolean).join(' ')"
-        @click="$emit('pull', linked.number, linked.known)"
-      >
-        <GitPullRequest :size="18" aria-hidden="true" />{{ linked.reference }}
-      </button>
-      <button
-        v-if="others !== undefined"
-        type="button"
-        class="button map"
-        :aria-label="t.tree.open(others)"
-        @click="$emit('map')"
-      >
-        <Network :size="18" aria-hidden="true" />{{ others || '' }}
-      </button>
-      <ContextMeter
-        v-if="context || archives"
-        :context="context"
-        :archives="archives"
-        :short="!!linked"
-        :open="measuring"
-        @toggle="$emit('measure')"
-      />
+      <MapButton :chats="[session.id]" :rows="rows" @open="$emit('map')" />
+      <ContextMeter :context="context" :open="about" @show="$emit('about')" />
+      <MenuButton v-if="menu !== undefined" :open="menu" @show="$emit('menu')" />
     </template>
-  </ScreenHeader>
+  </ScreenTop>
 </template>
 
 <style scoped>
@@ -90,12 +70,5 @@ const messages = useMessages()
   align-items: center;
   gap: 5px;
   min-width: 0;
-}
-
-.map {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  padding-inline: 12px;
 }
 </style>

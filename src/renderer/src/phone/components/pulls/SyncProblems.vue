@@ -5,7 +5,7 @@ import type { RemotePullList } from '../../../../../shared/remote/pulls'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { syncAge } from '../../pulls/pull-list'
 
-const props = defineProps<{ projects: RemotePullList['projects']; named: boolean }>()
+const props = defineProps<{ projects: RemotePullList['projects'] }>()
 const t = useRemoteText()
 const lines = computed(() =>
   props.projects.flatMap((project) => {
@@ -23,26 +23,9 @@ const lines = computed(() =>
 </script>
 
 <template>
-  <ul v-if="lines.length" class="lines">
-    <li v-for="line in lines" :key="line.name">
-      <b v-if="named">{{ line.name }}</b>
+  <ul v-if="lines.length" data-slot="sync-problems" class="m-0 mb-1 list-none p-0 px-1 text-sm text-muted">
+    <li v-for="line in lines" :key="line.name" class="flex flex-wrap gap-x-2">
       <span v-for="word in line.words" :key="word">{{ word }}</span>
     </li>
   </ul>
 </template>
-
-<style scoped>
-.lines {
-  margin: 0 0 4px;
-  padding: 0;
-  color: var(--muted);
-  font-size: var(--text-m);
-  list-style: none;
-}
-
-li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-}
-</style>

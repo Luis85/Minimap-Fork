@@ -6,6 +6,8 @@ import { usePrWorkspace } from '../../composables/use-pr-workspace'
 import PrHeading from './PrHeading.vue'
 import PrList from './PrList.vue'
 import PrDetail from './PrDetail.vue'
+import PrUnread from './PrUnread.vue'
+import { isUnread } from '../../pull-requests/list'
 import PrComposer from './PrComposer.vue'
 import './pull-requests.css'
 
@@ -31,6 +33,7 @@ function remember() {
         ><h1 tabindex="-1">{{ m.newPr }}</h1>
         <PrComposer :context-id="store.context || undefined" @created="created" @cancel="store.showList()"
       /></template>
+      <PrUnread v-else-if="isUnread(store.selected)" :pr="store.selected" />
       <PrDetail v-else-if="store.selected" :key="store.selected.id" :pr="store.selected" />
       <p v-else-if="store.id && !store.loading">{{ m.missing }}</p>
       <PrList v-else-if="listing && store.snapshot" />

@@ -6,6 +6,7 @@ import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import { m } from '../../composables/use-i18n'
 import type { PullTab } from '../route'
+import { checkLooks, type StateLook } from '../state-looks'
 
 type Ci = NonNullable<RemotePull['ci']>
 
@@ -30,21 +31,51 @@ export const failedNames = (checks: PrView['checks']): string[] =>
 export const pullNumber = ({ number, platform = 'github' }: Pick<RemotePull, 'number' | 'platform'>) =>
   number === undefined ? undefined : prReference({ kind: platform, number })
 
+/** Was von der Plattform fehlt, nach seinem Reiter. */
+export const missingParts = ({
+  files,
+  checks,
+  comments
+}: Pick<PrView, 'files' | 'checks'> & { comments?: unknown }) => [
+  ...(files ? [] : (['changes'] as const)),
+  ...(checks ? [] : (['checks'] as const)),
+  ...(comments ? [] : (['discussion'] as const))
+]
+
 interface StateWord {
   text: string
-  bad?: true
+  /** Nur die CI und eine beschädigte Akte haben Farbe und Zeichen. */
+  look?: StateLook
 }
 
-/** Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
+type Pull = Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers' | 'damage'>
+
+/** Trotz dieser Angabe zur Akte ist ihr Inhalt gelesen. */
+const readable: readonly Pull['damage'][] = [undefined, 'unsavable', 'copies']
+
+/** Entwurf oder offen. Von einer Akte, die sich nicht lesen ließ, weiß der Rechner es nicht. */
+function publishedWord({ number, draft, damage }: Pull, words: PullRequestsMessages): StateWord[] {
+  if (number !== undefined) return [{ text: draft ? words.draft : words.open }]
+  return readable.includes(damage) ? [{ text: words.unpublished }] : []
+}
+
+function damageWord({ damage }: Pull, { damage: words }: PullRequestsMessages): StateWord[] {
+  if (!damage) return []
+  const { short } = { unsavable: words, unread: words, 'newer-version': words.newer, copies: words.copies }[damage]
+  return [{ text: short, look: checkLooks.failed }]
+}
+
+/** Schaden an der Akte, Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */
 export function stateWords(
-  pull: Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers'>,
+  pull: Pull,
   words: PullRequestsMessages,
   { ci, blocked, blockedBy }: RemoteText['pulls']
 ): StateWord[] {
   return [
+    ...damageWord(pull, words),
     ...(pull.stage ? [{ text: words.stages[pull.stage] }] : []),
-    { text: pull.number === undefined ? words.unpublished : pull.draft ? words.draft : words.open },
-    ...(pull.ci ? [{ text: ci[pull.ci], ...(pull.ci === 'failed' && { bad: true as const }) }] : []),
+    ...publishedWord(pull, words),
+    ...(pull.ci ? [{ text: ci[pull.ci], look: checkLooks[pull.ci === 'pending' ? 'running' : pull.ci] }] : []),
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]
 }

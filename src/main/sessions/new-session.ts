@@ -38,7 +38,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Terminals } from '../terminal'
-import type { Connection, WindowConnection } from '../ports/connection'
+import type { Connection } from '../ports/connection'
 
 export type { StartInput }
 
@@ -499,12 +499,13 @@ export async function provisionChatWorktree(
     pullRequestBranch?: string
     existingBranch?: boolean | undefined
   },
-  page: WindowConnection,
+  owner: Connection,
   signal: AbortSignal,
-  permitted: (folder: string) => boolean
+  permitted: (folder: string) => boolean,
+  progress: (phase: StartPhase) => void = () => {}
 ) {
   const done = dependencies.terminals.beginStart(
-    page,
+    owner,
     root,
     pathPlatformFor(dependencies.platform.id),
     startFolders(dependencies.worktrees, root, worktree)
@@ -512,7 +513,7 @@ export async function provisionChatWorktree(
   const notes: StartNotes = {}
   const report: StartReport = {
     hold: done.hold,
-    progress: () => {},
+    progress,
     output: () => {},
     copyNote: () => {},
     signal,

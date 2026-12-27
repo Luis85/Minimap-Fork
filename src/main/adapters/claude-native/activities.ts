@@ -5,11 +5,12 @@ import {
   requestSubject,
   subject,
   type NativeProfile,
+  type NativeRefusal,
   type tool
 } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isInteractionsTool, SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
-import { isSessionServerTool } from '../../../shared/agent-api/session-tools'
+import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/server-identity'
 import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
 import type { CallValues } from '../../../shared/cli-calls/types'
@@ -17,6 +18,28 @@ import { textValue } from '../../../shared/cli-calls/values'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
+/**
+ * Warum der Leser einen Lauf verwirft. `line`: Zeile unlesbar. `limit`: zu lang (`output.ts`). `init`, `session`, `control`: Bindung
+ * oder Steuerung passt nicht. `order`: Meldung vor dem init oder nach dem Ergebnis. `message`, `stream`: Inhalt nicht
+ * erkannt. `result`: Ergebnis unlesbar. `open-tool`: Werkzeug ohne Ergebnis. `process`: Prozessende unklar.
+ * `no-result`: ohne Ergebnis beendet. `exit`: Fehler ohne Meldung. `empty`: ohne Antwort. `waiting`: Anfrage noch offen.
+ */
+export type Discard =
+  | 'line'
+  | 'limit'
+  | 'init'
+  | 'session'
+  | 'control'
+  | 'order'
+  | 'message'
+  | 'stream'
+  | 'result'
+  | 'open-tool'
+  | 'process'
+  | 'no-result'
+  | 'exit'
+  | 'empty'
+  | 'waiting'
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
@@ -41,8 +64,12 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  /** Der Grund, wenn Minimap selbst ablehnte und nicht der Nutzer (remote-control/200). */
+  refusal?(actionId: string): NativeRefusal | undefined
   consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
+  /** Der Ausgang bleibt offen, aus diesem Grund; ohne Inhalte, für das Protokoll (remote-control/223). */
+  discarded?(reason: Discard): void
 }
 const initialization = v.object({
   tools: v.array(v.string()),
@@ -134,11 +161,12 @@ type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'>
 /**
  * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
  * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief: der Name, denn Inhalte einer
- * Interaktion gehören nicht in den Verlauf der Werkzeuge. Eine Eingabe, die Minimap nicht liest, steht mit dem Namen
- * des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht weiter (remote-control/55).
+ * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation. Eine Eingabe,
+ * die Minimap nicht liest, steht mit dem Namen des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht
+ * weiter (remote-control/55).
  */
 function describeTool(name: string, input: unknown): Described {
-  return isSessionServerTool(name) ? { action: 'other', target: name } : describe(name, input)
+  return isSessionServerTool(name) ? { action: 'other', target: shownToolName(name, input) } : describe(name, input)
 }
 function describe(name: string, input: unknown): Described {
   if (name === 'Bash') {
@@ -241,7 +269,8 @@ export function activities(hooks: OutputHooks | undefined) {
     const { actionId } = entry.running
     hooks.settled?.(actionId)
     const provenance = status === 'completed' ? 'provider' : entry.running.provenance
-    hooks.activity({ ...entry.running, status, provenance, ...evidence })
+    const refusal = status === 'declined' ? hooks.refusal?.(actionId) : undefined
+    hooks.activity({ ...entry.running, status, provenance, ...evidence, ...(refusal && { refusal }) })
     return true
   }
   function isDenied(entry: Entry) {
@@ -273,7 +302,8 @@ export function activities(hooks: OutputHooks | undefined) {
   function settle(denials: unknown[], error: boolean) {
     for (const item of denials) denied(item)
     for (const entry of entries.values()) {
-      if (entry.done) continue
+      // Nur begonnen: Der Aufruf riss ab, bevor die CLI ihn ausführen konnte (remote-control/223).
+      if (entry.done || !entry.running) continue
       if (isDenied(entry)) finish(entry, 'declined')
       else if (error) finish(entry, 'failed')
       else return false

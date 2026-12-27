@@ -1,7 +1,7 @@
 /** Der Verlauf eines nativen Chats aus einem geschlossenen Projekt: Nachrichten und Werkzeuge, ohne Ausgaben und Fragen. */
 import { afterEach, expect, it } from 'vitest'
 import { useLanguage } from '@src/shared/i18n/current'
-import { chatHistory } from '@src/shared/remote/chat-history'
+import { chatHistory, waitingCall } from '@src/shared/remote/chat-history'
 import { historyPage } from '@src/shared/remote/history-page'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 
@@ -98,4 +98,30 @@ it('nennt zu einer Nachricht die Zahl ihrer Bilder und die Namen ihrer Dateien',
   expect(chatHistory({ entry }, catalogueTexts('de'))).toEqual([
     { kind: 'message', role: 'user', text: 'Los', images: 1, files: ['notiz.txt'] }
   ])
+})
+
+it('nennt den Grund, wenn Minimap einen Aufruf selbst ablehnt', () => {
+  const file = { action: 'file', target: '.claude/settings.json', provenance: 'proposal' }
+  const note = 'von Minimap abgelehnt: geschützter Ordner'
+  expect(
+    shown(tool('1', { ...file, status: 'running' }), tool('1', { ...file, status: 'declined', refusal: 'protected' }))
+  ).toEqual([{ ...call('Datei', '.claude/settings.json'), note }])
+})
+
+// remote-control/235
+it('findet den Aufruf, auf dessen Freigabe der Chat wartet, auch wenn Minimap selbst fragt', () => {
+  const events = [
+    tool('1', { action: 'command', target: 'npm test', status: 'running' }),
+    tool('2', { action: 'other', target: 'chat_subscribe', status: 'running' }),
+    tool('3', { action: 'command', target: 'ls', status: 'running' })
+  ]
+  const item = { entry: { cwd: '/home/ich/shop', conversation: { history: [{ prompt: 'Los', events }] } } }
+  const texts = catalogueTexts('de')
+  const asked = (kind: string, actionId: string) =>
+    waitingCall(item as unknown as Parameters<typeof waitingCall>[0], { kind, actionId }, texts)
+  const history = chatHistory(item as unknown as Parameters<typeof chatHistory>[0], texts)
+  expect(asked('command', '1')).toEqual([call('Befehl', 'npm test')])
+  expect(history.indexOf(asked('command', '1')[0]!)).toBe(1)
+  expect(asked('events', 'eigene')).toEqual([call('chat_subscribe')])
+  expect(asked('command', 'unbekannt')).toEqual([])
 })

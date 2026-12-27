@@ -134,7 +134,7 @@ describe('Takt des mitgelieferten Agenten', () => {
       const settled = Array.from({ length: 50_000 }, (_, index) => `00000000-0000-4000-8000-${index}`)
       const short = pruned({
         ...emptyWorld(),
-        chats: { c1: { messages: [], thoughts: [], receipts: {}, settled, undelivered: [], session } }
+        chats: { c1: { messages: [], thoughts: [], receipts: {}, settled, undelivered: [], faults: [], session } }
       })
       expect(bytes(short)).toBeLessThan(LIMIT)
       expect(short.chats['c1']!.session).toEqual(session)
@@ -214,5 +214,40 @@ describe('Takt des mitgelieferten Agenten', () => {
         'a'
       ])
     })
+  })
+})
+
+describe('Verbindung je Umgebung', () => {
+  const ask = (chat: string, environment: string, stop?: 'account-off'): AgentInput => ({
+    ...{ type: 'message', chat, message: `m-${chat}`, text: 'Frage', environment, brain: !stop },
+    ...(stop && { stop })
+  })
+  const viewed = (chat: string, node: string): AgentInput => ({
+    ...{ type: 'effect-ended', chat, effectId: `${node}:m-${chat}`, value: 'Board' }
+  })
+  const { world } = play([
+    { input: ask('c1', '/haupt'), effects: [], status: '' },
+    { input: ask('c2', '/zweig', 'account-off'), effects: [], status: '' }
+  ])
+
+  it.each([
+    ['im Betrieb', world],
+    ['nach dem Kürzen des Journals', pruned(world)]
+  ])('entscheidet jede Nachricht nach ihrer eigenen, %s', (_name, known) => {
+    expect(tick(behavior, known, viewed('c1', 'context-view')).effects).toMatchObject([{ kind: 'start-thought' }])
+    expect(tick(behavior, known, viewed('c2', 'view')).effects).toEqual([
+      expect.objectContaining({ kind: 'write-reply', template: 'view-and-offer', stop: 'account-off' })
+    ])
+  })
+
+  it('gilt in einem älteren Journal, das sie nicht je Umgebung kennt, wie zuletzt gelesen', () => {
+    const { brains: _brains, ...older } = world
+    // Ohne Verbindung liest er die Ansicht für die Vorlage, statt zu denken.
+    expect(tick(behavior, older, viewed('c1', 'context-view')).effects).toMatchObject([{ effectId: 'view:m-c1' }])
+  })
+
+  it('behält beim Kürzen nur Umgebungen mit einer behaltenen Nachricht', () => {
+    const gone = { ...world, brains: { ...world.brains, '/weg': { brain: true } } }
+    expect(Object.keys(pruned(gone).brains!)).toEqual(['/haupt', '/zweig'])
   })
 })

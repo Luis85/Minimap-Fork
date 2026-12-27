@@ -1,11 +1,36 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
+import { remoteMentions } from './remote-mentions'
+import { remoteChats } from './remote-chats'
+import { remoteActivity } from './remote-activity'
+import { remoteEnding } from './remote-ending'
+import { remoteGroups } from './remote-groups'
+import { remoteLinks } from './remote-links'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
+import { remoteTarget } from './remote-target'
+import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
+import { remoteVerdict } from './remote-verdict'
+import { remoteStarting } from './remote-start'
+import { remoteWaiting } from './remote-waiting'
+import { remoteWake } from './remote-wake'
+import { remoteMenu } from './remote-menu'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Werkzeug',
+  branch: 'Zweig beginnen',
+  events: 'Sich selbst wecken lassen',
+  /** Als `events` eine Bitte des Agenten; `reports` ist die Ansicht dazu. */
+  pages: 'Berichte anlegen',
+  /** Ebenso; `linked` sind die Verknüpfungen selbst. */
+  links: 'Verknüpfung ändern',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
@@ -15,7 +40,6 @@ export const remote = {
   installHelp:
     'Im Browsermenü Installieren oder Zum Home-Bildschirm wählen. Manche Browser verlangen ein vertrauenswürdiges Zertifikat. Bei getrenntem Speicher erneut koppeln.',
   install: 'Installieren',
-  stale: 'Die Session hat sich geändert oder der Zugriff wurde verweigert. Aktuellen Stand prüfen.',
   keyWarning: 'Diese Taste an das laufende Terminal senden?',
   keys: 'Tastatur',
   interrupt: 'Strg+C',
@@ -41,6 +65,7 @@ export const remote = {
   unknown: 'Firewall-Status unbekannt.',
   blocked: 'Windows meldet eine eingehende Sperre für diese App. Das Handy kann eventuell keine Verbindung aufbauen.',
   checked: 'HTTPS funktioniert am Rechner. Der Zugriff vom Handy ist noch zu prüfen.',
+  ...remoteActivity,
   expires: 'Gültig bis',
   limit: 'Vor dem Koppeln ein Gerät entfernen.',
   allow: 'Freigaben und Terminaleingaben erlauben',
@@ -72,28 +97,42 @@ export const remote = {
   followUp: 'Nachricht nachreichen',
   /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
-  /** Nachrichten, die am Rechner auf das Ende des Laufs warten. */
-  waiting: {
-    title: 'Wartende Nachrichten',
-    queued: 'Wartet',
-    paused: 'Pausiert',
-    withdraw: 'Zurücknehmen',
-    goOn: 'Fortsetzen'
-  },
+  waiting: remoteWaiting,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
+  'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',
+  'certificate-not-saved': 'Remote Control ist nicht gestartet: Das Zertifikat ließ sich nicht im Profil festhalten.',
+  /** Das Zertifikat, das auf die Bestätigung wartet (`CertificateChange`). */
+  certificateChange: {
+    ask: 'Übernimm es nur, wenn du den Wechsel kennst: ein selbst hinterlegtes Zertifikat oder ein anderes Minimap-Profil auf diesem Rechner.',
+    now: 'Neues Zertifikat · SHA-256',
+    before: 'Bisheriges Zertifikat · SHA-256',
+    unknown: 'Das bisherige Zertifikat ist nicht bekannt.',
+    accept: 'Zertifikat übernehmen und aktivieren'
+  },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
   /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
-  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
-  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
+  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
+  notice: {
+    unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
+    removed: (device: string): string => `Gerät ${device} gilt nicht: bereits entfernt.`,
+    right: (device: string): string => `Recht von Gerät ${device} gilt nicht: nicht in Minimap erteilt.`,
+    unreadable: 'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+    'journal-unreadable': 'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+    'old-devices': 'Bisherige Geräte einmal neu koppeln.'
+  },
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
     'Beide Geräte müssen im selben WLAN sein. Prüfe, ob die Firewall am Rechner für diese App eingehende TCP-Verbindungen aus dem lokalen Netz auf Port 47831 erlaubt.',
   unavailable: 'Remote Control ist nicht verfügbar.',
+  pairTitle: 'Mit deinem Rechner verbinden',
   code: 'Zugangscode',
-  connect: 'Verbinden',
+  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
+  codeDigit: 'Ziffer {index} von {length}',
   openInSafari: 'In Safari öffnen',
   connectHere: 'Hier verbinden',
   send: 'Senden',
@@ -101,34 +140,24 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
-  inputRefused: {
-    busy: 'Gerade belegt.',
-    closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.',
-    command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
-    handed: 'Der Autopilot arbeitet daran.'
-  },
+  inputRefused: remoteRefused,
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
+  mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Speichern',
+  rename: 'Umbenennen',
+  /** Vor dem Feld mit dem Namen eines Chats. */
+  chatName: 'Name des Chats',
+  chats: remoteChats,
+  groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',
-  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
-  ending: {
-    failed: 'Auftrag fehlgeschlagen',
-    interrupted: 'Auftrag unterbrochen',
-    unknown: 'Ausgang unbekannt',
-    reason: {
-      'rate-limited': 'Limit erreicht',
-      'signed-out': 'Abgemeldet',
-      'step-limit': 'Schrittgrenze erreicht',
-      'context-full': 'Kontext voll',
-      'server-crashed': 'Ollama abgestürzt'
-    }
-  },
+  copyText: 'Text kopieren',
+  ending: remoteEnding,
   you: 'Du',
   agent: 'Agent',
   empty: 'Warte auf die erste Nachricht',
@@ -137,6 +166,8 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `Stand ${time}`,
   disconnected: 'Verbindung verloren',
+  /** Der Rechner läuft als Server und bietet das vom Handy aus nicht an. */
+  notServed: 'Am Server geht das nicht vom Handy aus.',
   back: 'Zurück',
   cancel: 'Abbrechen',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -150,7 +181,6 @@ export const remote = {
   },
   project: 'Projekt',
   all: 'Alle',
-  allProjects: 'Alle Projekte',
   /** Was der Projektfilter gerade ausblendet. */
   elsewhere: (count: number): string => (count === 1 ? '1 weitere braucht dich' : `${count} weitere brauchen dich`),
   /** Eine Anfrage in der Zeile ihrer Session. */
@@ -164,22 +194,25 @@ export const remote = {
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
+  tabs: { home: 'Projekte', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Einstellungen' },
   /** Unterhaltungen mit Agenten (remote-control/80) und die Agenten selbst (81). */
   inbox: remoteInbox,
   agents: remoteAgents,
-  /** Der belegte Kontext eines Chats (remote-control/60). */
-  context: { used: (used: string, limit: string): string => `Kontext: ${used} von ${limit} Token` },
+  about: remoteAbout,
+  menu: remoteMenu,
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
-  state: 'Zustand',
-  app: 'App',
   version: 'Version',
+  update: remoteUpdateText,
+  verdict: remoteVerdict,
+  wake: remoteWake,
+  reports: remotePages,
+  linked: remoteLinks,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
+  thisDevice: 'Dieses Gerät',
   marker: 'Kennung',
-  rights: 'Rechte dieses Geräts',
   allowed: 'Erlaubt',
   off: 'Aus',
   right: {
@@ -190,38 +223,12 @@ export const remote = {
   },
   /** Das Gespräch und seine Zweige (remote-control/70, 71). */
   branchOff: 'Abzweigen',
-  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
-  branchSend: 'Senden und abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
-  tree: {
-    map: 'Mindmap',
-    open: (count: number): string =>
-      count === 0 ? 'Mindmap' : `Mindmap, ${count === 1 ? '1 Zweig' : `${count} Zweige`}`,
-    branches: (count: number): string => (count === 1 ? '1 Zweig' : `${count} Zweige`),
-    chats: (count: number): string => (count === 1 ? '1 Chat' : `${count} Chats`),
-    /** Die Zeile, mit der ein Zweig beginnt. */
-    from: (title: string): string => `aus „${title}“`,
-    merged: (count: number): string => `Aus ${count} Zweigen`,
-    /** Die Antwort, ab der die Nachricht abzweigt. */
-    at: (text: string): string => `ab „${text}“`,
-    atEnd: 'Am Ende weiter',
-    thought: 'Gedanke',
-    /** Das Eingabefeld der Mindmap: ab welchem Chat. */
-    after: (title: string): string => `Ab „${title}“`,
-    merge: 'Zusammenführen',
-    pick: 'Zweige antippen',
-    most: (count: number): string => `Höchstens ${count} Zweige`,
-    task: 'Was soll daraus entstehen?',
-    concept: (count: number): string => (count < 2 ? 'Konzept' : `Konzept aus ${count}`),
-    /** Die erste Nachricht, wenn niemand etwas dazu schrieb. */
-    conceptOf: (title: string): string => `Konzept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0
-        ? 'Archivieren'
-        : branches === 1
-          ? 'Mit 1 Zweig archivieren'
-          : `Mit ${branches} Zweigen archivieren`
-  },
+  tree: remoteTree,
+  target: remoteTarget,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
+  work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',
   interruptRun: 'Unterbrechen',
@@ -297,7 +304,7 @@ export const remote = {
   less: 'Weniger',
   unread: 'Angebot nicht lesbar',
   retry: 'Erneut versuchen',
-  starting: sessionStart.starting,
+  startSteps: remoteStarting,
   /** Warum keine Session begann (`RemoteStartRefusal`); `unconfirmed`: Ob sie begann, ist offen. */
   startProblem: {
     right: 'Gerät nicht freigeschaltet.',
@@ -316,7 +323,10 @@ export const remote = {
     'no-worktree': 'Pull Request ohne Worktree.',
     handed: 'Der Autopilot ist inzwischen weiter.',
     diverged: 'Der Worktree lässt sich nicht auf den Stand von GitHub bringen.',
+    'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
+    slow: 'Ein Schritt antwortete nicht rechtzeitig.',
+    occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
@@ -411,6 +421,8 @@ export const remote = {
     noComments: 'Keine Kommentare',
     noDiff: 'Kein Diff verfügbar',
     notRead: 'Kein Stand der Plattform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Ohne ${new Intl.ListFormat('de').format(parts)}: ${reason}` : reason,
     /** Warum Angaben fehlen (`PrView.problem`). */
     problem: {
       limited: 'GitHub-Limit erreicht',

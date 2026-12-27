@@ -1,21 +1,18 @@
 <script setup lang="ts">
 /** Filter und Sortierung über dem Backlog, in einer Zeile, die seitlich rollt. Zur Wahl steht nur, was in der Liste vorkommt. */
-import { ArrowDownUp } from '@lucide/vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { ArrowDownUp, X } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
-import AppIcon from '../../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { laneOf, noFilter, pullGroups, pullSorts, type PullFilter } from '../../pulls/pull-list'
-import FilterChip from './FilterChip.vue'
-import ProjectFilter from './ProjectFilter.vue'
+import { isFiltered, laneOf, pullGroups, pullSorts, unfiltered, type PullFilter } from '../../pulls/pull-list'
+import FilterChip from '../ui/FilterChip.vue'
 
 const props = defineProps<{
   /** Die Pull Requests des gewählten Projekts, ungefiltert. */
   rows: RemotePull[]
-  projects: string[]
 }>()
-const project = defineModel<string>('project', { required: true })
 const filter = defineModel<PullFilter>('filter', { required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
@@ -46,12 +43,9 @@ const checks = computed(() =>
   ).map((value) => ({ value, name: t.value.pulls.ci[value] }))
 )
 const sorts = computed(() => pullSorts.map((value) => ({ value, name: t.value.pulls.sorts[value] })))
-const narrowed = computed(() => !!(project.value || filter.value.lane || filter.value.stage || filter.value.ci))
+const narrowed = computed(() => isFiltered(filter.value))
 const change = (part: Partial<PullFilter>): void => void (filter.value = { ...filter.value, ...part })
-function clear(): void {
-  project.value = ''
-  filter.value = { ...noFilter(), sort: filter.value.sort }
-}
+const clear = (): void => void (filter.value = unfiltered(filter.value))
 </script>
 
 <template>
@@ -65,7 +59,6 @@ function clear(): void {
     >
       <template #icon><ArrowDownUp :size="16" aria-hidden="true" /></template>
     </FilterChip>
-    <ProjectFilter v-model="project" :projects="projects" />
     <FilterChip
       v-if="lanes.length"
       :label="t.pulls.filter.lane"
@@ -87,44 +80,17 @@ function clear(): void {
       :options="checks"
       @pick="change({ ci: $event })"
     />
-    <span v-if="narrowed" class="clears">
-      <button type="button" class="clear" :aria-label="t.pulls.filter.clear" @click="clear">
-        <AppIcon name="close" />
-      </button>
+    <!-- Am Ende, damit die Filter stehen bleiben, und immer im Bild: Was darunter durchrollt, endet vor dem Knopf. -->
+    <span v-if="narrowed" class="sticky -right-4 -mr-4 -ml-2 flex flex-none bg-default pr-4 pl-2">
+      <UButton
+        class="rounded-full"
+        :icon="X"
+        color="neutral"
+        variant="outline"
+        square
+        :aria-label="t.pulls.filter.clear"
+        @click="clear"
+      />
     </span>
   </div>
 </template>
-
-<style scoped>
-/* Am Ende, damit die Filter stehen bleiben, und immer im Bild: Was darunter durchrollt, endet vor dem Knopf. */
-.clears {
-  position: sticky;
-  right: -16px;
-  display: flex;
-  flex: none;
-  margin: 0 -16px 0 -8px;
-  padding: 0 16px 0 8px;
-  background: var(--base);
-}
-
-.clear {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-  cursor: pointer;
-}
-
-.clear::after {
-  position: absolute;
-  inset: -6px -5px;
-  content: '';
-}
-</style>

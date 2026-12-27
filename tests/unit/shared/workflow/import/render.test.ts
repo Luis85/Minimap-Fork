@@ -7,7 +7,7 @@ import { entryPath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import { featureInfo, readTicket } from '@src/shared/workflow/markdown'
 import { fileHeadings } from '@src/shared/workflow/prompt'
-import { importedFrom } from '@src/shared/workflow/import/existing'
+import { importedFrom, importExisting } from '@src/shared/workflow/import/existing'
 import type { PlannedFeature, PlannedTicket } from '@src/shared/workflow/import/plan-model'
 import {
   importedBody,
@@ -185,6 +185,15 @@ describe('Ticket aus dem Import', () => {
     const path = 'Domäne/„Zitat" Pfad: #1.md'
     expect(importedFrom(importedTicketMarkdown(ticket({ sourcePath: path }), labels))).toBe(path)
   })
+
+  it.each(['PBI\x1c1', 'PBI\u20281', 'PBI  1'])(
+    'source_id %j kommt unverändert zurück, damit ein zweiter Import sie erkennt (M2-6)',
+    (id) => {
+      const markdown = importedTicketMarkdown(ticket({ sourceId: id }), labels)
+      const board = { names: [], specs: [], epics: [], tickets: [{ feature: 'f', number: '03', markdown }] }
+      expect(Object.keys(importExisting(board).sourceIds?.ticket ?? {})).toEqual([id])
+    }
+  )
 
   it('Dateiname aus Nummer und Titel', () => {
     expect(importedTicketFile({ number: '07', title: 'Öffnungszeiten prüfen!' })).toBe('07-oeffnungszeiten-pruefen.md')

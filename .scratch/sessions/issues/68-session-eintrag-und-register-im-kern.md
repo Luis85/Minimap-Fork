@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 68: Session-Eintrag und Register im Kern
 
 **What to build:** Ein Register im Kern führt je Session einen Eintrag mit stabiler Minimap-Kennung und legt ihn als JSON im Profil ab.
@@ -16,13 +20,19 @@ Hängt an workflow-board/68, weil die Schritte 5 bis 11 nach der Stopp-Regel ers
 
 ## Abnahmekriterien
 
-- [ ] Der Eintrag liegt mit seinem Valibot-Schema in `src/shared/sessions/` und hat die Felder aus dem Abschnitt „Session-Kern“ des Plans (Kennung, Art, Backend, Ort, Herkunft, Halter, Lebenszyklus, Aktivität, Schreiber). Ein ungültiger Eintrag fällt beim Lesen weg.
+- [x] Der Eintrag liegt mit seinem Valibot-Schema in `src/shared/sessions/` und hat die Felder aus dem Abschnitt „Session-Kern“ des Plans (Kennung, Art, Backend, Ort, Herkunft, Halter, Lebenszyklus, Aktivität, Schreiber). Ein ungültiger Eintrag fällt beim Lesen weg.
   - Prüfung: standard · Unit-Test mit gültigen und ungültigen Einträgen · manual
-- [ ] Das Register vergibt die Kennung beim Start und hält sie über `/clear` und Fortsetzen: Die Kennungen des Anbieters stehen als Kette am Eintrag.
+  - Beleg: test · session-register.test.ts verwirft ungültige Zeilen einzeln und liest gültige Einträge wieder ein · 16bfacb70e
+- [x] Das Register vergibt die Kennung beim Start und hält sie über `/clear` und Fortsetzen: Die Kennungen des Anbieters stehen als Kette am Eintrag.
   - Prüfung: standard · Test mit einem Wechsel der Anbieter-Kennung · manual
-- [ ] Geschrieben wird bei Start, Ende und Wechsel des Besitzes, nicht bei jedem Wechsel der Aktivität, und nie synchron im Aufruf.
+  - Beleg: test · session-register.test.ts erhält die lokale Kennung über zwei Wechsel und verwirft verspätete Meldungen · 16bfacb70e
+- [x] Geschrieben wird bei Start, Ende und Wechsel des Besitzes, nicht bei jedem Wechsel der Aktivität, und nie synchron im Aufruf.
   - Prüfung: review · Test zählt die Schreibvorgänge über 100 Wechsel der Aktivität · manual
-- [ ] Die Datei trägt ihre Fassung; eine Datei neuerer Fassung wird nie überschrieben (A28).
+  - Beleg: test · session-register.test.ts zählt Schreibvorgänge bei Start und Ende sowie 100 Aktivitätswechseln, session-registration.test.ts prüft den Schreiber · 16bfacb70e
+- [x] Die Datei trägt ihre Fassung; eine Datei neuerer Fassung wird nie überschrieben (A28).
   - Prüfung: critical · Test mit einer Datei höherer Fassung · manual
+  - Beleg: test · session-register.test.ts schützt eine neuere Fassung auch bei Wechsel zwischen Lesen und Schreiben · 16bfacb70e
 
 ## Comments
+
+Die Übersicht behält wie das Studio bis zu 500 einfache beendete Einträge pro Profil. Geschützt bleiben laufende und ungeklärte Sessions, Beobachter, aktive Reservierungen und Kennungsketten. Die Begrenzung betrifft weder Verläufe noch die übernommenen Verweise. Ein gemeinsamer Mindestwert im Profil verhindert die Wiederverwendung des Zauns nach dem Entfernen. Beleg in `tests/unit/main/sessions/session-register.test.ts` mit erneutem Öffnen.

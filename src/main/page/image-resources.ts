@@ -2,12 +2,12 @@
  * Bildadressen gehören dem Fenster-Bereich, der sie ausgestellt hat (architecture/48).
  * Wie bei der HTML-Vorschau bekommt das Schema nur die Adresse. Sie enthält
  * weder einen Pfad noch einen Ordner, nur 32 zufällige Bytes. Gemerkt wird das
- * Ziel, die Bilddaten liest erst der Abruf über den Datei-Port.
+ * Ziel, die Bilddaten liest erst der Abruf: über den Datei-Port, bei einem
+ * Ticketbild über den Dienst der Umgebung (workflow-board/74).
  */
 import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { PREVIEW_IMAGE_BYTES, previewClassOf } from '../../shared/explorer'
-import { MAX_TICKET_IMAGE_BYTES } from '../../shared/workflow/model'
-import { imageTypeOfPath, sniffImageType } from '../../shared/workflow/images'
+import { sniffImageType } from '../../shared/workflow/images'
 import type { SchemeResponse } from '../ports/app-shell'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Connection } from '../ports/connection'
@@ -19,12 +19,17 @@ export const IMAGE_SCHEME = 'minimap-image'
 const MAX_PER_WINDOW = 4096
 const missing: SchemeResponse = { status: 404 }
 
-interface ImageTarget {
-  root: AbsolutePath
-  entry: EntryPath
-  /** Nur Ticketbilder: Welcher Ordner enthält die jetzt geltende Fassung? */
-  ticketRoot?: () => Promise<AbsolutePath>
+interface ImageBytes {
+  mimeType: string
+  data: Uint8Array
 }
+
+/** Der Ordner eines Bildes, dazu sein Eintrag darin oder wer es daraus liest. */
+type ImageTarget = { root: AbsolutePath } & (
+  | { entry: EntryPath }
+  /** Ohne Bild erlischt die Adresse: Unter ihr kommt nie das Bild einer anderen Fassung. */
+  | { read: () => Promise<ImageBytes | undefined> }
+)
 
 interface ImageGrant {
   read(): Promise<SchemeResponse>
@@ -84,16 +89,23 @@ function isSvg(bytes: Uint8Array): boolean {
   }
 }
 
-async function readImage(files: EnvironmentFiles, { root, entry, ticketRoot }: ImageTarget): Promise<SchemeResponse> {
+async function readEntry(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  entry: EntryPath
+): Promise<ImageBytes | undefined> {
   const type = previewClassOf(entry)
-  if (type.kind !== 'image' || (ticketRoot && !imageTypeOfPath(entry))) return missing
-  const read = await files.readBytes(root, entry, ticketRoot ? MAX_TICKET_IMAGE_BYTES : PREVIEW_IMAGE_BYTES)
-  if ('reason' in read) return missing
+  if (type.kind !== 'image') return undefined
+  const read = await files.readBytes(root, entry, PREVIEW_IMAGE_BYTES)
+  if ('reason' in read) return undefined
   const mimeType = type.mimeType === 'image/svg+xml' && isSvg(read.data) ? type.mimeType : sniffImageType(read.data)
-  if (!mimeType) return missing
+  return mimeType && { mimeType, data: read.data }
+}
+
+function served({ mimeType, data }: ImageBytes): SchemeResponse {
   return {
     status: 200,
-    body: read.data,
+    body: data,
     headers: {
       'Content-Type': mimeType,
       'Content-Security-Policy':
@@ -111,15 +123,8 @@ async function folderIdentity(files: EnvironmentFiles, path: AbsolutePath): Prom
 }
 
 /** Bei einem Wechsel während der Prüfung oder des Lesens erlischt die Adresse. */
-async function allowed(
-  target: ImageTarget,
-  valid: () => boolean,
-  sameFolder: () => Promise<boolean>
-): Promise<boolean> {
-  if (!valid()) return false
-  if (target.ticketRoot && (await target.ticketRoot()) !== target.root) return false
-  return (await sameFolder()) && valid()
-}
+const allowed = async (valid: () => boolean, sameFolder: () => Promise<boolean>): Promise<boolean> =>
+  valid() && (await sameFolder()) && valid()
 
 export function createImageResources({ files, registry, scopeOf, rootsOf }: ImageParts) {
   const grants = new Map<string, ImageGrant>()
@@ -156,9 +161,10 @@ export function createImageResources({ files, registry, scopeOf, rootsOf }: Imag
         urls.add(url)
         const read = async () => {
           const valid = () => urls.has(url) && current()
-          if (await allowed(target, valid, sameFolder)) {
-            const response = await readImage(files, target)
-            if (await allowed(target, valid, sameFolder)) return response
+          if (await allowed(valid, sameFolder)) {
+            const image = 'read' in target ? await target.read() : await readEntry(files, target.root, target.entry)
+            const keeps = image !== undefined || 'entry' in target
+            if (keeps && (await allowed(valid, sameFolder))) return image ? served(image) : missing
           }
           revoke(url)
           return missing

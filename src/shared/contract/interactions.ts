@@ -8,6 +8,7 @@
  * (`proposal`), wird erst mit `confirmRequest` zum Ereignis `request`.
  */
 import * as v from 'valibot'
+import { keptRecord } from '../util/whole-record'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { c4ModelSchema } from '../interactions/c4/model'
@@ -54,8 +55,11 @@ const sent = schemaOf<SentAnswer>()(
   })
 )
 
-/** Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt. */
-const proposalData = v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
+/**
+ * Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt; ein Feld `prototype` oder
+ * `constructor` der Seite bleibt darin (Ticket 83).
+ */
+const proposalData = keptRecord(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
 
 /** Die gezeigte Nutzlast eines geteilten Quizversuchs; ihren Inhalt prüft der Hauptprozess gegen den Versuch. */
 const sharedPayload = v.pipe(
@@ -94,6 +98,9 @@ const item = schemaOf<FrameItem>()(
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
+    dropped: v.exactOptional(
+      v.object({ names: v.pipe(v.array(text(100)), v.maxLength(20)), more: v.exactOptional(v.literal(true)) })
+    ),
     shownHere: v.exactOptional(v.boolean()),
     guestReady: v.exactOptional(v.boolean()),
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
@@ -104,6 +111,7 @@ const item = schemaOf<FrameItem>()(
     recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
     annotations: v.exactOptional(annotationsSchema),
     live: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
+    releaseAgain: v.exactOptional(text(64)),
     frameAnswer: v.exactOptional(v.literal(true))
   })
 )
@@ -399,6 +407,20 @@ export const interactions = {
       interactionId: interactionIdSchema,
       version: counterSchema,
       fields: v.pipe(v.array(localIdSchema), v.maxLength(200))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * „Noch einmal freigeben“ (workflow-board/94): dieselbe Antwort als Korrektur der gezeigten (`supersedes`), nur solange ein
+   * Workflow-Lauf auf eine neue wartet, sonst `conflict`; nach der Frist der Frage `expired`. Ohne `clients`: nur ein Fenster, nie eine Erweiterung, ein Client
+   * oder ein Agent.
+   */
+  releaseAgain: request('interactions.release-again', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      supersedes: interactionEventIdSchema
     }),
     out: v.union([item, refused])
   }),

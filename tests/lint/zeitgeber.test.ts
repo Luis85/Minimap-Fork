@@ -17,6 +17,8 @@ const TIMERS: Record<string, string> = {
   'src/main/adapters/electron/diagnostics.ts': 'Messwerte jede Sekunde, solange die Diagnose aufzeichnet.',
   'src/main/adapters/remote-control/stream.ts':
     'Das Lebenszeichen hält die Verbindung zum Handy offen und beendet sie auch ohne weitere Ausgabe nach Ablauf der Berechtigung.',
+  'src/main/app/quiet-update.ts':
+    'Ob gerade Ruhe für ein Update ist und ob der Dienst eines bereitgelegt hat; beides steht außerhalb des Katalogs (remote-control/121).',
   'src/main/app/test-remote-control.ts':
     'Die isolierte Paketprobe beobachtet die Kopplung und erste Testnachricht ohne Anwendungsfenster oder Ereigniskatalog.',
   'src/renderer/src/components/sessions/RemoteControl.vue':
@@ -44,10 +46,10 @@ const TIMERS: Record<string, string> = {
   'src/main/ipc/plugins/core-context.ts':
     'Der Takt für files.poll der API v1 der Kern-Erweiterungen (erweiterungen/19): eine Datei, nicht eine Tatsache.',
   'src/main/ipc/plugins/extension-host.ts': 'Lebenszeichen an den Erweiterungs-Host: Bleibt alive aus, hängt er.',
-  'src/main/ipc/routes/workflow-runs.ts':
-    'Zeitpläne und Zeitgeber der Workflows (triggers.tick); Ereignisse wecken Auslöser und Warteknoten über localEvents (architecture/129).',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
+  'src/main/device-sessions/wakes.ts':
+    'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',
   'src/main/sessions/native-verification.ts':
     'Sicherung neben dem Abo der Unterhaltung, bis der eigene Zug läuft; ein Zug ist keine Tatsache des Katalogs.',
@@ -58,6 +60,8 @@ const TIMERS: Record<string, string> = {
   'src/main/studio/token-blocks.ts':
     'Wartende Token-Blöcke, bis die Session frisch gefragt frei ist und kein Auftrag wartet (design-systems/08); das fragt der Block selbst, session.status-changed trägt weder Aufträge noch andere Anbieter (architecture/138 geprüft).',
   'src/main/system-monitor/monitor.ts': 'Quelle von system-monitor.pressure-changed: Sie misst die Last des Systems.',
+  'src/main/workflow/runs/index.ts':
+    'Zeitpläne und Zeitgeber der Workflows (triggers.tick); Ereignisse wecken Auslöser und Warteknoten über localEvents (architecture/129).',
   'src/renderer/src/components/interactions/QuizTimer.vue': 'Uhr der verbleibenden Zeit eines Quiz mit Frist.',
   'src/renderer/src/components/sessions/NativeAutomations.vue':
     'Liest die Automationen einer nativen Session alle 10 s nach, solange niemand bearbeitet; sie stehen in den Daten des Anbieters, nicht im Katalog.',
