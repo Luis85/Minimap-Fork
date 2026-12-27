@@ -64,3 +64,4 @@ Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Z
 - agent-harness/13 · Einzelturns mit Herkunft und Ergebnis im Session-Register einschließlich unabhängiger Prüfung. Der Anschluss für Interaktionsseiten ist geprüft. Die produktive Erlaubnis aus #343 fehlt noch. Der Modellvorschlag im Studio ist unter /18 erfasst.
 - agent-harness/14 · Commit-Vorschläge laufen als eigener Turn mit Zeitgrenze, Kontoprüfung vor der Eingabe und Registereintrag. Die Tests verwenden Ersatzteile und CLI-Aufzeichnungen unter Linux.
 - agent-harness/18 · Der Grenztest prüft Adapterimporte und Modellaufrufe. Das Studio behält seinen Einwilligungsdialog und bindet seinen isolierten Vorschlag über den Harness an das gewählte Konto.
+- agents-actors-and-personas/75 · Beide Profilformen erscheinen in der Agentenverwaltung. Neue Profile erhalten eigene Ordner. Bestehende Dateien bleiben an ihrem Ort. Ohne Aktivierung läuft kein Agent aus dem Projekt.
