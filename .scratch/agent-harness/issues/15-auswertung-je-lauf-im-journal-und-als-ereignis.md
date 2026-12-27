@@ -25,9 +25,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Comments
 
-### 27.12.2026 · Journal und offene Entscheidung zu E53
+### 27.12.2026 · Journal, Leseoperation und Ereignis nach E356
 
 - Die Auswertung entsteht aus bestätigten Ereignissen der nativen Session und dem Abschluss eines Einzelturns. Sie enthält eine Laufkennung, Ergebnis, Dauer, Ein- und Ausgabetokens, Kosten, Eingriffe und Grenzen. Fehlende Werte bleiben `null`. Weder Aufforderung noch Antwort oder Werkzeugausgabe gelangen hinein. Es gibt keinen zusätzlichen Modellaufruf.
 - `28a6e2fcb7` schreibt auch bei unverändertem Sessionstatus und angestoßenem Herunterfahren. `08ea3b96ec` berücksichtigt den Verlust beim Neustart und das erfolgreiche Löschen eines Chats. `5555dbf901` führt gemeldete Zeit- und Schrittgrenzen getrennt vom Ergebnis. Der offene Umschlag des Registers erhält die letzten 100 Auswertungen je Session. Die streng geprüften Zeilen behalten ihre Form.
 - Linux mit Ersatzanbietern. 80 Tests zu Grenzen, Vorschlägen, Wiederherstellung und Verbrauch bestanden. `0fda9558b1` unterscheidet bei Ollama fehlende Angaben von gemeldeten Nullen, 55 Tests bestanden. `dab32cb93f` sichert dieselbe Unterscheidung bei Codex, 65 Tests bestanden.
-- **Offen** ist das Ereignis. E53 nennt Zahlen im Ereignis, ADR 0027 und `tests/lint/ereignisse-des-kerns.test.ts` schließen Zahlen aus. Empfehlung an die Leitung vom 27.12., 11:44 UTC. Die genauen Werte stehen im Journal und könnten über eine lesende Operation abgerufen werden. Das Ereignis enthielte nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt oder unbekannt. Bis zur Entscheidung bleibt die Ereignisregel unverändert.
+- `f1ec9fd467` liefert die Werte über `sessions.evaluations` für die eigene Umgebung ab Stufe Sehen. Das Ereignis `session.run-evaluated` nennt Ergebnis, Eingriffe und Grenzen als Wörter und für jeden Messwert nur `known` oder `unknown`. 76 Tests für Leseoperation, Journal und Register, 335 gezielte Tests für Katalog, Typenpaket und Abo einschließlich Trennung nach Ordner und einer Werkzeugausgabe mit Geheimnis bestanden. Die Suiten überschneiden sich.

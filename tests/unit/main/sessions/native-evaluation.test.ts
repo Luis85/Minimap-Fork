@@ -1,3 +1,4 @@
+import { recordingEvents } from '@tests/fakes/event-sink'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -259,8 +260,14 @@ it('speichert auch ohne Statusänderung, verwirft freie Kennungen und vergisst d
 
 it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessende ein', () => {
   const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const events = recordingEvents()
   const open = (dead: boolean) =>
-    createSessionRegister({ ...file, turnProcess: { pid: 21, exited: () => dead } }, { error: vi.fn() })
+    createSessionRegister(
+      { ...file, turnProcess: { pid: 21, exited: () => dead } },
+      { error: vi.fn() },
+      Date.now,
+      events
+    )
   const owner = open(false)
   singleRun(owner, 'autopilot', 'claude', root)
   const id = owner.snapshot().records[0]!.id
@@ -268,7 +275,16 @@ it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessend
   open(false).shutdown()
   const before = file.read()
   expect(before.ok && before.value?.['runJournal']).toEqual({})
+  expect(events.events).toHaveLength(0)
+  const another = open(true)
   open(true).shutdown()
+  another.shutdown()
+  open(true).shutdown()
+  expect(events.events).toHaveLength(1)
+  expect(events.events[0]).toMatchObject({
+    name: 'session.run-evaluated',
+    payload: { sessionId: id, result: 'unknown' }
+  })
   const after = file.read()
   expect(after.ok && after.value?.['runJournal']).toEqual({
     [root]: {

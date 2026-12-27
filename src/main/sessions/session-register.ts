@@ -144,6 +144,7 @@ export function createSessionRegister(
   function flush() {
     scheduled = false
     if ((!dirty.size && !compact && !journal.dirty()) || !writable) return
+    const recovered = new Map<SessionRecord, Evaluation>()
     let removed: SessionRecord[] = []
     const saved = file.update((current) => {
       const value = asObject(current)
@@ -157,7 +158,7 @@ export function createSessionRegister(
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
         runJournal:
           compact || removed.length || journal.dirty()
-            ? journal.merge(value['runJournal'], next.byEnvironment)
+            ? journal.merge(value['runJournal'], next.byEnvironment, (row, result) => recovered.set(row, result))
             : (value['runJournal'] ?? {}),
         turnOwners: turnOwners(
           value['turnOwners'],
@@ -179,6 +180,7 @@ export function createSessionRegister(
         if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
       }
       oldest = retentionFloor(records.values())
+      if (events) for (const [row, result] of recovered) publishEvaluation(events, row, result)
     } else log.error('sessions.register', saved.reason)
   }
   function publish(value: SessionRecord, persist: boolean) {
