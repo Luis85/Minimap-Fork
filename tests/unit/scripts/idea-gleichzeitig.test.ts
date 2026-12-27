@@ -113,6 +113,17 @@ it('lässt eine fremde Änderung, eine gelöschte Akte und den alten Stand bei e
   }
 })
 
+it('fügt seine Zeilen unter dem Kopf an, auch wenn ein Kommentar darin wie eine Überschrift aussieht', async () => {
+  const lines = '# Hinweis\n## Änderungen\n## Tickets\n## Kommentare'
+  const text = original.replace(/^schema_version: .*$/m, `$&\n${lines}`).replace(/^title: .*$/m, '$& # am Titel')
+  writeFileSync(file, text)
+  expect(await idea().ran).toMatchObject({ status: 0, stderr: '' })
+  const after = readFileSync(file, 'utf8')
+  const headOf = (one: string) => one.slice(0, one.indexOf('\n---\n'))
+  expect(headOf(after)).toBe(headOf(text))
+  expect(after.slice(headOf(after).length)).toContain(TICKET)
+})
+
 it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', async () => {
   writeFileSync(file, original)
   expect((await idea({ at: 'rename', kill: true }).ran).status).not.toBe(0)
@@ -120,4 +131,23 @@ it('läuft nach einem Abbruch vor dem Ersetzen wieder, und die Akte ist ganz', a
   const set = await start(RECORD_SCRIPT, ['--set', '--id', id, '--stage', 'design', '--dir', root]).ran
   expect(set).toMatchObject({ status: 0, stderr: '' })
   expect(readdirSync(folder)).toHaveLength(1)
+})
+
+it('legt neben einer beschädigten Akte für denselben Branch keine zweite an (E295)', async () => {
+  const start2 = () => start(script, ['start', '--id', 'filter', '--title', 'Filter'], { cwd: main, env }).ran
+  const damaged = '---\nschema_version: 3\nid: pr-alt\ntitle: Alt\nbranch: idea/filter\n}\n---\nText\n'
+  mkdirSync(join(main, '.minimap/pull-requests'), { recursive: true })
+  writeFileSync(join(main, '.minimap/pull-requests/pr-alt.md'), damaged)
+  git('add', '.minimap/pull-requests')
+  git('commit', '-qm', 'Beschädigte Akte')
+  git('push', '-q', 'origin', 'main')
+  const ran = await start2()
+  expect(ran.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+  expect(ran.status).toBe(1)
+  const made = join(main, '.claude/worktrees/idea-filter/.minimap/pull-requests')
+  expect(contents(made)).toEqual({ 'pr-alt.md': damaged })
+  // Nach der Reparatur läuft derselbe Aufruf weiter.
+  writeFileSync(join(made, 'pr-alt.md'), damaged.replace('\n}', '').replace('idea/filter', 'anders'))
+  expect(await start2()).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(made)).toHaveLength(2)
 })

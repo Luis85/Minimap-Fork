@@ -48,3 +48,5 @@ Aus der dritten Prüfung ([Bericht](../../architecture/research/einordnung/n-dri
   - Prüfung: critical · Regeltest mit Gegenprobe: Ein direkter Import eines Dienstes für Sessions, Terminals, Worktrees oder Pull Requests lässt ihn scheitern, auch als `import type`, und ebenso ein hineingereichtes Feld mit dem Typ eines solchen Dienstes; Paketprobe · manual
 
 ## Comments
+
+- 2026-12-27: E329 (Nutzer): Aufträge und Starts vom Gerät laufen mit dem Profil, das am Rechner für die Session gewählt ist, wie heute; ein Profil ohne Aufsicht wird auf `read-only` begrenzt, und bei einem eigenen Start wählt das Gerät nur zwischen „Nur lesen“ und „Mit Freigabe“ (`remoteProfiles`). Bitte je Profil und für den Versuch, ein anderes zu wählen, einen Test an `sessions.send` und `sessions.start`.

@@ -1,0 +1,39 @@
+/**
+ * Port der Werte der Einstellungsschicht (app-rahmen/118, E101, E135): Er kennt Ablagen, keine Definitionen. Dateinamen,
+ * Fassungen und Formate stehen nur im Adapter `adapters/app-data/setting-values.ts`. Prüfen, Vorgaben und Ereignisse
+ * sind Sache der Schicht (`src/main/settings/layer.ts`), der einzigen Schreiberin.
+ *
+ * Das Profil liest und schreibt ohne Warten, weil Sprache und Menüs schon beim Start Werte brauchen; der Projektordner
+ * geht über den Port der Dateien der Umgebung.
+ */
+import type { AbsolutePath } from '../../shared/brands'
+import type { StoredFailure } from './stored-content'
+
+/** Im Profil: für alle Ordner oder für einen. */
+export type ProfilePlace = { readonly storage: 'app' } | { readonly storage: 'local'; readonly folder: AbsolutePath }
+
+/** Im Projektordner; jeder Besitzer von Schlüsseln (`core`, eine Erweiterung) hat seine eigene Datei. */
+export interface ProjectPlace {
+  readonly folder: AbsolutePath
+  readonly owner: string
+}
+
+/**
+ * Die Werte einer Ablage nach ihrem vollen Schlüssel, ungeprüft, oder warum sie nicht zu lesen sind.
+ * `replaced`: Die Datei trat an die Stelle einer kaputten. Was darin fehlt, hat der Nutzer vielleicht anders gewählt.
+ */
+export type StoredSettings =
+  | { readonly values: Readonly<Record<string, unknown>>; readonly replaced?: true }
+  | { readonly reason: StoredFailure }
+
+/** `undefined` heißt geschrieben. Eine Datei neuerer Fassung bleibt, wie sie ist. */
+type Saved = { readonly reason: StoredFailure } | undefined
+
+export interface SettingValues {
+  read(place: ProfilePlace): StoredSettings
+  /** Setzt einen Wert; die übrigen bleiben. Eine kaputte Datei bleibt daneben als Sicherung liegen. */
+  write(place: ProfilePlace, key: string, value: unknown): Saved
+  readProject(place: ProjectPlace): Promise<StoredSettings>
+  /** Wie `write`; eine kaputte Datei im Projekt bleibt aber unverändert, denn sie gehört dem Team (`corrupt`). */
+  writeProject(place: ProjectPlace, key: string, value: unknown): Promise<Saved>
+}

@@ -4,10 +4,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { extensionHostParts, type ExtensionHostAppParts } from '@src/main/app/extension-host-parts'
+import { createContributedOperations } from '@src/main/agent-api'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
+import { EXTENSION_API_CALLS } from '@src/shared/extension-api/base-calls'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { probeManifest } from '@tests/support/user-probe'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
@@ -54,7 +56,9 @@ function built(
     for (const event of events.events.slice(before)) local.deliver(event)
   }
   const switchList = { off: [] as string[], listeners: new Set<(key: SettingKey) => void>() }
-  const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
+  const listed: { id: string; place: 'folder' | 'user'; state: { kind: 'ready' | 'untrusted' } }[] = [
+    { id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }
+  ]
   const userExtensions = {
     list: vi.fn(async () => listed),
     mainParts: vi.fn(async () => [main]),
@@ -71,9 +75,11 @@ function built(
   // Das Register der Fähigkeiten: ohne Vorgabe des Tests mit der Erweiterungs-Entwicklung als Kern (erweiterungen/32).
   const register = capabilities ?? createCapabilities(() => ['extension-development'])
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
+  const operations = createContributedOperations([])
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
     capabilities: register,
+    operations,
     router: { serve } as unknown as AppRouter,
     appFiles: {
       info: () => ({ version: '0.1.0' }) as never,
@@ -107,6 +113,7 @@ function built(
   })
   return {
     made,
+    operations,
     serve,
     start,
     relaunch,
@@ -138,6 +145,33 @@ describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)
 })
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
+  it('eine fehlgeschlagene Liste blockiert den Start nicht', async () => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockRejectedValue(new Error('Liste fehlt'))
+    made.start()
+    expect(await made.waitingForTrust()).toBe(false)
+    await expect(made.host.checksReady?.()).rejects.toThrow('Liste fehlt')
+    made.dispose()
+  })
+
+  it.each([0, 1, 2])('Vertrauenshinweis beim Start mit %i wartenden Erweiterungen', async (count) => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockResolvedValue(
+      Array.from({ length: count }, (_, index) => ({ id: String(index), place: 'user', state: { kind: 'untrusted' } }))
+    )
+    userExtensions.mainParts.mockResolvedValue([])
+    made.start()
+    expect(await made.waitingForTrust()).toBe(count > 0)
+    expect(userExtensions.list).toHaveBeenCalledOnce()
+    made.dispose()
+  })
+  it.each(['user', 'folder'] as const)('vertraut oder ausgenommen, kein Hinweis (%s)', async (place) => {
+    const { made, userExtensions } = built(true)
+    userExtensions.list.mockResolvedValue([{ id: 'probe', place, state: { kind: 'ready' } }])
+    made.start()
+    expect(await made.waitingForTrust()).toBe(false)
+    made.dispose()
+  })
   it('Haupt-Fähigkeiten: Stellvertreter im Register, solange der Host den Haupt-Teil führt (erweiterungen/35)', async () => {
     const capabilities = createCapabilities(() => [])
     const { made } = built(true, [], { capabilities, offers: ['message-delivery'] })
@@ -146,6 +180,22 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(capabilities.get('message-delivery')).toBeDefined())
     made.dispose()
     expect(capabilities.get('message-delivery')).toBeUndefined()
+  })
+
+  it('am Tor ruft ein laufender Haupt-Teil mit seinen Rechten; der Schalter gilt sofort (agenten-zugriff/48)', async () => {
+    const { made, operations, switchList } = built()
+    const projekt = absolutePath('/projekt')
+    expect(operations.callsOf('zaehler', projekt)).toBeUndefined()
+    made.start()
+    await vi.waitFor(() => expect(operations.callsOf('zaehler', projekt)).toEqual([...EXTENSION_API_CALLS]))
+    expect(operations.callsOf('zaehler')).toEqual([...EXTENSION_API_CALLS])
+    // Noch hat der Host nicht abgeglichen.
+    switchList.off = ['zaehler']
+    expect(operations.callsOf('zaehler', projekt)).toBeUndefined()
+    expect(operations.callsOf('zaehler')).toBeUndefined()
+    switchList.off = []
+    made.dispose()
+    expect(operations.callsOf('zaehler', projekt)).toBeUndefined()
   })
 
   it('die Folge der Nutzer-Anbieter kommt aus dem Register des Laders (readyManifests), nicht vom Host', async () => {

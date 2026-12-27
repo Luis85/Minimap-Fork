@@ -1,4 +1,4 @@
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { parse, record, string, unknown } from 'valibot'
 import type { AppData } from '../../src/main/ports/app-data'

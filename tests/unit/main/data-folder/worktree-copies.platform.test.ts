@@ -1,3 +1,4 @@
+import { pathPlatform } from '@src/main/adapters/platform'
 /**
  * Was Minimap in einen Worktree kopiert (agenten-zugriff/65): ignorierte Dateien nach `.worktreeinclude`, das Ticket und
  * `spec.md`. Dort arbeitet ein Agent; aus Minimaps Datenordner kommt nichts hinein, gleich wer den Weg auslöst.
@@ -53,7 +54,7 @@ const preparationIn = ({ gitFiles }: DataFolderWorld, ignored: readonly string[]
     cli: fakeGitCli({ listIgnored: gitOutput(ignored.map((path) => `${path}\0`).join('')) }),
     files: gitFiles,
     setup: fakeSetupShell({}),
-    platform: 'posix',
+    platform: pathPlatform,
     approvals: { approved: () => true, approve: () => {} }
   })
 const treeOf = async (from: DataFolderWorld): Promise<AbsolutePath> => {
@@ -129,7 +130,7 @@ describe('copyIncluded', () => {
       },
       prepare: preparationIn(world, [`${DATA_NAME}/`, '.env']).prepare,
       files: world.gitFiles,
-      platform: 'posix'
+      platform: pathPlatform
     })
     const activity = {
       sessions: { environmentSessions: async () => [] },
@@ -256,7 +257,7 @@ describe('Start im Dialog', () => {
     })
     const files = { ...given.gitFiles, realPath: async (path: string) => path }
     const sources = {
-      ...{ cli, files, platform: 'posix' as const, log, shortId: () => 'x' },
+      ...{ cli, files, platform: pathPlatform, log, shortId: () => 'x' },
       locationOf: async () => dirname(tree)
     }
     const run = async () => {

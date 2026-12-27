@@ -60,9 +60,15 @@ export function nameOf(pr: Pick<PullRequest, 'title' | 'platform'>) {
 /** Ob sich die Akte als Ganzes nicht lesen ließ; dann ist außer Titel, Stufe und Beschreibung nichts bekannt. */
 export const isUnread = (pr: PullRequest | undefined): pr is PullRequest & { damage: PrDamage } => !!pr?.damage?.unread
 
-/** Der Hinweis in einer Zeile; eine zu neue Fassung ist kein Schaden. */
-export const damageWord = ({ kind }: Pick<PrDamage, 'kind'>, { damage }: PullRequestsMessages): string =>
-  kind === 'newer-version' ? damage.newer.short : damage.short
+/** Die Texte des Hinweises; eine zu neue Fassung und zwei Fassungen sind kein Schaden. */
+export function damageNote(kind: PrDamage['kind'], { damage }: PullRequestsMessages) {
+  if (kind === 'newer-version') return damage.newer
+  return kind === 'copies' ? damage.copies : damage
+}
+
+/** Der Hinweis in einer Zeile. */
+export const damageWord = ({ kind }: Pick<PrDamage, 'kind'>, messages: PullRequestsMessages): string =>
+  damageNote(kind, messages).short
 
 /** Einheitliche Zustandswörter auf der PR-Seite und in beiden Kontrollzentren. */
 export function prState(pr: PullRequest) {

@@ -27,9 +27,9 @@ export const prGlance = v.object({
   ci: v.exactOptional(v.picklist(['failed', 'pending', 'passed'])),
   /**
    * Warum sich an seiner Akte nichts speichern lässt: `unsavable` sonst lesbar, `unread` als Ganzes nicht, bei
-   * `newer-version` ist sie in Ordnung und Minimap zu alt. Datei und Ordner nennt nur der Rechner.
+   * `newer-version` ist sie in Ordnung und Minimap zu alt, bei `copies` offen, welche von zwei Fassungen gilt. Datei und Ordner nennt nur der Rechner.
    */
-  damage: v.exactOptional(v.picklist(['unsavable', 'unread', 'newer-version'])),
+  damage: v.exactOptional(v.picklist(['unsavable', 'unread', 'newer-version', 'copies'])),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>

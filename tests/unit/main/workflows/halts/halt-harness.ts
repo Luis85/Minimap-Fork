@@ -3,6 +3,7 @@
  * Auslöser, dem echten Ausführer für Prompts, einer gestellten Uhr und Sessions im Speicher. `reopen` ist ein Neustart
  * der App mit derselben Ablage.
  */
+import { activateGranted } from '@tests/support/granted-runs'
 import { join } from 'node:path'
 import { expect, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -26,6 +27,7 @@ import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { commitOf, labels, pull } from '@tests/fakes/watched-pulls'
 import { emptyListing } from '@tests/fakes/workflow-library'
+import { windowsOf } from '@tests/fakes/workflow-runs'
 import { environment, ok, shape } from '../triggers/trigger-harness'
 
 export const MINUTE = 60_000
@@ -85,6 +87,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     /** Seit wann das Label gesetzt ist; ohne Wert fehlt es. */
     labelled: undefined as number | undefined,
     owns: true,
+    /** Ein Fenster zeigt die Umgebung. */
+    shown: true,
     /** Die Anbieter sind nach dem Start der App noch nicht geprüft. */
     checking: false,
     sessions: new Map<string, SessionStanding>(),
@@ -180,6 +184,7 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
       facts: () => facts,
       unattended: () => true,
       owns: () => world.owns,
+      windows: windowsOf(() => (world.shown ? page : undefined)),
       checking: () => world.checking,
       lane,
       haltSessions: sessions,
@@ -199,14 +204,14 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
   }
   async function tick(minutes = 0) {
     world.now += minutes * MINUTE
-    await monitor.tick(page)
+    await monitor.tick()
   }
   /** Der Zeitplan startet den Lauf; er wartet danach, bis `count` Sessions gestartet sind. */
   async function begin(count = 1) {
     const { plan, calls } = ok(await monitor.preview({ id: 'def', version: '1' }))
     const keysOf = (own: typeof plan) => own.permissions.map(({ key }) => key)
     const consent = calls.map((called) => ({ plan: called.plan, keys: keysOf(called.plan) }))
-    ok(await monitor.triggers.activate({ plan, values: {}, keys: keysOf(plan), calls: consent }))
+    ok(await activateGranted(monitor, { plan, values: {}, keys: keysOf(plan), calls: consent }))
     await tick(100_000)
     await vi.waitFor(() => expect(send.mock.calls.length).toBeGreaterThanOrEqual(count), { timeout: 5000 })
   }
@@ -220,7 +225,6 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     /** Die Läufe, die die Fastlane bis zum Ende des Halts verschont. */
     spare,
     events,
-    page,
     run,
     state,
     tick,
@@ -229,8 +233,8 @@ export function haltHarness(directory: string, tasks: WorkflowNode[] = [promptNo
     get monitor() {
       return monitor
     },
-    halt: (id = 'def') => monitor.halts.halt(run(id).runId, 'fastlane', page),
-    resume: (id = 'def') => monitor.halts.resume(run(id).runId, page),
+    halt: (id = 'def') => monitor.halts.halt(run(id).runId, 'fastlane'),
+    resume: (id = 'def') => monitor.halts.resume(run(id).runId),
     reopen: () => void (monitor = open())
   }
 }

@@ -2,6 +2,7 @@ import { sampleProviders } from './sample-providers'
 import { PROMPT_CATALOGUE } from '../../src/shared/prompts/catalogue'
 import { promptTextViews } from '../../src/shared/prompts/prompt-file'
 import { samplePlugins } from './plugin-samples'
+import { fakeStreams } from '../support/fake-streams'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
 import { sampleHandoff } from './sample-handoff'
@@ -326,10 +327,11 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   /** Der Zähler der Stände, wie ihn der Hauptprozess mitgibt (architecture/82). */
   let revision = 0
   answer(app.claudeStatus, same({ state: 'ok' }))
-  answer(contract.gitActions.requirement, () => ({
-    installation: { state: 'ready', file: '/usr/bin/git', version: '2.48.1' },
-    repository: view === 'start' ? 'unchecked' : 'ready'
-  }))
+  const requirement = () => ({
+    installation: { state: 'ready' as const, file: '/usr/bin/git', version: '2.48.1' },
+    repository: view === 'start' ? ('unchecked' as const) : ('ready' as const)
+  })
+  answer(contract.gitActions.requirement, requirement)
   answer(app.recheckClaude, same({ state: 'ok' }))
   const okProviders = {
     state: 'ok' as const,
@@ -378,8 +380,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.attach, same({ ok: true, attached: true }))
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
+  const streams = fakeStreams(fake)
+  streams.stream('git.watch-requirement', requirement)
   answer(contract.projectMap.plans, () => ({ plans: [] }))
-  answer(contract.projectMap.show, ({ days }) =>
+  streams.stream('board.watch-map', ({ days }) =>
     projectGraph({
       board: snapshot,
       config,
@@ -393,10 +397,10 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       unassigned: messagesFor(language).costs.groups.noTicket
     })
   )
-  answer(workflow.config, same(configState))
+  streams.stream('board.watch-config', same(configState))
   sampleCosts(fake, { board: snapshot, sessions, config })
   answer(workflow.pendingLinks, same([]))
-  answer(workflow.templates, same({ repo: [], local: [], invalid: [] }))
+  streams.stream('board.watch-templates', same({ repo: [], local: [], invalid: [] }))
   answer(workflow.checkRoot, same(null))
   answer(workflow.closedForAgents, same(null))
   answer(workflow.existing, same({}))
@@ -453,7 +457,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
       text === undefined ? { kind: 'none' } : { kind: 'text', text, truncated: false, hash: path }
     later(() => emit(preview.update, { slot, path, preview: update }))
   })
-  answer(workflow.show, () => later(() => emit(workflow.snapshot, { ...snapshot, revision: ++revision })))
+  streams.stream('board.watch', same(snapshot))
   if (simulation)
     answer(preview.reviewCurrent, async ({ path, version }) => {
       const source = texts[path]

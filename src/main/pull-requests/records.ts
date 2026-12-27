@@ -140,6 +140,13 @@ function versionFor(item: PullRequest, azure: AzureBlock | undefined, original?:
   return original?.meta.schema_version === 2 && !hidesAssignees(item, original.meta.owner) ? 2 : 3
 }
 
+/** Wann der Pull Request gemergt wurde, soweit es jemand nennt: die Akte selbst, die Plattform oder ihr Block in der Akte. */
+function mergeTime({ mergedAt }: PullRequest, original?: RecordContent) {
+  const { local_merged_at: local, github, azure_devops: azure } = original?.meta ?? {}
+  // Ein leerer Text ist keine Zeit; mit ihm gälte der Pull Request als offen.
+  return [local, mergedAt, github?.merged_at, azure?.merged_at].find(Boolean)
+}
+
 /** Die Felder des Kopfs, die Minimap kennt, zu diesem Stand des Pull Requests. */
 function headFields(item: PullRequest, original: RecordContent | undefined, now: string) {
   const azure = azureFields(item, original)
@@ -153,7 +160,7 @@ function headFields(item: PullRequest, original: RecordContent | undefined, now:
     branch: item.branch,
     base: item.base,
     arbeitsstand: item.contextId,
-    ...(item.merged && !item.platform && { local_merged_at: original?.meta.local_merged_at ?? now }),
+    ...(item.merged && !item.platform && { local_merged_at: mergeTime(item, original) ?? now }),
     github: githubFields(item, original),
     azure_devops: azure
   }
@@ -188,6 +195,10 @@ function newHead(item: PullRequest, now: string) {
   }
 }
 
+/**
+ * Der Text der Akte aus ihren Werten. Die Kommentare im Kopf von `original` fehlen darin: Sie trägt `recordText` in
+ * `files.ts` nach, über das jedes Speichern geht.
+ */
 export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
   const gh = githubOf(item)

@@ -13,8 +13,13 @@ export const prReasons = [
   'conflict',
   'missing',
   'invalid',
-  /** Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). */
+  /**
+   * Der Datensatz hat Fehler im Kopf: Bis die Datei repariert ist, speichert Minimap nichts daran (E290). Beim Anlegen
+   * gehört er zum selben Branch, und die Ablehnung nennt ihn unter `damage` (E298).
+   */
   'damaged',
+  /** Der Datensatz liegt in zwei Fassungen vor, und Minimap weiß nicht, welche gilt (native-pull-requests/33). */
+  'copies',
   'busy',
   'offline',
   'signed-out',
@@ -36,7 +41,11 @@ export const prReasons = [
   'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]
-export type PrResult<T> = { value: T } | Refused<PrReason>
+/** `damage` nennt beim Anlegen die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
+interface RefusedPr extends Refused<PrReason> {
+  damage?: PrDamage
+}
+export type PrResult<T> = { value: T } | RefusedPr
 
 const evidence = {
   base: v.exactOptional(v.string()),
@@ -71,13 +80,20 @@ const prDamageKinds = [
   /** Die ID im Kopf ist nicht die aus dem Dateinamen. */
   'other-id',
   /** Eine Fassung nach denen, die Minimap kennt: Die Datei ist in Ordnung, Minimap zu alt. */
-  'newer-version'
+  'newer-version',
+  /** Kein Schaden: In einem anderen Ordner liegt eine andere Fassung, und keine von beiden geht vor. */
+  'copies'
 ] as const
-/** `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie. */
-const prDamageSchema = v.object({
+/**
+ * `folder` nur, wenn die Datei nicht im geöffneten Ordner liegt, sondern in einer anderen Arbeitskopie; bei `copies` der
+ * Ordner der zweiten Fassung. `shown`: der Ordner der gezeigten Fassung, wenn eine andere Datei gemeint und es nicht der
+ * geöffnete ist.
+ */
+export const prDamageSchema = v.object({
   kind: v.picklist(prDamageKinds),
   file: v.string(),
   folder: v.exactOptional(v.string()),
+  shown: v.exactOptional(v.string()),
   line: v.exactOptional(v.number()),
   field: v.exactOptional(v.string()),
   /**
@@ -147,6 +163,11 @@ export const prSnapshotSchema = v.object({
   invalid: v.number(),
   /** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
   platform: v.exactOptional(prPlatformSchema.entries.kind),
+  /**
+   * Branches, für die nichts entsteht, bis eine beschädigte Akte repariert ist (E298); fehlt ohne einen. Kein Eintrag
+   * trägt einen davon als seinen: Er fiele sonst mit einem fremden Pull Request zusammen.
+   */
+  lockedBranches: v.exactOptional(v.array(v.string())),
   login: optionalText
 })
 export type PrSnapshot = v.InferOutput<typeof prSnapshotSchema>

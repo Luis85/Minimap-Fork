@@ -2,6 +2,7 @@
  * Tor, Handler `board.*` und Fensterroute über einem echten Board (workflow-board/67), für die Tests der drei
  * Operationen. Den Datei-Port wählt der Test.
  */
+import { pathPlatformFor } from '@src/shared/path-containment'
 import { vi } from 'vitest'
 import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
@@ -13,11 +14,12 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { boardCreateTicket, boardMoveTicket, boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
-import { boardParts, servicesWith } from '../fakes/agent-board'
+import { boardParts, boardServicesOver, servicesOf, servicesWith } from '../fakes/agent-board'
 import { fakePage } from '../fakes/connection'
 import { recordingEvents } from '../fakes/event-sink'
 import { codex } from './agent-api-example'
 import { routeHarness } from './route-harness'
+import { windowOperations } from './window-operations'
 
 export interface GateOptions {
   files: EnvironmentFiles
@@ -37,7 +39,12 @@ export interface Shown {
 /** Tor und Fensterroute über einem Board; `ask` ruft als fremder Client mit `level` in `environment`. */
 export function boardGate(environment: AbsolutePath, { files, level = 'control', worktrees }: GateOptions) {
   const page: WindowConnection = fakePage(1)
-  const parts = boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees)
+  // Speicherwelten benutzen POSIX-Pfade, echte Ordner die Schreibweise des Rechners.
+  const platform = environment.startsWith('/') ? 'posix' : pathPlatformFor(process.platform)
+  const parts = {
+    ...boardParts(files, [{ page, environment: { path: environment, name: '' } }], worktrees),
+    pathPlatform: platform
+  }
   const agentBoard = createAgentBoard(parts)
   const read = vi.fn()
   const board: typeof agentBoard = (caller) => {
@@ -49,11 +56,15 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     now: () => 1_000,
     timer: () => ({ dispose: () => {} }),
     events: recordingEvents(),
-    platform: 'posix',
+    platform,
     preGranted: () => ({ [environment]: { 'client:codex-1': level } })
   })
   const operations = [boardShow, boardCreateTicket, boardMoveTicket] as const
-  const gate = createAgentApiGate({ operations, handlers: boardHandlers({ services: servicesWith(board) }), access })
+  const gate = createAgentApiGate({
+    operations,
+    handlers: boardHandlers({ services: servicesWith(board, platform) }),
+    access
+  })
   const ask = (operation: string, input: object = {}) =>
     gate.answer({ operation, caller: { ...codex, environment }, input })
   const show = async (input: object = {}) => {
@@ -65,6 +76,10 @@ export function boardGate(environment: AbsolutePath, { files, level = 'control',
     (await show()).tickets.find(({ ticket }) => ticket === path)?.revision ?? 'unbekannt'
   const move = async (ticket: string, to: object) =>
     ask('board.move-ticket', { ticket, revision: await revisionOf(ticket), ...to })
-  const route = routeHarness((router) => routeWorkflow(router, parts as unknown as WorkflowParts))
+  // Anlegen und Ändern fragt auch die Route am Tor, über demselben Board (workflow-board/72).
+  const asked = windowOperations(servicesOf(boardServicesOver(parts)), parts.registry as never)
+  const route = routeHarness((router) =>
+    routeWorkflow(router, { ...parts, operations: asked } as unknown as WorkflowParts)
+  )
   return { ask, show, move, revisionOf, route, page, read }
 }

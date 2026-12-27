@@ -10,8 +10,9 @@ Aus Nordlicht (`seedFixtures`): die Startseite mit Nordlicht unter „Zuletzt ge
 
 `ausgangslage.mjs` legt zusätzlich an:
 
-- **Leere Ordner neben Nordlicht** (`Suedlicht` für Use Case 1, `Nordwind` für Use Case 2): `beforeEach` legt sie leer an, `afterAll` nimmt sie aus „Zuletzt geöffnet“ und löscht sie.
-- **Angebot „Projekt einrichten“** (nur Use Case 2): `beforeAll` schaltet es ein, `afterAll` wieder aus, in der App und in `settings.json` (auch wenn die App kein Fenster mehr hat).
+- **Leere Ordner neben Nordlicht** (`Suedlicht` für Use Case 1, `Nordwind` für Use Case 2, `Westlicht` für Use Case 8): `beforeEach` legt sie leer an, `afterAll` nimmt sie aus „Zuletzt geöffnet“ und löscht sie.
+- **Angebot „Projekt einrichten“** (nur Use Case 2 und 8): `beforeAll` schaltet es ein, `afterAll` wieder aus, in der App und in `settings.json` (auch wenn die App kein Fenster mehr hat).
+- **Vorlage des Projekt-Kits** (nur Use Case 8): `beforeAll` legt sie in den Ordner der App; der Testbau bringt sie nicht mit.
 - **Claude Code fehlt** (nur Use Case 3): `claude-fehlt` im Testprofil, dazu ein Neustart der App; `afterEach` entfernt die Datei und wartet auf die gelungene Prüfung, auch nach einem Fehler.
 
 ## 1. Ordner öffnen
@@ -144,3 +145,19 @@ Datei: `sandbox-loeschen.e2e.mjs` (sandbox-projekt/08, [ADR 0048](../../../../do
 4. Neue Sandbox anlegen, Startseite daneben öffnen → ihre Karte steht da.
 5. „Sandbox löschen …“ an der Karte → Rückfrage, auch ohne Änderungen.
 6. „Löschen“ → nur die Startseite ist offen, Ordner und Karte sind fort.
+
+## 8. Projekt-Kit einrichten
+
+Datei: `projekt-kit.e2e.mjs` (geteilte-domaene/11, [ADR 0055](../../../../docs/adr/0055-projekt-kit-als-datei-im-projekt.md))
+
+- **Auslöser:** „Projekt einrichten“ öffnen und im Abschnitt „Projekt-Kit“ einen Knopf wählen.
+- **Ergebnis:** `.minimap/kit.mjs` liegt im Ordner, genau wie die Vorlage der App; von Hand geändert, steht sie als abweichend da und geht erst nach dem Diff wieder weg.
+- **Grenzen:** Ordnerwahl (ersetzt), Vorlage im Ordner der App, Dateisystem, IPC durch das Tor.
+
+### Journey: Das Projekt-Kit entsteht erst nach dem Diff, eine Änderung von Hand steht als Wort da
+
+1. „Ordner öffnen“, den leeren Ordner `Westlicht` wählen → Dialog „Projekt einrichten“, Projekt-Kit „nicht eingerichtet“.
+2. „Einrichten …“ → der Diff mit der ganzen Datei; im Ordner liegt noch nichts.
+3. „Einrichten“ → „aktuell · Fassung 1“; die Datei gleicht der Vorlage, sonst entstand nichts.
+4. Die Datei von Hand ändern, den Dialog schließen und neu öffnen → „abweichend · von Hand geändert“.
+5. „Entfernen …“, „Entfernen“ → „nicht eingerichtet“; die Datei ist fort.

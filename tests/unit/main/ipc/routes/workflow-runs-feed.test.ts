@@ -8,7 +8,8 @@ import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
  */
 import { describe, expect, it, vi } from 'vitest'
 import type * as Workflows from '@src/main/workflows'
-import { routeWorkflowRuns, type TriggerFeed } from '@src/main/ipc/routes/workflow-runs'
+import type { TriggerFeed } from '@src/main/workflow'
+import { boundWorkflowRuns } from '@tests/fakes/workflow-runs'
 import type { WindowRegistry } from '@src/main/ports/window-registry'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
@@ -47,7 +48,7 @@ const event = (name: string, number: number, payload: object): CoreEvent => ({
   payload
 })
 
-describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
+describe('boundWorkflowRuns mit dem Strom der Ereignisse', () => {
   it('holt beim ersten Monitor und bei environment.opened nach, weckt bei jedem anderen Ereignis', async () => {
     let handler: ((event: CoreEvent) => void) | undefined
     const feed: TriggerFeed = {
@@ -59,9 +60,9 @@ describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
     }
     let relisted: ((root: typeof environment) => void) | undefined
     const stop = vi.fn()
-    let routes: ReturnType<typeof routeWorkflowRuns> | undefined
+    let routes: ReturnType<typeof boundWorkflowRuns> | undefined
     const harness = routeHarness((router) => {
-      routes = routeWorkflowRuns(router as never, {
+      routes = boundWorkflowRuns(router as never, {
         claimTicket: freeTickets,
         registry,
         feed,
@@ -81,7 +82,7 @@ describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
     expect(monitor.open).toHaveBeenCalledTimes(1)
     const changed = event('files.changed', 1, { environment, folder: 'docs' })
     handler?.(changed)
-    expect(monitor.wake).toHaveBeenCalledWith(changed, page)
+    expect(monitor.wake).toHaveBeenCalledWith(changed)
     handler?.(event('environment.opened', 2, { environment }))
     expect(monitor.open).toHaveBeenCalledTimes(2)
     handler?.(event('environment.opened', 3, { environment: '/b' }))
@@ -91,7 +92,7 @@ describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
     expect(sources.since).toBe(feed.since)
     relisted?.(environment)
     relisted?.(absolutePath('/b'))
-    expect(monitor.listed.mock.calls).toEqual([[page]])
+    expect(monitor.listed.mock.calls).toEqual([[]])
     routes?.dispose()
     expect(stop).toHaveBeenCalledOnce()
     expect(handler).toBeUndefined()

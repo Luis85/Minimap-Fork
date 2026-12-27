@@ -138,7 +138,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       connected,
       turns: accountTurns(accounts, agentOf, policy),
       reserve(session: SessionId) {
-        const lease = sources.ownership.reserve(session)
+        const lease = sources.ownership.reserve(session, 'minimap-agent')
         return lease && { dispose: () => lease.release(true) }
       },
       access({ cwd, sessionId, agentId }) {
@@ -165,7 +165,8 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       running: () => runtime.running(),
       closing: (count) => messages().agentMessages.shipped.closing(count),
       ownSessions: async () => runtime.ownSessions(),
-      environmentOpened: (root) => runtime.environmentOpened(root)
+      // Nur mit Fenster: Sie antworten sonst unbeaufsichtigt auf offene Nachrichten.
+      windowOpened: (root) => runtime.environmentOpened(root)
     }),
     {
       dispose: sources.events.every(({ name, payload }) => {

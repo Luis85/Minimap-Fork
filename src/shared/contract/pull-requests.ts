@@ -4,6 +4,7 @@ import {
   personalTargetSchema,
   prActionSchema,
   prCreateSchema,
+  prDamageSchema,
   prInspectionSchema,
   prReasons,
   prSnapshotSchema,
@@ -21,6 +22,8 @@ import { prWatchStateSchema } from '../pull-request-watch'
 import { event, none, nothing, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
+/** Beim Anlegen nennt `damage` die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
+const notCreated = v.object({ ...refusal.entries, damage: v.exactOptional(prDamageSchema) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
 const watchState = v.union([v.object({ value: prWatchStateSchema }), refusal])
 /** So nennt ein Fenster einen Abruf, den es abbrechen will. */
@@ -32,7 +35,7 @@ export const pullRequests = {
   }),
   personal: request('pull-requests.personal', {
     in: none,
-    out: v.union([v.object({ value: personalTargetSchema }), refusal])
+    out: v.union([v.object({ value: personalTargetSchema }), notCreated])
   }),
   list: request('pull-requests.list', { in: none, out: snapshot, reads: true }),
   /** Der Stand des regelmäßigen Lesens für die Autopiloten (workflows/71). */
@@ -63,7 +66,7 @@ export const pullRequests = {
   }),
   create: request('pull-requests.create', {
     in: prCreateSchema,
-    out: v.union([v.object({ value: pullRequestSchema }), refusal])
+    out: v.union([v.object({ value: pullRequestSchema }), notCreated])
   }),
   /** `local`: nur der Vergleich aus lokalen Commits. */
   inspect: request('pull-requests.inspect', {

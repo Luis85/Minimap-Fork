@@ -8,10 +8,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
+import { linuxRoot, systemService } from '@src/main/app/minimap-serve-host'
 import type { ServeParts } from '@src/main/app/minimap-serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import type { CoreEnd, CoreLauncher } from '@src/main/ports/core-launcher'
 import { coreEventLine } from '@src/shared/agent-api/core-events'
+import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
 import { deferred } from '@tests/support/deferred'
 
@@ -29,6 +31,7 @@ function setup(over: Partial<ServeParts> = {}) {
     return { send: (text) => void sent.push(text), kill, ended: end.promise }
   })
   const serve: ServeParts = {
+    linuxRoot: false,
     launcher: { launch },
     door: closed,
     signals,
@@ -55,6 +58,69 @@ const nothing = { stdout: '', stderr: '', exitCode: 0 }
 afterEach(() => vi.useRealTimers())
 
 describe('minimap serve', () => {
+  it('nur der direkte Start durch systemd zählt, die Kennung eines Terminals genügt nicht', () => {
+    const env = { SYSTEMD_EXEC_PID: '32', INVOCATION_ID: 'abc' }
+    expect(systemService('linux', 32, env)).toBe(true)
+    expect(systemService('linux', 33, env)).toBe(false)
+    expect(systemService('linux', 32, { INVOCATION_ID: 'abc' })).toBe(false)
+    expect(systemService('darwin', 32, env)).toBe(false)
+    expect(systemService('win32', 32, env)).toBe(false)
+  })
+  it('im Dienst setzt nur SIGTERM das Ende durch und nennt die Arbeit einmal', async () => {
+    const { run, launched, launch, line, sent, said, signals, ended } = setup({ service: true })
+    const done = run()
+    await launched()
+    expect(launch).toHaveBeenCalledWith(expect.any(Function), ['--systemd-service'])
+    line(ready)
+    signals.emit('SIGINT')
+    signals.emit('SIGTERM')
+    expect(sent).toEqual(['stop', 'service-stop'])
+    line(coreEventLine({ event: 'service-ending', reason: 'session-running' }))
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+    expect(said).toEqual(['out Kern bereit\n', 'err Dienst wird beendet (eine Session läuft)\n'])
+  })
+
+  it.each([
+    ['linux', 0, true],
+    ['linux', 1000, false],
+    ['darwin', 0, false],
+    ['win32', undefined, false]
+  ] as const)('System %s und effektive Kennung %s', (system, uid, refused) => {
+    expect(linuxRoot(system, uid)).toBe(refused)
+  })
+  it.each([
+    ['de', 'gewöhnlicher Nutzer'],
+    ['en', 'regular user']
+  ])('weist root vor jedem Zugriff ab (%s)', async (language, text) => {
+    const ask = vi.fn(closed.ask)
+    const { run, launch } = setup({ linuxRoot: linuxRoot('linux', 0), door: { ask } })
+    vi.stubEnv('ELECTRON_DISABLE_SANDBOX', '1')
+    try {
+      expect(await run(['serve'], language)).toMatchObject({ exitCode: 1, stderr: expect.stringContaining(text) })
+      expect(launch).not.toHaveBeenCalled()
+      expect(ask).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it.each([
+    ['de', 'vertraue ihnen im Fenster'],
+    ['en', 'trust them in the window']
+  ])('nennt wartende Erweiterungen einmal (%s)', async (language, text) => {
+    const input = { discard: vi.fn(), lines: vi.fn() }
+    const { run, launched, line, said, sent, ended } = setup({ input })
+    const done = run(['serve'], language)
+    await launched()
+    line(coreEventLine({ event: 'ready', server: 'on', waiting: true }))
+    ended({ code: 0, errors: '' })
+    expect(await done).toEqual(nothing)
+    expect(said).toEqual([expect.stringMatching(/^out /), expect.stringContaining(text)])
+    expect(sent).toEqual([])
+    expect(input.lines).not.toHaveBeenCalled()
+    expect(input.discard).not.toHaveBeenCalled()
+  })
   it('meldet „bereit“ sofort, bittet den Kern bei Strg+C um sein Ende und endet mit ihm', async () => {
     const { run, launched, line, said, sent, signals, ended } = setup()
     const done = run()
@@ -233,24 +299,62 @@ describe('minimap serve --folder (agenten-zugriff/47)', () => {
     expect(await done).toEqual(nothing)
   })
 
-  it.each(['fehlt', 'datei'])('lässt sich einer nicht öffnen (%s), startet nichts', async (name) => {
-    const { run, launch } = setup()
-    expect(await run(['serve', '--folder', first, '--folder', join(folder, name)])).toEqual({
-      stdout: '',
-      stderr: 'Ordner nicht gefunden (folder-not-found)\n',
-      exitCode: 4
+  it.each([
+    ['de', 'Ordner nicht gefunden'],
+    ['en', 'folder not found']
+  ])(
+    'lässt sich einer nicht öffnen, startet nichts, und jeder steht mit seinem Pfad da (%s)',
+    async (language, word) => {
+      const { run, launch } = setup()
+      const [missing, file] = [join(folder, 'fehlt'), join(folder, 'datei')]
+      expect(await run(['serve', '--folder', missing, '--folder', first, '--folder', file], language)).toEqual({
+        stdout: '',
+        stderr: `${word}: ${missing} (folder-not-found)\n${word}: ${file} (folder-not-found)\n`,
+        exitCode: 4
+      })
+      expect(launch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('Steuerzeichen im Namen eines Ordners erreichen das Terminal nicht', async () => {
+    expect((await setup().run(['serve', '--folder', join(folder, 'a\u001Bb')])).stderr).toContain('a\uFFFDb')
+  })
+
+  /** Ein Kern, der schon läuft und auf die Frage nach Ordnern `open` nennt. */
+  const running = (open?: readonly string[]) => {
+    const ask = vi.fn<AgentDoorClient['ask']>(async () => ({
+      reply: { apiVersion: AGENT_API_VERSION, ok: true, result: { operations: [], ...(open && { open }) } }
+    }))
+    return { ...setup({ door: { ask } }), ask }
+  }
+
+  it.each([
+    ['de', 'Kern läuft schon', 'Ordner schon offen', 'Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns'],
+    [
+      'en',
+      'Core already running',
+      'Folder already open',
+      'Folder not opened, "--folder" only applies when the core starts'
+    ]
+  ])('läuft der Kern schon, sagt stderr je Ordner, ob er offen ist (%s)', async (language, already, open, closed) => {
+    const { run, launch, ask } = running([first])
+    expect(await run(['serve', '--folder', join(folder, 'verweis'), '--folder', second], language)).toEqual({
+      stdout: `${already}\n`,
+      stderr: `${open}: ${first}\n${closed}: ${second}\n`,
+      exitCode: 0
     })
+    expect(ask).toHaveBeenLastCalledWith(
+      expect.objectContaining({ list: { folders: [first, second] } }),
+      expect.anything()
+    )
     expect(launch).not.toHaveBeenCalled()
   })
 
-  it('läuft der Kern schon, öffnet er keinen Ordner, und stderr sagt es', async () => {
-    const { run, launch } = setup({ door: { ask: async () => ({ reply: {} }) } })
-    expect(await run(['serve', '--folder', first])).toEqual({
-      stdout: 'Kern läuft schon\n',
-      stderr: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns\n',
-      exitCode: 0
-    })
-    expect(launch).not.toHaveBeenCalled()
+  it('nennt ein älterer Kern keine Ordner oder antwortet keiner, gilt keiner als offen', async () => {
+    const stderr = `Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns: ${first}\n`
+    expect(await running().run(['serve', '--folder', first])).toMatchObject({ stderr, exitCode: 0 })
+    const silent = setup({ door: { ask: async () => ({ reason: 'no-answer' }) } })
+    expect(await silent.run(['serve', '--folder', first])).toMatchObject({ stderr, exitCode: 0 })
   })
 })
 
