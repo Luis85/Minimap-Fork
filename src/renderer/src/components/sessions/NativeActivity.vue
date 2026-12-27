@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownNativePaths, shownRequest } from '../../sessions/shown-native-paths'
 import { computed, ref } from 'vue'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
@@ -18,6 +20,7 @@ import { targets as providerTargets } from '../../../../shared/provider-settings
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   event: NativeEvent
+  cwd?: string | undefined
   provider?: string | undefined
   hadFailure?: boolean
   retryable?: boolean
@@ -75,6 +78,19 @@ const location = computed(() => {
 const evidence = computed(() =>
   tool.value?.action === 'command' && output.value ? outputEvidence(output.value, props.targets ?? []) : undefined
 )
+useShownSurface(() => {
+  if (props.event.kind === 'requested') return shownRequest(props.cwd, props.event.request)
+  const item = tool.value
+  if (!item) return undefined
+  const file = item.action === 'file' || (item.action === 'read' && item.exploration !== 'search')
+  return shownNativePaths(
+    item.cwd ?? props.cwd,
+    file ? item.target : undefined,
+    item.previous,
+    item.previewPath,
+    evidence.value?.path
+  )
+})
 const origin = computed(() => {
   const labels = t.value
   const sources = {
