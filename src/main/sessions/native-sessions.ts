@@ -1,4 +1,4 @@
-import { journalCopy } from './harness-journal'
+import { createJournalWriter } from './harness-journal'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -30,7 +30,7 @@ import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
-import { newEntry, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, type NativeEntry, type NativeSeed } from './native-store'
 import { restoreConversation } from './restore-conversation'
 
 type Current = NativeEntry['conversation']
@@ -64,13 +64,11 @@ export function createNativeSessions(
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
+  const persist = createJournalWriter(store, sessionRegister?.rules)
   observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    const keep = logs.enabled()
-    return store.replace(
-      Array.from(loaded.value.values(), (item) => journalCopy(retainTimings(item.entry, keep), sessionRegister?.rules))
-    )
+    return persist(Array.from(loaded.value.values(), (item) => item.entry), logs.enabled())
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
