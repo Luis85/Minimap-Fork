@@ -60,6 +60,13 @@ export async function shareComputer() {
 }
 
 /**
+ * Die Seite zeigt die Chats. Ihre Überschrift nennt das Projekt; wo man ist, sagt der Reiter.
+ * @param {import('@playwright/test').Page} page
+ */
+export const expectChats = (page) =>
+  expect(page.getByRole('navigation').getByRole('button', { name: /^Chats/ })).toHaveAttribute('aria-current', 'page')
+
+/**
  * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten, von dort geht es zu
  * den Chats.
  * @param {{ url: string, code: string }} share
@@ -73,7 +80,7 @@ export async function pairPhone({ url, code }) {
     .getByRole('navigation')
     .getByRole('button', { name: /^Chats/ })
     .click()
-  await expect(byRole('heading', 'Chats', phone.page)).toBeVisible()
+  await expectChats(phone.page)
   return phone
 }
 
