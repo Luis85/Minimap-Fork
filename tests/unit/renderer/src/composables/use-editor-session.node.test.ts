@@ -261,3 +261,67 @@ it('nimmt den bisherigen Konflikthinweis bei Zustimmung zurück und zeigt ihn na
   expect(session.model.failure.value).toBe('Schreibschutz')
   session.dispose()
 })
+
+it.each([
+  ['ohne Wechsel', true, true, false],
+  ['nach Wechsel', true, true, true],
+  ['nach schnellem Schreiben und Wechsel', false, false, true],
+  ['nach langsamem Schreiben und Wechsel', false, true, true]
+] as const)(
+  'versucht nach einem Schreibfehler ohne Eingabe keinen zweiten Auftrag (%s)',
+  async (_, conflict, late, swap) => {
+    const { session, save } = setup()
+    const writing = deferred<FileSaveResult>()
+    session.input('EINS')
+    if (conflict) {
+      session.model.accept(text('FREMD', 'fremd'))
+      save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' })
+    }
+    save.mockReturnValueOnce(writing.promise)
+    const result = session.saveNow()
+    await vi.advanceTimersByTimeAsync(0)
+    const next = swap ? setup() : { session, save }
+    if (swap) {
+      const held = session.model.snapshot()!
+      session.dispose()
+      next.session.model.restore(held)
+      next.session.autoSaveChanged(true)
+    }
+    if (late) await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    writing.resolve({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+    expect(await result).toBe(false)
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+    expect(next.save).toHaveBeenCalledTimes(swap ? 0 : 2)
+    expect(next.session.model.failure.value).toBe('Schreibschutz')
+    expect(next.session.model.dirty.value).toBe(true)
+    if (conflict) expect(next.session.model.notice.value).toBe('changed')
+    else {
+      next.session.input('ZWEI')
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+      expect(next.save).toHaveBeenCalledOnce()
+    }
+    next.session.dispose()
+  }
+)
+
+it('hält eine bereits fällige stille Sicherung bei erneut offenem Konflikt an', async () => {
+  const { session, save } = setup()
+  const writing = deferred<FileSaveResult>()
+  session.input('EINS')
+  save.mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Geändert' }).mockReturnValueOnce(writing.promise)
+  const result = session.saveNow()
+  await vi.advanceTimersByTimeAsync(0)
+  session.input('ZWEI')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  writing.resolve({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+  expect(await result).toBe(false)
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 3)
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(session.model.failure.value).toBe('Schreibschutz')
+  expect(session.model.notice.value).toBe('changed')
+  expect(session.model.draft.value).toBe('ZWEI')
+  session.keepMine()
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(save).toHaveBeenCalledTimes(3)
+  session.dispose()
+})

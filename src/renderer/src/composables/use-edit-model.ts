@@ -85,6 +85,9 @@ export function createEditModel(options: EditModelOptions) {
   const dirty = computed(
     () => !!base.value && (draft.value !== base.value.text || (saving.value && draft.value !== writing.value))
   )
+  /** Die Automatik wiederholt den laufenden Auftrag nicht, auch nach einem Wechsel des Feldes. */
+  const readyForAutoSave = () => dirty.value && !notice.value && draft.value !== writing.value
+
   /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
   const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
 
@@ -269,6 +272,8 @@ export function createEditModel(options: EditModelOptions) {
     if (merge && !canMerge(merge)) return false
     const current = base.value
     if (!current || !needsSave.value) return true
+    // Ein früherer Auftrag kann den Konflikt erst nach Ablauf der Frist gemeldet haben.
+    if (silent && notice.value) return false
     const text = merge?.text ?? draft.value
     let confirmed = false
     writing.value = text
@@ -338,6 +343,7 @@ export function createEditModel(options: EditModelOptions) {
 
   return {
     editing,
+    readyForAutoSave,
     dirty,
     draft,
     notice,

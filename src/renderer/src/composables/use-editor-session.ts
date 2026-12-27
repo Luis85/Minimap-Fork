@@ -43,14 +43,19 @@ export function createEditorSession(options: EditorSessionOptions) {
   const autoSaver = createAutoSaver({
     enabled: options.autoSave,
     // Steht eine Entscheidung zur Änderung von außen aus, wartet das Speichern.
-    ready: () => model.dirty.value && !model.notice.value,
+    ready: model.readyForAutoSave,
     save: () => model.save({ silent: true })
   })
+
+  function schedule(): void {
+    if (model.readyForAutoSave()) autoSaver.touch()
+    else autoSaver.cancel()
+  }
 
   // Eine Speicherfrist kann während einer Rückfrage oder einer Lesesperre ablaufen.
   // Klärt ein Schreiben oder die nächste Meldung den Konflikt, zählt die offene Eingabe wieder.
   const stopWatching = watch(model.notice, (current, previous) => {
-    if (previous && !current && model.dirty.value) autoSaver.touch()
+    if (previous && !current) schedule()
   })
 
   /** Cmd+S, und beim Verlassen. Gespeichert wird sofort. */
@@ -79,7 +84,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
       model.draft.value = text
-      autoSaver.touch()
+      schedule()
     },
     /** „Neu laden“. */
     reloadFromDisk(): void {
@@ -89,11 +94,11 @@ export function createEditorSession(options: EditorSessionOptions) {
     /** „Meine Fassung behalten“: Die Wahl ist getroffen, das automatische Speichern darf wieder. */
     keepMine(): void {
       model.keep()
-      if (model.dirty.value) autoSaver.touch()
+      schedule()
     },
     /** Wird der Schalter eingeschaltet, speichert es auch bestehende Änderungen. */
     autoSaveChanged(on: boolean): void {
-      if (on && model.dirty.value) autoSaver.touch()
+      if (on) schedule()
       else autoSaver.cancel()
     },
     /** Beim Schließen der Ansicht. */
