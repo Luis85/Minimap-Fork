@@ -21,7 +21,7 @@ function setup(list: McpServer[] = [http('docs'), http('web')]) {
     { name: 'mit.punkt und leer', description: '', inputSchema: { type: 'object' } }
   ])
   const servers = { list }
-  const foreign = foreignServers(fake.clients, () => servers.list)
+  const foreign = foreignServers(fake.clients, async () => servers.list)
   return { fake, foreign, servers }
 }
 
@@ -159,7 +159,7 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
   it('gibt zwei Werkzeugen, die gleich bereinigt würden, je Reihenfolge feste, verschiedene Namen', async () => {
     const names = async (tools: string[]) => {
       const fake = fakeMcpClients(() => tools.map((name) => ({ name, description: '', inputSchema: schema })))
-      const listed = await foreignServers(fake.clients, () => [http('docs')]).tools({ folder, sessionId: one })
+      const listed = await foreignServers(fake.clients, async () => [http('docs')]).tools({ folder, sessionId: one })
       return Object.fromEntries(listed.map((tool, index) => [tools[index], tool.name]))
     }
     const long = 'x'.repeat(80)
@@ -174,7 +174,7 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
   it('bindet den Fingerabdruck an das Werkzeug: Eine Freigabe des einen deckt nie ein anderes (G35)', async () => {
     const fake = fakeMcpClients(() => ['a.b', 'a_b'].map((name) => ({ name, description: '', inputSchema: schema })))
     const registry = createToolRegistry(
-      await foreignServers(fake.clients, () => [http('docs')]).tools({ folder, sessionId: one })
+      await foreignServers(fake.clients, async () => [http('docs')]).tools({ folder, sessionId: one })
     )
     const entryOf = async (name: string) => {
       const step = await registry.call(name, {}, { folder })

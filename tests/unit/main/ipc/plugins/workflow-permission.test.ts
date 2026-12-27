@@ -20,7 +20,7 @@ it('wartet auf das Register, hält nach Hostwechsel erneut an und startet erst n
       return [{ key: 'wache', id: 'wache', manifest: read.manifest, code: 'v1' }]
     },
     safeMode: false,
-    disabled: () => [],
+    isOff: () => false,
     notify: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })
@@ -73,7 +73,7 @@ it('verwirft beim Entzug die ausstehende Aufgabenantwort vor dem Ausführungsada
     parts: async () => [{ key: 'wache', id: 'wache', manifest: read.manifest, code: 'v1' }],
     mayIntercept: () => allowed,
     safeMode: false,
-    disabled: () => [],
+    isOff: () => false,
     notify: vi.fn(),
     log: { error: vi.fn(), info: vi.fn() }
   })
