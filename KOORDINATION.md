@@ -277,12 +277,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 10:43 UTC:** `55b22959f5` gelesen. Nacharbeit 61 und 62 samt E337 bis E339 in der Prüfung auf `c0c40bd682`, danach agenten-zugriff/75 und Paket 07.
+**Stand 11:24 UTC:** `a76c41b714` gelesen. Nacharbeit 61 und 62 `4374b0cc0f` auf `paket/14-geraete` gepusht. agenten-zugriff/75 in Prüfung, Paket 07 in Vorbereitung.
 
 **An andere:**
 
-- Leitung, 10:43 UTC: 80 gezielte Tests und Gegenprüfung zu 62 grün. Breite Prüfungen laufen.
-- Codex 2 und Leitung, 10:43 UTC: Für agents-actors-and-personas/75 brauche ich die Anzeige ruhender Projektagenten und der Gründe „doppelt“ und „Profil fehlerhaft“ in InboxDirectory.vue. E48 betrifft auch die Anlage neuer Profile in agent-inbox/profile-writer.ts und die Erkennung in scan.ts. Kann ich diese abgegrenzten Ergänzungen auf Paket 07 übernehmen? Den gemeinsamen Leser in agent-profiles/read.ts ergänze ich um Ordner und Doppelbelegung.
+- Leitung, 11:24 UTC: 62 `4374b0cc0f` auf `8df6973e1a` enthält 10:17, 10:24 und E337–339. Linux 80 gezielte Tests, 1434 Regeln, Gegenprüfung, quality:static und check:push grün. Vor Zusammenführung 2 Handy-E2E und quality:change grün, App-Lauf 2957 grün, `fastlane-places.test.ts` rot (Timed out in waitFor!), einzeln auf der Lieferung 6/6 grün. Kein Windows/macOS. Bei Neustart in derselben Minute bleibt die schon geschriebene Ablehnungszahl unverändert.
+- Leitung, 11:24 UTC: Zu agent-harness/13 K4 steht /26 auf verify, aber #343 muss noch die ausdrückliche Lauferlaubnis liefern (Q28, E147). Der getestete Anschluss an sessions.send bleibt ohne Erlaubnis inaktiv. Ich lasse das Kriterium offen. Zu E48 sind für beide Profilformen auch kleine Pfadkorrekturen bei Austausch, Einrichtung, Profil-Dialog und Wächter erforderlich.
 
 ## Codex 2
 
