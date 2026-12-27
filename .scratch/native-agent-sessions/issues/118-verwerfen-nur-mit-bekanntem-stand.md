@@ -20,18 +20,25 @@ Das ist die gemeinsame Ursache hinter mehreren Grenzen aus 105: Schließen, das 
 
 ## Abnahmekriterien
 
-- [ ] Verwerfen nennt die Fassung, die das Fenster kennt. Steht im Bestand eine neuere, bleibt sie stehen, und das Fenster erfährt es als eigenen Grund.
+- [x] Verwerfen nennt die Fassung, die das Fenster kennt. Steht im Bestand eine neuere, bleibt sie stehen, und das Fenster erfährt es als eigenen Grund.
   - Prüfung: critical · Test mit zwei Fenstern und dem echten Bestand, vor der Behebung rot · manual
-- [ ] Der Nutzer sieht danach, dass es eine neuere Fassung aus einem anderen Fenster gibt, und entscheidet selbst darüber.
+  - Beleg: test · work-context-drafts.discard.node.test.ts (zwei Fenster, echter Bestand; 9 Fälle vor der Behebung rot) und tests/unit/main/adapters/sqlite/work-context-drafts.test.ts bestanden · 6860d97a1
+- [x] Der Nutzer sieht danach, dass es eine neuere Fassung aus einem anderen Fenster gibt, und entscheidet selbst darüber.
   - Prüfung: review · Komponententest, Texte de und en · manual
-- [ ] Eine späte Antwort auf ein früheres Sichern überträgt ihren Stand nicht auf einen inzwischen neu geöffneten Entwurf.
+  - Beleg: test · WorkContextEditor.test.ts bestanden, beide Entscheidungen, Texte de und en · 6860d97a1
+- [x] Eine späte Antwort auf ein früheres Sichern überträgt ihren Stand nicht auf einen inzwischen neu geöffneten Entwurf.
   - Prüfung: critical · Test: „Alt“ mit Stand 0 öffnen, „Zwischenstand“ sichern, vor der Antwort weitertippen, verwerfen, aus der noch sichtbaren Liste „Alt“ übernehmen, dann die späte Antwort und noch einmal verwerfen; „Zwischenstand“ bleibt · manual
-- [ ] Schließen, Ende der Seite ohne Rückfrage und Übernehmen verlieren keinen Text mehr, den ein anderes Fenster nur in älterer Fassung verworfen hat.
+  - Beleg: test · „eine späte Antwort überträgt ihren Stand nicht …“ in work-context-drafts.discard.node.test.ts bestanden, ohne die Prüfung rot · 6860d97a1
+- [x] Schließen, Ende der Seite ohne Rückfrage und Übernehmen verlieren keinen Text mehr, den ein anderes Fenster nur in älterer Fassung verworfen hat.
   - Prüfung: critical · Zufallsprobe `work-context-drafts.random.testutil.ts`: Die Ausnahmen `LOST_BY_DISCARD` sind leer, ein größerer Lauf mit neuen Startwerten bleibt ohne Verlust · manual
-- [ ] Ein vom Nutzer verworfener Entwurf, den kein anderes Fenster geändert hat, verschwindet wie heute.
+  - Beleg: test · work-context-drafts.random.node.test.ts bestanden, die drei Listen sind weg, ihre Startwerte laufen mit · 6860d97a1
+  - Beleg: befehl · Probe mit neuen Startwerten ohne Verlust: 900001 bis 905000 offen, 910001 bis 915000 mit Schließen, 920001 bis 922000 `abrupt` · 30042e407
+- [x] Ein vom Nutzer verworfener Entwurf, den kein anderes Fenster geändert hat, verschwindet wie heute.
   - Prüfung: standard · Test · manual
-- [ ] Vorhandene Entwürfe bleiben nach dem Update lesbar. Braucht der Bestand dafür einen neuen Schritt, nennt `docs/breaking-changes.md`, was eine ältere App damit tut.
+  - Beleg: test · „ein Entwurf, den kein anderes Fenster änderte, verschwindet …“ in work-context-drafts.discard.node.test.ts bestanden · 6860d97a1
+- [x] Vorhandene Entwürfe bleiben nach dem Update lesbar. Braucht der Bestand dafür einen neuen Schritt, nennt `docs/breaking-changes.md`, was eine ältere App damit tut.
   - Prüfung: critical · Test vom heutigen Bestand · manual
+  - Beleg: test · „liest, sichert und verwirft Entwürfe eines vorhandenen Bestands …“ in work-context-drafts.test.ts bestanden; kein neuer Schritt am Schema · 6860d97a1
 
 ## Comments
 
@@ -46,3 +53,4 @@ Das ist die gemeinsame Ursache hinter mehreren Grenzen aus 105: Schließen, das 
   - **Probe:** `LOST_BY_DISCARD`, `LOST_BY_DISCARD_CLOSING` und `LOST_WHILE_CLOSING` sind weg, ihre Startwerte laufen als behobene Fälle mit. Als verworfen zählt nur, was das verwerfende Fenster zeigte. Neu ist die Art `abrupt`: Die Seite endet ohne Rückfrage, und keine Antwort erreicht sie mehr.
   - **Grenzen:** Verwirft der Nutzer erst in der Rückfrage beim Schließen und hatte das letzte Sichern bis zum Ende der Seite keine Antwort, bleibt der eigene Entwurf stehen und erscheint beim nächsten Öffnen wieder. Ebenso erscheint nach einer verlorenen Antwort auf das eigene Sichern der eigene Text als „Neuere Fassung aus anderem Fenster“. Welche Fassung neuer ist, merkt sich das Fenster nur, solange es offen ist; danach öffnet der Editor wie bisher den zuletzt gesicherten Entwurf. Wird eine Zeile gesichert, bestätigt und in derselben Millisekunde neu gesichert, hat sie denselben Stand wie zuvor; mit der Pause vor jedem Sichern kommt das nicht vor.
   - **Nebenbei:** `vue-tsc` meldete in `isIn` (`src/renderer/src/work-contexts/draft.ts`) einen Typfehler, der schon aus 105 stammt; behoben, ohne Änderung am Verhalten.
+  - **Nicht geprüft:** die laufende App (kein Build, kein E2E), also auch das Aussehen der neuen Zeile und das wirkliche Ende der Seite in Electron. Typprüfung, `quality:change` gegen `e7a62d8a0` und die betroffenen Tests (1184) sind grün.
