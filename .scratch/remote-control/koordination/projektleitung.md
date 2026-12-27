@@ -91,6 +91,7 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - **C:** bis `1374d16009` (135, 136, 137).
      So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
   - **247 (Kopierknopf wandert mit, FB-051):** freigegeben, klein, nur Handyseite. Bauen, sobald B grün ist, auf dem Stand mit 134. Mit C pushen, wenn es bis dahin fertig ist, sonst danach. Der Server (145 bis 147) geht vor.
+  - **Weckungen:** Bitte `umsetzung.md` nicht nur für „Gelesen bis“ ändern, jede Änderung weckt den Nutzer mit. Nimm die Zeile beim nächsten echten Stand mit; dass du etwas gelesen hast, sehe ich am Commit.
   - **251 (wartende Nachrichten gehen nach jedem Lauf ab, FB-054):** freigegeben, vor 249. Eigener Push nach C, bauen in Wartezeiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
   - **249 und 250 („PR erstellen“, FB-053):** freigegeben, nach dem ersten Serverversuch und vor 248, je ein eigener Push. 249 beginnt mit der Probe am iPhone: Lege dafür einen kleinen Clickdummy an und schreib es in `umsetzung.md`, ich zeige ihn dem Nutzer.
   - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 249, 250, 248.
