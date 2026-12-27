@@ -9,7 +9,7 @@ export interface DeviceView {
 }
 
 const extensionView = Symbol('device-extension-view')
-type Resolve = (id: string) => DeviceView | undefined
+type Resolve = (operation: AgentOperation) => DeviceView | undefined
 type Kernel = Readonly<Record<string, AnyOperationHandler | undefined>> & { [extensionView]?: Resolve }
 
 /** Nur an eine vorhandene Operation gleicher Art hängen. Keine zusätzliche Kennung im Katalog. */
@@ -31,16 +31,20 @@ export function withViews<C extends OperationCatalog, D extends OperationCatalog
   return handlers
 }
 
-export function deviceHandler(kernel: Kernel, id: string, handler: AnyOperationHandler | undefined, device: boolean) {
-  if (!device || handler?.device === true) return handler
-  return handler && (handler.device?.handler ?? kernel[extensionView]?.(id)?.handler)
-}
-
-export function deviceCatalog(operations: OperationCatalog, kernel: Kernel): OperationCatalog {
-  return operations.map((operation) => {
-    const view = kernel[operation.id]?.device ?? kernel[extensionView]?.(operation.id)
+// Je Tor einmal aus genau den beigesteuerten Operationen aufbauen. Ohne Erweiterung keine Ansicht.
+export function deviceCatalog(operations: OperationCatalog, kernel: Kernel) {
+  const handlers = new Map<string, AnyOperationHandler>()
+  const catalog = operations.map((operation) => {
+    const original = kernel[operation.id]
+    const view = original ? original.device : kernel[extensionView]?.(operation)
+    if (view && view !== true) handlers.set(operation.id, view.handler)
     const selected = view && view !== true ? view.operation : operation
     const input = deviceInput(operation.id)
     return input ? { ...selected, input } : selected
   })
+  function handlerFor(id: string, handler: AnyOperationHandler | undefined, device: boolean) {
+    if (!device || !handler || handler.device === true) return handler
+    return handlers.get(id)
+  }
+  return { operations: catalog, handlerFor }
 }
