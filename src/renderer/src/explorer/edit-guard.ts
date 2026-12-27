@@ -12,7 +12,7 @@ export interface EditGuard {
   name: string
   /** Es gibt ungespeicherte Änderungen. */
   isDirty(): boolean
-  /** Das automatische Speichern darf es versuchen: Es steht keine Entscheidung zur Änderung von außen aus. */
+  /** Die Automatik wartet bei einem Konflikt oder einem Schreibfehler zu diesem Entwurf. */
   canAutoSave(): boolean
   /** `true`: Nichts ist mehr ungespeichert. Meldungen zeigt die Datei selbst. */
   save(): Promise<boolean>

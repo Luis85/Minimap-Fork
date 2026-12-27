@@ -375,3 +375,42 @@ it.each(['DREI', 'FREMD'])(
     expect(editing.hasUnsaved()).toBe(false)
   }
 )
+
+it.each([
+  ['ohne Automatik', false, 'save'],
+  ['mit Automatik', true, 'save'],
+  ['Abbrechen', true, 'cancel'],
+  ['fremde Änderung', false, 'changed']
+] as const)(
+  'fragt nach Schreibschutz beim Workspace-Wechsel und beachtet die Antwort (%s)',
+  async (_, auto, action) => {
+    const { editing, disk, finish, leave, api, wrapper } = await undoDuringWrite(auto)
+    await finish()
+    api.preview.save.mockResolvedValueOnce({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+    api.emit('app.commandRequested', 'save')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 2)
+    expect(api.preview.save).toHaveBeenCalledTimes(2)
+    expect(disk.text).toBe('EINS')
+    expect(editing.hasUnsaved()).toBe(true)
+    const left = leave('Workspace')
+    await flushPromises()
+    expect(editing.asking?.message).toContain(path)
+    if (action === 'changed') {
+      disk.hash = 'fremd'
+      disk.text = 'FREMD'
+    }
+    editing.asking!.resolve(action === 'cancel' ? 'cancel' : 'save')
+    expect(await left).toBe(action === 'save')
+    if (action === 'cancel') expect(api.preview.save).toHaveBeenCalledTimes(2)
+    else {
+      expect(api.preview.save).toHaveBeenCalledTimes(3)
+      expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'x', expectedHash: 'h2', overwrite: false })
+    }
+    expect(disk.text).toBe(action === 'save' ? 'x' : action === 'changed' ? 'FREMD' : 'EINS')
+    if (action !== 'save') {
+      expect(editing.hasUnsaved()).toBe(true)
+      expect(wrapper.get('textarea').element.value).toBe('x')
+    }
+  }
+)

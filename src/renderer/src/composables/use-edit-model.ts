@@ -32,6 +32,8 @@ interface Base {
   hash: string | null
 }
 
+type SaveMode = 'manual' | 'automatic' | 'retry'
+
 interface MergeChoice {
   text: string
   mine: string
@@ -88,8 +90,9 @@ export function createEditModel(options: EditModelOptions) {
   // Bei mehreren Aufträgen kann das frühere Feld noch den ersten Text als laufend melden.
   // Erst die Antwort zeigt, welcher Text fehlgeschlagen ist und auf die nächste Eingabe wartet.
   let failedInput: string | undefined
-  const paused = () => !!notice.value || (!!failure.value && failedInput === draft.value)
-  const readyForAutoSave = () => dirty.value && !paused()
+  const failedDraft = () => !!failure.value && failedInput === draft.value
+  const canAutoSave = () => !notice.value && !failedDraft()
+  const readyForAutoSave = () => dirty.value && canAutoSave()
 
   function input(text: string): void {
     failedInput = undefined
@@ -279,24 +282,25 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   /** Erst am Anfang des Auftrags steht fest, ob er noch schreiben darf. Ein Ergebnis beendet ihn sofort. */
-  function baseForSave(silent: boolean, merge?: MergeChoice): Base | boolean {
+  function baseForSave(mode: SaveMode, merge?: MergeChoice): Base | boolean {
     if (merge && !canMerge(merge)) return false
     const current = base.value
     if (!current || !needsSave.value) return true
     // Ein früherer Auftrag kann den Konflikt erst nach Ablauf der Frist gemeldet haben.
-    if (silent && paused()) return false
+    if (mode === 'automatic' && !canAutoSave()) return false
+    if (mode === 'retry' && notice.value) return false
     return current
   }
 
-  async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
-    const current = baseForSave(silent, merge)
+  async function saveNow(mode: SaveMode, merge?: MergeChoice): Promise<boolean> {
+    const current = baseForSave(mode, merge)
     if (typeof current === 'boolean') return current
     const text = merge?.text ?? draft.value
     let confirmed = false
     writing.value = text
     failure.value = ''
     try {
-      const result = await write(text, merge?.hash ?? current.hash, !silent && !merge)
+      const result = await write(text, merge?.hash ?? current.hash, mode === 'manual' && !merge)
       if (!result) return false
       if (!result.ok) {
         failure.value = result.message
@@ -322,7 +326,11 @@ export function createEditModel(options: EditModelOptions) {
    * Dann gibt es stattdessen den Hinweis.
    */
   function save({ silent = false, merge }: { silent?: boolean; merge?: MergeChoice } = {}): Promise<boolean> {
-    const result = chain.then(() => saveNow(silent, merge))
+    // Nach einem Fehler wartet die Automatik. Wählt der Nutzer beim Verlassen „Speichern“,
+    // darf die App es ohne Überschreiben erneut versuchen. Für einen schon vor dem Fehler
+    // angestellten Auftrag gilt diese Zustimmung nicht.
+    const mode = silent ? (failedDraft() ? 'retry' : 'automatic') : 'manual'
+    const result = chain.then(() => saveNow(mode, merge))
     chain = result.catch(() => undefined)
     return result
   }
@@ -364,6 +372,7 @@ export function createEditModel(options: EditModelOptions) {
   return {
     editing,
     input,
+    canAutoSave,
     readyForAutoSave,
     dirty,
     draft,
