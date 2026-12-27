@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-ueberlasteter-anbieter-3455354"
 title: "Ticket: Überlasteten Anbieter an der Session zeigen"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-27T22:27:10.023Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/ueberlasteter-anbieter-ticket"
 base: "main"
 worktree: "../Minimap.worktrees/session-a4f1"
 created_at: "2026-12-27T22:27:10.023Z"
-updated_at: "2026-12-27T22:27:10.023Z"
-github: null
+updated_at: "2026-12-27T22:28:27.451Z"
+github:
+  number: 402
+  url: "https://github.com/MichaelKayos/Minimap/pull/402"
+  node_id: "PR_kwDOWAAyNc8AAAABasnEJQ"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "7e48f3ef03cb96fbee8c5839cd795f656685f8b9"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 105
+  deletions: 0
+  changed_files: 2
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-27T22:28:24Z"
+  updated_at: "2026-12-27T22:28:27Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-27T22:28:27.451Z"
 ---
 
 # Ticket: Überlasteten Anbieter an der Session zeigen
 
-`pr-docs-ueberlasteter-anbieter-3455354` · noch nicht auf GitHub · Stufe: refinement
+`pr-docs-ueberlasteter-anbieter-3455354` · [#402](https://github.com/MichaelKayos/Minimap/pull/402) · Stufe: refinement
 
 ## Worum es geht
 
@@ -66,5 +104,9 @@ nichts
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-ueberlasteter-anbieter-3455354 -->
 
 ## Kommentare
