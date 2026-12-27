@@ -16,8 +16,7 @@ function ask(owner: WorktreeOwner, over: Partial<Ticket> = {}, hidden = false) {
   const sources = {
     trees: {
       viewsOf: () => [{ path: TREE, owner, state: null, since: 1 }],
-      linkedFolders: async () => [TREE],
-      hidesWorktrees: async () => hidden,
+      everyLinkedFolder: async () => (hidden ? undefined : [TREE]),
       details: async () => ({ ok: true, files: [], uncommitted: [{ path: 'package.json', from: null }] })
     },
     sessions: async () => [session({ id: S1, worktree: TREE })]
@@ -41,6 +40,6 @@ it('das Feature aus einem Branch heißt wie sein Slug', async () => {
   expect(await ask({ kind: 'feature', feature: 'gamma' })).toBe(false)
 })
 
-it('verschweigt Git einen Worktree, ist offen, ob die Arbeit begann (worktree-management/36)', async () => {
+it('verschweigt Git einen Worktree oder die Liste, ist offen, ob die Arbeit begann (worktree-management/36)', async () => {
   expect(await ask(OTHER, {}, true)).toBeUndefined()
 })

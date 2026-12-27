@@ -34,6 +34,8 @@ export interface GitFiles extends GitFacts, KnowsDataFolder {
   directoryId?: WorktreeFiles['directoryId']
   /** Wie `kind`, trennt aber „gibt es nicht“ von „nicht feststellbar“; beim Dateiadapter immer vorhanden. */
   sureKind?(path: string): Promise<SureKind>
+  /** Die Namen in einem Ordner, wie bei `WorktreeFiles`; beim Dateiadapter immer vorhanden. */
+  namesIn?: WorktreeFiles['namesIn']
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */

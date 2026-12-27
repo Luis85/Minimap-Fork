@@ -111,30 +111,39 @@ export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger,
     return worktreePaths.map((path) => known[key(path)]?.seen ?? now)
   }
 
+  /**
+   * Gab es den Worktree beim letzten Mal? `markRemoved` lässt nur `removed` stehen. Steht daneben wieder `seen`, nannte
+   * Git den Pfad danach erneut (`seenSince`): Dort entstand ohne Minimap ein neuer, oder ein Blick begann vor dem
+   * Entfernen. Welches von beiden, klärt die nächste vollständige Liste (`keepOnly`, worktree-management/36).
+   */
+  const isThere = ({ removed, seen }: Remembered): boolean => !removed || seen !== undefined
+
   /** Kennt das Gedächtnis den Worktree, und ist er nicht entfernt? */
   function knows(environmentPath: string, worktreePath: string): boolean {
     const known = all()[key(environmentPath)]?.[key(worktreePath)]
-    return !!known && !known.removed
+    return !!known && isThere(known)
   }
 
   /** Kennt das Gedächtnis einen Worktree, der hier fehlt und nicht entfernt ist? */
   function knowsOther(environmentPath: string, worktreePaths: readonly string[]): boolean {
     const listed = new Set(worktreePaths.map(key))
     return Object.entries(all()[key(environmentPath)] ?? {}).some(
-      ([path, known]) => !listed.has(path) && !known.removed
+      ([path, known]) => !listed.has(path) && isThere(known)
     )
   }
 
   /**
-   * Vergisst die Worktrees, die Git nicht mehr nennt, außer entfernten
-   * (`markRemoved`); geschrieben wird nur, wenn einer wegfiel.
+   * Vergisst die Worktrees, die Git nicht mehr nennt; von entfernten bleibt
+   * nur `removed` (`markRemoved`). Geschrieben wird nur, wenn einer wegfiel.
    */
   function keepOnly(environmentPath: string, worktreePaths: readonly string[]): void {
-    const stored = all()[key(environmentPath)]
-    if (!stored) return
+    if (!knowsOther(environmentPath, worktreePaths)) return
     const listed = new Set(worktreePaths.map(key))
-    const kept = Object.entries(stored).filter(([path, known]) => listed.has(path) || known.removed)
-    if (kept.length < Object.keys(stored).length) write(environmentPath, Object.fromEntries(kept))
+    const kept = Object.entries(all()[key(environmentPath)] ?? {}).flatMap(([path, known]): [string, Remembered][] => {
+      if (listed.has(path)) return [[path, known]]
+      return known.removed ? [[path, { removed: true }]] : []
+    })
+    write(environmentPath, Object.fromEntries(kept))
   }
 
   /**

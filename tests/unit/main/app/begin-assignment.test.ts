@@ -28,8 +28,7 @@ async function setup(
   const trees = {
     ...returnSources!.trees,
     viewsOf: () => [tree],
-    linkedFolders: async () => listed,
-    hidesWorktrees: async () => false,
+    everyLinkedFolder: async () => listed,
     details: async () => details
   }
   const review = { ...rest, returnSources: { ...returnSources!, trees } } as unknown as ReviewSources

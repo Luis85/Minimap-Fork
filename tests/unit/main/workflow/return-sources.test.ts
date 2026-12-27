@@ -38,8 +38,7 @@ function setup(uncommitted: Open[] = [file]) {
   }))
   return {
     details,
-    linkedFolders: async () => [],
-    hidesWorktrees: async () => false,
+    everyLinkedFolder: async () => [],
     viewsOf: () => [
       { path: '/tree', owner: { kind: 'none' as const }, since: 1, base: 'main', branch: 'new', state: null }
     ],

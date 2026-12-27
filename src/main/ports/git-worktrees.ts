@@ -107,8 +107,8 @@ export interface GitWorktrees {
   reserveShellFolder(cwd: string): Disposable | undefined
   reserveWorktreeShell(path: string): Promise<Disposable | undefined>
   linkedFolders(root: string): Promise<string[]>
-  /** Nennt Git gerade Worktrees, aber vielleicht nicht jeden (worktree-management/36)? Dann heißt Fehlen nicht „keiner“. */
-  hidesWorktrees(root: string): Promise<boolean>
+  /** Jeder Worktree; `undefined`, wenn das gerade offen ist (worktree-management/36). Dann heißt Fehlen nicht „keiner“. */
+  everyLinkedFolder(root: string): Promise<string[] | undefined>
   /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Die Beobachter sehen gleich nach. */
   sessionsChanged(environmentPath: string): void
   noteUsed(environmentPath: string, path: string): void

@@ -24,7 +24,7 @@ function emptyWorktrees(): GitWorktrees {
     reserveShellFolder: () => undefined,
     reserveWorktreeShell: async () => undefined,
     linkedFolders: async () => [],
-    hidesWorktrees: async () => false,
+    everyLinkedFolder: async () => [],
     sessionsChanged: () => undefined,
     noteUsed: () => undefined,
     viewsOf: () => [],

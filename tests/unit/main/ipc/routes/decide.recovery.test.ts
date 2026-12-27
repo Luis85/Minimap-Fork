@@ -115,8 +115,7 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
     sessions: async () => [],
     review: acceptedReview(parts.reviewProfile.files),
     trees: {
-      linkedFolders: async () => [],
-      hidesWorktrees: async () => false,
+      everyLinkedFolder: async () => [],
       viewsOf: () => [],
       details: vi.fn(),
       reviewDiff: vi.fn(),

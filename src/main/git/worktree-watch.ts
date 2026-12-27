@@ -27,7 +27,7 @@ import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
 import {
   committedIn,
-  hidesWorktrees,
+  everyLinkedFolder,
   linkedFolders,
   worktreesAvailable,
   listOf,
@@ -454,7 +454,7 @@ export function createWorktrees({ worktreeProfile, rootsChanged, ...parts }: Wor
     ...(parts.previousWriter && { previousWriter: parts.previousWriter }),
     reserveShellFolder: use.reserveShellFolder,
     linkedFolders: (root: string) => linkedFolders(root, sources),
-    hidesWorktrees: (root: string) => hidesWorktrees(root, sources),
+    everyLinkedFolder: (root: string) => everyLinkedFolder(root, sources),
     reserveWorktreeShell: use.reserveWorktreeShell,
     /** Folgt den Worktrees der Umgebung; `follower` erfährt den letzten Stand sofort und danach jede Änderung. */
     follow: (environmentPath: string, follower?: WorktreeFollower): Disposable => follow(environmentPath, follower),

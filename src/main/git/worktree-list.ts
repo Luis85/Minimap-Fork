@@ -257,8 +257,16 @@ export async function linkedFolders(root: string, sources: Parameters<typeof lis
   return typeof list === 'object' ? list.linked.map((item) => item.path) : []
 }
 
-/** Nennt Git Worktrees, aber vielleicht nicht jeden (worktree-management/36)? Ohne Repository gibt es keine, also nein. */
-export async function hidesWorktrees(root: string, sources: ListSources): Promise<boolean> {
+/**
+ * Jeder Worktree der Umgebung (worktree-management/36). `undefined`: Git nannte vielleicht nicht jeden, oder die Liste
+ * ließ sich nicht lesen; dann heißt Fehlen nicht „keiner“. Leer, wenn Git dort sicher nicht taugt, etwa ohne Repository.
+ */
+export async function everyLinkedFolder(
+  root: string,
+  sources: ListSources & Parameters<typeof worktreesAvailable>[1]
+): Promise<string[] | undefined> {
   const list = await listOf(root, sources)
-  return typeof list === 'object' && !(await list.complete())
+  if (list === undefined) return (await worktreesAvailable(root, sources)) === false ? [] : undefined
+  if (list === NOT_MAIN) return []
+  return (await list.complete()) ? list.linked.map((item) => item.path) : undefined
 }
