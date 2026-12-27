@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 14:21 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 14:23 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -88,7 +88,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (angenommen, wartet auf den Start mit Rolle aus #395, dorthin weitergegeben) |
 | FB-079 | 27.12.2026 | Verbesserung | Eingabefeld mit einer laufenden Session verknüpfen und von jeder Seite schreiben | stört | remote-control/269 | übergeben (freigegeben, nach 265 und 264, vor 256) |
 | FB-080 | 27.12.2026 | Verbesserung | Backlog vor Chats in der unteren Leiste | stört | remote-control/271 | übergeben (freigegeben) |
-| FB-081 | 27.12.2026 | Verbesserung | Reiter „Eventlog“ in der Inbox mit Tabelle der Ereignisse | Idee | remote-control/272 | übergeben (Annahmen vom Nutzer bestätigt, wartet auf Einordnung) |
+| FB-081 | 27.12.2026 | Verbesserung | Reiter „Eventlog“ in der Inbox mit Tabelle der Ereignisse | Idee | remote-control/272 | übergeben (freigegeben, nach 269; davor 152 zur Menge der Ereignisse) |
+| FB-082 | 27.12.2026 | Verbesserung | Kontextknopf im Chat ohne Zahl, nur der Kreis | stört | remote-control/273 | übergeben (wartet auf Einordnung) |
+| FB-083 | 27.12.2026 | Verbesserung | Knopf zur Mindmap im Kopf, wenn Session oder Eintrag Teil eines Graphen ist | stört | remote-control/274 | übergeben (Rückfrage beim Nutzer: Mindmap oder größerer Graph) |
 
 ## Retro 27.12.2026
 
@@ -107,9 +109,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-081:** Der Strom und das Journal sind da, neu ist das Lesen vom Ende her und ein Weg zum Handy. Bitte beachten:
-  - Vom 25. bis 27.12. waren rund 89 % der 27.541 Ereignisse `ticket.review-changed` und `ticket.created`. Ohne Zusammenfassen ist die Tabelle unbrauchbar.
-  - Ist diese Menge gewollt, oder ist das ein eigener Fehler am Rechner? Ich habe die Ursache nicht untersucht.
+- **FB-082, FB-083:** 273 schafft den Platz für den Knopf aus 274, darum am besten zusammen oder 273 zuerst. 274 lockert die Grenze von zwei Aktionen im Kopf aus 134, aber nur, wenn es eine Mindmap gibt. Bist du einverstanden?
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

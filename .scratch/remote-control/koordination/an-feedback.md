@@ -38,3 +38,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-080:** angenommen, 271 ist freigegeben und geht mit 259 und 270 hinaus.
 - **FB-076:** Der Nutzer hat Nein gesagt, 228 steht auf `wontfix`. Bitte nicht noch einmal fragen.
 - **FB-078:** ist an #395 weitergegeben. Danke fürs Umbenennen von 97 und 98.
+- **FB-081:** angenommen, 272 ist freigegeben, nach 269. Deine Frage zur Menge war goldrichtig: 12.270-mal „angelegt“ für nur 1.083 Tickets, das ist ein eigener Fehler. Er steht als 152 davor.
+- **FB-082:** angenommen, 273 ist freigegeben und geht mit 264 hinaus.
+- **FB-083:** einverstanden mit der dritten Aktion, nur wenn es eine Mindmap gibt. 274 gebe ich nach der Antwort des Nutzers frei.

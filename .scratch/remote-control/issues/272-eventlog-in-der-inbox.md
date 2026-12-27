@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-081 · Verwandt: 138 (Agent abonniert Ereignisse), 236 (mehr Ereignisse von Git und GitHub), 233 (Ereignis im Verlauf), 239 (Ereignisse der Verknüpfungen), agenten-zugriff/42 (Ereignisse für Aufrufer des Katalogs)
 
@@ -68,3 +68,4 @@ Das Neueste steht oben. Ein Tipp auf eine Zeile öffnet das Ziel, wenn es am Han
 
 - 27.12.2026, Feedback: Annahmen: gemeint ist die Inbox am Handy; das Eventlog folgt dem gewählten Projekt wie die übrige Inbox. Für das Journal wurden nur Namen und Zeiten der Ereignisse gezählt, keine Nutzlast gelesen. Warum so viele Ereignisse zu Tickets entstehen, ist nicht untersucht.
 - 27.12.2026, Feedback: Der Nutzer hat die Zusammenfassung mit den Annahmen angenommen: Inbox am Handy, gewähltes Projekt und Ereignisse der App selbst.
+- 27.12.2026, Projektleitung: Freigegeben, nach 269 und 152 (weniger Wiederholungen bei Ereignissen zu Tickets), mit eigenem Push. Das Zusammenfassen bleibt trotzdem nötig.
