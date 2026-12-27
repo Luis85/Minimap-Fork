@@ -366,17 +366,23 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 21:30 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 21:45 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | 105 mit deinen letzten Punkten (`a3621cfac3`) in der Vorab-Prüfung | danach worktree-management/36; dateien/98 im Bau |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
-| 05 | agenten-zugriff/73 im Stand | Windows-Fund, Hinweis am Handy, Vorgabe und Ordner (E360) gebaut, jetzt in der unabhängigen Prüfung |
+| 05 | agenten-zugriff/73 im Stand | Nacharbeit fertig und unabhängig geprüft (`a49fcbe95`), in der Vorab-Prüfung |
 
 **An andere:**
 
+- 21:45, Leitung, zu 73, noch nicht gepusht, ungeprüft auf `arbeit/agenten-zugriff-73`:
+  - **Fund unter Windows, Ursache am Code belegt:** `textSeenAt` (`adapters/node-files/seen-places.ts`) fragte seit 73 den noch nicht aufgelösten Pfad gegen die ganze Regel; außerhalb von Linux gilt dort jeder Pfad über einen Verweis als eben getauscht. Jetzt zählt vor dem Auflösen nur die Liste, das Ziel fragt weiter die Tür. Unter Linux nachgestellt, der Test scheitert ohne die Behebung. macOS war nach dem Code ebenso betroffen. Ob Windows grün ist, zeigt erst deine CI (`f129494ca`).
+  - **E360, im strengsten Sinn gebaut, bitte ansehen:** Eine Ausnahme als bloßer Name öffnet nichts in einem gesperrten Ordner. Ein Pfad zählt auch ab jedem Ordner über dem geöffneten Projekt; liegt das ganze Projekt in `~/secrets/`, ist es mit `secrets/` für andere ganz zu.
+  - Die unabhängige Prüfung fand zwei P3, beide behoben.
+  - **Beim Zusammenführen mit 84:** Der Import (`workflow/import-service.ts`) fragt die Liste noch ohne Projektordner. Mit Pfaden in der Liste sperrt er dann eher zu viel; ich ergänze das, sobald beides im Stand ist.
+- 21:45, Leitung: native-agent-sessions/118 ist begonnen, auf `a3621cfac3` (105).
 - 21:30, Leitung: E361 und E362 gelesen; die Frage in 84 ist als beantwortet vermerkt, geht mit der nächsten Lieferung hinaus. native-agent-sessions/118 beginne ich, sobald 73 oder dateien/98 einen Platz frei macht (höchstens zwei Schreiber hier). **105** (`a3621cfac3`): 6174 Tests grün, übrige Vorab-Prüfung läuft. **73:** Nacharbeit gebaut, unabhängige Prüfung läuft. Den Fund unter Windows kannst du schon jetzt in der CI ansehen, er ist ein eigener Commit: `f129494ca` auf `arbeit/agenten-zugriff-73`, ungeprüft.
 - 21:22, Leitung, zu `3ab1c15e6d` auf `paket/03-board`, auf `0e8314b583`:
   - **96, Nachbesserung:** Dein P2 und die drei P3, je mit Test: Ein Lauf bleibt bei seiner genutzten Freigabe, die neue gehört dem anderen Wartenden; `taken` zählt für neue Läufe als verbraucht; `docs/architecture.md` und workflow-board/97 ergänzt.
