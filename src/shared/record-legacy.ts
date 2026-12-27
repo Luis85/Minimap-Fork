@@ -16,17 +16,18 @@ export function linksHere(line: string, pr: Source): boolean {
 }
 
 interface Mirror {
-  pr: Source
   stamps: typeof mirrorStamps
   updating?: Renewal
 }
 
 /** Die letzte eigene Zeile in der alten Linkform, die nach dem Erneuern keine Marke mehr schützen würde. */
-export function unmarkedLink(visible: string[], { content, end }: RecordSection, { pr, stamps, updating }: Mirror) {
+export function unmarkedLink(visible: string[], { content, end }: RecordSection, { stamps, updating }: Mirror) {
   let link: number | undefined
   for (let i = content; i < end; i++) {
     if (!updating?.markers.has(i) && stamps(visible[i]!)) return
-    if (!updating?.comments.has(i) && linksHere(visible[i]!, pr)) link = i
+    // Beim nächsten Abgleich kann die Akte erstmals oder mit einer anderen Adresse
+    // verknüpft sein. Wir schützen jede eigene Linkzeile. Zum Ersetzen gilt weiter `linksHere`.
+    if (!updating?.comments.has(i) && LEGACY.test(visible[i]!)) link = i
   }
   return link
 }

@@ -24,8 +24,8 @@ const mirror = '## Kommentare auf GitHub\n\n- 2026-12-21 · kim · hallo\n\nEige
 const own = `${ownSections}\n\n${mirror}`
 const ticket = '.scratch/a/issues/01-csv.md'
 
-async function open(rest = own) {
-  const service = await setup('eigen: x', { platform: github }, folder)
+async function open(rest = own, platform: typeof github | null = github) {
+  const service = await setup('eigen: x', { platform }, folder)
   await service.write(service.text.replace('## Kommentare\n', `${rest}\n`))
   service.interact.mockImplementation(async (_root, item, request) => ({
     value: request.op === 'pull' ? { ...item, description: request.previous } : item
@@ -408,14 +408,21 @@ describe('Ticketverweise im eigenen Text', () => {
   })
 })
 
-it.each(['pull', 'form'] as const)(
-  'schützt ein Zitat vor dem nächsten Abgleich, wenn %s erst den Verweis definiert',
-  async (way) => {
+const withSlash = { ...github, url: github.url + '/' }
+it.each([
+  { way: 'pull', kind: 'gekoppelt', platform: github },
+  { way: 'form', kind: 'gekoppelt', platform: github },
+  { way: 'pull', kind: 'mit Schrägstrich', platform: withSlash },
+  { way: 'form', kind: 'mit Schrägstrich', platform: withSlash },
+  { way: 'form', kind: 'lokal', platform: null }
+] as const)(
+  'schützt ein Zitat vor dem nächsten Abgleich, wenn $way erst den Verweis definiert ($kind)',
+  async ({ way, platform }) => {
     const quote = '- 2026-12-22 · kim · Von Hand ergänzt ([Link](' + github.url + '#issuecomment-120))'
     const excerpt =
       '## Übergaben\n\nFür später aufheben\n\n## [Kommentare auf GitHub]\n\n' + quote + '\n\nEnde des Auszugs'
     const description = 'Neu\n\n[Kommentare auf GitHub]: ' + github.url
-    const service = await open(excerpt)
+    const service = await open(excerpt, platform)
     await service[way](description)
     const before = await service.body()
     expect(before).toContain(quote)

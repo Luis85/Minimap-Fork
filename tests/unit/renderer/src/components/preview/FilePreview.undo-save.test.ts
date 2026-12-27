@@ -68,10 +68,10 @@ async function undoDuringWrite(autoSave: boolean) {
     if (exit === 'Fenster') return editing.confirmLeave('all')
     return tabs.closeTab(tab)
   }
-  async function showAgain() {
+  async function showAgain(receive = true) {
     await tabs.showTab(tab)
     await flushPromises()
-    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    if (receive) api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
     await flushPromises()
   }
   return { wrapper, editing, disk, finish, leave, api, behind, showAgain, pane }
@@ -215,3 +215,163 @@ it('behält nach abgelehntem Überschreiben die Rücknahme bis zur Meldung der f
   expect(wrapper.get('textarea').element.value).toBe('x')
   expect(editing.hasUnsaved()).toBe(true)
 })
+
+it('behält nach Tabwechsel und abgelehntem Überschreiben die Rücknahme vor der fremden Meldung', async () => {
+  const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(false)
+  await behind(false)
+  await showAgain()
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  await finish()
+  expect(editing.asking?.choices.map((choice) => choice.id)).toEqual(['overwrite', 'cancel'])
+  editing.asking!.resolve('cancel')
+  await flushPromises()
+  expect(editing.hasUnsaved()).toBe(true)
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe('x')
+  expect(editing.hasUnsaved()).toBe(true)
+  expect(wrapper.text()).toContain('außerhalb')
+  expect(disk.text).toBe('FREMD')
+})
+
+it('zeigt nach Überschreiben den geschriebenen Text trotz früherer fremder Meldung', async () => {
+  const { editing, wrapper, api, disk, pane, finish } = await undoDuringWrite(false)
+  await wrapper.get('textarea').setValue('EINS')
+  disk.text = 'FREMD'
+  disk.hash = 'h3'
+  await finish()
+  expect(editing.asking?.choices.map((choice) => choice.id)).toEqual(['overwrite', 'cancel'])
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  api.preview.save.mockImplementationOnce(async (request) => {
+    if (!request.overwrite) return { ok: false, reason: 'changed', message: 'Geändert' }
+    disk.text = request.text
+    disk.hash = 'h4'
+    return { ok: true, hash: disk.hash }
+  })
+  api.preview.show.mockClear()
+  editing.asking!.resolve('overwrite')
+  await flushPromises()
+  expect(disk.text).toBe('EINS')
+  expect(wrapper.get('textarea').element.value).toBe('EINS')
+  expect(api.preview.show).toHaveBeenCalledWith({ slot: pane, path })
+  api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+  await flushPromises()
+  expect(wrapper.get('textarea').element.value).toBe(disk.text)
+  expect(editing.hasUnsaved()).toBe(false)
+})
+
+it.each([true, false])(
+  'behält nach Abbruch die eigene Fassung vor der ersten fremden Meldung, Tabwechsel %s',
+  async (swap) => {
+    const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(false)
+    if (swap) {
+      await behind(false)
+      await showAgain()
+    }
+    disk.text = 'FREMD'
+    disk.hash = 'h3'
+    api.preview.show.mockClear()
+    await finish()
+    editing.asking!.resolve('cancel')
+    await flushPromises()
+    expect(editing.hasUnsaved()).toBe(true)
+    const keep = wrapper.findAll('p.banner button').find((button) => button.text() === 'Meine Fassung behalten')
+    expect(keep).toBeDefined()
+    await keep!.trigger('click')
+    await flushPromises()
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(api.preview.show).toHaveBeenCalledWith({ slot: pane, path })
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+    expect(wrapper.get('textarea').element.value).toBe('x')
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(disk.text).toBe('FREMD')
+    expect(api.preview.save).toHaveBeenCalledOnce()
+  }
+)
+
+it.each([
+  { reason: 'failed', switchTab: false },
+  { reason: 'failed', switchTab: true },
+  { reason: 'changed', switchTab: true }
+] as const)(
+  'schützt die Rücknahme bei gescheitertem Überschreiben ($reason, Tabwechsel $switchTab)',
+  async ({ reason, switchTab }) => {
+    const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(false)
+    await wrapper.get('textarea').setValue('EINS')
+    disk.text = 'FREMD'
+    disk.hash = 'fremd'
+    await finish()
+    const second = deferred<void>()
+    api.preview.save.mockImplementationOnce(async () => {
+      await second.promise
+      return { ok: false, reason, message: 'Nicht geschrieben' }
+    })
+    editing.asking!.resolve('overwrite')
+    await flushPromises()
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'EINS', expectedHash: 'h1', overwrite: true })
+    await wrapper.get('textarea').setValue('x')
+    if (switchTab) {
+      await behind(false)
+      await showAgain(false)
+    }
+    second.resolve()
+    await flushPromises()
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+    expect(wrapper.get('textarea').element.value).toBe('x')
+    expect(editing.hasUnsaved()).toBe(true)
+    expect(wrapper.get('.preview-name .dirty').text()).toBe('*')
+    expect(wrapper.text()).toContain('außerhalb')
+    expect(api.preview.save).toHaveBeenCalledTimes(2)
+  }
+)
+
+it.each(['DREI', 'FREMD'])(
+  'entscheidet nach einer im Nachlesen verstrichenen Frist erneut über die Automatik (%s)',
+  async (read) => {
+    const { editing, wrapper, api, disk, pane, behind, showAgain, finish } = await undoDuringWrite(true)
+    const second = deferred<void>()
+    api.preview.save.mockImplementationOnce(async (request) => {
+      await second.promise
+      disk.text = request.text
+      disk.hash = 'h3'
+      return { ok: true, hash: disk.hash }
+    })
+    await wrapper.get('textarea').setValue('DREI')
+    api.emit('app.commandRequested', 'save')
+    await flushPromises()
+    await behind(false)
+    await showAgain()
+    await wrapper.get('textarea').setValue('x')
+    await finish()
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'DREI', expectedHash: 'h2', overwrite: false })
+    api.emit('preview.update', { slot: pane, path, preview: text('EINS', 'h2') })
+    api.preview.show.mockClear()
+    second.resolve()
+    await flushPromises()
+    expect(api.preview.show).toHaveBeenCalledWith({ slot: pane, path })
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(api.preview.save).toHaveBeenCalledTimes(2)
+    if (read === 'FREMD') {
+      disk.text = read
+      disk.hash = 'fremd'
+    }
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+    expect(wrapper.get('textarea').element.value).toBe('x')
+    if (read === 'FREMD') {
+      expect(api.preview.save).toHaveBeenCalledTimes(2)
+      expect(disk.text).toBe('FREMD')
+      expect(editing.hasUnsaved()).toBe(true)
+      return
+    }
+    expect(api.preview.save).toHaveBeenCalledTimes(3)
+    expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'x', expectedHash: 'h3', overwrite: false })
+    expect(disk.text).toBe('x')
+    expect(editing.hasUnsaved()).toBe(false)
+  }
+)

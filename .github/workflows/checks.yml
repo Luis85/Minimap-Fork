@@ -12,7 +12,7 @@ name: Prüfungen
 #   mit Typprüfung und Unit-Tests: nachts, von Hand und im bereiten Pull Request, wenn sich die Abhängigkeiten ändern;
 #   nicht beim Push auf main.
 # - Probe „Entfernen“ (erweiterungen/22): je Kern-Erweiterung aus `corePlugins` ein Job, der sie in einer Wegwerf-Kopie
-#   herausnimmt und die drei Typprüfungen fährt (`npm run probe:remove -- <id>`); die Matrix liest „Probe-Liste“ mit
+#   herausnimmt und die Typprüfungen der drei Projekte fährt (`npm run probe:remove -- <id>`); die Matrix liest „Probe-Liste“ mit
 #   `plugin-removal.mjs --list` aus dem Quelltext, ohne npm ci. Nachts, von Hand und im bereiten Pull Request, wenn
 #   `umfang` `probe` meldet; nicht im Entwurf und nicht beim Push auf main.
 #   Die Probe läuft sichtbar mit, steht aber nicht in „CI grün“, bis alle IDs grün sind (Entscheidung 2026-12-19).

@@ -12,7 +12,7 @@ Keine, das Paket kann sofort beginnen.
 
 ## Umfang
 
-10 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+11 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Keine, das Paket kann sofort beginnen.
 | [workflows/91](../../workflows/issues/91-starts-je-tag-auch-fuer-ausloeser-durch-tickets.md) | „Starts je Tag“ gilt auch für Auslöser durch Tickets | nichts |
 | [agent-driven-interactions/84](../../agent-driven-interactions/issues/84-beispiel-eigene-seite-ohne-wirkung.md) | Das Beispiel für eigene Seiten, das Agenten kopieren sollen, meldet keine Auswahl | nichts |
 | [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) | Eine während des Sicherns zurückgenommene Änderung steht danach doch in der Datei | nichts |
+| [dateien/100](../../dateien/issues/100-vorschau-bleibt-nach-lesefehler-unlesbar.md) | Die Vorschau bleibt nach einem Lesefehler unlesbar | dateien/99 |
 | [workflow-board/92](../../workflow-board/issues/92-felder-in-mehrzeiligen-koepfen-falsch-geschrieben.md) | Eine Änderung am Board beschädigt den Kopf von Tickets und `spec.md`, wenn er mehrzeilige Werte oder Klammern enthält | nichts |
 
 Einige dieser Tickets tragen noch `needs-triage`. Startet der Nutzer das Paket, sind sie damit freigegeben.
@@ -44,7 +45,7 @@ Alle Branches heißen `pr-369/befunde-…`. Belege, offene Fragen und Konflikte 
 | `akten-rumpf-zahlen` | Halb fertig (native-pull-requests/36 und 37). Drei Regeltests sind rot, bis `akten-gesamt-3` hineingemergt ist. |
 | `agent-gruende-4` | Halb fertig, drei Punkte fehlen. |
 
-Nicht begonnen: dateien/99. dateien/98 gehört zu Paket 04. Prüfe jeden Branch selbst, bevor du ihn übernimmst.
+Die Leitung hat am 27.12.2026 dateien/100 für die Zeit nach dateien/99 ergänzt. dateien/98 gehört zu Paket 04. Prüfe jeden Branch selbst, bevor du ihn übernimmst.
 
 ## Auftrag
 

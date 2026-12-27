@@ -9,7 +9,9 @@
  * Interaktion und eine ausstehende Antwort lassen ihn warten. Eine Hand-Antwort und einen Abgleich „erledigt“ von
  * Hand nimmt `monitor.control` nicht an (`manualRelease`). Vor dem Abschluss liest der Ausführer die Freigabe erneut;
  * ohne Port gibt nichts frei. Endete die App zwischen Antwort und Fortsetzung, ist die Fortsetzung ungewiss
- * (`unknown`); der Abgleich hier liest dann die Entscheidung erneut, statt den Schritt zu wiederholen.
+ * (`unknown`); der Abgleich hier liest dann die Entscheidung erneut, statt den Schritt zu wiederholen. Steht die Ablehnung
+ * schon im Journal (`refused`), gilt sie, ohne noch einmal zu fragen: Der Schritt endet wie ohne Absturz als abgelehnt, nicht
+ * als gescheitert, und sein Fehlerweg (`onError`) läuft nicht.
  *
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
  * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
@@ -31,7 +33,7 @@ import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
 import type { Change } from '../runs/storage'
 import { usedElsewhere } from '../runs/used-answers'
-import { openPoint } from './open-point'
+import { hasEnded, openPoint } from './open-point'
 
 const RELEASED = 'released'
 const REFUSED = 'refused'
@@ -143,20 +145,26 @@ export function decisionExecutor(decisions: DecisionSource, journal: Runs['list'
   }
 }
 
+type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
+
+/** Ein ungeklärter Schritt, dessen Ablehnung schon im Journal steht. */
+const refusedBefore = (run: WorkflowRun, { status, invocationId }: Pending) =>
+  status === 'unknown' && issuingOf(run, invocationId)?.refused === true
+
 /**
  * Eine Hand-Antwort auf einen Entscheidungsschritt oder ein Abgleich „erledigt“ seiner Fortsetzung gäbe den Zweig
- * ohne Entscheidung frei; ein Abgleich „fehlgeschlagen“ bleibt erlaubt.
+ * ohne Entscheidung frei. Ein Abgleich „fehlgeschlagen“ bleibt erlaubt, außer der Lauf ist offen und die Ablehnung steht
+ * schon im Journal: Er nähme sonst den Fehlerweg, statt abgelehnt zu enden.
  */
 export function manualRelease(input: RunControl, runs: Pick<Runs, 'get'>) {
   if (input.kind === 'answer') return readDecisionQuestion(input.questionId) !== undefined
-  if (input.kind !== 'reconcile' || input.outcome !== 'completed') return false
+  if (input.kind !== 'reconcile') return false
   const read = runs.get(input.runId)
   if ('reason' in read) return false
   const pending = read.run.checkpoints.at(-1)?.state.pending.find((p) => p.invocationId === input.invocationId)
+  if (input.outcome === 'failed') return !!pending && !hasEnded(read.run) && refusedBefore(read.run, pending)
   return decisionWaitOf(read.run.definition.nodes.find((n) => n.id === pending?.nodeId)) !== undefined
 }
-
-type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
 
 /**
  * Was ein Aufruf des Laufs als Entscheidungsschritt fragt: wartend seine eigene Frage, ungewiss (nach einem Absturz
@@ -180,13 +188,21 @@ type Released = Extract<DecisionVerdict, { kind: 'released' }>
 
 type RefusalCause = Extract<DecisionVerdict, { kind: 'refused' }>['cause']
 
-/** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. `cause`: warum sie ablehnt. */
+/** Der ungeklärte Schritt ist abgelehnt, wie ihn seine Fortsetzung ohne Absturz abgelehnt hätte. */
+const rejection = ({ runId, revision, invocationId }: Pending) =>
+  ({ runId, revision, invocationId, kind: 'reject', settles: true }) as const
+
+/**
+ * Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. `cause`: warum sie ablehnt.
+ * Ungewiss und erst jetzt abgelaufen ist der Schritt gescheitert: Das ältere Journal sagt nicht, ob er freigegeben war.
+ */
 function stepFor(pending: Pending, cause?: RefusalCause) {
   const { runId, revision, invocationId, questionId } = pending
   const address = { runId, revision, invocationId }
   const expired = cause === 'expired' || undefined
   if (questionId && cause)
     return { ...address, kind: 'answer', questionId, answer: REFUSED, refused: true, expired } as const
+  if (cause && !expired) return rejection(pending)
   return questionId
     ? ({ ...address, kind: 'answer', questionId, answer: RELEASED } as const)
     : ({ ...address, kind: 'reconcile', outcome: cause ? 'failed' : 'completed' } as const)
@@ -262,8 +278,11 @@ export async function resumeDecisions(
   accept: ReturnType<typeof createDispatch>['accept'],
   owns: () => boolean
 ) {
-  const port = decisions()
   const last = openPoint(run)
+  const refused = last?.state.pending.find((pending) => refusedBefore(run, pending))
+  // Die Ablehnung steht fest, auch wenn die Frage gerade nicht zu lesen ist.
+  if (refused) return void accept(runs.apply(rejection(refused), run.checkpoints.length))
+  const port = decisions()
   if (!port || !last) return
   for (const pending of last.state.pending) {
     const gate = gateOf(run, pending)

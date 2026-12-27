@@ -258,13 +258,12 @@ function bodyFor(item: PullRequest, original?: RecordContent) {
   if (original && item.description === original.body && same(item.tickets, original.item.tickets)) return original.text
   const previous = original?.text ?? { description: '', rest: '' }
   const body = withDescription(previous, withTickets(item))
-  const pr = githubOf(item)
-  if (!pr || previous === body) return body
+  if (previous === body) return body
   return changeSections(body, (local) => {
     const before = recordLayout(local, previous)
     if (!before.sections.some((section) => section.unresolvedMirror)) return local
     const lines = local.split('\n')
-    protectQuotes(lines, before, recordLayout(local, body), MIRROR, { pr, stamps: mirrorStamps })
+    protectQuotes(lines, before, recordLayout(local, body), MIRROR, { stamps: mirrorStamps })
     return lines.join('\n')
   })
 }

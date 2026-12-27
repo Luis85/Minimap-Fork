@@ -327,7 +327,10 @@ async function statAt(path: string): Promise<EntryStat> {
   return {
     // `stat` folgt dem Verweis: Ein Verweis ist es hier nie.
     kind: kindOf(info) as EntryStat['kind'],
+    // Workflows speichern Kennung und Stand. Die Vorschau unterscheidet zusätzlich
+    // über die Erstellungszeit, ob eine gelöschte Datei ihre Nummer freigegeben hat.
     identity: `${dev}:${ino}`,
+    ...(info.isFile() && { generation: info.birthtimeNs.toString() }),
     modifiedAt: Number(mtimeNs / 1_000_000n),
     stamp: [dev, ino, mode, size, mtimeNs, ctimeNs].join(':'),
     executable: (mode & 0o111n) !== 0n,

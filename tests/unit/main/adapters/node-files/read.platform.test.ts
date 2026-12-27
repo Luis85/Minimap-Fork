@@ -1,5 +1,5 @@
 import { absolutePath, type AbsolutePath, entryPath } from '@src/shared/brands'
-import { mkdir, mkdtemp, realpath, rm, stat, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rename, rm, stat, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -156,6 +156,32 @@ describe('Lesen über den Datei-Port (architecture/37)', () => {
     expect(await files.stat(root, entryPath(''))).toMatchObject({ kind: 'folder' })
     expect(await files.stat(root, entryPath('fehlt'))).toEqual({ reason: 'missing' })
     expect(await files.stat(root, entryPath('../x'))).toEqual({ reason: 'outside' })
+  })
+
+  it('behält die gespeicherte Kennung und den Stand der Datei für Workflow-Auslöser und Warteknoten bei', async () => {
+    await writeFile(at('ablauf.md'), 'Plan')
+    const { dev, ino, mode, size, mtimeNs, ctimeNs } = await stat(at('ablauf.md'), { bigint: true })
+    const entry = await files.stat(root, entryPath('ablauf.md'))
+    expect(entry).toMatchObject({
+      identity: `${dev}:${ino}`,
+      stamp: [dev, ino, mode, size, mtimeNs, ctimeNs].join(':')
+    })
+  })
+
+  it('behält beim Umbenennen die Dateikennung und vergibt sie nach dem Löschen nicht erneut', async () => {
+    const identity = async (name: string) => {
+      const entry = await files.stat(root, entryPath(name))
+      if ('reason' in entry) throw new Error(entry.reason)
+      return JSON.stringify([entry.identity, entry.generation])
+    }
+    await writeFile(at('vorher.md'), 'Vorher')
+    const before = await identity('vorher.md')
+    await rename(at('vorher.md'), at('nachher.md'))
+    expect(await identity('nachher.md')).toBe(before)
+    // Auf manchen Dateisystemen bekommt der nächste Eintrag sofort dieselbe Inode-Nummer.
+    await rm(at('nachher.md'))
+    await writeFile(at('fremd.md'), 'Andere Datei')
+    expect(await identity('fremd.md')).not.toBe(before)
   })
 
   it('löscht mit `recursive` einen Ordner und folgt Verweisen darin nicht (architecture/54)', async () => {
