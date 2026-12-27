@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { callerScope, createAgentApiGate } from '@src/main/agent-api'
@@ -86,7 +87,7 @@ it('bestimmt die Umgebung aus der Session, ohne Ordner zu öffnen oder Zugriffe 
 
 it('prüft beim Zustellen erneut, auch nach einer wartenden Zielauflösung', async () => {
   const { connect, delay, revoke, run } = setup()
-  const pending = Promise.withResolvers<void>()
+  const pending = deferred<void>()
   delay(pending.promise)
   const answer = connect().call('sessions.answer', { session: 's' })
   await Promise.resolve()
