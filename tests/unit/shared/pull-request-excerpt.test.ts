@@ -23,6 +23,19 @@ it('hält eine Zeile des Inhalts nicht für den Namen der Datei', () => {
   expect(quotedLines(quote(diff, '-TOKEN=ZWEI'))).toMatchObject({ path: 'config/app.txt', former: '.env' })
 })
 
+it('nennt die Datei auch, wenn die Auswahl mit der ersten Zeile `@@` beginnt', () => {
+  expect(quotedLines(quote(added + moved, '@@ -1 +1 @@\n-TOKEN=ALT'))).toMatchObject({
+    path: 'config/app.txt',
+    former: '.env'
+  })
+})
+
+it('nennt keine Datei, wenn die Auswahl mitten in einem Dateinamen mit `@@` beginnt', () => {
+  const diff = 'diff --git a/x@@ y b/x@@ y\n--- a/x@@ y\n+++ b/x@@ y\n@@ -1 +1 @@\n-a\n+b\n'
+  const start = diff.indexOf('@@ y', diff.indexOf('+++ '))
+  expect(quotedLines(excerptAt(diff, start, start + 4))).toBeUndefined()
+})
+
 it('nennt keine Datei, wenn die Auswahl im Kopf beginnt oder der Diff eine Liste von GitHub ist', () => {
   expect(quotedLines(quote(added + moved, 'rename from'))).toBeUndefined()
   expect(quote('a.ts\n@@ -0,0 +1 @@\n+neu', '+neu')).toBe(' · 3\n+neu')

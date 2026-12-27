@@ -44,7 +44,7 @@ function build(
   if (setup.locked) return setup.lifecycle
   // Ab hier kennt jeder Port für Dateien den Datenordner der App (agenten-zugriff/65).
   const late = lateParts()
-  const parts = withDataFolder(given, setup.appFiles, () => late.get('settings').get('credentialFiles'))
+  const parts = withDataFolder(given, setup.appFiles, () => late.get('settings').credentialFiles())
   const start = { parts, shell, failure, headless, serve, late }
   const base = composeBase(start, setup)
   const core = composeProviderPhase(start, base)

@@ -139,6 +139,31 @@ describe('unlesbar', () => {
     expect(settings.standing().unreadable).not.toContainEqual({ key: 'credentialFiles' })
   })
 
+  it.each([
+    { known: { patterns: [], exceptions: [] }, patterns: [], exceptions: [] },
+    {
+      known: { patterns: ['*.geheim', '.env'], exceptions: ['a.pem', '*.pub'] },
+      patterns: ['*.geheim'],
+      exceptions: ['*.pub']
+    }
+  ])('lässt sie sich im Lauf nur vorübergehend nicht lesen, gilt mindestens die Vorgabe: %j', (row) => {
+    let isBusy = false
+    const settings = profile.start((data) => ({
+      ...data,
+      read: (...args) => (isBusy ? { ok: false, reason: 'io' } : data.read(...args))
+    }))
+    choose(settings, row.known)
+    expect(settings.credentialFiles()).toEqual(row.known)
+    isBusy = true
+    // Das Fenster zeigt weiter den bekannten Wert; gesperrt wird strenger.
+    expect(settings.get('credentialFiles')).toEqual(row.known)
+    const { patterns, exceptions } = settings.credentialFiles()
+    expect([...patterns].sort()).toEqual([...CREDENTIAL_FILES.patterns, ...row.patterns].sort())
+    expect(exceptions).toEqual(row.exceptions)
+    isBusy = false
+    expect(settings.credentialFiles()).toEqual(row.known)
+  })
+
   it('ohne Datei und mit einer kaputten alten `settings.json` gilt die Vorgabe, ohne Hinweis: Es gab nie eine Wahl', () => {
     profile.write('settings.json', '{')
     const settings = profile.start()

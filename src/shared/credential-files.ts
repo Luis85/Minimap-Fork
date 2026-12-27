@@ -32,6 +32,15 @@ export const credentialFilesDefault = (): { patterns: string[]; exceptions: stri
   exceptions: [...CREDENTIAL_FILES.exceptions]
 })
 
+/**
+ * Was gilt, solange sich die gespeicherte Liste nur vorübergehend nicht lesen lässt: Die zuletzt bekannte kann leer oder
+ * veraltet sein, darum zählen ihre Muster und die der Vorgabe, und Ausnahmen nur, wenn beide sie nennen.
+ */
+export const strictestWith = (known: CredentialFiles): CredentialFiles => ({
+  patterns: [...new Set([...known.patterns, ...CREDENTIAL_FILES.patterns])],
+  exceptions: CREDENTIAL_FILES.exceptions.filter((name) => known.exceptions.includes(name))
+})
+
 /** So lang darf ein Muster sein, und so viele hat jede der zwei Listen. */
 export const CREDENTIAL_PATTERN_MAX = 100
 export const CREDENTIAL_PATTERNS_MAX = 200

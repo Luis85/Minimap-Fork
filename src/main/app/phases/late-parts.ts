@@ -25,7 +25,7 @@ import type { studioRuntimes } from '../studio-parts'
 
 export interface LateParts {
   /** Die Regel des Datenordners fragt die Liste der Zugangsdaten; die Einstellungen entstehen aus den Teilen, die sie tragen. */
-  settings: Pick<OpenedSettings, 'get'>
+  settings: Pick<OpenedSettings, 'get' | 'credentialFiles'>
   sessionCommands: import('../../agent-api').SessionCommands
   /** Endpunkt und Einstellungen melden an die Fenster; die Fenster brauchen Sprache, Einstellungen und Tray. */
   windows: AppWindows

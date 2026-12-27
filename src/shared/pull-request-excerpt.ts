@@ -16,10 +16,15 @@ export function excerptAt(diff: string, start: number, end: number): string {
   const part = before.split(/^(?=diff --git )/m).at(-1) ?? ''
   const rows = part.startsWith('diff --git ') ? part.split('\n') : []
   const first = rows.findIndex((row) => row.startsWith('@@ '))
-  const named = (side: string) => rows.slice(0, Math.max(first, 0)).find((row) => row.startsWith(side))
+  // Beginnt die Auswahl mit dem ersten Abschnitt, ist der Kopf davor schon ganz; beginnt sie im Kopf, steht die Datei nicht fest.
+  const head = rows.slice(
+    0,
+    first === -1 && before.endsWith('\n') && diff.startsWith('@@ ', start) ? rows.length : Math.max(first, 0)
+  )
+  const named = (side: string) => head.find((row) => row.startsWith(side))
   const former = named('--- ')
-  const head = `${former === undefined ? '' : `${former}\n`}${named('+++ ') ?? ''} · ${before.split('\n').length}`
-  return `${head}\n${diff.slice(start, end)}`.slice(0, MAX_EXCERPT)
+  const names = `${former === undefined ? '' : `${former}\n`}${named('+++ ') ?? ''} · ${before.split('\n').length}`
+  return `${names}\n${diff.slice(start, end)}`.slice(0, MAX_EXCERPT)
 }
 
 /** Der Pfad hinter `a/` oder `b/`; `undefined` ohne diesen Vorsatz. */

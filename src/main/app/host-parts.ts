@@ -257,7 +257,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         localTools,
         foreign,
         promptText,
-        appFiles && dataFolderOf(appFiles, platform, realPlaces, settings && (() => settings().get('credentialFiles')))
+        appFiles && dataFolderOf(appFiles, platform, realPlaces, settings && (() => settings().credentialFiles()))
       )
       return {
         accounts,
