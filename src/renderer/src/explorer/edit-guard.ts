@@ -1,5 +1,3 @@
-import type { FilePreview } from '../../../shared/explorer'
-
 /** Eine bestätigte Entscheidung, deren Wirkung bis zum Wechsel warten kann. */
 export interface LeaveDecision {
   save?: () => Promise<boolean>
@@ -43,5 +41,5 @@ export interface WriteReceipt {
   failure: string
   historyFailed: boolean
   conflict: boolean
-  update: FilePreview | undefined
+  update: import('../../../shared/explorer').FilePreview | undefined
 }
