@@ -2,11 +2,19 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, mit 247 bis 251 (Feedback bis FB-054)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026 mit dem roten E2E-Teil von Schritt B, 254 bis 256 und 149 (Feedback bis FB-054)
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Push:** Schritt A ist bis auf E2E 2/2 grün. Dort scheiterte im vierten Lauf ein Fall zu 238, der im dritten und einzeln wiederholt bestand; der Teil läuft noch einmal. **Vermutet** (Weg zur Prüfung: der Fall bleibt nach Schritt B stabil): „Mehr zum Chat“ wurde geöffnet, bevor nach dem Neustart das Projekt offen war, und las danach nicht nach. Das Nachlesen ist gebaut, mit Test, und steckt in Schritt B. Die Testgruppen gegen B und C sind örtlich grün.
+**Push:** Schritt A ist grün. Schritt B war in E2E 2/2 rot, wie du es belegt hast: nur die alte Überschrift im Test. Berichtigt in B und C, die Seite selbst blieb unverändert.
+- **Job 18 örtlich:** Die Fälle selbst brauchen die gebaute App und passen nicht in den Speicher. Ich habe ihre Handy-Schritte mit der gebauten Seite von B und von C im Browser nachgestellt, mit denselben Namen: koppeln, Chats, Eingabefeld erst mit dem Recht, Auftrag und zweite Nachricht ohne Sprung, „Mehr zum Chat“ mit Öffnen und Lösen bei 390 und 320 px, fremde Session fortsetzen, Berichte, nicht geöffnete Projekte. Alles bestanden.
+- **Offen, prüft nur die CI:** der Clickdummy im Rahmen, „Neu laden“ nach einem Update und alles, was am Rechner geschieht.
+- **„Alle Projekte“ über die Leiste:** Stand aus 208, dort als Annahme von Feedback vermerkt („bleibt als Eintrag auf der Auswahlseite“). Im Umbau habe ich ihn nicht entfernt, weil kein Ticket es verlangt. Soll er weg, braucht es eine Entscheidung, was die Leiste zeigt, bevor ein Projekt gewählt ist.
+- **Danach:** Bei grünem B warte ich bis zu 20 Minuten, bis die App es hat, dann kommt C (mit 247 und 149).
+
+**Neustart nötig für 149:** Der Update-Dienst liest seinen neuen Code erst nach der nächsten Anmeldung oder einem Neustart des Dienstes. Der beendet die App kurz, darum macht ihn der Nutzer.
+
+**251** ist örtlich fertig, mit Test je kritischem Kriterium, und wartet auf seinen eigenen Push nach C.
 
 **Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
 
@@ -39,7 +47,7 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 **Beantwortet am 27.12.2026, 10:00 Uhr: Weg 3, den Rest prüft die CI.** Die Behebung für #372 (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** nichts Neues, die Reihenfolge ist bis 137 örtlich gebaut. Es fehlen die Pushes B und C. 135, 136 und 137 sind örtlich fertig, die Typen ihrer Komponenten sind geprüft und fehlerfrei.
+**In Arbeit:** der Server in #384. Schritt B ist dort zusammengeführt, Tests und Regeln sind grün. Ein gesendetes Bild aus dem Verlauf ist am Server lesbar, die Suche nach Einträgen aus Minimap bleibt dort gesperrt, weil sie in der Liste je Gerät fehlt. Es fehlt der verständliche Satz am Handy für Gesperrtes.
 
 **137, eigene Elemente:** Antwort gelesen, sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
 

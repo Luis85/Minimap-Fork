@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 11:14 Uhr (`an-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 11:46 Uhr (`an-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -64,9 +64,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (freigegeben, vor 249) |
 | FB-055 | 27.12.2026 | Verbesserung | Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy | Idee | remote-control/252 | übergeben (freigegeben, nach 248) |
 | FB-056 | 27.12.2026 | Verbesserung | Agent schreibt gezielt einer anderen Session | Idee | remote-control/253 | übergeben (freigegeben, nach 252) |
-| FB-057 | 27.12.2026 | Verbesserung | Bericht auch am Ende der Nachricht erreichbar, Karte am Anfang bleibt | stört | remote-control/254 | übergeben (freigegeben, mit 255 nach 251; danach vom Nutzer berichtigt) |
+| FB-057 | 27.12.2026 | Verbesserung | Bericht auch am Ende der Nachricht erreichbar, Karte am Anfang bleibt | stört | remote-control/254 | übergeben (freigegeben in der berichtigten Fassung, mit 255 nach 251) |
 | FB-058 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ listet dauerhaft, was der Agent erstellt hat | stört | remote-control/255 | übergeben (freigegeben, mit 254 nach 251) |
-| FB-059 | 27.12.2026 | Verbesserung | Speicherfrist für erstellte Berichte und Seiten einstellbar | stört | remote-control/256 | übergeben (wartet auf Einordnung) |
+| FB-059 | 27.12.2026 | Verbesserung | Speicherfrist für erstellte Berichte und Seiten einstellbar | stört | remote-control/256 | übergeben (freigegeben, nach 254 und 255) |
+| FB-060 | 27.12.2026 | Bug | „Token ein“ lässt bei Claude den Zwischenspeicher weg, 954 statt vieler Millionen | stört | remote-control/257 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -85,8 +86,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-057, wichtig vor dem Bau:** Der Nutzer hat 254 berichtigt. Die große Karte bleibt, das Zeichen am Ende kommt nur dazu. Das Ticket ist angepasst; bitte an die Umsetzung weitergeben.
-- **FB-059:** 256 macht die Frist von 30 Tagen einstellbar, Voreinstellung wie in 255. Direkt nach 254 und 255, oder mit den Einstellungen in 136?
+- **FB-060:** 257 ist belegt und nachgerechnet. Mit jedem Auftrag gehen weitere Werte verloren, weil das gespeicherte Ereignis kein Feld dafür hat. Kann wenigstens das Speichern früh kommen, etwa mit 251?
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
