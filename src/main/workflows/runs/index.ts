@@ -17,7 +17,8 @@ import {
   intercepted,
   type WorkflowRun,
   type WorkflowCheckpoint,
-  type HoldReason
+  type HoldReason,
+  type UsedAnswer
 } from '../../../shared/workflows/journal'
 import type { Intervention } from '../../../shared/workflows/intercept'
 import type { RunHalt } from '../../../shared/workflows/halt'
@@ -33,12 +34,21 @@ interface Options {
   /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
   events?: Pick<EventSink, 'publish'> | undefined
 }
-/** Ein Ereignis der Ausführung; ein gescheiterter Auftrag nennt fürs Journal vielleicht den Grund. */
-type Applied = EngineEvent & { blockedBy?: HoldReason | undefined }
+/**
+ * Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns, der Antwort, die den Schritt freigab, oder dem
+ * Vermerk, dass die Entscheidung ihn nicht freigab, etwa nach ihrer Frist (`expired`).
+ */
+type Applied = EngineEvent & {
+  blockedBy?: HoldReason | undefined
+  usedAnswer?: UsedAnswer | undefined
+  refused?: true | undefined
+  expired?: true | undefined
+}
 type Step =
   | Applied
   | { kind: 'pause'; halt: RunHalt }
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
+  | { kind: 'ask'; invocationId: number; questionId: string }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
 type Origin = Pick<
   WorkflowRun,
@@ -111,6 +121,9 @@ function record(
     at,
     kind: step.kind,
     blockedBy: 'blockedBy' in step ? step.blockedBy : undefined,
+    usedAnswer: 'usedAnswer' in step ? step.usedAnswer : undefined,
+    refused: 'refused' in step ? step.refused : undefined,
+    expired: 'expired' in step ? step.expired : undefined,
     halt: 'halt' in step ? step.halt : undefined,
     ...(interventions.length ? { interventions } : {}),
     state,
@@ -372,6 +385,18 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
   }
 
+  /** Ersetzt die Frage eines wartenden Auftrags: Die bisherige Antwort zählt für diesen Lauf nicht (E322). */
+  function askAgain(runId: string, expected: number, invocationId: number, questionId: string): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    const state = structuredClone(last.state)
+    const pending = state.pending.find((p) => p.invocationId === invocationId)
+    if (pending?.status !== 'waiting') return { reason: 'stale' }
+    pending.questionId = questionId
+    const step: Step = { kind: 'ask', invocationId, questionId }
+    return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
+  }
+
   function block(
     runId: string,
     expected: number,
@@ -407,6 +432,7 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     hold: block,
     halt,
     needHuman,
+    askAgain,
     apply,
     recover,
     restart,

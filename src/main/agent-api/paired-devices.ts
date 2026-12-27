@@ -64,6 +64,9 @@ interface DeviceParts {
   changes: { on(listener: () => void): Disposable; emit(): void }
 }
 
+/** So lange wartet der Ablauf einer Kopplung höchstens an einem Stück: Im Ruhezustand steht der Zeitgeber still. */
+const EXPIRY_CHECK_MS = 60_000
+
 const ok = { ok: true } as const
 const hashOf = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest()
 const without = (devices: readonly StoredDevice[], id: string) => devices.filter((device) => device.id !== id)
@@ -120,6 +123,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   let hadEntries = false
   /** Jedes Gerät, das in diesem Lauf galt oder etwas verlor; seine Zeile steht im Journal. */
   const known = new Set<string>()
+  let expiry: ReturnType<typeof setTimeout> | undefined
   const inOrder = createSerially()
 
   // Auch ohne Weckruf, etwa nach dem Ruhezustand: Ein einmal beobachteter
@@ -146,7 +150,23 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   function apply(next: readonly StoredDevice[]): void {
     devices = next
     for (const { id } of next) known.add(id)
-    if (!expire()) changes.emit()
+    if (expire()) return
+    awaitExpiry()
+    changes.emit()
+  }
+
+  /** Meldet auch den Ablauf einer Kopplung; spätestens nach `EXPIRY_CHECK_MS` rechnet er neu, falls der Rechner schlief. */
+  function awaitExpiry(): void {
+    clearTimeout(expiry)
+    const next = Math.min(...devices.map(({ until }) => until))
+    if (next === Infinity) return
+    expiry = setTimeout(
+      () => {
+        if (!expire()) awaitExpiry()
+      },
+      Math.min(next - now(), EXPIRY_CHECK_MS)
+    )
+    expiry.unref()
   }
 
   /**
