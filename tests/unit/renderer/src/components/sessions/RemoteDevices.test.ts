@@ -1,5 +1,6 @@
-import { mount } from '@vue/test-utils'
-import { afterEach, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import RemoteDevices from '@src/renderer/src/components/sessions/RemoteDevices.vue'
 
@@ -8,7 +9,7 @@ afterEach(() => setLanguage('de'))
 it('vergibt „Sessions starten“ getrennt vom Recht für Freigaben', async () => {
   const id = crypto.randomUUID()
   const phone = { id, name: 'iPhone', until: 0, control: true, start: false }
-  const wrapper = mount(RemoteDevices, {
+  const { wrapper } = mountWithApp(RemoteDevices, {
     props: { stock: { devices: [phone] }, pending: false, sharing: true }
   })
   const start = wrapper.findAll('label').find((label) => label.text() === 'Sessions starten erlauben')!
@@ -20,7 +21,7 @@ it('vergibt „Sessions starten“ getrennt vom Recht für Freigaben', async () 
 it('zeigt ein Recht erst als gegeben, wenn der Rechner es meldet', async () => {
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until: 0, control: false, start: false }
   const stock = { devices: [phone] }
-  const wrapper = mount(RemoteDevices, { props: { stock, pending: false, sharing: true } })
+  const { wrapper } = mountWithApp(RemoteDevices, { props: { stock, pending: false, sharing: true } })
   const control = wrapper.get<HTMLInputElement>('.device input')
   await control.setValue(true)
   expect(wrapper.emitted('change')).toEqual([[{ device: phone.id, control: true }]])
@@ -34,11 +35,69 @@ it('nennt das Ablaufdatum in der Sprache der App', () => {
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until, control: false, start: false }
   const stock = { devices: [phone] }
   const expiry = (language: 'de' | 'en') => {
-    setLanguage(language)
-    return mount(RemoteDevices, { props: { stock, pending: false, sharing: true } })
-      .get('.device small')
+    return mountWithApp(RemoteDevices, { language, props: { stock, pending: false, sharing: true } })
+      .wrapper.get('.device small')
       .text()
   }
   expect(expiry('de')).toBe('Gültig bis 25.3.2027')
   expect(expiry('en')).toContain('3/25/2027')
+})
+
+it('trennt je Gerät das letzte Lesen von der letzten Aktion, auch bei ausgeschalteter Freigabe', async () => {
+  const phone = { id: crypto.randomUUID(), name: 'Telefon', until: 0, control: false, start: false }
+  const tablet = { ...phone, id: crypto.randomUUID(), name: 'Tablet' }
+  const seen = new Date(2027, 2, 25, 16, 20).getTime()
+  const acted = new Date(2027, 2, 25, 9, 15).getTime()
+  const deviceActivity = vi.fn(async ({ id }: { id: string }) => ({
+    ok: true as const,
+    value: id === phone.id ? { seen } : { seen, acted }
+  }))
+  const { wrapper } = mountWithApp(RemoteDevices, {
+    props: { stock: { devices: [phone, tablet] }, pending: false, sharing: false },
+    api: { native: { deviceActivity } }
+  })
+  await flushPromises()
+  expect(deviceActivity).toHaveBeenCalledWith({ id: phone.id })
+  expect(deviceActivity).toHaveBeenCalledWith({ id: tablet.id })
+  const first = wrapper.get('.device:first-of-type dl')
+  const second = wrapper.get('.device:last-of-type dl')
+  expect(first.findAll('dt').map((label) => label.text())).toEqual(['Zuletzt gesehen', 'Letzte Aktion'])
+  expect(first.get('dd').text()).toContain('25.03.2027, 16:20')
+  expect(first.get('dd:last-child').text()).toBe('Noch nie')
+  expect(second.get('dd:last-child').text()).toContain('25.03.2027, 09:15')
+  setLanguage('en')
+  await flushPromises()
+  expect(first.get('dt').text()).toBe('Last seen')
+  expect(first.get('dd').text()).toContain('Mar 25, 2027')
+  expect(first.get('dd:last-child').text()).toBe('Never')
+  expect(second.text()).toContain('Last action')
+})
+
+it('unterscheidet Lesefehler von fehlender Aktivität und aktualisiert im Minutentakt bis zum Entzug', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  try {
+    const phone = { id: crypto.randomUUID(), name: 'Telefon', until: 0, control: false, start: false }
+    const deviceActivity = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ reason: 'unavailable' })
+      .mockResolvedValue({ ok: true, value: {} })
+    const { wrapper } = mountWithApp(RemoteDevices, {
+      props: { stock: { devices: [phone] }, pending: false, sharing: true },
+      api: { native: { deviceActivity } }
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Aktivität nicht verfügbar')
+    await wrapper.setProps({ stock: { devices: [{ ...phone }] } })
+    expect(deviceActivity).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(wrapper.text()).toContain('Aktivität nicht verfügbar')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(wrapper.findAll('dd').map((row) => row.text())).toEqual(['Noch nie', 'Noch nie'])
+    await wrapper.setProps({ stock: { devices: [] } })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(deviceActivity).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.useRealTimers()
+  }
 })
