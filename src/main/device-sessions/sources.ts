@@ -85,7 +85,7 @@ export interface RemoteSources {
   host?: RemoteControl | undefined
   /** Fehlen sie, lässt sich nichts freigeben. */
   dataFolder?: Pick<import('../ports/data-folder').DataFolder, 'closed'> | undefined
-  deviceGate?: import('../agent-api').AgentApiGate['forDevice'] | undefined
+  deviceGate?: import('../ports/device-gate').DeviceGate | undefined
   devices?: RemoteDeviceStock | undefined
   /** Fehlt es, lässt sich nichts freigeben. */
   certificate?: RemoteCertificateStock | undefined

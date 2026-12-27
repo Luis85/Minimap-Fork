@@ -1,12 +1,10 @@
 /** Die HTTPS-Antwort nimmt den ersten Stand des Stroms, die Ereignisadresse folgt seinen Änderungen. */
 import * as v from 'valibot'
 import { remoteRefused, remoteView, type RemoteAction, type RemoteReceipt } from '../../shared/remote'
-import type { AgentApiGate } from './gate'
+import type { DeviceConnection } from '../ports/device-gate'
 import type { Disposable } from '../ports/disposable'
 
-type Connection = ReturnType<AgentApiGate['forDevice']>
-
-export function terminalClient(gate: Connection | undefined, id: string, authorized: () => boolean) {
+export function terminalClient(gate: DeviceConnection | undefined, id: string, authorized: () => boolean) {
   async function input(fields: object): Promise<RemoteReceipt> {
     if (!gate || !authorized()) return { reason: 'gone' }
     const result = await gate.call('remote.input', { session: id, ...fields })

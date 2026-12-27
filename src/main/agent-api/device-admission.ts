@@ -8,19 +8,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { PairedDevices } from '../ports/remote-control'
 
-export interface DeviceTargets {
-  pulls?: Pick<import('../ports/device-pulls').DevicePulls, 'list' | 'inspect'>
-  sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
-  isTerminal?: (id: string) => boolean
-  projects?: () =>
-    | import('../../shared/remote').RemoteProject[]
-    | Promise<import('../../shared/remote').RemoteProject[]>
-  allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
-  terminal?: import('../ports/device-terminal').DeviceTerminal
-  session(id: string): AbsolutePath | undefined
-  project(id: string): AbsolutePath | undefined
-  hasWindow(root: AbsolutePath): boolean
-}
+import type { DeviceTargets } from '../ports/device-gate'
 
 export type Admission =
   | {

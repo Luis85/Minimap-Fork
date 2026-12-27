@@ -21,7 +21,7 @@ import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { sessionClient } from '../agent-api'
-import type { AgentApiGate } from '../agent-api'
+import type { DeviceConnection } from '../ports/device-gate'
 import { terminalClient } from '../agent-api'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
@@ -111,7 +111,7 @@ export function directory(
   })
   const backend = connected()
   return sessionClient(undefined, backend, kind)
-  function connected(connection?: ReturnType<AgentApiGate['forDevice']>): RemoteChat {
+  function connected(connection?: DeviceConnection): RemoteChat {
     /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
     function select(id: string, authorized = () => true) {
       const target = targetOf(id)
