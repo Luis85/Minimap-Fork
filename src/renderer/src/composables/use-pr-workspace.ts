@@ -8,9 +8,10 @@ export function usePrWorkspace() {
   const contexts = useWorkContextsStore()
   const listing = computed(() => !store.id && !store.creating)
   async function refresh() {
-    const selected = store.id
+    const here = store.staysHere()
+    const { selection } = store
     await store.load()
-    if (selected === store.id && store.selected && !store.creating) void store.inspect()
+    if (here() && selection === store.selection && store.selected && !store.creating) void store.inspect()
   }
   onMounted(() => {
     if (!contexts.loaded) void contexts.load()
@@ -23,8 +24,10 @@ export function usePrWorkspace() {
     }
   )
   async function created(id: string) {
+    const here = store.staysHere()
+    const { selection } = store
     await store.load()
-    store.open(id)
+    if (here() && selection === store.selection) store.open(id)
   }
   const listScroll = computed({
     get: () => store.scroll,

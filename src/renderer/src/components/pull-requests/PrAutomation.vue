@@ -40,39 +40,46 @@ const wordOf = (run: AutopilotRunView) =>
     : runWord(t.value.status, run)
 let generation = 0
 watch(
-  () => props.pr.id,
+  [() => props.pr.id, () => store.selection],
   () => {
     generation++
     plan.value = undefined
     result.value = undefined
     busy.value = false
-  }
+  },
+  { flush: 'sync' }
 )
-async function preview() {
+function begin() {
+  const here = store.staysHere()
+  const { selection } = store
   const key = ++generation
+  return () => here() && selection === store.selection && key === generation
+}
+async function preview() {
+  const current = begin()
   busy.value = true
   result.value = undefined
   plan.value = undefined
   try {
     const reply = await pilot.previewPullRequest(props.pr.id)
-    if (key === generation) plan.value = reply
+    if (current()) plan.value = reply
   } catch {
-    if (key === generation) plan.value = { reason: 'unavailable' }
+    if (current()) plan.value = { reason: 'unavailable' }
   } finally {
-    if (key === generation) busy.value = false
+    if (current()) busy.value = false
   }
 }
 
-async function refresh(id: string, reply: PrOutcome) {
+async function refresh(id: string, reply: PrOutcome, current: () => boolean) {
   if ('reason' in reply || !reply.started.length) return
   await store.load()
-  if (props.pr.stage !== 'in-development' && store.selected?.id === id) {
+  if (current() && props.pr.stage !== 'in-development' && store.selected?.id === id) {
     await change({ kind: 'stage', id, stage: 'in-development' })
   }
 }
 async function start(batch: PrBatch) {
   if (busy.value || props.pr.id !== batch.binding.id) return
-  const key = ++generation
+  const current = begin()
   busy.value = true
   try {
     if (!options.value) return
@@ -81,13 +88,13 @@ async function start(batch: PrBatch) {
       binding: { ...batch.binding },
       optionsRevision: options.value.revision
     })
-    if (key !== generation) return
+    if (!current()) return
     result.value = reply
-    await refresh(batch.binding.id, reply)
+    await refresh(batch.binding.id, reply, current)
   } catch {
-    if (key === generation) result.value = { reason: 'unavailable' }
+    if (current()) result.value = { reason: 'unavailable' }
   } finally {
-    if (key === generation) {
+    if (current()) {
       plan.value = undefined
       busy.value = false
     }
@@ -109,7 +116,7 @@ const notices = computed(() => {
   <section>
     <h3>{{ t.autopilot.name }}</h3>
     <PrOptionsEditor
-      :key="pr.id + pr.contextId"
+      :key="store.selection + ':' + pr.id + pr.contextId"
       :pr="pr"
       :busy="busy"
       @updated="updated"
