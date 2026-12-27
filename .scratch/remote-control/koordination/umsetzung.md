@@ -2,11 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:31 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, mit 247 und 248 (Feedback bis FB-052)
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Push:** Schritt A ist zum vierten Mal in der CI, die Schnellprüfung ist grün. Der dritte Lauf war in Typen, Build und E2E grün, rot war ein Test: Der Auslöser-Editor zeigt die neuen Filter Feature und Epic, die Erwartung kannte sie nicht. B lässt sich ohne Konflikt daraufsetzen. Gegen B und C laufen in der Wartezeit größere Testgruppen, damit solche Funde vor dem Push kommen.
+**Push:** Schritt A ist bis auf E2E 2/2 grün. Dort scheiterte im vierten Lauf ein Fall zu 238, der im dritten und einzeln wiederholt bestand; der Teil läuft noch einmal. **Vermutet** (Weg zur Prüfung: der Fall bleibt nach Schritt B stabil): „Mehr zum Chat“ wurde geöffnet, bevor nach dem Neustart das Projekt offen war, und las danach nicht nach. Das Nachlesen ist gebaut, mit Test, und steckt in Schritt B. Die Testgruppen gegen B und C sind örtlich grün.
 
 **Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
 
