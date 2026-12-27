@@ -1,7 +1,12 @@
+/** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
+import { withViews } from '@src/main/agent-api/device-views'
+import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
+import { turnHandlers } from '@src/main/agent-api/sessions/turns'
+import { sessionsGet, sessionsList, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
+import { sessionsSend, sessionsTimeline } from '@src/shared/agent-api/operations/native-turns'
 import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
-/** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
 import { vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
@@ -68,10 +73,26 @@ export function nativeComputer({
   )
   const windows = [a, b, other]
   const stock = deviceStock()
+  const operations = [
+    remoteScreen,
+    remoteInput,
+    remoteProjects,
+    sessionsList,
+    sessionsWatch,
+    sessionsGet,
+    sessionsRead,
+    sessionsTimeline,
+    sessionsSend
+  ] as const
+  const handlers = withViews<typeof operations, typeof deviceSessionOperations>(
+    { ...remoteTerminalHandlers(), ...projectHandlers(), ...sessionHandlers(), ...turnHandlers() },
+    deviceSessionOperations,
+    deviceSessionHandlers
+  )
   const gate = createAgentApiGate({
     devices: stock.devices,
-    operations: [remoteScreen, remoteInput, remoteProjects, ...deviceSessionOperations] as const,
-    handlers: { ...remoteTerminalHandlers(), ...projectHandlers(), ...deviceSessionHandlers },
+    operations,
+    handlers,
     access: {
       peek: () => {
         throw new Error('Kein Halter')
@@ -82,9 +103,10 @@ export function nativeComputer({
       }
     }
   })
+  const deviceGate = vi.fn(gate.forDevice)
   const sources: RemoteSources & { admin: () => DeviceAdmin } = {
     devices: stock.devices,
-    deviceGate: gate.forDevice,
+    deviceGate,
     certificate: stock.certificate,
     admin: () => stock.admin,
     clock,
@@ -122,5 +144,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate }
 }
