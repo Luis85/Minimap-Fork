@@ -51,3 +51,4 @@ Agenten ohne eigenes Bild bekommen eines aus Anfangsbuchstabe und einer festen F
 - 27.12.2026, Feedback: Annahme: „Session Agent“ ist der Agent mit seiner Rolle, nicht der Anbieter wie Claude oder Codex.
 - 27.12.2026, Feedback: Passt zu 281, beide ändern dieselbe Zeile. Dieses Ticket ist kleiner und hängt nicht von der Geste ab.
 - 27.12.2026, Projektleitung: Angenommen. Der Nutzer ist gefragt, ob das Bild sofort kommen soll, obwohl bis 268 überall dasselbe steht, oder zusammen mit 268.
+- 27.12.2026, Entscheidung des Nutzers: Das Bild kommt erst zusammen mit der Agentenwahl (268).

@@ -55,3 +55,7 @@ Die Kapsel schließt sich mit der Tastatur in einer Bewegung. Der Platzhalter is
 
 - 27.12.2026, Feedback: Naheliegend wäre, die Textzeile beim Schließen nur gleiten zu lassen, wenn noch Text darin steht, und den Platzhalter sonst am Endplatz einzublenden. Das ist ein Vorschlag; die Messung entscheidet.
 - 27.12.2026, Projektleitung: Freigegeben, mit 274 und 275, nach 153. Erst messen, dann korrigieren; zeigt der Browser den Sprung nicht, bitte in `umsetzung.md` melden, dann frage ich den Nutzer nach einer Probe.
+- 27.12.2026, Umsetzung: Nachgestellt in Chromium und WebKit bei 390 und 320 Pixel, je Bild gemessen. Vorher lag der Platzhalter in den ersten 10 bis 11 Bildern (rund 150 ms) bis zu 44 Pixel neben seinem Platz.
+  - **Zweite Ursache, erst durch die Messung gefunden:** Das Feld ging beim Senden zu, für ein bis drei Millisekunden wieder auf und noch einmal zu, weil der Text erst nach dem Ende des Sendens aus dem Entwurf fiel. Die zweite Bewegung maß mitten in der ersten; die Höhe blieb deshalb bei 100 Pixel stehen (mehrzeilig 172 und 220) und sprang am Ende auf 56.
+  - Jetzt schließt sich das Feld in einer Bewegung, der Platzhalter erscheint an seinem Platz und wird weich eingeblendet. Gemessen: 0 Pixel daneben, kurz und mehrzeilig, mit Anhang und nach der ersten Nachricht eines neuen Chats; Wechsel des Wortlauts nach 60, 150 und 450 ms. Fällt er in die Bewegung, läuft nur sie weiter (0,4 bis 0,6 Pixel je Bild).
+  - Auch ein Tipp neben das leere Feld blendet den Platzhalter jetzt ein, statt ihn gleiten zu lassen.

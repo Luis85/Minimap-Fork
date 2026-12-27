@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-091 · Verwandt: 134, 231 (Gestaltung des Felds), 267, 268 (Agentenwahl), 269 (Session wählen), 270, 277, 284 (Ort entfällt)
 
@@ -53,3 +53,4 @@ Der Nutzer zum Eingabefeld außerhalb eines Chats: „der sessionlose composer w
 - 27.12.2026, Feedback: Ausgenommen sind Knöpfe, die eine Aktion benennen müssen, etwa „Abzweigen“ statt „Senden“: Dort ist das Wort der aktive Zustand.
 - 27.12.2026, Projektleitung: Angenommen. Den Entwurf mache ich selbst und zeige darin beide Lesarten von „aktiv“; Freigabe nach der Wahl des Nutzers.
 - 27.12.2026, Projektleitung: Der Entwurf liegt unter `prototype/eingabefeld-symbole/index.html` und dem Nutzer vor. Ergebnis der Messung bei 390 und 320 px: Mehrere Wörter nebeneinander passen nicht. In Fassung a steht ein Wort darum nur, wenn es ganz passt, Berechtigung zuerst; sonst bleibt das hervorgehobene Symbol.
+- 27.12.2026, Entscheidung des Nutzers: **Fassung a.** Ein Wort steht nur an dem, was von der Vorgabe abweicht. Passt es nicht ganz, bleibt das hervorgehobene Symbol. Freigegeben, direkt nach 284.
