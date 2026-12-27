@@ -3,7 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteAction } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openMenu, pairedPage, settle, way } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -28,13 +28,13 @@ const last = () => computer.sent.at(-1)?.body as RemoteAction
 async function dock(): Promise<VueWrapper> {
   const page = await pairedPage()
   await open(page)
-  await page.get('.meter').trigger('click')
+  await openMenu(page)
   return page
 }
 
 it('schaltet das Wecken mit Datei und Nachricht ein', async () => {
   const page = await dock()
-  await click(page, 'Bei Änderung wecken')
+  await way(page, 'Bei Änderung')!.trigger('click')
   expect(button(page, 'Wecken').attributes('disabled')).toBeDefined()
   await page.get('.dock input').setValue(wake.file)
   await page.get('.dock textarea').setValue(wake.text)
@@ -48,7 +48,7 @@ it('zeigt als Wort, dass der Chat geweckt wird, und schaltet es dort aus', async
   Object.assign(computer.views.get('chat')!, { wake })
   const page = await dock()
   expect(page.text()).toContain('Wird geweckt')
-  await click(page, 'Bei Änderung wecken')
+  await way(page, 'Bei Änderung')!.trigger('click')
   expect(page.get<HTMLInputElement>('.dock input').element.value).toBe(wake.file)
   await click(page, 'Nicht mehr wecken')
   await settle()
@@ -60,14 +60,14 @@ it('sagt, dass das Wecken angehalten ist und warum', async () => {
   Object.assign(computer.views.get('chat')!, { wake: { ...wake, halted: 'limit' } })
   const page = await dock()
   expect(page.text()).toContain('Wecken angehalten')
-  await click(page, 'Bei Änderung wecken')
+  await way(page, 'Bei Änderung')!.trigger('click')
   expect(page.get('.dock').text()).toContain('Fünfmal in Folge geweckt')
 })
 
 it('bietet es ohne das Recht für Freigaben nicht an und nennt eine Datei, die es nicht gibt', async () => {
   computer.state.refuse = 'no-file'
   const page = await dock()
-  await click(page, 'Bei Änderung wecken')
+  await way(page, 'Bei Änderung')!.trigger('click')
   await page.get('.dock input').setValue('fehlt.md')
   await page.get('.dock textarea').setValue('Los')
   await click(page, 'Wecken')
@@ -75,7 +75,11 @@ it('bietet es ohne das Recht für Freigaben nicht an und nennt eine Datei, die e
   expect(page.text()).toContain('Keine Textdatei im Projekt.')
   page.unmount()
   computer.state.control = false
-  expect((await dock()).text()).not.toContain('Bei Änderung wecken')
+  {
+    const page = await pairedPage()
+    await open(page)
+    expect(page.find('[data-slot="menu-button"]').exists()).toBe(false)
+  }
 })
 
 describe('Nach Zeit (139)', () => {
@@ -83,7 +87,7 @@ describe('Nach Zeit (139)', () => {
 
   it('stellt eine tägliche Uhrzeit ein', async () => {
     const page = await dock()
-    await click(page, 'Täglich wecken')
+    await way(page, 'Täglich')!.trigger('click')
     expect(page.get('.dock input').attributes('type')).toBe('time')
     await page.get('.dock input').setValue(daily.time)
     await page.get('.dock textarea').setValue(daily.text)
@@ -96,7 +100,7 @@ describe('Nach Zeit (139)', () => {
     Object.assign(computer.views.get('chat')!, { daily: { ...daily, halted: 'day' } })
     const page = await dock()
     expect(page.text()).toContain('Wecken angehalten')
-    await click(page, 'Täglich wecken')
+    await way(page, 'Täglich')!.trigger('click')
     expect(page.get('.dock').text()).toContain('30-mal in 24 Stunden geweckt')
     expect(page.get<HTMLInputElement>('.dock input').element.value).toBe('08:00')
     await click(page, 'Nicht mehr wecken')
@@ -110,7 +114,7 @@ describe('Nach Zeit (139)', () => {
     Object.assign(computer.views.get('chat')!, { events: { allowed: true, items: [], again } })
     const page = await dock()
     expect(page.text()).toContain('Wird geweckt')
-    await click(page, 'Wecken durch den Agenten')
+    await way(page, 'Durch den Agenten')!.trigger('click')
     const row = page.get('.wakes li')
     expect(row.text()).toContain('Migration ansehen')
     expect(row.text()).toMatch(/Wiedervorlage 27\.12\.26, 08:30/)
@@ -132,7 +136,7 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items })
     const page = await dock()
     expect(page.text()).toContain('Wird geweckt')
-    await click(page, 'Wecken durch den Agenten')
+    await way(page, 'Durch den Agenten')!.trigger('click')
     const [first, second] = page.findAll('.wakes li')
     expect(first!.text()).toContain('372')
     expect(first!.text()).not.toContain('checks-finished')
@@ -152,14 +156,14 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items: [] })
     const page = await dock()
     expect(page.text()).not.toContain('Wird geweckt')
-    await click(page, 'Wecken durch den Agenten')
+    await way(page, 'Durch den Agenten')!.trigger('click')
     await click(page, 'Nicht mehr erlauben')
     await settle()
     expect(last()).toMatchObject({ decision: 'events', change: 'forbid' })
     page.unmount()
     show({ allowed: false, items: [] })
     const again = await dock()
-    await click(again, 'Wecken durch den Agenten')
+    await way(again, 'Durch den Agenten')!.trigger('click')
     await click(again, 'Erlauben')
     await settle()
     expect(last()).toMatchObject({ decision: 'events', change: 'allow' })
@@ -169,7 +173,7 @@ describe('Abonnierte Ereignisse (138)', () => {
     show({ allowed: true, items, halted: 'day' })
     const page = await dock()
     expect(page.text()).toContain('Wecken angehalten')
-    await click(page, 'Wecken durch den Agenten')
+    await way(page, 'Durch den Agenten')!.trigger('click')
     expect(page.get('.wakes').text()).toContain('30-mal in 24 Stunden geweckt')
   })
 })

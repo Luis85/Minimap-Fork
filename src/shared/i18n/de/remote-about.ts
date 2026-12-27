@@ -1,7 +1,11 @@
 /** Das Blatt hinter dem Kontextknopf eines Chats (remote-control/221; Teil von `remote.ts`). */
 export const remoteAbout = {
   title: 'Mehr zum Chat',
+  /** Die Reiter des Blatts (261). */
+  tabs: { state: 'Stand', history: 'Verlauf', setup: 'Umgebung' },
   quota: 'Kontingent',
+  now: 'Kontext und Kontingent',
+  quotaOf: (period: string) => `Kontingent, ${period}`,
   noQuota: 'Für dieses Konto ist kein Kontingent bekannt.',
   localQuota: 'Das Modell läuft auf dem Rechner, ohne Kontingent.',
   stale: 'Nicht aktualisiert',
@@ -14,9 +18,9 @@ export const remoteAbout = {
   /** Ab 85 und ab 95 Prozent. */
   levels: { 2: 'Wird voll', 3: 'Fast voll' },
   usage: 'Verbrauch aller Aufträge',
-  tokens: 'Token',
-  inOut: (input: string, output: string) => `${input} ein · ${output} aus`,
-  cached: (tokens: string) => `davon ${tokens} aus dem Zwischenspeicher`,
+  tokensIn: 'Token ein',
+  cached: 'davon Zwischenspeicher',
+  tokensOut: 'Token aus',
   partial: 'Ältere Aufträge unvollständig',
   cost: 'Kosten',
   runs: 'Aufträge',
@@ -36,9 +40,8 @@ export const remoteAbout = {
   work: 'Arbeitsstand',
   noWork: 'Keiner',
   onlyHere: 'Nur auf dem Rechner',
-  setup: 'Womit',
+  environment: 'Womit und wo',
   access: 'Berechtigung',
-  place: 'Wo',
   project: 'Projekt',
   folder: 'Ordner',
   folders: { main: 'Hauptordner', worktree: 'Eigener Worktree' },

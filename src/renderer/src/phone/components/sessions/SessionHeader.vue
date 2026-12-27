@@ -1,17 +1,15 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Session: ihr Name, Status und Projekt, rechts höchstens zwei Aktionen: der Weg zu ihrem Pull Request und
- * der Kreis, der zeigt, wie voll der Kontext ist, und „Mehr zum Chat“ öffnet. Dort liegt alles Weitere, auch die Mindmap.
+ * Der Kopf einer Session: ihr Name, Status und Projekt, rechts höchstens zwei Aktionen: der Kreis, der zeigt, wie voll der
+ * Kontext ist, und „Mehr zum Chat“ öffnet, und „⋯“ mit allem, was sich mit ihr tun lässt, auch der Weg zu ihrem Pull Request.
  */
-import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
-import { GitPullRequest } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import NativeProviderMark from '../../../components/sessions/NativeProviderMark.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
+import MenuButton from './MenuButton.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import { chatLooks } from '../../state-looks'
 import StateWord from '../ui/StateWord.vue'
@@ -23,8 +21,6 @@ const props = defineProps<{
   word: string
   /** Die offene Frage, nur zum Vorlesen. */
   question: string | undefined
-  /** Ihr Pull Request, soweit bekannt. */
-  linked: { number: number | undefined; known: RemotePull | undefined; reference: string | undefined } | undefined
   /** Der belegte Kontext; fehlt, wo ihn niemand nennt. */
   context: RemoteContext | undefined
   /** Der Chat arbeitet ohne Freigaben; das steht immer da. */
@@ -33,12 +29,10 @@ const props = defineProps<{
   wakes: [RemoteView['wake'], RemoteView['daily'], RemoteView['events']]
   /** Mehr zum Chat steht darüber. */
   about: boolean
+  /** Ihr Menü steht darüber; fehlt, wo sich mit ihr nichts tun lässt. */
+  menu: boolean | undefined
 }>()
-defineEmits<{
-  back: []
-  about: []
-  pull: [number: number | undefined, known: RemotePull | undefined]
-}>()
+defineEmits<{ back: []; about: []; menu: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 /** Eines davon angehalten zählt mehr als eines, das noch weckt. */
@@ -60,22 +54,8 @@ const waking = computed(() => {
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
-      <UButton
-        v-if="linked"
-        :icon="GitPullRequest"
-        color="neutral"
-        variant="ghost"
-        :aria-label="[t.pulls.one, linked.reference].filter(Boolean).join(' ')"
-        @click="$emit('pull', linked.number, linked.known)"
-        >{{ linked.reference }}</UButton
-      >
-      <ContextMeter
-        :context="context"
-        :measured="session.kind === 'native'"
-        :short="!!linked"
-        :open="about"
-        @show="$emit('about')"
-      />
+      <ContextMeter :context="context" :measured="session.kind === 'native'" :open="about" @show="$emit('about')" />
+      <MenuButton v-if="menu !== undefined" :open="menu" @show="$emit('menu')" />
     </template>
   </ScreenTop>
 </template>

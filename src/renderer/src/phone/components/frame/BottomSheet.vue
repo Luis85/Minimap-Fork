@@ -10,7 +10,13 @@ import { onMounted, useId, useTemplateRef } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { offerWayBack } from '../../composables/use-way-back'
 
-defineProps<{ title: string }>()
+defineProps<{
+  title: string
+  /** Steht leise unter dem Titel. */
+  note?: string
+  /** Behält seine Höhe, wenn sein Inhalt wechselt oder nachkommt. */
+  steady?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 defineSlots<{ default(): unknown }>()
 const t = useRemoteText()
@@ -42,9 +48,12 @@ onMounted(() => {
     @pointerdown="touch"
     @click.self="leave"
   >
-    <div class="sheet">
+    <div class="sheet" :class="{ steady }">
       <header>
-        <h2 :id="id" ref="heading" tabindex="-1">{{ title }}</h2>
+        <div class="min-w-0">
+          <h2 :id="id" ref="heading" class="line-clamp-2 wrap-anywhere" tabindex="-1">{{ title }}</h2>
+          <span v-if="note" class="block text-sm text-muted">{{ note }}</span>
+        </div>
         <UButton
           class="-mr-3"
           square
@@ -104,6 +113,10 @@ dialog::backdrop {
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
+}
+
+.steady {
+  height: 680px;
 }
 
 :global(:root[data-keyboard='true'] .sheet) {

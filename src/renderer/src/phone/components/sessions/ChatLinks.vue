@@ -6,6 +6,7 @@ import { computed, useTemplateRef } from 'vue'
 import { linkKey, linkName, type ChatLink } from '../../../../../shared/sessions/chat-links'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
+import SheetGroup from '../ui/SheetGroup.vue'
 
 const props = defineProps<{
   links: readonly ChatLink[]
@@ -42,17 +43,16 @@ function show({ kind, id }: ChatLink): void {
   if (kind === 'pull-request') navigation.openPull(props.project, Number(id))
   else navigation.openLink({ kind, id })
 }
-const section = useTemplateRef<HTMLElement>('section')
+const section = useTemplateRef<{ $el: HTMLElement }>('section')
 /** Mit der Zeile geht ihr Knopf; der Fokus bleibt im Abschnitt. */
 async function remove(link: ChatLink): Promise<void> {
-  if (await props.release(link)) section.value?.focus({ preventScroll: true })
+  if (await props.release(link)) section.value?.$el.focus({ preventScroll: true })
 }
 </script>
 
 <template>
-  <section ref="section" tabindex="-1" :aria-label="t.linked.title">
-    <h3>{{ t.linked.title }}</h3>
-    <ul>
+  <SheetGroup ref="section" class="outline-none" tabindex="-1" :title="t.linked.title">
+    <ul class="divide-y divide-default">
       <li v-for="row in rows" :key="row.key">
         <component
           :is="row.opens ? 'button' : 'span'"
@@ -76,23 +76,10 @@ async function remove(link: ChatLink): Promise<void> {
         </UButton>
       </li>
     </ul>
-  </section>
+  </SheetGroup>
 </template>
 
 <style scoped>
-section {
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-  outline: none;
-}
-
-h3 {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 500;
-}
-
 ul {
   margin: 0;
   padding: 0;

@@ -7,7 +7,7 @@ import { currentLocale } from '../../composables/use-i18n'
 import { durationWord } from '../pulls/pull-words'
 
 /** `note`: steht klein unter dem Wert. */
-type Row = [name: string, value: string | undefined, note?: string]
+type Row = [name: string, value: string | undefined, note?: string | undefined]
 interface Facts {
   session: Pick<RemoteRow, 'kind' | 'provider' | 'project'>
   /** Fehlt, bis der Rechner geantwortet hat. */
@@ -49,42 +49,37 @@ function usageRows({ about, words }: Facts): Row[] {
   const { inputTokens, cachedTokens, partial, outputTokens, costUSD, runs, ms } = about?.usage ?? {}
   const count = new Intl.NumberFormat(currentLocale())
   const dollars = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: 'USD' })
-  const tokens =
-    inputTokens === undefined || outputTokens === undefined
-      ? undefined
-      : words.inOut(tokenWord(inputTokens), tokenWord(outputTokens))
-  const notes = [cachedTokens && words.cached(tokenWord(cachedTokens)), partial && words.partial]
+  const known = (tokens: number | undefined) => (tokens === undefined ? undefined : tokenWord(tokens))
   return [
-    [words.tokens, tokens, tokens && notes.filter(Boolean).join(' · ')],
+    [words.tokensIn, known(inputTokens), partial && words.partial],
+    ...(cachedTokens ? [[words.cached, tokenWord(cachedTokens)] satisfies Row] : []),
+    [words.tokensOut, known(outputTokens)],
     [words.cost, costUSD === undefined ? undefined : dollars.format(costUSD)],
     [words.runs, runs === undefined ? undefined : count.format(runs)],
     [words.time, ms === undefined ? undefined : durationWord(ms)]
   ]
 }
 
-export function factsOf(facts: Facts, messages: Messages): { title: string; rows: Row[] }[] {
+/** Der Verbrauch eines nativen Chats und womit und wo er arbeitet; eine fremde Session nennt keinen Verbrauch. */
+export function factsOf(facts: Facts, messages: Messages): { usage: Row[] | undefined; environment: Row[] } {
   const { session, about, words, pull, pullWord } = facts
   const { nativeOptions: options } = messages
   const native = session.kind === 'native'
   const efforts: Record<string, string> = options.efforts
   const provider = session.provider.split(':', 1)[0]!
-  const setup: Row[] = [
+  const rows: Row[] = [
     [options.provider, providerNames(messages)[provider] ?? provider],
     [options.model, about?.model],
     [options.effort, about?.effort && (efforts[about.effort] ?? about.effort)],
-    [words.access, accessWord(facts, messages)]
-  ]
-  const place: Row[] = [
+    [words.access, accessWord(facts, messages)],
     [words.project, session.project],
     [options.branch, about?.branch],
     [words.folder, about?.worktree ?? (about?.folder && words.folders[about.folder])],
     ...(pull ? [[pullWord, pull] satisfies Row] : [])
   ]
-  // Von einer fremden Session weiß der Rechner weniger: Dort steht nur, was bekannt ist.
-  const known = (rows: Row[]) => (native ? rows : rows.filter(([, value]) => value !== undefined))
-  return [
-    ...(native ? [{ title: words.usage, rows: usageRows(facts) }] : []),
-    { title: words.setup, rows: known(setup) },
-    { title: words.place, rows: known(place) }
-  ]
+  return {
+    usage: native ? usageRows(facts) : undefined,
+    // Von einer fremden Session weiß der Rechner weniger: Dort steht nur, was bekannt ist.
+    environment: native ? rows : rows.filter(([, value]) => value !== undefined)
+  }
 }

@@ -15,6 +15,7 @@ import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
+import { remoteMenu } from './remote-menu'
 import { sessionStart } from './session-start'
 
 export const remote = {
@@ -188,6 +189,7 @@ export const remote = {
   inbox: remoteInbox,
   agents: remoteAgents,
   about: remoteAbout,
+  menu: remoteMenu,
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',

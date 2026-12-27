@@ -5,7 +5,7 @@ import type { RemoteRequest } from '@src/shared/remote'
 import { NEXT_MS } from '@src/renderer/src/phone/composables/use-asked'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openMenu, openPage, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -112,7 +112,7 @@ describe('Eine Zeile', () => {
     expect(page.get('[data-slot=row-meta]').text()).not.toContain('Chat')
   })
 
-  it('nennt ihren Pull Request; aus der Session führt ein Knopf zu ihm und „Zurück“ wieder in sie', async () => {
+  it('nennt ihren Pull Request; aus der Session führt ihr Menü zu ihm und „Zurück“ wieder in sie', async () => {
     const pull = computer.addPull({ id: 'p', number: 33, title: 'CSV-Export' })
     computer.add({ id: 'a', title: 'Export bauen', pull })
     const tickets = { items: [], total: 0 }
@@ -121,11 +121,11 @@ describe('Eine Zeile', () => {
     const page = await pairedPage()
     expect(page.get('[data-slot=row-meta]').text()).toContain('#33')
     await open(page)
-    await page.get('[aria-label="Pull Request #33"]').trigger('click')
-    await settle()
+    await openMenu(page, 'Pull Request #33')
     expect(page.get('.view h1').text()).toBe('CSV-Export')
     await click(page, 'Zurück')
     expect(page.get('.view h1').text()).toBe('Export bauen')
+    expect(page.find('dialog').exists()).toBe(false)
   })
 })
 

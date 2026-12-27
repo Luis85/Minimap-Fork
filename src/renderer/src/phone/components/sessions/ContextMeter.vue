@@ -15,8 +15,6 @@ const props = defineProps<{
   context: RemoteContext | undefined
   /** Bei diesem Chat misst ihn der Rechner, sobald er geantwortet hat. */
   measured: boolean
-  /** Nur der Kreis, wo der Kopf den Platz braucht. */
-  short?: boolean
   open: boolean
 }>()
 defineEmits<{ show: [] }>()
@@ -79,7 +77,7 @@ watch(
       <circle v-if="context?.level === 2" cx="8" cy="8" r="1" />
       <path v-if="context?.level === 3" d="M8 4.8v3.4M8 11v.1" stroke-linecap="round" />
     </svg>
-    <span v-if="measured && !short">{{ words?.short ?? '–' }}</span>
+    <span v-if="measured">{{ words?.short ?? '–' }}</span>
   </UButton>
 </template>
 

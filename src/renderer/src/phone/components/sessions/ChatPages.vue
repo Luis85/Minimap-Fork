@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import type { RemotePageRow } from '../../../../../shared/remote/page-row'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useReturnRow } from '../../composables/use-view-focus'
+import SheetGroup from '../ui/SheetGroup.vue'
 import MadePages from '../pages/MadePages.vue'
 
 const MOST = 5
@@ -18,11 +19,10 @@ const shown = computed(() => (all.value ? props.pages : props.pages.slice(0, MOS
 </script>
 
 <template>
-  <section :aria-label="t.reports.made" class="border-t border-default py-2.5">
-    <h3 class="m-0 text-xs font-medium text-muted">{{ t.reports.made }}</h3>
+  <SheetGroup :title="t.reports.made">
     <MadePages :pages="shown" :row-of="rowOf" />
     <UButton v-if="shown.length < pages.length" color="neutral" variant="ghost" block @click="all = true">
       {{ t.reports.all(pages.length) }}
     </UButton>
-  </section>
+  </SheetGroup>
 </template>

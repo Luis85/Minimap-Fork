@@ -1,6 +1,9 @@
 <script setup lang="ts">
-/** Kontingent und Kontext eines Chats, darunter Verbrauch, womit und wo er arbeitet (remote-control/221). */
-import { computed } from 'vue'
+/**
+ * Die Angaben zu einem Chat in drei Reitern (remote-control/221, 261): sein Stand mit Kontext und Kontingent, was er
+ * bisher tat, und womit und wo er arbeitet. Ein Reiter ohne Inhalt fehlt.
+ */
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import type { RemoteContext, RemoteRow } from '../../../../../shared/remote'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { ChatLink } from '../../../../../shared/sessions/chat-links'
@@ -10,10 +13,15 @@ import { quotaPeriod } from '../../../settings/accounts'
 import { formatWhen, fractionPercent } from '../../../util/format'
 import { useAbout } from '../../composables/use-about'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useReturnRow } from '../../composables/use-view-focus'
+import SheetFact from '../ui/SheetFact.vue'
+import SheetGroup from '../ui/SheetGroup.vue'
+import SheetTabs from '../ui/SheetTabs.vue'
 import type { DoingsPlace } from '../../sessions/doings'
 import ChatDoings from './ChatDoings.vue'
 import ChatLinks from './ChatLinks.vue'
 import ChatPages from './ChatPages.vue'
+import SheetGauge from './SheetGauge.vue'
 import ChatWorkplace from './ChatWorkplace.vue'
 import { contextWords } from '../../sessions/context-words'
 import { factsOf, timeWord } from '../../sessions/facts'
@@ -47,7 +55,7 @@ const words = computed(() => messages.value.providerSettings.quotaPanel)
 const windows = computed(() =>
   (about.value?.quota ?? []).map((one) => ({
     key: [one.group, one.minutes].join(),
-    name: [one.group, quotaPeriod(words.value, one.minutes)].filter(Boolean).join(' · '),
+    name: t.value.about.quotaOf([one.group, quotaPeriod(words.value, one.minutes)].filter(Boolean).join(' · ')),
     used: one.used,
     text: words.value.used(fractionPercent(one.used / 100) ?? ''),
     reset: one.resetsAt ? words.value.reset(timeWord(one.resetsAt)) : ''
@@ -104,159 +112,100 @@ const facts = computed(() =>
     messages.value
   )
 )
+type Tab = keyof typeof t.value.about.tabs
+/** Von einer Seite unter „Verlauf“ geht es dorthin zurück, sonst beginnt das Blatt mit dem Stand. */
+const tab = ref<Tab>(useReturnRow()?.startsWith('made ') ? 'history' : 'state')
+const past = computed(() => !!(facts.value.usage || about.value?.activity || about.value?.pages?.length))
+const tabs = computed((): Tab[] => (past.value ? ['state', 'history', 'setup'] : ['state', 'setup']))
+const panel = useId()
+const place = useTemplateRef('place')
+/** Jeder Reiter beginnt oben. */
+watch(tab, async () => {
+  await nextTick()
+  const scroller = place.value?.closest('.content')
+  if (scroller) scroller.scrollTop = 0
+})
 </script>
 
 <template>
-  <section>
-    <h3>{{ t.about.quota }}</h3>
-    <p v-if="limit" class="limit">{{ limit }}</p>
-    <div v-for="one in windows" :key="one.key" class="gauge" :class="{ high: one.used >= 80 }">
-      <span>{{ one.name }}</span><b>{{ one.text }}</b>
-      <i class="track" aria-hidden="true"><i :style="{ width: `${one.used}%` }" /></i>
-      <small v-if="one.reset">{{ one.reset }}</small>
-    </div>
-    <small v-if="reported">{{ [reported, failed && t.about.stale].filter(Boolean).join(' · ') }}</small>
-    <p v-else role="status">{{ none }}</p>
-  </section>
-  <section>
-    <h3>{{ t.about.context }}</h3>
-    <div v-if="fill" class="gauge" :class="{ high: (context?.level ?? 0) > 1 }">
-      <span>{{ fill.text }}</span><b>{{ fill.percent }}</b>
-      <i class="track" aria-hidden="true"><i :style="{ width: `${fill.used}%` }" /></i>
-      <small v-if="fill.state">{{ fill.state }}</small>
-    </div>
-    <p v-else>{{ t.about.unknown }}</p>
-  </section>
-  <ChatWorkplace
-    v-if="about?.work"
-    :work="about.work"
-    :creatable="creatable"
-    @open="openWork"
-    @create="$emit('create')"
-  />
-  <ChatPages v-if="about?.pages?.length" :pages="about.pages" />
-  <ChatLinks
-    v-if="links.length"
-    :links="links"
-    :project="session.project"
-    :control="control"
-    :locked="locked"
-    :release="release"
-  />
-  <section v-for="group in facts" :key="group.title">
-    <h3>{{ group.title }}</h3>
-    <dl>
-      <div v-for="[name, value, note] in group.rows" :key="name">
-        <dt>{{ name }}</dt>
-        <dd>{{ value ?? t.about.unknown }}<small v-if="note">{{ note }}</small></dd>
-      </div>
-    </dl>
-  </section>
-  <ChatDoings
-    v-if="about?.activity"
-    :activity="about.activity"
-    :subscriptions="subscriptions"
-    :ways="ways"
-    @show="$emit('show', $event)"
-  />
+  <div class="sticky top-0 z-1 bg-default pb-3">
+    <SheetTabs v-model="tab" :tabs="tabs" :words="t.about.tabs" :label="t.about.title" :panel="panel" />
+  </div>
+  <div :id="panel" ref="place" role="tabpanel" :aria-label="t.about.tabs[tab]">
+    <template v-if="tab === 'state'">
+      <SheetGroup :title="t.about.now">
+        <SheetGauge
+          v-if="fill"
+          :name="t.about.context"
+          :word="fill.percent"
+          :used="fill.used"
+          :high="(context?.level ?? 0) > 1"
+          :notes="[fill.text, fill.state]"
+        />
+        <p v-else class="line">{{ t.about.context }}: {{ t.about.unknown }}</p>
+        <SheetGauge
+          v-for="one in windows"
+          :key="one.key"
+          :name="one.name"
+          :word="one.text"
+          :used="one.used"
+          :high="one.used >= 80"
+          :notes="[one.reset]"
+        />
+        <p v-if="limit" class="line limit">{{ limit }}</p>
+        <p v-if="!reported" class="line" role="status">{{ none }}</p>
+      </SheetGroup>
+      <small v-if="reported" class="mt-1.5 block text-xs text-muted">{{
+        [reported, failed && t.about.stale].filter(Boolean).join(' · ')
+      }}</small>
+      <ChatWorkplace
+        v-if="about?.work"
+        :work="about.work"
+        :creatable="creatable"
+        @open="openWork"
+        @create="$emit('create')"
+      />
+      <ChatLinks
+        v-if="links.length"
+        :links="links"
+        :project="session.project"
+        :control="control"
+        :locked="locked"
+        :release="release"
+      />
+    </template>
+    <template v-else-if="tab === 'history'">
+      <ChatPages v-if="about?.pages?.length" :pages="about.pages" />
+      <ChatDoings
+        v-if="about?.activity"
+        :activity="about.activity"
+        :subscriptions="subscriptions"
+        :ways="ways"
+        @show="$emit('show', $event)"
+      />
+      <SheetGroup v-if="facts.usage" :title="t.about.usage">
+        <dl class="m-0 divide-y divide-default">
+          <SheetFact v-for="[name, value, note] in facts.usage" :key="name" :name="name" :value="value" :note="note" />
+        </dl>
+      </SheetGroup>
+    </template>
+    <SheetGroup v-else :title="t.about.environment">
+      <dl class="m-0 divide-y divide-default">
+        <SheetFact v-for="[name, value] in facts.environment" :key="name" :name="name" :value="value" />
+      </dl>
+    </SheetGroup>
+  </div>
 </template>
 
 <style scoped>
-section {
-  padding: 10px 0;
-}
-
-section + section {
-  border-top: 1px solid var(--line);
-}
-
-h3 {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 500;
-}
-
-p,
-dl,
-dd {
+.line {
   margin: 0;
-}
-
-p,
-dt,
-small {
+  padding: 12px 0;
   color: var(--muted);
-}
-
-p,
-dl,
-.gauge {
   font-size: var(--text-m);
 }
 
-small {
-  font-size: var(--text-s);
-}
-
-.gauge {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-  padding: 4px 0;
-  font-variant-numeric: tabular-nums;
-}
-
-b {
-  font-weight: 500;
-}
-
-.high b,
 .limit {
   color: var(--amber);
-}
-
-.track {
-  grid-column: 1 / -1;
-  height: 5px;
-  overflow: hidden;
-  background: var(--line);
-  border-radius: 4px;
-}
-
-.track > i {
-  display: block;
-  height: 100%;
-  background: var(--blue);
-  border-radius: inherit;
-}
-
-.high .track > i {
-  background: var(--amber);
-}
-
-.gauge small {
-  grid-column: 1 / -1;
-}
-
-dl > div {
-  display: flex;
-  gap: 16px;
-  justify-content: space-between;
-  padding: 4px 0;
-}
-
-dt {
-  flex: none;
-}
-
-dd small {
-  display: block;
-}
-
-dd {
-  min-width: 0;
-  text-align: right;
-  overflow-wrap: anywhere;
 }
 </style>

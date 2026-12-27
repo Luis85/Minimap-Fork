@@ -10,6 +10,10 @@ export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })
 
+/** Das Menü einer Session (remote-control/260): die Liste oder ein Feld daraus. */
+export const menuSteps = ['list', 'name', 'wake', 'daily', 'events', 'archive'] as const
+export type MenuStep = (typeof menuSteps)[number]
+
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
 export type PullTab = (typeof pullTabs)[number]
@@ -30,6 +34,8 @@ export interface Route {
   map?: true
   /** Über `session` liegt das Blatt mit mehr zu ihr (remote-control/221). */
   about?: true
+  /** Über `session` liegt ihr Menü (remote-control/260). */
+  menu?: MenuStep
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -87,6 +93,7 @@ export const depthOf = (route: Route): number =>
     route.form,
     route.map,
     route.about,
+    route.menu,
     route.inbox,
     route.agents,
     route.agent,
@@ -110,6 +117,7 @@ export function samePlace(one: Route, other: Route): boolean {
       route.pull?.id,
       route.map,
       route.about,
+      route.menu,
       route.inbox?.id,
       route.agents,
       route.agent,

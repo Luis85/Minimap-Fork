@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openPart, openTab, pairedPage, settle } from './phone-page'
 
 const CHAT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const PROJECT = '7d1f0c52-6f0b-4a55-8a2e-1b2f3c4d5e6f'
@@ -179,6 +179,7 @@ describe('Erstellt in „Mehr zum Chat“ (remote-control/255)', () => {
     computer.abouts.set(CHAT, { known: about, fresh: about })
     const page = await openChat()
     await tap(page.get('.meter'))
+    if (count) await openPart(page, 'Verlauf')
     return page
   }
 

@@ -9,7 +9,7 @@ import { remoteMention } from '../../../shared/remote/mentions'
 import { remotePageRow } from '../../../shared/remote/page-row'
 import { remotePull } from '../../../shared/remote/pulls'
 import { linkRef } from '../../../shared/sessions/chat-links'
-import { pullTabs, tabs } from './route'
+import { menuSteps, pullTabs, tabs } from './route'
 
 const drafts = v.array(v.tuple([v.string(), v.pipe(v.string(), v.maxLength(MESSAGE_LIMIT))]))
 const held = v.object({
@@ -29,6 +29,7 @@ const place = v.object({
         draft: v.exactOptional(v.literal(true)),
         map: v.exactOptional(v.literal(true)),
         about: v.exactOptional(v.literal(true)),
+        menu: v.exactOptional(v.picklist(menuSteps)),
         pull: v.exactOptional(remotePull),
         part: v.exactOptional(v.picklist(pullTabs)),
         inbox: v.exactOptional(remoteInboxRow),

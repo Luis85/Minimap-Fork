@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openMenu, pairedPage, settle, way } from './phone-page'
 
 const P = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 let computer: ReturnType<typeof fakeComputer>
@@ -27,8 +27,7 @@ const heading = (page: VueWrapper) => page.get('.view header h1').text()
 async function naming(): Promise<VueWrapper> {
   const page = await pairedPage()
   await open(page)
-  await page.get('.meter').trigger('click')
-  await click(page, 'Umbenennen')
+  await openMenu(page, 'Umbenennen')
   return page
 }
 const renames = () => computer.actions().filter(({ decision }) => decision === 'rename')
@@ -52,7 +51,7 @@ it('lässt sich verlassen, ohne etwas zu ändern', async () => {
   const page = await naming()
   await field(page).setValue('Anders')
   await click(page, 'Abbrechen')
-  await click(page, 'Schließen')
+  expect(page.find('dialog').exists()).toBe(false)
   expect(renames()).toEqual([])
   expect(heading(page)).toBe('Export')
 })
@@ -80,7 +79,6 @@ it.each([
   change()
   const page = await pairedPage()
   await open(page)
-  const meter = page.find('.meter')
-  if (meter.exists()) await meter.trigger('click')
-  expect(page.findAll('button').map((item) => item.text())).not.toContain('Umbenennen')
+  if (page.find('[data-slot="menu-button"]').exists()) await openMenu(page)
+  expect(way(page, 'Umbenennen')).toBeUndefined()
 })

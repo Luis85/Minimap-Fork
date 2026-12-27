@@ -5,7 +5,7 @@ import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
-import type { AgentPlace, Continuation, Picture, Route } from '../route'
+import type { AgentPlace, Continuation, MenuStep, Picture, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -45,6 +45,11 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const { about: _about, ...rest } = route.value
     move({ ...rest, ...(on && { about: true }) })
   }
+  /** Das Menü der Session statt ihres Blatts; ohne Schritt geht es zu. */
+  function showMenu(step: MenuStep | undefined): void {
+    const { about: _about, menu: _menu, ...rest } = route.value
+    move({ ...rest, ...(step && { menu: step }) })
+  }
   /** Der gewählte Reiter des Pull Requests. */
   const part = computed(() => route.value.part ?? 'overview')
   /** Zurück zu dem, worüber das Formular liegt. */
@@ -55,7 +60,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Der Pull Request einer Session; bis ihn jemand gelesen hat (`known`: die Session selbst), öffnet sich nur die Liste. */
   function openPull(project: string, number: number | undefined, known?: RemotePull): void {
     const pull = known ?? pulls.value?.find((item) => item.number === number && item.project === project)
-    if (pull) go({ tab: 'pulls', pull }, undefined, true)
+    // Aus dem Menü heraus nimmt er dessen Platz ein: „Zurück“ führt in den Chat.
+    if (pull) go({ tab: 'pulls', pull }, undefined, !route.value.menu)
     else go({ tab: 'pulls' })
   }
   /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, sonst in die Liste. */
@@ -124,6 +130,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     show,
     showDraft,
     showAbout,
+    showMenu,
     part,
     closeForm,
     openPull,

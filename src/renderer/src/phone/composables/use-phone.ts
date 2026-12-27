@@ -55,8 +55,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayForward,
     reading
   } = useRoute(kept.routes, (before) => {
-    // Das Blatt und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `SentImage.vue`).
-    if ((before.about && !before.page) || before.picture) return
+    // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
+    if ((before.about && !before.page) || before.menu || before.picture) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over =
       before.ticket ??
@@ -113,6 +113,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     show,
     showDraft,
     showAbout,
+    showMenu,
     part,
     closeForm,
     openPull,
@@ -249,6 +250,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         show,
         showDraft,
         showAbout,
+        showMenu,
         part,
         closeForm,
         openPull,
