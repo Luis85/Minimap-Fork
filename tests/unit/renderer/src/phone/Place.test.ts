@@ -85,6 +85,32 @@ it('steht nach dem Neuladen in derselben Session mit dem angefangenen Text', asy
   expect(again.find('.view').exists()).toBe(false)
 })
 
+it('behält den angefangenen Text über jeden Reiter und eine getrennte Verbindung (remote-control/134)', async () => {
+  const page = await pairedPage()
+  const text = () => page.get('.view textarea')
+  await open(page)
+  await text().setValue('Angefangen')
+  for (const tab of ['Projekte', 'Backlog', 'Einstellungen']) {
+    await openTab(page, tab)
+    await openTab(page, 'Chats')
+    if (!page.find('.view').exists()) await open(page)
+    expect((text().element as HTMLTextAreaElement).value, tab).toBe('Angefangen')
+  }
+  const connected = globalThis.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+  )
+  await settle(20_000)
+  expect((text().element as HTMLTextAreaElement).value).toBe('Angefangen')
+  await text().setValue('Angefangen, getrennt weiter')
+  vi.stubGlobal('fetch', connected)
+  await settle(60_000)
+  expect((text().element as HTMLTextAreaElement).value).toBe('Angefangen, getrennt weiter')
+})
+
 it('steht nach dem Neuladen bei den Chats mit dem angefangenen Auftrag', async () => {
   const page = await pairedPage()
   await page.get('textarea').setValue('Prüfe die Tests')
