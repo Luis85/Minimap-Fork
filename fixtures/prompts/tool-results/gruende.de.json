@@ -10,7 +10,7 @@
   "denied": "Fehler: Zugriff verweigert.",
   "no-space": "Fehler: Die Platte ist voll.",
   "read-only": "Fehler: Die Datei oder die Platte ist schreibgeschützt.",
-  "credential-file": "Fehler: Die Datei enthält Zugangsdaten und bleibt für dich zu. Bitte den Nutzer, wenn du etwas daraus brauchst.",
+  "credential-file": "Fehler: Die Datei steht mit Name oder Ordner in der Liste „Dateien mit Zugangsdaten“ (Einstellungen, Allgemein) und bleibt für dich zu. Bitte den Nutzer, wenn du etwas daraus brauchst.",
   "failed": "Fehler: Das Werkzeug ist gescheitert.",
   "unknown-tool": "Fehler: Es gibt kein Werkzeug mit diesem Namen.",
   "invalid-input": "Fehler: Die Argumente passen nicht zu den Parametern des Werkzeugs.",

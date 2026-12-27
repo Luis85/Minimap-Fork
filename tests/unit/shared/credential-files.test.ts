@@ -4,17 +4,18 @@ import {
   CREDENTIAL_FILES,
   CREDENTIAL_PATTERN,
   CREDENTIAL_PATTERN_MAX,
-  credentialMatcher,
   credentialPatternProblem
 } from '@src/shared/credential-files'
+import { credentialList } from '@src/shared/credential-list'
+import { credentialFilesIn } from '@src/shared/setting-definitions/credential-files'
 
-const byDefault = credentialMatcher(CREDENTIAL_FILES)
-const only = (...patterns: string[]) => credentialMatcher({ patterns, exceptions: [] })
+const byDefault = credentialList(CREDENTIAL_FILES).isListed
+const only = (...patterns: string[]) => credentialList({ patterns, exceptions: [] }).isListed
 
 describe('die Vorgabe', () => {
   it('nennt genau die Muster und Ausnahmen aus dem Ticket', () => {
     expect(CREDENTIAL_FILES).toEqual({
-      patterns: ['.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa', '.npmrc', '.netrc', '.pgpass'], // prettier-ignore
+      patterns: ['.env', '.env.*', '.env~', '.envrc', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa', '.npmrc', '.netrc', '.pgpass'], // prettier-ignore
       exceptions: ['.env.example', '.env.sample', '.env.template', '*.pub']
     })
   })
@@ -23,6 +24,8 @@ describe('die Vorgabe', () => {
     '.env',
     '.env.local',
     '.env.production.local',
+    '.env~',
+    '.envrc',
     'ca.pem',
     'server.key',
     'ablage.p12',
@@ -46,7 +49,7 @@ describe('die Vorgabe', () => {
     }
   )
 
-  it.each(['environment.ts', 'env', 'x.env', 'keyboard.ts', 'monkey', 'id_rsa.md', 'pem', '.envrc', ''])(
+  it.each(['environment.ts', 'env', 'x.env', 'keyboard.ts', 'monkey', 'id_rsa.md', 'pem', '.envrc.md', ''])(
     'lässt %j offen',
     (name) => expect(byDefault(name)).toBe(false)
   )
@@ -56,6 +59,15 @@ describe('die Vorgabe', () => {
     expect(byDefault('.env/bin/python')).toBe(false)
     expect(byDefault('.env/lib/ca.pem')).toBe(true)
   })
+})
+
+it('der Nutzer kann ein Muster der Vorgabe herausnehmen, etwa .envrc', () => {
+  const { isListed: without } = credentialList({
+    ...CREDENTIAL_FILES,
+    patterns: CREDENTIAL_FILES.patterns.filter((name) => name !== '.envrc')
+  })
+  expect(without('.envrc')).toBe(false)
+  expect(without('.env~')).toBe(true)
 })
 
 describe('dieselbe Datei in anderer Schreibung', () => {
@@ -99,20 +111,61 @@ describe('Muster', () => {
     ['', 'empty'],
     ['   ', 'empty'],
     ['a'.repeat(CREDENTIAL_PATTERN_MAX + 1), 'too-long'],
-    ['config/.env', 'folder'],
-    ['config\\.env', 'folder'],
+    ['/etc/', 'absolute'],
+    ['\\\\server\\ablage', 'absolute'],
+    ['C:\\geheim', 'absolute'],
+    ['c:', 'absolute'],
+    ['~/.ssh/', 'absolute'],
+    ['../secrets/', 'dots'],
+    ['app/..', 'dots'],
+    ['./secrets/', 'dots'],
+    ['app//secrets', 'empty-part'],
+    ['secrets//', 'empty-part'],
+    ['app/.env:x', 'character'],
+    ['*/', 'only-wildcards'],
+    ['*/*', 'only-wildcards'],
+    ['app /x', 'edge'],
+    ['app/ x', 'edge'],
+    ['app./x', 'edge'],
     ['.env:x', 'character'],
     ['a\nb', 'character'],
     ['*', 'only-wildcards'],
     ['*.*', 'only-wildcards'],
     ['??', 'only-wildcards'],
+    ['**/secrets/', 'any-depth'],
+    ['secrets/**', 'any-depth'],
+    ['app\\***\\x', 'any-depth'],
+    ['**/', 'only-wildcards'],
     [' .env', 'edge'],
     ['.env.', 'edge'],
     ['.env ', 'edge']
   ])('%j geht nicht: %s', (pattern, problem) => expect(credentialPatternProblem(pattern)).toBe(problem))
 
-  it('Grund und Schema sind sich einig', () => {
-    const samples = [...CREDENTIAL_FILES.patterns, ...CREDENTIAL_FILES.exceptions, 'ä*', '.a', 'a b', '* a', 'a.', ' a', '*', 'a:b', 'a/b', 'a\\b', 'a\nb', 'a\r', ''] // prettier-ignore
+  it.each(['secrets/', 'secrets\\', '.aws/credentials', 'app\\*\\geheim-?.txt', 'a b/ü/', '**.pem', '*/secrets/'])(
+    '%j ist ein Ordner oder Pfad und gilt',
+    (pattern) => expect(credentialPatternProblem(pattern)).toBeUndefined()
+  )
+
+  it('eine schon gespeicherte Liste mit `**` gilt weiter, mit allen Mustern und so weit wie bisher', () => {
+    const value = { patterns: ['**/secrets/', 'eigenes.txt'], exceptions: [] }
+    expect(CREDENTIAL_PATTERN.test('**/secrets/')).toBe(true)
+    const list = credentialFilesIn({ value })
+    expect(list).toEqual(value)
+    const { isListed } = credentialList(list)
+    const from = { projects: ['/projekt'], isOwnProject: () => false }
+    expect(isListed('/projekt/eigenes.txt', from)).toBe(true)
+    expect(isListed('/projekt/a/secrets/x', from)).toBe(true)
+  })
+
+  it('je Ebene ein Muster sperrt den Ordner in dieser Tiefe, wie die Hilfe es sagt', () => {
+    const { isListed } = credentialList({ patterns: ['secrets/', '*/secrets/', '*/*/secrets/'], exceptions: [] })
+    const from = { projects: ['/projekt'], isOwnProject: () => false }
+    for (const folder of ['', 'a/', 'a/b/']) expect(isListed(`/projekt/${folder}secrets/x`, from), folder).toBe(true)
+    expect(isListed('/projekt/a/b/c/secrets/x', from)).toBe(false)
+  })
+
+  it('Grund und Schema sind sich einig, außer bei `**` als Ordner', () => {
+    const samples = [...CREDENTIAL_FILES.patterns, ...CREDENTIAL_FILES.exceptions, 'ä*', '.a', 'a b', '* a', 'a.', ' a', '*', 'a:b', 'a/b', 'a\\b', 'secrets/', 'secrets\\', '.aws/credentials', '*/x', '/a', 'a//b', '..', '../a', 'a/..', '~/a', '~', 'a /b', '*/', 'a\nb', 'a\r', ''] // prettier-ignore
     for (const one of samples)
       expect(CREDENTIAL_PATTERN.test(one), JSON.stringify(one)).toBe(credentialPatternProblem(one) === undefined)
   })

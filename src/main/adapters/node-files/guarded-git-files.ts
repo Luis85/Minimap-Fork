@@ -109,12 +109,17 @@ type GuardedGitFiles = Pick<WorktreeFiles & PreparationFiles, 'copyFile' | 'copy
 /** `configLimit`: Größer ist keine Datei, die die Vorbereitung steuert. */
 export function guardedGitFiles(closed: ClosedAt, configLimit: number): GuardedGitFiles {
   const door = guardedDoor(closed)
+  /** Die Datei zählt ab dem Worktree und, liegt sie dort unter demselben Pfad, ab dem Ordner, aus dem sie kommt. */
+  function doorFor(from: string, to: string, root: string): Door {
+    const entry = join(sep, relative(root, to))
+    return from.endsWith(entry) ? door.within(root).within(from.slice(0, -entry.length)) : door.within(root)
+  }
   return {
     door,
     readConfig: (file) => textSeenAt(door, file, configLimit, { follow: true }),
     async copyFile(from, to, root): Promise<FileCopy> {
       try {
-        const done = await copy(door, from, to, root, true)
+        const done = await copy(doorFor(from, to, root), from, to, root, true)
         if (typeof done === 'object') return done.reason === 'outside' ? 'outside' : 'failed'
         return done === 'copied' ? done : 'failed'
       } catch {
@@ -123,7 +128,7 @@ export function guardedGitFiles(closed: ClosedAt, configLimit: number): GuardedG
     },
     async copyPlainFile(from, to, root = dirname(to)): Promise<PlainCopy> {
       try {
-        const done = await copy(door, from, to, root, false)
+        const done = await copy(doorFor(from, to, root), from, to, root, false)
         return done === 'copied' ? done : 'skipped'
       } catch (error) {
         // Eine Quelle, die es nicht mehr gibt, nennt auch niemand: Ihr Name kann aus einem getauschten Ordner kommen.
