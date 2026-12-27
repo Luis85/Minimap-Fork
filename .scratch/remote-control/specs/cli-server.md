@@ -157,6 +157,14 @@ Der Server teilt die bereitgestellte Version auch beim Wiederverbinden mit. Nur 
 | [93 · Leerlauf des Servers messen und begrenzen](../issues/93-server-leerlauf.md) | A6 | 88, 90, 91 |
 | [94 · Server im installierten Paket mit zwei Geräten abnehmen](../issues/94-server-journey.md) | A1, A2, A3, A4, A5, A6, A7 | 89, 90, 92, 93 |
 
+**Kurzer Weg, wartet auf den Nutzer** (Rechte je Gerät statt je Projekt, der Code genügt zum Lesen und für Aufträge):
+
+| Ticket | Anforderungen | Wartet auf |
+| --- | --- | --- |
+| [145 · Projekte und Chatstart im Server ohne Fenster](../issues/145-projekte-und-start-ohne-fenster.md) | A1, A3, A4 | 85 |
+| [146 · Geräte des Servers im Terminal koppeln, berechtigen und entfernen](../issues/146-geraete-im-terminal-verwalten.md) | A2, A4 | 85 |
+| [147 · Server am Handy freigeben und mit einem Handy durchspielen](../issues/147-server-freigeben-und-durchspielen.md) | A1, A3, A4, A5 | 145, 146 |
+
 **Baufolge.** 84 legt die Fälle fest. Danach können 85 und 86 getrennt entstehen. 87 führt Betrieb und Rechte zusammen, 88 öffnet den lesenden Weg und 89 den schreibenden. 90 kann ab 85 am Lebenszyklus arbeiten. 91 braucht vor dem produktiven Einsatz eine vertrauenswürdige Quelle für die Handyseite. 92 setzt beide Seiten zusammen. 93 misst den vollständigen Betrieb und 94 prüft das Paket.
 
 ## Gates
