@@ -77,17 +77,19 @@ export function commitTurns(
     return async (cwd, prompt, signal) => {
       const finish = singleRun(book, 'commit', account, cwd, undefined, folder)
       let end: SessionEndReason = 'failed'
+      let timedOut = false
       try {
         const stop = (): TurnStop | 'cancelled' | undefined =>
           signal.aborted ? 'cancelled' : (accounts.stopIn(folder, account, cwd) ?? turnStop(folder, account, cwd))
         const stopped = stop()
         if (stopped) return fail(stopped)
         const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs, stop)
+        timedOut = !reply.ok && reply.reason === 'timeout'
         if (reply.ok) end = 'exited'
         else if (reply.reason === 'cancelled') end = 'stopped'
         return reply
       } finally {
-        finish(signal.aborted ? 'stopped' : end)
+        finish(signal.aborted ? 'stopped' : end, undefined, timedOut ? 'time' : undefined)
       }
     }
   }

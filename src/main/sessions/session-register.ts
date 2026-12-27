@@ -4,6 +4,10 @@
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
+import { publishEvaluation } from './session-events'
+import type { EventSink } from '../ports/event-sink'
+import { evaluation, type Evaluation } from '../../shared/harness/evaluation'
+import { runJournal } from './run-journal'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
@@ -15,36 +19,18 @@ import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
+import type { Change, Start } from './session-registration'
 
-type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
-  handle?: SessionId
-  provider: string
-  account?: string | undefined
-  terminalId?: string | undefined
-  title?: string | undefined
-  createdAt?: number | undefined
-  origin?: SessionRecord['origin'] | undefined
-}
-type Change = Partial<
-  Pick<
-    SessionRecord,
-    | 'title'
-    | 'activity'
-    | 'lifecycle'
-    | 'reason'
-    | 'writer'
-    | 'fence'
-    | 'observers'
-    | 'backend'
-    | 'origin'
-    | 'place'
-    | 'holder'
-  >
->
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
-export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
+export function createSessionRegister(
+  file: SessionFile,
+  log: Pick<Logger, 'error'>,
+  now = Date.now,
+  events?: EventSink
+) {
+  const journal = runJournal(schedule)
   const read = file.read()
   const data = read.ok ? read.value : undefined
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
@@ -95,7 +81,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     compact = true
   }
   let oldest = retentionFloor(records.values())
-  if (compact) queueMicrotask(flush)
+  if (compact) schedule()
 
   // Auch schon aus dem Speicher verdrängte Einzelturns abschließen, ohne einen neueren Stand zu ersetzen.
   function recover(row: SessionRecord) {
@@ -124,9 +110,15 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     )
     return { byEnvironment, removed }
   }
+  function schedule() {
+    if (scheduled || !writable) return
+    scheduled = true
+    queueMicrotask(flush)
+  }
   function flush() {
     scheduled = false
-    if ((!dirty.size && !compact) || !writable) return
+    if ((!dirty.size && !compact && !journal.dirty()) || !writable) return
+    const recovered = new Map<SessionRecord, Evaluation>()
     let removed: SessionRecord[] = []
     const saved = file.update((current) => {
       const value = asObject(current)
@@ -138,6 +130,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
+        runJournal:
+          compact || removed.length || journal.dirty()
+            ? journal.merge(value['runJournal'], next.byEnvironment, (row, result) => recovered.set(row, result))
+            : (value['runJournal'] ?? {}),
         turnOwners: turnOwners(
           value['turnOwners'],
           next.byEnvironment,
@@ -147,27 +143,28 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         byEnvironment: next.byEnvironment
       }
     })
-    if (saved.ok) {
-      for (const id of dirty) stored.add(id)
-      dirty.clear()
-      interrupted.clear()
-      compact = false
-      for (const row of removed) {
-        const local = records.get(row.id)
-        if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
-      }
-      oldest = retentionFloor(records.values())
-    } else log.error('sessions.register', saved.reason)
+    if (saved.ok) committed(removed, recovered)
+    else log.error('sessions.register', saved.reason)
+  }
+  function committed(removed: SessionRecord[], recovered: Map<SessionRecord, Evaluation>) {
+    for (const id of dirty) stored.add(id)
+    journal.clear()
+    dirty.clear()
+    interrupted.clear()
+    compact = false
+    for (const row of removed) {
+      const local = records.get(row.id)
+      if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
+    }
+    oldest = retentionFloor(records.values())
+    if (events) for (const [row, result] of recovered) publishEvaluation(events, row, result)
   }
   function publish(value: SessionRecord, persist: boolean) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
-      if (!scheduled) {
-        scheduled = true
-        queueMicrotask(flush)
-      }
+      schedule()
     }
     changes.emit(row)
     return row
@@ -368,11 +365,25 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }
+  function evaluations(row: SessionRecord, recover = true) {
+    const saved = file.read()
+    if (!saved.ok || (saved.value !== undefined && saved.value['format'] !== FORMAT)) return undefined
+    const previous = saved.value?.['runJournal']
+    return journal.read(previous, row, recover)
+  }
+  function evaluate(id: SessionId, item: Evaluation) {
+    const row = get(id)
+    if (!row || !v.is(evaluation, item) || evaluations(row, false)?.some((entry) => entry.runId === item.runId)) return
+    if (journal.note(row.id, item) && events) publishEvaluation(events, row, item)
+  }
   function subscribe(listener: (row: SessionRecord) => void) {
     return changes.on(listener)
   }
   return {
     start,
+    evaluate,
+    evaluations,
+    forgetRuns: journal.forget,
     markWriter,
     project,
     terminal,

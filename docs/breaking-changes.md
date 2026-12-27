@@ -384,6 +384,8 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 - Gespeichert wird in `userData/extension-trust.json` unter `user-data`, neben den Ordnern. Bestehende Dateien lesen sich unverändert; eine ältere Fassung übergeht den Schlüssel und startet die Erweiterungen wie früher ohne Frage.
 - `user-extensions.list` nennt für beide Orte `hash` und kann auch für `place: 'user'` `untrusted` melden. Neu und frei: `user-extensions.trust-user`, `.revoke-user-trust`, `.claim-user-question`, `.user-trusted` und `app.leave-for-reload`. Die API v1 bleibt gleich.
 
+**Auswertung eines Laufs** (agent-harness/15, Stand 27. Dezember 2026): Das neue Ereignis `session.run-evaluated` nennt Session, Umgebung, Lauf und Ergebnis. Für Dauer, Eingabe- und Ausgabetokens sowie Kosten meldet es jeweils `known` oder `unknown`. Eingriffe und erreichte Grenzen meldet es einzeln mit `yes` oder `no`. Die Messwerte stehen im Journal der Session. Bestehende Ereignisse bleiben unverändert.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.

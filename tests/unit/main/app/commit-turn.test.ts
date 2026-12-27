@@ -107,7 +107,9 @@ it.each([
 ] as const)('schließt den Lauf bei %s mit dem passenden Grund ab', async (reason, expected) => {
   const start = vi.fn<CliCalls['start']>(async () => ({ reason }))
   const { run, register } = setup(start)
+  const evaluation = vi.spyOn(register, 'evaluate')
   expect(await run()).toEqual({ ok: false, reason: expected })
+  expect(evaluation.mock.calls[0]?.[1].limits).toEqual(reason === 'timeout' ? ['time'] : [])
   expect(start).toHaveBeenCalledTimes(1)
   expect(register.snapshot().records).toMatchObject([
     { lifecycle: 'ended', reason: reason === 'canceled' ? 'stopped' : 'failed' }

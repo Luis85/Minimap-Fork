@@ -1,17 +1,48 @@
 import * as v from 'valibot'
 import { turnEventSchema } from '../../shared/agent-provider'
+import { targets } from '../../shared/provider-settings'
 import type { AbsolutePath } from '../../shared/brands'
 import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { AgentTurns } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought'
+type TurnLimit = 'steps' | 'time'
+type TurnUsage = { inputTokens: number; outputTokens: number }
 export type BeginTurn = (
   source: TurnSource,
   provider: string,
   cwd: AbsolutePath,
   environment?: AbsolutePath
-) => (reason: SessionEndReason) => void
+) => (reason: SessionEndReason, usage?: TurnUsage, reached?: TurnLimit) => void
+
+/** Nur Ollama meldet für die gesonderte Entscheidung einen weiteren Verbrauch. Bei Gemini ersetzt der Endstand den Zwischenstand. */
+function turnUsage(provider: string, end: ReturnType<BeginTurn>) {
+  let total: TurnUsage | undefined
+  let invalid = false
+  let reached: TurnLimit | undefined
+  return {
+    record(event: TurnEvent) {
+      if (event.kind === 'failure' && v.is(turnEventSchema, event))
+        reached = event.reason === 'timeout' ? 'time' : event.reached
+      if (event.kind !== 'usage' || invalid) return
+      if (!v.is(turnEventSchema, event)) {
+        invalid = true
+        return
+      }
+      const previous = provider === targets.ollama.instanceId ? total : undefined
+      const inputTokens = event.inputTokens + (previous?.inputTokens ?? 0)
+      const outputTokens = event.outputTokens + (previous?.outputTokens ?? 0)
+      invalid = !Number.isSafeInteger(inputTokens) || !Number.isSafeInteger(outputTokens)
+      total = { inputTokens, outputTokens }
+    },
+    finish(reason: SessionEndReason) {
+      if (reached) end(reason, invalid ? undefined : total, reached)
+      else if (total && !invalid) end(reason, total)
+      else end(reason)
+    }
+  }
+}
 
 function wrongBinding(source: TurnSource, session: TurnInput['session'], id: string, bound: boolean) {
   if ((session.kind === 'resume' || source === 'assistant') && session.id !== id) return true
@@ -45,7 +76,7 @@ export function harnessTurn(
   return tracked(binding)
 
   async function* tracked({ begin, source, provider, environment }: NonNullable<typeof binding>) {
-    const finish = begin(source, provider, input.cwd, environment)
+    const usage = turnUsage(provider, begin(source, provider, input.cwd, environment))
     let bound = false
     let reason: SessionEndReason = 'connection-lost'
     try {
@@ -53,6 +84,7 @@ export function harnessTurn(
         if (reason !== 'failed') {
           reason = signal.aborted ? 'stopped' : resultOf(event, input.session, source, bound)
         }
+        usage.record(event)
         if (event.kind === 'session-bound') bound = true
         yield event
       }
@@ -60,7 +92,7 @@ export function harnessTurn(
       reason = 'failed'
       throw error
     } finally {
-      finish(signal.aborted && reason === 'connection-lost' ? 'stopped' : reason)
+      usage.finish(signal.aborted && reason === 'connection-lost' ? 'stopped' : reason)
     }
   }
 }

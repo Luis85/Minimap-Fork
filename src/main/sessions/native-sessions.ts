@@ -29,7 +29,8 @@ import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
-import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
+import { restoreConversation } from './restore-conversation'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -74,22 +75,20 @@ export function createNativeSessions(
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
-    conversationOf(
-      entry.conversation.snapshot.phase === 'active' &&
-        entry.conversation.snapshot.pending.length &&
-        providerFor(entry.conversation.snapshot.providerId)?.recover
-        ? entry
-        : restored(entry),
-      providerFor(entry.conversation.snapshot.providerId) ?? primary,
-      save,
-      folders,
-      overview.changed,
-      ownership,
-      files,
-      index,
-      accessOf(entry.conversation.snapshot.providerId),
-      observers.notify,
-      sessions
+    restoreConversation(entry, providerFor(entry.conversation.snapshot.providerId), sessionRegister, (provider) =>
+      conversationOf(
+        entry,
+        provider ?? primary,
+        save,
+        folders,
+        overview.changed,
+        ownership,
+        files,
+        index,
+        accessOf(entry.conversation.snapshot.providerId),
+        observers.notify,
+        sessions
+      )
     )
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
@@ -115,6 +114,7 @@ export function createNativeSessions(
   const changed = (root: AbsolutePath) => overview.changed(root)
   const forgotten = (id: SessionId, item: NativeConversation) => {
     const { providerId, threadId } = item.entry.conversation.snapshot
+    sessionRegister?.forgetRuns(id)
     void providerFor(providerId)?.forget?.(id, threadId)
   }
   const shelf = nativeArchive(registry, save, changed, forgotten)

@@ -474,6 +474,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E356 | Dauer, Verbrauch und Kosten je Lauf stehen im Journal der Session und über eine lesende Operation. Das Ereignis trägt nur Kennung des Laufs, Ergebniswort, Eingriffe, erreichte Grenzen und je Messwert „bekannt“ oder „nicht bekannt“, keine Zahlen (ADR 0027; agent-harness/15). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle vier empfehlungen an“) | ändert E53 beim Ereignis |
 | E357 | Stimmt der Nutzer vor der Frist zu und wartet der Lauf zu diesem Zeitpunkt schon auf die Antwort, gilt sie für ihn auch, wenn seine Session erst nach der Frist frei wird. Für später gestartete Läufe verfällt sie weiter (workflow-board/96). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle vier empfehlungen an“) | ergänzt E334 |
 | E358 | Eine Freigabe gilt auch bei Ticketläufen des Autopiloten nur für einen Lauf: Warten zwei auf dieselbe Frage, setzt eine Antwort nur einen fort, der andere braucht eine eigene (workflow-board/96). | Nutzer, 27.12. (im Chat der Leitung, „nehme alle vier empfehlungen an“) | weitet E322 auf Ticketläufe aus |
+| E359 | Schwärzen gilt für alles, was Minimap selbst an ein Modell übergibt, und für Journal und Logs. Was ein Programm des Herstellers selbst liest (Dateien, frühere Verläufe, eigene Werkzeugantworten), sieht Minimap nicht; solche Läufe bleiben erlaubt, und die Grenze steht deutlich an der Einstellung und am Lauf (agent-harness/17). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | berichtigt E153 („alles, was an das Modell geht“) |
 
 ## Schichten
 

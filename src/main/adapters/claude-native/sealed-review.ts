@@ -57,7 +57,8 @@ async function run(calls: CliCalls, input: Input, cwd: string, signal: AbortSign
     }
   )
   if (!submitted || signal.aborted || !allowed()) return denied
-  const outcome = output.end(result)
+  if ('reason' in result && result.reason === 'timeout') input.measured?.({ timedOut: true })
+  const outcome = output.end(result, input.measured)
   if (abort.signal.aborted || outcome.kind !== 'completed') return { reason: 'invalid-result' }
   return { value: text }
 }

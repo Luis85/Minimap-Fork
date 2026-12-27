@@ -43,7 +43,7 @@ export function createNativeConversation(
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
-  const { subscribe, replay, refresh } = events
+  const { subscribe, replay, refresh, measured } = events
   const inspection = createReview(entry.cwd, contextFiles)
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
@@ -206,7 +206,6 @@ export function createNativeConversation(
     events.reset()
     return true
   }
-
   function release() {
     finished?.()
     finished = undefined
@@ -281,6 +280,7 @@ export function createNativeConversation(
   }
 
   const start = nativeTurns({
+    measured,
     harness,
     entry,
     provider,

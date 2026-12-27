@@ -43,6 +43,7 @@ const PLUGIN_ORIGINS = {
 export const ORIGINS: Record<CoreEventName, Origin> = {
   'session.status-changed': ['core', 'src/main/sessions/session-events.ts'],
   'session.ended': ['core', 'src/main/sessions/session-events.ts'],
+  'session.run-evaluated': ['core', 'src/main/sessions/session-events.ts'],
   'session.run-finished': ['core', 'src/main/sessions/session-events.ts'],
   'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],

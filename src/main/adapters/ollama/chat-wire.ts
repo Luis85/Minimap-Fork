@@ -37,7 +37,7 @@ export function chatBody(request: OllamaChatRequest) {
   }
 }
 
-const count = v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)), 0)
+const count = v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 const call = v.object({
   id: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
   function: v.object({

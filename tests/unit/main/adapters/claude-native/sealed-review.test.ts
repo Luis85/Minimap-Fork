@@ -1,10 +1,8 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { help, probe } from './test-protocol'
-import { sealedReview } from '@src/main/adapters/claude-native/sealed-review'
 import type { Print } from '@src/main/adapters/claude-native/access'
-import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { adapter, request, line, init, result } from './isolated-protocol'
 
 // Aufräumen nach der werkzeuglosen Review (verified-delivery/09): ein Rest im Ordner verwirft das Ergebnis nicht.
 
@@ -20,37 +18,8 @@ vi.mock('node:fs/promises', async (original) => {
   }
 })
 
-const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
-const line = (data: unknown) => JSON.stringify(data) + '\n'
-const init = { type: 'system', subtype: 'init', session_id: sessionId, tools: [], mcp_servers: [] }
-const result = { type: 'result', session_id: sessionId, is_error: false, subtype: 'success', result: 'Antwort' }
-const auth = {
-  loggedIn: true,
-  email: 'a@example.org',
-  orgId: 'o',
-  authMethod: 'claude.ai',
-  apiProvider: 'firstParty',
-  subscriptionType: 'pro'
-}
-
 function review(turn: Print) {
-  const print = vi.fn<Print>(async (args, options, stdout) => {
-    if (probe(args, stdout, '2.1.346', help + ' --no-session-persistence')) return { exitCode: 0, stderr: '' }
-    if (args.includes('auth')) {
-      stdout(JSON.stringify(auth))
-      return { exitCode: 0, stderr: '' }
-    }
-    return turn(args, options, stdout)
-  })
-  const execute = sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
-  return () =>
-    execute({
-      sessionId: sessionId as never,
-      model: 'sonnet',
-      prompt: 'Prüfen',
-      allowed: () => true,
-      signal: new AbortController().signal
-    })
+  return () => adapter(turn)(request())
 }
 
 const answer: Print = async (_args, options, stdout) => {
