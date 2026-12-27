@@ -227,3 +227,18 @@ describe('keepYamlComments mit Zufallsfällen', () => {
     return all(yaml) - all(JSON.stringify(dataOf(yaml)))
   }
 })
+
+describe('Zahlenschreibweisen einer PR-Akte', () => {
+  it('hält Zahlenschlüssel, Zahlenwerte und Kommentare an ihrem Platz', () => {
+    const old = '1: 0042 # beim Schlüssel\na: 0x2A # beim Feld\nb: 1.10\n'
+    const next = text(dataOf(old))
+    const result = keepYamlComments({ old, next, read, preserveNumbers: true })
+    expect(result).toBe(old)
+    expect(dataOf(result!)).toEqual({ '1': 42, a: 42, b: 1.1 })
+  })
+
+  it('lehnt einen neuen Platz für einen Zahlenschlüssel ab', () => {
+    const old = 'a: Eins\n1: 0042 # beim Schlüssel\nb: Zwei\n'
+    expect(keepYamlComments({ old, next: text(dataOf(old)), read, preserveNumbers: true })).toBeUndefined()
+  })
+})
