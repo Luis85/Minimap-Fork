@@ -39,13 +39,15 @@ export function useWhiteboardSync({ scope, path, canvas, files, sendWatched, lea
   useDomEvent('window', 'beforeunload', leave.onUnload)
 
   function start(): void {
+    // Eine parallele Vorschau darf zum eigenen vorgemerkten Text zurückkehren. Am Fenster gilt das ganze Dokument.
+    const inBoard = () => leave.hasUnsaved(false, 'view')
     unsubscribe.push(
       guards.guardPage((_next, keeps) => {
-        if (!leave.hasUnsaved()) return
+        if (!inBoard()) return
         // Nach dem Schreiben oder Verwerfen meldet die Canvas nur noch neue Eingaben als ungespeichert.
         keeps(false)
         return leave.confirmLeave()
-      }, leave.hasUnsaved),
+      }, inBoard),
       // Auch Fenster schließen und App beenden fragen das Board.
       editing.addLeaveCheck(
         (_revoke, asking) => leave.confirmLeave({ asking, window: true }),

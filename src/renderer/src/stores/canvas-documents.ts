@@ -18,7 +18,7 @@ interface Views {
   count: number
   stop?: () => void
   /** Für eine gemeinsame Rückfrage am Fenster gilt „Verwerfen“ demselben Stand in beiden Ansichten. */
-  dropped: WeakMap<() => void, object>
+  dropped: WeakMap<() => void, { doc: object; pending: object | undefined }>
 }
 
 export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
@@ -67,10 +67,11 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
    */
   async function settle(source: CanvasSource): Promise<boolean> {
     const open = registry.peek(documentKey(source, environment.environment?.path))
-    if (!open?.dirty.value) return true
-    const written = await open.flush()
-    if (written && !open.dirty.value) views.get(open)?.stop?.()
-    return written
+    if (!open) return true
+    if (open.dirty.value && !(await open.flush())) return false
+    if (open.dirty.value || open.textDrafts.pending.value.length) return false
+    views.get(open)?.stop?.()
+    return true
   }
 
   return { acquire, settle, show }

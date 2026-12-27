@@ -3,7 +3,7 @@
  * ohne Tippen oder beim Schließen. Eine Sitzung ist eine Gruppe fürs Rückgängigmachen, und solange sie
  * offen ist, hält das Dokument den Knoten, damit Änderungen von außen daran warten.
  */
-import { ref, type Ref } from 'vue'
+import { ref, shallowRef, type Ref } from 'vue'
 
 export const TEXT_COMMIT_MS = 2000
 
@@ -24,44 +24,71 @@ export interface TextEdit {
   /** Es wurde getippt: Die Übernahme beginnt von vorn zu zählen. */
   typed(): void
   end(): void
-  /** Die Datei lässt sich wieder ändern: Vorgemerktes und offenes Feld kommen ins Dokument. */
-  resume(): void
-  /** Es gibt Text, der noch nicht im Dokument steht (vorgemerkt oder im offenen Feld). */
-  hasUnsaved(): boolean
+  /** Übernimmt Vorgemerktes. Beim Ende der Schreibpause kommt auch das offene Feld ins Dokument. */
+  resume(which?: 'pending' | 'all'): void
+  /** Wartet Text auf Übernahme? Bei `view` zählen nur die eigenen und beim Aufbau übernommenen Felder. */
+  hasUnsaved(scope?: 'document' | 'view'): boolean
 }
 
-export function createTextEdit(deps: TextEditDeps): TextEdit {
+interface PendingText {
+  id: string
+  base: string
+  text: string
+  group: string
+}
+
+/** Das Dokument hält die noch nicht übernommenen Texte und zählt die Sitzungen über alle Ansichten hinweg. */
+export function createTextDrafts() {
+  let sessions = 0
+  return {
+    pending: shallowRef<readonly PendingText[]>([]),
+    nextGroup: (id: string) => `text:${id}:${++sessions}`
+  }
+}
+
+export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()): TextEdit {
   const editing = ref<string | undefined>()
   const draft = ref('')
-  let sessions = 0
+  const { pending } = drafts
+  const own = new WeakSet(pending.value)
+  let base = ''
   let group = ''
   let cancel: (() => void) | undefined
-  /** Text, der beim Schließen nicht ins Dokument konnte, weil die Datei ruhte. Er geht nie verloren. */
-  const pending = new Map<string, { text: string; group: string }>()
 
-  /** Ist `text` für `id` neu gegenüber dem Dokument? Ein fehlender Knoten zählt nicht. */
-  function differs(id: string, text: string): boolean {
-    const current = deps.textOf(id)
-    return current !== undefined && current !== text
+  /** Eine andere Ansicht kann denselben Knoten inzwischen geändert haben. */
+  function unsaved(id: string): boolean {
+    return draft.value !== base && draft.value !== deps.textOf(id)
   }
 
   function commit(): void {
     cancel?.()
     cancel = undefined
     const id = editing.value
-    if (id === undefined || !differs(id, draft.value)) return
-    // Ruht die Datei, bleibt der Text im Feld; `end` und `resume` kümmern sich darum.
-    if (deps.canEdit()) deps.commit(id, draft.value, group)
+    if (id === undefined || !deps.canEdit() || !unsaved(id) || deps.textOf(id) !== base) return
+    deps.commit(id, draft.value, group)
+    if (deps.textOf(id) === draft.value) base = draft.value
   }
 
   function end(): void {
     const id = editing.value
     if (id === undefined) return
     commit()
-    if (differs(id, draft.value)) pending.set(id, { text: draft.value, group })
-    else pending.delete(id)
+    if (unsaved(id)) {
+      const entry = { id, base, text: draft.value, group }
+      own.add(entry)
+      pending.value = [...pending.value, entry]
+    }
     editing.value = undefined
     deps.hold(undefined)
+  }
+
+  /** Ein gelöschter oder von außen geänderter Text wartet weiter. Erst die tatsächliche Übernahme gibt ihn frei. */
+  function resumePending(): void {
+    const waiting = pending.value.filter(({ id, base, text, group }) => {
+      if (deps.textOf(id) === base) deps.commit(id, text, group)
+      return deps.textOf(id) !== text
+    })
+    if (waiting.length !== pending.value.length) pending.value = waiting
   }
 
   return {
@@ -72,11 +99,12 @@ export function createTextEdit(deps: TextEditDeps): TextEdit {
       end()
       const current = deps.textOf(id)
       if (current === undefined) return
-      const kept = pending.get(id)
-      pending.delete(id)
+      const kept = pending.value.find((entry) => entry.id === id)
       draft.value = kept?.text ?? current
-      group = kept?.group ?? `text:${id}:${++sessions}`
+      base = kept?.base ?? current
+      group = kept?.group ?? drafts.nextGroup(id)
       editing.value = id
+      if (kept) pending.value = pending.value.filter((entry) => entry !== kept)
       deps.hold(id)
     },
     typed() {
@@ -84,17 +112,15 @@ export function createTextEdit(deps: TextEditDeps): TextEdit {
       cancel = deps.setTimer(commit, TEXT_COMMIT_MS)
     },
     end,
-    resume() {
+    resume(which = 'all') {
       if (!deps.canEdit()) return
-      for (const [id, { text, group: undoGroup }] of pending) {
-        pending.delete(id)
-        if (differs(id, text)) deps.commit(id, text, undoGroup)
-      }
-      commit()
+      resumePending()
+      if (which === 'all') commit()
     },
-    hasUnsaved() {
+    hasUnsaved(scope = 'document') {
       const id = editing.value
-      return pending.size > 0 || (id !== undefined && differs(id, draft.value))
+      const waiting = pending.value.some((entry) => scope === 'document' || own.has(entry))
+      return waiting || (id !== undefined && unsaved(id))
     }
   }
 }

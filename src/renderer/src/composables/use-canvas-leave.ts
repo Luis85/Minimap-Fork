@@ -29,8 +29,9 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   let detached = false
   let stop: (() => void) | undefined
   let closing: Promise<boolean> | undefined
-  /** Was auf dem Bildschirm steht: Zeichnung und offenes Textfeld. */
-  const standNow = () => [canvas.doc.value, edit.editing.value, edit.draft?.value] as const
+  /** Die Zeichnung mit ihren vorgemerkten Texten und das offene Textfeld dieser Ansicht. */
+  const standNow = () =>
+    [canvas.doc.value, canvas.textDrafts?.pending.value, edit.editing.value, edit.draft?.value] as const
   type Stand = ReturnType<typeof standNow>
   const isNow = (stand: Stand): boolean => standNow().every((part, at) => part === stand[at])
   /** Der verworfene Stand; wer danach weiterarbeitet, hat einen anderen, und der wird wieder geschrieben. */
@@ -56,11 +57,11 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   // Weiterarbeiten widerruft „Verwerfen“; bis dahin gilt es für alle, die auf demselben Weg noch fragen.
   watch([canvas.doc, edit.editing], () => (dropped = undefined), { flush: 'sync' })
 
-  const hasUnsaved = (observingWindow = false): boolean =>
+  const hasUnsaved = (observingWindow = false, scope: 'document' | 'view' = 'document'): boolean =>
     !(observingWindow && approved && isNow(approved)) &&
     !isDropped() &&
     usable() &&
-    (canvas.dirty.value || edit.hasUnsaved())
+    (canvas.dirty.value || edit.hasUnsaved(scope))
 
   async function writeAll(): Promise<boolean> {
     edit.end()
@@ -70,9 +71,13 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     )
   }
 
+  /** Vorgemerkte Texte gehören schon zum gemeinsamen Stand, das offene Feld bleibt bei seiner Ansicht. */
+  const hasOwnText = () =>
+    edit.editing.value !== undefined || (edit.hasUnsaved() && !canvas.textDrafts?.pending.value.length)
+
   /** Eine Antwort aus der alten Ansicht gilt nur für dieselbe Datei ohne eigenen Text der neuen Ansicht. */
   function takeDiscard(source: object, atWindow = false): boolean {
-    if (canvas !== source || !usable() || edit.editing.value !== undefined || edit.hasUnsaved()) return false
+    if (canvas !== source || !usable() || hasOwnText()) return false
     drop(atWindow)
     return true
   }
@@ -91,7 +96,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     })
     if (choice !== 'discard' || !isNow(stand)) return false
     const atWindow = request?.window ?? false
-    if (request?.window && stand[0]) shared.set(request.asking, stand[0])
+    if (request?.window && stand[0]) shared.set(request.asking, { doc: stand[0], pending: stand[1] })
     return discardInCurrentView(fromField, atWindow)
   }
 
@@ -99,7 +104,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   function discardInCurrentView(fromField: boolean, atWindow: boolean): boolean {
     if (pane !== undefined && (fromField || !detached)) {
       const current = canvasSlots.current(pane)
-      if (current?.owner !== confirmLeave) return !edit.hasUnsaved() && !!current?.info?.(canvas, atWindow)
+      if (current?.owner !== confirmLeave) return !hasOwnText() && !!current?.info?.(canvas, atWindow)
     }
     drop(atWindow)
     return true
@@ -107,8 +112,9 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
 
   /** Der Melder gehört genau einem Ablauf. Ein eigenes Textfeld lässt sich über diesen Weg nie verwerfen. */
   function takeWindowAnswer(request?: GuardRequest): boolean {
-    const doc = canvas.doc.value
-    if (!request?.window || !doc || shared.get(request.asking) !== doc) return false
+    if (!request?.window) return false
+    const answer = shared.get(request.asking)
+    if (!answer || answer.doc !== canvas.doc.value || answer.pending !== canvas.textDrafts?.pending.value) return false
     return takeDiscard(canvas, true)
   }
 
@@ -170,9 +176,9 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     stop = hide(isDropped() ? undefined : protect)
     const done = (written: boolean) => {
       closing = undefined
-      const unsaved = (!written || !isNow(stand)) && canvas.dirty.value
+      const unsaved = edit.hasUnsaved() || ((!written || !isNow(stand)) && canvas.dirty.value)
       if (!stop) release({ unsaved, discard: isDropped() })
-      else if (!unsaved && !edit.hasUnsaved()) stop()
+      else if (!unsaved) stop()
     }
     void closing.then(done, () => done(false))
   }

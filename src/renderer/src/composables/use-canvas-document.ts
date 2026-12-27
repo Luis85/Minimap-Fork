@@ -1,7 +1,7 @@
 /**
  * Der Zustand einer offenen Canvas in der Oberfläche: zuletzt gelesener Stand,
  * eigener Stand, Speichern, Zusammenführen mit Änderungen von außen und
- * Rückgängig. Je Hälfte eine Instanz.
+ * Rückgängig. Eine Instanz je geöffneter Datei.
  */
 import { computed, ref, shallowReactive, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { mergeCanvas } from '../../../shared/canvas/merge'
@@ -19,6 +19,7 @@ import { serializeCanvas } from '../../../shared/canvas/serialize'
 import { fileProblemText } from '../../../shared/file-problem'
 import { errorText } from '../errors/readable-error'
 import { m } from './use-i18n'
+import { createTextDrafts } from './use-text-edit'
 import type { CanvasMode, CanvasNotice } from '../canvas/notice'
 
 /** So lange nach der letzten Änderung wird geschrieben. */
@@ -41,6 +42,7 @@ interface CanvasDocumentDeps {
 }
 
 interface CanvasDocument {
+  readonly textDrafts: ReturnType<typeof createTextDrafts>
   readonly doc: ShallowRef<CanvasDoc | undefined>
   readonly mode: Ref<CanvasMode>
   readonly notice: Ref<CanvasNotice | undefined>
@@ -410,6 +412,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
 
   return {
     doc,
+    textDrafts: createTextDrafts(),
     mode,
     notice,
     dirty,
