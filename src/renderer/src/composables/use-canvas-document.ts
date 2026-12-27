@@ -21,6 +21,7 @@ import { errorText } from '../errors/readable-error'
 import { m } from './use-i18n'
 import { createTextDrafts } from './use-text-edit'
 import type { CanvasMode, CanvasNotice } from '../canvas/notice'
+import { recover, remember, type Recovery } from '../canvas/recovery'
 
 /** So lange nach der letzten Änderung wird geschrieben. */
 const SAVE_DELAY_MS = 500
@@ -45,7 +46,9 @@ interface CanvasDocument {
   readonly textDrafts: ReturnType<typeof createTextDrafts>
   readonly doc: ShallowRef<CanvasDoc | undefined>
   readonly mode: Ref<CanvasMode>
-  readonly notice: Ref<CanvasNotice | undefined>
+  readonly notice: ComputedRef<CanvasNotice | undefined>
+  /** Die eigenen Felder bleiben auch bei einem vorübergehenden Dateifehler greifbar. */
+  readonly recovery: ShallowRef<Recovery | undefined>
   readonly dirty: Ref<boolean>
   /** Nur im Stand `edit` und solange das Speichern nicht ruht (ungültig, gelöscht); sonst ändert nichts den Stand. */
   readonly canEdit: ComputedRef<boolean>
@@ -109,7 +112,9 @@ function sameRecord(a: CanvasNode | undefined, b: CanvasNode | undefined): boole
 export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
   const doc = shallowRef<CanvasDoc | undefined>()
   const mode = ref<CanvasMode>('loading')
-  const notice = ref<CanvasNotice | undefined>()
+  const recovery = shallowRef<Recovery>()
+  const problem = shallowRef<Exclude<CanvasNotice, Recovery>>()
+  const notice = computed(() => problem.value ?? recovery.value)
   const dirty = ref(false)
 
   let base: Base | undefined
@@ -185,7 +190,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     }
     base = baseFrom(parsed.file.doc, parsed.file.layout, state.hash)
     if (held) held.old = recordOf(base.doc, held.id)
-    notice.value = undefined
+    problem.value = undefined
     editMode(parsed.file.doc)
     setMine(parsed.file.doc)
   }
@@ -194,8 +199,8 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
   function editMode(d: CanvasDoc): void {
     const writable = extensionWritable(d)
     mode.value = writable ? 'edit' : 'readOnly'
-    if (!writable) notice.value = { kind: 'newerFormat' }
-    else if (notice.value?.kind === 'newerFormat') notice.value = undefined
+    if (!writable) problem.value = { kind: 'newerFormat' }
+    else if (problem.value?.kind === 'newerFormat') problem.value = undefined
   }
 
   /** Führt einen gültigen Stand von außen mit dem eigenen zusammen; der gehaltene Knoten wartet. */
@@ -211,8 +216,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     }
     const merged = mergeCanvas(base.doc, doc.value, other)
     base = baseFrom(theirs, layout, hash)
-    if (merged.conflicts.length > 0)
-      notice.value = { kind: 'overwritten', conflicts: merged.conflicts, mine: doc.value }
+    if (merged.conflicts.length > 0) recovery.value = remember(recovery.value, doc.value, merged.conflicts)
     setMine(merged.doc)
   }
 
@@ -221,7 +225,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     if (!base) return
     if (state.kind === 'unavailable') {
       halt.value = 'deleted'
-      notice.value = { kind: 'deleted' }
+      problem.value = { kind: 'deleted' }
       return
     }
     if (state.kind === 'tooLarge' || state.text.length > CANVAS_EDIT_BYTES) {
@@ -234,11 +238,11 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     if (parsed && !parsed.ok) {
       // Etwa halb geschrieben: Ansicht und eigene Änderungen bleiben, Speichern ruht.
       halt.value = 'invalid'
-      notice.value = { kind: 'invalid' }
+      problem.value = { kind: 'invalid' }
       return
     }
     // Wieder da und gültig: Es geht normal weiter.
-    if (halt.value) notice.value = undefined
+    if (halt.value) problem.value = undefined
     halt.value = undefined
     editMode(parsed?.file.doc ?? base.doc)
     if (parsed) mergeIn(parsed.file.doc, parsed.file.layout, state.hash)
@@ -351,7 +355,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     base = written
     // Ohne wartende Änderung von außen ist der gehaltene Knoten jetzt so in der Datei.
     if (held && !waiting) held.old = recordOf(written.doc, held.id)
-    if (halt.value === 'deleted' || notice.value?.kind === 'saveFailed') notice.value = undefined
+    if (halt.value === 'deleted' || problem.value?.kind === 'saveFailed') problem.value = undefined
     halt.value = undefined
     refresh()
     takeQueued()
@@ -362,9 +366,9 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
   function wasNotSaved(result: Extract<SendResult, { kind: 'notSaved' }>): false {
     if (result.missing) {
       halt.value = 'deleted'
-      notice.value = { kind: 'deleted' }
+      problem.value = { kind: 'deleted' }
     } else {
-      notice.value = { kind: 'saveFailed', message: result.message }
+      problem.value = { kind: 'saveFailed', message: result.message }
     }
     takeQueued()
     return false
@@ -377,19 +381,8 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     const merged = mergeCanvas(before, doc.value, base.doc)
     held.old = recordOf(base.doc, held.id)
     held.waiting = false
-    if (merged.conflicts.length > 0)
-      notice.value = { kind: 'overwritten', conflicts: merged.conflicts, mine: doc.value }
+    if (merged.conflicts.length > 0) recovery.value = remember(recovery.value, doc.value, merged.conflicts)
     setMine(merged.doc)
-  }
-
-  /** Schreibt die Felder von `from` in `into` (fehlt eines in `from`, fällt es weg); die Reihenfolge bleibt. */
-  function copyFields<T extends Record<string, unknown>>(into: T, from: T, fields: string[]): T {
-    const out: Record<string, unknown> = { ...into }
-    for (const f of fields) {
-      if (f in from) out[f] = from[f]
-      else delete out[f]
-    }
-    return out as T
   }
 
   function edited(): void {
@@ -415,6 +408,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     textDrafts: createTextDrafts(),
     mode,
     notice,
+    recovery,
     dirty,
     canEdit,
     canUndo: computed(() => canEdit.value && undoStack.length > 0),
@@ -440,23 +434,12 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     },
 
     restoreOverwritten() {
-      const current = notice.value
-      if (current?.kind !== 'overwritten') return
-      notice.value = undefined
+      const current = recovery.value
+      if (!current) return
       apply((d) => {
-        let next = d
-        for (const { kind, id, fields } of current.conflicts) {
-          if (kind === 'node') {
-            const own = current.mine.nodes.find((n) => n.id === id)
-            if (!own || !next.nodes.some((n) => n.id === id)) continue
-            next = { ...next, nodes: next.nodes.map((n) => (n.id === id ? copyFields(n, own, fields) : n)) }
-          } else {
-            const own = current.mine.edges.find((e) => e.id === id)
-            if (!own || !next.edges.some((e) => e.id === id)) continue
-            next = { ...next, edges: next.edges.map((e) => (e.id === id ? copyFields(e, own, fields) : e)) }
-          }
-        }
-        return next
+        const { doc, remaining } = recover(d, current)
+        recovery.value = remaining
+        return doc
       })
     },
 

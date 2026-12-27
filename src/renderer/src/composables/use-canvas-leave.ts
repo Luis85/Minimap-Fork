@@ -31,7 +31,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   let stop: ((how?: Release) => void) | undefined
   let closing: Promise<boolean> | undefined
   // Nach dem Zusammenführen kann die Zeichnung der Datei entsprechen, während nur der Hinweis den eigenen Stand hält.
-  const conflict = () => (canvas.notice?.value?.kind === 'overwritten' ? canvas.notice.value : undefined)
+  const conflict = () => canvas.recovery?.value
   const waiting = (scope: 'document' | 'view' = 'document') => !!conflict() || edit.hasUnsaved(scope)
   const standNow = () => ({
     doc: canvas.doc.value,
@@ -196,7 +196,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
       const seen = conflict()
       if (seen) {
         dismissed.add(seen)
-        canvas.notice.value = undefined
+        canvas.recovery.value = undefined
       }
       edit.discard?.()
     }

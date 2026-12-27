@@ -81,7 +81,7 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
     if (open.textDrafts.hasOpenText()) return false
     if (open.dirty.value && !(await open.flush())) return false
     if (open.dirty.value || open.textDrafts.pending.value.length || open.textDrafts.hasOpenText()) return false
-    if (open.notice.value?.kind === 'overwritten') return false
+    if (open.recovery.value) return false
     views.get(open)?.stop?.()
     return true
   }

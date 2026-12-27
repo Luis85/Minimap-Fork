@@ -20,7 +20,14 @@ const { notice, noticeButtons } = useCanvasNotice(props.canvas, () => emit('clos
 <template>
   <p v-if="notice" class="canvas-banner notice-banner" :class="`is-${notice.kind}`" role="status">
     <span>{{ notice.text }}</span>
-    <button v-for="action in noticeButtons" :key="action.label" type="button" class="button" @click="action.run()">
+    <button
+      v-for="action in noticeButtons"
+      :key="action.label"
+      type="button"
+      class="button"
+      :disabled="action.disabled"
+      @click="action.run()"
+    >
       {{ action.label }}
     </button>
   </p>

@@ -209,6 +209,74 @@ describe('Dokument einer Canvas', () => {
       expect(find(canvas.doc.value, 'a')).not.toHaveProperty('color')
     })
 
+    it.each(['Karte fehlt', 'nur lesbar'])(
+      'verbraucht die Rückholung nicht, wenn sie gerade unmöglich ist: %s',
+      async (why) => {
+        // Hier kollidiert nur der Text. Eine eigene, noch nicht geschriebene Verschiebung
+        // würde die Entfernung der Karte beim Zusammenführen verhindern.
+        const { canvas } = setup(doc(node('a'), node('b')))
+        canvas.apply(patch('a', { text: 'mein' }))
+        canvas.receive(state(doc(node('a', { text: 'fremd' }), node('b')), 'h2'))
+        const seen = canvas.notice.value
+        expect(seen?.kind).toBe('overwritten')
+        if (why === 'Karte fehlt') {
+          canvas.receive(state(doc(node('b')), 'ohne'))
+          expect(find(canvas.doc.value, 'a')).toBeUndefined()
+        } else {
+          canvas.receive({ kind: 'tooLarge' })
+          expect(canvas.canEdit.value).toBe(false)
+        }
+        canvas.restoreOverwritten()
+        expect(canvas.notice.value).toBe(seen)
+        canvas.receive(state(doc(node('a', { text: 'fremd' }), node('b')), 'wieder'))
+        canvas.restoreOverwritten()
+        expect(find(canvas.doc.value, 'a')?.text).toBe('mein')
+        expect(canvas.notice.value).toBeUndefined()
+      }
+    )
+
+    it('hält bei zwei Konflikten an verschiedenen Karten beide eigenen Fassungen', async () => {
+      const { canvas } = setup(doc(node('a'), node('b')))
+      canvas.apply(patch('a', { text: 'mein A' }))
+      const first = node('a', { text: 'fremd A' })
+      canvas.receive(state(doc(first, node('b')), 'h2'))
+      canvas.apply(patch('b', { text: 'mein B' }))
+      canvas.receive(state(doc(first, node('b', { text: 'fremd B' })), 'h3'))
+      canvas.restoreOverwritten()
+      expect(find(canvas.doc.value, 'a')?.text).toBe('mein A')
+      expect(find(canvas.doc.value, 'b')?.text).toBe('mein B')
+      expect(canvas.notice.value).toBeUndefined()
+    })
+
+    it('holt nur erreichbare Karten zurück und behält die übrigen bis zur Rückkehr', () => {
+      const { canvas } = setup(doc(node('a'), node('b')))
+      canvas.apply(patch('a', { text: 'mein A' }))
+      canvas.apply(patch('b', { text: 'mein B' }))
+      const first = node('a', { text: 'fremd A' })
+      const second = node('b', { text: 'fremd B' })
+      canvas.receive(state(doc(first, second), 'h2'))
+      canvas.receive(state(doc(second), 'ohne'))
+      canvas.restoreOverwritten()
+      expect(canvas.doc.value?.nodes.map((n) => n.text)).toEqual(['mein B'])
+      expect(canvas.notice.value).toMatchObject({ kind: 'overwritten', conflicts: [{ id: 'a' }] })
+      canvas.receive(state(doc(first, second), 'wieder'))
+      canvas.restoreOverwritten()
+      expect(find(canvas.doc.value, 'a')?.text).toBe('mein A')
+      expect(find(canvas.doc.value, 'b')?.text).toBe('mein B')
+      expect(canvas.notice.value).toBeUndefined()
+    })
+
+    it('behält bei weiteren Kollisionen je Feld die jüngste eigene Fassung', () => {
+      const { canvas } = setup(doc(node('a')))
+      canvas.apply(patch('a', { text: 'zuerst', x: 5 }))
+      canvas.receive(state(doc(node('a', { text: 'fremd', x: 10 })), 'h2'))
+      canvas.apply(patch('a', { text: 'danach' }))
+      canvas.receive(state(doc(node('a', { text: 'erneut', x: 10, y: 7 })), 'h3'))
+      canvas.restoreOverwritten()
+      expect(find(canvas.doc.value, 'a')).toMatchObject({ text: 'danach', x: 5, y: 7 })
+      expect(canvas.notice.value).toBeUndefined()
+    })
+
     it('tut nichts ohne diesen Hinweis', () => {
       const { canvas } = setup(doc(node('a')))
       canvas.restoreOverwritten()

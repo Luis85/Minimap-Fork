@@ -317,7 +317,7 @@ function anotherConflict({ canvas }: ReturnType<typeof mount>) {
   const seen = canvas.notice.value
   if (seen?.kind !== 'overwritten') throw new Error('Der Konflikt fehlt')
   // Zeichnung und vorgemerkte Texte bleiben gleich. Nur die wiederherstellbare Fassung wechselt.
-  canvas.notice.value = { ...seen, mine: doc(node('a', { text: 'Später' })) }
+  canvas.recovery.value = { ...seen, mine: doc(node('a', { text: 'Später' })) }
 }
 
 it.each(['beim Wechsel', 'nach Verwerfen eines Schreibfehlers'])(
@@ -436,4 +436,32 @@ it('übernimmt die Fensterantwort in der zweiten Ansicht nur für denselben Konf
   expect(answers()).toEqual([{ requestId: 1, allowed: false }])
   board.canvas.restoreOverwritten()
   expect(board.canvas.doc.value?.nodes[0]?.text).toBe('Später')
+})
+
+it.each([
+  ['invalid', { kind: 'text', hash: 'unfertig', text: '{' }],
+  ['deleted', { kind: 'unavailable', reason: 'missing' }]
+] as const)('schützt den eigenen Text trotz %s während der letzten Sicherung', async (kind, state) => {
+  const { canvas } = ownText('p1')
+  const saving = deferred<CanvasSaveResult>()
+  api.canvas.save.mockReturnValueOnce(saving.promise)
+  api.emit('app.leaveRequested', 42)
+  await settle()
+  expect(api.canvas.save).toHaveBeenCalledOnce()
+  api.emit('canvas.update', { slot: 'p1', path, state })
+  saving.resolve({ kind: 'changed', state: outside })
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(canvas.notice.value?.kind).toBe(kind)
+  expect(canvas.dirty.value).toBe(false)
+  expect(await useCanvasDocumentsStore().settle(source)).toBe(false)
+  expect(w.editing.asking?.choices.map(({ id }) => id)).toEqual(['discard', 'cancel'])
+  w.editing.asking!.resolve('cancel')
+  await settle()
+  expect(answers()).toEqual([{ requestId: 42, allowed: false }])
+  api.emit('canvas.update', { slot: 'p1', path, state: outside })
+  expect(canvas.notice.value?.kind).toBe('overwritten')
+  canvas.restoreOverwritten()
+  expect(canvas.doc.value?.nodes[0]?.text).toBe('Mein Text')
+  api.canvas.save.mockResolvedValue(saved)
+  expect(await useCanvasDocumentsStore().settle(source)).toBe(true)
 })
