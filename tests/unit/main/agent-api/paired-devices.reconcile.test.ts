@@ -170,7 +170,7 @@ describe('Umzug aus dem Ordner des Kontos (E187)', () => {
   it.each([
     ['gerade umgezogen', 'now'],
     ['in einem früheren Lauf umgezogen', 'earlier'],
-    ['nicht zu sichern', 'failed']
+    ['nicht zu sichern', { reason: 'failed', code: 'EACCES' }]
   ] as const)('%s: sagt, dass jedes Gerät einmal neu koppelt, bis eines gekoppelt ist', async (_name, old) => {
     const { devices, file } = deviceStock()
     file.old = old

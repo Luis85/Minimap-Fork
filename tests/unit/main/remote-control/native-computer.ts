@@ -43,6 +43,8 @@ export interface NativeComputer {
   inventory?: InventoryReader | undefined
   index?: NativeIndex | undefined
   folderFacts?: FolderFactsReader | undefined
+  /** Die gekoppelten Geräte, sonst im Speicher. */
+  stock?: ReturnType<typeof deviceStock>
 }
 
 /** `/root` ist in den Fenstern `a` und `b` offen, `/other` in `other`. */
@@ -52,6 +54,7 @@ export function nativeComputer({
   allows,
   folders = fakeNativeFolders(),
   provider = fakeNativeProvider(mode),
+  stock = deviceStock(),
   ...reads
 }: NativeComputer = {}) {
   const [a, b, other] = [page(1), page(2), page(3)] as const
@@ -74,7 +77,6 @@ export function nativeComputer({
     { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
   )
   const windows = [a, b, other]
-  const stock = deviceStock()
   const operations = [
     remoteScreen,
     remoteInput,

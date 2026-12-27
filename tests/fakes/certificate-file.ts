@@ -23,7 +23,7 @@ export function memoryCertificateFile(stored?: string): MemoryCertificateFile {
       return { fingerprint: file.stored, ...(file.pending !== undefined && { pending: file.pending }) }
     },
     async write(fingerprint, pending) {
-      if (file.failWrites || file.unreadable) return { reason: 'write-failed' }
+      if (file.failWrites || file.unreadable) return { reason: 'write-failed', code: 'ENOSPC' }
       file.stored = fingerprint
       file.pending = pending
       file.broken = false

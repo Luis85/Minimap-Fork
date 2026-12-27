@@ -21,6 +21,7 @@ import type { CertificateChange } from '../../shared/agent-api/remote-certificat
 import type { CertificateFile } from '../ports/certificate-file'
 import type { Logger } from '../ports/logger'
 import type { CertificateTrust, PresentedCertificate } from '../ports/remote-control'
+import { withCode } from '../ports/write-failure'
 import type { GrantJournal } from './grant-journal'
 
 const OPERATION = 'agent-api.remote-certificate'
@@ -45,8 +46,9 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
   let waiting: CertificateChange | undefined
 
   async function write(...content: Parameters<CertificateFile['write']>) {
-    if (!('reason' in (await file.write(...content)))) return ok
-    log.error(OPERATION, 'write-failed')
+    const written = await file.write(...content)
+    if (!('reason' in written)) return ok
+    log.error(OPERATION, withCode('write-failed', written))
     return { reason: 'not-saved' } as const
   }
 
@@ -67,9 +69,10 @@ export function createRemoteCertificate({ file, journal, devicesNamed, onRecorde
 
   /** Legt ein eben erzeugtes Zertifikat ab. Scheitert es, wartet nichts: Dieses liegt nie wieder vor. */
   async function stored({ keep }: PresentedCertificate): Promise<boolean> {
-    if (!keep || (await keep())) return true
+    const kept = (await keep?.()) ?? ok
+    if (!('reason' in kept)) return true
     waiting = undefined
-    log.error(OPERATION, 'keep-failed')
+    log.error(OPERATION, withCode('keep-failed', kept))
     return false
   }
 
