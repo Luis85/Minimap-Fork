@@ -9,7 +9,7 @@ import type { InboxThreadWriter } from './thread-writer'
 import { publishedUnder, type PublicationRequest } from './publication'
 import { placeInboxRoot, sameBranch, resolveInboxRoot, type RootDependencies, type InboxRoot } from './inbox-root'
 import { createInboxScanner, hasDeliveryRequests, type InboxScan } from './scan'
-import { messageEnvironments, needsEnvironment } from './message-environments'
+import { messageEnvironments } from './message-environments'
 import { appendReceipt, previousCheckpoint, reconcile, saveCheckpoint, type PendingPublication } from './checkpoint'
 
 type PendingPublicationBase = Omit<PendingPublication, 'origin'>
@@ -299,11 +299,7 @@ export function createInboxCoordinator(parts: Parts) {
             witness,
             before: async ({ messageId: id, threadId, fingerprint }) => {
               // Zuerst: Steht die Nachricht im Chat, steht auch fest, aus welchem Fenster sie kam.
-              if (
-                (await needsEnvironment(parts.files, root.root, command)) &&
-                !(await environments.remember(root.root, id, context))
-              )
-                return false
+              if (!(await environments.remember(parts.files, root.root, id, context, command))) return false
               const event = await appendReceipt(
                 journal,
                 root,

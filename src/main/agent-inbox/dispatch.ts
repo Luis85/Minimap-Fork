@@ -83,7 +83,11 @@ export function createInboxDispatch(
     // Von der Agentenlaufzeit Beantwortetes bekommt keinen neuen Anspruch; einen, den es schon gibt, führt der Abgleich weiter.
     const known = found.some(({ answered }) => answered) ? await claims.list(root) : { value: [] }
     if ('reason' in known) return known
-    const claimed = new Set(known.value.map(({ messageId, recipient }) => `${recipient}/${messageId}`))
+    const claimed = new Set(
+      known.value
+        .filter((row) => row.startedAt !== undefined || row.state !== 'queued')
+        .map(({ messageId, recipient }) => `${recipient}/${messageId}`)
+    )
     for (const item of found) {
       if (item.answered && !claimed.has(`agent:${item.profile.id}/${item.message.id}`)) continue
       const { thread, message, profile } = item
