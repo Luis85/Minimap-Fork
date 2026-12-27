@@ -1,11 +1,26 @@
 /** Regeln für einen nativen Turn. Die Einschätzung bezieht sich auf den tatsächlich übergebenen Inhalt. */
 import type { NativeRunInput, NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AbsolutePath } from '../../shared/brands'
+import { imageNameOf } from '../../shared/sessions/native-context'
+import type { NativeEvent } from '../../shared/sessions/native-session'
+import { rulesFor } from './harness-scope'
 import type { NativeEntry } from './native-store'
 import { beforePrompt, redact, type HarnessRules, type Intervention } from './harness-interceptors'
 
 export type RulesFor = (root: AbsolutePath) => HarnessRules
-const unrestricted: HarnessRules = { limits: {}, patterns: [] }
+export function expiredEvent(event: NativeEvent): NativeEvent {
+  if (event.kind !== 'interrupted' && event.kind !== 'completed' && event.kind !== 'failed') return event
+  const { sessionId, sequence, runId } = event
+  return {
+    sessionId,
+    sequence,
+    runId,
+    kind: 'failed',
+    reason: 'time-limit',
+    reusable: event.kind !== 'failed' || event.reusable
+  }
+}
+
 const observed = new WeakMap<object, { run: string; actions: Set<Intervention> }>()
 
 export function interventionsOf(entry: object, run: string): Intervention[] {
@@ -14,7 +29,7 @@ export function interventionsOf(entry: object, run: string): Intervention[] {
 }
 
 export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, rules?: RulesFor) {
-  const read = () => (rules ? rules(entry.environment) : unrestricted)
+  const read = () => rulesFor(rules, entry.environment, entry.cwd)
   const allowed = provider.supportsStepLimit ? (['steps', 'time'] as const) : (['time'] as const)
   function text(value: string) {
     const checked = beforePrompt(read(), allowed, { prompt: value })
@@ -40,7 +55,12 @@ export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, r
       prompt: checked.prompt,
       ...(protect && {
         references: input.references.map((ref) => ('text' in ref ? { ...ref, text: mask(ref.text) } : ref)),
-        ...(input.contents && { contents: input.contents.map((part) => ({ ...part, text: mask(part.text) })) })
+        ...(input.contents && {
+          contents: input.contents.map((part) => {
+            const ref = input.references[part.index]
+            return ref && imageNameOf(ref) ? part : { ...part, text: mask(part.text) }
+          })
+        })
       }),
       ...((protect || steps !== undefined) && { harness: { steps, ...(protect && { redact: mask }) } })
     }

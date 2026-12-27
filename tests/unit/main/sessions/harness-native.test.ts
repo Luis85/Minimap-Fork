@@ -14,7 +14,12 @@ import type { HarnessRules } from '@src/main/sessions/harness-interceptors'
 const root = absolutePath('/projekt')
 const options = { profile: 'read-only' as const, effort: null, model: 'm' }
 
-async function setup(rules: HarnessRules, name = 'claude', mode: 'wait' | 'complete' = 'complete') {
+async function setup(
+  rules: HarnessRules | ((folder: typeof root) => HarnessRules),
+  name = 'claude',
+  mode: 'wait' | 'complete' = 'complete',
+  cwd = root
+) {
   const history = jsonNativeHistory(nativeAppData())
   const provider = fakeNativeProvider(mode, name)
   const start = vi.spyOn(provider, 'start')
@@ -23,9 +28,11 @@ async function setup(rules: HarnessRules, name = 'claude', mode: 'wait' | 'compl
     { error: vi.fn() },
     Date.now,
     undefined,
-    () => rules
+    typeof rules === 'function' ? rules : () => rules
   )
-  const sessions = testNativeSessions(history, provider, fakeNativeFolders(), undefined, undefined, undefined, [], {
+  const folders = fakeNativeFolders()
+  folders.claim = async () => ({ value: { path: cwd, key: 'root', dispose: () => undefined } })
+  const sessions = testNativeSessions(history, provider, folders, undefined, undefined, undefined, [], {
     sessionRegister
   })
   const opened = await sessions.open(root)
@@ -105,4 +112,34 @@ it('schwärzt einen Treffer aus zwei Stücken nur im gespeicherten Gespräch', a
   const saved = history.load()
   expect(saved).toHaveProperty('value')
   expect(JSON.stringify(saved)).not.toMatch(/Hallo|Welt/)
+})
+
+it('setzt die strengere Regel der Arbeitskopie auch vor einem nativen Start durch', async () => {
+  const policies = vi.fn((folder: typeof root): HarnessRules => ({
+    limits: folder === root ? {} : { costUSD: 1 },
+    patterns: []
+  }))
+  const { run, start } = await setup(policies, 'claude', 'complete', absolutePath('/kopie'))
+  expect(await run()).toEqual({ reason: 'cost-limit' })
+  expect(start).not.toHaveBeenCalled()
+})
+
+it.each(['completed', 'failed'] as const)('verliert die Zeitgrenze bei verspätetem %s nicht', async (kind) => {
+  vi.useFakeTimers()
+  try {
+    const { run, item, provider } = await setup({ patterns: [], limits: { timeMs: 42 } }, 'codex', 'wait')
+    vi.spyOn(provider, 'interrupt').mockImplementation(async ({ sessionId, runId }) => {
+      provider.report(sessionId, { kind, runId, ...(kind === 'failed' && { reason: 'busy', reusable: false }) })
+      return { value: true }
+    })
+    await run()
+    await vi.advanceTimersByTimeAsync(42)
+    expect(item.entry.conversation.history.at(-1)?.events.at(-1)).toMatchObject({
+      kind: 'failed',
+      reason: 'time-limit',
+      reusable: kind !== 'failed'
+    })
+  } finally {
+    vi.useRealTimers()
+  }
 })

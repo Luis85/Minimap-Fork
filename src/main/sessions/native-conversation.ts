@@ -3,7 +3,7 @@ import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../s
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
-import { nativeGuard, type RulesFor } from './harness-native'
+import { expiredEvent, nativeGuard, type RulesFor } from './harness-native'
 import { harnessRuntime } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
@@ -182,8 +182,7 @@ export function createNativeConversation(
     if (event.kind === 'started' && event.runId !== expected) return
     if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
     if (state.phase === 'active' && state.control === 'reconnecting') return
-    if (event.kind === 'interrupted' && harness.timedOut(event.runId))
-      event = { ...event, kind: 'failed', reason: 'time-limit', reusable: true }
+    if ('runId' in event && harness.timedOut(event.runId)) event = expiredEvent(event)
     const next = applyNativeEvent(state, event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
