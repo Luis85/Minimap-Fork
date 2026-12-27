@@ -45,7 +45,7 @@
  *   (`memory.ts`), auch ohne offenes Fenster; bis dahin nennt der Status den Ausfall, und nichts Neues beginnt.
  */
 import type { AgentDefinition } from '../../shared/agents/model'
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AgentThoughtRef } from '../../shared/contract/minimap-agents'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Disposable } from '../ports/disposable'

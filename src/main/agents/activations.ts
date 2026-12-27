@@ -60,13 +60,14 @@ export function createAgentActivations(files: AgentActivationFiles) {
     set(caller: Owner, id: string, value: Approval | undefined): Saved {
       const folder = caller.environment
       if (!isOwner(caller) || !folder) return { reason: 'not-allowed' }
-      if (!v.is(profileAgentId, id) || (value !== undefined && !v.is(approval, value))) return { reason: 'invalid' }
+      const agent = v.safeParse(profileAgentId, id)
+      if (!agent.success || (value !== undefined && !v.is(approval, value))) return { reason: 'invalid' }
       const place = files.key(folder)
       const result = files.update(folder, (raw) => {
         const before = entries(raw, place)
         if (!before) return
         const agents = before.filter((item) => item.id !== id)
-        if (value) agents.push({ id, ...value })
+        if (value) agents.push({ id: agent.output, ...value })
         const next = { format: 1, folder: place, agents }
         return v.is(activationFile, next) ? next : undefined
       })
