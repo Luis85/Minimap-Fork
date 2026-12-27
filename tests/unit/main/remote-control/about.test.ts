@@ -176,7 +176,7 @@ describe('die Verknüpfungen (remote-control/238)', () => {
     const { chat, sessions } = await computer({ sources: { links } })
     const path = absolutePath('/root')
     const { id: session } = sessions.overview.list(path).sessions[0]!
-    await links.places.link(path, ticket, session)
+    await links.places.link(path, ticket, { sessionId: session, providerId: 'fake', accountId: 'a' })
     return { chat, links, row: (await chat.list())[0]! }
   }
 
@@ -205,7 +205,7 @@ describe('die Verknüpfungen (remote-control/238)', () => {
     const session = crypto.randomUUID()
     expect((await call(linkedPath(session, ticket))).status).toBe(200)
     expect(look).toHaveBeenCalledExactlyOnceWith(session, ticket)
-    for (const rest of ['ticket', 'branch/x', 'ticket/a/b', 'ticket/%E0%A4%A', 'ticket/%20'])
+    for (const rest of ['ticket', 'repository/x', 'ticket/a/b', 'ticket/%E0%A4%A', 'ticket/%20'])
       expect((await call(`/linked/${session}/${rest}`)).status).toBe(400)
     expect(look).toHaveBeenCalledOnce()
   })

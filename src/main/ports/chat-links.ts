@@ -3,20 +3,33 @@ import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
 import type { LinkKind, LinkRef, LinkState } from '../../shared/sessions/chat-links'
 
 export interface LinkTarget extends LinkRef {
-  title: string
+  /** Fehlt, wo die Kennung der Name ist und wo der Agent das Ziel nicht lesen darf. */
+  title?: string | undefined
   state?: Exclude<LinkState, 'gone'> | undefined
   sessions: readonly string[]
+  /** Der Chat liest diesen Arbeitsstand als Quelle; verknüpft, gälte das nicht mehr. */
+  read?: true
+}
+
+/** Der Chat und wer in ihm antwortet; danach richtet sich, welche Arbeitsstände er lesen darf. */
+export interface LinkChat {
+  sessionId: SessionId
+  providerId: string
+  accountId: string
 }
 
 type LinkSource = { root: AbsolutePath; entry: EntryPath } | { title: string; text: string }
 
-/** Die Ablagen, in denen Verknüpfungen schon immer stehen: Tickets, Features, Epics und Pull Requests. */
+/** Die Ablagen, in denen Verknüpfungen schon immer stehen, dazu Branches und Worktrees, die keine haben. */
 export interface LinkPlaces {
-  /** Alle Ziele des Projekts. `unread`: Diese Arten ließen sich nicht lesen; über sie ist nichts bekannt. */
-  targets(root: AbsolutePath): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
+  /**
+   * Alle Ziele des Projekts, für den Menschen (`human`) oder wie der Agent des Chats sie sehen darf. `unread`: Diese Arten
+   * ließen sich nicht lesen; über sie ist nichts bekannt.
+   */
+  targets(root: AbsolutePath, chat: LinkChat, human: boolean): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
   /** Wo der Text eines Ziels steht: in einer Datei oder, beim Epic, in der Konfiguration des Boards. */
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
-  link(root: AbsolutePath, target: LinkRef, session: SessionId): Promise<boolean>
+  link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<boolean>
   /** Löst alle Kennungen der Session, die heutige und frühere. */
   unlink(root: AbsolutePath, target: LinkRef, sessions: readonly SessionId[]): Promise<boolean>
 }

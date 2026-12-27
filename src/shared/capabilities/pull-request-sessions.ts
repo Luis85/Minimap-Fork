@@ -45,6 +45,7 @@ export const pullRequestSessions = defineCapability({
             id: v.string(),
             number: v.optional(v.number()),
             title: v.string(),
+            branch: v.optional(v.string()),
             state: v.picklist(['open', 'merged', 'closed']),
             sessions: v.array(v.string())
           })

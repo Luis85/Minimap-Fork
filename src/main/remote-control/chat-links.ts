@@ -8,8 +8,17 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import { remoteText } from '../../shared/i18n/remote'
 import type { RemoteLinked } from '../../shared/remote/about'
-import { sameLink, sharesPlace, type ChatLink, type LinkKind, type LinkRef } from '../../shared/sessions/chat-links'
-import type { LinkMark, LinkTarget } from '../ports/chat-links'
+import {
+  linkName,
+  onlyMarked,
+  sameLink,
+  sharePlace,
+  writesFile,
+  type ChatLink,
+  type LinkKind,
+  type LinkRef
+} from '../../shared/sessions/chat-links'
+import type { LinkChat, LinkMark, LinkTarget } from '../ports/chat-links'
 import type { NativeSessions } from '../sessions'
 import { askOnce } from './ask-once'
 import { readDocument } from './documents'
@@ -30,11 +39,19 @@ interface Read {
   links: ChatLink[]
 }
 
+const chatOf = ({ snapshot: { sessionId, providerId, accountId } }: NativeItem): LinkChat => ({
+  sessionId,
+  providerId,
+  accountId
+})
 const refOf = ({ kind, id }: LinkRef): LinkRef => ({ kind, id })
 
 function shown({ kind, id, title, state }: LinkTarget, by: ChatLink['by']): ChatLink {
-  return { kind, id, title, ...(state && { state }), by }
+  return { kind, id, ...(title && { title }), ...(state && { state }), by }
 }
+
+/** Ein leerer Titel stand für keinen. */
+const lostMark = ({ kind, id, title }: LinkMark) => ({ kind, id, ...(title && { title }) })
 
 /** Was gilt: jede Verknüpfung am Ziel, dazu die Marken, deren Ziel fort oder gerade nicht zu lesen ist. */
 function linksIn(
@@ -42,22 +59,24 @@ function linksIn(
   marks: readonly LinkMark[],
   ids: readonly string[]
 ): ChatLink[] {
-  const carried = targets.filter(({ sessions }) => sessions.some((id) => ids.includes(id)))
   const marked = (one: LinkRef) => marks.some((mark) => sameLink(mark, one))
+  const carried = targets.filter((one) =>
+    onlyMarked(one.kind) ? marked(one) : one.sessions.some((id) => ids.includes(id))
+  )
   const strangers = carried.filter((one) => !marked(one))
   const renamed = new Map<LinkTarget, string>()
   const lost: ChatLink[] = []
   for (const mark of marks) {
     if (targets.some((one) => sameLink(one, mark))) continue
     if (unread.includes(mark.kind)) {
-      lost.push({ ...mark, by: 'agent' })
+      lost.push({ ...lostMark(mark), by: 'agent' })
       continue
     }
     // Die Session steht in der Datei des Ziels und zieht mit ihr um. Der gleiche Titel gehört dazu: Sonst gälte als die des
     // Agenten, was ein Mensch danach verknüpfte.
-    const moved = strangers.find(({ kind, title }) => kind === mark.kind && title === mark.title && sharesPlace(kind))
+    const moved = strangers.find(({ kind, title }) => kind === mark.kind && title === mark.title && writesFile(kind))
     if (moved) renamed.set(moved, mark.id)
-    else lost.push({ ...mark, state: 'gone', by: 'agent' })
+    else lost.push({ ...lostMark(mark), state: 'gone', by: 'agent' })
   }
   return [
     ...carried.map((one) => {
@@ -84,8 +103,9 @@ export function linkedChats(
   const marksOf = (ids: readonly string[]): LinkMark[] =>
     ids.flatMap((id) => marks.of(id)).filter((one, at, all) => all.findIndex((other) => sameLink(one, other)) === at)
 
-  async function read(item: NativeItem): Promise<Read> {
-    const found = await places.targets(item.entry.environment)
+  /** `human`: für den Menschen; ein Agent erfährt von Arbeitsständen nur, was er lesen darf. */
+  async function read(item: NativeItem, human = false): Promise<Read> {
+    const found = await places.targets(item.entry.environment, chatOf(item), human)
     const ids = idsOf(item)
     return { ...found, links: linksIn(found, marksOf(ids), ids) }
   }
@@ -113,9 +133,9 @@ export function linkedChats(
       const others = now.links.filter((one) => replaced.some((other) => sameLink(one, other)))
       // Zuerst die Marke: Ohne Verknüpfung am Ziel gilt sie nicht, eine Verknüpfung ohne Marke gälte als die des Menschen.
       if (!mark(item, now.links, target)) return false
-      if (!(await places.link(item.entry.environment, refOf(target), item.snapshot.sessionId))) return false
+      if (!(await places.link(item.entry.environment, refOf(target), chatOf(item)))) return false
       for (const other of others) if (!(await remove(item, other))) return false
-      const past = ({ kind, state }: ChatLink) => state === 'gone' && sharesPlace(kind) && sharesPlace(target.kind)
+      const past = ({ kind, state }: ChatLink) => state === 'gone' && sharePlace(kind, target.kind)
       const rest = now.links.filter((one) => !others.includes(one) && !past(one))
       return mark(item, rest, target)
     })
@@ -138,9 +158,7 @@ export function linkedChats(
   }
 
   const named = ({ kind, id, title }: ChatLink | LinkTarget): string =>
-    [`${words().kinds[kind]} ${kind === 'pull-request' && /^\d+$/.test(id) ? `#${id}` : id}`, title]
-      .filter(Boolean)
-      .join(': ')
+    [linkName(words().kinds[kind], { kind, id }, title), title].filter(Boolean).join(': ')
 
   /** Tut es sofort oder, wenn eine Verknüpfung des Menschen betroffen ist, nach seinem Ja. */
   async function settle(
@@ -163,14 +181,14 @@ export function linkedChats(
     if (!found) return { reason: unread.includes(target.kind) ? 'unavailable' : 'not-found' }
     if (links.some((one) => sameLink(one, target))) return { value: { links } }
     const { snapshot } = item
-    if (sharesPlace(target.kind) && (snapshot.phase !== 'active' || snapshot.config.profile === 'read-only'))
+    if (writesFile(target.kind) && (snapshot.phase !== 'active' || snapshot.config.profile === 'read-only'))
       return { reason: 'read-only' }
-    const others = sharesPlace(target.kind)
-      ? links.filter(({ kind, state }) => sharesPlace(kind) && state !== 'gone')
-      : []
+    const others = links.filter(({ kind, state }) => sharePlace(kind, target.kind) && state !== 'gone')
     if (others.length && !replace) return { value: { links, wouldReplace: others } }
     const theirs = others.filter(({ by }) => by === 'human')
-    const question = theirs.length ? words().replace(theirs.map(named).join(', '), named(found)) : undefined
+    const question = theirs.length
+      ? words().replace(theirs.map(named).join(', '), named(found))
+      : found.read && words().source(named(found))
     return settle(
       item,
       question,
@@ -184,7 +202,7 @@ export function linkedChats(
     const link = links.find((one) => sameLink(one, target))
     if (!link) return { value: { links } }
     const { snapshot } = item
-    const writes = sharesPlace(link.kind) && link.state !== 'gone'
+    const writes = writesFile(link.kind) && link.state !== 'gone'
     if (writes && (snapshot.phase !== 'active' || snapshot.config.profile === 'read-only'))
       return { reason: 'read-only' }
     return settle(
@@ -200,8 +218,8 @@ export function linkedChats(
     if ('reason' in found) return { reason: 'no-own-chat' }
     if (order.link && order.unlink) return { reason: 'one-at-a-time' }
     try {
-      if (order.link) return await link(found.value, normal(order.link), order.replace === true)
-      if (order.unlink) return await unlink(found.value, normal(order.unlink))
+      if (order.link) return await link(found.value, normal(order.link, environment), order.replace === true)
+      if (order.unlink) return await unlink(found.value, normal(order.unlink, environment))
       return { value: { links: (await read(found.value)).links } }
     } catch (error) {
       sources.log.error('remote-control.chat-links', error)
@@ -213,7 +231,7 @@ export function linkedChats(
     /** Für das Handy; scheitert das Lesen, ist nichts bekannt. */
     async of(item: NativeItem): Promise<ChatLink[] | undefined> {
       try {
-        return (await read(item)).links
+        return (await read(item, true)).links
       } catch (error) {
         sources.log.error('remote-control.chat-links', error)
         return undefined
@@ -222,7 +240,7 @@ export function linkedChats(
     /** Der Text eines Ziels, nur wenn dieser Chat damit verknüpft ist. */
     async look(item: NativeItem, target: LinkRef): Promise<RemoteLinked | undefined> {
       const { environment } = item.entry
-      const link = (await read(item)).links.find((one) => sameLink(one, target))
+      const link = (await read(item, true)).links.find((one) => sameLink(one, target))
       const source = link && link.state !== 'gone' && (await places.sourceOf(environment, refOf(link)))
       if (!source) return undefined
       return 'entry' in source ? readDocument(sources.files, source, link.title ?? link.id) : source
@@ -233,9 +251,13 @@ export function linkedChats(
 }
 export type ChatLinks = ReturnType<typeof linkedChats>
 
-/** Wie Agenten Ziele schreiben: `#372` und `sessions/4`. */
-function normal({ kind, id }: LinkRef): LinkRef {
+/** Wie Agenten Ziele schreiben: `#372`, `sessions/4` und ein Worktree mit seinem ganzen Weg. */
+function normal({ kind, id }: LinkRef, root: AbsolutePath): LinkRef {
   if (kind === 'pull-request') return { kind, id: id.replace(/^#/, '') }
+  if (kind === 'worktree') {
+    const inside = id.startsWith(`${root}/`) || id.startsWith(`${root}\\`) ? id.slice(root.length + 1) : id
+    return { kind, id: inside.replace(/^\.\//, '').replace(/(.)\/$/, '$1') }
+  }
   if (kind === 'ticket') return { kind, id: id.replace(/\/(\d)$/, '/0$1') }
   return { kind, id }
 }

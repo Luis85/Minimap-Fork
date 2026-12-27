@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Ticket, Feature oder Epic, das der Chat verknüpft hat, zum Lesen (remote-control/238). */
+import { linkName } from '../../../../../shared/sessions/chat-links'
 import { useLinked } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -20,7 +21,7 @@ const {
 
 <template>
   <DocumentView
-    :name="`${t.linked.kinds[link.kind]} ${link.id}`"
+    :name="linkName(t.linked.kinds[link.kind], link, read?.title)"
     :read="read"
     :failed="failed"
     @back="navigation.closeLink()"

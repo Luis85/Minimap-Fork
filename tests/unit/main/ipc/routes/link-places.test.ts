@@ -1,10 +1,10 @@
 /** Die Ablagen der Verknüpfungen (remote-control/238): Tickets und Features in ihren Dateien, Epics nur auf dem Rechner. */
 import { describe, expect, it, vi } from 'vitest'
-import { linkPlaces } from '@src/main/ipc/routes/link-places'
-import type { WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { linkPlaces, type PlaceParts } from '@src/main/ipc/routes/link-places'
 import { jsonChatLinks } from '@src/main/adapters/app-data/chat-links'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createSerially } from '@src/main/workflow'
+import { createWorkContexts } from '@src/main/work-contexts'
 import { linkedOnly } from '@src/main/workflow/linked-only'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { readBoard } from '@src/main/workflow/worktree-board'
@@ -13,6 +13,7 @@ import type { LinkRef } from '@src/shared/sessions/chat-links'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
+import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 
 const root = absolutePath('/env')
@@ -20,6 +21,15 @@ const path = '.scratch/chat/issues/01-eins.md'
 const spec = '.scratch/chat/spec.md'
 const text = '---\nstage: ready\n---\n\n# 01: Eins\n\n**Status:** ready-for-agent\n\nText\n'
 const session = sid('s1')
+const chat = { sessionId: session, providerId: 'claude', accountId: 'a' }
+const run = (stdout: string) => async () => ({ exitCode: 0, stdout, stderr: '' })
+/** Ein Ordner mit Git für die Arbeitsstände, ohne Platte. */
+const gitFolder = {
+  kind: async (path: string) => (path.endsWith('.git') || path === '/env' ? ('directory' as const) : undefined),
+  readText: async () => undefined,
+  realPath: async (path: string) => path,
+  directoryId: async (path: string) => `id:${path}`
+} as unknown as Parameters<typeof createWorkContexts>[1]
 const ticket: LinkRef = { kind: 'ticket', id: 'chat/01' }
 
 function setup() {
@@ -32,11 +42,34 @@ function setup() {
     read: (environment: AbsolutePath, folder: string) =>
       readBoard(readWorkflow, files, environment, folder, [], { error: vi.fn() })
   }
-  const parts = { ...workflowStores(appData), files, board } as unknown as WorkflowParts
+  const store = memoryWorkContextStore()
+  const workContexts = createWorkContexts(store, gitFolder)
+  const gitCli = {
+    listBranches: vi.fn(run('refs/heads/main\nrefs/heads/fertig\nrefs/heads/offen\n')),
+    listWorktrees: vi.fn(
+      run(
+        'worktree /env\nHEAD a\nbranch refs/heads/main\n\n' +
+          'worktree /env/.claude/worktrees/offen\nHEAD b\nbranch refs/heads/offen\n\n' +
+          'worktree /daneben\nHEAD c\ndetached\n\n'
+      )
+    )
+  }
+  const pages: unknown[] = []
+  const parts = {
+    ...{ ...workflowStores(appData), files, board, workContexts, gitCli, pathPlatform: 'linux' },
+    ...{ worktrees: { viewsOf: () => [] }, registry: { environmentPages: () => pages } }
+  } as unknown as PlaceParts
   const pulls = {
     known: vi.fn(async () => ({
       value: [
-        { id: 'pr-a', number: 7, title: 'Sieben', state: 'merged' as const, sessions: [session as string] },
+        {
+          id: 'pr-a',
+          number: 7,
+          title: 'Sieben',
+          state: 'merged' as const,
+          branch: 'fertig',
+          sessions: [session as string]
+        },
         { id: 'pr-b', title: 'Entwurf', state: 'open' as const, sessions: [] }
       ]
     })),
@@ -46,14 +79,14 @@ function setup() {
   const places = linkPlaces(parts, () => pulls)
   const read = (file: string) => new TextDecoder().decode(files.contents().get(file))
   const of = async ({ kind, id }: LinkRef) =>
-    (await places.targets(root)).targets.find((one) => one.kind === kind && one.id === id)
-  return { places, parts, pulls, data, read, of, state, appData }
+    (await places.targets(root, chat, true)).targets.find((one) => one.kind === kind && one.id === id)
+  return { places, parts, pulls, gitCli, workContexts, data, read, of, state, appData }
 }
 
 describe('Ablagen der Verknüpfungen', () => {
   it('schreibt ins Ticket nur die Session und lässt es in seiner Spalte', async () => {
     const { places, read, of } = setup()
-    expect(await places.link(root, ticket, session)).toBe(true)
+    expect(await places.link(root, ticket, chat)).toBe(true)
     const linked = read(path)
     expect(linked).toContain('stage: ready')
     expect(linked).toContain('s1')
@@ -65,7 +98,7 @@ describe('Ablagen der Verknüpfungen', () => {
   it('merkt sich die Schreibung, damit sie kein Ereignis des Tickets wird', async () => {
     const { places, state } = setup()
     const note = vi.spyOn(state.linked, 'note')
-    await places.link(root, ticket, session)
+    await places.link(root, ticket, chat)
     expect(note).toHaveBeenCalledExactlyOnceWith(
       '.scratch/chat/issues/01-eins.md',
       expect.any(String),
@@ -75,14 +108,14 @@ describe('Ablagen der Verknüpfungen', () => {
 
   it('verliert keine von zwei gleichzeitigen Änderungen derselben Datei', async () => {
     const { places, of } = setup()
-    await Promise.all(['s1', 's2', 's3'].map((id) => places.link(root, ticket, sid(id))))
+    await Promise.all(['s1', 's2', 's3'].map((id) => places.link(root, ticket, { ...chat, sessionId: sid(id) })))
     expect((await of(ticket))?.sessions.toSorted()).toEqual(['s1', 's2', 's3'])
   })
 
   it('verknüpft und löst ein Feature in seiner Beschreibung', async () => {
     const { places, of, read } = setup()
     const feature: LinkRef = { kind: 'feature', id: 'chat' }
-    expect(await places.link(root, feature, session)).toBe(true)
+    expect(await places.link(root, feature, chat)).toBe(true)
     expect(await of(feature)).toMatchObject({ sessions: ['s1'] })
     expect(await places.unlink(root, feature, [session])).toBe(true)
     expect(read(spec)).not.toContain('s1')
@@ -91,7 +124,7 @@ describe('Ablagen der Verknüpfungen', () => {
   it('merkt Epics nur auf dem Rechner und fasst das Projekt dafür nicht an', async () => {
     const { places, data, read } = setup()
     const epic: LinkRef = { kind: 'epic', id: 'handy' }
-    expect(await places.link(root, epic, session)).toBe(true)
+    expect(await places.link(root, epic, chat)).toBe(true)
     expect(data.get(APP_FILES.epicSessions)).toEqual({ '/env': { handy: ['s1'] } })
     expect(await places.unlink(root, epic, [session])).toBe(true)
     expect(data.get(APP_FILES.epicSessions)).toEqual({ '/env': {} })
@@ -101,16 +134,91 @@ describe('Ablagen der Verknüpfungen', () => {
   it('findet Pull Requests unter ihrer Nummer, ohne eine unter ihrer Kennung', async () => {
     const { places, pulls, of } = setup()
     expect(await of({ kind: 'pull-request', id: '7' })).toMatchObject({ state: 'merged', sessions: ['s1'] })
-    await places.link(root, { kind: 'pull-request', id: 'pr-b' }, session)
+    await places.link(root, { kind: 'pull-request', id: 'pr-b' }, chat)
     await places.unlink(root, { kind: 'pull-request', id: '7' }, [session])
     expect(pulls.link).toHaveBeenCalledWith({ root, id: 'pr-b', session })
     expect(pulls.unlink).toHaveBeenCalledWith({ root, id: 'pr-a', sessions: [session] })
-    expect(await places.link(root, { kind: 'pull-request', id: '99' }, session)).toBe(false)
+    expect(await places.link(root, { kind: 'pull-request', id: '99' }, chat)).toBe(false)
   })
 
   it('sagt, was es nicht lesen konnte', async () => {
     const { parts } = setup()
-    expect((await linkPlaces(parts, () => undefined).targets(root)).unread).toEqual(['pull-request'])
+    expect((await linkPlaces(parts, () => undefined).targets(root, chat, true)).unread).toEqual(['pull-request'])
+  })
+})
+
+describe('Branches und Worktrees', () => {
+  it('nennt sie mit ihrem Stand und fasst nichts an', async () => {
+    const { of, places, data, read } = setup()
+    expect(await of({ kind: 'branch', id: 'fertig' })).toMatchObject({ state: 'merged' })
+    expect(await of({ kind: 'branch', id: 'offen' })).not.toHaveProperty('state')
+    expect(await of({ kind: 'worktree', id: '.claude/worktrees/offen' })).toBeDefined()
+    expect(await of({ kind: 'worktree', id: '/daneben' })).toBeDefined()
+    expect(await of({ kind: 'worktree', id: '' })).toBeUndefined()
+    expect(await places.link(root, { kind: 'branch', id: 'offen' }, chat)).toBe(true)
+    expect([data.size, read(path), read(spec)]).toEqual([0, text, '# Chat\n'])
+  })
+
+  it('zeigt, was zu einem Branch gehört', async () => {
+    const { places } = setup()
+    expect(await places.sourceOf(root, { kind: 'branch', id: 'offen' })).toEqual({
+      title: 'offen',
+      text: '- Branch: offen\n- Worktree: .claude/worktrees/offen'
+    })
+    expect(await places.sourceOf(root, { kind: 'branch', id: 'fertig' })).toMatchObject({
+      text: '- Branch: fertig\n- Pull Request: #7 Sieben'
+    })
+  })
+
+  it('hält eine Antwort, die Git schuldig blieb, nicht für „gibt es nicht“', async () => {
+    const { places, gitCli } = setup()
+    gitCli.listBranches.mockResolvedValue({ exitCode: 128, stdout: '', stderr: '' })
+    gitCli.listWorktrees.mockResolvedValue({ exitCode: 128, stdout: '', stderr: '' })
+    expect((await places.targets(root, chat, true)).unread).toEqual(['branch', 'worktree'])
+  })
+})
+
+describe('Arbeitsstände', () => {
+  async function seeded() {
+    const all = setup()
+    const made = await all.workContexts.as({ kind: 'user' }).create(root, {
+      operationId: crypto.randomUUID(),
+      title: 'Verknüpfen',
+      entries: [{ id: crypto.randomUUID(), section: 'goal', text: 'Ziel' }],
+      provenance: { origin: 'user' },
+      template: 'feature'
+    })
+    if (!('value' in made)) throw Error(made.reason)
+    const target: LinkRef = { kind: 'work-context', id: made.value.id }
+    const seen = async (human: boolean) =>
+      (await all.places.targets(root, chat, human)).targets.find(({ id }) => id === target.id)
+    return { ...all, target, seen }
+  }
+
+  it('sieht der Agent erst, wenn er sie lesen darf; Verknüpfen gibt ihm dieses Recht nicht', async () => {
+    const { places, target, seen } = await seeded()
+    expect(await seen(true)).toMatchObject({ title: 'Verknüpfen', sessions: [] })
+    expect(await seen(false)).toBeUndefined()
+    expect(await places.link(root, target, chat)).toBe(true)
+    // Verknüpft nennt Minimap die Kennung, den Titel aber nur dem Menschen.
+    expect(await seen(false)).toEqual({ ...target, sessions: [session] })
+    expect(await seen(true)).toMatchObject({ title: 'Verknüpfen', sessions: [session] })
+  })
+
+  it('löst nur die eigene Session', async () => {
+    const { places, target, seen } = await seeded()
+    await places.link(root, target, chat)
+    await places.link(root, target, { ...chat, sessionId: sid('s2') })
+    expect(await places.unlink(root, target, [session, sid('frueher')])).toBe(true)
+    expect((await seen(true))?.sessions).toEqual(['s2'])
+  })
+
+  it('zeigt am Handy nur freigegebene Abschnitte', async () => {
+    const { places, target, workContexts } = await seeded()
+    expect(await places.sourceOf(root, target)).toMatchObject({ text: expect.stringContaining('Ziel') })
+    const hidden = { section: 'goal', role: 'private', confirm: false, export: false } as const
+    await workContexts.setSectionRight(root, target.id, hidden)
+    expect(await places.sourceOf(root, target)).toMatchObject({ text: expect.not.stringContaining('Ziel') })
   })
 })
 

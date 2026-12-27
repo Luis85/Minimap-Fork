@@ -17,6 +17,9 @@ const target = (kind: LinkKind, id: string, more: Partial<LinkTarget> = {}): Lin
 const ticket: LinkRef = { kind: 'ticket', id: 'chat/01' }
 const other: LinkRef = { kind: 'ticket', id: 'chat/02' }
 const pull: LinkRef = { kind: 'pull-request', id: '372' }
+const branch: LinkRef = { kind: 'branch', id: 'feature/x' }
+const tree: LinkRef = { kind: 'worktree', id: '.claude/worktrees/x' }
+const state: LinkRef = { kind: 'work-context', id: 'k1' }
 
 async function setup(profile: 'read-only' | 'ask-first' | 'allow-all' = 'ask-first') {
   const provider = fakeNativeProvider('wait')
@@ -26,7 +29,11 @@ async function setup(profile: 'read-only' | 'ask-first' | 'allow-all' = 'ask-fir
     target('ticket', 'chat/02'),
     target('feature', 'chat'),
     target('epic', 'handy'),
-    target('pull-request', '372')
+    target('pull-request', '372'),
+    target('branch', 'feature/x', { title: undefined }),
+    target('worktree', '.claude/worktrees/x', { title: undefined }),
+    target('work-context', 'k1'),
+    target('work-context', 'k2')
   ])
   const { chat, sessions, sources } = await shared({ provider, sources: { links } })
   const project = chat.starts.projects().find(({ name }) => name === 'A')!.id
@@ -51,12 +58,12 @@ async function setup(profile: 'read-only' | 'ask-first' | 'allow-all' = 'ask-fir
     return subject
   }
   const at = (ref: LinkRef) => links.state.targets.find(({ kind, id }) => kind === ref.kind && id === ref.id)!.sessions
-  const human = (ref: LinkRef) => links.places.link(root, ref, session)
+  const human = (ref: LinkRef) => links.places.link(root, ref, item.snapshot)
   return { ask, own, item, links, sessions, session, asked, decide, at, human, disconnect }
 }
 
 describe('Verknüpfen', () => {
-  it.each<LinkRef>([ticket, { kind: 'feature', id: 'chat' }, { kind: 'epic', id: 'handy' }, pull])(
+  it.each<LinkRef>([ticket, { kind: 'feature', id: 'chat' }, { kind: 'epic', id: 'handy' }, pull, state])(
     'verknüpft, nennt und löst $kind $id ohne Rückfrage',
     async (ref) => {
       const { ask, at, session, asked } = await setup()
@@ -69,6 +76,51 @@ describe('Verknüpfen', () => {
       expect(asked()).toEqual([])
     }
   )
+
+  it('merkt Branch und Worktree nur auf dem Rechner, auch mehrere und aus einem Chat, der nur lesen darf', async () => {
+    const { ask, at, links, session, asked } = await setup('read-only')
+    await ask({ link: branch })
+    const both = [
+      { ...branch, by: 'agent' },
+      { ...tree, by: 'agent' }
+    ]
+    expect(await ask({ link: { kind: 'worktree', id: `${root}/${tree.id}/` } })).toEqual({ value: { links: both } })
+    expect([at(branch), at(tree)]).toEqual([[], []])
+    expect(links.saved.get(session)).toMatchObject([branch, tree])
+    links.state.targets = links.state.targets.flatMap((one) =>
+      one.kind === 'worktree' ? [] : one.kind === 'branch' ? [{ ...one, state: 'merged' as const }] : [one]
+    )
+    expect(await ask()).toEqual({
+      value: {
+        links: [
+          { ...both[0], state: 'merged' },
+          { ...both[1], state: 'gone' }
+        ]
+      }
+    })
+    expect(await ask({ unlink: tree })).toMatchObject({ value: { links: [branch] } })
+    expect(await ask({ unlink: branch })).toEqual({ value: { links: [] } })
+    expect(asked()).toEqual([])
+  })
+
+  it('hält neben dem Ticket einen Arbeitsstand und ersetzt ihn nur ausdrücklich', async () => {
+    const { ask, at } = await setup()
+    const next: LinkRef = { kind: 'work-context', id: 'k2' }
+    await ask({ link: ticket })
+    await ask({ link: state })
+    expect(await ask({ link: next })).toMatchObject({ value: { links: [ticket, state], wouldReplace: [state] } })
+    expect(await ask({ link: next, replace: true })).toMatchObject({ value: { links: [ticket, next] } })
+    expect(at(state)).toEqual([])
+  })
+
+  it('fragt den Menschen, ehe der Chat in einen Arbeitsstand schreibt, aus dem er nur las', async () => {
+    const { ask, links, decide, at } = await setup()
+    links.state.targets = links.state.targets.map((one) => (one.id === 'k1' ? { ...one, read: true as const } : one))
+    const asking = ask({ link: state })
+    await decide('deny')
+    expect(await asking).toEqual({ reason: 'declined' })
+    expect(at(state)).toEqual([])
+  })
 
   it('nimmt Ziele, wie Agenten sie schreiben', async () => {
     const { ask } = await setup()
