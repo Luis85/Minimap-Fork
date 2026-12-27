@@ -58,19 +58,19 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     expect(writable).toBe(true)
     const start = vi.spyOn(provider, 'start')
     const pages = windows.splice(0, 2)
-    const prompt = { id, sequence, prompt: 'Weiter' }
-    expect(await phone.post('/prompt', prompt)).toBe(409)
+    const prompt = () => ({ commandId: crypto.randomUUID(), id, sequence, prompt: 'Weiter' })
+    expect(await phone.post('/prompt', prompt())).toBe(409)
     expect(await phone.read(id)).toMatchObject({
       closed: true,
       writable: false,
       place: 'chat',
       history: { from: 0, entries: [{ role: 'user', text: 'Test' }, { role: 'assistant' }] }
     })
-    expect(await phone.post('/prompt', prompt)).toBe(409)
+    expect(await phone.post('/prompt', prompt())).toBe(409)
     expect(start).not.toHaveBeenCalled()
     windows.push(...pages)
     await phone.rows()
-    expect(await phone.post('/prompt', prompt)).toBe(204)
+    expect(await phone.post('/prompt', prompt())).toBe(204)
   })
 
   it.each(inputs)('sendet einem Terminal ohne Fenster nichts: %o', async (action) => {
@@ -100,7 +100,9 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     expect(view.terminal).toBeUndefined()
     for (const version of [sequence, view.sequence]) {
       expect(await phone.post('/action', { id, sequence: version, ...action })).toBe(409)
-      expect(await phone.post('/prompt', { id, sequence: version, prompt: 'Weiter' })).toBe(409)
+      expect(
+        await phone.post('/prompt', { commandId: crypto.randomUUID(), id, sequence: version, prompt: 'Weiter' })
+      ).toBe(409)
     }
     expect(write).not.toHaveBeenCalled()
     windows.push(other)
