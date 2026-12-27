@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 143: Berichte eines Agenten öffnen sich in Remote Control
 
 **What to build:** Ein Agent legt mit den vorhandenen Interaktionsseiten einen Bericht an. Im Chat steht eine Karte mit Titel und Zeitpunkt, ein Tipp öffnet den Bericht als eigene Ansicht der Handyseite.
@@ -29,17 +33,17 @@ Der Nutzer am 27.12.2026: „ich habe hier keinen Zugriff auf die artefakte in c
 
 ## Abnahmekriterien
 
-- [ ] Ein Agent veröffentlicht einen Bericht; im Chat steht die Karte ohne Neuladen da, ein Tipp öffnet ihn, „Zurück“ führt an dieselbe Stelle.
+- [x] Ein Agent veröffentlicht einen Bericht; im Chat steht die Karte ohne Neuladen da, ein Tipp öffnet ihn, „Zurück“ führt an dieselbe Stelle.
   - Prüfung: standard · Komponententest und E2E
-- [ ] Alle Berichte eines Projekts stehen an einer Stelle, die neuesten zuerst, auch wenn der Chat beendet oder archiviert ist.
+- [x] Alle Berichte eines Projekts stehen an einer Stelle, die neuesten zuerst, auch wenn der Chat beendet oder archiviert ist.
   - Prüfung: standard · Komponententest
-- [ ] Aktualisiert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit, ohne die Leseposition zu verlieren.
+- [x] Aktualisiert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit, ohne die Leseposition zu verlieren.
   - Prüfung: standard · Komponententest
-- [ ] Ein Verweis im Bericht auf ein Ticket oder einen Pull Request des Projekts öffnet ihn in Remote Control, „Zurück“ führt an dieselbe Stelle im Bericht. Für Tickets genügt eine Ansicht zum Lesen. Ein Ziel außerhalb des Projekts öffnet nichts.
+- [x] Ein Verweis im Bericht auf ein Ticket oder einen Pull Request des Projekts öffnet ihn in Remote Control, „Zurück“ führt an dieselbe Stelle im Bericht. Für Tickets genügt eine Ansicht zum Lesen. Ein Ziel außerhalb des Projekts öffnet nichts.
   - Prüfung: critical · Unit-Test und E2E
-- [ ] Nur gekoppelte Geräte lesen Berichte, und nur aus offenen Projekten. Die Seite lädt nichts von außen, Verweise nach außen wirken nicht von selbst.
+- [x] Nur gekoppelte Geräte lesen Berichte, und nur aus offenen Projekten. Die Seite lädt nichts von außen, Verweise nach außen wirken nicht von selbst.
   - Prüfung: critical · Unit-Test
-- [ ] Die Freigabe gilt nur für das Anlegen und Ändern von Seiten im eigenen Projekt. Ohne sie lehnt das Werkzeug mit Grund ab.
+- [x] Die Freigabe gilt nur für das Anlegen und Ändern von Seiten im eigenen Projekt. Ohne sie lehnt das Werkzeug mit Grund ab.
   - Prüfung: critical · Unit-Test
 - [ ] Bei 390 und 320 px ist alles ohne seitliches Rollen lesbar; breite Tabellen rollen in sich.
   - Prüfung: review · Bilder · Nutzer
@@ -55,3 +59,4 @@ Der Nutzer am 27.12.2026: „ich habe hier keinen Zugriff auf die artefakte in c
   - **Bitte um Erlaubnis:** Operation `chat.request-pages`. Ohne Erlaubnis fehlen einem Lauf die Werkzeuge zum Anlegen; die Bitte nennt den Grund, wenn sie abgelehnt, noch offen oder am Rechner ausgeschaltet ist. Das Ja gilt je Projekt, wie mit der Projektleitung vereinbart.
   - **Grenzen:** Der Speicher behält nicht jede Fassung; ist die erste weg, steht die Karte dort, wo die älteste entstand. Fragen und Quiz öffnet nur der Rechner. Ob Codex die neuen Werkzeuge noch im selben Auftrag sieht, ist nicht geprüft; spätestens mit dem nächsten sind sie da.
   - **Leseposition:** im Browser gemessen, nach Ticket und „Zurück“ und nach dem nächsten Lesen unverändert.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `f055a72546` (https://github.com/MichaelKayos/Minimap/actions/runs/52039077735). Offen: Bilder bei 390 und 320 px und der Bericht der Projektleitung am iPhone.

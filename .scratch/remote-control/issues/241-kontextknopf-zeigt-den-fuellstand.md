@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 241: Der Kontextknopf zeigt, wie voll das Kontextfenster ist
 
 **What to build:** Der Knopf im Kopf des Chats zeigt auf einen Blick den Füllstand des Kontextfensters, auch bei Claude, wo der Kreis heute immer leer bleibt.
@@ -38,17 +42,17 @@ Der Kreis füllt sich mit dem Kontextfenster und nennt den Prozentwert. Ist der 
 
 ## Abnahmekriterien
 
-- [ ] Bei einem Chat mit Claude, Codex und Ollama zeigt der Knopf nach der ersten Antwort Bogen und Prozentwert. Ein berechneter Wert ist als solcher erkennbar, im Knopf knapp und im Blatt mit Worten.
+- [x] Bei einem Chat mit Claude, Codex und Ollama zeigt der Knopf nach der ersten Antwort Bogen und Prozentwert. Ein berechneter Wert ist als solcher erkennbar, im Knopf knapp und im Blatt mit Worten.
   - Prüfung: critical · Unit-Test je Herkunft
-- [ ] Bogen, Zahl im Knopf und Angaben im Blatt stimmen überein.
+- [x] Bogen, Zahl im Knopf und Angaben im Blatt stimmen überein.
   - Prüfung: critical · Unit-Test
 - [ ] Der Füllstand ist auch neben einem Pull Request und bei 320 px ablesbar, mindestens am Bogen. Der Titel des Chats bleibt lesbar.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
-- [ ] Die Stufen „wird voll“ und „fast voll“ gelten auch für berechnete Werte und sind nicht nur an der Farbe erkennbar.
+- [x] Die Stufen „wird voll“ und „fast voll“ gelten auch für berechnete Werte und sind nicht nur an der Farbe erkennbar.
   - Prüfung: standard · Unit-Test
-- [ ] Ist noch nichts gemessen, sieht der Knopf anders aus als bei 0 %. Der zuletzt bekannte Wert nach einem Neustart bleibt sichtbar und ist als solcher erkennbar.
+- [x] Ist noch nichts gemessen, sieht der Knopf anders aus als bei 0 %. Der zuletzt bekannte Wert nach einem Neustart bleibt sichtbar und ist als solcher erkennbar.
   - Prüfung: critical · Unit-Test
-- [ ] Nach einer Verdichtung oder einem Modellwechsel zeigt der Knopf keinen alten Wert als aktuell.
+- [x] Nach einer Verdichtung oder einem Modellwechsel zeigt der Knopf keinen alten Wert als aktuell.
   - Prüfung: critical · Unit-Test
 - [ ] Der Wert ändert sich, ohne dass der Kopf springt. Vorlesen nennt Prozent, „ca.“ und Stufe. Das Ziel bleibt mindestens 44 px groß.
   - Prüfung: standard · E2E
@@ -63,3 +67,4 @@ Der Kreis füllt sich mit dem Kontextfenster und nennt den Prozentwert. Ist der 
   - **Noch nichts gemessen:** gestrichelter Kreis und „–“. Zuletzt bekannt: dünner Bogen, im Blatt „Zuletzt bekannt“.
   - **Verdichtung und Modellwechsel:** Danach steht wieder „–“, bis der nächste Wert kommt.
   - **Kopf:** im Browser gemessen, Titel und Knopf sind in allen sechs Zuständen gleich groß und am selben Ort, bei 390 und 320 px. Einen eigenen E2E-Fall gibt es dafür nicht.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `f055a72546` (https://github.com/MichaelKayos/Minimap/actions/runs/52039077735). Offen: die Ablesbarkeit neben einem Pull Request am iPhone und der E2E-Fall, dass der Kopf nicht springt; das ist nur im Browser gemessen.
