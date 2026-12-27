@@ -35,13 +35,14 @@ export function settingsParts(
   broadcast: () => Broadcast
 ) {
   const events = settingsEvents()
+  const base = parts.settingsLayer(file, log, paths, events)
   const settings = openSettings({
     store: profile.settings,
-    layer: parts.settingsLayer(file, log, paths, events),
+    base,
     broadcast: (entry, value) => broadcast()(entry, value),
     log
   })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   const prompts = createPrompts({ file: profile.calls.prompts, language: () => language.chosenLanguage(), log })
-  return { settings, connectSettings: events.connect, language, prompts }
+  return { settings: { ...settings, extensions: base.extensions }, connectSettings: events.connect, language, prompts }
 }
