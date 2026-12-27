@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 144: Clickdummys öffnen sich in Remote Control
 
 **What to build:** Eine HTML-Seite aus dem Projekt, etwa ein Clickdummy, lässt sich am Handy wie ein Bericht öffnen und bedienen.
@@ -23,13 +27,13 @@ Die Entwürfe zu 231 und 232 lagen als Artefakt bei claude.ai. Dort hat der Nutz
 
 ## Abnahmekriterien
 
-- [ ] Ein Clickdummy unter `.scratch/*/prototype/` öffnet sich aus dem Chat und lässt sich mit Tippen und Tastatur bedienen.
+- [x] Ein Clickdummy unter `.scratch/*/prototype/` öffnet sich aus dem Chat und lässt sich mit Tippen und Tastatur bedienen.
   - Prüfung: standard · E2E
-- [ ] Die Seite kann weder Zugang noch Speicher der Handyseite lesen, keine Anfrage an den Rechner oder ins Internet stellen und die Ansicht nicht wechseln.
+- [x] Die Seite kann weder Zugang noch Speicher der Handyseite lesen, keine Anfrage an den Rechner oder ins Internet stellen und die Ansicht nicht wechseln.
   - Prüfung: critical · Test im Browser mit einer Seite, die alles davon versucht
-- [ ] Der Rechner liefert nur die Datei aus, die der Agent veröffentlicht hat, in der Fassung von diesem Zeitpunkt. Ein Pfad vom Handy öffnet nichts.
+- [x] Der Rechner liefert nur die Datei aus, die der Agent veröffentlicht hat, in der Fassung von diesem Zeitpunkt. Ein Pfad vom Handy öffnet nichts.
   - Prüfung: critical · Unit-Test
-- [ ] Der Rahmen von Minimap mit Titel und „Zurück“ bleibt immer sichtbar, sodass die Seite sich nicht als Minimap ausgeben kann.
+- [x] Der Rahmen von Minimap mit Titel und „Zurück“ bleibt immer sichtbar, sodass die Seite sich nicht als Minimap ausgeben kann.
   - Prüfung: critical · Komponententest
 - [ ] Der Nutzer öffnet den Clickdummy zu 231 und 232 am iPhone und bestätigt oder ändert seine Wahl.
   - Prüfung: review · am Gerät · Nutzer
@@ -41,3 +45,4 @@ Die Entwürfe zu 231 und 232 lagen als Artefakt bei claude.ai. Dort hat der Nutz
   - Im echten Browser (Chromium) gegen den echten Server geprüft: Tippen, Skript und Stil aus dem Paket gehen. Speicher, Kekse, Handyseite, Rechner, Internet, neues Fenster und Wechsel der Ansicht sind gesperrt, auch das Umlenken des Rahmens. Der Clickdummy zu 231 und 232 öffnet sich.
   - Grenze: WebRTC lässt sich nicht in jedem Browser sperren (ADR 0053). Darüber käme nur hinaus, was die Seite selbst weiß, nie Zugang oder Chats.
   - Seiten mit einer Frage beantwortet man weiter am Rechner. Auf Safari am iPhone ist nichts geprüft.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `68ac81ae83` (https://github.com/MichaelKayos/Minimap/actions/runs/52042028459). Offen: Der Nutzer öffnet den Clickdummy zu 231 und 232 am iPhone.
