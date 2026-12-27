@@ -1,3 +1,6 @@
+import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
+import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
+import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
 import { vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
@@ -67,8 +70,8 @@ export function nativeComputer({
   const stock = deviceStock()
   const gate = createAgentApiGate({
     devices: stock.devices,
-    operations: [remoteScreen, remoteInput] as const,
-    handlers: remoteTerminalHandlers(),
+    operations: [remoteScreen, remoteInput, remoteProjects, ...deviceSessionOperations] as const,
+    handlers: { ...remoteTerminalHandlers(), ...projectHandlers(), ...deviceSessionHandlers },
     access: {
       peek: () => {
         throw new Error('Kein Halter')

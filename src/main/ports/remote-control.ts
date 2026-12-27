@@ -23,7 +23,7 @@ export const UNLIMITED_ATTEMPT = 'remote-control.pairing.unlimited'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
-  projects(): RemoteProject[]
+  projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>

@@ -18,6 +18,7 @@ import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { terminalService, type AgentApiGate } from '../agent-api'
+import { sessionClient } from './session-client'
 import { terminalClient } from './terminal-client'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
@@ -33,15 +34,23 @@ export function directory(
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
   const terminal = terminalService(sources, targetOf)
+  function kind(id: string) {
+    const row = targetOf(id)
+    if (!row || !writable(row)) return
+    if (row.session.kind === 'native') return 'native'
+    if (sources.terminals.terminalOwner(row.session.id)) return 'screen'
+    return undefined
+  }
   function withToken(token: string): RemoteChat {
-    return connected(
-      sources.deviceGate?.(token, {
-        session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
-        project: (id) => projects.projectOf(id)?.path,
-        hasWindow: (root) => current() && remote.isOpen(root),
-        terminal
-      })
-    )
+    const connection = sources.deviceGate?.(token, {
+      session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
+      project: (id) => projects.projectOf(id)?.path,
+      hasWindow: (root) => current() && remote.isOpen(root),
+      terminal,
+      projects: projects.list,
+      sessions: backend
+    })
+    return sessionClient(connection, connected(connection), kind)
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
@@ -81,7 +90,8 @@ export function directory(
     continued: remoteContinuation(sources, remote, targetOf),
     inPull: pullSessions.startIn
   })
-  return connected()
+  const backend = connected()
+  return sessionClient(undefined, backend, kind)
   function connected(connection?: ReturnType<AgentApiGate['forDevice']>): RemoteChat {
     /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
     function select(id: string, authorized = () => true) {
@@ -115,10 +125,10 @@ export function directory(
     }
     async function readNow(id: string): Promise<RemoteView | undefined> {
       const target = targetOf(id)
-      const detached = target && target.session.kind !== 'native' && !sources.terminals.terminalOwner(target.session.id)
-      let view = target && (!target.open || detached) ? await reading.read(target) : await readable(id)?.read()
-      if (!view && !detached && target?.open && target.session.kind !== 'native' && current())
-        view = await reading.read(target)
+      const view =
+        target && (!target.open || target.session.kind !== 'native')
+          ? await reading.read(target)
+          : await readable(id)?.read()
       if (!target || !view || !continuable(target, view)) return view
       const project = projects.idOf(target.environment.path)
       return project === undefined ? view : { ...view, continueIn: project }
@@ -145,14 +155,12 @@ export function directory(
       },
       starts,
       pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
-      watch(id, changed, ended) {
+      watch(id, changed) {
         const target = targetOf(id)
         if (target) {
           if (target.session.kind === 'native') {
             const found = sessions.find(target.environment.path, target.session.id)
             if ('value' in found) return found.value.subscribe(changed, changed)
-          } else {
-            return terminalClient(connection, id, current).watch(changed, ended)
           }
         }
         const native = sessions.overview.onChanged(changed)

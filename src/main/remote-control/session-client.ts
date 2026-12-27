@@ -1,0 +1,59 @@
+/** Das Handy erhält nur den vom Tor für diese Kopplung geprüften Stand. */
+import * as v from 'valibot'
+import { remoteRows, remoteHistory, remoteProjects, remoteView } from '../../shared/remote'
+import type { AgentApiGate } from '../agent-api'
+import type { RemoteChat } from '../ports/remote-control'
+import { terminalClient } from './terminal-client'
+
+export function sessionClient(
+  gate: ReturnType<AgentApiGate['forDevice']> | undefined,
+  chat: RemoteChat,
+  kind: (id: string) => 'screen' | 'native' | undefined
+): RemoteChat {
+  async function read<S extends v.GenericSchema>(
+    operation: string,
+    input: object,
+    schema: S
+  ): Promise<v.InferOutput<S> | undefined> {
+    const answer = await gate?.call(operation, input)
+    if (!answer || 'reason' in answer) return
+    const result = v.safeParse(schema, answer.value)
+    if (result.success) return result.output
+  }
+  function watch(id: string, changed: () => void, ended?: () => void) {
+    const source = kind(id)
+    if (source === 'screen') return terminalClient(gate, id, chat.current).watch(changed, ended)
+    const life = new AbortController()
+    async function listen() {
+      const stream =
+        source === 'native'
+          ? await gate?.subscribe('sessions.timeline', { session: id }, { signal: life.signal })
+          : await gate?.subscribe('sessions.watch', {}, { signal: life.signal })
+      if (!stream || 'reason' in stream) return
+      for await (const part of stream) {
+        if (life.signal.aborted) return
+        if ('change' in part || 'snapshot' in part) changed()
+      }
+    }
+    void listen()
+      .finally(() => {
+        if (!life.signal.aborted) ended?.()
+      })
+      .catch(() => life.abort())
+    return { dispose: () => life.abort() }
+  }
+  return {
+    ...chat,
+    list: async () => (await read('sessions.list', {}, remoteRows)) ?? [],
+    async read(session) {
+      if (kind(session) === 'screen') {
+        const screen = await terminalClient(gate, session, chat.current).read()
+        if (screen) return screen
+      }
+      return read('sessions.get', { session }, remoteView)
+    },
+    earlier: (session, before) => read('sessions.read', { session, before }, remoteHistory),
+    watch,
+    starts: { ...chat.starts, projects: async () => (await read('remote.projects', {}, remoteProjects)) ?? [] }
+  }
+}
