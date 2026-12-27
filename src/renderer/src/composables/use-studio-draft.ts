@@ -105,7 +105,8 @@ export function createDraftPersistence(
           revoke = invalidate
           return true
         },
-        () => unsaved.value || saving > 0
+        () => unsaved.value || saving > 0,
+        'revokes'
       ),
       watch(
         draft,
@@ -117,7 +118,7 @@ export function createDraftPersistence(
       ),
       useLeaveGuardsStore().guardPage(
         (next) => (protects() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined),
-        protects
+        () => protects() && { state: draft.value }
       )
     ]
   }

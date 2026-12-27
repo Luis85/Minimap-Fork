@@ -35,6 +35,21 @@ describe('Renderer-Teile der Erweiterungen (erweiterungen/03)', () => {
     expect(registerViews(slotsByPlugin(inPluginOrder(corePlugins, rendererPlugins))).failed).toEqual(new Map())
   })
 
+  it('keine Kern-Erweiterung meldet Ungespeichertes ohne Rückfrage: Ihr Inhalt schlösse nie (oberflaechen-architektur/23)', () => {
+    const { all } = registerViews(slotsByPlugin(inPluginOrder(corePlugins, rendererPlugins)))
+    expect(all.filter((view) => view.unsaved && !view.leave).map(({ type }) => type)).toEqual([])
+  })
+
+  it('eine Ansicht mit `moves` sagt mit `kept`, was von ihr lebt (oberflaechen-architektur/23)', () => {
+    const view = { regions: ['pane'], title: () => 'Probe', stored: false, keep: 'mounted', moves: true } as const
+    const moving = definePlugin({ id: 'zieht', settings: {}, menuCommands: {}, pages: {}, views: { view } })
+    const load = async () => ({ default: page })
+    // @ts-expect-error `kept` fehlt.
+    defineRendererPlugin(moving, { pages: {}, views: { view: { load } } })
+    const part = defineRendererPlugin(moving, { pages: {}, views: { view: { load, kept: () => [] } } })
+    expect(part.views?.view.kept()).toEqual([])
+  })
+
   it('eine Seite ist gleich geladen oder lazy', () => {
     const part = defineRendererPlugin(probe, {
       pages: { probe: { component: page }, later: { load: async () => ({ default: page }) } }

@@ -77,8 +77,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return write(drawing, base ? { ...target, base: plain(base) } : target)
   }
 
+  /** Nimmt die Zustimmung zum Schließen des Fensters zurück. */
+  let revoke: (() => void) | undefined
+  function withdraw(): void {
+    revoke?.()
+    revoke = undefined
+  }
+
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
   function save(drawing: Drawing, run: Attempt['run']): Promise<boolean> {
+    // Das Fenster hat auf dieses Sichern nicht gewartet.
+    withdraw()
     const before = running.get(drawing)
     const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
@@ -137,7 +146,6 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   }
 
   // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
-  let revoke: (() => void) | undefined
   editing.addLeaveCheck(
     async (invalidate, acknowledge) => {
       revoke = undefined
@@ -148,7 +156,8 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
       return true
     },
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
-    () => running.size > 0 || (!!blankQuestion && store.everyDrawing().some(isUnsaved))
+    () => running.size > 0 || (!!blankQuestion && store.everyDrawing().some(isUnsaved)),
+    'revokes'
   )
   /**
    * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
@@ -172,14 +181,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     return choice === 'discard'
   })
-  watch(
-    () => store.boardOf(BLANK_PAGE),
-    () => {
-      revoke?.()
-      revoke = undefined
-    },
-    { flush: 'sync' }
-  )
+  watch(() => store.boardOf(BLANK_PAGE), withdraw, { flush: 'sync' })
 
   return { write, merge, save, confirm, askBeforeLeaving }
 })

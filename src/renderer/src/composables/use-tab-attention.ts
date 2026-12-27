@@ -1,7 +1,27 @@
 import { onScopeDispose, watch } from 'vue'
-import { attentionAnnouncement, newlyNeeding } from '../frame/tab-attention'
+import { attentionAnnouncement, newlyNeeding, tabNeedsYou, tabNeedsYouWord, tabReasons } from '../frame/tab-attention'
+import type { View } from '../frame/view-history'
+import { attentionOfNamed } from '../frame/view-showing'
+import { usePluginRegisterStore } from '../stores/plugin-register'
 import { announce as announceLive } from './use-announcer'
 import { useMessages } from './use-i18n'
+
+/**
+ * Wie viele Inhalte eines Tabs dich brauchen und das Wort dazu, mit den Gründen, die ihre Ansichten nennen
+ * (`attention`, oberflaechen-architektur/23): für Name und Tooltip. Für eine Rechnung, sie bleibt so reaktiv.
+ */
+export function useTabNeeds(
+  sessions: () => Parameters<typeof tabNeedsYou>[1]
+): (view: View) => { needs: number; word: string } {
+  const t = useMessages()
+  const register = usePluginRegisterStore()
+  const attentionOf = (name: string, params: object): string => attentionOfNamed(register.views, name, params)
+  return (view) => {
+    const needs = tabNeedsYou(view, sessions(), attentionOf)
+    const word = [tabNeedsYouWord(needs, t.value), ...tabReasons(view, attentionOf)].filter(Boolean).join(', ')
+    return { needs, word }
+  }
+}
 
 /** Was die Ansage von einem Tab liest: seine Zahl der Sessions, die dich brauchen, und seinen Titel. */
 interface AttentionRow {

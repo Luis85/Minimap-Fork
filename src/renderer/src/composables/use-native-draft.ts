@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import type { PaneId } from '../../../shared/pane'
+import { unsavedOf } from '../frame/leave-answers'
 import { useEditingStore } from '../stores/editing'
 import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { m } from './use-i18n'
@@ -19,6 +20,9 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   const conflict = shallowRef<SavedDraft>()
   const editing = useEditingStore()
   let discarded: string | undefined
+  /** Verworfen fürs Fenster: Es kann noch offen bleiben, dann behält der Store den Text. */
+  let atWindow = false
+  let offEnd = (): void => undefined
   const content = () => draftContent(snapshotDraft(draft))
   // Ein aus Markdown vorbereiteter Auftrag liegt bereits vor dem Mounten im Store,
   // ist aber erst nach der ersten bestätigten Sicherung dauerhaft.
@@ -110,17 +114,28 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
       if (choice === 'cancel') return false
       if (choice === 'discard' && before === content()) {
         discarded = before
+        atWindow = false
         clearTimeout(timer)
+        offEnd()
+        offEnd = editing.onLeaveEnd((how) => {
+          if (how === 'window') atWindow = true
+          else schedule()
+        })
         return true
       }
     }
     return true
   }
+  /**
+   * Eine Session nimmt wartende Aufträge auch von selbst an: Dann sichert der Weg den neuen Stand still nach. Der Entwurf
+   * liegt im Store, eine neue Ansicht derselben Session hält ihn weiter.
+   */
+  const protects = () => needsSave() && { source: draft, state: content(), save: commit }
   if (pane) {
     const guards = useLeaveGuardsStore()
-    guards.registerLeaveGuard(pane, confirmLeave, needsSave)
+    guards.registerLeaveGuard(pane, confirmLeave, protects)
     onScopeDispose(() => guards.unregisterLeaveGuard(pane, confirmLeave))
-  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave))
+  } else onScopeDispose(editing.addLeaveCheck(confirmLeave, needsSave, () => unsavedOf(draft, protects)))
 
   function schedule() {
     discarded = undefined
@@ -132,7 +147,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   watch(() => snapshotDraft(draft), schedule)
   function leave() {
     if (discarded === content()) {
-      if (disposed) store.discardDraft(sessionId)
+      if (disposed && !atWindow) store.discardDraft(sessionId)
       return
     }
     schedule()
@@ -142,6 +157,7 @@ export function useNativeDraft(sessionId: SessionId, pane?: PaneId) {
   useDomEvent('window', 'pagehide', leave)
   onScopeDispose(() => {
     disposed = true
+    offEnd()
     leave()
   })
   return { restore, unsaved, conflict, choose, commit }

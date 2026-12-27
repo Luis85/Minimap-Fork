@@ -15,13 +15,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePaneTabDrop } from '../../composables/use-pane-tab-drop'
 import { useAnchoredMenu } from '../../composables/use-row-menu'
-import { useTabAttention } from '../../composables/use-tab-attention'
+import { useTabAttention, useTabNeeds } from '../../composables/use-tab-attention'
 import { useTabDrag } from '../../composables/use-tab-drag'
 import { useTabNames } from '../../composables/use-tab-names'
 import { useTabRow } from '../../composables/use-tab-row'
 import { useWorkspacePickerActions } from '../../composables/use-workspace-picker-actions'
 import { toStored } from '../../frame/layout-memory'
-import { tabNeedsYou, tabNeedsYouWord } from '../../frame/tab-attention'
 import { tabElementId, tabKey, tabTexts, TAB_PANEL_ID, type TabEntry } from '../../frame/tab-bar'
 import type { MenuItem } from '../../menus/menu-items'
 import { useSessionsStore } from '../../stores/sessions'
@@ -46,11 +45,12 @@ const allButton = useTemplateRef('allButton')
 const listOpen = ref(false)
 const names = useTabNames()
 
+const needsOf = useTabNeeds(() => sessions.sessions)
 /** Die Tabs mit Titel, Namen und „braucht dich“ (app-rahmen/97); `key` als Text für das Menü (`useAnchoredMenu`). */
 const rows = computed(() =>
   viewTabs.tabList.map((tab: TabEntry, index, list) => {
-    const needs = tabNeedsYou(tab.view, sessions.sessions)
-    const texts = tabTexts(tab, index, list.length, t.value, names, tabNeedsYouWord(needs, t.value))
+    const { needs, word } = needsOf(tab.view)
+    const texts = tabTexts(tab, index, list.length, t.value, names, word)
     return { ...tab, ...texts, key: String(tab.id), needs }
   })
 )

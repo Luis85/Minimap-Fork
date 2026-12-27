@@ -1,0 +1,162 @@
+/**
+ * Der eine Empfänger von `app.leaveRequested` (oberflaechen-architektur/23): Fenster schließen und App beenden. Er fragt
+ * in dieser Folge jede Ansicht aus dem Register mit `leave`, auch ohne offenen Inhalt, dann die alten Anmeldungen der
+ * Bereiche, die noch nicht umgezogen sind (`addCheck`), dann die offenen Dateien; erst danach wirkt eine Antwort.
+ *
+ * Der Client lässt nur die letzte Anmeldung gelten (`src/shared/contract/leave.ts`), darum darf es keinen zweiten geben.
+ * Angemeldet wird `request` bis zum Umzug der Vorschau in `stores/editing.ts` (Ticket 51). Jeder Wurf zählt als Nein.
+ */
+import { MAX_STORED_PANES } from '../../../shared/contract/stored-layout'
+import type { PaneId } from '../../../shared/pane'
+import type { UnsavedState } from './leave-answers'
+import { leave, type GuardDecision, type ViewLeaving } from './leaving'
+import type { LeaveDraft } from './view-contract'
+
+/**
+ * Eine alte Anmeldung: `revoke` nimmt die Zustimmung zurück, `acknowledge` meldet eine stehende Rückfrage. Fragt sie
+ * mehrere Quellen nacheinander, antwortet sie je Quelle, damit jede Antwort ihren eigenen Stand nennt; `undefined`: Nein.
+ */
+type LeaveCheck = (
+  revoke: () => void,
+  acknowledge: () => void,
+  reloads?: boolean
+) => Promise<boolean | readonly GuardDecision[] | undefined>
+
+/**
+ * Wie eine alte Anmeldung eine neue Eingabe nach ihrer Antwort bemerkt: Sie nimmt die Zustimmung selbst zurück, oder sie
+ * sagt, was gerade ungespeichert ist. Ohne Angabe fragt der Rahmen sie noch einmal, sobald eine Ansicht gesichert hat.
+ */
+type LaterInput = 'revokes' | (() => UnsavedState)
+
+const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : [])
+
+interface WindowLeaveParts {
+  answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void
+  /** Eine Rückfrage steht: Das System fragt nicht dazwischen (`app.checkingLeave`). */
+  asking(requestId: number): void
+  /** Die Rückfrage zu den offenen Dateien, ohne die Felder in `except`; `undefined`: Abbrechen. */
+  files(except: ReadonlySet<PaneId>): Promise<GuardDecision[] | undefined>
+  /** Was davon gerade ungespeichert ist. */
+  unsavedFiles(except: ReadonlySet<PaneId>): UnsavedState
+  /** Der Ablauf ist zu Ende: Das Fenster hat geantwortet, oder es bleibt offen. */
+  ended(how: 'stays' | 'window'): void
+}
+
+/** Ein Ablauf; fragt der Hauptprozess währenddessen noch einmal, gilt er für beide Fragen. */
+interface Round {
+  ids: number[]
+  reloads: boolean
+  asking: boolean
+  revoked: boolean
+  approved: boolean
+  drafts: LeaveDraft[]
+}
+
+export function createWindowLeave({ answer, asking, files, unsavedFiles, ended }: WindowLeaveParts) {
+  const checks = new Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>()
+  const reloadChecks = new Set<() => Promise<boolean>>()
+  let announcedReload: number | undefined
+  let views: Pick<ViewLeaving, 'atWindow' | 'answered' | 'queued' | 'fail'> | undefined
+  const answered = (): ReadonlySet<PaneId> => views?.answered() ?? new Set()
+  /** Der Ablauf, der gerade die Ansichten fragt. */
+  let running: Round | undefined
+
+  function acknowledge(round: Round): void {
+    round.asking = true
+    round.ids.forEach(asking)
+  }
+
+  function revoke(round: Round): void {
+    round.revoked = true
+    if (round.approved) for (const requestId of round.ids) answer({ requestId, allowed: false })
+  }
+
+  function decide(round: Round): Promise<boolean> {
+    const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
+    const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking, round.reloads)) || undefined
+    return leave({
+      questions: () => views?.atWindow() ?? [],
+      hold,
+      async older() {
+        const decisions: GuardDecision[] = []
+        for (const [check, { later }] of checks) {
+          const allowed = await ask(check)
+          if (!allowed) return undefined
+          decisions.push(...(allowed === true ? [{ of: unsavedAt(later) }] : allowed))
+        }
+        const open = await files(answered())
+        return open && [...decisions, ...open]
+      },
+      async again() {
+        for (const [check, { later }] of checks) if (!later && !(await ask(check))) return false
+        return true
+      },
+      unsaved: () => [...[...checks.values()].flatMap(({ later }) => unsavedAt(later)), ...unsavedFiles(answered())],
+      current: () => !round.revoked,
+      act(decisions) {
+        // Mehr nähme der Vertrag nicht an, und das Fenster bekäme keine Antwort. Was fehlt, bleibt als Sicherung liegen.
+        round.drafts = decisions.flatMap(({ drafts = [] }) => drafts).slice(0, MAX_STORED_PANES)
+      },
+      fail: views?.fail ?? (() => undefined)
+    })
+  }
+
+  function request(requestId: number): void {
+    const reloads = announcedReload === requestId
+    if (reloads) announcedReload = undefined
+    if (running) {
+      // Schließen und Neuladen haben verschiedene Fragen. Nie eine Zustimmung für den anderen Anlass verwenden.
+      if (running.reloads !== reloads) return answer({ requestId, allowed: false })
+      running.ids.push(requestId)
+      if (running.asking) asking(requestId)
+      return
+    }
+    const round: Round = { ids: [requestId], reloads, asking: false, revoked: false, approved: false, drafts: [] }
+    const asked = !!views?.atWindow().length
+    running = round
+    // Steht die Rückfrage eines anderen Weges, wartet diese auf ihre Antwort und sagt es. Hängt er nur, fragt das System.
+    const waits = (): void => acknowledge(round)
+    const decided = asked && views ? views.queued(() => decide(round), waits) : decide(round)
+    void decided
+      .catch(() => false)
+      .then((result) => {
+        if (running === round) running = undefined
+        round.approved = result && !round.revoked
+        ended(round.approved ? 'window' : 'stays')
+        const drafts = round.approved && round.drafts.length ? { drafts: round.drafts } : {}
+        for (const id of round.ids) answer({ requestId: id, allowed: round.approved, ...drafts })
+      })
+  }
+
+  return {
+    /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den offenen Dateien; zurück kommt das Abmelden. */
+    addCheck(check: LeaveCheck, unsaved: () => boolean, later?: LaterInput): () => void {
+      checks.set(check, { unsaved, later })
+      return () => checks.delete(check)
+    },
+    /** Eine reine Auskunft vor der Entscheidung, ob das Fenster offen bleiben soll (E263). */
+    unsaved(): boolean {
+      return (
+        !!views?.atWindow().some(({ contents }) => contents.length > 0) ||
+        [...checks.values()].some((check) => check.unsaved())
+      )
+    },
+    answered,
+    /** Vor dem Neuladen fragt das Fenster auch nach dem, was es beim Schließen gehen lässt (E273). */
+    reload(requestId: number): void {
+      announcedReload = requestId
+    },
+    addReloadCheck(check: () => Promise<boolean>): () => void {
+      reloadChecks.add(check)
+      return () => reloadChecks.delete(check)
+    },
+    async confirmReload(): Promise<boolean> {
+      for (const check of reloadChecks) if (!(await check())) return false
+      return true
+    },
+    connectViews(connected: NonNullable<typeof views>): void {
+      views = connected
+    },
+    request
+  }
+}

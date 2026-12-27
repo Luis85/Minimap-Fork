@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useMessages } from './use-i18n'
 import { useDomEvent } from './use-dom-event'
+import { unsavedOf } from '../frame/leave-answers'
 import { useViewStore } from '../stores/view'
 import { useWorkflowsStore } from '../stores/workflows'
 import { useEditingStore } from '../stores/editing'
@@ -16,13 +17,19 @@ function useWorkflowLeave() {
   const dialogs = useDialogsStore()
   const store = useWorkflowsStore()
   const t = useMessages()
-  const protects = () => store.dirty || store.busy
+  const protects = () => (store.dirty || store.busy) && { state: store.draft }
   function ask() {
     if (!store.dirty) return Promise.resolve(!store.busy)
     const l = t.value.workflows.library
     return dialogs.confirm({ title: l.leave, body: store.draft?.name, action: l.discard, destructive: true })
   }
-  onScopeDispose(editing.addLeaveCheck(ask, protects))
+  onScopeDispose(
+    editing.addLeaveCheck(
+      ask,
+      () => !!protects(),
+      () => unsavedOf(store, protects)
+    )
+  )
   onScopeDispose(
     guards.guardPage((next) => {
       if (!protects()) return

@@ -230,9 +230,10 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   /**
-   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Nichts ist mehr
-   * ungespeichert. Hat sich die Datei geändert, fragt es nach, außer mit `silent`:
-   * Dann gibt es stattdessen den Hinweis.
+   * Speichert den Text. Zwei Aufrufe laufen nacheinander. `true`: Der Text von eben
+   * ist gespeichert; währenddessen Getipptes bleibt ungespeichert (`dirty`). Hat sich
+   * die Datei geändert, fragt es nach, außer mit `silent`: Dann gibt es stattdessen den
+   * Hinweis.
    */
   function save({ silent = false, merge }: { silent?: boolean; merge?: MergeChoice } = {}): Promise<boolean> {
     const result = chain.then(() => saveNow(silent, merge))

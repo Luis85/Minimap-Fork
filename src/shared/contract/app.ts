@@ -255,7 +255,7 @@ export const app = {
    * fragt es auch nach Zeichnungen auf Seiten, die das Schließen ohne Frage gehen lässt.
    */
   leaveForReload: event('app.leave-for-reload', v.number(), { role: 'command' }),
-  /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
+  /** Das Fenster wartet auf eine Entscheidung (Studio, Whiteboard, eine Ansicht). Keine parallele native Rückfrage. */
   checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
   /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
   answerLeave: message('app.answer-leave', {
