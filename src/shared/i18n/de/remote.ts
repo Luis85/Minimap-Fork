@@ -434,7 +434,6 @@ export const remote = {
       'signed-out': 'Nicht angemeldet',
       unavailable: 'Nicht verfügbar',
       stale: 'Stand veraltet',
-      differs: 'Auf der Plattform steht ein anderer Stand',
       missing: 'Branch auf dem Rechner nicht gefunden',
       conflict: 'Angaben auf dem Rechner widersprechen sich',
       busy: 'Eine andere Aktion läuft',

@@ -403,7 +403,6 @@ export const remote = {
       'signed-out': 'Not signed in',
       unavailable: 'Unavailable',
       stale: 'Out of date',
-      differs: 'The platform has a different version',
       missing: 'Branch not found on the PC',
       conflict: 'Conflicting records on the PC',
       busy: 'Another action is running',

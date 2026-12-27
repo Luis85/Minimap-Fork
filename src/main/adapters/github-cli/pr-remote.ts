@@ -3,6 +3,7 @@ import { enrichReviews } from './review-signals'
 import { sameRepository } from '../../../shared/pr-platform'
 import { fromPlatform, onlyLocal, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
+import { changesAt, type KnownChanges, type LocalChanges } from '../../ports/pull-request-platform'
 import type { GitHubCall } from './command'
 import { ciState, remoteDiff, reviewNotes, timeOf } from './pr-pages'
 import { oid } from '../git-cli/publish-status'
@@ -148,13 +149,16 @@ export async function online(
   gh: GitHubCall,
   repository: string,
   pr: PullRequest,
-  local?: PrInspection
+  known: KnownChanges = {}
 ): Promise<PrReply<PrInspection>> {
   const row = await current(gh, repository, pr)
-  if (!row) return onlyLocal(await unreachable(gh), local)
-  if (local && (local.head !== row.head.sha || local.base !== row.base.sha)) return onlyLocal('differs', local)
-  const result = await reviewData(gh, repository, row, local)
-  return 'reason' in result ? onlyLocal(result.reason, local) : result
+  if (!row) return onlyLocal(await unreachable(gh), known.own)
+  const { own } = known
+  // Ohne den Branch auf dem Rechner nennt GitHub die Änderungen selbst, samt dem, was daran fehlt.
+  const changes = own && (await changesAt(known, row.head.sha, row.base.sha))
+  const result = await reviewData(gh, repository, row, changes)
+  if ('reason' in result) return onlyLocal(result.reason, own)
+  return { value: { ...result.value, dirty: own?.dirty ?? false } }
 }
 /** Der Exit-Code sagt ohne Netz, ob ein Zugang hinterlegt ist; das Token selbst verlässt `command.ts` nicht. */
 export async function unreachable(gh: GitHubCall) {
@@ -168,7 +172,7 @@ async function reviewData(
   gh: GitHubCall,
   repository: string,
   row: Entry,
-  local?: PrInspection
+  known?: Partial<PrInspection> & LocalChanges
 ): Promise<{ value: PrInspection } | { reason: 'unavailable' | 'stale' }> {
   const root = 'repos/' + repository + '/'
   const path = root + 'pulls/' + row.number
@@ -177,7 +181,7 @@ async function reviewData(
     loginOf(gh),
     ciState(read, root, row.head.sha),
     reviewNotes(read, root, row.number, row),
-    local ?? remoteDiff(read, path, row)
+    known ?? remoteDiff(read, path, row)
   ])
   if (!changes || !login || !(comments || status)) return { reason: 'unavailable' }
   const latest = await readPull(gh, repository, row.number)

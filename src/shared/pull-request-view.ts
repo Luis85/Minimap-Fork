@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 import { prPlatformSchema } from './pr-platform'
 import { handovers } from './pull-request-handover'
-import { prStages } from './pull-requests'
+import { prApartSchema, prStages } from './pull-requests'
 import type { PullRequest } from './pull-requests'
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -53,13 +53,12 @@ export type BranchGlance = v.InferOutput<typeof branchGlance>
 const checkStates = ['passed', 'failed', 'running', 'skipped', 'cancelled', 'unknown'] as const
 export type PrCheckState = (typeof checkStates)[number]
 
-/** Warum Angaben fehlen; `differs`: Auf der Plattform steht ein anderer Stand als auf dem Rechner. */
+/** Warum Angaben fehlen. */
 const problems = [
   'offline',
   'signed-out',
   'unavailable',
   'stale',
-  'differs',
   'missing',
   'conflict',
   'busy',
@@ -98,6 +97,8 @@ export const prView = v.object({
     total: count
   }),
   problem: v.exactOptional(v.picklist(problems)),
+  /** Was der Rechner anders hat; gezeigt wird der Stand der Plattform. */
+  apart: v.exactOptional(prApartSchema),
   /** Der Commit, den Änderungen und Prüfungen zeigen; fehlt, wenn sich beides nicht lesen ließ. */
   head: v.exactOptional(v.string()),
   /** `more`: Es sind mindestens so viele. */
