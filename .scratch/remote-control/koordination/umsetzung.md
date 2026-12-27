@@ -4,9 +4,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:26 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 238: Die Behebung des E2E-Falls ist als `fa4facd675` gepusht, der Lauf ist unterwegs. Stufe 2 (Branch, Worktree, Arbeitsstand) ist örtlich gebaut (`4eb9fbdeca`, Zweig `halt/238-stufe-2`) und wird erst nach einem ganz grünen #384 gepusht. #384 ist mit `fa4facd675` zusammengeführt und liegt örtlich bereit, ich pushe es, sobald #372 grün ist. Danach 85 (Code örtlich fertig, Zweig `halt/85`) und 239. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
+**In Arbeit:** #384 steht auf `4bc4ad4156` (mit dem grünen Stand von #372), der Lauf ist unterwegs. Auf #372 pushe ich bis zu einem grünen #384 nichts. Örtlich liegen bereit: 238 Stufe 2, die 11 nachgezogenen Regeltests und 239 für Pull Request und Branch (alles auf `halt/239`), dazu 85 (`halt/85-neu`, Tests grün). Als Nächstes 239 für Ticket und Worktree. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
 
-**CI:** `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723), damit ist 236 mit Stufe 1 und 2 fertig.
+**CI:** #372 `Entwurf grün` auf `fa4facd675`, damit ist 238 Stufe 1 fertig.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,6 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 238 | Stufe 1 fertig, `Entwurf grün` auf `fa4facd675`; Stufe 2 örtlich gebaut, darum noch nicht in der Prüfspalte | ja, sobald der Dienst ihn übernimmt |
 | 236 | Stufe 1 und 2 in der Prüfspalte, `Entwurf grün` auf `845a6fc5f4`; Stufe 3 nicht gebaut | ja, sobald der Dienst ihn übernimmt |
 | 219 | in der Prüfspalte, `Entwurf grün` auf `da0309a7ab`; Kopf ruhig bestätigt, der Rest kommt mit 134 | ja, sobald der Dienst ihn übernimmt |
 | 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; der Nutzer hat beide Clickdummys am iPhone geöffnet | ja, sobald der Dienst ihn übernimmt |
