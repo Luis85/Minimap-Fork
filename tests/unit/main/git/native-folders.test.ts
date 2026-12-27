@@ -2,6 +2,7 @@ import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createNativeFolders } from '@src/main/git/native-folders'
 import { createWorktreeUse } from '@src/main/git/worktree-use'
+import type { WorktreeFiles } from '@src/main/ports/git-files'
 import type { Occupancy } from '@src/shared/sessions/checkout-occupancy'
 
 const root = absolutePath('C:/root')
@@ -65,13 +66,13 @@ it('teilt mit fremden Sessions nur bei einem Start mit Menschen davor und nie in
   expect(await folders.claimWriter(root, root, { kind: 'terminal', attended: true })).toEqual({ reason: 'busy' })
 })
 
-function setup(occupancy: () => Occupancy = () => false) {
+function setup(occupancy: () => Occupancy = () => false, links = [linked]) {
   const use = createWorktreeUse('win32')
   const directoryId = vi.fn(async (path: string) => (path === linked ? 'A' : 'B'))
-  const realPath = vi.fn(async (path: string) => path)
+  const realPath = vi.fn<WorktreeFiles['realPath']>(async (path) => path)
   const folders = createNativeFolders({
     platform: 'win32',
-    linked: async () => [linked],
+    linked: async () => links,
     realPath,
     directoryId,
     reserve: use.reserveShellFolder,
@@ -112,4 +113,40 @@ it('belegt dieselbe Arbeitskopie nur für einen Schreiber', async () => {
   const [a, b] = await Promise.all([folders.claim(root, undefined, true), folders.claim(root, undefined, true)])
   expect([a, b].filter((item) => 'value' in item)).toHaveLength(1)
   expect(await folders.list(root)).toMatchObject({ value: [{ busy: true }, { busy: false }] })
+})
+
+it('meldet nur belegtes Fehlen verknüpfter Ordner außerhalb der Listenwerte (M2-91)', async () => {
+  const gone = 'C:/weg'
+  const unclear = 'C:/unklar'
+  const { folders, realPath } = setup(undefined, [linked, gone, unclear])
+  realPath.mockImplementation(async (path, options) => {
+    if (path === gone) options?.onAbsent()
+    return path === gone || path === unclear ? undefined : path
+  })
+  const paths: string[] = []
+  const listed = await folders.list(root, { onAbsentLinked: (path) => paths.push(path) })
+  expect(paths).toEqual([gone])
+  expect(listed).toEqual(await folders.list(root))
+  expect(listed).toEqual({
+    value: [
+      { key: expect.any(String), busy: false, path: root },
+      { key: expect.any(String), busy: false, path: linked }
+    ]
+  })
+  expect(realPath.mock.calls.slice(-4)).toEqual([[root], [linked], [gone], [unclear]])
+})
+
+it('fragt den Hauptordner und Reservierungen nicht nach einem fehlenden Worktree (M2-91)', async () => {
+  const { folders, realPath } = setup()
+  await folders.claim(root, 'unbekannt', false)
+  await folders.claimWriter(root, absolutePath(linked), { kind: 'direct' })
+  expect(realPath.mock.calls.every((args) => args.length === 1)).toBe(true)
+  realPath.mockClear().mockImplementation(async (_path, options) => {
+    options?.onAbsent()
+    return undefined
+  })
+  const onAbsentLinked = vi.fn()
+  expect(await folders.list(root, { onAbsentLinked })).toEqual({ reason: 'missing-folder' })
+  expect(realPath.mock.calls).toEqual([[root]])
+  expect(onAbsentLinked).not.toHaveBeenCalled()
 })

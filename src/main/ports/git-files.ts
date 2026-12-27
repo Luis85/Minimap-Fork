@@ -50,8 +50,8 @@ export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, KnowsDataFolder {
     relative: string,
     maxBytes: number
   ): Promise<{ text: string } | { reason: 'unreadable' | 'binary' | 'too-large' }>
-  /** Der Pfad ohne Verknüpfungen; nichts, wenn es ihn nicht gibt. */
-  realPath(path: string): Promise<string | undefined>
+  /** Der Pfad ohne Verknüpfungen. `onAbsent` meldet nur einen nachweislich fehlenden letzten Eintrag. */
+  realPath(path: string, options?: { onAbsent(): void }): Promise<string | undefined>
   /** Die Identität desselben Ordners bleibt über Umbenennungen seiner Dateien erhalten. */
   directoryId(path: string): Promise<string | undefined>
   /**

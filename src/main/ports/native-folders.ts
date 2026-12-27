@@ -25,7 +25,11 @@ export interface CheckoutLease extends Disposable {
   checkWriters?(): Promise<() => boolean>
 }
 export interface NativeFolders {
-  list(root: AbsolutePath): Promise<NativeReply<(Folder & { busy: boolean })[]>>
+  /** `onAbsentLinked` meldet nur bestätigtes Fehlen eines von Git genannten verknüpften Ordners. */
+  list(
+    root: AbsolutePath,
+    options?: { onAbsentLinked(path: string): void }
+  ): Promise<NativeReply<(Folder & { busy: boolean })[]>>
   claim(
     root: AbsolutePath,
     key: string | undefined,

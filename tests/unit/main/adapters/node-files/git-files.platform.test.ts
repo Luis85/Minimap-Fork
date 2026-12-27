@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { basename, dirname, join, sep } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tryFileSymlink } from '@tests/file-symlink'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 
@@ -191,5 +191,131 @@ describe('nodeGitFiles.readStartInside: der Anfang einer nicht verfolgten Datei 
     if (!(await tryFileSymlink(join(elsewhere, 'geheim.txt'), join(worktree, 'link.txt'))))
       return context.skip('Windows erlaubt hier keine Verweise auf Dateien')
     expect(await read('link.txt')).toBeUndefined()
+  })
+})
+
+const realpathBefore = vi.hoisted(() => ({ run: undefined as ((path: string) => Promise<void>) | undefined }))
+vi.mock('node:fs/promises', async (original) => {
+  const fs = await original<typeof import('node:fs/promises')>()
+  return {
+    ...fs,
+    realpath: async (...args: Parameters<typeof fs.realpath>) => {
+      const [path] = args
+      if (typeof path === 'string') await realpathBefore.run?.(path)
+      return fs.realpath(...args)
+    }
+  }
+})
+
+describe('nodeGitFiles.realPath: beobachtetes Fehlen eines Arbeitsordners (M2-91)', () => {
+  let root: string
+  beforeEach(async () => {
+    root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-worktree-path-')))
+  })
+  afterEach(async () => {
+    realpathBefore.run = undefined
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it('meldet den leeren Platz nur mit bestehendem Elternordner und beantwortet die Rückkehr normal', async () => {
+    const path = join(root, 'arbeit')
+    const gitPath = process.platform === 'win32' ? path.replaceAll('\\', '/') : path
+    const onAbsent = vi.fn()
+    expect(await nodeGitFiles.realPath(gitPath, { onAbsent })).toBeUndefined()
+    expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
+    await mkdir(path)
+    expect(await nodeGitFiles.realPath(gitPath, { onAbsent })).toBe(path)
+    expect(onAbsent).toHaveBeenCalledTimes(1)
+  })
+
+  it('meldet weder fehlende Eltern noch ENOTDIR oder Schreibweisen mit einem Umweg', async () => {
+    const file = join(root, 'datei')
+    await writeFile(file, '')
+    const onAbsent = vi.fn()
+    for (const path of [
+      join(root, 'fehlt', 'arbeit'),
+      join(file, 'arbeit'),
+      root + sep + '.' + sep + 'arbeit',
+      join(root, 'arbeit') + sep,
+      join(basename(root), 'arbeit')
+    ]) {
+      expect(await nodeGitFiles.realPath(path, { onAbsent }), path).toBeUndefined()
+      expect(onAbsent, path).not.toHaveBeenCalled()
+    }
+  })
+
+  it('meldet weder einen kaputten letzten Verweis noch den Ort unter einem umgeleiteten Elternordner', async ({
+    skip
+  }) => {
+    const onAbsent = vi.fn()
+    const other = join(root, 'anderswo')
+    const redirect = join(root, 'umweg')
+    await mkdir(other)
+    await symlink(other, redirect, 'junction')
+    expect(await nodeGitFiles.realPath(join(redirect, 'arbeit'), { onAbsent })).toBeUndefined()
+    expect(onAbsent).not.toHaveBeenCalled()
+    const dangling = join(root, 'link')
+    if (!(await tryFileSymlink(join(root, 'fehlt'), dangling))) return skip('Windows erlaubt hier keine Dateiverweise')
+    expect(await nodeGitFiles.realPath(dangling, { onAbsent })).toBeUndefined()
+    expect(onAbsent).not.toHaveBeenCalled()
+  })
+
+  it('meldet einen fehlenden Namen unter einem Elternordner ohne Suchrecht nicht (EACCES)', async ({ skip }) => {
+    skip(process.platform === 'win32' || process.getuid?.() === 0, 'braucht POSIX-Verzeichnisrechte ohne root')
+    const parent = join(root, 'geschlossen')
+    const path = join(parent, 'arbeit')
+    const onAbsent = vi.fn()
+    await mkdir(parent)
+    await chmod(parent, 0o600)
+    try {
+      await expect(realpath(path)).rejects.toHaveProperty('code', 'EACCES')
+      expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+      expect(onAbsent).not.toHaveBeenCalled()
+    } finally {
+      await chmod(parent, 0o700)
+    }
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('meldet nach verweigerter Auflösung (EPERM) trotz leerem Platz kein Fehlen', async () => {
+    const path = join(root, 'arbeit')
+    const onAbsent = vi.fn()
+    realpathBefore.run = async (probe) => {
+      if (probe === path) throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    }
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).not.toHaveBeenCalled()
+    realpathBefore.run = undefined
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('meldet kein Fehlen bei ausgetauschtem Elternordner trotz gleichem Pfad', async () => {
+    const parent = join(root, 'eltern')
+    const path = join(parent, 'arbeit')
+    const onAbsent = vi.fn()
+    await mkdir(parent)
+    let checked = 0
+    realpathBefore.run = async (probe) => {
+      if (probe !== parent || ++checked !== 2) return
+      await rename(parent, join(root, 'vorher'))
+      await mkdir(parent)
+    }
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).not.toHaveBeenCalled()
+    realpathBefore.run = undefined
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('liefert durch die geschützte Variante keinen neuen Hinweis auf den fehlenden Namen', async () => {
+    const path = join(root, 'arbeit')
+    const onAbsent = vi.fn()
+    const guarded = nodeGitFiles.guarded!(() => true) as typeof nodeGitFiles
+    expect(await guarded.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).not.toHaveBeenCalled()
+    expect(await nodeGitFiles.realPath(path, { onAbsent })).toBeUndefined()
+    expect(onAbsent).toHaveBeenCalledExactlyOnceWith()
   })
 })

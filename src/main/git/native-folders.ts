@@ -28,8 +28,8 @@ export function createNativeFolders(sources: Sources): NativeFolders {
         (owner?.kind === 'git' && containsPath(folder.path, other.path, sources.platform))
     )
 
-  async function identify(root: AbsolutePath, path: string) {
-    const real = await sources.realPath(path)
+  async function identify(root: AbsolutePath, path: string, onAbsent?: () => void) {
+    const real = onAbsent ? await sources.realPath(path, { onAbsent }) : await sources.realPath(path)
     if (!real || !sameFolder(real, path, sources.platform)) return
     const identity = await sources.directoryId(real)
     if (!identity) return
@@ -38,11 +38,17 @@ export function createNativeFolders(sources: Sources): NativeFolders {
       .digest('hex')
     return { key, path: gitFolder(real), identity }
   }
-  async function choices(root: AbsolutePath) {
+  async function choices(root: AbsolutePath, onAbsentLinked?: (path: string) => void) {
     const main = await identify(root, root)
     if (!main) return []
     const linked = await sources.linked(root)
-    const folders = await Promise.all(linked.map((path) => identify(root, path)))
+    const folders = await Promise.all(
+      linked.map((path) => {
+        const onAbsent =
+          onAbsentLinked && !sameFolder(root, path, sources.platform) ? () => onAbsentLinked(path) : undefined
+        return identify(root, path, onAbsent)
+      })
+    )
     return [main, ...folders.filter((folder) => folder !== undefined)]
   }
   const busy = { reason: 'busy' } as const
@@ -114,8 +120,8 @@ export function createNativeFolders(sources: Sources): NativeFolders {
     return { value: { key: folder.key, path: folder.path, dispose, ...(checkWriters && { checkWriters }) } }
   }
   return {
-    async list(root) {
-      const folders = await choices(root)
+    async list(root, options) {
+      const folders = await choices(root, options && ((path) => options.onAbsentLinked(path)))
       if (!folders.length) return { reason: 'missing-folder' }
       const occupied = await sources.occupied(root)
       return {
