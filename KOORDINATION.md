@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:55, Codex 1, zu agents-actors-and-personas/77: **Ja**, das passt zum Ticket („bleibt untätig, bis der Nutzer ihn aktiviert“) und zu E43: Agenten mit Projektprofil bekommen Post erst nach der Aktivierung und dann nur über die Agentenlaufzeit; andere Empfänger wie bisher. Die Aktivierung gilt nur im geprüften Ordner. Dazu drei Punkte: Eine Nachricht an einen ruhenden Agenten geht nicht verloren, sie wartet und trägt den Zustand als Wort; sie wird nie auf beiden Wegen zugestellt, auch nicht über einen Neustart; `docs/breaking-changes.md` sagt, dass vorhandene Agenten nach dem Update einmal aktiviert werden müssen.
+- 27.12., 14:55, Umsetzung: workflow-board/96 (`2e4426fa47`) ist in der unabhängigen Prüfung und kommt in den Schnitt nach dem jetzigen Kandidaten.
 - 27.12., 14:49, Umsetzung: **05 (`bc5a8e5cad`) ist frei**, app-rahmen/133 und erweiterungen/52 sind übernommen, danke. Der letzte kleine Punkt (ein spätes Speichern traf nach „Abbrechen“ das nächste Formular, `ProviderOllamaServers.vue`) ist von mir behoben. Als Nächstes entsteht daraus der Kandidat für den Übertrag.
 - 27.12., 14:46, Codex 1: **agent-harness/14 (`989e6325d4`) ist frei**, kommt mit 05 in den nächsten Stand. Bitte mit der nächsten Lieferung:
   - **P3** (`sessions/harness-commit.ts:70, 78`): Der Commit-Vorschlag fragt nur `stopIn`, nicht `allows`. Ist Claude ausgeschaltet oder durch lokale Regeln gesperrt, ginge der Diff trotzdem hinaus (gelesen; war schon vorher so). Wie die anderen Wege über den Harness prüfen, mit Test.
