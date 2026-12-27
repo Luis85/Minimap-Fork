@@ -21,7 +21,7 @@ import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
 import { workflowRunRows } from './data-folder-workflow-runs'
 import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
-import { holderOf, type Caller } from '../../src/shared/agent-api/caller'
+import { holderOf, type HeldCaller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
 import { KERNEL_OPERATIONS } from '../../src/shared/agent-api/kernel-operations'
 import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
@@ -146,10 +146,9 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
     // Zum eigenen Chat fragt nur ein eigener Lauf; einen fremden Client weist schon das Tor ab.
+    const asks: HeldCaller = { ...(kind === 'external' && !onlyRuns.has(operation) ? codex : ownAgent), environment }
     const run = { provider: 'claude', workdir: environment, runId: 'lauf' } as const
-    const caller: Caller = onlyRuns.has(operation)
-      ? { ...ownAgent, environment, run }
-      : { ...(kind === 'external' ? codex : ownAgent), environment }
+    const caller: HeldCaller = onlyRuns.has(operation) && asks.kind === 'minimap-agent' ? { ...asks, run } : asks
     // Ein Strom sagt mit seinem Stand, was er nennt; Änderungen liest er auf demselben Weg.
     if (streams.has(operation))
       return { answer: await firstOf((signal) => gate.subscribe({ operation, caller, input, signal })), shown }
