@@ -1,5 +1,5 @@
 /** Die Sitzungsansichten des gekoppelten Geräts (agenten-zugriff/53). Eine Kennung gilt nur in dieser Freigabe. */
-import * as v from 'valibot'
+import { deviceInputs } from '../../../shared/agent-api/device-inputs'
 import { sessionsTimeline } from '../../../shared/agent-api/operations/native-turns'
 import {
   sessionsGet,
@@ -12,14 +12,13 @@ import { callerScope, type OperationHandlers } from '../gate'
 import type { StreamSource } from '../operation-stream'
 import type { DevicePass } from '../device-entrance'
 
-const profile = { input: v.strictObject({}), wholeProfile: true } as const
-const before = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999))
+const profile = { input: deviceInputs['sessions.list'], wholeProfile: true } as const
 export const deviceSessionOperations = [
   { ...sessionsList, ...profile, output: remoteRows },
   { ...sessionsWatch, ...profile, snapshot: remoteRows, change: remoteRows },
-  { ...sessionsGet, output: remoteView },
-  { ...sessionsRead, input: v.strictObject({ ...sessionsGet.input.entries, before }), output: remoteHistory },
-  { ...sessionsTimeline, input: sessionsGet.input, snapshot: remoteView, change: remoteView }
+  { ...sessionsGet, input: deviceInputs['sessions.get'], output: remoteView },
+  { ...sessionsRead, input: deviceInputs['sessions.read'], output: remoteHistory },
+  { ...sessionsTimeline, input: deviceInputs['sessions.timeline'], snapshot: remoteView, change: remoteView }
 ] as const
 
 /** Zustand und Änderungen zeigen dieselben Felder. Ein echter Bildschirm gehört allein zu remote.screen. */

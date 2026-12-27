@@ -87,6 +87,35 @@ function budget(limit: number) {
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
+  // Der Bestand meldet Entzüge sofort, aber weder das Erreichen der Ablaufzeit noch den Verlust des
+  // letzten Fensters. Ein gemeinsames Lebenszeichen je Profil weckt dafür auch ruhende Ströme.
+  const watching = new Set<() => void>()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function schedule() {
+    if (!watching.size || timer !== undefined) return
+    timer = setTimeout(() => {
+      timer = undefined
+      for (const check of watching) check()
+      schedule()
+    }, 1_000)
+    timer.unref()
+  }
+  function watch(changed: () => void): Disposable {
+    const stop = devices.onChange(changed)
+    const check = () => changed()
+    watching.add(check)
+    schedule()
+    return {
+      dispose() {
+        if (!watching.delete(check)) return
+        if (!watching.size) {
+          clearTimeout(timer)
+          timer = undefined
+        }
+        stop()
+      }
+    }
+  }
   return (token: string, targets: DeviceTargets, operation: string, input: unknown): Admission => {
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
@@ -115,11 +144,11 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
       allowed,
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
-      watch: (changed) => ({ dispose: devices.onChange(changed) }),
+      watch,
       recheck() {
-        // Auch die Teilansicht (etwa Startangaben in remote.projects) hängt von beiden Rechten ab.
+        // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
         const current = devices.recognize(token)
-        if (!current || current.id !== id || current.control !== control || current.start !== canStart)
+        if (!current || current.id !== id || (control && !current.control) || (canStart && !current.start))
           return 'access-revoked'
         if (resolve?.() !== environment) return 'outside-scope'
         if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'

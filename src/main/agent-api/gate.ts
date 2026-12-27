@@ -69,7 +69,7 @@ import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
-import { hasHolder } from '../../shared/agent-api/caller'
+import { isOwner } from '../../shared/agent-api/caller'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
@@ -222,8 +222,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const { contributed } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
-  const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) =>
-    deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+  const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) => {
+    if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
+    return deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+  }
 
   const known = (operation: AgentOperation, reason: string): boolean =>
     Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
@@ -270,7 +272,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (kernel[id] || !contributed) return handle(signal)
     const gone = new AbortController()
     const watched = contributed.onChange(() => {
-      if (!handlerFor(id, caller.environment)) gone.abort()
+      if (!handlerFor(id, caller.environment, caller)) gone.abort()
     })
     try {
       const answer = await handle(AbortSignal.any([signal, gone.signal]))
@@ -349,13 +351,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { handler, scope } = target
     if (!('open' in handler)) return failed
     const { caller, signal } = request
-    const canControl = () => mayControl(peek, caller, scope)
+    const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
     return openStream<Refused>({
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
-      snapshotBytes: hasHolder(caller) ? MCP_REPLY_MAX_BYTES : undefined,
+      snapshotBytes: isOwner(caller) ? undefined : MCP_REPLY_MAX_BYTES,
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [
@@ -378,7 +380,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
-    if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
+    if (caller.kind === 'device') {
+      return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
+    }
     if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
     const opened = (await parts.environmentOpen?.(caller)) ?? true
     return opened || operation.wholeProfile ? undefined : notOpen
