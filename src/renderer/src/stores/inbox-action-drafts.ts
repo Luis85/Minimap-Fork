@@ -4,7 +4,10 @@ import type { JobAction } from '../../../shared/agent-inbox/jobs'
 import type { QuestionAction } from '../../../shared/agent-inbox/questions'
 
 type Choice = Exclude<JobAction['kind'], 'resolve'> | 'again'
-type Draft = { note: string; option: number | undefined; recipient: string; inform: boolean; choice: Choice }
+type Draft = { note: string; option: PickedOption | undefined; recipient: string; inform: boolean; choice: Choice }
+
+/** Die gewählte Option mit ihrem Text: Ändert sich die Liste, darf die Wahl nie auf etwas anderes zeigen. Ohne Text ist es die eigene Antwort. */
+type PickedOption = { at: number; text: string | undefined }
 
 // Ein Verweis kann die Inbox abbauen. Die Entwürfe bleiben im Fenster, getrennt von den gespeicherten Chatentwürfen.
 // Bestätigungen gefährlicher Aktionen gelten nur im gerade geöffneten Dialog.
@@ -20,7 +23,20 @@ export const useInboxActionDrafts = defineStore('inbox-action-drafts', () => {
     }
     return {
       note: field('note', ''),
-      option: field('option', undefined),
+      option(options: () => readonly string[]) {
+        const picked = field('option', undefined)
+        return computed({
+          get() {
+            if (!picked.value) return undefined
+            const { at, text } = picked.value
+            if (text === undefined) return options().length
+            return options()[at] === text ? at : undefined
+          },
+          set: (at: number | undefined) => {
+            picked.value = at === undefined ? undefined : { at, text: options()[at] }
+          }
+        })
+      },
       recipient: (initial: string) => field('recipient', initial),
       inform: field('inform', true),
       choice: (initial: Choice) => field('choice', initial)
