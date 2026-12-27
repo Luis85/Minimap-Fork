@@ -28,6 +28,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
+import { decisionExamples } from '@tests/support/decision-examples'
 import { firstOf } from '@tests/support/stream-reader'
 
 const TICKET = '.scratch/alpha/issues/01-a.md'
@@ -147,6 +148,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.hand-off-review-notes': NOTES,
   'board.confirm-review-notes': NOTES,
   'board.reopen-confirmed-notes': NOTES,
+  ...decisionExamples({ ticket: TICKET, revision: 'a' }),
   'board.ticket-copy': { ticket: TICKET },
   'board.show-ticket-copy': { ticket: TICKET, slot: 'p1' },
   'workflows.list': {},

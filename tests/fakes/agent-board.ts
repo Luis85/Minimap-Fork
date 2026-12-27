@@ -1,4 +1,5 @@
 import { createEnvironmentServices } from '@src/main/environment'
+import type { BoardDecisions } from '@src/main/ports/board-decisions'
 import type { BoardFeatures } from '@src/main/ports/board-features'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { BoardLookup } from '@src/main/ports/board-lookup'
@@ -29,6 +30,7 @@ import {
   createAgentBoard,
   createAssignments,
   createBoard,
+  createBoardDecisions,
   createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
@@ -133,7 +135,12 @@ const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
 /** Kein Test über diesem Auflöser schreibt an Features. */
 const noFeatures: BoardFeatures = {
   ...{ worktreesKnown: refuse, create: unasked, edit: unasked, assignEpic: unasked, sunset: unasked },
-  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse }
+  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse },
+  mark: unasked
+}
+/** Kein Test über diesem Auflöser entscheidet über Tickets. */
+const noDecisions: BoardDecisions = {
+  ...{ decide: unasked, acceptQuickly: unasked, adoptReview: unasked, setIndependentReview: refuse }
 }
 /** Kein Test über diesem Auflöser folgt dem Board oder schlägt etwas nach. */
 const noFeed: BoardFeed = { board: refuse, config: refuse, templates: refuse }
@@ -208,6 +215,7 @@ export const servicesOf = (
   createEnvironmentServices<KernelServices>({
     services: {
       board: { create: () => ({ for: noBoard }) },
+      boardDecisions: { create: () => ({ for: () => noDecisions }) },
       boardFeatures: { create: () => ({ for: () => noFeatures }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
@@ -251,6 +259,11 @@ export const boardServicesOver = (
     }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
+  boardDecisions: {
+    create: (environment) => ({
+      for: createBoardDecisions({ ...parts, reviewSources: () => parts.review }, environment)
+    })
+  },
   boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },

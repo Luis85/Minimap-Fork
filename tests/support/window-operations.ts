@@ -4,6 +4,7 @@
  */
 import { createAgentApiGate } from '@src/main/agent-api'
 import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
+import { boardDecisionHandlers } from '@src/main/agent-api/board/decision-handlers'
 import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardImportHandlers } from '@src/main/agent-api/board/import-handlers'
@@ -29,6 +30,7 @@ import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as imports from '@src/shared/agent-api/operations/import-requirements'
+import * as decisions from '@src/shared/agent-api/operations/decide-about-tickets'
 import * as rights from '@src/shared/agent-api/operations/decide-what-workflows-may-do'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
@@ -68,6 +70,8 @@ const operations = [
   ...[write.boardBeginReviewNotes, write.boardCorrectReviewNotes, write.boardAddReviewNote, write.boardEditReviewNote],
   ...[write.boardPublishReviewNote, write.boardWithdrawObjection, write.boardRemoveReviewNote],
   ...[write.boardHandOffReviewNotes, write.boardConfirmReviewNotes, write.boardReopenConfirmedNotes],
+  ...[decisions.boardDecideTicket, decisions.boardQuickAcceptTicket, decisions.boardAdoptIndependentReview],
+  ...[decisions.boardSetFeatureAutopilot, decisions.boardSetFeatureFastlane, decisions.boardSetIndependentReview],
   ...[workflows.workflowsList, workflows.workflowsOpen, workflows.workflowsVersion],
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
   ...[library.workflowsCreate, library.workflowsSave, library.workflowsCopy, library.workflowsRename],
@@ -99,6 +103,7 @@ export function gateOfBoard(
       ...boardHandlers({ services }),
       ...boardChangeHandlers({ services }),
       ...boardFeatureHandlers({ services }),
+      ...boardDecisionHandlers({ services }),
       ...boardSettingsHandlers({ services }),
       ...boardWatchHandlers({ services }),
       ...boardLookUpHandlers({ services }),

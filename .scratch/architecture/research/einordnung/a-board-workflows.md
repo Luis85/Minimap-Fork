@@ -453,9 +453,9 @@ Stand: 26. Dezember 2026 (workflow-board/86), vor dem Bau am Dienst gelesen (`sr
 | --- | --- | --- |
 | `workflow.decide` | `board.decide-ticket` | Eine Operation für Abnahme und Rückgabe. Warum sie nichts tat, sind eigene Gründe statt `write`, `revisionChanged` und `chatPending`. |
 | `workflow.quickAccept` | `board.quick-accept-ticket` | Das Token kommt aus dem Dienst der Umgebung (workflow-board/75), nicht aus dem Fenster. Zeigt das fragende Fenster inzwischen einen anderen Ordner, nimmt weiter niemand ab. |
-| `workflow.adoptReview` | `board.adopt-independent-review` | – |
+| `workflow.adoptReview` | `board.adopt-independent-review` | Lässt das Ticket offen, darum ohne `blockers-open`. |
 | `workflow.setFeatureAutopilot` | `board.set-feature-autopilot` | Features oder ein Epic, genau eines von beiden. |
 | `workflow.setFeatureFastlane` | `board.set-feature-fastlane` | Kam mit #333 und fehlt in der Tabelle: schreibend, `control`, nur Mensch, Ergebnis, vom Fenster, Gruppe B3 (E258). |
-| `workflow.setIndependentReview` | `board.set-independent-review` | Der Schalter liegt im Profil (`independent-reviews.json`). Eingeschaltet starten Prüfläufe ohne Klick, darum trägt er Rechte (E132). |
+| `workflow.setIndependentReview` | `board.set-independent-review` | Der Schalter liegt im Profil (`independent-reviews.json`) und wird erst mit app-rahmen/139 eine Einstellung. Eingeschaltet starten Prüfläufe ohne Klick, darum trägt er Rechte (E132). |
 
 Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.

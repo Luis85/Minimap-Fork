@@ -110,6 +110,12 @@ describe('jeder Eintrag hat genau eine Angabe', () => {
       'board.hand-off-review-notes',
       'board.confirm-review-notes',
       'board.reopen-confirmed-notes',
+      'board.decide-ticket',
+      'board.quick-accept-ticket',
+      'board.adopt-independent-review',
+      'board.set-feature-autopilot',
+      'board.set-feature-fastlane',
+      'board.set-independent-review',
       'workflows.grant',
       'workflows.activate'
     ])

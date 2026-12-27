@@ -12,6 +12,7 @@ import { absolutePath } from '@src/shared/brands'
 import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
+import { decisionExamples } from '@tests/support/decision-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { runServiceOver } from '@tests/support/run-services'
@@ -55,6 +56,9 @@ export const model = { id: 'studio:model' }
 /** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
 const recorded = recordMarking([95, 64, true], 30)
 export const record = 'value' in recorded ? recorded.value : ''
+/** Je Kennung genau dieses eine Beispiel. */
+const eachOnce = <Id extends string>(given: Readonly<Record<Id, object>>) =>
+  Object.fromEntries(Object.entries(given).map(([id, input]) => [id, [input]])) as unknown as Record<Id, [Input]>
 export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'view.windows': [{}],
   'view.show': [{}, { window: 'window-1' }],
@@ -139,6 +143,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
   'board.seed-local-templates': [{}],
   ...reviewWriteExamples(REVIEWED, U, CHANGED),
+  ...eachOnce(decisionExamples(CHANGED)),
   'board.open-import-source': [{ source: SOURCE }],
   'board.survey-import': [{ source: SOURCE, fields: defaultImportFields }],
   'board.preview-import': [{ source: SOURCE, mapping: MAPPING }],

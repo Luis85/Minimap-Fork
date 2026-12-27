@@ -259,7 +259,7 @@ export const workflow = {
   }),
   /**
    * `complete`: Einen vorhandenen Ordner nur um Fehlendes ergänzen. Diese und die folgenden Anfragen zu Features und Epics
-   * fragen je ihre Operation `board.*` (workflow-board/80); die Markierungen setzt die Route daneben.
+   * fragen je ihre Operation `board.*` (workflow-board/80); die Markierungen setzen `board.set-feature-autopilot` und `board.set-feature-fastlane` (workflow-board/86).
    */
   createFeature: request('workflow.create-feature', {
     in: v.object({

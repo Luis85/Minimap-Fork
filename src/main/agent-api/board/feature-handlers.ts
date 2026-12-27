@@ -47,6 +47,14 @@ function notCreated(result: Exclude<CreateResult, { kind: 'created' }>) {
   return { reason: reason === 'outside' ? ('outside-scope' as const) : ('write-failed' as const), detail: { file } }
 }
 
+/** Ein Feature aus einem Aufruf für mehrere: sein neuer Stand oder warum es blieb, wie es war. */
+export function featureChange({ feature, result }: { feature: string; result: FeatureWrite }) {
+  if (result.kind === 'saved') return { feature, revision: result.revision }
+  const { reason, detail } = unchanged(result)
+  const file = detail?.file && { reason: detail.file.reason, entry: detail.file.entry }
+  return { feature, reason, ...(file && { file }) }
+}
+
 export function boardFeatureHandlers({ services }: BoardFeatureHandlerParts) {
   /** Ein Handler über dem Dienst der geprüften Umgebung. */
   const over = <Op extends AgentCall>(
@@ -81,13 +89,7 @@ export function boardFeatureHandlers({ services }: BoardFeatureHandlerParts) {
     ),
     'board.assign-epic': over<typeof ops.boardAssignEpic>(async (features, { epic, features: wanted }) => {
       const named = wanted.map(({ feature, revision }) => ({ feature, hash: revision }))
-      const results = (await features.assignEpic(epic ?? '', named)).map(({ feature, result }) => {
-        if (result.kind === 'saved') return { feature, revision: result.revision }
-        const { reason, detail } = unchanged(result)
-        const file = detail?.file && { reason: detail.file.reason, entry: detail.file.entry }
-        return { feature, reason, ...(file && { file }) }
-      })
-      return { ok: true, value: { features: results } }
+      return { ok: true, value: { features: (await features.assignEpic(epic ?? '', named)).map(featureChange) } }
     }),
     'board.sunset-feature': over<typeof ops.boardSunsetFeature>(async (features, { feature, reason = '' }) =>
       withTickets(features, feature, await features.sunset(feature, reason))

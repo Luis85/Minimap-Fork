@@ -138,6 +138,12 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'board.hand-off-review-notes',
       'board.confirm-review-notes',
       'board.reopen-confirmed-notes',
+      'board.decide-ticket',
+      'board.quick-accept-ticket',
+      'board.adopt-independent-review',
+      'board.set-feature-autopilot',
+      'board.set-feature-fastlane',
+      'board.set-independent-review',
       'board.open-import-source',
       'board.survey-import',
       'board.preview-import',
@@ -301,7 +307,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows (workflow-board/85) endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf, Entwürfe von Notizen und von Workflows (workflow-board/85) endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), Abnahme, Marken und unabhängige Prüfung (86) und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
     expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
       'board.set-review-history',
@@ -324,6 +330,12 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'board.hand-off-review-notes',
       'board.confirm-review-notes',
       'board.reopen-confirmed-notes',
+      'board.decide-ticket',
+      'board.quick-accept-ticket',
+      'board.adopt-independent-review',
+      'board.set-feature-autopilot',
+      'board.set-feature-fastlane',
+      'board.set-independent-review',
       'workflows.grant',
       'workflows.revoke',
       'workflows.save-secret',

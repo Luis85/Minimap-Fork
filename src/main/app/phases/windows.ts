@@ -47,7 +47,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   let extensions: RunningExtensions = { running: () => false }
   /** Wie viele Aufträge der Workflow-Läufe unterwegs sind; vor den Routen keiner. */
   let workflowJobs = (): number => 0
-  /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
+  /** Unabhängige und laufende Prüfungen, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
   let review: ReviewSources | undefined
   /** Der Anbieter der Assistenten und die Vorschau je Fenster; ebenso erst mit den Routen. */
   let assistant: AssistantRuntime | undefined
@@ -60,7 +60,11 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       {
         board: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
-          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          registry: {
+            environmentPages: () => late.get('windows').registry.environmentPages(),
+            environmentOf: (page) => late.get('windows').registry.environmentOf(page)
+          },
+          workflows: profile.workflows,
           costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
