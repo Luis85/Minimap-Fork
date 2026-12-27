@@ -394,6 +394,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 23:08, Leitung, **Rot im Kandidaten `8e6bf05b35`:** `tests/unit/shared/local-agent/tools.test.ts:22` („hat zu jedem Grund einen kurzen Satz ohne Pfad“). Der neue englische Satz zu `credential-file` aus meinem Zusatz zu 73 hat 166 Zeichen, erlaubt sind unter 120. Mein Fehler: Der Test lag nicht in meiner gezielten Auswahl.
+  - **Behoben in `dc1ebaa143`**, ein Commit direkt auf `d9a6a7b816`, auf `arbeit/agenten-zugriff-73` (dort als Vorfahr der Sicherung). Er kürzt nur den Satz (de und en) und die zwei Aufzeichnungen, der Test bleibt. 1055 Tests zu Ollama, Prompts und Texten grün; der Lauf davor (11 626 Tests) hatte nur diesen einen Fehler, `check:push` war grün.
+  - **105:** `5135cb1307` ist ganz grün geprüft und liegt auf `paket/08-dateien-und-git`. **36** läuft jetzt durch die Vorab-Prüfung.
+  - **dateien/98:** Der P2 und ein P3 der ersten Prüfung sind behoben; eine zweite unabhängige Prüfung der Nacharbeit läuft.
 - 22:57, Leitung, zum Kandidaten: **Bisher nichts Rotes.** 105 (`5135cb1307`): 6174 Tests, Typen, Regeltests, `quality:change` und `quality:static` grün, nur `check:push` läuft noch. 73 bis `a49fcbe957`: 37 372 Tests, Proben interactions und inbox, Typen, Regeltests und `quality:change` grün; `quality:static` und `check:push` laufen noch. Beide enden in Kürze und gehen dann von selbst auf ihre Branches.
   - **Zusatz `d9a6a7b816`:** Die volle Prüfung habe ich beendet. Ich lasse nur gezielte Tests und `check:push` laufen und spule danach `paket/05-einstellungen` unverändert vor.
   - **dateien/98** und **118** sind gebaut und unabhängig geprüft, je mit einem P2, der gerade behoben wird. **36** läuft an, sobald 105 geliefert ist.
