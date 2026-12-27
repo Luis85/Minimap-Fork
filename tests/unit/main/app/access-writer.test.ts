@@ -1,3 +1,4 @@
+import { memoryFiles } from '@tests/fakes/memory-files'
 /**
  * Der Schreiber von `agentApiAccess` (agenten-zugriff/45), wenn eine Änderung zugleich hebt und beendet und die Hebung
  * scheitert: Was sie nimmt, wirkt trotzdem. Kein Weg der Oberfläche ändert mehrere Halter auf einmal, seit der allgemeine
@@ -70,7 +71,7 @@ it.each(['view', 'control'] as const)(
       events: recordingEvents(),
       platform: 'linux',
       settings: settings as never,
-      files: { list: async () => [] },
+      files: memoryFiles({}),
       registry: { pages: () => [], environmentOf: () => null },
       own: (resource) => (onTestFinished(() => resource.dispose()), resource),
       journal

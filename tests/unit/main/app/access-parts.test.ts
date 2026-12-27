@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import * as v from 'valibot'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { composeAccess } from '@src/main/app/access-parts'
@@ -37,13 +39,15 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
       return () => listeners.delete(listener)
     }
   }
-  const files = {
-    list: vi.fn(async () => [
-      { name: 'reviewer.md', kind: 'file' as const },
-      { name: 'Kein Profil.md', kind: 'file' as const },
-      { name: 'notizen.txt', kind: 'file' as const }
-    ])
-  }
+  const profile = readFileSync('fixtures/agents/project/profile.md', 'utf8')
+  const files = memoryFiles({
+    '.minimap/agents/reviewer.md': readFileSync('fixtures/agents/project/reviewer.md', 'utf8'),
+    '.minimap/agents/helper/profile.md': profile,
+    '.minimap/agents/twice.md': profile.replace('id: helper', 'id: twice'),
+    '.minimap/agents/twice/profile.md': profile.replace('id: helper', 'id: twice'),
+    '.minimap/agents/Kein Profil.md': 'kein Profil',
+    '.minimap/agents/notizen.txt': 'Notizen'
+  })
   const paths = new Map<string, string>([
     [inU.id, U],
     [inV.id, V]
@@ -60,7 +64,7 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
     events: recordingEvents('test', () => 1),
     platform,
     settings: settings as never,
-    files: files as never,
+    files,
     registry,
     own
   })
@@ -141,6 +145,7 @@ it('Vorab erteilt: Zeilen je Agent und bekanntem Client, Schreiben in die Einste
   stored = { '/u/': { 'client:codex-1': 'see' }, '/v': { 'client:gemini': 'view' } }
   const { route } = setup()
   expect(await route.call(agentAccess.preGrants, undefined, inU)).toEqual([
+    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'helper') }, name: 'helper', level: 'view' },
     { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'reviewer') }, name: 'reviewer', level: 'view' },
     { holder: client, name: 'codex-1', level: 'see' }
   ])

@@ -7,8 +7,7 @@
  * Gibt es ein Journal der Erteilungen (`journal`, agenten-zugriff/45), steht jede Änderung an `agentApiAccess` darin, bevor
  * sie gilt; was am Register vorbei gesetzt wird, trägt der Zuhörer der Einstellung nach. Beim Start gleicht er beide ab.
  */
-import { agentProfileDir } from '../../shared/agent-profiles/files'
-import { profileIdOf } from '../../shared/agent-profiles/read'
+import { projectAgents } from '../agents'
 import type { AccessLevel } from '../../shared/agent-api/access'
 import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
@@ -31,7 +30,6 @@ import {
 import type { AgentAccessRouteParts } from '../ipc/routes/agent-access'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
-import type { EnvironmentFiles } from '../ports/environment-files'
 import type { EventSink } from '../ports/event-sink'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
@@ -40,7 +38,7 @@ interface AccessSources {
   events: EventSink
   platform: HostPlatform['id']
   settings: Pick<Settings, 'get' | 'set' | 'onSet'> & Partial<Pick<Settings, 'readAsStored' | 'isSaved'>>
-  files: Pick<EnvironmentFiles, 'list'>
+  files: Parameters<typeof projectAgents>[0]
   registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
   own: <R extends Disposable>(resource: R) => R
   /** Der Name eines Halters; Ticket 15 setzt für Clients den Namen des Client-Tokens ein. Vorgabe: die Kennung. */
@@ -140,14 +138,12 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
   }
 }
 
-/** Die Minimap-Agenten der Umgebung: je gültigem Profil `.minimap/agents/<id>.md` einer. */
+/** Nur eindeutige, gültige Projektprofile zur Auswahl anbieten. Gespeicherte Rechte bleiben separat widerrufbar. */
 async function agentsIn(files: AccessSources['files'], environment: AbsolutePath): Promise<AgentId[]> {
-  const entries = await files.list(environment, agentProfileDir)
-  if ('reason' in entries) return []
-  return entries.flatMap(({ name, kind }) => {
-    if (kind !== 'file') return []
-    const id = v.safeParse(agentIdSchema, profileIdOf(name))
-    return id.success ? [id.output] : []
+  const profiles = await projectAgents(files, environment)
+  return profiles.flatMap((row) => {
+    const id = v.safeParse(agentIdSchema, row.id)
+    return 'definition' in row && id.success ? [id.output] : []
   })
 }
 
