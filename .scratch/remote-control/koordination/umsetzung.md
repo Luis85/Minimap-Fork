@@ -8,6 +8,35 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **CI:** #372 `Entwurf grün` auf `fa4facd675` (238 Stufe 1), #384 `Entwurf grün` auf `4bc4ad4156`.
 
+## Einschätzung: Kann `serve` das heutige Remote Control tragen? (27.12.2026)
+
+Am Code von #384 (`97b199f164`) gelesen, nicht ausprobiert. **Kurz: ja, für native Chats und Pull Requests, ohne die Art `device`. Terminals bleiben dabei nur lesbar. Es ist so streng wie heute in der App, wenn die drei Punkte unter 3 mitgebaut werden, aber weniger streng als ADR 0063: Rechte gelten je Gerät, nicht je Projekt.**
+
+**1. Was noch am Fenster hängt**
+- **Welche Projekte offen sind:** `visible-sessions.ts:41` fragt nur die Fenster. Die ohne Fenster geöffneten Ordner kennt `opener.openEnvironments()` schon. Fast alle Wege (Sessions, Pull Requests, Inbox, Agenten, Seiten) gehen über diese eine Stelle.
+- **Start eines Chats:** `session-start.ts:212` und `agent-branches.ts:81` verlangen eine Fensterverbindung. Gebraucht wird sie nur bei neuem Worktree, um den Start bei den Terminals anzumelden (`beginStart`).
+- **Koppeln und Rechte:** gehen nur über den Dialog im Fenster (`native.ts:234`). Im Terminal fehlt die Bedienung, das ist der größte Teil der Arbeit.
+- **Terminal-Sessions:** Eingabe braucht das Fenster, in dem das Terminal liegt (`terminal.ts:61`). Ohne Fenster bleiben sie nur lesbar.
+- **Ereignisse von Pull Requests und Inbox** fragen an je einer Stelle nach Fenstern (`pull-requests/events.ts:145`, `inbox/http.ts:28`).
+- Unabhängig vom Fenster sind schon: Liste der Sessions, laufende native Chats halten den Kern offen, HTTPS-Server, Einmalcode.
+
+**2. Was später für 49, 53 und 59 bis 63 wieder heraus müsste**
+- Der Filter auf die gewählten Projekte (zieht ans Tor), der eigene Gerätebestand (zieht mit 59 ins Profil, dann koppelt jedes Gerät ohnehin einmal neu) und der Anschluss des Terminaldialogs an den alten Bestand. Die Bedienung im Terminal selbst bleibt.
+- Die direkten Aufrufe der Dienste ersetzen 53 und 61 so oder so, denn die App nutzt sie heute auch.
+
+**3. Bleibt es so streng wie heute?** Einmalcode, fünf Fehlversuche, 30 Minuten, 16 Geräte, 90 Tage und „neue Geräte ohne Zusatzrechte und ohne Startrecht“ kommen aus demselben Code. Nur mit diesen drei Punkten:
+- **Eigener Gerätebestand für den Server.** Sonst gälte jedes in der App gekoppelte Handy sofort auch dort. Der Ordner ist schon ein Parameter (`RemotePlace.folder`).
+- **Nur die gewählten Projekte.** Heute zeigt die Seite auch laufende Sessions anderer Projekte zum Lesen und öffnet zuletzt geöffnete Projekte. Beides muss im Server weg.
+- **Profilweites gesperrt**, also Agenten bearbeiten und was `ways.json` sonst ablehnt, bis der Nutzer es einzeln freigibt.
+
+Was der Plan zusätzlich verspricht und dieser Weg nicht hält: Rechte je Projekt und Gerät (E3), das Bestätigen der Kennung am Rechner, bevor das Handy etwas sieht (heute gilt der Code sofort zum Lesen und für Aufträge), das Journal der Erteilungen und das Protokoll je Gerät.
+
+**4. Was von den 30 Tickets nötig ist**
+- **Für diesen Weg keines der 24 unbegonnenen.** Von den sechs begonnenen zählen 32 (Programm im Paket finden), 33 (Strg+C, Terminal schließen) und 46 (Rückfragen im selben Terminal). 67 braucht es für sauberes Abmelden, 35 und 65 halten den Server nicht auf.
+- **Für den Weg durch das Tor alle 24:** 49, 53 und 61 ziehen über ihre Abhängigkeiten Session-Register, Harness, Einstellungen und Git nach.
+
+**Vorschlag:** den kurzen Weg bauen, in drei Tickets: (a) Projekte und Start ohne Fenster, auf die Auswahl begrenzt; (b) Koppeln, Rechte und Entfernen im Terminal; (c) Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy. 86 bis 89 bleiben für den Ausbau am Tor stehen. **Der Nutzer müsste dafür annehmen:** Rechte gelten im Server zunächst für alle gewählten Projekte zusammen, und ein richtiger Code genügt zum Lesen und für Aufträge. Lehnt er eines davon ab, bleibt nur der Weg über #369. ADR 0063 und A2/A4 im Plan müssten entsprechend ergänzt werden.
+
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
 ## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
