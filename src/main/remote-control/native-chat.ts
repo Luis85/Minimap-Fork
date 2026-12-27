@@ -1,6 +1,7 @@
 /**
- * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Jede
- * Eingabe ist an den Stand gebunden, den das Handy zeigte.
+ * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Eine
+ * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
+ * Begann oder endete inzwischen ein Lauf, geht sie sofort ab oder wartet.
  */
 import type { RemoteReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import { attachmentsOf, type RemoteAttached } from '../../shared/remote/images'
@@ -40,6 +41,10 @@ function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteR
   if (reason === 'busy' || reason === 'folder-busy') return { reason: 'busy' }
   return { reason: reason === 'wrong-run' || reason === 'wrong-request' ? 'changed' : 'failed' }
 }
+
+/** Der Lauf begann oder endete genau in diesem Moment: Es ging nichts hinaus. */
+const missed = (result: { value: unknown } | { reason: NativeReason }): boolean =>
+  'reason' in result && (result.reason === 'busy' || result.reason === 'wrong-run')
 
 export function nativeAccess(
   sessions: NativeSessions,
@@ -84,6 +89,15 @@ export function nativeAccess(
   const writable = () => status() === 'free' || (working() && steers())
   /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
   const queues = () => working() && !steers()
+  /**
+   * Ob dem Handy der laufende Auftrag schon bekannt war, als die Nachricht entstand. In einen, der erst danach begann,
+   * gehört sie nicht: Sie wartet auf sein Ende.
+   */
+  const knew = (sequence: number): boolean => {
+    const events = item.snapshot.phase === 'active' ? item.entry.conversation.history.at(-1)?.events : undefined
+    const started = events?.find(({ kind }) => kind === 'started')
+    return !!started && sequence >= started.sequence
+  }
   function rename(wanted: string): RemoteReceipt {
     const name = chatName(wanted)
     if (!name) return { reason: 'no-name' }
@@ -160,7 +174,6 @@ export function nativeAccess(
       /** Die Kennung des Auftrags; so steht er auch im Verlauf. */
       request: string = crypto.randomUUID()
     ): Promise<RemoteReceipt> {
-      const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
       if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
@@ -170,12 +183,14 @@ export function nativeAccess(
       if (!current()) return { reason: 'gone' }
       // Inzwischen noch einmal geschickt.
       if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
-      // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
-      const behind = waiting.has(item)
-      if (!behind && messageVersion(item) !== sequence) return { reason: 'changed' }
-      if (behind || queues()) {
-        if ((resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
-        if (!current()) return { reason: 'changed' }
+      /**
+       * Stellt sie an: Ist der Chat frei, beginnt sie sofort, sonst nach dem Lauf. Eine offene Rückfrage beantwortet sie
+       * damit nie.
+       */
+      const enqueue = async (): Promise<RemoteReceipt> => {
+        const over = item.snapshot.phase === 'ended' && !resting()
+        if (over || (resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
+        if (!current()) return { reason: 'gone' }
         const start = startWaiting(item, {
           sessions,
           prompt,
@@ -190,19 +205,24 @@ export function nativeAccess(
         })
         return waiting.add(item, { request, text: prompt, attached, named, start })
       }
+      const state = item.snapshot
+      const moved = messageVersion(item) !== sequence
+      // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
+      if (waiting.has(item) || queues() || (moved && !(working() && knew(sequence)))) return enqueue()
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
         return { reason: 'unsuited' }
       const options = await optionsFor(item, sessions)
-      const valid = () => current() && messageVersion(item) === sequence && writable()
       if (!options) return { reason: 'unsuited' }
-      if (!valid()) return { reason: current() ? 'changed' : 'gone' }
-      if (state.phase === 'active')
-        return receipt(
-          await arrivals.steer(item, request, () =>
-            item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
-          )
+      if (!current()) return { reason: 'gone' }
+      if (state.phase === 'active') {
+        const steered = await arrivals.steer(item, request, () =>
+          item.steer({ sessionId: state.sessionId, runId: state.runId, text: prompt })
         )
+        return missed(steered) ? enqueue() : receipt(steered)
+      }
+      const valid = () => current() && messageVersion(item) === sequence && writable()
+      if (!valid()) return enqueue()
       const start = async (expectedSequence: number, still: () => boolean): Promise<RemoteReceipt> => {
         const started = await startNative(
           item,
@@ -217,6 +237,7 @@ export function nativeAccess(
           { gate, current: still, permission: still, promptText }
         )
         // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
+        if (missed(started)) return enqueue()
         const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
         return attached && refused ? { reason: 'unsuited' } : receipt(started)
       }
