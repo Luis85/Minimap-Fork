@@ -1,45 +1,32 @@
+import MarkdownIt, { type Token } from 'markdown-it'
 import { recordLayout } from './record-body'
 
-/** Eine zusammenhängende Gruppe von Zitatzeilen. Nur ihre gemeinsamen Ebenen abnehmen:
- * Ein weiteres Zitatzeichen zwischen den Zäunen ist wörtlicher Inhalt des Beispiels. */
-function quoteBlock(lines: string[], start: number) {
-  const marker = /[ \t]{0,3}(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*>[ \t]?/y
-  const offsets: number[][] = []
-  let depth = Infinity
-  for (let i = start; i < lines.length; i++) {
-    const row: number[] = []
-    // Der äußere Listeneinzug kann mehr als drei Spalten belegen. Eigene Codezeilen
-    // sind im Layout bereits maskiert. Im Zitat bleibt der weitere Einzug erhalten.
-    marker.lastIndex = Math.max(0, lines[i]!.search(/\S/))
-    while (marker.test(lines[i]!)) row.push(marker.lastIndex)
-    if (!row.length) break
-    offsets.push(row)
-    depth = Math.min(row.length, depth)
-  }
-  return offsets.map((row, i) => lines[start + i]!.slice(row[depth - 1]))
-}
+const markdown = new MarkdownIt()
 
-/** Die Zeichen nur zur Codeerkennung abnehmen. Die Position eines echten Verweises zählt ab dem
- * Zeilenanfang. Wie im Haupttext gilt ein nicht geschlossener Zaun bis zum Ende seines Blocks. */
-function quotedCode(lines: string[], start: number, end: number) {
-  const work = lines.slice(start, end)
+/**
+ * Auch innerhalb von Zitaten gehört Code nicht zur Auswahl. Zwei benachbarte Listenpunkte
+ * können je ein eigenes Zitat enthalten. Wo eines endet, entscheidet der Markdown-Parser
+ * wie in der Vorschau. Die Zeilennummern beziehen sich weiter auf den ungekürzten Text.
+ */
+function codeInSection(lines: string[], start: number, end: number) {
   const hidden = new Set<number>()
-  for (let i = 0; i < work.length;) {
-    const content = quoteBlock(work, i)
-    if (!content.length) {
-      i++
-      continue
-    }
-    const { lines: visible, openFrom } = recordLayout(content.join('\n'))
-    let at = 0
-    for (const [index, line] of content.entries()) {
-      const code = line !== visible[index] || (openFrom !== undefined && at >= openFrom)
-      if (code) hidden.add(start + i + index)
-      work[i + index] = code ? '' : line
-      at += line.length + 1
+  const following = new Map<number, number>()
+  if (start >= end) return { hidden, following }
+  const section = lines.slice(start, end)
+  const tokens: Token[] = []
+  markdown.block.parse(section.join('\n'), markdown, {}, tokens)
+  for (const { type, map, level } of tokens) {
+    if (!map || (type !== 'code_block' && type !== 'fence')) continue
+    for (let i = map[0]; i < map[1]; i++) hidden.add(start + i)
+    // Zwischen einer Linkdefinition und ihrem Beispiel würde eine neue Liste
+    // den Code trotz Leerzeile in einen Unterpunkt verwandeln.
+    if (level === 0 && type === 'code_block') {
+      let at = start + map[0]
+      while (at > start && !lines[at - 1]!.trim()) at--
+      following.set(at, start + map[1])
     }
   }
-  return hidden
+  return { hidden, following }
 }
 
 /** Pfade und Zeilen der Ticketliste. Die Grenzen sind dieselben wie für die lokalen Abschnitte, auch bei Codebeispielen. */
@@ -52,8 +39,8 @@ export function ticketList(body: string) {
   const end = Math.min(before, section?.end ?? before)
   const rows = new Map<number, { path: string; at: number }[]>()
   const paths = new Set<string>()
+  const { hidden, following } = codeInSection(text.split('\n'), section?.content ?? end, end)
   if (section) {
-    const hidden = quotedCode(lines, section.content, end)
     for (let i = section.content; i < end; i++) {
       if (hidden.has(i)) continue
       const entries = lines[i]!.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/g)
@@ -70,5 +57,5 @@ export function ticketList(body: string) {
   // Liste könnte vier Leerzeichen plötzlich zur Einrückung eines Unterpunkts machen.
   let insert = section?.content ?? end
   while (insert < end && !lines[insert]!.trim()) insert++
-  return { paths: [...paths], rows, start: section?.content, end, insert }
+  return { paths: [...paths], rows, start: section?.content, end, insert, following }
 }

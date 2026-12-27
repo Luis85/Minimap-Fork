@@ -164,7 +164,8 @@ function ticketBlocks(lines: string[], list: TicketList, order: Map<string, numb
       blocks.push({ text: lines[i++]!, paths: [] })
       continue
     }
-    const after = afterItem(lines, span, list.end, spans)
+    const itemEnd = afterItem(lines, span, list.end, spans)
+    const after = list.following.get(itemEnd) ?? itemEnd
     const block = selectedBlock(lines.slice(i, after), span, selected)
     i = after
     if (block.paths.length && /^\s*(?:[-+*]|\d{1,9}[.)])\s+/.test(block.text)) group.push(block)
