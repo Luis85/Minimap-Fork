@@ -29,12 +29,13 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     allowed: true,
     changing: false,
     typing: false,
+    footer: 'Dauer: 1 s',
     prompt: '❯ '
   }
   const screen = async () => {
     const line = '─'.repeat(30)
     return {
-      rows: [line, state.prompt + state.value, line].map((text) => ({ text, solid: text })),
+      rows: [line, state.prompt + state.value, line, state.footer].map((text) => ({ text, solid: text })),
       cursorRow: 1,
       cursorColumn: 2 + state.value.length
     }
@@ -273,6 +274,21 @@ describe('Ein Schreiber für Fenster und Geräte', () => {
       })
     expect(await access.send('Weiter', sequence)).toEqual({ reason: 'changed' })
     expect(write).not.toHaveBeenCalled()
+  })
+
+  it('sendet Enter, wenn sich nach dem Einfügen nur die Fußzeile ändert', async () => {
+    const { access, state, write, checking, pasted } = connected()
+    const { sequence } = (await access.read())!
+    const sending = access.send('Eins', sequence)
+    await pasted
+    checking.mockImplementationOnce(() => {
+      state.footer = 'Dauer: 2 s'
+    })
+    const answer = await sending
+    expect(state.footer).toBe('Dauer: 2 s')
+    expect(write.mock.calls).toEqual([['\x1b[200~Eins\x1b[201~'], ['\r']])
+    expect(answer).toEqual({ value: true })
+    expect(state.typing).toBe(false)
   })
 
   it('bestätigt keinen Dialog, der während der Statusprüfung nach dem Einfügen erscheint', async () => {
