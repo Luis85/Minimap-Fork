@@ -38,6 +38,8 @@ export interface HeldDraft {
 export interface WriteReceipt {
   /** Text des letzten ausgeführten Auftrags. Beim Feldwechsel konnte noch sein Vorgänger laufen. */
   written: string
+  /** Der Auftrag hat die Datei tatsächlich geschrieben. */
+  confirmed: boolean
   base: HeldDraft['base'] | undefined
   draft: string
   failure: string

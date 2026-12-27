@@ -385,8 +385,60 @@ describe('Speichern', () => {
     model.accept(text('x', 'h1'))
     write.resolve({ ok: true, hash: 'h2' })
     expect(await saved).toBe(true)
+    expect(model.needsRead()).toBe(true)
+    expect(model.draft.value).toBe('EINS')
+    // Erst das durch den Feed ausgelöste Nachlesen bestätigt die fremde Rücknahme.
+    model.accept(text('x', 'h1'))
     expect(model.draft.value).toBe('x')
     expect(model.base.value).toEqual({ text: 'x', hash: 'h1' })
+    expect(model.dirty.value).toBe(false)
+  })
+
+  it.each([false, true])(
+    'übergibt eine fertige Zusammenführung und den Hinweis zum Verlauf, weitergetippt: %s',
+    async (typed) => {
+      const write = deferred<FileSaveResult>()
+      const { model: first } = setup(() => write.promise)
+      first.accept(text('x', 'h1'))
+      first.draft.value = 'EINS'
+      first.accept(text('fremd', 'h2'))
+      const saved = first.save({ merge: { mine: 'EINS', text: 'beide', hash: 'h2' } })
+      await Promise.resolve()
+      const { model } = setup()
+      model.restore(first.snapshot()!)
+      if (typed) model.draft.value = 'drei'
+      write.resolve({ ok: true, hash: 'h3', historyFailed: true })
+      expect(await saved).toBe(true)
+      await vi.waitFor(() => expect(model.saving.value).toBe(false))
+      expect(model.draft.value).toBe(typed ? 'drei' : 'beide')
+      expect(model.base.value).toEqual({ text: 'beide', hash: 'h3' })
+      expect(model.dirty.value).toBe(typed)
+      expect(model.historyFailed.value).toBe(true)
+    }
+  )
+
+  it('übergibt den Schreibfehler und die fremde Meldung, bevor das neue Feld eine eigene erhält', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model: first } = setup(() => write.promise)
+    first.accept(text('x', 'h1'))
+    first.draft.value = 'EINS'
+    const saved = first.save()
+    await Promise.resolve()
+    first.draft.value = 'x'
+    const foreign = text('fremd', 'h2')
+    first.accept(foreign)
+    const { model } = setup()
+    model.restore(first.snapshot()!)
+    write.resolve({ ok: false, reason: 'failed', message: 'Keine Rechte' })
+    expect(await saved).toBe(false)
+    await vi.waitFor(() => expect(model.saving.value).toBe(false))
+    expect(model.failure.value).toBe('Keine Rechte')
+    expect(model.draft.value).toBe('x')
+    expect(model.latest.value).toEqual(foreign)
+    expect(model.notice.value).toBe('changed')
+    expect(model.dirty.value).toBe(true)
+    model.reload()
+    expect(model.draft.value).toBe('fremd')
     expect(model.dirty.value).toBe(false)
   })
 

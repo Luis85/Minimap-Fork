@@ -108,11 +108,28 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     (on) => session.autoSaveChanged(on)
   )
 
-  // Derselbe Inhalt kann noch vor dem Schreiben oder erst nach einer fremden Rücknahme gelesen worden sein.
-  // Wenn der gemeldete Text vom bestätigten Stand abweicht, die Datei nach der Schreibantwort erneut lesen.
-  let checkAfterSave = false
+  let draftAtRead: string | undefined
+  function checkDisk(): void {
+    draftAtRead = model.draft.value
+    reload()
+  }
+
   function received(update: FilePreview): void {
-    if (model.saving.value) checkAfterSave = update.kind === 'text'
+    const before = draftAtRead
+    draftAtRead = undefined
+    // Das Nachlesen kann vor einer weiteren Eingabe begonnen haben. Eine ältere Meldung darf
+    // diese Eingabe nicht als schon gesichert bestätigen, auch wenn der Text zufällig passt.
+    if (
+      before !== undefined &&
+      before !== model.draft.value &&
+      model.dirty.value &&
+      !model.saving.value &&
+      update.kind === 'text' &&
+      toLf(update.text) === model.draft.value
+    ) {
+      checkDisk()
+      return
+    }
     if (inputs.isMarkdown) firstVersion.value ??= comparisonBaseOf(inputs.path, update)
     const restoreCaret = keepCaret(inputs.area, inputs.focused)
     model.accept(update)
@@ -145,10 +162,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),
       watch(model.saving, (saving) => {
-        if (saving || !checkAfterSave) return
-        checkAfterSave = false
-        const update = model.latest.value
-        if (update?.kind === 'text' && update.hash !== model.base.value?.hash) reload()
+        if (!saving && model.needsRead()) checkDisk()
       }),
       services.preview.onUpdate((update) => {
         // Kann noch zur vorigen Datei gehören oder zu einem anderen Feld.
