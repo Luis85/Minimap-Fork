@@ -381,3 +381,66 @@ it('prüft doppelte IDs auch in wiederverwendeten Chats und liest Dateiverweise 
   expect(result.diagnostics.filter(({ reason }) => reason === 'duplicate-id')).toHaveLength(2)
   expect(result.threads.every(({ messages }) => messages.length === 0)).toBe(true)
 })
+
+describe('Checkout steht beim Scan nicht fest (agent-inbox/71)', () => {
+  const root = absolutePath(join(tmpdir(), 'inbox-ersatz'))
+  let locked: boolean
+  let list: Mock<ReturnType<typeof memoryFiles>['list']>
+  let changed: ((event: WatchEvent) => void) | undefined
+  let model: InboxReadModel
+
+  beforeEach(async () => {
+    vi.useFakeTimers()
+    locked = false
+    const files = memoryFiles({ [entryPath('.minimap', 'chats', threadId, 'thread.md')]: metadata })
+    list = vi.fn(files.list)
+    model = createInboxReadModel({
+      files: { ...files, list },
+      watcher: {
+        watch(_root, _rule, on) {
+          changed = on
+          on({ kind: 'ready' })
+          return { close() {} }
+        }
+      },
+      branchOf: async () => (locked ? undefined : 'ref: refs/heads/main'),
+      log: { error: vi.fn() }
+    })
+    model.subscribe(root, vi.fn())
+    // Die Abfrage des Branchs sah gerade nach; bis zur nächsten bleibt eine halbe Sekunde.
+    await vi.advanceTimersByTimeAsync(510)
+    expect(model.current(root)?.checkout).toBe('ref: refs/heads/main')
+    locked = true
+    changed?.({ kind: 'touched', path: root })
+    await vi.advanceTimersByTimeAsync(200)
+    expect(model.current(root)?.checkout).toBeUndefined()
+    list.mockClear()
+  })
+  afterEach(() => {
+    model.dispose()
+    vi.useRealTimers()
+  })
+
+  it('liest nach einer Sperre, die nur der Scan sah, ohne Meldung des Wächters bald neu', async () => {
+    locked = false
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(model.current(root)?.checkout).toBe('ref: refs/heads/main')
+    const scans = list.mock.calls.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(list).toHaveBeenCalledTimes(scans)
+  })
+
+  it('liest bei einer dauerhaften Sperre immer seltener und nach dem Abbau gar nicht mehr', async () => {
+    const chats = () => list.mock.calls.filter(([, entry]) => entry === entryPath('.minimap', 'chats')).length
+    await vi.advanceTimersByTimeAsync(100_000)
+    expect(chats()).toBeGreaterThan(3)
+    expect(chats()).toBeLessThan(9)
+    locked = true
+    changed?.({ kind: 'touched', path: root })
+    await vi.advanceTimersByTimeAsync(200)
+    model.dispose()
+    list.mockClear()
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(list).not.toHaveBeenCalled()
+  })
+})
