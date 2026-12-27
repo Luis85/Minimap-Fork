@@ -28,6 +28,7 @@
  */
 import * as v from 'valibot'
 import type { AccessLevel } from './access'
+import type { ServedWords } from './core-remote'
 import type { AccessAnswer, AccessOutcome } from './core-events'
 import { messagesFor, systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
@@ -267,6 +268,9 @@ interface CliWords {
     readonly running: string
     readonly busy: (reason: string) => string
     readonly folder: string
+    readonly remoteFlag: string
+    readonly pairFlag: string
+    readonly remote: ServedWords
     readonly serviceEnding: (reason?: string) => string
     readonly waiting: string
     /** Je Ordner aus `--folder`, wenn der Kern schon läuft; dahinter steht der Pfad. */

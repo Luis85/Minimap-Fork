@@ -53,3 +53,20 @@ export const servedNews = v.object({
   problem: v.optional(v.picklist(SERVED_PROBLEMS))
 })
 export type ServedNews = v.InferOutput<typeof servedNews>
+
+type ServedCommand = ServedOrder['do'] | 'help'
+
+/** Die Wörter dafür am Terminal, aus dem Katalog (`serve.remote` in `agent-cli.ts`). */
+export interface ServedWords extends Readonly<
+  Record<
+    'always' | 'devices' | 'none' | 'unnamed' | 'paired' | 'address' | 'code' | 'fingerprint' | 'lasts' | 'unclear',
+    string
+  >
+> {
+  /** Was der Mensch tippt, je Befehl und je Recht. */
+  readonly commands: Readonly<Record<ServedCommand, string>>
+  readonly rights: Readonly<Record<ServedRight, string>>
+  readonly rightNames: Readonly<Record<ServedRight, string>>
+  readonly help: (commands: Record<string, string>, rights: Record<string, string>) => string
+  readonly problems: Readonly<Record<ServedProblem, string>>
+}
