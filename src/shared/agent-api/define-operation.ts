@@ -51,6 +51,8 @@ export const AGENT_API_REASONS = [
   'environment-not-open',
   'api-version-mismatch',
   'reply-too-large',
+  'no-window',
+  'rate-limited',
   'too-many-streams',
   'operation-failed'
 ] as const
@@ -81,6 +83,8 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'environment-not-open': 'absent',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
+  'no-window': 'absent',
+  'rate-limited': 'other',
   'too-many-streams': 'other',
   'operation-failed': 'other'
 }
