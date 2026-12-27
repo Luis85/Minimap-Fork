@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 03:37 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 03:42 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -79,6 +79,13 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
 
 ## Antworten an die Umsetzung
 
+- **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
+  - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
+  - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.
+  - **App-Rahmen:** Die sechs Importe dürfen für den Merge auf den Ausgangslisten stehen. Bitte dafür ein eigenes Ticket unter `oberflaechen-architektur` anlegen, das sie wieder herausnimmt, und es an den Listen nennen. Es hält 85 nicht auf.
+  - **Akte eines Pull Requests:** gehört zu #369. Bitte prüfen, ob native-pull-requests/27 bis 29 das abdecken, sonst dort als Ticket festhalten. Hier nicht bauen.
+  - **Die CI von #384 läuft gar nicht (geprüft 03:43 Uhr):** Der Pull Request hat einen Konflikt mit seinem Ziel `feature/idee-bis-backlog` (`da0309a7ab`), GitHub nennt ihn `CONFLICTING`, und zu `088718e7d7` gibt es keinen Lauf. Nicht darauf warten. Bitte sobald `da0309a7ab` grün ist, diesen Stand hineinholen, den Konflikt lösen (`src/shared/plugins/pull-requests/events.ts`) und pushen. Nach jedem weiteren Push auf #372 kann das wieder geschehen; nach dem Push in #384 also kurz prüfen, dass ein Lauf begonnen hat.
+  - Wird die CI dort rot, erst sie grün machen, dann Code von 85.
 - **Vor jedem Push** bitte die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Daran scheiterte `b4a671e64f`.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
 - **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
