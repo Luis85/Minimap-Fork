@@ -30,6 +30,8 @@ export interface RandomResult {
   trail: string
   /** Je verlorener Eingabe die Datei, der Text und was stattdessen in der Datei steht. */
   lost: string[]
+  /** Text, den Minimap nach „Verwerfen“ in eine geschlossene Datei oder über neueren eigenen schrieb. */
+  outdated: string[]
   /** Fremder Text, den Minimap ohne „Überschreiben“ ersetzte. */
   overwritten: string[]
   /** Ein Weg endete nicht, obwohl jede Rückfrage beantwortet ist. */
@@ -46,22 +48,26 @@ function numbers(seed: number) {
 type Random = ReturnType<typeof numbers>
 
 /** Die Platte antwortet meist bald, manchmal erst nach dem Ende des Wartens, scheitert oder bleibt lange stumm. */
-function slowDisk(api: FakeApi, random: Random) {
+function slowDisk(api: FakeApi, random: Random, isDropped: (path: string, text: string) => boolean) {
   const disk = createDisk(Object.fromEntries(PATHS.map((path) => [path, path])), api)
   const overwritten: string[] = []
+  const outdated: string[] = []
+  const numberOf = (text: string) => Number(/^t(\d+)$/.exec(text)?.[1] ?? 0)
   const write = api.preview.save.getMockImplementation()!
   api.preview.save.mockImplementation(async (request): Promise<FileSaveResult> => {
+    if (isDropped(request.path, request.text)) outdated.push(`${request.text} verworfen`)
     const dice = random()
     const ms = dice < 0.1 ? 0 : dice < 0.8 ? random() * 600 : dice < 0.95 ? 3000 + random() * 3000 : 60_000
     await new Promise((resolve) => setTimeout(resolve, Math.floor(ms)))
     if (random() < 0.12) return { ok: false, reason: 'failed', message: 'Schreibschutz' }
     const before = disk.text(request.path)
     const result = await write(request)
+    if (result.ok && numberOf(request.text) < numberOf(before)) outdated.push(`${request.text} über ${before}`)
     if (result.ok && !request.overwrite && before.startsWith('fremd') && request.expectedHash !== `#${before}`)
       overwritten.push(before)
     return result
   })
-  return { ...disk, overwritten }
+  return { ...disk, overwritten, outdated }
 }
 
 /** Hängt die Vorschau der montierten Tabs ein und aus wie Vue, das alte Feld mal vor, mal nach dem neuen. */
@@ -146,7 +152,6 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   const api = useFakeApi(createFakeApi())
   const random = numbers(seed)
   const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)]!
-  const disk = slowDisk(api, random)
   const editing = useEditingStore()
   const tabs = useViewTabsStore()
   const view = useViewStore()
@@ -156,6 +161,7 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   const trail: string[] = []
   const last = new Map<string, string>()
   const dropped = new Set<string>()
+  const disk = slowDisk(api, random, (path, text) => dropped.has(text) && !tabs.paneOfFile(path))
   const running = new Set<Promise<unknown>>()
   let count = 0
   let left = 0
@@ -264,5 +270,12 @@ export async function randomLeaving(seed: number): Promise<RandomResult> {
   fields.close()
   await vi.advanceTimersByTimeAsync(120_000)
   vi.clearAllTimers()
-  return { trail: trail.join(', '), lost, overwritten: disk.overwritten, isStuck, left: left + Number(isClosed) }
+  return {
+    trail: trail.join(', '),
+    lost,
+    overwritten: disk.overwritten,
+    outdated: disk.outdated,
+    isStuck,
+    left: left + Number(isClosed)
+  }
 }
