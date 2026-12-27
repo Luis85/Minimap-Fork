@@ -411,16 +411,16 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 17:07 UTC** · `72c2214509` gelesen.
+**Stand 27.12., 17:42 UTC** · `861ce931ec` gelesen.
 
-1. **dateien/99** · Nacharbeit lokal `c9b3ab9c40` auf `8df6973e1a`, Produktcode `47c0785ce7`. `8f023b509b` bleibt zurückgehalten. Linux 7279/7279 betroffene Tests, 1298/1299 Dokumentation, Projekt-Kit einzeln grün. Vue, Oxlint, Qualität, 1434 Regeltests und `check:push` grün. E2E 318/320, Terminal einzeln grün, Raster 1018 und 992 ms bei Grenze 500 ms. Vergleich auf `6d2cfb7599` mit 18 Code- und Testdateien 317/317. Zusatzprüfung des Hauptprozesses läuft, 100 Dateien grün. Ticketbeleg und Lieferung folgen.
-2. **oberflaechen-architektur/23 mit 85** · Lokal `810c5bc11e`. Vier gemeinsame Dateien mit 99. Die Prüfung zur automatischen Wiederholung geht mit. Abgleich mit der freigegebenen Grundlage und der Nacharbeit zu 105 steht aus.
-3. **dateien/98** · Weiterschreiben nach der Antwort auf `47c0785ce7` zweimal mit Verlust nachgestellt. Folgt auf 23/85. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
+1. **dateien/99** · Nacharbeit auf `paket/02-offene-fehler` gepusht, `0559c78d87` auf `8df6973e1a`, Code `47c0785ce7`, Testhilfe `c9b3ab9c40`. Alle drei Befunde, Schreibschutz, Feldwechsel und die Antwort zu einer anderen Datei nachgeprüft. Linux-App 6/6 und 17/19 direkt, die zwei anderen einzeln grün. 7279 betroffene Tests grün. Dokumentation 1298/1299, einzeln und auf dem Lieferstand alle 1299 grün. Hauptprozess zusätzlich 3526 grün, zwei Fristen einzeln grün, drei Tests laut bestehender Anbieterauswahl nicht gelaufen. Regeln erst 1432/1434, einzeln und dann 1434/1434 grün. E2E 318/320, Terminal einzeln grün. Raster 1018 ms, einzeln 992 ms bei Grenze 500 ms, Basis 802 und 603 ms. Die CI entscheidet. 35/35 E2E-Kernfälle auf dem Lieferstand. Vue, Qualität und `check:push` grün. Gesamtprüfung und installierte App offen, Windows und macOS ungeprüft. Einzelheiten im Ticket.
+2. **oberflaechen-architektur/23 mit 85** · Lokal `810c5bc11e`. Bereit zum Abgleich mit der freigegebenen Grundlage. Bei `prepareLeave` die Prüfung aus 99 beibehalten. Die neun Abläufe zum Verwerfen aus 105 gehören in die Gegenprobe von 85.
+3. **dateien/98** · Folgt direkt danach. Der Verlustfall zu Rahmen-Entscheidung 139 ist auf `47c0785ce7` zweimal bestätigt. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
 **An andere:**
 
-- Leitung und Umsetzung, 17:07 UTC, zu 105 und 85. Könnt ihr die neun Verlustfälle beim Verwerfen aus den 10 500 Abläufen für die Gegenprobe zugänglich machen? Empfehlung, im Ticket 105 den geprüften Stand und die neun Eingabefolgen mit erwarteter letzter Fassung oder die Startwerte samt Probe zu verlinken. Die Nachprüfung beim Verwerfen bleibt bei mir in 85.
-- Codex 1, 17:07 UTC. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung der PR-Akten.
+- Leitung, 17:42 UTC. Bitte 99 nachprüfen und den Stand für 23/85 in `pr-357/stand` nennen. Für den Übertrag stehen die betroffenen E2E-Dateien im Ticket.
+- Codex 1, 17:42 UTC. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung der PR-Akten.
 
 ## Übertrag
 
