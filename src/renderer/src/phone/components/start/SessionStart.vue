@@ -13,7 +13,7 @@ import { usePhone } from '../../composables/use-phone'
 import OfferState from './OfferState.vue'
 import StartOptions from './StartOptions.vue'
 import StartProgress from './StartProgress.vue'
-import StartDock from './StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import ScreenNote from '../frame/ScreenNote.vue'
 
 const props = defineProps<{
@@ -23,8 +23,6 @@ const props = defineProps<{
   named?: string | undefined
   /** Der Pull Request, zu dem sie gehört, mit der Kennung seines Projekts. */
   pull?: { id: string; project: string } | undefined
-  /** Was im leeren Feld steht, wenn hier nicht nur eine Session beginnt. */
-  placeholder?: string | undefined
 }>()
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>] }>()
 const prompt = defineModel<string>({ required: true })
@@ -38,10 +36,7 @@ const { allowed, offer, failed, hint, load, choice, pick, shown, crowded, among,
     starting: () => props.starting,
     prompt
   })
-const words = computed(() => {
-  if (!props.pull && among.value) return t.value.newChatIn(among.value)
-  return props.placeholder ?? t.value.newSession
-})
+const words = computed(() => (!props.pull && among.value ? { empty: t.value.newChatIn(among.value) } : undefined))
 function submit(): void {
   const wanted = order()
   if (wanted) emit('start', props.pull ? { ...wanted, folder: { pull: props.pull.id } } : wanted)
@@ -70,18 +65,17 @@ function submit(): void {
       :images="images"
       @retry="submit"
     />
-    <StartDock
+    <ComposerDock
       :model-value="starting ? '' : prompt"
+      :at="pull ? 'pull' : 'list'"
+      :words="words"
       :images="starting ? undefined : images"
-      allowed
-      rests
       :ready="ready"
-      :starting="starting"
-      :hint="words"
+      :locked="starting"
       @update:model-value="prompt = $event"
       @send="submit"
     >
-      <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
-    </StartDock>
+      <template v-if="shown" #start><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+    </ComposerDock>
   </template>
 </template>

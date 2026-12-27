@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Die Mindmap des Gesprächs, zu dem der offene Chat gehört. */
-import { treeForm } from '../../composables/use-new-session'
+import { treeForm } from '../../composer/composer-places'
 import { usePhone } from '../../composables/use-phone'
 import MindMap from './MindMap.vue'
 

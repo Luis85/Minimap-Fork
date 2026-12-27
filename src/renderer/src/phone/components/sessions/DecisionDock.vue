@@ -13,8 +13,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useTapGuard } from '../../composables/use-tap-guard'
 import ApprovalBox from './ApprovalBox.vue'
 import ConfirmDock from './ConfirmDock.vue'
-import PhoneComposer from '../composer/PhoneComposer.vue'
-import ScreenDock from '../frame/ScreenDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 
 const props = defineProps<{
   request: RemoteRequest
@@ -62,31 +61,27 @@ function answerWith(chosen: 'approve' | 'approve-session' | 'all' | 'deny' | 'ha
     @confirm="$emit('allow-all')"
     @cancel="confirming = false"
   />
-  <ScreenDock v-else-if="request.kind === 'question'">
-    <PhoneComposer
-      v-model="answer"
-      :label="t.ownAnswer"
-      :placeholder="t.ownAnswer"
-      :action="t.reply"
-      labelled
-      :ready="answered && !waiting"
-      :locked="locked"
-      @send="$emit('reply')"
-    >
-      <template #options>
-        <UButton
-          class="deny"
-          color="neutral"
-          variant="ghost"
-          :disabled="inert"
-          :aria-busy="pressed === 'deny'"
-          @click="decide('deny')"
-        >
-          {{ t.deny }}
-        </UButton>
-      </template>
-    </PhoneComposer>
-  </ScreenDock>
+  <ComposerDock
+    v-else-if="request.kind === 'question'"
+    v-model="answer"
+    at="question"
+    :ready="answered && !waiting"
+    :locked="locked"
+    @send="$emit('reply')"
+  >
+    <template #deny>
+      <UButton
+        class="deny"
+        color="neutral"
+        variant="ghost"
+        :disabled="inert"
+        :aria-busy="pressed === 'deny'"
+        @click="decide('deny')"
+      >
+        {{ t.deny }}
+      </UButton>
+    </template>
+  </ComposerDock>
   <ApprovalBox
     v-else
     :request="request"

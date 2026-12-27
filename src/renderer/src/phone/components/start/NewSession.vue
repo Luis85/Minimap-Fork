@@ -9,7 +9,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import type { StartProblem } from '../../api/starts'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartForm } from '../../composables/use-start-form'
-import StartDock from './StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import type { Continuation } from '../../route'
 import HandoverFields from './HandoverFields.vue'
 import OfferState from './OfferState.vue'
@@ -83,20 +83,21 @@ function submit(): void {
       </template>
     </ScreenContent>
     <template #footer>
-      <StartDock
+      <ComposerDock
+        at="form"
         :model-value="starting ? '' : prompt"
         :allowed="allowed"
         :ready="ready"
-        :starting="starting"
+        :locked="starting"
         :images="starting ? undefined : images"
         :focused="!source"
         @update:model-value="prompt = $event"
         @device="$emit('device')"
         @send="submit"
       >
-        <template v-if="idea" #place><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
-        <template v-if="shown" #options><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
-      </StartDock>
+        <template v-if="idea" #folder><StartPlace v-bind="place" @choose="choose" @pick="pick" /></template>
+        <template v-if="shown" #start><StartOptions :offer="shown" :choice="choice" @pick="pick" /></template>
+      </ComposerDock>
     </template>
   </ScreenView>
 </template>

@@ -25,7 +25,7 @@ beforeEach(() => {
   computer = fakeComputer()
   Object.assign(computer.state, { control: true, start: true, inbox: true, pulls: true })
   computer.projects.push({ id: PROJECT, name: 'minimap' })
-  const models = [{ id: 'opus', efforts: [], defaultEffort: null, images: true }]
+  const models = [{ id: 'opus', efforts: [], defaultEffort: null, images: true as const }]
   computer.offers.set(PROJECT, {
     worktree: true,
     providers: [{ id: 'claude', state: 'ready', models, profiles: ['read-only', 'ask-first'] }]
@@ -85,7 +85,7 @@ interface Expected {
   choices?: string[]
   files?: true
   rests?: true
-  draft: [store: 'drafts' | 'orders', key: string]
+  draft: readonly [store: 'drafts' | 'orders', key: string]
   sent: Record<string, unknown>
 }
 const LINK = 'An laufende Session schreiben'

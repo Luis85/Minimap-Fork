@@ -12,7 +12,7 @@ import { useOffer } from '../../composables/use-offer'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartChoice } from '../../composables/use-start-choice'
 import { useStartImages } from '../../composables/use-start-images'
-import StartDock from '../start/StartDock.vue'
+import ComposerDock from '../composer/ComposerDock.vue'
 import { writing } from '../../start/start-choice'
 import OfferState from '../start/OfferState.vue'
 import StartOptions from '../start/StartOptions.vue'
@@ -52,19 +52,17 @@ function submit(): void {
     <OfferState v-if="allowed" :hint="missing" :offer="offer" :chosen="!!choice" :failed="failed" @retry="load" />
   </div>
   <StartProgress docked :starting="starting" :problem="problem" :text="message" :images="images" @retry="submit" />
-  <StartDock
+  <ComposerDock
+    at="pull-question"
     :model-value="starting ? '' : prompt"
     :allowed="allowed"
     :images="starting ? undefined : images"
-    rests
     :ready="ready"
-    :starting="starting"
-    :label="t.ownAnswer"
-    :action="t.reply"
+    :locked="starting"
     @update:model-value="prompt = $event"
     @device="$emit('device')"
     @send="submit"
   >
-    <template v-if="offer" #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
-  </StartDock>
+    <template v-if="offer" #start><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+  </ComposerDock>
 </template>
