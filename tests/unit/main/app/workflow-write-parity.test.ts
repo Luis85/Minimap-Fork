@@ -256,6 +256,37 @@ describe('scheitert das Schreiben mittendrin', () => {
 })
 
 describe('Gründe', () => {
+  it('Umbenennen: Geht der neue Name nicht, zeigt die Ablehnung auf /next und nennt ihn, nicht die Quelle', async () => {
+    const one = await world()
+    const copy = { ...DRAFT, next: 'Kopie.bpmn', id: 'kopie' }
+    expect(await one.ask('copy', copy)).toMatchObject({ ok: true })
+    const before = one.contents()
+    const taken = (next: string) => ({
+      reason: 'exists',
+      detail: { path: '/next', file: { reason: 'exists', entry: `${LIBRARY}/${next}` } }
+    })
+    for (const next of ['Kopie.bpmn', draft]) {
+      expect(await one.ask('rename', { ...DRAFT, next }), next).toEqual(taken(next))
+      expect(await one.window(workflows.rename, { ...DRAFT, next })).toEqual({ reason: 'exists', entry: next })
+    }
+    expect(await one.ask('rename', { ...DRAFT, next: '../fremd.bpmn' })).toEqual({
+      ...{ reason: 'outside-scope', detail: { path: '/next' } }
+    })
+    // Ein veralteter Stand bleibt eine Sache der Quelle.
+    expect(await one.ask('rename', { ...DRAFT, revision: 'alt', next: 'Neu.bpmn' })).toMatchObject({
+      ...{ reason: 'changed', detail: file }
+    })
+    expect(one.contents()).toEqual(before)
+
+    const full = await world({
+      wrap: (files) => ({ ...files, update: async () => ({ reason: 'no-space' }) })
+    })
+    expect(await full.ask('rename', { ...DRAFT, next: 'Neu.bpmn' })).toEqual({
+      reason: 'write-failed',
+      detail: { path: '/next', file: { reason: 'no-space', entry: `${LIBRARY}/Neu.bpmn` } }
+    })
+  })
+
   it('veralteter Stand, fehlende Datei und ein Name nach draußen: dasselbe in den Worten von Fenster und Agent', async () => {
     const one = await world()
     const before = one.contents()

@@ -129,7 +129,7 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
     if ('reason' in item) return item
     if (frozenName(input.next)) return failed(input.next, 'immutable')
     const moved = await entries.rename(item.file, input.next, item.revision)
-    if ('reason' in moved) return { ...moved, entry: input.file }
+    if ('reason' in moved) return moved
     return { ...item, file: input.next, revision: moved.version }
   }
 

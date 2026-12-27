@@ -19,7 +19,7 @@ export interface WorkflowWritingHandlerParts {
 /** Die Dateien, die eine Eingabe nennt. */
 interface NamedFiles {
   file: string
-  next?: string
+  next?: string | undefined
 }
 
 /** Wie ein Grund der Bibliothek in der Agenten-API heißt, wenn er dort anders heißt. */
@@ -31,9 +31,15 @@ const RENAMED: Partial<Record<LibraryProblem['reason'], string>> = {
 const isFileReason = (reason: string): reason is FileReason => (FILE_REASONS as readonly string[]).includes(reason)
 const inLibrary = (name: string) => (name === WORKFLOW_FOLDER ? name : `${WORKFLOW_FOLDER}/${name}`)
 
+/** Welches Feld die Datei nannte. Stehen in beiden Feldern gleiche Namen, ist `exists` eine Sache des neuen. */
+function fieldOf(reason: string, entry: string, { file, next }: NamedFiles): string | undefined {
+  if (entry === next && (entry !== file || reason === 'exists')) return ops.WORKFLOW_NEXT_FIELD
+  return entry === file ? WORKFLOW_FILE_FIELD : undefined
+}
+
 /** Was zu korrigieren ist: das Feld der Eingabe und, wenn eine Datei nicht ging, sie selbst. Nach draußen nennt sie nichts. */
 function detailOf({ reason, entry, created }: LibraryProblem, { file, next }: NamedFiles): RefusalDetail | undefined {
-  const path = entry === file ? WORKFLOW_FILE_FIELD : entry === next ? ops.WORKFLOW_NEXT_FIELD : undefined
+  const path = fieldOf(reason, entry, { file, next })
   const refused = entry !== '' && reason !== 'outside' && isFileReason(reason)
   if (path === undefined && !refused) return undefined
   return {
