@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
-import { useStartState } from './ausgangslage.mjs'
+import { allowControl, useStartState } from './ausgangslage.mjs'
 import { changeWhileClosed, chatWithAgent } from './seite-im-chat.mjs'
 
 const area = join(project, '.scratch', 'fahrplan')
@@ -23,7 +23,7 @@ nordlicht(({ restartAndOpenProject }) => {
       await rm(marks, { force: true })
     })
 
-    // 1. Umgebung öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
+    // 1. Umgebung öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort; das Handy darf auch steuern.
     // 2. Der Agent verknüpft den Chat mit einem Ticket; „Mehr zum Chat“ → das Ticket, „Vom Agenten“, auch bei 320 px ohne Querrollen.
     // 3. Antippen → der Text des Tickets; „Zurück“ → das Blatt.
     // 4. „Lösen“ → der Abschnitt ist fort, das Ticket am Rechner nennt den Chat nicht mehr.
@@ -32,7 +32,9 @@ nordlicht(({ restartAndOpenProject }) => {
       const { page, port } = await test.step('Freigeben, koppeln, Auftrag vom Handy: die Antwort', async () => {
         await mkdir(join(area, 'issues'), { recursive: true })
         await writeFile(file, text)
-        return chatWithAgent(restartAndOpenProject)
+        const chat = await chatWithAgent(restartAndOpenProject)
+        await allowControl()
+        return chat
       })
       const links = byRole('region', 'Verknüpft mit', page)
 
