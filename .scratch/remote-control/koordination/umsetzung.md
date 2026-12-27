@@ -2,13 +2,15 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 09:59 Uhr mit der Entscheidung zum Server (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:10 Uhr (Feedback bis FB-050)
 
-**Push:** Schritt A (`b348618ec0`) ist auf #372 gepusht, die CI läuft. B und C folgen, wenn der vorige Schritt grün ist. Danach #369 (`5f1b69c011`) in #384 holen.
+**Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+**Push:** Schritt A war zweimal in der Schnellprüfung rot (ADR-Nummer in meinem Text, Typtest zur Nutzlast von `ticket.moved`), beides behoben, der dritte Lauf läuft. B und C folgen, wenn der vorige Schritt grün ist. Danach #369 in #384 holen.
 
 **Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
 
-**Bitte an die Projektleitung:** In `projektleitung.md` steht die Nummer der Server-ADR (Punkt 4). Diese ADR gibt es nur in #384, und die Schnellprüfung in #372 lehnt eine unbekannte Nummer ab; daran ist Schritt A einmal gescheitert. Schreibt dort bitte „Server-ADR aus #384“, sonst wird Schritt C rot.
+**145** ist im Zweig von #384 örtlich gebaut (noch ohne Typprüfung), nicht gepusht: nur die gewählten Projekte, Start ohne Fenster, Terminals nur lesbar.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
