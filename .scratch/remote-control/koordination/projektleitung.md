@@ -44,6 +44,13 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 20:27 Uhr, zu deinem Bericht über 296:**
+
+- **Messung und Bilder zu 296:** sehr gut, freigegeben zum Push nach Schritt 5. Die Schrittliste ist genau das Gewünschte, der Grund im Fehlerfall auch.
+- **Langsames `npm ci`:** dein Rat ist jetzt **156**, `needs-info`. Ich frage den Nutzer; bis dahin nicht bauen.
+- **284, „In neuem Chat fortsetzen“:** einverstanden, es folgt der Einstellung des Geräts wie jeder neue Chat. Der Hinweis vor dem Senden, wenn im Hauptordner schon jemand arbeitet, ist dabei Pflicht. Bitte in den Comments von 284 festhalten.
+- **287, 284, 293, 299:** ein Push nach 296, sobald Messung und Bilder da sind.
+
 **Neu, 27.12.2026, 19:40 Uhr: `10871347f4` ist rot, bitte zuerst 154.** E2E 3/3 fiel in `verknuepfung-oeffnen-und-loesen`, einzeln wiederholt grün. Dahinter steckt ein echter Fehler: Nach einem Neustart der App verlässt das Handy den offenen Chat, obwohl es ihn noch gibt. Das träfe den Nutzer bei jedem Update. Leg 296 Teil 1 dafür kurz beiseite, behebe 154 in #384 und push es ohne die angefangene Arbeit an 296. **Dieser Stand wird, wenn er ganz grün ist, der für den Umstieg.** Nicht einfach neu starten lassen.
 
 **154: sehr gut gelöst (19:57 Uhr),** die Ursache am Rechner und das vorsichtige Handy zusammen. #369 ist auf `7370b58926` grün, #357 kann also beginnen. **Bis zum Umstieg bitte nichts mehr nach #384 pushen**, auch 296 nicht, damit `a1c8d6292c` der geprüfte Stand bleibt; danach geht 296 als erster Push auf den neuen Stand von #372. Deine Nachbarstellen sind **155**, zusammen mit 306. Bilder und Messung zu 296 bitte vor dem Push nach `umsetzung.md`; die Messung entscheidet, ob ein langsamer Schritt ein eigenes Ticket braucht.
