@@ -1,4 +1,5 @@
 /** Eine Geräteansicht ändert nur den Vertrag für das gekoppelte Gerät. Kennung, Art und Zulassung bleiben am Tor. */
+import { pullView } from './device-pulls'
 import type { AgentOperation, OperationCatalog } from '../../shared/agent-api/define-operation'
 import type { AnyOperationHandler, OperationHandlers } from './operation-handler'
 
@@ -24,7 +25,17 @@ export function withViews<C extends OperationCatalog, D extends OperationCatalog
   return handlers
 }
 
-export function deviceHandler(handler: AnyOperationHandler | undefined, device: boolean) {
+export function deviceHandler(id: string, handler: AnyOperationHandler | undefined, device: boolean) {
   if (!device || handler?.device === true) return handler
-  return handler?.device?.handler
+  return handler && (handler.device?.handler ?? pullView(id)?.handler)
+}
+
+export function deviceCatalog(
+  operations: OperationCatalog,
+  kernel: Readonly<Record<string, AnyOperationHandler | undefined>>
+): OperationCatalog {
+  return operations.map((operation) => {
+    const view = kernel[operation.id]?.device ?? pullView(operation.id)
+    return view && view !== true ? view.operation : operation
+  })
 }
