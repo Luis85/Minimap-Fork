@@ -4,7 +4,7 @@ import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
-import { answersTo, unsavedOf, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
+import { answersTo, unsavedOf, type GuardRequest, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
 import { createViewLeaving, type GuardDecision } from '../frame/leaving'
 import type { Frame } from '../frame/main-view'
 import { useEditingStore } from './editing'
@@ -67,7 +67,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Ein Feld mit einer Canvas mit ungeschriebenen Änderungen fragt, bevor ihre Ansicht verschwindet. `true`:
    * weiter. Gefragt wird, wenn ein Weg das Feld schließt (`navigate` in `stores/view.ts`).
    */
-  type LeaveGuard = () => Promise<boolean>
+  type LeaveGuard = (request?: GuardRequest) => Promise<boolean>
   /** Wechsel des Besitzers und seines Stands sind ein Schritt, auch während andere Fenster noch entscheiden. */
   interface FieldGuard {
     ask: LeaveGuard
@@ -77,13 +77,13 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const leaveGuards = shallowReactive(new Map<PaneId, FieldGuard>())
   function registerLeaveGuard(
     pane: PaneId,
-    guard: () => Promise<boolean>,
+    guard: LeaveGuard,
     unsaved?: UnsavedHere,
     prepare?: () => Promise<GuardDecision | undefined>
   ): void {
     leaveGuards.set(pane, { ask: guard, unsaved, prepare })
   }
-  function unregisterLeaveGuard(pane: PaneId, guard: () => Promise<boolean>): void {
+  function unregisterLeaveGuard(pane: PaneId, guard: LeaveGuard): void {
     if (leaveGuards.get(pane)?.ask === guard) leaveGuards.delete(pane)
   }
   /** Eine Ansicht mit Wächter, etwa eine Canvas, hat in diesem Feld Ungespeichertes. */
@@ -94,13 +94,13 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Fragt die Wächter der Felder, einen nach dem anderen; je Antwort der Stand dieses Wächters, auch wenn sein Feld
    * inzwischen einen anderen hat. `undefined`: Einer sagt Nein.
    */
-  async function mayLeave(panes: PaneScope): Promise<GuardDecision[] | undefined> {
+  async function mayLeave(panes: PaneScope, request?: GuardRequest): Promise<GuardDecision[] | undefined> {
     const answers: GuardDecision[] = []
     for (const pane of guarded(inScope(leaveGuards.keys(), panes))) {
       const guard = leaveGuards.get(pane)
       if (!guard) continue
-      if (!(await guard.ask())) return undefined
-      answers.push({ of: unsavedOf(guard.ask, guard.unsaved) })
+      if (!(await guard.ask(request))) return undefined
+      answers.push({ of: unsavedOf(guard.ask, guard.unsaved, request?.window) })
     }
     return answers
   }
@@ -109,15 +109,15 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     leaveGuards.has(pane) && !!(leaveGuards.get(pane)?.unsaved?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
   editing.addLeaveCheck(
-    () => mayLeave('all'),
+    (_revoke, asking) => mayLeave('all', { asking, window: true }),
     () => guarded(leaveGuards.keys()).some(mayBeUnsaved),
-    () => unsavedGuards(guarded(leaveGuards.keys()))
+    () => unsavedGuards(guarded(leaveGuards.keys()), true)
   )
   /** Die Wächter der Felder mit Ungespeichertem. Eine Ansicht, die nicht sagt, ob sie welches hat, wird gefragt. */
-  function unsavedGuards(panes: readonly PaneId[]): UnsavedState {
+  function unsavedGuards(panes: readonly PaneId[], observingWindow = false): UnsavedState {
     return panes.flatMap((pane) => {
       const guard = leaveGuards.get(pane)
-      return guard ? unsavedOf(guard.ask, guard.unsaved) : []
+      return guard ? unsavedOf(guard.ask, guard.unsaved, observingWindow) : []
     })
   }
   /** Was in den Feldern ungespeichert ist, Dateien und Ansichten mit Wächter: Wer nachrechnet, sieht, was dazukam. */
@@ -144,7 +144,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
 
   /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt; `onAsk` vor ihrer Frage. */
   async function decide(panes: readonly PaneId[], onAsk?: () => void): Promise<GuardDecision[] | undefined> {
-    const answers = await mayLeave(panes)
+    const answers = await mayLeave(panes, onAsk && { asking: onAsk, window: false })
     const files = answers && (await editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }) }))
     return files && [...answers, ...files]
   }

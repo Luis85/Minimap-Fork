@@ -5,6 +5,12 @@
  */
 import type { GuardDecision } from './leaving'
 
+/** Anlass einer alten Rückfrage und ihr Melder. Nur der Ablauf am Fenster beobachtet seine Zustimmung weiter. */
+export interface GuardRequest {
+  readonly window: boolean
+  asking(): void
+}
+
 /** Etwas Ungespeichertes: sein Stand, der sich mit `===` vergleichen lässt, etwa der Text. */
 interface UnsavedEntry {
   readonly state: unknown
@@ -29,13 +35,14 @@ export type UnsavedState = readonly (readonly [source: unknown, entry: UnsavedEn
 
 /**
  * Ob ein alter Wächter gerade etwas zu schützen hat; am besten mit dem Stand, zu dem er fragt. Ein bloßes `true` lässt
- * eine spätere Eingabe unbemerkt, solange er nach seiner Antwort noch `true` sagt.
+ * eine spätere Eingabe unbemerkt, solange er nach seiner Antwort noch `true` sagt. Bei `observingWindow` zählt ein
+ * für diese Fensterfrage verworfener Stand nicht. Die nächste Frage sieht ihn wieder.
  */
-export type UnsavedHere = () => boolean | UnsavedEntry
+export type UnsavedHere = (observingWindow?: boolean) => boolean | UnsavedEntry
 
 /** Der Eintrag eines Wächters in `UnsavedState`; leer, wenn er nichts zu schützen hat. */
-export function unsavedOf(source: unknown, here: UnsavedHere | undefined): UnsavedState {
-  const unsaved = here ? here() : true
+export function unsavedOf(source: unknown, here: UnsavedHere | undefined, observingWindow = false): UnsavedState {
+  const unsaved = here ? here(observingWindow) : true
   if (!unsaved) return []
   return typeof unsaved === 'object' ? [[unsaved.source ?? source, unsaved]] : [[source, { state: true }]]
 }

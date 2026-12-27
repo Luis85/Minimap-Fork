@@ -36,4 +36,4 @@ export function slotOwners<T = never>(): SlotOwners<T> {
 export const previewSlots = slotOwners()
 
 /** Die Slots der Canvas (`canvas.show`). Der aktuelle Besitzer kann ein Verwerfen für dasselbe Dokument übernehmen. */
-export const canvasSlots = slotOwners<(source: object) => boolean>()
+export const canvasSlots = slotOwners<(source: object, atWindow?: boolean) => boolean>()

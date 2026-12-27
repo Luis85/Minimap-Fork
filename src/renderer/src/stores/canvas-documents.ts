@@ -14,10 +14,41 @@ import { useEnvironmentStore } from './environment'
 
 type CanvasDocument = ReturnType<typeof createCanvasDocument>
 
+interface Views {
+  count: number
+  stop?: () => void
+  /** Für eine gemeinsame Rückfrage am Fenster gilt „Verwerfen“ demselben Stand in beiden Ansichten. */
+  dropped: WeakMap<() => void, object>
+}
+
 export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
   const writes = useCanvasWrites()
   const environment = useEnvironmentStore()
   const registry = createDocumentRegistry<CanvasDocument>()
+
+  // Auch eine Ansicht im Aufbau hält das Dokument schon. Nur der letzte Abbau muss den Fensterschutz übergeben.
+  const views = new WeakMap<CanvasDocument, Views>()
+
+  /** Der Wächter der letzten Ansicht bleibt bis zur Sicherung oder bis eine neue das Dokument übernimmt. */
+  function show(canvas: CanvasDocument) {
+    const owners: Views = views.get(canvas) ?? { count: 0, dropped: new WeakMap() }
+    views.set(canvas, owners)
+    owners.count++
+    owners.stop?.()
+    const hide = (protect?: () => () => void) => {
+      owners.count--
+      if (owners.count || !protect) return
+      const off = protect()
+      const stop = () => {
+        if (owners.stop !== stop) return
+        delete owners.stop
+        off()
+      }
+      owners.stop = stop
+      return stop
+    }
+    return { hide, dropped: owners.dropped }
+  }
 
   function saveOf({ scope, path }: CanvasSource): Parameters<typeof createCanvasDocument>[0]['save'] {
     if (scope === 'project') return (text, baseHash, create) => writes.save({ path, baseHash, text, create })
@@ -37,8 +68,10 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
   async function settle(source: CanvasSource): Promise<boolean> {
     const open = registry.peek(documentKey(source, environment.environment?.path))
     if (!open?.dirty.value) return true
-    return open.flush()
+    const written = await open.flush()
+    if (written && !open.dirty.value) views.get(open)?.stop?.()
+    return written
   }
 
-  return { acquire, settle }
+  return { acquire, settle, show }
 })

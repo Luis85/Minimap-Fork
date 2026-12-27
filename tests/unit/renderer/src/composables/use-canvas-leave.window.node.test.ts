@@ -1,0 +1,233 @@
+/** Canvas im Feld und in der Whiteboard-Bibliothek, mit echtem Dokument und Fensterschutz (oberflaechen-architektur/23). */
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { effectScope, shallowRef } from 'vue'
+import { fakeApi } from '@tests/unit/api-module'
+import { deferred } from '@tests/support/deferred'
+import type { CanvasSaveResult } from '@src/shared/canvas/model'
+import type { PaneId } from '@src/shared/pane'
+import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
+import { useCanvasLeave } from '@src/renderer/src/composables/use-canvas-leave'
+import { useCanvasSync } from '@src/renderer/src/composables/use-canvas-sync'
+import { useCanvasText } from '@src/renderer/src/composables/use-canvas-text'
+import { useWhiteboardSync } from '@src/renderer/src/composables/use-whiteboard-sync'
+import { single } from '@src/renderer/src/frame/layout'
+import { cancelableTimer } from '@src/renderer/src/util/timer'
+import { file, leaveWindow } from '../stores/view.leave.testutil'
+import { settle } from '../frame/leave-probe.testutil'
+import { doc, node, patch, state } from './use-canvas-document.testutil'
+
+const path = 'skizze.canvas'
+const source = { scope: 'project', path } as const
+const failed = { kind: 'failed', reason: 'locked', entry: path } as const
+const saved = { kind: 'saved', hash: 'neu' } as const
+let api: ReturnType<typeof fakeApi>
+let w: ReturnType<typeof leaveWindow>
+const answers = () => api.app.answerLeave.mock.calls.map(([reply]) => reply)
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', new EventTarget())
+  api = fakeApi()
+  api.canvas.save.mockResolvedValue(failed)
+  w = leaveWindow()
+  w.offer()
+  const scope = effectScope()
+  scope.run(() => w.editing.follow())
+  return () => {
+    scope.stop()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
+
+/** Beide Einstiege teilen das Dokument, aber jedes Textfeld gehört seiner eigenen Ansicht. */
+function mount(pane?: PaneId) {
+  const own = effectScope()
+  const { document: canvas, release } = useCanvasDocumentsStore().acquire(source)
+  const { sync, edit, leave } = own.run(() => {
+    const edit = useCanvasText(canvas, cancelableTimer)
+    const leave = useCanvasLeave({ pane, path, usable: () => true, canvas, edit, release })
+    const parts = { ...source, canvas, files: shallowRef({}), sendWatched: vi.fn(), leave }
+    const sync = pane ? useCanvasSync({ ...parts, pane }) : useWhiteboardSync(parts)
+    return { sync, edit, leave }
+  })!
+  sync.start()
+  const stop = () => {
+    if (!own.active) return
+    sync.stop()
+    own.stop()
+  }
+  onTestFinished(stop)
+  if (!canvas.doc.value) {
+    canvas.receive(state(doc(node('a')), 'alt'))
+    canvas.apply(patch('a', { x: 10 }))
+  }
+  return { canvas, edit, leave, stop }
+}
+
+async function ask(id: number) {
+  api.emit('app.leaveRequested', id)
+  await vi.advanceTimersByTimeAsync(1_000)
+  const question = w.editing.asking!
+  expect(question.choices.map(({ id }) => id)).toEqual(['discard', 'cancel'])
+  return question
+}
+
+it.each(['Feld', 'Bibliothek'])(
+  '%s meldet sich erst bei der Rückfrage und für jeden wartenden Auftrag',
+  async (place) => {
+    const { canvas, leave } = mount(place === 'Feld' ? 'p1' : undefined)
+    api.emit('app.leaveRequested', 1)
+    await settle()
+    expect(api.canvas.save).toHaveBeenCalledOnce()
+    expect(api.app.checkingLeave).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(w.editing.asking).toBeDefined()
+    api.emit('app.leaveRequested', 2)
+    expect(api.app.checkingLeave.mock.calls).toEqual([[{ requestId: 1 }], [{ requestId: 2 }]])
+    w.editing.asking!.resolve('discard')
+    await settle()
+    expect(leave.hasUnsaved()).toBe(true)
+    w.guards.registerLeaveGuard(
+      'p4',
+      async () => true,
+      () => false
+    )
+    const agreed = [
+      { requestId: 1, allowed: true },
+      { requestId: 2, allowed: true }
+    ]
+    expect(answers()).toEqual(agreed)
+    canvas.apply(patch('a', { x: 42 }))
+    expect(answers()).toEqual([...agreed, { requestId: 1, allowed: false }, { requestId: 2, allowed: false }])
+  }
+)
+
+it.each(['während', 'nach', 'ohne'])(
+  'Workspace wechseln, „Verwerfen“ bei einer Eingabe (Zeitpunkt %s)',
+  async (when) => {
+    await w.view.navigate({ type: 'workspace-tab', layout: single('p1', file(path)) })
+    const { canvas, stop } = mount(w.viewTabs.paneOfFile(path)!)
+    const switching = w.view.switchWorkspace(single('p2', file('andere.canvas')))
+    await settle()
+    const question = w.editing.asking!
+    expect(question.choices.map(({ id }) => id)).toEqual(['save', 'discard', 'cancel'])
+    if (when === 'während') canvas.apply(patch('a', { x: 42 }))
+    question.resolve('discard')
+    if (when === 'nach') canvas.apply(patch('a', { x: 42 }))
+    const moved = await switching
+    if (moved) stop()
+    const next = useCanvasDocumentsStore().acquire(source)
+    expect(next.document.doc.value?.nodes[0]?.x).toBe(when === 'ohne' ? undefined : 42)
+    expect(moved).toBe(when === 'ohne')
+    expect(api.canvas.save).not.toHaveBeenCalled()
+    next.release({ unsaved: true })
+  }
+)
+
+it('beim Abbau hält schon das erste Schreiben das Fenster auf, nach dem Erfolg bleibt kein Wächter', async () => {
+  const writing = deferred<CanvasSaveResult>()
+  api.canvas.save.mockReturnValueOnce(writing.promise)
+  const { canvas, stop } = mount('p1')
+  stop()
+  api.emit('app.leaveRequested', 1)
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(api.canvas.save).toHaveBeenCalledOnce()
+  expect(api.app.checkingLeave).not.toHaveBeenCalled()
+  expect(answers()).toEqual([])
+  writing.resolve(saved)
+  await settle()
+  expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+  const next = useCanvasDocumentsStore().acquire(source)
+  expect(next.document).not.toBe(canvas)
+  next.release({ unsaved: false })
+  const flush = vi.spyOn(canvas, 'flush')
+  api.emit('app.leaveRequested', 2)
+  await settle()
+  expect(flush).not.toHaveBeenCalled()
+  expect(answers().at(-1)).toEqual({ requestId: 2, allowed: true })
+})
+
+it('auch nach der Zustimmung bleibt die abgehängte Canvas geschützt, bis sie sich schreiben lässt', async () => {
+  const { canvas, stop } = mount('p1')
+  stop()
+  await vi.advanceTimersByTimeAsync(1_000)
+  const first = await ask(1)
+  first.resolve('discard')
+  await settle()
+  expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+  api.emit('app.unsavedQuestion', 4)
+  expect(api.app.answerUnsaved).toHaveBeenCalledWith({ requestId: 4, unsaved: true })
+  const again = await ask(2)
+  again.resolve('cancel')
+  await settle()
+  expect(answers().at(-1)).toEqual({ requestId: 2, allowed: false })
+  expect(canvas.doc.value?.nodes[0]?.x).toBe(10)
+  api.canvas.save.mockResolvedValue(saved)
+  api.emit('app.leaveRequested', 3)
+  await settle()
+  expect(answers().at(-1)).toEqual({ requestId: 3, allowed: true })
+  expect(canvas.dirty.value).toBe(false)
+  const next = useCanvasDocumentsStore().acquire(source)
+  expect(next.document).not.toBe(canvas)
+  next.release({ unsaved: false })
+})
+
+it.each(['zuvor', 'danach'])(
+  'Die Bibliothek übernimmt %s dieselbe Datei, eine einzige Frage schützt auch ihr Textfeld',
+  async (when) => {
+    const old = mount('p1')
+    const board = when === 'zuvor' ? mount() : undefined
+    old.stop()
+    await vi.advanceTimersByTimeAsync(1_000)
+    const next = board ?? mount()
+    expect(next.canvas).toBe(old.canvas)
+    const question = await ask(1)
+    question.resolve('discard')
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(w.editing.asking).toBeUndefined()
+    expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+    next.edit.begin('a')
+    next.edit.draft.value = 'neu'
+    next.edit.typed()
+    expect(answers().at(-1)).toEqual({ requestId: 1, allowed: false })
+  }
+)
+
+it('Vorschau und Bibliothek beantworten die Frage zu derselben Zeichnung gemeinsam', async () => {
+  const field = mount('p1')
+  const board = mount()
+  expect(board.canvas).toBe(field.canvas)
+  const question = await ask(1)
+  question.resolve('discard')
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(w.editing.asking).toBeUndefined()
+  expect(answers()).toEqual([{ requestId: 1, allowed: true }])
+  board.edit.begin('a')
+  board.edit.draft.value = 'Später'
+  board.edit.typed()
+  expect(answers().at(-1)).toEqual({ requestId: 1, allowed: false })
+})
+
+it('wenn die Canvas nach „Verwerfen“ abgebaut wird, schützt sie ein späteres Nein der anderen Datei', async () => {
+  const { stop, canvas } = mount('p1')
+  const later = deferred<boolean>()
+  w.editing.addLeaveCheck(
+    () => later.promise,
+    () => true,
+    'revokes'
+  )
+  const question = await ask(1)
+  question.resolve('discard')
+  await settle()
+  expect(answers()).toEqual([])
+  stop()
+  await vi.advanceTimersByTimeAsync(1_000)
+  later.resolve(false)
+  await settle()
+  expect(answers()).toEqual([{ requestId: 1, allowed: false }])
+  const next = useCanvasDocumentsStore().acquire(source)
+  expect(next.document).toBe(canvas)
+  expect(next.document.doc.value?.nodes[0]?.x).toBe(10)
+  next.release({ unsaved: true })
+})
