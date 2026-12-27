@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 73: Dateien mit Zugangsdaten nach einer pflegbaren Liste sperren
 
 **What to build:** Eine Liste mit Mustern und Ausnahmen sagt, welche Dateien Zugangsdaten enthalten. Der Nutzer pflegt sie in den Einstellungen. Jede Operation, die Inhalte von Projektdateien herausgibt, fragt sie an einer Stelle; außer dem Besitzer bekommt niemand eine Datei der Liste.
