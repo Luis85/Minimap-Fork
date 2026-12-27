@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { documentLink } from '../preview/document-link'
 import { relativePath } from '../../../shared/workflow/paths'
 import { referenceLabel, type InboxReference } from '../agent-inbox/threads'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
@@ -51,12 +52,15 @@ export function useInboxLink(
     event.stopPropagation()
     linkFailed.value = false
     const target = link.getAttribute('title') ?? ''
-    const ref = entries().find((r) => (r.kind === 'epic' ? target === 'epic:' + r.id : r.path === target))
+    const linkTarget = documentLink('', target)
+    const path = linkTarget && relativePath(linkTarget.path)
+    const ref = entries().find((r) =>
+      r.kind === 'epic' ? target === 'epic:' + r.id : path && r.path === path && r.kind !== 'artifact'
+    )
     if (ref) {
       references.open(ref)
       return
     }
-    const path = relativePath(target)
     if (!path) {
       linkFailed.value = true
       return
@@ -66,7 +70,7 @@ export function useInboxLink(
       jump.to(path.slice(prefix.length, -3))
       return
     }
-    void openFile(path)
+    void openFile(path, linkTarget?.target)
   }
 
   return { follow, linkFailed }

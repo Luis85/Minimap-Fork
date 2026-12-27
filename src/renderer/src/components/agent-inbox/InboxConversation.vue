@@ -121,6 +121,7 @@ defineExpose({ end, focusMessage, focusHeading: () => heading.value?.focus({ pre
             :reply="replyOf(message)"
           >
             <InboxTimelineActions
+              @jump="focusMessage"
               :question="questions.has(message.id)"
               :thread="row.thread"
               :profiles="profiles"
