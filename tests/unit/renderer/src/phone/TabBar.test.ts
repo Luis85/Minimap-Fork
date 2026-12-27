@@ -40,6 +40,18 @@ it.each([
   expect(tabs(await pairedPage())).toEqual(left)
 })
 
+it('zeigen nur Zeichen, haben aber jeder einen Namen; den gewählten erkennt man auch ohne Farbe (232)', async () => {
+  narrow()
+  const page = await pairedPage()
+  const all = page.findAll('nav.tabs button')
+  expect(all.map((item) => item.attributes('title'))).toEqual(tabs(page))
+  for (const item of all) expect(item.get('.sr-only').text()).not.toBe('')
+  const strokes = all.map((item) => Number(item.get('svg').attributes('stroke-width')))
+  const chosen = all.findIndex((item) => item.attributes('aria-current') === 'page')
+  expect(chosen).toBe(1)
+  for (const [at, stroke] of strokes.entries()) if (at !== chosen) expect(stroke).toBeLessThan(strokes[chosen]!)
+})
+
 it('zählen und öffnen das Eigene', async () => {
   narrow()
   computer.inbox.add(crypto.randomUUID(), { row: { title: 'Migration', asks: 'decision' } })
