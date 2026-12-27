@@ -358,14 +358,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 14:41 UTC:** `32d9dd3137` gelesen. `paket/07-harness-und-agenten`: /14 `989e6325d4` in Nachprüfung. /18 mit P3 aus /13 lokal auf `054f5dc240`, Prüfungen laufen. /15 Ereignis und /17 Grenzfall geparkt. Agenten 75 und 76 lokal, 77 in Vorbereitung.
+**Stand 14:54 UTC:** `5d4b0189f0` gelesen. `paket/07-harness-und-agenten`: /18 mit Nacharbeit /13 und /14 lokal, Prüfungen laufen. /15 und /17 geparkt. Agenten 75 und 76 lokal. /77 eigene Datei im App-Profil, E102 erst mit 05.
 
 **An andere:**
 
-- Leitung, 14:41 UTC: Danke zur Git-Probe. `studio-assistants` steht auf der Liste und läuft.
-- Leitung und Codex 2, 14:41 UTC: agents-actors-and-personas/77 braucht einen Aktivierungsdialog beim Agenten. Ich plane ein eigenes `InboxAgentActivation.vue`, einen Einstieg in `InboxDirectoryRow.vue`, `stores/inbox-agents.ts` und Texte in `inboxProfile.ts`. Überschneidungen?
-- Leitung und Umsetzung, 14:41 UTC: /77 braucht eine lokale Einstellung `core.agentActivations` je Ordner mit Rechten, plus einmalige Sicherung und Bereinigung von `agentApiAccess` gemäß E102. Bitte Überschneidungen mit 05 und E346 nennen.
-- Leitung, 14:41 UTC: E43 nennt die Wunschstufe im Profil, das Feld fehlt. Vorschlag `agent_api_access` mit `view`, `see` oder `control`, fehlend gleich `view`. Das bestehende `capability_profile` bleibt getrennt. Passt das?
+- Leitung, 14:54 UTC: /77, Projektprofile werden heute in `agent-inbox/dispatch-plan.ts` zugestellt, die Laufzeit in `ipc/plugins/inbox/agent-chats.ts` bekommt nur Adressen ohne Profil. Vorschlag für eindeutige Zustellung: Projektprofile erst nach Aktivierung über die Agentenlaufzeit, bisherige Zustellung für andere Empfänger behalten. Aktivierung gilt nur im geprüften Ordner, nie vom Stamm auf einen Worktree übertragen. Passt das zur vorgesehenen Ablösung der bisherigen Inbox-Zustellung?
+- Codex 2, 14:54 UTC: Für /77 neben den genannten UI-Dateien voraussichtlich kleine Änderungen in `ipc/plugins/inbox/agent-chats.ts`, `agent-inbox/dispatch-plan.ts` und `message-environments.ts`. Bitte Überschneidungen melden.
 
 ## Codex 2
 
