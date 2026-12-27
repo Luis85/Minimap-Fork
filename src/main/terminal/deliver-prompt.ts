@@ -12,7 +12,7 @@ interface Access {
   /** Wie der Anbieter der Session seine Eingabe zeigt (`promptReaderOf`). */
   input: PromptReader
   /** Eine Eingabe vom Gerät gilt nur dem angezeigten Bildschirm und wartet nicht auf eine freie Eingabe. */
-  shown?(screen: TerminalScreen): boolean
+  shown?(screen: TerminalScreen, pasted?: TerminalScreen): boolean
   current(): boolean
   stillAllowed(): Promise<boolean>
   verifyTarget?(): Promise<boolean>
@@ -50,9 +50,15 @@ async function ready(access: Access) {
   return before && input.showsEmptyPrompt(before, listed.name) ? { connection, name: listed.name } : undefined
 }
 
-async function write(access: Access, connection: Connection, data: string) {
+async function write(access: Access, connection: Connection, data: string, pasted?: TerminalScreen) {
   if (access.verifyTarget && !(await access.verifyTarget())) return false
   if (!(await allowed(access)) || !access.current()) return false
+  // Während der Prüfung kann das Terminal eine Freigabe erfragen. Vor dem Einfügen zählt
+  // das vom Gerät gesehene Bild, vor Enter genau das Bild mit dem eingefügten Auftrag.
+  if (access.shown) {
+    const latest = await connection.screen()
+    if (!latest || !access.shown(latest, pasted) || !access.current()) return false
+  }
   return connection.write(data)
 }
 
@@ -65,9 +71,9 @@ export async function deliverPrompt(access: Access, prompt: string) {
   if (!(await write(access, connection, bracketedPaste(prompt)))) return false
   const typed = await waitFor(access, async () => {
     const screen = await connection.screen()
-    return screen && input.holdsCommand(screen, prompt, name) ? true : undefined
+    return screen && input.holdsCommand(screen, prompt, name) ? screen : undefined
   })
-  if (!typed || !(await write(access, connection, '\r'))) return false
+  if (!typed || !(await write(access, connection, '\r', typed))) return false
   return !!(await waitFor(access, async () => {
     const screen = await connection.screen()
     return screen && input.showsEmptyInput(screen) ? true : undefined
