@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 14:48 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 15:36 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -93,7 +93,18 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-083 | 27.12.2026 | Verbesserung | Knopf zur Mindmap im Kopf, wenn Session oder Eintrag Teil eines Graphen ist | stört | remote-control/274 | übergeben (freigegeben, mit 275 und 277; Nutzer: heutige Mindmap genügt) |
 | FB-084 | 27.12.2026 | Verbesserung | Links und Verweise im Chat sind antippbar | stört | remote-control/275, 276 | übergeben (beide freigegeben; 275 nach 269, 276 nach 272 mit Probe am iPhone) |
 | FB-085 | 27.12.2026 | Verbesserung | „PR erstellen“ nur bei Änderungen im Branch, mit ihrer Zahl als Punkt | stört | remote-control/277, dazu 249 ergänzt | übergeben (gebaut) |
-| FB-086 | 27.12.2026 | Bug | Nach dem Senden springt der Platzhalter im Eingabefeld ins Bild | stört | remote-control/278 | übergeben (wartet auf Einordnung) |
+| FB-086 | 27.12.2026 | Bug | Nach dem Senden springt der Platzhalter im Eingabefeld ins Bild | stört | remote-control/278 | übergeben (freigegeben, mit 274 und 275) |
+| FB-087 | 27.12.2026 | Verbesserung | Backlog: PR-Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge | stört | remote-control/279 | übergeben (freigegeben, vor 272) |
+| FB-088 | 27.12.2026 | Verbesserung | Backlog: Alter des Abgleichs klein im Kopf, Abgleichen und Idee nur als Symbole | stört | remote-control/280 | übergeben (freigegeben, mit 279) |
+| FB-089 | 27.12.2026 | Verbesserung | Chats per Ziehen einem anderen Chat unterordnen | stört | remote-control/281 | übergeben (freigegeben, nach 272 und 276, zuerst Probe der Geste) |
+| FB-090 | 27.12.2026 | Verbesserung | Bild des Agenten vor jeder Session, ohne eigenen Agenten Minimap | stört | remote-control/282 | übergeben (angenommen, kommt mit 268) |
+| FB-091 | 27.12.2026 | Verbesserung | Eingabefeld entlasten: Knöpfe nur als Symbole, im neuen Chat keine Wahl des Orts | stört | remote-control/283, 284 | übergeben (beide freigegeben; 283 in Fassung a) |
+| FB-092 | 27.12.2026 | Verbesserung | Session im Menü der Übersicht umbenennen | stört | remote-control/285 | übergeben (freigegeben, nach 279 und 280, vor 281) |
+| FB-093 | 27.12.2026 | Verbesserung | Umgebung einer Session aus der Übersicht ansehen | stört | remote-control/285 | übergeben (freigegeben, nach 279 und 280, vor 281) |
+| FB-094 | 27.12.2026 | Verbesserung | Bäume in der Übersicht auf- und zuklappen | stört | remote-control/286 | übergeben (freigegeben, nach 279 und 280, vor 281) |
+| FB-095 | 27.12.2026 | Bug | Einstellungen springen beim Öffnen | stört | remote-control/287 | übergeben (freigegeben, als Erstes nach der Pause, mit 284) |
+| FB-096 | 27.12.2026 | Verbesserung | Standardagent je Seitentyp für das Eingabefeld | Idee | remote-control/289 | übergeben (wartet auf Einordnung) |
+| FB-097 | 27.12.2026 | Verbesserung | Eingabefeld als deklaratives Modul umbauen | Idee | remote-control/288 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -112,7 +123,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-086:** Neues Ticket 278. Annahme: gemeint ist der graue Platzhalter. Ursache am Code eingegrenzt, nicht gemessen; erstes Kriterium ist das Nachstellen. Passt es zu 219 und 231?
+- **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
+- **FB-096 und FB-097:** 289 (Standardagent je Seite) braucht 268. 288 (Umbau des Eingabefelds) empfehle ich nach 284 und vor 283, klein gehalten als getypte Tabelle der Orte. Der Nutzer schrieb „eventuell“; deine Entscheidung.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

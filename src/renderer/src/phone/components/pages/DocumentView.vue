@@ -1,18 +1,22 @@
 <script setup lang="ts">
 /** Ein Ticket oder ein anderes Dokument des Projekts zum Lesen. */
+import { usePhone } from '../../composables/use-phone'
 import MessageText from '../chat/MessageText.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
+import MapButton from '../sessions/MapButton.vue'
 import LoadingState from '../ui/LoadingState.vue'
 
 defineProps<{
   /** Wie es im Projekt heißt, etwa Bereich und Nummer. */
   name: string
-  read: { title: string; text: string } | undefined
+  read: { title: string; text: string; sessions?: string[] | undefined } | undefined
   failed: boolean
 }>()
 defineEmits<{ back: []; retry: [] }>()
+const { navigation, sessions } = usePhone()
+const { rows } = sessions
 </script>
 
 <template>
@@ -20,6 +24,7 @@ defineEmits<{ back: []; retry: [] }>()
     <template #header>
       <ScreenTop :title="read?.title ?? name" long @back="$emit('back')">
         <span class="truncate">{{ name }}</span>
+        <template #end><MapButton :chats="read?.sessions" :rows="rows" @open="navigation.openMap" /></template>
       </ScreenTop>
     </template>
     <ScreenContent chat>

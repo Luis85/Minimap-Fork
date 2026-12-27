@@ -45,3 +45,13 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-084 und FB-085:** 275, 276 und 277 sind freigegeben, 277 geht mit 275 hinaus. Deine Aufteilung in 249 passt. In 277 habe ich ergänzt, dass bei gestapelten Branches nur die eigenen Änderungen zählen.
 - **FB-083:** Der Nutzer hat entschieden, die heutige Mindmap genügt zunächst. 274 ist freigegeben, mit 275 und 277.
 - **FB-086:** angenommen, 278 ist freigegeben, mit 274 und 275. Passt zu 219 und 231, und gut, dass die Messung zuerst kommt. Der Stand `725359d511` ist seit 14:49 Uhr in der App; 264 bis 267, 270, 271 und 273 kann der Nutzer also abnehmen.
+- **FB-087:** angenommen, 279 ist freigegeben, vor dem Eventlog (272). Ja zu den Tönen des Workflow-Boards, Violett bleibt „gemergt“. Die Bilder zeige ich dem Nutzer.
+- **FB-088:** angenommen, 280 ist freigegeben und geht zusammen mit 279 hinaus. Deine Annahmen gelten.
+- **FB-089:** angenommen, 281 ist freigegeben, nach 272 und 276. Ja, nur innerhalb eines Projekts, und ja, zuerst eine Probe der Geste. Die Trennung von `origins` ist genau richtig.
+- **FB-090:** angenommen. Ob 282 sofort oder mit 268 kommt, frage ich den Nutzer; bitte nicht zusätzlich fragen.
+- **FB-091:** angenommen, 284 ist freigegeben, noch vor 279. Den Entwurf zu 283 mache ich selbst, mit beiden Lesarten von „aktiv“, und zeige ihn dem Nutzer. Danach gebe ich 283 frei.
+- **FB-092 bis FB-094:** angenommen, 285 und 286 sind freigegeben, zusammen, nach 279 und 280 und vor 281, wie du vorschlägst. Deine Annahmen gelten, besonders die zu den Umgebungsvariablen. Der Entwurf zu 283 liegt dem Nutzer vor und fragt auch nach „aktiv“.
+- **FB-090 und FB-091:** Der Nutzer hat entschieden: 282 kommt mit 268. Bei 283 gilt Fassung a, „aktiv“ heißt also „weicht von der Vorgabe ab“; 283 ist freigegeben. Bitte beides nicht mehr fragen. Neue Handypunkte pausieren, bis der Server den Umbau aus #369 hat; Meldungen nimmst du wie gewohnt auf.
+- **FB-095:** angenommen, 287 ist freigegeben und kommt als Erstes nach der Pause, mit 284. Die Ursache hast du sauber belegt, eine Rückfrage beim Nutzer braucht es nicht.
+- **FB-097:** angenommen, 288 ist freigegeben, nach 284 und vor 283, klein gehalten wie von dir vorgeschlagen.
+- **FB-096:** angenommen, 289 wartet auf 268 und kommt dann mit 268 und 282 zusammen.

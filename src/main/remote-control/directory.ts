@@ -94,6 +94,13 @@ export function directory(
     })
     return { ...row, ...waits, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
   }
+  /** Diese Sessions des Projekts, auch unter einer früheren Kennung; nur, was das Handy schon kennt. */
+  const chatsOf = (root: AbsolutePath, named: readonly string[]): string[] =>
+    sessions.overview
+      .list(root)
+      .sessions.flatMap((session) =>
+        [session.id, ...(session.replaces ?? [])].some((id) => named.includes(id)) ? (knownId(session) ?? []) : []
+      )
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
@@ -216,7 +223,8 @@ export function directory(
   })
   const pages = remotePages({
     ...{ source: sources.agentPages, files: sources.files, events: sources.events },
-    ...{ remote, projects, pullsIn: pulls.rowsIn, current, now }
+    ...{ remote, projects, pullsIn: pulls.rowsIn, current, now },
+    linkedTo: async (root, ticket) => chatsOf(root, await sources.links.places.ticketSessions(root, ticket))
   })
   /** Der Verlauf mit den Karten der Berichte, die der Agent dieses Chats anlegte (143). */
   async function carded(target: RemoteTarget, history: RemoteHistory): Promise<RemoteHistory> {
@@ -340,7 +348,7 @@ export function directory(
       created: () => void pulls.sync()
     }),
     abouts: remoteAbouts({
-      ...{ sources, targetOf, chatAt, links, sessions, current, now },
+      ...{ sources, targetOf, chatAt, chatsOf, links, sessions, current, now },
       pagesOf: async ({ environment, session }) =>
         (await pages.ofChat(environment, session.id)).map(({ page }) => page),
       workOf

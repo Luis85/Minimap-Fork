@@ -91,6 +91,18 @@ export function branchRows({ root, members }: ChatTree, most = Infinity): Branch
 export const treeOf = (rows: readonly RemoteRow[], id: string): ChatTree | undefined =>
   treesOf(rows).find(({ members }) => members.some((row) => row.id === id))
 
+/** Ein Gespräch aus mehreren Chats, das sich als Mindmap zeigen lässt; `at`: der Chat, bei dem sie aufgeht. */
+interface ChatMap {
+  at: RemoteRow
+  tree: ChatTree
+}
+/** Die Gespräche dieser Chats, jedes einmal; ein Chat für sich hat keine Mindmap. */
+export const mapsOf = (rows: readonly RemoteRow[], ids: readonly string[]): ChatMap[] =>
+  treesOf(rows).flatMap((tree) => {
+    const at = tree.members.find(({ id, projectId }) => projectId !== undefined && ids.includes(id))
+    return at && tree.members.length > 1 ? [{ at, tree }] : []
+  })
+
 /** Was aus diesem Chat abzweigte, mit der Stelle; Zusammengeführtes steht für sich. */
 export function branchesOf(rows: readonly RemoteRow[], id: string): { row: RemoteRow; turn: string | undefined }[] {
   return rows.flatMap((row) => {

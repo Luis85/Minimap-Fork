@@ -27,6 +27,7 @@ async function working(folder: RemoteStart['folder'] = 'worktree') {
   const start = vi.spyOn(provider, 'start')
   const port = {
     look: vi.fn<WorkPublish['look']>(async () => ({ value: { files: ['a.ts', 'b.ts'], version } })),
+    count: vi.fn<WorkPublish['count']>(async () => 3),
     publish: vi.fn<WorkPublish['publish']>(async () => ({ value: 12 }))
   }
   const parts = await shared({
@@ -109,10 +110,20 @@ describe('Ansehen', () => {
   })
 })
 
-describe('Ablehnen, ohne dass Git etwas tut', () => {
+describe('Zählen (remote-control/277)', () => {
+  it.each([5, undefined])('nennt die Zahl auch, wo daraus keiner werden kann: %s', async (total) => {
+    const { finish, works, id, port } = await working()
+    await finish()
+    port.look.mockResolvedValue({ reason: 'foreign' })
+    port.count.mockResolvedValue(total)
+    expect(await works.look(id)).toEqual({ reason: 'foreign', ...(total && { total }) })
+  })
+})
+
+describe('Ablehnen, ohne dass Git etwas ändert', () => {
   type Parts = Awaited<ReturnType<typeof working>>
-  async function refused({ works, id, order, port }: Parts, reason: string) {
-    expect(await works.look(id)).toEqual({ reason })
+  async function refused({ works, id, order, port }: Parts, reason: string, total?: number) {
+    expect(await works.look(id)).toEqual({ reason, ...(total !== undefined && { total }) })
     expect(await works.publish(order(), () => true)).toEqual({ reason })
     expect([port.look, port.publish].map((call) => call.mock.calls.length)).toEqual([0, 0])
   }
@@ -124,7 +135,7 @@ describe('Ablehnen, ohne dass Git etwas tut', () => {
   })
 
   it('solange der Agent arbeitet', async () => {
-    await refused(await working(), 'busy')
+    await refused(await working(), 'busy', 3)
   })
 
   it('bei einer Idee, die ihren eigenen Weg hat', async () => {
@@ -138,7 +149,10 @@ describe('Ablehnen, ohne dass Git etwas tut', () => {
     await parts.finish()
     const other = await parts.begin('worktree')
     await other.finish()
-    await refused(parts, 'shared')
+    await refused(parts, 'shared', 3)
+    // Ohne eigene Änderungen gibt es nichts zu sagen.
+    parts.port.count.mockResolvedValueOnce(0)
+    expect(await parts.works.look(parts.id)).toEqual({ reason: 'empty' })
     // Ein Zweig aus diesem Chat gehört dagegen zum selben Gespräch.
     const { sessionId } = parts.entry.conversation.snapshot
     other.entry.branch = { from: [{ sessionId }] }

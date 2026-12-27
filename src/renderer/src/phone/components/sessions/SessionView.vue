@@ -163,8 +163,10 @@ watch(showsDraft, async (shown) => {
         :allows-all="!!view?.allowsAll"
         :wakes="[view?.wake, view?.daily, view?.events]"
         :context="view?.context"
+        :rows="rows"
         :about="about"
         @back="$emit('back')"
+        @map="$emit('map')"
         @about="about = true"
         @menu="menu = 'list'"
       />

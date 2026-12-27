@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 153: Ein großes Bild oder Ergebnis bricht die Antwort nicht ab
 
 **What to build:** Liest ein Agent ein großes Bild oder bekommt ein großes Ergebnis von einem Werkzeug, läuft seine Antwort weiter.
@@ -31,13 +35,13 @@ Zu große Teile fallen für die Anzeige weg oder werden gekürzt, die Antwort se
 
 ## Abnahmekriterien
 
-- [ ] Ein Werkzeugergebnis mit Bildern bis zur Größe, die Claude Code annimmt, bricht den Lauf nicht ab; der Text danach kommt an.
+- [x] Ein Werkzeugergebnis mit Bildern bis zur Größe, die Claude Code annimmt, bricht den Lauf nicht ab; der Text danach kommt an.
   - Prüfung: critical · Test mit einer Zeile über der heutigen Grenze
-- [ ] Ein langer Lauf mit vielen Werkzeugen scheitert nicht an der Summe seiner Ausgabe.
+- [x] Ein langer Lauf mit vielen Werkzeugen scheitert nicht an der Summe seiner Ausgabe.
   - Prüfung: critical · Test über 8 MB in vielen Zeilen
-- [ ] Der Speicher bleibt begrenzt: Übergroßes wird nicht gesammelt und nicht im Verlauf gespeichert, und eine endlose Zeile wird weiter sicher beendet.
+- [x] Der Speicher bleibt begrenzt: Übergroßes wird nicht gesammelt und nicht im Verlauf gespeichert, und eine endlose Zeile wird weiter sicher beendet.
   - Prüfung: critical · Test mit Zeile ohne Ende, Messung
-- [ ] Bricht Minimap wegen einer Grenze ab, steht am Handy und am Rechner in Worten da, dass die Ausgabe zu groß war und dass eine neue Nachricht den Chat fortsetzt.
+- [x] Bricht Minimap wegen einer Grenze ab, steht am Handy und am Rechner in Worten da, dass die Ausgabe zu groß war und dass eine neue Nachricht den Chat fortsetzt.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -49,3 +53,4 @@ Zu große Teile fallen für die Anzeige weg oder werden gekürzt, die Antwort se
   - Eine Freigabe zum Schreiben kann nie mit gekürztem Inhalt durchgehen: Minimap lehnt schon ab 262.144 Zeichen ab, gekürzt wird erst darüber (Test).
   - Bricht Minimap doch ab, steht „Auftrag fehlgeschlagen · Ausgabe zu groß“ und „Die nächste Nachricht setzt den Chat fort.“ da, und der Chat geht weiter (Test am ganzen Anbieter). Lässt sich das Ende des Prozesses nicht bestätigen, bleibt es bei „Ausgang unbekannt“.
   - Codex geprüft (am Code gelesen): Dort gibt es keine solche Grenze, eine lange Zeile bricht nichts ab.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `f5016e1bd7` (Lauf 52119375302). Alle vier Kriterien sind mit Tests belegt.

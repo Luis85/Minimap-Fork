@@ -323,14 +323,18 @@ export function linkedChats(
       }
     },
     /** Der Text eines Ziels, nur wenn dieser Chat damit verknüpft ist oder jemand es darin anhängte (246). */
-    async look(item: NativeItem, target: LinkRef): Promise<RemoteLinked | undefined> {
+    async look(
+      item: NativeItem,
+      target: LinkRef
+    ): Promise<{ read: RemoteLinked; sessions: readonly string[] } | undefined> {
       const { environment } = item.entry
       const { links, targets } = await read(item, true)
       const attached = mentionedIn(item, target) ? targets.find((one) => sameLink(one, target)) : undefined
       const link = links.find((one) => sameLink(one, target)) ?? attached
       const source = link && link.state !== 'gone' && (await places.sourceOf(environment, refOf(link)))
       if (!source) return undefined
-      return 'entry' in source ? readDocument(sources.files, source, link.title ?? link.id) : source
+      const found = 'entry' in source ? await readDocument(sources.files, source, link.title ?? link.id) : source
+      return found && { read: found, sessions: targets.find((one) => sameLink(one, target))?.sessions ?? [] }
     },
     /** Der Mensch löst am Handy, gleich wer sie setzte. */
     disconnect: (item: NativeItem, target: LinkRef): Promise<boolean> =>

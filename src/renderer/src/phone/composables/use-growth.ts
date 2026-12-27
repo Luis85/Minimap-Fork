@@ -1,6 +1,7 @@
 /**
  * Lässt das Eingabefeld von der Kapsel zum Kasten wachsen und zurück, im Takt der Tastatur (remote-control/231, 219).
- * Beide Bewegungen beginnen mit demselben Bild: Zu sehen ist eine einzige.
+ * Beide Bewegungen beginnen mit demselben Bild: Zu sehen ist eine einzige. Beim Öffnen gleitet die Textzeile mit. Schließen
+ * kann sich nur ein leeres Feld: Der Platzhalter erscheint dann gleich an seinem Platz in der Kapsel (278).
  */
 import { watch, type Ref } from 'vue'
 import { KEYBOARD_TIMING, moves } from '../frame/glide'
@@ -24,17 +25,24 @@ export function useGrowth(
     }
   }
   let before: ReturnType<typeof seen>
+  let running: (Animation | undefined)[] = []
   watch(open, () => (before = seen()))
   watch(
     open,
     () => {
+      // Erst anhalten, dann messen: Mitten in einer Bewegung stünde sonst deren Höhe als Ziel da (278).
+      for (const animation of running) animation?.finish()
+      running = []
       const now = seen()
       if (!before || !now || !moves()) return
       const { x, y } = before
       const shape = ({ height, margin }: typeof now) => ({ height: `${height}px`, marginInline: margin })
-      // Mit beiden Enden: Zu einer Höhe, die sich aus dem Inhalt ergibt, gäbe es keinen Weg dazwischen.
-      box.value?.animate([shape(before), shape(now)], KEYBOARD_TIMING)
-      line.value?.animate([{ transform: `translate(${x - now.x}px, ${y - now.y}px)`, offset: 0 }], KEYBOARD_TIMING)
+      const from = open() ? { transform: `translate(${x - now.x}px, ${y - now.y}px)` } : { opacity: 0 }
+      running = [
+        // Mit beiden Enden: Zu einer Höhe, die sich aus dem Inhalt ergibt, gäbe es keinen Weg dazwischen.
+        box.value?.animate([shape(before), shape(now)], KEYBOARD_TIMING),
+        line.value?.animate([{ ...from, offset: 0 }], KEYBOARD_TIMING)
+      ]
     },
     { flush: 'post' }
   )

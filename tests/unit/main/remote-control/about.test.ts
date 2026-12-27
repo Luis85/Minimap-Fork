@@ -129,6 +129,7 @@ async function aboutAfter(providerId: string, reports: readonly object[], pages:
     sources: {},
     targetOf: () => target as never,
     links: { of: async () => undefined, look: async () => undefined },
+    chatsOf: () => [],
     sessions: { relations: () => ({ value: [] }) },
     pagesOf: async () => pages,
     workOf: async () => undefined,
@@ -223,7 +224,10 @@ describe('die Verknüpfungen (remote-control/238)', () => {
   it('nennt sie im Blatt und liest nur, womit dieser Chat verknüpft ist', async () => {
     const { chat, row } = await linked()
     expect((await chat.abouts.readAtOnce(row.id))?.links).toEqual([{ ...ticket, title: 'Eins', by: 'human' }])
-    expect(await chat.abouts.linked(row.id, ticket)).toEqual({ title: 'chat/01', text: 'Text' })
+    expect(await chat.abouts.linked(row.id, ticket)).toEqual({
+      ...{ title: 'chat/01', text: 'Text' },
+      sessions: [row.id]
+    })
     expect(await chat.abouts.linked(row.id, { ...ticket, id: 'chat/02' })).toBeUndefined()
     expect(await chat.abouts.linked(crypto.randomUUID(), ticket)).toBeUndefined()
   })

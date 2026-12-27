@@ -22,7 +22,7 @@ const props = defineProps<{
   allowsAll: boolean | undefined
   images?: ImageInput | undefined
   /** Zum Chat lässt sich ein Pull Request anlegen; fehlt, wo es schon einen gibt. */
-  pull?: { blocked: boolean } | undefined
+  pull?: { blocked: boolean; count: number } | undefined
   /** Die Antwort, ab der die Nachricht einen eigenen Chat beginnt; dann geht hier nur das. */
   spot?: string | undefined
 }>()

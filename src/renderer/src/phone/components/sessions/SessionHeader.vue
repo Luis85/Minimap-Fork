@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Session: ihr Name, Status und Projekt, rechts höchstens zwei Aktionen: der Kreis, der zeigt, wie voll der
- * Kontext ist, und „Mehr zum Chat“ öffnet, und „⋯“ mit allem, was sich mit ihr tun lässt, auch der Weg zu ihrem Pull Request.
+ * Der Kopf einer Session: ihr Name, Status und Projekt, rechts seine Aktionen: der Weg zur Mindmap, wenn es eine gibt
+ * (274), der Kreis, der zeigt, wie voll der Kontext ist, und „Mehr zum Chat“ öffnet, und „⋯“ mit allem, was sich mit ihr tun lässt, auch der Weg zu ihrem Pull Request.
  */
 import { computed } from 'vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
@@ -9,6 +9,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import NativeProviderMark from '../../../components/sessions/NativeProviderMark.vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ContextMeter from './ContextMeter.vue'
+import MapButton from './MapButton.vue'
 import MenuButton from './MenuButton.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import { chatLooks } from '../../state-looks'
@@ -27,12 +28,14 @@ const props = defineProps<{
   allowsAll: boolean
   /** Minimap weckt ihn bei Änderungen an einer Datei (remote-control/124), täglich (139) oder bei Ereignissen (138); auch das steht immer da. */
   wakes: [RemoteView['wake'], RemoteView['daily'], RemoteView['events']]
+  /** Die Liste der Chats. */
+  rows: readonly RemoteRow[] | undefined
   /** Mehr zum Chat steht darüber. */
   about: boolean
   /** Ihr Menü steht darüber; fehlt, wo sich mit ihr nichts tun lässt. */
   menu: boolean | undefined
 }>()
-defineEmits<{ back: []; about: []; menu: [] }>()
+defineEmits<{ back: []; map: []; about: []; menu: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 /** Eines davon angehalten zählt mehr als eines, das noch weckt. */
@@ -54,6 +57,7 @@ const waking = computed(() => {
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
+      <MapButton :chats="[session.id]" :rows="rows" @open="$emit('map')" />
       <ContextMeter :context="context" :open="about" @show="$emit('about')" />
       <MenuButton v-if="menu !== undefined" :open="menu" @show="$emit('menu')" />
     </template>

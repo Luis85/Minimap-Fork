@@ -72,7 +72,12 @@ export const remoteAbout = v.object({
 export type RemoteAbout = v.InferOutput<typeof remoteAbout>
 
 /** Ein Ticket, Feature oder Epic zum Lesen, das der Chat verknüpft hat. */
-export const remoteLinked = v.object({ title: v.string(), text: v.string() })
+export const remoteLinked = v.object({
+  title: v.string(),
+  text: v.string(),
+  /** Die Chats, die damit verknüpft sind (remote-control/274), soweit das Handy sie kennt. */
+  sessions: v.optional(v.array(v.string()))
+})
 export type RemoteLinked = v.InferOutput<typeof remoteLinked>
 
 export const linkedPath = (session: string, { kind, id }: LinkRef): string =>

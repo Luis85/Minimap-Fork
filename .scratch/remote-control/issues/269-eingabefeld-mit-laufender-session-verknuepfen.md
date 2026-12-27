@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 269: Von jeder Seite aus in eine laufende Session schreiben
 
 **What to build:** Außerhalb eines Chats lässt sich das Eingabefeld mit einer laufenden Session verknüpfen. Der Nutzer schreibt ihr dann von jeder Seite, sieht ihren Stand in zwei Zeilen und bleibt, wo er ist.
@@ -33,27 +37,27 @@ Der Nutzer am 27.12.2026: „Der neue chat composer braucht auch einen switch um
 
 ## Abnahmekriterien
 
-- [ ] Aus dem Eingabefeld außerhalb eines Chats lässt sich eine Session wählen, die Nachrichten annimmt. Andere stehen mit Grund da oder fehlen.
+- [x] Aus dem Eingabefeld außerhalb eines Chats lässt sich eine Session wählen, die Nachrichten annimmt. Andere stehen mit Grund da oder fehlen.
   - Prüfung: standard · Komponententest
-- [ ] Die Verknüpfung gilt auf allen Seiten und übersteht Seitenwechsel und Neuladen, bis der Nutzer sie löst.
+- [x] Die Verknüpfung gilt auf allen Seiten und übersteht Seitenwechsel und Neuladen, bis der Nutzer sie löst.
   - Prüfung: standard · Komponententest je Seite, Neuladen
-- [ ] Verknüpft steht das Eingabefeld auf jeder Seite außerhalb eines Chats, auch unter Startseite, Berichten, Tickets und Agenten. Unter Pull Request und Inbox geht die Verknüpfung vor; gelöst gilt dort wieder das Bisherige.
+- [x] Verknüpft steht das Eingabefeld auf jeder Seite außerhalb eines Chats, auch unter Startseite, Berichten, Tickets und Agenten. Unter Pull Request und Inbox geht die Verknüpfung vor; gelöst gilt dort wieder das Bisherige.
   - Prüfung: standard · Komponententest je Seite
-- [ ] Senden lässt Seite und Rollstelle, wie sie sind. Die Nachricht kommt genau einmal in der gewählten Session an.
+- [x] Senden lässt Seite und Rollstelle, wie sie sind. Die Nachricht kommt genau einmal in der gewählten Session an.
   - Prüfung: critical · Komponententest und Test am Hauptprozess
-- [ ] Vor dem Senden ist immer zu sehen, wohin die Nachricht geht. Ein Wechsel des Ziels nimmt den Text nicht ungefragt mit.
+- [x] Vor dem Senden ist immer zu sehen, wohin die Nachricht geht. Ein Wechsel des Ziels nimmt den Text nicht ungefragt mit.
   - Prüfung: critical · Komponententest
-- [ ] Die zwei Zeilen zeigen Name, Stand und letzte Nachricht und folgen der Session. Sie bleiben auch bei langem Text und auf 320 Pixel Breite zwei Zeilen.
+- [x] Die zwei Zeilen zeigen Name, Stand und letzte Nachricht und folgen der Session. Sie bleiben auch bei langem Text und auf 320 Pixel Breite zwei Zeilen.
   - Prüfung: standard · Komponententest, Bilder bei 320 und 390 Pixel
-- [ ] Ein Tipp auf die zwei Zeilen öffnet den Chat; zurück führt auf die vorige Seite.
+- [x] Ein Tipp auf die zwei Zeilen öffnet den Chat; zurück führt auf die vorige Seite.
   - Prüfung: standard · Komponententest
-- [ ] Arbeitet die Session gerade, wartet die Nachricht wie im Chat, und das ist zu sehen. Schlägt das Senden fehl, bleibt der Text mit Grund stehen.
+- [x] Arbeitet die Session gerade, wartet die Nachricht wie im Chat, und das ist zu sehen. Schlägt das Senden fehl, bleibt der Text mit Grund stehen.
   - Prüfung: critical · Komponententest je Fall
-- [ ] Wartet die Session auf eine Freigabe oder Antwort, sagen es die zwei Zeilen und führen in den Chat. Freigegeben wird nur dort.
+- [x] Wartet die Session auf eine Freigabe oder Antwort, sagen es die zwei Zeilen und führen in den Chat. Freigegeben wird nur dort.
   - Prüfung: critical · Komponententest
-- [ ] Wird die Session beendet, archiviert oder ihr Projekt geschlossen, nennt das Feld den Grund und behält den Text. Die Nachricht geht nie an ein anderes Ziel.
+- [x] Wird die Session beendet, archiviert oder ihr Projekt geschlossen, nennt das Feld den Grund und behält den Text. Die Nachricht geht nie an ein anderes Ziel.
   - Prüfung: critical · Komponententest je Fall
-- [ ] In einem offenen Chat schreibt das Eingabefeld immer in diesen Chat; die Verknüpfung ruht so lange.
+- [x] In einem offenen Chat schreibt das Eingabefeld immer in diesen Chat; die Verknüpfung ruht so lange.
   - Prüfung: critical · Komponententest
 - [ ] Eingabefeld, zwei Zeilen, Navigation und Tastatur verdecken einander am iPhone nicht.
   - Prüfung: review · am iPhone · Nutzer
@@ -64,3 +68,4 @@ Der Nutzer am 27.12.2026: „Der neue chat composer braucht auch einen switch um
 - 27.12.2026, Projektleitung: Freigegeben, nach 265 und 264 und vor 256, mit eigenem Push. Die Annahmen gelten. Das Senden nutzt denselben Weg wie der offene Chat (`useSession`), keinen zweiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
 - 27.12.2026, Umsetzung: Gebaut. Eine Leiste zwischen Ansicht und Navigation (`components/target/TargetDock.vue`) nutzt `useSession` wie der offene Chat und bleibt beim Seitenwechsel stehen. Belege: `Target.test.ts` (28 Fälle, alle kritischen Kriterien), genau einmal am Hauptprozess: `message-moment.test.ts` („Doppeltipp, Abriss und Ende des Laufs zugleich“), Bilder bei 390, 320 und 1100 Pixel. **Mit behoben:** Riss die Verbindung beim Senden ab, hätte ein erneutes Senden aus einer anderen Ansicht derselben Session eine zweite Nachricht erzeugt; die Kennung der offenen Nachricht gilt jetzt für die ganze Seite.
 - 27.12.2026, Umsetzung, zwei Folgen: (1) Unter einer Frage des Autopiloten oder der Inbox steht, solange verknüpft ist, **Antworten**; der Knopf löst die Verknüpfung, danach steht dort das bisherige Feld. (2) Ein Gerät ohne das Recht **Sessions starten** hat außerhalb eines Chats kein Eingabefeld und kann deshalb auch keine Session verknüpfen.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `f5016e1bd7` (Lauf 52119375302). Offen ist nur der Blick am iPhone.
