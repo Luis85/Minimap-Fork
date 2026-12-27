@@ -86,13 +86,15 @@ function keyOf(node: ts.Node) {
 function member(node: ts.Node) {
   if (ts.isPropertyAccessExpression(node)) return { name: node.name.text, owner: node.expression }
   if (ts.isElementAccessExpression(node)) return { name: keyOf(node.argumentExpression), owner: node.expression }
-  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-    const source = node.parent.parent
-    const name = node.propertyName ?? node.name
-    const owner = ts.isVariableDeclaration(source) && source.initializer ? source.initializer : node.parent
-    if (ts.isComputedPropertyName(name)) return { name: keyOf(name.expression), owner }
-    if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return { name: name.text, owner }
-  }
+  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) return bindingMember(node)
+}
+
+function bindingMember(node: ts.BindingElement) {
+  const source = node.parent.parent
+  const name = node.propertyName ?? node.name
+  const owner = ts.isVariableDeclaration(source) && source.initializer ? source.initializer : node.parent
+  if (ts.isComputedPropertyName(name)) return { name: keyOf(name.expression), owner }
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return { name: name.text, owner }
 }
 
 function pathOf(node: ts.Node) {
@@ -102,14 +104,17 @@ function pathOf(node: ts.Node) {
   return path && ts.isStringLiteralLike(path) ? path.text : undefined
 }
 
-function cliAllowed(file: string, method: string, path: string | undefined) {
-  if (path && terminal.get(file) === path) return true
-  if (
-    path &&
+function controlPath(method: string, path: string | undefined) {
+  return (
     method === 'prepare' &&
+    !!path &&
     /^(?:claude\.sign-in|codex\.(?:sign-in|account|probe|quota)|antigravity\.(?:probe|quota))$/.test(path)
   )
-    return true
+}
+
+function cliAllowed(file: string, method: string, path: string | undefined) {
+  if (path && terminal.get(file) === path) return true
+  if (controlPath(method, path)) return true
   if (file === 'sessions/harness-commit.ts') return method === 'start' && path === 'claude.commit-suggestion'
   // Nur Status und Version. Der Startdienst und die Kontobindung reichen bereits gewählte Wege weiter.
   if (path === 'claude.sessions' && method === 'run') return true
@@ -117,11 +122,16 @@ function cliAllowed(file: string, method: string, path: string | undefined) {
 }
 
 function cliAdapter(file: string, method: string, path: string | undefined) {
-  if (file === 'adapters/claude-account/index.ts' && !path) return true
-  if (file === 'adapters/claude-cli/index.ts' && method === 'run' && !path) return true
-  // Die unteren Enden der Implementierungen für native Sessions und Einzelturns.
-  if (method === 'start' && !path)
-    return ['adapters/turn-stream.ts', 'adapters/claude-native/request.ts'].includes(file)
+  if (!path) {
+    if (file === 'adapters/claude-account/index.ts') return true
+    if (file === 'adapters/claude-cli/index.ts') return method === 'run'
+    // Die unteren Enden der Implementierungen für native Sessions und Einzelturns.
+    return method === 'start' && ['adapters/turn-stream.ts', 'adapters/claude-native/request.ts'].includes(file)
+  }
+  return preparedAdapter(file, method, path)
+}
+
+function preparedAdapter(file: string, method: string, path: string) {
   if (method !== 'prepare') return false
   return (
     (file === 'adapters/codex/process.ts' && path === 'codex.chat') ||
@@ -165,18 +175,23 @@ function ownerPort(typed: Map<string, string>, owner: ts.Node): string | undefin
   if (assertion) return assertion
   const value = unwrap(owner)
   if (ts.isIdentifier(value) || ts.isObjectBindingPattern(value)) return namedPort(typed, value.getText())
-  if (
-    ts.isBinaryExpression(value) &&
-    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(value.operatorToken.kind)
-  )
-    return ownerPort(typed, value.left) ?? ownerPort(typed, value.right)
-  if (ts.isConditionalExpression(value)) return ownerPort(typed, value.whenTrue) ?? ownerPort(typed, value.whenFalse)
-  if (ts.isCallExpression(value)) {
-    const method = member(unwrap(value.expression))
-    if (method?.name === 'forAccount' && ownerPort(typed, method.owner) === 'CliCalls') return 'CliCalls'
-    return
-  }
+  if (ts.isBinaryExpression(value) || ts.isConditionalExpression(value)) return choicePort(typed, value)
+  if (ts.isCallExpression(value)) return accountPort(typed, value)
   return namedPort(typed, member(value)?.name)
+}
+
+function accountPort(typed: Map<string, string>, value: ts.CallExpression) {
+  const method = member(unwrap(value.expression))
+  if (method?.name === 'forAccount' && ownerPort(typed, method.owner) === 'CliCalls') return 'CliCalls'
+}
+
+function choicePort(
+  typed: Map<string, string>,
+  value: ts.BinaryExpression | ts.ConditionalExpression
+): string | undefined {
+  if (ts.isConditionalExpression(value)) return ownerPort(typed, value.whenTrue) ?? ownerPort(typed, value.whenFalse)
+  if ([ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(value.operatorToken.kind))
+    return ownerPort(typed, value.left) ?? ownerPort(typed, value.right)
 }
 
 function bindReceiver(typed: Map<string, string>, node: ts.Node) {
@@ -184,6 +199,15 @@ function bindReceiver(typed: Map<string, string>, node: ts.Node) {
   if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) return
   const port = ownerPort(typed, node.initializer)
   if (port && !typed.has(node.name.text)) typed.set(node.name.text, port)
+}
+
+function declaredValue(node: ts.Node) {
+  return (
+    ts.isParameter(node) ||
+    ts.isPropertySignature(node) ||
+    ts.isVariableDeclaration(node) ||
+    ts.isPropertyDeclaration(node)
+  )
 }
 
 /** Lokale Typnamen, Parameter und Felder, auch hinter Pick, einer Umbenennung oder einem Alias. */
@@ -197,26 +221,27 @@ function receivers(source: ts.SourceFile) {
       ?.map((word) => aliases.get(word))
       .find(Boolean)
   }
-  function visit(node: ts.Node) {
-    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
-      const port = portOf(node.type)
-      if (port) typed.set(node.getText(), port)
-    }
+  function bindType(node: ts.Node) {
     if (ts.isImportSpecifier(node) && node.propertyName && ports.includes(node.propertyName.text))
       aliases.set(node.name.text, node.propertyName.text)
     if (ts.isTypeAliasDeclaration(node)) {
       const port = portOf(node.type)
       if (port) aliases.set(node.name.text, port)
     }
-    if (
-      ts.isParameter(node) ||
-      ts.isPropertySignature(node) ||
-      ts.isVariableDeclaration(node) ||
-      ts.isPropertyDeclaration(node)
-    ) {
+  }
+  function bindValue(node: ts.Node) {
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
+      const port = portOf(node.type)
+      if (port) typed.set(node.getText(), port)
+    }
+    if (declaredValue(node)) {
       const port = portOf(node.type)
       if (port) typed.set(node.name.getText(), port)
     }
+  }
+  function visit(node: ts.Node) {
+    bindType(node)
+    bindValue(node)
     ts.forEachChild(node, visit)
   }
   visit(source)
@@ -242,15 +267,17 @@ function loginSelection(node: ts.Node) {
   )
 }
 
+function turnAccess(file: string, owner: ts.Node) {
+  // Die gleichnamige Startsperre der App verwendet userData und startet kein Modell.
+  if (file === 'app/app-entry.ts' && owner.getText() === 'parts') return
+  return file === 'ports/harness-turn.ts' ? undefined : 'AgentTurns.startTurn'
+}
+
 function access(file: string, typed: Map<string, string>, node: ts.Node) {
   const part = member(node)
   if (!part) return
   const { owner, name } = part
-  if (name === 'startTurn') {
-    // Die gleichnamige Startsperre der App verwendet userData und startet kein Modell.
-    if (file === 'app/app-entry.ts' && owner.getText() === 'parts') return
-    return file === 'ports/harness-turn.ts' ? undefined : 'AgentTurns.startTurn'
-  }
+  if (name === 'startTurn') return turnAccess(file, owner)
   const port = ownerPort(typed, owner)
   if (name === undefined) {
     if (port === 'NativeAgentProvider' && loginSelection(node)) return
@@ -291,11 +318,16 @@ function safePreparation(file: string, node: ts.Node) {
 
 function launch(file: string, port: string | undefined, node: ts.Node, name: string) {
   const path = pathOf(node)
-  const cli = port === 'CliCalls' || modelRoute.test(path ?? '')
-  if (cli && name === 'prepare' && safePreparation(file, node)) return
-  if (cli && name !== 'review' && !cliAllowed(file, name, path)) return 'CliCalls.' + name
+  if (port === 'CliCalls' || modelRoute.test(path ?? '')) {
+    if (name === 'prepare' && safePreparation(file, node)) return
+    if (name !== 'review' && !cliAllowed(file, name, path)) return 'CliCalls.' + name
+  }
+  if (port === 'NativeAgentProvider') return nativeLaunch(file, node, name)
+}
+
+function nativeLaunch(file: string, node: ts.Node, name: string) {
   // NativeAgentProvider.start hat genau eine Eingabe. Ein Workflow ruft dagegen NativePrompts.start mit vier Argumenten.
-  const native = port === 'NativeAgentProvider' && (invoked(node)?.arguments.length ?? 1) === 1
+  const native = (invoked(node)?.arguments.length ?? 1) === 1
   if (native && (name === 'review' || name === 'start') && !nativeAllowed(file, name, node))
     return 'NativeAgentProvider.' + name
 }
