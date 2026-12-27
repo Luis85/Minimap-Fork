@@ -1,5 +1,6 @@
+import { createStateSource } from '@src/main/page/state-source'
+import { terminalService } from '@src/main/device-sessions/screen'
 import { afterEach, expect, it, vi } from 'vitest'
-import { terminalService } from '@src/main/remote-control/terminal-screens'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import { fakePage } from '@tests/fakes/connection'
@@ -41,6 +42,7 @@ function setup(providerId = 'anderer') {
   let listed: () => void = () => {}
   const service = terminalService(
     {
+      screenChanges: createStateSource<[]>,
       registry: { environmentPages: () => [{ page, environment }] },
       list: {
         listedNow,
@@ -71,7 +73,7 @@ function setup(providerId = 'anderer') {
     },
     () => ({ session, environment })
   )
-  const device = (valid = () => state.live) => service('phone', valid)!
+  const device = (valid = () => state.live) => service('phone', valid, async () => true)!
   function hold() {
     const started = deferred<void>()
     const release = deferred<void>()
@@ -295,7 +297,8 @@ it('beobachtet nach einem PTY-Wechsel die neue Ausgabe, obwohl der alte Strom no
   await vi.advanceTimersByTimeAsync(120)
   expect(report).toHaveBeenCalledTimes(2)
   second.dispose()
-  expect(outputOff).toHaveBeenCalledTimes(2)
+  // Zwei Ströme und die kurze Beobachtung während der letzten Pfadprüfung.
+  expect(outputOff).toHaveBeenCalledTimes(3)
   expect(listedOff).toHaveBeenCalledTimes(2)
 })
 

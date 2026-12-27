@@ -1,14 +1,16 @@
+import { createStateSource } from '@src/main/page/state-source'
 /** Das Gerät ruft direkt am Tor. Nur die Fenster, die Geräteliste und die PTY sind hier Ersatz. */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate, minimapMcpServer, type AgentApiGate } from '@src/main/agent-api'
+import { terminalService } from '@src/main/device-sessions/screen'
 import { catalogHandlers } from '@src/main/agent-api/catalog/handlers'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
-import { terminalService } from '@src/main/remote-control/terminal-screens'
 import { servedTools } from '@src/shared/agent-api/fixed-tools'
 import { catalogDescribe, catalogList } from '@src/shared/agent-api/operations/find-out-what-minimap-can-do'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteView } from '@src/shared/remote'
+import { deferred } from '@tests/support/deferred'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
@@ -24,7 +26,7 @@ function setup(status: 'free' | 'running' = 'free') {
   const page = fakePage(1)
   const environment = { name: 'Repo', path: U }
   const session = { id: sid('s'), cwd: U, archived: false, lastActivity: 1 }
-  const state = { allowed: true, paired: true, control: true, draft: '', output: 'eins' }
+  const state = { allowed: true, paired: true, control: true, pathOpen: true, draft: '', output: 'eins' }
   const line = '─'.repeat(30)
   const screen = vi.fn(async () => ({
     rows: [state.output, line, '❯ ' + state.draft, line].map((text) => ({ text, solid: text })),
@@ -37,12 +39,14 @@ function setup(status: 'free' | 'running' = 'free') {
   })
   const listeners = new Set<() => void>()
   const listed = async () => ({ status, location: 'background' }) as const
+  const listedNow = vi.fn(listed)
   const terminal = terminalService(
     {
+      screenChanges: createStateSource<[]>,
       list: {
         onListed: () => ({ dispose: () => undefined }),
-        listedNow: listed,
-        listedAfresh: listed,
+        listedNow,
+        listedAfresh: listedNow,
         sessionInEnvironment: async () => true
       },
       permitted: () => state.allowed,
@@ -92,14 +96,16 @@ function setup(status: 'free' | 'running' = 'free') {
     },
     isOpen: () => true
   })
+  const paths = vi.fn(async () => state.pathOpen)
   const device = (token = 'paired') =>
     gate.forDevice(token, {
       session: (id) => (id === 's' ? U : undefined),
       hasWindow: () => !page.isClosed(),
       project: () => undefined,
+      allowed: paths,
       terminal
     })
-  return { gate, device, page, screen, write, state, listeners }
+  return { gate, device, page, screen, write, state, listeners, listedNow, paths }
 }
 
 async function openScreen(caller: ReturnType<AgentApiGate['forDevice']>) {
@@ -265,3 +271,123 @@ it('liefert nach Entzug durch die Richtlinie keinen Bildschirm und nimmt keine T
   const fresh = await caller.subscribe(watching.operation, watching.input)
   if (!('reason' in fresh)) expect((await fresh[Symbol.asyncIterator]().next()).value).toHaveProperty('reason')
 })
+
+it.each([
+  { kind: 'prompt', prompt: 'Weiter' },
+  { kind: 'key', key: 'escape' },
+  { kind: 'text', text: 'Antwort' },
+  { kind: 'key', key: 'interrupt' }
+] as const)('prüft den Arbeitsordner nach der wartenden Statusabfrage erneut (%j)', async (input) => {
+  const status = input.kind === 'key' && input.key === 'interrupt' ? 'running' : 'free'
+  const { device, listedNow, state, write } = setup(status)
+  const caller = device('control')
+  const { stream, first } = await openScreen(caller)
+  await stream.return?.()
+  const reading = deferred<void>()
+  const resume = deferred<void>()
+  listedNow.mockImplementationOnce(async () => {
+    reading.resolve()
+    await resume.promise
+    return { status, location: 'background' } as const
+  })
+  const waiting = caller.call(typing.operation, { session: 's', sequence: first.sequence, ...input })
+  await reading.promise
+  state.pathOpen = false
+  resume.resolve()
+  expect(await waiting).toHaveProperty('reason')
+  expect(write).not.toHaveBeenCalled()
+})
+
+it('sendet kein Enter, wenn sich der Arbeitsordner nach dem Einfügen auf den Datenordner richtet', async () => {
+  const { device, listedNow, state, write } = setup()
+  const caller = device()
+  const { stream, first } = await openScreen(caller)
+  await stream.return?.()
+  listedNow.mockImplementation(async () => {
+    if (write.mock.calls.length) state.pathOpen = false
+    return { status: 'free', location: 'background' } as const
+  })
+  const result = await caller.call(typing.operation, { ...typing.input, sequence: first.sequence })
+  expect(result).toHaveProperty('reason')
+  expect(state.pathOpen).toBe(false)
+  expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~']])
+})
+
+it.each([
+  { input: { kind: 'key', key: 'enter' }, afterPaste: false },
+  { input: { kind: 'text', text: 'Antwort' }, afterPaste: false },
+  { input: { kind: 'prompt', prompt: 'Test' }, afterPaste: false },
+  { input: { kind: 'prompt', prompt: 'Test' }, afterPaste: true }
+] as const)(
+  'prüft den Arbeitsordner auch bei einem Verweiswechsel während des letzten Bildes (%j)',
+  async ({ input, afterPaste }) => {
+    const { device, screen, write, state, listeners } = setup()
+    const caller = device('control')
+    const { stream, first } = await openScreen(caller)
+    await stream.return?.()
+    const frame = screen.getMockImplementation()!
+    const reading = deferred<void>()
+    const resume = deferred<void>()
+    // Vor jeder Übergabe kommt zuerst das Ausgangsbild (bzw. das Echo), dann
+    // nach der Statusprüfung das letzte Bild unmittelbar vor dem Schreiben.
+    let seen = false
+    screen.mockImplementation(async () => {
+      const result = await frame()
+      if (write.mock.calls.length > 0 === afterPaste) {
+        if (seen) {
+          reading.resolve()
+          await resume.promise
+        }
+        seen = true
+      }
+      return result
+    })
+    const waiting = caller.call(typing.operation, { session: 's', sequence: first.sequence, ...input })
+    await reading.promise
+    state.pathOpen = false
+    resume.resolve()
+    const reply = await waiting
+    expect(write.mock.calls).toEqual(afterPaste ? [['\x1b[200~Test\x1b[201~']] : [])
+    expect(reply).toHaveProperty('reason')
+    expect(listeners.size).toBe(0)
+  }
+)
+
+it.each(['Bildübertragung', 'Pfadprüfung'])(
+  'verwirft Enter bei neuer Terminalausgabe während der letzten %s',
+  async (step) => {
+    const { device, paths, write, listeners, screen } = setup()
+    const caller = device('control')
+    const { stream, first } = await openScreen(caller)
+    await stream.return?.()
+    const output = vi.fn()
+    screen.mockClear()
+    const frame = screen.getMockImplementation()!
+    function emit() {
+      if (screen.mock.calls.length !== 2 || output.mock.calls.length) return
+      for (const changed of listeners) {
+        output()
+        changed()
+      }
+    }
+    screen.mockImplementation(async () => {
+      const result = await frame()
+      if (step === 'Bildübertragung') emit()
+      return result
+    })
+    paths.mockImplementation(async () => {
+      if (step === 'Pfadprüfung') emit()
+      return true
+    })
+    const result = await caller.call(typing.operation, {
+      session: 's',
+      sequence: first.sequence,
+      kind: 'key',
+      key: 'enter'
+    })
+    expect(output).toHaveBeenCalledOnce()
+    expect(result).toHaveProperty('reason')
+    expect(write).not.toHaveBeenCalled()
+    expect(listeners.size).toBe(0)
+  }
+)

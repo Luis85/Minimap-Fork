@@ -15,7 +15,7 @@ import {
   type WorktreeCommitReason
 } from '../../shared/git/worktree-details'
 import type { GitCli } from '../ports/git-cli'
-import type { OpenRows } from './repository-view'
+import type { OpenRows } from '../ports/repository-view'
 
 /** So viele Commits bleiben im Speicher, über alle Umgebungen; der am längsten nicht gebrauchte geht zuerst. */
 export const MAX_KEPT_COMMITS = 200

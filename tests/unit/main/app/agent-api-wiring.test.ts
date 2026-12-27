@@ -12,6 +12,8 @@ import { settingDefaults, type SettingKey, type SettingValues } from '@src/share
 import { doorRequest } from '@src/shared/agent-api/door-frames'
 import { noServices } from '@tests/fakes/agent-board'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
+import { memoryDeviceFile } from '@tests/fakes/devices'
+import { memoryGrantJournalFile } from '@tests/fakes/grant-journal'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
@@ -19,6 +21,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noShow, noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { pairOne } from '@tests/support/device-stock'
 
 const U = absolutePath('/u')
 const V = absolutePath('/v')
@@ -26,7 +29,9 @@ const page = fakePage(1)
 
 type OpenWithoutWindow = Parameters<typeof composeAgentApiWiring>[1]['openWithoutWindow']
 
-async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
+type ApiSources = Partial<Parameters<typeof composeAgentApiWiring>[1]>
+
+async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow, more: ApiSources = {}) {
   const values: SettingValues = { ...settingDefaults() }
   const listeners: ((key: SettingKey) => void)[] = []
   const settings = {
@@ -63,10 +68,12 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
       services: noServices,
       boardRoot: async () => '.scratch',
       feed: undefined,
+      onWindowClosed: () => () => undefined,
       core: windowlessCore(),
       log: { error: vi.fn(), warn: vi.fn() },
       ...(openWithoutWindow && { openWithoutWindow }),
-      door: headless ? undefined : { host: door.host, userData: '/daten' }
+      door: headless ? undefined : { host: door.host, userData: '/daten' },
+      ...more
     }
   )
   let token = ''
@@ -171,5 +178,34 @@ describe('composeAgentApiWiring', () => {
     await expect(api.gate.forWindow.answer(own)).resolves.toEqual({ ok: true, value: { windows: [] } })
     values.mcpServerMinimap = true
     expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
+  })
+
+  it('schließt das Fenster, endet der ruhende Bildschirm eines Geräts sofort (agenten-zugriff/49)', async () => {
+    const closed: (() => void)[] = []
+    const { api } = await setup(false, undefined, {
+      grantJournalFile: memoryGrantJournalFile(),
+      deviceFile: memoryDeviceFile(),
+      onWindowClosed(listener) {
+        closed.push(listener)
+        return () => void closed.splice(closed.indexOf(listener), 1)
+      }
+    })
+    const token = await pairOne(api.devices!)
+    let open = true
+    const value = { sequence: 1, status: 'free' as const, writable: false, turns: [] }
+    const screen = { snapshot: async () => ({ seq: 1, value }), subscribe: () => ({ dispose: () => undefined }) }
+    const phone = api.gate.forDevice(token, {
+      ...{ session: () => U, project: () => undefined, hasWindow: () => open },
+      terminal: () => ({ screen: () => screen, send: vi.fn(), act: vi.fn() })
+    })
+    const answer = await phone.subscribe('remote.screen', { session: 's' })
+    if ('reason' in answer) throw new Error(answer.reason)
+    const stream = answer[Symbol.asyncIterator]()
+    expect((await stream.next()).value).toHaveProperty('snapshot')
+    const waiting = stream.next()
+    open = false
+    for (const listener of [...closed]) listener()
+    expect((await waiting).value).toEqual({ reason: 'no-window' })
+    expect(closed).toEqual([])
   })
 })

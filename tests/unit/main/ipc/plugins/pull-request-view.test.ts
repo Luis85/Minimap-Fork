@@ -1,5 +1,7 @@
 // Die Fähigkeiten `pull-request-view` und `pull-request-sessions` der Erweiterung Pull Requests (remote-control/12, 13):
 // Liste ohne Netz, Einzelheiten erst auf Nachfrage, Ort und Verknüpfung, nichts davon nach dem Abschalten.
+import { setImmediate } from 'node:timers/promises'
+import { deferred } from '@tests/support/deferred'
 import { expect, it, vi } from 'vitest'
 import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
 import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
@@ -57,7 +59,8 @@ function setup() {
     ports: { pullRequestGit: remote },
     autopilot: { touch: vi.fn() },
     settings: { get: () => 5, onSet: () => () => {} },
-    registry: { environmentOf: () => null }
+    registry: { environmentOf: () => null },
+    ...{ agentGate: {}, scopes: {} }
   }
   const capabilities = createCapabilities(() => ['pull-requests'])
   let running = new Map() as ReturnType<typeof startSwitched>
@@ -103,6 +106,25 @@ it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', 
   })
   expect(remote.inspect).toHaveBeenCalledOnce()
   expect(await view()!.read({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
+})
+
+it('teilt den laufenden Netzabruf für gleichzeitige Geräteansichten desselben Pull Requests', async () => {
+  const { view, remote } = setup()
+  const started = deferred<void>()
+  const release = deferred<void>()
+  remote.inspect.mockImplementation(async () => {
+    started.resolve()
+    await release.promise
+    return { reason: 'offline' }
+  })
+  const requests = Array.from({ length: 12 }, () => view()!.read({ root, id: 'pr-csv' }))
+  await started.promise
+  // Die übrigen Leser dürfen bis zum Netzabruf aufschließen.
+  await setImmediate()
+  release.resolve()
+  for (const result of await Promise.all(requests))
+    expect(result).toMatchObject({ value: { glance: { id: 'pr-csv' }, view: { problem: 'offline' } } })
+  expect(remote.inspect).toHaveBeenCalledOnce()
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {

@@ -132,7 +132,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'effect-pending': 'a step is still running',
   'unsafe-restart': 'resolve open effects first',
   duplicate: 'already taken over',
-  stale: 'step no longer current',
+  stale: 'no longer current',
   held: 'ticket already in progress',
   'ticket-remote': 'ticket in progress on another computer',
   'ticket-unknown': 'not known yet whether the ticket is free',

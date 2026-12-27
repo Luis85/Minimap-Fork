@@ -13,7 +13,8 @@ import type { NativeReply } from './native-agent-provider'
  */
 export interface GitHubClient extends PullRequestPlatform {
   readonly kind: 'github'
-  workflows?(repository: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
+  /** `signal` beendet auch `gh`. */
+  workflows?(repository: string, input: WorkflowRequest, signal?: AbortSignal): Promise<PrReply<WorkflowReport>>
   login(): Promise<string | undefined>
   remotePulls(url: string, base: string): Promise<Map<string, string>>
   nativeAction(
