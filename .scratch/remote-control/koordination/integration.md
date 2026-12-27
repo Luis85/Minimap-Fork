@@ -52,6 +52,10 @@ Behebt die Integration nach ihrer Pause, zusammen mit dem Nachziehen auf den neu
 
 E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
 
+## main ist weitergerückt (27.12.2026, 22:55 Uhr)
+
+`main` steht auf `b665347de0` (#398, #399 „Backlog aufräumen“). Konflikt mit dem ganzen Stapel nur in `.scratch/releases/spec.md`. **Bitte `main` nicht einzeln in #357, #372 oder #385 holen:** Die Integration löst ihn einmal in #369, danach kommt er über #357 nach oben. Der Merge ist örtlich vorbereitet und wartet auf das Ja des Nutzers. Solange der Konflikt besteht, startet GitHub für #369 keinen CI-Lauf.
+
 ## Fragen an den Nutzer
 
 Keine.

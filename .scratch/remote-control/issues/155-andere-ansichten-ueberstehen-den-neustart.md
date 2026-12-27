@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 155: Auch Bericht, Ticket, Inbox und Agent bleiben am Handy offen, wenn die App neu startet
 
 **What to build:** Was für den offenen Chat seit 154 gilt, gilt auch für einen geöffneten Bericht, ein geöffnetes Ticket, eine Unterhaltung der Inbox und einen Agenten: Startet die App am Rechner neu, bleibt die Ansicht stehen und wird danach wieder aktuell.
@@ -18,15 +22,16 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 ## Abnahmekriterien
 
-- [ ] Zuerst nachgestellt: ein Test, in dem das Projekt erst nach dem ersten Lesen aufgeht, je Ansicht. Tritt der Fehler nirgends auf, endet das Ticket mit diesem Beleg.
+- [x] Zuerst nachgestellt: ein Test, in dem das Projekt erst nach dem ersten Lesen aufgeht, je Ansicht. Tritt der Fehler nirgends auf, endet das Ticket mit diesem Beleg.
   - Prüfung: critical · Test, ohne die Änderung rot
-- [ ] Bericht, Ticket, Unterhaltung und Agent bleiben in diesem Fall offen und werden ohne Zutun aktuell; ein angefangener Text bleibt.
+- [x] Bericht, Ticket, Unterhaltung und Agent bleiben in diesem Fall offen und werden ohne Zutun aktuell; ein angefangener Text bleibt.
   - Prüfung: critical · Komponententest je Ansicht
-- [ ] Ist das Geöffnete wirklich fort, verlässt das Handy die Ansicht wie heute mit Hinweis, wenige Sekunden später.
+- [x] Ist das Geöffnete wirklich fort, verlässt das Handy die Ansicht wie heute mit Hinweis, wenige Sekunden später.
   - Prüfung: standard · Komponententest je Ansicht
-- [ ] Die Regel „erst nach einem zweiten Lesen“ steht einmal im Code; der Chat aus 154 nutzt dieselbe Stelle.
+- [x] Die Regel „erst nach einem zweiten Lesen“ steht einmal im Code; der Chat aus 154 nutzt dieselbe Stelle.
   - Prüfung: standard · review
 
 ## Comments
 
 - 27.12.2026, Projektleitung: Freigegeben, zusammen mit 306 in einem Push: Beide entscheiden, wann eine offene Ansicht als verloren gilt.
+- 27.12.2026, Umsetzung: Auf #372 mit `2739db6ee6`, CI-Lauf 52175858849 grün. Belegt in `Restart.test.ts` für Bericht, Ticket, Unterhaltung, Agent und Pull Request; die Regel steht einmal in `use-sure-gone.ts`.

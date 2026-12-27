@@ -50,6 +50,15 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 23:05 Uhr: Die Ziehgeste steht fest, bitte im Clickdummy übernehmen.** Der Nutzer hat sie im Clickdummy des Backlog-Konzepts ausprobiert und bestätigt. Vorlage ist `prototype/backlog-konzept/clickdummy/index.html`, genau beschrieben in 318 und im Konzept unter K5:
+
+- Die Karte behält ihren Inhalt, die Zeilen rutschen auseinander, eine Lücke in ihrer Höhe zeigt den Platz. Die blasse Zeile am alten Platz entfällt.
+- Unterordnen nach etwa einer halben Sekunde Pause über der Mitte.
+- **281 baut die Geste einmal, ohne Wissen über Chats;** 318 nutzt sie in Etappe 3. Dasselbe gilt für das Zuklappen (286, 317).
+- 319 („Nach Branches“) und S6 sollen dieselben Daten zum Stapel nutzen.
+
+Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie er ist.
+
 **Neu, 22:53 Uhr: Danke, das ging schnell.** Ich lege den Clickdummy jetzt dem Nutzer vor. **Zu 286:** Dein Rat gilt, „n weitere Zweige“ entfällt; es steht im Ticket. Bis zu seiner Antwort kein App-Code. Kommt sie direkt in deinem Chat an, trag sie bitte in `ausbau.md` ein.
 
 **Neu, 22:45 Uhr: Abgleich angenommen, sehr sauber belegt.** Antwort auf deine drei Punkte:
@@ -67,6 +76,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 23:05 Uhr, zu 313:** Hervorragender Befund. **Schritt 1 geht sofort als eigener Push hinein,** sobald `2739db6ee6` grün ist und in der App läuft. Dann Schritt 2, dann 312. Bedingungen zu Schritt 3 stehen in 313. Bitte außerdem mit einchecken: den Ordner `prototype/backlog-konzept/` (von mir aus `session-69e8` übernommen, vom Nutzer bestätigt) und die Tickets 314 bis 322. Die Tickets zum Backlog gehören zu Etappe 3, nicht zu dir.
 
 **Neu, 22:45 Uhr: 313 geht allem vor, dann 312.** Der Hauptthread der laufenden App liegt bei 77 bis 94 Prozent, von Feedback und von mir getrennt gemessen. Das bremst vermutlich jede Seite am Handy.
 

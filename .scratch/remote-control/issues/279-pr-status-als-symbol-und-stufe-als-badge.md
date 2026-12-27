@@ -48,9 +48,9 @@ Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot
   - Prüfung: review · Bilder bei 390 px · Nutzer
 - [ ] Text im Badge hat mindestens 4,5 zu 1 Kontrast, Symbole mindestens 3 zu 1, in jedem Farbschema der Handyseite.
   - Prüfung: standard · Messung · manual
-- [ ] Nummer, Alter, Tickets, CI, Blocker und die Frage des Autopiloten bleiben lesbar. Bei 320 px ist auch auf Englisch nichts abgeschnitten, und ein zweizeiliger Titel rückt nicht unter das Symbol.
+- [ ] Nummer und Alter bleiben lesbar. Was sonst in der Zeile steht, regelt 315: Titel in einer Zeile, CI und Blocker nur als Besonderheit in der dritten.
   - Prüfung: standard · Test im Browser bei 390 und 320 px · manual
-- [ ] Der Kopf eines geöffneten Pull Requests zeigt Status und Stufe mit demselben Symbol und demselben Badge. Seine Höhe bleibt gleich.
+- [ ] Der Kopf eines geöffneten Pull Requests zeigt Status und Stufe mit demselben Symbol und demselben Badge. Der volle Titel ist dort zu lesen; bei langen Titeln darf der Kopf höher werden (320).
   - Prüfung: standard · Komponententest, Bild · Nutzer
 - [ ] Symbole, Farben und Stufen sind an einer Stelle festgelegt; Gemergt und Geschlossen gehören dazu, damit andere Ansichten sie übernehmen können.
   - Prüfung: review · Durchsicht
@@ -59,3 +59,5 @@ Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot
 
 - 27.12.2026, Feedback: Annahmen: Gemeint ist das Backlog der Handyseite samt Kopf eines geöffneten Pull Requests, nicht die Liste am Rechner. CI und Blocker behalten ihre Wörter; „nur mit Icon und Farbe“ gilt für den Status. Branches ohne Pull Request bleiben, wie sie sind.
 - 27.12.2026, Projektleitung: Freigegeben, nach 274, 275 und 278, vor 272. Die Töne des Workflow-Boards gelten. Die Umsetzung legt die Bilder je unter 300 KB ab und nennt sie in `umsetzung.md`; ich zeige sie dem Nutzer.
+- 27.12.2026, Feedback: **Nach der Freigabe geändert:** Der Nutzer hat das Backlog-Konzept bestätigt. CI und Blocker stehen nicht mehr in jeder Zeile, und der Kopf darf höher werden. Vor dem Bau bitte erneut freigeben, am besten mit 315 und 280 in einem Push. Alle offenen Pull Requests sind laut Konzept gerade Entwürfe, ihr Symbol ist also vorerst überall grau.
+- 27.12.2026, Projektleitung: Die Änderung nach dem Backlog-Konzept ist freigegeben. Gebaut mit 280 und 315 in einem Push.
