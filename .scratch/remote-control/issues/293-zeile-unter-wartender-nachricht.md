@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-101 · Verwandt: 64 und 251 (wartende Nachrichten), 217 (Wechsel ohne Sprung), 234 (Kopierknopf unter der eigenen Nachricht), 245
 
@@ -52,3 +52,4 @@ Eine Zeile direkt unter der Blase, an deren rechter Kante. Alles darin ist als N
 ## Comments
 
 - 27.12.2026, Feedback: Vorschlag für die Folge von links: Stand, „Zurücknehmen“, Kopieren. Das Bildschirmfoto liegt nicht im Repository, weil es Chatinhalte zeigt.
+- 27.12.2026, Projektleitung: Freigegeben, nach der Pause zusammen mit 287 und 284. Die Folge von links bleibt wie vorgeschlagen: Stand, „Zurücknehmen“, Kopieren.

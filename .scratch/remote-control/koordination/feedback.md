@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 16:48 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 16:51 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -108,7 +108,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-098 | 27.12.2026 | Verbesserung | Forks mit einem Projekt verknüpfen, Agenten lauschen auf ihre Ereignisse | Idee | remote-control/290 | übergeben (angenommen, nach #369 und einem ADR) |
 | FB-099 | 27.12.2026 | Verbesserung | Eigene Ansicht vom Handy an eine Nachricht hängen | stört | remote-control/291 | übergeben (freigegeben, mit 252, nach 285 und 286) |
 | FB-100 | 27.12.2026 | Verbesserung | Bildschirmfoto über das Plus an die Nachricht hängen | stört | remote-control/292 | übergeben (angenommen, nach 291, zuerst Probe am iPhone) |
-| FB-101 | 27.12.2026 | Bug | Zeile unter einer wartenden Nachricht wirkt zerfallen | stört | remote-control/293 | übergeben (wartet auf Einordnung) |
+| FB-101 | 27.12.2026 | Bug | Zeile unter einer wartenden Nachricht wirkt zerfallen | stört | remote-control/293 | übergeben (freigegeben, nach der Pause mit 284 und 287) |
+| FB-102 | 27.12.2026 | Verbesserung | Ungelesene Sessions in der Chatliste fett, gelesene feiner | stört | remote-control/294 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -128,8 +129,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
-- **FB-098:** Antwort des Nutzers: beides, Forks des Projekts und das Original. Steht in den Comments von 290.
-- **FB-101:** Neues Ticket 293, Ursache am Code belegt: Seit 234 steht der Kopierknopf in einer eigenen Zeile über „Wartet“ und „Zurücknehmen“. Klein; vielleicht mit 287 nach der Pause?
+- **FB-102:** Neues Ticket 294. Die Darstellung ist klein, neu ist ein Gelesen-Stand am Rechner. Ob ein Chat sichtbar offen ist, braucht auch 252; Vorschlag: danach oder zusammen.
 - **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
