@@ -311,21 +311,30 @@ export function nativeClaudeProvider(
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
     return verify({ ...session.state, cwd: input.config.cwd }, signal)
   }
-  async function start({ measured, ...input }: NativeRunInput): Promise<Result> {
+  function availableSession(input: NativeStart): Session | Exclude<Result, { value: true }> {
     const session = sessions.get(input.sessionId)
     if (!session) return { reason: 'wrong-session' }
     if (session.active || session.pending) return { reason: 'busy' }
     if (session.previous === input.runId) return { reason: 'wrong-run' }
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
+    return session
+  }
+  async function start({ preparing, measured, ...input }: NativeRunInput): Promise<Result> {
+    const session = availableSession(input)
+    if ('reason' in session) return session
     if (!turns) return { reason: 'unsupported' }
     const pending = new AbortController()
     session.pending = pending
     try {
       const skills = await session.skills.resolve(input.references)
+      if (preparing?.aborted) return { reason: 'time-limit' }
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
-      const result = await authorize(session, input, AbortSignal.any([signal, pending.signal]))
+      const signals = [signal, pending.signal]
+      if (preparing) signals.push(preparing)
+      const result = await authorize(session, input, AbortSignal.any(signals))
+      if (preparing?.aborted) return { reason: 'time-limit' }
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
       return await launch(turns, session, input, stdin, measured)

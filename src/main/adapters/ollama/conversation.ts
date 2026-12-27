@@ -56,8 +56,8 @@ interface Active {
 }
 
 /** Die Fähigkeiten des Modells aus `/api/show`; ohne Antwort ist das Modell nicht nutzbar. */
-async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<OllamaModel>> {
-  const show = await api.show(name)
+async function modelOf(api: OllamaApi, name: string, preparing?: AbortSignal): Promise<NativeReply<OllamaModel>> {
+  const show = await api.show(name, preparing)
   if ('reason' in show) return { reason: show.reason === 'model-missing' ? 'missing' : 'offline' }
   const { capabilities, contextLength = null, cloud, thinksAlways } = show.value
   const model = chatModel({ name, size: 0, contextLength, thinksAlways, ...(cloud && { cloud }) }, capabilities)
@@ -144,14 +144,14 @@ export function ollamaConversation(
   async function begin(input: NativeRunInput, model: OllamaModel, text: string): Promise<boolean> {
     const readOnly = !offeredApprovals(input.config.profile)?.includes('required')
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
-    if (closed) return false
+    if (closed || input.preparing?.aborted) return false
     const offered = registry ? offeredTools(registry.list(), readOnly) : []
     const system = await systemPrompt(
       deps.files,
       { cwd: input.config.cwd, tools: offered.map((tool) => tool.name), writes: readOnly ? 'none' : 'asked' },
       deps.promptText ?? catalogueTexts('en')
     )
-    if (closed) return false
+    if (closed || input.preparing?.aborted) return false
     const protection = protectOllama(deps.api, input.harness)
     prompt = input.harness?.redact?.(system) ?? system
     context.system = prompt
@@ -218,11 +218,13 @@ export function ollamaConversation(
     if ('reason' in text) return text
     starting = true
     try {
-      const model = await modelOf(deps.api, input.config.model)
+      const model = await modelOf(deps.api, input.config.model, input.preparing)
+      if (input.preparing?.aborted) return { reason: 'time-limit' }
       if ('reason' in model) return model
       const refused = refusal(input, context, model.value)
       if (refused) return { reason: refused }
-      if (closed || !(await begin(input, model.value, text.value))) return { reason: 'connection-lost' }
+      if (closed || !(await begin(input, model.value, text.value)))
+        return { reason: input.preparing?.aborted ? 'time-limit' : 'connection-lost' }
       return { value: true }
     } finally {
       starting = false

@@ -8,14 +8,18 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, limitMs = DAY_MS): HarnessRuntime {
   let timedOut: string | undefined
   let active: NativeInterrupt | undefined
+  let preparation: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   function stop() {
     clearTimeout(timer)
     active = undefined
+    preparation?.abort()
+    preparation = undefined
   }
   function expire(run: NativeInterrupt) {
     if (active !== run) return
     timedOut = run.runId
+    preparation?.abort()
     // Ein angenommenes Unterbrechen bestätigt noch kein Ende. Bleibt das Ereignis aus, sperrt der Kern den Lauf.
     timer = setTimeout(() => {
       if (active === run) lost()
@@ -46,8 +50,9 @@ export function harnessRuntime(backend: NativeAgentProvider, lost: () => void, l
       if (active) return { reason: 'busy' }
       const run = { sessionId: input.sessionId, runId: input.runId }
       monitor(run, timeMs)
+      preparation = new AbortController()
       try {
-        const reply = await backend.start(input)
+        const reply = await backend.start({ ...input, preparing: preparation.signal })
         if ('reason' in reply && active === run) stop()
         return reply
       } catch (error) {

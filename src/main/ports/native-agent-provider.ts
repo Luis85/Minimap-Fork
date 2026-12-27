@@ -23,6 +23,8 @@ export type SkillCatalog = NativeReply<string[]> & {
   unreadable?: string[]
 }
 export type NativeRunInput = NativeStart & {
+  /** Nur intern bis zur tatsächlichen Übergabe. Vor dem ersten Ereignis kennt interrupt den Lauf noch nicht. */
+  preparing?: AbortSignal | undefined
   harness?: { steps?: number | undefined; redact?(text: string): string } | undefined
   /** Zahlen für die Auswertung, auch wenn sie für das vollständige Verbrauchsereignis nicht ausreichen. */
   measured?(value: ReviewMeasurement): void
