@@ -263,3 +263,35 @@ it.each(['## Nur Beispiel', '- 2026-12-22 · kim · Beispiel ([Link](' + target.
     expect(sync(changed, [])).toBe(original)
   }
 )
+
+it.each(['erste', 'letzte', 'alle', 'mittlere'])(
+  'schützt bearbeitete Linkzeilen bei geteilter oder gekürzter Liste, geändert ist die Position „%s“',
+  (part) => {
+    const update = (text: string, lines: string[]) => {
+      const comments = lines.map((body, i) => ({
+        author: { login: 'kim' },
+        body,
+        url: target.url + '#issuecomment-' + String(i + 1),
+        createdAt: '2026-12-22'
+      }))
+      const pr = { ...target, body: 'Text', comments }
+      return bodyText(syncedBody(readBody(text, undefined, target.id), pr, (rest) => rest))
+    }
+    const names = ['erste', 'mittlere', 'letzte']
+    let changed = update(origin + '\n\n' + mirror + '\n\nPrivat', names)
+    if (part !== 'mittlere') {
+      const before = '- 2026-12-22 · kim · '
+      for (const name of names.slice(1))
+        changed = changed.replace(before + name, '\n' + mirror + '\n\n' + before + name)
+    }
+    const mine = names.filter((name) => part === name || part === 'alle')
+    for (const name of mine) changed = changed.replace(' · ' + name, ' · Eigene Fassung ' + name)
+    for (const comments of part === 'mittlere' ? [['Neu'], []] : [[], ['Neu'], []]) {
+      changed = update(changed, comments)
+      expect(changed).toContain('Privat')
+      for (const name of mine) expect(countOf(changed, 'Eigene Fassung ' + name)).toBe(1)
+      for (const name of names) expect(changed).not.toContain(' · ' + name + ' ([Link]')
+      expect(update(changed, comments)).toBe(changed)
+    }
+  }
+)

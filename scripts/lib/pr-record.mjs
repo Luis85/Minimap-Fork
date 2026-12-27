@@ -614,13 +614,18 @@ function traced(lines, start, stamp) {
   return { comments, markers }
 }
 
+/** Nur die alte Form mit Verweis auf diesen Pull Request käme als unmarkierter Kommentar infrage. */
+function linksHere(line, pr) {
+  const match = LEGACY.exec(line)
+  return match && match[1] === pr.url && Number(match[2]) === pr.number
+}
+
 /** Ohne Marke zählt nur die alte Form mit Verweis auf denselben Pull Request im selben Abschnitt. */
 function legacy(lines, { content, end }, pr) {
   const comments = new Set()
   for (let i = content; i < end; i++) {
     if (mirrorStamps(lines[i])) return new Set()
-    const match = LEGACY.exec(lines[i])
-    if (match && match[1] === pr.url && Number(match[2]) === pr.number) comments.add(i)
+    if (linksHere(lines[i], pr)) comments.add(i)
   }
   return comments
 }
@@ -629,12 +634,15 @@ function legacy(lines, { content, end }, pr) {
 function mirrorTarget({ lines, sections }, pr, stamp) {
   const mirrors = sections.filter((section) => section.name === MIRROR)
   if (!mirrors.length) return
-  const proof = traced(lines, mirrors[0].content, stamp)
+  const proof = { pr, ...traced(lines, mirrors[0].content, stamp) }
   if (proof.comments.size) {
     let first = lines.length
     for (const at of proof.comments) first = Math.min(first, at)
     return { ...mirrors.findLast((s) => s.content <= first), ...proof }
   }
+  // Die Marke kann hinter einer nachträglich eingesetzten Überschrift stehen. Passt keine ihrer
+  // Zeilen mehr, sind auch die Zeilen davor nicht als alte, unmarkierte Liste belegt.
+  if (lines.slice(mirrors[0].content).some((line) => mirrorStamps(line)?.length)) return { ...mirrors[0], ...proof }
   // Auch eine alte Liste ohne Marke kann sich über mehrere gleichnamige Abschnitte verteilen.
   let linked
   for (const section of mirrors) {
@@ -645,14 +653,24 @@ function mirrorTarget({ lines, sections }, pr, stamp) {
   return { ...(linked ?? mirrors[0]), ...proof }
 }
 
-/** Eine leere Marke schützt eine eigene Zeile in der alten Linkform beim nächsten Lesen. */
-function needsEmptyMark(visible, { content, end, comments }, mark) {
-  let protect = false
-  for (let index = content; index < end; index++) {
-    if (visible[index] === mark) return false
-    if (!comments.has(index) && LEGACY.test(visible[index])) protect = true
+/** Die letzte eigene Zeile in der alten Linkform, die nach dem Erneuern keine Marke mehr schützen würde. */
+function unmarkedLink(visible, target, { content, end } = target) {
+  const { comments, markers, pr } = target
+  let link
+  for (let i = content; i < end; i++) {
+    if (!markers.has(i) && mirrorStamps(visible[i])) return
+    if (!comments.has(i) && linksHere(visible[i], pr)) link = i
   }
-  return protect
+  return link
+}
+
+/** Eine aufgeteilte Liste kann auch außerhalb des erneuerten Abschnitts bearbeitete Linkzeilen enthalten. */
+function protectSplit(lines, layout, target) {
+  for (const section of layout.sections) {
+    if (section.name !== MIRROR || section.start === target.start) continue
+    const at = unmarkedLink(layout.lines, target, section)
+    if (at !== undefined) lines[at] += '\n<!-- minimap: GitHub -->'
+  }
 }
 
 /** Ersetzt nur erkannte Kommentarzeilen. Eigene Zeilen davor, dazwischen und dahinter behalten ihre Reihenfolge. */
@@ -664,13 +682,13 @@ function replaceLines(lines, visible, target, fresh, mark) {
   for (let index = content; index < end; index++) {
     if (markers.has(index)) continue
     if (!comments.has(index)) next.push(lines[index])
-    else {
-      if (used < fresh.length) next.push(fresh[used++])
+    else if (used < fresh.length) {
+      next.push(fresh[used++])
       at = next.length
     }
   }
   if (!fresh.length && !next.some((line) => line.trim())) return []
-  if (!fresh.length && (!markers.size || !needsEmptyMark(visible, target, mark))) return next
+  if (!fresh.length && (!markers.size || unmarkedLink(visible, target) === undefined)) return next
   // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
   at ??= next.findLastIndex((line) => line.trim()) + 1
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
@@ -687,6 +705,7 @@ function withMirror(rest, pr, id) {
   const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
   if (!target) return [...(rest ? [rest, ''] : []), MIRROR, '', ...fresh, mark].join('\n')
   const { start, content, end, comments, markers } = target
+  protectSplit(lines, layout, target)
   const inside = replaceLines(lines, layout.lines, target, fresh, mark)
   const after = lines.slice(end).filter((_, i) => !comments.has(i + end) && !markers.has(i + end))
   return [...lines.slice(0, inside.length ? content : start), ...inside, ...after].join('\n').replace(/(?<!\n)\n+$/, '')

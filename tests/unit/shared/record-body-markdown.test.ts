@@ -64,6 +64,17 @@ it('trennt eine Beschreibung mit offenem Codeblock auch vor einem lokalen Codebe
   expect(bodyText(withDescription(body, 'Neu'))).toBe('Neu\n\n' + local)
 })
 
+it.each(['```', '~~~', '`````'])('hält ein erst später ergänztes Beispiel bei offenem Block %s lokal', (fence) => {
+  const local = '## Kommentare auf GitHub\n\n' + note
+  const text = 'Offen\n\n' + fence + 'sh\n# Beispiel'
+  const first = bodyText(withDescription(read(intro + 'Alt\n\n' + local), text))
+  const extra = '\n\n' + fence + 'log\nEigene Information\n' + fence
+  const saved = read(intro + first + extra)
+  expect(saved).toMatchObject({ description: text, rest: local + extra })
+  expect(bodyText(withDescription(saved, text))).toBe(first + extra)
+  expect(bodyText(withDescription(saved, 'Neu'))).toBe('Neu\n\n' + local + extra)
+})
+
 it('ignoriert kopierte Endezeilen im Code auch bei einer geänderten Beschreibung', () => {
   const shared = 'Text\n\n## Kommentare\n\nÖffentlich'
   const first = bodyText(withDescription(read(intro + 'Alt\n\n## Übergaben\n\n' + note), shared))

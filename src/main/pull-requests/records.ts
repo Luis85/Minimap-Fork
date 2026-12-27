@@ -4,7 +4,7 @@
  */
 import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
-import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
+import { commitId, ticketList, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrCreate, PullRequest } from '../../shared/pull-requests'
 import { bodyHeading, bodyText, withDescription } from '../../shared/record-body'
 import { isRecord } from '../../shared/util/as-object'
@@ -32,14 +32,55 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
   }
 }
 
-function withTickets(item: PullRequest) {
-  const selected = item.tickets
-  if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
-  const section = selected.map((t) => '- `' + t + '`').join('\n')
-  const heading = '## Tickets\n\n' + section
-  if (/^## Tickets\s*$/m.test(item.description))
-    return item.description.replace(/^## Tickets\s*$[\s\S]*?(?=^## |(?![\s\S]))/m, () => heading + '\n\n')
-  return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
+const ticketRow = (path: string) => '- `' + path + '`'
+
+/**
+ * Eine abgewählte reine Ticketzeile entfällt. Steht der Pfad dagegen in einem eigenen Satz oder bei
+ * einem Prüfvermerk, bleibt der Dateiname zur Zuordnung stehen. Er zählt allein nicht als Auswahl.
+ */
+function unselected(line: string, path: string, at: number) {
+  const before = line.slice(0, at)
+  const after = line.slice(at + path.length)
+  if (/^\s*(?:[-*+]\s+)?`?$/.test(before) && /^`?\s*$/.test(after)) return ''
+  return before + path.slice(path.lastIndexOf('/') + 1) + after
+}
+
+/** Nur die Auswahl ändern. Andere Absätze, Beispiele und die Überschrift bleiben stehen. */
+function withTickets({ description, tickets }: PullRequest) {
+  const { paths, rows, start } = ticketList(description)
+  if (same(tickets, paths)) return description
+  if (start === undefined)
+    return [description.trimEnd(), '## Tickets', tickets.map(ticketRow).join('\n')].filter(Boolean).join('\n\n')
+
+  const lines = description.replaceAll('\r\n', '\n').split('\n')
+  const selected = new Set(tickets)
+  const retained = new Map<string, string[]>()
+  const kept: string[] = []
+  let insert
+  for (const [index, original] of lines.entries()) {
+    const entries = rows.get(index)
+    if (!entries) {
+      kept.push(original)
+      continue
+    }
+    insert ??= kept.length
+    let line = original
+    let first
+    for (const { path, at } of entries.toReversed()) {
+      if (!selected.has(path)) line = unselected(line, path, at)
+      else {
+        first = path
+        if (!retained.has(path)) retained.set(path, [])
+      }
+    }
+    // Ein Satz kann mehrere gewählte Tickets nennen. Er gehört nur einmal in die neue Liste.
+    if (first) retained.get(first)!.push(line)
+    else if (line) kept.push(line)
+  }
+  const next = tickets.flatMap((path) => retained.get(path) ?? [ticketRow(path)])
+  if (insert === undefined) kept.splice(start, 0, '', ...next)
+  else kept.splice(insert, 0, ...next)
+  return kept.join('\n')
 }
 
 /** Bei reinen Änderungen am Kopf bleibt die Beschreibung einschließlich eigener Ergänzungen unverändert. */

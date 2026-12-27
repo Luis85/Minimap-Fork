@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 3d7831f740a889790a88e4f2b0fbd1ae2605f8f6b7f86a17ee740aec0dc2aa92
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ba00fb3ba2bf35a119b00362dcf82238e7392f452209331eba1690e725202743
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11877,7 +11877,10 @@ function outsideCode(text) {
 			open = void 0;
 		}
 	}
-	return parts.length ? parts.join("") + text.slice(from) : text;
+	return {
+		visible: parts.length ? parts.join("") + text.slice(from) : text,
+		open: open !== void 0
+	};
 }
 const ATX = /^( {0,3}(#{1,2})(?:\s+|$))([^\n]*)$/u;
 const UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
@@ -11906,7 +11909,7 @@ function headingAt(lines, at) {
 }
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser. */
 function recordLayout(text) {
-	const visible = outsideCode(text);
+	const { visible, open } = outsideCode(text);
 	const lines = visible.split("\n");
 	const sections = [];
 	let title;
@@ -11949,7 +11952,8 @@ function recordLayout(text) {
 		lines,
 		title,
 		sections,
-		own
+		own,
+		open
 	};
 }
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/;
@@ -12026,7 +12030,7 @@ function toEnd(content, match) {
 * die echte Endezeile verdecken, aber nur sie passt in Länge und Prüfsumme zur Anfangsmarke.
 */
 function marked(content, prefix, mark) {
-	const visible = outsideCode(content);
+	const { visible } = outsideCode(content);
 	const length = prefix.length + Number.parseInt(mark, 10);
 	let last;
 	for (const match of content.matchAll(END)) {
@@ -12040,7 +12044,7 @@ function marked(content, prefix, mark) {
 	return uncertain(content, prefix, last);
 }
 function readContent(content, id = "") {
-	const visible = outsideCode(content);
+	const { visible } = outsideCode(content);
 	const start = BEGIN.exec(visible);
 	if (!start) {
 		const end = visible.search(END);
@@ -12249,10 +12253,34 @@ function assignments(meta) {
 	if (meta.schema_version === 2 && meta.owner) return [meta.owner];
 	return meta.assignees ?? [];
 }
+/** Pfade und Zeilen der Ticketliste. Die Grenzen sind dieselben wie für die lokalen Abschnitte, auch bei Codebeispielen. */
+function ticketList(body) {
+	const { lines, sections } = recordLayout(body.replaceAll("\r\n", "\n"));
+	const section = sections.find(({ name }) => name === "## Tickets");
+	const rows = /* @__PURE__ */ new Map();
+	const paths = /* @__PURE__ */ new Set();
+	if (section) for (let i = section.content; i < section.end; i++) {
+		const entries = lines[i].matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/g);
+		for (const match of entries) {
+			const path = match[1];
+			paths.add(path);
+			const row = rows.get(i) ?? [];
+			row.push({
+				path,
+				at: match.index + match[0].length - path.length
+			});
+			rows.set(i, row);
+		}
+	}
+	return {
+		paths: [...paths],
+		rows,
+		start: section?.content
+	};
+}
 /** Die Ticketpfade unter `## Tickets` einer Beschreibung, jeder einmal. */
 function ticketsIn(body) {
-	const paths = (body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? "").matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm);
-	return [...new Set(Array.from(paths, (match) => match[1]))];
+	return ticketList(body).paths;
 }
 const stateOf$1 = (meta) => (meta.azure_devops ?? meta.github)?.state.toLowerCase();
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */

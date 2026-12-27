@@ -11,7 +11,7 @@ import * as v from 'valibot'
 import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PrDamage, type PullRequest } from './pull-requests'
-import { readBody, type RecordBody } from './record-body'
+import { readBody, recordLayout, type RecordBody } from './record-body'
 import { isRecord } from './util/as-object'
 import { MAX_HEAD, readYamlHead } from './yaml-head'
 
@@ -149,11 +149,30 @@ function assignments(meta: RecordContent['meta']) {
   return meta.assignees ?? []
 }
 
+/** Pfade und Zeilen der Ticketliste. Die Grenzen sind dieselben wie für die lokalen Abschnitte, auch bei Codebeispielen. */
+export function ticketList(body: string) {
+  const { lines, sections } = recordLayout(body.replaceAll('\r\n', '\n'))
+  const section = sections.find(({ name }) => name === '## Tickets')
+  const rows = new Map<number, { path: string; at: number }[]>()
+  const paths = new Set<string>()
+  if (section) {
+    for (let i = section.content; i < section.end; i++) {
+      const entries = lines[i]!.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/g)
+      for (const match of entries) {
+        const path = match[1]!
+        paths.add(path)
+        const row = rows.get(i) ?? []
+        row.push({ path, at: match.index + match[0].length - path.length })
+        rows.set(i, row)
+      }
+    }
+  }
+  return { paths: [...paths], rows, start: section?.content }
+}
+
 /** Die Ticketpfade unter `## Tickets` einer Beschreibung, jeder einmal. */
 export function ticketsIn(body: string) {
-  const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
-  const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
-  return [...new Set(Array.from(paths, (match) => match[1]!))]
+  return ticketList(body).paths
 }
 
 const stateOf = (meta: RecordContent['meta']) => (meta.azure_devops ?? meta.github)?.state.toLowerCase()

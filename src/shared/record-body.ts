@@ -45,7 +45,7 @@ export const EMPTY_REST = '## Kommentare'
  * Nur geschlossene Codeblöcke verdecken Aktenzeilen. Ein offener Block aus der Beschreibung darf
  * die eigenen Abschnitte darunter nicht verschlucken. Die unsichtbaren Zeichen behalten ihre Position.
  */
-function outsideCode(text: string): string {
+function outsideCode(text: string) {
   const parts: string[] = []
   let from = 0
   let open: { index: number; fence: string } | undefined
@@ -64,7 +64,8 @@ function outsideCode(text: string): string {
       open = undefined
     }
   }
-  return parts.length ? parts.join('') + text.slice(from) : text
+  const visible = parts.length ? parts.join('') + text.slice(from) : text
+  return { visible, open: open !== undefined }
 }
 
 const ATX = /^( {0,3}(#{1,2})(?:\s+|$))([^\n]*)$/u
@@ -93,7 +94,7 @@ type Section = { name: string; start: number; content: number; end: number; offs
 
 /** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser. */
 export function recordLayout(text: string) {
-  const visible = outsideCode(text)
+  const { visible, open } = outsideCode(text)
   const lines = visible.split('\n')
   const sections: Section[] = []
   let title: { offset: number; end: number; name: string; at: number } | undefined
@@ -126,7 +127,7 @@ export function recordLayout(text: string) {
     sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
     if (own === text.length && OWN.test(normalized)) own = offset
   }
-  return { visible, lines, title, sections, own }
+  return { visible, lines, title, sections, own, open }
 }
 
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/
@@ -201,7 +202,7 @@ function toEnd(content: string, match: RegExpExecArray): RecordBody {
  * die echte Endezeile verdecken, aber nur sie passt in Länge und Prüfsumme zur Anfangsmarke.
  */
 function marked(content: string, prefix: string, mark: string): RecordBody {
-  const visible = outsideCode(content)
+  const { visible } = outsideCode(content)
   const length = prefix.length + Number.parseInt(mark, 10)
   let last: RegExpExecArray | undefined
   for (const match of content.matchAll(END)) {
@@ -218,7 +219,7 @@ function marked(content: string, prefix: string, mark: string): RecordBody {
 }
 
 function readContent(content: string, id = ''): RecordBody {
-  const visible = outsideCode(content)
+  const { visible } = outsideCode(content)
   const start = BEGIN.exec(visible)
   if (!start) {
     const end = visible.search(END)
@@ -278,9 +279,12 @@ export function bodyText({
 }: RecordBody): string {
   const below = rest || (alsoLocal ? '' : EMPTY_REST)
   const plain = joined(description, below)
-  const read = mark === undefined ? readContent(plain, id) : undefined
+  // Auch eine erst später lokal ergänzte Codezeile kann einen offenen Block der Beschreibung schließen.
+  // Deshalb bekommt er die Grenze schon beim ersten Schreiben, solange die eigenen Abschnitte noch erkennbar sind.
+  const layout = recordLayout(description)
+  const read = mark === undefined && !layout.open ? readContent(plain, id) : undefined
   if (read && !read.mark && read.description === description && read.rest === below) return plain
-  const tail = ambiguous(description)
+  const tail = description.slice(layout.own)
   const prefix = description.slice(0, description.length - tail.length)
   const sum = mark ?? checksum(tail)
   const begin = `<!-- minimap: Beschreibung ${checksum(id)} ${checksum(prefix)} ${sum} -->`
