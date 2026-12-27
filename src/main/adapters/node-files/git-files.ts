@@ -5,7 +5,7 @@ import { bareHead } from './bare-head'
  */
 import { constants } from 'node:fs'
 import { copyFile, rmdir, lstat, mkdir, readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { absolutePath, childEntry, ROOT_ENTRY } from '../../../shared/brands'
 import { environmentFiles } from './text-files'
 import { containsPath, isRelativeInside } from '../../../shared/path-containment'
@@ -13,11 +13,13 @@ import type { FileCopy, FileStart, GitFiles, PlainCopy, PreparationFiles, Worktr
 import { pathPlatform } from '../platform'
 import { decodeText } from '../../../shared/text-shape'
 import { reviewPath } from '../../../shared/git/review-diff'
+import { entryNamesAllowed } from '../../../shared/workflow/paths'
 import { acquireIndex } from './commit-index'
 import { openDoor, type Door } from './door'
 import { guardedGitFiles } from './guarded-git-files'
 import { readBytesAt, readTextAt, type ReadResult } from './read'
 import { textSeenAt } from './seen-places'
+import { codeOf } from './write'
 import type { ClosedAt } from '../../ports/data-folder'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
@@ -116,6 +118,42 @@ async function startSeen(door: Door, target: string, maxBytes: number): Promise<
   }
 }
 
+async function directoryId(entry: string): Promise<string | undefined> {
+  try {
+    const info = await lstat(entry, { bigint: true })
+    if (!info.isDirectory() || info.isSymbolicLink()) return undefined
+    return [info.dev, info.ino, info.birthtimeNs].join(':')
+  } catch {
+    return undefined
+  }
+}
+
+/** Der letzte Eintrag fehlt unter einem kanonischen Elternordner, dessen Identität gleich blieb. */
+async function absentEntry(entry: string): Promise<boolean> {
+  const path = pathPlatform === 'win32' ? entry.replaceAll('/', '\\') : entry
+  const parent = dirname(path)
+  if (
+    parent === path ||
+    !isAbsolute(path) ||
+    resolve(path) !== path ||
+    !entryNamesAllowed(basename(path), pathPlatform)
+  )
+    return false
+  try {
+    if ((await realpath(parent)) !== parent) return false
+    const before = await directoryId(parent)
+    if (!before) return false
+    // `realpath` allein meldet ENOENT auch für eine kaputte Verknüpfung am letzten Eintrag.
+    const absent = await lstat(path).then(
+      () => false,
+      (error: unknown) => codeOf(error) === 'ENOENT'
+    )
+    return absent && (await realpath(parent)) === parent && (await directoryId(parent)) === before
+  } catch {
+    return false
+  }
+}
+
 type NodeGitFiles = GitFiles & WorktreeFiles & PreparationFiles
 
 export const nodeGitFiles: NodeGitFiles = {
@@ -168,15 +206,7 @@ export const nodeGitFiles: NodeGitFiles = {
       return undefined
     }
   },
-  async directoryId(entry) {
-    try {
-      const info = await lstat(entry, { bigint: true })
-      if (!info.isDirectory() || info.isSymbolicLink()) return undefined
-      return [info.dev, info.ino, info.birthtimeNs].join(':')
-    } catch {
-      return undefined
-    }
-  },
+  directoryId,
   readTextLimited(file, maxBytes) {
     return readTextAt(absolutePath(file), maxBytes)
   },
@@ -192,10 +222,11 @@ export const nodeGitFiles: NodeGitFiles = {
   async readReviewFile(root, relative, maxBytes) {
     return reviewFile(openDoor, root, relative, maxBytes)
   },
-  async realPath(entry) {
+  async realPath(entry, options) {
     try {
       return await realpath(entry)
-    } catch {
+    } catch (error) {
+      if (options && codeOf(error) === 'ENOENT' && (await absentEntry(entry))) options.onAbsent()
       return undefined
     }
   },
@@ -250,6 +281,8 @@ function guardedFiles(closed: ClosedAt): NodeGitFiles {
   return {
     ...nodeGitFiles,
     ...guarded,
+    // Der geschützte Adapter gibt keine neuen Hinweise über fehlende Namen.
+    realPath: (entry) => nodeGitFiles.realPath(entry),
     readReviewFile: (...args) => reviewFile(door, ...args),
     async readTextInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
