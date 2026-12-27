@@ -20,7 +20,8 @@
  *   entscheidet der Speicher der Läufe in einem Zug.
  * - Nach der Frist der Frage wartet keiner mehr (workflow-board/96, E333, E334): Eine Freigabe gilt dann nur noch für den
  *   Lauf, der sie schon genutzt hat (`released`) oder schon wartete, als sie kam (`waitingSince`, E357); jeder andere endet in
- *   `refused` mit `expired`. Kennt der Speicher der Fragen sie nicht mehr, zählt die Frist, die der Lauf sich merkte (`dueAt`).
+ *   `refused` mit `expired`. Kennt der Speicher der Fragen sie nicht mehr, zählt die Frist, die der Lauf sich merkte (`dueAt`),
+ *   ohne Frist endet er nach `RETENTION_MS` als `closed`: Beantworten kann sie niemand mehr.
  *   Davor meldet der Takt, worauf Läufe mit verbrauchter Freigabe warten, und der Mensch
  *   kann sie am Fenster „Noch einmal freigeben“.
  *
@@ -36,6 +37,7 @@ import type {
   AutopilotDecisionRuns
 } from '../ports/autopilot-decisions'
 import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
+import { RETENTION_MS } from '../ports/interaction-store'
 import type { Disposable } from '../ports/disposable'
 import type { WorkflowDecisions } from '../ports/workflow-decisions'
 import {
@@ -130,9 +132,18 @@ export function createAutopilotDecisions(deps: Dependencies) {
     }
   }
 
-  /** Vergaß der Speicher die Frage, nachdem ihre Frist um war? Eine neue Antwort kommt dann nicht mehr. */
-  const isOver = (verdict: DecisionVerdict, { dueAt }: AutopilotDecisionRun) =>
-    verdict.kind === 'open' && verdict.cause === 'gone' && dueAt !== undefined && now() >= dueAt
+  /**
+   * Warum nach einer vergessenen Frage keine Antwort mehr kommt: Ihre Frist ist um, oder sie hatte keine und wartet schon
+   * länger, als der Speicher eine erledigte behält. Sonst `undefined`.
+   */
+  function overCause(verdict: DecisionVerdict, { dueAt, waitingSince }: AutopilotDecisionRun) {
+    if (verdict.kind !== 'open' || verdict.cause !== 'gone') return undefined
+    if (dueAt !== undefined) return now() >= dueAt ? 'expired' : undefined
+    return waitingSince !== undefined && now() - waitingSince > RETENTION_MS ? 'closed' : undefined
+  }
+
+  /** Was für diesen Lauf keine Freigabe (mehr) ist: vor dem Warten verbraucht oder von einem anderen genutzt. */
+  const usedUp = ({ spent = [], taken = [] }: AutopilotDecisionRun) => [...spent, ...taken]
 
   /** Wie die Entscheidung steht; `undefined` ohne Port der Interaktionsseiten. */
   const readVerdict = async (root: AbsolutePath, { interactionId, release }: AutopilotDecisionRun) =>
@@ -145,10 +156,10 @@ export function createAutopilotDecisions(deps: Dependencies) {
   async function verdictOf(root: AbsolutePath, run: AutopilotDecisionRun): Promise<RunVerdict | undefined> {
     const verdict = await readVerdict(root, run)
     if (!verdict) return undefined
-    if (!isLapsed(verdict) && !isOver(verdict, run)) return unspent(verdict, run.spent ?? [])
-    if (!run.released && verdict.kind === 'released' && cameWhileWaiting(verdict, run.waitingSince, run.spent ?? []))
-      return verdict
-    return run.released ? { kind: 'released', ...run.released } : { kind: 'refused', cause: 'expired' }
+    const over = overCause(verdict, run)
+    if (!isLapsed(verdict) && !over) return unspent(verdict, usedUp(run))
+    if (verdict.kind === 'released' && cameWhileWaiting(verdict, run.waitingSince, usedUp(run))) return verdict
+    return run.released ? { kind: 'released', ...run.released } : { kind: 'refused', cause: over ?? 'expired' }
   }
 
   const refuse = (root: AbsolutePath, run: AutopilotDecisionRun, cause: string) =>
@@ -168,8 +179,9 @@ export function createAutopilotDecisions(deps: Dependencies) {
   async function holdWhenFree(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     const verdict = await readVerdict(root, run)
     if (!verdict || !live()) return
-    if (isOver(verdict, run) && !run.released) return void (await refuse(root, run, 'expired'))
-    if (verdict.kind === 'open' && (verdict.cause === 'missing' || verdict.cause === 'gone')) return
+    const over = overCause(verdict, run)
+    if (over && !run.released) return void (await refuse(root, run, over))
+    if (!over && verdict.kind === 'open' && (verdict.cause === 'missing' || verdict.cause === 'gone')) return
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
     hold.seen(run, observed)
@@ -228,7 +240,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
   /**
    * Der Agent bekam ein Ereignis selbst, im offenen `wait_for_response`: Ist die Entscheidung damit gefallen, endet
    * ein noch nicht angehaltener Lauf als `delivered`, ohne Anhalten und ohne zweite Fortsetzung. Die Freigabe bleibt
-   * vermerkt und gilt für spätere Läufe als verbraucht. Die Frist ändert daran nichts: Der Agent hat die Antwort schon.
+   * vermerkt und gilt für spätere Läufe als verbraucht. Weder die Frist noch ein anderer Lauf, der sie nutzte, ändert etwas: Der Agent hat die Antwort schon.
    */
   async function answered(root: AbsolutePath, sessionId: AutopilotDecisionRun['sessionId'], interactionId: string) {
     const mine = (await runs.list(root)).filter(
@@ -249,7 +261,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
     const waiting = (await runs.list(root)).filter((run) => run.phase === 'waiting' || standing.has(runKey(run)))
     report(
       root,
-      waiting.flatMap(({ interactionId, spent = [] }) => spent.map((eventId) => ({ interactionId, eventId })))
+      waiting.flatMap((run) => usedUp(run).map((eventId) => ({ interactionId: run.interactionId, eventId })))
     )
   }
 
@@ -259,7 +271,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
     if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed)))
       return void (await runs.update(root, listed, { phase: 'uncertain' }))
     if (!OPEN_PHASES.includes(listed.phase)) return
-    if (listed.spent) awaiting.add(root)
+    if (listed.spent || listed.taken) awaiting.add(root)
     // Der Stand zählt erst mit der Leihe: Ein anderes Fenster kann den Lauf inzwischen geändert haben.
     const step = async (next: typeof advance) => {
       const current = (await runs.list(root)).find((run) => sameRun(run, listed))

@@ -39,11 +39,13 @@ export interface AutopilotDecisionRun {
   waitingSince?: number | undefined
   /** Die Frist der Frage beim Anmelden, in ms: Vergisst der Speicher der Fragen sie, endet das Warten trotzdem. */
   dueAt?: number | undefined
-  /**
-   * Ergebnisse, die nicht (mehr) freigeben: die beim Beginn des Wartens schon geltende Freigabe, frühere Runden, und was
-   * inzwischen ein anderer Lauf genutzt hat (E358).
-   */
+  /** Ergebnisse, die nicht (mehr) freigeben: die beim Beginn des Wartens schon geltende Freigabe, frühere Runden. */
   spent?: readonly string[] | undefined
+  /**
+   * Freigaben, die ein anderer Lauf nutzte, während dieser wartete (E358). Sie setzen ihn nicht fort; bekommt sein Agent sie
+   * aber selbst, hat er seine Antwort.
+   */
+  taken?: readonly string[] | undefined
   /**
    * Die Freigabe, die der Lauf genutzt hat: vor dem Prozessstart gespeichert, und sie bleibt seine, wenn sicher nichts
    * startete und er es noch einmal versucht, auch nach der Frist der Frage (workflow-board/96).
@@ -80,8 +82,8 @@ export interface AutopilotDecisionRuns {
   list(root: AbsolutePath): Promise<readonly AutopilotDecisionRun[]>
   /**
    * Atomar nur, wenn der gespeicherte Lauf noch genau `expected` ist. Eine Freigabe gilt nur für einen Lauf (E358): Nutzt sie
-   * dieser, steht sie im selben Zug bei jedem anderen offenen Lauf derselben Interaktion als verbraucht. Nutzte sie schon ein
-   * anderer, beginnt kein Fortsetzen: `false`, und sie steht dann hier als verbraucht.
+   * dieser, steht sie im selben Zug bei jedem anderen wartenden Lauf derselben Interaktion unter `taken`. Nutzte sie schon ein
+   * anderer, beginnt kein Fortsetzen: `false`, und sie steht dann hier unter `taken`.
    */
   update(root: AbsolutePath, expected: AutopilotDecisionRun, change: Change): Promise<boolean>
   /**
