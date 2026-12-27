@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { GitWorktrees, PrepareAgain } from '@src/main/ports/git-worktrees'
-import { chatWorktrees } from '@src/main/remote-control'
+import { chatWorktrees } from '@src/main/device-sessions'
 import type { WorktreeForm } from '@src/shared/new-session'
 import { fakePage } from '@tests/fakes/connection'
 import { dependencies, folder, pageId, releaseNewSessionsOf } from '@tests/unit/main/sessions/new-session-fakes'

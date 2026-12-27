@@ -11,7 +11,7 @@ import { providerId, type NativeProfile } from '../../shared/sessions/native-val
 import { permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import type { InstanceId } from '../../shared/sessions/provider-target'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
-import type { NativeSessions } from '../sessions'
+import { ownerOptions, type NativeSessions } from '../sessions'
 import type { PromptRequest } from '../workflows'
 
 type Conversation = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -120,7 +120,7 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     return result
   }
 
-  /** Eine bestehende Session arbeitet mit den Rechten ihres letzten Laufs weiter; der Workflow vergibt keine neuen. */
+  /** Eine bestehende Session arbeitet mit den Rechten des Besitzers weiter; der Workflow vergibt keine neuen. */
   async function reuse(
     item: Conversation,
     request: PromptRequest,
@@ -130,12 +130,11 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
   ): Promise<Outcome> {
     if (request.reuse?.level !== 'full' || request.readOnly || item.running()) return failed
     const session = shown(item)
-    const last = item.snapshot.lastRun?.config
-    if (!last || !(await confirm(session)) || !(await request.stillAllowed())) return failed
+    const options = ownerOptions(item.entry)
+    if (!options || !(await confirm(session)) || !(await request.stillAllowed())) return failed
     if (item.running() || JSON.stringify(shown(item)) !== JSON.stringify(session)) return failed
     if (item.snapshot.phase === 'ended' && 'reason' in (await item.resume())) return failed
-    const { model, effort, profile, shell } = last
-    return send(item, request, prompt, { model, effort, profile, ...(shell && { shell }) }, alive)
+    return send(item, request, prompt, options, alive)
   }
   return { find, start, reuse }
 }

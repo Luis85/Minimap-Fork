@@ -1,7 +1,8 @@
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { remoteShares, type RemoteSources } from '../../remote-control'
+import { remoteShares } from '../../remote-control'
+import { shareSources, type RemoteSources } from '../../device-sessions'
 import { verifyPreview } from '../../sessions'
 import type { DeviceAdminOf } from './paired-devices'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
@@ -51,7 +52,7 @@ export function routeNative(
   const gate = gates.length > 0 ? chainGates(gates) : undefined
   const reads = remote?.operations && nativePreflight(remote.operations)
   const commands = remote?.operations && nativeCommands(remote.operations)
-  const shares = remoteShares(remote?.host, sessions, remote, gate)
+  const shares = remoteShares(remote && shareSources(sessions, remote, gate))
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)

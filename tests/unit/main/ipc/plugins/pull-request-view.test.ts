@@ -93,7 +93,7 @@ it('liest die offenen Pull Requests vom Rechner, ohne GitHub zu fragen', async (
 
 it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', async () => {
   const { view, remote } = setup()
-  const read = await view()!.read({ root, id: 'pr-csv' })
+  const read = await view()!.read({ signal: new AbortController().signal, root, id: 'pr-csv' })
   expect(read).toMatchObject({
     value: {
       glance: { id: 'pr-csv' },
@@ -105,7 +105,7 @@ it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', 
     }
   })
   expect(remote.inspect).toHaveBeenCalledOnce()
-  expect(await view()!.read({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
+  expect(await view()!.read({ signal: new AbortController().signal, root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
 it('teilt den laufenden Netzabruf für gleichzeitige Geräteansichten desselben Pull Requests', async () => {
@@ -117,7 +117,9 @@ it('teilt den laufenden Netzabruf für gleichzeitige Geräteansichten desselben 
     await release.promise
     return { reason: 'offline' }
   })
-  const requests = Array.from({ length: 12 }, () => view()!.read({ root, id: 'pr-csv' }))
+  const requests = Array.from({ length: 12 }, () =>
+    view()!.read({ signal: new AbortController().signal, root, id: 'pr-csv' })
+  )
   await started.promise
   // Die übrigen Leser dürfen bis zum Netzabruf aufschließen.
   await setImmediate()
@@ -125,6 +127,29 @@ it('teilt den laufenden Netzabruf für gleichzeitige Geräteansichten desselben 
   for (const result of await Promise.all(requests))
     expect(result).toMatchObject({ value: { glance: { id: 'pr-csv' }, view: { problem: 'offline' } } })
   expect(remote.inspect).toHaveBeenCalledOnce()
+})
+
+it('bricht den Plattformabruf mit der Geräteansicht ab', async () => {
+  const { view, remote } = setup()
+  const device = new AbortController()
+  const started = deferred<void>()
+  const release = deferred<void>()
+  remote.inspect.mockImplementation(async () => {
+    started.resolve()
+    await release.promise
+    return { reason: 'offline' }
+  })
+  const answer = view()!.read({ root, id: 'pr-csv', signal: device.signal })
+  try {
+    await started.promise
+    const platform = remote.inspect.mock.calls[0]![2]!
+    expect(platform.aborted).toBe(false)
+    device.abort()
+    expect(await answer).toEqual({ reason: 'unavailable' })
+    expect(platform.aborted).toBe(true)
+  } finally {
+    release.resolve()
+  }
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {
