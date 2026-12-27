@@ -2,7 +2,7 @@
 import { archiveBranches } from './data'
 import { firstChat, firstPull, revision, startProject } from './first-project'
 import type { ViewId } from './map'
-import { chatOf, chooseProject, counts, here, jump, pullOf, reset, resumeReply, s } from './store'
+import { addressIdea, chatOf, chooseProject, counts, here, ideaAnswer, jump, pullOf, reset, resumeReply, s } from './store'
 
 function step(
   view: ViewId | 'R0' | 'R7',
@@ -27,7 +27,23 @@ export function discountDecision() {
 const followUp = () => (s.createdPull && pullOf(s.createdPull)?.parent === 'p42' ? s.createdPull : undefined)
 // Prüfe die Zusammenhänge der neu entstandenen Objekte. Beispielnamen sind keine Passwörter.
 const newChat = () => currentChat()?.id.startsWith('chat-neu-') && !currentChat()?.idea
-const concept = () => s.chats.find((chat) => chat.id.startsWith('idee-neu-') && chat.idea)
+// Die Prüfhilfe merkt sich die erste gelungene Verbindung. Ein weiterer Entwurf darf den Prüfgegenstand nicht wechseln.
+let conceptId: string | undefined
+const concept = () => chatOf(conceptId)
+function combined() {
+  const chat = currentChat()
+  if (!at('C3') || !chat?.request || !addressIdea(chat)) return false
+  conceptId = chat.id
+  return true
+}
+export function otherConcept(step: number) {
+  const chat = currentChat()
+  if (step === 0 && chat?.id.startsWith('idee-neu-') && !addressIdea(chat))
+    return 'Für diesen Weg gehören „Lieferadresse prüfen“ und „Ton der Fehlermeldungen“ zusammen.'
+  const answer = ideaAnswer(concept())
+  if (step === 1 && answer && answer !== 'Adresse prüfen')
+    return 'Du hast einen anderen Schwerpunkt gewählt. Für diesen Weg beginnt die Arbeit mit der Adresse.'
+}
 const ideaPull = () => (s.createdPull && concept()?.pull === s.createdPull ? pullOf(s.createdPull) : undefined)
 const checkout = () => s.epics.find((item) => item.id.startsWith('epic-neu-') && item.title.trim())
 const delivery = () => {
@@ -455,7 +471,7 @@ export const flows: Flow[] = [
         'Erstelle aus den beiden ausgewählten Gesprächen eine Idee.',
         'Prüfe die Auswahl und tippe auf „2 zusammenführen“.',
         'Ein eigener Chat fragt, womit die Arbeit beginnen soll.',
-        () => !!concept() && at('C3', concept()?.id) && !!currentChat()?.request
+        combined
       ),
       step(
         'C3',
@@ -463,11 +479,7 @@ export const flows: Flow[] = [
         'Beginne mit der Prüfung der Adresse.',
         'Antworte „Adresse prüfen“.',
         'Der Entwurf ist erreichbar. Die Frage ist erledigt.',
-        () =>
-          !!concept() &&
-          at('C3', concept()?.id) &&
-          !currentChat()?.request &&
-          currentChat()?.messages.some((item) => item.response === 'question')
+        () => at('C3', conceptId) && ideaAnswer(concept()) === 'Adresse prüfen'
       ),
       step(
         'C3',
@@ -519,6 +531,7 @@ export const flows: Flow[] = [
       )
     ],
     start: () => {
+      conceptId = undefined
       s.mapFocus = 'adresse'
       s.mapPick = ['adresse', 'ton']
       jump('C2')

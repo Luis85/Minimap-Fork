@@ -1,7 +1,7 @@
 /** Prüfhilfe außerhalb der Handy-App. Die Simulation kann ein Ziel erreichen, ein Urteil gibt nur der Mensch ab. */
 import * as v from 'valibot'
 import { computed, ref, watch, watchEffect } from 'vue'
-import { begin, discountDecision, flows, type Flow } from './flows'
+import { begin, discountDecision, flows, otherConcept, type Flow } from './flows'
 import { chatOf, s } from './store'
 
 export const active = ref<Flow>()
@@ -26,6 +26,10 @@ export const recovery = computed(() => {
       label: 'Freigabe erneut ausprobieren',
       kind: 'restart'
     }
+  if (id === 'UC5') {
+    const message = otherConcept(position.value)
+    if (message) return { message, label: 'Auswahl erneut ausprobieren', kind: 'restart' }
+  }
   if (id === 'UC9' && discountDecision()?.reach === 'local')
     return {
       message: 'Du hast die Entscheidung lokal gesendet. Eine spätere Nachricht teilt sie nicht nachträglich.',

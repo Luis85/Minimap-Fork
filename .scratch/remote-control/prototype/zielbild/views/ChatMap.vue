@@ -11,6 +11,7 @@ import StateWord from '../parts/StateWord.vue'
 import { firstChat, revision as studio } from '../first-project'
 import { chatWord, pullWord } from '../parts/words'
 import {
+  addressIdea,
   canReadChat,
   chatOf,
   chatOfPull,
@@ -250,7 +251,7 @@ function merge() {
     id,
     project: picked[0]!.project,
     title: `Konzept: ${picked[0]!.title}`,
-    gist: `Aus ${picked.length} Gesprächen zusammengeführt`,
+    gist: picked.length === 1 ? picked[0]!.gist : `Aus ${picked.length} Gesprächen zusammengeführt`,
     status: 'running',
     provider: 'Claude',
     age: 'gerade eben',
@@ -259,7 +260,15 @@ function merge() {
     idea: true,
     parent: picked[0]!.id,
     references: picked.slice(1).map((one) => one.id),
-    messages: [{ from: 'me', text: `Führe zusammen: ${picked.map(({ title }) => title).join(', ')}` }]
+    messages: [
+      {
+        from: 'me',
+        text:
+          picked.length === 1
+            ? 'Erstelle ein Konzept aus „' + picked[0]!.title + '“.'
+            : `Führe zusammen: ${picked.map(({ title }) => title).join(', ')}`
+      }
+    ]
   })
   s.mapFocus = id
   go('C3', id)
@@ -270,10 +279,7 @@ function merge() {
     chat.request = {
       kind: 'question',
       text: 'Womit fangen wir an?',
-      options:
-        picked[0]?.id === 'adresse' && picked.some((one) => one.id === 'ton')
-          ? ['Adresse prüfen', 'Meldungen schreiben']
-          : ['Ziel klären', 'Prüfung planen']
+      options: addressIdea(chat) ? ['Adresse prüfen', 'Meldungen schreiben'] : ['Ziel klären', 'Prüfung planen']
     }
   })
 }

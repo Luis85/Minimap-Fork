@@ -338,12 +338,17 @@ export function referencesFor(stations: (Chat | Pull)[]): Chat[] {
 }
 
 /** Nur das ausgewählte Beispiel zur Lieferadresse besitzt bereits fachlich ausgearbeitete Tickets. */
+export const addressIdea = (chat: Chat) =>
+  chat.idea && chat.parent === 'adresse' && chat.references?.length === 1 && chat.references[0] === 'ton'
+
+export const ideaAnswer = (chat?: Chat) => chat?.messages.findLast((one) => one.response === 'question')?.text
+
 export function ideaFor(chat: Chat) {
-  const answer = chat.messages.findLast((one) => one.response === 'question')?.text
-  const address = chat.parent === 'adresse' && chat.references?.includes('ton')
+  const answer = ideaAnswer(chat)
+  const address = addressIdea(chat)
   return {
     result: address ? 'Kunden merken eine falsche Hausnummer, bevor sie bezahlen.' : chat.gist,
-    decision: address ? 'Die Prüfung nennt immer den Grund und den nächsten Schritt.' : answer || 'Noch keine Entscheidung',
+    decision: answer || 'Noch keine Entscheidung',
     tickets: address
       ? ['Postleitzahl und Straße vergleichen', 'Meldung an der Kasse zeigen']
       : ['Ziel für „' + chat.title + '“ klären', 'Vereinbartes Ergebnis prüfen']

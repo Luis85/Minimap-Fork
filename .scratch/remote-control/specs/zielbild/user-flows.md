@@ -379,6 +379,8 @@ flowchart TD
 
 **Gegenprobe.** Vor der Übergabe die Verbindung trennen. Die Arbeit kann erst beginnen, wenn die Verbindung wieder steht.
 
+**Anderer Weg.** Ein einzelner Chat reicht für ein eigenes Konzept. Zum Prüfen dieser Zusammenführung braucht es zuerst „Lieferadresse prüfen“ und danach „Ton der Fehlermeldungen“. Bei einer anderen Wahl bleibt die tatsächliche Entscheidung im Entwurf stehen. Die Prüfhilfe bietet einen neuen Versuch an.
+
 [Öffentliches Ziel und Übergabe im Review · F6, F7, F20](review.md#planung-und-pull-requests)
 
 </details>
