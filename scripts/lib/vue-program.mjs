@@ -35,6 +35,16 @@ function withoutVueSyntax(host) {
 }
 
 /**
+ * Jede nur als Text gelesene `.vue` muss übersetzt im Programm stehen.
+ * @param {ts.Program} program
+ * @param {WeakSet<ts.SourceFile>} light
+ */
+function assertTranslated(program, light) {
+  const untranslated = program.getSourceFiles().find((file) => light.has(file))
+  if (untranslated) throw new Error(`Vue hat ${untranslated.fileName} nicht übersetzt, sie bliebe ungeprüft.`)
+}
+
+/**
  * Die Anbindung für das Projekt `project` (Pfad seiner tsconfig).
  * @param {string} project
  */
@@ -88,8 +98,7 @@ export function vueSupport(project) {
         host: { ...host, getSourceFile },
         configFileParsingDiagnostics
       })
-      const untranslated = program.getSourceFiles().find((file) => light.has(file))
-      if (untranslated) throw new Error(`Vue hat ${untranslated.fileName} nicht übersetzt, sie bliebe ungeprüft.`)
+      assertTranslated(program, light)
       return ts.createSemanticDiagnosticsBuilderProgram(program, host, oldProgram, configFileParsingDiagnostics)
     }
   }

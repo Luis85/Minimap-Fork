@@ -4,6 +4,12 @@ import { expect, it, vi } from 'vitest'
 import { help, probe } from './test-protocol'
 import { sealedReview } from '@src/main/adapters/claude-native/sealed-review'
 import type { Print } from '@src/main/adapters/claude-native/access'
+import { absolutePath } from '@src/shared/brands'
+import { createSessionRegister, isolatedAssistants } from '@src/main/sessions'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { sid } from '@tests/fakes/session-id'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 // Aufräumen nach der werkzeuglosen Review (verified-delivery/09): ein Rest im Ordner verwirft das Ergebnis nicht.
@@ -33,7 +39,7 @@ const auth = {
   subscriptionType: 'pro'
 }
 
-function review(turn: Print) {
+function adapter(turn: Print) {
   const print = vi.fn<Print>(async (args, options, stdout) => {
     if (probe(args, stdout, '2.1.346', help + ' --no-session-persistence')) return { exitCode: 0, stderr: '' }
     if (args.includes('auth')) {
@@ -42,15 +48,21 @@ function review(turn: Print) {
     }
     return turn(args, options, stdout)
   })
-  const execute = sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
-  return () =>
-    execute({
-      sessionId: sessionId as never,
-      model: 'sonnet',
-      prompt: 'Prüfen',
-      allowed: () => true,
-      signal: new AbortController().signal
-    })
+  return sealedReview(cliCallsOver(print), async () => true, new AbortController().signal)
+}
+
+function request() {
+  return {
+    sessionId: sid(sessionId),
+    model: 'sonnet',
+    prompt: 'Prüfen',
+    allowed: () => true,
+    signal: new AbortController().signal
+  }
+}
+
+function review(turn: Print) {
+  return () => adapter(turn)(request())
 }
 
 const answer: Print = async (_args, options, stdout) => {
@@ -72,4 +84,49 @@ it('liefert das Ergebnis auch, wenn der Ordner gesperrt bleibt', async () => {
   } finally {
     fs.fail = false
   }
+})
+
+async function evaluate(turn: Print) {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const book = createSessionRegister(file, { error: vi.fn() })
+  const review = adapter(turn)
+  const assistant = isolatedAssistants(book, () => ({ review }))('claude')!
+  const reply = await assistant.run(absolutePath('/project'), request(), (body) => ({ body }))
+  book.shutdown()
+  const row = book.get(sid(sessionId))!
+  const evaluations = book.evaluations(row)
+  book.dispose()
+  return { reply, evaluations }
+}
+
+it('übernimmt aus der isolierten Prüfung nur bestätigte Zahlen, einschließlich echter Nullen', async () => {
+  const { reply, evaluations } = await evaluate(async (_args, options, stdout) => {
+    await options.beforeInput?.(1, Promise.resolve())
+    stdout(line(init) + line({ ...result, usage: { input_tokens: 17, output_tokens: 0 }, total_cost_usd: 0 }))
+    return { exitCode: 0, stderr: '' }
+  })
+  expect(reply).toEqual({ body: 'Antwort' })
+  expect(evaluations).toMatchObject([{ result: 'completed', inputTokens: 17, outputTokens: 0, costUSD: 0, limits: [] }])
+  expect(JSON.stringify(evaluations)).not.toContain('Antwort')
+})
+
+it('erhält Kosten auch ohne Tokenangaben', async () => {
+  const { evaluations } = await evaluate(async (_args, options, stdout) => {
+    await options.beforeInput?.(1, Promise.resolve())
+    stdout(line(init) + line({ ...result, total_cost_usd: 0.125 }))
+    return { exitCode: 0, stderr: '' }
+  })
+  expect(evaluations).toMatchObject([{ inputTokens: null, outputTokens: null, costUSD: 0.125 }])
+})
+
+it('meldet das Zeitlimit und übernimmt keine unbestätigten Messwerte', async () => {
+  const { reply, evaluations } = await evaluate(async (_args, options, stdout) => {
+    await options.beforeInput?.(1, Promise.resolve())
+    stdout(line(init) + line({ ...result, usage: { input_tokens: 17, output_tokens: 3 }, total_cost_usd: 5 }))
+    return { reason: 'timeout' }
+  })
+  expect(reply).toBeUndefined()
+  expect(evaluations).toMatchObject([
+    { result: 'failed', inputTokens: null, outputTokens: null, costUSD: null, limits: ['time'] }
+  ])
 })

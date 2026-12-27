@@ -1,7 +1,7 @@
 /** Eine isolierte Anfrage hat genau einen Turn. Der Anbieter erhält weder Projektordner noch Werkzeuge. */
 import type { AbsolutePath } from '../../shared/brands'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
-import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply, ReviewMeasurement } from '../ports/native-agent-provider'
 import type { IsolatedAssistants } from '../ports/isolated-assistant'
 import type { SessionRegister } from './session-register'
 import { isHarnessRefusal } from '../../shared/harness/refusals'
@@ -24,6 +24,7 @@ async function isolatedRun<T extends object>(
   if ('reason' in plan) return plan
   const window = turnWindow(input.signal, plan.timeMs)
   const finish = singleRun(book, source, provider.id, root, input.sessionId)
+  let usage: ReviewMeasurement | undefined
   let reason: SessionEndReason = 'failed'
   function denied() {
     reason = 'stopped'
@@ -32,7 +33,14 @@ async function isolatedRun<T extends object>(
   try {
     // Ein Beobachter des Registers kann die Prüfung schon beim Start abbrechen.
     if (!input.allowed()) return denied()
-    const reply = await provider.review({ ...input, signal: window.signal, prompt: plan.prompt })
+    const reply = await provider.review({
+      ...input,
+      signal: window.signal,
+      prompt: plan.prompt,
+      measured(value) {
+        usage = value
+      }
+    })
     if (window.expired()) return { reason: 'time-limit' }
     if (!input.allowed()) return denied()
     if ('reason' in reply) {
@@ -46,7 +54,12 @@ async function isolatedRun<T extends object>(
     return { value }
   } finally {
     window.dispose()
-    finish(input.signal.aborted ? 'stopped' : reason, undefined, window.expired() ? 'time' : undefined, plan.interventions)
+    finish(
+      input.signal.aborted ? 'stopped' : reason,
+      usage,
+      window.expired() || usage?.timedOut ? 'time' : undefined,
+      plan.interventions
+    )
   }
 }
 

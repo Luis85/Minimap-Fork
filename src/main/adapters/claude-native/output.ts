@@ -1,3 +1,4 @@
+import type { ReviewMeasurement } from '../../ports/native-agent-provider'
 import { claudeLimit } from '../provider-quota'
 import { createMeter } from './meter'
 import * as v from 'valibot'
@@ -134,7 +135,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       if (line.trim()) parse(line)
     }
   }
-  function end(result: NativePrintResult): Outcome {
+  function end(result: NativePrintResult, measured?: (value: ReviewMeasurement) => void): Outcome {
     if (actions.blocked() && 'reason' in result && result.reason === 'canceled') {
       return { kind: 'failed', reason: 'permission-required', reusable: true }
     }
@@ -142,6 +143,12 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if ('reason' in result) return stopped(result.reason)
     if (pending) read('\n')
     if (invalid || !finalResult) return lost
+    // Nur ein bestätigtes Protokoll auswerten. Kein OutputHooks-Objekt für isolierte Prozesse freischalten.
+    const { usage, total_cost_usd } = finalResult
+    measured?.({
+      ...(usage && { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens }),
+      ...(total_cost_usd !== undefined && { costUSD: total_cost_usd })
+    })
     return confirmed(finalResult, result.exitCode)
   }
   /** Ohne Ausgabe beendet; ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts, nach einer Änderung wiederholbar. */

@@ -27,7 +27,8 @@ import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
 function setup(hidden = new Set<ReturnType<typeof sid>>()) {
   const { appData } = memoryAppData()
-  const register = createSessionRegister(storedFile(appData, APP_FILES.sessionRegister), { error: vi.fn() })
+  const file = storedFile(appData, APP_FILES.sessionRegister)
+  const register = createSessionRegister(file, { error: vi.fn() })
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
   const readHidden = vi.fn(async () => hidden)
   const gate = createAgentApiGate({
@@ -49,7 +50,7 @@ function setup(hidden = new Set<ReturnType<typeof sid>>()) {
       holder: 'core',
       origin
     })
-  return { register, history, gate, call, start, readHidden }
+  return { register, history, gate, call, start, readHidden, file }
 }
 
 it('grenzt Liste, Kennung und Verlauf auf den Ordner ein und blättert nach dem Filter', async () => {
@@ -338,4 +339,16 @@ it('liest nur die Auswertungen der eigenen Umgebung, ohne Chattext und ohne unbe
   expect(await read()).toMatchObject({ value: { runs: [item], more: false } })
   expect(await call('sessions.evaluations', { session: other.id })).toMatchObject({ reason: 'not-found' })
   expect(history).not.toHaveBeenCalled()
+})
+
+it('unterscheidet ein unlesbares oder neueres Journal von einer leeren Auswertung', async () => {
+  const { start, file, call } = setup()
+  const session = start('here').id
+  const read = () => call('sessions.evaluations', { session })
+  const access = vi.spyOn(file, 'read')
+  access.mockReturnValueOnce({ ok: false, reason: 'io' })
+  expect(await read()).toMatchObject({ reason: 'unavailable' })
+  access.mockReturnValueOnce({ ok: true, value: { format: 99 } })
+  expect(await read()).toMatchObject({ reason: 'unavailable' })
+  expect(await read()).toMatchObject({ value: { runs: [], more: false } })
 })

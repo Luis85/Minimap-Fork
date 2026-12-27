@@ -109,5 +109,5 @@ export const sessionsEvaluations = defineOperation({
   output: v.strictObject({ runs: v.array(evaluation), more: v.boolean() }),
   reasons,
   description:
-    'Read the most recent run evaluations of a session in your environment, oldest first. Unknown measurements are null. No prompt or output. not-found: unknown session. unavailable: no register.'
+    'Read the most recent run evaluations of a session in your environment, oldest first. Unknown measurements are null. No prompt or output. not-found: unknown session. unavailable: register missing or unreadable.'
 })
