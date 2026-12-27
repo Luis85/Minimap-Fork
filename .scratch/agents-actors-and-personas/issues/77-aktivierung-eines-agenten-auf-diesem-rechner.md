@@ -30,3 +30,11 @@ Kein Clickdummy (E63). Mit Schritt 7 wird die Ablage eine Einstellung mit dem Me
   - Prüfung: review · Live-Prüfung in beiden Sprachen · manual
 
 ## Comments
+
+### 27.12.2026 · Aktivierung auf diesem Rechner
+
+- Der Nutzer prüft Profil, Baum, Werkzeugnamen und Stufe im Fenster. `agent_api_access` im Profil wünscht eine Stufe, ohne Angabe gilt `view`. Wirksam ist die niedrigere aus Wunsch und Erteilung.
+- Die Datei `agent-activations-<Ordnerhash>.json` liegt im App-Profil. Der Fingerabdruck bindet die Aktivierung an den Inhalt des Profils, den Baum und die sortierten Werkzeugnamen. Änderungen lassen die Freigabe ruhen. Bei unlesbaren Daten bleibt der Agent inaktiv.
+- Ein späterer Widerruf oder eine niedrigere Erteilung in einem zweiten Fenster hat Vorrang vor einer noch laufenden Erneuerung. Das Tor prüft erneut vor der Rückgabe asynchroner Leseergebnisse und vor jeder Zustellung eines Stroms.
+- Der Umzug E102 sichert die bisherigen Ordnereinstellungen. Die Einzelheiten stehen in `docs/breaking-changes.md`. Post an Projektagenten bleibt bis zur Aktivierung liegen. Für `provider: mailbox` bleibt die externe Abholung erhalten.
+- Offen bleiben die Live-Prüfung in beiden Sprachen und die gemeinsamen Paketprüfungen.

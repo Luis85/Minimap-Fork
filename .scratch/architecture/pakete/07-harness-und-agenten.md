@@ -68,3 +68,4 @@ Teillieferung 10–12. Laufzeitport, Zeitgrenze, Senden, Nachsteuern, Abbruch, Z
 - agent-harness/17 · Grenzen für Zeit, Schritte und Kosten und die Schwärzung gelten an der Modellübergabe. Die Laufansicht zeigt die Grenze bei Herstellerprogrammen gemäß E359. Terminal-Sessions bleiben außerhalb.
 - agents-actors-and-personas/75 · Beide Profilformen erscheinen in der Agentenverwaltung. Neue Profile erhalten eigene Ordner. Bestehende Dateien bleiben an ihrem Ort. Ohne Aktivierung läuft kein Agent aus dem Projekt.
 - agents-actors-and-personas/76 · Profilgebundene Zugriffe sind von Sessions ohne Agent getrennt. Der mitgelieferte Agent heißt „Minimap“ und verwendet die Kennung `assistant`.
+- agents-actors-and-personas/77 · Der Besitzer aktiviert Projektagenten je Ordner und Inhalt im Fenster. Eine Änderung von Profil, Baum oder Werkzeugliste lässt die Aktivierung ruhen. Der Umzug E102 ist in `docs/breaking-changes.md` beschrieben.
