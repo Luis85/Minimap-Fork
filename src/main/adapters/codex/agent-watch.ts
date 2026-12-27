@@ -54,6 +54,19 @@ interface WatchedRights {
   writeTools?: ((server: string) => string) | undefined
 }
 
+type Measured = v.InferOutput<typeof usage>['last']
+
+/** Vor der ersten Messung ist die Summe undefined, bei einer Lücke bleibt sie bis zum Ende null. */
+function addUsage(sum: Measured | undefined | null, update: unknown): Measured | null {
+  const read = v.safeParse(usage, update)
+  if (sum === null || !read.success) return null
+  const { last } = read.output
+  if (!sum) return last
+  const inputTokens = sum.inputTokens + last.inputTokens
+  const outputTokens = sum.outputTokens + last.outputTokens
+  return Number.isSafeInteger(inputTokens) && Number.isSafeInteger(outputTokens) ? { inputTokens, outputTokens } : null
+}
+
 /** Codex erreichte den Dienst nicht: Verbindungsfehler ohne Antwort eines Servers. */
 function offline(error: unknown): boolean {
   const failed = connectionError(error)
@@ -84,7 +97,7 @@ export function watchTurn(
   const ended = new Promise<WatchedEnd>((resolve) => {
     settle = resolve
   })
-  const sum = { inputTokens: 0, outputTokens: 0 }
+  let sum: Measured | undefined | null
   const readers = new Map<string, (delta: string) => string>()
 
   /** Auch Anfragen von Unteragenten des Turns, die einen eigenen Thread haben. */
@@ -133,10 +146,7 @@ export function watchTurn(
       if (v.is(answer, item)) last = item.text
       else if (v.is(forbiddenCall, item) && item.server === folderServer) deny()
     } else if (method === 'thread/tokenUsage/updated') {
-      const read = v.safeParse(usage, params['tokenUsage'])
-      if (!read.success) return
-      sum.inputTokens += read.output.last.inputTokens
-      sum.outputTokens += read.output.last.outputTokens
+      sum = addUsage(sum, params['tokenUsage'])
     } else if (method === 'turn/completed') {
       const read = v.safeParse(finished, params['turn'])
       if (!read.success) return
@@ -177,7 +187,7 @@ export function watchTurn(
     /** Das Ende des Turns, nachdem `ended` `turn` gemeldet hat; `undefined`: unterbrochen. */
     outcome(): TurnEvent | undefined {
       if (!turn || turn.status === 'interrupted') return undefined
-      if (sum.inputTokens || sum.outputTokens) events.emit({ kind: 'usage', ...sum })
+      if (sum) events.emit({ kind: 'usage', ...sum })
       const reported = limit(turn.error)
       const known = reported && { limit: reported }
       if (turn.error || turn.status !== 'completed') return { kind: 'failure', reason: failureOf(turn.error), ...known }
