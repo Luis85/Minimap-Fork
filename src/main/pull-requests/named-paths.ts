@@ -11,14 +11,14 @@ const MAX_PARTS = 64
 const BRACKETS = /[()[\]<>"'|,;*]+/
 
 /** Jedes Wort mit einem Schrägstrich, ohne Zeilennummer und Satzzeichen am Ende. */
-export const pathsIn: NamesIn = (row) =>
+const pathsIn: NamesIn = (row) =>
   row
     .split(/[\s`()[\]<>"'|,;*]+/)
     .map((word) => word.replace(/[.:!?]+$/, '').replace(/:\d+$/, ''))
     .filter((word) => word.includes('/'))
 
 /** Ticketpfade in jeder Schreibweise, die `ticketsIn` kennt, auch als Adresse und mit Klammern im Dateinamen. */
-export function ticketPathsIn(row: string): string[] {
+function ticketPathsIn(row: string): string[] {
   if (!row.includes('/issues/')) return []
   const bracketed = row.split(/[\s`]+/).flatMap((word) => {
     const parts = word.split('/issues/')
