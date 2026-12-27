@@ -19,7 +19,8 @@ const GB = 1024 ** 3
  * `quality:change` riss Fristen bei 27 GB freiem Speicher.
  */
 export const NEEDS = {
-  'check:fast': { gb: 8, cpu: 0.5 },
+  // Die Typprüfung braucht 8,8 GB (testarchitektur/110), daneben laufen oxlint und Vitest.
+  'check:fast': { gb: 10, cpu: 0.5 },
   'check:push': { gb: 5, cpu: 0.25 },
   'check:push --voll': { gb: 10, cpu: 0.6 },
   check: { gb: 10, cpu: 1 },
