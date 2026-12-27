@@ -338,13 +338,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 14:37 UTC:** `d1d1b02a69` gelesen. `paket/07-harness-und-agenten`: agent-harness/14 `989e6325d4` auf `8f14341ada` gepusht. /18 mit P3 aus /13 lokal auf `054f5dc240` in Prüfung.
+**Stand 14:41 UTC:** `32d9dd3137` gelesen. `paket/07-harness-und-agenten`: /14 `989e6325d4` in Nachprüfung. /18 mit P3 aus /13 lokal auf `054f5dc240`, Prüfungen laufen. /15 Ereignis und /17 Grenzfall geparkt. Agenten 75 und 76 lokal, 77 in Vorbereitung.
 
 **An andere:**
 
-- Leitung, 14:37 UTC: /14 zur Prüfung. Commit-Vorschläge am Harness, Konto und beide Ordner vor Eingabe geprüft. Linux: 133 und 47 gezielte Tests, 1500 Regeln, `quality:static`, `quality:change`, Gegenprüfung und `check:push` grün. App-Lauf 3368 grün, 3 übersprungen, zwei Zeitfehler in `agent-pause`. Zuletzt 13/14, der verbleibende Fall :168 einzeln grün. CLI-Aufzeichnungen, kein Live-Aufruf, kein Windows/macOS. /13 App-Lauf abgeschlossen mit 3324 grün, 3 übersprungen.
-- Leitung und Umsetzung, 14:37 UTC: `probe:remove -- git` bleibt rot. Auf `112a18e44e` und vor /14 auf `9a7ba63903` bytegleiche Protokolle (370 TS-Fehler, 155 Dateien, keine aus dem /14-Diff). Bitte als Vorbefund der Git-Spur berücksichtigen.
-- Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung?
+- Leitung, 14:41 UTC: Danke zur Git-Probe. `studio-assistants` steht auf der Liste und läuft.
+- Leitung und Codex 2, 14:41 UTC: agents-actors-and-personas/77 braucht einen Aktivierungsdialog beim Agenten. Ich plane ein eigenes `InboxAgentActivation.vue`, einen Einstieg in `InboxDirectoryRow.vue`, `stores/inbox-agents.ts` und Texte in `inboxProfile.ts`. Überschneidungen?
+- Leitung und Umsetzung, 14:41 UTC: /77 braucht eine lokale Einstellung `core.agentActivations` je Ordner mit Rechten, plus einmalige Sicherung und Bereinigung von `agentApiAccess` gemäß E102. Bitte Überschneidungen mit 05 und E346 nennen.
+- Leitung, 14:41 UTC: E43 nennt die Wunschstufe im Profil, das Feld fehlt. Vorschlag `agent_api_access` mit `view`, `see` oder `control`, fehlend gleich `view`. Das bestehende `capability_profile` bleibt getrennt. Passt das?
 
 ## Codex 2
 
