@@ -2867,7 +2867,7 @@
   "quotaLimit": 85,
   "architecture": {
     "title": "Zielarchitektur: Soll und Ist",
-    "intro": "Im Soll führt jeder Zugang durch dasselbe Tor zu demselben Katalog und einem Kern. Tor, Katalog und der Kern ohne Fenster sind fast fertig. Board, Workflows und Session-Kern sind im Bau, die übrigen Bereiche stehen noch aus.",
+    "intro": "Im Soll führt jeder Zugang durch dasselbe Tor zu demselben Katalog und einem Kern. Tor und Katalog sind fertig, der Kern ohne Fenster fast, das Board ist weitgehend umgezogen. Session-Kern, Git und Geräte sind im Bau, viele Bereiche stehen noch aus.",
     "layers": [
       {
         "title": "Zugänge",
@@ -3208,7 +3208,7 @@
             "id": "cli",
             "title": "Kommandozeile und MCP",
             "target": "Rufen nur Operationen des Katalogs, ohne eigenen Code je Operation.",
-            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster: 39 Operationen. Mit Paket 03 werden es mindestens 87.",
+            "actual": "Beide leiten sich aus dem Katalog ab, auch ohne Fenster. Board, Workflows, Sessions und Git lesen sind dazugekommen.",
             "tickets": [
               "agenten-zugriff/41",
               "mcp-server/18",
@@ -3268,7 +3268,7 @@
             "id": "handy",
             "title": "Handy",
             "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
-            "actual": "Die Kopplung ist gehärtet. Das Handy nutzt noch eigene Wege.",
+            "actual": "Gerätetokens und Zertifikat sind gebaut und geprüft, noch nicht im gemeinsamen Stand. Der Weg durch das Tor ist im Bau.",
             "tickets": [
               "agenten-zugriff/49",
               "agenten-zugriff/53",
@@ -3558,7 +3558,7 @@
             "id": "tor",
             "title": "Tor",
             "target": "Prüft jeden Aufruf gleich: Wer ruft, was darf er, wer hat es erlaubt.",
-            "actual": "Auch das Fenster geht hindurch, mit Rückfrage im Terminal und Journal. Die Sperre für das, was nur ein Mensch darf, ist in Paket 03 gebaut, noch nicht übernommen.",
+            "actual": "Auch das Fenster geht hindurch, mit Rückfrage im Terminal und Journal. Was nur ein Mensch darf, ist gesperrt.",
             "tickets": [
               "agenten-zugriff/43..46",
               "agenten-zugriff/50",
@@ -3601,7 +3601,7 @@
             "id": "katalog",
             "title": "Operationskatalog",
             "target": "Beschreibt jede Fähigkeit einmal, auffindbar für Agenten.",
-            "actual": "Erklärt sich selbst und kennt Ströme. Das Abonnieren von Ereignissen ist in Paket 03 gebaut, noch nicht übernommen.",
+            "actual": "Erklärt sich selbst, kennt Ströme und das Abonnieren von Ereignissen.",
             "tickets": [
               "agenten-zugriff/38..40",
               "agenten-zugriff/42"
@@ -4502,7 +4502,7 @@
             "id": "sessions",
             "title": "Session-Kern",
             "target": "Ein Register für alle Sessions, je Session nur ein Schreiber.",
-            "actual": "Im Bau in Paket 06: Ein erstes Register liegt vor und wird geprüft. Im gemeinsamen Stand liegen Sessions noch in mehreren Ablagen.",
+            "actual": "Ein Register kennt alle Sessions, starten und beenden laufen darüber. Die alten Ablagen bestehen noch daneben.",
             "tickets": [
               "sessions/68..79",
               "always-on-agents/30"
@@ -4574,7 +4574,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Noch nicht begonnen. Es gibt noch zwei Formate.",
+            "actual": "Definitionen und eine sichere Schicht zum Lesen und Schreiben stehen. Umgezogen ist noch kein Bereich.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
@@ -4789,7 +4789,7 @@
             "id": "harness",
             "title": "Harness",
             "target": "Jeder Lauf zu einem Modell geht durch eine Laufzeit.",
-            "actual": "Noch nicht begonnen. Es gibt mehrere Wege zum Modell.",
+            "actual": "Die Laufzeit ist ein Port, Senden, Lenken und Antworten gehen durch das Tor. Nachweise in der laufenden App fehlen noch.",
             "tickets": [
               "agent-harness/*"
             ],
@@ -4871,7 +4871,7 @@
             "id": "kit",
             "title": "Projekt-Kit",
             "target": "Ein geklontes Projekt lässt sich ohne Minimap abfragen.",
-            "actual": "Das Skript ist fertig. Dass Minimap es ins Projekt legt, ist in Paket 03 gebaut, noch nicht übernommen.",
+            "actual": "Das Skript ist fertig, und Minimap legt es ins Projekt.",
             "tickets": [
               "geteilte-domaene/*"
             ],
