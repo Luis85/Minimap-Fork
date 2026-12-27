@@ -79,3 +79,5 @@ export async function pairPhone({ url, code }) {
 
 /** Erlaubt dem einen gekoppelten Gerät am Rechner, Sessions zu starten. */
 export const allowStarts = () => byRole('checkbox', 'Sessions starten erlauben', panel()).click()
+/** Erlaubt ihm auch zu steuern: umbenennen, wecken, Verknüpfungen lösen. */
+export const allowControl = () => byRole('checkbox', 'Freigaben und Terminaleingaben erlauben', panel()).click()
