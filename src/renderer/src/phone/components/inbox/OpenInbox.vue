@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die offene Unterhaltung mit ihren Wegen: zurück, ins Archiv, und was sich mit ihren Aufträgen tun lässt. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { Archive } from '@lucide/vue'
 import type { InboxMove, InboxOrder } from '../../../../../shared/inbox-view'
@@ -67,16 +68,16 @@ async function archive(): Promise<void> {
       <ScreenTop :title="shown.title" long @back="navigation.go({ tab: 'inbox' }, id)">
         <span class="truncate">{{ context }}</span>
         <template #end>
-          <button
+          <UButton
             v-if="device.start && chat && !chat.row.archived"
-            type="button"
-            class="icon-button"
+            square
+            :icon="Archive"
+            color="neutral"
+            variant="ghost"
             :aria-label="t.inbox.archiveIt"
             :disabled="acting || !online"
             @click="archive"
-          >
-            <Archive :size="20" :stroke-width="1.5" aria-hidden="true" />
-          </button>
+          />
         </template>
       </ScreenTop>
     </template>

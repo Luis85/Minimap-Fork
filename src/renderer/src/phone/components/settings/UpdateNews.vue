@@ -6,6 +6,7 @@ import { readUpdate } from '../../api/update'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useRepeat } from '../../composables/use-repeat'
+import FactRow from '../ui/FactRow.vue'
 
 const EVERY_MS = 30_000
 const t = useRemoteText()
@@ -23,28 +24,8 @@ useRepeat(
 
 <template>
   <template v-if="news.failed">
-    <li><span>{{ t.update.last }}</span><b>{{ t.update.failed }}</b></li>
-    <li><span>{{ t.update.running }}</span><b class="value">{{ news.failed.running.slice(0, 10) }}</b></li>
+    <FactRow :name="t.update.last"><b class="font-semibold text-default">{{ t.update.failed }}</b></FactRow>
+    <FactRow :name="t.update.running">{{ news.failed.running.slice(0, 10) }}</FactRow>
   </template>
-  <li v-if="news.held"><span>{{ t.update.held }}</span><b class="value">{{ t.update.reason[news.held] }}</b></li>
+  <FactRow v-if="news.held" :name="t.update.held">{{ t.update.reason[news.held] }}</FactRow>
 </template>
-
-<style scoped>
-li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-}
-
-b {
-  font-weight: 600;
-}
-
-.value {
-  overflow-wrap: anywhere;
-  min-width: 0;
-  color: var(--muted);
-  text-align: right;
-}
-</style>

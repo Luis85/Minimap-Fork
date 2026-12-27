@@ -1,5 +1,5 @@
 /*
- * Was die Inhalte der Handyseite teilen: Knöpfe, Felder, Zeilen und Angaben. Tokens und Grundregeln kommen aus styles.css;
+ * Was die Inhalte der Handyseite teilen: Knöpfe, Felder und Angaben. Tokens und Grundregeln kommen aus styles.css;
  * Rahmen, Kopf, Inhalt und Fuß bringen ihre Stile selbst mit (`components/frame/`).
  */
 /* Fingerbreite Ziele und Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
@@ -58,7 +58,7 @@
   }
 }
 
-.remote :is(.button, .icon-button, .row-button):active:not(:disabled) {
+.remote :is(.button, .icon-button):active:not(:disabled) {
   filter: brightness(1.15);
 }
 
@@ -71,62 +71,6 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-}
-
-.remote .rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.remote .rows > li + li {
-  border-top: 1px solid var(--line);
-}
-
-.remote .row-button {
-  display: block;
-  width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 11px 8px;
-  color: inherit;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-
-.remote .row-button:is(:hover, [aria-current]) {
-  background: var(--hover);
-}
-
-.remote .row-button:focus-visible {
-  outline-offset: -2px;
-}
-
-.remote .row-title {
-  display: -webkit-box;
-  overflow: hidden;
-  font-weight: 600;
-  font-size: var(--text-reader);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.remote .row-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  overflow-wrap: anywhere;
-}
-
-.remote .row-meta .age {
-  margin-left: auto;
 }
 
 /* Eine leise Angabe neben oder unter dem Eigentlichen. */

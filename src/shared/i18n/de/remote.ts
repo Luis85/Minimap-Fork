@@ -197,8 +197,6 @@ export const remote = {
   connection: 'Verbindung',
   computer: 'Rechner',
   isConnected: 'Verbunden',
-  state: 'Zustand',
-  app: 'App',
   version: 'Version',
   update: remoteUpdateText,
   verdict: remoteVerdict,
@@ -207,8 +205,8 @@ export const remote = {
   linked: remoteLinks,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
+  thisDevice: 'Dieses Gerät',
   marker: 'Kennung',
-  rights: 'Rechte dieses Geräts',
   allowed: 'Erlaubt',
   off: 'Aus',
   right: {

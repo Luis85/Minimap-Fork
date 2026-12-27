@@ -80,7 +80,7 @@ it('beantwortet eine Frage ohne Möglichkeiten mit Text', async () => {
   const messages = [{ id: b, from: 'Reviewer', agoMs: 1_000, body: 'Soll ich?', asks }]
   computer.inbox.add(a, { row: { title: 'Review', asks: 'question' }, messages })
   const page = await openChat('Review')
-  expect(page.get('.asked').text()).toBe('Frage')
+  expect(page.get('[data-slot=asked]').text()).toBe('Frage')
   await write(page, 'Ja, bitte')
   expect(moves()).toEqual([{ kind: 'answer', chat: a, message: b, note: 'Ja, bitte' }])
 })

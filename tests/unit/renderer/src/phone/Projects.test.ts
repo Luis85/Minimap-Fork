@@ -270,7 +270,7 @@ it('bietet geschlossene Projekte ohne das Recht zu starten nicht an und vergisst
   expect(localStorage.getItem('minimap-project')).toBe('minimap')
   await openTab(page, 'Einstellungen')
   await click(page, 'Abmelden')
-  await page.get('.button.primary').trigger('click')
+  await click(page, 'Abmelden')
   await settle()
   expect(localStorage.getItem('minimap-project')).toBeNull()
 })

@@ -2,7 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
+import { click, narrow, openTab, pairedPage, settle, stubResize } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 const project = crypto.randomUUID()
@@ -80,14 +80,41 @@ it('fragt nach, bevor die Rechte weiter werden', async () => {
   expect(orders().map((order) => order.kind === 'save' && order.confirmed)).toEqual([false, true])
 })
 
-it('legt einen Agenten an; ohne Namen lässt er sich nicht speichern', async () => {
+it('legt einen Agenten an; ohne Namen sagt erst der Versuch am Feld, was fehlt', async () => {
   const page = await agents()
   await click(page, 'Agent anlegen: minimap')
-  expect(button(page, 'Speichern').attributes('disabled')).toBeDefined()
+  expect(page.find('[role=alert]').exists()).toBe(false)
+  await click(page, 'Speichern')
+  const name = field(page, 'Name').element as HTMLInputElement
+  const error = page.get('[role=alert]')
+  expect(error.text()).toBe('Name fehlt.')
+  expect([name.getAttribute('aria-describedby'), document.activeElement]).toEqual([error.attributes('id'), name])
+  expect(orders()).toEqual([])
   await field(page, 'Name').setValue('Tester')
   computer.inbox.agents.set(project + '/neu', { ...computer.inbox.agents.get(project + '/reviewer')!, version: 'v2' })
   await click(page, 'Speichern')
   expect(orders()).toMatchObject([{ kind: 'save', write: { kind: 'new', fields: { name: 'Tester' } } }])
+})
+
+it('zeigt einen vergebenen Namen am Feld und behält das Geschriebene', async () => {
+  const page = await openAgent()
+  await field(page, 'Name').setValue('Planer')
+  computer.inbox.change.mockReturnValueOnce({ reason: 'exists' })
+  await click(page, 'Speichern')
+  expect(page.findAll('[role=alert]').map((item) => item.text())).toEqual(['Diesen Namen gibt es schon.'])
+  expect((field(page, 'Name').element as HTMLInputElement).value).toBe('Planer')
+  expect(field(page, 'Name').attributes('aria-invalid')).toBe('true')
+})
+
+it('trennt in den Einstellungen, was zum Projekt und was zu diesem Gerät gehört', async () => {
+  computer.state.start = true
+  const page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  expect(page.get('[data-slot=of-project]').text()).toMatch(/^Projekt.*Agenten$/)
+  const device = page.get('[data-slot=of-device]').text()
+  expect(device).toMatch(/^Dieses Gerät/)
+  for (const word of ['Verbindung', 'Sessions starten', 'Installieren', 'Abmelden']) expect(device).toContain(word)
+  expect(device).not.toContain('Agenten')
 })
 
 it('gibt genau die gezeigte Fassung frei, erst nach der Rückfrage', async () => {

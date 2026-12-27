@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand einer Unterhaltung: antworten, solange eine Frage offen ist, sonst an einen Agenten schreiben. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, ref } from 'vue'
 import type { InboxMove } from '../../../../../shared/inbox-view'
 import type { RemoteInboxChat } from '../../../../../shared/remote/inbox'
@@ -68,18 +69,17 @@ async function submit(): Promise<void> {
   />
   <ScreenDock v-else-if="chat.row.archived">
     <p>{{ t.inbox.archived }}</p>
-    <button
-      type="button"
-      class="button"
+    <UButton
+      color="neutral"
+      variant="outline"
       :disabled="locked || !online"
       @click="move({ kind: 'archive', chat: chat.row.id, on: false })"
+      >{{ t.inbox.reopen }}</UButton
     >
-      {{ t.inbox.reopen }}
-    </button>
   </ScreenDock>
   <ScreenDock v-else-if="!question && !to">
     <p>{{ t.inbox.noAgent }}</p>
-    <button type="button" class="button" @click="navigation.openAgents()">{{ t.agents.title }}</button>
+    <UButton color="neutral" variant="outline" @click="navigation.openAgents()">{{ t.agents.title }}</UButton>
   </ScreenDock>
   <StartDock
     v-else

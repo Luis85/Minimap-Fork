@@ -34,3 +34,10 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 27.12.2026, Umsetzung: **Örtlich gebaut, noch nicht gepusht.** Kriterien hake ich erst nach grüner CI an.
+  - **Gebaut:** Einstellungen in „Projekt“ (Agenten) und „Dieses Gerät“ (alles übrige). Inbox, Unterhaltung und Agenten nutzen die Bausteine aus 133. Neu sind `FormField` (Beschriftung darüber, Fehler darunter), `SelectField` und `FactRow`; `FieldRow.vue` ist weg, ebenso die Stile für Zeilen und Angaben in `phone.css`.
+  - **Neu gegenüber vorher:** „Speichern“ ist ohne Namen nicht mehr gesperrt; der Versuch sagt am Feld „Name fehlt.“ und führt dorthin. Ein vergebener Name und ein zu langer Rollenprompt stehen ebenfalls am Feld statt oben. Ist ein Projekt gewählt, nennt der Kopf der Inbox, wie viele in anderen auf dich warten.
+  - **Geprüft:** 562 Komponententests der Handyseite, ESLint, statische Prüfung, Bau. Im Browser mit Beispieldaten bei 390 und 320 px, Deutsch und Englisch: Ziele ab 44 px, nichts Bedienbares abgeschnitten, Kontrast dunkel ab 6,71 zu 1. Dabei gefunden und behoben: „Allowed“ brach bei 320 px mitten im Wort.
+  - **Abweichungen vom Zielbild:** Die Möglichkeiten einer Entscheidung stehen in der Nachricht statt über dem Eingabefeld, dort haben auch lange Platz. Agenten mehrerer Projekte stehen je Projekt mit eigenem Plus. „Lokal“ und „Veröffentlicht“ kommen mit #388. Der Satz, dass der Rechner die Rechte vergibt, fehlt, weil die Oberfläche keine Erklärungen trägt; ebenso der Satz über Zeichen, Farbe und Löschen.
+  - **Geänderte Testerwartungen:** „Speichern“ ohne Namen ist bedienbar und meldet den Fehler, statt gesperrt zu sein. Die Angaben zum Gerät enthalten jetzt auch Rechner und Verbindung in derselben Liste. Der Weg zu den Rechten prüft „Sessions starten“, die Überschrift „Rechte dieses Geräts“ gibt es nicht mehr. Sonst nur Selektoren.
+  - **Offen:** E2E, helles Farbschema, iPhone, der Schalter „Benachrichtigen“ im Browser (die Vorlage hat kein vertrauenswürdiges Zertifikat).

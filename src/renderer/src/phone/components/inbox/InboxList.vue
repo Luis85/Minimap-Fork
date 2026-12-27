@@ -1,18 +1,21 @@
 <script setup lang="ts">
 /** Die Inbox: Unterhaltungen mit Agenten, zuerst, was dich braucht. Das Archiv steht nur zur Wahl, wenn etwas darin liegt. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { Archive, Inbox } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { Archive } from '@lucide/vue'
 import { usePhone } from '../../composables/use-phone'
 import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
-import { inboxGroups } from '../../inbox/inbox-list'
+import { inboxGroups, needsYou } from '../../inbox/inbox-list'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../ui/FilterChip.vue'
 import ProjectFilter from '../ui/ProjectFilter.vue'
+import GroupTitle from '../ui/GroupTitle.vue'
 import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import InboxRow from './InboxRow.vue'
 
 const { navigation, opened, inbox } = usePhone()
@@ -21,6 +24,10 @@ const { selected } = opened
 const t = useRemoteText()
 const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const own = computed(() => (list.value?.rows ?? []).filter((row) => !project.value || row.project === project.value))
+/** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
+const elsewhere = computed(
+  () => (list.value?.rows ?? []).filter((row) => project.value && row.project !== project.value && needsYou(row)).length
+)
 const hasArchive = computed(() => own.value.some(({ archived }) => archived))
 const shelf = ref<'open' | 'archive'>('open')
 /** Wurde das Letzte zurückgeholt, gibt es kein Archiv mehr anzusehen. */
@@ -45,7 +52,10 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="t.tabs.inbox" root><span v-if="chosen" class="truncate">{{ chosen }}</span></ScreenTop>
+      <ScreenTop :title="chosen || t.allProjects" root>
+        <span>{{ t.tabs.inbox }}</span>
+        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
+      </ScreenTop>
       <div v-if="names.length > 1 || hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
         <FilterChip
           v-if="hasArchive"
@@ -63,41 +73,35 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
     <ScreenContent>
       <LoadingState v-if="!list" :failed="failed" @retry="inbox.refresh" />
       <template v-else>
-        <p v-for="{ id, name } in unread" :key="id" class="quiet" role="status">
+        <p v-for="{ id, name } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
           {{ names.length > 1 ? `${name}: ${t.inbox.unread}` : t.inbox.unread }}
         </p>
-        <section v-for="group in groups" :key="group.kind" :class="{ 'status-needs-you': group.kind === 'needsYou' }">
-          <h2 class="status-label">
-            <span v-if="group.kind === 'needsYou'" class="status-dot" /><span
-              :class="{ 'status-word': group.kind === 'needsYou' }"
-              >{{ words[group.kind] }} · {{ group.rows.length }}</span
-            >
-          </h2>
-          <ul class="rows">
+        <section v-for="group in groups" :key="group.kind" class="-mx-2">
+          <GroupTitle :class="{ 'text-warning': group.kind === 'needsYou' }"
+            >{{ words[group.kind] }} · {{ group.rows.length }}</GroupTitle
+          >
+          <ul class="m-0 list-none p-0">
             <li v-for="row in group.rows" :key="row.id">
               <InboxRow
                 :row="row"
-                :selected="row.id === selected"
+                :aria-current="row.id === selected || undefined"
                 :named="names.length > 1 && !project"
-                @open="navigation.openInbox(row)"
+                @click="navigation.openInbox(row)"
               />
             </li>
           </ul>
         </section>
         <NoProject v-if="!groups.length && !projects.length" />
-        <div v-else-if="!groups.length && !unread.length" class="empty">
-          <p>{{ reachable ? t.inbox.empty : t.inbox.noAgent }}</p>
-          <button v-if="!reachable" type="button" class="button" @click="navigation.openAgents()">
-            {{ t.agents.title }}
-          </button>
-        </div>
+        <ViewEmpty
+          v-else-if="!groups.length && !unread.length"
+          :icon="Inbox"
+          :title="reachable ? t.inbox.empty : t.inbox.noAgent"
+        >
+          <UButton v-if="!reachable" color="neutral" variant="outline" @click="navigation.openAgents()">{{
+            t.agents.title
+          }}</UButton>
+        </ViewEmpty>
       </template>
     </ScreenContent>
   </ScreenView>
 </template>
-
-<style scoped>
-h2 {
-  display: flex;
-}
-</style>

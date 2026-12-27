@@ -359,8 +359,9 @@ describe('Verbindung', () => {
     computer.state.control = true
     const page = await pairedPage()
     await click(page, 'Einstellungen')
-    expect(page.get('dl').text()).toContain('Verbunden')
-    expect(page.findAll('li').map((row) => row.text())).toEqual([
+    expect(page.findAll('[data-slot=fact]').map((row) => row.text())).toEqual([
+      `Rechner${location.host}`,
+      'VerbindungVerbunden',
       'Kennunga7f31c',
       'LesenErlaubt',
       'Aufträge sendenErlaubt',

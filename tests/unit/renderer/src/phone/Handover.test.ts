@@ -132,6 +132,6 @@ describe('im Gespräch', () => {
     computer.state.start = false
     const page = await talking()
     await click(page, 'Rechte ansehen')
-    expect(page.text()).toContain('Rechte dieses Geräts')
+    expect(page.text()).toContain('Sessions starten')
   })
 })
