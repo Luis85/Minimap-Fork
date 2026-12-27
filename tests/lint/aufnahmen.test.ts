@@ -328,6 +328,8 @@ it('erkennt im Script definierte feste Seitenflächen und unbekannte Stile von a
 })
 
 it.each([
+  `<template><div :id="'popup'"/></template><style>#popup { position:fixed }</style>`,
+  `<script setup>const klass = 'popup'</script><template><div :class="klass"/></template><style>.popup { position:fixed }</style>`,
   '<template><section style="position: fixed"/></template>',
   '<template><div :style="{ position: \'fixed\' }"/></template>',
   '<template><article class="card" /></template><style scoped>.card { position: fixed }</style>',

@@ -134,14 +134,32 @@ export function fixedSelectors(css: string): string[] {
   return selectors
 }
 
+function selectorNames(setup: ts.SourceFile, selectors: string[]) {
+  const names = new Set(selectors)
+  for (const statement of setup.statements) {
+    if (!ts.isVariableStatement(statement)) continue
+    for (const item of statement.declarationList.declarations) {
+      if (!item.initializer || !ts.isStringLiteralLike(item.initializer)) continue
+      for (const name of item.initializer.text.split(/\s+/)) {
+        if (names.has('.' + name)) names.add('.' + item.name.getText())
+        if (names.has('#' + name)) names.add('#' + item.name.getText())
+      }
+    }
+  }
+  return names
+}
+
 function matches(node: Element, selectors: ReadonlySet<string>) {
   if (selectors.has(node.tag)) return true
   return node.props.some((prop) => {
     if (prop.type === 6 && prop.name === 'id') return selectors.has('#' + prop.value?.content)
     if (prop.type === 6 && prop.name === 'class')
       return prop.value?.content.split(/\s+/).some((name) => selectors.has('.' + name))
-    if (prop.type !== 7 || prop.arg?.loc.source !== 'class') return false
-    return prop.exp?.loc.source.split(/[^\w-]+/).some((name) => selectors.has('.' + name))
+    if (prop.type !== 7 || prop.name !== 'bind') return false
+    const attribute = prop.arg?.loc.source
+    if (attribute !== 'class' && attribute !== 'id') return false
+    const prefix = attribute === 'class' ? '.' : '#'
+    return prop.exp?.loc.source.split(/[^\w-]+/).some((name) => selectors.has(prefix + name))
   })
 }
 
@@ -201,7 +219,7 @@ export function unreported(path: string, text: string, shared: readonly string[]
   const setup = ts.createSourceFile('probe.ts', descriptor.scriptSetup?.content ?? '', ts.ScriptTarget.Latest, true)
   const count = setup.statements.reduce((sum, statement) => sum + countLayer(statement), 0)
   const local = descriptor.styles.flatMap((style) => fixedSelectors(style.content))
-  const styles = new Set([...local, ...common])
+  const styles = selectorNames(setup, [...local, ...common])
   const script = fixed.test(setup.text)
   const findings: string[] = []
   let delegated = false
