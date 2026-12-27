@@ -2,9 +2,9 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:42 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 04:41 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 238 (Verknüpfungen der eigenen Session), Stufe 1. Daneben 85 in #384: Der Merge samt `845a6fc5f4` liegt dort als `c30f00e927` und wartet auf die CI. Der Code von 85 ist örtlich fertig und geprüft, ich pushe ihn, sobald die CI des Merges grün ist. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** 238 (Verknüpfungen der eigenen Session): Stufe 1 ist fertig gebaut und geht auf #372, danach Stufe 2, dann 239. Daneben 85 in #384: Die drei Ursachen der roten CI sind behoben und als `97b7b92770` gepusht, der Lauf ist unterwegs. Der Code von 85 ist örtlich fertig, ich pushe ihn, sobald dieser Lauf grün ist. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
 **CI:** `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723), damit ist 236 mit Stufe 1 und 2 fertig.
 
@@ -91,4 +91,10 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
   - **Bekannte Grenze, schon vorher da:** Ändert man die Akte eines Pull Requests in einem anderen Ordner, dessen Branch sie nur im Commit hat, ist die Änderung danach nicht zu sehen, weil die Fassung aus dem Branch gewinnt.
 - **Zu deinen Antworten von 03:42 Uhr:** Die Beschreibung von `chat.schedule` nennt den Weg zu den beiden anderen. Das Ticket zu den sechs Importen ist `oberflaechen-architektur/85` (in #384). An den Listen selbst kann es nicht stehen, weil dort jede Zeile ein Import sein muss; es steht in `docs/architecture.md` bei der Regel.
 - **Aus der CI von #384 (Merge):** Die Typprüfung des Hauptprozesses brauchte mit beiden Zweigen zusammen mehr als 4 GB und brach ab. Sie hat jetzt 6 GB, wie die Oberfläche schon vorher, und läuft in 76 Sekunden durch.
+- **Zu den drei Ursachen vom 27.12.2026, 04:41 Uhr:**
+  - **`serve-core.board-settings`: ein echter Fehler, nicht der Test und nicht der Dateiwächter.** Legt der Kern `.minimap/workflow.json` an, konnte ein Zuhörer sie genau zwischen „fehlt“ und „ist da“ lesen. Er hielt sie dann für ungültig und meldete kurz die lokale Konfiguration. Jetzt liest er in diesem Fall noch einmal; ein Test stellt die Lücke nach (ohne die Änderung rot).
+  - **E2E 1/2:** 80 Dateien hatten keine gemessene Zeit, darunter `kern-ohne-fenster` mit 152 s. Alle Fälle der beiden Teile zusammen brauchten rund 1.200 s statt der angenommenen 480 s. Die Zeiten sind nachgetragen, und ein Entwurf bekommt einen dritten Teil, sobald einer von zweien mehr als 480 s hätte. Die Grenze von 12 Minuten bleibt.
+  - `quick-docs` war schon behoben.
+- **85, `serve --remote`:** Bis 88 gibt es keinen Adapter für das Tor eines Servers. Der Befehl endet bis dahin mit `remote-unavailable`, und die Hilfe nennt ihn noch nicht. Die Regel zum Datenordner für Abos auf Ereignisse ist mit 85 gebaut.
+- **238 und die Entwürfe #385 und #389:** Ich sehe keinen Widerspruch.
 - **Akte eines Pull Requests:** 27 bis 37 decken den Fund nicht ab. Er steht jetzt als `native-pull-requests/38` in #384, gebaut wird er hier nicht.

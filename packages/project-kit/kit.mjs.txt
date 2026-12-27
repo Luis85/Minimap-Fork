@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7633d5335620b6ee07758435835db19a37d2ae26a41973c88b72dddf59d0568c
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 767aefaccada25a394b5937f83211e19496350b477fd81dd08ebf6f6fa9993e6
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11693,6 +11693,11 @@ const prActionSchema = union([
 		kind: literal("link-session"),
 		id: short,
 		session: short
+	}),
+	object({
+		kind: literal("unlink-session"),
+		id: short,
+		sessions: array(short)
 	}),
 	object({
 		...evidence,
