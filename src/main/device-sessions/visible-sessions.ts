@@ -29,8 +29,12 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return !(await rule.closed(path, device)) && !(await rule.closed(path, device, { follow: false }))
   }
 
-  async function allowed({ environment, session }: RemoteTarget, check = allowedProject): Promise<boolean> {
-    if (!visible(session)) return false
+  function allowed(target: RemoteTarget, check = allowedProject): Promise<boolean> {
+    return visible(target.session) ? allowedLocation(target, check) : Promise.resolve(false)
+  }
+
+  /** Ein Start kann bereits geendet haben, während das Handy noch auf seine Bestätigung wartet. */
+  async function allowedLocation({ environment, session }: RemoteTarget, check = allowedProject): Promise<boolean> {
     const paths = new Set([environment.path, session.cwd])
     if (session.worktree !== undefined) paths.add(session.worktree)
     for (const path of paths) if (!(await check(path))) return false
@@ -122,5 +126,5 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return open === isOpen(environment.path) ? session : undefined
   }
 
-  return { collect, isOpen, openProjects, pageOf, latest, allowed, allowedProject }
+  return { collect, isOpen, openProjects, pageOf, latest, allowed, allowedLocation, allowedProject }
 }
