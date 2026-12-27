@@ -117,7 +117,8 @@ export declare function renderRecord(
 export declare function syncedBody(
   previous: RecordBody | undefined,
   pr: Record<string, unknown>,
-  change: (sections: string, body: RecordBody) => string
+  change: (sections: string, body: RecordBody) => string,
+  linked?: { number: number; url: string } | null
 ): RecordBody
 export declare function renderWithBody(meta: PrMeta, body: RecordBody, previous?: string): string
 export declare function findRecord<R extends { meta: PrMeta }>(
