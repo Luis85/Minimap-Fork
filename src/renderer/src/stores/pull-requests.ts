@@ -11,10 +11,15 @@ import {
   type PrReason,
   type PrChangeDamage
 } from '../../../shared/pull-requests'
+import { useEnvironmentStore } from './environment'
 import { active, type Filter } from '../pull-requests/list'
 
 /** Ein eigener Abbruch ist kein Problem. */
 const shown = (reason: PrReason) => (reason === 'cancelled' ? undefined : reason)
+
+/** Nur das noch wartende Formular braucht die Bestätigung auch nach einem Wechsel, um seine Eingaben zu erhalten. */
+const confirmsDraft = (action: PrAction) =>
+  action.kind === 'dependencies' || (action.kind === 'edit' && action.copyPackageTickets === undefined)
 
 export const usePullRequestsStore = defineStore('pull-requests', () => {
   const snapshot = shallowRef<PrSnapshot>()
@@ -71,6 +76,43 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const ranks = computed(() => new Map(items.value.filter(active).map((p, i) => [p.id, i + 1])))
   let read = 0
   let inspectionRead = 0
+  const environment = useEnvironmentStore()
+  const folder = () => (environment.environment === null ? null : environment.environment?.path)
+  const notesByFolder = new Map<ReturnType<typeof folder>, Map<string, string>>()
+  let visit = 0
+
+  /** Nach einem Wechsel gilt eine alte Antwort auch bei Rückkehr zum selben Ordner nicht mehr. */
+  function staysHere() {
+    const opened = visit
+    return () => visit === opened
+  }
+
+  watch(
+    folder,
+    (next, before) => {
+      // Die erste Auskunft zum Ordner kann nach dem ersten Laden der Liste eintreffen.
+      if (before === undefined && visit === 0) return
+      visit++
+      read++
+      if (syncing.value) cancel({ read: 'sync' })
+      syncing.value = false
+      fetching.value = false
+      saving.value = false
+      loading.value = false
+      refusal = atHead
+      changeDamage.value = undefined
+      problem.value = undefined
+      snapshot.value = undefined
+      if (id.value === undefined) selection.value++
+      showList('')
+      tab.value = 'overview'
+      if (drafts.value.size) notesByFolder.set(before, drafts.value)
+      drafts.value = notesByFolder.get(next) ?? new Map<string, string>()
+      notesByFolder.delete(next)
+    },
+    { flush: 'sync' }
+  )
+
   function cancel(read: Parameters<ReturnType<typeof requestClient>['cancel']>[0]) {
     void requestClient(api)
       .cancel(read)
@@ -106,7 +148,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       const reply = await requestClient(api).inspect({ id: target, call: version, local: true })
       if (version === inspectionRead && !inspection.value && 'value' in reply) inspection.value = reply.value
     } catch (error) {
-      reportError('Lokaler Vergleich', error)
+      if (version === inspectionRead) reportError('Lokaler Vergleich', error)
     }
   }
   async function inspect() {
@@ -156,28 +198,53 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   /** Sperrt nichts: Während des Abgleichs bleiben alle PRs änderbar. */
   async function sync() {
     if (!snapshot.value || syncing.value) return
+    const here = staysHere()
     syncing.value = true
     problem.value = undefined
     changeDamage.value = undefined
     try {
       const reply = await requestClient(api).sync()
+      if (!here()) return
       if ('reason' in reply) problem.value = shown(reply.reason)
       else {
         take(reply.value)
         if (id.value && !inspecting.value) void inspect()
       }
     } catch {
-      problem.value = 'unavailable'
+      if (here()) problem.value = 'unavailable'
     } finally {
-      syncing.value = false
+      if (here()) syncing.value = false
     }
   }
+  /** Ein Dateidetail gehört nur zu genau der Akte und dem Prüfstand, für den geschrieben wurde. */
+  function showRefusal(
+    { reason, damage }: { reason: PrReason; damage?: PrChangeDamage },
+    { action, opened, revision }: { action: PrAction; opened: number; revision: number },
+    place: Ref<PrReason | undefined> | undefined,
+    detail: Ref<PrChangeDamage | undefined>
+  ) {
+    const target = place ?? problem
+    if (reason !== 'damaged' || !damage) {
+      target.value = reason
+      return
+    }
+    if (opened !== selection.value || !('id' in action) || action.id !== id.value) return
+    // Ein neuer Abruf kann denselben Stand liefern.
+    if (revision !== snapshot.value?.revision) target.value = 'stale'
+    else {
+      refusal = { reason: target, detail }
+      detail.value = damage
+      if (place !== undefined) place.value = reason
+    }
+  }
+
   /** `place` nimmt den Grund einer Ablehnung, wo er neben der Bedienung steht (`usePrChange`), sonst der Kopf der Seite. */
   async function change(action: PrAction, place?: Ref<PrReason | undefined>, damage?: Ref<PrChangeDamage | undefined>) {
     if (!snapshot.value || saving.value || loading.value) {
       if (place !== undefined) place.value = snapshot.value ? 'busy' : 'unavailable'
       return false
     }
+    const here = staysHere()
     const opened = selection.value
     const { revision } = snapshot.value
     const reason = place ?? problem
@@ -188,17 +255,9 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     changeDamage.value = undefined
     try {
       const reply = await requestClient(api).change({ revision, action })
+      if (!here()) return 'value' in reply && confirmsDraft(action)
       if ('reason' in reply) {
-        if (reply.reason === 'damaged' && reply.damage) {
-          if (opened !== selection.value || !('id' in action) || action.id !== id.value) return false
-          // Ein neuer Abruf kann denselben Stand liefern. Nur zu ihm gehören Datei und Feld der Ablehnung.
-          if (revision !== snapshot.value?.revision) reason.value = 'stale'
-          else {
-            refusal = { reason, detail }
-            detail.value = reply.damage
-            if (place !== undefined) reason.value = reply.reason
-          }
-        } else reason.value = reply.reason
+        showRefusal(reply, { action, opened, revision }, place, detail)
         return false
       }
       take(reply.value)
@@ -206,26 +265,27 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         void inspect()
       return true
     } catch {
-      reason.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
+      if (here()) reason.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
       return false
     } finally {
-      saving.value = false
+      if (here()) saving.value = false
     }
   }
   /** Holt fehlende Commits des offenen PRs mit Git und vergleicht neu. */
   async function fetchCommits() {
     const target = id.value
     if (!target || fetching.value) return
+    const here = staysHere()
     fetching.value = true
     try {
       const reply = await requestClient(api).fetchCommits({ id: target })
-      if (id.value !== target) return
+      if (!here() || id.value !== target) return
       if ('reason' in reply) inspectionProblem.value = reply.reason
       else void inspect()
     } catch {
-      if (id.value === target) inspectionProblem.value = 'unavailable'
+      if (here() && id.value === target) inspectionProblem.value = 'unavailable'
     } finally {
-      fetching.value = false
+      if (here()) fetching.value = false
     }
   }
   function open(next: string) {
@@ -252,6 +312,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     }
   }
   return {
+    staysHere,
     snapshot,
     items,
     lockedBranches,

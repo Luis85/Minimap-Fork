@@ -1,9 +1,19 @@
 /** Abgleich und Details im Fenster (azure-devops/12): abbrechbar, und keiner sperrt die übrigen PRs. */
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { pullRequests } from '@src/shared/contract/pull-requests'
-import type { PrInspection, PrResult, PrSnapshot, PullRequest } from '@src/shared/pull-requests'
+import type {
+  PrAction,
+  PrChangeDamage,
+  PrInspection,
+  PrReason,
+  PrResult,
+  PrSnapshot,
+  PullRequest
+} from '@src/shared/pull-requests'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '../../../api-module'
@@ -102,4 +112,206 @@ it('lässt eine Liste, die beim Ändern noch unterwegs war, den neuen Stand nich
   await load
   expect(store.snapshot?.revision).toBe(2)
   expect(store.loading).toBe(false)
+})
+
+const edit = { kind: 'edit', id: local.id, title: 'Aus A', description: 'Neu', tickets: [] } satisfies PrAction
+const packageEdit: PrAction = { ...edit, copyPackageTickets: [] }
+const dependencies: PrAction = { kind: 'dependencies', id: local.id, request: { op: 'blockers', refs: ['#1'] } }
+const reply: PrAction = { kind: 'reply', id: local.id, index: 0, text: 'Notiz' }
+const record = (title: string) => ({ ...snapshot(1), items: [{ ...local, title }] })
+const folder = (name: string) => {
+  useEnvironmentStore().environment = { name, path: '/' + name }
+}
+
+/** Beide Ordner enthalten dieselbe Kennung und können dieselbe Revision haben. */
+function opened() {
+  folder('A')
+  const view = setup()
+  const { store, api } = view
+  const change = deferred<PrResult<PrSnapshot>>()
+  api.answer(pullRequests.change, () => change.promise)
+  store.snapshot = record('Vorher')
+  store.open(local.id)
+  const switchTo = (name: string) => {
+    folder(name)
+    store.snapshot = record('Jetzt')
+    store.open(local.id)
+  }
+  return { ...view, change, switchTo }
+}
+
+describe('Wechsel der Umgebung bei offenen Pull Requests', () => {
+  it('behält beim ersten Bekanntwerden des Ordners und bei gleichem Pfad das laufende Laden', async () => {
+    const { api, store } = setup()
+    const list = deferred<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.list, () => list.promise)
+    const here = store.staysHere()
+    const loading = store.load()
+    folder('A')
+    useEnvironmentStore().environment = { path: '/A', name: 'Umbenannt' }
+    expect(here()).toBe(true)
+    expect(store.loading).toBe(true)
+    list.resolve({ value: record('A') })
+    await loading
+    expect(store.items[0]?.title).toBe('A')
+  })
+
+  it('trennt Liste, Auswahl, Meldung, Filter und Notizen beider Ordner', () => {
+    const { store } = opened()
+    store.problem = 'invalid'
+    store.inspectionProblem = 'stale'
+    store.inspection = info
+    store.query = 'CSV'
+    store.context = 'work'
+    store.tab = 'discussion'
+    store.creating = true
+    store.drafts.set(local.id, 'Notiz A')
+    const selected = store.selection
+    folder('B')
+    expect(store.selected).toBeUndefined()
+    expect(store.snapshot).toBeUndefined()
+    expect(store.id).toBeUndefined()
+    expect(store.selection).toBeGreaterThan(selected)
+    expect(store.problem).toBeUndefined()
+    expect(store.inspection).toBeUndefined()
+    expect(store.inspectionProblem).toBeUndefined()
+    expect([store.query, store.context, store.tab, store.creating]).toEqual(['', '', 'overview', false])
+    expect(store.drafts.has(local.id)).toBe(false)
+    store.drafts.set(local.id, 'Notiz B')
+    folder('A')
+    expect(store.drafts.get(local.id)).toBe('Notiz A')
+    folder('B')
+    expect(store.drafts.get(local.id)).toBe('Notiz B')
+  })
+
+  it.each([
+    ['Bearbeiten', edit, true],
+    ['Blocker', dependencies, true],
+    ['Notiz', reply, false],
+    ['Paket', packageEdit, false]
+  ] as const)(
+    'bestätigt %s nur für den ursprünglichen Entwurf und startet keine Abfrage in B',
+    async (_label, action, accepted) => {
+      const { store, change, inspect, switchTo } = opened()
+      const saving = store.change(action)
+      switchTo('B')
+      change.resolve({ value: record('Alt') })
+      expect(await saving).toBe(accepted)
+      expect(store.selected?.title).toBe('Jetzt')
+      expect(inspect).not.toHaveBeenCalled()
+    }
+  )
+
+  it('lässt nach der Rückkehr in A einen neuen Schreibvorgang in Ruhe', async () => {
+    const { store, api, change, switchTo } = opened()
+    const here = store.staysHere()
+    const first = store.change(edit)
+    switchTo('B')
+    switchTo('A')
+    expect(here()).toBe(false)
+    const later = deferred<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.change, () => later.promise)
+    const second = store.change(edit)
+    change.resolve({ value: record('Erstes Schreiben') })
+    expect(await first).toBe(true)
+    expect(store.selected?.title).toBe('Jetzt')
+    expect(store.saving).toBe(true)
+    later.resolve({ value: record('Zweites Schreiben') })
+    expect(await second).toBe(true)
+    expect(store.selected?.title).toBe('Zweites Schreiben')
+    expect(store.saving).toBe(false)
+  })
+
+  it.each(['stale', 'damaged', 'Fehler'] as const)('zeigt keine alte Ablehnung in B: %s', async (kind) => {
+    const { store, api, switchTo } = opened()
+    const pending = Promise.withResolvers<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.change, () => pending.promise)
+    const place = ref<PrReason>()
+    const detail = ref<PrChangeDamage>()
+    const first = store.change(edit, place, detail)
+    switchTo('B')
+    store.problem = 'busy'
+    place.value = 'blocked'
+    if (kind === 'Fehler') pending.reject(new Error('A'))
+    else if (kind === 'damaged')
+      pending.resolve({ reason: kind, damage: { kind: 'syntax', file: '.minimap/pull-requests/lokal.md' } })
+    else pending.resolve({ reason: kind })
+    expect(await first).toBe(false)
+    expect(place.value).toBe('blocked')
+    expect(detail.value).toBeUndefined()
+    expect(store.problem).toBe('busy')
+    expect(store.changeDamage).toBeUndefined()
+  })
+
+  it('verwirft eine alte Liste und unterbricht das Laden in B nicht durch die Schreibantwort', async () => {
+    const { store, api, switchTo, change } = opened()
+    const saving = store.change(edit)
+    const earlier = deferred<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.list, () => earlier.promise)
+    const old = store.load()
+    switchTo('B')
+    earlier.resolve({ value: record('Alte Liste') })
+    await old
+    expect(store.selected?.title).toBe('Jetzt')
+    const current = deferred<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.list, () => current.promise)
+    const fresh = store.load()
+    change.resolve({ value: record('Altes Schreiben') })
+    await saving
+    expect(store.loading).toBe(true)
+    current.resolve({ value: record('Neue Liste') })
+    await fresh
+    expect(store.selected?.title).toBe('Neue Liste')
+  })
+
+  it('lässt neue Meldungen nach Abbruch alter Abrufe stehen', async () => {
+    const { api, store, switchTo } = opened()
+    const oldSync = Promise.withResolvers<PrResult<PrSnapshot>>()
+    const oldFetch = Promise.withResolvers<PrResult<true>>()
+    api.answer(pullRequests.sync, () => oldSync.promise)
+    api.answer(pullRequests.fetchCommits, () => oldFetch.promise)
+    const loading = [store.sync(), store.fetchCommits()]
+    switchTo('B')
+    switchTo('A')
+    store.problem = 'invalid'
+    store.inspectionProblem = 'stale'
+    oldSync.reject(new Error('Abgleich'))
+    oldFetch.reject(new Error('Git'))
+    await Promise.all(loading)
+    expect(store.problem).toBe('invalid')
+    expect(store.inspectionProblem).toBe('stale')
+  })
+
+  it('hält Abgleich, Git und Details des neuen Ordners getrennt, auch bei gleicher Kennung', async () => {
+    const { store, api, synced, inspect, switchTo } = opened()
+    const oldFetch = deferred<PrResult<true>>()
+    const oldInfo = deferred<PrResult<PrInspection>>()
+    api.answer(pullRequests.fetchCommits, () => oldFetch.promise)
+    inspect.mockImplementationOnce(() => oldInfo.promise)
+    const old = [store.sync(), store.fetchCommits(), store.inspect()]
+    switchTo('B')
+    const newSync = deferred<PrResult<PrSnapshot>>()
+    const newFetch = deferred<PrResult<true>>()
+    const newInfo = deferred<PrResult<PrInspection>>()
+    api.answer(pullRequests.sync, () => newSync.promise)
+    api.answer(pullRequests.fetchCommits, () => newFetch.promise)
+    inspect.mockImplementationOnce(() => newInfo.promise)
+    const current = [store.sync(), store.fetchCommits(), store.inspect()]
+    oldFetch.resolve({ value: true })
+    oldInfo.resolve({ value: info })
+    synced.resolve({ value: record('Alter Abgleich') })
+    await Promise.all(old)
+    expect(store.selected?.title).toBe('Jetzt')
+    expect(store.inspection).toBeUndefined()
+    expect(inspect).toHaveBeenCalledTimes(2)
+    expect([store.syncing, store.fetching, store.inspecting]).toEqual([true, true, true])
+    newSync.resolve({ reason: 'stale' })
+    newFetch.resolve({ reason: 'offline' })
+    newInfo.resolve({ value: { ...info, head: 'B' } })
+    await Promise.all(current)
+    expect(store.problem).toBe('stale')
+    expect(store.inspectionProblem).toBe('offline')
+    expect(store.inspection?.head).toBe('B')
+    expect([store.syncing, store.fetching, store.inspecting]).toEqual([false, false, false])
+  })
 })
