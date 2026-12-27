@@ -88,7 +88,11 @@ async function guarded(
       check()
       if (!lost.signal.aborted) return result
       // Eine zugestellte Eingabe darf bei späterem Rechteverlust nicht erneut gesendet werden.
-      if (operation.effect === 'write' && 'ok' in result && pass.paired()) return result
+      // Eine abgelehnte sessions.start-Antwort trägt den Grund im Wert und kann einen Branchnamen enthalten.
+      if (operation.effect === 'write' && 'ok' in result && pass.paired()) {
+        const { value } = result
+        if (value && typeof value === 'object' && !('reason' in value)) return result
+      }
     }
     return { reason: 'access-revoked' } as const
   } catch (error) {
