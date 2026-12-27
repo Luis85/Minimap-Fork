@@ -9,7 +9,7 @@ import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
-import { startNative, type NativeSessions } from '../sessions'
+import { ownerOptions, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { NativeItem } from './sources'
 
@@ -24,7 +24,7 @@ const steering = new WeakSet<NativeItem>()
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
-  const config = state.phase === 'active' ? state.config : state.lastRun?.config
+  const config = state.phase === 'active' ? state.config : ownerOptions(item.entry)
   if (config) {
     if (isUnattended(config.profile)) {
       if (state.phase === 'active') return
@@ -125,6 +125,7 @@ export function nativeAccess(
     // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
     const result = await startNative(item, input, {
       gate,
+      inheritProfile: true,
       current: valid,
       permission: valid,
       checkReferences: pathsAllowed
