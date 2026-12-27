@@ -2,7 +2,6 @@
  * Das Tor für gekoppelte Geräte (agenten-zugriff/49). Ein Token gilt im Profil.
  * Das Ziel kommt je Aufruf aus dem Bestand des Kerns, nie aus einem mitgeschickten Pfad.
  */
-import { createStateSource } from '../page/state-source'
 import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
@@ -84,40 +83,67 @@ function budget(limit: number) {
   }
 }
 
+interface Clock {
+  on(listener: () => void): Disposable
+  emit(): void
+}
+
+function periodic(check: () => void): Disposable {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function schedule() {
+    timer = setTimeout(() => {
+      check()
+      if (timer !== undefined) schedule()
+    }, 1000)
+    timer.unref()
+  }
+  schedule()
+  return {
+    dispose() {
+      clearTimeout(timer)
+      timer = undefined
+    }
+  }
+}
+
+function heartbeat(tick: Clock) {
+  let watching = 0
+  let timer: Disposable | undefined
+  return (changed: () => void) => {
+    const clock = tick.on(changed)
+    watching++
+    timer ??= periodic(() => tick.emit())
+    return {
+      dispose() {
+        clock.dispose()
+        if (!--watching) {
+          timer?.dispose()
+          timer = undefined
+        }
+      }
+    }
+  }
+}
+
 /** Einmal je Profil anlegen, damit ein Verbindungswechsel keine neuen Aufträge freigibt. */
-export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
+export function createAdmission(
+  devices: Pick<PairedDevices, 'recognize' | 'onChange'> & { clock?: Clock },
+  now: () => number
+) {
   const prompt = budget(30)
   const start = budget(6)
   // Der Bestand meldet Entzüge sofort, aber weder das Erreichen der Ablaufzeit noch den Verlust des
   // letzten Fensters. Ein gemeinsames Lebenszeichen je Profil weckt dafür auch ruhende Ströme.
-  const tick = createStateSource<[]>()
-  let watching = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function schedule() {
-    if (!watching || timer !== undefined) return
-    timer = setTimeout(() => {
-      timer = undefined
-      tick.emit()
-      schedule()
-    }, 1_000)
-    timer.unref()
-  }
+  const listen = devices.clock ? heartbeat(devices.clock) : periodic
   function watch(changed: () => void): Disposable {
     const stop = devices.onChange(changed)
+    const clock = listen(changed)
     let active = true
-    const clock = tick.on(() => changed())
-    watching++
-    schedule()
     return {
       dispose() {
         if (!active) return
         active = false
         clock.dispose()
-        watching--
-        if (!watching) {
-          clearTimeout(timer)
-          timer = undefined
-        }
         stop()
       }
     }
