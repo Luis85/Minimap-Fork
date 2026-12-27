@@ -10,7 +10,7 @@ const branch = 'workspaces/Luisa'
 const directory = '.minimap/pull-requests'
 const file = directory + '/pr-alt.md'
 type Personal = Awaited<ReturnType<typeof repo>>
-type LatePhase = 'makeFolder' | 'projectId'
+type LatePhase = 'makeFolder' | 'projectId' | 'publish'
 let folder: string
 
 beforeEach(async () => {
@@ -156,6 +156,7 @@ async function beforeFirstRecord(
   const profile = prProfile.records.read()
   const original = files.makeFolder
   const projectId = workContexts.projectId
+  const { writeText, createExclusive } = files
   const write = vi.spyOn(files, 'writeText')
   const create = vi.spyOn(files, 'createExclusive')
   let calls = 0
@@ -175,12 +176,35 @@ async function beforeFirstRecord(
       return projectId(...args)
     }
   }
+  if (phase === 'publish') {
+    // Der bisherige Schreiber hat kein letztes Veto. Beim exklusiven Anlegen erst
+    // eingreifen, nachdem die vorbereitete Datei wirklich auf der Platte liegt.
+    write.mockImplementation(async (...args) => {
+      if (!changed) await intervene()
+      return writeText(...args)
+    })
+    create.mockImplementation((env, entry, data, canPublish, mode) =>
+      createExclusive(
+        env,
+        entry,
+        data,
+        async () => {
+          if (!changed) await intervene()
+          return canPublish ? canPublish() : true
+        },
+        mode
+      )
+    )
+  }
   const refused = await p.ensure()
   expect(changed).toBe(true)
   expect(await readFile(join(path, file), 'utf8')).toBe(other)
   expect(await readdir(join(path, directory))).toEqual(['pr-alt.md'])
   expect(write).not.toHaveBeenCalled()
-  expect(create).not.toHaveBeenCalled()
+  if (phase === 'publish') expect(create).toHaveBeenCalledOnce()
+  else expect(create).not.toHaveBeenCalled()
+  write.mockRestore()
+  create.mockRestore()
   expect(prProfile.records.read()).toEqual(profile)
   expect(refused).toHaveProperty('reason')
 
@@ -195,7 +219,7 @@ async function beforeFirstRecord(
   expect(ok(await workContexts.assignments(p.root))).toHaveLength(1)
 }
 
-it('M2-88 hält die Akte nach spätem Entzug des Projekts ungeschrieben', async () => {
+async function revokeBeforeRecord(phase: LatePhase) {
   const p = await repo(folder)
   const path = await linked(p)
   const { workContexts } = p.parts
@@ -208,9 +232,12 @@ it('M2-88 hält die Akte nach spätem Entzug des Projekts ungeschrieben', async 
     },
     () => {
       workContexts.projectId = projectId
-    }
+    },
+    phase
   )
-})
+}
+
+it('M2-88 hält die Akte nach spätem Entzug des Projekts ungeschrieben', () => revokeBeforeRecord('makeFolder'))
 
 async function changeBranchBeforeRecord(phase: LatePhase) {
   const p = await repo(folder)
@@ -259,3 +286,10 @@ it('M2-88 schreibt bei einer zweiten späten Arbeitskopie des persönlichen Bran
 
 it('M2-88 schreibt bei einer zweiten Arbeitskopie während der ersten Projektabfrage nach makeFolder keine Akte', () =>
   addSecondCheckoutBeforeRecord('projectId'))
+
+it('M2-88 prüft unmittelbar vor Veröffentlichung den Branch', () => changeBranchBeforeRecord('publish'))
+
+it('M2-88 erkennt unmittelbar vor Veröffentlichung eine zweite Arbeitskopie', () =>
+  addSecondCheckoutBeforeRecord('publish'))
+
+it('M2-88 erkennt unmittelbar vor Veröffentlichung den Entzug des Projekts', () => revokeBeforeRecord('publish'))
