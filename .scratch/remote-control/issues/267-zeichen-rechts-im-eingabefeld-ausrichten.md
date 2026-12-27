@@ -49,3 +49,4 @@ Alle Knöpfe im Eingabefeld wirken wie aus einem Guss: gleiche Höhe, gleiche Gr
 ## Comments
 
 - 27.12.2026, Projektleitung: Freigegeben, mit dem nächsten Push der Handyseite (150, 259).
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus. Im Browser gemessen bei 390 und 320 px, in Ruhe, beim Schreiben, mit mehreren Zeilen und während eines Laufs, mit und ohne vorhandenen Pull Request: Die Mitte jedes Zeichens liegt 0 Pixel neben der Mitte seiner Fläche, alle Ziele sind 44 × 44 und stehen auf einer Linie. „PR erstellen“, „Senden“ und das Plus haben 20 Pixel große Zeichen; das Quadrat zum Unterbrechen bleibt mit 14 absichtlich kleiner. Am iPhone offen.

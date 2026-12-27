@@ -33,3 +33,4 @@ Der Nutzer am 27.12.2026: „der header title braucht keinen border bottom“
 
 - 27.12.2026, Feedback: Annahme: Es gilt für alle Ansichten, nicht nur für den Chat, weil sie sich eine Leiste teilen.
 - 27.12.2026, Projektleitung: Freigegeben, mit dem nächsten Push der Handyseite (150, 259).
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus. Die Linie ist in der gemeinsamen Leiste weg, damit in jeder Ansicht. Im Browser bei 390 und 320 px angesehen: Der Verlauf endet an der Unterkante des Kopfs, ein Hinweis darunter behält Fläche und Linie. Die Reiter im Pull Request behalten ihre Linie im Code, ein Bild davon habe ich nicht gemacht. Am iPhone offen.

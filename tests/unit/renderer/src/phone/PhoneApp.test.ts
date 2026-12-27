@@ -391,3 +391,14 @@ describe('Verbindung', () => {
     expect(page.text()).not.toContain('Installieren')
   })
 })
+
+it('zeigt unter dem Titel keine Linie, im Reiter und im Chat', async () => {
+  computer.add({ id: ID, title: 'Suchindex' })
+  const page = await pairedPage()
+  const lines = () =>
+    page.findAll('header').flatMap((header) => header.classes().filter((name) => /^border/.test(name)))
+  expect(page.findAll('header').length).toBeGreaterThan(0)
+  expect(lines()).toEqual([])
+  await open(page)
+  expect(lines()).toEqual([])
+})
