@@ -10,6 +10,7 @@ import { writesRemote, type PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
+import { ticketsIn } from '../../shared/pull-request-record'
 import { samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import {
   checksBeforeResend,
@@ -246,6 +247,8 @@ export function createPullRequests(parts: PrParts) {
     if (request.op === 'comment' || request.op === 'push') return
     const set = setBy(w.state, p, request, result.value)
     Object.assign(p, result.value)
+    // Mit der Beschreibung gelten ihre Tickets. Die bisherige Auswahl schriebe den geholten Text beim Speichern um.
+    if (request.op === 'pull') p.tickets = ticketsIn(p.description)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
     return saveRecord(w, p, set)
