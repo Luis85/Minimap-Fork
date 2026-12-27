@@ -4,7 +4,7 @@
 // tests/unit/main/remote-control/ und tests/unit/main/adapters/remote-control/pages.test.ts.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
@@ -69,7 +69,8 @@ nordlicht(({ restartAndOpenProject }) => {
       const card = page.getByRole('button', { name: /^Stand der Arbeit/ })
 
       await test.step('Der Agent legt den Bericht an: Seine Karte erscheint im Chat', async () => {
-        await restartApp({
+        // Seiten gibt es nur aus offenen Projekten, und nach dem Neustart ist zunächst keines offen.
+        await restartAndOpenProject({
           env: { ...environment.env, MINIMAP_E2E_REMOTE_PORT: port },
           whileClosed: async () => writeDecisions({ stand: report(await ownSession()) })
         })

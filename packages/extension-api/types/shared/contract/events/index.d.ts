@@ -220,6 +220,13 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.branch-pushed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
+    change: "deleted" | "pushed" | "rewritten";
+    from?: (string & v.Brand<"CommitHash">) | undefined;
+    to?: (string & v.Brand<"CommitHash">) | undefined;
+    commits?: (string & v.Brand<"CommitCount">) | undefined;
 }> | CoreEventEntry<"pull-requests.merged", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
