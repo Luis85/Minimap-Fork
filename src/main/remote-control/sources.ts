@@ -38,7 +38,7 @@ export interface DeviceAdmin {
 }
 
 interface ShareGate {
-  connect(current: () => boolean): RemoteChat
+  connect(current: () => boolean, stopped: AbortSignal): RemoteChat
   keepWatching(): Disposable
 }
 export interface RemoteSources {

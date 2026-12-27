@@ -131,22 +131,31 @@ export function nativeAccess(
       ...(!queued && { expectedSequence: sequence })
     }
     let expired = false
+    const expire = () => {
+      if (expired) return
+      expired = true
+      if (queued) order?.expired()
+    }
+    const stopped = order?.stopped
     const valid = () => {
       if (!order) return current()
-      if (!expired && !order.valid()) {
-        expired = true
-        if (queued) order.expired()
-      }
+      if (stopped?.aborted || !order.valid()) expire()
       return !expired
     }
+    // E336: sofort melden, auch wenn der laufende Auftrag noch auf eine Antwort wartet.
+    // Ab Übergabe an den Anbieter bleibt der Lauf vom Ausschalten unberührt.
+    const detach = () => stopped?.removeEventListener('abort', expire)
+    if (stopped?.aborted) expire()
+    else stopped?.addEventListener('abort', expire, { once: true })
     // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
     const result = await startNative(item, input, {
       gate,
-      inheritProfile: true,
+      profileSource: 'device',
       current: valid,
       permission: valid,
-      checkReferences: pathsAllowed
-    })
+      checkReferences: pathsAllowed,
+      onHandover: detach
+    }).finally(detach)
     if (expired) return { reason: 'gone' }
     if (!queued && 'reason' in result && result.reason === 'busy' && messageVersion(item) !== sequence)
       return { reason: 'changed' }

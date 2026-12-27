@@ -19,7 +19,7 @@ export function shareSources(sessions: NativeSessions, sources: RemoteSources, c
     certificate,
     log,
     gate: {
-      connect: (current) => directory(sessions, sources, current, steering, context),
+      connect: (current, stopped) => directory(sessions, sources, current, steering, context, stopped),
       keepWatching: () => sources.list.keepWatching()
     }
   }

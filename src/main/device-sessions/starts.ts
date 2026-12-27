@@ -91,5 +91,5 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
   }
 
-  return { worktree, connection, capabilities, start }
+  return { worktree, connection, capabilities, start, known: starter.known }
 }

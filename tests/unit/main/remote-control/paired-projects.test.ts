@@ -141,3 +141,47 @@ it('unterscheidet leere Listen von einem Fehler oder einer Ablehnung am Tor', as
     for (const cleanup of cleanups.reverse()) await cleanup()
   }
 })
+
+it.each(['geschlossen', 'gesperrt'])(
+  'behält die übrigen Pull Requests, wenn ein Projekt nach der Projektliste %s wird',
+  async (change) => {
+    let blocked = false
+    const list = vi.fn<PullViews['list']>(async ({ root }) => ({
+      value: { project: root, items: [glance(root)], syncedAt: null }
+    }))
+    const { chat, shares, windows, other, deviceGate } = await shared({
+      sources: {
+        dataFolder: { closed: async (path) => blocked && path === '/other' },
+        pulls: () => ({ list, read: vi.fn() })
+      }
+    })
+    const cleanups: (() => unknown)[] = [() => shares.dispose()]
+    try {
+      const { call } = await pairedDevice(chat, cleanups)
+      const original = deviceGate.getMockImplementation()!
+      deviceGate.mockImplementation((key, targets) => {
+        const connection = original(key, targets)
+        return {
+          ...connection,
+          async call(name, input, options) {
+            const result = await connection.call(name, input, options)
+            if (name === 'remote.projects') {
+              if (change === 'geschlossen') windows.splice(windows.indexOf(other), 1)
+              else blocked = true
+            }
+            return result
+          }
+        }
+      })
+      const { status, data } = await call('/pulls')
+      expect(status).toBe(200)
+      const result = v.parse(remotePullList, JSON.parse(data))
+      expect(result.projects).toEqual([{ name: 'A' }, { name: 'A', problem: 'unavailable' }])
+      expect(result.rows.map((row) => row.title)).toEqual(['Bestellung'])
+      expect(list).toHaveBeenCalledExactlyOnceWith({ root })
+      expect(data).not.toMatch(/\/root|\/other|lokal/)
+    } finally {
+      for (const cleanup of cleanups.reverse()) await cleanup()
+    }
+  }
+)

@@ -22,7 +22,7 @@ export function deviceAudit(
   const operation = DEVICE_OPERATIONS.find((key) => key === name)
   if (!operation) return
   let key: string | undefined
-  let expired = false
+  let recorded = false
   return {
     // Nach einer Vormerkung kann die Freigabe und damit auch die Zuordnung schon verschwunden sein.
     capture(input: unknown) {
@@ -31,15 +31,19 @@ export function deviceAudit(
       if (entry.success && targets.session(entry.output.session)) key = entry.output.session
     },
     expired() {
-      expired = true
+      if (recorded) return
+      recorded = true
+      journal.record(id, operation, key, 'expired')
     },
     finish(answer: object) {
+      if (recorded) return
+      recorded = true
       const result = 'value' in answer ? answer.value : undefined
       if (operation === 'sessions.start') {
         const created = v.safeParse(started, result)
         if (created.success) key = created.output.row.id
       }
-      journal.record(id, operation, key, expired ? 'expired' : (problem(answer) ?? problem(result) ?? 'ok'))
+      journal.record(id, operation, key, problem(answer) ?? problem(result) ?? 'ok')
     }
   }
 }
