@@ -1,7 +1,11 @@
+import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref, shallowRef } from 'vue'
+import { fakeApi } from '@tests/unit/api-module'
+import { deferred } from '@tests/support/deferred'
+import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
 import { useCanvasText } from '@src/renderer/src/composables/use-canvas-text'
-import type { CanvasDoc } from '@src/shared/canvas/model'
+import type { CanvasDoc, CanvasSaveResult } from '@src/shared/canvas/model'
 import { doc, find, node, setup as setupDocument, state } from './use-canvas-document.testutil'
 
 function setup() {
@@ -119,5 +123,126 @@ describe('Vorgemerkter Text im Canvas-Dokument', () => {
     expect(canvas.canUndo.value).toBe(false)
     await advance(2_500)
     expect(calls).toHaveLength(0)
+  })
+})
+
+describe('Ein Text je Ursprung in derselben Canvas', () => {
+  const source = { scope: 'project', path: 'skizze.canvas' } as const
+
+  function pair() {
+    const api = fakeApi()
+    setActivePinia(createPinia())
+    const store = useCanvasDocumentsStore()
+    const { document: canvas, release } = store.acquire(source)
+    const valid = (text: string, hash: string) => canvas.receive(state(doc(node('a', { text })), hash))
+    valid('a', 'alt')
+    const view = (pane?: string) => {
+      const field = useCanvasText(canvas, () => () => undefined)
+      field.identify!(pane)
+      return field
+    }
+    const pause = () => canvas.receive({ kind: 'text', text: '{', hash: 'unvollständig' })
+    return {
+      api,
+      field: view('p1'),
+      board: view(),
+      view,
+      canvas,
+      pause,
+      valid,
+      settle: () => store.settle(source),
+      release
+    }
+  }
+
+  it.each(['Vorschau', 'Bibliothek'])(
+    'behält beim Verwerfen in der %s den anderen Text derselben Karte',
+    async (where) => {
+      const { field, board, view, canvas, pause, valid, release } = pair()
+      field.begin('a')
+      board.begin('a')
+      field.draft.value = 'Vorschau'
+      board.draft.value = 'Bibliothek'
+      pause()
+      field.end()
+      board.end()
+      const dropping = where === 'Vorschau' ? view('p1') : view()
+      const keeping = where === 'Vorschau' ? board : field
+      expect(dropping.hasUnsaved('view')).toBe(true)
+      dropping.discard!()
+      expect(dropping.hasUnsaved('view')).toBe(false)
+      expect(keeping.hasUnsaved('view')).toBe(true)
+      valid('a', 'alt')
+      await nextTick()
+      expect(find(canvas.doc.value, 'a')?.text).toBe(where === 'Vorschau' ? 'Bibliothek' : 'Vorschau')
+      release({ unsaved: true, discard: true })
+    }
+  )
+
+  it('gibt eine geöffnete Eingabe erst nach dem Schreiben zum Übertragen frei', async () => {
+    const { api, field, board, pause, valid, settle, release } = pair()
+    field.begin('a')
+    field.draft.value = 'Entwurf'
+    expect(await settle()).toBe(false)
+    pause()
+    field.end()
+    valid('Geändert', 'außen')
+    await nextTick()
+    board.begin('a')
+    expect(board.draft.value).toBe('Entwurf')
+    expect(board.hasUnsaved('view')).toBe(false)
+    board.draft.value = 'Ergänzung'
+    board.typed()
+    expect(board.hasUnsaved('view')).toBe(true)
+    expect(await settle()).toBe(false)
+    board.discard!()
+    expect(field.hasUnsaved('view')).toBe(true)
+    expect(await settle()).toBe(false)
+    expect(api.canvas.save).not.toHaveBeenCalled()
+    valid('a', 'zurück')
+    await nextTick()
+    api.canvas.save.mockResolvedValue({ kind: 'saved', hash: 'neu' })
+    expect(await settle()).toBe(true)
+    expect(api.canvas.save).toHaveBeenCalledOnce()
+    expect(api.canvas.save.mock.lastCall?.[0].text).toContain('Entwurf')
+    release({ unsaved: false })
+  })
+
+  it('bemerkt eine neue Eingabe im anderen Feld während des Schreibens', async () => {
+    const { api, field, board, settle, release } = pair()
+    const saving = deferred<CanvasSaveResult>()
+    api.canvas.save.mockReturnValueOnce(saving.promise)
+    field.begin('a')
+    field.draft.value = 'Erster Text'
+    field.end()
+    const written = settle()
+    await vi.waitFor(() => expect(api.canvas.save).toHaveBeenCalledOnce())
+    board.begin('a')
+    board.draft.value = 'Noch nicht übernommen'
+    saving.resolve({ kind: 'saved', hash: 'neu' })
+    expect(await written).toBe(false)
+    expect(board.hasUnsaved('view')).toBe(true)
+    board.end()
+    release({ unsaved: true, discard: true })
+  })
+
+  it('meldet bei einer konkurrierenden Änderung erst nach der Auflösung Erfolg', async () => {
+    const { api, canvas, field, settle, release } = pair()
+    field.begin('a')
+    field.draft.value = 'Lokal'
+    field.end()
+    api.canvas.save.mockResolvedValueOnce({
+      kind: 'changed',
+      state: state(doc(node('a', { text: 'Von außen' })), 'geändert')
+    })
+    expect(await settle()).toBe(false)
+    expect(canvas.notice.value?.kind).toBe('overwritten')
+    expect(find(canvas.doc.value, 'a')?.text).toBe('Von außen')
+    expect(api.canvas.save).toHaveBeenCalledOnce()
+    canvas.restoreOverwritten()
+    api.canvas.save.mockResolvedValue({ kind: 'saved', hash: 'neu' })
+    expect(await settle()).toBe(true)
+    expect(api.canvas.save.mock.lastCall?.[0].text).toContain('Lokal')
+    release({ unsaved: false })
   })
 })

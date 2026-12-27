@@ -24,6 +24,7 @@ interface CanvasLeave {
 
 /** Sichert Entwürfe beim Schließen und trennt beim Workspace-Wechsel Rückfrage und Wirkung. */
 export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: CanvasLeave) {
+  edit.identify?.(pane)
   const editing = useEditingStore()
   const { hide, dropped: shared } = useCanvasDocumentsStore().show(canvas)
   let detached = false
@@ -126,7 +127,11 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     for (;;) {
       const writing = closing ?? writeAll()
       const stand = standNow()
-      if (!(await canLeave(await writing, edit.hasUnsaved(), () => askDiscard(stand, fromField, request)))) return false
+      const written = await writing
+      // Ein unverändert geschlossenes Textfeld braucht keine zweite Frage zum selben Stand.
+      if (takeWindowAnswer(request)) return true
+      const unsaved = edit.hasUnsaved(request?.window ? 'document' : 'view')
+      if (!(await canLeave(written, unsaved, () => askDiscard(stand, fromField, request)))) return false
       // Wer weiterzeichnet oder ein Textfeld öffnet, während geschrieben wird, bekommt auch das geschrieben.
       if (isDropped() || isNow(stand)) {
         if (!canvas.dirty.value && !edit.hasUnsaved()) stop?.()
@@ -136,6 +141,8 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   }
 
   async function prepareLeave(): Promise<GuardDecision | undefined> {
+    const ownsChanges = () => hasUnsaved(false, 'view')
+    if (!ownsChanges()) return { holds: () => !ownsChanges() }
     const stand = standNow()
     const choice = await editing.askUnsaved(path.slice(path.lastIndexOf('/') + 1))
     if (!isNow(stand)) return undefined
@@ -144,8 +151,8 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
         return undefined
       case 'save':
         return {
-          save: async () => isNow(stand) && (await writeAll()) && !edit.hasUnsaved(),
-          holds: () => !hasUnsaved()
+          save: async () => isNow(stand) && (await writeAll()) && !edit.hasUnsaved('view'),
+          holds: () => !ownsChanges()
         }
       case 'discard': {
         return { holds: () => isNow(stand), finish: () => void (discarded = stand) }
@@ -165,19 +172,24 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
    */
   function close(): void {
     offEnd()
-    // Verworfen, oder nie ein brauchbarer Stand: nichts zu schreiben.
-    if ((discarded && isNow(discarded)) || !usable()) {
-      hide()
-      release({ unsaved: true, discard: true })
+    // Erst jetzt steht fest, dass kein anderer Wächter den Weg abgebrochen hat. Eine Fensterantwort genügt nie.
+    const skipWrite = (discarded && isNow(discarded)) || !usable()
+    const dropView = skipWrite || isDropped()
+    if (dropView) edit.discard?.()
+    // Eine andere Ansicht kann schon abgebaut sein. Ihr Text bleibt auch dann am Fenster geschützt.
+    const discard = dropView && !edit.hasUnsaved()
+    if (skipWrite) {
+      stop = hide(discard ? undefined : protect)
+      if (!stop) release({ unsaved: true, discard })
       return
     }
     closing = writeAll()
     const stand = standNow()
-    stop = hide(isDropped() ? undefined : protect)
+    stop = hide(discard ? undefined : protect)
     const done = (written: boolean) => {
       closing = undefined
       const unsaved = edit.hasUnsaved() || ((!written || !isNow(stand)) && canvas.dirty.value)
-      if (!stop) release({ unsaved, discard: isDropped() })
+      if (!stop) release({ unsaved, discard: discard && isNow(stand) })
       else if (!unsaved) stop()
     }
     void closing.then(done, () => done(false))

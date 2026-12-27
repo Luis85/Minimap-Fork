@@ -6,6 +6,9 @@ import { mountWithApp } from '@tests/unit/mount'
 import CanvasView from '@src/renderer/src/components/canvas/CanvasView.vue'
 import CanvasTextBody from '@src/renderer/src/components/canvas/CanvasTextBody.vue'
 import { useCanvasContext } from '@src/renderer/src/composables/use-canvas-context'
+import WhiteboardEditor from '@src/renderer/src/components/whiteboards/WhiteboardEditor.vue'
+import { useWhiteboardEditorStore } from '@src/renderer/src/stores/whiteboard-editor'
+import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
 import LayoutArea from '@src/renderer/src/components/frame/LayoutArea.vue'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
@@ -87,8 +90,7 @@ const textSurface = defineComponent({
   }
 })
 
-async function textTab(board: boolean) {
-  const path = board ? 'geteilt.canvas' : 'allein.canvas'
+async function openPreview(path: string) {
   const { wrapper, api, pinia } = mountWithApp(LayoutArea, {
     props: { sessions: [] },
     stubs: { EdgeDropZones: true, VueFlow: textSurface },
@@ -111,6 +113,12 @@ async function textTab(board: boolean) {
     await flushPromises()
   }
   await show()
+  return { wrapper, api, pinia, scope, editing, tabs, pane, original, show }
+}
+
+async function textTab(board: boolean) {
+  const path = board ? 'geteilt.canvas' : 'allein.canvas'
+  const { wrapper, api, pinia, scope, editing, tabs, pane, original, show } = await openPreview(path)
   const library = board && mountWithApp(CanvasView, { props: { path, scope: 'project', active: false }, api, pinia })
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   onTestFinished(async () => {
@@ -210,3 +218,70 @@ it('hält vorgemerkten Projekttext vom gleichnamigen persönlichen Board fern', 
   expect(api.canvas.save).toHaveBeenCalledOnce()
   expect(written(api).nodes[0]?.['text']).toBe('Nutzertext')
 })
+
+it.each(['Tab', 'Bibliothek'])(
+  'verwirft nach einem Abbruch nur die eigene vorgemerkte Eingabe im Bereich %s',
+  async (where) => {
+    const path = where + '.canvas'
+    const { wrapper, api, pinia, scope, editing, tabs, pane, original } = await openPreview(path)
+    const inTab = where === 'Tab'
+    const board = { scope: 'project', path, name: 'Plan' } as const
+    const mountBoard = async () => {
+      const { wrapper } = mountWithApp(WhiteboardEditor, {
+        api,
+        pinia,
+        props: { board },
+        stubs: { VueFlow: textSurface },
+        attach: true
+      })
+      await vi.waitFor(() =>
+        expect(api.whiteboardLibrary.show.mock.lastCall?.[0]).toMatchObject({ scope: 'project', path })
+      )
+      await flushPromises()
+      return wrapper
+    }
+    let library = await mountBoard()
+    api.canvas.save.mockResolvedValue({ kind: 'saved', hash: 'neu' })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const actor = inTab ? wrapper : library
+      await actor.get('button.begin-text').trigger('click')
+      const field = actor.get<HTMLTextAreaElement>('textarea.text-field')
+      await field.setValue('Verworfen')
+      api.emit('canvas.update', { slot: pane, path, state: { kind: 'text', text: '{', hash: 'unvollständig' } })
+      await flushPromises()
+      expect(field.element.readOnly).toBe(true)
+      await field.trigger('blur')
+      if (inTab) {
+        expect(useLeaveGuardsStore().pageGuarded()).toBe(false)
+        library.unmount()
+        library = await mountBoard()
+        expect(useLeaveGuardsStore().pageGuarded()).toBe(false)
+      }
+      for (const choice of ['cancel', 'discard']) {
+        const closing = inTab ? tabs.closeTab(original) : useWhiteboardEditorStore().leave()
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(editing.asking!.choices.map((one) => one.id)).toEqual(['discard', 'cancel'])
+        editing.asking!.resolve(choice)
+        await flushPromises()
+        expect(editing.asking).toBeUndefined()
+        expect(await closing).toBe(choice === 'discard')
+      }
+      if (!inTab) library.unmount()
+      await flushPromises()
+      const state = { kind: 'text', text: TEXT, hash: HASH } as const
+      if (inTab) api.emit('whiteboardLibrary.update', { scope: 'project', path, state })
+      else api.emit('canvas.update', { slot: pane, path, state })
+      await vi.advanceTimersByTimeAsync(1_000)
+      const remaining = inTab ? library : wrapper
+      await remaining.get('button.begin-text').trigger('click')
+      expect(remaining.get<HTMLTextAreaElement>('textarea.text-field').element.value).toBe('Eins')
+      expect(api.canvas.save).not.toHaveBeenCalled()
+    } finally {
+      scope.stop()
+      if (inTab) library.unmount()
+      wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(1_000)
+    }
+  }
+)

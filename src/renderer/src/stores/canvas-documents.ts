@@ -68,8 +68,10 @@ export const useCanvasDocumentsStore = defineStore('canvas-documents', () => {
   async function settle(source: CanvasSource): Promise<boolean> {
     const open = registry.peek(documentKey(source, environment.environment?.path))
     if (!open) return true
+    if (open.textDrafts.hasOpenText()) return false
     if (open.dirty.value && !(await open.flush())) return false
-    if (open.dirty.value || open.textDrafts.pending.value.length) return false
+    if (open.dirty.value || open.textDrafts.pending.value.length || open.textDrafts.hasOpenText()) return false
+    if (open.notice.value?.kind === 'overwritten') return false
     views.get(open)?.stop?.()
     return true
   }

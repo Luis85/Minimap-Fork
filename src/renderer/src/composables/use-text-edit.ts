@@ -26,11 +26,17 @@ export interface TextEdit {
   end(): void
   /** Übernimmt Vorgemerktes. Beim Ende der Schreibpause kommt auch das offene Feld ins Dokument. */
   resume(which?: 'pending' | 'all'): void
-  /** Wartet Text auf Übernahme? Bei `view` zählen nur die eigenen und beim Aufbau übernommenen Felder. */
+  /** Ordnet das Textfeld seinem festen Feld oder der Bibliothek zu. */
+  identify?(pane: string | undefined): void
+  /** Wirkt erst beim tatsächlichen Abbau nach einer bestätigten Wahl. */
+  discard?(): void
+  /** Wartet Text auf Übernahme? Bei `view` zählt nur die Eingabe dieser Ansicht, auch nach einem Neuaufbau. */
   hasUnsaved(scope?: 'document' | 'view'): boolean
 }
 
 interface PendingText {
+  /** Das Feld im Hauptbereich. Ohne Feld gehört der Text der Bibliothek desselben Dokuments. */
+  pane: string | undefined
   id: string
   base: string
   text: string
@@ -40,8 +46,11 @@ interface PendingText {
 /** Das Dokument hält die noch nicht übernommenen Texte und zählt die Sitzungen über alle Ansichten hinweg. */
 export function createTextDrafts() {
   let sessions = 0
+  const open = new Set<() => boolean>()
   return {
     pending: shallowRef<readonly PendingText[]>([]),
+    open,
+    hasOpenText: () => [...open].some((changed) => changed()),
     nextGroup: (id: string) => `text:${id}:${++sessions}`
   }
 }
@@ -50,14 +59,21 @@ export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()):
   const editing = ref<string | undefined>()
   const draft = ref('')
   const { pending } = drafts
-  const own = new WeakSet(pending.value)
+  let pane: string | undefined
+  let initial = ''
+  const own = (entry: PendingText) => entry.pane === pane
   let base = ''
   let group = ''
   let cancel: (() => void) | undefined
 
   /** Eine andere Ansicht kann denselben Knoten inzwischen geändert haben. */
   function unsaved(id: string): boolean {
-    return draft.value !== base && draft.value !== deps.textOf(id)
+    return draft.value !== initial && draft.value !== deps.textOf(id)
+  }
+
+  function changed(): boolean {
+    const id = editing.value
+    return id !== undefined && unsaved(id)
   }
 
   function commit(): void {
@@ -66,18 +82,24 @@ export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()):
     const id = editing.value
     if (id === undefined || !deps.canEdit() || !unsaved(id) || deps.textOf(id) !== base) return
     deps.commit(id, draft.value, group)
-    if (deps.textOf(id) === draft.value) base = draft.value
+    if (deps.textOf(id) === draft.value) {
+      initial = draft.value
+      base = draft.value
+    }
   }
 
   function end(): void {
     const id = editing.value
     if (id === undefined) return
     commit()
-    if (unsaved(id)) {
-      const entry = { id, base, text: draft.value, group }
-      own.add(entry)
-      pending.value = [...pending.value, entry]
-    }
+    if (unsaved(id)) pending.value = [...pending.value, { pane, id, base, text: draft.value, group }]
+    closeField()
+  }
+
+  function closeField(): void {
+    cancel?.()
+    cancel = undefined
+    drafts.open.delete(changed)
     editing.value = undefined
     deps.hold(undefined)
   }
@@ -94,15 +116,26 @@ export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()):
   return {
     editing,
     draft,
+    identify(owner) {
+      pane = owner
+    },
+    discard() {
+      if (editing.value !== undefined) closeField()
+      if (pending.value.some(own)) pending.value = pending.value.filter((entry) => !own(entry))
+    },
     begin(id) {
       if (editing.value === id) return
       end()
       const current = deps.textOf(id)
       if (current === undefined) return
-      const kept = pending.value.find((entry) => entry.id === id)
-      draft.value = kept?.text ?? current
-      base = kept?.base ?? current
+      // Beim Öffnen bleibt ein fremder Entwurf seiner Ansicht zugeordnet. Erst die eigene Eingabe zählt hier.
+      const kept = pending.value.find((entry) => entry.id === id && own(entry))
+      const shown = kept ?? pending.value.find((entry) => entry.id === id)
+      draft.value = shown?.text ?? current
+      initial = kept ? current : draft.value
+      base = shown?.base ?? current
       group = kept?.group ?? drafts.nextGroup(id)
+      drafts.open.add(changed)
       editing.value = id
       if (kept) pending.value = pending.value.filter((entry) => entry !== kept)
       deps.hold(id)
@@ -118,9 +151,8 @@ export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()):
       if (which === 'all') commit()
     },
     hasUnsaved(scope = 'document') {
-      const id = editing.value
-      const waiting = pending.value.some((entry) => scope === 'document' || own.has(entry))
-      return waiting || (id !== undefined && unsaved(id))
+      const waiting = scope === 'document' ? pending.value.length > 0 : pending.value.some(own)
+      return waiting || changed()
     }
   }
 }
