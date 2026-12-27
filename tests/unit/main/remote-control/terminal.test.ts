@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { describe, it, expect, vi } from 'vitest'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
 import { absolutePath } from '@src/shared/brands'
@@ -37,7 +38,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
       cursorColumn: 2 + state.value.length
     }
   }
-  const pasted = Promise.withResolvers<void>()
+  const pasted = deferred<void>()
   const write = vi.fn((data: string) => {
     state.revision++
     pasted.resolve()
