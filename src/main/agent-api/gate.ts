@@ -68,18 +68,11 @@ import { inputBreach } from '../../shared/interactions/reasons'
 import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
-import type { AccessRegister } from './access-register'
-import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
+import { gateAccess, type GateAccess } from './gate-access'
+import { denied, mayControl, type AccessScope } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
-import {
-  withoutLevel,
-  type ExtensionOptions,
-  type Onward,
-  type OnwardCall,
-  type OnwardOptions,
-  type WithOnward
-} from './onward'
+import type { ExtensionOptions, Onward, OnwardCall, OnwardOptions, WithOnward } from './onward'
 import { deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceParts } from './device-entrance'
 import type {
@@ -113,8 +106,7 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
    * `peek` und `onChange` bewachen einen Strom, `peek` prüft auch eine Operation, die nie anfragt (`asksForAccess`);
    * ohne sie antwortet das Tor dort `operation-failed`.
    */
-  access: Pick<AccessRegister, 'check'> &
-    Partial<Pick<AccessRegister, 'peek' | 'onChange'>> & { prepare?(root: AbsolutePath, id: string): Promise<void> }
+  access: GateAccess
   /** Die Operationen der Kern-Erweiterungen (`./contributed-operations.ts`); ohne nur die des Kerns. */
   contributed?:
     | (Pick<ContributedOperations, 'operations' | 'handlerFor' | 'onChange' | 'instructionsFor'> &
@@ -236,37 +228,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return views.selectHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
   }
 
-  /**
-   * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
-   * (wie für ein Ziel dort, mit Anfrage): Wer die Stufe nicht hat, bekommt denselben Grund wie für ein Fenster, das es
-   * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`, und erst
-   * dann die Einzelheit dazu.
-   */
-  async function unreachable(
-    operation: AgentOperation,
-    caller: Caller,
-    refused: Refused,
-    ask: AskAccess
-  ): Promise<Refused> {
-    const reason = denied(ask, operation, caller, await callerScope({ caller }))
-    return reason ? { reason } : refusalFields(refused)
-  }
-
-  /**
-   * Womit eine Operation das Register fragt. Eine mit `asksForAccess: false` fragt es ohne Wirkung, damit keine Anfrage
-   * an den Nutzer entsteht (E184), und fällt nie auf `check` zurück. Ein Weiterruf fragt immer so; fehlt ihm die Stufe,
-   * ist der Grund `no-access`, auch wenn sie ablief oder endete (E210).
-   */
-  function askFor({ asksForAccess }: AgentOperation, onward: boolean): AskAccess {
-    if (onward) return quietly
-    if (asksForAccess === false) return parts.access.peek ?? (() => failed)
-    return parts.access.check
-  }
-
-  const quietly: AskAccess = (question) => {
-    const verdict = parts.access.peek?.(question)
-    return verdict ? withoutLevel(verdict) : failed
-  }
+  const { askFor, unreachable, readStop } = gateAccess(parts.access)
 
   /** Der Handler einer Operation einer Kern-Erweiterung, abgebrochen mit `extension-off`, sobald diese ausgeht. */
   async function whileOn(
@@ -345,6 +307,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
       return handler.run({ ...request, ...further, signal: until, scope })
     }).finally(() => done.abort())
+    if (operation.effect === 'read' && request.caller.kind === 'minimap-agent' && parts.access.prepare) {
+      const lost = await readStop(operation, request.caller, scope, passage.onward)
+      if (lost) return { reason: lost }
+    }
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
     return value.success ? { ...answer, value: value.output } : failed

@@ -136,7 +136,7 @@ it('lässt nach dem Neustart auch eine Erteilung ohne Projektdatei widerrufen', 
   expect(start().withRevocable(environment, [])).toEqual([])
 })
 
-async function atGate(changeAt: 'scope' | 'open' | 'delivery') {
+async function atGate(changeAt: 'scope' | 'run' | 'revoke' | 'open' | 'delivery') {
   const { api, files } = setup()
   const shown = await api.preview(owner, agentId)
   const agentRevision = shown!.revision
@@ -144,18 +144,22 @@ async function atGate(changeAt: 'scope' | 'open' | 'delivery') {
   const change = () => files.writeText(environment, file, profile + 'neu', 'any')
   const check: AccessRegister['check'] = (asked) => api.check(asked) ?? { reason: 'no-access', askable: false }
   const source = counterStream()
-  const run = vi.fn(async () => ({ ok: true, value: { width: 3 } }) as const)
+  const run = vi.fn(async () => {
+    if (changeAt === 'run') await change()
+    if (changeAt === 'revoke') api.revoke(owner, agentId)
+    return { ok: true, value: { width: 3 } } as const
+  })
+  const scope = vi.fn(async () => {
+    if (changeAt === 'scope') await change()
+    return callerScope({ caller })
+  })
+  const ask = vi.fn(check)
+  const inspect = vi.fn(check)
   const gate = createAgentApiGate({
-    operations: [peek, follow] as const,
-    access: { prepare: api.prepare, check, peek: check, onChange: () => ({ dispose() {} }) },
+    operations: [{ ...peek, effect: 'read' }, follow] as const,
+    access: { prepare: api.prepare, check: ask, peek: inspect, onChange: () => ({ dispose() {} }) },
     handlers: {
-      'demo.peek': {
-        async scope(request) {
-          if (changeAt === 'scope') await change()
-          return callerScope(request)
-        },
-        run
-      },
+      'demo.peek': { scope, run },
       'demo.follow': {
         scope: callerScope,
         async open() {
@@ -165,13 +169,40 @@ async function atGate(changeAt: 'scope' | 'open' | 'delivery') {
       }
     }
   })
-  return { gate, run, source, change, request: { caller: { ...caller, agentRevision }, input: {} } }
+  return {
+    gate,
+    run,
+    source,
+    change,
+    scope,
+    ask,
+    inspect,
+    request: { caller: { ...caller, agentRevision }, input: {} }
+  }
 }
 
 it('prüft nach der Bestimmung des Ziels erneut, bevor der Handler läuft', async () => {
   const { gate, run, request } = await atGate('scope')
   expect(await gate.answer({ ...request, operation: 'demo.peek' })).toMatchObject({ reason: 'no-access' })
   expect(run).not.toHaveBeenCalled()
+})
+
+it('liefert das Leseergebnis bei gültiger Freigabe ohne weitere Anfrage', async () => {
+  const { gate, request, run, scope, ask, inspect } = await atGate('delivery')
+  expect(await gate.answer({ ...request, operation: 'demo.peek' })).toEqual({ ok: true, value: { width: 3 } })
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(scope).toHaveBeenCalledTimes(1)
+  expect(ask).toHaveBeenCalledTimes(1)
+  expect(inspect).toHaveBeenCalledExactlyOnceWith(ask.mock.calls[0]![0])
+})
+
+it.each(['run', 'revoke'] as const)('verwirft die Antwort nach einer Änderung beim Lesen (%s)', async (when) => {
+  const { gate, run, request, scope, ask, inspect } = await atGate(when)
+  expect(await gate.answer({ ...request, operation: 'demo.peek' })).toEqual({ reason: 'no-access' })
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(scope).toHaveBeenCalledTimes(1)
+  expect(ask).toHaveBeenCalledTimes(1)
+  expect(inspect).toHaveBeenCalledExactlyOnceWith(ask.mock.calls[0]![0])
 })
 
 it('schließt einen Strom bei Profilwechsel während des Öffnens', async () => {
