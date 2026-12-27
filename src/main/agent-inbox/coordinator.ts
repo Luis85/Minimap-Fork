@@ -1,3 +1,4 @@
+import { startedMessages } from './claim-ledger'
 import { claimProof } from './claim-proof'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -298,7 +299,11 @@ export function createInboxCoordinator(parts: Parts) {
             witness,
             before: async ({ messageId: id, threadId, fingerprint }) => {
               // Zuerst: Steht die Nachricht im Chat, steht auch fest, aus welchem Fenster sie kam.
-              if (needsEnvironment(command) && !(await environments.remember(root.root, id, context))) return false
+              if (
+                (await needsEnvironment(parts.files, root.root, command)) &&
+                !(await environments.remember(root.root, id, context))
+              )
+                return false
               const event = await appendReceipt(
                 journal,
                 root,
@@ -379,7 +384,12 @@ export function createInboxCoordinator(parts: Parts) {
     inspectCurrent: (root: InboxRoot) => inspect(root.root, undefined, root.checkout, root.id),
     publish,
     published,
-    /** Aus welcher Umgebung der Mensch dem mitgelieferten Agenten schrieb, je Nachricht. */
+    async startedMessages(root: InboxRoot, actor: string) {
+      const records = await parts.host.inspectJournal?.('claims', root.root)
+      if (!records || 'reason' in records) return unavailable
+      return startedMessages(records.value, root, actor)
+    },
+    /** Aus welcher Umgebung der Mensch dem Agenten schrieb, je Nachricht. */
     environmentsOf: (root: InboxRoot) => run(root.root, () => environments.read(root.root)),
     acknowledge,
     onCommand(receive: Handler) {

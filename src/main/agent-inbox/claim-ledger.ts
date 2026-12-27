@@ -170,6 +170,18 @@ function claimsIndex(lines: Iterable<string>, root: InboxRoot) {
   return { deliveries, targets, receipts, remember }
 }
 
+/** Bereits im gemeinsamen Journal begonnen, selbst wenn der Desktop den Start noch nicht eingetragen hat. */
+export function startedMessages(lines: readonly string[], root: InboxRoot, actor: string) {
+  const index = claimsIndex(lines, root)
+  if ('reason' in index) return index
+  const value = new Set<string>()
+  for (const { checkout, row } of index.deliveries.values()) {
+    if (sameBranch(checkout, root.checkout) && row.recipient === actor && row.startedAt !== undefined)
+      value.add(row.messageId)
+  }
+  return { value }
+}
+
 // Die Agentensuche darf weder eine Sperre belegen noch abgelaufene Aufträge verändern.
 export function activeClaims(lines: readonly string[], root: InboxRoot, now: number) {
   const index = claimsIndex(lines, root)

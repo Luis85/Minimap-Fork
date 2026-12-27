@@ -109,31 +109,32 @@ export async function saveCheckpoint(journal: InboxJournal, current: Checkpoint,
 }
 
 type Source = InboxScan['threads'][number]['messages'][number]
-/**
- * Der mitgelieferte Agent antwortet auf jede Nachricht des Menschen, auch auf eine schlichte. Vorgemerkt
- * startet sie sonst niemanden: Die Zustellung an Profile verlangt weiter `expectsResponse` (`dispatch-plan.ts`).
- * Gehört seine Kennung einem Profil des Projekts, auch einem unlesbaren, gilt für dieses die Wahl des Nutzers.
- * Was vorher vorgemerkt war, bleibt es: Fehlt das Profil wieder, antwortet der Agent darauf.
- */
-function forShippedAgent({ from, to }: Source, shippedRests: boolean) {
-  return !shippedRests && from === INBOX_OWNER && to.includes(SHIPPED_AGENT_ADDRESS)
+/** Auch schlichte Post des Menschen wartet auf die Agentenlaufzeit. Postfächer verlangen weiter eine Antworterwartung. */
+function runtimeAddresses(scan: InboxScan) {
+  const addresses = new Set(
+    scan.profiles.filter(({ provider }) => provider !== 'mailbox').map(({ id }) => 'agent:' + id)
+  )
+  // Eine Kollision beansprucht die Adresse, ohne den mitgelieferten Agenten zu aktivieren.
+  if (ownsProfile(scan, SHIPPED_AGENT_ID)) addresses.delete(SHIPPED_AGENT_ADDRESS)
+  else addresses.add(SHIPPED_AGENT_ADDRESS)
+  return addresses
 }
 
 function eligible(
   thread: InboxScan['threads'][number],
   message: Source,
   tracked: ReadonlySet<string>,
-  shippedRests: boolean
+  forRuntime: boolean
 ) {
   return (
     message.schemaVersion === 2 &&
     thread.lifecycle === 'open' &&
-    (message.expectsResponse || forShippedAgent(message, shippedRests)) &&
+    (message.expectsResponse || forRuntime) &&
     !tracked.has('.minimap/chats/' + thread.id + '/' + message.id + '.md')
   )
 }
 
-function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: boolean, prior?: Checkpoint) {
+function inventory(root: InboxRoot, tracked: ReadonlySet<string>, addresses: ReadonlySet<string>, prior?: Checkpoint) {
   // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
   // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
   const intents = new Set(prior?.intents?.map((item) => item.id))
@@ -149,8 +150,9 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, shippedRests: 
     const receipt = receipts.get(row.id)
     receipts.delete(row.id)
     if (!seen) known.set(row.id, row)
-    const rests = shippedRests && !waiting.has(row.id)
-    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, rests)) return
+    const forRuntime =
+      message.from === INBOX_OWNER && (waiting.has(row.id) || message.to.some((to) => addresses.has(to)))
+    if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, forRuntime)) return
     const status = classify(row, seen, receipt, waiting.get(row.id))
     if (prior.checkout !== root.checkout && status !== 'verified') return
     if (status) pending.push({ ...row, origin: status })
@@ -167,7 +169,7 @@ export function reconcile(
   old?: Checkpoint
 ): Checkpoint {
   const prior = sameBranch(old?.checkout, root.checkout) ? old : undefined
-  const { visit, pending, known, receipts } = inventory(root, tracked, ownsProfile(scan, SHIPPED_AGENT_ID), prior)
+  const { visit, pending, known, receipts } = inventory(root, tracked, runtimeAddresses(scan), prior)
   for (const thread of scan.threads) {
     for (const message of thread.messages) visit(thread, message)
   }

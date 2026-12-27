@@ -125,12 +125,16 @@ export class DeliveryEngine {
     this.publish(this.snapshot())
   }
 
+  private canRunTurns() {
+    return !!(this.runtime.provider.turns || this.runtime.providerFor)
+  }
+
   async observe(snapshot: InboxSnapshot): Promise<void> {
     const input = new DeliveryInput(snapshot)
     this.input = input
     await this.serial(async () => {
       if (!this.enabled || input !== this.input) return
-      await input.reconcile(this.journal, this.runtime.uuid, this.now())
+      if (this.canRunTurns()) await input.reconcile(this.journal, this.runtime.uuid, this.now())
       await this.projection.run()
       for (const turn of this.active.values()) {
         const revoked = rowsOf(turn).some((row) => input.revokesDelivery(row, turn.profile, this.journal))
@@ -184,6 +188,8 @@ export class DeliveryEngine {
   }
 
   private async pump(): Promise<void> {
+    // Ohne Anbieter bleiben auch früher vorgemerkte Aufträge unangetastet, selbst bei manueller Freigabe.
+    if (!this.canRunTurns()) return
     const inspected = new Set<string>()
     let wakeAt = Infinity
     this.providers.renew()

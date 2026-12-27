@@ -8,7 +8,7 @@ import { returnRoute } from './return-route'
 import type { InboxCoordinator } from './coordinator'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { scanProfiles } from './scan'
+import { ownsProfile, scanProfiles, type InboxScan } from './scan'
 import { blockerOf, candidates, project, type Candidate, type DispatchSource } from './dispatch-plan'
 import { answerTargets, type InboxAnswer, type DeliveryRuntime } from './delivery-turn'
 import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
@@ -22,11 +22,29 @@ const active = async () => true
  */
 type Reconciled = 'changed' | 'unchanged' | 'unsettled'
 
-export function createInboxDispatch(
+/** Nur Postfächer gehören der Inbox. Projektagenten lesen über die Agentenlaufzeit, auch nach einem Neustart. */
+export function createMailboxDispatch(
   coordinator: InboxCoordinator,
   claims: InboxClaims,
   access: Access,
   files: EnvironmentFiles
+) {
+  return createInboxDispatch(
+    coordinator,
+    claims,
+    access,
+    files,
+    (scan, { profile }) =>
+      profile.provider === 'mailbox' && (!ownsProfile(scan, profile.id) || scan.profiles.includes(profile))
+  )
+}
+
+export function createInboxDispatch(
+  coordinator: InboxCoordinator,
+  claims: InboxClaims,
+  access: Access,
+  files: EnvironmentFiles,
+  accepts: (scan: InboxScan, item: DispatchSource) => boolean = () => true
 ) {
   const profileHash = (item: DispatchSource) => files.hash.sha256OfText(JSON.stringify(item.profile))
 
@@ -39,12 +57,15 @@ export function createInboxDispatch(
     const { pending, inventory: scan } = current.value
     const policy = await access.review(root, () => true)
     if ('reason' in policy) return policy
-    const found = candidates(scan, pending, policy.value)
+    const sources = candidates(scan, pending, policy.value)
     if (scan.threads.some((thread) => thread.messages.some((m) => m.continuation && m.continuation !== 'none'))) {
       const rows = await claims.list(context)
       if ('reason' in rows) return rows
-      found.push(...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending)))
+      sources.push(
+        ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending))
+      )
     }
+    const found = sources.filter((item) => accepts(scan, item))
     const checked = new Map<string, boolean>()
     for (const item of found) {
       const actor = item.profile.id
@@ -59,7 +80,7 @@ export function createInboxDispatch(
     if ('reason' in pending) return pending
     const { id, root, verifiedCheckout, trust, found } = pending.value
     const rows: Candidate[] = []
-    // Vom mitgelieferten Agenten Beantwortetes bekommt keinen neuen Anspruch; einen, den es schon gibt, führt der Abgleich weiter.
+    // Von der Agentenlaufzeit Beantwortetes bekommt keinen neuen Anspruch; einen, den es schon gibt, führt der Abgleich weiter.
     const known = found.some(({ answered }) => answered) ? await claims.list(root) : { value: [] }
     if ('reason' in known) return known
     const claimed = new Set(known.value.map(({ messageId, recipient }) => `${recipient}/${messageId}`))
