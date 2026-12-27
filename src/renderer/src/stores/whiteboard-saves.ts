@@ -4,12 +4,13 @@
  * anderen, denn während des Schreibens kann weitergezeichnet werden.
  */
 import { defineStore } from 'pinia'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { rebased, type Board } from '../../../shared/whiteboard/board'
 import type { SavedWhiteboard, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { withinLimits } from '../../../shared/whiteboard/schema'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
+import { unsavedOf } from '../frame/leave-answers'
 import { whiteboardReasonText } from '../whiteboard/file-texts'
 import { isUnsaved } from '../whiteboard/page-file'
 import { useEditingStore } from './editing'
@@ -79,15 +80,19 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
 
   /** Jede Prüfung gilt nur bis zur nächsten Eingabe, die sie nicht mehr berücksichtigt. */
   let leaving: { revoke: () => void; surfaceChecked: boolean; savesChecked: boolean } | undefined
+  // Lädt das Whiteboard erst nach dem Ja des Fensters, hat es noch keinen eigenen Widerruf.
+  // Der Rahmen beobachtet bis zur nächsten Frage auch die Eingaben neu angemeldeter Bereiche.
+  const unaskedChange = ref(false)
   function withdraw(): void {
-    leaving?.revoke()
+    if (leaving) leaving.revoke()
+    else unaskedChange.value = true
     leaving = undefined
   }
 
   /** Läuft für diese Zeichnung schon eines, folgt `run` darauf und schreibt, was seitdem dazukam. */
   function save(drawing: Drawing, run: Attempt['run']): Promise<boolean> {
     // Auf eine Wiederholung nach einem Fehler wartet das Fenster noch selbst.
-    if (leaving?.savesChecked) withdraw()
+    if (!leaving || leaving.savesChecked) withdraw()
     const before = running.get(drawing)
     const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
@@ -151,6 +156,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     async (invalidate, acknowledge) => {
       // Die Fläche übernimmt die offene Notiz sofort. Was danach im Textfeld entsteht, fehlt in der Zeichnung.
       const current = { revoke: invalidate, surfaceChecked: false, savesChecked: false }
+      unaskedChange.value = false
       leaving = current
       acknowledge()
       if (surface && !(await surface.confirmLeave())) return false
@@ -161,7 +167,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     },
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
     () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
-    'revokes'
+    () => unsavedOf(store, () => unaskedChange.value)
   )
   /**
    * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
@@ -195,7 +201,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   watch(
     () => store.boardOf(BLANK_PAGE),
     () => {
-      if (leaving?.surfaceChecked) withdraw()
+      if (!leaving || leaving.surfaceChecked) withdraw()
     },
     { flush: 'sync' }
   )
