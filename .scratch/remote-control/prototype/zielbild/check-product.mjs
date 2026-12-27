@@ -1,5 +1,6 @@
 /** Gegenproben aus der Produktprüfung. Alle Angaben stammen aus den Beispielen, auch die Veröffentlichungen. */
 import assert from 'node:assert/strict'
+import { delayReplies } from './check-states.mjs'
 
 export async function checkProduct({
   page,
@@ -218,11 +219,17 @@ export async function checkProduct({
   await tap('Einschalten')
   await tap('Lokal')
   await tap('Senden')
+  const deliver = await delayReplies(page, 1200, 1500)
   await tap('Veröffentlichen')
   await toggle('Getrennt')
+  await deliver()
+  await text('Ausstehend')
+  await noExample(/Danke\. Ich lege/)
+  await measure('Inbox · Veröffentlichung ohne Bestätigung')
   await toggle('Getrennt')
   await text('Veröffentlicht')
   await text('Danke. Ich lege die Tickets danach an.')
+  assert.equal(await page.getByText('Danke. Ich lege die Tickets danach an.', { exact: true }).count(), 1)
   assert.equal(await page.getByText('Rabatt einzeln zeigen. Im Warenkorb', { exact: true }).count(), 1)
   await role('region', 'Nachrichtenverlauf').focus()
   await page.keyboard.press('Home')

@@ -6,7 +6,7 @@ import BottomSheet from '../parts/BottomSheet.vue'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { go, here, newId, projectRepo, s, say } from '../store'
+import { go, here, newId, onSync, projectRepo, s, say } from '../store'
 
 const thread = computed(() => s.threads.find(({ id }) => id === here.value.id))
 const choice = computed({
@@ -44,14 +44,14 @@ function deliver(text: string, shared: boolean) {
   const id = newId('brief')
   one.letters.push({ id, from: 'Du', text, reach: shared ? 'pending' : 'local' })
   const letter = one.letters.at(-1) as Letter
-  if (shared && !s.is.offline)
+  if (shared)
     setTimeout(() => {
       if (!s.is.offline && !s.is.noGit && s.sharing[one.project]) letter.reach = 'published'
     }, 1200)
   if (decided) {
     one.decisionId = id
     one.needsYou = false
-    setTimeout(() => one.letters.push({ from: one.agent, text: 'Danke. Ich lege die Tickets danach an.', reach: 'local' }), 1500)
+    onSync(() => one.letters.push({ from: one.agent, text: 'Danke. Ich lege die Tickets danach an.', reach: 'local' }), 1500)
   }
   if (asking.value) say('Rückfrage gesendet. Die Entscheidung bleibt offen.')
   choice.value = undefined

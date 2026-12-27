@@ -1,6 +1,29 @@
 /** Gegenproben aus der unabhängigen Durchsicht. Unterbrechungen treten auch zwischen Auswahl und Ausführung auf. */
 import assert from 'node:assert/strict'
 
+/** Simulierte Antworten gezielt zurückhalten. Damit hängt ein Verbindungswechsel nicht von der Tippgeschwindigkeit ab. */
+export async function delayReplies(page, ...times) {
+  const queue = await page.evaluateHandle((times) => {
+    const schedule = window.setTimeout
+    const pending = []
+    window.setTimeout = (fn, delay, ...args) => {
+      if (!times.includes(delay)) return schedule.call(window, fn, delay, ...args)
+      pending.push(() => fn(...args))
+      return 0
+    }
+    return () => {
+      window.setTimeout = schedule
+      pending.forEach((send) => send())
+      return pending.length
+    }
+  }, times)
+  return async () => {
+    const responses = await queue.evaluate((release) => release())
+    await queue.dispose()
+    assert.equal(responses, times.length)
+  }
+}
+
 export async function checkStates({
   page,
   width,
@@ -288,27 +311,13 @@ export async function checkStates({
   assert.equal(await opacity(), '1')
   await page.mouse.up()
 
-  // Den simulierten Rechner zum gewählten Zeitpunkt antworten lassen, unabhängig von der Tippgeschwindigkeit.
-  const delayedReply = () =>
-    page.evaluateHandle(() => {
-      const schedule = window.setTimeout
-      let response
-      window.setTimeout = (fn, delay, ...args) => {
-        if (delay !== 1400) return schedule.call(window, fn, delay, ...args)
-        window.setTimeout = schedule
-        response = () => fn(...args)
-        return 0
-      }
-      return () => response()
-    })
   await start('C3=suche')
-  const reading = await delayedReply()
+  const reading = await delayReplies(page, 1400)
   await send('Lange Nachricht '.repeat(32))
   const history = page.locator('#phone .screen-body')
   assert.ok(await history.evaluate((box) => box.scrollTop > 100))
   await history.evaluate((box) => box.scrollTo(0, 12))
-  await reading.evaluate((reply) => reply())
-  await reading.dispose()
+  await reading()
   const response = 'Ist notiert. Ich baue es ein und melde mich mit dem Ergebnis.'
   await text(response)
   assert.equal(await history.evaluate((box) => box.scrollTop), 12, 'Antwort verschiebt die Lesestelle')
@@ -316,13 +325,12 @@ export async function checkStates({
   await within(page.getByText('Noch eine Sache', { exact: true }))
 
   await start('C3=suche')
-  const deliver = await delayedReply()
+  const deliver = await delayReplies(page, 1400)
   await send('Erster Auftrag')
   await toggle('Getrennt')
   await send('Bei Trennung versendet')
   await text(/Unbestätigt/)
-  await deliver.evaluate((reply) => reply())
-  await deliver.dispose()
+  await deliver()
   assert.equal(await page.getByText(response).count(), 0)
   await toggle('Getrennt')
   await text(response)

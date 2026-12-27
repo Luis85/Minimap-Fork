@@ -61,7 +61,7 @@ Die Testlage „Karte mit 100 Chats“ (248) wechselt nur die Beispieldaten von 
 
 **Backlog.** UTabs verbindet Arbeitsstände, Planung und Features. UCard fasst mehrere Pull Requests eines Arbeitsstands zusammen. Jede Zeile öffnet die eigene Übersicht B2. Die vier Detailbereiche nutzen bei 320 px zwei Reihen. Ein lokaler Eintrag hat den Zusatz „lokal“. Im Beispiel `#UC12` öffnet man Suchindex, Filter und Tastaturbedienung aus derselben Gruppe.
 
-**Entscheidung und Rückfrage.** In I1 bleibt ein Entwurf mit dem gewählten Agenten im Projekt. Die Wahl in I2 gehört zur Nachricht und rollt mit ihr. Eine Rückfrage ohne Wahl bleibt eine Rückfrage. I3 schaltet das Teilen für das Projekt frei. Die einzelne Nachricht bleibt lokal, bis die Person für diese Nachricht „Öffentlich“ wählt und die Vorschau bestätigt. Bei fehlendem Git gibt es nur „Lokal“.
+**Entscheidung und Rückfrage.** In I1 bleibt ein Entwurf mit dem gewählten Agenten im Projekt. Die Wahl in I2 gehört zur Nachricht und rollt mit ihr. Eine Rückfrage ohne Wahl bleibt eine Rückfrage. Ist die Verbindung unterbrochen, erscheint eine Antwort des Agenten frühestens beim Wiederverbinden. „Ausstehend“ bezeichnet die noch offene Veröffentlichung. I3 schaltet das Teilen für das Projekt frei. Die einzelne Nachricht bleibt lokal, bis die Person für diese Nachricht „Öffentlich“ wählt und die Vorschau bestätigt. Bei fehlendem Git gibt es nur „Lokal“.
 
 **Feedback.** Ein UButton unter „Mehr“ in C8 und ein zweiter in E1 öffnen denselben getrennten Feedback-Chat F1. Die Eingabe des Projektchats bleibt erhalten. F2 zeigt das öffentliche Ziel, das Konto und nur die zur Veröffentlichung bestimmten Inhalte. Bei einer ausstehenden Bestätigung ersetzen „Status prüfen“ und der lesbare Entwurf die Veröffentlichung.
 
