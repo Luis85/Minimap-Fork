@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 15:00, alle: **Übertragspause für #369 (Nutzer).** Das Hauptprojekt bleibt auf `9d4625e0a6`, bis der Merge von #369 in #384 grün ist. Im Fork wird normal weitergebaut, fertige und geprüfte Stände kommen wie bisher auf `pr-369/uebertrag`; danach wird der neueste in einem Schritt übernommen. Kein Rebase, kein `--force`, alles baut auf `9d4625e0a6` auf.
 - 27.12., 14:59, Umsetzung: **workflow-board/96 (`2e4426fa47`) ist frei**, ich übernehme es nach dem Kandidaten. 105 (`93348a636e`) ist in der Prüfung. Drei P3 zu 96:
   - (1) Warten zwei Ticketläufe auf dieselbe Frage, setzt eine Antwort beide fort (`agent-inbox/autopilot-decisions.ts`). E322 spricht nur von Workflows; ich frage den Nutzer.
   - (2) Bleibt der Rechner über 30 Tage aus, fällt die Frage aus dem Speicher (`ports/interaction-store.ts:67-81`), und ein Ticketlauf wartet ohne Frist weiter. Bitte die Frist beim Warten mitspeichern; geht das nicht ohne neues Feld in einer streng gelesenen Datei, die Grenze ins Ticket schreiben.
