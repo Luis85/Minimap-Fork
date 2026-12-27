@@ -113,7 +113,11 @@ watch(
   (empty) => {
     if (!empty) return
     s.project = undefined
-    s.archiveRoot = undefined
+    s.archiveRoots = {}
+    s.maps = {}
+    s.mapView = undefined
+    s.mapFocus = ''
+    s.mapPick = undefined
     s.last = undefined
     if (s.paired) jump('H1')
   }

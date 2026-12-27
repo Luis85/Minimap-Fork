@@ -1031,7 +1031,7 @@ export function openArchiveExample() {
   pull.parent = selected.id
   s.chats.push(...branches)
   s.last = { view: 'C3', id: root.id }
-  s.archiveRoot = root.id
+  s.archiveRoots[root.project] = root.id
   s.mapFocus = selected.id
   jump('C2', 'archiv')
 }

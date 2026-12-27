@@ -99,7 +99,7 @@ const fresh = () => ({
   watcherDraft: { id: undefined as string | undefined, event: '', agent: '', prompt: '' },
   mapPick: undefined as string[] | undefined,
   mapFocus: 'suche',
-  archiveRoot: undefined as string | undefined,
+  archiveRoots: {} as Record<string, string>,
   toast: undefined as string | undefined,
   is: conditions()
 })
@@ -192,12 +192,12 @@ export function chooseProject(id: string): void {
     s.agents = s.projectAgents[id] ?? sample().agents
     s.watcherDraft = { id: undefined, event: '', agent: '', prompt: '' }
     s.selectedTickets = []
-    s.archiveRoot = undefined
     s.filter = 'all'
     s.mapPick = undefined
     if (s.mapView) s.maps[previous] = s.mapView
+    else delete s.maps[previous]
     s.mapView = s.maps[id]
-    s.mapFocus = s.mapView?.focus ?? ''
+    s.mapFocus = s.mapView?.focus ?? s.archiveRoots[id] ?? ''
   }
   s.project = id
   openTab('C1')
@@ -265,7 +265,8 @@ function lineage(id: string) {
 /** Die Simulation zeigt ein Archiv nur innerhalb des zuvor geöffneten Baumes im freigegebenen Projekt (248). */
 export function canReadChat(chat: Chat): boolean {
   if (!chat.archived) return true
-  return !!s.archiveRoot && s.paired && !s.is.noProjects && inProject(chat) && lineage(chat.id)[0]?.id === s.archiveRoot
+  const root = s.archiveRoots[chat.project]
+  return !!root && s.paired && !s.is.noProjects && inProject(chat) && lineage(chat.id)[0]?.id === root
 }
 
 export function chatOf(id?: string): Chat | undefined {
@@ -481,7 +482,7 @@ watch(here, (place) => {
   if (place.view === 'C3') {
     const chat = chatOf(place.id)
     if (!chat || chat.archived) return
-    s.archiveRoot = lineage(chat.id)[0]?.id
+    s.archiveRoots[chat.project] = lineage(chat.id)[0]?.id ?? chat.id
   }
   if (targetOf(place)) s.last = place
 })
