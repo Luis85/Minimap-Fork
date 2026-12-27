@@ -377,8 +377,6 @@ export const remote = {
     one: 'Pull Request',
     // Sessions zu einem Pull Request (remote-control/13).
     sessions: 'Sessions',
-    enter: 'Zur Session',
-    start: 'Session starten',
     noWorktree: 'Keiner',
     unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
     empty: 'Keine Pull Requests in den offenen Projekten',
@@ -417,6 +415,8 @@ export const remote = {
     failedChecks: (count: number): string =>
       count === 1 ? '1 Prüfung fehlgeschlagen' : `${count} Prüfungen fehlgeschlagen`,
     /** Vorschlag für die erste Nachricht; der Nutzer sieht und ändert ihn vor dem Senden. */
+    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
+    suggestFix: 'Auftrag vorschlagen',
     fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
     noChecks: 'Keine Prüfungen',
     noComments: 'Keine Kommentare',

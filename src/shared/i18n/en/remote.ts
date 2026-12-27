@@ -349,8 +349,6 @@ export const remote = {
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Sessions',
-    enter: 'Go to session',
-    start: 'Start session',
     noWorktree: 'None',
     unlinked: 'Session started but not linked to the pull request.',
     empty: 'No pull requests in the open projects',
@@ -386,6 +384,8 @@ export const remote = {
     newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
     first: (shown: number, total: number): string => `First ${shown} of ${total}`,
     failedChecks: (count: number): string => (count === 1 ? '1 check failed' : `${count} checks failed`),
+    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
+    suggestFix: 'Suggest a prompt',
     fixChecks: (names: string): string => `Fix the failed checks: ${names}`,
     noChecks: 'No checks',
     noComments: 'No comments',
