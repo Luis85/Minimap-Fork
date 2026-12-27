@@ -51,7 +51,9 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
   - Offene Rückfrage, dann zweimal Strg+C und neu gestartet: Der Chat steht als unterbrochen da, der Befehl lief nicht, und eine neue Nachricht setzt ihn fort.
   - Gefunden und behoben: Das Handy bot „Für diesen Chat erlauben“ und „Alles erlauben“ an, obwohl der Server beides ablehnt.
   - **Gefunden, nicht behoben:** Schließt man das Terminal hart, während eine Rückfrage offen ist, läuft der Kern ohne Freigabe weiter, längstens bis zur Frist des Auftrags (30 Minuten). Ein neuer Start endet so lange mit `core-running`. Steht in der Anleitung; Vorschlag in `umsetzung.md`.
-- **Offen:** das Handy des Nutzers. Nicht geprobt: Windows und macOS, das Programm im Paket.
+- 27.12.2026, Umsetzung: Das Letzte ist mit 151 behoben.
+- 27.12.2026, Probe des Nutzers am eigenen Handy (über die Projektleitung, Stand `631978c4c0`, 14:15 bis 14:32 Uhr): „beim server hat alles geklappt“. Gekoppelt, Projekt gewählt, Chat begonnen, Rückfrage beantwortet, zweite Nachricht geschickt. Speicher 318 MB, Spitze 576 MB, keine Warnung. „Gerät entfernen“ hat der Nutzer nicht probiert; mit dem Browser als Handy ist es durchgespielt.
+- **Offen:** „Gerät entfernen“ am Handy des Nutzers. Nicht geprobt: Windows und macOS, das Programm im Paket.
 
 ## Anleitung für die Probe
 

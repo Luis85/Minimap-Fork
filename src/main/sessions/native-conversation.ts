@@ -134,8 +134,7 @@ export function createNativeConversation(
     const restored = await recoverActive(provider, before, events.emit)
     if (version !== generation || !attached) return
     if (!restored) return lost()
-    answers.reset()
-    refresh(restored)
+    answers.recovered(restored)
     events.release()
     changed(entry.environment)
   }

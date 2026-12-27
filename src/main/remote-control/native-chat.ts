@@ -34,6 +34,12 @@ function runningFor({ snapshot, entry }: NativeItem): number | undefined {
   return at === undefined ? undefined : Math.max(0, Date.now() - at)
 }
 
+/** Ob Minimap im laufenden oder letzten Auftrag ablehnte, weil niemand antworten konnte; der nächste löscht den Hinweis. */
+function unanswered({ snapshot, entry }: NativeItem): boolean {
+  const run = snapshot.phase === 'active' ? snapshot.runId : snapshot.lastRun?.runId
+  return !!run && entry.unanswered === run
+}
+
 /** Warum der Chat etwas nicht annahm, in den Gründen des Handys. */
 function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteReceipt {
   if ('value' in result) return { value: true }
@@ -121,6 +127,7 @@ export function nativeAccess(
         status: waiting.statusOf(item, status()),
         history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
+        ...(unanswered(item) && { unanswered: true as const }),
         ...(runMs !== undefined && { runMs }),
         ...contextOf(item.snapshot),
         ...(options?.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),

@@ -490,6 +490,8 @@ export const remoteView = v.object({
   runMs: v.optional(v.pipe(v.number(), v.minValue(0))),
   /** Wie der letzte Auftrag eines nativen Chats endete, wenn nicht mit einer Antwort. */
   ending: v.optional(remoteEnding),
+  /** Im letzten Auftrag lehnte Minimap eine Rückfrage ab, weil die Freigabe am Server geendet hatte (151). */
+  unanswered: v.optional(v.literal(true)),
   requests: v.optional(v.array(remoteRequest)),
   /** Ob der Chat ohne Freigaben arbeitet; fehlt, wo es nichts zu erlauben gibt oder dieses Gerät es nicht darf. */
   allowsAll: v.optional(v.boolean()),

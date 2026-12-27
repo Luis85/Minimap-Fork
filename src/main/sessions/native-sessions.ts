@@ -29,6 +29,7 @@ import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
+import { unattendedChats } from './native-unattended'
 import type { SessionEventSource } from './session-events'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
@@ -65,6 +66,7 @@ export function createNativeSessions(
   const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
+  const unattended = unattendedChats(() => (loaded && 'value' in loaded ? loaded.value.values() : []))
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
@@ -76,7 +78,7 @@ export function createNativeSessions(
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
-    overview.tracked(createNativeConversation(...args))
+    overview.tracked(unattended.follow(createNativeConversation(...args)))
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
@@ -385,6 +387,8 @@ export function createNativeSessions(
     shutdown,
     stop,
     runningCount,
+    /** Ab jetzt antwortet nur noch, wo `attended` es sagt; alles andere lehnt Minimap ab (remote-control/151). */
+    leaveUnattended: unattended.leave,
     ...history,
     refusal: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd = root) => refusalFor(id)(root, cwd),
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId'], options?: Pick<ProviderUse, 'existing'>) =>

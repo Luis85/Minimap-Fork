@@ -145,6 +145,7 @@ export const remote = {
     unknown: 'Outcome unknown',
     maybeDone: 'The task may still have been carried out.',
     goesOn: 'Your next message continues the chat.',
+    unanswered: 'Request declined: sharing on the server had ended.',
     reason: {
       'rate-limited': 'Limit reached',
       'signed-out': 'Signed out',

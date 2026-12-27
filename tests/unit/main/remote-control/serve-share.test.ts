@@ -12,6 +12,7 @@ import type { RemoteControl } from '@src/main/ports/remote-control'
 import type { ServedShare } from '@src/main/ports/served-share'
 import { remoteShares, serveShare } from '@src/main/remote-control'
 import { absolutePath } from '@src/shared/brands'
+import { remoteItems, remotePaths } from '@src/shared/remote'
 import { nativeComputer } from './native-computer'
 
 const root = absolutePath('/root')
@@ -193,4 +194,52 @@ it('endet die Freigabe, ist niemand mehr verbunden; ist die Adresse belegt, begi
   expect(await serveShare(busy, parts.sessions, parts.sources)({ projects: [root], pair: false })).toEqual({
     reason: 'remote-failed'
   })
+})
+
+/** Ein Chat, der auf eine Antwort wartet; `/root` hat wie am Server kein Fenster, wenn `windows` leer ist. */
+async function asking(parts: ReturnType<typeof nativeComputer>) {
+  const opened = await parts.sessions.open(root)
+  if ('reason' in opened) throw Error(opened.reason)
+  const { sessionId } = opened.value.snapshot
+  const found = parts.sessions.find(root, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  // Wie jeder Chat vom Handy steht er in einem Gesprächsbaum.
+  found.value.entry.branch = { from: [] }
+  const options = { profile: 'read-only' as const, effort: null, model: 'm' }
+  const started = await found.value.start({ commandId: 'eins', sessionId, prompt: 'Los', references: [], options })
+  if ('reason' in started) throw Error(started.reason)
+  return () => (found.value.snapshot.phase === 'active' ? found.value.snapshot.pending.length : undefined)
+}
+
+it('endet die Freigabe am Server, ist eine offene Rückfrage abgelehnt; in der App bleibt sie offen', async () => {
+  const at = await folder()
+  const parts = nativeComputer({ mode: 'question' })
+  // Wie am Server: Das Projekt ist offen, hat aber kein Fenster.
+  parts.windows.splice(0)
+  parts.sources.ownerOf = () => parts.a
+  const share = await serveShare(hostIn(at, true), parts.sessions, parts.sources)({ projects: [root], pair: false })
+  if ('reason' in share) throw Error(share.reason)
+  const open = await asking(parts)
+  expect(open()).toBe(1)
+  share.dispose()
+  await vi.waitFor(() => expect(open()).not.toBe(1))
+
+  // Beim nächsten Verbinden nennt der Chat den Grund.
+  const next = await serveShare(hostIn(at, true), parts.sessions, parts.sources)({ projects: [root], pair: true })
+  if ('reason' in next) throw Error(next.reason)
+  cleanups.push(next.dispose)
+  const { url, code } = next.state()!
+  const token = (await call(url, '/pair', code!)).data
+  const [row] = JSON.parse((await call(url, remotePaths.sessions, token)).data)
+  const view = JSON.parse((await call(url, remoteItems.chat + row.id, token)).data)
+  expect(view).toMatchObject({ unanswered: true })
+
+  const app = nativeComputer({ mode: 'question' })
+  const shares = remoteShares(hostIn(await folder(), false), app.sessions, app.sources)
+  cleanups.push(shares.dispose)
+  await shares.change({ enabled: true })
+  const stays = await asking(app)
+  await shares.change({ enabled: false })
+  await new Promise((done) => setTimeout(done, 20))
+  expect(stays()).toBe(1)
 })

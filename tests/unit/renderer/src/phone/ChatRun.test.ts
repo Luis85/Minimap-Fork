@@ -77,6 +77,14 @@ describe('Lauf', () => {
     }
   )
 
+  it('sagt nach dem Verbinden, dass eine Rückfrage abgelehnt wurde, weil die Freigabe am Server geendet hatte', async () => {
+    computer.add({ id: ID }, { writable: true, unanswered: true })
+    computer.histories.set(ID, [user('Los'), agent('Ohne Freigabe kann ich das nicht.')])
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('[data-slot="unanswered"]').text()).toBe('Rückfrage abgelehnt: Die Freigabe am Server war beendet.')
+  })
+
   it('zeigt den eigenen Text sofort und stellt ihn zurück ins Feld, wenn er nicht ankam', async () => {
     computer.add({ id: ID }, { writable: true })
     computer.state.refuse = 'busy'

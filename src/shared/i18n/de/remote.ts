@@ -151,6 +151,8 @@ export const remote = {
     unknown: 'Ausgang unbekannt',
     maybeDone: 'Der Auftrag kann trotzdem ausgeführt sein.',
     goesOn: 'Die nächste Nachricht setzt den Chat fort.',
+    /** Nur am Server: Niemand konnte mehr antworten. */
+    unanswered: 'Rückfrage abgelehnt: Die Freigabe am Server war beendet.',
     reason: {
       'rate-limited': 'Limit erreicht',
       'signed-out': 'Abgemeldet',

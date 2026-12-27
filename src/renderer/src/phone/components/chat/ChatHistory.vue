@@ -117,6 +117,7 @@ const ending = computed(() => {
   const words = t.value.ending
   return [words[end.kind], end.reason && words.reason[end.reason]].filter(Boolean).join(' · ')
 })
+const unanswered = computed(() => props.view.unanswered && props.sending === undefined && !props.awaited)
 /** Bei offenem Ausgang: dass der Auftrag ausgeführt sein kann, und wie es weitergeht (remote-control/223). */
 const afterwards = computed(() => {
   if (!ending.value || props.view.ending?.kind !== 'unknown') return undefined
@@ -193,6 +194,7 @@ const afterwards = computed(() => {
     <BranchRows v-if="placed.rest.length" :rows="placed.rest" @open="$emit('open', $event)" />
     <p v-if="ending" class="ending" :class="{ 'text-error': view.ending?.kind !== 'interrupted' }">{{ ending }}</p>
     <p v-if="afterwards" class="afterwards">{{ afterwards }}</p>
+    <p v-if="unanswered" data-slot="unanswered" class="afterwards">{{ t.ending.unanswered }}</p>
     <ChatActivity v-if="works || joins" :works="works" :sending="!!joins" :last="entries.at(-1)" :run-ms="view.runMs" />
     <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->
     <span class="visually-hidden" role="status">{{ sending && t.sending }}</span>

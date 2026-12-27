@@ -47,7 +47,15 @@ export function serveShare(
       const rights = order.do === 'remove' ? {} : order.right === 'answer' ? { control: on } : { start: on }
       return problemOf(await shares.change({ enabled: true, device: order.device, ...rights }))
     }
-    return { state, order, watch: shares.watch, dispose: shares.dispose }
+    return {
+      ...{ state, order, watch: shares.watch },
+      /** Danach kann nur noch ein Fenster antworten: Alles Übrige lehnt Minimap ab, damit der Lauf und der Kern enden. */
+      dispose() {
+        shares.dispose()
+        const shown = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
+        sessions.leaveUnattended((root) => shown().some(({ environment }) => environment.path === root))
+      }
+    }
   }
 }
 
