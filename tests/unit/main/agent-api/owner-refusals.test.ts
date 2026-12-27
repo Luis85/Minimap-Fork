@@ -268,7 +268,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern genau die acht Operationen aus E268', async () => {
+  it('sind vom Kern genau die acht Operationen aus E268 und die Geräteoperationen aus 60', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []

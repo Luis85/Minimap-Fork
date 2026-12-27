@@ -39,11 +39,25 @@ export const remoteInput = defineOperation({
   id: 'remote.input',
   access: 'control',
   effect: 'write',
-  input: v.variant('kind', [
-    v.strictObject({ ...target, kind: v.literal('prompt'), prompt: remoteCommand.entries.prompt }),
-    v.strictObject({ ...target, kind: v.literal('key'), key: remoteTerminalKey }),
-    v.strictObject({ ...target, kind: v.literal('text'), text: remoteTerminalText })
-  ]),
+  input: v.pipe(
+    v.strictObject({
+      ...target,
+      kind: v.picklist(['prompt', 'key', 'text']),
+      prompt: v.optional(remoteCommand.entries.prompt),
+      key: v.optional(remoteTerminalKey),
+      text: v.optional(remoteTerminalText)
+    }),
+    v.check(
+      (input) =>
+        input[input.kind] !== undefined &&
+        ['prompt', 'key', 'text'].filter((key) => Object.hasOwn(input, key)).length === 1
+    ),
+    v.transform(({ session, sequence, kind, prompt, key, text }) => {
+      if (kind === 'prompt') return { session, sequence, kind, prompt: prompt! } as const
+      if (kind === 'key') return { session, sequence, kind, key: key! } as const
+      return { session, sequence, kind, text: text! } as const
+    })
+  ),
   output: v.strictObject({}),
   description:
     'Send a prompt, key or literal text from a paired device. If the screen has changed, read it again before sending input.'
