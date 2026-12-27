@@ -177,6 +177,7 @@ export const AREAS = [
   [`${RENDERER}phone/`, REMOTE],
   [`${COMPONENTS}sessions/Remote`, REMOTE],
   ['src/main/remote-control/', REMOTE],
+  ['src/main/device-sessions/', REMOTE],
   ['src/main/adapters/remote-control/', REMOTE],
   [`${RENDERER}git-bar/`, GIT_BAR],
   [`${RENDERER}autopilot/`, AUTOPILOT],

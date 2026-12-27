@@ -7,7 +7,7 @@ export function projectHandlers() {
     device: true,
     scope: callerScope,
     async run({ device }) {
-      const open = device?.targets.projects?.()
+      const open = await device?.targets.projects?.()
       if (!open) return { reason: 'operation-failed' }
       return { ok: true, value: open.map(({ id, name }) => ({ id, name })) }
     }

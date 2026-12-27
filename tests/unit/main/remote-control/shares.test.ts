@@ -66,11 +66,13 @@ it('bindet Antworten an Gerät, Lauf, Anfrage und Aktion und meldet den Abschlus
   const changed = vi.fn()
   const watch = chat.watch(id, changed)
   try {
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled())
+    changed.mockClear()
     expect(await chat.act(answer, () => false)).toEqual({ reason: 'gone' })
     expect(await chat.act({ ...answer, actionId: 'anders' }, () => true)).toEqual({ reason: 'changed' })
     expect(await chat.act({ ...answer, decision: 'approve' }, () => true)).toEqual({ reason: 'failed' })
     expect(await chat.act(answer, () => true)).toEqual({ value: true })
-    expect(changed).toHaveBeenCalled()
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled())
     expect(await chat.act(answer, () => true)).toEqual({ reason: 'changed' })
   } finally {
     watch.dispose()

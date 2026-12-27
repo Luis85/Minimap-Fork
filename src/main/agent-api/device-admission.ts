@@ -10,8 +10,11 @@ import type { PairedDevices } from '../ports/remote-control'
 
 export interface DeviceTargets {
   sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
-  isTerminal?:(id:string)=>boolean
-  projects?: () => import('../../shared/remote').RemoteProject[]
+  isTerminal?: (id: string) => boolean
+  projects?: () =>
+    | import('../../shared/remote').RemoteProject[]
+    | Promise<import('../../shared/remote').RemoteProject[]>
+  allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
   terminal?: Readonly<Parameters<typeof import('./devices/screen').terminalService>>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
@@ -21,6 +24,7 @@ export interface DeviceTargets {
 export type Admission =
   | {
       caller: DeviceCaller
+      allowed(): Promise<boolean>
       reserve(): boolean
       recheck(): AgentApiReason | undefined
       watch(changed: () => void): Disposable
@@ -95,16 +99,19 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (right === 'start' && !canStart) return { reason: 'no-access' }
     if (right === 'native' && (!canStart || field(input, 'kind') !== 'native')) return { reason: 'no-access' }
 
+    let allowed = async () => true
     let resolve: (() => AbsolutePath | undefined) | undefined
     if (target !== 'profile') {
       const key = field(input, target)
       if (typeof key !== 'string' || !key) return { reason: 'invalid-input' }
       resolve = () => targets[target](key)
+      if (targets.allowed) allowed = () => targets.allowed!(target, key)
     }
     const environment = resolve?.()
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
     return {
+      allowed,
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch: (changed) => ({ dispose: devices.onChange(changed) }),

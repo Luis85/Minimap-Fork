@@ -19,6 +19,18 @@ export function sessionIds() {
       return id
     },
     targetOf: (id: string): RemoteTarget | undefined => targets.get(id),
+    /** Auch für bekannte Kennungen zählen der heutige Ort und das Ziel nach der Prüfung. */
+    async checked(id: string, allowed: (target: RemoteTarget) => Promise<boolean>) {
+      const target = targets.get(id)
+      if (!target) return
+      const { path } = target.environment
+      const { cwd, worktree } = target.session
+      if (!(await allowed(target))) return
+      const latest = targets.get(id)
+      if (latest?.environment.path === path && latest.session.cwd === cwd && latest.session.worktree === worktree)
+        return latest
+      return
+    },
     /**
      * Vor einem Lesen der Liste gerufen, danach mit dem Gefundenen: Was davor bekannt war und fehlt, wird vergessen. Was
      * erst während des Lesens dazukommt, stammt aus einem neueren Lesen und bleibt.
@@ -37,7 +49,7 @@ export function sessionIds() {
 }
 
 export function openProjectIds(
-  remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects'>,
+  remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'allowedProject'>,
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
 ) {
@@ -49,10 +61,25 @@ export function openProjectIds(
       ids.set(path, id)
       return { id, name, environment }
     })
+  const projectOf = (id: string) => open().find((project) => project.id === id)?.environment
   return {
+    /** Nur weiterhin offene Projekte. Eine früher ausgegebene Kennung ist keine Berechtigung. */
+    async checked(id: string) {
+      const project = projectOf(id)
+      if (!project || !(await remote.allowedProject(project.path))) return
+      return projectOf(id)
+    },
+    async visible() {
+      const projects = open()
+      const allowed = await Promise.all(projects.map(({ environment }) => remote.allowedProject(environment.path)))
+      const visible = new Set(projects.filter((_, index) => allowed[index]).map(({ id }) => id))
+      return open()
+        .filter(({ id }) => visible.has(id))
+        .map(({ id, name }) => ({ id, name }))
+    },
     list: () => open().map(({ id, name }) => ({ id, name })),
     /** Die Kennung eines offenen Projekts. */
     idOf: (root: AbsolutePath) => open().find(({ environment }) => environment.path === root)?.id,
-    projectOf: (id: string) => open().find((project) => project.id === id)?.environment
+    projectOf
   }
 }

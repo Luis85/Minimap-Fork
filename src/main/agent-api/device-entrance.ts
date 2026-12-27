@@ -35,6 +35,9 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         const pass = admit?.(token, targets, operation, input)
         if (!pass) return { reason: 'no-caller' }
         if ('reason' in pass) return pass
+        if (!(await pass.allowed())) return { reason: 'outside-scope' }
+        const revoked = pass.recheck()
+        if (revoked) return { reason: revoked }
         return await go(
           operation,
           { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },

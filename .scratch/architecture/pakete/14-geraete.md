@@ -60,3 +60,5 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 ## Ergebnis
 
 - 49 · 3beb59cf84 · Gerätezugang, Rechte, Ziele und Begrenzung am Tor. Gegenprüfung ohne offene Befunde. Die Geräteansichten und der Anschluss der Handyseite folgen in 60, 53 und 61. E329 beantwortet die Profilfrage. Linux, kein Windows oder macOS.
+
+- 60 · b476d58f56 · Bildschirmstrom und Eingaben der Handyseite am Tor. Gegenprüfung führte zu erneuter Prüfung von Ort und Status vor dem Schreiben sowie geordneten Bildschirmabfragen. Fenstervertrag unverändert. Linux, kein Windows oder macOS.

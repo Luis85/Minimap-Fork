@@ -1,7 +1,7 @@
 /** Die HTTPS-Antwort nimmt den ersten Stand des Stroms, die Ereignisadresse folgt seinen Änderungen. */
 import * as v from 'valibot'
 import { remoteRefused, remoteView, type RemoteAction, type RemoteReceipt } from '../../shared/remote'
-import type { AgentApiGate } from '../agent-api'
+import type { AgentApiGate } from './gate'
 
 type Connection = ReturnType<AgentApiGate['forDevice']>
 
