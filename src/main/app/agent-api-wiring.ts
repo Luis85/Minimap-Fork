@@ -80,6 +80,8 @@ interface AgentApiSources {
   /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
   deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   deviceFile?: DeviceFile | undefined
+  /** Meldet jedes geschlossene Fenster einer Umgebung: Was ein Gerät dort ansah, endet dann. */
+  onWindowClosed(listener: () => void): () => void
   /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
   certificateFile?: CertificateFile | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
@@ -148,6 +150,16 @@ function announced(
       access.forgetClient(clientId)
       changed()
       return revoked
+    }
+  }
+}
+
+/** Alles, wonach ein Gerät etwas nicht mehr darf: Änderung oder Ablauf der Kopplung und ein geschlossenes Fenster. */
+function changesOf(devices: Devices, onWindowClosed: AgentApiSources['onWindowClosed']): Devices['onChange'] {
+  return (listener) => {
+    const stops = [devices.onChange(listener), onWindowClosed(listener)]
+    return () => {
+      for (const stop of stops) stop()
     }
   }
 }
@@ -251,8 +263,8 @@ export function composeAgentApiWiring(
       ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
-      paired: devices,
       deviceJournal: api.deviceJournal,
+      paired: devices && { recognize: devices.recognize, onChange: changesOf(devices, api.onWindowClosed) },
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },

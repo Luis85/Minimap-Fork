@@ -317,7 +317,11 @@ async function respond(
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (method === 'GET') return read(url, response, scope)
+  if (method === 'GET')
+    return read(url, response, scope).catch(() => {
+      if (response.headersSent) return response.destroy()
+      finish(scope.allowed() ? 503 : 401)
+    })
   if (method === 'POST') return post(request, scope)
   finish(405)
 }

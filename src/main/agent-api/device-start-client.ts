@@ -1,5 +1,6 @@
 /** Das Startformular der Handyseite setzt das Angebot aus den drei Geräteansichten zusammen. */
 import * as v from 'valibot'
+import { deviceList } from './device-list'
 import { deviceConnections, deviceProjects } from '../../shared/agent-api/operations/remote-projects'
 import { remoteOffer, remoteStarted } from '../../shared/remote'
 import { notOffered } from '../../shared/remote/offer'
@@ -17,7 +18,7 @@ export function startClient(gate: DeviceConnection | undefined): RemoteStarts {
     const result = v.safeParse(schema, reply.value)
     if (result.success) return result.output
   }
-  const projects = async () => (await read('remote.projects', {}, deviceProjects)) ?? []
+  const projects = async () => deviceList(await read('remote.projects', {}, deviceProjects))
   return {
     projects,
     async offer(project) {

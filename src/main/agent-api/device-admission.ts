@@ -16,7 +16,7 @@ export type Admission =
       paired(): boolean
       allowed(): Promise<boolean>
       reserve(): boolean
-      recheck(): AgentApiReason | undefined
+      recheck(phase?: 'delivery'): AgentApiReason | undefined
       watch(changed: () => void): Disposable
     }
   | { reason: AgentApiReason }
@@ -106,71 +106,13 @@ function location(target: Rule['target'], targets: DeviceTargets, input: unknown
   return { resolve, allowed }
 }
 
-interface Clock {
-  on(listener: () => void): Disposable
-  emit(): void
-}
-
-function periodic(check: () => void): Disposable {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function schedule() {
-    timer = setTimeout(() => {
-      check()
-      if (timer !== undefined) schedule()
-    }, 1000)
-    timer.unref()
-  }
-  schedule()
-  return {
-    dispose() {
-      clearTimeout(timer)
-      timer = undefined
-    }
-  }
-}
-
-function heartbeat(tick: Clock) {
-  let watching = 0
-  let timer: Disposable | undefined
-  return (changed: () => void) => {
-    const clock = tick.on(changed)
-    watching++
-    timer ??= periodic(() => tick.emit())
-    return {
-      dispose() {
-        clock.dispose()
-        if (!--watching) {
-          timer?.dispose()
-          timer = undefined
-        }
-      }
-    }
-  }
-}
-
 /** Einmal je Profil anlegen, damit ein Verbindungswechsel keine neuen Aufträge freigibt. */
-export function createAdmission(
-  devices: Pick<PairedDevices, 'recognize' | 'onChange'> & { clock?: Clock },
-  now: () => number
-) {
+export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
-  // Der Bestand meldet Entzüge sofort, aber weder das Erreichen der Ablaufzeit noch den Verlust des
-  // letzten Fensters. Ein gemeinsames Lebenszeichen je Profil weckt dafür auch ruhende Ströme.
-  const listen = devices.clock ? heartbeat(devices.clock) : periodic
-  function watch(changed: () => void): Disposable {
-    const stop = devices.onChange(changed)
-    const clock = listen(changed)
-    let active = true
-    return {
-      dispose() {
-        if (!active) return
-        active = false
-        clock.dispose()
-        stop()
-      }
-    }
-  }
+  // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann. Wechselt eine
+  // Session ihr Projekt oder endet die Freigabe, merkt es erst die Prüfung vor dem nächsten Element.
+  const watch = (changed: () => void): Disposable => ({ dispose: devices.onChange(changed) })
   return (token: string, targets: DeviceTargets, operation: string, input: unknown): Admission => {
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
@@ -195,16 +137,19 @@ export function createAdmission(
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
-      recheck() {
+      recheck(phase) {
         try {
           // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
           const current = devices.recognize(token)
           if (!current || current.id !== id || !permits(current)) return 'access-revoked'
+          // Eine angenommene Vormerkung bleibt an die Session gebunden, auch ohne
+          // offenes Fenster. Die Kopplung und ihr Recht gelten bis zur Zustellung.
+          if (phase === 'delivery') return
           if (resolve?.() !== environment) return 'outside-scope'
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined
         } catch {
-          // Ein fehlgeschlagener Bestandszugriff darf weder den Zeitgeber noch weitere Beobachter abbrechen.
+          // Ein fehlgeschlagener Bestandszugriff darf weitere Beobachter nicht abbrechen.
           return 'access-revoked'
         }
       }

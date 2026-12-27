@@ -195,6 +195,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },
+      onWindowClosed: (listener) => core.localEvents.on('environment.closed', () => listener()),
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       services,

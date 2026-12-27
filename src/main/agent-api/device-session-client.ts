@@ -1,5 +1,6 @@
 /** Das Handy erhält nur den vom Tor für diese Kopplung geprüften Stand. */
 import * as v from 'valibot'
+import { deviceList } from './device-list'
 import { remoteRows, remoteHistory, remoteView } from '../../shared/remote'
 import type { DeviceConnection } from '../ports/device-gate'
 import type { RemoteChat } from '../ports/remote-control'
@@ -43,6 +44,7 @@ export function sessionClient(
       .catch(() => life.abort())
     return { dispose: () => life.abort() }
   }
+  const list = async () => deviceList(await read('sessions.list', {}, remoteRows))
   return {
     ...chat,
     async refused(input) {
@@ -50,9 +52,9 @@ export function sessionClient(
       if ('decision' in input) await chat.act(input, denied)
       else await chat.starts.start(input, denied)
     },
-    list: async () => (await read('sessions.list', {}, remoteRows)) ?? [],
+    list,
     async read(session) {
-      if (kind(session) === 'refresh') await read('sessions.list', {}, remoteRows)
+      if (kind(session) === 'refresh') await list()
       if (kind(session) === 'screen') {
         const screen = await terminalClient(gate, session, chat.current).read()
         if (screen) return screen

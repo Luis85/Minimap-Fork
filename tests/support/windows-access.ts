@@ -10,7 +10,9 @@ export async function windowsAccess(path: string): Promise<{ rows: string[]; ope
   const script =
     '(Get-Acl -LiteralPath $env:MINIMAP_TEST_FILE).Access | ForEach-Object { ' +
     '"$($_.IsInherited) $($_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value)" }'
-  const env = { ...process.env, MINIMAP_TEST_FILE: path }
+  // Startete PowerShell 7 den Lauf, zeigt PSModulePath auf deren Module; Windows PowerShell findet Get-Acl dann nicht.
+  const inherited = Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'psmodulepath')
+  const env = { ...Object.fromEntries(inherited), MINIMAP_TEST_FILE: path }
   const { stdout } = await promisify(execFile)('powershell.exe', ['-NoProfile', '-Command', script], { env })
   const rows = stdout.split(/\r?\n/).filter(Boolean)
   return { rows, open: rows.filter((row) => EVERYONE.some((id) => row.endsWith(` ${id}`))) }

@@ -18,6 +18,29 @@ async function pair() {
   return { ...stock, lost, kept, id: first!.id, other: second!.id, kinds }
 }
 
+it('meldet den Ablauf jeder Kopplung, wenn er eintritt, und danach nichts mehr', async () => {
+  vi.useFakeTimers()
+  try {
+    const { devices } = deviceStock()
+    await devices.start()
+    const first = await pairOne(devices)
+    await vi.advanceTimersByTimeAsync(90 * 60_000)
+    const second = await pairOne(devices, 'Pixel')
+    const changed = vi.fn(() => [first, second].map((token) => !!devices.recognize(token)))
+    devices.onChange(changed)
+    await vi.advanceTimersByTimeAsync(DEVICE_LIFETIME_MS - 90 * 60_000 - 1)
+    expect(changed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(changed.mock.results.map(({ value }) => value)).toEqual([[false, true]])
+    await vi.advanceTimersByTimeAsync(90 * 60_000)
+    expect(changed.mock.results.at(-1)!.value).toEqual([false, false])
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 describe('Bestand und Journal', () => {
   it('hält je Gerät Kennung, Hash, Zeit der Kopplung, Ablauf und beide Rechte, nie das Token', async () => {
     const stock = deviceStock({ now: () => 1_000 })
@@ -95,6 +118,57 @@ describe('Bestand und Journal', () => {
     expect(devices.recognize(tokens[0]!)).toBeDefined()
     now += 1
     expect([devices.recognize(tokens[0]!), devices.any()]).toEqual([undefined, false])
+  })
+
+  it('lässt eine abgelaufene Kopplung beim Zurückstellen der Uhr nicht wieder aufleben', async () => {
+    let now = 1_000
+    const { devices } = deviceStock({ now: () => now })
+    await devices.start()
+    const older = await pairOne(devices)
+    const { id, until } = devices.list()[0]!
+    expect(await devices.setRights(id, { control: true, start: true })).toEqual(ok)
+    now += 100
+    const newer = await pairOne(devices, 'Pixel')
+    now = until - 1
+    expect(devices.recognize(older)).toEqual({ id, control: true, start: true })
+    now = until
+    expect(devices.recognize(older)).toBeUndefined()
+    now = until - 1
+    expect(devices.recognize(older)).toBeUndefined()
+    expect(devices.recognize(newer)).toBeDefined()
+    expect(devices.list().map(({ name }) => name)).toEqual(['Pixel'])
+    expect(await devices.setRights(id, { start: true })).toEqual({ reason: 'not-found' })
+  })
+
+  it('entfernt jede Kopplung genau einmal, wenn beim Aufwachen ein anderes Gerät widerrufen wird', async () => {
+    let now = 1_000
+    const { devices, entries } = deviceStock({ now: () => now })
+    await devices.start()
+    await pairOne(devices)
+    now += 1
+    await pairOne(devices, 'Pixel')
+    const [older, newer] = devices.list()
+    now = older!.until
+    expect(await devices.revoke(newer!.id)).toEqual(ok)
+    expect(entries.entries.filter(({ kind }) => kind === 'device-removed')).toHaveLength(2)
+    expect(devices.any()).toBe(false)
+  })
+
+  it('bewahrt den Ablauf nach Neustart auch bei einer alten Gerätedatei', async () => {
+    let now = 1_000
+    const { devices, entries, file } = deviceStock({ now: () => now })
+    await devices.start()
+    const token = await pairOne(devices)
+    file.failWrites = true
+    now += DEVICE_LIFETIME_MS
+    expect(devices.any()).toBe(false)
+    now = 1_000
+    await devices.check()
+    expect(devices.recognize(token)).toBeUndefined()
+    const next = deviceStock({ now: () => now, entries, file })
+    await next.devices.start()
+    expect(next.devices.recognize(token)).toBeUndefined()
+    expect(entries.entries.filter(({ kind }) => kind === 'device-removed')).toHaveLength(1)
   })
 
   it('nennt ein unbekanntes Gerät, statt etwas zu ändern', async () => {

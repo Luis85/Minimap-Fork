@@ -64,6 +64,9 @@ interface DeviceParts {
   changes: { on(listener: () => void): Disposable; emit(): void }
 }
 
+/** So lange wartet der Ablauf einer Kopplung höchstens an einem Stück: Im Ruhezustand steht der Zeitgeber still. */
+const EXPIRY_CHECK_MS = 60_000
+
 const ok = { ok: true } as const
 const hashOf = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest()
 const without = (devices: readonly StoredDevice[], id: string) => devices.filter((device) => device.id !== id)
@@ -120,15 +123,50 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   let hadEntries = false
   /** Jedes Gerät, das in diesem Lauf galt oder etwas verlor; seine Zeile steht im Journal. */
   const known = new Set<string>()
+  let expiry: ReturnType<typeof setTimeout> | undefined
   const inOrder = createSerially()
 
-  const active = () => devices.filter(({ until }) => now() < until)
+  // Auch ohne Weckruf, etwa nach dem Ruhezustand: Ein einmal beobachteter
+  // Ablauf ist ein Entzug. Eine zurückgestellte Uhr verlängert keine Kopplung.
+  function expire(): boolean {
+    const at = now()
+    const ended = devices.filter(({ until }) => until <= at)
+    if (!ended.length) return false
+    const facts = ended.map((device) => ({ kind: 'device-removed' as const, ...about(device) }))
+    withdraw(
+      devices.filter(({ until }) => until > at),
+      'removal-unsaved',
+      facts
+    )
+    void settle()
+    return true
+  }
+  function active() {
+    expire()
+    return devices
+  }
   const find = (id: string) => active().find((device) => device.id === id)
 
   function apply(next: readonly StoredDevice[]): void {
     devices = next
     for (const { id } of next) known.add(id)
+    if (expire()) return
+    awaitExpiry()
     changes.emit()
+  }
+
+  /** Meldet auch den Ablauf einer Kopplung; spätestens nach `EXPIRY_CHECK_MS` rechnet er neu, falls der Rechner schlief. */
+  function awaitExpiry(): void {
+    clearTimeout(expiry)
+    const next = Math.min(...devices.map(({ until }) => until))
+    if (next === Infinity) return
+    expiry = setTimeout(
+      () => {
+        if (!expire()) awaitExpiry()
+      },
+      Math.min(next - now(), EXPIRY_CHECK_MS)
+    )
+    expiry.unref()
   }
 
   /**
@@ -171,11 +209,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   }
 
   /** Nimmt dem Gerät `id` etwas; `next` ist der Stand danach. Kennt der Bestand es nicht, weil er ungelesen ist, vorgemerkt. */
-  async function takeFrom(id: string, reason: Withdrawal, next: readonly StoredDevice[], factsOf: FactsOf) {
+  async function takeFrom(id: string, reason: Withdrawal, next: () => readonly StoredDevice[], factsOf: FactsOf) {
     const device = find(id)
     if (!device && ground === 'read') return { reason: 'not-found' } as const
     if (!device) owed.push({ id, factsOf })
-    withdraw(next, reason, device ? factsOf(about(device)) : [])
+    withdraw(next(), reason, device ? factsOf(about(device)) : [])
     const settled = await settle()
     return 'reason' in settled || known.has(id) ? settled : ({ reason: 'not-found' } as const)
   }
@@ -343,7 +381,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
       if (taken.length > 0) {
         withdrawn.set(id, (withdrawn.get(id) ?? 0) + 1)
         const off = Object.fromEntries(taken.map((right) => [right, false]))
-        const next = devices.map((one) => (one.id === id ? { ...one, ...off } : one))
+        const next = () => devices.map((one) => (one.id === id ? { ...one, ...off } : one))
         settled = takeFrom(id, 'right-unsaved', next, (device) =>
           taken.map((right) => ({ kind: 'device-right-withdrawn', ...device, right }))
         )
@@ -358,7 +396,12 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
 
     /** Entfernt ein Gerät: Sein Token ergibt ab sofort keinen Aufrufer, seine Ströme enden. */
     revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> =>
-      takeFrom(id, 'removal-unsaved', without(devices, id), (device) => [{ kind: 'device-removed', ...device }]),
+      takeFrom(
+        id,
+        'removal-unsaved',
+        () => without(devices, id),
+        (device) => [{ kind: 'device-removed', ...device }]
+      ),
 
     /** Entfernt alle, auch ein Gerät, das nur noch das Journal kennt: Von Hand eingetragen gälte es sonst wieder. */
     async revokeAll(): Promise<{ ok: true } | { reason: 'write-failed' }> {

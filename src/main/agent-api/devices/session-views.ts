@@ -55,27 +55,38 @@ function changes<T>(
   return {
     snapshot,
     subscribe(report, fail) {
-      let dirty = false
-      let reading = false
-      async function refresh() {
-        dirty = true
-        if (reading) return
-        reading = true
-        try {
-          while (dirty && !signal.aborted) {
-            dirty = false
-            const frame = await snapshot()
-            if (!signal.aborted) report(frame)
-          }
-        } catch {
-          if (!signal.aborted) fail?.()
-        } finally {
-          reading = false
-        }
-      }
       const sessions = device.targets.sessions
       if (!sessions) throw new Error('unavailable')
-      return sessions.watch(id, () => void refresh(), fail)
+      let active = true
+      let dirty = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      // Die erste Meldung setzt den Termin. Weitere verschieben ihn auch bei dauernder Ausgabe nicht.
+      function schedule() {
+        if (!active || signal.aborted) return
+        dirty = true
+        timer ??= setTimeout(() => void refresh(), 120)
+      }
+      async function refresh() {
+        dirty = false
+        try {
+          const frame = await snapshot()
+          if (active && !signal.aborted) report(frame)
+        } catch {
+          if (active && !signal.aborted) fail?.()
+        } finally {
+          // Erst nach dem Lesen wieder planen, damit sich bei langsamer Quelle keine Abfragen aufstauen.
+          timer = undefined
+          if (dirty) schedule()
+        }
+      }
+      const subscription = sessions.watch(id, schedule, fail)
+      return {
+        dispose() {
+          active = false
+          clearTimeout(timer)
+          subscription.dispose()
+        }
+      }
     }
   }
 }

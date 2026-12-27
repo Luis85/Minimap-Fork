@@ -39,7 +39,7 @@ function select(pass: DevicePass | undefined, id: string, signal: AbortSignal) {
   if (!valid()) return
   return pass.targets.writer?.(id, valid, {
     id: pass.caller.id,
-    valid: () => !signal.aborted && pass.paired(),
+    valid: () => !signal.aborted && !pass.recheck('delivery'),
     expired: () => pass.expired?.(id)
   })
 }
