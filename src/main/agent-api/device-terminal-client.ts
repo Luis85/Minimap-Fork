@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { remoteRefused, remoteView, type RemoteAction, type RemoteReceipt } from '../../shared/remote'
 import type { AgentApiGate } from './gate'
+import type { Disposable } from '../ports/disposable'
 
 type Connection = ReturnType<AgentApiGate['forDevice']>
 
@@ -28,22 +29,39 @@ export function terminalClient(gate: Connection | undefined, id: string, authori
       controller.abort()
     }
   }
-  function watch(changed: () => void, ended?: () => void) {
+  function watch(changed: () => void, ended: (() => void) | undefined, overview: () => Disposable) {
     const controller = new AbortController()
-    async function listen() {
+    let fallback: Disposable | undefined
+    let received = false
+    const denied = (reason: string) => ['access-revoked', 'no-access', 'no-caller'].includes(reason)
+    async function listen(): Promise<boolean> {
       const stream = await gate?.subscribe('remote.screen', { session: id }, { signal: controller.signal })
-      if (!stream || 'reason' in stream) return
+      if (!stream) return false
+      if ('reason' in stream) return denied(stream.reason)
       for await (const part of stream) {
-        if (controller.signal.aborted) return
-        if ('change' in part || 'snapshot' in part) changed()
+        if (controller.signal.aborted) return false
+        if ('reason' in part) return denied(part.reason)
+        if ('change' in part || 'snapshot' in part) {
+          received = true
+          changed()
+        }
+      }
+      return false
+    }
+    // Zwischen Wahl der Quelle und erstem Stand kann das Terminal verschwinden. Ohne Stand
+    // würde ein Schließen die Handyseite immer wieder zum selben leeren Strom verbinden.
+    function finish(revoked: boolean) {
+      if (controller.signal.aborted) return
+      if (received || revoked || !authorized()) ended?.()
+      else fallback = overview()
+    }
+    void listen().then(finish, () => finish(false))
+    return {
+      dispose() {
+        controller.abort()
+        fallback?.dispose()
       }
     }
-    void listen()
-      .finally(() => {
-        if (!controller.signal.aborted) ended?.()
-      })
-      .catch(() => controller.abort())
-    return { dispose: () => controller.abort() }
   }
   return {
     read,

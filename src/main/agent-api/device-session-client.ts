@@ -22,7 +22,8 @@ export function sessionClient(
   }
   function watch(id: string, changed: () => void, ended?: () => void) {
     const source = kind(id)
-    if (source === 'screen') return terminalClient(gate, id, chat.current).watch(changed, ended)
+    if (source === 'screen')
+      return terminalClient(gate, id, chat.current).watch(changed, ended, () => watch('', changed, ended))
     const life = new AbortController()
     async function listen() {
       const stream =

@@ -1,3 +1,4 @@
+import { createStateSource } from '@src/main/page/state-source'
 /** Das Gerät ruft direkt am Tor. Nur die Fenster, die Geräteliste und die PTY sind hier Ersatz. */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
@@ -25,7 +26,7 @@ function setup(status: 'free' | 'running' = 'free') {
   const page = fakePage(1)
   const environment = { name: 'Repo', path: U }
   const session = { id: sid('s'), cwd: U, archived: false, lastActivity: 1 }
-  const state = { allowed: true, pathOpen: true, draft: '', output: 'eins' }
+  const state = { allowed: true, control: true, pathOpen: true, draft: '', output: 'eins' }
   const line = '─'.repeat(30)
   const screen = vi.fn(async () => ({
     rows: [state.output, line, '❯ ' + state.draft, line].map((text) => ({ text, solid: text })),
@@ -41,6 +42,7 @@ function setup(status: 'free' | 'running' = 'free') {
   const listedNow = vi.fn(listed)
   const terminal = terminalService(
     {
+      screenChanges: createStateSource<[]>,
       list: {
         onListed: () => ({ dispose: () => undefined }),
         listedNow,
@@ -79,7 +81,8 @@ function setup(status: 'free' | 'running' = 'free') {
     },
     access: { check: granted, peek: granted, onChange },
     devices: {
-      recognize: (id) => (id === 'unknown' ? undefined : { id, control: id === 'control', start: id === 'start' }),
+      recognize: (id) =>
+        id === 'unknown' ? undefined : { id, control: state.control && id === 'control', start: id === 'start' },
       onChange: () => () => {}
     },
     contributed: {
@@ -189,6 +192,25 @@ it('weist ohne Kopplung oder ohne Fenster beide Operationen am Tor ab', async ()
   }
   expect(screen).not.toHaveBeenCalled()
   expect(write).not.toHaveBeenCalled()
+})
+
+it('tippt einen gekoppelten Auftrag auch nach Verlust der Zusatzrechte zu Ende', async () => {
+  const { device, state, write } = setup()
+  const caller = device('control')
+  const { stream, first } = await openScreen(caller)
+  write.mockImplementationOnce((data) => {
+    state.draft = data.slice(6, -6)
+    state.control = false
+    return true
+  })
+  try {
+    expect(await caller.call(typing.operation, { ...typing.input, sequence: first.sequence })).toMatchObject({
+      ok: true
+    })
+    expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~'], ['\r']])
+  } finally {
+    await stream.return?.()
+  }
 })
 
 it('prüft den Auftrag ohne die HTTPS-Route vor dem Schreiben', async () => {

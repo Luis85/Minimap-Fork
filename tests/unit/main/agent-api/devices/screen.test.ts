@@ -1,5 +1,6 @@
-import { expect, it, vi } from 'vitest'
+import { createStateSource } from '@src/main/page/state-source'
 import { terminalService } from '@src/main/device-sessions/screen'
+import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import { fakePage } from '@tests/fakes/connection'
@@ -40,6 +41,7 @@ function setup(providerId = 'anderer') {
   let listed: () => void = () => {}
   const service = terminalService(
     {
+      screenChanges: createStateSource<[]>,
       registry: { environmentPages: () => [{ page, environment }] },
       list: {
         listedNow: async () => ({ status: state.status, location: state.location }),
@@ -67,12 +69,7 @@ function setup(providerId = 'anderer') {
     },
     () => ({ session, environment })
   )
-  const device = () =>
-    service(
-      'phone',
-      () => state.live,
-      async () => true
-    )!
+  const device = (valid = () => state.live) => service('phone', valid, async () => true)!
   function hold() {
     const started = deferred<void>()
     const release = deferred<void>()
@@ -98,7 +95,7 @@ function setup(providerId = 'anderer') {
   }
 }
 
-it('liest für zwei Geräte nacheinander und wiederholt bei einer Eingabe vor der Antwort des Fensters', async () => {
+it('teilt eine Abfrage unter zwei Geräten und wiederholt bei einer Eingabe vor der Antwort des Fensters', async () => {
   const { device, screen, hold, state, permitted } = setup()
   const pause = hold()
   const first = device().screen().snapshot()
@@ -112,7 +109,7 @@ it('liest für zwei Geräte nacheinander und wiederholt bei einer Eingabe vor de
   const [a, b] = await Promise.all([first, second])
   expect(a.value.terminal?.lines).toEqual(['neu'])
   expect(b.value.sequence).toBe(a.value.sequence)
-  expect(screen).toHaveBeenCalledTimes(3)
+  expect(screen).toHaveBeenCalledTimes(2)
   expect(permitted).toHaveBeenCalledWith('/repo', '/repo', 'm', 'anderer')
 })
 
@@ -191,3 +188,82 @@ it.each([{ status: 'running' }, { location: 'terminal' }] as const)(
     expect(write).not.toHaveBeenCalled()
   }
 )
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+async function eight() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const fixture = setup()
+  const phones = Array.from({ length: 8 }, () => {
+    const rights = { active: true }
+    const stream = fixture.device(() => rights.active).screen()
+    const changes: number[] = []
+    const fail = vi.fn()
+    const listener = stream.subscribe(({ value }) => changes.push(value.sequence), fail)
+    return { stream, rights, changes, fail, listener }
+  })
+  const snapshots = await Promise.all(phones.map((phone) => phone.stream.snapshot()))
+  const sequence = snapshots[0]!.value.sequence
+  expect(snapshots.every(({ value }) => value.sequence === sequence)).toBe(true)
+  expect(fixture.screen).toHaveBeenCalledOnce()
+  const key = () => fixture.device().act({ id: 'phone', decision: 'key', key: 'left', sequence })
+  const close = () => phones.forEach((phone) => phone.listener.dispose())
+  return { ...fixture, phones, key, sequence, close }
+}
+
+it('bündelt acht Ströme und einen Schwall Ausgaben pro 120 ms und prüft jedes Gerät einzeln', async () => {
+  const { phones, screen, state, hold, output, listed, close, outputOff, listedOff, sequence } = await eight()
+  const pause = hold()
+  state.text = 'neu'
+  for (let n = 0; n < 40; n++) {
+    output()
+    listed()
+  }
+  await vi.advanceTimersByTimeAsync(119)
+  expect(screen).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(screen).toHaveBeenCalledTimes(2)
+  const revoked = phones[0]!
+  revoked.rights.active = false
+  pause.release()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(revoked.fail).toHaveBeenCalledOnce()
+  expect(revoked.changes).toEqual([])
+  for (const phone of phones.slice(1)) expect(phone.changes).toEqual([sequence + 1])
+  output()
+  close()
+  await vi.advanceTimersByTimeAsync(120)
+  expect(outputOff).toHaveBeenCalledOnce()
+  expect(listedOff).toHaveBeenCalledOnce()
+  expect(screen).toHaveBeenCalledTimes(2)
+})
+
+it('prüft eine Taste unabhängig von acht wartenden Strömen und verwirft deren verspätetes Bild', async () => {
+  const { phones, screen, state, hold, output, key, write, close, sequence } = await eight()
+  const pause = hold()
+  state.text = 'veraltet'
+  output()
+  await vi.advanceTimersByTimeAsync(120)
+  expect(screen).toHaveBeenCalledTimes(2)
+  state.text = 'alt'
+  const result = key()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(write).toHaveBeenCalledOnce()
+  expect(await result).toEqual({ value: true })
+  pause.release()
+  await vi.advanceTimersByTimeAsync(120)
+  for (const phone of phones) expect(phone.changes).toEqual([sequence + 1])
+  close()
+})
+
+it('erneuert nach einer Taste ohne Echo die Fassung aller acht Ströme', async () => {
+  const { phones, key, sequence, close, screen } = await eight()
+  expect(await key()).toEqual({ value: true })
+  expect(await key()).toEqual({ reason: 'changed' })
+  await vi.advanceTimersByTimeAsync(120)
+  for (const phone of phones) expect(phone.changes).toEqual([sequence + 1])
+  expect(screen).toHaveBeenCalledTimes(3)
+  close()
+})
