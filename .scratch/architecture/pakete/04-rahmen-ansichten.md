@@ -12,11 +12,12 @@ Keine, das Paket kann sofort beginnen.
 
 ## Umfang
 
-14 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
+15 Tickets. Jedes Ticket beschreibt, was zu bauen ist, und seine Kriterien. Die Reihenfolge ergibt sich aus „Blocked by“ in den Tickets.
 
 | Ticket | Titel | Braucht zuerst |
 | --- | --- | --- |
 | [oberflaechen-architektur/23](../../oberflaechen-architektur/issues/23-lebensdauer-und-rueckfrage.md) | Lebensdauer und Rückfrage im Ansichts-Vertrag | nichts |
+| [oberflaechen-architektur/85](../../oberflaechen-architektur/issues/85-bug-verwerfen-loescht-spaetere-fassung.md) | Verwerfen löscht die spätere Fassung eines Arbeitsstandsentwurfs im zweiten Fenster | mit 23 |
 | [oberflaechen-architektur/24](../../oberflaechen-architektur/issues/24-ausfall-einer-ansicht.md) | Ausfall einer Ansicht: „nicht verfügbar“ | nichts |
 | [oberflaechen-architektur/25](../../oberflaechen-architektur/issues/25-schmale-api-des-rahmens.md) | Die schmale API des Rahmens statt des Stores `view` | nichts |
 | [oberflaechen-architektur/34](../../oberflaechen-architektur/issues/34-gespeicherte-felder-offen.md) | Gespeicherte Felder bleiben erhalten: `stored-layout` wird offen | 24 |
@@ -67,4 +68,6 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+23 und 85 in Arbeit. Der gemeinsame Stand enthält die Rückfragen beim Verlassen und den Schutz einer späteren Sicherung beim Verwerfen. 85 ist seit dem Auftrag der Leitung vom 27.12. Teil von 23. Die Schritte von Schema 15 und 16 auf 17 sind mit SQLite geprüft. Paket 10 setzt bei 18 an.
+
+Noch offen sind die Gesamtprüfungen, die Abnahme und die übrigen Tickets. Die Korrektur für neue Eingaben während des Sicherns beim Schließen folgt gesondert in dateien/98.
