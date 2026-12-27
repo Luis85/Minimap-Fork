@@ -413,6 +413,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
+    if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
     const answer = await go(operation, { caller, input: input.output, signal, ...extra }, passage)
     if (passage.ended?.aborted) return revoked
     if (!isRefused(answer)) return answer
@@ -525,34 +526,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return early ? endedStream() : stream
   }
 
-  function dispatch(device: DevicePass): Onward {
-    const { caller } = device
-    return {
-      async call(id, input, options) {
-        const operation = findOperation(parts.operations, id)
-        if (!operation || !isCall(operation)) return notYours
-        return passed<AgentCall, AgentApiAnswer>(
-          operation,
-          { caller, input, signal: options?.signal ?? new AbortController().signal },
-          { device },
-          run
-        )
-      },
-      async subscribe(id, input, options) {
-        const operation = findOperation(parts.operations, id)
-        if (!operation || !isStream(operation)) return notYours
-        return passed<AgentStream, AsyncIterable<StreamElement>>(
-          operation,
-          { caller, input, signal: options?.signal ?? new AbortController().signal },
-          { device },
-          follow
-        )
-      }
-    }
-  }
-
   return {
-    forDevice: deviceEntrance(parts.devices, dispatch),
+    forDevice: deviceEntrance(parts.devices, {
+      operations: parts.operations,
+      call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
+      subscribe: (operation, request, device) =>
+        passed<AgentStream, AsyncIterable<StreamElement>>(operation, request, { device }, follow)
+    }),
     /** Der ganze Katalog, auch mit ausgeschalteten Erweiterungen. */
     operations,
     available,

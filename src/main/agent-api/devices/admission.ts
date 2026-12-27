@@ -14,9 +14,10 @@ export interface DeviceTargets {
   hasWindow(root: AbsolutePath): boolean
 }
 
-type Admission =
+export type Admission =
   | {
       caller: DeviceCaller
+      reserve(): boolean
       recheck(): AgentApiReason | undefined
       watch(changed: () => void): Disposable
     }
@@ -99,10 +100,8 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     const environment = resolve?.()
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
-    if (sendsPrompt && !prompt(id, now())) return { reason: 'rate-limited' }
-    if (right === 'native' && !start(id, now())) return { reason: 'rate-limited' }
-
     return {
+      reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch: (changed) => ({ dispose: devices.onChange(changed) }),
       recheck() {

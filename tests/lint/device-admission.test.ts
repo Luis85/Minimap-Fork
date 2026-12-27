@@ -4,25 +4,25 @@ import { absolutePath } from '@src/shared/brands'
 
 // E200 unabhängig von der Umsetzung. Jede Zeile läuft auch ohne Kopplung und ohne jedes einzelne Recht.
 const matrix = [
-  ['sessions.list', 'profile', 'paired'],
-  ['sessions.watch', 'profile', 'paired'],
-  ['sessions.get', 'read', 'paired'],
-  ['sessions.read', 'read', 'paired'],
-  ['sessions.timeline', 'read', 'paired'],
-  ['sessions.send', 'session', 'paired'],
-  ['sessions.steer', 'session', 'paired'],
-  ['pullRequests.list', 'project', 'paired'],
-  ['pullRequests.inspect', 'project', 'paired'],
-  ['remote.projects', 'profile', 'paired'],
-  ['remote.screen', 'session', 'paired'],
+  ['sessions.list', 'profile', 'paired', undefined],
+  ['sessions.watch', 'profile', 'paired', undefined],
+  ['sessions.get', 'read', 'paired', undefined],
+  ['sessions.read', 'read', 'paired', undefined],
+  ['sessions.timeline', 'read', 'paired', undefined],
+  ['sessions.send', 'session', 'paired', undefined],
+  ['sessions.steer', 'session', 'paired', undefined],
+  ['pullRequests.list', 'project', 'paired', undefined],
+  ['pullRequests.inspect', 'project', 'paired', undefined],
+  ['remote.projects', 'profile', 'paired', undefined],
+  ['remote.screen', 'session', 'paired', undefined],
   ['remote.input', 'session', 'paired', 'prompt'],
   ['remote.input', 'session', 'control', 'key'],
   ['remote.input', 'session', 'control', 'text'],
-  ['sessions.answer', 'session', 'control'],
-  ['sessions.interrupt', 'session', 'either'],
+  ['sessions.answer', 'session', 'control', undefined],
+  ['sessions.interrupt', 'session', 'either', undefined],
   ['sessions.start', 'project', 'start', 'native'],
-  ['providers.connection', 'project', 'start'],
-  ['providers.capabilities', 'project', 'start']
+  ['providers.connection', 'project', 'start', undefined],
+  ['providers.capabilities', 'project', 'start', undefined]
 ] as const
 
 const session = absolutePath('/session')

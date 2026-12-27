@@ -20,7 +20,8 @@ function setup() {
     hasWindow: vi.fn(() => true)
   }
   function call(operation: string, token = 'A', kind = operation === 'sessions.start' ? 'native' : 'prompt') {
-    return admit(token, targets, operation, { session: 'S', project: 'P', kind })
+    const admitted = admit(token, targets, operation, { session: 'S', project: 'P', kind })
+    return 'reason' in admitted || admitted.reserve() ? admitted : { reason: 'rate-limited' }
   }
   return {
     admit,
