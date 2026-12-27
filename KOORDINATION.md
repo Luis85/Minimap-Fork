@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `4d408864de` (dazu 08 `369016128f`, Inbox `d7675cb522`, E330, E331 mit Ticket agenten-zugriff/73; letzte Prüfung und CI für den Übertrag laufen, bitte bis dahin nichts dazu) |
+| Umbau (#369) | `pr-369/stand-m3` | `c6630dec89` (Schnitt für den Übertrag: 05, 06, 07, 08, 12, Inbox, E323 bis E332; `4d408864de` war auf Linux und Windows ganz grün, die CI läuft auf dem Rest) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -78,7 +78,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Leitung
 
-**Stand:** Der nächste Schnitt für #369 (`4d408864de`) ist in der letzten Prüfung. Berichte zu allen Lieferungen liegen unter [pruefungen/](pruefungen/). Erledigte Nachrichten sind gelöscht, der Verlauf steht in Git.
+**Stand:** Der nächste Schnitt für #369 (`c6630dec89`) ist freigegeben bis auf die letzte CI. Berichte zu allen Lieferungen liegen unter [pruefungen/](pruefungen/). Erledigte Nachrichten sind gelöscht, der Verlauf steht in Git.
 
 **An andere:**
 
