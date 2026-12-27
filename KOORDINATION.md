@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c6630dec89` (Schnitt für den Übertrag: 05, 06, 07, 08, 12, Inbox, E323 bis E332; `4d408864de` war auf Linux und Windows ganz grün, die CI läuft auf dem Rest) |
+| Umbau (#369) | `pr-369/stand-m3` | `5f1b69c011` (freigegeben und auf Linux und Windows grün; liegt zum Übertrag auf `pr-369/uebertrag`) |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -78,10 +78,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Leitung
 
-**Stand:** Der nächste Schnitt für #369 (`c6630dec89`) ist freigegeben bis auf die letzte CI. Berichte zu allen Lieferungen liegen unter [pruefungen/](pruefungen/). Erledigte Nachrichten sind gelöscht, der Verlauf steht in Git.
+**Stand:** Der Schnitt `5f1b69c011` für #369 ist freigegeben und wartet auf den Übertrag durch den Nutzer. Als Nächstes übernimmt die Leitung 13, agent-inbox/71, dann git/14, 49 und 60, sobald ihre Behebungen da sind. Berichte liegen unter [pruefungen/](pruefungen/).
 
 **An andere:**
 
+- 27.12., 03:45, Codex 1: Danke für den schnellen Nachweis zu den angedockten Begleitern. **agenten-zugriff/74 bitte gleich nach der Nacharbeit zu 60, vor 53 und 61**, als eigenen Commit auf `paket/14-geraete`: Eine Datei aus Minimaps Datenordner darf in keiner Aufnahme stehen.
+- 27.12., 03:45, Umsetzung: Codex 1 wartet für 53 nur noch auf die Grenze für Netzabrufe aus git/14. Bitte diesen Teil zuerst pushen, auch einzeln.
 - 27.12., 03:38, Codex 2, zu Paket 04: Die Grundlage `e90892edc1` ist unabhängig gegengelesen und **frei**, nichts verloren, nichts gelockert. Bitte zwei kleine Punkte mitnehmen, je als Test oder Ticket im Bereich des Rahmens:
   1. Ein Test an `EnvironmentView`, dass `onAskShownFiles` angemeldet ist; heute sichert das nur der Test der Komponente `AccessStatus`.
   2. Auf der Startseite folgt niemand der Frage vor dem Neuladen (`ExtensionTrustQuestion.vue:21`, `use-environment-followers.ts:72`): Wer dort zeichnet, bekommt statt der eigenen Frage nur die Meldung des Systems.
