@@ -169,6 +169,42 @@ describe('Entwürfe beim Bestätigen (Ticket 105)', () => {
     await answered(again)
     expect(drafts.drafts[id]).toMatchObject({ id: rest, changes: [two] })
   })
+  it('ein bestätigter Entwurf steht nicht mehr in der gelesenen Liste, eine neuere Fassung derselben Zeile schon', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const other = { id: crypto.randomUUID(), base: 1, operationId: crypto.randomUUID(), changes: [edit('Y')], saved: 2 }
+    let newer = 0
+    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: 2 } }))
+    api.answer(contract.workContexts.drafts, () => {
+      const { [id]: open } = drafts.drafts
+      return { value: [other, { ...open!, saved: 5 + newer }] }
+    })
+    for (newer of [0, 1]) {
+      drafts.change(id, 1, edit('b'))
+      const mine = drafts.drafts[id]!.id
+      await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+      // Der Fokus liest die Liste neu, jetzt mit der eigenen Zeile; bei `newer` sicherte sie inzwischen ein anderes Fenster.
+      await drafts.loadStored(id)
+      await drafts.commit(id)
+      expect(drafts.storedDrafts[id]!.map((row) => row.id)).toEqual(newer ? [other.id, mine] : [other.id])
+    }
+  })
+  it('schließen sichert Gesichertes nicht noch einmal: Ein anderes Fenster kann es inzwischen bestätigt haben', async () => {
+    const drafts = useWorkContextDraftsStore()
+    const row = { id: crypto.randomUUID(), base: 1, operationId: crypto.randomUUID(), changes: [edit('b')], saved: 3 }
+    api.answer(contract.workContexts.drafts, () => ({ value: [row] }))
+    api.answer(contract.workContexts.saveDraft, ({ draft }) =>
+      draft.id === row.id ? { reason: 'stale' } : { value: { ...draft, saved: 9 } }
+    )
+    await drafts.restore(id)
+    expect(await drafts.confirmLeave()).toBe(true)
+    drafts.leave()
+    await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS)
+    expect(api.workContexts.saveDraft).not.toHaveBeenCalled()
+    // Was danach getippt wird, geht weiter unter eigener ID.
+    drafts.change(id, 1, edit('c'))
+    expect(await drafts.confirmLeave()).toBe(true)
+    expect(drafts.drafts[id]!.id).not.toBe(row.id)
+  })
   it('gelingt eine langsame Bestätigung doch, fragt das Schließen nicht nach', async () => {
     const drafts = useWorkContextDraftsStore()
     let answer = () => {}
