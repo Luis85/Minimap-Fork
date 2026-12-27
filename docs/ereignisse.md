@@ -233,6 +233,8 @@ Reine Änderungssignale („lies neu“) gibt es nicht: Ein Kanal `state` ohne W
 
 | Kanal | Klasse | Ereignis | Grund |
 |---|---|---|---|
+| `app.command-requested`, `app.user-command-requested` | `command` | keines | Befehl aus dem Menü an das eine Fenster, das ihn ausführt; `app.updated` meldet nur eine neue Fassung der App. |
+| `app.leave-requested` | `command` | keines | Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort. |
 | `terminal.exit` | `stream` | `terminal.ended` | Das Ende des Stroms eines Terminals mit Code, an die Fläche, die es zeigt (Flusskontrolle, ADR 0026); `terminal.ended` ist die Tatsache für alle. |
 | `terminal.opened` | `command` | keines | Antwort an die öffnende Verbindung mit der Terminal-Kennung, vor jeder Ausgabe; das Öffnen ist keine Tatsache des Katalogs. |
 | `git.looked` | `command` | keines | Antwort an das Fenster, das um den nächsten Blick bat (`src/main/git/next-look.ts`), wenn er nichts Neues fand; `git.*` meldet nur Änderungen. |

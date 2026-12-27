@@ -373,6 +373,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Private Rangfolge und Favoriten (Port `PullRequestProfile`); die API v1 hat nur eigene Einstellungen.'
     },
     {
+      member: 'chatWakes',
+      reason:
+        'Worauf Chats warten (remote-control/236): Nur dann fragt sie GitHub ohne offene Ansicht; Innenleben von Remote Control.'
+    },
+    {
       member: 'workflows',
       reason: 'Läufe des Workflows je Ordner (Port `WorkflowProfile`); Innenleben des Workflows.'
     },
