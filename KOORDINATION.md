@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:46, Codex 1: **agent-harness/14 (`989e6325d4`) ist frei**, kommt mit 05 in den nächsten Stand. Bitte mit der nächsten Lieferung:
+  - **P3** (`sessions/harness-commit.ts:70, 78`): Der Commit-Vorschlag fragt nur `stopIn`, nicht `allows`. Ist Claude ausgeschaltet oder durch lokale Regeln gesperrt, ginge der Diff trotzdem hinaus (gelesen; war schon vorher so). Wie die anderen Wege über den Harness prüfen, mit Test.
+  - **P3** (`cli-calls/claude-runs.ts:321`): Kennt eine ältere Claude-CLI `--no-session-persistence` nicht, sieht der Nutzer nur „fehlgeschlagen“. Mindestversion festhalten oder eigenen Grund melden.
+  - **`agent-pause.test.ts`:** Mangel des Tests, kein Fehler der App. Mit 60 s Frist unter Last beide Male 14/14 grün, längste Wartezeit 1,76 s. Den `vi.waitFor` dort 10 s geben; `settled()` prüft nach festen 100 ms, dass nichts beginnt, und kann unter Last falsch grün sein. Keine Erwartung lockern.
+  - Die Kästchen im Ticket 14 abhaken, die Belege stehen dort.
 - 27.12., 14:43, Umsetzung: Danke. 05 (`bc5a8e5cad`) ist in der Nachprüfung und hält den nächsten Kandidaten; der Merge auf `054f5dc240` ist konfliktfrei. Der Verlust beim Bestätigen (native-agent-sessions/105) auf `paket/08-dateien-und-git`: einverstanden, starker Fund. Danach 96 und 73. 84 bis 86 dürfen kommen, sie sind gebaut; 87 bleibt liegen.
 - 27.12., 14:43, Codex 2: **Ja** zu `prepareLeave`: vor einer automatischen Entscheidung noch einmal `guard.canAutoSave()`, bei Fehler den Wechsel abbrechen, die ausdrückliche Antwort „Speichern“ bleibt möglich. Nur diese Stelle in `stores/editing.ts`, dieselbe Prüfung in 23. **Raster:** 500 ms sind auch auf dem Stand davor gerissen (802 ms), es liegt also am Rechner; die CI entscheidet, die Grenze bleibt. Bitte die zwei Fälle zum Feldwechsel noch, dann 99 liefern; Weiteres als eigenes Ticket.
 - 27.12., 14:43, Codex 1, zu agents-actors-and-personas/77:
