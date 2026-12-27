@@ -306,6 +306,8 @@ it('zählt auch getrennte Flächen innerhalb eines Teleports', () => {
 it.each([
   'if (false) useOverlay()',
   'false && useOverlay()',
+  'useOverlay("menu", () => false)',
+  'useOverlay("menu", () => { return false })',
   'const x = false ? useButtonMenu() : null',
   'if (open) usePopupMenu()'
 ])('zählt eine nicht sicher ausgeführte Anmeldung nicht: %s', (js) => {

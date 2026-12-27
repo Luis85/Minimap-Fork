@@ -122,10 +122,19 @@ function surface(node: Element, fixedStyle: boolean) {
   return roleOf(node)
 }
 
+function alwaysClosed(call: ts.CallExpression) {
+  const open = call.arguments[1]
+  if (!open || !(ts.isArrowFunction(open) || ts.isFunctionExpression(open))) return false
+  if (!ts.isBlock(open.body)) return truth(open.body) === false
+  const first = open.body.statements[0]
+  return first && ts.isReturnStatement(first) && (!first.expression || truth(first.expression) === false)
+}
+
 /** Nur unmittelbar im Setup ausgewertete Ausdrücke zählen. Auch das owner-Feld von useWindowKey
  * wird sofort ausgewertet, anders als Zweige einer Bedingung oder der Inhalt eines Rückrufs. */
 function countLayer(node: ts.Node): number {
   if (ts.isCallExpression(node)) {
+    if (node.expression.getText() === 'useOverlay' && alwaysClosed(node)) return 0
     if (layers.has(node.expression.getText()) || reportsSurface(node)) return 1
     if (node.expression.getText() !== 'useWindowKey') return 0
     const options = node.arguments[1]
