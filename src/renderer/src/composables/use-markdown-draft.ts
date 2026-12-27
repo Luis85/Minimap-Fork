@@ -113,6 +113,7 @@ export function useMarkdownDraft(
     model.restore({ draft: saved.text, base: { hash: saved.baseHash, text } })
     // Der vorhandene Konfliktweg prüft den letzten Stand, auch bei Löschen und Umbenennen.
     model.accept(preview.value)
+    session.autoSaveChanged(editing.autoSave)
   }
 
   async function discardOffer(): Promise<void> {
@@ -176,17 +177,22 @@ export function useMarkdownDraft(
     },
     { immediate: true, flush: 'sync' }
   )
-  // Nach dem Abbau beobachtet niemand mehr, dass die Rücknahme durch den Fehler wieder sauber wird.
-  // Nur die zu diesem Auftrag gehörende Sicherung entfernen. Nach Übergabe gehört sie dem neuen Feld.
+  // Nach dem Abbau beobachtet niemand mehr, ob der Auftrag den Entwurf bestätigt
+  // oder ob nach einem Fehler die Rücknahme wieder dem alten Stand entspricht.
+  // Nach einer Übergabe gehört die Sicherung dem neuen Feld.
   async function finishBackup(): Promise<void> {
     const held = model.snapshot()
     await flush()
-    if (!held?.pending || held.base.hash === null || held.draft !== held.base.text) return
+    if (!held?.pending) return
     const saved = await held.pending.done
-    if (!saved.failure || model.dirty.value || model.base.value !== held.base) return
+    const written = saved.confirmed && saved.written === held.draft
+    const undone =
+      saved.failure && held.base.hash !== null && held.draft === held.base.text && model.base.value === held.base
+    if (model.dirty.value || (!written && !undone)) return
     await pending
-    if (!stored || transferred) return
-    if (stored.text === held.draft && stored.baseHash === held.base.hash) await flush()
+    if (!stored || transferred || stored.text !== held.draft) return
+    // Zwischen zwei Bestätigungen kann die Sicherung schon auf dem ersten geschriebenen Stand beruhen.
+    if (written || stored.baseHash === held.base.hash) await flush()
   }
 
   onScopeDispose(() => void finishBackup())
