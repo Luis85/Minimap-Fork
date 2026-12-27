@@ -129,6 +129,7 @@ const NEW_SKILLS = [
   'define-requirements',
   'evaluate-outcome',
   'factory',
+  'factory-worker',
   'frame-problem',
   'improve-value-stream',
   'intake-work',

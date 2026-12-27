@@ -7,6 +7,7 @@
  * Angesagt wird nur das Scheitern, über den Live-Bereich (`stores/startup.ts`).
  */
 import { computed } from 'vue'
+import { useShownSurface } from '../../composables/use-shown-surface'
 import { useStartMessages } from '../../composables/use-start-i18n'
 import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
@@ -20,6 +21,7 @@ const label = computed(() => {
   const first = startup.running[0]
   return first ? t.value.environment.background[first] : undefined
 })
+useShownSurface(() => (warning.value || label.value ? {} : undefined))
 </script>
 
 <template>

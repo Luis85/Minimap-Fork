@@ -7,25 +7,27 @@ import { saveFailure } from './save-failure'
 
 export function jsonBoardConfig(data: AppData): BoardConfig {
   const file = APP_FILES.workflow
-  const exportEntry: BoardConfig['exportEntry'] = (root) => {
-    const read = usableContent(data.read(file))
-    if (read.reason) return read
-    const entry = read.value?.[root]
-    return { value: isRecord(entry) ? entry : undefined }
+  const entryOf = (all: Record<string, unknown> | undefined, root: string) => {
+    const entry = all?.[root]
+    return isRecord(entry) ? entry : undefined
   }
   return {
-    exportEntry,
     read(root, defaults) {
-      const read = exportEntry(root)
-      if ('reason' in read) return read
-      return { value: read.value === undefined ? defaults : normalizeConfig(read.value, defaults) }
+      const read = usableContent(data.read(file))
+      if (read.reason) return read
+      const entry = entryOf(read.value, root)
+      return { value: entry === undefined ? defaults : normalizeConfig(entry, defaults), entry }
     },
-    save: (root, config) =>
-      saveFailure(
+    save(root, config, holds = () => true) {
+      let held = true
+      const failure = saveFailure(
         data.update(file, (raw) => {
           const all = asObject(raw)
-          return { ...all, [root]: withUnknownKeys({ ...config }, all[root]) }
+          held = holds(entryOf(all, root))
+          return held ? { ...all, [root]: withUnknownKeys({ ...config }, all[root]) } : undefined
         })
       )
+      return failure ?? (held ? undefined : { reason: 'changed' })
+    }
   }
 }

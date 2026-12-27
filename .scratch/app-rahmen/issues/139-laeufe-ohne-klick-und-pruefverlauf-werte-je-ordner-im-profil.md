@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 120, 119
+**Blocked by:** 120, 119, 133
 
 **Status:** ready-for-agent
 
@@ -30,5 +30,7 @@ Zeilen der Einordnung (5 von 67): `autopilot.json · config`, `independent-revie
   - Prüfung: standard · Test: Stand vor und nach dem Umzug gleich · manual
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
+- [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
+  - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments

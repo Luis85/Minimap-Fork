@@ -153,9 +153,21 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 | `autopilots.list` | `minimap autopilots list` | `autopilots_list` | see | read | ja |
 | `autopilots.propose` | `minimap autopilots propose --name <text> (--template <id> \| --workflow <id>) [--trigger <json>] [--parallel <n>] [--proposal <id>]` | `autopilots_propose` | control | write | ja |
 | `autopilots.withdraw` | `minimap autopilots withdraw --proposal <id>` | `autopilots_withdraw` | control | write | ja |
+| `core.status` | `minimap core status` | `core_status` | see | read | ja |
+| `catalog.list` | `minimap catalog list` | – | view | read | ja |
+| `catalog.describe` | `minimap catalog describe --operation <kennung>` | – | view | read | ja |
+| `board.show` | `minimap board show [--feature <id>]` | – | see | read | ja |
+| `board.create-ticket` | `minimap board create-ticket --feature <id> --title <text> --type <wort> --description <text>` | – | control | write | ja |
+| `board.move-ticket` | `minimap board move-ticket --ticket <pfad> --revision <stand> (--column <id> \| --status <status>)` | – | control | write | ja |
 | `view.watch` (später) | `minimap view watch` (Zeilen, bis Abbruch) | Benachrichtigung `notifications/resources/updated` an einer Ressource `minimap://view` | view | read | ja |
 
 `autopilots.*` gehört zum Anwendungsfall „Einen Autopiloten vorschlagen“ (workflows/78, [docs/workflows.md](../../../docs/workflows.md#vorschläge-von-agenten)): Ein Vorschlag wirkt nicht, einschalten kann nur ein Mensch.
+
+`core.status` (agenten-zugriff/34) antwortet auch ohne Fenster; was die übrigen dann antworten, steht im Rezept [Neue Operation der Agenten-API](../../../docs/howto/neue-operation-der-agenten-api.md#ohne-fenster).
+
+`catalog.*` (agenten-zugriff/39) gehört zum Anwendungsfall „Herausfinden, was Minimap kann“: `catalog.list` nennt jede Operation, die der Aufrufer sieht, mit der verlangten Stufe, auch über seiner eigenen; `catalog.describe` nennt zu einer Kennung Schemas und Gründe, sonst `not-found`. Beide sind kein MCP-Werkzeug; über MCP kommt das Durchsuchen mit agenten-zugriff/41.
+
+`board.*` (workflow-board/67) gehört zum Anwendungsfall „Mit dem Board arbeiten“ und läuft auch ohne Fenster. `revision` kommt aus `board.show` oder der Antwort davor; hat sich die Datei geändert, antwortet `board.move-ticket` `revision-changed`. Schließen, Archivieren, `wontfix` und die Marken `autopilot` und `fastlane` (E258) bleiben beim Menschen. Hat er einen Autopiloten oder Auslöser eingeschaltet, kann ein Wechsel einen Lauf starten.
 
 `ecs.*` (das Produktmodell der Umgebung lesen und ändern, die Markierungsregel auswerten; studio-ecs/33 und 35) steht mit Befehlen, Werkzeugen, Stufen und Gründen in [ecs-cli-mcp.md](../../../docs/howto/ecs-cli-mcp.md#im-katalog-der-agenten-api). `interactions.*` (Interaktionsseiten, nur eigene Läufe) beschreibt [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md). Alle Operationen nennt der Katalog selbst (`src/shared/agent-api/catalog.ts`).
 

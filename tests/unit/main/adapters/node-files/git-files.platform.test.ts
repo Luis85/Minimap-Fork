@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { tryFileSymlink } from '@tests/file-symlink'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -124,6 +124,22 @@ describe('nodeGitFiles für die Vorbereitung eines Worktrees (worktree-managemen
     expect(await nodeGitFiles.readTextInside!(repo, 'ausbruch/geheim.txt', 1024)).toBeUndefined()
     expect(await nodeGitFiles.readTextInside!(repo, '../draussen/geheim.txt', 1024)).toBeUndefined()
   })
+
+  it('readTextInside fragt für einen Agenten nach dem wirklichen Ort und liest nichts Gesperrtes (git/08)', async () => {
+    const repo = join(await realpath(root), 'repo')
+    const data = join(repo, 'daten')
+    await mkdir(data, { recursive: true })
+    await writeFile(join(data, 'schluessel'), 'geheim')
+    await writeFile(join(repo, 'ok.txt'), 'inhalt')
+    await symlink(data, join(repo, 'umweg'), 'junction')
+    // Die Tür fragt unter Linux nach dem offenen Ordner (`/proc/self/fd`); wie die echte Regel zählt sein wirklicher Ort.
+    const closed = async (path: string) => (await realpath(dirname(path))).startsWith(data)
+    const seen = nodeGitFiles.guarded!(closed) as typeof nodeGitFiles
+    expect(await seen.readTextInside!(repo, 'ok.txt', 1024)).toBe('inhalt')
+    expect(await seen.readTextInside!(repo, 'daten/schluessel', 1024)).toBeUndefined()
+    expect(await seen.readTextInside!(repo, 'umweg/schluessel', 1024)).toBeUndefined()
+    expect(await seen.readTextInside!(repo, '../repo/ok.txt', 1024)).toBeUndefined()
+  })
 })
 
 describe('nodeGitFiles.readStartInside: der Anfang einer nicht verfolgten Datei (worktree-management/30)', () => {
@@ -175,5 +191,35 @@ describe('nodeGitFiles.readStartInside: der Anfang einer nicht verfolgten Datei 
     if (!(await tryFileSymlink(join(elsewhere, 'geheim.txt'), join(worktree, 'link.txt'))))
       return context.skip('Windows erlaubt hier keine Verweise auf Dateien')
     expect(await read('link.txt')).toBeUndefined()
+  })
+})
+
+describe('nodeGitFiles.sureKind: „gibt es nicht“ und „nicht feststellbar“ (git/08)', () => {
+  let root: string
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'minimap-git-files-'))
+    await mkdir(join(root, 'ordner'))
+    await writeFile(join(root, 'datei'), '')
+  })
+  afterEach(() => rm(root, { recursive: true, force: true }))
+
+  it.each([
+    ['ordner', 'directory'],
+    ['datei', 'file'],
+    ['fehlt', 'missing'],
+    ['fehlt/HEAD', 'missing'],
+    ['datei/HEAD', 'missing']
+  ] as const)('%s ist %s', async (name, kind) => {
+    expect(await nodeGitFiles.sureKind!(join(root, name))).toBe(kind)
+    expect(await nodeGitFiles.kind(join(root, name))).toBe(kind === 'missing' ? undefined : kind)
+  })
+
+  it('ein Verweis ins Leere oder auf sich selbst ist unknown, nicht missing', async () => {
+    await symlink(join(root, 'weg'), join(root, 'leer'), 'junction')
+    await symlink(join(root, 'kreis'), join(root, 'kreis'), 'junction')
+    for (const name of ['leer', 'kreis']) {
+      expect(await nodeGitFiles.sureKind!(join(root, name)), name).toBe('unknown')
+      expect(await nodeGitFiles.kind(join(root, name)), name).toBeUndefined()
+    }
   })
 })

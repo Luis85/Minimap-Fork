@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** workflow-board/69, agent-inbox/60, workflow-board/71
+**Blocked by:** workflow-board/69, agent-inbox/68, workflow-board/71
 
 **Status:** ready-for-agent
 

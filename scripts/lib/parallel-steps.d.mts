@@ -5,6 +5,7 @@ export declare function projectChecks(node: string, root: string, options: { inc
 export declare const FAST_PROJECTS: string[]
 export declare const SKIPPED_WHEN_SMALL: string[]
 export declare function typecheckSteps(node: string, root: string, options?: { small?: boolean }): Step[]
+export declare function typecheckLanes(node: string, root: string): Step[][][]
 export declare function checkFastLanes(
   node: string,
   root: string,

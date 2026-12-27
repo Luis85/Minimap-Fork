@@ -1,3 +1,4 @@
+import { harnessTurn } from '../ports/harness-turn'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
@@ -50,7 +51,7 @@ function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
 
 async function reply(turns: AgentTurns, input: TurnInput, signal: AbortSignal) {
   let bound = false
-  for await (const raw of turns.startTurn(input, signal)) {
+  for await (const raw of harnessTurn(turns, input, signal)) {
     if (signal.aborted) return cancelled
     const result = v.safeParse(turnEventSchema, raw)
     if (!result.success) return invalid
@@ -66,12 +67,10 @@ async function turn(
   environment: AbsolutePath,
   agentId: string,
   prompt: string,
-  signal: AbortSignal,
-  allow?: () => Promise<boolean>
+  signal: AbortSignal
 ) {
   const turns = ports.provider?.turns
   if (!turns) return { reason: 'unavailable' } as const
-  if (allow && !(await allow())) return denied
   const id = sessionIdFrom(randomUUID())
   if (!id || signal.aborted) return cancelled
   const input: TurnInput = {
@@ -92,18 +91,27 @@ async function turn(
   return response
 }
 
+function promptRefusal(prompt: string) {
+  if (measure(prompt, 'bytes') > REPLY_LIMIT_BYTES) return tooLarge
+  return hasCredentials(prompt) ? ({ reason: 'sensitive' } as const) : undefined
+}
+
+/** Woran `readOnlyReply` mit diesem Prompt schon scheitert, ohne dass ein Turn beginnt; sonst `undefined`. */
+export function replyRefusal({ provider }: Pick<ReplyPorts, 'provider'>, prompt: string) {
+  return promptRefusal(prompt) ?? (provider?.turns ? undefined : ({ reason: 'unavailable' } as const))
+}
+
 export async function readOnlyReply(
   ports: ReplyPorts,
   environment: AbsolutePath,
   agentId: string,
   prompt: string,
-  signal: AbortSignal,
-  allow?: () => Promise<boolean>
+  signal: AbortSignal
 ) {
-  if (measure(prompt, 'bytes') > REPLY_LIMIT_BYTES) return tooLarge
-  if (hasCredentials(prompt)) return { reason: 'sensitive' } as const
+  const refused = promptRefusal(prompt)
+  if (refused) return refused
   try {
-    return await turn(ports, environment, agentId, prompt, signal, allow)
+    return await turn(ports, environment, agentId, prompt, signal)
   } catch {
     return signal.aborted ? cancelled : failed
   }

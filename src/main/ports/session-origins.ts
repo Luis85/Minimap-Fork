@@ -8,6 +8,7 @@ export interface StartedFromStore {
   add(found: StartedFromPairs): boolean | Unavailable
 }
 
+/** Eine Liste von Sessions nach ihrer Kennung, für alle Umgebungen dieses Rechners. */
 export interface AutomaticSessionsStore {
   ids(): ReadonlySet<SessionId>
   add(id: SessionId): boolean | Unavailable
@@ -16,6 +17,8 @@ export interface AutomaticSessionsStore {
 export interface OriginStores {
   startedFrom: StartedFromStore
   automatic: AutomaticSessionsStore
+  /** Jede Session, in der ein Minimap-Agent je dachte, auch beendete und unterbrochene. */
+  agents: AutomaticSessionsStore
 }
 
 export interface DirectBinding {

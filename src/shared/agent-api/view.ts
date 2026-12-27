@@ -63,6 +63,42 @@ const viewSubjectSchema = v.variant('kind', [
 ])
 export type ViewSubject = v.InferOutput<typeof viewSubjectSchema>
 
+/**
+ * Eine Fläche, die etwas aus Minimaps Datenordner zeigt (agenten-zugriff/65): nur ihre Art, ohne Namen und Pfad. Diese
+ * Form gibt nur `view.show` heraus, die Oberfläche meldet sie nie.
+ */
+const hiddenSubjectSchema = v.strictObject({ kind: v.picklist(['file', 'diff', 'board', 'review', 'worktree']) })
+type HiddenSubject = v.InferOutput<typeof hiddenSubjectSchema>
+
+/** Was ein Aufrufer von einer Fläche erfährt. */
+export type ShownSubject = ViewSubject | HiddenSubject
+const shownSubjectSchema = v.union([viewSubjectSchema, hiddenSubjectSchema])
+
+/** Trägt die Fläche nur ihre Art? */
+export const isHiddenSubject = (subject: ShownSubject): subject is HiddenSubject => v.is(hiddenSubjectSchema, subject)
+
+/** So viele Pfade nennt ein Fenster höchstens (`view.shown-files`). */
+export const MAX_SHOWN_FILES = 5_000
+
+const shownPaths = v.pipe(v.array(v.pipe(v.string(), v.maxLength(4096))), v.maxLength(MAX_SHOWN_FILES))
+
+/**
+ * Welche Dateien ein Fenster gerade zeigt, für `view.capture` (agenten-zugriff/65): die Pfade aus Tabs, Feldern,
+ * Explorer und Board, relativ zur Umgebung oder voll. `other`: Dazu ist eine Fläche offen, die Dateien nennen kann und
+ * hier nicht aufgezählt ist (Suche, Dialog, Git), oder es sind mehr als `MAX_SHOWN_FILES`.
+ * `companionRoots`: absolute Arbeitsordner der Begleiter neben dem Chat. Ohne Begleiter fehlt das Feld,
+ * bei unbekanntem Arbeitsordner oder zu vielen Ordnern steht dort `null`.
+ */
+export const shownFilesSchema = v.strictObject({
+  // Nur im Fenstervertrag: Bei unbekannter oder gewechselter Umgebung ist die Aufnahme ungültig.
+  environment: v.nullable(v.pipe(v.string(), v.nonEmpty(), v.maxLength(4096))),
+  entries: shownPaths,
+  companionRoots: v.optional(v.nullable(shownPaths)),
+  other: v.boolean()
+})
+export type ShownFilesAnswer = v.InferOutput<typeof shownFilesSchema>
+export type ShownFiles = Omit<ShownFilesAnswer, 'environment'>
+
 const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 const visibilitySchema = v.picklist(VISIBILITIES)
@@ -108,8 +144,8 @@ export const viewSnapshotSchema = v.strictObject({
   visibility: visibilitySchema,
   /** ISO-Zeit der letzten Meldung der Oberfläche. */
   observedAt: v.pipe(v.string(), v.isoTimestamp()),
-  subject: viewSubjectSchema,
-  panes: v.optional(v.pipe(v.array(viewSubjectSchema), v.maxLength(MAX_VIEW_PANES))),
+  subject: shownSubjectSchema,
+  panes: v.optional(v.pipe(v.array(shownSubjectSchema), v.maxLength(MAX_VIEW_PANES))),
   /** Dieselbe Fassung wie das Zitat im Composer. */
   text: v.pipe(v.string(), v.maxLength(MAX_VIEW_TEXT))
 })

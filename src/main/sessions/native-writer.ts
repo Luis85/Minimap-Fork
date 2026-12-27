@@ -47,25 +47,57 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
     closed()
     retiring = false
   }
-  function reserve() {
+  function alias() {
     const { providerId, accountId, threadId } = current()
-    lease ??= ownership.reserve(sessionId, {
+    return {
       provider: providerId,
       instance: providerId,
-      scope: 'native',
+      scope: 'native' as const,
       account: accountId,
       thread: threadId
-    })
+    }
+  }
+  function reserve() {
+    lease ??= ownership.reserve(sessionId, 'native', alias())
     return !!lease
   }
+  // Nur derselbe Schreiber darf in dieser Reservierung warten. Bei der Übergabe an den
+  // nächsten Wartenden bleibt deshalb die Kennung gleich, der Zaun wechselt.
+  let active: string | undefined
+  function rotate(by: string, takeOver: boolean) {
+    const next = lease && ownership.handoff(sessionId, lease, by, takeOver)
+    if (!next) return false
+    lease = next.lease
+    if (!next.active) active = undefined
+    return true
+  }
+  function begin(by: string) {
+    if (active) return ownership.request(sessionId, by)
+    if (!rotate(by, false)) return { reason: 'session-busy' as const }
+    active = by
+    return { lease }
+  }
+  function finish() {
+    if (active) rotate('native', false)
+  }
+  function cancel() {
+    if (active) rotate('native', true)
+  }
+  function takeover(by: string) {
+    // Beim Unterbrechen des eigenen Laufs bleiben die Aufträge von Fenster und Geräten vorgemerkt.
+    if (active === 'interactive' && by === active) return
+    if (active && rotate(by, true)) active = by
+  }
+  const holder = () => (lease?.current() ? active : undefined)
+  const accepts = (fence: number) => ownership.accepts(sessionId, fence)
   function closed() {
+    cancel()
     lease?.release(true)
     lease = undefined
   }
   /** Der Anbieter führt das Gespräch auf einem neuen Thread: Die Belegung folgt ihm. Ob er frei war. */
   function follow() {
-    closed()
-    return reserve()
+    return !!lease && ownership.follow(sessionId, lease, alias())
   }
   // Ein fehlgeschlagener Wiederanbindungsversuch belegt kein Ende einer zuvor verlorenen Quelle.
   async function bind<T>(run: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {
@@ -81,5 +113,18 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
       closed()
     return reply
   }
-  return { reserve, closed, follow, bind, retire, retiring: () => retiring }
+  return {
+    reserve,
+    closed,
+    follow,
+    bind,
+    retire,
+    begin,
+    finish,
+    cancel,
+    takeover,
+    accepts,
+    holder,
+    retiring: () => retiring
+  }
 }

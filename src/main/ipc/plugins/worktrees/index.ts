@@ -1,3 +1,5 @@
+import type { AgentOperationParts } from '../../routes/agent-operations'
+import type { ScopeOf } from '../../../page/connection-scope'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Kern-Erweiterung Worktrees (erweiterungen/08, nur die Verwaltung): Er meldet den Bereich
@@ -26,6 +28,9 @@ interface WorktreesCore {
   system: { shell: WorktreeManagementParts['shell'] }
   /** Was Worktrees hält, geteilt mit dem Bereich Git der Erweiterung Git (architecture/130). */
   worktreeHolds: { held: WorktreeManagementParts['held'] }
+  /** Womit ein Fenster fragt, was die Erweiterung Git dazu liest (git/12). */
+  agentGate: AgentOperationParts['gate']
+  scopes: { scopeOf: ScopeOf }
 }
 
 export const worktreesMain = defineMainPlugin(worktreesWithContract, {
@@ -35,7 +40,9 @@ export const worktreesMain = defineMainPlugin(worktreesWithContract, {
     git: { checkout: true },
     registry: true,
     system: { shell: true },
-    worktreeHolds: { held: true }
+    worktreeHolds: { held: true },
+    agentGate: true,
+    scopes: { scopeOf: true }
   } satisfies CoreFields<WorktreesCore>,
   provides: (context: CoreContext<WorktreesCore, Record<never, never>, typeof worktreesWithContract>) => {
     const { core } = context
@@ -50,7 +57,8 @@ export const worktreesMain = defineMainPlugin(worktreesWithContract, {
       worktrees: core.worktrees,
       registry: core.registry,
       shell: core.system.shell,
-      held: core.worktreeHolds.held
+      held: core.worktreeHolds.held,
+      operations: { gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf }
     })
   }),
   contributes: {

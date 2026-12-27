@@ -5,10 +5,11 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { workflowRuns, type MonitoredRun } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
-import { startWorkflow } from '@src/shared/workflows/engine'
+import { advanceWorkflow, startWorkflow, type EngineEvent } from '@src/shared/workflows/engine'
 import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { runReport, nodeStatuses } from '@src/renderer/src/workflows/run-report'
 import { de } from '@src/shared/i18n/de'
+import { en } from '@src/shared/i18n/en'
 import RunStartDialog from '@src/renderer/src/components/workflows/monitor/RunStartDialog.vue'
 import RunHistory from '@src/renderer/src/components/workflows/monitor/RunHistory.vue'
 import RunMonitor from '@src/renderer/src/components/workflows/monitor/RunMonitor.vue'
@@ -190,6 +191,7 @@ it.each([0, 42])('übermittelt die Zahl %i und zeigt die boolesche Auswahl auf D
   const plan = { id: definition.id, version: 'published', file: 'f', permissions: [] }
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.preview, () => ({ plan }))
+  api.answer(workflowRuns.grant, () => ({ ok: true }))
   api.answer(workflowRuns.start, () => ({ reason: 'denied' }))
   const doc = {
     ...definition,
@@ -302,3 +304,48 @@ it('nennt bei einer Session ohne erkannte Eingabe die Ursache im Lauf und im Ver
   expect(runReport(entry, de.workflows).json).toContain('Minimap erkennt die Eingabe')
   wrapper.unmount()
 })
+
+it.each(['de', 'en'] as const)(
+  'nennt die Frist der Frage als Grund einer Ablehnung (%s, workflow-board/94)',
+  async (language) => {
+    const text = {
+      de: 'Die Frist der Frage ist abgelaufen. Der Schritt gilt als abgelehnt.',
+      en: 'The deadline of the question has passed. The step counts as rejected.'
+    }[language]
+    const entry = item()
+    /** Der nächste Prüfpunkt, wie ihn der Ablauf schreibt. */
+    function advance(kind: 'ask' | 'answer' | 'reject', more: { questionId?: string; answer?: string } = {}) {
+      const { state } = entry.run.checkpoints.at(-1)!
+      const { revision, invocationId } = state.pending[0]!
+      const next = advanceWorkflow(definition, state, {
+        kind,
+        runId: 'run',
+        revision,
+        invocationId,
+        ...more
+      } as EngineEvent)
+      if ('reason' in next) throw new Error(next.reason)
+      const point = { sequence: entry.run.checkpoints.length + 1, at: 10, kind, invocationId, state: next.state }
+      const refused = kind === 'answer' ? { refused: true as const, expired: true as const } : {}
+      entry.run.checkpoints.push({ ...point, ...refused, issued: next.commands.map((one) => one.invocationId) })
+    }
+    advance('ask', { questionId: 'frage' })
+    advance('answer', { questionId: 'frage', answer: 'refused' })
+    advance('reject')
+    const api = createFakeApi()
+    api.answer(workflowRuns.list, () => ({ items: [entry] }))
+    const { wrapper } = mountWithApp(RunMonitor, {
+      props: { runId: 'run', active: true },
+      api,
+      stubs: { WorkflowCanvas: true },
+      language
+    })
+    await flushPromises()
+    expect(wrapper.get('[role=alert]').text()).toBe(text)
+    const { steps } = JSON.parse(runReport(entry, { de, en }[language].workflows).json) as {
+      steps: { detail: string }[]
+    }
+    expect(steps.map(({ detail }) => detail.includes(text))).toEqual([false, false, true, true])
+    wrapper.unmount()
+  }
+)

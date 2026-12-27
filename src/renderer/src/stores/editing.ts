@@ -55,19 +55,25 @@ export const useEditingStore = defineStore('editing', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
   /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void) => Promise<boolean>
-  const leaveChecks = new Set<LeaveCheck>()
+  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
+  const leaveChecks = new Map<LeaveCheck, () => boolean>()
+  /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
+  let announcedReload: number | undefined
 
-  /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. */
-  function addLeaveCheck(check: LeaveCheck): () => void {
-    leaveChecks.add(check)
+  /**
+   * Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den Dateien im Editor. `unsaved` sagt ohne Frage
+   * und ohne etwas zu sichern, ob jetzt etwas verloren ginge. `reloads`: Das Fenster lädt danach neu (erweiterungen/97).
+   */
+  function addLeaveCheck(check: LeaveCheck, unsaved: () => boolean): () => void {
+    leaveChecks.set(check, unsaved)
     return () => leaveChecks.delete(check)
   }
 
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
-    for (const check of leaveChecks)
-      if (!(await check(revoke, () => api.app.checkingLeave({ requestId })))) return false
+    for (const check of leaveChecks.keys())
+      if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
+        return false
     return confirmLeave('all', drafts)
   }
 
@@ -151,6 +157,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
+  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): { pane: PaneId; guard: EditGuard }[] {
     parked.prune()
@@ -226,6 +235,8 @@ export const useEditingStore = defineStore('editing', () => {
 
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => [
+    api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
+    api.app.onLeaveForReload((requestId) => void (announcedReload = requestId)),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
     api.app.onLeaveRequested((requestId) => {
       const drafts: DraftReference[] = []

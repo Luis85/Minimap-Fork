@@ -296,6 +296,7 @@ export const settings = {
     exists: '`.minimap/workflow.json` gibt es schon. Sie gilt jetzt und bleibt unverändert.',
     refused: 'Der Ordner `.scratch` führt aus diesem Ordner hinaus; Minimap speichert dort nichts.',
     changed: '`.minimap/workflow.json` wurde inzwischen geändert. Minimap hat nichts geschrieben.',
+    changedLocal: 'Die Konfiguration wurde inzwischen geändert. Minimap hat nichts geschrieben.',
     /** Die Konfiguration änderte sich außerhalb, während der Entwurf auf der Seite Einstellungen geändert ist. */
     changedWhileEditing: 'Die Konfiguration wurde außerhalb geändert.',
     reload: 'Neu laden',

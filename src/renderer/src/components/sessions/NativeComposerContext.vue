@@ -5,7 +5,7 @@ import { useMarkdownHandoffStore } from '../../stores/markdown-handoff'
 import { useMessages } from '../../composables/use-i18n'
 import type { SessionId } from '../../../../shared/brands'
 import NativeDraftReferences from './NativeDraftReferences.vue'
-const props = defineProps<{ sessionId: SessionId; discardBlocked: boolean }>()
+const props = defineProps<{ cwd?: string | undefined; sessionId: SessionId; discardBlocked: boolean }>()
 const emit = defineEmits<{ remove: [index: number]; focus: [] }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const messages = useMessages()
@@ -33,6 +33,7 @@ function discardHandoff() {
     </button>
   </div>
   <NativeDraftReferences
+    :cwd="cwd"
     :session-id="sessionId"
     @remove="
       $emit('remove', $event);

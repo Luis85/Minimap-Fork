@@ -109,6 +109,7 @@ function setup({ delivery = true } = {}) {
   const parts = {
     nativeSessions,
     registry: { environmentPages: () => pages, environmentOf: () => active },
+    opener: { openEnvironments: () => pages.map(({ environment }) => environment.path) },
     sessions: {},
     policy: { allows: () => true },
     providers: claudeOnly,
@@ -186,6 +187,7 @@ describe('Ausführer im Hauptprozess', () => {
           }
         },
         registry: { environmentOf: () => ({ path: folder }) },
+        opener: { openEnvironments: () => [folder] },
         policy: { allows: () => true },
         providers: claudeOnly,
         preferences: { get: () => ({ reason: 'storage' }) },

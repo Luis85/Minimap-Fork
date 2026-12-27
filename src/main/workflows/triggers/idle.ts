@@ -33,19 +33,23 @@ async function works(
   return !doing || doing === 'working' || (doing === 'unlisted' && since < LISTED)
 }
 
-/** Ob der Lauf nur noch auf einen Menschen wartet. Ein angehaltener geht von selbst weiter und behält seinen Platz. */
+/**
+ * Ob der Lauf nur noch auf einen Menschen wartet. Ein angehaltener geht von selbst weiter und behält seinen Platz.
+ * `windowless`: Es ist kein Fenster da; dann wartet auch auf einen Menschen, wem nur das Fenster fehlt.
+ */
 export async function idle(
   run: WorkflowRun,
   environment: AbsolutePath,
   now: number,
-  activity: Activity
+  activity: Activity,
+  windowless = false
 ): Promise<boolean> {
   const last = run.checkpoints.at(-1)
   if (!last) return true
   if (haltOf(run)) return false
   const { state, at } = last
-  // Fehlt nur das Fenster, geht der Lauf von selbst weiter.
-  if (state.status === 'running' || awaitingWindow(run).length) return false
+  // Fehlt nur das Fenster, geht der Lauf von selbst weiter, sobald eines da ist.
+  if (state.status === 'running' || (!windowless && awaitingWindow(run).length)) return false
   if (state.pending.some(({ status }) => status === 'running')) return false
   const asked = state.pending.flatMap(({ status, questionId = '' }) => (status === 'waiting' ? [questionId] : []))
   if (state.status !== 'paused' && asked.some(automaticQuestion)) return false

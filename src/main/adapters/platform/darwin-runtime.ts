@@ -3,8 +3,10 @@
  * Programm liegt und welche Variablen exportiert sind. Einmal gelesen, danach
  * startet die App `claude` direkt.
  */
+import { homedir } from 'node:os'
 import { posix } from 'node:path'
 import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
+import { isAbsent } from './win32-launch'
 
 export type ClaudeRuntime =
   /** Ein Programm: direkt starten. */
@@ -44,12 +46,24 @@ export const BASH_RESOLVE_SCRIPT = [
 const SHELL_OWN = new Set(['PWD', 'OLDPWD', 'SHLVL', '_'])
 
 /**
- * Ob die Shell ausdrücklich sagt, dass sie `claude` nicht kennt. `parseClaudeRuntime` nimmt das auch ohne Antwort an;
+ * Der PATH der Shell, wenn sie ausdrücklich sagt, dass sie `claude` nicht kennt. `parseClaudeRuntime` nimmt das auch ohne Antwort an;
  * hier zählt nur eine vollständige: die Art `none`, kein Pfad und danach die Variablen mit dem PATH.
  */
-export function saysClaudeMissing(output: string): boolean {
+function pathWithoutClaude(output: string): string | undefined {
   const [kindLine = '', pathLine = '', ...entries] = output.split('\0')
-  return /(?:^|\s)claude: none\s*$/.test(kindLine) && !pathLine.trim() && entries.some((entry) => /^PATH=./.test(entry))
+  if (!/(?:^|\s)claude: none\s*$/.test(kindLine) || pathLine.trim()) return undefined
+  return entries.find((entry) => /^PATH=./.test(entry))?.slice('PATH='.length)
+}
+
+/**
+ * Ob `claude` sicher fehlt (ADR 0048): Die Shell kennt es nicht, und in keinem Ordner ihres PATH liegt etwas mit seinem
+ * Namen. Einen Link ohne Ziel und einen Ordner, den der Nutzer nicht einsehen darf, übergeht die Shell; beides lässt
+ * es offen (agenten-zugriff/68).
+ */
+export function claudeNowhere(output: string, look?: (file: string) => unknown): boolean {
+  // Ein leerer Eintrag ist der Arbeitsordner; `~` löst bash beim Suchen selbst auf.
+  const folders = pathWithoutClaude(output)?.split(':')
+  return !!folders?.every((folder) => isAbsent(posix.join(folder.replace(/^~(?=\/|$)/, homedir()), 'claude'), look))
 }
 
 /** Die Umgebung ohne Kennungen einer fremden Session: Auch eine Startdatei der Shell kann sie setzen (security/12). */

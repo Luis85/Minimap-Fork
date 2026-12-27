@@ -23,6 +23,12 @@ export interface AppIpcEvent {
 export type AppRouter = Router<{ sender: Connection }>
 
 /**
+ * Ist der Absender der Besitzer (agenten-zugriff/65)? Das Fenster mit dem Fenster-Teil einer vertrauten Erweiterung und
+ * Minimaps eigene Kern-Erweiterungen sind es, der Haupt-Teil einer Nutzer-Erweiterung nicht (E86).
+ */
+export const isTrusted = (sender: Connection): boolean => sender.kind === 'window' || sender.core === true
+
+/**
  * `isAppPage`: Zeigt ein Rahmen die Seite der App? `hasAppWindow`: Gehört der
  * Absender zu einem Fenster? Beides weiß nur `windows.ts`, das der Zusammenbau anlegt.
  */

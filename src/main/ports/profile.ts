@@ -16,7 +16,7 @@ import type { SessionChoices } from './session-choices'
 import type { SessionBindings, OriginStores } from './session-origins'
 import type { Recents } from './recents'
 import type { NativeHistory } from './native-history'
-import type { SettingsStore } from './settings-store'
+import type { SettingsSource, SettingsStore } from './settings-store'
 
 import type { PullRequestProfile } from './pull-request-profile'
 import type { InteractionProfile } from './interaction-profile'
@@ -45,10 +45,15 @@ export interface Profile {
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory
-  settings: SettingsStore
+  settings: SettingsStore & SettingsSource
   recents: Recents
   calls: CallFiles
   /** Die Konten der Anbieter (mehrere-konten/02). */
+  sessionRegister: StoredFile & {
+    decorate(
+      row: import('../../shared/sessions/session-record').SessionRecord
+    ): import('../../shared/sessions/session-record').SessionRecord
+  }
   accounts: StoredFile
   /** Welche Session aus `claude --bg` welche Datei mit dem Server `minimap` hat (agenten-zugriff/27). */
   sessionServerFiles: ProfileDocument

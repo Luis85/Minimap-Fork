@@ -1,8 +1,8 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import type { MinimapApi } from '@src/shared/contract'
-import type { RemoteInfo, RemoteSettings, RemoteUnsaved } from '@src/shared/remote'
+import type { RemoteInfo, RemoteSettings, RemoteStock, RemoteUnsaved } from '@src/shared/remote'
 import RemoteControl from '@src/renderer/src/components/sessions/RemoteControl.vue'
 
 it('startet erst nach dem Klick und meldet das Handy unabhängig vom Chat ab', async () => {
@@ -32,7 +32,8 @@ describe('Entzug, der sich nicht speichern lässt', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
-    details: { devices, fingerprint: '', custom: false, firewall: 'unknown', checked: true }
+    devices,
+    details: { fingerprint: '', custom: false, firewall: 'unknown', checked: true }
   })
   const device = phone.id
   type Answer = Awaited<ReturnType<MinimapApi['native']['remote']>>
@@ -56,7 +57,9 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       const reply = await answer(settings)
       if ('reason' in reply && (reply.reason === 'removal-unsaved' || reply.reason === 'right-unsaved'))
         computer.unsaved = reply.reason
-      return computer.unsaved ? { ...reply, unsaved: computer.unsaved } : reply
+      // Jede Antwort nennt den Bestand, auch eine Ablehnung.
+      const { devices } = computer.state
+      return { ...(devices && { devices }), ...reply, unsaved: computer.unsaved }
     })
     return { computer, changes, remote }
   }
@@ -83,7 +86,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       computer.state = sharing()
       await press('Entfernen')
       expect(wrapper.get('[role="alert"]').text()).toBe(
-        'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+        'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.'
       )
       expect(wrapper.text()).not.toContain('iPhone')
       expect(wrapper.text()).toContain('https://example.test')
@@ -108,7 +111,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       await wrapper.get('.device input').trigger('change')
       await flushPromises()
       expect(wrapper.get('[role="alert"]').text()).toBe(
-        'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+        'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.'
       )
       expect(wrapper.get<HTMLInputElement>('.device input').element.checked).toBe(false)
     } finally {
@@ -172,7 +175,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
 
   it('hält den Hinweis über weitere Aktionen, bis etwas gespeichert ist', async () => {
     const { wrapper, computer, press, names } = await dialog()
-    const hint = 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+    const hint = 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.'
     const other = { ...phone, id: crypto.randomUUID(), name: 'Pixel' }
     const alerts = () => wrapper.findAll('[role="alert"]').map((alert) => alert.text())
     try {
@@ -210,7 +213,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
   it('zeigt ihn auch nach „Remote Control aktivieren“ und in einem Dialog, der erst danach entsteht', async () => {
     const machine = newComputer()
     const { computer } = machine
-    const hint = 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+    const hint = 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.'
     const first = await dialog(machine)
     const alertsOf = ({ wrapper }: typeof first) => wrapper.findAll('[role="alert"]').map((alert) => alert.text())
     const opened = [first]
@@ -263,7 +266,8 @@ describe('Fokus im Dialog', () => {
     url: 'https://example.test',
     code: '',
     remembered: devices.length > 0,
-    details: { ...details, devices }
+    devices,
+    details
   })
 
   /** Ein offener Dialog, dessen nächste Änderung erst mit `answer` beantwortet wird. */
@@ -348,5 +352,100 @@ describe('Fokus im Dialog', () => {
     } finally {
       wrapper.unmount()
     }
+  })
+})
+
+describe('Geräte, während Remote Control aus ist (agenten-zugriff/59)', () => {
+  const phone = { id: 'abcdef12-0000-4000-8000-000000000001', name: 'iPhone', until: 0, control: true, start: false }
+
+  async function offWith(stock: RemoteStock) {
+    const remote = vi.fn(async (_settings: RemoteSettings) => ({ reason: 'off' as const, ...stock }))
+    const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+    onTestFinished(() => wrapper.unmount())
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    return { wrapper, remote }
+  }
+
+  it('listet sie, ändert Rechte und entfernt sie, ohne einzuschalten; koppeln geht nur eingeschaltet', async () => {
+    const { wrapper, remote } = await offWith({ devices: [phone] })
+    expect(wrapper.text()).toContain('iPhone · abcdef')
+    expect(wrapper.text()).not.toContain('Weiteres Gerät koppeln')
+    const [control, start] = wrapper.findAll<HTMLInputElement>('.device input')
+    expect([control!.element.checked, start!.element.checked]).toEqual([true, false])
+    await control!.trigger('change')
+    await flushPromises()
+    expect(remote).toHaveBeenLastCalledWith({ enabled: false, device: phone.id, control: false })
+    await wrapper.get('.device button').trigger('click')
+    await flushPromises()
+    expect(remote).toHaveBeenLastCalledWith({ enabled: false, device: phone.id })
+  })
+
+  it('nennt jeden Eintrag, der nicht gilt, als Wort', async () => {
+    const { wrapper } = await offWith({
+      notices: [
+        { kind: 'unpaired', device: phone.id },
+        { kind: 'removed', device: phone.id },
+        { kind: 'right', device: phone.id },
+        { kind: 'unreadable' },
+        { kind: 'journal-unreadable' },
+        { kind: 'old-devices' }
+      ]
+    })
+    expect(wrapper.findAll('.remote [role="status"]').map((line) => line.text())).toEqual([
+      'Gerät abcdef gilt nicht: außerhalb von Minimap eingetragen.',
+      'Gerät abcdef gilt nicht: bereits entfernt.',
+      'Recht von Gerät abcdef gilt nicht: nicht in Minimap erteilt.',
+      'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+      'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+      'Bisherige Geräte einmal neu koppeln.'
+    ])
+  })
+})
+
+describe('Zertifikat, das dieses Profil nicht kennt (agenten-zugriff/63)', () => {
+  const [fingerprint, known] = ['AB' + ':AB'.repeat(31), 'CD' + ':CD'.repeat(31)]
+  type Certificate = NonNullable<RemoteStock['certificate']>
+
+  /** Ein Rechner, dessen Start auf die Bestätigung wartet; bestätigt läuft er. */
+  async function waitingFor(certificate: Certificate) {
+    const waiting = { reason: 'certificate-changed' as const, certificate }
+    const running: RemoteInfo = { url: 'https://example.test', code: '123456', remembered: false }
+    const remote = vi.fn(async (settings: RemoteSettings) => {
+      if (settings.inspect) return { reason: 'off' as const }
+      return settings.certificate ? running : waiting
+    })
+    const { wrapper } = mountWithApp(RemoteControl, { attach: true, api: { native: { remote } } })
+    onTestFinished(() => wrapper.unmount())
+    await flushPromises()
+    await wrapper.get('[title="Remote Control"]').trigger('click')
+    await flushPromises()
+    const press = async (name: string) => {
+      const button = wrapper.findAll('.remote button').find((one) => one.text() === name)
+      await button!.trigger('click')
+      await flushPromises()
+    }
+    await press('Remote Control aktivieren')
+    return { wrapper, remote, press }
+  }
+
+  it('nennt den Zustand als Wort, zeigt beide Fingerabdrücke und übernimmt genau den gezeigten', async () => {
+    const { wrapper, remote, press } = await waitingFor({ fingerprint, custom: false, known })
+    expect(wrapper.findAll('[role="alert"]').map((line) => line.text())).toEqual([
+      'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.'
+    ])
+    expect(wrapper.findAll('.remote code').map((code) => code.text())).toEqual([fingerprint, known])
+    expect(wrapper.text()).not.toContain('Freigegeben')
+    await press('Zertifikat übernehmen und aktivieren')
+    expect(remote).toHaveBeenLastCalledWith({ enabled: true, certificate: fingerprint })
+    expect(wrapper.text()).toContain('123 456')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('sagt es, wenn das bisherige nicht bekannt und das neue ein hinterlegtes ist', async () => {
+    const { wrapper } = await waitingFor({ fingerprint, custom: true })
+    expect(wrapper.text()).toContain('Das bisherige Zertifikat ist nicht bekannt.')
+    expect(wrapper.text()).toContain('Eigenes Zertifikat.')
   })
 })

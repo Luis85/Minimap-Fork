@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listExcerpts } from '../../preview/markdown-message'
 import InboxListTitle from './InboxListTitle.vue'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { useInboxSearch } from '../../stores/inbox-deferrals'
@@ -6,10 +7,11 @@ import { computed, onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import { chatDeliveryStatus } from '../../agent-inbox/delivery-state'
+import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { messagePreview, highlight, type ListRow } from '../../agent-inbox/lists'
+import { agentStatesByThread, highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxFilters from './InboxFilters.vue'
 import { nameOf, shortTime, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -27,6 +29,7 @@ const filter = defineModel<InboxFilter>('filter', { required: true })
 const search = defineModel<string>('search', { required: true })
 const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
+const excerpt = listExcerpts()
 const memory = useInboxViewStore()
 const lookup = useInboxSearch()
 const terms = computed(() => queryTerms(search.value))
@@ -52,6 +55,9 @@ onBeforeUnmount(saveTop)
 watch(() => props.selectedId, reveal, { flush: 'post' })
 const delivery = useInboxDelivery()
 const references = useInboxReferences()
+const agents = useInboxAgents()
+// Für sich, damit Auswahl und Suchwort die Chats nicht neu rechnen.
+const agentStates = computed(() => agentStatesByThread(props.rows, agents.agents))
 
 const time = (timestamp: string): string => shortTime(timestamp, currentLocale())
 
@@ -65,14 +71,16 @@ function snippet(row: InboxRow) {
   if (!row.latest) return undefined
   return {
     sender: nameOf(row.latest.from, props.profiles, t.value.inbox.owner),
-    body: messagePreview(row.latest.body)
+    body: excerpt(row.latest, row.latest.body, t.value.files.writing.actions.image)
   }
 }
 
 function factsFor(row: ListRow) {
   const local = row.action?.id.startsWith('delivery:') ? undefined : state(row)
   const records = delivery.byThread.get(row.thread.id) ?? []
-  const status = records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ?? chatDeliveryStatus(records)
+  const status =
+    records.find((d) => 'delivery:' + d.id === row.action?.id)?.status ??
+    chatDeliveryStatus([...records, ...(agentStates.value.get(row.thread.id) ?? [])])
   const link = row.thread.references[0]
   if (![local, status, row.unread, link].some(Boolean)) return
   return { local, status, stuck: row.action?.stuck, unread: row.unread, reference: link && references.label(link) }
@@ -85,7 +93,7 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
-      excerpt: highlight(terms.value, row.excerpt && messagePreview(row.excerpt)),
+      excerpt: highlight(terms.value, row.excerpt && excerpt(row, row.excerpt, t.value.files.writing.actions.image)),
       snippet: memory.preferences.compact ? undefined : snippet(row),
       group: search.value.trim() ? undefined : row.group,
       facts: factsFor(row)

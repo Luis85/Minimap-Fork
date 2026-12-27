@@ -134,6 +134,18 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   /**
+   * „Noch einmal freigeben“ (workflow-board/94): dieselbe Antwort als Korrektur der gezeigten, für einen Workflow-Lauf, der
+   * auf eine neue wartet. Je bisheriger Antwort eine `eventId`; ein zweiter Klick gibt nie zwei Läufe frei.
+   */
+  function releaseAgain(item: FrameItem): Promise<boolean> {
+    const { interactionId, version, releaseAgain: supersedes } = item
+    if (supersedes === undefined) return Promise.resolve(false)
+    return run(item, ['release-again', supersedes], (eventId) =>
+      api.interactions.releaseAgain({ interactionId, version, eventId, supersedes })
+    )
+  }
+
+  /**
    * Ein ausdrücklicher Kommentar zu einer Zeile eines Datenknotens (Ticket 37) mit ihrem Anker; erst das sendet,
    * Wählen und Fokus bleiben Ansicht. Ein anderer Text oder Anker ist eine neue Aktion mit eigener `eventId`.
    */
@@ -371,6 +383,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     closeGuest,
     stopGuest,
     act,
+    releaseAgain,
     select,
     quiz,
     quizSharePreview,

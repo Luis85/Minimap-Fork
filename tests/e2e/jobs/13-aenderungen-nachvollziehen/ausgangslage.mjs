@@ -5,6 +5,7 @@
 // Stand vor dem Fall zurück.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { gitPath } from '../../support/folders.mjs'
 import { byRole, e2eRoot, page, test } from '../../support/harness.mjs'
 import { project } from '../../support/shared.mjs'
 import { keepInboxState, setSettings } from '../../support/start-state.mjs'
@@ -33,6 +34,11 @@ export const topShort = TOP.slice(0, 7)
  */
 const answers = () => [
   { args: ['--version'], stdout: 'git version 2.48.1\n' },
+  // Danach fragt die Inbox beim ersten Öffnen; ohne Antwort gälte der Ordner dauerhaft als gesperrt.
+  {
+    args: ['-c', 'core.longpaths=true', 'worktree', 'list', '--porcelain'],
+    stdout: `worktree ${gitPath(project)}\nHEAD ${TOP}\nbranch refs/heads/main\n\n`
+  },
   { args: [...READ, 'status', '--porcelain=v2', '--branch', '-z'], stdout: status },
   { args: [...READ, 'status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all'], stdout: status },
   { args: [...READ, 'diff', '--cached', ...DIFF, '-z', '--raw', '--numstat', '-M', '--'], stdout: '' },

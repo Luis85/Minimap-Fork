@@ -1,3 +1,4 @@
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, vi } from 'vitest'
@@ -73,7 +74,7 @@ export function setup(interceptors?: Interceptors) {
   const last = (id: string) => run(id)?.checkpoints.at(-1)
   async function start() {
     const { plan } = value(await monitor.preview(version))
-    return value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
+    return value(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} })).runId
   }
   return { events, seen, monitor, run, last, start }
 }

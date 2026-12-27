@@ -16,7 +16,7 @@ import { monitor } from '@src/shared/contract/monitor'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
 import { fakePtyPort } from '@tests/fakes/pty'
-import { createTerminals } from '@src/main/terminal'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 
 const scopes = createConnectionScopes(vi.fn())
 const log = { error: vi.fn(), info: vi.fn() }

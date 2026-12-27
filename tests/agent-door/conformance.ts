@@ -10,12 +10,13 @@ import type {
   AgentDoorAnswer,
   AgentDoorClient,
   AgentDoorHost,
-  AgentDoorListener
+  AgentDoorListener,
+  AgentDoorStreams
 } from '../../src/main/ports/agent-api-door'
 
 export interface DoorPair {
   host: AgentDoorHost
-  client: AgentDoorClient
+  client: AgentDoorClient & AgentDoorStreams
 }
 
 export function agentDoorConformance(name: string, open: () => Promise<DoorPair> | DoorPair) {
@@ -78,6 +79,68 @@ export function agentDoorConformance(name: string, open: () => Promise<DoorPair>
       expect(await asked).toEqual({ reason: 'no-answer' })
       await expect.poll(() => signal.aborted).toBe(true)
       expect(await client.ask({}, { signal: leaving.signal })).toEqual({ reason: 'no-answer' })
+    })
+
+    describe('Ströme (agenten-zugriff/38)', () => {
+      const line = (seq: number) => ({ ok: true, result: { seq, change: seq } })
+      const last = { ok: true, result: { ended: true } }
+
+      /** Eine Tür, deren Strom die Zeilen aus `lines` schickt und dann bis zum Abbruch wartet. */
+      async function streaming(lines: readonly object[]) {
+        const signals: AbortSignal[] = []
+        const pair = await opened(async (_frame, signal) => {
+          signals.push(signal)
+          return (async function* () {
+            yield* lines
+            if (!signal.aborted) await new Promise((done) => signal.addEventListener('abort', done, { once: true }))
+          })()
+        })
+        return { ...pair, signals }
+      }
+      const collected = async (stream: ReturnType<AgentDoorStreams['subscribe']>) => {
+        const all: unknown[] = []
+        for await (const one of stream) all.push(one)
+        return all
+      }
+
+      it('kommen in Folge, jede Zeile mit der id des Aufrufs, und enden mit der letzten', async () => {
+        const { client, signals } = await streaming([line(1), line(2), last, line(3)])
+        expect(await collected(client.subscribe({}))).toEqual(
+          [line(1), line(2), last].map((reply) => ({ reply: { ...reply, id: 1 } }))
+        )
+        await expect.poll(() => signals[0]?.aborted).toBe(true)
+      })
+
+      it('eine einzelne Antwort, etwa ein Grund, ist die einzige Zeile', async () => {
+        const { client } = await opened(async () => ({ ok: false, reason: 'no-access' }))
+        expect(await collected(client.subscribe({}))).toEqual([{ reply: { ok: false, reason: 'no-access', id: 1 } }])
+      })
+
+      it('bestellt der Leser ab oder verlässt er die Schleife, bricht das Signal ab und es kommt nichts mehr', async () => {
+        const { client, signals } = await streaming([line(1)])
+        const leaving = new AbortController()
+        const got: unknown[] = []
+        for await (const one of client.subscribe({}, { signal: leaving.signal })) {
+          got.push(one)
+          leaving.abort()
+        }
+        expect(got).toEqual([{ reply: { ...line(1), id: 1 } }])
+        await expect.poll(() => signals[0]?.aborted).toBe(true)
+        for await (const _one of client.subscribe({})) break
+        await expect.poll(() => signals[1]?.aborted).toBe(true)
+        expect(await collected(client.subscribe({}, { signal: leaving.signal }))).toEqual([])
+      })
+
+      it('schließt die Tür, endet der Strom mit no-answer; ohne Tür beginnt er mit app-not-running', async () => {
+        const { client, listener, signals } = await streaming([line(1)])
+        const lines = client.subscribe({})[Symbol.asyncIterator]()
+        await lines.next()
+        listener.dispose()
+        expect((await lines.next()).value).toEqual({ reason: 'no-answer' })
+        expect((await lines.next()).done).toBe(true)
+        await expect.poll(() => signals[0]?.aborted).toBe(true)
+        expect(await collected(client.subscribe({}))).toEqual([{ reason: 'app-not-running' }])
+      })
     })
 
     it('nennt eine Adresse, schon vor dem Öffnen dieselbe', async () => {

@@ -23,6 +23,13 @@ export const dialogs = {
     failed: 'Minimap konnte nicht starten.',
     detail: (reason: string, logFolder: string) => `${reason}\n\nProtokoll: ${logFolder}`
   },
+  /** Ein Start der App neben einem Kern ohne Anzeige (`minimap serve` unter Linux, agenten-zugriff/33). */
+  noDisplay: {
+    message: 'Der laufende Kern hat keine Anzeige.',
+    detail: 'Er kann kein Fenster öffnen. Erst „minimap stop“, dann Minimap starten.'
+  },
+  /** Titel zu einer nicht abgefangenen Ausnahme, die sonst Electron selbst meldet (`minimap serve`). */
+  uncaught: 'Unerwarteter Fehler im Hauptprozess von Minimap',
   quit: {
     nativeClosing: (count: number) =>
       count === 1 ? '1 Agenten-Auftrag wird unterbrochen.' : count + ' Agenten-Aufträge werden unterbrochen.',
@@ -114,6 +121,13 @@ export const dialogs = {
     detail: 'Ungespeicherte Änderungen darin gehen beim Schließen verloren.',
     leave: 'Trotzdem schließen',
     stay: 'Offen lassen'
+  },
+  // Dasselbe vor dem Neuladen, das Code von Erweiterungen beendet (erweiterungen/96).
+  reloadUnanswered: {
+    message: 'Das Fenster antwortet nicht.',
+    detail: 'Ungespeicherte Änderungen darin gehen beim Neuladen verloren.',
+    leave: 'Trotzdem neu laden',
+    stay: 'Nicht neu laden'
   },
   // Die Oberfläche eines Fensters ist abgestürzt (A15).
   crash: {

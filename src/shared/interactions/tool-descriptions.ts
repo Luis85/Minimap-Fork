@@ -25,7 +25,7 @@ const TYPE_LINES = {
   handoff: 'prepare a handoff, sends nothing',
   style: 'compare visual directions',
   architecture: 'show a C4 model, informational',
-  quiz: 'practice locally, informational',
+  quiz: 'practice locally, informational; item, prompt and gap ids never constructor, prototype, toString etc.',
   api: 'compare contract changes and consumers',
   grilling: 'linked questions one at a time',
   report: 'publish findings with evidence, compare versions, informational',
@@ -42,7 +42,7 @@ function createDescription(): string {
   return [
     'Ask in the current Minimap session with requestKey and content {type,…}.',
     'A choice needs no other call: {type:"choice",question,options:[{id,label},…]}; the answer event payload is {optionId}.',
-    `Types: ${types.join('; ')}; custom (own isolated page).`,
+    `Types: ${types.join('; ')}; custom (own isolated page); same id rule for compose leaves, grilling steps and the custom question.`,
     'For any other type read get_docs {path:"quick/<type>"} first: schema, a copyable call, the payload and typical errors (custom: examples/custom).',
     'Reuse the key on retry. With waitMs (0 to 30000) the first answer may come back directly; pending means wait_for_response with the same cursor, never ask twice.',
     'Errors carry reason, path, rule and docs: fix the field and call again with the same key.'
