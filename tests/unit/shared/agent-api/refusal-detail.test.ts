@@ -79,7 +79,7 @@ describe('Einzelheit einer Ablehnung (agenten-zugriff/30)', () => {
 
   it('was eine neuere App anders nennt, fällt einzeln weg; der Grund bleibt', () => {
     const newer = (given: unknown) =>
-      doorReplyOfAsked({ reply: { apiVersion: '1.11', ok: false, reason: 'invalid-input', detail: given } })
+      doorReplyOfAsked({ reply: { apiVersion: '1.10', ok: false, reason: 'invalid-input', detail: given } })
     expect(newer({ path: '/a', rule: 'ganz_neu', extra: 1 })).toMatchObject({
       reason: 'invalid-input',
       detail: { path: '/a' }
