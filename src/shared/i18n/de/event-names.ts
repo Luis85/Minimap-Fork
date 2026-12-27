@@ -62,6 +62,10 @@ export const eventNames: EventNameTexts = {
       label: 'Label gesetzt',
       chosen: { label: (value) => `Label „${value}“ gesetzt` }
     },
+    'pull-requests.label-removed': {
+      label: 'Label entfernt',
+      chosen: { label: (value) => `Label „${value}“ entfernt` }
+    },
     'pull-requests.opened': { label: 'Angelegt' },
     'pull-requests.commit-pushed': { label: 'Neuer Commit' },
     'pull-requests.branch-pushed': {
@@ -69,9 +73,12 @@ export const eventNames: EventNameTexts = {
       fields: { from: 'Bisheriger Commit', to: 'Neuer Commit' }
     },
     'pull-requests.ready-for-review': { label: 'Bereit für Review' },
+    'pull-requests.converted-to-draft': { label: 'Zurück zum Entwurf' },
+    'pull-requests.check-failed': { label: 'Erste Prüfung gescheitert' },
     'pull-requests.checks-finished': { label: 'Prüfungen beendet' },
     'pull-requests.review-submitted': { label: 'Review abgegeben' },
     'pull-requests.merged': { label: 'Gemergt' },
+    'pull-requests.closed': { label: 'Ohne Merge geschlossen' },
     'ticket.created': { label: 'Neu angelegt' },
     'ticket.moved': { label: 'Spalte gewechselt', fields: { from: 'Bisherige Spalte', to: 'Neue Spalte' } },
     'ticket.changed': { label: 'Inhalt geändert' },

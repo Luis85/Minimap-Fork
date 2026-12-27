@@ -153,6 +153,22 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expect(events.names().filter((name) => name.startsWith('pull-requests.'))).toHaveLength(6)
   })
 
+  it('meldet Rückschritte: zurück zum Entwurf, Label entfernt, erste rote Prüfung, geschlossen (remote-control/236)', async () => {
+    const { contributions, world, events, activate, route } = setUp()
+    contributions.environmentOpened(root)
+    world.reply = pullsRead([pull(1), pull(2, { draft: false, labels: labels('fastlane'), checks: 'running' })])
+    activate()
+    await settled()
+    world.reply = pullsRead([pull(1, { open: false }), pull(2, { checks: 'running', failing: true })])
+    await route.call(pullRequests.readNow, undefined, fakePage(1))
+    const ids = { environment: root, number: '2', branch: 'feature/2', base: 'main', commit: 'a'.repeat(40) }
+    expectEvent(events, 'pull-requests.closed', { number: '1' })
+    expectEvent(events, 'pull-requests.converted-to-draft', ids)
+    expectEvent(events, 'pull-requests.label-removed', { ...ids, label: 'fastlane' })
+    expectEvent(events, 'pull-requests.check-failed', ids)
+    expect(events.names().filter((name) => name.startsWith('pull-requests.'))).toHaveLength(4)
+  })
+
   it('eine Synchronisierung von Hand meldet die Änderung, der nächste Durchgang nicht noch einmal', async () => {
     const { contributions, world, events, activate, route, watched } = setUp()
     contributions.environmentOpened(root)

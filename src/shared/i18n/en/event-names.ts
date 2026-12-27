@@ -30,6 +30,7 @@ export const eventNames: EventNameTexts = {
   },
   events: {
     'pull-requests.label-added': { label: 'Label added', chosen: { label: (value) => `Label “${value}” added` } },
+    'pull-requests.label-removed': { label: 'Label removed', chosen: { label: (value) => `Label “${value}” removed` } },
     'pull-requests.opened': { label: 'Opened' },
     'pull-requests.commit-pushed': { label: 'New commit' },
     'pull-requests.branch-pushed': {
@@ -37,9 +38,12 @@ export const eventNames: EventNameTexts = {
       fields: { from: 'Previous commit', to: 'New commit' }
     },
     'pull-requests.ready-for-review': { label: 'Ready for review' },
+    'pull-requests.converted-to-draft': { label: 'Back to draft' },
+    'pull-requests.check-failed': { label: 'First check failed' },
     'pull-requests.checks-finished': { label: 'Checks finished' },
     'pull-requests.review-submitted': { label: 'Review submitted' },
     'pull-requests.merged': { label: 'Merged' },
+    'pull-requests.closed': { label: 'Closed without merge' },
     'ticket.created': { label: 'Created' },
     'ticket.moved': { label: 'Column changed', fields: { from: 'Previous column', to: 'New column' } },
     'ticket.changed': { label: 'Content changed' },

@@ -80,18 +80,22 @@ const single = v.object({
 })
 
 const RUNNING = new Set(['EXPECTED', 'IN_PROGRESS', 'PENDING', 'QUEUED', 'REQUESTED', 'WAITING'])
+/** Abgebrochen oder übersprungen ist nicht rot. */
+const RED = new Set(['ERROR', 'FAILURE', 'STARTUP_FAILURE', 'TIMED_OUT'])
 
 /**
  * Beendet ist erst, wenn keine Prüfung mehr läuft: Der Gesamtstand von GitHub nennt eine gescheiterte schon, während andere
  * noch laufen.
  */
-function checksOf({ headRefOid, commits }: Row): WatchedPull['checks'] {
+function checksOf({ headRefOid, commits }: Row): Pick<WatchedPull, 'checks' | 'failing'> {
   const last = commits.nodes.at(-1)?.commit
-  if (last?.oid !== headRefOid || !last.statusCheckRollup) return null
+  if (last?.oid !== headRefOid || !last.statusCheckRollup) return { checks: null, failing: false }
   const { state, contexts } = last.statusCheckRollup
   const all = [...contexts.checkRunCountsByState, ...contexts.statusContextCountsByState]
-  if (RUNNING.has(state) || all.some((entry) => entry.count > 0 && RUNNING.has(entry.state))) return 'running'
-  return state === 'SUCCESS' ? 'passed' : 'failed'
+  const some = (states: ReadonlySet<string>) => all.some((entry) => entry.count > 0 && states.has(entry.state))
+  const failing = some(RED)
+  if (RUNNING.has(state) || some(RUNNING)) return { checks: 'running', failing }
+  return { checks: state === 'SUCCESS' ? 'passed' : 'failed', failing }
 }
 
 function verdictOf(state: string) {
@@ -128,7 +132,7 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
     }),
     // Die Liste beginnt mit dem ältesten: Je Label bleibt das jüngste Setzen.
     labeledAt: new Map(entry.labeled?.nodes.map(({ label, createdAt }) => [label.name, Date.parse(createdAt)])),
-    checks: checksOf(entry),
+    ...checksOf(entry),
     reviews: (entry.reviews?.nodes ?? []).map(({ id, state, commit }) => ({
       id,
       verdict: verdictOf(state),

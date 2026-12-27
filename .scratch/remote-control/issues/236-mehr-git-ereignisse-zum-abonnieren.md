@@ -90,3 +90,7 @@ Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
   - **Verbrauch, an GitHub gemessen:** ein Punkt je Lesen für alle abonnierten Branches zusammen, dazu einer je Branch, der sich bewegte. Bei 5 Minuten Abstand sind das 12 Punkte je Stunde von 5000. Hört sonst nichts auf Pull Requests, liest Minimap auch deren Liste mit. Ohne Abo entsteht keine Anfrage.
   - **Echt geprüft, nur lesend:** drei neue Commits, überschriebener Verlauf, fehlender Branch und ein alter Commit, den GitHub nicht kennt.
   - Die Kriterien hake ich nach grüner CI an, soweit sie nur diesen Teil betreffen. Der Rest von Stufe 1 und Stufe 2 folgt nach 85.
+- 27.12.2026, Umsetzung: Rest von Stufe 1 gebaut, örtlich geprüft: `pull-requests.closed` (ohne Merge), `converted-to-draft`, `check-failed` und `label-removed`. Alle vier liest Minimap schon heute mit, es entsteht keine weitere Anfrage.
+  - **Erste rote Prüfung:** meldet sich je Commit einmal und nur, solange andere noch laufen. Sind beim Lesen schon alle beendet, kommt nur „Prüfungen beendet“. Abgebrochene und übersprungene Prüfungen zählen nicht als rot. Bei 5 Minuten Abstand kommt sie also bis zu 5 Minuten später.
+  - **Label:** Entfernt und zwischen zwei Lesungen neu gesetzt meldet nur „Label gesetzt“, wie bisher.
+  - **Eigenes:** `gh pr close`, `gh pr ready --undo` und `gh pr edit` des Chats wecken ihn nicht; eine rote Prüfung nach dem eigenen Push schon.

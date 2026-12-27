@@ -24,6 +24,8 @@ export interface WatchedPull {
   labeledAt: ReadonlyMap<string, number>
   /** Der Stand der Prüfungen auf `commit`; `null` ohne Prüfungen. */
   checks: 'running' | (typeof CHECK_RESULTS)[number] | null
+  /** Eine Prüfung auf `commit` ist gescheitert, auch wenn andere noch laufen. */
+  failing: boolean
   /** Abgegebene Reviews mit ihrem Commit, die älteste zuerst; eine verworfene hat kein Urteil mehr. */
   reviews: { id: string; verdict: Verdict | null; commit: string | null }[]
   /** Die GitHub-Logins der Zugewiesenen (workflows/74); `null`, wenn sie sich nicht vollständig lesen ließen. */

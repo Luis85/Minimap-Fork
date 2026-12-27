@@ -236,6 +236,21 @@ describe('Eigenes', () => {
     expect(prompts()).toHaveLength(times)
   })
 
+  it.each([
+    ['gh pr close 372', 'pull-requests.closed', 0],
+    ['gh pr ready 372 --undo', 'pull-requests.converted-to-draft', 0],
+    ['gh pr edit 372 --remove-label fastlane', 'pull-requests.label-removed', 0],
+    ['gh pr close 371', 'pull-requests.closed', 1],
+    ['git push origin HEAD', 'pull-requests.check-failed', 1]
+  ])('%s: %s weckt %i-mal', async (target, event, times) => {
+    const { subscribed, publish, tool, finish, prompts } = await wokenChat()
+    await subscribed({ event, where: { number: '372' } })
+    tool({ actionId: 'a', action: 'command', target, status: 'completed' })
+    publish(event, { ...pull, ...(event.endsWith('label-removed') && { label: 'fastlane' }) })
+    await finish()
+    expect(prompts()).toHaveLength(times)
+  })
+
   it('weckt mit dem Ergebnis der Prüfungen nach dem eigenen Push', async () => {
     const { subscribed, publish, tool, finish, prompts } = await wokenChat()
     await subscribed(on372)
