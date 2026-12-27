@@ -28,15 +28,22 @@ export { hasDraft } from './compose-view'
  */
 export type SendProblem = InteractionRefusalReason | Failure
 
-/** Das Statuswort einer Frage: die Zustellung einer gesendeten Antwort, sonst (und immer bei Ablauf) der Zustand. */
-export const statusWordOf = (item: FrameItem, words: InteractionMessages): string =>
-  item.sent && item.state !== 'expired' ? words.delivery[item.sent.delivery] : words.state[item.state]
+/**
+ * Das Statuswort einer Frage: wartet ein Workflow-Lauf auf eine neue Antwort (workflow-board/94), das; sonst die Zustellung einer gesendeten Antwort, sonst (und immer
+ * bei Ablauf) der Zustand.
+ */
+export const statusWordOf = (item: FrameItem, words: InteractionMessages): string => {
+  if (item.releaseAgain) return words.again.status
+  return item.sent && item.state !== 'expired' ? words.delivery[item.sent.delivery] : words.state[item.state]
+}
 
 /**
  * Ob die Frage auf den Nutzer wartet: offen und zu dieser Fassung noch ohne Antwort.
- * Nur sie zählen als offen (bedienung.md); eine abgegebene Antwort zählt nicht mehr.
+ * Nur sie zählen als offen (bedienung.md); eine abgegebene Antwort zählt nicht mehr, außer ein Workflow-Lauf wartet auf
+ * eine neue (workflow-board/94).
  */
-export const awaitsUser = (item: FrameItem): boolean => item.state === 'pending' && !item.sent
+export const awaitsUser = (item: FrameItem): boolean =>
+  item.releaseAgain !== undefined || (item.state === 'pending' && !item.sent)
 
 /** Rang in der Liste: wartende Fragen, dann Antworten mit ausstehender Zustellung, dann der Rest. */
 const rankOf = (item: FrameItem): number => (awaitsUser(item) ? 0 : shownInFrame(item) ? 1 : 2)

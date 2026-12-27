@@ -52,6 +52,7 @@ const callsWorkflow = (node: WorkflowNode): boolean =>
 /** Gab die Antwort an diesem Prüfpunkt frei? */
 function answered({ checkpoints }: WorkflowRun, point: WorkflowCheckpoint, node: WorkflowNode | undefined): boolean {
   if (point.decision) return point.decision === 'accept'
+  if (point.refused) return false
   // Eine Uhr oder ein Ereignis beantwortet Minimap selbst.
   if (node?.kind === 'human' && v.is(observedWaitSchema, node.settings?.['wait'])) return false
   // Sonst sagt es die Fortsetzung: Sie lehnt ab oder fragt noch einmal. Solange sie läuft, gilt es als erteilt.
