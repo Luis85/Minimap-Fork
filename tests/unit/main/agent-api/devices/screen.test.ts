@@ -33,6 +33,7 @@ function setup(providerId = 'anderer') {
     return { cursorRow: 1, cursorColumn: 2, rows: [line, '❯ ', line].map((text) => ({ text, solid: text })) }
   }
   const screen = vi.fn(async () => frame())
+  const listedNow = vi.fn(async () => ({ status: state.status, location: state.location }))
   const write = vi.fn(() => true)
   const permitted = vi.fn(() => true)
   const outputOff = vi.fn()
@@ -44,7 +45,7 @@ function setup(providerId = 'anderer') {
       screenChanges: createStateSource<[]>,
       registry: { environmentPages: () => [{ page, environment }] },
       list: {
-        listedNow: async () => ({ status: state.status, location: state.location }),
+        listedNow,
         listedAfresh: async () => ({ status: state.status, location: state.location }),
         sessionInEnvironment: async () => true,
         onListed(listener) {
@@ -86,6 +87,7 @@ function setup(providerId = 'anderer') {
   }
   return {
     device,
+    listedNow,
     state,
     screen,
     write,
@@ -267,7 +269,8 @@ it('erneuert nach einer Taste ohne Echo die Fassung aller acht Ströme', async (
   expect(await key()).toEqual({ reason: 'changed' })
   await vi.advanceTimersByTimeAsync(120)
   for (const phone of phones) expect(phone.changes).toEqual([sequence + 1])
-  expect(screen).toHaveBeenCalledTimes(3)
+  // Ein gemeinsamer Stand, zwei Prüfungen um die Statusabfrage und eine gemeinsame Auffrischung.
+  expect(screen).toHaveBeenCalledTimes(4)
   close()
 })
 
@@ -296,4 +299,86 @@ it('beobachtet nach einem PTY-Wechsel die neue Ausgabe, obwohl der alte Strom no
   second.dispose()
   expect(outputOff).toHaveBeenCalledTimes(2)
   expect(listedOff).toHaveBeenCalledTimes(2)
+})
+
+it('liefert sechs Bilder bei einer Taste alle 150 ms und 300 ms Wartezeit auf die CLI', async () => {
+  vi.useFakeTimers()
+  const { device, listedNow, screen, state } = setup()
+  listedNow.mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return { status: state.status, location: state.location }
+  })
+  const stream = device().screen()
+  const typing = setInterval(() => {
+    state.text = String(++state.revision)
+  }, 150)
+  try {
+    // Keine Taste fällt genau auf den Antwortzeitpunkt.
+    await vi.advanceTimersByTimeAsync(75)
+    for (let n = 1; n <= 6; n++) {
+      const picture = stream.snapshot()
+      await vi.advanceTimersByTimeAsync(300)
+      const { value } = await picture
+      expect(value.terminal).toMatchObject({ interactive: true, lines: [String(2 * n)] })
+    }
+    expect(screen).toHaveBeenCalledTimes(6)
+  } finally {
+    clearInterval(typing)
+  }
+})
+
+it('zeigt auch fortlaufend instabile Bilder, gibt ihnen aber nie eine gültige Eingabefassung', async () => {
+  vi.useFakeTimers()
+  const { device, state, screen, write } = setup()
+  const phone = device()
+  const stream = phone.screen()
+  await stream.snapshot()
+  const report = vi.fn()
+  const fail = vi.fn()
+  const handle = stream.subscribe(report, fail)
+  let typing = true
+  screen.mockImplementation(async () => {
+    if (typing) state.revision++
+    const text = String(state.revision)
+    return { cursorRow: 0, cursorColumn: 1, rows: [{ text, solid: text }] }
+  })
+  const { value } = await stream.snapshot()
+  expect(value).toMatchObject({ writable: false, terminal: { interactive: false, lines: ['3'] } })
+  const press = (key: 'interrupt' | 'enter') =>
+    phone.act({ id: 'phone', decision: 'key', key, sequence: value.sequence })
+  expect(await press('enter')).toEqual({ reason: 'changed' })
+  await vi.advanceTimersByTimeAsync(240)
+  expect(report.mock.calls).toMatchObject([
+    [{ value: { terminal: { lines: ['6'], interactive: false } } }],
+    [{ value: { terminal: { lines: ['9'], interactive: false } } }]
+  ])
+  typing = false
+  await vi.advanceTimersByTimeAsync(360)
+  expect(report).toHaveBeenCalledTimes(3)
+  expect(report.mock.calls[2]).toMatchObject([{ value: { terminal: { interactive: true } } }])
+  expect(await press('interrupt')).toEqual({ reason: 'changed' })
+  expect(await press('enter')).toEqual({ reason: 'changed' })
+  expect(write).not.toHaveBeenCalled()
+  expect(fail).not.toHaveBeenCalled()
+  handle.dispose()
+})
+
+it.each(['Entzug', 'Terminalwechsel'])('endet bei %s auch bei der letzten instabilen Antwort', async (change) => {
+  vi.useFakeTimers()
+  const { device, state, screen } = setup()
+  const stream = device().screen()
+  const report = vi.fn()
+  const handle = stream.subscribe(report)
+  screen.mockImplementation(async () => {
+    if (++state.revision === 3) {
+      if (change === 'Entzug') state.live = false
+      else state.identity = 'neu'
+    }
+    return { cursorRow: 0, cursorColumn: 1, rows: [] }
+  })
+  await expect(stream.snapshot()).rejects.toThrow('gone')
+  await vi.advanceTimersByTimeAsync(360)
+  expect(report).not.toHaveBeenCalled()
+  expect(screen).toHaveBeenCalledTimes(3)
+  handle.dispose()
 })
