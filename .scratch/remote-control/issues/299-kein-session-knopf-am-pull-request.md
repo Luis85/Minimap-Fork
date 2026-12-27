@@ -44,3 +44,4 @@ Der Nutzer: „der große blaue goto session button auf der pr detailseite ist n
 
 - 27.12.2026, Feedback: Annahme: „Session starten“ entfällt mit, aus demselben Grund. Der Nutzer nannte nur „Go to session“.
 - 27.12.2026, Projektleitung: Freigegeben, mit dem kleinen Push aus 287, 284 und 293 statt mit 279: 279 kann sich durch das Backlog-Konzept noch ändern, das hier nicht. „Session starten“ entfällt mit. Der Vorschlag bei roten Prüfungen muss bleiben.
+- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. Bilder: `../bilder/299-vorher-uebersicht.png`, `299-nachher-uebersicht.png` und `299-nachher-pruefungen.png` mit dem Knopf „Auftrag vorschlagen“.
