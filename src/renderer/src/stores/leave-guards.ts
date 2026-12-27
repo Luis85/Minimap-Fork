@@ -47,10 +47,15 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * `keeps` die Fassung, die nach einem Ja bleiben darf. Bei `false` muss dann alles gesichert oder verworfen sein.
    */
   type PageGuard = (next: View, keeps: (at: ReturnType<UnsavedHere>) => void) => Promise<boolean> | undefined
-  const pageGuards = new Map<PageGuard, { protects: UnsavedHere }>()
-  /** Eine neue Anmeldung desselben Wächters übernimmt keine Antwort aus der alten. */
-  function guardPage(guard: PageGuard, protects: UnsavedHere) {
-    const registration = { protects }
+  type PreparePage = (next: View) => Promise<GuardDecision | undefined>
+  interface PageRegistration {
+    protects: UnsavedHere
+    prepare: PreparePage | undefined
+  }
+  const pageGuards = new Map<PageGuard, PageRegistration>()
+  /** Eine neue Anmeldung desselben Wächters übernimmt keine Antwort aus der alten. Nur beim Abschalten gilt `prepare`. */
+  function guardPage(guard: PageGuard, protects: UnsavedHere, prepare?: PreparePage) {
+    const registration = { protects, prepare }
     pageGuards.set(guard, registration)
     return () => pageGuards.get(guard) === registration && pageGuards.delete(guard)
   }
@@ -60,25 +65,82 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   const pageGuarded = (): boolean => pageUnsaved().length > 0
 
   /** Jeder Wächter sieht den Stand zu seiner eigenen Frage, auch wenn davor ein anderer gewartet hat. */
-  function confirmPage(next: View, record?: (of: UnsavedState) => void) {
+  function eachPage(visit: (guard: PageGuard, registration: PageRegistration) => Promise<boolean> | undefined) {
     let result: Promise<boolean> | undefined
     for (const [guard, registration] of pageGuards) {
-      function ask() {
-        if (pageGuards.get(guard) !== registration) return
-        let of = unsavedOf(registration, registration.protects)
-        const pending = guard(next, (at) => (of = unsavedOf(registration, () => at)))
-        if (!pending) {
-          record?.(of)
-          return
-        }
-        return pending.then((allowed) => {
-          if (allowed) record?.(of)
-          return allowed
-        })
-      }
+      const ask = () => (pageGuards.get(guard) === registration ? visit(guard, registration) : undefined)
       result = result ? result.then((allowed) => allowed && (ask() ?? true)) : ask()
     }
     return result
+  }
+
+  function confirmOne(
+    guard: PageGuard,
+    registration: PageRegistration,
+    next: View,
+    record?: (of: UnsavedState) => void
+  ) {
+    let of = unsavedOf(registration, registration.protects)
+    const pending = guard(next, (at) => (of = unsavedOf(registration, () => at)))
+    if (!pending) {
+      record?.(of)
+      return
+    }
+    return pending.then((allowed) => {
+      if (allowed) record?.(of)
+      return allowed
+    })
+  }
+
+  function confirmPage(next: View, record?: (of: UnsavedState) => void) {
+    return eachPage((guard, registration) => confirmOne(guard, registration, next, record))
+  }
+
+  /** Eine Antwort gilt nur für dieselbe Anmeldung und Fassung. Ob das Sichern gelang, prüft `holds` erst danach. */
+  function pageDecision(
+    guard: PageGuard,
+    registration: PageRegistration,
+    of: UnsavedState,
+    decision: GuardDecision
+  ): GuardDecision {
+    const current = () =>
+      pageGuards.get(guard) === registration && answersTo([{ of }], unsavedOf(registration, registration.protects))
+    const { save } = decision
+    return {
+      ...decision,
+      of,
+      ...(save && { save: async () => current() && save() }),
+      holds: () => current() && decision.holds?.() !== false
+    }
+  }
+
+  /** Beim Abschalten: sofort `undefined` ohne Rückfrage, nach dem Warten bei Abbruch. Noch wirkt keine vorbereitete Wahl. */
+  function preparePageOff(next: View): Promise<readonly GuardDecision[] | undefined> | undefined {
+    const answers: GuardDecision[] = []
+    function ask(guard: PageGuard, registration: PageRegistration) {
+      const { prepare, protects } = registration
+      if (!prepare)
+        return confirmOne(guard, registration, next, (of) => {
+          // Eine inzwischen verlassene Seite ohne aufgeschobene Wirkung braucht keine Antwort mehr.
+          if (pageGuards.get(guard) === registration) answers.push(pageDecision(guard, registration, of, {}))
+        })
+      const of = unsavedOf(registration, protects)
+      if (!of.length) return
+      return prepare(next).then((decision) => {
+        if (!decision || pageGuards.get(guard) !== registration) return false
+        answers.push(pageDecision(guard, registration, of, decision))
+        return true
+      })
+    }
+    function failed(error: unknown) {
+      reportError('Seite vor dem Abschalten verlassen', error)
+      return undefined
+    }
+    try {
+      return eachPage(ask)?.then((allowed) => (allowed ? answers : undefined), failed)
+    } catch (error) {
+      return Promise.resolve(failed(error))
+    }
   }
 
   /**
@@ -203,6 +265,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   return {
     guardPage,
     confirmPage,
+    preparePageOff,
     pageGuarded,
     pageUnsaved,
     agreeOff: (plugin: string, answers: readonly GuardDecision[]): void => void agreed.set(plugin, answers),
@@ -241,6 +304,7 @@ export function useNavigationGuards() {
     prepare: guards.prepare,
     views: guards.views,
     confirmPage: guards.confirmPage,
+    preparePageOff: guards.preparePageOff,
     pageGuarded: guards.pageGuarded,
     pageUnsaved: guards.pageUnsaved,
     stayed: guards.stayed,

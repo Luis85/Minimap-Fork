@@ -29,6 +29,7 @@ interface WhiteboardSync {
  * Die Verbindung eines Boards aus der Whiteboard-Bibliothek zum Hauptprozess (whiteboard-canvas/01),
  * wie `use-canvas-sync.ts` für ein Feld: `start` lässt das Board unter der Wurzel seines Bereichs
  * beobachten und fragt vor dem Verlassen der Seite, dem Schließen des Fensters und dem Beenden. `stop` meldet alles ab und schließt die Canvas.
+ * Beim Abschalten der Erweiterung wartet die gewählte Wirkung auf die übrigen Fenster.
  * Die Seite hat kein Feld und keinen Slot; die Dateiknoten im Ausschnitt beobachtet der Wächter des Boards
  * (whiteboard-canvas/04).
  */
@@ -42,12 +43,16 @@ export function useWhiteboardSync({ scope, path, canvas, files, sendWatched, lea
     // Eine parallele Vorschau darf zum eigenen vorgemerkten Text zurückkehren. Am Fenster gilt das ganze Dokument.
     const inBoard = () => leave.hasUnsaved(false, 'view')
     unsubscribe.push(
-      guards.guardPage((_next, keeps) => {
-        if (!inBoard()) return
-        // Nach dem Schreiben oder Verwerfen meldet die Canvas nur noch neue Eingaben als ungespeichert.
-        keeps(false)
-        return leave.confirmLeave()
-      }, inBoard),
+      guards.guardPage(
+        (_next, keeps) => {
+          if (!inBoard()) return
+          // Nach dem Schreiben oder Verwerfen meldet die Canvas nur noch neue Eingaben als ungespeichert.
+          keeps(false)
+          return leave.confirmLeave()
+        },
+        inBoard,
+        leave.prepareLeave
+      ),
       // Auch Fenster schließen und App beenden fragen das Board.
       editing.addLeaveCheck(
         (_revoke, asking) => leave.confirmLeave({ asking, window: true }),
