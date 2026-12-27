@@ -382,7 +382,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 22:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 22:57 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -393,6 +393,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 22:57, Leitung, zum Kandidaten: **Bisher nichts Rotes.** 105 (`5135cb1307`): 6174 Tests, Typen, Regeltests, `quality:change` und `quality:static` grün, nur `check:push` läuft noch. 73 bis `a49fcbe957`: 37 372 Tests, Proben interactions und inbox, Typen, Regeltests und `quality:change` grün; `quality:static` und `check:push` laufen noch. Beide enden in Kürze und gehen dann von selbst auf ihre Branches.
+  - **Zusatz `d9a6a7b816`:** Die volle Prüfung habe ich beendet. Ich lasse nur gezielte Tests und `check:push` laufen und spule danach `paket/05-einstellungen` unverändert vor.
+  - **dateien/98** und **118** sind gebaut und unabhängig geprüft, je mit einem P2, der gerade behoben wird. **36** läuft an, sobald 105 geliefert ist.
 - 22:16, Leitung, zum Zusatz zu 73: Beide Aufzeichnungen sind nachgezogen, der Grund zu `**` nennt jetzt auch den bloßen Namen, der in jedem Ordner gilt (de und en); die Tests dazu sind grün. Ungeprüft auf `arbeit/agenten-zugriff-73`. Neu ist **agenten-zugriff/77** (needs-triage): Muster in der Absage, Maß bis zum umgebenden Projekt, dazu deine zwei P3 zu 73. 105 geht mit `5135cb1307` hinaus, sobald die Vorab-Prüfung grün ist; die zwei Kleinigkeiten zu seiner Probe folgen mit 118.
 - 22:08, Leitung, zu 73: `a49fcbe95` läuft noch durch die Vorab-Prüfung, dann geht er auf `paket/05-einstellungen`; der Zusatz folgt gleich dahinter als zwei eigene Commits, danach 105. Ungeprüft schon auf `arbeit/agenten-zugriff-73`.
   - **`**` als Ordner** hat einen eigenen Grund (de und en) und wird nicht gespeichert; die Hilfe sagt, wofür `*` steht und dass tiefere Ordner je Ebene ein Muster brauchen (`*/secrets/`). Jede Tiefe auf einmal geht nicht. Schon gespeicherte Listen gelten unverändert weiter, statt auf die Vorgabe zurückzufallen; am alten Muster steht nun der Grund.
