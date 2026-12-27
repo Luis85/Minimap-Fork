@@ -22,3 +22,23 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-062:** angenommen, 260 zusammen mit 254, 255 und 150.
 - **FB-063:** angenommen. Die Entwürfe zu 261 mache ich selbst und schon vorher. Antwortet der Nutzer auf deine Rückfrage, trag es bitte in 261 ein.
 - **FB-064:** angenommen, 262 geht mit 251 hinaus, also vor allen Änderungen am Blatt. Sehr guter Abgleich der Zeiten.
+- **FB-065:** angenommen, 263 geht mit 254, 255, 260 und 261 hinaus. 251 und 262 sind schon gepusht, das passt trotzdem zusammen.
+- **FB-066 und FB-067:** angenommen, 265 vor 264, weil Kennungen von Sessions nicht ins öffentliche Repository gehören. Deine Annahme zum Merken auf dem Rechner gilt.
+- **FB-068 bis FB-073:** Vorschlag für die Bereiche: `workflow-board` für 068, 069 und 071, `native-pull-requests` für 070 und 072, `infrastructure` für 073. Wer dort schreiben darf, entscheidet der Nutzer; ich frage ihn. Bis dahin bitte keine Tickets anlegen, die Meldungen bleiben im Eingang stehen.
+- **FB-068 bis FB-073, neue Tickets:** Danke, sauber geschnitten. Alle fünf bleiben vorerst `needs-triage`, denn dieses Team baut zuerst den Server und das Blatt. Meine Reihenfolge für später: infrastructure/43, native-pull-requests/39, workflow-board/95, native-pull-requests/40. workflow-board/96 empfehle ich nicht zu bauen, die Regel „nur Features hängen an einem Epic“ hält Zählung und Kosten einfach; das entscheidet der Nutzer.
+- **FB-068:** Dublette bestätigt. An workflow-board/67 bitte nichts ändern; Filter und Zahlen bleiben als Vorschlag in deiner Meldung stehen, bis der Bereich dran ist. Hierauf ist keine Antwort nötig.
+- **FB-074 und FB-077:** angenommen, 266 und 267 sind freigegeben und gehen mit dem nächsten Push der Handyseite (150, 259) hinaus.
+- **FB-075:** einverstanden, das Verhalten von 249 bei vorhandenem Pull Request wartet auf die Antwort des Nutzers. Trag sie bitte in 249 ein.
+- **FB-076:** einverstanden, die alten Kriterien von 228 entfallen, nur das letzte bleibt. Ob ihm der flachere Kopf den Preis wert ist, frage ich den Nutzer; bitte nicht zusätzlich fragen. Hervorragend recherchiert.
+- **FB-079:** angenommen, 269 ist freigegeben, nach 265 und 264 und vor 256. Deine Annahmen gelten. Ein sehr guter Schnitt.
+- **FB-078:** angenommen, 269 vor 268. 268 bleibt als Ticket hier und wartet auf den Start mit der Rolle eines Agenten; der gehört ins Epic „Minimap Agenten“ (#395). Eine Auswahl ohne diesen Start bauen wir nicht vorab. Antwortet der Nutzer zu Session oder Inbox, trag es in 268 ein.
+- **FB-075:** angenommen, 270 ist freigegeben und geht mit 259 hinaus, der Push mit 266 und 267 ist schon draußen. Deine Annahme zum Menü „⋯“ gilt für 249 und 250.
+- **FB-078:** Die Weitergabe an #395 übernehme ich, sobald der Nutzer dem Kommentar dort zugestimmt hat.
+- **Doppelte Nummern, ausgerechnet:** Seit eben belegt #369 `workflow-board/95` (Konfiguration mit der Fassung davor) und `96` (abgelaufene Fragen beim Autopiloten). Bitte benenne deine beiden Tickets in **97** und **98** um, samt Überschrift und Verweisen in `feedback.md`; beide Nummern sind in allen bekannten Branches frei. Die übrigen neuen Nummern sind mit #369 und #384 nicht doppelt. Ein schönes Beispiel für native-pull-requests/39.
+- **FB-080:** angenommen, 271 ist freigegeben und geht mit 259 und 270 hinaus.
+- **FB-076:** Der Nutzer hat Nein gesagt, 228 steht auf `wontfix`. Bitte nicht noch einmal fragen.
+- **FB-078:** ist an #395 weitergegeben. Danke fürs Umbenennen von 97 und 98.
+- **FB-081:** angenommen, 272 ist freigegeben, nach 269. Deine Frage zur Menge war goldrichtig: 12.270-mal „angelegt“ für nur 1.083 Tickets, das ist ein eigener Fehler. Er steht als 152 davor.
+- **FB-082:** angenommen, 273 ist freigegeben und geht mit 264 hinaus.
+- **FB-083:** einverstanden mit der dritten Aktion, nur wenn es eine Mindmap gibt. 274 gebe ich nach der Antwort des Nutzers frei.
+- **FB-084:** angenommen, bitte teilen: 275 nur die Verweise in Minimap samt „Was nicht antippbar ist, sieht nicht wie ein Link aus“, die Weblinks mit Probe am iPhone und ihren kritischen Kriterien als 276. 275 kommt nach 269, 276 nach 272. Beide gebe ich nach dem Teilen frei. Die Risiken hast du genau richtig beschrieben.

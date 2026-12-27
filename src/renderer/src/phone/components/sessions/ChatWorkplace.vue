@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { ChevronRight } from '@lucide/vue'
 import type { RemoteAbout } from '../../../../../shared/remote/about'
 import { useRemoteText } from '../../composables/use-remote-text'
+import SheetGroup from '../ui/SheetGroup.vue'
 import { pullNumber } from '../../pulls/pull-words'
 
 const props = defineProps<{
@@ -22,8 +23,7 @@ const note = computed(() => {
 </script>
 
 <template>
-  <section>
-    <h3>{{ t.about.work }}</h3>
+  <SheetGroup :title="t.about.work">
     <button v-if="work.pull" type="button" class="target" @click="$emit('open')">
       <span class="text">
         <small>{{ [pullNumber(work.pull), note].filter(Boolean).join(' · ') }}</small>
@@ -35,22 +35,10 @@ const note = computed(() => {
       <span>{{ t.about.noWork }}</span>
       <UButton v-if="creatable" color="neutral" variant="outline" @click="$emit('create')">{{ t.work.create }}</UButton>
     </div>
-  </section>
+  </SheetGroup>
 </template>
 
 <style scoped>
-section {
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-
-h3 {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 500;
-}
-
 .target,
 .none {
   display: flex;

@@ -206,6 +206,7 @@ export function directory(
     nameOf,
     now
   })
+  const workOf = chatWork({ source: () => sources.pullSessions(), pulls })
   const pullsOf = pullLinks({
     source: () => sources.pullSessions(),
     sessions,
@@ -331,12 +332,18 @@ export function directory(
       sessions,
       port: sources.publishWork,
       find: chatOf,
+      workOf: async (id) => {
+        const target = targetOf(id)
+        return target && workOf(target, await sources.branchOf?.(target.session.cwd))
+      },
       // Der Abgleich verknüpft ihn über seinen Branch mit dem Chat.
       created: () => void pulls.sync()
     }),
     abouts: remoteAbouts({
       ...{ sources, targetOf, chatAt, links, sessions, current, now },
-      workOf: chatWork({ source: () => sources.pullSessions(), pulls })
+      pagesOf: async ({ environment, session }) =>
+        (await pages.ofChat(environment, session.id)).map(({ page }) => page),
+      workOf
     }),
     pulls: {
       available: pulls.available,

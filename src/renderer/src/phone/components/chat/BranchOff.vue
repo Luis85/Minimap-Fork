@@ -23,7 +23,7 @@ function pick(): void {
 <template>
   <UButton
     v-if="turn !== undefined"
-    class="px-2 text-xs text-muted aria-pressed:text-primary"
+    class="min-w-11 justify-center px-2 text-xs text-muted aria-pressed:text-primary"
     :icon="Split"
     color="neutral"
     variant="ghost"
@@ -31,6 +31,6 @@ function pick(): void {
     :aria-label="t.branchHere"
     :aria-pressed="chosen === turn"
     @click="pick"
-    >{{ t.branchOff }}</UButton
+    ><span class="word">{{ t.branchOff }}</span></UButton
   >
 </template>

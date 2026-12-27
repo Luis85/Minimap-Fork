@@ -47,6 +47,8 @@ export const APP_FILES = {
   chatWakes: 'chat-wakes.json',
   /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */
   chatLinks: 'chat-links.json',
+  /** Welche Tickets und Features sie dabei meinen, je Umgebung (remote-control/265). */
+  boardSessions: 'board-sessions.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',

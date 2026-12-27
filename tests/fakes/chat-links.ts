@@ -1,24 +1,46 @@
-import type { LinkMark, LinkMarks, LinkPlaces, LinkTarget } from '@src/main/ports/chat-links'
-import { onlyMarked, sameLink, type LinkKind, type LinkRef } from '@src/shared/sessions/chat-links'
+import type { LinkFailure, LinkMark, LinkMarks, LinkPlaces, LinkTarget } from '@src/main/ports/chat-links'
+import { onBoard, onlyMarked, sameLink, type LinkKind, type LinkRef } from '@src/shared/sessions/chat-links'
 import { createSerially } from '@src/shared/util/serially'
 
 /** Ziele im Speicher; `targets`, `unread` und `saves` lassen sich im Test ändern. */
 export function memoryLinks(targets: LinkTarget[] = []) {
   const saved = new Map<string, readonly LinkMark[]>()
   const listeners = new Set<(session: string) => void>()
-  const state = { targets, unread: [] as LinkKind[], saves: true }
+  const state = {
+    targets,
+    unread: [] as LinkKind[],
+    saves: true,
+    failure: 'unavailable' as LinkFailure,
+    unmerged: [] as LinkRef[]
+  }
   const put = (ref: LinkRef, change: (sessions: readonly string[]) => readonly string[]) => {
-    if (!state.saves) return false
+    if (!state.saves) return state.failure
     state.targets = state.targets.map((one) => (sameLink(one, ref) ? { ...one, sessions: change(one.sessions) } : one))
-    return true
+    return undefined
+  }
+  /** Ein Mensch verknüpft am Rechner: Tickets und Features merken es sich in ihrer Datei. */
+  const inFile = (ref: LinkRef, session: string) => {
+    state.targets = state.targets.map((one) =>
+      sameLink(one, ref)
+        ? {
+            ...one,
+            sessions: [...one.sessions, session],
+            ...(onBoard(ref.kind) && { written: { file: `${ref.id}.md`, sessions: [session] } })
+          }
+        : one
+    )
   }
   const places: LinkPlaces = {
     targets: async () => ({ targets: state.targets, unread: state.unread }),
     sourceOf: async (_root, ref) =>
       state.targets.some((one) => sameLink(one, ref)) ? { title: ref.id, text: 'Text' } : undefined,
-    link: async (_root, ref, { sessionId }) => onlyMarked(ref.kind) || put(ref, (sessions) => [...sessions, sessionId]),
+    onlyInWorktree: async (_root, ref) => state.unmerged.some((one) => sameLink(one, ref)),
+    link: async (_root, ref, { sessionId }) =>
+      onlyMarked(ref.kind) ? undefined : put(ref, (sessions) => [...sessions, sessionId]),
     unlink: async (_root, ref, gone) =>
-      onlyMarked(ref.kind) || put(ref, (sessions) => sessions.filter((id) => !(gone as readonly string[]).includes(id)))
+      onlyMarked(ref.kind)
+        ? undefined
+        : put(ref, (sessions) => sessions.filter((id) => !(gone as readonly string[]).includes(id)))
   }
   const marks: LinkMarks = {
     of: (session) => saved.get(session) ?? [],
@@ -32,5 +54,5 @@ export function memoryLinks(targets: LinkTarget[] = []) {
       return { dispose: () => void listeners.delete(listener) }
     }
   }
-  return { state, saved, places, marks, serially: createSerially() }
+  return { state, saved, inFile, places, marks, serially: createSerially() }
 }

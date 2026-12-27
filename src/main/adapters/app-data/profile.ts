@@ -25,6 +25,7 @@ import { jsonSessionChoices } from './session-choices'
 import { jsonLastStand } from './last-stand'
 import { jsonOpenProjects } from './open-projects'
 import { jsonPhoneKey } from './phone-key'
+import { jsonBoardSessions } from './board-sessions'
 import { jsonChatLinks } from './chat-links'
 import { jsonChatWakes } from './chat-wakes'
 import { jsonSessionFavorites } from './session-favorites'
@@ -83,6 +84,7 @@ export function jsonProfile(
     phoneKey: jsonPhoneKey(data),
     chatWakes: jsonChatWakes(data),
     chatLinks: jsonChatLinks(data),
+    boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),

@@ -2,7 +2,7 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openMenu, openPage, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -182,7 +182,7 @@ it('steht nach dem Neuladen im Entwurf und kommt aus dem Pull Request der Idee d
   page.unmount()
   const again = await openPage()
   expect(again.get('.view [role=region] section p').text()).toBe('Eine Datei')
-  await click(again, '#12')
+  await openMenu(again, 'Pull Request #12')
   expect(again.get('.view h1').text()).toBe('CSV-Export')
   vi.spyOn(history, 'go').mockImplementation(() => {})
   await click(again, 'Zurück')

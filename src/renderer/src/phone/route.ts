@@ -5,10 +5,14 @@ import type { RemotePull } from '../../../shared/remote/pulls'
 import type { LinkRef } from '../../../shared/sessions/chat-links'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
-export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
+export const tabs = ['home', 'pulls', 'chats', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })
+
+/** Das Menü einer Session (remote-control/260): die Liste oder ein Feld daraus. */
+export const menuSteps = ['list', 'name', 'wake', 'daily', 'events', 'archive'] as const
+export type MenuStep = (typeof menuSteps)[number]
 
 /** Die Reiter eines Pull Requests. */
 export const pullTabs = ['overview', 'changes', 'checks', 'discussion'] as const
@@ -30,6 +34,8 @@ export interface Route {
   map?: true
   /** Über `session` liegt das Blatt mit mehr zu ihr (remote-control/221). */
   about?: true
+  /** Über `session` liegt ihr Menü (remote-control/260). */
+  menu?: MenuStep
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
   /** Sein Reiter; ohne die Übersicht. */
@@ -44,6 +50,8 @@ export interface Route {
   pages?: true
   /** Darüber, oder über der Session, aus der er kommt, einer von ihnen. */
   page?: RemotePageRow
+  /** Die Zeile, zu der es von `page` zurückgeht; ohne sie seine eigene. */
+  pageFrom?: string
   /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
   ticket?: string
   /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
@@ -85,6 +93,7 @@ export const depthOf = (route: Route): number =>
     route.form,
     route.map,
     route.about,
+    route.menu,
     route.inbox,
     route.agents,
     route.agent,
@@ -108,6 +117,7 @@ export function samePlace(one: Route, other: Route): boolean {
       route.pull?.id,
       route.map,
       route.about,
+      route.menu,
       route.inbox?.id,
       route.agents,
       route.agent,

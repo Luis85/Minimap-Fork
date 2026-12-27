@@ -7,13 +7,19 @@ import * as v from 'valibot'
 import { quotaWindow } from '../provider-quota'
 import { chatLink, type LinkRef } from '../sessions/chat-links'
 import { remoteItems } from './index'
+import { remotePageRow } from './page-row'
 import { remotePull } from './pulls'
 
 const amount = v.pipe(v.number(), v.minValue(0))
 const remoteUsage = v.object({
   /** So viele Aufträge bekam der Chat selbst; der geerbte Verlauf eines Zweigs zählt nicht. */
   runs: amount,
+  /** Samt dem Zwischenspeicher, soweit der Anbieter ihn meldet. */
   inputTokens: v.optional(amount),
+  /** So viele davon kamen aus dem Zwischenspeicher; fehlt, wo es niemand meldete. */
+  cachedTokens: v.optional(amount),
+  /** Bei manchen Aufträgen fehlt der Zwischenspeicher (remote-control/257): Die eingehenden waren mehr. */
+  partial: v.optional(v.literal(true)),
   outputTokens: v.optional(amount),
   /** Nur, was der Anbieter meldete, nie geschätzt. */
   costUSD: v.optional(amount),
@@ -59,7 +65,9 @@ export const remoteAbout = v.object({
   /** Der Arbeitsstand dazu (remote-control/237); leer, wo es keinen gibt, und ohne Angabe, wo es niemand weiß. */
   work: v.optional(v.object({ pull: v.optional(remotePull), state: v.optional(v.picklist(['merged', 'closed'])) })),
   /** Womit er verknüpft ist (remote-control/238); fehlt, wo es keine Verknüpfungen gibt oder sie nicht zu lesen sind. */
-  links: v.optional(v.array(chatLink))
+  links: v.optional(v.array(chatLink)),
+  /** Was sein Agent angelegt hat (remote-control/255), die zuletzt geänderten zuerst. */
+  pages: v.optional(v.array(remotePageRow))
 })
 export type RemoteAbout = v.InferOutput<typeof remoteAbout>
 

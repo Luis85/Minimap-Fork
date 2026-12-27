@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import type { RemoteAction, RemoteView } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openMenu, openPage, openTab, pairedPage, settle, way } from './phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const context = { used: 45_000, limit: 200_000, fraction: 0.225, level: 0, current: true } as const
@@ -37,10 +37,13 @@ it('zeigt den Kontext oben rechts, seine Zahlen auf Antippen, und archiviert den
   computer.add({ id: 'c', title: 'Anderes', projectId: A, nth: 3 })
   const page = await pairedPage()
   await open(page)
-  expect(meter(page).text()).toMatch(/^23\s?%$/)
+  // Am Knopf nur der Kreis (273); die Zahl hören Vorleser.
+  expect(meter(page).text()).toBe('')
+  expect(meter(page).attributes('aria-label')).toMatch(/23\s%$/)
   await meter(page).trigger('click')
   expect(page.get('dialog').text()).toContain('45.000 von 200.000 Token')
-  await click(page, 'Mit 1 Zweig archivieren')
+  await click(page, 'Schließen')
+  await openMenu(page, 'Mit 1 Zweig archivieren')
   expect(page.get('.dock').text()).toContain('Mit 1 Zweig archivieren?')
   expect(computer.actions()).toEqual([])
   await settle(GUARD_MS)
@@ -57,7 +60,7 @@ it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet 
   view.context = { ...context, fraction: 0.96, used: 192_000, estimated: true, level: 3 }
   const page = await pairedPage()
   await open(page)
-  expect(meter(page).text()).toMatch(/^≈\s96\s%$/)
+  expect(meter(page).text()).toBe('')
   expect(meter(page).attributes('aria-label')).toMatch(/ca\. 96\s%, Geschätzt, Fast voll$/)
   expect(meter(page).find('path').exists()).toBe(true)
   await meter(page).trigger('click')
@@ -67,32 +70,43 @@ it('zeigt auch einen berechneten Wert, seine Stufe ohne Farbe und unterscheidet 
     view.context = next
     computer.changed()
     await settle(1_000)
-    return [meter(page).findAll('circle').length, meter(page).text()]
+    expect(meter(page).text()).toBe('')
+    return meter(page)
+      .findAll('circle')
+      .map((circle) => circle.attributes('stroke-dasharray'))
   }
-  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([2, '0\u00a0%'])
-  expect(await arcs(undefined)).toEqual([1, '–'])
+  expect(await arcs({ ...context, used: 0, fraction: 0 })).toEqual([undefined, '0 100'])
+  expect(await arcs(undefined)).toEqual(['2.1 2'])
 })
 
 it('archiviert nicht, solange der Agent arbeitet, und bietet es ohne das Recht und bei fremden Sessions nicht an', async () => {
   Object.assign(computer.views.get('chat')!, { status: 'running' })
   const page = await pairedPage()
   await open(page)
-  await meter(page).trigger('click')
-  expect(button(page, 'Archivieren').attributes('disabled')).toBeDefined()
+  await openMenu(page, 'Archivieren')
+  expect(way(page, 'Archivieren')!.text()).toContain('Der Agent arbeitet noch')
+  expect(way(page, 'Archivieren')!.attributes('aria-disabled')).toBe('true')
+  expect(page.find('.dock [role="group"]').exists()).toBe(false)
+  expect(computer.actions()).toEqual([])
   page.unmount()
+  Object.assign(computer.views.get('chat')!, { status: 'needs-you' })
+  const asking = await pairedPage()
+  await open(asking)
+  await openMenu(asking)
+  expect(way(asking, 'Archivieren')!.text()).toContain('Eine Frage ist offen')
+  asking.unmount()
   delete computer.rows[0]!.projectId
   const other = await pairedPage()
   await open(other)
-  await meter(other).trigger('click')
-  expect(other.get('dialog').text()).toContain('45.000 von')
-  expect(other.text()).not.toContain('Archivieren')
+  await openMenu(other)
+  expect(way(other, 'Archivieren')).toBeUndefined()
   other.unmount()
   computer.rows[0]!.projectId = A
   computer.state.control = false
   const reading = await pairedPage()
   await open(reading)
-  await meter(reading).trigger('click')
-  expect(reading.text()).not.toContain('Archivieren')
+  if (reading.find('[data-slot="menu-button"]').exists()) await openMenu(reading)
+  expect(way(reading, 'Archivieren')).toBeUndefined()
 })
 
 it('zeigt beim Zurückkehren sofort den letzten Stand, ohne darauf etwas anzunehmen', async () => {

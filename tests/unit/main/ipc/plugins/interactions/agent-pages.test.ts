@@ -33,7 +33,7 @@ it('nennt je Seite Chat, Anlage und letzte Fassung', async () => {
       access: 'ask',
       pages: [
         ...[{ id: 'stand', title: 'Stand', purpose: 'report', session: 'chat', createdAt: 10, changedAt: 20 }].map(
-          (page) => ({ ...page, revised: true })
+          (page) => ({ ...page, revised: true, savedAt: [10, 20] })
         )
       ]
     }

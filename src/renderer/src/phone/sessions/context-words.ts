@@ -1,4 +1,4 @@
-/** Der belegte Kontext in Worten, gleich im Knopf und im Blatt (remote-control/241). */
+/** Der belegte Kontext in Worten, gleich im Blatt und beim Vorlesen am Knopf (remote-control/241, 273). */
 import type { RemoteContext } from '../../../../shared/remote'
 import { fractionPercent } from '../../util/format'
 
@@ -7,11 +7,10 @@ interface Words {
   states: Record<'estimated' | 'last-known', string>
 }
 
-/** `short` steht im Knopf, `spoken` im Blatt und beim Vorlesen; `notes` sagen, was die Zahl allein nicht sagt. */
+/** `spoken` nennt den Wert, `notes` sagen, was die Zahl allein nicht sagt. */
 export function contextWords({ fraction, estimated, current, level }: RemoteContext, { about, states }: Words) {
   const percent = fractionPercent(fraction) ?? ''
   return {
-    short: estimated ? `≈\u00a0${percent}` : percent,
     spoken: estimated ? about.about(percent) : percent,
     notes: [
       estimated && states.estimated,

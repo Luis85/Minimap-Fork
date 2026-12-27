@@ -4,9 +4,9 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { Bot, Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import { agentKey } from '../../composables/use-agents'
+import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
-import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow } from '../../composables/use-view-focus'
 import ScreenContent from '../frame/ScreenContent.vue'
@@ -22,7 +22,7 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation, agents } = usePhone()
 const { projects, failed, refresh } = agents
-const { chosen } = useProjectFilter(() => (projects.value ?? []).map(({ name }) => name))
+const chosen = useChosenProject(() => (projects.value ?? []).map(({ name }) => name))
 /** Nur die des gewählten Projekts. */
 const shown = computed(() => (projects.value ?? []).filter(({ name }) => !chosen.value || name === chosen.value))
 const allowed = computed(() => device.value.control && device.value.start)
@@ -32,7 +32,7 @@ const allowed = computed(() => device.value.control && device.value.start)
   <ScreenView>
     <template #header>
       <ScreenTop :title="t.agents.title" @back="navigation.go({ tab: 'device' }, createRow)">
-        <span class="truncate">{{ chosen || t.allProjects }}</span>
+        <span v-if="chosen" class="truncate">{{ chosen }}</span>
       </ScreenTop>
     </template>
     <ScreenContent>

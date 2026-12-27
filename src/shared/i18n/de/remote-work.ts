@@ -1,7 +1,6 @@
 /** „PR erstellen“ in einem Chat (remote-control/212; Teil von `remote.ts`). */
 export const remoteWork = {
   create: 'PR erstellen',
-  open: (number: number): string => `PR #${number} öffnen`,
   files: (count: number): string => (count === 1 ? '1 geänderte Datei' : `${count} geänderte Dateien`),
   more: (count: number): string => (count === 1 ? '1 weitere' : `${count} weitere`),
   /** Was hier anders heißt als bei einer Idee (`idea.problem`). */

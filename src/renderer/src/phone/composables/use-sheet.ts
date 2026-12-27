@@ -7,15 +7,15 @@ import type { useOpened } from './use-opened'
 interface Sheet {
   opened: Pick<ReturnType<typeof useOpened>, 'writing' | 'detail'>
   rows: Readonly<Ref<RemoteRow[] | undefined>>
-  /** Das Projekt, das die Listen zeigen; leer: alle. */
-  filter: Readonly<Ref<string>>
+  /** Das gewählte Projekt; leer, solange noch keines gewählt ist. */
+  project: Readonly<Ref<string>>
   start: Pick<ReturnType<typeof useNewSession>, 'form' | 'starting' | 'problem' | 'drafts'>
 }
 
-export function useSheet({ rows, opened, filter, start }: Sheet) {
+export function useSheet({ rows, opened, project, start }: Sheet) {
   /** Womit „Neue Session“ beginnt: dem gewählten Projekt, sonst dem des jüngsten Chats. */
   const named = computed(() => {
-    if (filter.value) return filter.value
+    if (project.value) return project.value
     const chats = (rows.value ?? []).filter(({ projectId }) => projectId !== undefined)
     return chats.toSorted((a, b) => (a.quietMs ?? 0) - (b.quietMs ?? 0))[0]?.project
   })

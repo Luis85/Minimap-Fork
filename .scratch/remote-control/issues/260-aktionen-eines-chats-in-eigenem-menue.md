@@ -55,3 +55,8 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
 
 - 27.12.2026, Feedback: Annahmen: Der Knopf steht im Kopf des Chats, nicht im Blatt, damit kein zweites Fenster über dem ersten aufgeht. „PR erstellen“ bleibt am Eingabefeld (249) und kommt nicht doppelt ins Menü.
 - 27.12.2026, Projektleitung: angenommen, der Platz im Kopf passt zum Zielbild (zwei Aktionen). Zusammen mit 254, 255, 150 und der Anzeige aus 257 bauen: So wächst das Blatt nicht noch einmal mit Knöpfen darunter.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - **Geändert gegenüber dem Vorschlag:** Der Knopf zum Pull Request saß im Kopf und wäre die dritte Aktion. Er ist jetzt der erste Eintrag im Menü und steht weiter unter „Stand“. Das kostet dort einen Tipp mehr.
+  - Geht etwas gerade nicht, steht der Grund am Eintrag: keine Verbindung, belegt, der Agent arbeitet noch, eine Frage ist offen.
+  - Lässt sich mit einem Chat nichts tun, fehlt „⋯“, etwa ohne das Recht dazu.
+  - **Im Browser gemessen:** Das Menü ist 403 px hoch und rollt weder bei 390 × 844 noch bei 320 × 568. Alle Einträge sind mindestens 44 px hoch. Mit offener Tastatur ist es nur im Browser, nicht am iPhone geprüft.

@@ -22,7 +22,7 @@ useRowFocus(useTemplateRef('button'), () => row)
     ref="button"
     type="button"
     data-slot="row"
-    class="flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-elevated focus-visible:-outline-offset-2 active:bg-accented disabled:cursor-default disabled:opacity-60"
+    class="flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left focus-visible:-outline-offset-2 disabled:cursor-default disabled:opacity-60"
   >
     <component :is="icon" v-if="icon" class="size-5 flex-none text-muted" aria-hidden="true" />
     <span class="min-w-0 flex-1">

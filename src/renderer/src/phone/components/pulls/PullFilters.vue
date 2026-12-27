@@ -8,15 +8,11 @@ import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { isFiltered, laneOf, pullGroups, pullSorts, unfiltered, type PullFilter } from '../../pulls/pull-list'
 import FilterChip from '../ui/FilterChip.vue'
-import ProjectFilter from '../ui/ProjectFilter.vue'
 
 const props = defineProps<{
   /** Die Pull Requests des gewählten Projekts, ungefiltert. */
   rows: RemotePull[]
-  /** Leer, wenn das Projekt schon auf der Startseite gewählt ist. */
-  projects: string[]
 }>()
-const project = defineModel<string>('project', { required: true })
 const filter = defineModel<PullFilter>('filter', { required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
@@ -47,12 +43,9 @@ const checks = computed(() =>
   ).map((value) => ({ value, name: t.value.pulls.ci[value] }))
 )
 const sorts = computed(() => pullSorts.map((value) => ({ value, name: t.value.pulls.sorts[value] })))
-const narrowed = computed(() => !!(props.projects.length && project.value) || isFiltered(filter.value))
+const narrowed = computed(() => isFiltered(filter.value))
 const change = (part: Partial<PullFilter>): void => void (filter.value = { ...filter.value, ...part })
-function clear(): void {
-  project.value = ''
-  filter.value = unfiltered(filter.value)
-}
+const clear = (): void => void (filter.value = unfiltered(filter.value))
 </script>
 
 <template>
@@ -66,7 +59,6 @@ function clear(): void {
     >
       <template #icon><ArrowDownUp :size="16" aria-hidden="true" /></template>
     </FilterChip>
-    <ProjectFilter v-model="project" :projects="projects" />
     <FilterChip
       v-if="lanes.length"
       :label="t.pulls.filter.lane"

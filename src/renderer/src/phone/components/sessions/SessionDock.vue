@@ -12,7 +12,6 @@ import {
   type RemoteRow,
   type RemoteView
 } from '../../../../../shared/remote'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useMessages } from '../../../composables/use-i18n'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
@@ -72,7 +71,6 @@ const emit = defineEmits<{
   continue: [from: Continuation]
   look: []
   spot: [spot: undefined]
-  pull: [number: number | undefined, known: RemotePull | undefined]
   withdraw: [message: RemoteQueued['messages'][number]]
 }>()
 /** Der nicht abgeschickte Text. */
@@ -113,7 +111,7 @@ const toRequest = computed(() => (props.request?.kind === 'question' ? t.value.r
 const answer = computed(() => [props.choice, reply.value.trim()].filter(Boolean).join('\n\n'))
 const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
 
-const work = useWork(props, (...pull) => emit('pull', ...pull))
+const work = useWork(props)
 defineExpose({ work, regain })
 
 const { confirming, choose: setAllowAll, allow: allowAll } = useAllowAll((on) => props.orders.allowAll(on))
@@ -202,7 +200,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     @cancel="confirming = false"
   />
   <template v-else-if="composes">
-    <WorkBar v-if="work.open && work.offered" :work="work" :locked="locked" />
+    <WorkBar v-if="work.open && work.available" :work="work" :locked="locked" />
     <ComposeDock
       :model-value="composer.text"
       :writable="composer.writable"
@@ -212,10 +210,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :allows-all="composer.allowsAll"
       :images="images"
       :locked="locked"
-      :pull="work.offered ? { exists: work.exists, number: work.number, blocked: !!work.refusal } : undefined"
+      :pull="work.available ? { blocked: !!work.refusal } : undefined"
       :spot="tree.spot?.text"
       @send="tree.spot ? branchOff() : sendMessage()"
-      @pull="work.tap"
+      @pull="work.toggle(!work.open)"
       @end="$emit('spot', undefined)"
       @update:model-value="draft = $event"
       @interrupt="halt"

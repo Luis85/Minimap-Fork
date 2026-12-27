@@ -32,7 +32,8 @@ import type {
   DeliveryJob,
   InteractionStore,
   InteractionStoreReason,
-  Restored
+  Restored,
+  SessionLives
 } from '../../ports/interaction-store'
 import {
   boundedFileLosses,
@@ -163,7 +164,8 @@ function acknowledgeStep(
 export function createInteractionStore(
   appData: AppData,
   now: () => number = Date.now,
-  sameEnvironment: (stored: string, asked: string) => boolean = (stored, asked) => stored === asked
+  sameEnvironment: (stored: string, asked: string) => boolean = (stored, asked) => stored === asked,
+  lives: SessionLives = () => false
 ): InteractionStore {
   const file = APP_FILES.interactions
 
@@ -178,7 +180,7 @@ export function createInteractionStore(
     if (!checked.ok) return refuse(checked.reason === 'io' ? 'unavailable' : checked.reason)
     const document = readDocument(checked.value)
     if (document === 'newer') return refuse('unsupported-version')
-    return { document, state: readEnvironment(document, keyIn(document, environment), now()) }
+    return { document, state: readEnvironment(document, keyIn(document, environment), now(), lives) }
   }
 
   /** Führt `step` am Stand der Datei aus und schreibt dessen neuen Stand in einem Zug. */
@@ -195,7 +197,7 @@ export function createInteractionStore(
       if (document === 'newer') return undefined
       const at = now()
       const key = keyIn(document, environment)
-      const state = readEnvironment(document, key, at)
+      const state = readEnvironment(document, key, at, lives)
       const done = step(state, at)
       outcome = 'reason' in done ? done : done.result
       const next = 'reason' in done ? undefined : done.next

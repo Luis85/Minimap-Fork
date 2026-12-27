@@ -21,8 +21,8 @@ const props = defineProps<{
   /** Ob der Chat ohne Freigaben arbeitet; ohne Angabe steht es hier nicht zur Wahl. */
   allowsAll: boolean | undefined
   images?: ImageInput | undefined
-  /** Aus dem Chat lässt sich ein Pull Request anlegen, oder es gibt ihn schon. */
-  pull?: { exists: boolean; number: number | undefined; blocked: boolean } | undefined
+  /** Zum Chat lässt sich ein Pull Request anlegen; fehlt, wo es schon einen gibt. */
+  pull?: { blocked: boolean } | undefined
   /** Die Antwort, ab der die Nachricht einen eigenen Chat beginnt; dann geht hier nur das. */
   spot?: string | undefined
 }>()

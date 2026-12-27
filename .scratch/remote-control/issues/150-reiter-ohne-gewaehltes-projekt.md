@@ -34,3 +34,10 @@ Das Zielbild vom 26.12.2026 streicht „Alle Projekte“: Im Haus wählt man gen
 ## Comments
 
 - 27.12.2026, Projektleitung: Klein, mit 254 und 255 bauen und pushen. `pairPhone` in den E2E-Fällen geht heute ohne Wahl in die Chats; dort muss vorher ein Projekt gewählt werden.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - „Alle Projekte“ ist überall weg: im Haus, als Überschrift und als Filter über Chats, Backlog und Inbox. Ein Tipp auf einen Reiter führt ins zuletzt benutzte Projekt.
+  - Geht das nicht, bleibt man im Haus, und oben steht „Wähle zuerst ein Projekt.“ Den Namen nennt die Seite nie, auch nicht, solange der Rechner noch nicht geantwortet hat. Je Fall ein Test: noch keines, bisher „Alle Projekte“, geschlossen, nicht sichtbar.
+  - Schließt das Projekt am Rechner, während man in seiner Liste steht, bleibt sie stehen, solange der Rechner noch etwas daraus nennt.
+  - Neuladen in einem offenen Chat, Pull Request oder Brief führt weiter dorthin. War noch nichts gewählt, gilt danach dessen Projekt.
+  - **Folge, bitte wissen:** Chats eines geschlossenen Projekts waren bisher unter „Alle Projekte“ zu lesen. Jetzt muss man das Projekt dafür öffnen, und das darf nur ein Gerät mit „Sessions starten“.
+  - **Nicht geändert:** „Nach Projekt“ steht bei den Chats noch als Gruppierung zur Wahl, ergibt aber nur noch eine Gruppe. „Berichte“ im Haus und „Agenten“ zeigen ohne Wahl weiter alle Projekte, je mit Namen.

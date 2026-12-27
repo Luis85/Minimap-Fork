@@ -3,6 +3,7 @@
 // Zertifikat, Kopplung und Handyseite sind echt (tests/e2e/build/remote-host.ts).
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
 import { openPhone } from '../../support/phone.mjs'
 
@@ -67,19 +68,25 @@ export const expectChats = (page) =>
   expect(page.getByRole('navigation').getByRole('button', { name: /^Chats/ })).toHaveAttribute('aria-current', 'page')
 
 /**
- * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten, von dort geht es zu
- * den Chats.
+ * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten.
  * @param {{ url: string, code: string }} share
  */
-export async function pairPhone({ url, code }) {
+export async function connectPhone({ url, code }) {
   const phone = await openPhone(url)
   await phone.page.getByLabel('Zugangscode').getByRole('textbox').first().pressSequentially(code)
   await expect(byRole('heading', 'Projekt wählen', phone.page)).toBeVisible()
-  // Am Reiter kann stehen, wie viele Chats dich brauchen.
-  await phone.page
-    .getByRole('navigation')
-    .getByRole('button', { name: /^Chats/ })
-    .click()
+  return phone
+}
+
+/**
+ * Koppelt das Handy und wählt darauf das offene Projekt: Es zeigt dessen Chats.
+ * @param {{ url: string, code: string }} share
+ */
+export async function pairPhone(share) {
+  const phone = await connectPhone(share)
+  // An der Zeile steht noch, ob darin etwas auf dich wartet.
+  const opened = byRole('region', 'Geöffnet', phone.page)
+  await byRole('button', new RegExp(`^${projectName}`), opened).click()
   await expectChats(phone.page)
   return phone
 }

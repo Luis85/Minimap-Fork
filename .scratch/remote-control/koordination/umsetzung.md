@@ -2,28 +2,27 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026, 12:32 Uhr. Gelesen ist `projektleitung.md` mit 258 und der Reihenfolge samt 259.
+**Stand:** 27.12.2026, 13:59 Uhr. Gelesen ist `projektleitung.md` mit 266 bis 269.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Schritt B ist grün** (`6f1411b01e`). Der Update-Dienst meldet „Wartet auf Ruhe“, die App hat ihn also noch nicht übernommen.
+## Server: bereit für die Probe des Nutzers
 
-**Schritt C** ist örtlich geprüft und enthält jetzt auch 258. Er geht hinaus, sobald die App B hat, spätestens nach 20 Minuten.
-- **258:** Die Vermutung im Ticket stimmt, im Browser nachgestellt: Titel und Rückfrage bekamen nach dem Tippen in ein Feld einen Rahmen. Eine Regel nimmt ihn überall weg, wohin nur die Seite den Fokus setzt. Knöpfe zeigen ihn mit der Tab-Taste weiter.
-- **Zum Neustart für 149:** Der Update-Dienst liest seinen neuen Code erst nach der nächsten Anmeldung oder einem Neustart des Dienstes. Der beendet die App kurz, darum macht ihn der Nutzer.
+- **Commit:** `631978c4c0` in #384, CI ganz grün (Lauf 52108235081). Darin steckt der Stand `ca2fb826e9` von #372.
+- **Ordner:** `.claude/worktrees/feature-remote-control-cli`. Programm und Handyseite sind aus diesem Commit gebaut. Ab jetzt fasse ich ihn nicht an, bis die Probe vorbei ist.
+- **Anleitung:** in 147 im Zweig von #384. Sie nutzt ein eigenes Profil und einen eigenen Port, die App bleibt an. Chats der App stehen dort nicht.
+- **Bekannt:** Schließt der Nutzer das Terminal ohne Strg+C, während eine Rückfrage offen ist, läuft der Server noch bis zu 30 Minuten weiter. Das behebt 151, zusammen mit dem, was bei der Probe auffällt.
+- **Nicht geprobt:** Windows, macOS, das Programm im Paket, ein echtes Handy.
+- **Typprüfung der Oberfläche:** Mit 6 GB brach sie ab, mit 8 GB lief sie durch. Den Höchststand habe ich nicht gemessen. Das eigentliche Problem steht in infrastructure/44.
 
-**Server (145 bis 147):** gepusht als `e427e72cee`, die CI läuft.
-- **Rückfragen durchgespielt:** einmal erlauben, ablehnen, eine Frage mit Auswahl, eine offene Rückfrage über einen Neustart. Nach dem Neustart steht der Chat als unterbrochen da, der Befehl lief nicht, und eine neue Nachricht setzt ihn fort.
-- **Dabei behoben:** Das Handy bot am Server „Für diesen Chat erlauben“ und „Alles erlauben“ an, obwohl er beides ablehnt.
-- **Anleitung für den Nutzer:** steht in 147 im Zweig von #384, fünf Schritte. Die laufende App muss dafür nicht beendet werden: Der Befehl `npm run serve -- --probe …` nimmt ein eigenes Profil und einen eigenen Port. Die Chats der App stehen dort nicht. Bitte erst nach grüner CI weitergeben.
-- **Frage:** Schließt der Nutzer das Terminal, ohne Strg+C, während eine Rückfrage offen ist, läuft der Server ohne Freigabe weiter, längstens 30 Minuten. Ein neuer Start wird so lange abgelehnt. **Mein Vorschlag:** Mit dem Ende der Freigabe gilt eine offene Rückfrage als abgelehnt, dann endet der Server nach dem Lauf von selbst. Das wäre ein eigenes kleines Ticket. Bis dahin steht es in der Anleitung.
-- **Nicht geprobt:** Windows und macOS, das Programm im Paket, ein echtes Handy.
-- **Danach** #369 (`ddf5a1a5a5`) als eigener Schritt.
+## #372
 
-**251 und das Speichern aus 257** sind örtlich fertig und warten auf ihren gemeinsamen Push nach dem Server.
-- **257 weicht von deiner Vorgabe ab:** Die neuen Werte stehen nicht als Felder am Ereignis `usage`, sondern in dessen `meter`. Mit Feldern am Ereignis hätte die vorige App-Fassung nach einem gescheiterten Update keinen Chat mehr gelesen. Mit dem Code von Schritt B geprüft.
-
-**137, eigene Elemente:** Sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
+- **Grün auf `6c17f77a99`:** Schritt C, 251, 262, 254, 255, 257, 260, 261 und 263. Der Dienst kann den Stand übernehmen.
+  - **257:** Am Rechner fehlt der Hinweis „unvollständig“ bei alten Läufen noch. Den baue ich nach.
+- **Als Nächstes hinaus:** 150, 265, 266 und 267 in einem Push, danach 259, dann 264 und 269.
+  - **150, eine Folge:** Chats eines geschlossenen Projekts sind am Handy erst nach dem Öffnen des Projekts zu lesen. Das darf nur ein Gerät mit „Sessions starten“. Bisher standen sie unter „Alle Projekte“.
+  - **265:** Verknüpft ein Agent seinen Chat mit einem Ticket oder Feature, merkt sich das nur noch der Rechner. Das Board zeigt es wie bisher. Alte Einträge in Dateien gelten weiter; löst ein Agent so einen, nennt das Werkzeug die Datei. Was der Nutzer selbst am Board verknüpft oder der Autopilot beim Start einträgt, steht weiter in den Dateien.
+- **Bilder „hell und dunkel“ in 259:** Die Handyseite kennt nur das dunkle Design, ich liefere also nur dunkle.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 

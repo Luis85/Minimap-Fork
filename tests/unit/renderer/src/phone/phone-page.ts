@@ -59,11 +59,15 @@ export async function openTab(page: VueWrapper, name: string): Promise<void> {
     ?.trigger('click')
   await settle()
 }
-/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats; `openPage` lädt neu. */
+/**
+ * In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats des zuletzt
+ * benutzten Projekts, ohne Angabe „minimap“; `openPage` lädt neu.
+ */
 export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
+  if (!localStorage.getItem('minimap-project')) localStorage.setItem('minimap-project', 'minimap')
   const page = await openPage()
   await openTab(page, 'Chats')
   return page
@@ -96,5 +100,24 @@ export async function chooseFor(page: VueWrapper, title: string, entry: string):
   if (!item)
     throw new Error(`Kein Eintrag „${entry}“: ${items.map(({ textContent }) => textContent.trim()).join(', ')}`)
   item.click()
+  await settle()
+}
+
+/** Ein Eintrag im offenen Menü des Chats (remote-control/260). */
+export const way = (page: VueWrapper, title: string) =>
+  page.findAll('[data-slot="way"]').find((item) => item.get('[data-slot="way-title"]').text() === title)
+/** Öffnet „⋯“ und mit `title` gleich dessen Feld. */
+export async function openMenu(page: VueWrapper, title?: string): Promise<void> {
+  await page.get('[data-slot="menu-button"]').trigger('click')
+  await settle()
+  if (title === undefined) return
+  const entry = way(page, title)
+  if (!entry) throw new Error(`Kein Eintrag „${title}“: ${page.get('dialog').text()}`)
+  await entry.trigger('click')
+  await settle()
+}
+/** Ein Reiter in „Mehr zum Chat“. */
+export async function openPart(page: VueWrapper, name: string): Promise<void> {
+  await button(page, name).trigger('click')
   await settle()
 }

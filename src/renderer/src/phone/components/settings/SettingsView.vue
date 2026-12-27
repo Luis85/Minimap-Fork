@@ -8,10 +8,10 @@ import UButton from '@nuxt/ui/components/Button.vue'
 import { Bot, Smartphone } from '@lucide/vue'
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import { currentLocale } from '../../../composables/use-i18n'
+import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
 import { useNotifications } from '../../composables/use-notifications'
 import { usePhone } from '../../composables/use-phone'
-import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow } from '../../composables/use-view-focus'
 import StartDefaults from './StartDefaults.vue'
@@ -26,7 +26,7 @@ import RowButton from '../ui/RowButton.vue'
 const { navigation, installation } = usePhone()
 const { installed, needsHelp, install } = installation
 const t = useRemoteText()
-const { chosen } = useProjectFilter(() => [])
+const chosen = useChosenProject(() => [])
 const { live, online, seenAt, device, leave } = useConnection()
 const { available, checked, on, denied, toggle } = useNotifications()
 const computer = location.host

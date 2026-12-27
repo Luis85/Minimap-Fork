@@ -4,6 +4,7 @@ import type { RemoteRow, RemoteView } from '../../../../shared/remote'
 import type { IdeaPlace } from '../../../../shared/remote/publish'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { RemoteWork, RemoteWorkShown } from '../../../../shared/remote/work'
+import { pullNumber } from '../pulls/pull-words'
 import { publishWork, readPlace, readWork, type WorkProblem } from '../api/ideas'
 import type { Unread } from '../api/sessions'
 import { useConnection } from './use-connection'
@@ -13,6 +14,8 @@ export interface LinkedPull {
   /** Fehlt, solange ihn nur Git kennt. */
   number: number | undefined
   known: RemotePull | undefined
+  /** Etwa „#12“; fehlt ohne Nummer. */
+  reference: string | undefined
 }
 interface WorkChat {
   session: RemoteRow
@@ -28,11 +31,7 @@ export type ChatWork = ReturnType<typeof useWork>
 const isUnread = <T extends object>(read: T | Unread): read is Unread =>
   'reason' in read && (read.reason === 'offline' || read.reason === 'failed')
 
-/** `lead` führt zum Pull Request. */
-export function useWork(
-  chat: Readonly<WorkChat>,
-  lead: (number: number | undefined, known: RemotePull | undefined) => void
-) {
+export function useWork(chat: Readonly<WorkChat>) {
   const { send, device, online } = useConnection()
   const { id } = chat.session
   const work = shallowRef<RemoteWork>()
@@ -50,14 +49,19 @@ export function useWork(
     return device.value.start && kind === 'native' && !idea && !closed && !!chat.view?.history?.entries.length
   })
   const working = computed(() => chat.status === 'running' || chat.status === 'needs-you')
-  const number = computed(
-    () => chat.linked?.number ?? (work.value && 'number' in work.value ? work.value.number : undefined)
-  )
+  /** Er entstand gerade hier, oder der Rechner kennt ihn schon, die Zeile des Chats aber noch nicht. */
+  const found = computed<LinkedPull | undefined>(() => {
+    if (!work.value || !('exists' in work.value)) return undefined
+    const { number, pull: known } = work.value
+    return { number, known, reference: pullNumber(known ?? (number === undefined ? {} : { number })) }
+  })
   const shown = computed<RemoteWorkShown | undefined>(() =>
     work.value && 'files' in work.value ? work.value : undefined
   )
-  /** Es gibt ihn schon, mit oder ohne Nummer. */
-  const exists = computed(() => !!chat.linked || number.value !== undefined)
+  /** Ob es einen gibt, steht fest; bis dahin fehlt der Knopf, statt kurz aufzublitzen (remote-control/270). */
+  const settled = ref(false)
+  /** Der Knopf im Eingabefeld: nur, wo es noch keinen gibt. */
+  const available = computed(() => offered.value && settled.value && !chat.linked && !found.value)
   /** Warum hier gerade keiner entstehen kann; dann ist der Knopf gesperrt. */
   const refusal = computed<WorkProblem | undefined>(() => {
     if (working.value) return 'busy'
@@ -65,12 +69,19 @@ export function useWork(
   })
 
   /** Aus den Änderungen dieses Chats kann jetzt einer entstehen. */
-  const creatable = computed(() => offered.value && !exists.value && !refusal.value)
+  const creatable = computed(() => available.value && !refusal.value)
 
+  let latest = 0
   async function look(): Promise<void> {
+    const turn = ++latest
+    const during = working.value
     const read = await readWork(send, id)
-    work.value = isUnread(read) ? undefined : read
-    if (!work.value) failed.value ??= 'unconfirmed'
+    if (turn !== latest) return
+    const answer = isUnread(read) ? undefined : read
+    // Dass er im Lauf beschäftigt war, gilt danach nicht mehr.
+    work.value = during && answer && 'reason' in answer && answer.reason === 'busy' ? undefined : answer
+    if (!answer) failed.value ??= 'unconfirmed'
+    settled.value = true
   }
   async function load(): Promise<void> {
     failed.value = undefined
@@ -82,9 +93,9 @@ export function useWork(
   }
   // Nach jedem Lauf kann es andere Änderungen geben; was dasteht, stimmt der Nutzer erst danach zu.
   watch(
-    () => offered.value && online.value && !working.value && !chat.linked,
-    (wanted) => {
-      if (wanted) void (open.value ? load() : look())
+    [() => offered.value && online.value && !chat.linked, working],
+    ([wanted, runs]) => {
+      if (wanted) void (open.value && !runs ? load() : look())
     },
     { immediate: true }
   )
@@ -92,11 +103,6 @@ export function useWork(
   function toggle(on: boolean): void {
     open.value = on
     if (on && !working.value) void load()
-  }
-  /** Führt zum Pull Request des Chats oder zeigt, was in einen neuen käme. */
-  function tap(): void {
-    if (exists.value) lead(number.value, chat.linked?.known)
-    else toggle(!open.value)
   }
   async function create(): Promise<void> {
     if (sending.value || !place.value || !shown.value || refusal.value) return
@@ -106,7 +112,7 @@ export function useWork(
     const { title, version } = shown.value
     const done = await publishWork(send, { request, id, repository, isPublic, title, version })
     if ('number' in done) {
-      work.value = done
+      work.value = { exists: true, number: done.number }
       open.value = false
     } else {
       if (done.reason !== 'unconfirmed') {
@@ -119,17 +125,15 @@ export function useWork(
     sending.value = false
   }
   return reactive({
-    offered,
+    available,
     creatable,
-    exists,
-    number,
+    found,
     refusal,
     shown,
     place,
     failed,
     open,
     sending,
-    tap,
     toggle,
     load,
     create

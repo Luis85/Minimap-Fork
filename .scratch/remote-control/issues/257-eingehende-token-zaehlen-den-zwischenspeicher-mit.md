@@ -77,3 +77,7 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - **Belegt:** Der Code von Schritt B (`3b0d25355a`) liest ein Ereignis mit den neuen Werten und behält den Verbrauch; dasselbe Feld direkt am Ereignis lehnt er ab. Beides bleibt als Test (`usage-cache.test.ts`).
   - **Meldet Claude nichts dazu,** fehlt die Angabe; sind die Werte unlesbar, gelten Ein- und Ausgabe trotzdem.
   - **Gilt erst für Aufträge ab diesem Stand.** Ältere behalten nur die kleine Zahl.
+- 27.12.2026, Umsetzung: **Anzeige und Preise gebaut**, die CI steht aus.
+  - Unter „Verbrauch aller Aufträge“ stehen „Token ein“ und darunter „davon Zwischenspeicher“ als eigene Zeile. Meldet ein Anbieter ihn nicht, fehlt die Zeile.
+  - Alte Aufträge lassen sich nicht sicher nachtragen; dann steht „Ältere Aufträge unvollständig“ an der Zahl.
+  - Die Laufansicht am Rechner rechnet mit denselben Summen und jeden Teil mit seinem Preis. **Offen:** Bei alten Läufen steht dort kein Hinweis, dass die Zahl zu klein ist.

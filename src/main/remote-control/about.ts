@@ -3,10 +3,13 @@
  * schon weiß; `read` liest das Kontingent vorher über den Zwischenspeicher der App nach. Scheitert das, bleibt der
  * letzte Stand mit seinem Alter.
  */
+import { isClaudeInstance } from '../../shared/accounts/instance'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { RemoteAbout, RemoteUsage } from '../../shared/remote/about'
+import type { RemotePageRow } from '../../shared/remote/page-row'
 import { chatCost } from '../../shared/sessions/native-cost'
+import { incomingTokens } from '../../shared/sessions/native-meter'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { RemoteAbouts } from '../ports/remote-control'
 import type { NativeSessions } from '../sessions'
@@ -22,6 +25,8 @@ interface AboutParts {
   /** Der native Chat dahinter, auch wenn sein Projekt zu ist. */
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   links: Pick<ChatLinks, 'of' | 'look'>
+  /** Was der Agent dieses Chats angelegt hat. */
+  pagesOf: (target: RemoteTarget) => Promise<RemotePageRow[]>
   sessions: Pick<NativeSessions, 'relations'>
   workOf: ReturnType<typeof chatWork>
   current: () => boolean
@@ -51,13 +56,18 @@ function usageOf({ snapshot, entry }: NativeItem, now: number): RemoteUsage {
   const reports = history.flatMap(
     ({ events }) => events.findLast((event): event is Usage => event.kind === 'usage') ?? []
   )
-  const inputTokens = sum(reports.map((report) => report.inputTokens))
+  const inputTokens = sum(reports.map(incomingTokens))
+  const cachedTokens = sum(reports.map(({ meter }) => meter?.cached?.read))
+  // Claude meldet den Zwischenspeicher immer getrennt; ohne ihn stammt der Auftrag aus der Zeit, als Minimap ihn wegließ.
+  const partial = isClaudeInstance(snapshot.providerId) && reports.some(({ meter }) => !meter?.cached)
   const outputTokens = sum(reports.map((report) => report.outputTokens))
   const costUSD = chatCost(snapshot.providerId, history)
   const ms = sum(history.map((turn) => spanOf(turn, snapshot.phase === 'active' && turn === history.at(-1), now)))
   return {
     runs: history.length,
     ...(inputTokens !== undefined && { inputTokens }),
+    ...(cachedTokens !== undefined && { cachedTokens }),
+    ...(partial && { partial }),
     ...(outputTokens !== undefined && { outputTokens }),
     ...(costUSD !== undefined && { costUSD }),
     ...(ms !== undefined && { ms })
@@ -85,6 +95,7 @@ export function remoteAbouts({
   targetOf,
   chatAt,
   links,
+  pagesOf,
   sessions,
   workOf,
   current,
@@ -101,10 +112,11 @@ export function remoteAbouts({
     if (!target || !current()) return undefined
     const item = chatAt(target)
     const branched = Promise.resolve(sources.branchOf?.(target.session.cwd))
-    const [branch, linked, work] = await Promise.all([
+    const [branch, linked, work, pages] = await Promise.all([
       branched,
       item && target.open ? links.of(item) : undefined,
-      branched.then((name) => workOf(target, name)).catch(() => undefined)
+      branched.then((name) => workOf(target, name)).catch(() => undefined),
+      item && target.open ? pagesOf(target) : []
     ])
     const { windows, limit } = sources.quota?.known(accountOf(target)) ?? { windows: [] }
     if (!current() || !targetOf(id)) return undefined
@@ -117,7 +129,8 @@ export function remoteAbouts({
       ...(branch && { branch }),
       ...folderOf(target),
       ...(work && { work }),
-      ...(linked && { links: linked })
+      ...(linked && { links: linked }),
+      ...(pages.length && { pages })
     }
   }
   return {

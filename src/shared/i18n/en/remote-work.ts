@@ -2,7 +2,6 @@ import type { remoteWork as german } from '../de/remote-work'
 
 export const remoteWork: typeof german = {
   create: 'Create PR',
-  open: (number) => `Open PR #${number}`,
   files: (count) => (count === 1 ? '1 changed file' : `${count} changed files`),
   more: (count) => `${count} more`,
   problem: {

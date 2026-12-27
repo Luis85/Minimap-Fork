@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** wontfix
 
-Meldung: FB-032 · Verwandt: 39 (Rand oben), 209 (Kopf unter dem unscharfen Streifen), 219 (Kopf bleibt ruhig), 132 (neuer Kopf)
+Meldung: FB-032, FB-076 · Verwandt: 39 (Rand oben), 209 (Kopf unter dem unscharfen Streifen), 219 (Kopf bleibt ruhig), 132 (neuer Kopf)
 
 ## Anlass
 
@@ -33,7 +33,39 @@ Der Kopf von Minimap sitzt also rund 31 Punkte tiefer.
 
 **Risiko:** iOS liest solche Angaben möglicherweise nur beim Hinzufügen zum Homescreen. Dann müsste der Nutzer die Seite neu hinzufügen und vielleicht neu koppeln, denn die neue Kopie kann einen eigenen Speicher haben.
 
+## Neu am 27.12.2026 (FB-076)
+
+Der Nutzer: „Untersuche nochmal ob der header nicht höher gesetzt werden kann ohne unter den ios blur zu kommen“.
+
+**Belegt:**
+
+- `black-translucent` nimmt den unscharfen Streifen nicht weg. Ein Bericht vom 28.11.2026 in [WebKit 301994](https://bugs.webkit.org/show_bug.cgi?id=301994) zeigt ihn mit dieser Angabe auf einem iPhone 13 Pro mit iOS 27.2.1 (Rand oben 47 Punkte wie beim iPhone 14 des Nutzers); noch 67 Punkte unter dem Bildschirmrand ist eine Überschrift weich. Ein Kommentar vom 09.12.2026 beschreibt dasselbe für ein iPhone 14.
+- WebKit-Entwickler nennen die Angabe veraltet und raten davon ab ([WebKit 317153](https://bugs.webkit.org/show_bug.cgi?id=317153)). Einen unterstützten Schalter für den Streifen nennt keine gelesene Quelle.
+- Der Streifen endet nach der Messung in 209 zwischen 80 und 89 Punkten. Im Chat beginnt der Titel über seinem Status heute rechnerisch bei etwa 82. Dort ist kein Platz mehr.
+- Der Kopf ist mindestens 56 Punkte hoch (`min-h-14` in `ScreenTop.vue`), die Knöpfe darin nur 44.
+
+**Folgerung:** Die Höhe der anderen App (Mitte der Knöpfe bei 69) ist scharf nicht erreichbar. Gewinnen lässt sich nur im Kopf selbst:
+
+| Weg | Gewinn für den Verlauf (gerechnet) | Preis |
+| --- | --- | --- |
+| Kopf 48 statt 56 Punkte hoch | 8 Punkte, Knöpfe 4 höher | Im Chat rückt der Titel über seinem Status auf etwa 78, also wieder in den Streifen |
+| Dazu Titel und Status in einer Zeile | 8 Punkte, Titel scharf ab etwa 88 | Lange Titel werden früher gekürzt |
+
+**Vorschlag:** der zweite Weg, zuerst als Bild am iPhone. Die Kriterien zum Versuch mit `black-translucent` und zum neuen Hinzufügen entfallen damit, wenn die Projektleitung zustimmt.
+
 ## Abnahmekriterien
+
+Für den neuen Vorschlag:
+
+- [ ] Vor dem Bau ist am iPhone des Nutzers verglichen, was scharf bleibt: heutiger Kopf und Kopf in einer Zeile mit 48 Punkten.
+  - Prüfung: review · am iPhone · Nutzer
+- [ ] Der Kopf ist in jeder Ansicht höchstens 48 Punkte hoch, und Titel, Status und Zeichen liegen vollständig unter dem Streifen. Die Ziele bleiben 44 Punkte groß.
+  - Prüfung: critical · Messung im Browser mit den Maßen des iPhone 14, dazu am iPhone · Nutzer
+- [ ] Der Status bleibt neben einem langen Titel lesbar; der volle Titel steht in „Mehr zum Chat“.
+  - Prüfung: standard · Komponententest
+
+Bisherige Kriterien:
+
 
 - [ ] Am iPhone vom Homescreen ist geprüft, ob und wie sich der unscharfe Streifen verschieben oder abschalten lässt, mit Quelle bei Apple oder WebKit. Dabei sind `innerHeight` und `env(safe-area-inset-top)` am Gerät ausgelesen. Das Ergebnis steht in den Comments, auch wenn nichts hilft.
   - Prüfung: review · am Gerät · Nutzer
@@ -58,3 +90,6 @@ Der Kopf von Minimap sitzt also rund 31 Punkte tiefer.
   - **Risiko:** Für neu hinzugefügte Symbole melden Nutzer unter iOS 26.3 bis 27.3 eine zu niedrige Seite mit leerem Streifen ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)). Mehrere Berichte sagen, dass iOS die Angabe nur beim Hinzufügen liest; von Apple bestätigt ist das nicht.
   - **Erwartung:** eher kein Gewinn, sicher erst nach der Messung am iPhone. Dafür liegt eine [Messseite](../prototype/kopf-oben/README.md) bereit, mit eigenem Port und eigenen Symbolen; in Chromium geladen, am iPhone noch nicht.
 - 26.12.2026, Projektleitung: Vom Nutzer zurückgestellt; nach der Recherche ist eher kein Gewinn zu erwarten. Die Messseite bleibt liegen und wird nicht gestartet.
+- 27.12.2026, Feedback: Auf Wunsch des Nutzers erneut untersucht, nur gelesen und gerechnet. Die Werte zum heutigen Kopf folgen aus 47 + 28 Punkten Abstand und den Maßen in `ScreenTop.vue`.
+- 27.12.2026, Projektleitung: Einverstanden, die bisherigen Kriterien zu `black-translucent` und zum neuen Hinzufügen entfallen; das letzte (andere Geräte unverändert, 219) gilt weiter. Der Nutzer ist gefragt, ob ihm der Gewinn von 8 Punkten früher gekürzte Titel wert ist. Bis dahin nicht bauen.
+- 27.12.2026, Entscheidung des Nutzers: Der flachere Kopf wird nicht gebaut, der Gewinn ist ihm zu klein. Der heutige Kopf bleibt.

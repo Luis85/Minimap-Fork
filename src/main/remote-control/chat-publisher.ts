@@ -3,6 +3,7 @@
  * kommt nur, was in seinem eigenen Worktree entstand, nie etwas aus dem Hauptordner oder aus einem fremden Gespräch.
  */
 import type { SessionId } from '../../shared/brands'
+import type { RemoteAbout } from '../../shared/remote/about'
 import { WORK_FILES, type RemoteWork, type RemoteWorkDone, type WorkReason } from '../../shared/remote/work'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import type { RemoteWorks } from '../ports/remote-control'
@@ -17,6 +18,8 @@ interface ChatPublisherParts {
   port: WorkPublish | undefined
   /** Der Chat, solange sein Projekt offen ist und die Freigabe läuft. */
   find: (id: string) => NativeItem | undefined
+  /** Der Pull Request, zu dem der Chat schon gehört, auch ein gemergter; `undefined`: gerade nicht bekannt. */
+  workOf: (id: string) => Promise<RemoteAbout['work']>
   /** Ein Pull Request ist entstanden. */
   created: () => void
 }
@@ -38,7 +41,7 @@ function talkOf(entries: readonly Entry[], from: SessionId): Set<SessionId> {
   return ids
 }
 
-export function chatPublisher({ sessions, port, find, created }: ChatPublisherParts): RemoteWorks {
+export function chatPublisher({ sessions, port, find, workOf, created }: ChatPublisherParts): RemoteWorks {
   /** Der laufende Auftrag je Chat: Ein zweiter Tipp wartet auf denselben. */
   const running = new Map<SessionId, Promise<RemoteWorkDone>>()
   /** Was hier entstand, bis die Liste es selbst weiß. */
@@ -59,11 +62,22 @@ export function chatPublisher({ sessions, port, find, created }: ChatPublisherPa
     return here.some(({ conversation }) => atWork(conversation)) ? 'busy' : undefined
   }
 
+  /** Der offene Pull Request des Chats. Ist der hier entstandene gemergt oder geschlossen, zählt er nicht mehr. */
+  async function existing(id: string, session: SessionId): Promise<RemoteWork | undefined> {
+    const { pull, state } = (await workOf(id)) ?? {}
+    if (pull && !state) return { exists: true, pull, ...(pull.number !== undefined && { number: pull.number }) }
+    const number = numbers.get(session)
+    if (number === undefined) return undefined
+    if (pull?.number !== number) return { exists: true, number }
+    numbers.delete(session)
+    return undefined
+  }
+
   async function look(id: string): Promise<RemoteWork> {
     const item = find(id)
     if (!item || !port) return { reason: 'gone' }
-    const number = numbers.get(idOf(item.entry))
-    if (number !== undefined) return { number }
+    const known = await existing(id, idOf(item.entry))
+    if (known) return known
     const refused = refusal(item)
     if (refused) return { reason: refused }
     const found = await port.look(item.entry.cwd)

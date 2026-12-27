@@ -26,9 +26,7 @@ onMounted(() => props.root || heading.value?.focus())
 </script>
 
 <template>
-  <header
-    class="flex min-h-14 flex-none items-center gap-1 border-b border-default px-2 py-1.5 short:min-h-12 short:py-px"
-  >
+  <header class="flex min-h-14 flex-none items-center gap-1 px-2 py-1.5 short:min-h-12 short:py-px">
     <UButton
       v-if="!root"
       class="back"

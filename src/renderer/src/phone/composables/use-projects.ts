@@ -43,7 +43,7 @@ export function provideProjects({ outdated, renew }: Lists) {
   const known = shallowRef<RemoteKnownProject[]>()
   const failed = ref(false)
   const kept = ref(storedProject())
-  /** Der Name; leer sind es alle. Die Listen filtern danach, darum gilt die Wahl auch für ein anderes mit diesem Namen. */
+  /** Der Name; leer, solange noch keines gewählt ist. Die Listen filtern danach, darum gilt die Wahl auch für ein anderes mit diesem Namen. */
   const name = computed({
     get: () => kept.value,
     set(value) {
@@ -51,8 +51,6 @@ export function provideProjects({ outdated, renew }: Lists) {
       storeProject(value)
     }
   })
-  /** Unter „Alle Projekte“ der Filter über den Listen, für alle derselbe; er endet mit der nächsten Wahl. */
-  const filter = ref('')
   /** Die Kennung dessen, das der Rechner gerade öffnet. */
   const opening = ref<string>()
   const problem = ref<{ id: string; reason: ProjectProblem }>()
@@ -77,7 +75,6 @@ export function provideProjects({ outdated, renew }: Lists) {
 
   function settle(chosen: string): true {
     name.value = chosen
-    filter.value = ''
     return true
   }
   const followers = new Set<() => Promise<void>>()
@@ -89,12 +86,12 @@ export function provideProjects({ outdated, renew }: Lists) {
     await Promise.all([...followers].map((read) => read()))
     return undefined
   }
-  /** Leer: alle. `false`: Das Projekt ließ sich nicht öffnen oder lesen, und die Wahl bleibt, wie sie war. */
+  /** `false`: Das Projekt ließ sich nicht öffnen oder lesen, und die Wahl bleibt, wie sie war. */
   async function choose(id: string): Promise<boolean> {
     if (opening.value) return false
     problem.value = undefined
     const project = known.value?.find((one) => one.id === id)
-    if (!project) return settle('')
+    if (!project) return false
     if (!project.closed && !outdated(project.name)) return settle(project.name)
     opening.value = id
     const reason = await bring(project)
@@ -120,9 +117,7 @@ export function provideProjects({ outdated, renew }: Lists) {
       onScopeDispose(() => followers.delete(read))
     }
   })
-  /** Was die Listen zeigen: das gewählte Projekt, sonst das des Filters. */
-  const shown = computed(() => name.value || filter.value)
-  return { known, failed, open, closed, name, filter, shown, opening, problem, choose, enter, refresh, reset }
+  return { known, failed, open, closed, name, opening, problem, choose, enter, refresh, reset }
 }
 
 /** Ohne `PhoneApp.vue` darüber nichts. */

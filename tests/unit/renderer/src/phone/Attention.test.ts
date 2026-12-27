@@ -5,7 +5,7 @@ import type { RemoteRequest } from '@src/shared/remote'
 import { NEXT_MS } from '@src/renderer/src/phone/composables/use-asked'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { fakeComputer } from './fake-computer'
-import { button, click, narrow, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openMenu, openPage, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -71,15 +71,13 @@ describe('Die Zahl am Reiter', () => {
     expect(tab(page, 'Backlog')).toBe('Backlog1 braucht dich')
   })
 
-  it('nennt mit der Zahl am Reiter genau, was unter „Braucht dich“ steht, auch aus anderen Projekten', async () => {
+  it('nennt mit der Zahl am Reiter auch, was in anderen Projekten wartet, und über der Liste, wie viel das ist', async () => {
     computer.addPull({ id: 'a', number: 12, title: 'CSV-Export', ci: 'pending' })
     computer.addPull({ id: 'b', title: 'Rot', ci: 'failed' })
     computer.addPull({ id: 'c', title: 'Suche', handover: 'question', project: 'shop' })
     const page = await pairedPage()
     await openTab(page, 'Backlog')
-    expect(page.get('.master h2').text()).toBe('Braucht dich · 2')
     expect(page.get('nav.tabs [aria-current]').text()).toContain('2')
-    await page.get('.master select[aria-label="Projekt"]').setValue('minimap')
     expect(page.get('.master h2').text()).toBe('Braucht dich · 1')
     expect(page.get('.master header').text()).toContain('1 weitere braucht dich')
   })
@@ -112,7 +110,7 @@ describe('Eine Zeile', () => {
     expect(page.get('[data-slot=row-meta]').text()).not.toContain('Chat')
   })
 
-  it('nennt ihren Pull Request; aus der Session führt ein Knopf zu ihm und „Zurück“ wieder in sie', async () => {
+  it('nennt ihren Pull Request; aus der Session führt ihr Menü zu ihm und „Zurück“ wieder in sie', async () => {
     const pull = computer.addPull({ id: 'p', number: 33, title: 'CSV-Export' })
     computer.add({ id: 'a', title: 'Export bauen', pull })
     const tickets = { items: [], total: 0 }
@@ -121,11 +119,11 @@ describe('Eine Zeile', () => {
     const page = await pairedPage()
     expect(page.get('[data-slot=row-meta]').text()).toContain('#33')
     await open(page)
-    await page.get('[aria-label="Pull Request #33"]').trigger('click')
-    await settle()
+    await openMenu(page, 'Pull Request #33')
     expect(page.get('.view h1').text()).toBe('CSV-Export')
     await click(page, 'Zurück')
     expect(page.get('.view h1').text()).toBe('Export bauen')
+    expect(page.find('dialog').exists()).toBe(false)
   })
 })
 

@@ -1,5 +1,6 @@
 import type { NativeEntry } from '../../../ports/native-history'
 import { maskText } from '../../../../shared/util/mask-secrets'
+import { incomingTokens } from '../../../../shared/sessions/native-meter'
 import { runCosts } from '../../../../shared/sessions/native-cost'
 import { logLimit, summary, nativeTurn, type TurnRow, type TurnSnapshot } from '../../../../shared/harness/turns'
 type Entry = NativeEntry['conversation']['history'][number]
@@ -21,7 +22,7 @@ function metrics({ entry, cost }: Costed) {
   const failures = entry.events.filter((e) => e.kind === 'tool' && e.tool.status === 'failed').length
   return {
     duration,
-    tokens: usage ? usage.inputTokens + usage.outputTokens : null,
+    tokens: usage ? incomingTokens(usage) + usage.outputTokens : null,
     cost: cost.costUSD ?? null,
     model: start?.config.model ?? '',
     failures

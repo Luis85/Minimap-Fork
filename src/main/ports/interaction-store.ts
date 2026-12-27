@@ -15,8 +15,9 @@
  *   letzte gültige Stand, ohne einen Agenten oder eine Session zu starten.
  * - Eine erledigte Interaktion (`settledLongAgo`) fällt nach `RETENTION_MS`
  *   weg: Lesen lässt sie aus, das nächste Schreiben der Umgebung entfernt sie.
- *   Ein Auftrag, der noch aussteht, hält sie immer fest. Mit ihr enden ihre
- *   gemerkten requestKeys.
+ *   Ein Auftrag, der noch aussteht, hält sie immer fest, ebenso die Session,
+ *   aus der sie kommt, solange es sie gibt (`SessionLives`). Mit ihr enden
+ *   ihre gemerkten requestKeys.
  *
  * - Je Interaktion bleibt die Versionshistorie (Ticket 17, Q34, Q91): ein Schnappschuss je Inhaltsfassung,
  *   angelegt, sobald `save` oder `commit` eine neue Fassung sieht, begrenzt in `versions.ts`. Eine Datei
@@ -67,17 +68,29 @@ export interface DeliveryJob {
 export const RETENTION_MS = 30 * 24 * 60 * 60_000
 
 /**
+ * Gibt es die Session noch, aus der eine Interaktion kommt (remote-control/255)? Auch eine archivierte zählt. Wer es
+ * nicht weiß, sagt ja: Sonst ginge verloren, was noch jemand sucht.
+ */
+export type SessionLives = (sessionId: Interaction['owner']['sessionId']) => boolean
+
+/**
  * Darf der Speicher den Eintrag fallen lassen? Endgültig (abgelehnt,
  * abgelaufen, geschlossen) oder beantwortet, jeder Auftrag zugestellt und die
  * letzte Änderung (Stand, Versuch, Zustellung) länger als `RETENTION_MS` her.
  * Ein geschlossener Eintrag hat keinen Auftrag und fällt nach der Frist weg.
+ * Solange es seine Session gibt (`lives`), bleibt jeder.
  */
-export function settledLongAgo(latest: Restored, jobs: readonly DeliveryJob[], now: number): boolean {
-  const { state } = latest.interaction
+export function settledLongAgo(
+  latest: Restored,
+  jobs: readonly DeliveryJob[],
+  now: number,
+  lives: SessionLives
+): boolean {
+  const { state, owner } = latest.interaction
   if (!isFinal(state) && state !== 'answered') return false
   if (jobs.some((job) => job.state !== 'delivered')) return false
   const touched = Math.max(latest.savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
-  return now - touched > RETENTION_MS
+  return now - touched > RETENTION_MS && !lives(owner.sessionId)
 }
 
 /** Ein ausstehender Auftrag mit dem Ereignis, das zugestellt werden soll. */

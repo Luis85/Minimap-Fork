@@ -3,7 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteAbout } from '@src/shared/remote/about'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openPart, pairedPage, settle } from './phone-page'
 
 const context = { used: 45_000, limit: 200_000, fraction: 0.225, level: 0, current: true } as const
 const now = new Date('2026-12-26T20:00:00').getTime()
@@ -48,6 +48,16 @@ afterEach(() => {
   sessionStorage.clear()
 })
 const sheet = (page: VueWrapper) => page.find('dialog')
+const tabs = (page: VueWrapper) =>
+  sheet(page)
+    .findAll('[role="tab"]')
+    .map((tab) => tab.text())
+const rowsIn = (page: VueWrapper) =>
+  Object.fromEntries(
+    sheet(page)
+      .findAll('dl > div')
+      .map((row) => [row.get('dt').text(), row.get('dd').text()])
+  )
 async function opened(): Promise<VueWrapper> {
   const page = await pairedPage()
   await open(page)
@@ -71,12 +81,51 @@ function slow(): { answer(failed?: boolean): Promise<void> } {
   }
 }
 
-it('nennt Kontingent und Kontext zuerst, dann Verbrauch, womit und wo', async () => {
-  const text = (await opened()).get('dialog').text()
-  const order = ['Kontingent', '42', '86', 'Kontext', '45.000 von 200.000 Token', 'Verbrauch', '12.345 ein · 678 aus']
-  const places = [...order, 'claude-opus-5-6', 'feature/csv', 'csv-export'].map((word) => text.indexOf(word))
+it('beginnt mit Kontext und Kontingent; Verbrauch, womit und wo stehen je einen Tipp entfernt', async () => {
+  const page = await opened()
+  expect(tabs(page)).toEqual(['Stand', 'Verlauf', 'Umgebung'])
+  const text = sheet(page).text()
+  const places = ['Export', 'Kontext jetzt', '45.000 von 200.000 Token', 'Kontingent, ', '42', '86'].map((word) =>
+    text.indexOf(word)
+  )
   expect(places).not.toContain(-1)
   expect(places).toEqual(places.toSorted((a, b) => a - b))
+  expect(text).not.toContain('Kosten')
+  await openPart(page, 'Verlauf')
+  expect(rowsIn(page)).toMatchObject({ 'Token ein': '12.345', 'Token aus': '678', Aufträge: '3' })
+  await openPart(page, 'Umgebung')
+  expect(rowsIn(page)).toMatchObject({ Modell: 'claude-opus-5-6', Branch: 'feature/csv', Ordner: 'csv-export' })
+})
+
+it('wechselt die Reiter auch mit den Pfeiltasten und beginnt beim nächsten Öffnen wieder mit dem Stand', async () => {
+  const page = await opened()
+  await sheet(page).get('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
+  expect(sheet(page).get('[aria-selected="true"]').text()).toBe('Verlauf')
+  await click(page, 'Schließen')
+  await page.get('.meter').trigger('click')
+  await settle()
+  expect(sheet(page).get('[aria-selected="true"]').text()).toBe('Stand')
+})
+
+it('lässt bei einer fremden Session weg, was der Rechner nicht weiß, auch den leeren Reiter', async () => {
+  Object.assign(computer.rows[0]!, { kind: 'terminal' })
+  const bare: RemoteAbout = { quota: [], project: 'minimap', branch: 'main' }
+  computer.abouts.set('chat', { known: bare, fresh: bare })
+  const page = await opened()
+  expect(tabs(page)).toEqual(['Stand', 'Umgebung'])
+  await openPart(page, 'Umgebung')
+  expect(Object.keys(rowsIn(page))).toEqual(['Anbieter', 'Projekt', 'Branch'])
+})
+
+it('rundet große Zahlen, nennt den Zwischenspeicher für sich und Unvollständiges klein darunter', async () => {
+  const usage = { runs: 2, inputTokens: 82_414_029, cachedTokens: 79_557_465, partial: true as const }
+  computer.abouts.set('chat', { known, fresh: { ...fresh, usage: { ...usage, outputTokens: 373_155 } } })
+  const page = await opened()
+  await openPart(page, 'Verlauf')
+  const rows = rowsIn(page)
+  expect(rows['Token ein']).toMatch(/82,4\sMio\.\s*Ältere Aufträge unvollständig/)
+  expect(rows['davon Zwischenspeicher']).toMatch(/^79,6\sMio\.$/)
+  expect(rows['Token aus']).toBe('373.155')
 })
 
 it('öffnet sofort mit dem letzten Stand und seinem Alter; der neue kommt nach', async () => {
@@ -139,12 +188,12 @@ it('sagt ohne Kontingent einen kurzen Satz und bei Unbekanntem „unbekannt“, 
   computer.abouts.set('chat', { known: bare, fresh: bare })
   const page = await opened()
   expect(sheet(page).text()).toContain('Für dieses Konto ist kein Kontingent bekannt.')
-  const rows = Object.fromEntries(
-    sheet(page)
-      .findAll('dl > div')
-      .map((row) => [row.get('dt').text(), row.get('dd').text()])
-  )
-  expect(rows).toMatchObject({ Token: 'unbekannt', Kosten: 'unbekannt', Laufzeit: 'unbekannt', Modell: 'unbekannt' })
+  await openPart(page, 'Verlauf')
+  const used = rowsIn(page)
+  expect(used).toMatchObject({ 'Token ein': 'unbekannt', Kosten: 'unbekannt', Laufzeit: 'unbekannt' })
+  await openPart(page, 'Umgebung')
+  const rows = { ...used, ...rowsIn(page) }
+  expect(rows).toMatchObject({ Modell: 'unbekannt' })
   expect(Object.values(rows)).not.toContain('0')
 })
 
@@ -259,10 +308,11 @@ describe('Aktivität (remote-control/242)', () => {
     ...{ tools: { command: 5, file: 3, read: 0, other: 1 }, failed: 2, begun: 0 },
     ...{ approvals: 4, compactions: 1, wakes: 0 }
   }
-  it('nennt die Zahlen unter Kontingent und Kontext und Unteragenten als unbekannt', async () => {
+  it('nennt die Zahlen und Unteragenten als unbekannt', async () => {
     computer.abouts.set('chat', { known: { ...fresh, activity }, fresh: { ...fresh, activity } })
-    const text = sheet(await opened()).text()
-    expect(text.indexOf('Kontext')).toBeLessThan(text.indexOf('Aktivität'))
+    const page = await opened()
+    await openPart(page, 'Verlauf')
+    const text = sheet(page).text()
     expect(text).toMatch(/Werkzeugaufrufe\s*9\s*Befehl\s5 · Datei\s3 · Werkzeug\s1/)
     expect(text).toMatch(/Unteragenten\s*unbekannt/)
     expect(text).toMatch(/Gescheitert oder abgelehnt\s*2/)

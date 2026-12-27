@@ -23,7 +23,7 @@ export function pullRequestSessions(
     }
     if (!reason) return { value: true as const }
     if (passing.includes(reason)) return { reason: 'busy' as const }
-    return { reason: reason === 'missing' ? ('missing' as const) : ('unavailable' as const) }
+    return { reason: reason === 'missing' || reason === 'conflict' ? reason : ('unavailable' as const) }
   }
   return {
     async place({ root, id }) {

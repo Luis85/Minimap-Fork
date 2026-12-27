@@ -6,7 +6,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { GitAnswer } from '../../../shared/git/git-availability'
 import { branchesOf } from '../../../shared/git/new-worktree'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
-import { linkedWorktrees, worktreeName } from '../../../shared/git/worktrees'
+import { gitFolder, linkedWorktrees, worktreeName } from '../../../shared/git/worktrees'
 import { processLanguage } from '../../../shared/i18n/current'
 import { remoteText } from '../../../shared/i18n/remote'
 import { containsPath, sameFolder, type PathPlatform } from '../../../shared/path-containment'
@@ -46,12 +46,14 @@ function treeId(root: AbsolutePath, path: string, platform: PathPlatform): strin
 }
 
 export function gitPlaces({ gitCli, worktrees, git }: GitPlaceParts, platform: PathPlatform) {
-  async function treesOf(root: AbsolutePath): Promise<Tree[] | undefined> {
+  async function linkedTo(root: AbsolutePath) {
     const listed = answered(await gitCli.listWorktrees(root))
     const entries = listed === undefined ? undefined : parseWorktreeList(listed)
-    const linked = entries && linkedWorktrees(entries, root, platform)
+    return entries && linkedWorktrees(entries, root, platform)?.filter(({ prunable }) => !prunable)
+  }
+  async function treesOf(root: AbsolutePath): Promise<Tree[] | undefined> {
+    const there = await linkedTo(root)
     const views = worktrees.viewsOf(root)
-    const there = linked?.filter(({ prunable }) => !prunable)
     if (!there) return undefined
     return Promise.all(
       there.map(async ({ path, branch }) => {
@@ -69,6 +71,9 @@ export function gitPlaces({ gitCli, worktrees, git }: GitPlaceParts, platform: P
     return listed === undefined ? undefined : branchesOf(listed)
   }
   return {
+    /** Die Ordner der übrigen Worktrees; leer, wenn Git nicht antwortet. */
+    folders: async (root: AbsolutePath): Promise<AbsolutePath[]> =>
+      ((await linkedTo(root)) ?? []).map(({ path }) => gitFolder(path)),
     /** `pulls`: Ist einer zu einem Branch gemergt, ist es auch der Branch; ein Squash hinterlässt in Git keine Spur. */
     async targets(
       root: AbsolutePath,

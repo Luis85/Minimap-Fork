@@ -280,6 +280,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   // Die Interaktionsseiten (agent-driven-interactions): Speicher im Profil, MCP-Server, Gäste und Übernahme ins Projekt.
   interactions: [
+    {
+      member: 'nativeSessions',
+      reason:
+        'Ob es den Chat einer Seite noch gibt: So lange bleibt sie über die Frist hinaus (remote-control/255); die API v1 nennt gelöschte Chats nicht.'
+    },
     // Die Ports aus `InteractionPorts` (`interactions/parts.ts`), seit erweiterungen/63 mitgezählt.
     {
       member: 'ports.interactionGuests',

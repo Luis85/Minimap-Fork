@@ -1,4 +1,5 @@
 import type { BoardConfig } from '../ports/board-config'
+import type { BoardSessions } from '../ports/board-sessions'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
@@ -75,9 +76,10 @@ export function createReviewBoard(
   {
     reviewProfile,
     boardConfig,
+    boardSessions,
     log,
     localTemplates
-  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { localTemplates?: string },
+  }: Pick<Parts, 'reviewProfile' | 'boardConfig' | 'log'> & { boardSessions: BoardSessions; localTemplates?: string },
   /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
   git: () => {
     worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'follow' | 'looked'>
@@ -87,6 +89,7 @@ export function createReviewBoard(
   return createBoard({
     reviewProfile,
     boardConfig,
+    sessions: boardSessions,
     files,
     watcher,
     log,

@@ -75,7 +75,7 @@ it('findet vom Pull Request aus auch die Zeile, die erst nach dem Wechsel ersche
   await back(page)
   expect(focused()).toMatch(/^BUTTON Export schreiben/)
   await back(page)
-  expect(focused()).toMatch(/^BUTTON CSV-Exportminimap #12/)
+  expect(focused()).toMatch(/^BUTTON CSV-Export#12/)
 })
 
 it('nimmt den Fokus nicht weg, wenn man inzwischen woanders ist', async () => {
@@ -108,7 +108,7 @@ it('steht auf der Liste, wenn die geöffnete Session endet', async () => {
   computer.views.delete('a')
   computer.changed()
   await settle(16_000)
-  expect(focused()).toBe('H1 Alle Projekte')
+  expect(focused()).toBe('H1 minimap')
 })
 
 it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', async () => {

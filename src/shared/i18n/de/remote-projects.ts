@@ -3,9 +3,10 @@ export const remoteProjects = {
   open: 'Geöffnet',
   calm: 'nichts wartet',
   last: 'zuletzt gewählt',
-  mixed: 'Chats, Inbox und Arbeitsstände gemischt',
   none: 'Öffne am Rechner ein Projekt.',
   pickOne: 'Wähle ein Projekt.',
+  /** Nach einem Tipp auf Chats, Backlog oder Inbox ohne brauchbare Wahl. */
+  pickFirst: 'Wähle zuerst ein Projekt.',
   closed: 'Nicht geöffnet',
   onTap: 'Der Rechner öffnet es beim Antippen',
   opening: 'Wird am Rechner geöffnet …',

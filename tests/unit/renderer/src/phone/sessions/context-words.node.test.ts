@@ -10,13 +10,12 @@ const full: RemoteContext = { used: 1, limit: 4, fraction: 0.25, level: 0, curre
 const said = (part: Partial<RemoteContext>) => contextWords({ ...full, ...part }, words)
 
 it('nennt einen gemeldeten Wert ohne Zusatz', () => {
-  expect(said({})).toEqual({ short: '25\u00a0%', spoken: '25\u00a0%', notes: [] })
-  expect(said({ fraction: 0 }).short).toBe('0\u00a0%')
+  expect(said({})).toEqual({ spoken: '25\u00a0%', notes: [] })
+  expect(said({ fraction: 0 }).spoken).toBe('0\u00a0%')
 })
 
 it('sagt, dass ein Wert berechnet oder nur zuletzt bekannt ist', () => {
   expect(said({ estimated: true })).toEqual({
-    short: '≈\u00a025\u00a0%',
     spoken: 'ca. 25\u00a0%',
     notes: ['Geschätzt']
   })

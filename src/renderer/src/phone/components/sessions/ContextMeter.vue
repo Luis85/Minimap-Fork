@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt, und die Zahl daneben (remote-control/60).
- * Er öffnet „Mehr zum Chat“ (221).
+ * Der belegte Kontext im Kopf eines Chats: ein Kreis, der sich füllt (remote-control/60). Die Zahl hören
+ * Vorleser, und sie steht in „Mehr zum Chat“, das er öffnet (221, 273).
  */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
@@ -13,10 +13,6 @@ import { contextWords } from '../../sessions/context-words'
 const props = defineProps<{
   /** Fehlt, solange ihn niemand misst. */
   context: RemoteContext | undefined
-  /** Bei diesem Chat misst ihn der Rechner, sobald er geantwortet hat. */
-  measured: boolean
-  /** Nur der Kreis, wo der Kopf den Platz braucht. */
-  short?: boolean
   open: boolean
 }>()
 defineEmits<{ show: [] }>()
@@ -48,6 +44,7 @@ watch(
     data-slot="meter"
     color="neutral"
     variant="ghost"
+    square
     class="meter"
     :class="{ filling: context?.level === 2, full: context?.level === 3, old: !context?.current }"
     :aria-label="label"
@@ -55,15 +52,7 @@ watch(
     :aria-expanded="open"
     @click="$emit('show')"
   >
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      aria-hidden="true"
-    >
+    <svg class="size-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <!-- Gestrichelt: noch nichts gemessen; das unterscheidet ihn von 0 %. -->
       <circle cx="8" cy="8" r="6.5" opacity="0.3" :stroke-dasharray="context ? undefined : '2.1 2'" />
       <circle
@@ -79,17 +68,11 @@ watch(
       <circle v-if="context?.level === 2" cx="8" cy="8" r="1" />
       <path v-if="context?.level === 3" d="M8 4.8v3.4M8 11v.1" stroke-linecap="round" />
     </svg>
-    <span v-if="measured && !short">{{ words?.short ?? '–' }}</span>
   </UButton>
 </template>
 
 <style scoped>
 .meter {
-  gap: 6px;
-  min-width: 44px;
-  padding-inline: 10px;
-  font-size: var(--text-m);
-  font-variant-numeric: tabular-nums;
   /* Sonst nähme der Browser einen Tipp, bei dem der Finger etwas rutscht, für Rollen. */
   touch-action: none;
 }
@@ -109,18 +92,5 @@ watch(
 
 .full svg {
   color: var(--red);
-}
-
-/* Fester Platz: Der Titel daneben bricht nicht neu um, wenn die Zahl kommt oder wächst. */
-span {
-  min-width: 6ch;
-  text-align: center;
-}
-
-/* Auf dem schmalsten Handy gehört der Platz dem Namen; der Kreis bleibt. */
-@media (width < 360px) {
-  span {
-    display: none;
-  }
 }
 </style>

@@ -7,7 +7,7 @@ import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } fr
 import { markGone } from '../mentions-store'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import { forgetBacklog } from '../pulls-store'
-import { home, type Route } from '../route'
+import { home, samePlace, type Route } from '../route'
 import type { Beside } from '../sessions/reorder'
 import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
@@ -21,6 +21,7 @@ import { useInstall } from './use-install'
 import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
+import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
 import { usePageTitle } from './use-page-title'
@@ -55,11 +56,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayForward,
     reading
   } = useRoute(kept.routes, (before) => {
-    // Das Blatt und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `SentImage.vue`).
-    if (before.about || before.picture) return
+    // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
+    if ((before.about && !before.page) || before.menu || before.picture) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over =
       before.ticket ??
+      before.pageFrom ??
       before.page?.id ??
       before.session?.id ??
       before.pull?.id ??
@@ -112,6 +114,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     show,
     showDraft,
     showAbout,
+    showMenu,
     part,
     closeForm,
     openPull,
@@ -156,7 +159,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
-    filter: projects.shown,
+    project: projects.name,
     start
   })
   /** Was gerade geschah. Bietet der Rechner etwas nicht an, zählt das mehr als die Folge davon. */
@@ -196,6 +199,16 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     go(to)
     news.value = text
   }
+  const { toTab } = useProjectGate({
+    ...{ route, opened, rows, projects, go },
+    refuse() {
+      // Wer schon dort ist, behält den Weg nach vorn.
+      if (!samePlace(route.value, home())) go(home())
+      // Gibt es nichts zu wählen oder geht das gewählte gerade auf, sagt das schon das Haus.
+      const { open, closed, opening } = projects
+      if (!opening.value && open.value.length + closed.value.length) news.value = t.value.projects.pickFirst
+    }
+  })
   usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))
   // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
   watch(
@@ -246,11 +259,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       navigation: {
         route,
         go,
+        toTab,
         lost,
         origin,
         show,
         showDraft,
         showAbout,
+        showMenu,
         part,
         closeForm,
         openPull,
@@ -276,7 +291,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       },
       opened,
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
-      project: projects.shown,
+      project: projects.name,
       projects,
       /** Womit es am Haus weitergeht. */
       last: { place: last, resume },

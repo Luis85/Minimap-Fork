@@ -12,6 +12,8 @@ const version = 'a'.repeat(64)
 
 /** Ein Chat in seinem Worktree; `finish` beendet den Lauf seines Agenten. */
 async function working(folder: RemoteStart['folder'] = 'worktree') {
+  /** Die Pull Requests, die der Rechner kennt. */
+  const known: { number?: number; state: 'open' | 'merged' | 'closed' }[] = []
   const folders = fakeNativeFolders()
   const released = vi.fn()
   folders.list = async () => ({ value: [root, tree].map((path) => ({ path, key: path, busy: false })) })
@@ -27,7 +29,42 @@ async function working(folder: RemoteStart['folder'] = 'worktree') {
     look: vi.fn<WorkPublish['look']>(async () => ({ value: { files: ['a.ts', 'b.ts'], version } })),
     publish: vi.fn<WorkPublish['publish']>(async () => ({ value: 12 }))
   }
-  const parts = await shared({ folders, provider, sources: { publishWork: port } })
+  const parts = await shared({
+    folders,
+    provider,
+    sources: {
+      publishWork: port,
+      branchOf: async () => 'minimap/export',
+      pulls: () => ({
+        refresh: async () => ({ value: {} }),
+        list: async () => ({
+          value: {
+            ...{ project: 'p', syncedAt: 1 },
+            items: known.flatMap(({ number, state }) =>
+              state === 'open'
+                ? [
+                    {
+                      ...{ id: 'p', title: 'Export', stage: null, draft: true, review: false },
+                      ...{ blocked: false, blockers: [], ...(number && { number }) }
+                    }
+                  ]
+                : []
+            )
+          }
+        }),
+        read: async () => ({ reason: 'missing' })
+      }),
+      pullSessions: () => ({
+        place: async () => ({ reason: 'missing' }),
+        places: async () => ({ value: [] }),
+        link: async () => ({ value: true }),
+        unlink: async () => ({ value: true }),
+        known: async () => ({
+          value: known.map((one) => ({ id: 'p', title: 'Export', branch: 'minimap/export', sessions: [], ...one }))
+        })
+      })
+    }
+  })
   parts.sources.start.worktrees.create = async () => ({ path: tree, branch: 'minimap/export' })
   const { starts, works } = parts.chat
   async function begin(place: RemoteStart['folder']) {
@@ -50,7 +87,7 @@ async function working(folder: RemoteStart['folder'] = 'worktree') {
   const order = (request: string = crypto.randomUUID()) => ({
     ...{ request, id: own.id, repository: 'example/a', isPublic: true, title: 'Export als CSV', version }
   })
-  return { ...parts, ...own, begin, port, works, order, claimWriter, released }
+  return { ...parts, ...own, begin, known, port, works, order, claimWriter, released }
 }
 
 describe('Ansehen', () => {
@@ -130,7 +167,26 @@ describe('Anlegen', () => {
     expect(released).toHaveBeenCalledOnce()
     const given = { repository: 'example/a', isPublic: true, title: 'Export als CSV', version }
     expect(port.publish).toHaveBeenCalledWith(tree, expect.objectContaining(given))
-    expect(await works.look(id)).toEqual({ number: 12 })
+    expect(await works.look(id)).toEqual({ exists: true, number: 12 })
+  })
+
+  it.each([{}, { number: 9 }])('nennt einen offenen auch, wenn er anderswo entstand: %o', async (named) => {
+    const { works, id, known, port } = await working()
+    known.push({ state: 'open', ...named })
+    expect(await works.look(id)).toMatchObject({ exists: true, ...named, pull: { title: 'Export', ...named } })
+    expect(port.look).not.toHaveBeenCalled()
+  })
+
+  it.each(['merged', 'closed'] as const)('vergisst den angelegten, sobald er %s ist', async (state) => {
+    const { finish, works, id, order, known } = await working()
+    await finish()
+    await works.publish(order(), () => true)
+    known.push({ number: 11, state })
+    expect(await works.look(id)).toEqual({ exists: true, number: 12 })
+    known.push({ number: 12, state })
+    expect(await works.look(id)).toMatchObject({ files: ['a.ts', 'b.ts'] })
+    known.splice(0)
+    expect(await works.look(id)).toMatchObject({ files: ['a.ts', 'b.ts'] })
   })
 
   it('legt bei doppeltem Tipp und nach verlorener Antwort nur einen an', async () => {

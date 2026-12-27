@@ -51,6 +51,7 @@ export interface Profile {
   phoneKey: import('./phone-key').PhoneKey
   chatWakes: import('./chat-wakes').ChatWakes
   chatLinks: import('./chat-links').LinkMarks
+  boardSessions: import('./board-sessions').BoardSessions
   origins: OriginStores
   bindings: SessionBindings
   history: NativeHistory

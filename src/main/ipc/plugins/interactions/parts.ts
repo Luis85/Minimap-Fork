@@ -42,6 +42,7 @@ import {
 import type { LiveRun } from '../../../agent-api'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
+import type { SessionLives } from '../../../ports/interaction-store'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type {
@@ -113,7 +114,8 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
-    library
+    library,
+    lives
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
     profile: InteractionProfile
@@ -126,6 +128,8 @@ export function composeInteractions(
     globalDefault?: () => boolean
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
+    /** Ob es eine Session noch gibt: Solange bleiben ihre Seiten (remote-control/255). */
+    lives?: SessionLives
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -136,7 +140,7 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(interactionEventIdSchema, fresh('e'))
       },
-      profile.questions((stored, asked) => sameFolder(stored, asked, platform))
+      profile.questions((stored, asked) => sameFolder(stored, asked, platform), lives)
     )
   )
   // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit

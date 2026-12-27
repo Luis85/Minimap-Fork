@@ -41,3 +41,10 @@ Der Nutzer am 27.12.2026: „Ich möchte im Remote Control keine active states o
 
 - 27.12.2026, Feedback: Auf Bitte der Projektleitung aus 258 herausgelöst. Annahmen: Auch kurze Druckzustände beim Tippen entfallen. Die Regel gilt für Remote Control, nicht für die App am Rechner.
 - 27.12.2026, Projektleitung: freigegeben, nach 254, 255 und 150.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - **Weg:** Beim Bauen der Handyseite fällt jede Regel mit `:hover` oder `:active` heraus (`scripts/phone/still-styles.ts`), auch aus Nuxt UI und den geteilten Stilen der App. Vorher 161 Fundstellen im Bündel, jetzt keine. In den eigenen Dateien stehen sie auch nicht mehr.
+  - **Vermutung bestätigt:** Der größte Teil kam aus Nuxt UI.
+  - **Browser:** 47 Knöpfe in sechs Ansichten mit erzwungenem Druck- und Hover-Zustand geprüft, keiner ändert sein Aussehen. Den Zustand habe ich erzwungen, weil eine nachgestellte Berührung ihn im Browser nicht auslöste; am iPhone bleibt es zu bestätigen. Mit Tab trug jedes erreichte Element einen Rahmen.
+  - **Regel:** „The Still Phone Rule“ in `DESIGN.md`, geprüft von `tests/lint/handyseite-ohne-zeigerzustand.test.ts` und am fertigen Bündel in `phone-bundle.test.ts`.
+  - **Sofortige Folge:** `TapAnswers.test.ts` für Senden, Freigeben und Öffnen.
+  - „Hell und dunkel“ gibt es nicht: Die Handyseite kennt nur das dunkle Design.

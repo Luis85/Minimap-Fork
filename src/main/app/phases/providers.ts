@@ -24,7 +24,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const { files, watcher } = parts
   const { appFiles, log, own, lifecycle, broadcast, profile, settings, loggedParts, endpointParts, pty } = base
   const { programs, callOverrides, plainCalls } = base
-  const { reviews: reviewProfile, boardConfig } = profile
+  const { reviews: reviewProfile, boardConfig, boardSessions } = profile
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -111,7 +111,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   const quit = createQuit(leave)
   const board = createReviewBoard(
     parts,
-    { reviewProfile, boardConfig, log, localTemplates: localTemplatesFolder({ appFiles }) },
+    { reviewProfile, boardConfig, boardSessions, log, localTemplates: localTemplatesFolder({ appFiles }) },
     () => late.get('git')
   )
   // Dateien, Tickets und Sessions je offener Umgebung melden ihre Ereignisse aus dem Kern (erweiterungen/20).

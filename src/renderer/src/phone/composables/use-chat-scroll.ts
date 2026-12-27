@@ -1,7 +1,8 @@
 /**
  * Wohin der Verlauf rollt: Wer unten liest, folgt dem Ende; wer weiter oben liest, bleibt dort und erfährt nur, dass unten
- * etwas ist (remote-control/28). Eine neue Frage liest man von oben; eine Freigabe steht nicht im Verlauf, sondern am unteren Rand. Nur hier
- * entscheidet sich das, wodurch der Inhalt auch wächst (remote-control/218); solange ein Finger rollt, gar nicht.
+ * etwas ist (remote-control/28). Eine eigene Nachricht führt immer ans Ende (263). Eine neue Frage liest man von oben; eine
+ * Freigabe steht nicht im Verlauf, sondern am unteren Rand. Nur hier entscheidet sich das, wodurch der Inhalt auch wächst
+ * (remote-control/218); solange ein Finger rollt, gar nicht.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
 import type { RemoteHistory, RemoteView } from '../../../../shared/remote'
@@ -154,8 +155,8 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
   })
   watch(sending, async (message) => {
     if (!message) return
-    // Wer weiter oben liest, behält seine Stelle (remote-control/202); der Weg nach unten steht dann da.
-    if (!atEnd.value) return void (unseen.value = true)
+    // Schon jetzt, nicht erst beim Rollen: Geht dabei die Tastatur zu, folgt der Verlauf gleich dem Ende.
+    atEnd.value = true
     await nextTick()
     toEnd()
   })
