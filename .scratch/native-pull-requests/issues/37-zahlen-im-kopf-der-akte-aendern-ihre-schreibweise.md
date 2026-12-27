@@ -47,7 +47,7 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
 
 ## Offene Frage
 
-E307 nennt nur Werte aus Ziffern. Offen ist, was für andere Schreibweisen einer Zahl in einem bekannten Textfeld gilt, etwa `title: 1.10`, `arbeitsstand: 1.10` oder `branch: 1234e5`: ebenso Text, oder ungültig mit Datei und Feld in der Meldung. Bis zur Antwort gilt für sie nur, dass kein Schritt den Wert ändert und Skript und Minimap dasselbe tun.
+Für andere Schreibweisen einer Zahl in einem bekannten Textfeld, etwa `title: 1.10`, `arbeitsstand: 1.10` oder `branch: 1234e5`, hat der Nutzer am 27. Dezember 2026 dasselbe entschieden (E335): Sie gelten als Text, in Skript und Minimap gleich, und kein Schritt ändert ihre Schreibweise.
 
 ## Schritte zum Nachstellen
 
@@ -109,3 +109,5 @@ E307 nennt nur Werte aus Ziffern. Offen ist, was für andere Schreibweisen einer
 27.12.2026 · Beim ersten von zwei gleichwertigen Blockern mit demselben Verweis stand der neue Grund nach `--block` beim Kommentar des zweiten. Das Skript übergibt jetzt die alten Listenplätze beim Schreiben. So bleiben auch `42` und `"42"` als Schlüssel unterscheidbar. Bei doppeltem Titel und `branch: !!int 0042` oder `!!int "0042"` erlaubte der Dienst für 0042 eine zweite Akte (`expected { value: true } to match object { reason: 'damaged', … }`). Das Skript hielt sie erst durch die Textsuche auf. Beide erkennen beim einzelnen Lesen des Felds 0042 als möglichen Namen. 42 bleibt für das ausdrückliche Anlegen frei. Der Abgleich legt bei unklarem Namen weiter keine neue Akte an (E296). Die 14 neuen Fehlerfälle waren einzeln rot, alle 91 Tests der drei geänderten Testdateien sind grün. Die offene Frage zu anderen Zahlenschreibweisen bleibt bestehen.
 
 27.12.2026 · Die Nachprüfung umfasst zusätzlich 582 bestehende Tests für App und YAML, 299 Skripttests und 59 unabhängige Proben mit echten Dateien und simulierten Plattformantworten, alle grün. Der erste ESLint-Lauf mit 1200 MiB Heap scheiterte mit „Reached heap limit“ (Exit 134). Getrennt und mit 3072 MiB Heap für die Hauptprozessdatei war ESLint grün, ebenso oxlint, oxfmt und der Bau der unveränderten Kit-Vorlage. Gesamtprüfung des Pakets, echte Plattformaufrufe, Electron-IPC, Windows und macOS sind in dieser Nacharbeit offen.
+
+27.12.2026 · Der Nutzer hat die offene Frage beantwortet (E335): Auch `1.10` und `1234e5` gelten in einem bekannten Textfeld als Text. Die vorläufige Ablehnung mit Datei und Feld entfällt. Wo ein Kriterium oben die Wahl zwischen gleicher Schreibweise und Ablehnung lässt, gilt jetzt die gleiche Schreibweise.

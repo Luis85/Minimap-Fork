@@ -22,6 +22,7 @@ import {
   withoutMirror
 } from '../../src/shared/record-body.ts'
 import { readRecordHead, readRecordTextFields, recordNumberKey } from '../../src/shared/record-head.ts'
+import { linksHere, protectQuotes, unmarkedLink } from '../../src/shared/record-legacy.ts'
 
 export { changeSections }
 
@@ -36,7 +37,7 @@ export const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in
 /** Abgelöste Labels und die Stufe, die an ihre Stelle tritt. */
 const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
 
-const MARKER = /<!--\s*minimap-pr:\s*([\w-]+)\s*-->/
+const MARKER = /<!--\s*minimap-pr:\s*([a-zA-Z0-9][\w.-]{0,255})\s*-->/
 const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_failure']
 
 const isBlock = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -561,7 +562,8 @@ function liftedRecord(head, rest, field, key) {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
-    if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
+    if (field)
+      return { reason: `Im Feld ${field} steht eine Zahl mit ausdrücklicher Typangabe, es muss Text sein`, head }
     if (key) return { reason: `Im Feld ${key} steht ein zusammengesetzter Zahlenschlüssel`, head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body
@@ -586,11 +588,18 @@ export function addLine(sections, section, line, body) {
   return recordLayout(sections).lines.includes(line) ? sections : appendUnder(sections, `## ${section}`, line, body)
 }
 
-const LEGACY =
-  /^- \d{4}-\d{2}-\d{2} · [^·]+ · .* \(\[Link\]\((https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+))#issuecomment-\d+\)\)$/
+/** Nur Schreibweisen desselben GitHub-PR zusammenführen. Andere Adressen bleiben wortwörtlich gebunden. */
+function githubAddress({ url, number }) {
+  if (typeof url !== 'string' || !Number.isSafeInteger(number)) return
+  const match = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/([1-9]\d*)\/?$/i.exec(url)
+  if (!match?.[1] || match[2] !== String(number) || match[1].split('/').some((part) => part === '.' || part === '..'))
+    return
+  return `https://github.com/${match[1].toLowerCase()}/pull/${number}`
+}
+
 /** Die Prüfsumme gilt nur für diese Akte und genau diesen Pull Request, auch bei Kommentaren ohne Link. */
-function stampFor(id, pr) {
-  const source = JSON.stringify([id, pr.url, pr.number])
+function stampFor(id, url, number) {
+  const source = JSON.stringify([id, url, number])
   return (line) => createHash('sha256').update(source).update(line).digest('hex').slice(0, 24)
 }
 
@@ -655,12 +664,6 @@ function traced(lines, mirrors, stamp) {
   return { comments, markers }
 }
 
-/** Nur die alte Form mit Verweis auf diesen Pull Request käme als unmarkierter Kommentar infrage. */
-function linksHere(line, pr) {
-  const match = LEGACY.exec(line)
-  return match && match[1] === pr.url && Number(match[2]) === pr.number
-}
-
 /** Ohne Marke zählt nur die alte Form mit Verweis auf denselben Pull Request im selben Abschnitt. */
 function legacy(lines, { content, end }, pr) {
   const comments = new Set()
@@ -703,7 +706,7 @@ function mirrorTarget({ lines, sections }, pr, stamp) {
   const known = mirrors.filter((section) => section.name === MIRROR)
   const fallback = known[0] ?? mirrors[0]
   const candidates = mirrors.filter((section, index) => mayTrace(lines, section, mirrors[index + 1], stamp))
-  const proof = { pr, ...traced(lines, candidates, stamp) }
+  const proof = traced(lines, candidates, stamp)
   if (proof.comments.size) {
     let first = lines.length
     for (const at of proof.comments) first = Math.min(first, at)
@@ -722,29 +725,6 @@ function mirrorTarget({ lines, sections }, pr, stamp) {
   return { ...(linked ?? fallback), ...proof }
 }
 
-/** Die letzte eigene Zeile in der alten Linkform, die nach dem Erneuern keine Marke mehr schützen würde. */
-function unmarkedLink(visible, target, { content, end } = target) {
-  const { comments, markers, pr } = target
-  let link
-  for (let i = content; i < end; i++) {
-    if (!markers.has(i) && mirrorStamps(visible[i])) return
-    if (!comments.has(i) && linksHere(visible[i], pr)) link = i
-  }
-  return link
-}
-
-/** Schutz außerhalb der erneuerten Liste. Wenn erst die neue Beschreibung einen Verweis auflöst,
- * darf der nächste Abgleich die bisherigen eigenen Zeilen nicht als alte GitHub-Liste lesen. */
-function protectSplit(lines, layout, target, updating, current) {
-  for (const [index, section] of layout.sections.entries()) {
-    if (updating && section.start === target.start) continue
-    const newlyLinked = section.unresolvedMirror && current.sections[index].name === MIRROR
-    if (!newlyLinked && !(updating && section.name === MIRROR)) continue
-    const at = unmarkedLink(layout.lines, target, section)
-    if (at !== undefined) lines[at] += '\n<!-- minimap: GitHub -->'
-  }
-}
-
 /** Ersetzt nur erkannte Kommentarzeilen. Eigene Zeilen davor, dazwischen und dahinter behalten ihre Reihenfolge. */
 function replaceLines(lines, visible, target, fresh, mark) {
   const { content, end, comments, markers } = target
@@ -760,24 +740,75 @@ function replaceLines(lines, visible, target, fresh, mark) {
     }
   }
   if (!fresh.length && !next.some((line) => line.trim())) return []
-  if (!fresh.length && (!markers.size || unmarkedLink(visible, target) === undefined)) return next
+  if (
+    !fresh.length &&
+    (!markers.size || unmarkedLink(visible, target, { stamps: mirrorStamps, updating: target }) === undefined)
+  )
+    return next
   // Neue Kommentare folgen den lokalen Zeilen. Dann bleiben diese auch als gemeinsamer Anfang erkennbar.
   at ??= next.findLastIndex((line) => line.trim()) + 1
   return [...next.slice(0, at), ...fresh.slice(used), mark, ...next.slice(at)]
 }
 
-/** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
-function withMirror(rest, pr, body, previous = body) {
-  const stamp = stampFor(body.id, pr)
+/** Frühere Marken enthielten die genaue Adresse aus dem Aktenkopf. Vor dessen Ersetzen nur
+ * belegte Prüfsummen übertragen, auch wenn dieser Abgleich keine Kommentarliste mitbringt. */
+function migrateStamps(lines, layout, id, linked, stamp) {
+  const old = stampFor(id, linked.url, linked.number)
+  const target = mirrorTarget(layout, linked, old)
+  if (!target?.markers.size) return
+  const replacements = new Map()
+  for (const row of target.comments) replacements.set(old(lines[row]), stamp(lines[row]))
+  for (const row of target.markers) {
+    const mark = lines[row].replace(/[0-9a-f]{24}/g, (key) => replacements.get(key) ?? key)
+    lines[row] = mark
+    layout.lines[row] = mark
+  }
+}
+
+/** Vor dem Wechsel zählt für alte Linkzeilen ausschließlich der bisherige Aktenkopf. Eine Zeile,
+ * die erst zur neuen Schreibweise passt, ist kein Beleg. Die Marken erhalten diese Unterscheidung
+ * auch dann, wenn GitHub die Kommentare erst beim nächsten Abgleich liefert. */
+function markOldLinks(lines, layout, linked, pr, stamp) {
+  const next = mirrorTarget(layout, pr, stamp)
+  if (!next || next.markers.size) return false
+  // Nur beim selben Pull Request gehören die bisherigen Linkzeilen zu seinem Spiegel.
+  const prior = linked ? mirrorTarget(layout, linked, stamp)?.comments : undefined
+  for (const row of prior ?? []) lines[row] += '\n<!-- minimap: GitHub ' + stamp(lines[row]) + ' -->'
+  for (const row of next.comments) {
+    if (!prior?.has(row)) lines[row] += '\n<!-- minimap: GitHub -->'
+  }
+  return Boolean(prior?.size || next.comments.size)
+}
+
+/** Maßgeblich sind die Verweise und die Adresse vor dem Ersetzen der Beschreibung.
+ * `null` im alten Kopf ist die erste Verknüpfung. Ohne Angabe bleibt der Aufrufer bei der bisherigen Adresse. */
+function beforeSync(rest, previous, id, linked, pr) {
+  const address = githubAddress(pr)
+  const stamp = stampFor(id, address ?? pr.url, pr.number)
   const lines = rest.split('\n')
-  // Für alte Linkzeilen zählt die Definition vor dem Ersetzen der Beschreibung.
   const layout = recordLayout(rest, previous)
+  const same = address && linked && githubAddress(linked) === address ? linked : undefined
+  if (id && same && same.url !== address) migrateStamps(lines, layout, id, same, stamp)
+  const changed = linked !== undefined && (!same || same.url !== pr.url)
+  if (id && changed && markOldLinks(lines, layout, same, pr, stamp)) {
+    const marked = lines.join('\n')
+    return { lines: marked.split('\n'), layout: recordLayout(marked, previous), stamp }
+  }
+  return { lines, layout, stamp }
+}
+
+/** Neue Kommentare stehen im Spiegel, auch wenn alte Zeilen hinter eine eigene Überschrift gerückt sind. */
+function withMirror(rest, pr, body, previous = body, linked) {
+  const { lines, layout, stamp } = beforeSync(rest, previous, body.id, linked, pr)
   const target = mirrorTarget(layout, pr, stamp)
   const fresh = Array.isArray(pr.comments) ? pr.comments.map(commentLine) : []
   const updating = Array.isArray(pr.comments) && Boolean(fresh.length || target?.comments.size)
   if (target) {
     const changed = previous.description !== body.description && layout.sections.some((s) => s.unresolvedMirror)
-    protectSplit(lines, layout, target, updating, changed ? recordLayout(rest, body) : layout)
+    protectQuotes(lines, layout, changed ? recordLayout(rest, body) : layout, MIRROR, {
+      stamps: mirrorStamps,
+      updating: updating ? target : undefined
+    })
   }
   if (!updating) return lines.join('\n')
   const mark = `<!-- minimap: GitHub${fresh.map((line) => ' ' + stamp(line)).join('')} -->`
@@ -789,11 +820,11 @@ function withMirror(rest, pr, body, previous = body) {
 }
 
 /** Der Rumpf nach dem Abgleich. `change` ergänzt gegebenenfalls die Mitarbeit in den eigenen Abschnitten. */
-export function syncedBody(previous, pr, change) {
+export function syncedBody(previous, pr, change, linked) {
   const body = withDescription(previous ?? { description: '', rest: '' }, pr.body ?? '')
   return changeSections(body, (local) => {
     const sections = change(local, body) || EMPTY_REST
-    return withMirror(sections, pr, body, previous)
+    return withMirror(sections, pr, body, previous, linked)
   })
 }
 

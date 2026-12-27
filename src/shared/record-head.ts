@@ -1,4 +1,4 @@
-/** Die Textfelder eines PR-Kopfs vor der Umwandlung von YAML in JavaScript lesen (E307). */
+/** Die Textfelder eines PR-Kopfs vor der Umwandlung von YAML in JavaScript lesen (E307, E335). */
 import { isCollection, isMap, isPair, isScalar, isSeq, type Document } from 'yaml'
 import { isNumericKeyName, readYamlHead } from './yaml-head.ts'
 
@@ -10,11 +10,15 @@ const TEXT_FIELDS = [
   'worktree',
   'arbeitsstand',
   'created_at',
+  'updated_at',
   'owner',
   'assignees[]',
   'collaborators[]',
+  'claim.since',
   'claim.pending_assignees[]',
   'blocked_by[].ref',
+  'blocked_by[].reason',
+  'blocked_by[].since',
   'github.assignees[]',
   'github.labels[]',
   'github.url',
@@ -48,7 +52,6 @@ const FIRST_FIELDS = [
   'head_sha',
   'head_repository',
   'merged_at',
-  'updated_at',
   'closed_at',
   'synced_at',
   'merged_by',
@@ -74,24 +77,24 @@ function valuesAt(root: unknown, path: string): readonly unknown[] {
   )
 }
 
-/** Nur eine unmarkierte Folge von Ziffern sagt hier genau denselben Text wie eine Zeichenkette. */
-function readDigits(node: unknown): boolean {
+/** E307 und E335 erhalten bei impliziten Zahlen die genaue Schreibweise des Textfelds. */
+function readTextNumber(node: unknown): boolean {
   if (!isScalar(node) || typeof node.value !== 'number') return true
-  if (node.tag || !/^[0-9]+$/.test(node.source ?? '')) return false
+  if (node.tag || !node.source) return false
   node.value = node.source
   return true
 }
 
 /**
- * Übernimmt den Quelltext in bekannten Textfeldern. Andere Zahlen bleiben für die Diagnose unverändert;
- * zurück kommt das erste Textfeld mit einer solchen Zahl. `only` dient den einzeln gelesenen Identitätsfeldern.
+ * Übernimmt den Quelltext in bekannten Textfeldern. Explizit als Zahlen markierte Werte bleiben für die Diagnose unverändert.
+ * Zurück kommt das erste Textfeld mit einer solchen Zahl. `only` dient den einzeln gelesenen Identitätsfeldern.
  */
 export function readRecordTextFields({ contents }: Document, only?: readonly string[]): string | undefined {
   const first = isMap(contents) && contents.get('schema_version') === 1
   const fields = only ?? (first ? [...TEXT_FIELDS, ...FIRST_FIELDS] : TEXT_FIELDS)
   let invalid: string | undefined
   for (const field of fields) {
-    for (const node of valuesAt(contents, field)) if (!readDigits(node)) invalid ??= field.replaceAll('[]', '')
+    for (const node of valuesAt(contents, field)) if (!readTextNumber(node)) invalid ??= field.replaceAll('[]', '')
   }
   return invalid
 }

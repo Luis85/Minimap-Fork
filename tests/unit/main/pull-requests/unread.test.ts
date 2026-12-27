@@ -77,6 +77,11 @@ describe('nicht lesbare Akte', () => {
     await write(text.replace(/^id: .*\n/m, '').replace('\n---\n', '\n"offen\n---\n'))
     expect((await shown()).item).toMatchObject({ title: 'CSV', description: 'Export' })
     await write(text.replace(/^title: .*$/m, 'title: 7'))
+    // Die unmarkierte Zahl ist ein Titel (E335). Nur ein ausdrücklich typisierter Wert braucht den Ersatz.
+    const { item } = await shown()
+    expect(item).toMatchObject({ title: '7', stage: 'ideation', description: 'Export' })
+    expect(item.damage).toBeUndefined()
+    await write(text.replace(/^title: .*$/m, 'title: !!int 7'))
     expect((await shown()).item).toMatchObject({ title: id, stage: 'ideation', description: 'Export' })
     await write(text.replace('---\n', '---\n"offen\n'))
     expect((await shown()).item.damage?.line).toBeGreaterThan(1)

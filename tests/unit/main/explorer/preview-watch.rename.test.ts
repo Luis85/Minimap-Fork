@@ -236,23 +236,26 @@ it.each([true, false])(
   }
 )
 
-it('kontrolliert beim Nachlesen mit neuerem Stempel auch den Ersatz und dessen Schreibschutz', async () => {
-  const { shown, stat, readBytes, rename, disk } = await watch()
-  const old = { ...replacement, identity: path, stamp: 'g1' }
-  stat
-    .mockResolvedValueOnce(old)
-    .mockResolvedValueOnce({ ...old, stamp: 'g2' })
-    .mockResolvedValue({ ...replacement, writable: false })
-  readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
-  await vi.advanceTimersByTimeAsync(500)
-  expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
-  await vi.advanceTimersByTimeAsync(500)
-  expect.soft(shown.at(-1)).toMatchObject({ text: 'Ersatz', readOnly: true })
-  await rename()
-  await disk.createExclusive(root, other, bytes('Ersatz').data)
-  await vi.advanceTimersByTimeAsync(1_000)
-  expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
-})
+it.each(['file', 'folder'] as const)(
+  'kontrolliert nach neuem Stempel (%s) den Ersatz und dessen Schreibschutz',
+  async (kind) => {
+    const { shown, stat, readBytes, rename, disk } = await watch()
+    const old = { ...replacement, identity: path, stamp: 'g1' }
+    stat
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce({ ...old, kind, stamp: 'g2' })
+      .mockResolvedValue({ ...replacement, writable: false })
+    readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect.soft(shown.at(-1)).toMatchObject({ text: 'Ersatz', readOnly: true })
+    await rename()
+    await disk.createExclusive(root, other, bytes('Ersatz').data)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
+  }
+)
 
 it('verwirft zwei überholte Lesungen und wartet bis zum nächsten Blick', async () => {
   const { shown, stat, readBytes } = await watch()
@@ -272,4 +275,68 @@ it('verwirft zwei überholte Lesungen und wartet bis zum nächsten Blick', async
   expect(readBytes).toHaveBeenCalledTimes(4)
   await vi.advanceTimersByTimeAsync(2_000)
   expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Aktuell', readOnly: true })])
+})
+
+it.each(['andere Datei', 'weiterer harter Verweis', 'einziger Treffer'])(
+  'unterscheidet beim Umbenennen auch nicht als Ziel zulässige Namen (%s)',
+  async (kind) => {
+    const { rename, stat, shown, disk } = await watch()
+    const neighbor = entryPath('Liste?.md')
+    await disk.createExclusive(root, neighbor, new TextEncoder().encode('Text'))
+    await rename()
+    if (kind === 'einziger Treffer') await disk.remove(root, target)
+    const real = stat.getMockImplementation()!
+    stat.mockImplementation(async (...args) => {
+      const current = await real(...args)
+      if (args[1] !== neighbor || 'reason' in current || kind === 'andere Datei') return current
+      return { ...current, identity: path }
+    })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(shown.slice(1)).toEqual([kind === 'andere Datei' ? moved : missing])
+  }
+)
+
+it('erkennt die Rückkehr nach zweimal bestätigtem Fehlen auch ohne neuen Stempel', async () => {
+  const { stat, readBytes, shown } = await watch()
+  const original = stat.getMockImplementation()!
+  stat.mockImplementation(async (...args) => {
+    const found = await original(...args)
+    return 'reason' in found ? found : { ...found, stamp: 'neu' }
+  })
+  readBytes.mockResolvedValueOnce({ reason: 'missing' }).mockResolvedValueOnce({ reason: 'missing' })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown.slice(1)).toEqual([missing])
+  expect(readBytes).toHaveBeenCalledTimes(3)
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Text' })])
+})
+
+it('übernimmt nach gesperrter Suche den bestätigten Text sofort', async () => {
+  const { stat, readBytes, list, shown } = await watch()
+  const original = stat.getMockImplementation()!
+  stat.mockImplementation(async (...args) => {
+    const found = await original(...args)
+    return 'reason' in found ? found : { ...found, stamp: 'neu' }
+  })
+  readBytes.mockResolvedValueOnce({ reason: 'missing' }).mockResolvedValueOnce({ reason: 'missing' })
+  list.mockResolvedValueOnce(failed)
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(shown.slice(1)).toEqual([missing])
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Text' })])
+  await vi.advanceTimersByTimeAsync(65_000)
+  expect(readBytes).toHaveBeenCalledTimes(4)
+  expect(list).toHaveBeenCalledTimes(2)
+})
+
+it('liest nicht fortwährend einen Ordner, der die alte Datei ersetzt', async () => {
+  const { disk, shown, readBytes } = await watch()
+  await disk.remove(root, path)
+  await disk.makeFolder(root, path)
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(shown.slice(1)).toEqual([missing])
+  const calls = readBytes.mock.calls.length
+  await vi.advanceTimersByTimeAsync(125_000)
+  expect(shown.slice(1)).toEqual([missing])
+  expect(readBytes).toHaveBeenCalledTimes(calls)
 })

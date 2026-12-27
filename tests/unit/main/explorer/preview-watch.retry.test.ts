@@ -116,3 +116,32 @@ it('liest noch einmal, wenn die Datei beim ersten Nachlesen kurz fehlt und der S
   expect(shown).toEqual([unreadable, expect.objectContaining({ text: 'alt' })])
   expect(readBytes).toHaveBeenCalledTimes(3)
 })
+
+it.each(['beim Öffnen', 'zweimal nach einer Sperre'])(
+  'prüft einen Widerspruch zwischen Dateistand und fehlendem Inhalt weiter (%s)',
+  async (when) => {
+    const { readBytes, shown, start } = preview()
+    const first = when === 'beim Öffnen'
+    if (!first) readBytes.mockResolvedValueOnce(failed).mockResolvedValueOnce(missing)
+    readBytes.mockResolvedValueOnce(missing)
+    start()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(shown).toEqual([
+      first ? { kind: 'unavailable', reason: 'missing' } : unreadable,
+      expect.objectContaining({ text: 'alt' })
+    ])
+    expect(readBytes).toHaveBeenCalledTimes(first ? 2 : 4)
+  }
+)
+
+it('fragt bei dauerhaft gegensätzlichen Antworten seltener nach und meldet das Fehlen nur einmal', async () => {
+  const { readBytes, shown, start } = preview()
+  readBytes.mockResolvedValue(missing)
+  start()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown).toEqual([{ kind: 'unavailable', reason: 'missing' }])
+  expect(readBytes.mock.calls.length).toBeLessThanOrEqual(8)
+  readBytes.mockReset()
+  await vi.advanceTimersByTimeAsync(62_000)
+  expect(shown.slice(1)).toEqual([expect.objectContaining({ text: 'alt' })])
+})

@@ -26,10 +26,11 @@ import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import type { EnvironmentFiles } from '../ports/environment-files'
+import type { EntryStat, EnvironmentFiles } from '../ports/environment-files'
 
 /** So oft sieht die App nach der Datei, solange sich etwas ändert. */
 const CHECK_MS = 500
+const RETRY_IDLE_MS = 60_000
 
 /**
  * Ändert sich, sobald sich ändert, was die Vorschau zeigt: der Stand der Datei
@@ -47,6 +48,7 @@ export async function stateOf(
 interface PreviewCheck {
   state: string
   stamp: number
+  kind?: EntryStat['kind']
   identity?: string
   writable?: boolean
   recovered?: PreviewRead
@@ -54,46 +56,50 @@ interface PreviewCheck {
 }
 
 const sameCheck = (a: PreviewCheck, b: PreviewCheck) =>
-  a.state === b.state && a.identity === b.identity && a.writable === b.writable
+  a.state === b.state && a.kind === b.kind && a.identity === b.identity && a.writable === b.writable
 const missing = (check: PreviewCheck) => check.identity === undefined && check.state === 'missing'
-const unreadable = (preview: PreviewRead) => preview.kind === 'unavailable' && preview.reason === 'unreadable'
+/** Ein vorhandener Dateistand und ein beim Lesen fehlender Pfad widersprechen sich auch nach mehreren Versuchen. */
+function needsRead(check: PreviewCheck, preview: PreviewRead): boolean {
+  return (
+    preview.kind === 'unavailable' &&
+    (preview.reason === 'unreadable' || (preview.reason === 'missing' && check.kind === 'file'))
+  )
+}
 
 /**
  * Auch ohne neuen Stempel kann eine Lesesperre enden. Beim normalen Nachsehen
  * nach 500 ms, dann nach 1 s, 2 s usw. erneut lesen, später einmal je Minute.
  * Bleibt der Fehler, ist das für den Zeitgeber keine Änderung.
  */
-function retryLater(check: PreviewCheck, probe: () => Promise<Pick<PreviewCheck, 'recovered' | 'search'> | undefined>) {
-  let delay = CHECK_MS
+function retryLater(
+  check: PreviewCheck,
+  probe: () => Promise<Pick<PreviewCheck, 'recovered' | 'search'> | undefined>,
+  confirmed = false
+) {
+  let delay = confirmed ? RETRY_IDLE_MS : CHECK_MS
   let due = performance.now() + delay
   return async (next: PreviewCheck): Promise<PreviewCheck | undefined> => {
     if (!sameCheck(check, next)) return next
     if (performance.now() < due) return undefined
     const result = await probe()
     if (result) return { ...next, ...result }
-    delay = Math.min(delay * 2, 60_000)
+    delay = Math.min(delay * 2, RETRY_IDLE_MS)
     due = performance.now() + delay
     return undefined
   }
 }
 
-function retryRead(check: PreviewCheck, read: () => Promise<PreviewRead>) {
-  let confirmMissing = true
-  return retryLater(check, async () => {
-    const recovered = await read()
-    if (unreadable(recovered)) return undefined
-    // Der Stempel ist noch da, nur das Nachlesen findet nichts. Einmal bestätigen.
-    if (
-      confirmMissing &&
-      check.identity !== undefined &&
-      recovered.kind === 'unavailable' &&
-      recovered.reason === 'missing'
-    ) {
-      confirmMissing = false
-      return undefined
-    }
-    return { recovered }
-  })
+/** Vor der Suche nach dem neuen Namen wurde das Fehlen beim Lesen schon bestätigt.
+ * Dann genügt der Ruheabstand. Ein geänderter Stand gilt in beiden Fällen sofort. */
+function retryRead(check: PreviewCheck, read: () => Promise<PreviewRead>, confirmed: boolean) {
+  return retryLater(
+    check,
+    async () => {
+      const recovered = await read()
+      return needsRead(check, recovered) ? undefined : { recovered }
+    },
+    confirmed
+  )
 }
 
 /** Kennung und Fassung der zuletzt gelesenen Markdown-Datei. */
@@ -183,7 +189,7 @@ export function watchPreview(
         return found && { search: found }
       })
     } else {
-      retry = unreadable(preview) ? retryRead(check, read) : undefined
+      retry = needsRead(check, preview) ? retryRead(check, read, !!search) : undefined
       if (!result?.movedTo) previous = identity
     }
     const update = toShow(check, preview, markdown, result?.movedTo)
@@ -194,7 +200,7 @@ export function watchPreview(
     const found = await files.stat(environmentPath, entry)
     return 'reason' in found
       ? { state: found.reason, stamp }
-      : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
+      : { state: found.stamp, stamp, kind: found.kind, identity: renameIdentity(found), writable: found.writable }
   }
 
   // Auch bei neuem Stempel kann der Pfad während des Nachlesens den Besitzer wechseln.
@@ -202,11 +208,17 @@ export function watchPreview(
   // einem zweiten Wechsel warten wir auf den nächsten Blick.
   async function afterBlock(next: PreviewCheck | undefined) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      // Auch aus einem eben gesehenen Ordner kann vor dem Lesen eine Datei werden.
       if (!markdown || next?.identity === undefined) return next
       next.recovered ??= await read()
       if (next.recovered.kind !== 'text') return next
       const current = await checkFile(next.stamp)
-      if (sameCheck(next, current)) return next
+      if (sameCheck(next, current)) {
+        // Der alte Pfad hat wieder bestätigten Inhalt. Die Suche nach einem
+        // anderen Namen darf diesen neueren Stand nicht mehr überdecken.
+        delete next.search
+        return next
+      }
       next = current
     }
     return undefined

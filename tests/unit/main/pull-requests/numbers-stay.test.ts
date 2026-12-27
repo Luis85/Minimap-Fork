@@ -18,7 +18,10 @@ beforeEach(async () => {
 afterEach(() => rm(folder, { recursive: true, force: true }))
 
 const own = `eigen:\n${numbers('  ')}`
-const blocked = `blocked_by:\n  - ref: "#8"\n    reason: wartet\n${numbers('    ')}\n  - ref: "#9"\n    since: 0042\n`
+const blocked = `blocked_by:\n  - ref: "#8"\n    reason: wartet\n    fremd: {since: 0042}\n${numbers('    ')}\n  - ref: "#9"\n    since: 0042\n`
+
+// E335: Nur für die bekannte Zeitangabe im Blocker erwarten wir nun Text.
+const written = (text: string) => text.replace('    since: 0042', '    since: "0042"')
 
 async function open(paired: boolean) {
   const service = await setup(own, { platform: paired ? github : null }, folder)
@@ -48,7 +51,10 @@ it.each(steps)('steht jede Zahl danach Zeichen für Zeichen da wie vorher: %s', 
   expect(await change(action)).toHaveProperty('value')
   expect(await change({ kind: 'stage', id, stage: 'in-review' })).toHaveProperty('value')
   // Eine neue Kopplung schreibt ihre eigene Nummer dazu.
-  const before = [...numbersIn(text), ...(action.kind === 'publish' || action.kind === 'remote' ? ['number 42'] : [])]
+  const before = [
+    ...numbersIn(written(text)),
+    ...(action.kind === 'publish' || action.kind === 'remote' ? ['number 42'] : [])
+  ]
   expect(new Set(numbersIn((await now())!))).toEqual(new Set(before))
   expect(numbersIn((await now())!).filter((line) => line === ' 0042')).toHaveLength(
     numbersIn(text).filter((line) => line === ' 0042').length
@@ -69,7 +75,7 @@ it('behält beim Lösen einer Kopplung die Zahlen der bleibenden Felder', async 
   const action: PrAction = { kind: 'remote', id, request: { op: 'unpair', ...version } }
   expect(await change(action)).toHaveProperty('value')
   expect(await change({ kind: 'stage', id, stage: 'in-review' })).toHaveProperty('value')
-  expect(ownFields((await now())!)).toEqual(ownFields(text))
+  expect(ownFields((await now())!)).toEqual(ownFields(written(text)))
 })
 
 it('behält beim Nachtragen eines Azure-DevOps-Merges die Zahlenschreibweisen', async () => {

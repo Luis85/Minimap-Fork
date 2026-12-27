@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c0560d304ee3b5914ca15513ac195bcd4b0cfa8a4eababe566ec5bda29920fe3
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 869cfdc46b653637e04447f39a0aac442ab14b5889b261a61647ddf40b448e53
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12232,7 +12232,7 @@ function insertedBesideMirror(tail, mark) {
 	return insertedIn(raw.join("\n"), mark);
 }
 
-/** Die Textfelder eines PR-Kopfs vor der Umwandlung von YAML in JavaScript lesen (E307). */
+/** Die Textfelder eines PR-Kopfs vor der Umwandlung von YAML in JavaScript lesen (E307, E335). */
 const TEXT_FIELDS = [
 	"id",
 	"title",
@@ -12241,11 +12241,15 @@ const TEXT_FIELDS = [
 	"worktree",
 	"arbeitsstand",
 	"created_at",
+	"updated_at",
 	"owner",
 	"assignees[]",
 	"collaborators[]",
+	"claim.since",
 	"claim.pending_assignees[]",
 	"blocked_by[].ref",
+	"blocked_by[].reason",
+	"blocked_by[].since",
 	"github.assignees[]",
 	"github.labels[]",
 	"github.url",
@@ -12279,7 +12283,6 @@ const FIRST_FIELDS = [
 	"head_sha",
 	"head_repository",
 	"merged_at",
-	"updated_at",
 	"closed_at",
 	"synced_at",
 	"merged_by",
@@ -12300,22 +12303,22 @@ function valuesAt(root, path) {
 		});
 	}, [root]);
 }
-/** Nur eine unmarkierte Folge von Ziffern sagt hier genau denselben Text wie eine Zeichenkette. */
-function readDigits(node) {
+/** E307 und E335 erhalten bei impliziten Zahlen die genaue Schreibweise des Textfelds. */
+function readTextNumber(node) {
 	if (!(0, import_dist.isScalar)(node) || typeof node.value !== "number") return true;
-	if (node.tag || !/^[0-9]+$/.test(node.source ?? "")) return false;
+	if (node.tag || !node.source) return false;
 	node.value = node.source;
 	return true;
 }
 /**
-* Übernimmt den Quelltext in bekannten Textfeldern. Andere Zahlen bleiben für die Diagnose unverändert;
-* zurück kommt das erste Textfeld mit einer solchen Zahl. `only` dient den einzeln gelesenen Identitätsfeldern.
+* Übernimmt den Quelltext in bekannten Textfeldern. Explizit als Zahlen markierte Werte bleiben für die Diagnose unverändert.
+* Zurück kommt das erste Textfeld mit einer solchen Zahl. `only` dient den einzeln gelesenen Identitätsfeldern.
 */
 function readRecordTextFields({ contents }, only) {
 	const first = (0, import_dist.isMap)(contents) && contents.get("schema_version") === 1;
 	const fields = only ?? (first ? [...TEXT_FIELDS, ...FIRST_FIELDS] : TEXT_FIELDS);
 	let invalid;
-	for (const field of fields) for (const node of valuesAt(contents, field)) if (!readDigits(node)) invalid ??= field.replaceAll("[]", "");
+	for (const field of fields) for (const node of valuesAt(contents, field)) if (!readTextNumber(node)) invalid ??= field.replaceAll("[]", "");
 	return invalid;
 }
 /** Ob ein zusammengesetzter YAML-Schlüssel Zahlen enthält, die beim Umwandeln in einen Objektschlüssel verloren gingen. */

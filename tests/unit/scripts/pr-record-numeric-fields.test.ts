@@ -1,9 +1,10 @@
-/** Ziffern in Textfeldern über die echten PR-Skripte lesen und schreiben (E307). */
+/** Zahlenschreibweisen in Textfeldern über die echten PR-Skripte lesen und schreiben (E307, E335). */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { parseRecordFile } from '@scripts/lib/pr-record.mjs'
 import { parseRecord } from '@src/shared/pull-request-record'
 import { fieldText, textFields } from '../shared/numbered-head.testutil'
 
@@ -35,21 +36,28 @@ const run = (args: string[], input?: unknown) =>
 const put = (source = text, name = id) => writeFileSync(join(folder, `${name}.md`), source)
 const get = (name = id) => readFileSync(join(folder, `${name}.md`), 'utf8')
 
-it('findet beim Abgleich die eine Akte für 0042 und lässt die für 42 daneben stehen', () => {
-  const other = text.replaceAll(id, 'pr-anders').replace('branch: 0042', 'branch: 42')
+it.each([
+  ['0042', '42'],
+  ['1.10', '1.1'],
+  ['1234e5', '123400000']
+])('findet beim Abgleich die eine Akte für %s und lässt die für %s daneben stehen', (branch, similar) => {
+  const other = text.replaceAll(id, 'pr-anders').replace('branch: 0042', `branch: ${similar}`)
   put(other, 'pr-anders')
-  put()
-  expect(run(['--sync'], pull)).toMatchObject({ status: 0, stderr: '' })
+  put(text.replace('branch: 0042', `branch: ${branch}`))
+  expect(run(['--sync'], { ...pull, headRefName: branch })).toMatchObject({ status: 0, stderr: '' })
   expect(readdirSync(folder).sort()).toEqual(['pr-anders.md', `${id}.md`])
   expect(get('pr-anders')).toBe(other)
-  expect(parseRecord(get())?.item).toMatchObject({ branch: '0042', platform: { number: 7 } })
+  expect(parseRecord(get())?.item).toMatchObject({ branch, platform: { number: 7 } })
 })
 
-it.each(['0042', '12345678901234567890'])('schreibt %s in einem Textfeld als Text', (digits) => {
-  put(text.replace('title: Titel', `title: ${digits}`))
-  expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0 })
-  expect(parseRecord(get())?.item).toMatchObject({ title: digits, branch: '0042', stage: 'in-review' })
-})
+it.each(['0042', '12345678901234567890', '1.10', '1234e5', '0x2A', '+5', '1e-3', '.inf', '-0', '.NaN', '1e999'])(
+  'schreibt %s in einem Textfeld als Text',
+  (digits) => {
+    put(text.replace('title: Titel', `title: ${digits}`))
+    expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0 })
+    expect(parseRecord(get())?.item).toMatchObject({ title: digits, branch: '0042', stage: 'in-review' })
+  }
+)
 
 it('liest Zuweisungen und Blockerverweise aus Ziffern und benutzt sie bei Änderungen', () => {
   put(
@@ -67,18 +75,21 @@ it('liest Zuweisungen und Blockerverweise aus Ziffern und benutzt sie bei Änder
   expect(parseRecord(get())?.item.blockers).toEqual([])
 })
 
-it.each(['1.10', '1234e5', '0x2A', '+5', '1e-3', '.inf', '-0'])('nennt Feld und Datei bei title: %s', (value) => {
-  const source = text.replace('title: Titel', `title: ${value}`)
-  put(source)
-  const result = run(['--set', '--id', id, '--stage', 'in-review'])
-  expect(result).toMatchObject({ status: 1 })
-  expect(result.stderr).toContain(`${id}.md: Im Feld title steht eine Zahl`)
-  expect(result.stderr).not.toContain('TypeError')
-  expect(get()).toBe(source)
-})
+it.each(['!!float 1.10', '!!float 1234e5', '!!int 0x2A', '!!int +5', '!!float 1e-3', '!!float .inf', '!!int -0'])(
+  'nennt Feld und Datei bei title: %s',
+  (value) => {
+    const source = text.replace('title: Titel', `title: ${value}`)
+    put(source)
+    const result = run(['--set', '--id', id, '--stage', 'in-review'])
+    expect(result).toMatchObject({ status: 1 })
+    expect(result.stderr).toContain(`${id}.md: Im Feld title steht eine Zahl`)
+    expect(result.stderr).not.toContain('TypeError')
+    expect(get()).toBe(source)
+  }
+)
 
 it('sperrt bei einem Schaden nur den eindeutig lesbaren Ziffernbranch', () => {
-  const source = text.replace('title: Titel', 'title: 1.10')
+  const source = text.replace('title: Titel', 'title: !!float 1.10')
   put(source)
   const same = run(['--sync'], pull)
   expect(same.status).toBe(1)
@@ -120,24 +131,31 @@ const fields = text.replace(
   ].join('\n')
 )
 
-it.each(textFields('0042'))(
-  'liest reine Ziffern in %s, setzt die Stufe und schreibt einen echten Textwert',
+describe.each(['0042', '1.10', '1234e5'])('bekanntes Textfeld mit %s', (value) => {
+  it.each(textFields(value))(
+    'liest eine Zahl in %s, setzt die Stufe und schreibt einen echten Textwert',
+    (field, from, to) => {
+      const name = field === 'id' ? value : id
+      put(fields.replace(from, to), name)
+      for (const stage of ['in-review', 'design']) {
+        expect(run(['--set', '--id', name, '--stage', stage])).toMatchObject({ status: 0, stderr: '' })
+        expect(fieldText(get(name), field)).toBe(value)
+      }
+    }
+  )
+})
+
+it.each(textFields('!!float 1.10'))(
+  'lässt die Akte mit einer ausdrücklich gesetzten Gleitkommazahl in %s unverändert',
   (field, from, to) => {
-    const name = field === 'id' ? '0042' : id
-    put(fields.replace(from, to), name)
-    for (const stage of ['in-review', 'design']) expect(run(['--set', '--id', name, '--stage', stage]).status).toBe(0)
-    expect(fieldText(get(name), field)).toBe('0042')
+    const source = fields.replace(from, to)
+    put(source)
+    const result = run(['--set', '--id', id, '--stage', 'in-review'])
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain(`${id}.md: Im Feld ${field} steht eine Zahl`)
+    expect(get()).toBe(source)
   }
 )
-
-it.each(textFields('1.10'))('lässt die Akte mit einer Zahl in %s unverändert', (field, from, to) => {
-  const source = fields.replace(from, to)
-  put(source)
-  const result = run(['--set', '--id', id, '--stage', 'in-review'])
-  expect(result.status).toBe(1)
-  expect(result.stderr).toContain(`${id}.md: Im Feld ${field} steht eine Zahl`)
-  expect(get()).toBe(source)
-})
 
 it.each([
   ['0042', 'Neuer Titel'],
@@ -147,4 +165,35 @@ it.each([
   put(source)
   expect(run(['--sync'], pull).status).toBe(0)
   expect(get()).toMatch(new RegExp(`^# ${expected}$`, 'm'))
+})
+
+it('erkennt die ID 1.10 in der Markierung trotz eines anderen Branchs', () => {
+  const name = '1.10'
+  const other = text.replace(id, '1.1').replace('branch: 0042', 'branch: alt')
+  put(other, '1.1')
+  put(text.replace(id, name), name)
+  const source = { ...pull, headRefName: 'neu', body: 'Text\n\n<!-- minimap-pr: 1.10 -->' }
+  expect(run(['--sync'], source)).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(folder).sort()).toEqual(['1.1.md', '1.10.md'])
+  expect(get('1.1')).toBe(other)
+  expect(parseRecordFile(get(name))?.meta).toMatchObject({ id: name, github: { number: 7 } })
+})
+
+it('erkennt die ID 1.10 in der Markierung beim Heben der Fassung 1', () => {
+  put(
+    `---\nschema_version: 1\nnumber: 7\ntitle: Titel\nhead: x\nbase: main\nurl: ${pull.url}\nstate: open\ndraft: false\n---\n\n# Titel\n\n<!-- minimap-pr: 1.10 -->\n`,
+    '7-alt'
+  )
+  expect(run(['--migrate']).status).toBe(0)
+  expect(readdirSync(folder)).toEqual(['1.10.md'])
+  expect(parseRecordFile(get('1.10'))?.meta.id).toBe('1.10')
+})
+
+it.each(['1234e5', '12345678901234567890'])('liest zusätzliche Textfelder mit Grund %s ohne Rundung', (reason) => {
+  const line = `assignees: [kim]\nclaim: {status: claimed, since: 1.10}\nblocked_by: [{ref: "#7", reason: ${reason}, since: 1e-3}]`
+  put(text.replace('github: null', `${line}\nupdated_at: 0042\ngithub: null`))
+  const known = { claim: { since: '1.10' }, blocked_by: [{ reason, since: '1e-3' }] }
+  expect.soft(parseRecordFile(get())?.meta).toMatchObject({ ...known, updated_at: '0042' })
+  expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0, stderr: '' })
+  expect(parseRecordFile(get())?.meta).toMatchObject(known)
 })
