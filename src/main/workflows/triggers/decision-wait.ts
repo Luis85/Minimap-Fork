@@ -12,7 +12,9 @@
  * (`unknown`); der Abgleich hier liest dann die Entscheidung erneut, statt den Schritt zu wiederholen.
  *
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
- * läuft (`../runs/used-answers.ts`).
+ * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
+ * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`). Was ein Lauf davor genutzt hat, bleibt
+ * gültig, auch wenn zur Frage noch eigener Text oder eine neue Fassung kam (`keepsUsed`).
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -60,6 +62,9 @@ function interactionIdOf(wait: DecisionWait, run: WorkflowRun): string | undefin
   return asId(run.checkpoints.at(-1)?.state.values[names[0] ?? ''])
 }
 
+/** Nennt der Schritt seine Interaktion selbst, statt sie aus einem Wert des Laufs zu nehmen? */
+const isFixed = (wait: DecisionWait) => !templateReferences(wait.interactionId)?.length
+
 const asId = (value: unknown) => (typeof value === 'string' && DECISION_ID.test(value) ? value : undefined)
 
 /** Das Urteil für diesen Aufruf: Die verbrauchte Antwort, die seine Frage nennt, zählt nicht. */
@@ -90,21 +95,30 @@ async function askFor(
   if (verdict.kind !== 'released') return JSON.stringify(question)
   const { eventId, at } = verdict
   const all = journal()
-  const fixed = !templateReferences(wait.interactionId)?.length
-  const spent = fixed || 'reason' in all || usedElsewhere(run.runId, { interactionId, eventId }, all.runs, at)
+  const spent = isFixed(wait) || 'reason' in all || usedElsewhere(run.runId, { interactionId, eventId }, all.runs, at)
   return JSON.stringify({ ...question, ...(spent && { spent: eventId }) })
 }
+
+/** Der Prüfpunkt, der diesen Aufruf erteilte. */
+const issuingOf = (run: WorkflowRun, invocationId: number) =>
+  run.checkpoints.find((point) => point.issued.includes(invocationId))
+
+/** Die Frist nimmt einem Lauf nicht, was er schon genutzt hat (E332); eine Ablehnung durch den Menschen schon. */
+const keepsUsed = (verdict: DecisionVerdict, used: UsedAnswer | undefined) =>
+  used !== undefined && verdict.kind === 'refused' && verdict.cause === 'expired'
 
 /** Die Fortsetzung: nur mit Freigabe, die beim erneuten Lesen noch gilt. */
 async function resumed(
   port: WorkflowDecisions,
   environment: AbsolutePath,
   wait: DecisionWait,
-  asked: DecisionQuestion | undefined
+  asked: DecisionQuestion | undefined,
+  used: UsedAnswer | undefined
 ) {
   if (!asked) return false
-  // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
-  return (await verdictFor(port, environment, asked, wait)).kind === 'released'
+  // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur liegen.
+  const verdict = await verdictFor(port, environment, asked, wait)
+  return verdict.kind === 'released' || keepsUsed(verdict, used)
 }
 
 /** `journal` liest die Läufe der Umgebung: Aus ihnen folgt, welche Antwort schon genutzt ist. */
@@ -116,8 +130,9 @@ export function decisionExecutor(decisions: DecisionSource, journal: Runs['list'
       const port = decisions()
       if (!wait || !port) return { value: { kind: 'reject' } }
       if (command.kind === 'resume') {
-        const released =
-          command.answer === RELEASED && (await resumed(port, environment, wait, readDecisionQuestion(questionId)))
+        const used = issuingOf(run, command.invocationId)?.usedAnswer
+        const asked = readDecisionQuestion(questionId)
+        const released = command.answer === RELEASED && (await resumed(port, environment, wait, asked, used))
         return { value: { kind: released ? 'complete' : 'reject' } }
       }
       const interactionId = interactionIdOf(wait, run)
@@ -151,10 +166,7 @@ type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
 function gateOf(run: WorkflowRun, pending: Pending) {
   const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
   const waiting = pending.status === 'waiting'
-  const issuing =
-    pending.status === 'unknown'
-      ? run.checkpoints.find((point) => point.issued.includes(pending.invocationId))
-      : undefined
+  const issuing = pending.status === 'unknown' ? issuingOf(run, pending.invocationId) : undefined
   const asked = readDecisionQuestion(waiting ? pending.questionId : issuing?.questionId)
   if (!wait || !asked) return undefined
   const invocationId = waiting ? pending.invocationId : issuing?.invocationId
@@ -166,15 +178,18 @@ type Gate = NonNullable<ReturnType<typeof gateOf>>
 
 type Released = Extract<DecisionVerdict, { kind: 'released' }>
 
-/** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. */
-function stepFor(pending: Pending, released: boolean) {
+type RefusalCause = Extract<DecisionVerdict, { kind: 'refused' }>['cause']
+
+/** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. `cause`: warum sie ablehnt. */
+function stepFor(pending: Pending, cause?: RefusalCause) {
   const { runId, revision, invocationId, questionId } = pending
   const address = { runId, revision, invocationId }
-  if (questionId && !released)
-    return { ...address, kind: 'answer', questionId, answer: REFUSED, refused: true } as const
+  const expired = cause === 'expired' || undefined
+  if (questionId && cause)
+    return { ...address, kind: 'answer', questionId, answer: REFUSED, refused: true, expired } as const
   return questionId
     ? ({ ...address, kind: 'answer', questionId, answer: RELEASED } as const)
-    : ({ ...address, kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
+    : ({ ...address, kind: 'reconcile', outcome: cause ? 'failed' : 'completed' } as const)
 }
 
 /**
@@ -199,13 +214,43 @@ function release(
       return pending.questionId ? runs.askAgain(run.runId, sequence, pending.invocationId, question) : undefined
     }
   }
-  return runs.apply({ ...stepFor(pending, true), usedAnswer }, sequence)
+  return runs.apply({ ...stepFor(pending), usedAnswer }, sequence)
+}
+
+/**
+ * Die Frist ist um, und für den Schritt zählt die letzte Antwort nicht: Er ist abgelehnt (E332). Nur wenn das sicher ist:
+ * Ohne lesbares Journal, oder wenn unbekannt ist, ob ein älteres Journal gerade diese Antwort nutzte, wartet er weiter. Hat
+ * sie doch kein anderer Lauf genutzt, kam sie vor der Frist und gibt noch frei; dafür fragt der Schritt ohne sie neu.
+ */
+function overdue(
+  run: WorkflowRun,
+  pending: Pending,
+  { wait, asked: { interactionId } }: Gate,
+  { eventId, at }: Released,
+  runs: Runs
+): Change | undefined {
+  const sequence = run.checkpoints.length
+  const refuse = () => runs.apply(stepFor(pending, 'expired'), sequence)
+  // Bei fester ID galt sie schon, als der Schritt fragte; ungewiss ist nur noch, ob die Ablehnung ankam.
+  if (isFixed(wait) || !pending.questionId) return refuse()
+  const all = runs.list()
+  if ('reason' in all) return undefined
+  const used = (since: number) => usedElsewhere(run.runId, { interactionId, eventId }, all.runs, since)
+  if (!used(at ?? 0)) {
+    const question = JSON.stringify({ decision: true, interactionId })
+    return runs.askAgain(run.runId, sequence, pending.invocationId, question)
+  }
+  // Mit `Infinity` zählt nur, wer die Antwort beim Namen nennt.
+  return at !== undefined || used(Infinity) ? refuse() : undefined
 }
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
   if (verdict.kind === 'open') return undefined
-  if (verdict.kind === 'released') return release(run, pending, gate, verdict, runs)
-  return runs.apply(stepFor(pending, false), run.checkpoints.length)
+  if (keepsUsed(verdict, gate.used))
+    return runs.apply({ ...stepFor(pending), usedAnswer: gate.used }, run.checkpoints.length)
+  if (verdict.kind === 'refused') return runs.apply(stepFor(pending, verdict.cause), run.checkpoints.length)
+  if (verdict.eventId !== gate.asked.spent) return release(run, pending, gate, verdict, runs)
+  return verdict.expired && overdue(run, pending, gate, verdict, runs)
 }
 
 /** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
@@ -223,7 +268,7 @@ export async function resumeDecisions(
   for (const pending of last.state.pending) {
     const gate = gateOf(run, pending)
     if (!gate) continue
-    const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
+    const verdict = await port.verdict(environment, gate.asked.interactionId, releaseOf(gate.wait))
     if (!owns()) return
     const change = decide(run, pending, gate, verdict, runs)
     if (!change) continue

@@ -49,15 +49,19 @@ function repeated(known: InteractionEvent, supersedes: string): { submission: Co
   return { submission: { eventId, version, kind, payload, supersedes: known.supersedes } }
 }
 
-/** Die Übermittlung für `submitResponse`; `conflict`, wenn kein Lauf mehr auf eine neue Antwort nach dieser wartet. */
+/**
+ * Die Übermittlung für `submitResponse`; `expired` nach der Frist der Frage (E332), `conflict`, wenn kein Lauf mehr auf eine
+ * neue Antwort nach dieser wartet.
+ */
 export function releaseAgainSubmission(
   interaction: Interaction,
   { version, eventId, supersedes }: ReleaseAgain,
   awaited: readonly AwaitedAnswer[],
   now: number
-): { submission: Correction } | Refusal<'conflict'> {
+): { submission: Correction } | Refusal<'conflict' | 'expired'> {
   const known = interaction.events.find((event) => event.eventId === eventId)
   if (known) return repeated(known, supersedes)
+  if (finalReason(interaction, now)?.reason === 'expired') return refuse('expired')
   const result = answerToRepeat(interaction, awaited, now)
   const answer = result && answerOf(result)
   if (!answer || result.eventId !== supersedes) return refuse('conflict', '/supersedes')

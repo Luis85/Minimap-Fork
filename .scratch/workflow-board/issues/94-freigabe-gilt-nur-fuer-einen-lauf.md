@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 317, 319, 322
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 317, 319, 322, 332
 
 Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung erneut ermittelt (`ownDecision` in `src/main/workflows/triggers/decision-wait.ts`): nach dem Abzweigen vor der Freigabe mit `failed` und `retry`, nach `restart` mit dem ermittelnden Schritt, und bei einem neuen `start` mit der alten Kennung als Startwert.
 
@@ -20,17 +20,22 @@ Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung er
 - [x] Derselbe Lauf behält seine Entscheidung, auch nach einem Neustart der App.
   - Prüfung: critical · Test mit Neustart nach der Antwort und vor dem Schritt dahinter · manual
   - Beleg: test · tests/unit/main/workflows/triggers/decision-once.test.ts: Neustart nach der Antwort und vor dem Schritt dahinter, während ein zweiter Lauf wartet · 38b7f127da
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: genutzte Antwort bleibt nach der Frist gültig, auch nach einem Neustart (E332) · b011f990b3
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: ebenso, wenn vor der Frist noch eigener Text oder eine neue Fassung kam, mit Absturz und ohne · 1f389f276
 - [x] Der wartende Lauf hängt nicht fest: Eine neue oder korrigierte Antwort gibt ihn frei, und seine Anzeige sagt, worauf er wartet.
   - Prüfung: standard · Test am Monitor; Sichtprüfung in der laufenden App · manual
   - Beleg: test · tests/unit/main/app/workflow-release-again.test.ts: von der Route des Fensters bis zum freigegebenen Lauf, echtes Buch der Fragen; tests/unit/main/workflows/triggers/decision-once.test.ts am Monitor · 5f3bd28813
   - Beleg: screenshot · ![Der Lauf sagt, worauf er wartet](assets/94-lauf-wartet.png) · 5f3bd28813
   - Beleg: screenshot · ![Noch einmal freigeben an der beantworteten Frage](assets/94-noch-einmal-freigeben.png) · 5f3bd28813
+  - Beleg: test · nach der Frist abgelehnt statt wartend, mit Grund (E332): tests/unit/main/workflows/triggers/decision-deadline.test.ts, tests/unit/main/app/workflow-release-again.test.ts, tests/unit/renderer/src/components/workflows/monitor/RunMonitor.test.ts · b011f990b3
 - [x] Zwei Läufe, die gleichzeitig auf dieselbe Entscheidung warten, nutzen sie nicht beide.
   - Prüfung: critical · Test mit zwei wartenden Läufen und einer Antwort · manual
   - Beleg: test · tests/unit/main/workflows/triggers/decision-once.test.ts: zwei Läufe, zwei Monitore zugleich, eine Antwort; dazu die Ablage mit zwei Schreibern desselben Stands · 38b7f127da
+  - Beleg: test · tests/unit/main/workflows/triggers/decision-deadline.test.ts: zwei wartende Läufe, eine Antwort vor der Frist, einer nutzt sie, der andere ist abgelehnt · b011f990b3
 - [x] Ticket 91 und `docs/architecture.md` beschreiben die Regel so, wie sie gilt.
   - Prüfung: standard · Dokumente im Diff · manual
   - Beleg: commit · Kommentar in Ticket 91, `docs/architecture.md` (Workflow-Läufe steuern) und `docs/breaking-changes.md` · 38b7f127da
+  - Beleg: commit · E332 in `docs/architecture.md` und `docs/breaking-changes.md` · b011f990b3
 
 ## Comments
 
@@ -58,8 +63,23 @@ Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung er
   - Sichtprüfung mit `npm run live` unter Linux (`xvfb-run`, eigenes Profil): Laufjournal und Frage kamen aus dem Testaufbau, ohne echte Session. Der Lauf wartete, der Klick gab ihn frei, und er stand danach an seinem nächsten Schritt; im Speicher lag genau eine Korrektur.
   - **Grenzen:** Der Weg wiederholt nur dieselbe Antwort; wer den zweiten Lauf ablehnen will, stoppt ihn. Eine beantwortete Frage, deren Antworten alle zugestellt sind, fällt 30 Tage nach der letzten Änderung aus dem Speicher; ein Lauf, der dann noch wartet, lässt sich nur stoppen. Nicht geprüft: E2E, macOS und Windows, zwei echte Prozesse.
 - 2026-12-27, **Frage an den Nutzer:** Ist das Ablaufdatum einer beantworteten Frage vorbei, nimmt sie keine Antwort mehr an, auch keine Korrektur. „Noch einmal freigeben“ erscheint dann nicht, und ein zweiter Lauf wartet, bis ihn jemand stoppt. Soll es dabei bleiben? **Empfehlung:** ja, denn das Ablaufdatum sagt, bis wann eine Zustimmung gelten darf; der Schritt sollte dann aber wie bei einer unbeantworteten Frage abgelehnt werden, statt weiter zu warten. Gebaut ist nur der erste Teil.
+  - **Antwort des Nutzers (27.12., E332):** wie empfohlen. Ist die Frist abgelaufen, gilt ein Schritt, der noch auf eine neue Antwort wartet, als abgelehnt; was ein Lauf vor der Frist genutzt hat, bleibt gültig. Gebaut, siehe den letzten Eintrag.
 - 2026-12-27 (Nachprüfung zu `6cca7a47a9`, behoben): Endete ein wartender Lauf, während seine Umgebung zu war, blieb „Noch einmal freigeben“ an der Frage stehen, und ein Klick speicherte eine Korrektur, die ein späterer Lauf nutzen konnte.
   - Was gemeldet ist, merkt sich jetzt der Zusammenbau je Umgebung (`awaiting` in `src/main/workflow/runs/index.ts`), nicht mehr der einzelne Laufmonitor. Der Monitor, der den Lauf in der geschlossenen Umgebung stoppt, nimmt die Meldung sofort zurück. Wartete nie einer, startet die Erweiterung weiterhin nicht.
   - Nachbarstelle: Ist die Erweiterung aus, wenn der letzte wartende Lauf endet, gilt das nicht mehr als gemeldet; die nächste Meldung holt es nach. Die übrigen Merker je Monitor (Ansprüche, Tickets, Signale, Fastlane) speisen keinen Stand, der ihn überlebt.
   - `src/main/interaction-frame/awaited-answers.ts` verletzte seit `5f3bd28813` die Schichtgrenze zu `page`. Die Zustandsquelle kommt jetzt vom Zusammenbau; die Regel ist unverändert.
   - Tests: `workflow-release-again.test.ts` (schließen, stoppen, öffnen, dann `conflict`; und Schließen und Öffnen mit weiter wartendem Lauf), `awaited-answers.test.ts` (zweiter Monitor, abgeschaltete Erweiterung). Der Fall aus der Nachprüfung und der mit der abgeschalteten Erweiterung scheitern ohne die Behebung.
+- 2026-12-27 (E332 gebaut):
+  - Nach der Frist geht der wartende Schritt denselben Weg wie bei einer nie beantworteten Frage: Prüfpunkt `answer` mit `refused`, dann `reject`; er führt nichts aus und nutzt keine Antwort. Neu trägt der Prüfpunkt `expired`, in beiden Fällen, und der Laufmonitor, sein Verlauf und der Bericht sagen „Die Frist der Frage ist abgelaufen. Der Schritt gilt als abgelehnt.“ (de und en).
+  - Eine Antwort oder Korrektur von vor der Frist gibt noch frei, auch wenn der Monitor sie erst danach liest: Nach der Frist nimmt die Frage nichts mehr an, was dort steht, kam also davor.
+  - Er wartet weiter statt abzulehnen, solange die Frage oder das Laufjournal nicht zu lesen ist, und solange unbekannt ist, ob ein älteres Journal gerade diese Antwort nutzte (Zeit der Antwort unbekannt). Wird die Zeit bekannt und nutzte sie niemand, gibt die Antwort noch frei.
+  - Nachbarstellen: Auch nach einer Korrektur mit eigenem Text oder bei einer anderen Fassung (`wait.version`) wartete der Schritt nach der Frist ohne Ende; er ist jetzt abgelehnt. Stürzte die App direkt nach der Ablehnung ab, endet der Schritt als gescheitert statt ungewiss.
+  - „Noch einmal freigeben“ verschwindet mit der Frist; ein später Klick speichert nichts und sagt „Nicht gesendet · Abgelaufen“ (`expired`, vorher `conflict`, „Veraltet“). Die Erwartung im vorhandenen Test ist entsprechend geändert.
+  - Tests: `decision-deadline.test.ts` (Ablauf im Warten, Neustart, Antwort kurz vor der Frist, genutzte Antwort nach Neustart, unlesbarer Speicher, zwei wartende Läufe), `workflow-release-again.test.ts` (vom Fenster aus, auch mit geschlossener Umgebung), `RunMonitor.test.ts` (Grund, de und en), `decision-release.test.ts`, `workflow-decisions.test.ts`.
+  - **Grenzen:** Die Frist wirkt mit dem nächsten Takt der offenen Umgebung; ein pausierter Lauf bleibt pausiert und lehnt nach dem Fortsetzen ab. Fehlt die Frage im Speicher ganz, wartet der Schritt weiter wie bisher. Blockierende Fragen eines Autopilot-Ticketlaufs (`autopilot-decisions.ts`) sind nicht geändert: Wartet dort ein Lauf nach verbrauchter Antwort auf eine neue, lehnt die Frist ihn nicht ab; E332 spricht nur von Schritten eines Workflows.
+  - Nicht geprüft: Sichtprüfung in der laufenden App, E2E, macOS und Windows, zwei echte Prozesse.
+- 2026-12-27 (Nachprüfung zu `4c63fd847`, behoben): Eine Antwort, die der Lauf vor der Frist schon genutzt hatte, konnte nach der Frist trotzdem scheitern, wenn die App vor der Fortsetzung abstürzte und zur Frage noch eigener Text oder eine neue Fassung kam. Der Lauf endete als gescheitert, die Antwort blieb verbraucht.
+  - Nennt das Journal die genutzte Antwort, nimmt die Frist sie dem Lauf nicht mehr (`keepsUsed` in `decision-wait.ts`): Der Abgleich endet als erledigt, mit derselben `usedAnswer`.
+  - Nachbarstelle: Dasselbe galt ohne Absturz, wenn Text oder Fassung und die Frist zwischen die genutzte Antwort und ihre Fortsetzung fielen; der Schritt war dann abgelehnt.
+  - Tests: `decision-deadline.test.ts`, je mit eigenem Text, neuer unbeantworteter Fassung und neuer beantworteter Fassung bei `wait.version`, mit Absturz und ohne; alle sechs scheitern ohne die Behebung. Eine Korrektur auf „Nicht freigeben“ lehnt weiter ab.
+  - **Grenzen:** Vor der Frist gilt unverändert: Kommt nach dem Absturz eigener Text oder eine neue Fassung, bleibt der Schritt ungeklärt, bis die Frist abläuft oder eine neue Antwort kommt. Nennt ein älteres Journal die genutzte Antwort nicht, endet der ungeklärte Schritt in diesem Fall nach der Frist als gescheitert, denn dort ist nicht zu erkennen, ob er freigegeben oder abgelehnt war.

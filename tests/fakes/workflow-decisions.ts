@@ -4,8 +4,9 @@
  * Funktionen wie im Controller (`submitResponse`, `expireIfDue`, `closeInteraction`, `handOver`), das Urteil aus
  * dem echten Adapter `createWorkflowDecisions`.
  *
- * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`, `expire()` (die Uhr springt
- * auf das Ablaufdatum), `calls` zählt die Abfragen.
+ * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`,
+ * `revise()` (neue Fassung, wieder offen), `expire()` (die Uhr springt
+ * auf das Ablaufdatum), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
@@ -18,6 +19,7 @@ import {
   expireIfDue,
   openInteraction,
   readCreateRequest,
+  reviseInteraction,
   type Interaction
 } from '@src/shared/interactions/interaction'
 import type { AwaitedAnswer } from '@src/shared/interactions/release-again'
@@ -27,6 +29,8 @@ import { sid } from './session-id'
 export interface FakeDecisions {
   port: WorkflowDecisions
   calls: number
+  /** Ob der Speicher der Fragen und der Zeiten gerade zu lesen ist. */
+  readable: boolean
   /** Worauf Läufe zuletzt warteten, wie sie es dem Port meldeten. */
   awaited(): readonly AwaitedAnswer[]
   answer(optionId: string): void
@@ -35,6 +39,7 @@ export interface FakeDecisions {
   decline(): void
   close(): void
   handOver(): void
+  revise(): void
   expire(): void
   current(): Interaction
 }
@@ -80,6 +85,7 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
     },
     awaited: () => awaited.of(environmentId),
     calls: 0,
+    readable: true,
     answer: (optionId) => submit('answer', { optionId }),
     correct(optionId) {
       const last = interaction.events.findLast((event) =>
@@ -100,6 +106,12 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
       if ('reason' in handed) throw new Error('Übergabe abgewiesen: ' + handed.reason)
       interaction = handed
     },
+    revise() {
+      const { version: baseVersion, content } = interaction
+      const revised = reviseInteraction(interaction, { baseVersion, content }, clock)
+      if ('reason' in revised) throw new Error('Neue Fassung abgewiesen: ' + revised.reason)
+      interaction = revised
+    },
     expire() {
       clock = T0 + 60_000
       interaction = expireIfDue(interaction, clock, eventId())?.interaction ?? interaction
@@ -107,7 +119,7 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
     current: () => interaction
   }
   const decisions = createWorkflowDecisions({
-    interactionsOf: () => [interaction],
+    interactionsOf: () => (fake.readable ? [interaction] : []),
     answeredAt: (_interaction, eventId) => times.get(eventId),
     awaited,
     now: () => clock

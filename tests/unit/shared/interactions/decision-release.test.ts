@@ -71,6 +71,19 @@ describe('Freigabe einer Entscheidung', () => {
     })
   })
 
+  it('lehnt nach der Frist ab, wenn die beantwortete Frage nicht freigibt: Es kommt keine Antwort mehr (E332)', () => {
+    const due = opened({ ...choiceArgs, expiresAt: new Date(T0 + 1000).toISOString() })
+    const answered = answer('pilot', due)
+    const own = { eventId: 'e2', version: 1, kind: 'correction', supersedes: 'e1', payload: { text: 'Später' } }
+    const custom = submit(own, answered)
+    expect(decisionVerdict(custom, release, T0 + 999)).toEqual({ kind: 'open', cause: 'custom_answer' })
+    expect(decisionVerdict(custom, release, T0 + 1000)).toEqual({ kind: 'refused', cause: 'expired' })
+    const other = { ...release, version: 2 }
+    expect(decisionVerdict(answered, other, T0 + 999)).toEqual({ kind: 'open', cause: 'other_version' })
+    expect(decisionVerdict(answered, other, T0 + 1000)).toEqual({ kind: 'refused', cause: 'expired' })
+    expect(decisionVerdict(undefined, release, T0 + 1000)).toEqual({ kind: 'open', cause: 'missing' })
+  })
+
   it('zählt eine Antwort auf eine frühere Fassung nicht', () => {
     const content = { ...choiceArgs.content, question: 'Wer testet jetzt zuerst?' }
     const revised = ok(reviseInteraction(answer('pilot'), { baseVersion: 1, content }, T0))

@@ -6,7 +6,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { decisionVerdict } from '../../shared/interactions/decision-release'
-import type { Interaction } from '../../shared/interactions/interaction'
+import { isDue, type Interaction } from '../../shared/interactions/interaction'
 import type { AwaitedAnswers } from './awaited-answers'
 import type { WorkflowDecisions } from '../ports/workflow-decisions'
 
@@ -27,9 +27,11 @@ export function createWorkflowDecisions(parts: DecisionParts): WorkflowDecisions
       const found = parts
         .interactionsOf(environment)
         .find((item) => item.id === interactionId && item.owner.environmentId === environment)
-      const verdict = decisionVerdict(found, release, now())
-      const at = found && verdict.kind === 'released' ? parts.answeredAt?.(found, verdict.eventId) : undefined
-      return at === undefined ? verdict : { ...verdict, at }
+      const time = now()
+      const verdict = decisionVerdict(found, release, time)
+      if (!found || verdict.kind !== 'released') return verdict
+      const at = parts.answeredAt?.(found, verdict.eventId)
+      return { ...verdict, ...(at !== undefined && { at }), ...(isDue(found, time) && { expired: true }) }
     },
     awaited: (environment, answers) => parts.awaited.report(environment, answers)
   }

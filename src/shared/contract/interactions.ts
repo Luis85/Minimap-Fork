@@ -412,7 +412,7 @@ export const interactions = {
   }),
   /**
    * „Noch einmal freigeben“ (workflow-board/94): dieselbe Antwort als Korrektur der gezeigten (`supersedes`), nur solange ein
-   * Workflow-Lauf auf eine neue wartet, sonst `conflict`. Ohne `clients`: nur ein Fenster, nie eine Erweiterung, ein Client
+   * Workflow-Lauf auf eine neue wartet, sonst `conflict`; nach der Frist der Frage `expired`. Ohne `clients`: nur ein Fenster, nie eine Erweiterung, ein Client
    * oder ein Agent.
    */
   releaseAgain: request('interactions.release-again', {
