@@ -24,3 +24,9 @@ Heute: `SESSION_AGENT_ID` in `src/shared/agent-api/caller-tokens.ts`; `minimapAg
   - Prüfung: standard · Bestehende Tests der Tokens je Session laufen · manual
 
 ## Comments
+
+### 27.12.2026 · Getrennte Zugriffe im selben Ordner
+
+- `dc5d4673b2` verwendet die bereits vorhandenen Wege über `tokenOfAgent` und `minimapAgentCaller`. Beide und die Auswahl der Voraberteilungen weisen die für gewöhnliche Sessions reservierte Profilkennung `minimap` ab. Beim Einlesen wird keine Projektdatei umbenannt.
+- Der mitgelieferte Agent heißt in der Verwaltung „Minimap“. Sein Token und sein Mini-Brain tragen `assistant`. Die Erteilungsanzeige nennt wie bisher die Kennung, denn ein gleichnamiges Projektprofil kann die Adresse belegen.
+- Linux, 58 Tests in `app/minimap-agents-parts.test.ts`, `app/access-parts.test.ts`, `agent-api/callers.test.ts` und `agent-api/callers-session-tokens.test.ts` bestanden. Im selben Ordner darf bei einer Erteilung nur für `minimap` allein der gewöhnliche Chat `view.capture` ausführen. Nach einer Erteilung für `assistant` bleibt `reviewer` ausgeschlossen. Auch das Ende des Tokens nach dem Gedanken ist geprüft. Aktivierung und Umstellung der Voraberteilungen folgen in /77.
