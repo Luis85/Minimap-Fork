@@ -77,13 +77,13 @@ export function createSessionRegister(
   }
   const interrupted = new Map<SessionId, number>()
   const savedRows = Object.values(asObject(data?.['byEnvironment'])).flatMap(readSessionRecords)
-  if (writable)
-    for (const row of savedRows) {
-      if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) continue
-      stored.add(row.id)
-      if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
-      index(afterRestart(file.decorate?.(row) ?? row))
-    }
+  function restore(row: SessionRecord) {
+    if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) return
+    stored.add(row.id)
+    if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
+    index(afterRestart(file.decorate?.(row) ?? row))
+  }
+  if (writable) savedRows.forEach(restore)
 
   function evict(row: SessionRecord) {
     fenceFloor = Math.max(fenceFloor, row.fence)
