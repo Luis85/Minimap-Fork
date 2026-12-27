@@ -20,7 +20,7 @@ export function sessionClient(
     const result = v.safeParse(schema, answer.value)
     if (result.success) return result.output
   }
-  function watch(id: string, changed: () => void, ended?: () => void) {
+  function watch(id: string, changed: () => void, ended?: () => void): import('../ports/disposable').Disposable {
     const source = kind(id)
     if (source === 'screen')
       return terminalClient(gate, id, chat.current).watch(changed, ended, () => watch('', changed, ended))
