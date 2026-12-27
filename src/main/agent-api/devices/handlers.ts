@@ -1,7 +1,7 @@
 /**
  * Gekoppelte Geräte verwalten (agenten-zugriff/59): `devices.set-rights`, `devices.revoke` und `devices.revoke-all`, dazu
  * `devices.accept-certificate` für das Zertifikat ihres Servers (agenten-zugriff/63).
- * `devices.activity` liest die letzten Zeitpunkte (agenten-zugriff/62). Nur der Mensch am Fenster erreicht sie.
+ * `devices.activity` liest die letzten Handlungen (agenten-zugriff/62). Nur der Mensch am Fenster erreicht sie.
  * Sie gelten dem Profil. Ein Gerät ist an keinen Ordner gebunden (E148).
  */
 import type { DeviceJournal } from '../../ports/device-journal'
@@ -17,7 +17,7 @@ import type { Devices } from '../paired-devices'
 import type { RemoteCertificate } from '../remote-certificate'
 
 export interface DeviceHandlerParts {
-  /** Nur die Zeitpunkte aus dem Geräteprotokoll des Profils. */
+  /** Aktivität aus dem Geräteprotokoll des Profils. */
   deviceJournal?: Pick<DeviceJournal, 'read'> | undefined
   /** Das Register der Geräte; ohne Journal der Erteilungen gibt es keines, und kein Gerät ist gekoppelt. */
   devices?: Pick<Devices, 'setRights' | 'revoke' | 'revokeAll'> | undefined
@@ -63,7 +63,6 @@ export function deviceHandlers({ devices, remoteCertificate, deviceJournal }: De
     async run({ input: { id } }) {
       if (!deviceJournal) return { reason: 'not-loaded' }
       const value = await deviceJournal.read(id)
-      if (value.unavailable) return { reason: 'write-failed' }
       return { ok: true, value }
     }
   }

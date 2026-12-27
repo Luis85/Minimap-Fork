@@ -8,7 +8,7 @@
  */
 import * as v from 'valibot'
 import { defineOperation } from '../define-operation'
-import { deviceIdSchema } from '../devices'
+import { DEVICE_HISTORY_LIMIT, deviceAction, deviceIdSchema } from '../devices'
 import { fingerprintSchema } from '../remote-certificate'
 
 /** Vorgaben für die schreibenden Operationen. */
@@ -83,10 +83,15 @@ export const devicesActivity = defineOperation({
   access: 'see',
   effect: 'read',
   input: v.strictObject({ id: deviceIdSchema }),
-  output: v.strictObject({ seen: v.optional(timestamp), acted: v.optional(timestamp) }),
-  reasons: { 'not-loaded': 'other', 'write-failed': 'other' },
+  output: v.strictObject({
+    seen: v.optional(timestamp),
+    acted: v.optional(timestamp),
+    unavailable: v.optional(v.boolean()),
+    actions: v.optional(v.pipe(v.array(deviceAction), v.maxLength(DEVICE_HISTORY_LIMIT)))
+  }),
+  reasons: { 'not-loaded': 'other' },
   description:
     `${FOR_THE_HUMAN}shows when this device last connected ("seen") and last acted successfully ("acted"), ` +
     'in milliseconds since the Unix epoch. Missing times have not been recorded. not-loaded: no device journal. ' +
-    'write-failed: the device journal could not be saved.'
+    'actions lists recent actions, newest first. unavailable indicates recording failed.'
 })
