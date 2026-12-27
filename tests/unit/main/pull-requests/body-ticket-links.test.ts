@@ -1,0 +1,94 @@
+/** E306: Beim Bearbeiten der Auswahl bleiben mehrzeilige Ticketverweise und ihre Prüfvermerke lesbar. */
+import { expect, it } from 'vitest'
+import { parseRecordFile } from '@scripts/lib/pr-record.mjs'
+import { id, setup, ticket } from './unsavable.testutil'
+
+const list = 'Vorwort\n\n## Tickets\n\n'
+const local = '## Kommentare\n\nIntern'
+const other = '.scratch/a/issues/02-neu.md'
+const next = '.scratch/a/issues/03-neu.md'
+const row = (path: string) => '- `' + path + '`'
+const inline = '[CSV](\n  ' + ticket + '\n) · Prüfung'
+const reference = '[CSV][csv] · Prüfung\n\n[csv]:\n  ' + ticket
+const note = '\n  - Abbruch offen'
+
+async function select(section: string, before: string[], tickets: string[], expected: string) {
+  const service = await setup('eigen: x')
+  await service.write(service.text.replace('Export\n\n## Kommentare', list + section + '\n\n' + local))
+  expect((await service.shown()).item.tickets).toEqual(before)
+  expect(await service.change({ kind: 'stage', id, stage: 'design' })).toHaveProperty('value')
+  for (let i = 0; i < 2; i++) {
+    const { description } = (await service.shown()).item
+    const action = { kind: 'edit' as const, id, description, tickets, copyPackageTickets: [], title: 'CSV' }
+    expect(await service.change(action)).toHaveProperty('value')
+    expect((await service.shown()).item, section).toMatchObject({ description: list + expected, tickets })
+    const text = (await service.now())!
+    expect(parseRecordFile(text)?.description).toBe(list + expected)
+    expect(text).toContain(local)
+  }
+}
+
+it.each([
+  ['Direktlink', inline],
+  ['Definition', reference]
+])('erhält bei der Abwahl das mehrzeilige Ziel (%s)', async (_name, section) => {
+  await select(section, [ticket], [], section.replace(ticket, '<' + ticket + '>'))
+})
+
+it('hängt neue Tickets erst hinter der Klammer und dem Linktitel an', async () => {
+  for (const section of [
+    inline,
+    '[CSV](\n  ' + ticket + '\n  "Spalten (offen)"\n) · Prüfung',
+    '[CSV](' + ticket + '\n  "Spalten und\nZeilen") · Prüfung',
+    reference + '\n  "Spalten und Zeilen"',
+    '[csv]: ' + ticket + "\n  'Spalten'"
+  ]) {
+    await select(section, [ticket], [ticket, other], section + '\n' + row(other))
+  }
+})
+
+it('ordnet vollständige Listenpunkte samt mehrzeiligem Ziel und Vermerk um', async () => {
+  const annotated = '- ' + inline + note
+  const both = annotated + '\n' + row(other)
+  await select(both, [ticket, other], [other, ticket], row(other) + '\n' + annotated)
+  await select(both, [ticket, other], [ticket, next, other], annotated + '\n' + row(next) + '\n' + row(other))
+  await select(both, [ticket, other], [other], both.replace(ticket, '<' + ticket + '>'))
+})
+
+it('lässt mehrzeilige Beispiele unberührt und behält bei Abwahl die Verweise im Satz', async () => {
+  const examples = '\n\n~~~md\n' + inline + '\n~~~\n\n    [csv]:\n      ' + ticket
+  const sentence = inline + ' und [Eingabe](\n  ' + other + '\n) gehören zusammen.'
+  await select(sentence + examples, [ticket, other], [other], sentence.replace(ticket, '<' + ticket + '>') + examples)
+})
+
+it('erhält Verweise in Listen und Zitaten samt Linktitel', async () => {
+  for (const section of [
+    '[CSV][csv]\n\n- [csv]:\n  ' + ticket,
+    '[CSV][csv]\n\n> [csv]:\n> ' + ticket + '\n> "Titel"',
+    '> [CSV](\n> ' + ticket + '\n> "Titel"\n> )'
+  ]) {
+    await select(section, [ticket], [], section.replace(ticket, '<' + ticket + '>'))
+    await select(section, [ticket], [ticket, other], section + '\n' + row(other))
+  }
+})
+
+it('lässt vor einer Definition die nötige Leerzeile, wenn eine Ticketzeile davor kommt', async () => {
+  const section = '[csv]:\n  ' + ticket + '\n\n[CSV][csv]'
+  await select(section, [ticket], [other, ticket], row(other) + '\n\n' + section)
+})
+
+it('lässt umgebrochene und maskierte Namen an der zugehörigen Definition', async () => {
+  for (const section of [
+    '[CSV][csv Datei]\n\n[csv\n  Datei]:\n  ' + ticket,
+    '[csv\n Datei]: ' + ticket + '\n\n[CSV][csv Datei]',
+    '[csv\\]]:\n  ' + ticket + '\n\n[CSV][csv\\]]'
+  ]) {
+    await select(section, [ticket], [], section.replace(ticket, '<' + ticket + '>'))
+  }
+})
+
+it('erkennt den Listenanfang auch bei einem Umbruch in der Beschriftung', async () => {
+  const annotated = '- [CSV\n  Datei](\n  ' + ticket + '\n  )' + note
+  const both = annotated + '\n' + row(other)
+  await select(both, [ticket, other], [ticket, next, other], annotated + '\n' + row(next) + '\n' + row(other))
+})
