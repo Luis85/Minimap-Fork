@@ -21,7 +21,7 @@ export interface ProjectPlace {
 /**
  * Die Werte einer Ablage nach ihrem vollen Schlüssel, ungeprüft, oder warum sie nicht zu lesen sind.
  * `replaced`: Die Datei trat an die Stelle einer kaputten. Was darin fehlt, hat der Nutzer vielleicht anders gewählt.
- * `moved`: die Schritte des Umzugs, die in ihr stehen (`move`).
+ * `moved`: die Schritte des Umzugs, die in ihr stehen (`move`); bei einem Ordner die der Datei aller Ordner.
  */
 export type StoredSettings =
   | {

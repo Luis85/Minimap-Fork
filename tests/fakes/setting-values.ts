@@ -34,7 +34,14 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
   const places = new Map<string, StoredSettings>([['app', { values: app }]])
   let failure: StoredFailure | undefined
 
-  const read = (place: Place): StoredSettings => structuredClone(places.get(nameOf(place)) ?? { values: {} })
+  /** Die Schritte, die in der Ablage der Ordner stehen. */
+  let movedFolders: number[] = []
+
+  function read(place: Place): StoredSettings {
+    const stored = structuredClone(places.get(nameOf(place)) ?? { values: {} })
+    const isLocal = 'storage' in place && place.storage === 'local'
+    return 'reason' in stored || !isLocal || movedFolders.length === 0 ? stored : { ...stored, moved: movedFolders }
+  }
 
   function write(place: Place, key: string, value: unknown) {
     const before = read(place)
@@ -47,9 +54,6 @@ export function memorySettingValues(app: Readonly<Record<string, unknown>> = {})
     places.set(nameOf(place), { values, ...(replaced && { replaced }), ...moved })
     return undefined
   }
-
-  /** Die Schritte, die in der Ablage der Ordner stehen. */
-  let movedFolders: number[] = []
 
   function readFolders(): StoredFolders {
     const folders = [...places.keys()].flatMap((name) => {

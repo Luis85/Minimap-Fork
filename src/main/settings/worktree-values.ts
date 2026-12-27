@@ -84,6 +84,25 @@ export function withWorktrees<T extends Entries[string]>(
   return Object.fromEntries([...inherited, ...Object.entries(own).flatMap(([folder, value]) => applied(folder, value))])
 }
 
+/**
+ * Die Hauptordner der Worktrees in `own`, die weder dort noch in `unreadable` stehen. Zählt ein fehlender Eintrag als
+ * unlesbar, sind auch sie es: Vielleicht verboten sie etwas, das der Worktree erlaubt.
+ */
+export function mainsWithoutEntry(
+  own: Readonly<Record<string, unknown>>,
+  unreadable: readonly string[],
+  links: WorktreeLinks,
+  paths: PathPlatform
+): string[] {
+  const id = (folder: string) => folderKey(links.realPath(folder), paths)
+  const known = new Set([...Object.keys(own), ...unreadable].map(id))
+  const mains = Object.keys(own).flatMap((folder) => {
+    const link = links.linkOf(folder)
+    return link.kind === 'worktree' && !known.has(id(link.counterpart)) ? [link.counterpart] : []
+  })
+  return [...new Set(mains)]
+}
+
 /** Wie lange die Liste der Worktrees eines Ordners gilt: Das Tor fragt bei jedem Aufruf, neue entstehen selten. */
 const LIST_MS = 2_000
 

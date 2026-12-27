@@ -9,9 +9,11 @@
  * Nach dem Umzug verschwindet der Klartext aus `settings.json` und den Kopien davon; weicht er vom abgelegten Wert ab,
  * bleibt er liegen (`plaintext-left`).
  *
+ * Lässt sich die neue Ablage nicht lesen oder ersetzt sie eine kaputte, weiß niemand, ob der Schritt lief. Dann gilt sie
+ * streng, nie die alte Liste: Sie könnte Server nennen, die der Nutzer seither entfernt hat (E133).
+ *
  * Nach außen gehen nur Verweise, auch für Klartext an der alten Stelle: Dafür gibt es Verweise, die nur dieser Lauf kennt.
  */
-import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameJson } from '../../shared/interactions/canonical-json'
@@ -27,13 +29,14 @@ import {
 } from '../../shared/local-agent/mcp-servers'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import type { SettingReading } from '../../shared/setting-definitions/read'
-import type { SecretMoveResult, SecretRef } from '../../shared/setting-definitions/secret'
+import type { SecretFailure, SecretMoveResult, SecretRef } from '../../shared/setting-definitions/secret'
 import { asObject, isRecord } from '../../shared/util/as-object'
 import { createSerially } from '../../shared/util/serially'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 import { maySetRights, type ServersRefusal, type SettingCaller, type SettingsSource } from '../ports/settings-store'
 import { withoutSecrets, type CoreSettingsLayer } from './moves'
+import { createOldValues } from './old-server-values'
 import { ALL, FOLDERS, listAt, placeOf, plaintextsIn, withoutPlaintexts } from './plaintext-servers'
 import type { SecretBox } from './secret-move'
 
@@ -54,6 +57,8 @@ export interface ServerLists {
   readonly lists: ReadonlyMap<AbsolutePath | null, Stored>
   /** `all`: Kein Ordner lässt sich lesen. */
   readonly unreadable: readonly (AbsolutePath | null)[] | 'all'
+  /** Auch ein Ordner, der hier nirgends steht, zählt als unlesbar (`hasGaps`). */
+  readonly gaps: boolean
 }
 
 /** Eine Änderung aus dem Formular: die ganze Liste eines Orts. */
@@ -62,8 +67,17 @@ interface ServerListChange {
   readonly servers: readonly McpServerInput[]
 }
 
+/** Dieselbe Liste, fertig zum Schreiben: Jeder Wert ist ein Verweis. */
+interface ReadyList {
+  readonly folder: AbsolutePath | null
+  readonly list: Stored
+}
+
 interface Parts {
-  layer: Pick<CoreSettingsLayer, 'hasMoved' | 'move' | 'withhold' | 'isWithheld' | 'reading' | 'ownReadings' | 'setNow'>
+  layer: Pick<
+    CoreSettingsLayer,
+    'hasMoved' | 'stateOf' | 'move' | 'withhold' | 'hasGaps' | 'isBusy' | 'reading' | 'ownReadings' | 'setNow'
+  >
   source: SettingsSource
   secrets: SecretBox
   log: Pick<Logger, 'error'>
@@ -87,44 +101,38 @@ function storedList({ value, invalid }: SettingReading): Stored | undefined {
 const refsOf = ({ lists }: ServerLists): SecretRef[] =>
   [...lists.values()].flat().flatMap((one) => Object.values(envOf(one)))
 
-/** Klartext, der an der alten Stelle bleibt, solange er nicht umzieht, mit einem Verweis nur für diesen Lauf. */
-function createOldValues() {
-  const byPlace = new Map<string, SecretRef>()
-  const values = new Map<string, { value: string; place: string }>()
-  /** Womit ein solcher Verweis nach dem Umzug weitergeht: Ein offenes Formular schickt ihn vielleicht noch. */
-  const moved = new Map<string, SecretRef>()
-  return {
-    refTo(place: string, value: string): SecretRef {
-      const id = JSON.stringify([place, value])
-      const ref = byPlace.get(id) ?? { secret: randomUUID() }
-      byPlace.set(id, ref)
-      values.set(ref.secret, { value, place })
-      return ref
-    },
-    valueOf: ({ secret }: SecretRef) => values.get(secret)?.value,
-    follow: (ref: SecretRef) => moved.get(ref.secret) ?? ref,
-    settle(refs: Readonly<Record<string, SecretRef>>): void {
-      for (const [id, { place }] of values) {
-        const ref = refs[place]
-        if (ref) moved.set(id, ref)
-        if (ref) values.delete(id)
-      }
-    }
-  }
-}
+const nameOf = (change: number, index: number, variable: string) => JSON.stringify([change, index, variable])
+
+/** Die Werte der Variablen, zu denen `textOf` einen Text gibt, unter ihrem Namen (`nameOf`). */
+const valuesIn = (
+  changes: readonly ServerListChange[],
+  textOf: (value: string | SecretRef, folder: AbsolutePath | null) => string | undefined
+): Record<string, string> =>
+  Object.fromEntries(
+    changes.flatMap(({ folder, servers }, change) =>
+      servers.flatMap((one, index) =>
+        Object.entries(envOf<string | SecretRef>(one)).flatMap(([name, value]) => {
+          const text = textOf(value, folder ?? null)
+          return text === undefined ? [] : [[nameOf(change, index, name), text] as const]
+        })
+      )
+    )
+  )
 
 export function createServerLists({ layer, source, secrets, log, paths }: Parts) {
   const serially = createSerially()
   const old = createOldValues()
   const changes = createStateSource<[]>()
+  /** Verweise aus den Listen, die vielleicht keine mehr nennt (`tidy`). */
+  const spare = new Map<string, SecretRef>()
   let result: SecretMoveResult = { moved: true }
   const idOf = (folder: string) => folderKey(folder, paths)
   const at = (folder: string | null, server: string, variable: string) =>
     placeOf(folder === null ? null : idOf(folder), server, variable)
 
-  /** Der alte Inhalt, wenn die Listen von `target` noch dort liegen. */
+  /** Der alte Inhalt, wenn die Listen von `target` noch dort liegen; nur, wenn feststeht, dass sie nicht umzogen. */
   function pendingAt(target: Target): Content | undefined {
-    if (layer.hasMoved(STEPS[target], target)) return undefined
+    if (layer.stateOf(STEPS[target], target) !== 'open') return undefined
     const stored = source.stored()
     if ('reason' in stored || !stored.values) return undefined
     return stored.values[target === 'app' ? ALL : FOLDERS] === undefined ? undefined : stored.values
@@ -149,17 +157,28 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
         )
     }
     const isBroken = target === 'folders' && !isRecord(content[FOLDERS])
-    return { lists, unreadable: isBroken ? 'all' : unreadable }
+    return { lists, unreadable: isBroken ? 'all' : unreadable, gaps: false }
+  }
+
+  /** Ordner, zu denen es einmal eine Liste gab und die in der neuen Ablage fehlen. Die alte Datei nennt sie noch. */
+  function lostFolders(known: readonly (AbsolutePath | null)[]): AbsolutePath[] {
+    const ids = new Set(known.map((folder) => folder && idOf(folder)))
+    const stored = source.stored()
+    if ('reason' in stored) return []
+    return (Object.keys(asObject(stored.values?.[FOLDERS])) as AbsolutePath[]).filter(
+      (folder) => !ids.has(idOf(folder))
+    )
   }
 
   function layerLists(target: Target): ServerLists {
     const readings = target === 'app' ? undefined : layer.ownReadings(KEY.folders)
-    if (readings && 'reason' in readings) return { lists: new Map(), unreadable: 'all' }
+    if (readings && 'reason' in readings) return { lists: new Map(), unreadable: 'all', gaps: true }
     const all = readings ?? new Map([[null, layer.reading(KEY.app) as SettingReading]])
     const read = [...all].map(([folder, reading]) => [folder as AbsolutePath | null, storedList(reading)] as const)
     const lists = new Map(read.flatMap(([folder, list]) => (list ? [[folder, list] as const] : [])))
     const unreadable = read.flatMap(([folder, list]) => (list ? [] : [folder]))
-    return { lists, unreadable: readings && layer.isWithheld(KEY.folders) ? 'all' : unreadable }
+    const gaps = target === 'folders' && layer.hasGaps(KEY.folders)
+    return { lists, unreadable: gaps ? [...unreadable, ...lostFolders([...all.keys()])] : unreadable, gaps }
   }
 
   /** Was gerade gilt, je Ort, immer frisch: Eine strengere Wahl gilt ab dem nächsten Lauf. */
@@ -204,6 +223,7 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
     const content = pendingAt(target)
     if (!content) return { moved: true }
     const values = plaintextsOf(content, target)
+    let isProven = true
     // Klartext nur in einer unlesbaren Liste: Die Listen ziehen um, er bleibt liegen, und `clean` sagt es.
     if (Object.keys(values).length === 0) moveLists(target, content, {})
     const moved = await secrets.move({
@@ -215,6 +235,9 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
         if (!now || !sameJson(plaintextsOf(now, target), values)) return { reason: 'changed' }
         const refused = moveLists(target, now, refs)
         if (refused) return refused
+        // Geschrieben, aber gerade nicht nachzulesen: Die Werte bleiben im Schlüsselbund und der Klartext noch liegen.
+        isProven = !layer.isBusy(target)
+        if (!isProven) return undefined
         // Stand dort schon etwas, blieb es stehen (E325), und die Verweise fehlen: Dann darf der Klartext nicht weg.
         const adopted = new Set(refsOf(layerLists(target)).map(({ secret }) => secret))
         if (Object.values(refs).some(({ secret }) => !adopted.has(secret))) return { reason: 'changed' }
@@ -222,7 +245,9 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
         return undefined
       },
       clear: () =>
-        source.rewrite(COPIES, (one) => withoutPlaintexts(one, idOf, (place, value) => values[place] === value))
+        isProven
+          ? source.rewrite(COPIES, (one) => withoutPlaintexts(one, idOf, (place, value) => values[place] === value))
+          : { reason: 'io' }
     })
     return 'reason' in moved && layer.hasMoved(STEPS[target], target) ? { moved: true } : moved
   }
@@ -262,7 +287,7 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
   /** Ohne Klartext gibt es nichts zu warten: Der Schritt läuft gleich beim Start. */
   function begin(): void {
     for (const target of TARGETS) {
-      if (layer.hasMoved(STEPS[target], target)) continue
+      if (layer.stateOf(STEPS[target], target) === 'done') continue
       const stored = source.stored()
       const has = 'values' in stored && stored.values?.[target === 'app' ? ALL : FOLDERS] !== undefined
       if ('reason' in stored || (stored.replaced && !has)) layer.withhold([KEY[target]])
@@ -281,7 +306,8 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
 
   /** Die Verweise aus dem Formular müssen aus einer der Listen stammen: Kein Fenster holt sich ein anderes Geheimnis. */
   function hasOnlyKnownRefs(servers: readonly McpServerInput[]): boolean {
-    const known = knownRefs()
+    // Auch, was ein gescheitertes Speichern übrig ließ: Der nächste Versuch aus demselben Formular nennt es wieder.
+    const known = new Map([...spare, ...knownRefs()])
     return servers.every((one) =>
       Object.values(envOf<string | SecretRef>(one)).every(
         (value) => !isSecretRef(value) || known.has(old.follow(value).secret)
@@ -293,19 +319,101 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
     new Set(servers.map(({ name }) => name)).size < servers.length
 
   /** Schreibt eine Liste dorthin, wo ihre Nachbarn liegen; an der alten Stelle nur mit Klartext, der dort schon stand. */
-  function write(folder: AbsolutePath | null, list: Stored, caller: SettingCaller): { reason: string } | undefined {
+  function write({ folder, list }: ReadyList, caller: SettingCaller): { reason: string } | undefined {
     const target = targetOf(folder)
     const content = pendingAt(target)
+    const values = list.flatMap((one) => Object.values(envOf(one))).map(old.valueOf)
     if (!content) {
+      // Ein Verweis, den nur dieser Lauf kennt, führte nach dem Neustart ins Leere.
+      if (values.some((value) => value !== undefined)) return { reason: 'failed' }
       const answer = layer.setNow(KEY[target], list, { caller, ...(folder !== null && { folder }) })
       return 'reason' in answer ? answer : undefined
     }
-    const values = list.flatMap((one) => Object.values(envOf(one))).map(old.valueOf)
     if (values.includes(undefined)) return { reason: 'failed' }
     const plain = list.map((one) => mapEnv(one, (ref: SecretRef) => old.valueOf(ref) as string))
     return folder === null
       ? source.put(ALL, plain)
       : source.put(FOLDERS, { ...asObject(content[FOLDERS]), [folder]: plain })
+  }
+
+  /** Der Klartext hinter einer Angabe aus dem Formular, wenn er noch an der alten Stelle steht. */
+  const oldValueOf = (value: string | SecretRef) => (isSecretRef(value) ? old.valueOf(old.follow(value)) : undefined)
+
+  /** Klartext von der alten Stelle, der mit seinem Server in die Schicht soll: Dort steht nur, was abgelegt ist. */
+  const toPutAway = (changes: readonly ServerListChange[]) =>
+    valuesIn(changes, (value, folder) => (pendingAt(targetOf(folder)) ? undefined : oldValueOf(value)))
+
+  /** Soll etwas an die alte Stelle, das dort nicht schon im Klartext stand? Neuer Klartext entsteht nicht. */
+  const needsNewPlaintext = (changes: readonly ServerListChange[]) =>
+    changes.some(
+      ({ folder, servers }) =>
+        pendingAt(targetOf(folder ?? null)) &&
+        servers
+          .flatMap((one) => Object.values(envOf<string | SecretRef>(one)))
+          .some((value) => oldValueOf(value) === undefined)
+    )
+
+  /** Bringt alles in den Schlüsselbund, was die Listen brauchen. Scheitert das, ist noch keine geschrieben. */
+  async function prepare(
+    changes: readonly ServerListChange[]
+  ): Promise<{ lists: ReadyList[]; added: SecretRef[] } | { reason: SecretFailure }> {
+    const fresh = valuesIn(changes, (value) => (isSecretRef(value) ? undefined : value))
+    const put = await secrets.put(fresh)
+    if ('reason' in put) return put
+    // Gibt es jetzt einen Schlüsselbund, zieht erst der alte Klartext um; sonst bliebe die Liste halb und halb.
+    if ([fresh, toPutAway(changes)].some((one) => Object.keys(one).length > 0) || needsNewPlaintext(changes)) {
+      await run()
+      tell()
+    }
+    const taken = needsNewPlaintext(changes)
+      ? { reason: 'reason' in result && result.reason === 'unavailable' ? result.reason : ('failed' as const) }
+      : await secrets.put(toPutAway(changes))
+    if ('reason' in taken) {
+      secrets.drop(...Object.values(put.refs))
+      return taken
+    }
+    const refs = { ...put.refs, ...taken.refs }
+    const lists = changes.map(({ folder, servers }, change) => ({
+      folder: folder ?? null,
+      list: servers.map((one, index) =>
+        mapEnv<string | SecretRef, SecretRef>(
+          one,
+          (value, name) => refs[nameOf(change, index, name)] ?? old.follow(value as SecretRef)
+        )
+      )
+    }))
+    return { lists, added: Object.values(refs) }
+  }
+
+  /** Nimmt die Liste ihrem Ort einen Server? Dann kommt sie zuletzt: Ein verschobener steht sonst kurz in keiner. */
+  function losesServer({ folder, list }: ReadyList): boolean {
+    const names = new Set(list.map(({ name }) => name))
+    const now = [...listsOf(targetOf(folder)).lists].find(([at]) => (at && idOf(at)) === (folder && idOf(folder)))
+    return (now?.[1] ?? []).some(({ name }) => !names.has(name))
+  }
+
+  /** Eine nach der anderen, bis eine scheitert. */
+  function writeAll(lists: readonly ReadyList[], caller: SettingCaller): { reason: string } | undefined {
+    const [last, first] = [lists.filter(losesServer), lists.filter((one) => !losesServer(one))]
+    for (const one of [...first, ...last]) {
+      const failed = write(one, caller)
+      if (failed) return failed
+    }
+    return undefined
+  }
+
+  /**
+   * Entfernt, was keine Liste mehr nennt: nach einem Fehler nur das eben Abgelegte, und nichts, solange eine Liste nicht
+   * lesbar ist. Der Rest wartet in `spare` auf das nächste Speichern.
+   */
+  function tidy(added: readonly SecretRef[], isSaved: boolean): void {
+    if (TARGETS.some((target) => listsOf(target).unreadable.length > 0)) return
+    const named = knownRefs()
+    const unused = (isSaved ? [...spare.values()] : added).filter(
+      (ref) => !named.has(ref.secret) && old.valueOf(ref) === undefined
+    )
+    secrets.drop(...unused)
+    for (const { secret } of unused) spare.delete(secret)
   }
 
   async function save(
@@ -315,31 +423,11 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
     // prettier-ignore
     if (!maySetRights(caller, false)) return { reason: 'not-allowed' }
     if (changes.some(({ servers }) => hasTwice(servers) || !hasOnlyKnownRefs(servers))) return { reason: 'invalid' }
-    const fresh = changes.flatMap(({ servers }, change) =>
-      servers.flatMap((one, index) =>
-        Object.entries(envOf<string | SecretRef>(one)).flatMap(([name, value]) =>
-          isSecretRef(value) ? [] : [[JSON.stringify([change, index, name]), value] as const]
-        )
-      )
-    )
-    const put = await secrets.put(Object.fromEntries(fresh))
-    if ('reason' in put) return put
-    // Gibt es jetzt einen Schlüsselbund, zieht erst der alte Klartext um; sonst bliebe die Liste halb und halb.
-    if (fresh.length > 0) await run()
-    const before = [...knownRefs().values()]
-    const failed = changes
-      .map(({ folder, servers }, change) => {
-        const list = servers.map((one, index) =>
-          mapEnv<string | SecretRef, SecretRef>(one, (value, name) =>
-            isSecretRef(value) ? old.follow(value) : (put.refs[JSON.stringify([change, index, name])] as SecretRef)
-          )
-        )
-        return write(folder ?? null, list, caller)
-      })
-      .find((one) => one !== undefined)
-    const after = knownRefs()
-    const unused = [...before, ...Object.values(put.refs)].filter((ref) => !after.has(ref.secret) && old.valueOf(ref) === undefined) // prettier-ignore
-    secrets.drop(...unused)
+    const ready = await prepare(changes)
+    if ('reason' in ready) return ready
+    for (const ref of [...knownRefs().values(), ...ready.added]) spare.set(ref.secret, ref)
+    const failed = writeAll(ready.lists, caller)
+    tidy(ready.added, !failed)
     tell()
     if (!failed) return { ok: true }
     log.error('settings.servers', failed.reason)

@@ -22,10 +22,10 @@ export function ollamaSettings(settings: () => Pick<Settings, 'get'>): OllamaSet
 /**
  * Die eigenen Server eines Ordners (G23): die des nächsten Ordners mit Eintrag, vom Ordner aufwärts. In einem Worktree
  * zählt nach dessen eigenen Einträgen der Hauptordner (E324); steht die Zugehörigkeit nicht fest oder ist dessen Eintrag
- * unlesbar, gibt es keine.
+ * unlesbar, auch weil ein fehlender als unlesbar zählt (`gaps`), gibt es keine.
  */
 function serversOfFolder(
-  { lists, unreadable }: ServerLists,
+  { lists, unreadable, gaps }: ServerLists,
   folder: AbsolutePath,
   links: WorktreeLinks,
   paths: PathPlatform
@@ -44,7 +44,7 @@ function serversOfFolder(
   if (link.kind === 'unknown') return []
   if (link.kind === 'own') return nearest(links.realPath(folder))?.list ?? []
   const main = nearest(link.counterpart)
-  if (main && !main.list) return []
+  if (main ? !main.list : gaps) return []
   return (nearest(links.realPath(folder), link.folder) ?? main)?.list ?? []
 }
 

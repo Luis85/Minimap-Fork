@@ -67,7 +67,7 @@ Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118)
 
 ### Umzug alter Schlüssel
 
-`MOVES` in `src/main/settings/moves.ts` (app-rahmen/120) nennt Schritte, je Gruppe von Schlüsseln einen: `{ version, keys: { <alter Schlüssel>: 'core.<name>' } }`. Jeder läuft einmal je Profil, beim Start vor dem ersten Lesen, und unabhängig von den übrigen. Die Schicht schreibt ihn mit `move`, nie mit `set` (E325): nur fehlende Werte, nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Scheitert er, gelten die alten Werte weiter, und der nächste Start versucht es wieder.
+`MOVES` in `src/main/settings/moves.ts` (app-rahmen/120) nennt Schritte, je Gruppe von Schlüsseln einen: `{ version, keys: { <alter Schlüssel>: 'core.<name>' } }`. Jeder läuft einmal je Profil, beim Start vor dem ersten Lesen, und unabhängig von den übrigen. Die Schicht schreibt ihn mit `move`, nie mit `set` (E325): nur fehlende Werte, nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Scheitert er, gelten die alten Werte weiter, und der nächste Start versucht es wieder. Das gilt nur, solange die neue Datei selbst sagt, dass der Schritt noch nicht lief: Ist sie unlesbar oder ersetzt sie eine kaputte (`stateOf` antwortet `unknown`), bleiben die alten Werte draußen, denn der Nutzer hat seither vielleicht etwas widerrufen (`src/main/settings/carried.ts`).
 
 Ein weiterer Schritt:
 
@@ -80,7 +80,7 @@ Weitere Formen eines Schritts (app-rahmen/133):
 - **Je Ordner:** `target: 'folders'`. Der alte Wert ist ein Objekt je Ordner, jeder Eintrag zieht nach `folder-settings.json`. Diese Datei führt ihre eigenen Schritte. Fachmodule sehen weiter das Objekt je Ordner (`src/main/settings/layered-store.ts`).
 - **Aus mehreren Schlüsseln:** `from: { <alter Schlüssel>: (alt) => wert }`, Vorbild `disabledPlugins`. Im Zweifel die engere Lesart.
 - **Mit Rechten:** Der Schritt sperrt von selbst. Lässt sich `settings.json` nicht lesen, oder trat sie an die Stelle einer kaputten, gilt für fehlende Werte der strengste (`withhold`).
-- **Mit Geheimnissen in einer Liste:** Vorbild `src/main/settings/server-lists.ts`, mit eigenen Fassungen (4 und 5) neben `MOVES`. Die ganze Liste bleibt an der alten Stelle, bis alle Werte im Schlüsselbund liegen.
+- **Mit Geheimnissen in einer Liste:** Vorbild `src/main/settings/server-lists.ts`, mit eigenen Fassungen (4 und 5) neben `MOVES`. Die ganze Liste bleibt an der alten Stelle, bis alle Werte im Schlüsselbund liegen. Zieht ein Eintrag von einer Liste in eine andere, zuerst die schreiben, die ihn bekommt, und einen Wert erst aus dem Schlüsselbund nehmen, wenn alles geschrieben und jede Liste lesbar ist.
 
 `MOVES` kennt nur Quellen in `settings.json`; andere Dateien brauchen eine Erweiterung (app-rahmen/137 bis 140). Was Rechte trägt, nimmt `createSettings` vom Kern nicht an: `set` lässt es, `assign` antwortet mit `not-allowed`. Vom Fenster kommt es über `fromWindow`, ein Zugriff vom Tor über `setAtGate`.
 

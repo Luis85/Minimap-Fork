@@ -16,14 +16,14 @@ import { maySetRights, type SettingCaller, type SettingsStanding, type SettingsS
 import type { WorktreeLinks } from '../ports/project-places'
 import { MOVES, type CoreSettings, type CoreSettingsLayer, type SettingsMove } from './moves'
 import type { OllamaServerLists, ServerLists } from './server-lists'
-import { withWorktrees } from './worktree-values'
+import { mainsWithoutEntry, withWorktrees } from './worktree-values'
 
 type MovedKey = keyof CoreSettings
 type FolderKey = 'core.markdownImageAccess' | 'core.agentApiAccess'
 type AppKey = Exclude<MovedKey, FolderKey | 'core.ollamaMcpServers' | 'core.ollamaFolderMcpServers'>
 type Layer = Pick<
   CoreSettingsLayer,
-  'current' | 'reading' | 'ownReadings' | 'isWithheld' | 'isBusy' | 'assign' | 'setNow' | 'watch'
+  'current' | 'reading' | 'ownReadings' | 'isWithheld' | 'hasGaps' | 'isBusy' | 'assign' | 'setNow' | 'watch'
 >
 
 /** Alter und neuer Name jeder umgezogenen Einstellung, aus allen Schritten. */
@@ -79,7 +79,10 @@ export function layeredSettings(
 
   function foldersAt(key: SettingKey): Folders {
     const name = folderNames.get(key)
-    return name ? foldersIn(layer.ownReadings(name)) : serverFolders(servers.listsOf('folders'))
+    const found = name ? foldersIn(layer.ownReadings(name)) : serverFolders(servers.listsOf('folders'))
+    const { own, unreadable } = found
+    if (unreadable === 'all' || !(name ? layer.hasGaps(name) : servers.listsOf('folders').gaps)) return found
+    return { own, unreadable: [...unreadable, ...mainsWithoutEntry(own, unreadable, worktrees, paths)] }
   }
 
   /** Der Wert, wie ihn die Schicht jetzt hat; `undefined` für einen Schlüssel, der noch in `settings.json` liegt. */
@@ -99,7 +102,7 @@ export function layeredSettings(
     if (name) return layer.reading(name)?.source === 'strictest' ? [{ key }] : []
     if (key === 'ollamaMcpServers') return servers.listsOf('app').unreadable.length > 0 ? [{ key }] : []
     const { unreadable } = foldersAt(key)
-    const isAll = unreadable === 'all' || layer.isWithheld(folderNames.get(key) ?? '')
+    const isAll = unreadable === 'all' || layer.isWithheld(folderNames.get(key) ?? 'core.ollamaFolderMcpServers')
     return isAll ? [{ key }] : unreadable.map((folder) => ({ key, folder }))
   }
 

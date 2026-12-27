@@ -51,8 +51,10 @@ function movedIn(stored: Record<string, unknown>): number[] {
   return Array.isArray(steps) ? steps.filter((step) => typeof step === 'number') : []
 }
 
-function storedSettings(content: Record<string, unknown>, isMarked = isReplaced(content)): StoredSettings {
-  const moved = movedIn(content)
+/** `file`: die ganze Datei, wenn `content` nur der Eintrag eines Ordners ist; ihre Angaben gelten auch für ihn. */
+function storedSettings(content: Record<string, unknown>, file = content): StoredSettings {
+  const moved = movedIn(file)
+  const isMarked = isReplaced(file) || isReplaced(content)
   return {
     values: withoutMarks(content),
     ...(isMarked && { replaced: true as const }),
@@ -73,7 +75,7 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     if (place.storage === 'app') return storedSettings(all)
     const own = all[folderKey(place.folder, paths)]
     if (own !== undefined && !isRecord(own)) return { reason: 'corrupt' }
-    return storedSettings(own ?? {}, isReplaced(all) || isReplaced(own ?? {}))
+    return storedSettings(own ?? {}, all)
   }
 
   function write(place: ProfilePlace, key: string, value: unknown) {
@@ -107,7 +109,7 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     const folders = Object.entries(withoutMarks(all)).map(([key, own]): [AbsolutePath, StoredSettings] => {
       if (!isRecord(own)) return [key as AbsolutePath, { reason: 'corrupt' }]
       const spelling = own[SPELLING]
-      return [(typeof spelling === 'string' ? spelling : key) as AbsolutePath, storedSettings(own, replaced || isReplaced(own))] // prettier-ignore
+      return [(typeof spelling === 'string' ? spelling : key) as AbsolutePath, storedSettings(own, all)] // prettier-ignore
     })
     const moved = movedIn(all)
     return { folders: new Map(folders), ...(replaced && { replaced }), ...(moved.length > 0 && { moved }) }
