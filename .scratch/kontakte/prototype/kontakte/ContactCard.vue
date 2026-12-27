@@ -7,8 +7,9 @@
  */
 import { computed } from 'vue'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
-import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
-import { renderMessageMarkdown } from '@src/renderer/src/preview/markdown'
+import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
+import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
+import { renderMessageMarkdown } from '@src/renderer/src/preview/markdown-message'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import MarkdownView from '@src/renderer/src/components/preview/MarkdownView.vue'
@@ -33,7 +34,7 @@ const emit = defineEmits<{
   open: [id: string]
   write: [address: string]
 }>()
-const t = useMessages()
+const t = useInboxProfileMessages()
 const words = useContactWords()
 const contact = computed(() => props.entry.contact)
 const agent = computed(() => props.profiles.find(({ id }) => id === contact.value.agent))

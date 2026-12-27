@@ -7,7 +7,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import { contactPath, suggestId, validId, type Contact, type ContactEntry, type ContactKind } from './kontakte'
@@ -20,7 +20,7 @@ const props = defineProps<{
   profiles: AgentProfile[]
 }>()
 const emit = defineEmits<{ close: []; save: [contact: Contact] }>()
-const t = useMessages()
+const t = useInboxProfileMessages()
 const words = useContactWords()
 const editing = computed(() => !!props.contact)
 

@@ -4,7 +4,7 @@
  * der Datei, wie Minimap sie schreiben würde, und dass sie mit Git geteilt wird. Geschrieben wird erst nach dem Klick.
  */
 import { computed } from 'vue'
-import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useInboxProfileMessages } from '@src/renderer/src/composables/use-inbox-profile-messages'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import { contactFile, contactPath, type Contact } from './kontakte'
@@ -12,7 +12,7 @@ import { useContactWords } from './texte'
 
 const props = defineProps<{ contact: Contact; mode: 'create' | 'update' }>()
 const emit = defineEmits<{ close: []; confirm: [] }>()
-const t = useMessages()
+const t = useInboxProfileMessages()
 const words = useContactWords()
 const text = computed(() => contactFile(props.contact))
 </script>
