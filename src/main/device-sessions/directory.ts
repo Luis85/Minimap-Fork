@@ -18,7 +18,7 @@ import { createPullBackend } from './pull-backend'
 import { pullClient } from '../agent-api'
 import { terminalService } from './screen'
 import { remoteReading } from './reading'
-import type { RemoteSources } from './sources'
+import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { sessionClient } from '../agent-api'
 import type { DeviceConnection } from '../ports/device-gate'
@@ -29,6 +29,7 @@ export function directory(
   sessions: NativeSessions,
   sources: RemoteSources,
   current: () => boolean,
+  steering: WeakSet<NativeItem>,
   gate?: ContextGate
 ): RemoteChat {
   const { now } = sources.clock
@@ -144,6 +145,7 @@ export function directory(
     const found = find()
     if ('reason' in found || found.value.snapshot.phase === 'ended') return { reason: 'gone' } as const
     return nativeAccess(
+      steering,
       sessions,
       found.value,
       () => {
