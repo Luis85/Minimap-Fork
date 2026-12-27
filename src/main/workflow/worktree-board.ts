@@ -14,6 +14,7 @@ import { mapLimited } from '../../shared/util/map-limited'
 import type { Logger } from '../ports/logger'
 import type { ReadWorkflow } from './read'
 import type { BoardState } from './board'
+import type { ReadCopy } from './worktree-copies'
 import { readEntry } from './entries'
 
 /**
@@ -28,7 +29,8 @@ export type BoardWorktreesOf = (environmentPath: string) => readonly BoardWorktr
 /**
  * Der Stand des Boards: der Hauptordner und, je aktivem Worktree, derselbe
  * Basisordner darin, mit demselben Gedächtnis je Ordner (workflow-board/54).
- * Ein Worktree, der sich nicht lesen lässt, zählt nicht; das steht im Protokoll.
+ * Ein Worktree, der sich nicht lesen lässt, zählt nicht; das steht im Protokoll. `copy`: nimmt für unberührte
+ * Worktrees den Stand von vorhin (`worktree-copies.ts`); ohne liest es alle.
  */
 export async function readBoard(
   readWorkflow: ReadWorkflow,
@@ -36,13 +38,15 @@ export async function readBoard(
   environmentPath: AbsolutePath,
   root: string,
   worktrees: readonly BoardWorktree[],
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'error'>,
+  copy: ReadCopy = (_worktree, read) => read()
 ): Promise<WorkflowSnapshot> {
   const main = await readWorkflow(files, environmentPath, root)
   if (worktrees.length === 0) return main
   const copies = await mapLimited(worktrees, PARALLEL, async (worktree) => {
     try {
-      return { worktree, snapshot: await readWorkflow(files, gitFolder(worktree.path), root, { worktree: true }) }
+      const read = () => readWorkflow(files, gitFolder(worktree.path), root, { worktree: true })
+      return { worktree, snapshot: await copy(worktree.path, read) }
     } catch (error) {
       log.error(`Workflow lesen im Worktree ${worktree.path}`, error)
       return undefined
