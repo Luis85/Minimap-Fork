@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein geöffneter Bericht oder eine eigene Seite eines Agenten. Eine neue Fassung erscheint von selbst. */
+import { Monitor } from '@lucide/vue'
 import { computed } from 'vue'
 import { providePageLinks, usePage } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
@@ -8,6 +9,7 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import LoadingState from '../ui/LoadingState.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import PageDraft from './PageDraft.vue'
 import PageReport from './PageReport.vue'
 import PageTime from './PageTime.vue'
@@ -38,7 +40,7 @@ providePageLinks(computed(() => page.value?.links ?? {}))
     <ScreenContent v-else>
       <LoadingState v-if="!page" :failed="failed" @retry="refresh" />
       <PageReport v-else-if="page.report" :report="page.report" />
-      <p v-else class="empty">{{ t.reports.onComputer }}</p>
+      <ViewEmpty v-else :icon="Monitor" :title="t.reports.onComputer" />
     </ScreenContent>
   </ScreenView>
 </template>

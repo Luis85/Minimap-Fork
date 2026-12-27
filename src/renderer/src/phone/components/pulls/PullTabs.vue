@@ -15,7 +15,8 @@ const messages = usePrMessages()
 
 <template>
   <div
-    class="pull-tabs"
+    data-slot="pull-tabs"
+    class="flex flex-none border-b border-default px-2 max-[359px]:px-1"
     role="tablist"
     :aria-label="t.pulls.one"
     @keydown="onTabKeys($event, pullTabs, tab, (name) => (tab = name))"
@@ -25,6 +26,7 @@ const messages = usePrMessages()
       :key="name"
       type="button"
       role="tab"
+      class="-mb-px min-h-11 flex-auto cursor-pointer border-0 border-b-2 border-solid border-transparent bg-transparent px-1 text-sm whitespace-nowrap max-[359px]:px-0 max-[359px]:text-[13px] font-medium text-muted focus-visible:-outline-offset-2 aria-selected:border-primary aria-selected:font-semibold aria-selected:text-highlighted"
       :data-tab="name"
       :aria-controls="tab === name ? panel : undefined"
       :aria-selected="tab === name"
@@ -35,34 +37,3 @@ const messages = usePrMessages()
     </button>
   </div>
 </template>
-
-<style scoped>
-.pull-tabs {
-  display: flex;
-  flex: none;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.pull-tabs button {
-  flex: 1 1 auto;
-  min-height: 44px;
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-}
-
-.pull-tabs button[aria-selected='true'] {
-  color: var(--text);
-  font-weight: 650;
-  border-bottom-color: var(--accent);
-}
-
-.pull-tabs button:focus-visible {
-  outline-offset: -2px;
-}
-</style>

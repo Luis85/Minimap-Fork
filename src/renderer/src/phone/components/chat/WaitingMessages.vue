@@ -27,7 +27,7 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         waits
       />
       <div class="state">
-        <span class="quiet">{{ state }}</span>
+        <span class="text-xs text-muted">{{ state }}</span>
         <UButton
           class="px-2 font-normal"
           color="neutral"
@@ -49,7 +49,7 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         waits
       />
       <div class="state coming">
-        <span class="quiet">{{ t.sending }}</span>
+        <span class="text-xs text-muted">{{ t.sending }}</span>
       </div>
     </div>
   </section>
@@ -74,9 +74,5 @@ section {
 .state.coming {
   min-height: 44px;
   padding-right: 8px;
-}
-
-.state .quiet {
-  font-size: var(--text-s);
 }
 </style>

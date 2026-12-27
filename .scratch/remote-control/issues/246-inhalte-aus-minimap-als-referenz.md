@@ -48,7 +48,7 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
   - Prüfung: standard · Unit-Test auf gemeinsamer Suche, E2E
 - [ ] Jede Art der Tabelle lässt sich wählen. Mehrere Referenzen stehen als kurze Zeilen mit Zeichen und Titel am Eingabefeld und lassen sich einzeln entfernen.
   - Prüfung: standard · Komponententest je Art
-- [ ] Der Agent erhält jede Referenz eindeutig, bei Claude, Codex, Gemini und Ollama. Zwei gleich benannte Einträge sind unterscheidbar.
+- [ ] Der Agent erhält jede Referenz eindeutig, bei Claude, Codex und Ollama (Gemini läuft nur im Terminal, dort gibt es „Aus Minimap“ nicht). Zwei gleich benannte Einträge sind unterscheidbar.
   - Prüfung: critical · Unit-Test je Anbieter
 - [ ] Im Verlauf steht die Referenz an der eigenen Nachricht, und ein Tipp öffnet den Eintrag in Remote Control, soweit es dafür eine Ansicht gibt.
   - Prüfung: standard · E2E

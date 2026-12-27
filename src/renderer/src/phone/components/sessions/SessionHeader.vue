@@ -3,6 +3,7 @@
  * Der Kopf einer Session: ihr Name, Status und Projekt, rechts höchstens zwei Aktionen: der Weg zu ihrem Pull Request und
  * der Kreis, der zeigt, wie voll der Kontext ist, und „Mehr zum Chat“ öffnet. Dort liegt alles Weitere, auch die Mindmap.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import { GitPullRequest } from '@lucide/vue'
 import type { RemoteContext, RemoteRow, RemoteView } from '../../../../../shared/remote'
@@ -59,15 +60,15 @@ const waking = computed(() => {
       ><NativeProviderMark :provider="session.provider" /><span class="truncate">{{ session.project }}</span></span
     >
     <template #end>
-      <button
+      <UButton
         v-if="linked"
-        type="button"
-        class="button pull"
+        :icon="GitPullRequest"
+        color="neutral"
+        variant="ghost"
         :aria-label="[t.pulls.one, linked.reference].filter(Boolean).join(' ')"
         @click="$emit('pull', linked.number, linked.known)"
+        >{{ linked.reference }}</UButton
       >
-        <GitPullRequest :size="18" aria-hidden="true" />{{ linked.reference }}
-      </button>
       <ContextMeter
         :context="context"
         :measured="session.kind === 'native'"

@@ -3,12 +3,13 @@
  * Der Rechner liefert inzwischen eine neuere Fassung dieser Seite (remote-control/123): ein Tipp lädt sie, von selbst
  * geschieht das nie. Geschlossen kommt der Hinweis erst mit der nächsten Fassung wieder.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { RefreshCw } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
 import { useConnection } from '../../composables/use-connection'
 import { useAttached } from '../../composables/use-images'
 import { useRemoteText } from '../../composables/use-remote-text'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import TopAlert from '../frame/TopAlert.vue'
 
 const { newer, writing, online } = useConnection()
 const t = useRemoteText()
@@ -29,21 +30,7 @@ function reload(): void {
 </script>
 
 <template>
-  <ScreenNotice :text="text">
-    <span class="ways">
-      <button type="button" class="button quiet" :disabled="writing || !online" @click="reload">
-        {{ t.update.reload }}
-      </button>
-      <button type="button" class="button quiet" :aria-label="t.close" @click="closed = newer">
-        <AppIcon name="close" />
-      </button>
-    </span>
-  </ScreenNotice>
+  <TopAlert v-if="text" role="status" color="primary" :icon="RefreshCw" :title="text" @close="closed = newer">
+    <UButton variant="ghost" :disabled="writing || !online" @click="reload">{{ t.update.reload }}</UButton>
+  </TopAlert>
 </template>
-
-<style scoped>
-.ways {
-  display: flex;
-  flex: none;
-}
-</style>

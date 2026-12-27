@@ -31,16 +31,23 @@ describe('Koppeln', () => {
 
   it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
     const page = await openPage()
-    await page.get('input').setValue('65432')
-    await page.get('form').trigger('submit')
-    await settle()
+    const digits = () => page.findAll<HTMLInputElement>('[aria-label="Zugangscode"] input[aria-label]')
+    const paste = async (text: string) => {
+      const event = new Event('paste', { cancelable: true })
+      Object.assign(event, { clipboardData: { getData: () => text } })
+      digits()[0]!.element.dispatchEvent(event)
+      await settle()
+    }
+    await paste('65432')
     expect(page.find('[role="alert"]').exists()).toBe(false)
-    await page.get('input').setValue('654321')
-    await settle()
+    await paste('654321')
     expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
-    await page.get('input').setValue('123 456')
-    await settle()
-    expect(page.find('form').exists()).toBe(false)
+    expect(digits().map(({ element }) => element.value)).toEqual(Array(6).fill(''))
+    expect(document.activeElement).toBe(digits()[0]!.element)
+    expect(digits()[1]!.attributes('aria-label')).toBe('Ziffer 2 von 6')
+    // Wer den Code am Rechner abliest, tippt vielleicht die Lücke mit.
+    await paste('123 456')
+    expect(digits()).toHaveLength(0)
     await openTab(page, 'Chats')
     expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
   })
@@ -73,7 +80,7 @@ describe('Koppeln', () => {
     computer.state.token = 'anderer'
     computer.changed()
     await settle()
-    expect(page.find('input#code').exists()).toBe(true)
+    expect(page.find('[aria-label="Zugangscode"] input').exists()).toBe(true)
     expect(page.text()).not.toContain('Suchindex')
   })
 })
@@ -345,13 +352,13 @@ describe('Verbindung', () => {
     computer.changed()
     await settle()
     // Ein kurzes Funkloch lässt die Seite nicht springen.
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     await settle(4_000)
-    expect(page.get('.offline').text()).toMatch(/^Verbindung verloren · Stand \d/)
+    expect(page.get('[data-slot=offline]').text()).toMatch(/^Verbindung verloren\s*Stand \d/)
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     computer.state.online = true
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
@@ -359,8 +366,9 @@ describe('Verbindung', () => {
     computer.state.control = true
     const page = await pairedPage()
     await click(page, 'Einstellungen')
-    expect(page.get('dl').text()).toContain('Verbunden')
-    expect(page.findAll('li').map((row) => row.text())).toEqual([
+    expect(page.findAll('[data-slot=fact]').map((row) => row.text())).toEqual([
+      `Rechner${location.host}`,
+      'VerbindungVerbunden',
       'Kennunga7f31c',
       'LesenErlaubt',
       'Aufträge sendenErlaubt',

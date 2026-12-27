@@ -16,7 +16,7 @@ Vorher die App beenden, die von Hand läuft. `git` und `gh` müssen angemeldet s
 
 ## Was er tut
 
-- Alle zwei Minuten holt er den Branch. Er nimmt den neuesten Commit, für den `Entwurf grün` oder `CI grün` vorliegt, und merkt ihn vor.
+- Alle zwei Minuten holt er den Branch. Er nimmt den neuesten Stand, der auf GitHub Kopf des Branches war und für den `Entwurf grün` oder `CI grün` vorliegt, und merkt ihn vor. Welche Stände das waren, liest er aus den letzten Läufen der CI.
 - Die App beendet sich dafür selbst, ohne Rückfrage, sobald Ruhe ist: keine Antwort, Freigabe, wartende Nachricht oder laufende Session, kein Programm in einem Terminal, kein Lauf von Autopilot oder Workflow, nichts Ungespeichertes. Was im Weg steht, nennt ihr Protokoll als `app.update.waits`.
 - Danach übernimmt er den Stand und startet die App. Die Projekte, die offen waren, sind wieder offen.
 - Ein neuer Stand gilt erst, wenn die Handyseite antwortet. Bleibt das zwei Minuten aus oder endet die App vorher, startet er wieder den vorigen Stand und versucht den gescheiterten nicht noch einmal, erst einen neueren grünen. War Remote Control vorher aus oder fehlt das Netzwerk, genügt es, dass die App so lange läuft.

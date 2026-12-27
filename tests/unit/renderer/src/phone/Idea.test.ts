@@ -288,7 +288,7 @@ describe('Draft-PR', () => {
   it('führt über seine Nummer ins Backlog und schweigt, solange alles stimmt', async () => {
     const page = await drafted({ publication: { number: 12 } })
     expect(page.find('.publish').exists()).toBe(false)
-    expect(page.get('.pull').attributes('aria-label')).toBe('Pull Request #12')
+    expect(page.find('.view [aria-label="Pull Request #12"]').exists()).toBe(true)
   })
 
   it('sagt auch im Gespräch, wenn spätere Antworten nicht ankamen', async () => {

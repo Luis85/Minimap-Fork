@@ -14,18 +14,18 @@ defineProps<{
   disabled?: boolean
   /** Auf schmalen Geräten nur das Zeichen, wie in der App. */
   compact?: boolean
-  /** Außerhalb des Composers: Ein Pfeil zeigt, dass sich der Wert ändern lässt. */
-  arrow?: boolean
+  /** Außerhalb des Composers: ein Feld in voller Breite, der Pfeil am Ende. */
+  field?: boolean
 }>()
 defineEmits<{ pick: [value: string] }>()
 defineSlots<{ default(): unknown; icon?(): unknown }>()
 </script>
 
 <template>
-  <span class="choice" :class="{ compact, disabled }">
+  <span class="choice" :class="{ compact, disabled, field }">
     <slot name="icon" />
     <span class="truncate" aria-hidden="true">{{ shown }}</span>
-    <ChevronDown v-if="arrow" aria-hidden="true" />
+    <ChevronDown v-if="field" class="open" aria-hidden="true" />
     <select :aria-label="label" :value="value" :disabled="disabled" @change="$emit('pick', selectValue($event))">
       <slot />
     </select>
@@ -64,6 +64,27 @@ select {
   width: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.choice.field {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 12px;
+  color: var(--text);
+  font-size: var(--text-base);
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+}
+
+.field :deep(svg) {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.field > .open {
+  margin-left: auto;
 }
 
 @media (max-width: 380px) {

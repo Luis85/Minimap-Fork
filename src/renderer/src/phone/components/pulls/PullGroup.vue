@@ -3,13 +3,14 @@
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { useRemoteText } from '../../composables/use-remote-text'
 import type { Lane } from '../../pulls/pull-list'
+import GroupTitle from '../ui/GroupTitle.vue'
 import PullRow from './PullRow.vue'
-import { pullLooks } from '../../state-looks'
-import StateWord from '../ui/StateWord.vue'
 
 defineProps<{
   lane: Lane | undefined
   rows: RemotePull[]
+  /** Das Projekt, das schon über der Liste steht; leer: keines. */
+  within: string
   /** Die Kennung des geöffneten Pull Requests. */
   selected: string | undefined
 }>()
@@ -18,13 +19,14 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <section>
-    <h2 v-if="lane"><StateWord :look="pullLooks[lane]" :text="`${t.pulls.lanes[lane]} · ${rows.length}`" /></h2>
-    <ul class="rows">
+  <section class="-mx-2">
+    <GroupTitle v-if="lane">{{ t.pulls.lanes[lane] }} · {{ rows.length }}</GroupTitle>
+    <ul class="m-0 list-none p-0">
       <li v-for="pull in rows" :key="pull.id">
         <PullRow
           :pull="pull"
           :stated="!lane"
+          :named="pull.project !== within"
           :aria-current="selected === pull.id || undefined"
           @click="$emit('open', pull)"
         />

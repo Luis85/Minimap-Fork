@@ -1,7 +1,9 @@
 <script setup lang="ts">
-/** Das Backlog: die Pull Requests der offenen Projekte, gefiltert und sortiert, darunter die Branches ohne einen. Im Kopf, wie alt der Abgleich ist. */
+/** Das Backlog: die Pull Requests der offenen Projekte, gefiltert und sortiert, darunter die Branches ohne einen. Darüber, wie alt der Abgleich ist. */
+import UButton from '@nuxt/ui/components/Button.vue'
+import { GitPullRequest, Lightbulb } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import AppIcon from '../../../components/ui/AppIcon.vue'
+import { pullNeedsYou } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -12,10 +14,10 @@ import { isFiltered, looseBranches, pullGroups, pullsIn, unfiltered } from '../.
 import BranchList from './BranchList.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import NoProject from '../ui/NoProject.vue'
+import ViewEmpty from '../ui/ViewEmpty.vue'
 import PullFilters from './PullFilters.vue'
 import PullGroup from './PullGroup.vue'
 import PullSync from './PullSync.vue'
-import SyncButton from './SyncButton.vue'
 import SyncProblems from './SyncProblems.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -32,7 +34,11 @@ const filter = computed({ get: () => backlog.filter.value, set: backlog.choose }
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
-useRowFocus(useTemplateRef('create'), () => createRow)
+const create = useTemplateRef<{ $el: HTMLElement }>('create')
+useRowFocus(
+  computed(() => create.value?.$el ?? null),
+  () => createRow
+)
 const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const rows = computed(() => pullsIn(all.value, '', filter.value))
@@ -52,6 +58,12 @@ const known = computed(() =>
     ({ syncedMs, fetchedMs, problem }) => (syncedMs ?? fetchedMs) !== undefined || problem === 'unsupported'
   )
 )
+/** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
+const elsewhere = computed(
+  () =>
+    (list.value?.rows ?? []).filter((pull) => project.value && pull.project !== project.value && pullNeedsYou(pull))
+      .length
+)
 /** Der Filter lässt nichts übrig, obwohl es etwas gibt. */
 const hidden = computed(() => filtered.value && all.value.length + loose.value.length > 0)
 </script>
@@ -59,21 +71,19 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="t.tabs.pulls" root>
-        <span v-if="chosen" class="truncate">{{ chosen }}</span>
-        <PullSync v-if="list" :projects="states" />
+      <ScreenTop :title="chosen || t.allProjects" root>
+        <span>{{ t.tabs.pulls }}</span>
+        <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
         <template #end>
-          <SyncButton v-if="list" :syncing="syncing" @click="backlog.sync" />
-          <button
+          <UButton
             ref="create"
-            type="button"
-            class="icon-button"
-            :aria-label="t.newIdea"
+            :icon="Lightbulb"
+            color="neutral"
+            variant="ghost"
             :disabled="!online"
             @click="navigation.go({ tab: 'pulls', form: true, idea: true })"
+            >{{ t.newIdea }}</UButton
           >
-            <AppIcon name="plus" />
-          </button>
         </template>
       </ScreenTop>
       <PullFilters
@@ -86,27 +96,29 @@ const hidden = computed(() => filtered.value && all.value.length + loose.value.l
     </template>
     <ScreenContent :steady="list">
       <template v-if="list">
+        <PullSync :projects="states" :syncing="syncing" @sync="backlog.sync" />
         <SyncProblems :projects="states" :named="names.length > 1" />
         <NoProject v-if="!list.projects.length" />
-        <div v-else-if="!groups.length && hidden" class="empty">
-          <p>{{ messages.pullRequests.noResults }}</p>
-          <button type="button" class="button" @click="filter = unfiltered(filter)">{{ t.pulls.filter.clear }}</button>
-        </div>
-        <p v-else-if="!groups.length && known" class="empty">{{ t.pulls.empty }}</p>
+        <ViewEmpty v-else-if="!groups.length && hidden" :icon="GitPullRequest" :title="messages.pullRequests.noResults">
+          <UButton color="neutral" variant="outline" @click="filter = unfiltered(filter)">{{
+            t.pulls.filter.clear
+          }}</UButton>
+        </ViewEmpty>
+        <ViewEmpty v-else-if="!groups.length && known" :icon="GitPullRequest" :title="t.pulls.empty" />
         <PullGroup
           v-for="group in groups"
           :key="group.lane ?? ''"
           :lane="group.lane"
           :rows="group.rows"
+          :within="project"
           :selected="selected"
           @open="navigation.go({ tab: 'pulls', pull: $event })"
         />
         <BranchList v-if="branches.length" :branches="branches" :named="names.length > 1 && !project" />
       </template>
-      <div v-else-if="failed" class="empty">
-        <p role="alert">{{ t.pulls.unread }}</p>
-        <button type="button" class="button" @click="backlog.refresh">{{ t.retry }}</button>
-      </div>
+      <ViewEmpty v-else-if="failed" role="alert" :icon="GitPullRequest" :title="t.pulls.unread">
+        <UButton color="neutral" variant="outline" @click="backlog.refresh">{{ t.retry }}</UButton>
+      </ViewEmpty>
       <LoadingState v-else />
     </ScreenContent>
   </ScreenView>

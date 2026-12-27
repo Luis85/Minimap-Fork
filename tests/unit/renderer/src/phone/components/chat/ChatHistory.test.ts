@@ -137,7 +137,7 @@ it('zeigt neue Nachrichten und folgt dem Ende nur, wenn man dort liest', async (
   await update(() => computer.histories.set(ID, steps(3 + PAGE * 2)))
   expect(shown(page)).toEqual(steps(3 + PAGE * 2).map((entry) => (entry.kind === 'message' ? entry.text : '')))
   expect(box.scrollTop).toBe(50)
-  await page.get('.to-end').trigger('click')
+  await page.get('[data-slot=to-end]').trigger('click')
   await page.get('.scroll').trigger('scroll')
   await update(() => computer.histories.set(ID, steps(4 + PAGE * 2)))
   expect(shown(page).at(-1)).toBe(`Schritt ${3 + PAGE * 2}`)
@@ -150,7 +150,7 @@ it('bleibt am Ende, wenn die Tastatur aufgeht, und weiter oben an seiner Stelle'
   const box = await readAbove(page)
   resize()
   expect(box.scrollTop).toBe(50)
-  await page.get('.to-end').trigger('click')
+  await page.get('[data-slot=to-end]').trigger('click')
   box.scrollTop = 200
   await page.get('.scroll').trigger('scroll')
   box.scrollTop = 120

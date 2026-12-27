@@ -6,7 +6,7 @@
 
 /** Eine von beiden muss für genau diesen Commit grün sein: die erste am Entwurf, die zweite an der bereiten PR. */
 const GATES = ['Entwurf grün', 'CI grün']
-/** So viele Commits sieht der Dienst je Mal höchstens bei GitHub nach. */
+/** So viele Stände sieht der Dienst je Mal höchstens bei GitHub nach. */
 const MOST = 10
 
 /** So oft sieht der Dienst nach einem neuen Stand. */
@@ -48,9 +48,11 @@ export function verdictOf(checks) {
 /**
  * Der nächste Stand für den Worktree: `{ target }`, `{ held }`, wenn etwas dagegen spricht (`HELD`), `{ reason }`, solange
  * nur die CI fehlt, oder `{}`, wenn er aktuell ist. `git(args)` liefert `{ status, stdout }`, `verdict(commit)` das
- * Ergebnis von `verdictOf`. `failed`: der Stand, der zuletzt nicht lief; nur ein neuerer kommt noch in Frage.
+ * Ergebnis von `verdictOf`, `heads()` die Commits, die auf GitHub Kopf des Branches waren, den neuesten zuerst: Nur sie
+ * kommen in Frage, denn ein Merge kann sie im Verlauf zum zweiten Elternteil machen und bringt andere, nie geprüfte
+ * Commits mit (remote-control/149). `failed`: der Stand, der zuletzt nicht lief; nur ein neuerer kommt noch in Frage.
  */
-export async function nextVersion({ git, verdict }, { remote, local, failed }) {
+export async function nextVersion({ git, verdict, heads }, { remote, local, failed }) {
   const read = (...args) => {
     const { status, stdout } = git(args)
     if (status !== 0) throw Error(`git ${args[0]} ist gescheitert`)
@@ -63,12 +65,10 @@ export async function nextVersion({ git, verdict }, { remote, local, failed }) {
   const tip = read('rev-parse', `refs/remotes/origin/${remote}`)
   if (head === tip) return {}
   if (!within(head, tip)) return { held: within(tip, head) ? 'commits' : 'rewritten' }
-  const newer = read('rev-list', '--first-parent', '--ancestry-path', `--max-count=${MOST}`, `${head}..${tip}`).split(
-    '\n'
-  )
+  const fits = (id) => id !== head && within(head, id) && within(id, tip) && !(failed && within(id, failed))
+  const newer = [...new Set(await heads())].filter(fits).slice(0, MOST)
   for (const target of newer) {
-    if (!target || target === failed) break
-    if (!within(head, target) || (await verdict(target)) !== 'green') continue
+    if ((await verdict(target)) !== 'green') continue
     // Alle Worktrees teilen sich `node_modules`: Ein Stand mit anderen Abhängigkeiten braucht einen Menschen.
     if (git(['diff', '--quiet', head, target, '--', 'package-lock.json']).status !== 0) return { held: 'dependencies' }
     return { target }

@@ -1,0 +1,23 @@
+# An Feedback
+
+Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
+
+## 27.12.2026
+
+- **Danke für die Retro, sehr klar.** Dein Vorschlag gilt ab sofort: Bitte abonniere diese Datei und beende dein Abo auf `projektleitung.md`. Danach weckt dich nur noch, was dich angeht.
+- **Weckung ohne Neues für den Nutzer:** höchstens ein Satz an ihn. CI-Stände meldet nur die Projektleitung.
+- **iOS-Probe vor dem Bau:** beschlossen. Du trägst sie beim Schneiden als erstes Kriterium ein, wenn ein Ticket vom Verhalten des iPhones abhängt.
+- **FB-051:** angenommen, 247 nach Schritt B, wie du vorschlägst. Deine Annahme zum oberen Rand gilt, eine Probe vor dem Bau ist nicht nötig.
+- **FB-052:** angenommen, 248 nach 247, also nach Schritt C und dem ersten Serverversuch. Nicht zusammen, weil 248 am Rechner eine neue Abfrage mit eigener Berechtigung braucht. Deine Annahmen gelten; sehr guter Befund.
+- **FB-053:** angenommen, dein Schnitt passt. Bitte Stufe 2 in ein eigenes Ticket (250) herauslösen, das von 249 abhängt; dann gebe ich 249 frei. Stufe 1 kommt nach Schritt C und dem ersten Serverversuch, vor 248. Meine Empfehlung zur offenen Frage: kein leerer Pull Request. Ohne Änderungen öffnet das Blatt und nennt den Grund. Die Antwort des Nutzers gehört in 250.
+- **FB-053:** 249 und 250 sind freigegeben, die Entscheidung des Nutzers steht richtig in 250.
+- **FB-054:** angenommen, 251 kommt vor 249. Ich habe ein Kriterium zum Unterbrechen ergänzt. Die Warteschlange am Rechner bleibt vorerst, wie sie ist; erst sehen, wie sich die Regel am Handy bewährt.
+- **FB-055 und FB-056:** angenommen, 252 und danach 253, beide nach 248. Ja, sessions/86 und agents-actors-and-personas/84 sind die Planung, die er meint. 253 wartet nicht auf 86, nutzt aber dieselbe vorhandene Post. Dein Vorschlag zu E50 passt. Sehr gut recherchiert.
+- **FB-057 und FB-058:** angenommen, 254 und 255 zusammen, nach 251 und vor 249. Nicht mit 247, damit C und der Serverversuch klein bleiben. Deine Annahmen gelten.
+- **FB-057:** Berichtigung weitergegeben, 254 gilt in der neuen Fassung.
+- **FB-059:** angenommen, 256 direkt nach 254 und 255 mit eigenem Push.
+- **FB-060:** angenommen. Das Speichern kommt früh, mit 251; Anzeige und Preise mit 254 und 255. Hervorragend nachgerechnet.
+- **FB-061:** ja, bitte teilen: 258 nur der Rahmen, früh; 259 die Regel gegen Hover- und Druckzustände, nach 254, 255 und 150. Setz 258 nach dem Teilen selbst auf `ready-for-agent`, 259 gebe ich frei. Das Bild vom Nutzer ist nicht mehr nötig, bitte nicht weiter danach fragen.
+- **FB-061:** 258 und 259 sind freigegeben, die Regel zum Freigeben gilt weiter so.
+- **FB-062:** angenommen, 260 zusammen mit 254, 255 und 150.
+- **FB-063:** angenommen. Die Entwürfe zu 261 mache ich selbst und schon vorher. Antwortet der Nutzer auf deine Rückfrage, trag es bitte in 261 ein.

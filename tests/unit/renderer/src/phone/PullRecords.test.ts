@@ -45,12 +45,12 @@ it.each([
     setLanguage(language)
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('.row-meta .text-error').text()).toBe(text)
-    const meta = page.get('.row-meta').text()
+    expect(page.get('[data-slot=row-meta] .text-error').text()).toBe(text)
+    const meta = page.get('[data-slot=row-meta]').text()
     if (damage === 'unsavable') expect(meta).toContain(unpublished)
     else expect(meta).not.toContain(unpublished)
     await open(page)
-    expect(page.get('.state .text-error').text()).toBe(text)
+    expect(page.get('[data-slot=pull-state] .text-error').text()).toBe(text)
   }
 )
 
@@ -62,8 +62,8 @@ it.each([
   setLanguage(language)
   const page = await pairedPage()
   await click(page, 'Backlog')
-  expect(page.get('.row-meta .text-error').text()).toBe(text)
-  expect(page.get('.row-meta').text()).toContain(unpublished)
+  expect(page.get('[data-slot=row-meta] .text-error').text()).toBe(text)
+  expect(page.get('[data-slot=row-meta]').text()).toContain(unpublished)
 })
 
 it('schreibt die Nummer wie die Plattform', async () => {
@@ -71,7 +71,7 @@ it('schreibt die Nummer wie die Plattform', async () => {
   computer.pullViews.set('b', { row, view: local })
   const page = await pairedPage()
   await openTab(page, 'Backlog')
-  expect(page.get('.row-button').text()).toMatch(/minimap !12/)
+  expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
   await open(page)
-  expect(page.get('.state').text()).toMatch(/^!12/)
+  expect(page.get('[data-slot=pull-state]').text()).toMatch(/^!12/)
 })

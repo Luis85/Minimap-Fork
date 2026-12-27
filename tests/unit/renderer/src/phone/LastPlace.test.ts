@@ -112,7 +112,7 @@ it('steht beim ersten Öffnen nicht da und lässt nach dem Abmelden nichts zurü
   await restart()
   await openTab(page, 'Einstellungen')
   await click(page, 'Abmelden')
-  await page.get('.button.primary').trigger('click')
+  await click(page, 'Abmelden')
   await settle()
   expect(localStorage.getItem(KEY)).toBeNull()
   // Auch was ohne Zugang noch dalag, verschwindet.

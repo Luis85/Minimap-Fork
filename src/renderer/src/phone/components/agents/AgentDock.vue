@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Der untere Rand des Formulars: speichern, eine Rückfrage dazu oder die gespeicherte Fassung freigeben. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { ref } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenDock from '../frame/ScreenDock.vue'
@@ -9,8 +10,6 @@ defineProps<{
   allowed: boolean
   /** Es gibt etwas zu speichern. */
   changed: boolean
-  /** Es hat einen Namen. */
-  ready: boolean
   /** Die gespeicherte Fassung wartet auf ihre Freigabe. */
   waits: boolean
   /** Der Rechner verlangt ein Ja zu diesen Rechten. */
@@ -30,7 +29,7 @@ function approve(): void {
 <template>
   <ScreenDock v-if="!allowed">
     <p>{{ t.noRight }}</p>
-    <button type="button" class="button" @click="$emit('device')">{{ t.toDevice }}</button>
+    <UButton color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
   </ScreenDock>
   <ConfirmDock
     v-else-if="widens"
@@ -41,10 +40,10 @@ function approve(): void {
     @cancel="$emit('keep')"
   />
   <ScreenDock v-else-if="changed" choice>
-    <button type="button" class="button" :disabled="locked" @click="$emit('discard')">{{ t.cancel }}</button>
-    <button type="button" class="button primary" :disabled="locked || !ready" @click="$emit('save', false)">
-      {{ t.agents.save }}
-    </button>
+    <UButton class="flex-1" color="neutral" variant="outline" :disabled="locked" @click="$emit('discard')">{{
+      t.cancel
+    }}</UButton>
+    <UButton class="flex-1" :disabled="locked" @click="$emit('save', false)">{{ t.agents.save }}</UButton>
   </ScreenDock>
   <ConfirmDock
     v-else-if="waits && approving"
@@ -55,8 +54,6 @@ function approve(): void {
     @cancel="approving = false"
   />
   <ScreenDock v-else-if="waits" choice>
-    <button type="button" class="button primary" :disabled="locked" @click="approving = true">
-      {{ t.agents.approve }}
-    </button>
+    <UButton class="flex-1" :disabled="locked" @click="approving = true">{{ t.agents.approve }}</UButton>
   </ScreenDock>
 </template>

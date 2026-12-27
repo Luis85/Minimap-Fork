@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
-const rows = () => page.findAll('.rows li').map((row) => row.text())
+const rows = () => page.findAll('[data-slot=fact]').map((row) => row.text())
 
 it('sagt nach einem Rückfall, dass das Update gescheitert ist und welcher Stand läuft', async () => {
   computer.state.update = { failed: { target: 'a'.repeat(40), running: 'b'.repeat(40) } }

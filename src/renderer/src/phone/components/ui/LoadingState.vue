@@ -11,8 +11,8 @@ const t = useRemoteText()
 </script>
 
 <template>
-  <p v-if="!online" class="empty" role="status">{{ t.notLoaded }}</p>
-  <div v-else-if="failed" class="empty">
+  <p v-if="!online" class="mt-12 text-center text-muted" role="status">{{ t.notLoaded }}</p>
+  <div v-else-if="failed" class="mt-12 text-center text-muted">
     <p role="alert">{{ t.notLoaded }}</p>
     <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>
   </div>

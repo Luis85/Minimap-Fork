@@ -3,6 +3,7 @@
  * Wie weit der Autopilot mit einem Pull Request ist; zurücknehmen lässt er sich, bis ein Rechner anfängt. Nach einer Frage
  * geht es erst weiter, wenn der Nutzer es sagt.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import type { Handover } from '../../../../../shared/pull-request-handover'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullLooks } from '../../state-looks'
@@ -15,28 +16,13 @@ const t = useRemoteText()
 
 <template>
   <StateWord :look="pullLooks[state]" :text="t.autopilot.state[state]" role="status" />
-  <button
-    v-if="state === 'queued' && allowed"
-    type="button"
-    class="button on"
+  <UButton
+    v-if="allowed && state !== 'running'"
+    class="flex-none"
+    color="neutral"
+    variant="outline"
     :disabled="locked"
-    @click="$emit('back')"
+    @click="state === 'queued' ? $emit('back') : $emit('resume')"
+    >{{ state === 'queued' ? t.autopilot.takeBack : t.autopilot.resume }}</UButton
   >
-    {{ t.autopilot.takeBack }}
-  </button>
-  <button
-    v-else-if="state === 'question' && allowed"
-    type="button"
-    class="button on"
-    :disabled="locked"
-    @click="$emit('resume')"
-  >
-    {{ t.autopilot.resume }}
-  </button>
 </template>
-
-<style scoped>
-.on {
-  flex: none;
-}
-</style>

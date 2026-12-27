@@ -46,7 +46,7 @@ describe('Lauf', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
     await click(page, 'Antwort kopieren')
     expect(writeText).toHaveBeenCalledWith('Fertig')
-    expect(page.get('.copy').text()).toBe('Kopiert')
+    expect(button(page, 'Kopiert').exists()).toBe(true)
   })
 
   it.each([

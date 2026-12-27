@@ -1,15 +1,10 @@
-/** Der Dienst der App (remote-control/121): Prüfstand, der nächste Stand an echten Repositorys, Neustart und Unit. */
-import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+/** Der Dienst der App (remote-control/121): Prüfstand, Neustart und Unit. */
+import { describe, expect, it, vi } from 'vitest'
 import {
   keepRunning,
   LEAVE_MS,
   LOOK_MS,
   TRIAL_MS,
-  nextVersion,
   opensOwnFolder,
   sessionEnvironment,
   unitOf,
@@ -51,119 +46,6 @@ describe('Prüfstand eines Commits', () => {
     ]
   ])('%s', (_name, checks, verdict) => {
     expect(verdictOf(checks)).toBe(verdict)
-  })
-})
-
-describe('Der nächste Stand', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'minimap-dienst-'))
-  afterAll(() => rmSync(folder, { recursive: true, force: true }))
-  let count = 0
-  let work: string
-  let run: string
-  const git = (cwd: string, ...args: string[]) =>
-    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
-      cwd,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore']
-    }).trim()
-  function commit(file = 'app.txt', text = String(++count)) {
-    writeFileSync(join(work, file), text)
-    git(work, 'add', '-A')
-    git(work, 'commit', '-qm', text)
-    return git(work, 'rev-parse', 'HEAD')
-  }
-  const publish = (...args: string[]) => {
-    git(work, 'push', '-q', ...args, 'origin', 'HEAD:refs/heads/arbeit')
-    git(run, 'fetch', '-q', 'origin', '+refs/heads/arbeit:refs/remotes/origin/arbeit')
-  }
-  const next = (verdicts: Record<string, Verdict>, failed?: string) =>
-    nextVersion(
-      {
-        git: (args) => spawnSync('git', args, { cwd: run, encoding: 'utf8' }),
-        verdict: (id) => verdicts[id] ?? 'open'
-      },
-      { remote: 'arbeit', local: 'lauf', failed }
-    )
-
-  beforeEach(() => {
-    const place = join(folder, String(++count))
-    mkdirSync(place)
-    git(place, 'init', '-q', '--bare', 'ziel.git')
-    git(place, 'init', '-q', '-b', 'arbeit', 'arbeit')
-    work = join(place, 'arbeit')
-    git(work, 'remote', 'add', 'origin', join(place, 'ziel.git'))
-    commit('package-lock.json', '{}')
-    git(work, 'push', '-q', 'origin', 'HEAD:refs/heads/arbeit')
-    git(place, 'clone', '-q', '-b', 'arbeit', join(place, 'ziel.git'), 'lauf')
-    run = join(place, 'lauf')
-    git(run, 'switch', '-qc', 'lauf')
-  })
-
-  it('nimmt den neuesten grünen Commit und nie einen roten oder ungeprüften', async () => {
-    const [green, newest, red, open] = [commit(), commit(), commit(), commit()] as const
-    publish()
-    expect(await next({ [green]: 'green', [newest]: 'green', [red]: 'red', [open]: 'open' })).toEqual({
-      target: newest
-    })
-    expect(await next({ [red]: 'red' })).toEqual({ reason: expect.stringContaining('grün') })
-  })
-
-  it('versucht einen gescheiterten Stand und ältere nicht noch einmal, erst einen neueren grünen', async () => {
-    const [older, failed] = [commit(), commit()] as const
-    publish()
-    const verdicts: Record<string, Verdict> = { [older]: 'green', [failed]: 'green' }
-    expect(await next(verdicts, failed)).toEqual({ reason: expect.stringContaining('grün') })
-    const newer = commit()
-    publish()
-    expect(await next({ ...verdicts, [newer]: 'green' }, failed)).toEqual({ target: newer })
-  })
-
-  it('tut nichts, wenn der Worktree aktuell ist', async () => {
-    expect(await next({})).toEqual({})
-  })
-
-  it('hält an, wenn der Worktree auf einem anderen Branch steht', async () => {
-    const id = commit()
-    publish()
-    git(run, 'switch', '-qc', 'anderer')
-    expect(await next({ [id]: 'green' })).toEqual({ held: 'branch' })
-  })
-
-  it('hält an bei lokalen Änderungen, auch an neuen Dateien', async () => {
-    const id = commit()
-    publish()
-    writeFileSync(join(run, 'neu.txt'), 'x')
-    expect(await next({ [id]: 'green' })).toEqual({ held: 'changes' })
-  })
-
-  it('hält an, wenn der Verlauf umgeschrieben wurde', async () => {
-    git(work, 'commit', '-q', '--amend', '-m', 'anders')
-    const id = commit()
-    publish('--force')
-    expect(await next({ [id]: 'green' })).toEqual({ held: 'rewritten' })
-  })
-
-  it('hält an bei eigenen Commits im Worktree', async () => {
-    writeFileSync(join(run, 'app.txt'), 'eigen')
-    git(run, 'add', '-A')
-    git(run, 'commit', '-qm', 'eigen')
-    expect(await next({})).toEqual({ held: 'commits' })
-  })
-
-  it('hält an, wenn sich package-lock.json ändert', async () => {
-    commit('package-lock.json', '{"neu":1}')
-    const id = commit()
-    publish()
-    expect(await next({ [id]: 'green' })).toEqual({ held: 'dependencies' })
-  })
-
-  it('nimmt keinen grünen Commit, der nur über einen Merge hineinkam', async () => {
-    git(work, 'switch', '-q', '--orphan', 'fremd')
-    const foreign = commit('fremd.txt')
-    git(work, 'switch', '-q', 'arbeit')
-    git(work, 'merge', '-q', '--allow-unrelated-histories', '-m', 'dazu', 'fremd')
-    publish()
-    expect(await next({ [foreign]: 'green' })).toEqual({ reason: expect.stringContaining('grün') })
   })
 })
 

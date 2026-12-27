@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die gewählten Einträge am Eingabefeld (remote-control/246), jeder mit Zeichen, Titel und einem Knopf zum Entfernen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { X } from '@lucide/vue'
 import type { MentionInput } from '../../composables/use-mentions'
 import type { Mention } from '../../mentions-store'
@@ -24,16 +25,17 @@ function remove(one: Mention): void {
       <span class="visually-hidden">{{ t.mentions.kinds[one.kind] }}</span>
       <span class="truncate">{{ one.title }}</span>
       <span v-if="one.gone" class="gone">{{ t.mentions.gone }}</span>
-      <button
-        type="button"
-        class="icon-button"
+      <UButton
+        class="flex-none"
+        square
+        :icon="X"
+        color="neutral"
+        variant="ghost"
         :aria-label="t.mentions.remove(one.title)"
         :disabled="locked"
         @mousedown.prevent
         @click="remove(one)"
-      >
-        <X :size="16" aria-hidden="true" />
-      </button>
+      />
     </li>
   </ul>
 </template>
@@ -77,11 +79,5 @@ li > svg {
   flex: none;
   color: var(--amber);
   font-weight: 600;
-}
-
-.icon-button {
-  flex: none;
-  width: 44px;
-  height: 44px;
 }
 </style>

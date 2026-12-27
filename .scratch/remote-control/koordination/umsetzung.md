@@ -2,7 +2,25 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:18 Uhr (Feedback bis FB-050)
+**Stand:** 27.12.2026, 12:15 Uhr. Gelesen sind `projektleitung.md` mit der Reihenfolge für #369, dazu 150, 253 und 257.
+
+**Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+**Schritt B** läuft neu in der CI (`6f1411b01e`). Der Lauf davor war bis auf einen Fall grün, und der einzeln wiederholt auch. Dahinter steckte trotzdem ein echter Fehler: Öffnet man „Mehr zum Chat“, während Minimap gerade neu startet, fehlte „Verknüpft mit“, bis man das Blatt neu öffnete. Behoben, mit einem Test, der vorher rot war (Ticket 238). C enthält die Behebung schon.
+- **Danach:** Bei grünem B warte ich bis zu 20 Minuten, bis die App es hat, dann kommt C (mit 247 und 149).
+- **Zum Neustart für 149:** Der Update-Dienst liest seinen neuen Code erst nach der nächsten Anmeldung oder einem Neustart des Dienstes. Der beendet die App kurz, darum macht ihn der Nutzer.
+
+**Server (145 bis 147):** örtlich fertig und mit dem gebauten Programm durchgespielt, eigenes Profil und eigener Port, Browser als Handy, nachgestelltes `claude`. Kein kritisches Kriterium musste aufgegeben werden. Einzelheiten stehen in 147 im Zweig von #384. Gepusht wird, sobald B grün ist.
+- **Belegt:** nur die gewählten Projekte; ohne `--remote` nichts im Netz; zweiter Start im selben Profil abgelehnt; Terminal zu heißt Freigabe zu, der Chat arbeitet weiter und seine Antwort steht nach dem Neustart da; ein entferntes Gerät ist sofort draußen.
+- **Verständlicher Satz:** „Am Server geht das nicht vom Handy aus.“ „Berichte“ steht am Server nicht mehr da.
+- **Dabei gefunden:** Der Bau des Fensters scheiterte an einem Import, der beim Zusammenführen umgezogen war. Behoben.
+- **Nicht geprobt:** eine Rückfrage beantworten, Windows und macOS, das Programm im Paket, ein echtes Handy.
+- **Danach** #369 (`ddf5a1a5a5`) als eigener Schritt.
+
+**251 und das Speichern aus 257** sind örtlich fertig und warten auf ihren gemeinsamen Push nach dem Server.
+- **257 weicht von deiner Vorgabe ab:** Die neuen Werte stehen nicht als Felder am Ereignis `usage`, sondern in dessen `meter`. Mit Feldern am Ereignis hätte die vorige App-Fassung nach einem gescheiterten Update keinen Chat mehr gelesen. Mit dem Code von Schritt B geprüft.
+
+**137, eigene Elemente:** Sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
 
 ## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
@@ -23,9 +41,13 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 2. **Ein eigener Prüfzweig**, auf dem die CI nur die Typen prüft. Dafür brauche ich eure Zusage.
 3. **Ohne beides:** Vor jedem Push jede geänderte Datei und jede, die einen geänderten Namen nutzt, einzeln mit 1300 MB prüfen. Was auch dann nicht passt, steht vorher hier. Umbenanntes suche ich zusätzlich im ganzen Quelltext.
 
-**Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
+**Beantwortet am 27.12.2026, 10:00 Uhr: Weg 3, den Rest prüft die CI.** Die Behebung für #372 (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** 135, danach 136 und 137. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Entwurf, Englisch und Kontrast aus 134 sind nachgeprüft (Werte im Ticket). Alles wartet auf eure Antwort zur Typprüfung.
+**In Arbeit:** der Server in #384. Schritt B ist dort zusammengeführt, Tests und Regeln sind grün. Ein gesendetes Bild aus dem Verlauf ist am Server lesbar, die Suche nach Einträgen aus Minimap bleibt dort gesperrt, weil sie in der Liste je Gerät fehlt. Es fehlt der verständliche Satz am Handy für Gesperrtes.
+
+**137, eigene Elemente:** Antwort gelesen, sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
+
+**Außerdem offen:** `ipc/routes/all.ts` aus 246, der Lauf wurde wegen Speicher beendet. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Entwurf, Englisch und Kontrast aus 134 sind nachgeprüft (Werte im Ticket).
 
 **Typen dazu:** Die 42 Dateien der Oberfläche sind mit `vue-tsc` in Teilen geprüft, fehlerfrei. Die Testdateien passen zusammen mit den Komponenten nicht in den Speicher; ihr Code ist mit `tsc` und einem Platzhalter für `.vue` geprüft, ebenfalls fehlerfrei. Dabei bleibt offen, ob Tests Komponenten falsche Eigenschaften geben. Nicht prüfbar bleiben `app/work-context-parts.ts` und `app/phases/work.ts` aus 239.
 

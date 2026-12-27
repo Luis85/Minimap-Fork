@@ -35,3 +35,12 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 27.12.2026, Umsetzung: **Örtlich gebaut, noch nicht gepusht.** Kriterien hake ich erst nach grüner CI an.
+  - **Gebaut:** Liste, Filter und die vier Reiter nutzen die Bausteine aus 133 (`RowButton`, `GroupTitle`, `StateWord`, `ViewEmpty`, Knöpfe aus Nuxt UI). Eigene Stile in `components/pulls/` sind weg, ebenso `SyncButton.vue` und `TicketProgress.vue`. Was in `phone.css` bleibt, brauchen noch Ansichten aus 136 und 137.
+  - **Neu gegenüber vorher:** Oben steht das Projekt, darunter „Backlog“. „Neue Idee“ steht als Wort da. „Abgleichen“ steht neben dem Alter des Abgleichs. Blockiert ihn etwas, steht das in der Übersicht. Ist ein Projekt gefiltert, nennt der Kopf, wie viele in anderen auf dich warten.
+  - **Geprüft:** 560 Komponententests der Handyseite, ESLint, statische Prüfung, Bau. Im Browser mit Beispieldaten bei 390 und 320 px, Deutsch und Englisch: Ziele ab 44 px, nichts Bedienbares abgeschnitten. Kontrast dunkel, Deutsch, 390 px: Text ab 6,71 zu 1, im Diff ab 5,08 zu 1.
+  - **Abweichungen vom Zielbild:** Rote Prüfungen führen zu den Prüfungen und erst dort in den Chat. Tickets öffnen sich nicht, dafür gibt es noch keine Ansicht (#387). „PR abzweigen“, „Abschließen“ und Gruppen aus mehreren Pull Requests fehlen; sie gehören zu #385 und #387.
+  - **Geänderte Testerwartungen:** Titel der Liste ist das Projekt statt „Backlog“; die Beschreibung steht vor den Tickets; die Zeile beginnt mit dem Titel statt mit Projekt und Nummer; der Fortschritt steht als Wort statt als Balken; zwischen Ergebnis und Dauer einer Prüfung steht kein Punkt mehr. Sonst nur Selektoren (`data-slot` statt Klassen).
+  - **Neue Tests:** Die Zahl am Reiter und „Braucht dich“ meinen dieselben Einträge; Chat und Pull Request führen hin und zurück.
+  - **Offen:** Typen der umgestellten Komponenten (örtlich zu wenig Speicher), E2E, helles Farbschema, iPhone.
+

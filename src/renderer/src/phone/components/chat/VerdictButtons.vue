@@ -3,6 +3,7 @@
  * Daumen hoch, Daumen runter und ein Fragezeichen unter der neuesten Antwort (remote-control/206, 220): Ein Tipper
  * schickt dem Agenten den Text dazu.
  */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import { CircleQuestionMark, ThumbsDown, ThumbsUp } from '@lucide/vue'
 import { useReading } from '../../composables/use-reading'
@@ -26,17 +27,19 @@ function judge(text: string): void {
 
 <template>
   <span class="verdict" role="group" :aria-label="t.verdict.title">
-    <button
+    <UButton
       v-for="{ text, icon } in verdicts"
       :key="text"
-      type="button"
-      class="icon-button"
+      class="text-muted"
+      square
+      :icon="icon"
+      color="neutral"
+      variant="ghost"
+      :ui="{ leadingIcon: 'size-4.5' }"
       :aria-label="t.verdict.sends(text)"
       :disabled="locked"
       @click="judge(text)"
-    >
-      <component :is="icon" :size="18" aria-hidden="true" />
-    </button>
+    />
   </span>
 </template>
 
@@ -46,11 +49,5 @@ function judge(text: string): void {
   flex: none;
   gap: 4px;
   margin-left: auto;
-}
-
-button {
-  color: var(--muted);
-  background: none;
-  border: 0;
 }
 </style>

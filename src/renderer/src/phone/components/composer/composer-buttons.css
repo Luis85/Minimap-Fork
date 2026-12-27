@@ -2,7 +2,7 @@
 
 /* Fingerbreit als Ziel, zu sehen ist eine kleinere runde Fläche. */
 .round,
-.options :deep(:is(.choice, .pull, .button)) {
+.options :deep(:is(.choice, .pull)) {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
@@ -16,7 +16,7 @@
 }
 
 .round::before,
-.options :deep(:is(.choice, .pull, .button))::before {
+.options :deep(:is(.choice, .pull))::before {
   position: absolute;
   inset: 4px;
   z-index: -1;
@@ -25,7 +25,7 @@
   content: '';
 }
 
-.options :deep(:is(.choice, .button))::before {
+.options :deep(.choice)::before {
   inset-inline: 0;
 }
 
@@ -98,12 +98,6 @@
 
 .options :deep(.pull) {
   margin-left: auto;
-}
-
-.options :deep(.button) {
-  flex: none;
-  padding: 0 14px;
-  font-size: var(--text-m);
 }
 
 .options :deep(svg) {

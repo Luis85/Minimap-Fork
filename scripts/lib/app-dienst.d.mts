@@ -25,6 +25,7 @@ export declare function nextVersion(
   from: {
     git: (args: string[]) => { status: number | null; stdout: string }
     verdict: (commit: string) => Verdict | Promise<Verdict>
+    heads: () => Promise<readonly string[]>
   },
   branches: { remote: string; local: string; failed?: string | undefined }
 ): Promise<Next>
