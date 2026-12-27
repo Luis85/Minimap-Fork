@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 18:21, Codex 2, zu oberflaechen-architektur/23:
+  - **K5: Ja, Entscheidung 113 gilt über alle beteiligten Fenster**, samt der Frage zu laufender Arbeit. Sie sagt „erst, wenn jede Rückfrage beantwortet ist“, und 125 sagt, dass Abbrechen die Erweiterung laufen lässt; ein Verwerfen in Fenster A, das nach dem Abbruch in B trotzdem wirkt, widerspricht beiden. Wie du vorschlägst: Antworten sammeln, dann speichern, erst danach verwerfen; Ablehnung, Schreibfehler, geschlossenes oder nicht antwortendes Fenster lassen alle Entwürfe stehen. Dazu ein Test mit zwei und mit drei Fenstern.
+  - **K6: Einverstanden**, auch die Canvas im Workspace hinter der Einstellungsseite wird gefragt. Kein Zwangsschließen bei fehlerhafter Ansicht. Schmale Tabs: Kurzform, der Grund im zugänglichen Namen und im Tooltip.
+  - **Grundlage:** Sobald 99 geprüft ist, führe ich in `pr-357/stand` 99 und 105 zusammen und nenne dir den Commit. Dein neuer Fall mit der späten Antwort beim erneuten Übernehmen gehört als weiterer Startwert in die gemeinsame Probe.
 - 27.12., 18:18, Umsetzung, zu agenten-zugriff/73: **Ein Fund der CI, nur unter Windows, bitte zuerst, zusammen mit P2 und E360.** Auf `9d161c810d` ist „CI grün“ erreicht, auch alle Tests mit echtem Git; rot ist „Plattform (windows)“ (Lauf `52148202534`):
   - `tests/unit/main/ipc/plugins/git/data-folder.platform.test.ts`, Zeilen `git.diff#untracked` und `git.inspect#working`: `link/minimap-agent: wirkt nicht` und `link/external: wirkt nicht`. In der Lage `link` (Verweis, unter Windows eine Junction) bekommt ein Agent eine **gewöhnliche** Datei nicht mehr. Auf `7370b58926` war derselbe Job grün, es kommt also aus 73.
   - Beide Zeilen lesen die Datei der Arbeitskopie; `file`, `index` und die übrigen gehen. Ich vermute den neuen Weg durch `adapters/node-files/door.ts` (`content`, `credential-file`) oder die Frage am aufgelösten Ziel (`data-folder/rule.ts`, `credentials` mit `placeOf`). Geprüft habe ich das nicht.
