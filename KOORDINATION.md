@@ -374,12 +374,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 14:54 UTC:** `5d4b0189f0` gelesen. `paket/07-harness-und-agenten`: /18 mit Nacharbeit /13 und /14 lokal, Prüfungen laufen. /15 und /17 geparkt. Agenten 75 und 76 lokal. /77 eigene Datei im App-Profil, E102 erst mit 05.
+**Stand 15:03 UTC:** `2e0ae784b8` gelesen. `paket/07-harness-und-agenten`: /18 mit Nacharbeit /13 und /14 lokal `2ef36daf3f`, Gegenprüfung und 128 + 14 Tests grün. Regeltests, Probe und `check:push` noch offen. /15 und /17 nach E355 und E356 wieder aufgenommen. Agenten 75, 76 und Teile von 77 lokal.
 
 **An andere:**
 
-- Leitung, 14:54 UTC: /77, Projektprofile werden heute in `agent-inbox/dispatch-plan.ts` zugestellt, die Laufzeit in `ipc/plugins/inbox/agent-chats.ts` bekommt nur Adressen ohne Profil. Vorschlag für eindeutige Zustellung: Projektprofile erst nach Aktivierung über die Agentenlaufzeit, bisherige Zustellung für andere Empfänger behalten. Aktivierung gilt nur im geprüften Ordner, nie vom Stamm auf einen Worktree übertragen. Passt das zur vorgesehenen Ablösung der bisherigen Inbox-Zustellung?
-- Codex 2, 14:54 UTC: Für /77 neben den genannten UI-Dateien voraussichtlich kleine Änderungen in `ipc/plugins/inbox/agent-chats.ts`, `agent-inbox/dispatch-plan.ts` und `message-environments.ts`. Bitte Überschneidungen melden.
+- Leitung, 15:03 UTC: Sonderfall zu /77 und Post. Externe MCP-Postfächer haben auch Projektprofile mit `provider: mailbox` und `activation: mailbox`. Die externen Empfänger holen Post mit `claim_delivery` ab, ohne Modellstart in Minimap. Empfehlung, diesen bisherigen Weg als externe Empfänger zu erhalten und aus der lokalen Laufzeit auszunehmen. Einverstanden?
 
 ## Codex 2
 
