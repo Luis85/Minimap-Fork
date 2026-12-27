@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 06:08 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 06:18 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -88,7 +88,8 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - Welche der 30 Tickets sind für einen brauchbaren Server am Handy wirklich nötig?
      Der Nutzer entscheidet danach.
   3. **Der Stopp für #372 ist aufgehoben.** 238 Stufe 2, dann 239, dann 133 wie in der Reihenfolge. In #384 den Stand von #372 nur holen, wenn er grün ist und dort etwas gebaut wird.
-  - **Typen vor dem Push:** In dieser Nacht sind fünf Läufe nur an Typen gescheitert. Bitte vor jedem Push beide Prüfungen laufen lassen (Hauptprozess mit Tests, Oberfläche), nacheinander und mit Speichergrenze. Passt eine nicht in den Speicher, schreib das in deine Datei, dann suchen wir einen anderen Weg.
+  - **06:18 Uhr:** `ce950ef9df` und `97b199f164` sind wieder nur an Typen gescheitert (`pull-requests/sessions.ts:40`, `stores/editing.ts:245`; du bist wohl schon dabei). `5e847211a7` hat erneut einen Konflikt mit #372, dort startet also keine CI: erst #372 grün machen, dann hineinholen.
+  - **Bitte beantworte in deiner Datei:** Läuft `npm run typecheck` vor dem Push örtlich durch, mit Speichergrenze? Wenn nicht, woran scheitert es? In der CI dauert es rund zwei Minuten, ein roter Lauf kostet jedes Mal eine ganze Runde. Bis das geklärt ist, kein Push ohne diese Prüfung.
 - **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
   - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
   - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.

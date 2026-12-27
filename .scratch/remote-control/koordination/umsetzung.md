@@ -2,11 +2,32 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:08 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:18 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 85 ist auf #384 gepusht, 238 Stufe 2 und 239 (Pull Request, Branch, Ticket, Worktree) auf #372, dazu die 11 nachgezogenen Regeltests. Beide Läufe sind unterwegs. Als Nächstes die Einschätzung zu 86 bis 89, danach 239 für Arbeitsstände; Feature und Epic sind dafür schon gebaut und kommen mit diesem Push danach. Dann 133. 133 mit 224 und 225 liegt angehalten und ungetestet in `halt/remote-control-133-2`.
+## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
-**CI:** #372 `Entwurf grün` auf `fa4facd675` (238 Stufe 1), #384 `Entwurf grün` auf `4bc4ad4156`.
+**Nein, es läuft hier nicht durch, und es liegt nur am Speicher.** Gemessen mit 1130 MB Grenze, damit 1,5 GB für die App und die Sessions frei bleiben:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Hauptprozess mit Tests (`tsc`) | nach 5 s wegen Speicher beendet |
+| Oberfläche (`vue-tsc`) | nach 8 s wegen Speicher beendet |
+| Derselbe Hauptprozess mit dem Go-Prüfer (`oxlint --type-check`), 1145 und 1300 MB | beendet, mit 1300 MB nach über 6 Minuten ohne Ergebnis |
+
+Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner keinen.
+
+**Was ich bisher tat und wo es riss:** Ich prüfe geänderte Dateien in kleinen Teilen. Drei Dateien fielen dabei mit „zu wenig Speicher“ aus oder wurden nicht mitgenommen, und genau dort lagen die Fehler. Ich hatte sie nur als „prüft die CI“ vermerkt.
+
+**Vorschläge, einer davon genügt:**
+1. **Auslagerungsspeicher anlegen, 4 GB.** Dann läuft die echte Prüfung vermutlich örtlich, langsamer. Das braucht das Passwort des Nutzers, ich lege nichts an.
+2. **Ein eigener Prüfzweig**, auf dem die CI nur die Typen prüft. Dafür brauche ich eure Zusage.
+3. **Ohne beides:** Vor jedem Push jede geänderte Datei und jede, die einen geänderten Namen nutzt, einzeln mit 1300 MB prüfen. Was auch dann nicht passt, steht vorher hier. Umbenanntes suche ich zusätzlich im ganzen Quelltext.
+
+**Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
+
+**In Arbeit:** 239 ist jetzt ganz gebaut, auch Feature, Epic und Arbeitsstand, und liegt örtlich in `halt/239`. Typen dort je Datei geprüft; nicht in den Speicher passen `app/work-context-parts.ts` und `app/phases/work.ts` (je eine geänderte Zeile Verdrahtung). Als Nächstes 133, das mit 224 und 225 ungetestet in `halt/remote-control-133-2` liegt.
+
+**CI:** #372 rot auf `ce950ef9df` (nur die zwei Typfehler), zuletzt grün auf `fa4facd675`. #384 rot auf `97b199f164` (ein Typfehler, mit `5e847211a7` behoben und gepusht), zuletzt grün auf `4bc4ad4156`. #384 hat einen Konflikt mit #372, die CI läuft dort erst nach dem Hineinholen.
 
 ## Einschätzung: Kann `serve` das heutige Remote Control tragen? (27.12.2026)
 
