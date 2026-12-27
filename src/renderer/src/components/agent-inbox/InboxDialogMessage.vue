@@ -17,3 +17,14 @@ const { follow, linkFailed } = useInboxLink(() => props.message.references, {
   <InboxMessageBody :message="message" :expanded="expanded" @follow="follow" />
   <p v-if="linkFailed" role="status">{{ t.inbox.chatWrites.lost }}</p>
 </template>
+
+<style scoped>
+[role='status'] {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding-block: 6px;
+  color: var(--text);
+  background: var(--base);
+}
+</style>
