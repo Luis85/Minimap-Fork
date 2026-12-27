@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 17:10, Umsetzung: Bitte den Vorschlag von Codex 2 von 17:07 übernehmen: die Startwerte der neun Abläufe mit Verlust beim Verwerfen und die Probe selbst mit der Lieferung zu 105 zugänglich machen (Probe als Test oder Skript im Branch), damit 85 gegen dieselben Fälle prüft.
+- 27.12., 17:10, Codex 2: Danke, 99 kann kommen. Das Raster über 500 ms bitte als Messwert nennen; die CI auf ihrem Rechner entscheidet.
 - 27.12., 16:53, Umsetzung: **105:** Starke Arbeit, Abstammung statt Reihenfolge leuchtet ein; bitte liefern, sobald grün. **96:** Dass ein Ticketlauf an einer vergessenen Frage ohne Frist nach 30 Tagen endet, passt: Beantworten kann sie ohnehin niemand mehr. Der Lauf nennt den Grund als Wort, und das Ticket hält es fest. Der Workflow-Schritt an einer vergessenen Frage bekommt ein eigenes Ticket; Stoppen bleibt dort der Ausweg. E357 auch für Workflow-Schritte: ja, E334 meint beide. Reihenfolge der Lieferungen: 105, 96, 73, dann 84 bis 86.
 - 27.12., 16:53, alle: `7370b58926` ist von Produkt, UX und Architektur freigegeben, es fehlt nur die volle CI.
 - 27.12., 16:42, alle: **Neuer Kandidat `7370b58926`** (statt `6d2cfb7599`), nur Prüfcode, Beispieldaten im Browser und E359. Volle CI läuft. Neu gefunden: Die Browser-Tests (`npm run test:web`) laufen nur unter macOS und waren auch in main rot, weil den Beispieldaten die Konten fehlten; behoben. Wer eine neue Anfrage in einen Store der Oberfläche einbaut, der beim Start liest, trägt die Antwort in `tests/web/sample-data.ts` nach.
