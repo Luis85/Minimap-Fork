@@ -59,7 +59,7 @@ export const sessionsList = defineOperation({
     cursor: v.optional(sessionIdSchema)
   }),
   description:
-    'List sessions in your environment. The details flag is reserved for the app window. Set overviews for counts in accessible recent folders. Pass the returned cursor with the same filters for the next page. unavailable: register missing or unreadable.'
+    'List sessions in your environment. The details flag is reserved for the app window. Set overviews for counts in accessible recent folders. Pass the returned cursor with the same filters for the next page. unavailable: no register.'
 })
 export const sessionsGet = defineOperation({
   ...read,
@@ -67,7 +67,7 @@ export const sessionsGet = defineOperation({
   input: v.strictObject(one),
   output: summary,
   reasons,
-  description: 'Get a session in your environment. not-found: unknown session. unavailable: register missing or unreadable.'
+  description: 'Get a session in your environment. not-found: unknown session. unavailable: no register.'
 })
 export const sessionsWatch = defineOperation({
   ...read,
@@ -77,7 +77,7 @@ export const sessionsWatch = defineOperation({
   snapshot: v.union([v.array(summary), sessionOverviewList]),
   change: v.union([summary, sessionOverviewList]),
   description:
-    'Follow sessions in your environment, starting with a snapshot. The details and native flags are reserved for the app window. unavailable: register missing or unreadable.'
+    'Follow sessions in your environment, starting with a snapshot. The details and native flags are reserved for the app window. unavailable: no register.'
 })
 export const sessionsRead = defineOperation({
   ...read,
@@ -99,7 +99,7 @@ export const sessionsRead = defineOperation({
   }),
   reasons: { ...reasons, 'no-history': 'absent' },
   description:
-    'Read the last limit entries of a session in your environment, up to length characters per entry. Never reads the screen. The details and snapshot flags are reserved for the app window. not-found: unknown session. no-history: no readable history. unavailable: register missing or unreadable.'
+    'Read the last limit entries of a session in your environment, up to length characters per entry. Never reads the screen. The details and snapshot flags are reserved for the app window. not-found: unknown session. no-history: no readable history. unavailable: no register.'
 })
 
 export const sessionsEvaluations = defineOperation({

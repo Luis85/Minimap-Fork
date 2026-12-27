@@ -32,7 +32,11 @@ import type { NativeEntry } from './native-store'
 const known = (value: number | null): 'known' | 'unknown' => (value == null ? 'unknown' : 'known')
 
 /** E356: Der Katalog nennt die Verfügbarkeit, die genauen Messwerte bleiben im Journal der Session. */
-export function publishEvaluation(sink: EventSink, session: Pick<SessionRecord, 'id' | 'place'>, item: Evaluation): void {
+export function publishEvaluation(
+  sink: EventSink,
+  session: Pick<SessionRecord, 'id' | 'place'>,
+  item: Evaluation
+): void {
   const run = v.safeParse(evaluatedRunId, item.runId)
   if (!run.success) return
   sink.publish('session.run-evaluated', {
