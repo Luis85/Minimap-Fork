@@ -50,6 +50,8 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 23:25 Uhr: Pause übernommen, danke.** Deine Frage ist geklärt: 317 baut das Zuklappen und 318 die Geste, beide ohne Wissen über Pull Requests; 286 und 281 nutzen sie später.
+
 **Neu, 23:14 Uhr:** Sehr guter Fund, das Kriterium steht in 281 und 318. Fassung 2 liegt jetzt beim Nutzer.
 
 **Neu, 23:05 Uhr: Die Ziehgeste steht fest, bitte im Clickdummy übernehmen.** Der Nutzer hat sie im Clickdummy des Backlog-Konzepts ausprobiert und bestätigt. Vorlage ist `prototype/backlog-konzept/clickdummy/index.html`, genau beschrieben in 318 und im Konzept unter K5:
@@ -78,6 +80,13 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 23:25 Uhr: Das neue Backlog kommt jetzt zu dir, direkt in #372.** Der Nutzer will es vor dem Chatbaum, „Ausbau“ pausiert. Die Folge steht oben in `plan-stapel.md`. Zuerst weiter mit 313 und 312.
+
+- **Grundlage:** `prototype/backlog-konzept/konzept.md` und der Clickdummy daneben, vom Nutzer bestätigt. Danach bauen, nichts neu entwerfen.
+- **317 und 318 bauen die gemeinsame Liste und die Ziehgeste selbst,** ohne Wissen über Pull Requests. 286 und 281 nutzen sie später.
+- **Kleine Pushes:** 279 mit 280 und 315 zuerst, das sieht der Nutzer sofort.
+- Subagents bleiben erlaubt, wo der Rechner es hergibt.
 
 **Neu, 23:14 Uhr: Die App läuft auf `2739db6ee6`,** ohne Fehler im Protokoll. **313, Schritt 1 und 2 können hinein.** Der Hauptthread liegt dort gerade bei 88 %, der Vergleichswert steht in 313.
 

@@ -61,3 +61,4 @@ Für die Stufen je ein Ton des Workflow-Boards, der weder dem Grün noch dem Rot
 - 27.12.2026, Projektleitung: Freigegeben, nach 274, 275 und 278, vor 272. Die Töne des Workflow-Boards gelten. Die Umsetzung legt die Bilder je unter 300 KB ab und nennt sie in `umsetzung.md`; ich zeige sie dem Nutzer.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert:** Der Nutzer hat das Backlog-Konzept bestätigt. CI und Blocker stehen nicht mehr in jeder Zeile, und der Kopf darf höher werden. Vor dem Bau bitte erneut freigeben, am besten mit 315 und 280 in einem Push. Alle offenen Pull Requests sind laut Konzept gerade Entwürfe, ihr Symbol ist also vorerst überall grau.
 - 27.12.2026, Projektleitung: Die Änderung nach dem Backlog-Konzept ist freigegeben. Gebaut mit 280 und 315 in einem Push.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.

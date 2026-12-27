@@ -40,3 +40,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - 27.12.2026, Feedback: Bitte mit 279 und 280 in einem Push, damit die Zeile nur einmal umgebaut wird. Bis 316 gelten für „Braucht dich“ die heutigen Regeln.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2. Zusammen mit 279 und 280.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.

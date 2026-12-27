@@ -45,3 +45,4 @@ Der Nutzer: „die last sync row im backlog muss anders. Das soll in den titel, 
 - 27.12.2026, Feedback: Annahmen: „nur icon kein text button“ gilt auch für die Idee, denn nur dieser Knopf hat heute ein Wort. „Im Titel“ heißt die kleine graue Zeile unter dem Projektnamen. Fehler bleiben über der Liste, weil sie in den Kopf nicht passen.
 - 27.12.2026, Feedback: Vorschlag: zusammen mit 279, beide ändern dieselbe Ansicht.
 - 27.12.2026, Projektleitung: Freigegeben, zusammen mit 279 in einem Push. Die Annahmen gelten.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
