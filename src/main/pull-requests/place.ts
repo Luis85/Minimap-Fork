@@ -43,6 +43,28 @@ export const placesOf = (items: readonly PullRequest[], catalog: Pick<Catalog, '
     return 'value' in place ? [{ id, worktree: place.value.worktree, sessions: place.value.sessions }] : []
   })
 
+/** Jeder Pull Request mit seinen ausdrücklich verknüpften Sessions (remote-control/238). */
+export const linkedPulls = (items: readonly PullRequest[]) =>
+  items.map(({ id, title, platform, merged, closed, sessions = [] }) => ({
+    ...{ id, title, sessions, ...(platform && { number: platform.number }) },
+    state: merged ? ('merged' as const) : closed ? ('closed' as const) : ('open' as const)
+  }))
+
+/** Löst die Sessions; der Grund, wenn es nicht ging. */
+export async function unlinkSessions(
+  prs: Service,
+  root: AbsolutePath,
+  { id, sessions }: { id: string; sessions: string[] }
+): Promise<PrReason | undefined> {
+  const latest = await prs.list(root)
+  if ('reason' in latest) return latest.reason
+  const pr = latest.value.items.find((item) => item.id === id)
+  if (!pr) return 'missing'
+  if (!pr.sessions?.some((one) => sessions.includes(one))) return undefined
+  const changed = await prs.change(root, latest.value.revision, { kind: 'unlink-session', id, sessions })
+  return 'reason' in changed ? changed.reason : undefined
+}
+
 /** Verknüpft die Session, wenn der Pull Request noch `same` ist; sonst der Grund. */
 export async function linkSession(
   prs: Service,

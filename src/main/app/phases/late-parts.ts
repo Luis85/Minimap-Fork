@@ -49,6 +49,8 @@ export interface LateParts {
   chatWakes: AgentWakes
   /** Ebenso bittet sie darin um das Anlegen von Berichten. Nur mit Fenstern. */
   chatPages: AskForPages
+  /** Ebenso verknüpft sie ihn mit dem, woran er arbeitet. Nur mit Fenstern. */
+  chatLinks: LinkOwnChat
   /** Eine Sandbox beendet Sessions vor dem Löschen; die Sessions brauchen „Zuletzt geöffnet“ vom Öffnen. */
   actions: Pick<ReturnType<typeof wireSessions>['actions'], 'stop'>
   /** Eine gelöschte Sandbox verlässt das Kostenbuch; das Kostenbuch braucht die Worktrees. */

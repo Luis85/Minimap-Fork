@@ -3,10 +3,12 @@ import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQuotaService } from '@src/main/providers/quota'
 import { remoteAbouts } from '@src/main/remote-control/about'
-import { remoteAbout } from '@src/shared/remote/about'
+import { absolutePath } from '@src/shared/brands'
+import { linkedPath, remoteAbout } from '@src/shared/remote/about'
 import type { QuotaWindow } from '@src/shared/provider-quota'
 import { targets } from '@src/shared/provider-settings'
 import { instanceId } from '@src/shared/sessions/provider-target'
+import { memoryLinks } from '@tests/fakes/chat-links'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { computer, inTerminal } from './computer'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
@@ -124,6 +126,7 @@ it('zählt die laufende Summe von Claude nicht mehrfach, auch in schon gespeiche
   const abouts = remoteAbouts({
     sources: {},
     targetOf: () => target as never,
+    links: { of: async () => undefined, look: async () => undefined },
     chatAt: () => ({ snapshot, entry: { conversation: { snapshot, history } } }) as never,
     current: () => true,
     now: () => at
@@ -151,7 +154,9 @@ it('liest über den Server jedes gekoppelte Gerät; dauert das Kontingent, fragt
   let ready = () => {}
   const slow = new Promise<void>((resolve) => (ready = resolve))
   const { call } = await pairedDevice(
-    fakeRemoteChat({ abouts: { readAtOnce: async () => about, read: () => slow.then(() => about) } }),
+    fakeRemoteChat({
+      abouts: { readAtOnce: async () => about, read: () => slow.then(() => about), linked: async () => undefined }
+    }),
     cleanups
   )
   const one = crypto.randomUUID()
@@ -159,4 +164,49 @@ it('liest über den Server jedes gekoppelte Gerät; dauert das Kontingent, fragt
   const first = call('/about/' + one)
   ready()
   expect((await first).status).toBe(200)
+})
+
+describe('die Verknüpfungen (remote-control/238)', () => {
+  const ticket = { kind: 'ticket' as const, id: 'chat/01' }
+  async function linked() {
+    const links = memoryLinks([
+      { ...ticket, title: 'Eins', sessions: [] },
+      { kind: 'ticket', id: 'chat/02', title: 'Zwei', sessions: [] }
+    ])
+    const { chat, sessions } = await computer({ sources: { links } })
+    const path = absolutePath('/root')
+    const { id: session } = sessions.overview.list(path).sessions[0]!
+    await links.places.link(path, ticket, session)
+    return { chat, links, row: (await chat.list())[0]! }
+  }
+
+  it('nennt sie im Blatt und liest nur, womit dieser Chat verknüpft ist', async () => {
+    const { chat, row } = await linked()
+    expect((await chat.abouts.readAtOnce(row.id))?.links).toEqual([{ ...ticket, title: 'Eins', by: 'human' }])
+    expect(await chat.abouts.linked(row.id, ticket)).toEqual({ title: 'chat/01', text: 'Text' })
+    expect(await chat.abouts.linked(row.id, { ...ticket, id: 'chat/02' })).toBeUndefined()
+    expect(await chat.abouts.linked(crypto.randomUUID(), ticket)).toBeUndefined()
+  })
+
+  it('löst eine, auch während der Stand am Handy ein anderer ist, und sagt, wenn es scheiterte', async () => {
+    const { chat, links, row } = await linked()
+    const unlink = () => chat.act({ id: row.id, sequence: 0, decision: 'unlink', link: ticket }, () => true)
+    links.state.saves = false
+    expect(await unlink()).toEqual({ reason: 'failed' })
+    links.state.saves = true
+    expect(await unlink()).toEqual({ value: true })
+    expect((await chat.abouts.readAtOnce(row.id))?.links).toEqual([])
+  })
+
+  it('nimmt am Server nur richtig geschriebene Adressen an', async () => {
+    const look = vi.fn(async () => ({ title: 'Eins', text: 'Text' }))
+    const known = { readAtOnce: async () => undefined, read: async () => undefined, linked: look }
+    const { call } = await pairedDevice(fakeRemoteChat({ abouts: known }), cleanups)
+    const session = crypto.randomUUID()
+    expect((await call(linkedPath(session, ticket))).status).toBe(200)
+    expect(look).toHaveBeenCalledExactlyOnceWith(session, ticket)
+    for (const rest of ['ticket', 'branch/x', 'ticket/a/b', 'ticket/%E0%A4%A', 'ticket/%20'])
+      expect((await call(`/linked/${session}/${rest}`)).status).toBe(400)
+    expect(look).toHaveBeenCalledOnce()
+  })
 })

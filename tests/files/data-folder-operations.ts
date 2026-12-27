@@ -306,6 +306,8 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'chat.scheduled': none(),
   'chat.unschedule': none(),
   'chat.request-pages': none(),
+  // Der Handler reicht die Kennung nur weiter; die Regel prüft `link-places.test.ts`.
+  'chat.links': none(),
   'board.watch-config': byPlace(
     'board.watch-config',
     {},

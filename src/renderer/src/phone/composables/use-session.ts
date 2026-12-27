@@ -1,6 +1,7 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
 import { computed, ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
+import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { readSession, sendAction, sendPrompt, type Attached, type Delivery, type Message } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
@@ -184,6 +185,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
       deliver((target) =>
         sendAction(send, { ...target, decision: 'events', change, ...(subscription && { subscription }) })
       ),
+    unlink: ({ kind, id }: LinkRef) =>
+      deliver((target) => sendAction(send, { ...target, decision: 'unlink', link: { kind, id } })),
     rename: (name: string) => deliver((target) => sendAction(send, { ...target, decision: 'rename', name })),
     withdraw: (message: string) => deliver((target) => sendAction(send, { ...target, decision: 'withdraw', message })),
     goOn: () => deliver((target) => sendAction(send, { ...target, decision: 'go-on' })),

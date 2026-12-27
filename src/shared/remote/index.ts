@@ -3,6 +3,7 @@
  * (`src/main/adapters/remote-control`), die Seite (`src/renderer/src/phone/api`) und ihr nachgestellter Rechner in den
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
+import { linkRef } from '../sessions/chat-links'
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
@@ -74,7 +75,9 @@ export const remoteItems = {
   /** Eine eigene Seite eines Agenten in ihrem Rahmen (remote-control/144): Karte und Datei, ohne Zugang im Kopf. */
   draft: '/draft/',
   /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
-  pageTicket: '/page-ticket/'
+  pageTicket: '/page-ticket/',
+  /** Womit ein Chat verknüpft ist, zum Lesen, wie `linkedPath` es schreibt (`./about`). */
+  linked: '/linked/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
@@ -198,6 +201,8 @@ export const remoteAction = v.variant('decision', [
     change: v.picklist(['allow', 'forbid', 'end']),
     subscription: v.optional(v.pipe(v.string(), v.maxLength(100)))
   }),
+  /** Löst eine Verknüpfung des Chats, gleich wer sie setzte (remote-control/238). */
+  v.strictObject({ ...target, decision: v.literal('unlink'), link: v.strictObject(linkRef) }),
   /** Gibt genau diesem nativen Chat einen anderen Namen, auch während er arbeitet (remote-control/204). */
   v.strictObject({ ...target, decision: v.literal('rename'), name: v.pipe(v.string(), v.maxLength(MAX_NAME)) }),
   /** Legt den Chat mit seinen Zweigen am Rechner ins Archiv (remote-control/67). */
@@ -266,7 +271,7 @@ const sessionState = {
 /** Eine Stelle in einem Chat: nach dem Auftrag `turn` (`RemoteHistory.turns`), ohne ihn nach dem letzten fertigen. */
 const remoteOrigin = v.object({ session: v.string(), turn: v.optional(v.string()) })
 export type RemoteOrigin = v.InferOutput<typeof remoteOrigin>
-const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages'])
+const requestKind = v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages', 'links'])
 export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),

@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 03:42 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 04:41 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
 ## Start hier: an die Umsetzung
 
@@ -84,7 +84,10 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
   - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.
   - **App-Rahmen:** Die sechs Importe dürfen für den Merge auf den Ausgangslisten stehen. Bitte dafür ein eigenes Ticket unter `oberflaechen-architektur` anlegen, das sie wieder herausnimmt, und es an den Listen nennen. Es hält 85 nicht auf.
   - **Akte eines Pull Requests:** gehört zu #369. Bitte prüfen, ob native-pull-requests/27 bis 29 das abdecken, sonst dort als Ticket festhalten. Hier nicht bauen.
-  - **Die CI von #384 läuft gar nicht (geprüft 03:43 Uhr):** Der Pull Request hat einen Konflikt mit seinem Ziel `feature/idee-bis-backlog` (`da0309a7ab`), GitHub nennt ihn `CONFLICTING`, und zu `088718e7d7` gibt es keinen Lauf. Nicht darauf warten. Bitte sobald `da0309a7ab` grün ist, diesen Stand hineinholen, den Konflikt lösen (`src/shared/plugins/pull-requests/events.ts`) und pushen. Nach jedem weiteren Push auf #372 kann das wieder geschehen; nach dem Push in #384 also kurz prüfen, dass ein Lauf begonnen hat.
+  - **CI auf `c30f00e927` ([Lauf 52049574520](https://github.com/MichaelKayos/Minimap/actions/runs/52049574520)), drei Ursachen.** Zwei einzelne Unit-Tests von über 46.000, sonst grün:
+    - `quick-docs.test.ts`: von dir in `a5e5ca01d1` schon behoben.
+    - `serve-core.board-settings.test.ts:54`: Nach `store-config-in-repo` kommt als dritte Meldung noch einmal ein Stand mit `source: local` statt `repo`. Bitte klären, ob der Kern hier doppelt oder veraltet meldet (dann ist es ein echter Fehler) oder nur der Test zu streng zählt. Der Dateiwächter wurde in #372 geändert, das ist ein Verdacht, mehr nicht.
+    - **E2E 1/2:** kein gescheiterter Fall. Der Schritt lief in seine Grenze von 12 Minuten, weil dieser Teil jetzt mehr Fälle hat. Bitte die Zeiten in `tests/e2e/timings.json` nachziehen oder in drei Teile schneiden, nicht nur die Grenze anheben. Fälle, die nach dem Abbruch kamen, sind noch ungeprüft.
   - Wird die CI dort rot, erst sie grün machen, dann Code von 85.
 - **Vor jedem Push** bitte die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Daran scheiterte `b4a671e64f`.
 - **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.

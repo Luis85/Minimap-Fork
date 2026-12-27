@@ -143,3 +143,20 @@ Was darunter liegt: Adressen, Richtlinie und Entzug (`tests/unit/main/adapters/r
 3. Tippen und schreiben → die Seite antwortet, mit Skript und Stil aus ihrem Paket.
 4. Die Seite versucht Speicher, Zugang, Rechner, Internet, ein Fenster, die Ansicht und ihren Rahmen umzulenken → alles gesperrt, Titel und „Zurück“ bleiben.
 5. „Zurück“ → der Chat mit der Karte.
+
+## 8. Eine Verknüpfung öffnen und lösen
+
+Datei: `verknuepfung-oeffnen-und-loesen.e2e.mjs`
+
+- **Auslöser:** Der Agent hat seinen Chat mit einem Ticket verknüpft.
+- **Ergebnis:** „Mehr zum Chat“ nennt es, öffnet es und löst die Verknüpfung; das Ticket am Rechner nennt den Chat danach nicht mehr.
+- **Grenzen:** Ticket und App-Daten auf der Platte, HTTPS, echte Breiten von 390 und 320 px.
+
+Was darunter liegt: wie der Agent verknüpft, Rückfragen und Rechte (`tests/unit/main/remote-control/chat-links.test.ts`), jede Ablage (`tests/unit/main/ipc/routes/link-places.test.ts`), alle Arten und Zustände am Handy (`tests/unit/renderer/src/phone/ChatLinks.test.ts`).
+
+### Journey: „Mehr zum Chat“ zeigt, was der Agent verknüpfte, öffnet es und löst es am Rechner
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
+2. Der Agent verknüpft den Chat mit einem Ticket (Dateien, Neustart der App); „Mehr zum Chat“ → das Ticket mit „Vom Agenten“, bei 390 und 320 px ohne Querrollen.
+3. Ticket antippen → sein Text; „Zurück“ → das Blatt.
+4. Verknüpfung lösen → der Abschnitt ist fort, die Datei des Tickets nennt den Chat nicht mehr.

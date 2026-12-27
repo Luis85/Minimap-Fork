@@ -5,6 +5,8 @@
  */
 import * as v from 'valibot'
 import { quotaWindow } from '../provider-quota'
+import { chatLink, type LinkRef } from '../sessions/chat-links'
+import { remoteItems } from './index'
 
 const amount = v.pipe(v.number(), v.minValue(0))
 const remoteUsage = v.object({
@@ -31,6 +33,15 @@ export const remoteAbout = v.object({
   asksFirst: v.optional(v.literal(true)),
   project: v.string(),
   branch: v.optional(v.string()),
-  folder: v.optional(v.picklist(['main', 'worktree']))
+  folder: v.optional(v.picklist(['main', 'worktree'])),
+  /** Womit er verknüpft ist (remote-control/238); fehlt, wo es keine Verknüpfungen gibt oder sie nicht zu lesen sind. */
+  links: v.optional(v.array(chatLink))
 })
 export type RemoteAbout = v.InferOutput<typeof remoteAbout>
+
+/** Ein Ticket, Feature oder Epic zum Lesen, das der Chat verknüpft hat. */
+export const remoteLinked = v.object({ title: v.string(), text: v.string() })
+export type RemoteLinked = v.InferOutput<typeof remoteLinked>
+
+export const linkedPath = (session: string, { kind, id }: LinkRef): string =>
+  `${remoteItems.linked}${session}/${kind}/${encodeURIComponent(id)}`

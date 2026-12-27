@@ -57,6 +57,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'is-branch': 'branch of an agent',
   'too-many-branches': 'too many branches',
   'not-allowed': 'taken back by the human',
+  'one-at-a-time': 'link and unlink not in one call',
   'no-file': 'no text file in the project',
   'needs-branch': 'the filter must name a branch',
   'needs-branch-or-checkout': 'the filter must name a branch or a working copy',

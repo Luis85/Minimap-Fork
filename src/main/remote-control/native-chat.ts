@@ -13,6 +13,7 @@ import { archiveTree, startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
+import type { ChatLinks } from './chat-links'
 import { ideaDraft } from './idea-draft'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
@@ -51,6 +52,7 @@ export function nativeAccess(
     arrivals,
     waiting,
     wakes,
+    links,
     goesOn,
     held,
     authorized
@@ -60,6 +62,7 @@ export function nativeAccess(
     arrivals: ReturnType<typeof remoteArrivals>
     waiting: WaitingMessages
     wakes: Wakes
+    links: Pick<ChatLinks, 'disconnect'>
     goesOn: GoesOn
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
     held: () => Promise<boolean>
@@ -124,6 +127,8 @@ export function nativeAccess(
       if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'daily') return wakes.setDaily(item, input)
       if (input.decision === 'events') return wakes.manage(item, input)
+      if (input.decision === 'unlink')
+        return (await links.disconnect(item, input.link)) ? { value: true } : { reason: 'failed' }
       if (input.decision === 'allow-all') return receipt(item.allowAll(input.on))
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.

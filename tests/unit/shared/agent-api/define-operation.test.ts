@@ -73,6 +73,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'chat.scheduled',
       'chat.unschedule',
       'chat.request-pages',
+      'chat.links',
       'core.status',
       'catalog.list',
       'catalog.describe',

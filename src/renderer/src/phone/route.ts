@@ -2,6 +2,7 @@ import type { RemoteRow } from '../../../shared/remote'
 import type { RemoteInboxRow } from '../../../shared/remote/inbox'
 import type { RemotePageRow } from '../../../shared/remote/page-row'
 import type { RemotePull } from '../../../shared/remote/pulls'
+import type { LinkRef } from '../../../shared/sessions/chat-links'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
 export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
@@ -45,6 +46,8 @@ export interface Route {
   page?: RemotePageRow
   /** Über `page` ein Ticket, das er nennt: Bereich und Nummer. */
   ticket?: string
+  /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
+  link?: LinkRef
 }
 
 /** Ein Agent und die Kennung seines Projekts. */
@@ -78,7 +81,8 @@ export const depthOf = (route: Route): number =>
     route.agent,
     route.pages,
     route.page,
-    route.ticket
+    route.ticket,
+    route.link
   ].filter(Boolean).length
 
 /** Ob über den Listen etwas offen ist. */
@@ -99,7 +103,8 @@ export function samePlace(one: Route, other: Route): boolean {
       route.agent,
       route.pages,
       route.page?.id,
-      route.ticket
+      route.ticket,
+      route.link && [route.link.kind, route.link.id]
     ])
   return key(one) === key(other)
 }

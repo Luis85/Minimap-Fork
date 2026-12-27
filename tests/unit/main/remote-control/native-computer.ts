@@ -14,6 +14,7 @@ import { createNativeSessions } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryLinks } from '@tests/fakes/chat-links'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
@@ -98,6 +99,7 @@ export function nativeComputer({
     inboxChats: () => undefined,
     agentProfiles: () => undefined,
     agentPages: () => undefined,
+    links: memoryLinks(),
     list: {
       onListed: () => ({ dispose: () => {} }),
       keepWatching: () => ({ dispose: () => {} }),

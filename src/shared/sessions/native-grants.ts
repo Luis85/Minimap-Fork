@@ -44,8 +44,11 @@ function sameGrant(one: NativeGrant, other: NativeGrant) {
   return one.kind === other.kind
 }
 
-/** Eine Erlaubnis, die bleibt: `events` weckt diesen Chat ohne den Menschen, `pages` gilt für alle Chats des Projekts. */
-export const lastingAsk = (kind: Request['kind']): boolean => kind === 'events' || kind === 'pages'
+/**
+ * Was über den Lauf hinaus gilt: `events` weckt diesen Chat ohne den Menschen, `pages` gilt für alle Chats des Projekts,
+ * `links` löst, was der Mensch verknüpfte.
+ */
+export const lastingAsk = (kind: Request['kind']): boolean => kind === 'events' || kind === 'pages' || kind === 'links'
 
 /** Was immer der Mensch beantwortet: Fragen des Laufs und was über diesen Lauf hinaus gilt (`lastingAsk`). */
 const asksHuman = ({ kind }: Pick<Request, 'kind'>): boolean => kind === 'question' || lastingAsk(kind)

@@ -14,7 +14,7 @@ import {
   type RemoteStarted,
   type RemoteView
 } from '@src/shared/remote'
-import type { RemoteAbout } from '@src/shared/remote/about'
+import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
@@ -51,6 +51,8 @@ export function fakeComputer() {
   const arrived = new Map<string, string[]>()
   /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
   const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
+  /** Texte des Verknüpften, je Session, Art und Kennung wie in der Adresse. */
+  const linked = new Map<string, RemoteLinked>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -294,6 +296,8 @@ export function fakeComputer() {
     if (ofInbox) return ofInbox
     const sheet = idIn(remoteItems.aboutAtOnce, path)
     if (sheet !== undefined) return found(abouts.get(sheet)?.known, 404)
+    const connected = idIn(remoteItems.linked, path)
+    if (connected !== undefined) return found(linked.get(connected), 404)
     const fresh = idIn(remoteItems.about, path)
     if (fresh !== undefined) return found(abouts.get(fresh)?.fresh, 404)
     const chat = idIn(remoteItems.chat, path)
@@ -326,6 +330,7 @@ export function fakeComputer() {
     views,
     histories,
     abouts,
+    linked,
     marks,
     arrived,
     sent,

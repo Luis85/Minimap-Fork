@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 236: Mehr Ereignisse von Git und GitHub zum Abonnieren
 
 **What to build:** Der Katalog kennt weitere Ereignisse rund um Pull Requests und Branches, sodass ein Agent erfährt, was seine Arbeit blockiert oder freigibt.
@@ -45,31 +49,31 @@ Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
 
 ## Abnahmekriterien
 
-- [ ] Jedes neue Ereignis meldet sich je Vorgang genau einmal. Der erste Abgleich nach dem Start meldet nichts Altes als neu, und Verpasstes wird nach einem Neustart einmal nachgeholt.
+- [x] Jedes neue Ereignis meldet sich je Vorgang genau einmal. Der erste Abgleich nach dem Start meldet nichts Altes als neu, und Verpasstes wird nach einem Neustart einmal nachgeholt.
   - Prüfung: critical · Unit-Test je Ereignis
-- [ ] Ein Agent abonniert einen Branch mit seinem Namen und wird bei neuen Commits darin einmal geweckt, gleich ob der Branch einen Pull Request hat, hier ausgecheckt ist oder nur auf GitHub liegt. Dieselben Commits wecken nicht zweimal, wenn auch `git.head-moved` oder `pull-requests.commit-pushed` zutrifft.
+- [x] Ein Agent abonniert einen Branch mit seinem Namen und wird bei neuen Commits darin einmal geweckt, gleich ob der Branch einen Pull Request hat, hier ausgecheckt ist oder nur auf GitHub liegt. Dieselben Commits wecken nicht zweimal, wenn auch `git.head-moved` oder `pull-requests.commit-pushed` zutrifft.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Das Ereignis für Commits in einem Branch lässt sich nur mit genau einem Branchnamen abonnieren. Ohne Branch, mit leerem Namen oder nur mit einem Anfang (`prefix`) lehnt das Werkzeug ab, legt nichts an und sagt dem Agenten, dass er den Branch nennen muss. Für mehrere Branches braucht es mehrere Abos.
+- [x] Das Ereignis für Commits in einem Branch lässt sich nur mit genau einem Branchnamen abonnieren. Ohne Branch, mit leerem Namen oder nur mit einem Anfang (`prefix`) lehnt das Werkzeug ab, legt nichts an und sagt dem Agenten, dass er den Branch nennen muss. Für mehrere Branches braucht es mehrere Abos.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Beschreibung des Werkzeugs und `autopilots_events` nennen den Branch als Pflichtangabe, sodass der Agent ihn schon beim ersten Versuch mitgibt. Die Freigabe zeigt dem Nutzer den Branch.
+- [x] Beschreibung des Werkzeugs und `autopilots_events` nennen den Branch als Pflichtangabe, sodass der Agent ihn schon beim ersten Versuch mitgibt. Die Freigabe zeigt dem Nutzer den Branch.
   - Prüfung: standard · Unit-Test
-- [ ] Die Weckung nennt Branch, alten und neuen Commit und, wo bekannt, die Zahl der Commits. Ein überschriebener Verlauf (Force-Push) ist als solcher genannt, ein gelöschter Branch beendet das Abo mit Grund.
+- [x] Die Weckung nennt Branch, alten und neuen Commit und, wo bekannt, die Zahl der Commits. Ein überschriebener Verlauf (Force-Push) ist als solcher genannt, ein gelöschter Branch beendet das Abo mit Grund.
   - Prüfung: standard · Unit-Test
-- [ ] Die Ereignisse lassen sich nach Nummer, Branch und Zielbranch filtern, wie die vorhandenen.
+- [x] Die Ereignisse lassen sich nach Nummer, Branch und Zielbranch filtern, wie die vorhandenen.
   - Prüfung: standard · Unit-Test
-- [ ] Titel, Kommentartexte und Namen von Personen stehen nie in der Weckung. Bei einem Kommentar steht nur, dass es einen gibt, und ob er von jemandem mit Schreibrecht stammt. Angaben von außen sind gekennzeichnet (138).
+- [x] Titel, Kommentartexte und Namen von Personen stehen nie in der Weckung. Bei einem Kommentar steht nur, dass es einen gibt, und ob er von jemandem mit Schreibrecht stammt. Angaben von außen sind gekennzeichnet (138).
   - Prüfung: critical · Unit-Test
-- [ ] Was der Chat selbst auslöst, weckt ihn nicht, etwa sein eigener Kommentar oder sein eigenes Schließen.
+- [x] Was der Chat selbst auslöst, weckt ihn nicht, etwa sein eigener Kommentar oder sein eigenes Schließen.
   - Prüfung: critical · Unit-Test
-- [ ] Ist nichts davon abonniert und kein Autopilot aktiv, fragt Minimap GitHub nicht häufiger als heute. Der Mehrverbrauch mit Abo ist gemessen und steht in den Comments.
+- [x] Ist nichts davon abonniert und kein Autopilot aktiv, fragt Minimap GitHub nicht häufiger als heute. Der Mehrverbrauch mit Abo ist gemessen und steht in den Comments.
   - Prüfung: critical · Unit-Test und Messung
-- [ ] Meldet GitHub einen Konflikt vorübergehend als „unbekannt“, entsteht daraus kein Ereignis.
+- [x] Meldet GitHub einen Konflikt vorübergehend als „unbekannt“, entsteht daraus kein Ereignis.
   - Prüfung: critical · Unit-Test
-- [ ] Für Autopiloten gilt bei jedem neuen Ereignis der vorhandene Schutz vor Schleifen. Kommentare Fremder in öffentlichen Repositorys starten keinen Autopiloten.
+- [x] Für Autopiloten gilt bei jedem neuen Ereignis der vorhandene Schutz vor Schleifen. Kommentare Fremder in öffentlichen Repositorys starten keinen Autopiloten.
   - Prüfung: critical · Unit-Test
-- [ ] Auch einen Chat weckt ein Kommentar nur, wenn er von jemandem mit Schreibrecht stammt. Kommentare Fremder wecken ihn nur, wenn das Abo sie ausdrücklich einschließt und die Freigabe das sagte.
+- [x] Auch einen Chat weckt ein Kommentar nur, wenn er von jemandem mit Schreibrecht stammt. Kommentare Fremder wecken ihn nur, wenn das Abo sie ausdrücklich einschließt und die Freigabe das sagte.
   - Prüfung: critical · Unit-Test
-- [ ] `autopilots_events` nennt jedes neue Ereignis mit Feldern und einem verständlichen Satz, auf Deutsch und Englisch; Freigabe (235) und Verlauf (233) benutzen dieselben Worte.
+- [x] `autopilots_events` nennt jedes neue Ereignis mit Feldern und einem verständlichen Satz, auf Deutsch und Englisch; Freigabe (235) und Verlauf (233) benutzen dieselben Worte.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -100,3 +104,4 @@ Jede Stufe ist für sich nützlich und kann ein eigener Push sein.
   - **Fremde:** Ohne `author: "outsider"` im Filter zählen nur Kommentare von jemandem mit Schreibrecht. Für Fremde fragt der Chat ein eigenes Mal, auch wenn er schon abonnieren darf. Ein Autopilot mit diesem Filter ist ungültig und lässt sich weder veröffentlichen noch einschalten.
   - **Eigenes:** `gh pr comment` und `gh pr review` des Chats wecken ihn nicht; jeder eigene Kommentar erklärt genau einen.
   - **Verbrauch, an GitHub gemessen** (28 offene Pull Requests, 27.12.2026): 6 statt 4 Punkte je Lesen, bei 5 Minuten Abstand 24 Punkte je Stunde mehr, von 5000. Dazu ein Punkt je Lesen mit neuen Kommentaren von Mitwirkenden. Ohne Abo und ohne Autopilot entsteht keine Anfrage.
+- 27.12.2026, Umsetzung: `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723). Stufe 1 und 2 sind damit vollständig, alle Kriterien durch Unit-Tests und die Messungen oben belegt. Stufe 3 (neue Version oder neuer Tag) ist nicht gebaut, wie vereinbart.

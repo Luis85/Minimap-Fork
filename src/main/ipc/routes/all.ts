@@ -53,6 +53,7 @@ import { routeMinimapAgents } from './minimap-agents'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
+import { linkPlaces } from './link-places'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
@@ -247,6 +248,12 @@ export function routeAll(
           agentBranches: parts.agentBranches,
           agentWakes: parts.agentWakes,
           askForPages: parts.askForPages,
+          linkOwnChat: parts.linkOwnChat,
+          links: {
+            places: linkPlaces(parts, () => parts.capabilities?.get('pull-request-sessions')),
+            marks: parts.chatLinks,
+            serially: createSerially()
+          },
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,

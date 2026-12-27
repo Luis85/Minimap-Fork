@@ -68,6 +68,7 @@ const FIXED = ['search-catalog', 'call-operation']
 const WITHOUT_TOOL = [
   'chat.scheduled',
   'chat.unschedule',
+  'chat.links',
   'catalog.list',
   'catalog.describe',
   'board.show',

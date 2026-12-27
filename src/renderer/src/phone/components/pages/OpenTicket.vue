@@ -3,11 +3,7 @@
 import { usePageTicket } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
-import MessageText from '../chat/MessageText.vue'
-import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenTop from '../frame/ScreenTop.vue'
-import ScreenView from '../frame/ScreenView.vue'
-import LoadingState from '../ui/LoadingState.vue'
+import DocumentView from './DocumentView.vue'
 
 const t = useRemoteText()
 const { navigation } = usePhone()
@@ -23,15 +19,5 @@ const {
 </script>
 
 <template>
-  <ScreenView>
-    <template #header>
-      <ScreenTop :title="read?.title ?? ticket" long @back="navigation.closeTicket()">
-        <span class="truncate">{{ ticket }}</span>
-      </ScreenTop>
-    </template>
-    <ScreenContent chat>
-      <LoadingState v-if="!read" :failed="failed" @retry="refresh" />
-      <MessageText v-else :text="read.text" />
-    </ScreenContent>
-  </ScreenView>
+  <DocumentView :name="ticket" :read="read" :failed="failed" @back="navigation.closeTicket()" @retry="refresh" />
 </template>

@@ -82,6 +82,11 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'chat.scheduled': [{}],
   'chat.unschedule': [{}],
   'chat.request-pages': [{}],
+  'chat.links': [
+    {},
+    { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
+    { unlink: { kind: 'epic', id: 'handy' } }
+  ],
   'core.status': [{}],
   'catalog.list': [{}],
   'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],

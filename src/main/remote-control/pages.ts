@@ -10,9 +10,10 @@ import { linksIn, type ReportLink } from '../../shared/interactions/report-links
 import type { RemotePageRow } from '../../shared/remote/page-row'
 import type { RemotePageDone, RemotePageLink, RemotePageTicket } from '../../shared/remote/pages'
 import type { RemotePull } from '../../shared/remote/pulls'
-import { ISSUE_FILE, splitMarkdown } from '../../shared/workflow/markdown'
+import { ISSUE_FILE } from '../../shared/workflow/markdown'
 import type { Disposable } from '../ports/disposable'
 import type { RemotePageRead, RemotePages } from '../ports/remote-control'
+import { readDocument } from './documents'
 import type { projectIds } from './phone-ids'
 import type { AgentPages, RemoteSources } from './sources'
 import type { remoteSessions } from './visible-sessions'
@@ -37,7 +38,6 @@ export interface ChatPage {
 }
 
 const unavailable = { reason: 'unavailable' } as const
-const MOST_TICKET_BYTES = 200_000
 const PAGE_EVENTS: readonly string[] = [
   ...['interactions.changed', 'interactions.access-changed'],
   ...['environment.opened', 'environment.closed']
@@ -146,15 +146,8 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
       const { project, folder, report } = found
       const link = [...linksIn(report).values()].find((one) => 'area' in one && `${one.area}/${one.number}` === ticket)
       const file = link && 'area' in link && (await ticketAt(new Set([folder, project.path]), link))
-      const read = file && (await files.readText(file.root, file.entry, { maxBytes: MOST_TICKET_BYTES }))
-      if (!read || !('text' in read) || !current() || !remote.isOpen(project.path)) return undefined
-      const { body } = splitMarkdown(read.text)
-      const heading = /^#\s+(.+)$/m.exec(body)
-      return {
-        ticket,
-        title: heading?.[1]?.trim() ?? ticket,
-        text: heading ? body.replace(heading[0], '').trim() : body
-      }
+      const read = file && (await readDocument(files, file, ticket))
+      return read && current() && remote.isOpen(project.path) ? { ticket, ...read } : undefined
     },
     async allow({ project, on }, authorized): Promise<RemotePageDone> {
       const root = projects.projectOf(project)?.path

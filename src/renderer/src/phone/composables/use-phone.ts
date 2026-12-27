@@ -122,6 +122,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     closePage,
     openTicket,
     closeTicket,
+    openLink,
+    closeLink,
     withdraw
   } = useWays({
     route,
@@ -254,6 +256,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         closePage,
         openTicket,
         closeTicket,
+        openLink,
+        closeLink,
         toProjects: () => go(home()),
         toSettings: () => go({ tab: 'device' })
       },

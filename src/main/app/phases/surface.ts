@@ -160,7 +160,8 @@ export function composeSurface(
           ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
           agentBranches: (chatBranches) => late.bind({ chatBranches }),
           agentWakes: (chatWakes) => late.bind({ chatWakes }),
-          askForPages: (chatPages) => late.bind({ chatPages })
+          askForPages: (chatPages) => late.bind({ chatPages }),
+          linkOwnChat: (chatLinks) => late.bind({ chatLinks })
         }),
       reportUpdate: () => reportUpdate({ info: shell.info(), git: git.workflow, last: profile.lastStand, events }),
       followUpdate:

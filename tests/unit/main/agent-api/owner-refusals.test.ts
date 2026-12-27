@@ -208,6 +208,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.scheduled': {},
   'chat.unschedule': {},
   'chat.request-pages': {},
+  'chat.links': {},
   'core.status': {},
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
@@ -281,7 +282,8 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'chat.schedule',
       'chat.scheduled',
       'chat.unschedule',
-      'chat.request-pages'
+      'chat.request-pages',
+      'chat.links'
     ])
   })
 

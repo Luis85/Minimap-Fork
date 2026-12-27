@@ -1,7 +1,7 @@
 /**
  * Die Handler von „Den eigenen Chat benennen“ (remote-control/127) und „Aus dem eigenen Chat abzweigen“ (211) und
  * „Den eigenen Chat wecken lassen“ (138), auch nach Zeit (139),
- * und „Berichte anlegen dürfen“ (143). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
+ * „Berichte anlegen dürfen“ (143) und „Den eigenen Chat verknüpfen“ (238). Welcher Chat gemeint ist, sagt allein das Token des Aufrufers (Umgebung und
  * Session), nie die Eingabe.
  */
 import type * as v from 'valibot'
@@ -9,6 +9,7 @@ import type { Caller } from '../../../shared/agent-api/caller'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { chatRequestPages, RequestPagesRefusal } from '../../../shared/agent-api/operations/ask-to-publish-pages'
 import type { BranchRefusal, chatBranch } from '../../../shared/agent-api/operations/branch-your-own-chat'
+import type { chatLinks, LinkRefusal } from '../../../shared/agent-api/operations/link-your-own-chat'
 import type { chatRename } from '../../../shared/agent-api/operations/name-your-own-chat'
 import type {
   chatSchedule,
@@ -62,6 +63,8 @@ export interface OwnChatHandlerParts {
   }): Promise<{ value: { chat: string; name?: string } } | { reason: BranchRefusal }>
   /** Bittet den Menschen, den Chats dieses Projekts das Anlegen von Berichten zu erlauben. */
   requestPages(chat: OwnChat): Promise<Answer<typeof chatRequestPages, RequestPagesRefusal>>
+  /** Verknüpft, löst oder nennt die Verknüpfungen dieses Chats. */
+  links(order: OwnChat & v.InferOutput<(typeof chatLinks)['input']>): Promise<Answer<typeof chatLinks, LinkRefusal>>
   /** Ohne Fenster gibt es keine. */
   wakes(): OwnChatWakes | undefined
 }
@@ -90,6 +93,14 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
     async run({ caller }) {
       if (caller.kind !== 'minimap-agent' || !caller.sessionId) return { reason: 'no-own-chat' }
       const done = await chats.requestPages({ environment: caller.environment, session: caller.sessionId })
+      return 'value' in done ? { ok: true, value: done.value } : done
+    }
+  }
+  const links: OperationHandler<typeof chatLinks> = {
+    scope: callerScope,
+    async run({ caller, input }) {
+      if (caller.kind !== 'minimap-agent' || !caller.sessionId) return { reason: 'no-own-chat' }
+      const done = await chats.links({ ...input, environment: caller.environment, session: caller.sessionId })
       return 'value' in done ? { ok: true, value: done.value } : done
     }
   }
@@ -155,6 +166,7 @@ export function ownChatHandlers(chats: OwnChatHandlerParts) {
     'chat.schedule': schedule,
     'chat.scheduled': scheduled,
     'chat.unschedule': unschedule,
-    'chat.request-pages': requestPages
+    'chat.request-pages': requestPages,
+    'chat.links': links
   } as const
 }

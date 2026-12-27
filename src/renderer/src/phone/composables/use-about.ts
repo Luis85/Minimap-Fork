@@ -26,8 +26,13 @@ export function useAbout(id: string, status: () => string) {
     }
     loading.value = false
   }
+  /** Nach einer Änderung am Chat; auf das Kontingent wartet es nicht. */
+  async function refresh(): Promise<void> {
+    const read = await readAbout(send, id, true, left.signal)
+    if (!left.signal.aborted && !('reason' in read)) about.value = read
+  }
   void load()
   watch(status, () => void load())
   onScopeDispose(() => left.abort())
-  return { about, loading, failed }
+  return { about, loading, failed, refresh }
 }

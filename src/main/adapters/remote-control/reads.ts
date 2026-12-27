@@ -2,6 +2,7 @@
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
 import { idIn, remoteHeaders, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
 import { asking, withoutRequest } from './device-rights'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
@@ -136,6 +137,22 @@ async function readTicket(rest: string, scope: RequestScope) {
   return readSlowly(scope, scope.chat.pages.ticket(page, ticket))
 }
 
+/** `rest`: Session, Art und Kennung, wie `linkedPath` sie schreibt. */
+async function readLinked(rest: string, scope: RequestScope) {
+  const [, session, kind, id] = rest.match(/^([0-9a-f-]{36})\/([a-z-]{1,20})\/([^/]{1,600})$/) ?? []
+  const link = v.safeParse(v.object(linkRef), { kind, id: decoded(id ?? '') })
+  if (!session || !link.success) return scope.finish(400)
+  return readSlowly(scope, scope.chat.abouts.linked(session, link.output))
+}
+/** Leer, wenn die Adresse falsch geschrieben ist. */
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return ''
+  }
+}
+
 /** Ein Bericht; eine eigene Seite nennt die Adresse, unter der ihr Rahmen sie für dieses Gerät lädt. */
 async function readPage(id: string, { chat, cards, token }: RequestScope) {
   const read = await chat.pages.read(id)
@@ -161,7 +178,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     inboxChat,
     agent,
     page,
-    pageTicket
+    pageTicket,
+    linked
   } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
@@ -189,6 +207,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (report !== undefined) return readSlowly(scope, readPage(report, scope))
   const named = idIn(pageTicket, url)
   if (named !== undefined) return readTicket(named, scope)
+  const connected = idIn(linked, url)
+  if (connected !== undefined) return readLinked(connected, scope)
   const atOnce = idIn(pullAtOnce, url)
   if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)

@@ -1,8 +1,12 @@
-/** Liest den Entwurf einer Idee aus ihrem Worktree (remote-control/21); was sich nicht lesen lässt, fehlt darin. */
+/**
+ * Liest den Entwurf einer Idee aus ihrem Worktree (remote-control/21); was sich nicht lesen lässt, fehlt darin. Er geht
+ * auch in Aufträge, darum liegt Minimaps Datenordner für ihn außerhalb (agenten-zugriff/65).
+ */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { draftTitle, readDraft, type RemoteDraft } from '../../shared/remote/draft'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import { ISSUE_FILE } from '../../shared/workflow/markdown'
+import { agentView } from '../ports/data-folder'
 import type { RemoteSources } from './sources'
 
 const MAX_TICKETS = 100
@@ -16,12 +20,13 @@ interface IdeaFiles {
 }
 
 export async function ideaFiles(
-  files: RemoteSources['files'],
+  all: RemoteSources['files'],
   cwd: AbsolutePath,
   { area }: NativeIdea
 ): Promise<IdeaFiles> {
   const folder = childEntry(ROOT_ENTRY, '.scratch', area)
   if (!folder) return { draft: readDraft(undefined, []), paths: [] }
+  const files = agentView(all)
   const issues = childEntry(folder, 'issues')
   const text = async (path: EntryPath | undefined): Promise<string | undefined> => {
     const read = path && (await files.readText(cwd, path, options))

@@ -7,6 +7,7 @@
  * „Den eigenen Chat wecken lassen“ mit `chat.subscribe`, `chat.subscriptions` und `chat.unsubscribe` (remote-control/138),
  * „Den eigenen Chat wieder vorlegen“ mit `chat.schedule`, `chat.scheduled` und `chat.unschedule` (remote-control/139),
  * „Berichte anlegen dürfen“ mit `chat.request-pages` (remote-control/143),
+ * „Den eigenen Chat verknüpfen“ mit `chat.links` (remote-control/238),
  * „Sehen, wie es dem Kern geht“ mit `core.status`
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
  * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91),
@@ -40,6 +41,7 @@ import { catalogDescribe, catalogList } from './operations/find-out-what-minimap
 import { autopilotEvents, autopilotList, autopilotPropose, autopilotWithdraw } from './operations/propose-an-autopilot'
 import { chatRequestPages } from './operations/ask-to-publish-pages'
 import { chatBranch } from './operations/branch-your-own-chat'
+import { chatLinks } from './operations/link-your-own-chat'
 import { chatRename } from './operations/name-your-own-chat'
 import { chatSchedule, chatScheduled, chatUnschedule } from './operations/schedule-your-own-chat'
 import { chatSubscribe, chatSubscriptions, chatUnsubscribe } from './operations/wake-your-own-chat'
@@ -201,6 +203,7 @@ export const KERNEL_OPERATIONS = [
   chatScheduled,
   chatUnschedule,
   chatRequestPages,
+  chatLinks,
   coreStatus,
   catalogList,
   catalogDescribe,

@@ -2,12 +2,14 @@
 /** Kontingent und Kontext eines Chats, darunter Verbrauch, womit und wo er arbeitet (remote-control/221). */
 import { computed } from 'vue'
 import type { RemoteContext, RemoteRow } from '../../../../../shared/remote'
+import type { ChatLink } from '../../../../../shared/sessions/chat-links'
 import { targets } from '../../../../../shared/provider-settings'
 import { currentLocale, useMessages } from '../../../composables/use-i18n'
 import { quotaPeriod } from '../../../settings/accounts'
 import { formatWhen, fractionPercent } from '../../../util/format'
 import { useAbout } from '../../composables/use-about'
 import { useRemoteText } from '../../composables/use-remote-text'
+import ChatLinks from './ChatLinks.vue'
 import { contextWords } from '../../sessions/context-words'
 import { factsOf, timeWord } from '../../sessions/facts'
 
@@ -18,10 +20,15 @@ const props = defineProps<{
   allowsAll: boolean
   /** Sein Pull Request, etwa „#12“. */
   pull: string | undefined
+  /** Dieses Gerät darf Verknüpfungen lösen; `locked`: gerade nicht. */
+  control: boolean
+  locked: boolean
+  /** `false`, wenn der Rechner es nicht annahm. */
+  unlink: (link: ChatLink) => Promise<boolean>
 }>()
 const t = useRemoteText()
 const messages = useMessages()
-const { about, loading, failed } = useAbout(props.session.id, () => props.status)
+const { about, loading, failed, refresh } = useAbout(props.session.id, () => props.status)
 const words = computed(() => messages.value.providerSettings.quotaPanel)
 const windows = computed(() =>
   (about.value?.quota ?? []).map((one) => ({
@@ -60,8 +67,22 @@ const fill = computed(() => {
     state: notes.join(' · ')
   }
 })
+const links = computed(() => about.value?.links ?? [])
+async function release(link: ChatLink): Promise<boolean> {
+  const done = await props.unlink(link)
+  if (done) await refresh()
+  return done
+}
 const facts = computed(() =>
-  factsOf({ ...props, about: about.value, words: t.value.about, pullWord: t.value.pulls.one }, messages.value)
+  factsOf(
+    {
+      ...{ session: props.session, about: about.value, allowsAll: props.allowsAll },
+      ...{ words: t.value.about, pullWord: t.value.pulls.one },
+      // Unter den Verknüpfungen steht er schon.
+      pull: links.value.some(({ kind }) => kind === 'pull-request') ? undefined : props.pull
+    },
+    messages.value
+  )
 )
 </script>
 
@@ -86,6 +107,14 @@ const facts = computed(() =>
     </div>
     <p v-else>{{ t.about.unknown }}</p>
   </section>
+  <ChatLinks
+    v-if="links.length"
+    :links="links"
+    :project="session.project"
+    :control="control"
+    :locked="locked"
+    :release="release"
+  />
   <section v-for="group in facts" :key="group.title">
     <h3>{{ group.title }}</h3>
     <dl>

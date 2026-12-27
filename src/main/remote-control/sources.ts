@@ -6,12 +6,14 @@ import type { BranchRefusal } from '../../shared/agent-api/operations/branch-you
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import type { AccountLimit, QuotaWindow } from '../../shared/provider-quota'
+import type { Serially } from '../../shared/util/serially'
 import type { RemoteUpdate } from '../../shared/remote/update'
 import type { RecentEnvironment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { CoreEvent } from '../../shared/contract/events'
+import type { LinkMarks, LinkPlaces } from '../ports/chat-links'
 import type { ChatWakes } from '../ports/chat-wakes'
 import type { EventJournal } from '../ports/event-journal'
 import type { WindowConnection } from '../ports/connection'
@@ -30,6 +32,7 @@ import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import type { AskForPages } from './agent-pages'
+import type { LinkOwnChat } from './chat-links'
 import type { AgentWakes } from './wake-subscribe'
 
 /** Ein nativer Chat, wie der Session-Manager ihn führt. */
@@ -136,6 +139,10 @@ export interface RemoteSources {
   agentWakes?: ((wakes: AgentWakes) => void) | undefined
   /** Nimmt entgegen, womit ein Agent um das Anlegen von Berichten bittet (143); unabhängig von der Freigabe. */
   askForPages?: ((ask: AskForPages) => void) | undefined
+  /** Nimmt entgegen, womit ein Agent seinen eigenen Chat verknüpft (238); unabhängig von der Freigabe. */
+  linkOwnChat?: ((link: LinkOwnChat) => void) | undefined
+  /** Wo Verknüpfungen stehen und welche davon Agenten setzten (238); Änderungen an einem Chat gehen nacheinander. */
+  links: { places: LinkPlaces; marks: LinkMarks; serially: Serially }
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */

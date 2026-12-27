@@ -1,0 +1,30 @@
+import type { LinkMark, LinkMarks, LinkPlaces, LinkTarget } from '@src/main/ports/chat-links'
+import { sameLink, type LinkKind, type LinkRef } from '@src/shared/sessions/chat-links'
+import { createSerially } from '@src/shared/util/serially'
+
+/** Ziele im Speicher; `targets`, `unread` und `saves` lassen sich im Test ändern. */
+export function memoryLinks(targets: LinkTarget[] = []) {
+  const saved = new Map<string, readonly LinkMark[]>()
+  const state = { targets, unread: [] as LinkKind[], saves: true }
+  const put = (ref: LinkRef, change: (sessions: readonly string[]) => readonly string[]) => {
+    if (!state.saves) return false
+    state.targets = state.targets.map((one) => (sameLink(one, ref) ? { ...one, sessions: change(one.sessions) } : one))
+    return true
+  }
+  const places: LinkPlaces = {
+    targets: async () => ({ targets: state.targets, unread: state.unread }),
+    sourceOf: async (_root, ref) =>
+      state.targets.some((one) => sameLink(one, ref)) ? { title: ref.id, text: 'Text' } : undefined,
+    link: async (_root, ref, session) => put(ref, (sessions) => [...sessions, session]),
+    unlink: async (_root, ref, gone) =>
+      put(ref, (sessions) => sessions.filter((id) => !(gone as readonly string[]).includes(id)))
+  }
+  const marks: LinkMarks = {
+    of: (session) => saved.get(session) ?? [],
+    save(session, links) {
+      saved.set(session, links)
+      return true
+    }
+  }
+  return { state, saved, places, marks, serially: createSerially() }
+}

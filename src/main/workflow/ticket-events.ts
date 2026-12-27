@@ -8,6 +8,8 @@
  * - `ticket.moved`: derselbe Pfad steht in einer anderen Spalte (`columnOf`);
  * - `ticket.changed`: derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash).
  *
+ * Verknüpft die App darin nur eine Session (remote-control/238), hat sich am Ticket nichts geändert.
+ *
  * Der erste Stand einer Umgebung, ein anderer Basisordner und ein unlesbarer Stand melden nichts, ebenso die Tickets
  * eines Worktrees, der im vorigen Stand noch fehlte: Nach dem Start der App kommen die Worktrees erst mit dem zweiten
  * Stand dazu, und ihre Tickets sind nicht neu (remote-control/130). Beide Stände
@@ -39,11 +41,13 @@ interface TicketEventParts {
   /** Die Konfiguration des Workflows der Umgebung (`workflowConfigOf`). */
   configOf(environmentPath: AbsolutePath): Promise<WorkflowConfig>
   log: Pick<Logger, 'error'>
+  /** Schreibungen der App, die nur eine Session verknüpften (`linked-only.ts`). */
+  linked?: { has(path: string, before: string, after: string): boolean } | undefined
 }
 
 const asColumn = (id: string) => v.safeParse(columnId, id)
 
-export function createTicketEventSource({ events, configOf, log }: TicketEventParts) {
+export function createTicketEventSource({ events, configOf, log, linked }: TicketEventParts) {
   const baselines = new Map<AbsolutePath, Baseline>()
   const serially = createSerially()
 
@@ -55,7 +59,7 @@ export function createTicketEventSource({ events, configOf, log }: TicketEventPa
         events.publish('ticket.created', { environment, ticket: ticket.path })
         continue
       }
-      if (earlier.hash === ticket.hash) continue
+      if (earlier.hash === ticket.hash || linked?.has(ticket.path, earlier.hash, ticket.hash)) continue
       const from = asColumn(columnOf(earlier, config))
       const to = asColumn(columnOf(ticket, config))
       if (from.success && to.success && from.output !== to.output)

@@ -1,6 +1,13 @@
-/** Kontingent, Verbrauch und Umgebung eines Chats lesen (remote-control/221). */
+/** Kontingent, Verbrauch, Umgebung und Verknüpfungen eines Chats lesen (remote-control/221, 238). */
 import { remoteItems } from '../../../../shared/remote'
-import { remoteAbout, type RemoteAbout } from '../../../../shared/remote/about'
+import {
+  linkedPath,
+  remoteAbout,
+  remoteLinked,
+  type RemoteAbout,
+  type RemoteLinked
+} from '../../../../shared/remote/about'
+import type { LinkRef } from '../../../../shared/sessions/chat-links'
 import { read, type Send, type Unread } from './sessions'
 import { patient } from './starts'
 
@@ -13,4 +20,14 @@ export async function readAbout(
 ): Promise<RemoteAbout | Unread> {
   const path = (atOnce ? remoteItems.aboutAtOnce : remoteItems.about) + id
   return read(remoteAbout, await patient(() => send(path, undefined, left)))
+}
+
+/** Der Text dessen, was der Chat verknüpft hat. */
+export async function readLinked(
+  send: Send,
+  session: string,
+  link: LinkRef,
+  left: AbortSignal
+): Promise<RemoteLinked | Unread> {
+  return read(remoteLinked, await patient(() => send(linkedPath(session, link), undefined, left)))
 }
