@@ -92,3 +92,4 @@ Abgleich, Frist und Umzug gegen den Code von heute und von #358: [Erhebung](../.
   - **Anders als vorgeschlagen:** `amend` prüft nicht eigens auf eine leere Liste. Offen ohne einzelnen Entzug ist nur „alle entfernt“, und dann läuft es nicht mehr.
   - **Grenze:** Leert „Alle Geräte entfernen“ den Bestand bei unlesbarem Journal, fehlen die Zeilen dort auch später: Wer die Geräte danach von Hand oder aus einer Sicherung wieder einträgt, macht sie wieder gültig.
   - **Nicht geprüft:** E2E, die laufende App, Windows und macOS. Kriterium 8 bleibt offen.
+- 2026-12-27, vor der Lieferung gefunden und behoben: Der neue Schritt `devices.save` hielt jedes Beenden der App kurz an, auch wenn nichts zu speichern war (`compose.test.ts`, `serve-core.test.ts` rot). `save()` antwortet jetzt nur mit einem Versprechen, wenn ein Entzug noch fehlt; sonst endet die App sofort wie vorher.

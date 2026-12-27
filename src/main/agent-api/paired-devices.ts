@@ -365,10 +365,13 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     /** Was gilt, aber weder im Journal noch in der Datei steht: Nach einem Neustart gälte wieder der alte Stand. */
     unsaved,
 
-    /** Schreibt den Entzug, der in Journal oder Datei noch fehlt; jedes andere Gerät bleibt im Bestand. */
-    async save(): Promise<void> {
+    /**
+     * Schreibt den Entzug, der in Journal oder Datei noch fehlt; jedes andere Gerät bleibt im Bestand. Fehlt nichts, ist
+     * die Antwort kein Versprechen: Beim Beenden wartete Minimap sonst jedes Mal darauf.
+     */
+    save(): Promise<void> | undefined {
       journal.take()
-      if (lag || owed.length > 0) await settle()
+      return lag || owed.length > 0 ? settle().then(() => undefined) : undefined
     },
 
     /** Ändert die genannten Rechte; ein Entzug gilt mit dem Aufruf, eine Erteilung erst gespeichert. */
