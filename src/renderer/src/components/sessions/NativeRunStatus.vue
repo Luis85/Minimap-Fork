@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import RedactionNotice from '../ui/RedactionNotice.vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
 import { failureHint } from '../../sessions/provider-diagnostics'
@@ -29,6 +30,7 @@ const problem = computed(() => {
 })
 </script>
 <template>
+  <RedactionNotice v-if="snapshot" :provider="snapshot.providerId" />
   <div v-if="problem" class="notice" role="alert">
     {{ problem }}
     <button

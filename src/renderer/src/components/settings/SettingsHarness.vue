@@ -68,6 +68,9 @@ const status = (scope: (typeof scopes)[number]) => {
             />
           </SettingsRow>
         </template>
+        <p v-if="scope === 'patterns' && (values.patterns?.length || edits.patterns)" role="note">
+          {{ words.redactionScope }}
+        </p>
         <div class="actions">
           <span role="status">{{ status(scope) }}</span>
           <button v-if="states[scope] === 'stale'" type="button" class="button" :disabled="busy" @click="load">

@@ -56,3 +56,15 @@ it('zeigt den gesperrten Stand und bietet ohne Umgebung keine Ordnerwahl an', as
   expect(wrapper.get('[role=alert]').text()).toContain('Modellläufe gesperrt')
   expect(wrapper.find('[data-harness="folder"]').exists()).toBe(false)
 })
+
+it.each(['de', 'en'] as const)(
+  'erklärt auf %s die Grenze der Schwärzung beim Bearbeiten der Muster',
+  async (language) => {
+    const { wrapper } = await setup(language)
+    const patterns = wrapper.get('[data-harness="patterns"]')
+    const note = patterns.get('[role=note]').text()
+    expect(note).toContain(language === 'de' ? 'Werkzeugergebnisse' : 'tool results')
+    expect(note).toContain(language === 'de' ? 'Anbieterprogramme' : 'provider CLIs')
+    expect(note).not.toContain('secret')
+  }
+)

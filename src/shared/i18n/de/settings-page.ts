@@ -105,6 +105,8 @@ export const settingsPage = {
     costUSD: 'Kosten (USD)',
     patterns: 'Schwärzmuster',
     lines: 'Ein Text pro Zeile, bis zu 64 Einträge mit je 1 bis 256 Zeichen',
+    redactionScope:
+      'Minimap schwärzt Treffer in den eigenen Übergaben, im Journal und in den Protokollen. Auf frühere Chatverläufe und Werkzeugergebnisse, die Anbieterprogramme intern an das Modell senden, hat Minimap keinen Zugriff.',
     effective: 'Wirksam',
     save: 'Speichern',
     saved: 'Gespeichert',

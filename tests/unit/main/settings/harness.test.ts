@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import * as v from 'valibot'
+import { settings } from '@src/shared/contract/settings'
 import { noWorktrees } from '@src/main/settings'
 import { absolutePath } from '@src/shared/brands'
 import { harnessChange } from '@src/shared/sessions/harness-settings'
@@ -79,4 +80,23 @@ it('sperrt bei einem Fehler während der Ordnerprüfung', () => {
     }
   }
   expect(settingsProfile({ worktrees }).start().harness.rules(here).patterns).toBeUndefined()
+})
+
+it('meldet den Hinweis am Lauf über den vorhandenen Fensterstatus, ohne Muster zu veröffentlichen', () => {
+  const profile = settingsProfile()
+  const first = profile.start()
+  expect(first.standing()).not.toHaveProperty('redactionActive')
+  first.harness.save({ scope: 'patterns', value: patterns, seen: [] }, ownWindow)
+  expect(first.standing()).toMatchObject({ redactionActive: true })
+  expect(profile.broadcast).toHaveBeenCalledWith(settings.standingChanged, first.standing())
+  const enabled = JSON.stringify([first.standing(), profile.broadcast.mock.calls])
+  for (const secret of patterns) expect(enabled).not.toContain(secret)
+  const next = profile.start()
+  expect(next.standing()).toMatchObject({ redactionActive: true })
+  profile.broadcast.mockClear()
+  next.harness.save({ scope: 'patterns', value: [], seen: patterns }, ownWindow)
+  expect(next.standing()).not.toHaveProperty('redactionActive')
+  expect(profile.broadcast).toHaveBeenCalledWith(settings.standingChanged, next.standing())
+  const publicData = JSON.stringify([first.standing(), profile.broadcast.mock.calls, profile.published.mock.calls])
+  for (const secret of patterns) expect(publicData).not.toContain(secret)
 })

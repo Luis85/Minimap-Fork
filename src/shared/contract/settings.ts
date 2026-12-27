@@ -43,6 +43,7 @@ const refusal = <const R extends readonly [string, ...string[]]>(reasons: R) =>
 
 /** Neben den Werten: was unlesbar ist und darum streng gilt, und ob Klartext in den Schlüsselbund umzog. */
 const standing = v.object({
+  redactionActive: v.exactOptional(v.literal(true)),
   unreadable: v.array(v.object({ key: v.picklist(SETTING_KEYS), folder: v.optional(v.string()) })),
   secrets: v.union([v.object({ moved: v.literal(true) }), refusal(['unavailable', 'failed', 'plaintext-left'])])
 })

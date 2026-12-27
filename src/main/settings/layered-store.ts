@@ -157,6 +157,7 @@ export function layeredSettings(
 
   const rightsKeys = movedKeys.filter(isRights)
   const standing = (): SettingsStanding => ({
+    ...(layer.current('core.harnessPatterns')?.length && { redactionActive: true }),
     unreadable: rightsKeys.flatMap((key) => [...unreadableOf(key), ...ineffectiveOf(key)]),
     secrets: servers.standing()
   })
@@ -232,12 +233,13 @@ export function layeredSettings(
     },
     standing,
     unread: () => rightsKeys.filter((key) => unreadableOf(key).length > 0),
-    follow(listener) {
+    follow(listener, standingChanged) {
       const tell = (key: SettingKey) => {
         const read = valueAt(key)
         if (read) listener({ key, value: read.value } as SettingChange)
       }
       layer.watch(({ key }) => {
+        if (key === 'core.harnessPatterns') standingChanged?.()
         const old = oldNames.get(key)
         if (old && key !== own) tell(old)
       })
