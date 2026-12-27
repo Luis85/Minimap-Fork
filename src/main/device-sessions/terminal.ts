@@ -16,7 +16,7 @@ interface TerminalSources {
   registry: Pick<WindowRegistry, 'environmentPages'>
   list: Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'terminalOwner' | 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'> &
-    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
+    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter' | 'observeOutput'>>
   permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean
 }
 
@@ -278,7 +278,12 @@ export function terminalAccess(
           const { status, listed } = await statusOf()
           // Nach dem Warten kann das Ziel eines Verweises im Datenordner liegen.
           // deliverPrompt prüft getrennt vor dem Einfügen und vor Enter.
-          if (status === ticket.status && ('keys' in input || reader?.isFree(listed))) return pathsAllowed()
+          if (
+            status === ticket.status &&
+            listed?.runningSince === ticket.runningSince &&
+            ('keys' in input || reader?.isFree(listed))
+          )
+            return true
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
@@ -288,8 +293,18 @@ export function terminalAccess(
         let started = false
         const current = () =>
           reserved() && source()?.stamp === stamp && (started || tickets.get(key)?.sequence === version)
-        function write(data: string) {
-          if (!current()) return false
+        async function write(data: string) {
+          // Ein Verweis kann sich während der letzten Bildabfrage ändern. Bei neuer
+          // PTY-Ausgabe während der Pfadprüfung gilt wiederum das Bild nicht mehr.
+          let changed = false
+          const output = terminals.observeOutput?.(id, () => {
+            changed = true
+          })
+          try {
+            if (!(await pathsAllowed()) || changed || !current()) return false
+          } finally {
+            output?.dispose()
+          }
           consume(true)
           if (!connection.write(data)) return false
           started = true
@@ -304,7 +319,7 @@ export function terminalAccess(
           if (!before || !shown(before) || !(await verifyTarget())) return { reason: 'changed' }
           const latest = await checkScreen()
           if (!latest || !shown(latest)) return { reason: 'changed' }
-          return written(write(input.keys))
+          return written(await write(input.keys))
         }
         if (!reader || !ticket.writable) return { reason: 'unsuited' }
         const delivered = await deliverPrompt(
