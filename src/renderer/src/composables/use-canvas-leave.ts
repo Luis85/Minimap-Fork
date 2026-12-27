@@ -34,7 +34,12 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   const standNow = () =>
     [canvas.doc.value, canvas.textDrafts?.pending.value, edit.editing.value, edit.draft?.value] as const
   type Stand = ReturnType<typeof standNow>
-  const isNow = (stand: Stand): boolean => standNow().every((part, at) => part === stand[at])
+  function isNow([doc, pending, id, text]: Stand, atClose = false): boolean {
+    if (canvas.doc.value !== doc || edit.editing.value !== id || edit.draft?.value !== text) return false
+    const drafts = canvas.textDrafts
+    if (drafts?.pending.value === pending) return true
+    return atClose && pending !== undefined && drafts.afterDiscard(pending)
+  }
   /** Der verworfene Stand; wer danach weiterarbeitet, hat einen anderen, und der wird wieder geschrieben. */
   let discarded: Stand | undefined
   /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
@@ -173,8 +178,8 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   function close(): void {
     offEnd()
     // Erst jetzt steht fest, dass kein anderer Wächter den Weg abgebrochen hat. Eine Fensterantwort genügt nie.
-    const skipWrite = (discarded && isNow(discarded)) || !usable()
-    const dropView = skipWrite || isDropped()
+    const skipWrite = (discarded && isNow(discarded, true)) || !usable()
+    const dropView = skipWrite || (dropped !== undefined && isNow(dropped, true))
     if (dropView) edit.discard?.()
     // Eine andere Ansicht kann schon abgebaut sein. Ihr Text bleibt auch dann am Fenster geschützt.
     const discard = dropView && !edit.hasUnsaved()

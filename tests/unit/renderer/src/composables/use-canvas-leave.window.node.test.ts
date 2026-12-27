@@ -1,5 +1,5 @@
 /** Canvas im Feld und in der Whiteboard-Bibliothek, mit echtem Dokument und Fensterschutz (oberflaechen-architektur/23). */
-import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
 import { fakeApi } from '@tests/unit/api-module'
 import { deferred } from '@tests/support/deferred'
@@ -20,6 +20,7 @@ const path = 'skizze.canvas'
 const source = { scope: 'project', path } as const
 const failed = { kind: 'failed', reason: 'locked', entry: path } as const
 const saved = { kind: 'saved', hash: 'neu' } as const
+const mounted: (() => void)[] = []
 let api: ReturnType<typeof fakeApi>
 let w: ReturnType<typeof leaveWindow>
 const answers = () => api.app.answerLeave.mock.calls.map(([reply]) => reply)
@@ -33,15 +34,22 @@ beforeEach(() => {
   w.offer()
   const scope = effectScope()
   scope.run(() => w.editing.follow())
-  return () => {
-    scope.stop()
-    vi.useRealTimers()
-    vi.unstubAllGlobals()
+  return async () => {
+    // Noch mit der Uhr und den Dateien dieses Falls abbauen. Die Wiederholungen eines
+    // fehlgeschlagenen Schreibens dürfen erst nach dem letzten Versuch in die Echtzeit zurück.
+    try {
+      for (const stop of mounted.splice(0)) stop()
+      await vi.runAllTimersAsync()
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   }
 })
 
 /** Beide Einstiege teilen das Dokument, aber jedes Textfeld gehört seiner eigenen Ansicht. */
-function mount(pane?: PaneId) {
+function mount(pane?: PaneId, start: 'verschoben' | 'unverändert' = 'verschoben') {
   const own = effectScope()
   const { document: canvas, release } = useCanvasDocumentsStore().acquire(source)
   const { sync, edit, leave } = own.run(() => {
@@ -57,10 +65,10 @@ function mount(pane?: PaneId) {
     sync.stop()
     own.stop()
   }
-  onTestFinished(stop)
+  mounted.push(stop)
   if (!canvas.doc.value) {
     canvas.receive(state(doc(node('a')), 'alt'))
-    canvas.apply(patch('a', { x: 10 }))
+    if (start === 'verschoben') canvas.apply(patch('a', { x: 10 }))
   }
   return { canvas, edit, leave, stop }
 }
@@ -230,4 +238,67 @@ it('wenn die Canvas nach „Verwerfen“ abgebaut wird, schützt sie ein später
   expect(next.document).toBe(canvas)
   expect(next.document.doc.value?.nodes[0]?.x).toBe(10)
   next.release({ unsaved: true })
+})
+
+/** Je eine eigene Eingabe, die wegen einer unvollständigen Datei noch nicht ins Dokument kann. */
+async function twoTexts() {
+  await w.viewTabs.openInNewTab({ content: file(path) })
+  const tab = w.viewTabs.frontTab!.id
+  const pane = w.viewTabs.paneOfFile(path)!
+  const field = mount(pane, 'unverändert')
+  const original = doc(node('a', { text: 'Eins' }), node('b', { text: 'Zwei' }))
+  field.canvas.receive(state(original, 'beide'))
+  await settle()
+  const board = mount()
+  expect(board.canvas).toBe(field.canvas)
+  for (const [view, id, text] of [
+    [field, 'a', 'Feld'],
+    [board, 'b', 'Bibliothek']
+  ] as const) {
+    view.edit.begin(id)
+    view.edit.draft.value = text
+    view.edit.typed()
+  }
+  field.canvas.receive({ kind: 'text', text: '{', hash: 'unterwegs' })
+  field.edit.end()
+  board.edit.end()
+  const pending = () => field.canvas.textDrafts.pending.value.map((entry) => entry.text)
+  expect(pending()).toEqual(['Feld', 'Bibliothek'])
+  return { tab, pane, field, board, original, pending }
+}
+
+async function respond(choice: 'discard' | 'cancel') {
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(w.editing.asking!.choices.map(({ id }) => id)).toEqual(['discard', 'cancel'])
+  w.editing.asking!.resolve(choice)
+  await vi.advanceTimersByTimeAsync(1_000)
+}
+
+it.each(['Feld', 'Bibliothek'])('verwirft beide bestätigten Texte beim Abbau zuerst von %s', async (first) => {
+  const { field, board, tab, pane, original } = await twoTexts()
+  const closing = w.viewTabs.closeTab(tab)
+  await respond('discard')
+  await respond('discard')
+  expect(await closing).toBe(true)
+  for (const view of first === 'Feld' ? [field, board] : [board, field]) view.stop()
+  await vi.advanceTimersByTimeAsync(1_000)
+  api.emit('app.unsavedQuestion', 12)
+  expect.soft(api.app.answerUnsaved.mock.lastCall?.[0]?.unsaved).toBe(false)
+  const next = mount(pane, 'unverändert')
+  next.canvas.receive(state(original, 'wieder'))
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(next.canvas.doc.value?.nodes.map((n) => n.text)).toEqual(['Eins', 'Zwei'])
+  expect(api.canvas.save).not.toHaveBeenCalled()
+})
+
+it('erhält beide Texte, wenn die zweite Antwort den gemeinsamen Weg abbricht', async () => {
+  const { field, tab, original, pending } = await twoTexts()
+  const closing = w.viewTabs.closeTab(tab)
+  await respond('discard')
+  await respond('cancel')
+  expect(await closing).toBe(false)
+  expect(pending()).toEqual(['Feld', 'Bibliothek'])
+  field.canvas.receive(state(original, 'wieder'))
+  await settle()
+  expect(field.canvas.doc.value?.nodes.map((n) => n.text)).toEqual(['Feld', 'Bibliothek'])
 })

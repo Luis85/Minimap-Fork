@@ -47,8 +47,24 @@ interface PendingText {
 export function createTextDrafts() {
   let sessions = 0
   const open = new Set<() => boolean>()
+  const pending = shallowRef<readonly PendingText[]>([])
+  const discarded = new WeakSet<PendingText>()
   return {
-    pending: shallowRef<readonly PendingText[]>([]),
+    pending,
+    /** Erst beim Abbau verwirft die jeweilige Ansicht ihre eigenen Eingaben. */
+    discard(pane: string | undefined) {
+      const kept = pending.value.filter((entry) => {
+        if (entry.pane !== pane) return true
+        discarded.add(entry)
+        return false
+      })
+      if (kept.length !== pending.value.length) pending.value = kept
+    },
+    /** Beim gemeinsamen Abbau dürfen nur die schon ausdrücklich verworfenen Eingaben fehlen. */
+    afterDiscard(previous: readonly PendingText[]): boolean {
+      const kept = previous.filter((entry) => !discarded.has(entry))
+      return kept.length === pending.value.length && kept.every((entry, at) => pending.value[at] === entry)
+    },
     open,
     hasOpenText: () => [...open].some((changed) => changed()),
     nextGroup: (id: string) => `text:${id}:${++sessions}`
@@ -121,7 +137,7 @@ export function createTextEdit(deps: TextEditDeps, drafts = createTextDrafts()):
     },
     discard() {
       if (editing.value !== undefined) closeField()
-      if (pending.value.some(own)) pending.value = pending.value.filter((entry) => !own(entry))
+      drafts.discard(pane)
     },
     begin(id) {
       if (editing.value === id) return
