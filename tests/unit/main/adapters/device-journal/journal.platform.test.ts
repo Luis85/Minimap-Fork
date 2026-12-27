@@ -1,5 +1,5 @@
 /** Das Geräteprotokoll in einem eigenen Profil, auch nach Neustart und beim Drehen (agenten-zugriff/62). */
-import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -162,4 +162,18 @@ it('unterscheidet einen Lesefehler von fehlender Aktivität und arbeitet danach 
   await rm(folder)
   journal.record(id, 'sessions.answer', undefined, 'ok')
   await expect(journal.read(id)).resolves.toEqual({ acted: 10 })
+})
+
+it('versucht nach einem Lesefehler der Besuchsdatei die nächste Sichtung erneut', async () => {
+  const { folder, id, open, clock } = await setup()
+  const path = join(folder, `device-seen-${id}.json`)
+  await mkdir(path)
+  const journal = open()
+  journal.seen(id)
+  await expect(journal.read(id)).rejects.toThrow()
+  await rm(path, { recursive: true })
+  clock(20)
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 20 })
+  expect(await open().read(id)).toEqual({ seen: 20 })
 })

@@ -81,6 +81,7 @@ export function fileDeviceJournal(
     const known = visits.get(id)
     if (known && !refresh) return known
     const text = await textOf(visitPath(id))
+    if (typeof text === 'object') throw new Error()
     const entry = typeof text === 'string' ? parse(visit, text) : undefined
     const state = entry ? { seen: entry.seen, saved: entry.seen } : text === undefined ? {} : { blocked: true as const }
     visits.set(id, state)
