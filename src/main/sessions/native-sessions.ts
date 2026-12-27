@@ -66,10 +66,13 @@ export function createNativeSessions(
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
   observers.observe(logs.observe)
-  function write(): NativeReply<true> {
+  function write(changed?: ReadonlySet<NativeEntry>): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
     const keep = logs.enabled()
-    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
+    return store.replace(
+      Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)),
+      changed
+    )
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
@@ -184,7 +187,7 @@ export function createNativeSessions(
     if ((entry.draft?.revision ?? null) !== input.previous) return { reason: 'busy' }
     const previous = entry.draft
     entry.draft = input.draft
-    const result = save()
+    const result = save(false, undefined, entry)
     if ('reason' in result) entry.draft = previous
     else if (previous?.items.length || previous?.plan || previous?.review) overview.changed(root)
     return result
@@ -294,7 +297,7 @@ export function createNativeSessions(
       return { reason: 'busy' }
     }
     all.set(id, item)
-    const saved = save()
+    const saved = save(false, undefined, item.entry)
     if ('reason' in saved) {
       all.delete(id)
       await item.close()
@@ -357,6 +360,7 @@ export function createNativeSessions(
   }
   function dispose() {
     history.flushHistory()
+    history.settle()
     disposed = true
     if (loaded && 'value' in loaded) for (const item of loaded.value.values()) item.dispose()
   }

@@ -288,6 +288,7 @@ const allowed: { file: string; text: string; why: string }[] = [
     'nur Kennungen von Sessions',
     'nach Kennung der Inbox',
     'das Register im Speicher',
+    'das Ende von `nativeSessions`',
     'nennt nur Konfigurationsordner'
   ].map((text) => ({
     file: 'src/main/adapters/app-data/folder-rules.ts',
