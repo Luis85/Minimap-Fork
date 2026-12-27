@@ -60,7 +60,7 @@ function openStation(one: (typeof stations.value)[number]) {
         </p>
         <p v-if="revision?.observation" class="wrap-anywhere">{{ revision.observation }}</p>
         <details v-if="handover && firstPull?.decision">
-          <summary class="cursor-pointer py-3 font-semibold text-primary">Deine Entscheidung zu {{ pullName(firstPull) }}</summary>
+          <summary class="cursor-pointer py-3 font-semibold text-primary">Entscheidung zu {{ pullName(firstPull) }}</summary>
           <p>{{ firstPull.decision.question }}</p>
           <p class="font-semibold">{{ firstPull.decision.answer }}</p>
         </details>

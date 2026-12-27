@@ -168,6 +168,7 @@ export async function checkStart({
     }
     await tap('Prüfziel bestätigen')
     await at(8)
+    await text(example ? 'Stand 1 bestätigt' : 'Stand 2 bestätigt')
     assert.equal(await button('Chats').count(), 1)
     await tap('PR erstellen')
     await at(9)
@@ -199,8 +200,9 @@ export async function checkStart({
     await text('Noch keine Prüfergebnisse')
     await measure(tag + ' · Prüfstatus getrennt vom PR')
     await role('tab', 'Übersicht').tap()
+    await title('Antwort an den Autopiloten')
     await tap(/^Prüfziel umsetzen/)
-    await text('Deine Antwort · ' + (example ? 'Ja' : 'Nein'))
+    await text('Antwort · ' + (example ? 'Ja' : 'Nein'))
     assert.equal(await role('combobox', 'Status').inputValue(), example ? 'review' : 'open')
     assert.equal(await role('checkbox', example ? goal : revised).isChecked(), false)
     await measure(tag + ' · Ticket mit Entscheidung')
@@ -208,6 +210,7 @@ export async function checkStart({
     await tap('Pfad zur Idee')
     await text(example ? 'In main gemergt.' : 'Ohne Merge geschlossen. Umsetzung offen.')
     await at(14)
+    await text('Entscheidung zu #1')
     await tap('Auf Karte zeigen')
     await at(15)
     if (await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize) === 16)) {

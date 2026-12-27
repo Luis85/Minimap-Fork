@@ -72,7 +72,7 @@ function reload() {
     <UButton v-else-if="stand.result === 'revise'" block variant="soft" @click="go('C5', firstChat)">Prüfziel überarbeiten</UButton>
     <template v-else>
       <p class="flex items-start gap-2 text-success">
-        <UIcon name="i-lucide-check" class="mt-1 size-4 shrink-0" />Von dir bestätigt
+        <UIcon name="i-lucide-check" class="mt-1 size-4 shrink-0" />Stand {{ stand.number }} bestätigt
       </p>
       <p data-evidence="observation" class="wrap-anywhere">{{ stand.observation }}</p>
       <UButton v-if="s.first?.request && !s.is.noGit && !s.is.noBacklog" block variant="soft" @click="go('B2', s.first.request)"

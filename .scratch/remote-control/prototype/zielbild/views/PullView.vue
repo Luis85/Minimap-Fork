@@ -219,7 +219,7 @@ function close() {
           >Pfad zur Idee</UButton
         >
         <section v-if="pull.decision" data-evidence="decision">
-          <h2 class="font-semibold text-highlighted">Deine Entscheidung</h2>
+          <h2 class="font-semibold text-highlighted">Antwort an den Autopiloten</h2>
           <p>{{ pull.decision.question }}</p>
           <p class="font-semibold text-primary">{{ pull.decision.answer }}</p>
         </section>

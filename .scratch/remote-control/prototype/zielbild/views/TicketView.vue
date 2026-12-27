@@ -40,9 +40,9 @@ watch(
           <section v-if="pull.decision" class="grid gap-1">
             <h2 class="font-semibold text-highlighted">Entscheidung zu {{ pullName(pull) }}</h2>
             <p>{{ pull.decision.question }}</p>
-            <p class="font-semibold text-primary">Deine Antwort · {{ pull.decision.answer }}</p>
+            <p class="font-semibold text-primary">Antwort · {{ pull.decision.answer }}</p>
             <p v-if="pull.id === s.first?.request" class="text-sm text-muted">
-              Deine Antwort hält den Auftrag fest. Das Prüfergebnis steht gesondert im PR.
+              Die Antwort hält den Auftrag fest. Das Prüfergebnis steht gesondert im PR.
             </p>
           </section>
         </template>
