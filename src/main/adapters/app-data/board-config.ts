@@ -18,7 +18,8 @@ export function jsonBoardConfig(data: AppData): BoardConfig {
     read(root, defaults) {
       const read = exportEntry(root)
       if ('reason' in read) return read
-      return { value: read.value === undefined ? defaults : normalizeConfig(read.value, defaults) }
+      const entry = read.value
+      return { value: entry === undefined ? defaults : normalizeConfig(entry, defaults), entry }
     },
     save: (root, config) =>
       saveFailure(

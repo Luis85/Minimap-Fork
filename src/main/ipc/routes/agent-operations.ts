@@ -15,6 +15,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { OperationAnswer, OperationRequestEntry } from '../../../shared/contract/operation-request'
 import { operationStreams } from '../../../shared/contract/operation-streams'
+import { Failed } from '../../../shared/failure'
 import { holds } from '../../../shared/util/async-iterable'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import type { AgentApiGate, StreamElement } from '../../agent-api'
@@ -111,6 +112,16 @@ export function askGate<Op extends AgentCall>(parts: AgentOperationParts, entry:
     const read = v.safeParse(entry.output, await askAsWindow(parts, entry.operation, input, sender, until))
     return read.success ? read.output : failed
   }
+}
+
+/**
+ * Der Fehler, mit dem ein Eintrag eine Anfrage ablehnt, wenn das Tor einen Grund nennt, den er nicht kennt. Ist das Fenster
+ * inzwischen fort, liest ihn niemand, und das Tor sagte nur, was das Ende schon beendet hat (etwa `extension-off`): Dann
+ * ist es `gone` und kein Eintrag im Protokoll. Vor der Frage geholt: Lädt die Seite neu, ist ihr Bereich ein anderer.
+ */
+export function unknownReasonFor({ scopeOf }: Pick<AgentOperationParts, 'scopeOf'>, sender: WindowConnection) {
+  const scope = scopeOf(sender)
+  return (reason: string): Failed => new Failed(scope.alive ? 'unexpected' : 'gone', reason)
 }
 
 // Die vollständige Antwort des Composers bleibt im Hauptprozess bis zur Antwort der IPC-Route.
