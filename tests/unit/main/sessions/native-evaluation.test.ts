@@ -1,3 +1,9 @@
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { createSessionRegister } from '@src/main/sessions/session-register'
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { singleRun } from '@src/main/sessions/single-run'
 import { parse } from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { NativeEntry } from '@src/main/ports/native-history'
@@ -16,7 +22,7 @@ const ids = { requestId: 'frage', actionId: 'aktion' }
 
 afterEach(() => vi.restoreAllMocks())
 
-function setup(providerId: string) {
+function setup(providerId: string, sessions?: ReturnType<typeof createSessionEvents>) {
   const now = vi.spyOn(Date, 'now').mockReturnValue(120)
   const entry: NativeEntry = {
     kind: 'native',
@@ -35,7 +41,7 @@ function setup(providerId: string) {
       history: [{ commandId: 'auftrag', prompt: secret, submittedAt: 100, events: [] }]
     })
   }
-  const events = nativeEvents(entry)
+  const events = nativeEvents(entry, sessions)
   function record(kind: string, extra = {}) {
     const { snapshot } = entry.conversation
     const event = parse(nativeEvent, {
@@ -49,6 +55,7 @@ function setup(providerId: string) {
     if ('reason' in next) throw new Error(next.reason)
     entry.conversation.snapshot = next
     events.record(event)
+    events.publish(event)
     return nativeEvaluation(entry, event)
   }
   return { entry, record, now }
@@ -163,4 +170,58 @@ it('meldet den Verlust nach erneutem Öffnen beim Schließen nicht ein zweites M
   expect(record('connection-lost')?.result).toBe('unknown')
   entry.conversation.snapshot = { ...entry.conversation.snapshot, phase: 'free' }
   expect(record('closed')).toBeUndefined()
+})
+
+it('bewahrt native und einzelne Läufe nach dem Neustart im Profil, ohne Texte aus dem Gespräch', () => {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  let clock = 50
+  const open = () => createSessionRegister(file, { error: vi.fn() }, () => clock)
+  const book = open()
+  const sessions = createSessionEvents({ sessionRegister: book, environments: () => [], sink: undefined })
+  const { record } = setup('claude', sessions)
+  record('started', { config })
+  record('steered', { text: secret })
+  record('usage', { inputTokens: 7, outputTokens: 0, costUSD: 0 })
+  const native = record('completed')
+  const finish = singleRun(book, 'assistant', 'claude', root)
+  const id = book.snapshot().records.at(-1)!.id
+  clock += 31
+  finish('failed', { inputTokens: 12, outputTokens: 0 })
+  book.dispose()
+  const next = open()
+  const commit = singleRun(next, 'commit', 'claude', root)
+  const last = next.snapshot().records.at(-1)!.id
+  commit('exited')
+  next.dispose()
+  const read = file.read()
+  expect(read.ok && read.value?.['runJournal']).toEqual({
+    [root]: {
+      [sessionId]: [native],
+      [id]: [
+        {
+          runId: id,
+          result: 'failed',
+          durationMs: 31,
+          inputTokens: 12,
+          outputTokens: 0,
+          costUSD: null,
+          interventions: [],
+          limits: []
+        }
+      ],
+      [last]: [
+        {
+          runId: last,
+          result: 'completed',
+          durationMs: 0,
+          inputTokens: null,
+          outputTokens: null,
+          costUSD: null,
+          interventions: [],
+          limits: []
+        }
+      ]
+    }
+  })
+  expect(JSON.stringify(read)).not.toContain(secret)
 })

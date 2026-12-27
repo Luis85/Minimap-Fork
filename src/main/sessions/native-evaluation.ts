@@ -2,18 +2,12 @@
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeEntry } from './native-store'
 
-interface Evaluation {
-  runId: string
-  result: 'completed' | 'interrupted' | 'failed' | 'unknown'
-  durationMs: number | null
-  inputTokens: number | null
-  outputTokens: number | null
-  costUSD: number | null
-  interventions: ('steered' | 'resolved')[]
-  limits: ('steps' | 'time' | 'cost')[]
-}
+import type { Evaluation } from './run-journal'
 
-function outcome(entry: NativeEntry, event: NativeEvent): Pick<Evaluation, 'runId' | 'result'> | undefined {
+function outcome(
+  entry: Pick<NativeEntry, 'conversation'>,
+  event: NativeEvent
+): Pick<Evaluation, 'runId' | 'result'> | undefined {
   if (event.kind === 'completed' || event.kind === 'interrupted' || event.kind === 'failed')
     return { runId: event.runId, result: event.kind }
   if (event.kind !== 'closed' && event.kind !== 'connection-lost') return
@@ -38,7 +32,7 @@ function limits(event: NativeEvent): Evaluation['limits'] {
   return []
 }
 
-export function nativeEvaluation(entry: NativeEntry, event: NativeEvent): Evaluation | undefined {
+export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event: NativeEvent): Evaluation | undefined {
   const end = outcome(entry, event)
   if (!end) return
   const turn = entry.conversation.history.at(-1)

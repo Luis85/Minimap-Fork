@@ -4,6 +4,7 @@
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
+import { runJournal } from './run-journal'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
@@ -48,6 +49,7 @@ export function createSessionRegister(
   log: Pick<Logger, 'error'>,
   now = Date.now
 ) {
+  const journal = runJournal()
   const read = file.read()
   const data = read.ok ? read.value : undefined
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
@@ -141,11 +143,13 @@ export function createSessionRegister(
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
+        runJournal: journal.merge(value['runJournal'], next.byEnvironment),
         byEnvironment: next.byEnvironment
       }
     })
     if (saved.ok) {
       for (const id of dirty) stored.add(id)
+      journal.clear()
       dirty.clear()
       interrupted.clear()
       compact = false
@@ -370,6 +374,7 @@ export function createSessionRegister(
   }
   return {
     start,
+    evaluate: journal.note,
     markWriter,
     project,
     terminal,

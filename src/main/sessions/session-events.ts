@@ -12,6 +12,7 @@
  * Die Nutzlast trägt nur Kennungen und Wörter aus geschlossenen Mengen: `kind`, `provider`, wo bekannt
  * `environment`, bei Subsessions `parent`.
  */
+import { nativeEvaluation } from './native-evaluation'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PayloadOf } from '../../shared/contract/events'
@@ -128,8 +129,13 @@ export function createSessionEvents({
       const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
       // Ein neuer `lastRun` heißt: ein Lauf ging zu Ende. Das kommt vor dem Status, den er hinterlässt (03).
       const { lastRun } = state
-      if (lastRun && lastRun.runId !== run)
+      if (lastRun && lastRun.runId !== run) {
+        const event = entry.conversation.history.at(-1)?.events.at(-1)
+        const result = event && nativeEvaluation(entry, event)
+        const row = sessionRegister?.get(state.sessionId)
+        if (row && result?.runId === lastRun.runId) sessionRegister?.evaluate(row.id, result)
         finished({ ...origin, environment: entry.environment, result: lastRun.result.kind })
+      }
       run = lastRun?.runId
       if (now === last && !always) return
       record(now)
