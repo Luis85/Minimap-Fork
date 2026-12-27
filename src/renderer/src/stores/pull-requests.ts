@@ -181,22 +181,31 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   }
   async function load() {
     const version = ++read
+    let before = snapshot.value?.revision
     loading.value = true
     problem.value = undefined
     changeDamage.value = undefined
     try {
-      const reply = await requestClient(api).list()
+      let reply = await requestClient(api).list()
       if (version !== read) return
+      const current = snapshot.value?.revision
+      if (before !== current) {
+        // Das Schreiben kam zuerst. Ein dritter Stand kann noch jüngere externe Änderungen enthalten.
+        if ('reason' in reply || reply.value.revision === before || reply.value.revision === current) return
+        before = current
+        reply = await requestClient(api).list()
+        if (version !== read) return
+      }
       if ('reason' in reply) problem.value = reply.reason
       else snapshot.value = reply.value
     } catch {
-      if (version === read) problem.value = 'unavailable'
+      if (version === read && before === snapshot.value?.revision) problem.value = 'unavailable'
     } finally {
       if (version === read) loading.value = false
     }
   }
-  /** Ein neuerer Stand; eine Liste, die noch unterwegs ist, gilt damit nicht mehr. */
-  function take(next: PrSnapshot) {
+  /** Der Abgleich übernimmt unter der Projektsperre und entwertet noch ausstehende Listen. */
+  function takeSync(next: PrSnapshot) {
     read++
     loading.value = false
     snapshot.value = next
@@ -213,7 +222,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (!here()) return
       if ('reason' in reply) problem.value = shown(reply.reason)
       else {
-        take(reply.value)
+        takeSync(reply.value)
         if (id.value && !inspecting.value) void inspect()
       }
     } catch {
@@ -293,7 +302,10 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         showRefusal(reply, { action, opened, revision }, place, detail)
         return false
       }
-      take(reply.value)
+      // Die Liste kam zuerst. Ihre Dateifassung bleibt sichtbar, bis ein neuer Scan beide Antworten überholt.
+      const current = snapshot.value?.revision
+      if (revision !== current && current !== reply.value.revision) void load()
+      else snapshot.value = reply.value
       if (id.value && ['merge', 'publish', 'push', 'remote', 'edit', 'dependencies'].includes(action.kind))
         void inspect()
       return true
