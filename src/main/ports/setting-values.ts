@@ -21,18 +21,35 @@ export interface ProjectPlace {
 /**
  * Die Werte einer Ablage nach ihrem vollen Schlüssel, ungeprüft, oder warum sie nicht zu lesen sind.
  * `replaced`: Die Datei trat an die Stelle einer kaputten. Was darin fehlt, hat der Nutzer vielleicht anders gewählt.
+ * `moved`: die Schritte des Umzugs, die in ihr stehen (`move`).
  */
 export type StoredSettings =
-  | { readonly values: Readonly<Record<string, unknown>>; readonly replaced?: true }
+  | {
+      readonly values: Readonly<Record<string, unknown>>
+      readonly replaced?: true
+      readonly moved?: readonly number[]
+    }
   | { readonly reason: StoredFailure }
 
 /** `undefined` heißt geschrieben. Eine Datei neuerer Fassung bleibt, wie sie ist. */
 type Saved = { readonly reason: StoredFailure } | undefined
 
+/** Ein Schritt des Umzugs alter Schlüssel (app-rahmen/120): seine Fassung und die Werte unter ihrem neuen Schlüssel. */
+export interface MovedValues {
+  readonly version: number
+  readonly values: Readonly<Record<string, unknown>>
+}
+
 export interface SettingValues {
   read(place: ProfilePlace): StoredSettings
   /** Setzt einen Wert; die übrigen bleiben. Eine kaputte Datei bleibt daneben als Sicherung liegen. */
   write(place: ProfilePlace, key: string, value: unknown): Saved
+  /**
+   * Schreibt für alle Ordner in einem Zug, was in der Datei noch fehlt, und merkt den Schritt darin; ein vorhandener Wert
+   * bleibt (E325). Nichts schreibt es, wenn der Schritt schon lief (`moved`), die Datei nicht lesbar ist oder sie eine
+   * kaputte ersetzt (`replaced`). Geprüft wird unter derselben Sperre, unter der es schreibt.
+   */
+  move(step: MovedValues): { readonly reason: StoredFailure | 'moved' | 'replaced' } | undefined
   readProject(place: ProjectPlace): Promise<StoredSettings>
   /** Wie `write`; eine kaputte Datei im Projekt bleibt aber unverändert, denn sie gehört dem Team (`corrupt`). */
   writeProject(place: ProjectPlace, key: string, value: unknown): Promise<Saved>

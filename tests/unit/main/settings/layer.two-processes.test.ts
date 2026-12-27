@@ -29,14 +29,19 @@ import { createAppData } from ${from('adapters/app-data/index.ts')}
 import { jsonSettingValues } from ${from('adapters/app-data/setting-values.ts')}
 import { createSettingsLayer } from ${from('settings/layer.ts')}
 const [profile, folder, definitions, key, value] = process.argv.slice(2)
-const log = { error() {}, warn() {}, info() {}, debug() {} }
+const isMove = key === '$move'
+const refused = []
+const log = { error: (operation, reason) => refused.push([operation, reason]), warn() {}, info() {}, debug() {} }
 const layer = createSettingsLayer({
   definitions: JSON.parse(definitions),
   store: jsonSettingValues(createAppData((name) => profile + '/' + name, log), {}, 'posix'),
   events: { publish() {}, on: () => () => {} },
   log
 })
-layer.set(key, JSON.parse(value), { caller: { kind: 'owner' }, folder }).then((answer) => console.log(JSON.stringify(answer)))
+if (isMove) {
+  layer.move(JSON.parse(value), () => undefined)
+  console.log(JSON.stringify(refused.filter(([operation]) => operation === 'setting-values.move')))
+} else layer.set(key, JSON.parse(value), { caller: { kind: 'owner' }, folder }).then((answer) => console.log(JSON.stringify(answer)))
 `
 
 beforeAll(async () => {
@@ -104,3 +109,22 @@ it.each([
   },
   30_000
 )
+
+it('Umzug: Zwei Prozesse zugleich ziehen einmal um, und keiner überschreibt den anderen (app-rahmen/120)', async () => {
+  const { layer, second, whileWriting } = setUp()
+  const step = (value: number) => ({ version: 1, values: { 'core.exampleSlider': value, 'core.exampleNumber': 2000 } })
+  const answers: unknown[] = []
+  whileWriting(() => answers.push(second('$move', step(21))))
+  layer.move(step(20), () => undefined)
+  // Die Datei gehörte gerade dem ersten: Der zweite schrieb nichts und versucht es beim nächsten Start.
+  expect(answers).toEqual([[['setting-values.move', 'io']]])
+  expect(second('$move', step(22))).toEqual([])
+  expect(layer.current('core.exampleSlider')).toBe(20)
+
+  // Eine Wahl des Nutzers im ersten, dann der Umzug eines späteren Schritts im zweiten: Die Wahl bleibt.
+  await layer.set('core.exampleSlider', 14, { caller: { kind: 'owner' } })
+  expect(second('$move', { ...step(22), version: 2 })).toEqual([])
+  expect(await layer.get('core.exampleSlider')).toEqual({ value: 14, source: 'stored' })
+  expect(second('core.exampleServer', false)).toEqual({ value: false })
+  expect([layer.hasMoved(1), layer.hasMoved(2)]).toEqual([true, true])
+}, 30_000)
