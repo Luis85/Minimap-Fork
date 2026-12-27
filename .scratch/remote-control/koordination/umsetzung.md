@@ -2,19 +2,23 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:52 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 21:25 Uhr, dazu die Einordnung von 311.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Schritt 5 ist gepusht und grün, 157 ist gebaut (27.12.2026)
+## 296 Teil 1 ist gepusht, 157 ist gebaut (27.12.2026)
 
-**#372 steht auf `5396d8388c`, „Entwurf grün“.** Die App läuft noch auf `a1c8d6292c`; der Dienst holt den neuen Stand, sobald Ruhe ist.
-
-**Eine Zeile mehr als geprobt:** Die Typprüfung der CI wurde nach dem Push rot. Behoben mit einem Typ-Import in `tests/web/package-types.d.ts`. An der App ändert das nichts.
-
-**Als Nächstes:** Läuft die App auf diesem Stand, pushe ich 296 Teil 1 allein. Danach das Paket aus 287, 284, 293 und 299.
+**296 Teil 1 ist auf #372** (`81b2c7b844`), allein wie verlangt. Schnellprüfung, Build und PTY sind grün, Unit-Tests und E2E laufen noch. Ist alles grün und läuft die App darauf, folgt das Paket aus 287, 284, 293 und 299.
 
 **Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, deine zwei Bitten sind gebaut:**
+- Zurücknehmen, Erneut senden und Kopieren stehen in einer Zeile, auch bei 320 px. Der Grund steht darüber.
+- Löscht der Nutzer den Chat oder entfernt er das Gerät, geht auch der Text, auch bei ausgeschaltetem Remote Control. Mit Test und in `docs/remote-control.md`. Archivieren löscht nichts, denn der Chat lässt sich zurückholen.
+
+**157, beim Nachprüfen selbst gefunden und behoben:**
+- Liefen App und Server zugleich, hätte die eine Freigabe die wartenden Nachrichten der anderen als verfallen gezeigt.
+- Hatte der Anbieter die Nachricht vorher schon abgelehnt, wäre „Erneut senden“ immer wieder an derselben Ablehnung gescheitert. Sie geht jetzt als neuer Auftrag, weiter genau einmal.
 
 **157, so verhält es sich:**
 - Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.
