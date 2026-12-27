@@ -7,6 +7,7 @@
  * geht über den Port der Dateien der Umgebung.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { PathCaller } from './data-folder'
 import type { StoredFailure } from './stored-content'
 
 /** Im Profil: für alle Ordner oder für einen. */
@@ -16,17 +17,24 @@ export type ProfilePlace = { readonly storage: 'app' } | { readonly storage: 'lo
 export interface ProjectPlace {
   readonly folder: AbsolutePath
   readonly owner: string
+  /** Wer fragt, wenn es nicht der Besitzer ist: Für ihn liegt Minimaps Datenordner außerhalb (`outside`, E278). */
+  readonly viewer?: PathCaller
 }
+
+/** Der Ort im Projekt steht dem Aufrufer nicht offen. Nur mit `viewer`, und nie eine Aussage über den Wert. */
+export type ProjectRefusal = 'outside'
 
 /**
  * Die Werte einer Ablage nach ihrem vollen Schlüssel, ungeprüft, oder warum sie nicht zu lesen sind.
  * `replaced`: Die Datei trat an die Stelle einer kaputten. Was darin fehlt, hat der Nutzer vielleicht anders gewählt.
+ * `unreadable`: Schlüssel ohne Wert, zu denen etwas steht, das nicht gelten darf; der Nutzer hatte dort vielleicht gewählt.
  * `moved`: die Schritte des Umzugs, die in ihr stehen (`move`); bei einem Ordner die der Datei aller Ordner.
  */
 export type StoredSettings =
   | {
       readonly values: Readonly<Record<string, unknown>>
       readonly replaced?: true
+      readonly unreadable?: readonly string[]
       readonly moved?: readonly number[]
     }
   | { readonly reason: StoredFailure }
@@ -66,7 +74,7 @@ export interface SettingValues {
    * kaputte ersetzt (`replaced`). Geprüft wird unter derselben Sperre, unter der es schreibt.
    */
   move(step: MovedValues | MovedFolders): { readonly reason: StoredFailure | 'moved' | 'replaced' } | undefined
-  readProject(place: ProjectPlace): Promise<StoredSettings>
+  readProject(place: ProjectPlace): Promise<StoredSettings | { readonly reason: ProjectRefusal }>
   /** Wie `write`; eine kaputte Datei im Projekt bleibt aber unverändert, denn sie gehört dem Team (`corrupt`). */
-  writeProject(place: ProjectPlace, key: string, value: unknown): Promise<Saved>
+  writeProject(place: ProjectPlace, key: string, value: unknown): Promise<Saved | { readonly reason: ProjectRefusal }>
 }

@@ -6,6 +6,7 @@ import type { Broadcast } from '../page/publish'
 import type { Logger } from '../ports/logger'
 import type { WorktreeLinks } from '../ports/project-places'
 import type { SettingsSource, SettingsStore } from '../ports/settings-store'
+import type { ExtensionSettings } from './extensions'
 import { layeredSettings } from './layered-store'
 import { moveSettings, type CoreSettingsLayer } from './moves'
 import { ollamaServersIn } from './ollama'
@@ -14,7 +15,7 @@ import { createServerLists } from './server-lists'
 import { createSettings } from './settings'
 
 /** Worauf die Einstellungen eines Profils ruhen; der Zusammenbau wählt es (`app/settings-layer-parts.ts`). */
-export interface SettingsBase {
+interface SettingsBase {
   layer: CoreSettingsLayer
   secrets: SecretBox
   worktrees: WorktreeLinks
@@ -68,4 +69,10 @@ export function openSettings({
     bringSecrets: servers.bringSecrets
   }
 }
+
+/** Dasselbe Profil für den Kern und für die Nutzer-Erweiterungen (erweiterungen/52). */
+export interface ProfileSettingsBase extends SettingsBase {
+  extensions: ExtensionSettings
+}
+
 export type OpenedSettings = Omit<ReturnType<typeof openSettings>, 'shutdown'>

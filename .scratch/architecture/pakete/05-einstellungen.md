@@ -65,19 +65,27 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-Teillieferung, Stand 27. Dezember 2026. Der Rest des Pakets folgt danach, zuerst app-rahmen/133.
+Teillieferung, Stand 27. Dezember 2026.
 
-**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen), 120 (22 Einstellungen des Kerns mit dem Umzug der alten Schlüssel).
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen), 120 (22 Einstellungen des Kerns mit dem Umzug der alten Schlüssel), 133 (neun Einstellungen mit Rechten, vier Prüfungen).
 
-**Gebaut, unabhängig geprüft, Befunde behoben, je ein Kriterium offen:**
+**Gebaut, unabhängig geprüft, Befunde behoben, Kriterien offen:**
 
-- app-rahmen/123 (Schlüsselbund und Art `secret`): Den echten Schlüsselbund unter Windows, macOS und Linux mit Anzeige hat niemand geprüft. Noch nutzt ihn keine Einstellung; das kommt mit 133 und 138.
+- app-rahmen/123 (Schlüsselbund und Art `secret`): Den echten Schlüsselbund unter Windows, macOS und Linux mit Anzeige hat niemand geprüft; das Wort im Fenster fehlt noch bei den CLI-Aufrufen (138).
 - app-rahmen/143 (Register von Erteilungen): `settings.list` gibt es erst mit 122.
+- erweiterungen/52 (Einstellungen der Erweiterungen, geprüft im Kern): Das Manifest nimmt `pattern` nicht an, siehe Fragen.
 
-**Jetzt wirksam in der App:** Die 22 Schlüssel aus 120 liegen in `setting-values.json`. Eine ältere App am selben Profil zeigt dafür die Werte von vor dem Umzug, und was sie daran ändert, übernimmt die neuere nicht ([breaking-changes](../../../docs/breaking-changes.md)).
+**Jetzt wirksam in der App:** Die 22 Schlüssel aus 120 und die neun aus 133 liegen in `setting-values.json` und `folder-settings.json`, die Variablen der MCP-Server von Ollama im Schlüsselbund. Eine ältere App am selben Profil zeigt dafür die Werte von vor dem Umzug, und was sie daran ändert, übernimmt die neuere nicht ([breaking-changes](../../../docs/breaking-changes.md)).
 
 **Vom Nutzer entschieden:** E324 (ein Worktree erbt vom Hauptordner, gebaut mit 133) und E325 (`set` weist auch den Kern ab, zwei benannte Wege in 120 und 140).
 
-**Fragen, je mit Empfehlung im Ticket:** Klartext von Geheimnissen in der Kopie der alten `settings.json` (120), fünf Punkte zu Geheimnissen vor 133 und 138 (123), erster Token des MCP-Endpunkts ohne Klick und Archivieren eines eingeschalteten Autopiloten (143).
+**Fragen, je mit Empfehlung im Ticket:**
 
-**Nicht geprüft:** E2E, die laufende App, Windows, macOS, `npm run check` als Ganzes.
+- 133: Was gilt, wenn zwei Prozesse Gegenteiliges festhielten (vorläufig die Sperre)? Dazu drei Fragen zum Zugriff im Hauptordner und Worktree.
+- erweiterungen/52: `pattern` im Manifest weglassen? Darf eine Erweiterung ihr eigenes Geheimnis lesen? Was gilt, wenn ein Wert aus dem Projekt später Rechte trägt?
+- 123: fünf Punkte zu Geheimnissen vor 138.
+- 143: erster Token des MCP-Endpunkts ohne Klick; Archivieren eines eingeschalteten Autopiloten.
+
+**Offen im Paket:** app-rahmen/121, 122, 124, 134 bis 142, erweiterungen/94, danach agenten-zugriff/73. Bug-Tickets aus der Prüfung: agenten-zugriff/76, erweiterungen/98.
+
+**Nicht geprüft:** echter Schlüsselbund, Windows, macOS, `npm run check` als Ganzes.

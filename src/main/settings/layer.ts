@@ -26,12 +26,11 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import type { PathPlatform } from '../../shared/path-containment'
 import {
-  storageOf,
   type SettingDefinition,
   type SettingDefinitions,
   type DefinedValue
 } from '../../shared/setting-definitions/definition'
-import { settingKeyParts, settingKeySchema } from '../../shared/setting-definitions/key'
+import { settingKeySchema } from '../../shared/setting-definitions/key'
 import {
   acceptedValue,
   readSetting,
@@ -41,6 +40,7 @@ import {
 import type { SecretFailure, SecretReading } from '../../shared/setting-definitions/secret'
 import { createSerially } from '../../shared/util/serially'
 import type { LocalEvents } from '../page/local-events'
+import type { PathCaller } from '../ports/data-folder'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
 import type { WorktreeLinks } from '../ports/project-places'
@@ -52,21 +52,25 @@ import type {
   MovedValues,
   ProfilePlace,
   ProjectPlace,
+  ProjectRefusal,
   SettingValues,
   StoredSettings
 } from '../ports/setting-values'
 import { createCarried } from './carried'
 import { createDelivered } from './delivered'
+import { folderOf, placeId, placeOf, type Place } from './place'
 import { createSecretRemover, noSecretStore, secretReading, storedSecret } from './secrets'
 import { noWorktrees, readingInFolder } from './worktree-values'
 
 /** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. `unavailable` nur bei einem Geheimnis: kein Schlüsselbund. */
-type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed' | 'unavailable'
+type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed' | 'unavailable' | ProjectRefusal
 
 /** `set` mit Ordner für eine Einstellung mit Geltung `folder`; ohne ihn ist sie `invalid`. */
 interface SettingWriter {
   readonly caller: SettingCaller
   readonly folder?: AbsolutePath | undefined
+  /** Für wen die Datei im Projektordner aufgeht (`ProjectPlace`); ohne Angabe der Besitzer. */
+  readonly viewer?: PathCaller | undefined
 }
 
 /** Eine Änderung, ohne den Wert: Wer ihn braucht, liest ihn und bekommt ihn geprüft. */
@@ -91,28 +95,16 @@ type LocalKey<D> = {
 }[keyof D]
 type SecretKey<D> = { [K in keyof D]: D[K] extends { kind: 'secret' } ? K : never }[keyof D]
 
-type Place = { readonly profile: ProfilePlace } | { readonly project: ProjectPlace }
-
-/** Wo der Wert liegt; `undefined`, wenn die Einstellung je Ordner gilt und keiner genannt ist. */
-function placeOf(key: string, definition: SettingDefinition, folder: AbsolutePath | undefined): Place | undefined {
-  const storage = storageOf(definition)
-  if (storage === 'app') return { profile: { storage } }
-  if (folder === undefined) return undefined
-  if (storage === 'local') return { profile: { storage, folder } }
-  return { project: { folder, owner: settingKeyParts(key)?.owner ?? '' } }
-}
-
-function folderOf(place: Place): AbsolutePath | undefined {
-  if ('project' in place) return place.project.folder
-  return place.profile.storage === 'local' ? place.profile.folder : undefined
-}
-
 /** Das Gespeicherte zu `key`. In einer Datei, die eine kaputte ersetzt, zählt ein fehlender Eintrag als unlesbar. */
 function storedIn(stored: StoredSettings, key: string): StoredSetting {
   if ('reason' in stored) return 'unreadable'
   if (Object.hasOwn(stored.values, key)) return { value: stored.values[key] }
-  return stored.replaced ? 'unreadable' : 'missing'
+  return stored.replaced || stored.unreadable?.includes(key) ? 'unreadable' : 'missing'
 }
+
+/** Der Ort steht dem Aufrufer nicht offen: Das sagt nichts über den Wert, also merkt und meldet es niemand. */
+const isShut = (answer: object | undefined): answer is { readonly reason: ProjectRefusal } =>
+  !!answer && 'reason' in answer && answer.reason === 'outside'
 
 /** Gerade nicht lesbar: Das kann gleich vorbei sein, etwa wenn ein anderes Programm die Datei hält. */
 const isBusy = (stored: StoredSettings): boolean => 'reason' in stored && stored.reason === 'io'
@@ -138,9 +130,6 @@ const GATE_KEY = 'core.agentApiAccess'
 
 /** Zwei Werte sind gleich, wenn sie als JSON gleich sind. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
-
-const placeId = (place: Place): string =>
-  JSON.stringify('project' in place ? ['project', place.project.folder, place.project.owner] : place.profile)
 
 export function createSettingsLayer<const D extends SettingDefinitions>({
   definitions,
@@ -216,7 +205,8 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     const reading = readingIn(definition, storedOf(stored, key))
     if (!reading.invalid || delivered.holds(key, place, reading)) return reading
     if ('reason' in stored) log.error('setting-values.read', stored.reason)
-    else if (Object.hasOwn(stored.values, key)) log.info('setting-values.invalid', { keys: [key] })
+    else if (Object.hasOwn(stored.values, key) || stored.unreadable?.includes(key))
+      log.info('setting-values.invalid', { keys: [key] })
     return reading
   }
 
@@ -280,9 +270,9 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     isStale = true
   }
 
-  async function reloadProject(project: ProjectPlace): Promise<StoredSettings> {
+  async function reloadProject(project: ProjectPlace) {
     const stored = await store.readProject(project)
-    reportDeviations({ project }, stored)
+    if (!isShut(stored)) reportDeviations({ project }, stored)
     return stored
   }
 
@@ -319,8 +309,11 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
   async function setInProject(project: ProjectPlace, key: string, definition: SettingDefinition, value: unknown) {
     const place = { project }
-    const before = readingOf(key, place, definition, await store.readProject(project))
+    const stored = await store.readProject(project)
+    if (isShut(stored)) return stored
+    const before = readingOf(key, place, definition, stored)
     const saved = isSettled(before, value) ? undefined : await store.writeProject(project, key, value)
+    if (isShut(saved)) return saved
     const answer = settle(key, place, before, value, saved?.reason)
     await reloadProject(project)
     return answer
@@ -396,13 +389,17 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
      */
     async get(
       key: string,
-      folder?: AbsolutePath
-    ): Promise<SettingReading | SecretReading | { readonly reason: 'unknown-key' | 'folder-required' }> {
+      folder?: AbsolutePath,
+      viewer?: PathCaller
+    ): Promise<
+      SettingReading | SecretReading | { readonly reason: 'unknown-key' | 'folder-required' | ProjectRefusal }
+    > {
       const definition = definitionOf(key)
       if (!definition) return { reason: 'unknown-key' }
-      const place = placeOf(key, definition, folder)
+      const place = placeOf(key, definition, folder, viewer)
       if (!place) return { reason: 'folder-required' }
       const stored = 'profile' in place ? storedAt(place.profile, definition) : await reloadProject(place.project)
+      if (isShut(stored)) return stored
       const reading = effective(key, place, definition, stored, handOut(key, place, definition, stored))
       return definition.kind === 'secret' ? secretReading(storedSecret(storedOf(stored, key)), secrets) : reading
     },
@@ -462,12 +459,12 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     async set(
       key: string,
       value: unknown,
-      { caller, folder }: SettingWriter
+      { caller, folder, viewer }: SettingWriter
     ): Promise<{ readonly value: unknown } | SecretReading | { readonly reason: SettingRefusal }> {
       const accepted = admitted(key, value, caller)
       if ('reason' in accepted) return accepted
       const { definition } = accepted
-      const place = placeOf(key, definition, folder)
+      const place = placeOf(key, definition, folder, viewer)
       if (!place) return { reason: 'invalid' }
       if ('profile' in place) {
         if (definition.kind === 'secret')

@@ -1,6 +1,6 @@
 import { jsonProfile } from '../adapters/app-data/profile'
 import { sealedSecretStore } from '../adapters/app-data/secret-store'
-import { jsonSettingValues } from '../adapters/app-data/setting-values'
+import { extensionSettingValues, jsonSettingValues } from '../adapters/app-data/setting-values'
 import { projectPlaces } from '../adapters/node-files/project-places'
 import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
@@ -189,10 +189,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
-    settingsLayer: settingsLayerOver((file, log, paths) => {
-      const data = createAppData(file, log)
-      return { store: jsonSettingValues(data, environmentFiles, paths), secrets: sealedSecretStore(data, cipher) }
-    }, projectPlaces),
+    settingsLayer: settingsLayerOver(settingStoresOn(platform, cipher), projectPlaces),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -427,6 +424,19 @@ function interactionPorts(platform: HostPlatform) {
     interactionExportFiles: () => exportFiles()
   }
 }
+
+/**
+ * Die Speicher der Einstellungen zu einem Profil. Die Dateien kennen den Datenordner: Der Haupt-Teil einer Erweiterung
+ * schreibt über sie in den Projektordner, und der Datenordner ist ihm zu (erweiterungen/52, E278).
+ */
+export const settingStoresOn =
+  (platform: HostPlatform, cipher: Parameters<typeof sealedSecretStore>[1]): Parameters<typeof settingsLayerOver>[0] =>
+  (file, log, paths) => {
+    const data = createAppData(file, log)
+    const files = { ...environmentFiles, dataFolder: dataFolderOf({ file }, platform, realPlaces) }
+    const store = jsonSettingValues(data, files, paths)
+    return { store, extensions: extensionSettingValues(data, store), secrets: sealedSecretStore(data, cipher) }
+  }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)

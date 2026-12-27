@@ -23,7 +23,9 @@ interface Marks {
   readonly replaced?: true
   readonly moved?: readonly number[]
 }
-type Stored = (Marks & { readonly values: Values }) | { readonly reason: StoredFailure }
+type Stored =
+  | (Marks & { readonly values: Values; readonly unreadable?: readonly string[] })
+  | { readonly reason: StoredFailure }
 
 /** `stored` und darunter die Werte der Schritte, die in der Datei noch fehlen. */
 function filled(stored: Stored, steps: readonly Step[]): Stored {

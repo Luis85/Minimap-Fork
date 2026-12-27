@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 133: Kern-Einstellungen, die Rechte tragen, als Definitionen
 
 **What to build:** Die neun Schlüssel aus `settings.json`, die Rechte tragen, werden Definitionen mit Merkmal und strengstem Wert; die drei je Ordner ziehen ins Profil je Ordner.

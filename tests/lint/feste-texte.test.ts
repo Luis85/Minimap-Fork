@@ -234,8 +234,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
   },
   ...[
-    'Einstellungen einer Erweiterung lesen',
-    'Einstellung einer Erweiterung speichern',
     'Daten einer Erweiterung lesen',
     'Daten einer Erweiterung speichern'
   ].map((text) => ({

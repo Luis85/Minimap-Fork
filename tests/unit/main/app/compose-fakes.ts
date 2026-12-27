@@ -1,6 +1,6 @@
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
-import { jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
+import { extensionSettingValues, jsonSettingValues } from '@src/main/adapters/app-data/setting-values'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
@@ -336,10 +336,11 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       lock: () => ({ acquire: () => true, dispose: vi.fn() })
     },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
-    settingsLayer: settingsLayerOver((file, log, paths) => ({
-      store: jsonSettingValues(createAppData(file, log), memoryFiles({}), paths),
-      secrets: memorySecretStore()
-    })),
+    settingsLayer: settingsLayerOver((file, log, paths) => {
+      const data = createAppData(file, log)
+      const store = jsonSettingValues(data, memoryFiles({}), paths)
+      return { store, extensions: extensionSettingValues(data, store), secrets: memorySecretStore() }
+    }),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
