@@ -1,5 +1,5 @@
 ---
-stage: refine
+stage: verify
 ---
 
 # 111: Die Typprüfung der Oberfläche braucht weniger Speicher
@@ -10,7 +10,7 @@ stage: refine
 
 **Blocked by:** 110
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Der Lauf umfasst 8.740 Dateien und belegte am 27. Dezember 2026 6,06 GB bei einer Grenze von 6 GB für den Heap (`--max-old-space-size=6144`). Beim Überschreiten bricht er rot ab, er verschweigt nichts. `vue-tsc` meldet aber keinen Teilstand, und die CI prüft danach nichts weiter. Die Aufteilung aus 110 (`scripts/quality/typecheck-part.mjs`) lädt nur TypeScript, keine `.vue`-Dateien.
 
@@ -23,8 +23,9 @@ Der Lauf umfasst 8.740 Dateien und belegte am 27. Dezember 2026 6,06 GB bei eine
   - Prüfung: review · Gegenproben wie in 110: globale Typen, Komponenten mit Props aus einem anderen Teil · manual
   - Beleg: test · tests/unit/scripts/typecheck-vue.test.ts und typecheck-parts.test.ts · 3270e23347
   - Beleg: befehl · 136 und 141 absichtlich ausgelöste Fehler: die Teile melden dieselben Stellen und Nummern wie `vue-tsc` in einem Lauf · 3270e23347
-- [ ] `npm run typecheck` dauert nicht länger als vorher.
+- [x] `npm run typecheck` dauert höchstens etwa 25 s länger als vorher (E350, Nutzer, 27. Dezember 2026; vorher: „nicht länger“).
   - Prüfung: standard · Messung im Ticket · manual
+  - Beleg: befehl · drei Paare, 7 bis 24 s länger, siehe Kommentare · 3270e23347
 
 ## Comments
 
@@ -44,3 +45,5 @@ Der Lauf umfasst 8.740 Dateien und belegte am 27. Dezember 2026 6,06 GB bei eine
 - 2026-12-27, globale Typen: Die Regel aus 110 gilt auch hier, auch in `.vue`. Dazu kam eine zweite: 16 Dateien aus Paketen (Vue, Pinia, xterm, Vite, Vitest und andere) und `@types/node` bringen globale Typen mit, die ein Teil nur lädt, wenn er das Paket importiert. Sie stehen in `tests/web/package-types.d.ts`; fehlt eines, wird der Lauf rot.
 - 2026-12-27, offen, Kriterium 3: `npm run typecheck` dauert länger. Drei ungestörte Paare, vorher und nachher: 125 und 132 s, 113 und 137 s, 133 und 149 s. Jeder Teil übersetzt die Komponenten und leitet gemeinsame Typen neu her (zusammen rund 160 statt 120 s Rechenzeit); drei Bahnen gleichen das nicht ganz aus. Mit drei statt vier Teilen wäre es kürzer, dann läge einer aber schon heute an der Grenze von 4 GB. Alle Prozesse zusammen brauchen bis zu 10,4 statt 9,1 GB.
 - 2026-12-27, bleibende Grenzen: Der Hauptprozess hat die Regel für Pakete nicht (Grenze aus 110). Dateien, die das Projekt nur über Importe erreicht, prüft jeder Teil, der sie lädt. Kein CI-Lauf, macOS und Windows ungeprüft, der Stand mit app-rahmen/133 ebenso.
+- 2026-12-27, Nutzerentscheidung (E350): Abweichung angenommen, die längere Dauer ist der Preis für weniger als 4 GB je Teil.
+- 2026-12-27, unabhängig geprüft (`4cd7812fec`): frei, kein verschwiegener Typfehler. Nennt Vue die Endung `.vue` nicht mehr, bricht der Lauf jetzt ab (`855ff60537`). Auf einem Rechner mit 8 GB reicht der Speicher für drei Bahnen nicht.

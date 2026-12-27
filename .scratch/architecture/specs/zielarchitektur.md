@@ -465,6 +465,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E347 | Vom Hauptordner engt nur „Aus“ den Worktree ein. Eine niedrigere Stufe dort senkt eine eigene Erteilung des Worktrees nicht (app-rahmen/133). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | präzisiert E324 |
 | E348 | Das Manifest einer Erweiterung kennt für ihre Einstellungen kein eigenes Textmuster (`pattern`): Ein langsamer Ausdruck hielte Minimap an, bevor der Nutzer ihr vertraut (erweiterungen/52). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | – |
 | E349 | Der Haupt-Teil einer Erweiterung darf ihr eigenes Geheimnis lesen, nur das eigene, über einen eigenen Aufruf, den die Vertrauensfrage nennt, und erst mit eigener Verbindung je Instanz (erweiterungen/52). | Nutzer, 27.12. (im Chat der Leitung, „nehme alles an“) | ergänzt E134 |
+| E350 | Die Typprüfung der Oberfläche läuft in vier Teilen unter 4 GB; dafür darf `npm run typecheck` etwa 25 Sekunden länger dauern (testarchitektur/111). | Nutzer, 27.12. (im Chat der Leitung) | – |
 
 ## Schichten
 
