@@ -77,11 +77,30 @@ export function nativeAccess(
     if (!writer) return 'busy'
     if (steering.has(item)) return 'changed'
   }
+  const available = () => current() && (!order || order.valid())
+  async function steer(
+    prompt: string,
+    sequence: number,
+    runId: Parameters<typeof item.steer>[0]['runId']
+  ): Promise<RemoteReceipt | undefined> {
+    const { sessionId } = item.snapshot
+    steering.add(item)
+    try {
+      const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
+      // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
+      if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
+      if (!available()) return { reason: 'gone' }
+      if (messageVersion(item) !== sequence) return { reason: 'changed' }
+    } finally {
+      steering.delete(item)
+    }
+  }
+
   async function submit(prompt: string, sequence: number, steerOnly: boolean): Promise<RemoteReceipt> {
     if (!current()) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
     const options = await optionsFor(item, sessions)
-    if (!(await pathsAllowed()) || !current() || (order && !order.valid())) return { reason: 'gone' }
+    if (!(await pathsAllowed()) || !available()) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
     const reason = refuses()
     if (reason) return { reason }
@@ -90,19 +109,18 @@ export function nativeAccess(
     const { sessionId } = state
     if (steerOnly && !canSteer()) return { reason: 'unsuited' }
     if (state.phase === 'active' && canSteer()) {
-      steering.add(item)
-      try {
-        const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
-        // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
-        if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
-        if (!current() || (order && !order.valid())) return { reason: 'gone' }
-        if (messageVersion(item) !== sequence) return { reason: 'changed' }
-      } finally {
-        steering.delete(item)
-      }
+      const result = await steer(prompt, sequence, state.runId)
+      if (result) return result
     }
-
-    const queued = state.phase === 'active'
+    return deliver(prompt, sequence, sessionId, options, state.phase === 'active')
+  }
+  async function deliver(
+    prompt: string,
+    sequence: number,
+    sessionId: NativeItem['snapshot']['sessionId'],
+    options: NonNullable<Awaited<ReturnType<typeof optionsFor>>>,
+    queued: boolean
+  ): Promise<RemoteReceipt> {
     // Die gemeinsame Reservierung des Besitzers hält die Nachricht im Speicher bis zur Übergabe.
     // Nur ein Start aus dem Leerlauf muss noch gegen einen gleichzeitigen Start abgesichert werden.
     const input = {

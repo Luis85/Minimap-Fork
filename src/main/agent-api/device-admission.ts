@@ -7,7 +7,7 @@ import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
-import type { PairedDevices } from '../ports/remote-control'
+import type { PairedDevices, PairedDevice } from '../ports/remote-control'
 
 export interface DeviceTargets {
   writer?: (
@@ -91,6 +91,27 @@ function budget(limit: number) {
   }
 }
 
+/** Bei einer Ansicht bleiben die schon gezeigten Felder geschützt. Schreiben benötigt nur das jeweilige Recht. */
+function permissionFor(
+  right: Rule['right'],
+  sendsPrompt: boolean,
+  initial: PairedDevice
+): (current: PairedDevice) => boolean {
+  if (sendsPrompt) return () => true
+  switch (right) {
+    case 'either':
+      return (current) => current.control || current.start
+    case 'control':
+    case 'input':
+      return (current) => current.control
+    case 'native':
+    case 'start':
+      return (current) => current.start
+    case 'paired':
+      return (current) => (!initial.control || current.control) && (!initial.start || current.start)
+  }
+}
+
 /** Einmal je Profil anlegen, damit ein Verbindungswechsel keine neuen Aufträge freigibt. */
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
@@ -137,21 +158,9 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (!rule) return { reason: 'no-access' }
     const { right, target } = rule
     const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
-    if ((right === 'control' || (right === 'input' && !sendsPrompt)) && !control) return { reason: 'no-access' }
-    if (right === 'either' && !control && !canStart) return { reason: 'no-access' }
-    if (right === 'start' && !canStart) return { reason: 'no-access' }
-    if (right === 'native' && (!canStart || field(input, 'kind') !== 'native')) return { reason: 'no-access' }
-
-    // Eine laufende Ansicht kann noch Felder aus den bisherigen Rechten enthalten.
-    // Ein Schreibauftrag hängt allein von dem Recht ab, das ihn erlaubt hat.
-    function stillAuthorized(current: NonNullable<ReturnType<typeof devices.recognize>>) {
-      if (current.id !== id) return false
-      if (sendsPrompt) return true
-      if (right === 'either') return current.control || current.start
-      if (right === 'control' || right === 'input') return current.control
-      if (right === 'native' || right === 'start') return current.start
-      return (!control || current.control) && (!canStart || current.start)
-    }
+    if (right === 'native' && field(input, 'kind') !== 'native') return { reason: 'no-access' }
+    const permits = permissionFor(right, !!sendsPrompt, device)
+    if (!permits(device)) return { reason: 'no-access' }
 
     let allowed = async () => true
     let resolve: (() => AbsolutePath | undefined) | undefined
@@ -174,7 +183,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
         try {
           // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
           const current = devices.recognize(token)
-          if (!current || !stillAuthorized(current)) return 'access-revoked'
+          if (!current || current.id !== id || !permits(current)) return 'access-revoked'
           if (resolve?.() !== environment) return 'outside-scope'
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined
