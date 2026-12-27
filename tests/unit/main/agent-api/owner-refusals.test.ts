@@ -210,6 +210,25 @@ const INPUTS: Readonly<Record<string, object>> = {
   'chat.request-pages': {},
   'chat.links': {},
   'core.status': {},
+  'sessions.start': { kind: 'native', provider: 'codex', prompt: 'Hallo' },
+  'sessions.end': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.rename': { session: '11111111-1111-4111-8111-111111111111', name: 'Plan' },
+  'sessions.send': { session: 's1', prompt: 'Hallo' },
+  'sessions.steer': { session: 's1', prompt: 'Hallo' },
+  'sessions.interrupt': { session: 's1' },
+  'sessions.timeline': { session: 's1' },
+  'sessions.answer': { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' },
+  'providers.connection': { provider: 'codex' },
+  'providers.runtime': { provider: 'codex' },
+  'providers.capabilities': { provider: 'codex' },
+  'native.discover': { session: '11111111-1111-4111-8111-111111111111' },
+  'native.folder-files': { provider: 'codex' },
+  'native.folder-skills': { provider: 'codex' },
+  'native.folders': {},
+  'sessions.list': {},
+  'sessions.get': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.watch': {},
+  'sessions.read': { session: '11111111-1111-4111-8111-111111111111' },
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
   'access.journal': {},
@@ -217,6 +236,13 @@ const INPUTS: Readonly<Record<string, object>> = {
   'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
   'client-tokens.create': { name: 'Codex' },
   'client-tokens.revoke': { clientId: 'codex-1' },
+  'devices.set-rights': { device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true },
+  'devices.revoke': { device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
+  'remote.screen': { session: 's1' },
+  'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
+  'remote.projects': {},
+  'devices.revoke-all': {},
+  'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'events.subscribe': {},
   'project-kit.status': {},
   'project-kit.preview': { action: 'write' },
@@ -255,7 +281,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern genau die acht Operationen aus E268 und die zum eigenen Chat, den ein Fenster nicht hat', async () => {
+  it('sind vom Kern die acht Operationen aus E268, die zum eigenen Chat und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -283,7 +309,10 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'chat.scheduled',
       'chat.unschedule',
       'chat.request-pages',
-      'chat.links'
+      'chat.links',
+      'remote.screen',
+      'remote.input',
+      'remote.projects'
     ])
   })
 

@@ -110,8 +110,8 @@ const TEXT_WAYS: Readonly<Record<string, Way>> = {
   'src/main/ipc/routes/clipboard.ts': { by: 'kein Auftrag', why: 'liest die Zwischenablage, keine Datei' },
   'src/main/ipc/routes/extension-api.ts': rule('src/main/ipc/routes/extension-api.ts'),
   'src/main/local-agent/own-tool.ts': rule('src/main/local-agent/index.ts'),
-  'src/main/remote-control/idea-draft.ts': rule('src/main/remote-control/idea-draft.ts'),
-  'src/main/remote-control/wake-file.ts': rule('src/main/remote-control/wake-file.ts'),
+  'src/main/device-sessions/idea-draft.ts': rule('src/main/device-sessions/idea-draft.ts'),
+  'src/main/device-sessions/wake-file.ts': rule('src/main/device-sessions/wake-file.ts'),
   'src/main/sessions/independent-review.ts': rule('src/main/sessions/independent-review.ts'),
   'src/main/sessions/native-checkpoints.ts': { by: 'kein Auftrag', why: 'zeigt dem Nutzer die Änderungen eines Turns' },
   'src/main/sessions/native-context.ts': {

@@ -32,7 +32,7 @@ import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive, type Change } from '../runs/storage'
 import { createWorkflowRuns, runTrigger } from '../runs'
-import { lineageOf, repeats, rootOf } from '../runs/family'
+import { lineageOf, rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
 import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
@@ -57,9 +57,12 @@ export function createRunMonitor(given: MonitorParts) {
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
   const facts = createFactsWait(parts, () => source.now())
-  /** Gefragt erst, wenn ein Schritt läuft; `runs` entsteht danach. */
-  const repeated = (run: WorkflowRun) => repeats(run, lineage)
-  const executors = [decisionExecutor(decisions, repeated), waitExecutor(source), ...parts.executors.map(facts.guard)]
+  const executors = [
+    // Das Journal liest er erst, wenn ein Schritt läuft; `runs` entsteht danach.
+    decisionExecutor(decisions, () => runs.list()),
+    waitExecutor(source),
+    ...parts.executors.map(facts.guard)
+  ]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
   const runs = createWorkflowRuns(data, environment, {
@@ -107,6 +110,7 @@ export function createRunMonitor(given: MonitorParts) {
     settled: lifetime.settled,
     changed: (id) => {
       children.observe(id)
+      triggers.reportAwaited()
       parts.changed(id)
     }
   })

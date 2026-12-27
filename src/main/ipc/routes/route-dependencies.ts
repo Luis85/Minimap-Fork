@@ -26,6 +26,7 @@ import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
+import type { PreviewFields } from '../../ports/preview-fields'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
@@ -111,19 +112,23 @@ export interface RouteDependencies
   /** Darf die Freigabe mit der App beginnen (`remoteControlAutoStart`)? Nicht mit `serve --remote` (remote-control/85). */
   sharesAtStart: boolean
   /** Bei `minimap serve --remote`: der eigene Server (`RemoteSources.serving`). */
-  serving?: import('../../remote-control').RemoteSources['serving']
+  serving?: import('../../device-sessions').RemoteSources['serving']
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
-    | Pick<import('../../remote-control').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
+    | Pick<import('../../device-sessions').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>
     | undefined
   /** Reicht den Weg, auf dem ein Agent aus seinem Chat abzweigt, an die Agenten-API (remote-control/211). */
-  agentBranches?: import('../../remote-control').RemoteSources['agentBranches']
+  agentBranches?: import('../../device-sessions').RemoteSources['agentBranches']
   /** Ebenso den, auf dem er seinen Chat von Ereignissen wecken lässt (remote-control/138). */
-  agentWakes?: import('../../remote-control').RemoteSources['agentWakes']
+  agentWakes?: import('../../device-sessions').RemoteSources['agentWakes']
   /** Ebenso den, auf dem er um das Anlegen von Berichten bittet (remote-control/143). */
-  askForPages?: import('../../remote-control').RemoteSources['askForPages']
+  askForPages?: import('../../device-sessions').RemoteSources['askForPages']
   /** Ebenso den, auf dem er seinen Chat verknüpft (remote-control/238). */
-  linkOwnChat?: import('../../remote-control').RemoteSources['linkOwnChat']
+  linkOwnChat?: import('../../device-sessions').RemoteSources['linkOwnChat']
+  /** Die gekoppelten Geräte von Remote Control (agenten-zugriff/59); ohne sie lässt sich nichts freigeben. */
+  devices?: import('../../remote-control').RemoteDeviceStock | undefined
+  /** Das bekannte Zertifikat dazu (agenten-zugriff/63); ohne es lässt sich nichts freigeben. */
+  remoteCertificate?: import('../../remote-control').RemoteCertificateStock | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -175,6 +180,8 @@ export interface RouteDependencies
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
   previews: PreviewWatch
+  /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
+  previewFields: PreviewFields
   images: ImageResources
   /** Die Dienste je Umgebung (agenten-zugriff/54). */
   services: EnvironmentServices
@@ -260,6 +267,7 @@ export interface RouteDependencies
   /** Der Server `minimap` für Sessions aus `claude --bg` (agenten-zugriff/27): beim ersten Start und vor jedem Wecken. */
   sessionServerFiles?: SessionServerFiles | undefined
   /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
+  deviceGate?: import('../../ports/device-gate').DeviceGate | undefined
   agentGate: AgentOperationParts['gate']
   /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
   connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined

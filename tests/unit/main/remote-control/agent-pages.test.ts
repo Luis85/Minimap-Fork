@@ -1,6 +1,6 @@
 /** Ein Agent bittet darum, Berichte anlegen zu dürfen (remote-control/143): Frage, Ja, Nein und der Schalter des Projekts. */
 import { describe, expect, it, vi } from 'vitest'
-import { askForPages } from '@src/main/remote-control/agent-pages'
+import { askForPages } from '@src/main/device-sessions/agent-pages'
 import type { PageAccess } from '@src/shared/capabilities/agent-pages'
 import type { SessionId } from '@src/shared/brands'
 import { openRequests } from '@src/shared/sessions/native-session'
@@ -25,7 +25,7 @@ async function setup(profile: 'ask-first' | 'allow-all' = 'ask-first', before: P
   let giveUp = () => {}
   vi.spyOn(sources.clock, 'wait').mockImplementation(() => new Promise((done) => (giveUp = done)))
   const ask = askForPages(sessions, sources)
-  const project = chat.starts.projects().find(({ name }) => name === 'A')!.id
+  const project = (await chat.starts.projects()).find(({ name }) => name === 'A')!.id
   const order = { request: crypto.randomUUID(), project, provider: 'fake', model: 'm', effort: null, prompt: 'Plane' }
   await chat.starts.start({ ...order, profile, folder: 'main' }, () => true)
   const all = sessions.relations(root)

@@ -57,6 +57,7 @@ export const eventNames: EventNameTexts = {
     extension: 'Erweiterung',
     access: 'Agentenzugriff',
     app: 'App',
+    setting: 'Einstellung',
     'mcp-endpoint': 'MCP-Endpunkt',
     'system-monitor': 'Systemmonitor'
   },
@@ -128,6 +129,7 @@ export const eventNames: EventNameTexts = {
     'access.granted': { label: 'Erteilt' },
     'access.ended': { label: 'Beendet' },
     'app.updated': { label: 'Aktualisiert', fields: { from: 'Bisherige Version', to: 'Neue Version' } },
+    'setting.changed': { label: 'Geändert' },
     'mcp-endpoint.token-renewed': { label: 'Token erneuert' },
     'system-monitor.pressure-changed': { label: 'Auslastung geändert' }
   },
@@ -152,6 +154,7 @@ export const eventNames: EventNameTexts = {
     extension: 'Erweiterung',
     folder: 'Ordner',
     for: 'Wartet auf',
+    key: 'Einstellung',
     kind: 'Art',
     label: 'Label',
     level: 'Stufe',

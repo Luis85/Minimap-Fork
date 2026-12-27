@@ -8,7 +8,7 @@
 
 Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht mit ihren Sessions, Dateien in der Seitenleiste.
 
-`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in `settings.json`), Reihenfolge und Auswahl der Bereiche im Ribbon, keine abgeschaltete Erweiterung und Claude Code im Terminal als Vorgabe des Anbieters.
+`ausgangslage.mjs` stellt nach jeder Journey zurück, was sie einstellt: Automatisch speichern aus, Dateien als gemerkten Bereich (über die App und in den Dateien des Profils), Reihenfolge und Auswahl der Bereiche im Ribbon, keine abgeschaltete Erweiterung und Claude Code im Terminal als Vorgabe des Anbieters.
 
 Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Menü des Hauptprozesses und die gespeicherten Einstellungen.
 

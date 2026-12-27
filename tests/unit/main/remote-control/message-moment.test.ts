@@ -20,8 +20,7 @@ async function shown(finished = false) {
     await settle()
   }
   const { sequence } = await read()
-  const late = (text: string, request?: string) =>
-    chat.send(id, text, sequence, () => true, undefined, undefined, request)
+  const late = (text: string, request?: string) => chat.send(id, text, sequence, () => true, undefined, request)
   /** Der Anbieter nimmt im Lauf Text an, wie Codex. */
   const steerable = () => {
     const steer = vi.fn(async () => ({ value: true as const }))

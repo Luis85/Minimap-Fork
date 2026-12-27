@@ -7,8 +7,8 @@ import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
 import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
-import { phoneNames } from '@src/main/remote-control/phone-ids'
-import { remotePulls } from '@src/main/remote-control/pulls'
+import { phoneNames } from '@src/main/device-sessions/phone-ids'
+import { remotePulls } from '@src/main/device-sessions/pulls'
 import * as v from 'valibot'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
@@ -190,7 +190,11 @@ describe('im Hauptprozess', () => {
     await pulls.read(id)
     open.shift()
     expect(await pulls.read(id)).toMatchObject({ row: { id, project: 'shop-kopie' } })
-    expect(read).toHaveBeenLastCalledWith({ root: '/shop-kopie', id: 'github-org-shop' })
+    expect(read).toHaveBeenLastCalledWith({
+      root: '/shop-kopie',
+      id: 'github-org-shop',
+      signal: expect.any(AbortSignal)
+    })
     expect(pulls.targetOf(id)).toMatchObject({ root: '/shop-kopie' })
     open.shift()
     expect(await pulls.read(id)).toBeUndefined()
@@ -201,7 +205,11 @@ describe('im Hauptprozess', () => {
     const id = (await pulls.list()).rows[0]!.id
     const [first] = await Promise.all([pulls.read(id), pulls.read(id)])
     expect(first).toMatchObject({ row: { id, project: 'shop' }, view: { comments: { items: [{ agoMs: 10_000 }] } } })
-    expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop' })
+    expect(read).toHaveBeenCalledExactlyOnceWith({
+      root: '/shop',
+      id: 'github-org-shop',
+      signal: expect.any(AbortSignal)
+    })
     clock.advance(20_000)
     await pulls.read(id)
     expect(read).toHaveBeenCalledTimes(1)
@@ -263,7 +271,12 @@ describe('im Hauptprozess', () => {
     await pulls.hand({ pull: id, move: 'give' }, () => true)
     expect(hand).toHaveBeenCalledOnce()
     await pulls.readAtOnce(id)
-    expect(read).toHaveBeenLastCalledWith({ root: '/shop', id: 'github-org-shop', local: true })
+    expect(read).toHaveBeenLastCalledWith({
+      root: '/shop',
+      id: 'github-org-shop',
+      local: true,
+      signal: expect.any(AbortSignal)
+    })
   })
 
   it('unterscheidet „gerade nicht lesbar“ und „nicht mehr da“', async () => {
@@ -439,7 +452,7 @@ describe('über den Server', () => {
     )
     const waiting = call('/pull/' + id)
     await expect.poll(() => read.mock.calls.length).toBe(1)
-    await devices.manage(devices.devices()[0]!.id)
+    await devices.revoke(devices.list()[0]!.id)
     finish()
     expect(await waiting).toEqual({ status: 401, data: '' })
     expect((await call('/pulls')).status).toBe(401)

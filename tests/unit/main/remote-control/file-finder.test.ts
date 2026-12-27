@@ -1,6 +1,6 @@
 /** Dateinamen für die Suche vom Handy (remote-control/246): ein Index je Projekt, nur solange jemand sucht. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fileFinder } from '@src/main/remote-control/file-finder'
+import { fileFinder } from '@src/main/device-sessions/file-finder'
 import type { MentionPlaces } from '@src/main/ports/mention-places'
 import { absolutePath } from '@src/shared/brands'
 

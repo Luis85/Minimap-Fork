@@ -1,7 +1,7 @@
 /** Ein Agent abonniert die Ereignisse seiner Verknüpfungen (remote-control/239). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { LINKS_MS } from '@src/main/remote-control/wakes'
-import { APART_MS } from '@src/main/remote-control/wake-limits'
+import { LINKS_MS } from '@src/main/device-sessions/wakes'
+import { APART_MS } from '@src/main/device-sessions/wake-limits'
 import type { LinkTarget } from '@src/main/ports/chat-links'
 import { memoryLinks } from '@tests/fakes/chat-links'
 import { checks, plan, pull, wokenChat } from './woken-chat'

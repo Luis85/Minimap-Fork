@@ -1,7 +1,7 @@
 /** Ein Agent verknüpft seinen Chat mit dem, woran er arbeitet (remote-control/238), und was dem Menschen gehört, bleibt. */
 import { describe, expect, it, vi } from 'vitest'
 import type { LinkTarget } from '@src/main/ports/chat-links'
-import { linkedChats } from '@src/main/remote-control/chat-links'
+import { linkedChats } from '@src/main/device-sessions/chat-links'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import type { LinkKind, LinkRef } from '@src/shared/sessions/chat-links'
 import { openRequests } from '@src/shared/sessions/native-session'
@@ -36,7 +36,7 @@ async function setup(profile: 'read-only' | 'ask-first' | 'allow-all' = 'ask-fir
     target('work-context', 'k2')
   ])
   const { chat, sessions, sources } = await shared({ provider, sources: { links } })
-  const project = chat.starts.projects().find(({ name }) => name === 'A')!.id
+  const project = (await chat.starts.projects()).find(({ name }) => name === 'A')!.id
   const order = { request: crypto.randomUUID(), project, provider: 'fake', model: 'm', effort: null, prompt: 'Baue' }
   await chat.starts.start({ ...order, profile, folder: 'main' }, () => true)
   const all = sessions.relations(root)

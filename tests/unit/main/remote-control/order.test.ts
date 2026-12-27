@@ -1,7 +1,7 @@
 // Die eigene Reihenfolge der Chats (remote-control/210).
 import { expect, it, vi } from 'vitest'
 import type { RemoteAction } from '@src/shared/remote'
-import { remoteOrder } from '@src/main/remote-control/order'
+import { remoteOrder } from '@src/main/device-sessions/order'
 import { identityOf } from '@src/shared/remote/rows'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 import { computer, inTerminal, route } from './computer'

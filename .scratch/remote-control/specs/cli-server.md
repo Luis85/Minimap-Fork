@@ -118,6 +118,14 @@ Der vorhandene [Dateilader](../../../src/main/adapters/remote-control/page-files
 
 Erster Schnitt ist **84** mit isolierten Vertragsfällen ohne LAN-Freigabe. Danach 85–90 für den Kern und 91–92 für die Handyseite. 93 und 94 belegen Ressourcen und durchgängige Bedienung. Die offene Nachprüfung aus Z229/Z230 bleibt für die betroffenen Gerätetickets verbindlich. Diese Entscheidung erteilt keine pauschale Freigabe für Schritt 11 von #369.
 
+## Übergang: Was vom Plan der Zielarchitektur abweicht
+
+Stand: Merge von #369 (`9d4625e0a6`) in #384. Die Projektleitung hat dem ersten Punkt am 27. Dezember 2026 zugestimmt.
+
+1. **Wege ohne Operation am Tor (Abweichung von E167).** Sessions, Aufträge, Antworten, Starts, Terminals und Pull Requests führen durch das Gerätetor. Für den Rest der Handyseite aus #372 gibt es dort noch keine Operation: Bilder, Suche, Projekte zur Wahl, Gruppen, Ideen, Draft-PRs, Zusammenfassungen, Inbox, Agenten, Berichte und einige Aktionen am Chat. **Grund:** Jede davon als Operation zu bauen hätte ihn um über vierzig neue Operationen vergrößert, sie wegzulassen hätte dem Nutzer Funktionen genommen, die er täglich benutzt. **Was dafür gilt:** Die Wege stehen fest in `src/main/device-sessions/ways.ts`. Jeder erkennt das Gerät und sein Recht bei jedem Aufruf neu, auch nach einem Entzug bei offener Verbindung. Ein Weg, der dort nicht steht, macht `tests/unit/main/remote-control/ways.test.ts` rot. Am Server bleiben sie gesperrt (`served-ways.ts`). **Ende:** Die Tickets 300 bis 305 ersetzen sie Gruppe für Gruppe; die Liste wird nur kürzer.
+2. **Warten statt Ablehnen (Abweichung von E201 und E234).** Arbeitet im Chat ein Agent oder ein Workflow, weist die Zielarchitektur den Auftrag eines Geräts ab. Seit 64 und 251 stellt der Rechner ihn an und schickt ihn nach dem Lauf; in den fremden Lauf geht er nie. So hat es der Nutzer für #372 gewollt („ja zur Warteschlange“). Entzug und Ende der Freigabe verwerfen ihn wie dort.
+3. **Älterer Stand beim Nachreichen.** Kannte das Handy den laufenden Auftrag, geht eine Nachricht auch dann hinein, wenn inzwischen ein anderer etwas nachgereicht hat (262). Zwei Nachrichten zugleich gehen nacheinander ab.
+
 ## Ressourcen messen (A6)
 
 Kein Desktopfenster, kein versteckter UI-Renderer und kein vorsorglich gestarteter Agent. Teure Projektdienste erst bei Bedarf laden. Ohne Clients und laufende Arbeit nur die für Erreichbarkeit nötigen Dienste aktiv halten. Nach dem Trennen verwaiste Abonnements entfernen. Laufende Sessions und erforderliche Statusmeldungen weiter bedienen.

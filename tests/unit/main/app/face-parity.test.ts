@@ -5,6 +5,10 @@
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { join } from 'node:path'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { createDataFolder } from '@src/main/data-folder'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import {
   agentApiHandlers,
@@ -30,6 +34,7 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noChats } from '@tests/fakes/own-chat'
+import { sessionReaders } from '@tests/fakes/session-readers'
 import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
@@ -68,7 +73,8 @@ const OPEN_CALLS = CALLS.filter((operation) => !('callers' in operation) || oper
 const cases = OPEN_CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
-const answered = cases.filter(([id]) => !forHumans(id))
+const forDevices = (id: Id) => findOperation(CALLS, id)?.callers === 'device'
+const answered = cases.filter(([id]) => !forHumans(id) && !forDevices(id))
 
 const ending: (() => unknown)[] = []
 // Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
@@ -121,9 +127,16 @@ async function setup() {
   )
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
+  const openFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
+    ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
+  })
+  const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
+      sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
@@ -146,6 +159,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }
@@ -189,9 +203,18 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const quiet = findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    const quiet = forDevices(id) || findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
     await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
+
+  it.each(cases.filter(([id]) => forDevices(id)))(
+    '%s bleibt auch mit Steuern einem Gerät vorbehalten',
+    async (id, input) => {
+      const app = await setup()
+      await allRefuse((await app.client('control')).faces, id, input, 'no-access')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
 
   it.each(cases.filter(([id]) => forHumans(id)))(
     '%s %j: nur der Mensch, überall human-only mit jeder Stufe',

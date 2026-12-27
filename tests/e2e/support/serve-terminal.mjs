@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 import { stripVTControlCharacters } from 'node:util'
 import { expect } from '@playwright/test'
 import { bundleProgram } from '../../../scripts/lib/node-sea.mjs'
@@ -58,9 +59,9 @@ const shownText = (raw) => stripVTControlCharacters(raw.replace(title, ''))
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
  * Tray, wie ab Werk; ohne schließt es wirklich. `display: false`: Kern und jeder weitere Start sehen keine Anzeige,
  * auch wenn der Lauf eine hat (Linux).
- * @param {{ tray?: boolean, display?: boolean }} [options]
+ * @param {{ tray?: boolean, display?: boolean, chats?: boolean }} [options]
  */
-export async function serveProfile({ tray = false, display = canOpenWindows } = {}) {
+export async function serveProfile({ tray = false, display = canOpenWindows, chats = false } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-serve-')))
   const cli = join(root, 'minimap.cjs')
   await bundleProgram(resolve(import.meta.dirname, '../fixtures/serve-cli-entry.mjs'), cli)
@@ -80,6 +81,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     MINIMAP_LANGUAGE: 'de',
     ...(tray && { MINIMAP_E2E_TRAY: '1' }),
     // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
+    ...(chats && { MINIMAP_E2E_KONTEN: '1' }),
     MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
     // Die Transkripte dieses Profils, nicht die des Laufs.
@@ -170,7 +172,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /** Startet die App neben dem Kern, bis dessen Fenster offen ist, und öffnet darin eine Umgebung. */
   async function openProject() {
-    await mkdir(project)
+    await mkdir(project, { recursive: true })
     await writeFile(join(project, 'notiz.txt'), 'Notiz')
     await openApp()
     await expect.poll(() => inCore('return windows().length')).toBe(1)
@@ -301,6 +303,19 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     )
   }
 
+  /** Erste vollständige Antwort eines CLI-Stroms, danach wie bei Strg+C abbestellen. @param {...string} args */
+  async function firstLine(...args) {
+    const child = spawn(process.execPath, [cli, ...args], { env, stdio: 'pipe', timeout: 30000 })
+    const lines = createInterface({ input: child.stdout })
+    try {
+      for await (const line of lines) return JSON.parse(line)
+      throw Error('Der CLI-Strom endete vor der ersten Antwort')
+    } finally {
+      lines.close()
+      child.kill('SIGINT')
+    }
+  }
+
   /** Jeder weitere Befehl der CLI ruft mit diesem Client-Token. @param {string} token */
   const callWith = (token) => void (env.MINIMAP_CLIENT_TOKEN = token)
 
@@ -375,6 +390,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
   return {
     run,
     runInTerminal,
+    firstLine,
     serve,
     servePiped,
     grant,

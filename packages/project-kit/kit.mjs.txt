@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 458ea5d31edbf1f630524425328f7ea4f06a7cdbaa25302c58738bb92d1bcd8c
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2567fcdb45d0672f8263c46b993fc0b7c8d7ef1f72e40b07478655841d71cd3f
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11736,6 +11736,8 @@ const count = pipe(number$1(), safeInteger(), minValue(0));
 /** Eine Datei aus GitHub in der Folge von `diff`: dort erst ihr Pfad, dann `lines` Zeilen Patch. */
 const prFileSchema = object({
 	path: string(),
+	/** Der frühere Name einer umbenannten Datei. */
+	from: exactOptional(string()),
 	added: count,
 	removed: count,
 	lines: count,

@@ -30,7 +30,7 @@ const list = shallowRef<Automation[]>([])
 const editing = shallowRef<Automation | null>()
 const busy = ref(false)
 const loaded = ref(false)
-const problem = ref<'failed' | 'blocked' | 'conflict' | 'tooLong' | ProjectStop>()
+const problem = ref<'failed' | 'unreadable' | 'blocked' | 'conflict' | 'tooLong' | ProjectStop>()
 const problemText = computed(() => {
   const found = problem.value
   if (isProjectStop(found)) return messages.value.failures.refusals[found]
@@ -52,11 +52,21 @@ async function refresh() {
   const token = ++generation
   const result = await api.native.automations(sessionId).catch(() => undefined)
   if (token !== generation) return
-  if (result && 'value' in result) {
-    list.value = result.value
-    loaded.value = true
-    if (problem.value === 'failed') problem.value = undefined
-  } else problem.value = 'failed'
+  if (result && 'value' in result) show(result.value)
+  else fail(result?.reason)
+}
+function show(found: Automation[]) {
+  list.value = found
+  loaded.value = true
+  if (problem.value === 'failed' || problem.value === 'unreadable') problem.value = undefined
+}
+/** Lässt sich der Bestand der Prüfungen nicht lesen, läuft keine, und keine steht mehr da (app-rahmen/143). */
+function fail(reason: string | undefined) {
+  const unreadable = reason === 'storage' || reason === 'corrupt'
+  problem.value = unreadable ? 'unreadable' : 'failed'
+  if (!unreadable) return
+  list.value = []
+  loaded.value = false
 }
 onMounted(refresh)
 watch(() => jobs.revision, refresh)

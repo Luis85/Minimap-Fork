@@ -125,63 +125,6 @@ export const remoteHeaders = {
 } as const
 
 const uuid = v.pipe(v.string(), v.uuid())
-const device = v.strictObject({
-  id: uuid,
-  name: v.string(),
-  until: v.number(),
-  control: v.boolean(),
-  start: v.boolean()
-})
-export const remoteSettings = v.strictObject({
-  enabled: v.boolean(),
-  inspect: v.optional(v.boolean()),
-  forget: v.optional(v.boolean()),
-  invite: v.optional(v.boolean()),
-  /** Schreibt den Entzug, der noch nicht gespeichert ist, und ändert sonst nichts; geht auch ohne laufende Freigabe. */
-  save: v.optional(v.boolean()),
-  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht. */
-  device: v.optional(uuid),
-  control: v.optional(v.boolean()),
-  start: v.optional(v.boolean())
-})
-export type RemoteSettings = v.InferOutput<typeof remoteSettings>
-const remoteDetails = v.strictObject({
-  devices: v.array(device),
-  fingerprint: v.string(),
-  custom: v.boolean(),
-  firewall: v.picklist(['blocked', 'unknown', 'no-match']),
-  checked: v.boolean()
-})
-export type RemoteDetails = v.InferOutput<typeof remoteDetails>
-
-/**
- * Ein Entzug, der gilt, sich aber nicht speichern ließ: Nach einem Neustart gälte wieder, was in der Datei steht.
- * `removal-unsaved`: Das Gerät oder alle Geräte sind getrennt. `right-unsaved`: Nur ein Recht ist weg.
- */
-const withdrawal = v.picklist(['removal-unsaved', 'right-unsaved'])
-/**
- * In jeder Antwort der Freigabe: der Entzug, der noch nicht in der Datei steht, auch ein früherer und auch ohne laufende
- * Freigabe. Fehlt er, ist alles gespeichert.
- */
-export const remotePending = { unsaved: v.optional(withdrawal) }
-/**
- * Wie es um das Einschalten mit der App steht (`remoteControlAutoStart`), solange die Freigabe aus ist: Sie wartet auf das
- * Netzwerk, oder der Grund, aus dem sie nicht begann. Fehlt, sobald jemand selbst ein- oder ausschaltet.
- */
-const remoteLaunch = v.picklist(['waiting', 'certificate', 'network', 'unbuilt', 'unavailable'])
-export type RemoteLaunch = v.InferOutput<typeof remoteLaunch>
-export const remoteLaunching = { launch: v.optional(remoteLaunch) }
-export const remoteInfo = v.strictObject({
-  ...remotePending,
-  url: v.string(),
-  code: v.string(),
-  remembered: v.boolean(),
-  details: v.optional(remoteDetails)
-})
-export type RemoteInfo = v.InferOutput<typeof remoteInfo>
-/** Die Antwort auf einen Entzug, der gilt, aber nicht gespeichert ist. */
-export const remoteUnsaved = v.strictObject({ ...remotePending, reason: withdrawal })
-export type RemoteUnsaved = v.InferOutput<typeof remoteUnsaved>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
 /** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
 export const MESSAGE_LIMIT = 4000
@@ -200,6 +143,23 @@ export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid
 export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
+export const remoteTerminalKey = v.picklist([
+  'up',
+  'down',
+  'left',
+  'right',
+  'enter',
+  'escape',
+  'tab',
+  'backspace',
+  'interrupt'
+])
+export const remoteTerminalText = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(1000),
+  v.check((value) => !/[\p{Cc}]/u.test(value))
+)
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
@@ -239,17 +199,12 @@ export const remoteAction = v.variant('decision', [
   v.strictObject({
     ...target,
     decision: v.literal('key'),
-    key: v.picklist(['up', 'down', 'left', 'right', 'enter', 'escape', 'tab', 'backspace', 'interrupt'])
+    key: remoteTerminalKey
   }),
   v.strictObject({
     ...target,
     decision: v.literal('type'),
-    text: v.pipe(
-      v.string(),
-      v.nonEmpty(),
-      v.maxLength(1000),
-      v.check((value) => !/[\p{Cc}]/u.test(value))
-    )
+    text: remoteTerminalText
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
@@ -282,6 +237,9 @@ export const remoteRefused = v.object({
 })
 export type RemoteInputRefusal = v.InferOutput<typeof remoteRefused>['reason']
 export type RemoteReceipt = { value: true } | v.InferOutput<typeof remoteRefused>
+/** Warum ein Terminal eine Eingabe nicht annahm; Autopilot, Weckruf, Name und Einträge gibt es nur an Chats der App. */
+export type TerminalRefusal = Exclude<RemoteInputRefusal, 'handed' | 'no-file' | 'no-name' | 'no-item'>
+export type TerminalReceipt = { value: true } | { reason: TerminalRefusal }
 
 // Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
 const status = v.picklist(sessionStatuses)

@@ -30,6 +30,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createStateSource } from '@src/main/page/state-source'
 import { createSessionOwnership, type ProviderPolicy } from '@src/main/providers'
 import type { Logger } from '@src/main/ports/logger'
+import type { McpTokenFile } from '@src/main/ports/mcp-endpoint'
 import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
@@ -411,13 +412,13 @@ describe('Sessions des Agenten', () => {
     const log = { error: vi.fn() }
     const ownership = createSessionOwnership()
     const session = sid('aaaaaaaa-0000-4000-8000-000000000001')
-    const other = ownership.reserve(session)!
+    const other = ownership.reserve(session, 'test')!
     const contributions = createPluginContributions({ error: vi.fn() })
     const own = rememberedAgentSessions({ store: { ids: () => new Set(), add }, ownership, contributions, log })
-    expect(own.ownership.reserve(session)).toBeUndefined()
+    expect(own.ownership.reserve(session, 'test')).toBeUndefined()
     expect(add).not.toHaveBeenCalled()
     other.release(true)
-    expect(own.ownership.reserve(session)).toBeDefined()
+    expect(own.ownership.reserve(session, 'test')).toBeDefined()
     expect(add).toHaveBeenCalledWith(session)
     expect(log.error).toHaveBeenCalledWith('agents.sessions', 'storage')
   })
@@ -448,8 +449,7 @@ describe('Namen der Journale', () => {
     const before = await journalNames(key, silent)(root, 'assistant')
 
     key.failReads = true
-    expect(await names(root, 'assistant')).toBeUndefined()
-    expect(await names(root, 'assistant')).toBeUndefined()
+    for (let attempt = 0; attempt < 2; attempt++) expect(await names(root, 'assistant')).toBeUndefined()
     expect(key.writes).toEqual([])
     // Derselbe Grund steht einmal im Protokoll, nicht mit jedem Versuch.
     expect(log.error.mock.calls).toEqual([['agents.journal-key', 'unreadable']])
@@ -457,6 +457,29 @@ describe('Namen der Journale', () => {
     key.failReads = false
     expect(await names(root, 'assistant')).toBe(before)
     expect(key.writes).toEqual([])
+  })
+
+  it('nennt im Protokoll den Fehlercode, wenn sich ein neues nicht schreiben lässt', async () => {
+    const key = memoryTokenFile()
+    key.failWrites = true
+    const log = { error: vi.fn() }
+    expect(await journalNames(key, log)(root, 'assistant')).toBeUndefined()
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'write-failed (ENOSPC)']])
+  })
+
+  it('nennt einen neuen Fehlercode, auch wenn der Grund gleich bleibt, und denselben nur einmal', async () => {
+    const codes = ['ENOSPC', 'ENOSPC', 'EACCES']
+    const key: McpTokenFile = {
+      read: async () => undefined,
+      write: async () => ({ reason: 'write-failed', code: codes.shift()! })
+    }
+    const log = { error: vi.fn() }
+    const names = journalNames(key, log)
+    for (let attempt = 0; attempt < 3; attempt++) await names(root, 'assistant')
+    expect(log.error.mock.calls).toEqual([
+      ['agents.journal-key', 'write-failed (ENOSPC)'],
+      ['agents.journal-key', 'write-failed (EACCES)']
+    ])
   })
 
   it.each([

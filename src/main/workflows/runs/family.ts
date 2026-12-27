@@ -49,22 +49,6 @@ export function lineageOf(runs: {
   }
 }
 
-/** Zweigte dieser Lauf ab oder begann er neu, er selbst oder ein Aufrufer? Ein unlesbarer Aufrufer zählt als ja. */
-export function repeats(run: WorkflowRun, lineage: Pick<RunLineage, 'get'>): boolean {
-  const seen = new Set<string>()
-  for (let at: WorkflowRun | undefined = run; at;) {
-    const first = at.checkpoints[0]?.kind
-    if (at.source?.kind === 'fork' || at.source?.kind === 'restart' || first === 'fork' || first === 'restart')
-      return true
-    const parent = caller(at)
-    if (!parent) return false
-    if (seen.has(at.runId)) return true
-    seen.add(at.runId)
-    at = lineage.get(parent)
-  }
-  return true
-}
-
 /** Die laufenden Aufträge, deren aufgerufener Lauf noch weitergehen kann: Sie warten auch nach einem Neustart. */
 export function openCalls(run: WorkflowRun, all: WorkflowRun[]) {
   const pending = run.checkpoints.at(-1)?.state.pending ?? []

@@ -82,6 +82,7 @@ describe('Abzweigen hinter einer erteilten Freigabe (E319)', () => {
 
   it.each([
     ['abgelehnt', 'freigabe', { kind: 'answer', decision: 'reject' }],
+    ['von einer benannten Entscheidung nicht freigegeben', 'freigabe', { kind: 'answer', refused: true }],
     ['zurückgegeben', 'freigabe', { kind: 'answer', decision: 'revise' }],
     ['abgelaufen', 'freigabe', { kind: 'timeout' }],
     ['die Uhr', 'uhr', { kind: 'answer' }],

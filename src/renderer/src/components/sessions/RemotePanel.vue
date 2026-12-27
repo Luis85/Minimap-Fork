@@ -6,8 +6,8 @@ import { computed } from 'vue'
 import { encode } from 'uqr'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage } from '../../composables/use-i18n'
-import type { RemoteInfo, RemoteSettings } from '../../../../shared/remote'
-const props = defineProps<{ share: RemoteInfo; pending: boolean }>()
+import type { RemoteInfo, RemoteSettings, RemoteStock } from '../../../../shared/remote/settings'
+const props = defineProps<{ share: RemoteInfo; stock: RemoteStock; pending: boolean }>()
 const emit = defineEmits<{ change: [enabled: boolean, options: Omit<RemoteSettings, 'enabled'>] }>()
 const t = computed(() => remoteText(currentLanguage()))
 const qr = computed(() => {
@@ -33,13 +33,7 @@ const shownCode = computed(() => props.share.code.replace(/^(\d{3})(\d{3})$/, '$
     <p class="code"><span>{{ t.code }}</span><code>{{ shownCode }}</code></p>
   </template>
   <code>{{ share.url }}</code>
-  <RemoteDevices
-    v-if="share.details"
-    :details="share.details"
-    :pending="pending"
-    :inviting="!!qr"
-    @change="emit('change', true, $event)"
-  />
+  <RemoteDevices :stock="stock" :pending="pending" sharing :inviting="!!qr" @change="emit('change', true, $event)" />
   <details>
     <summary>{{ t.loadingHelp }}</summary>
     <p>{{ t.firewall }}</p>

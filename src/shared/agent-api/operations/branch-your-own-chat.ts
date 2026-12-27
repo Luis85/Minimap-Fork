@@ -34,7 +34,7 @@ export const chatBranch = defineOperation({
     'read-only': 'other',
     'is-branch': 'other',
     'too-many-branches': 'other',
-    'no-worktree': 'other',
+    'no-worktree': 'absent',
     unavailable: 'other'
   },
   longestWaitMs: BRANCH_WAIT_MS,

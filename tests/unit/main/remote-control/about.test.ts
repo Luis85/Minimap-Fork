@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQuotaService } from '@src/main/providers/quota'
-import { remoteAbouts } from '@src/main/remote-control/about'
+import { remoteAbouts } from '@src/main/device-sessions/about'
 import { absolutePath } from '@src/shared/brands'
 import { linkedPath, remoteAbout } from '@src/shared/remote/about'
 import type { RemotePageRow } from '@src/shared/remote/page-row'

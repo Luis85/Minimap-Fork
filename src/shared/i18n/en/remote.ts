@@ -4,10 +4,12 @@ import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
+import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
 import { remoteTarget } from './remote-target'
@@ -91,10 +93,27 @@ export const remote = {
   waiting: remoteWaiting,
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
+  'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
+  'certificate-not-saved': 'Remote Control did not start: the certificate could not be recorded in the profile.',
+  certificateChange: {
+    ask: 'Accept it only if you know about the change: a certificate you provided or another Minimap profile on this computer.',
+    now: 'New certificate · SHA-256',
+    before: 'Previous certificate · SHA-256',
+    unknown: 'The previous certificate is not known.',
+    accept: 'Accept certificate and turn on'
+  },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
-  'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the device is paired again.',
+  'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  notice: {
+    unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
+    removed: (device: string): string => `Device ${device} is not valid: already removed.`,
+    right: (device: string): string => `A permission of device ${device} is not valid: not granted in Minimap.`,
+    unreadable: 'The device list cannot be read. No device is paired.',
+    'journal-unreadable': 'The journal of access grants cannot be read. No device is paired.',
+    'old-devices': 'Pair existing devices again once.'
+  },
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
@@ -111,19 +130,7 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
-  inputRefused: {
-    changed: 'Changed in the meantime. Check the latest state.',
-    gone: 'This session is no longer on the computer.',
-    forbidden: 'This device may not do that. Check its permission on the computer.',
-    busy: 'Busy right now.',
-    closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.',
-    command: 'This session reads the first character as a command. Start the prompt with a word.',
-    handed: 'Autopilot is working on it.',
-    'no-file': 'Not a text file in the project.',
-    'no-name': 'The name is missing.',
-    'no-item': 'Not sent: an item is no longer there.'
-  },
+  inputRefused: remoteRefused,
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
@@ -139,23 +146,7 @@ export const remote = {
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
   copyText: 'Copy text',
-  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
-  ending: {
-    failed: 'Task failed',
-    interrupted: 'Task interrupted',
-    unknown: 'Outcome unknown',
-    maybeDone: 'The task may still have been carried out.',
-    goesOn: 'Your next message continues the chat.',
-    unanswered: 'Request declined: sharing on the server had ended.',
-    reason: {
-      'rate-limited': 'Limit reached',
-      'signed-out': 'Signed out',
-      'step-limit': 'Step limit reached',
-      'context-full': 'Context full',
-      'output-limit': 'Output too large',
-      'server-crashed': 'Ollama crashed'
-    }
-  },
+  ending: remoteEnding,
   you: 'You',
   agent: 'Agent',
   empty: 'Waiting for the first message',

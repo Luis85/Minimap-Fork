@@ -117,7 +117,7 @@ export function automaticTurns(
     /** Das Limit der Konten für den Autopiloten (mehrere-konten/10). */
     accountLimits: providers.quota,
     reserveTurn(id: SessionId) {
-      const lease = turnOwnership.reserve(id)
+      const lease = turnOwnership.reserve(id, 'autopilot')
       return lease && { dispose: () => lease.release(true) }
     },
     turnsFor(id: string) {
@@ -161,12 +161,14 @@ export function composeProviders(
    */
   {
     environment,
+    sessionRegister,
     endpoint,
     claudeCalls,
     programs,
     overrides,
     log
   }: {
+    sessionRegister?: import('../sessions').SessionRegister
     environment?: EndpointVariables
     endpoint?: SessionServerEndpoint
     /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
@@ -230,7 +232,7 @@ export function composeProviders(
   const instances = own(createAccountInstances(providers, status, accountAgent, chatOf, furtherQuota))
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
-  const ownership = createSessionOwnership()
+  const ownership = createSessionOwnership(sessionRegister)
   const session = composeSessionParts(
     agentProvider,
     providers,

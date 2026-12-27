@@ -1,6 +1,6 @@
 // Wem ein Start gehört (remote-control/145).
 import { expect, it } from 'vitest'
-import { startOwner } from '@src/main/remote-control/start-owner'
+import { startOwner } from '@src/main/device-sessions/start-owner'
 import { absolutePath } from '@src/shared/brands'
 import { page } from './native-computer'
 

@@ -139,7 +139,9 @@ describe('GitHub-Kontrollzentrum', () => {
       conclusion: 'failure',
       created_at: '2026-01-03'
     }
-    api.answer(pullRequests.workflows, ({ op }) => {
+    const asked: string[] = []
+    api.answer(pullRequests.workflows, ({ op, pr }) => {
+      asked.push(`${op} ${pr}`)
       if (op === 'list') return { value: { kind: 'runs', runs: [run], more: false } }
       if (op === 'logs') return { value: { kind: 'logs', text: 'Prüffehler', truncated: true } }
       return { value: { kind: 'queued' } }
@@ -160,6 +162,7 @@ describe('GitHub-Kontrollzentrum', () => {
     await buttons[1]!.trigger('click')
     await flushPromises()
     expect(wrapper.get('.runs').text()).toContain('Rerun requested')
+    expect(asked).toEqual([`list ${item.id}`, `logs ${item.id}`, `failed ${item.id}`])
   })
   it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
     const { wrapper, change, sync, inspect, button } = await page()

@@ -306,7 +306,9 @@ describe('catalog.describe (agenten-zugriff/39)', () => {
     const { gate, list, describeOne } = setup(running)
     // Einem Lauf fehlt, was nur der Mensch auslöst (agenten-zugriff/44); das nennt der Katalog dem Fenster.
     const forRuns = (await list(ownRun)).map(({ id }) => [id, ownRun] as const)
-    const forHumans = (await list(owner)).flatMap(({ id, humanOnly }) => (humanOnly ? [[id, owner] as const] : []))
+    const forHumans = (await list(owner)).flatMap(({ id, humanOnly }) =>
+      humanOnly || running.some((op) => op.id === id && op.callers === 'device') ? [[id, owner] as const] : []
+    )
     const operations = [...forRuns, ...forHumans]
     expect(operations).toHaveLength(AGENT_OPERATIONS.length + 1)
     for (const [id, caller] of operations) {

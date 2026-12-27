@@ -3,6 +3,7 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { deviceRows, deviceAnswer, probeDevices } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
 import * as v from 'valibot'
 import { expect, vi } from 'vitest'
@@ -16,15 +17,16 @@ import {
 import { routeExtensionApi, type ExtensionApiParts } from '../../src/main/ipc/routes/extension-api'
 import type { EnvironmentFiles } from '../../src/main/ports/environment-files'
 import { createEcsModel } from '../../src/main/studio'
-import { createAutopilotProposals, createWorkflowLibrary } from '../../src/main/workflows'
+import { createAutopilotProposals } from '../../src/main/workflows'
 import { boardRows, TICKET, TICKET_TEXT } from './data-folder-board'
 import { workflowRunRows } from './data-folder-workflow-runs'
+import { nativeRows } from './data-folder-native'
 import { workflowRows } from './data-folder-workflows'
 import { catalogue } from './data-folder-catalogue'
-import { holderOf, type HeldCaller } from '../../src/shared/agent-api/caller'
+import { holderKey, holderOf, type HeldCaller } from '../../src/shared/agent-api/caller'
 import type { SteerAction } from '../../src/shared/agent-api/steering'
 import { KERNEL_OPERATIONS } from '../../src/shared/agent-api/kernel-operations'
-import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../src/shared/brands'
 import { extensionApi } from '../../src/shared/contract/extension-api'
 import { readTicket } from '../../src/shared/workflow/markdown'
 import type { Connection } from '../../src/main/ports/connection'
@@ -36,7 +38,8 @@ import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
 import { windowlessCore } from '../fakes/core-status'
 import { memoryGrantJournalFile } from '../fakes/grant-journal'
-import { memoryFiles } from '../fakes/memory-files'
+import { answerRow, timelineRow } from './data-folder-timeline'
+import { sessionReaders } from '../fakes/session-readers'
 import { sid } from '../fakes/session-id'
 import { fakeViewWindows } from '../fakes/views'
 import { fakeWindowCapture } from '../fakes/window-capture'
@@ -47,8 +50,8 @@ import { readyRunServiceOver } from '../support/run-services'
 import { firstOf } from '../support/stream-reader'
 import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
-import { done, workflow } from '../support/autopilot-world'
 import { located } from './data-folder-events'
+import { modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
@@ -93,8 +96,10 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     changed: () => {}
   })
   const allowed = () => ({ ok: true as const, level: 'control' as const })
+  const readers = sessionReaders(environment)
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
+    devices: probeDevices,
     handlers: agentApiHandlers({
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
@@ -116,6 +121,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
         platform: pathPlatform
       },
       catalog: { available: () => KERNEL_OPERATIONS },
+      sessionReaders: { ...readers, files },
       services: servicesOf({ ...boardServicesOver(boardParts(files)), ...readyRunServiceOver(files) }),
       grants: createGrantJournal({
         file: memoryGrantJournalFile(),
@@ -137,6 +143,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     access: { check: allowed, peek: allowed, onChange: () => ({ dispose: () => {} }) }
   })
   const streams = new Set<string>(KERNEL_OPERATIONS.filter(isStream).map(({ id }) => id))
+  const onlyDevice = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'device' ? [id] : [])))
   const onlyHuman = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'human' ? [id] : [])))
   const onlyRuns = new Set<string>(KERNEL_OPERATIONS.flatMap(({ id, callers }) => (callers === 'own-runs' ? [id] : [])))
   const answer = async (operation: string, input: unknown, kind: (typeof GATE_CALLERS)[number] = 'external') => {
@@ -145,16 +152,21 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
       const owner = { kind: 'owner', environment } as const
       return { answer: await gate.forWindow.answer({ operation, caller: owner, input }), shown }
     }
+    if (onlyDevice.has(operation)) {
+      const reply = await deviceAnswer(gate, environment, operation, input, streams.has(operation))
+      return { answer: reply, shown }
+    }
     // Zum eigenen Chat fragt nur ein eigener Lauf; einen fremden Client weist schon das Tor ab.
     const asks: HeldCaller = { ...(kind === 'external' && !onlyRuns.has(operation) ? codex : ownAgent), environment }
     const run = { provider: 'claude', workdir: environment, runId: 'lauf' } as const
     const caller: HeldCaller = onlyRuns.has(operation) && asks.kind === 'minimap-agent' ? { ...asks, run } : asks
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: holderKey(holderOf(caller)) } })
     // Ein Strom sagt mit seinem Stand, was er nennt; Änderungen liest er auf demselben Weg.
     if (streams.has(operation))
       return { answer: await firstOf((signal) => gate.subscribe({ operation, caller, input, signal })), shown }
     return { answer: await gate.answer({ operation, caller, input }), shown }
   }
-  return { answer, view, gate }
+  return { answer, view, gate, readers }
 }
 
 /** Eine Operation, der die Eingabe einen Pfad nennt. */
@@ -163,32 +175,16 @@ const named = (operation: string, inputOf: (path: string) => object): ProbeEntry
   return {
     stored: { [file]: SECRET_TEXT },
     callers: GATE_CALLERS,
-    call: (world, caller) =>
-      gateOver(world).answer(operation, inputOf(world.entry(file)), caller as (typeof GATE_CALLERS)[number])
+    async call(world, caller) {
+      const told = await gateOver(world).answer(
+        operation,
+        inputOf(world.entry(file)),
+        caller as (typeof GATE_CALLERS)[number]
+      )
+      // Die Session quittiert die Zustellung nur mit der Folgenummer. Jeder Erfolg im geschützten Fall ist ein Fehler.
+      return operation === 'sessions.send' || operation === 'sessions.steer' ? [told, succeeded(told.answer)] : told
+    }
   }
-}
-
-/** Die Dateien einer Bibliothek mit einem Workflow und dem Produktmodell, wie die App sie schreibt. */
-async function projectFiles(): Promise<Record<string, string>> {
-  const files = memoryFiles({})
-  const root = absolutePath('/projekt')
-  const library = createWorkflowLibrary(files, root)
-  const trigger = { trigger: { kind: 'event', event: 'ticket.moved', where: { to: 'done' } } }
-  const draft = done(await library.create({ file: `${SECRET_NAME}.bpmn`, definition: workflow(SECRET_NAME, trigger) }))
-  done(await library.publish({ file: draft.file, revision: draft.revision, version: '1' }))
-  const model = createEcsModel(files, { activeRule: () => undefined, selectRule: () => ({ ok: true }) as never })
-  await model.setGap(root, { expected: null, gap: 20 })
-  return Object.fromEntries([...files.contents()].map(([path, data]) => [path, new TextDecoder().decode(data)]))
-}
-
-/** Der Stand des Produktmodells, wie ihn der Besitzer liest; die Änderung braucht ihn. */
-async function modelStand({ environment, files }: DataFolderWorld) {
-  const { dataFolder: _rule, ...raw } = files
-  const read = await createEcsModel(raw, {
-    activeRule: () => undefined,
-    selectRule: () => ({ ok: true }) as never
-  }).read(environment)
-  return 'reason' in read ? null : read.expected
 }
 
 /** Eine Operation, die feste Orte der Umgebung liest oder schreibt. */
@@ -328,11 +324,28 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
   'core.status': none(),
   'catalog.list': none(),
   'catalog.describe': none({ operation: 'view.show' }),
+  'sessions.send': byName('sessions.send', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.steer': byName('sessions.steer', (path) => ({ session: 's1', prompt: 'Hallo', references: [{ path }] })),
+  'sessions.interrupt': none({ session: 's1' }),
+  'sessions.timeline': timelineRow(gateOver),
+  'sessions.answer': answerRow(gateOver, succeeded),
+  ...nativeRows(gateOver),
+  'sessions.list#native': none({ kind: 'native' }),
+  'sessions.list#terminal': none({ kind: 'terminal' }),
+  'sessions.list#shell': none({ kind: 'shell' }),
+  'sessions.get': none({ session: 's1' }),
+  'sessions.read': none({ session: 's1' }),
+  'sessions.start#terminal': none({ kind: 'terminal', provider: 'claude', prompt: 'Hallo' }),
+  'sessions.start#native': none({ kind: 'native', provider: 'codex', prompt: 'Hallo' }),
+  'sessions.end': none({ session: 's1' }),
+  'sessions.rename': none({ session: 's1', name: 'Plan' }),
+  'sessions.watch': none(),
   'access.journal': none(),
   'access.grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see', duration: '15m' }),
   'access.pre-grant': none({ holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' }),
   'client-tokens.create': none({ name: 'Codex' }),
   'client-tokens.revoke': none({ clientId: 'codex-1' }),
+  ...deviceRows(none),
   'events.subscribe': followed(),
   ...PROJECT_KIT_ROWS
 }

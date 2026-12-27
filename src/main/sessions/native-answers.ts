@@ -50,7 +50,9 @@ export function nativeAnswers({
   // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
   const forSession = new Set<string>()
   const followed = new Set<string>()
-  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() ? [{ kind: 'all' }] : [])
+  /** „Alles erlauben“ ruht, bis es jemand neu wählt; gespeichert bleibt es (remote-control/138, E329). */
+  let withheld = false
+  const lastingGrants = (): readonly NativeGrant[] => (lasting.on() && !withheld ? [{ kind: 'all' }] : [])
   let grants = lastingGrants()
   /** Kann gerade niemand antworten? */
   let unattended = () => false
@@ -214,6 +216,7 @@ export function nativeAnswers({
     const saved = lasting.set(on)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved
+    withheld = false
     grants = lastingGrants()
     // Auch, was Minimap schon einmal selbst geprüft und dem Nutzer überlassen hat; `answering` verhindert Doppeltes.
     if (on) followed.clear()
@@ -237,6 +240,11 @@ export function nativeAnswers({
       allowAll,
       ask,
       grants: () => grants,
+      /** Ab jetzt fragt der Chat wieder, ohne dass seine gespeicherte Wahl verloren geht. */
+      withhold() {
+        withheld = true
+        grants = grants.filter(({ kind }) => kind !== 'all')
+      },
       /** `alone`: ob gerade niemand antworten kann; gilt ab jetzt, auch für offene Anfragen. */
       unattend(alone: () => boolean) {
         unattended = alone

@@ -1,6 +1,6 @@
 /** Der Arbeitsstand eines Chats (remote-control/237): zu welchem Pull Request er gehört, auch wenn der gemergt ist. */
 import { expect, it, vi } from 'vitest'
-import { chatWork } from '@src/main/remote-control/chat-work'
+import { chatWork } from '@src/main/device-sessions/chat-work'
 import { absolutePath } from '@src/shared/brands'
 import type { RemotePull } from '@src/shared/remote/pulls'
 

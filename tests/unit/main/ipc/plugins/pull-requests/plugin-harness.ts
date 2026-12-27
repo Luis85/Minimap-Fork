@@ -14,6 +14,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
 import { createActivations } from '@src/main/workflows/triggers/storage'
 import { absolutePath } from '@src/shared/brands'
+import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
@@ -22,12 +23,15 @@ import { fakeGit } from '@tests/fakes/git'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { pull, pullsRead } from '@tests/fakes/watched-pulls'
+import { contributedGate } from '@tests/support/contributed-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 export const root = absolutePath('/projects/demo')
+export const otherRoot = absolutePath('/projects/other')
 export const settled = () => new Promise<void>((done) => setImmediate(done))
 
-export function setUp(listed: PullRequest[] = []) {
+/** `listed`: was der Abgleich holt; `files`: die Datensätze im Ordner. */
+export function setUp(listed: PullRequest[] = [], files: Record<string, string> = {}) {
   const { appData } = memoryAppData()
   const log = { error: vi.fn(), info: vi.fn() }
   const events = recordingEvents()
@@ -42,39 +46,45 @@ export function setUp(listed: PullRequest[] = []) {
   const github = fakeGitHubClaims()
   const remote = github.remote()
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
+  /** Git und GitHub; ein Test ersetzt, was er braucht. */
+  const pullRequestGit: Partial<PullRequestGit> = {
+    watched,
+    fastlane,
+    claims: async () => ({ value: remote }),
+    sync: async () => ({ value: { items: listed, login: 'kim' } })
+  }
+  const { operations, gate, agentGate, stand, follow } = contributedGate(pullRequestOperations)
   const parts = {
+    agentGate,
     settings,
     git: fakeGit(),
-    files: memoryFiles({}),
+    files: memoryFiles(files),
     prProfile: jsonPullRequests(appData),
     workflows,
     chatWakes,
     workContexts: { projectId: async () => ({ value: 'project' }) },
     machine: { identity: () => ({ machineId: 'id-1', label: 'Büro' }) },
     ports: {
-      pullRequestGit: {
-        watched,
-        fastlane,
-        claims: async () => ({ value: remote }),
-        sync: async () => ({ value: { items: listed, login: 'kim' } })
-      }
+      pullRequestGit
     },
     autopilot: { touch },
     scopes: createConnectionScopes(vi.fn()),
     opener: { openEnvironments: () => [root, absolutePath('/projects/other')] },
     registry: {
       environmentOf: ({ id }: { id: string }) =>
-        id === other.id ? { path: absolutePath('/projects/other'), name: 'other' } : { path: root, name: 'demo' },
+        id === other.id ? { path: otherRoot, name: 'other' } : { path: root, name: 'demo' },
       environmentPages: () => [
         { page, environment: { path: root, name: 'demo' } },
-        { page: other, environment: { path: absolutePath('/projects/other'), name: 'other' } }
+        { page: other, environment: { path: otherRoot, name: 'other' } }
       ]
     }
   }
   const contributions = createPluginContributions(log)
   const feed = { on: local.on, since: async () => ({ events: [], more: false }) }
   const route = routeHarness((router) =>
-    switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events, contributions, feed })
+    switchMainPlugins([pullRequestsMain], router, parts as never, log, {
+      ...{ settings, events, contributions, feed, operations }
+    })
   )
   const activations = createActivations(workflows, root, {
     publish(name, payload) {
@@ -98,6 +108,11 @@ export function setUp(listed: PullRequest[] = []) {
       []
     )
   return {
+    gate,
+    pullRequestGit,
+    /** Stand und Strom für das Fenster eines Ordners; ohne Angabe der eigene. */
+    stand: (operation: string, environment = root) => stand(operation, environment),
+    follow: (operation: string, environment = root) => follow(operation, environment),
     github,
     fastlane,
     touch,

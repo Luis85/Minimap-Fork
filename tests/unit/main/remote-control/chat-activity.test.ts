@@ -1,6 +1,6 @@
 /** Was ein Chat getan hat, in Zahlen (remote-control/242). */
 import { expect, it } from 'vitest'
-import { activityOf } from '@src/main/remote-control/chat-activity'
+import { activityOf } from '@src/main/device-sessions/chat-activity'
 
 const tool = (actionId: string, action: string, status: string, runId = 'r') => ({
   ...{ kind: 'tool', runId },

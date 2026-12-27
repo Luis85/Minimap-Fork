@@ -5,8 +5,8 @@ import { idIn, remoteHeaders, remoteItems, remotePaths, type RemoteView } from '
 import { MAX_FIND } from '../../../shared/remote/mentions'
 import { linkRef } from '../../../shared/sessions/chat-links'
 import type { RemoteChat } from '../../ports/remote-control'
-import { asking, withoutRequest } from './device-rights'
-import { mayInterrupt, reply, soon, type RequestScope } from './scope'
+import { asking, viewFor } from '../../../shared/remote/device-rights'
+import { reply, soon, type RequestScope } from './scope'
 import { stream } from './stream'
 
 /** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
@@ -40,21 +40,11 @@ function changes(
 /** Die Session, wie dieses Gerät sie sehen darf. */
 function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const { devices, token } = scope
-  const control = devices.controls(token)
-  const shown: RemoteView = { ...view, control }
-  if (!control) {
-    delete shown.requests
-    delete shown.allowsAll
-  }
+  const shown = viewFor(view, { control: devices.controls(token), start: devices.starts(token) })
   if (scope.served) {
     // Was über die eine Antwort hinaus gilt, nimmt der Server nicht an (`servedDecision`); die Seite bietet es dann nicht an.
     delete shown.allowsAll
     if (shown.requests) shown.requests = shown.requests.map(({ forSession: _, ...request }) => request)
-  }
-  if (!mayInterrupt(scope)) delete shown.runId
-  if (!devices.starts(token)) {
-    delete shown.continueIn
-    if (shown.restarts) shown.writable = false
   }
   return shown
 }
@@ -68,13 +58,15 @@ async function readSession(id: string, scope: RequestScope) {
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
+  if (project === undefined) return reply(scope, await starts.projects())
   if (!devices.starts(token)) return finish(403)
-  if (project === undefined) return reply(scope, starts.projects())
   const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  reply(scope, offer.value && (devices.controls(token) && !scope.served ? offer.value : asking(offer.value)))
+  const { value } = offer
+  // „Alles erlauben“ bietet der Server niemandem an.
+  reply(scope, value && scope.served ? { ...value, providers: asking(value.providers) } : value)
 }
 
 /** Die Projekte zur Wahl; die geschlossenen erfährt nur, wer sie auch öffnen darf. */
@@ -96,10 +88,9 @@ async function readAhead(scope: RequestScope, work: () => Promise<unknown>) {
   return devices.starts(token) ? readSlowly(scope, work()) : finish(403)
 }
 
-/** Die Liste der Sessions; was eine gerade fragt, erfährt nur, wer antworten darf. */
+/** Die Liste der Sessions; was eine gerade fragt, nennt das Tor nur dem, der antworten darf. */
 async function listSessions(scope: RequestScope) {
-  const rows = await scope.chat.list()
-  reply(scope, scope.devices.controls(scope.token) ? rows : rows.map(withoutRequest))
+  reply(scope, await scope.chat.list())
 }
 
 /** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */

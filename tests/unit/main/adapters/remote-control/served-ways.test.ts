@@ -34,6 +34,8 @@ function recorded() {
   const wrap = <T extends object>(part: T, path = ''): T =>
     new Proxy(part, {
       get(target, key, self) {
+        // Der Zugang des Geräts ist noch kein Aufruf; was danach kommt, zählt weiter mit.
+        if (key === 'withToken') return () => self
         const value: unknown = Reflect.get(target, key, self)
         const name = path + String(key)
         if (typeof value === 'function')
@@ -92,20 +94,25 @@ describe('Wege am Server', () => {
   })
 
   it('hängt Nachricht und Ausgang an das Gerät, das sie schickte', async () => {
-    const own = fakeRemoteChat()
-    const send = vi.fn<RemoteChat['send']>(async () => ({ value: true }))
-    const act = vi.fn<RemoteChat['act']>(async () => ({ value: true }))
-    const first = await pairedDevice({ ...own, send, act }, cleanups, undefined, undefined, true)
+    const from: string[] = []
+    const withToken = (token: string): RemoteChat => {
+      const received = async () => {
+        from.push(token)
+        return { value: true as const }
+      }
+      return fakeRemoteChat({ send: received, act: received })
+    }
+    const first = await pairedDevice(fakeRemoteChat({ withToken }), cleanups, undefined, undefined, true)
     const other = await first.another()
-    const [mine, theirs] = first.devices.devices().map((paired) => paired.id)
     await first.call('/prompt', { id, prompt: 'Hallo', sequence: 1, request })
-    expect(send.mock.lastCall?.at(-1)).toBe(mine)
+    expect(from).toEqual([first.token])
     expect((await first.call('/outcome', { request })).status).toBe(204)
     expect((await other('/outcome', { request })).status).toBe(404)
     await other('/action', { id, sequence: 1, decision: 'withdraw', message: request })
-    expect(act.mock.lastCall?.at(-1)).toBe(theirs)
+    expect(from).toHaveLength(2)
+    expect(from[1]).not.toBe(first.token)
     await first.call('/action', { id, sequence: 1, decision: 'go-on' })
-    expect(act.mock.lastCall?.at(-1)).toBe(mine)
+    expect(from[2]).toBe(first.token)
   })
 
   it('startet nicht mit „alles erlauben“ und bietet es nicht an, auch nicht mit allen Rechten', async () => {
@@ -139,7 +146,13 @@ describe('Wege am Server', () => {
     const request = { kind: 'command' as const, subject: 'ls', requestId: 'r', actionId: 'a', runId: 'l' }
     const view = { status: 'needs-you', writable: true, allowsAll: false, sequence: 1 }
     const read = async () => ({ ...view, requests: [{ ...request, canApprove: true, forSession: true }] }) as never
-    const parts = await pairedDevice({ ...fakeRemoteChat(), read }, cleanups, { control: true }, undefined, served)
+    const parts = await pairedDevice(
+      { ...fakeRemoteChat(), read },
+      cleanups,
+      { control: true, start: true },
+      undefined,
+      served
+    )
     const shown = JSON.parse((await parts.call('/chat/' + id)).data)
     expect(shown.requests[0]).toMatchObject({ ...request, canApprove: true })
     expect([shown.allowsAll, shown.requests[0].forSession]).toEqual(served ? [undefined, undefined] : [false, true])

@@ -1,7 +1,10 @@
 /**
  * Die Einstellungen der App an einer Stelle (Politur 4.2, app-rahmen/50): je
  * Schlüssel ein Schema aus Valibot mit seiner Vorgabe. Sie stehen in
- * `userData/settings.json`, ein Schlüssel je Einstellung. Die Schlüssel sind
+ * `userData/settings.json`, ein Schlüssel je Einstellung; die 22 ohne Rechte
+ * führt seit app-rahmen/120 die Einstellungsschicht nach ihrer Definition
+ * (`setting-definitions/core.ts`), hier stehen sie weiter für den Vertrag der
+ * Fenster und für das Lesen alter Profile. Die Schlüssel sind
  * stabil (`docs/breaking-changes.md`): Ein neuer Name wäre eine neue Einstellung.
  *
  * Dieselben Schemas prüfen die Eingabe über den Vertrag (`contract/settings.ts`);
@@ -79,7 +82,7 @@ const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folde
  */
 const userArea = v.pipe(v.string(), v.maxLength(200), v.regex(USER_AREA)) as v.GenericSchema<UserRibbonArea>
 /** So viele Bereiche von Nutzer-Erweiterungen merken Reihenfolge und Ausblenden des Ribbons. */
-const MAX_USER_AREAS = 100
+export const MAX_USER_AREAS = 100
 const ribbonAreaList = v.pipe(
   v.array(v.union([v.picklist(LISTED_RIBBON_AREAS), userArea])),
   v.maxLength(LISTED_RIBBON_AREAS.length + MAX_USER_AREAS)

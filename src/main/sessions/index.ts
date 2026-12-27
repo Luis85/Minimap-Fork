@@ -2,11 +2,19 @@
 export { sessionActions } from './actions'
 export { archiveSession, type ArchiveDependencies } from './archive'
 export { forgetChoices, rememberChoices, startChoices, toChoices } from './new-session-choices'
-export { startNewSession, type NewSessionDependencies, type RunInTerminal, type StartInput } from './new-session'
+export {
+  startNewSession,
+  provisionChatWorktree,
+  type NewSessionDependencies,
+  type RunInTerminal,
+  type StartInput
+} from './new-session'
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
 export { sessionHandover } from './session-handover'
+export { endNative } from './end-native'
+export { ownerOptions } from './native-store'
 export { startNative } from './start-native'
 export { archiveTree, inheritedTalks, knownTalks, originsOf, type KnownTalk } from './native-branches'
 export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
@@ -27,3 +35,5 @@ export { verifyPreview } from './native-verification'
 export { lendWriter } from './background-writer'
 export { readBranchAndBase } from './branch-and-base'
 export { readTemplateExample } from './template-example'
+export { lookupSession, nativeHistory, terminalHistory } from './catalog-lookup'
+export { createSessionRegister, type SessionRegister } from './session-register'

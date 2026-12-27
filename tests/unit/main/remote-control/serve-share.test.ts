@@ -10,7 +10,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { serveRemote } from '@src/main/adapters/remote-control'
 import type { RemoteControl } from '@src/main/ports/remote-control'
 import type { ServedShare } from '@src/main/ports/served-share'
-import { remoteShares, serveShare } from '@src/main/remote-control'
+import { remoteShares } from '@src/main/remote-control'
+import { nodeCertificateFile } from '@src/main/adapters/app-data/certificate-file'
+import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
+import { fileGrantJournal } from '@src/main/adapters/grant-journal'
+import { createStateSource } from '@src/main/page/state-source'
+import { createServedPairing, serveShare, shareSources, type ServedPairing } from '@src/main/device-sessions'
 import { absolutePath } from '@src/shared/brands'
 import { remoteItems, remotePaths } from '@src/shared/remote'
 import { nativeComputer } from './native-computer'
@@ -31,15 +36,22 @@ async function folder() {
 }
 const hostIn =
   (at: string, served: boolean): RemoteControl =>
-  (chat, log, invites) =>
-    serveRemote(
-      chat,
-      () => Buffer.from(''),
-      'linux',
-      { pageRoot: at, folder: join(at, 'geraete'), addresses: ['127.0.0.1'], port: 0, served },
-      log,
-      invites
-    )
+  (chat, devices, certificate, log, invites) =>
+    serveRemote({ chat, devices, certificate, log, invites }, () => Buffer.from(''), 'linux', {
+      ...{ pageRoot: at, folder: join(at, 'geraete'), addresses: ['127.0.0.1'], port: 0, served }
+    })
+/** Die Kopplung des Servers über ihren echten Dateien; dieselbe Ablage noch einmal ist ein Neustart. */
+const pairingIn = (at: string) =>
+  createServedPairing(
+    {
+      devices: nodeDeviceFile(join(at, 'server', 'devices.json'), join(at, 'server', 'alt.json')),
+      journal: fileGrantJournal(join(at, 'server', 'grants')),
+      certificate: nodeCertificateFile(join(at, 'server', 'certificate.json'))
+    },
+    { platform: 'posix', now: Date.now, changes: createStateSource(), log: { warn: vi.fn(), error: vi.fn() } }
+  )
+/** Was der Zusammenbau der Freigabe am Server gibt. */
+const servingIn = (at: string, served: ServedPairing, host = hostIn(at, true)) => ({ host, ...served, offer() {} })
 
 /** Ein Aufruf vom Handy. */
 function call(url: string, path: string, bearer: string, body?: object) {
@@ -61,8 +73,9 @@ function call(url: string, path: string, bearer: string, body?: object) {
 }
 
 async function begin(at: string, pair = true) {
-  const parts = nativeComputer()
-  const share = await serveShare(hostIn(at, true), parts.sessions, parts.sources)({ projects: [root], pair })
+  const served = pairingIn(at)
+  const parts = nativeComputer({ served })
+  const share = await serveShare(servingIn(at, served), parts.sessions, parts.sources)({ projects: [root], pair })
   if ('reason' in share) throw Error(share.reason)
   cleanups.push(share.dispose)
   const stand = () => share.state()!
@@ -88,13 +101,15 @@ it('koppelt mit dem Code vom Terminal; das Gerät hat keine Zusatzrechte, bis da
     devices: [{ id: expect.any(String), name: '', answer: false, start: false }]
   })
   expect((await server.get('/sessions', token)).status).toBe(200)
-  expect((await server.get('/projects', token)).status).toBe(403)
+  const [project] = JSON.parse((await server.get('/projects', token)).data)
+  const offer = remoteItems.offer + project.id
+  expect((await server.get(offer, token)).status).toBe(403)
   const { id } = deviceOf(server.share)
   expect(await server.share.order({ do: 'allow', device: id, right: 'start' })).toBeUndefined()
   expect(deviceOf(server.share)).toMatchObject({ answer: false, start: true })
-  expect((await server.get('/projects', token)).status).toBe(200)
+  expect((await server.get(offer, token)).status).toBe(200)
   expect(await server.share.order({ do: 'forbid', device: id, right: 'start' })).toBeUndefined()
-  expect((await server.get('/projects', token)).status).toBe(403)
+  expect((await server.get(offer, token)).status).toBe(403)
   // Agenten bleiben zu, auch mit allen Rechten.
   await server.share.order({ do: 'allow', device: id, right: 'answer' })
   await server.share.order({ do: 'allow', device: id, right: 'start' })
@@ -151,15 +166,20 @@ it('App und Server kennen die Geräte des anderen nicht, auch nach einem Neustar
   const [ofServer, ofApp] = [await folder(), await folder()]
   const server = await begin(ofServer)
   const token = await pairWith(server)
-  const parts = nativeComputer()
-  const app = remoteShares(hostIn(ofApp, false), parts.sessions, parts.sources)
+  // Beide im selben Kern, vor demselben Tor: Es erkennt die Geräte beider, jede Freigabe nur ihre.
+  await server.stock.devices.start()
+  const app = remoteShares(shareSources(server.sessions, { ...server.sources, host: hostIn(ofApp, false) }))
   cleanups.push(app.dispose)
-  const on = await app.change({ enabled: true })
+  const on = await app.change({ enabled: true }, server.stock.admin)
   if (!('url' in on)) throw Error()
   const appToken = (await call(on.url, '/pair', on.code)).data
   expect((await call(on.url, '/sessions', appToken)).status).toBe(200)
   expect((await call(on.url, '/sessions', token)).status).toBe(401)
   expect((await server.get('/sessions', appToken)).status).toBe(401)
+  // „Alle entfernen“ in der App nimmt dem Server keines.
+  await server.stock.admin.revokeAll()
+  expect((await call(on.url, '/sessions', appToken)).status).toBe(401)
+  expect((await server.get('/sessions', token)).status).toBe(200)
   server.share.dispose()
   expect(server.share.state()).toBeUndefined()
   const again = await begin(ofServer, false)
@@ -189,9 +209,15 @@ it('endet die Freigabe, ist niemand mehr verbunden; ist die Adresse belegt, begi
   const { url } = server.stand()
   server.share.dispose()
   await expect(call(url, '/sessions', token)).rejects.toThrow()
-  const parts = nativeComputer()
+  const [at, parts] = [await folder(), nativeComputer()]
   const busy: RemoteControl = async () => ({ reason: 'network' })
-  expect(await serveShare(busy, parts.sessions, parts.sources)({ projects: [root], pair: false })).toEqual({
+  expect(
+    await serveShare(
+      servingIn(at, pairingIn(at), busy),
+      parts.sessions,
+      parts.sources
+    )({ projects: [root], pair: false })
+  ).toEqual({
     reason: 'remote-failed'
   })
 })
@@ -213,11 +239,16 @@ async function asking(parts: ReturnType<typeof nativeComputer>) {
 
 it('endet die Freigabe am Server, ist eine offene Rückfrage abgelehnt; in der App bleibt sie offen', async () => {
   const at = await folder()
-  const parts = nativeComputer({ mode: 'question' })
+  const served = pairingIn(at)
+  const parts = nativeComputer({ mode: 'question', served })
   // Wie am Server: Das Projekt ist offen, hat aber kein Fenster.
   parts.windows.splice(0)
   parts.sources.ownerOf = () => parts.a
-  const share = await serveShare(hostIn(at, true), parts.sessions, parts.sources)({ projects: [root], pair: false })
+  const share = await serveShare(
+    servingIn(at, served),
+    parts.sessions,
+    parts.sources
+  )({ projects: [root], pair: false })
   if ('reason' in share) throw Error(share.reason)
   const open = await asking(parts)
   expect(open()).toBe(1)
@@ -225,7 +256,7 @@ it('endet die Freigabe am Server, ist eine offene Rückfrage abgelehnt; in der A
   await vi.waitFor(() => expect(open()).not.toBe(1))
 
   // Beim nächsten Verbinden nennt der Chat den Grund.
-  const next = await serveShare(hostIn(at, true), parts.sessions, parts.sources)({ projects: [root], pair: true })
+  const next = await serveShare(servingIn(at, served), parts.sessions, parts.sources)({ projects: [root], pair: true })
   if ('reason' in next) throw Error(next.reason)
   cleanups.push(next.dispose)
   const { url, code } = next.state()!
@@ -235,11 +266,11 @@ it('endet die Freigabe am Server, ist eine offene Rückfrage abgelehnt; in der A
   expect(view).toMatchObject({ unanswered: true })
 
   const app = nativeComputer({ mode: 'question' })
-  const shares = remoteShares(hostIn(await folder(), false), app.sessions, app.sources)
+  const shares = remoteShares(shareSources(app.sessions, { ...app.sources, host: hostIn(await folder(), false) }))
   cleanups.push(shares.dispose)
-  await shares.change({ enabled: true })
+  await shares.change({ enabled: true }, app.stock.admin)
   const stays = await asking(app)
-  await shares.change({ enabled: false })
+  await shares.change({ enabled: false }, app.stock.admin)
   await new Promise((done) => setTimeout(done, 20))
   expect(stays()).toBe(1)
 })

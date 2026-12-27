@@ -56,8 +56,9 @@ it('jede Operation wirkt ohne Fenster und nur im eigenen Ordner; keine startet e
   // Nur im Profil: Kein Pfad des Projekts ist anders.
   expect(contentsOf(folder)).toEqual(linked)
   expect(contentsOf(foreign)).toEqual(before)
-  const stored = readFileSync(join(run.folder, 'epic-sessions.json'), 'utf8')
-  expect(JSON.parse(stored)).toEqual({ version: 1, [folder]: { welt: ['s1'] } })
+  // Im Register der Sessions, wohin die früheren Verzeichnisse umgezogen sind (sessions/70).
+  const register = JSON.parse(readFileSync(join(run.folder, 'session-register.json'), 'utf8')) as { links: object }
+  expect(register.links).toMatchObject({ 'epic-sessions.json': { [folder]: { welt: ['s1'] } } })
   expect(started.order).not.toContain('fenster.start')
   expect(terminals.spawn).not.toHaveBeenCalled()
 }, 20_000)

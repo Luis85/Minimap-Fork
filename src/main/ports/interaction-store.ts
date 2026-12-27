@@ -25,6 +25,7 @@
  *
  * Kein Aufruf wirft: Ergebnisse tragen den Wert oder einen geschlossenen Grund.
  */
+import type { SessionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
@@ -71,7 +72,7 @@ export const RETENTION_MS = 30 * 24 * 60 * 60_000
  * Gibt es die Session noch, aus der eine Interaktion kommt (remote-control/255)? Auch eine archivierte zählt. Wer es
  * nicht weiß, sagt ja: Sonst ginge verloren, was noch jemand sucht.
  */
-export type SessionLives = (sessionId: Interaction['owner']['sessionId']) => boolean
+export type SessionLives = (sessionId: SessionId) => boolean
 
 /**
  * Darf der Speicher den Eintrag fallen lassen? Endgültig (abgelehnt,
@@ -148,6 +149,8 @@ export interface InteractionStore {
   versions(environment: string, id: InteractionId): StoredVersion[] | Refused<ReadReason | 'missing'>
   /** Die Aufträge im Zustand `stored`, in der Folge ihrer Speicherung. */
   pending(environment: string): PendingDelivery[] | Refused<ReadReason>
+  /** Wann `commit` dieses Ereignis speicherte, in ms; `undefined`, wenn der Speicher seinen Auftrag nicht kennt. */
+  answeredAt(environment: string, id: InteractionId, eventId: string): number | undefined
   /** Speichert einen Stand ohne Zustellauftrag. Ereignisse dürfen nur angehängt werden. */
   save(environment: string, write: CheckpointWrite): { savedAt: number } | Refused<InteractionStoreReason>
   /**

@@ -194,7 +194,8 @@ describe('wenn der Chat sie nicht annimmt', () => {
     run.windows.unshift(...shut)
     await vi.advanceTimersByTimeAsync(3_600_000)
     expect(run.prompts()).toHaveLength(1)
-    expect(vi.getTimerCount()).toBe(0)
+    // Es bleibt nur der, der die Kopplung ablaufen lässt.
+    expect(vi.getTimerCount()).toBe(1)
   })
 })
 

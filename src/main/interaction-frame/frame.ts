@@ -41,11 +41,14 @@ import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { finalReason, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
+import { createSerially } from '../../shared/util/serially'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
 import type { InteractionPackages, PackageReason } from '../ports/interaction-packages'
 import type { WindowConnection } from '../ports/connection'
+import type { AwaitedAnswers } from './awaited-answers'
+import { createReleaseAgain } from './release-again'
 import { createViewWrites } from './view-writes'
 import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
@@ -78,6 +81,8 @@ interface FrameParts {
   publication?: { progressOf(id: InteractionId): NextVersion | undefined }
   /** Die Live-Freigaben einzelner Felder (Ticket 18), nur im Speicher; ohne gibt der Rahmen keine frei. */
   live?: LiveGrants
+  /** Auf welche neuen Antworten Workflow-Läufe warten (workflow-board/94); ohne bietet der Rahmen keine zweite Freigabe. */
+  awaited?: Pick<AwaitedAnswers, 'of' | 'onChange'>
   /** Angeheftet bleibt eine Frage auch geschlossen in der Liste (Ticket 23, Q59). */
   pinned?(id: string): boolean
 }
@@ -124,6 +129,9 @@ export function createInteractionFrame(parts: FrameParts) {
   const ended = new Map<InteractionId, GuestEnd>()
 
   const now = parts.now ?? Date.now
+
+  /** „Noch einmal freigeben“ an einer beantworteten Frage (workflow-board/94). */
+  const again = createReleaseAgain({ ...parts, now, changed })
 
   /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet (Q33). */
   const drafts = createLocalDrafts((id) => controller.viewOf(id), now)
@@ -184,6 +192,7 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(guest && { guestReady: guest.ready }),
       ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded }),
       ...(nextVersion && { nextVersion }),
+      ...again.partOf(interaction),
       ...feedback.partOf(interaction)
     })
   }
@@ -210,25 +219,15 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /** Das laufende Öffnen je Frage: Ein zweites wartet darauf, sonst überschriebe es einen offenen Gast. */
-  const opening = new Map<InteractionId, Promise<void>>()
+  const opening = createSerially()
 
   /**
    * Öffnet den Gast der aktiven Fassung für dieses Fenster, oder gibt den
    * vorhandenen zurück. Ein Gast eines anderen Fensters oder einer älteren
    * Fassung endet vorher. Je Frage öffnet einer nach dem anderen.
    */
-  function open(owner: BrowserOwner, id: InteractionId): Promise<Opened | FrameRefusal> {
-    const run = (opening.get(id) ?? Promise.resolve()).then(() => openNow(owner, id))
-    const settled = run.then(
-      () => undefined,
-      () => undefined
-    )
-    opening.set(id, settled)
-    void settled.then(() => {
-      if (opening.get(id) === settled) opening.delete(id)
-    })
-    return run
-  }
+  const open = (owner: BrowserOwner, id: InteractionId): Promise<Opened | FrameRefusal> =>
+    opening(id, () => openNow(owner, id))
 
   async function openNow(owner: BrowserOwner, id: InteractionId): Promise<Opened | FrameRefusal> {
     const interaction = interactionOf(id)
@@ -538,6 +537,7 @@ export function createInteractionFrame(parts: FrameParts) {
     open,
     propose,
     send,
+    ...again.routes({ claimBlock, shownTo, submitted }),
     select,
     /** Aktion im Quiz (28) und Teilen eines Versuchs (29): nur aus dem Fenster und für die Fassung, die es zeigt. */
     ...quizRoutes(controller, quizRuns, now)({ claimBlock, shownTo, changed, itemAfter }),
@@ -560,6 +560,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      again.dispose()
       feedback.dispose()
       quizRuns.dispose()
       activity.dispose()

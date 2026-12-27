@@ -45,13 +45,17 @@ describe('Ereignisse der Kern-Erweiterungen: Regeln für jeden Eintrag von coreP
         'app',
         'core',
         'environment',
+        'epic',
         'ext',
         'extension',
+        'feature',
         'files',
         'mcp-endpoint',
         'session',
+        'setting',
         'terminal',
         'ticket',
+        'work-context',
         'workflow'
       ].sort()
     )

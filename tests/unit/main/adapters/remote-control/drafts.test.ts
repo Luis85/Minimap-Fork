@@ -91,7 +91,7 @@ it('öffnet ohne gültige Karte nichts und fragt dafür auch nicht nach', async 
 it('endet mit der Kopplung des Geräts', async () => {
   const { device, address, load } = await computer()
   const path = await address()
-  await device.devices.manage(device.devices.devices()[0]!.id)
+  await device.devices.revoke(device.id)
   expect((await load(path)).status).toBe(404)
 })
 

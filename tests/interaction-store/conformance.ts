@@ -324,6 +324,19 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
       })
     })
 
+    it('nennt, wann eine Antwort gespeichert wurde, auch nach Zustellung und Neustart (workflow-board/94)', () => {
+      const harness = make()
+      commitAnswer(harness.store)
+      const eventId = 'e1'
+      const at = harness.store.answeredAt(ENV, iid('i1'), eventId)
+      expect(at).toEqual(expect.any(Number))
+      harness.advance(5_000)
+      harness.store.acknowledge(ENV, iid('i1'), 1)
+      expect(harness.restart().answeredAt(ENV, iid('i1'), eventId)).toBe(at)
+      expect(harness.store.answeredAt(ENV, iid('i1'), 'e9')).toBeUndefined()
+      expect(harness.store.answeredAt('/projekte/beta', iid('i1'), eventId)).toBeUndefined()
+    })
+
     describe('Versionshistorie (Ticket 17)', () => {
       it('merkt je Fassung einen Schnappschuss, auch über einen Neustart', () => {
         const harness = make()

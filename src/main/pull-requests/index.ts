@@ -16,17 +16,17 @@ import {
   checksBeforeResend,
   type PrAction,
   type PrCreate,
-  type PrInspection,
   type PrReason,
   type PrResult,
   type PrSnapshot,
   type PullRequest
 } from '../../shared/pull-requests'
 import type { CheckoutLease } from '../ports/native-folders'
-import type { BranchTip, HandoverOrder, PrWrite } from '../ports/pull-request-git'
+import type { HandoverOrder, PrWrite } from '../ports/pull-request-git'
 import { withBranches } from './branches'
 import { createCreation } from './create'
 import { fastlaneAt, setFastlane } from './fastlane'
+import { createFetches } from './fetches'
 import { persist, scan } from './files'
 import { handOver } from './hand-over'
 import { createLive } from './live'
@@ -34,6 +34,7 @@ import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
 import { lockedBy, placeOf, placesOf } from './place'
 import { createProjectLock } from './project-lock'
+import { createReading, foundIn, type Seen } from './reading'
 import { recordMemory } from './record-memory'
 import { refusalOf, setBy } from './record-writes'
 import { editable, hasBlockers, reviewed, setSelection } from './rules'
@@ -56,6 +57,8 @@ export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
 export type { PrParts } from './workspace'
 export { createReads } from './reads'
+export { createFetches } from './fetches'
+export type { ReadingReason } from './reading'
 export { sourcePlatform } from './source-platform'
 export { linkedPulls, linkSession, unlinkSessions } from './place'
 export { listedTickets } from './records'
@@ -79,22 +82,23 @@ export function createPullRequests(parts: PrParts) {
   const { files, git, workContexts, prProfile } = parts
   const lock = createProjectLock()
   const remote = parts.ports.pullRequestGit
+  const { fetches = createFetches() } = parts
   const live = createLive(remote)
   const memory = recordMemory(files)
-  /** Was gerade gelesen wird: Wer zugleich fragt, wartet auf dasselbe. Nach einer Änderung liest der Nächste neu. */
-  const reading = new Map<string, ReturnType<typeof read>>()
+  /** Was gerade je Aufrufer gelesen wird: Wer mit derselben Sicht fragt, wartet darauf. Nach einer Änderung liest der Nächste neu. */
+  const underway = new Map<string, ReturnType<typeof read>>()
 
   /** Der gemerkte Stand eines Projekts; eine laufende Änderung behält ihren, sonst ginge sie verloren. */
   const stateOf = (project: string) => ({
     read: () => loadState(prProfile, project),
     save: (state: ProjectState) => lock.held(project) || saveState(prProfile, project, state)
   })
-  async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
+  async function read(root: AbsolutePath, project: string, seen?: Seen): Promise<PrResult<Workspace>> {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
     const [catalog, branches, platform] = await Promise.all([
-      scan(files, root, git, memory),
+      scan(files, root, git, { memory, view: seen?.view }),
       remote.branches?.(root),
       remote.platform?.(root)
     ])
@@ -112,42 +116,43 @@ export function createPullRequests(parts: PrParts) {
     // Was gesperrt ist und seinen Grund nicht selbst nennt, etwa ein Datensatz in zwei Branches.
     const contrary = [...catalog.conflicts].filter((id) => !catalog.records.get(id)?.item.damage)
     const locked = await lockedBranches(files, catalog)
-    const view = {
+    const shown = {
       ...snapshot(state, items, catalog.invalid + contrary.length, revision),
       ...(platform && { platform }),
       ...(locked.length > 0 && { lockedBranches: locked })
     }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
-    return { value: { root, project, state, catalog, view, unassigned } }
+    return { value: { root, project, state, catalog, view: shown, unassigned } }
   }
 
-  function readOnce(root: AbsolutePath, project: string): ReturnType<typeof read> {
-    const key = JSON.stringify([root, project])
-    const running = reading.get(key)
+  function readOnce(root: AbsolutePath, project: string, seen?: Seen): ReturnType<typeof read> {
+    const key = JSON.stringify([root, project, seen?.viewer])
+    const running = underway.get(key)
     if (running) return running
-    const work = read(root, project).finally(() => {
-      if (reading.get(key) === work) reading.delete(key)
+    const work = read(root, project, seen).finally(() => {
+      if (underway.get(key) === work) underway.delete(key)
     })
-    reading.set(key, work)
+    underway.set(key, work)
     return work
   }
 
   async function using<T>(
     root: AbsolutePath,
     write: boolean,
-    work: (w: Workspace) => Promise<PrResult<T>>
+    work: (w: Workspace) => Promise<PrResult<T>>,
+    seen?: Seen
   ): Promise<PrResult<T>> {
     return guarded<T>(async () => {
       const bound = await workContexts.projectId(root)
       if (!('value' in bound)) return { reason: 'unavailable' }
       const project = bound.value
       const run = async (from: typeof read): Promise<PrResult<T>> => {
-        const w = await from(root, project)
+        const w = await from(root, project, seen)
         return 'reason' in w ? w : work(w.value)
       }
       if (!write) return run(readOnce)
-      const written = lock.now(project, () => run(read))
-      return written ? written.finally(() => reading.clear()) : { reason: 'busy' }
+      const held = lock.now(project, () => run(read))
+      return held ? held.finally(() => underway.clear()) : { reason: 'busy' }
     })
   }
 
@@ -322,17 +327,20 @@ export function createPullRequests(parts: PrParts) {
     }
   })
 
-  function found(w: Workspace, id: string): PrResult<PullRequest> {
-    const pr = w.view.items.find((item) => item.id === id)
-    if (!pr) return { reason: 'missing' }
-    const reason = lockedBy(w.catalog, pr)
-    return reason ? { reason } : { value: pr }
+  /** Was vor diesem Schreiben zu lesen begann, gilt für niemanden mehr, der danach fragt. */
+  function written(root: AbsolutePath, project: string, repository: string | undefined): void {
+    synchronize.written(project)
+    fetches.written(root, repository)
   }
 
-  async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
-    const compared = await remote.local?.(root, pr)
-    if (!compared) return { reason: 'no-diff' }
-    return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
+  /**
+   * Das Repository, bei dem die Aktion schreibt: zuerst das bestätigte aus ihr selbst. Der Pull Request nennt vor dem
+   * Koppeln und Veröffentlichen keines, und gepusht wird im Fenster nur ein solcher.
+   */
+  function repositoryOf(w: Workspace, action: PrAction): string | undefined {
+    const { repository } = action.kind === 'remote' ? action.request : 'repository' in action ? action : {}
+    if (repository !== undefined || !('id' in action)) return repository
+    return w.view.items.find((item) => item.id === action.id)?.platform?.repository
   }
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
@@ -359,44 +367,35 @@ export function createPullRequests(parts: PrParts) {
       return checksBeforeResend(action) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
-      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind)) synchronize.written(w.project)
+      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind))
+        written(w.root, w.project, repositoryOf(w, action))
     }
   }
 
   const { create, damageOn } = createCreation(parts)
+  const reading = createReading(parts, (root, work, seen) => using(root, false, work, seen), fetches)
+  const whole = reading.whole
 
   return {
-    list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
-    /** Die Liste und dazu die Branches ohne Pull Request. */
-    backlog: (root: AbsolutePath) =>
-      using<PrSnapshot & { unassigned: BranchTip[] }>(root, false, async ({ view, unassigned }) => ({
-        value: { ...view, unassigned }
-      })),
+    /** Was ein Aufrufer der Agenten-API liest, das Fenster eingeschlossen (git/14). */
+    readingFor: reading.of,
+    list: (root: AbsolutePath) => whole.list(root),
     /** `local`: nur der Vergleich aus lokalen Commits, ohne auf die Plattform zu warten. */
     inspect: (root: AbsolutePath, id: string, signal?: AbortSignal, local = false) =>
-      using<PrInspection>(root, false, async (w) => {
-        const hit = found(w, id)
-        if ('reason' in hit) return hit
-        const pr = hit.value
-        const result = local ? await comparedLocally(root, pr) : await remote.inspect(root, pr, signal)
-        if (signal?.aborted) return { reason: 'cancelled' }
-        if ('reason' in result) return result
-        const workflows = await prChecks(parts, root, pr, result.value.head)
-        return { value: { ...result.value, workflows } }
-      }),
+      whole.inspect(root, id, local, signal),
     /** Holt den Stand vom Git-Server und von GitHub, ohne das Projekt zu sperren oder etwas zu speichern (`live.ts`). */
     async refresh(root: AbsolutePath, asked?: boolean): Promise<PrResult<object>> {
       const now = await using(root, false, async ({ project, state }) => ({ value: { project, known: state.remote } }))
       if ('reason' in now) return now
       await live.refresh(root, now.value.project, now.value.known, asked)
-      reading.clear()
+      underway.clear()
       return { value: {} }
     },
     /** Übergibt ihn dem Autopiloten oder nimmt das zurück; die nächste Liste zeigt es sofort. `may`: gegen den frischen Stand. */
     handOver: (root: AbsolutePath, project: string, pr: PullRequest, order: Omit<HandoverOrder, 'number'>) =>
       handOver({ remote, live }, root, project, pr, order).finally(() => {
-        reading.clear()
-        synchronize.written(project)
+        underway.clear()
+        written(root, project, pr.platform?.repository)
       }),
     /** Warum der jüngste Abgleich mit GitHub im Hintergrund scheiterte. */
     syncProblem: live.problem,
@@ -411,14 +410,18 @@ export function createPullRequests(parts: PrParts) {
       guarded<PrSnapshot>(async () => {
         const bound = await workContexts.projectId(root)
         return 'value' in bound
-          ? synchronize.run(root, bound.value, signal).finally(() => reading.clear())
+          ? synchronize.run(root, bound.value, signal).finally(() => underway.clear())
           : { reason: 'unavailable' }
       }),
     /** Ändert nichts am Stand von Minimap und hält darum keine Sperre. */
     fetchCommits: (root: AbsolutePath, id: string) =>
       using<true>(root, false, async (w) => {
-        const hit = found(w, id)
-        return 'reason' in hit ? hit : ((await remote.fetchCommits?.(root, hit.value)) ?? { reason: 'unsupported' })
+        const hit = foundIn(w, id)
+        if ('reason' in hit) return hit
+        const got = await remote.fetchCommits?.(root, hit.value)
+        // Ein Abruf, der ohne diese Commits begann, zeigt keinen Diff.
+        fetches.written(root, hit.value.platform?.repository)
+        return got ?? { reason: 'unsupported' }
       }),
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     places: (root: AbsolutePath) => using(root, false, async (w) => ({ value: placesOf(w.view.items, w.catalog) })),
@@ -434,7 +437,7 @@ export function createPullRequests(parts: PrParts) {
         const store = 'value' in bound ? stateOf(bound.value) : undefined
         const refused = await fastlaneAt({ files, remote }, root, target, store)
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
-        if (!refused && 'value' in bound) synchronize.written(bound.value)
+        if (!refused && 'value' in bound) written(root, bound.value, target.repository)
         return refused ? { reason: refused } : { value: null }
       }),
     /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */

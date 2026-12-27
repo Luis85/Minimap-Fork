@@ -21,7 +21,6 @@ import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteHandover } from '../../../shared/remote/pulls'
-import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 import { servedDecision, servedStart } from './served-ways'
@@ -96,10 +95,6 @@ function received({ finish }: RequestScope, receipt: RemoteReceipt) {
   finish(409, JSON.stringify(receipt), 'application/json')
 }
 
-/** Das Gerät eines Auftrags, wo nur das eigene zählt: am Server. In der App dürfen alle Geräte dasselbe. */
-const senderOf = ({ served, devices, token }: RequestScope): string | undefined =>
-  served ? (devices.idOf(token) ?? '') : undefined
-
 /** Was eine eigene Nachricht betrifft, darf jedes gekoppelte Gerät, das sie auch schicken darf. */
 function mayAct(decision: RemoteAction['decision'], scope: RequestScope): boolean {
   if (decision === 'withdraw' || decision === 'go-on') return true
@@ -114,7 +109,7 @@ async function act(input: unknown, scope: RequestScope) {
   if (scope.served && !servedDecision(decision)) return finish(404, NOT_SERVED, 'application/json')
   const authorized = () => allowed() && mayAct(decision, scope)
   if (!authorized()) return finish(403)
-  received(scope, await chat.act(action.output, authorized, senderOf(scope)))
+  received(scope, await chat.act(action.output, authorized))
 }
 
 /** Eigene Gruppen; wie bei einem Favoriten ändert sich an den Sessions nichts. */
@@ -154,10 +149,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
     return begin(remoteStart, input, scope, async (order, authorized) => {
       if (!attachesFew(order)) return { reason: 'changed' }
       const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
-      const started = await chat.starts.start(order, () => authorized() && approves())
-      return 'row' in started && !scope.devices.controls(scope.token)
-        ? { ...started, row: withoutRequest(started.row) }
-        : started
+      return chat.starts.start(order, () => authorized() && approves())
     })
   if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
@@ -178,10 +170,9 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success || !attachesFew(parsed.output)) return finish(400)
   const { id, prompt, sequence, images, files, mentions, request = randomUUID() } = parsed.output
-  const mayStart = () => scope.devices.starts(scope.token)
   const attached = images || files || mentions ? { images, files, mentions } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request, senderOf(scope))
+    const receipt = await chat.send(id, prompt, sequence, allowed, attached, request)
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

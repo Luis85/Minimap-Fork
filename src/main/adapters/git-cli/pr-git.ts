@@ -1,10 +1,10 @@
 import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 import type { HostPlatform } from '../../ports/host-platform'
-import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-git'
+import type { PullRequestGit, PrStand, PrWrite, PrReply } from '../../ports/pull-request-git'
 import { git, pushCommit, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
 import type { PrAccount, PullRequestPlatform } from '../../ports/pull-request-platform'
-import { changesBetween, compare, compareKnown, localMerge, paired, readable, remote } from './pr-local'
+import { changesBetween, compare, compareKnown, localMerge, paired, readable, remote, tipsOf } from './pr-local'
 import { fetchCommits } from './pr-commits'
 import { interact } from './pr-interact'
 import { branchReader, fetchOrigin, localTexts } from './pr-branches'
@@ -53,13 +53,26 @@ export function createPullRequestGit(
   const policy = git(platform, true)
   const platforms = (env: string) => (other ? [gh, other(env)] : [gh])
   const originOf = (env: string) => remote(run, env, platforms(env))
-  async function inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>> {
-    const local = readable(pr) ? await compare(run, env, pr, platforms(env)) : undefined
+  const comparedAt = async (env: string, pr: PullRequest) =>
+    readable(pr) ? compare(run, env, pr, platforms(env)) : undefined
+  async function stand(env: string, pr: PullRequest): Promise<PrReply<PrStand>> {
+    const [compared, origin, tips] = await Promise.all([comparedAt(env, pr), originOf(env), tipsOf(run, env, pr)])
+    const { head, base, dirty } = compared && 'value' in compared ? compared.value : {}
+    const refused = compared && 'reason' in compared ? compared.reason : null
+    return { value: { key: JSON.stringify([head, base, dirty, refused, origin?.url, tips]), compared } }
+  }
+  async function inspect(
+    env: string,
+    pr: PullRequest,
+    signal?: AbortSignal,
+    known?: PrStand
+  ): Promise<PrReply<PrInspection>> {
+    const local = known ? known.compared : await comparedAt(env, pr)
     const origin = await originOf(env)
     if (!pr.platform) return localAccount(origin?.platform, local, signal)
     if (origin?.platform.kind !== pr.platform.kind) return local ?? { reason: 'unsupported' }
-    const known = local && 'value' in local ? local.value : undefined
-    const online = await origin.platform.inspect(origin.repository, pr, known, signal)
+    const own = local && 'value' in local ? local.value : undefined
+    const online = await origin.platform.inspect(origin.repository, pr, own, signal)
     if ('reason' in online || !online.value.diffMissing) return online
     const { diffMissing: _missing, ...rest } = online.value
     const changes = await changesBetween(run, env, rest.head, rest.base)
@@ -104,14 +117,15 @@ export function createPullRequestGit(
   return {
     branches: branchReader(run),
     fetch: (env) => fetchOrigin(run, env),
-    workflows: (env, input) =>
+    workflows: (env, input, signal) =>
       guard(async () => {
         const origin = await remote(run, env, [gh])
         if (!gh.workflows || origin?.repository !== input.repository) return { reason: 'forbidden' }
-        return gh.workflows(origin.repository, input)
+        return gh.workflows(origin.repository, input, signal)
       }),
     interact: (env, pr, request) => guard(() => interact(run, platforms(env), env, pr, request)),
-    inspect: (env, pr, signal) => guard(() => inspect(env, pr, signal)),
+    stand: (env, pr) => guard(() => stand(env, pr)),
+    inspect: (env, pr, signal, known) => guard(() => inspect(env, pr, signal, known)),
     sync: (env, signal, linked = []) =>
       guard(async () => {
         const origin = await originOf(env)

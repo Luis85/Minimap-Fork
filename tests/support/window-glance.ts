@@ -2,7 +2,12 @@
  * Der Blick eines Fensters auf sich selbst (`windowGlance`, agenten-zugriff/43) durch das echte Tor, mit echtem Register
  * der Zugriffe und echten Handlern; Ansicht, Aufnahme und Fenster gibt der Test.
  */
-import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
+import {
+  type AgentApiHandlerParts,
+  agentApiHandlers,
+  createAccessRegister,
+  createAgentApiGate
+} from '@src/main/agent-api'
 import { windowGlance, type AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { noServices } from '@tests/fakes/agent-board'
@@ -15,7 +20,7 @@ import { noShow } from '@tests/fakes/views'
 import { noChats } from '@tests/fakes/own-chat'
 
 export function glanceOver(
-  parts: Pick<Parameters<typeof agentApiHandlers>[0], 'views' | 'capture'> & Pick<AgentOperationParts, 'registry'>
+  parts: Pick<AgentApiHandlerParts, 'views' | 'capture'> & Pick<AgentOperationParts, 'registry'>
 ) {
   const { views, capture, registry } = parts
   const access = createAccessRegister({

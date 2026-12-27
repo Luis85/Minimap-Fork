@@ -206,7 +206,11 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     rules,
     exporter,
     agentPages: agentPagesOf(composed.controller, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
-    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
+    workflowDecisions: createWorkflowDecisions({
+      interactionsOf: (id) => composed.controller.interactionsOf(id),
+      answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      awaited: composed.awaited
+    })
   }
 }
 

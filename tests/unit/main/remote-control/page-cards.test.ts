@@ -1,6 +1,6 @@
 /** Wo die Karten der Berichte im Verlauf stehen (remote-control/143). */
 import { describe, expect, it } from 'vitest'
-import { withPages } from '@src/main/remote-control/page-cards'
+import { withPages } from '@src/main/device-sessions/page-cards'
 import { chatHistory } from '@src/shared/remote/chat-history'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 

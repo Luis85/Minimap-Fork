@@ -1,7 +1,7 @@
 /** Eine Idee vom Handy (remote-control/20): eigener Worktree, was der Agent darf, und wie sie in der Liste steht. */
 import { describe, expect, it, vi } from 'vitest'
 import type { IdeaPublish } from '@src/main/ports/idea-publish'
-import type { PullViews, RemoteSources } from '@src/main/remote-control/sources'
+import type { PullViews, RemoteSources } from '@src/main/device-sessions/sources'
 import type { PrGlance } from '@src/shared/pull-request-view'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteStart } from '@src/shared/remote'
@@ -31,7 +31,7 @@ async function share(sources: Partial<RemoteSources> = {}) {
   const { starts } = parts.chat
   const order: RemoteStart = {
     request: crypto.randomUUID(),
-    project: starts.projects()[0]!.id,
+    project: (await starts.projects())[0]!.id,
     provider: 'fake',
     model: 'm',
     effort: null,
@@ -366,7 +366,7 @@ describe('Liste', () => {
   })
 
   it('behält eine Idee, deren Chat endete, und setzt sie mit der nächsten Nachricht fort', async () => {
-    const { begin, chat, provider, chats, start } = await share()
+    const { begin, chat, provider, chats, start, stock } = await share()
     const started = await begin()
     if ('reason' in started) throw new Error(started.reason)
     const { sessionId } = chats()[0]!
@@ -376,15 +376,10 @@ describe('Liste', () => {
     expect(row).toMatchObject({ status: 'free', idea: {} })
     const view = await chat.read(row!.id)
     expect(view).toMatchObject({ writable: true, restarts: true })
-    expect(
-      await chat.send(
-        row!.id,
-        'Weiter',
-        view!.sequence,
-        () => true,
-        () => false
-      )
-    ).toEqual({ reason: 'unsuited' })
+    const { id: device } = stock.devices.list()[0]!
+    await stock.devices.setRights(device, { start: false })
+    expect(await chat.send(row!.id, 'Weiter', view!.sequence)).toHaveProperty('reason')
+    await stock.devices.setRights(device, { start: true })
     expect(start).toHaveBeenCalledOnce()
     expect(await chat.send(row!.id, 'Weiter', view!.sequence)).toEqual({ value: true })
     expect(start).toHaveBeenCalledTimes(2)

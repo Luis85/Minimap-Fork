@@ -48,7 +48,12 @@ export const pullRequestView = defineCapability({
        * Rechner hat, ohne auf die Plattform zu warten; was dort fehlt, ist dann kein Problem.
        */
       read: method({
-        input: v.object({ root, id: v.string(), local: v.exactOptional(v.literal(true)) }),
+        input: v.object({
+          root,
+          id: v.string(),
+          local: v.exactOptional(v.literal(true)),
+          signal: v.instance(AbortSignal)
+        }),
         output: v.object({ glance: prGlance, view: prView }),
         reasons: ['busy', 'missing'],
         sync: false

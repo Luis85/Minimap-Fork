@@ -1,84 +1,12 @@
-// Die Fähigkeiten `pull-request-view` und `pull-request-sessions` der Erweiterung Pull Requests (remote-control/12, 13):
-// Liste ohne Netz, Einzelheiten erst auf Nachfrage, Ort und Verknüpfung, nichts davon nach dem Abschalten.
+// Die Fähigkeit `pull-request-view` der Erweiterung Pull Requests (remote-control/12): Liste ohne Netz, Einzelheiten erst
+// auf Nachfrage, nichts davon nach dem Abschalten.
+import { setImmediate } from 'node:timers/promises'
+import { deferred } from '@tests/support/deferred'
 import { expect, it, vi } from 'vitest'
-import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
-import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
-import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
-import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
-import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { newRecord, writeRecord } from '@src/main/pull-requests/records'
-import { pullRequestSessions } from '@src/main/ipc/plugins/pull-requests/sessions'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
-import type { PullRequest } from '@src/shared/pull-requests'
-import { absolutePath, entryPath } from '@src/shared/brands'
-import { memoryAppData } from '@tests/fakes/app-data'
-import { fakeGit } from '@tests/fakes/git'
-import { memoryFiles } from '@tests/fakes/memory-files'
-import { routeHarness } from '@tests/support/route-harness'
-import { startSwitched } from '@tests/support/switched-plugins'
-
-const root = absolutePath('/shop')
-const ticket = '.scratch/export/issues/04-csv.md'
-
-function setup(platform: PullRequest['platform'] = null) {
-  const record = newRecord('pr-csv', {
-    title: 'CSV-Export',
-    description: 'Exportiert Listen.',
-    branch: 'csv',
-    base: 'main',
-    tickets: [ticket],
-    contextId: 'a'
-  })
-  const pr = { ...record, platform }
-  const without = { ...record, id: 'pr-ohne', branch: 'ohne' }
-  const done = { ...record, id: 'pr-alt', branch: 'alt', merged: true }
-  const git = fakeGit()
-  git.workflow.listWorktrees = async () => ({
-    value: 'worktree /shop\nHEAD ' + 'a'.repeat(40) + '\nbranch refs/heads/csv\n\n'
-  })
-  git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'k', busy: false }] })
-  const remote = {
-    inspect: vi.fn<PullRequestGit['inspect']>(async () => ({ reason: 'offline' })),
-    sync: vi.fn<PullRequestGit['sync']>(),
-    run: vi.fn<PullRequestGit['run']>(),
-    interact: vi.fn<NonNullable<PullRequestGit['interact']>>()
-  }
-  const { appData } = memoryAppData()
-  const core = {
-    git,
-    files: memoryFiles({
-      '.minimap/pull-requests/pr-csv.md': writeRecord(pr),
-      '.minimap/pull-requests/pr-ohne.md': writeRecord(without),
-      '.minimap/pull-requests/pr-alt.md': writeRecord(done),
-      [ticket]: '# 04: CSV schreiben\n\n**Status:** resolved\n'
-    }),
-    prProfile: jsonPullRequests(appData),
-    workflows: jsonWorkflows(appData),
-    chatWakes: jsonChatWakes(appData),
-    workContexts: { projectId: async () => ({ value: 'projekt' }) },
-    board: {},
-    boardConfig: { read: (_root: string, defaults: unknown) => ({ value: defaults }) },
-    ports: { pullRequestGit: remote },
-    autopilot: { touch: vi.fn() },
-    settings: { get: () => 5, onSet: () => () => {} },
-    registry: { environmentOf: () => null },
-    opener: { openEnvironments: () => [] }
-  }
-  const capabilities = createCapabilities(() => ['pull-requests'])
-  let running = new Map() as ReturnType<typeof startSwitched>
-  routeHarness((router) => {
-    running = startSwitched([pullRequestsMain], router, core as never, { error: vi.fn() }, { capabilities })
-  })
-  return {
-    remote,
-    core,
-    git,
-    view: () => capabilities.get('pull-request-view'),
-    sessions: () => capabilities.get('pull-request-sessions'),
-    handover: () => capabilities.get('pull-request-handover'),
-    off: () => running.get('pull-requests')!.dispose()
-  }
-}
+import { entryPath } from '@src/shared/brands'
+import { root, setup, ticket } from './pull-request-capabilities.testutil'
 
 it('liest die offenen Pull Requests vom Rechner, ohne GitHub zu fragen', async () => {
   const { view, remote } = setup()
@@ -98,7 +26,7 @@ it('liest die offenen Pull Requests vom Rechner, ohne GitHub zu fragen', async (
 
 it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', async () => {
   const { view, remote } = setup()
-  const read = await view()!.read({ root, id: 'pr-csv' })
+  const read = await view()!.read({ signal: new AbortController().signal, root, id: 'pr-csv' })
   expect(read).toMatchObject({
     value: {
       glance: { id: 'pr-csv' },
@@ -110,7 +38,51 @@ it('zeigt ohne GitHub Beschreibung und Tickets mit Spalte und nennt den Grund', 
     }
   })
   expect(remote.inspect).toHaveBeenCalledOnce()
-  expect(await view()!.read({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
+  expect(await view()!.read({ signal: new AbortController().signal, root, id: 'fremd' })).toEqual({ reason: 'missing' })
+})
+
+it('teilt den laufenden Netzabruf für gleichzeitige Geräteansichten desselben Pull Requests', async () => {
+  const { view, remote } = setup()
+  const started = deferred<void>()
+  const release = deferred<void>()
+  remote.inspect.mockImplementation(async () => {
+    started.resolve()
+    await release.promise
+    return { reason: 'offline' }
+  })
+  const requests = Array.from({ length: 12 }, () =>
+    view()!.read({ signal: new AbortController().signal, root, id: 'pr-csv' })
+  )
+  await started.promise
+  // Die übrigen Leser dürfen bis zum Netzabruf aufschließen.
+  await setImmediate()
+  release.resolve()
+  for (const result of await Promise.all(requests))
+    expect(result).toMatchObject({ value: { glance: { id: 'pr-csv' }, view: { problem: 'offline' } } })
+  expect(remote.inspect).toHaveBeenCalledOnce()
+})
+
+it('bricht den Plattformabruf mit der Geräteansicht ab', async () => {
+  const { view, remote } = setup()
+  const device = new AbortController()
+  const started = deferred<void>()
+  const release = deferred<void>()
+  remote.inspect.mockImplementation(async () => {
+    started.resolve()
+    await release.promise
+    return { reason: 'offline' }
+  })
+  const answer = view()!.read({ root, id: 'pr-csv', signal: device.signal })
+  try {
+    await started.promise
+    const platform = remote.inspect.mock.calls[0]![2]!
+    expect(platform.aborted).toBe(false)
+    device.abort()
+    expect(await answer).toEqual({ reason: 'unavailable' })
+    expect(platform.aborted).toBe(true)
+  } finally {
+    release.resolve()
+  }
 })
 
 it('öffnet einen Pull Request aus Git, auch wenn GitHub nie antwortet, und behält das ohne Netz', async () => {
@@ -130,15 +102,17 @@ it('öffnet einen Pull Request aus Git, auch wenn GitHub nie antwortet, und beh�
     tickets: { items: [{ name: 'export/04 CSV schreiben', state: 'Geschlossen' }], total: 1 },
     files: { total: 1, added: 1, removed: 1 }
   }
-  const atOnce = await view()!.read({ root, id: 'pr-csv', local: true })
+  const atOnce = await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
   expect(atOnce).toMatchObject({ value: { view: fromGit } })
   expect(atOnce).not.toHaveProperty('value.view.problem')
   expect(remote.inspect).not.toHaveBeenCalled()
   // Liegen seine Commits nicht hier, fehlt das nicht: Die Plattform ist noch nicht gefragt.
   local.mockResolvedValueOnce({ reason: 'no-diff' })
-  expect(await view()!.read({ root, id: 'pr-csv', local: true })).not.toHaveProperty('value.view.problem')
+  expect(
+    await view()!.read({ root, id: 'pr-csv', local: true, signal: new AbortController().signal })
+  ).not.toHaveProperty('value.view.problem')
   remote.inspect.mockResolvedValue({ reason: 'signed-out' })
-  expect(await view()!.read({ root, id: 'pr-csv' })).toMatchObject({
+  expect(await view()!.read({ root, id: 'pr-csv', signal: new AbortController().signal })).toMatchObject({
     value: { view: { ...fromGit, problem: 'signed-out' } }
   })
 })
@@ -365,14 +339,15 @@ it('nennt die Frage aus dem ersten ungebauten Ticket am Stand von GitHub, sonst 
   expect(await handover()!.asked({ root, id: 'fremd' })).toEqual({ reason: 'missing' })
 })
 
-it('liest für Liste, Orte und Einzelheiten zur selben Zeit nur einmal, danach wieder neu', async () => {
+it('liest für mehrere Listen zur selben Zeit nur einmal je Sicht, danach wieder neu', async () => {
   const { view, sessions, core } = setup()
   const list = vi.spyOn(core.files, 'list')
   await Promise.all([view()!.list({ root }), view()!.list({ root }), sessions()!.places({ root })])
   const records = () => list.mock.calls.filter(([, folder]) => folder === '.minimap/pull-requests').length
-  expect(records()).toBe(1)
-  await view()!.list({ root })
+  // Die Listen des Geräts teilen sich eine Lesung; die Orte liest der Kern ohne dessen Sicht.
   expect(records()).toBe(2)
+  await view()!.list({ root })
+  expect(records()).toBe(3)
 })
 
 it('bietet nach dem Abschalten nichts mehr an', () => {
@@ -380,91 +355,4 @@ it('bietet nach dem Abschalten nichts mehr an', () => {
   expect([view(), sessions(), handover()]).not.toContain(undefined)
   off()
   expect([view(), sessions(), handover()]).toEqual([undefined, undefined, undefined])
-})
-
-it('nennt den Worktree, in dem der Branch jetzt liegt, und die verknüpften Sessions, ohne GitHub zu fragen', async () => {
-  const { sessions, remote, git } = setup()
-  const offer = sessions()!
-  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({
-    value: { worktree: '/shop', branch: 'csv', sessions: [] }
-  })
-  expect(await offer.place({ root, id: 'pr-ohne' })).toEqual({
-    value: { worktree: null, branch: 'ohne', sessions: [] }
-  })
-  for (const id of ['pr-alt', 'fremd']) expect(await offer.place({ root, id })).toEqual({ reason: 'missing' })
-  // Derselbe Ordner, inzwischen auf einem anderen Branch.
-  git.workflow.listWorktrees = async () => ({
-    value: 'worktree /shop\nHEAD ' + 'a'.repeat(40) + '\nbranch refs/heads/anderer\n\n'
-  })
-  expect(await offer.place({ root, id: 'pr-csv' })).toEqual({ value: { worktree: null, branch: 'csv', sessions: [] } })
-  for (const call of Object.values(remote)) expect(call).not.toHaveBeenCalled()
-})
-
-it('findet den Worktree auch für einen Pull Request, den der Rechner nur von GitHub kennt, nie für einen Fork', async () => {
-  const { view, sessions, remote } = setup()
-  const known = (number: number, fork?: true) => ({
-    ...newRecord(`github-${number}`, {
-      title: 'Idee',
-      description: '',
-      branch: 'csv',
-      base: 'main',
-      tickets: [],
-      contextId: ''
-    }),
-    local: false,
-    platform: {
-      kind: 'github' as const,
-      number,
-      url: '',
-      draft: true,
-      head: 'c'.repeat(40),
-      labels: [],
-      author: 'kim',
-      repository: 'org/shop',
-      ...(fork && { fork })
-    }
-  })
-  Object.assign(remote, {
-    refresh: async () => ({ value: { items: [known(7), known(8, true)], login: 'kim' } }),
-    texts: async () => []
-  })
-  await view()!.refresh({ root })
-  const at = (id: string) => sessions()!.place({ root, id })
-  expect(await at('github-7')).toEqual({ value: { worktree: '/shop', branch: 'csv', sessions: [] } })
-  expect(await at('github-8')).toEqual({ value: { worktree: null, branch: 'csv', fork: true, sessions: [] } })
-})
-
-it('verknüpft eine Session einmal, auch bei zwei Aufrufen, und keine mit einem fehlenden Pull Request', async () => {
-  const offer = setup().sessions()!
-  const link = (id: string, session: string) => offer.link({ root, id, session })
-  expect([await link('pr-csv', 's1'), await link('pr-csv', 's1'), await link('pr-csv', 's2')]).toEqual([
-    { value: true },
-    { value: true },
-    { value: true }
-  ])
-  expect(await offer.place({ root, id: 'pr-csv' })).toMatchObject({ value: { sessions: ['s1', 's2'] } })
-  expect(await link('fremd', 's1')).toEqual({ reason: 'missing' })
-})
-
-it('nennt alle mit Stand und verknüpften Sessions und löst nur die genannten (remote-control/238)', async () => {
-  const offer = setup().sessions()!
-  for (const session of ['s1', 's2']) await offer.link({ root, id: 'pr-csv', session })
-  const unlink = (id: string) => offer.unlink({ root, id, sessions: ['s1', 'nie-verknuepft'] })
-  expect(await unlink('pr-csv')).toEqual({ value: true })
-  expect(await unlink('pr-csv')).toEqual({ value: true })
-  expect(await unlink('fremd')).toEqual({ reason: 'missing' })
-  const known = await offer.known({ root })
-  expect('value' in known && known.value.find(({ id }) => id === 'pr-csv')).toMatchObject({
-    state: 'open',
-    sessions: ['s2']
-  })
-})
-
-it('wartet mit der Verknüpfung, solange eine andere Aktion läuft, aber nicht endlos', async () => {
-  const list = vi.fn(async () => ({ reason: 'busy' as const }))
-  const wait = vi.fn(async () => undefined)
-  const offer = pullRequestSessions({ list, change: vi.fn(), place: vi.fn(), places: vi.fn() }, wait)
-  expect(await offer.link({ root, id: 'pr-csv', session: 's1' })).toEqual({ reason: 'busy' })
-  expect(list).toHaveBeenCalledTimes(4)
-  expect(wait.mock.calls).toEqual([[200], [600], [1500]])
 })

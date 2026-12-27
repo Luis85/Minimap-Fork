@@ -6,6 +6,7 @@ import { fastlaneFeature } from '../fastlane-feature'
 import type { RunParts } from './run-parts'
 
 export type RunMonitor = ReturnType<typeof createRunMonitor>
+type MonitorParts = Parameters<typeof createRunMonitor>[0]
 
 /** Was der Monitor von den Umgebungen des Zusammenbaus wissen muss. */
 export interface RunSurroundings {
@@ -15,6 +16,8 @@ export interface RunSurroundings {
   windowOf(environment: AbsolutePath): WindowConnection | undefined
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
   latest(): EventId | undefined
+  /** Umgebungen, für die wartende Läufe gemeldet sind, über das Ende ihrer Monitore hinweg (workflow-board/94). */
+  awaiting: NonNullable<MonitorParts['awaiting']>
   /** Ein Teil der Ansicht der Umgebung ist anders. */
   changed(environment: AbsolutePath, part: 'runs' | 'triggers'): void
 }
@@ -47,7 +50,7 @@ export function laneSeat(
 export function runMonitor(
   parts: RunParts,
   lane: Seat,
-  { isOpen, windowOf, latest, changed }: RunSurroundings,
+  { isOpen, windowOf, latest, awaiting, changed }: RunSurroundings,
   environment: AbsolutePath
 ): RunMonitor {
   const { workflowActors: actors, files, feed, board } = parts
@@ -68,6 +71,7 @@ export function runMonitor(
       closed: (event) => parts.closedEvent(event)
     },
     decisions: () => parts.contributions?.workflowDecisions(),
+    awaiting,
     sessionActivity: actors?.sessionActivity,
     haltSessions: actors?.haltSessions,
     unattended: (definitions) => actors?.unattended?.(environment, definitions) === true,

@@ -10,7 +10,7 @@ import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
 import type { ServeShare } from '../../ports/served-share'
 import type { NativeSessions, Sessions } from '../../sessions'
-import type { AgentBranches, AgentWakes, AskForPages, LinkOwnChat } from '../../remote-control'
+import type { AgentBranches, AgentWakes, AskForPages, LinkOwnChat } from '../../device-sessions'
 import type { AppWindows } from '../../windows'
 import type { EnvironmentRuns } from '../../workflow'
 import type { composeAgentApiWiring } from '../agent-api-wiring'
@@ -25,6 +25,7 @@ import type { wireSessions } from '../session-wiring'
 import type { studioRuntimes } from '../studio-parts'
 
 export interface LateParts {
+  sessionCommands: import('../../agent-api').SessionCommands
   /** Endpunkt und Einstellungen melden an die Fenster; die Fenster brauchen Sprache, Einstellungen und Tray. */
   windows: AppWindows
   /** Der Endpunkt meldet ein neues Token; das Journal des Sinks endet beim Abbau vor dem Endpunkt. */

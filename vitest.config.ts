@@ -52,6 +52,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
   'scripts/pr-image',
+  'scripts/typecheck-parts',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',
@@ -95,6 +96,7 @@ const ioSuites = [
   'sandbox/delete.platform',
   'sandbox/remainders',
   'sandbox/sandboxes',
+  'settings/layer.two-processes',
   'setup/setup',
   'studio/handoff-results',
   'work-contexts/work-contexts',

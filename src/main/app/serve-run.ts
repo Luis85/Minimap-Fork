@@ -26,6 +26,7 @@ export interface RunningCore {
   /** Mit `--remote`: die laufende Freigabe, für das Terminal (remote-control/146). */
   share?: ServedShare | undefined
   /** Nur am Mac. Ohne ausdrückliche Zustimmung bleibt der Kern offen. */
+  logoutReason?(): CoreHeldReason | undefined
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
   requests: Pick<AccessRequests, 'watch' | 'answer'>

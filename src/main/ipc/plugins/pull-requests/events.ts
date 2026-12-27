@@ -8,10 +8,8 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../../shared/brands'
-import { pullRequests } from '../../../../shared/contract/pull-requests'
-import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import type { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import type { Settings } from '../../../settings'
-import type { WindowRegistry } from '../../../ports/window-registry'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { ChatWakes } from '../../../ports/chat-wakes'
@@ -19,7 +17,6 @@ import type { WorkflowProfile } from '../../../ports/workflow-profile'
 import { carriesPull } from '../../../../shared/workflows/trigger-events'
 import { branchOf } from '../../../../shared/workflows/required-filter'
 import { branchName, commitCount } from '../../../../shared/git/checkout-ids'
-import { publish as publishTo } from '../../../page/publish'
 import {
   createPullRequestWatch,
   type createPullRequestClaims,
@@ -34,7 +31,6 @@ interface EventParts {
   prProfile: Pick<PullRequestProfile, 'watch'>
   workflows: WorkflowProfile
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
-  registry: Pick<WindowRegistry, 'environmentPages'>
   /** Jede offene Umgebung, auch ohne Fenster (remote-control/145). */
   opener: { openEnvironments(): readonly AbsolutePath[] }
   settings: Pick<Settings, 'get'>
@@ -62,13 +58,13 @@ const DEMAND = [
 ] as const
 
 interface Claims extends Pick<ReturnType<typeof createPullRequestClaims>, 'refresh' | 'tidy'> {
-  /** Die Pull Requests sind neu gelesen: Auch der Stand der Ansprüche ist vielleicht ein anderer. */
+  /** Der Stand des Lesens ist ein anderer, und mit ihm vielleicht der Stand der Ansprüche. */
   told(): void
 }
 
 export function createPullRequestEvents(
   core: EventParts,
-  scope: PluginScope<typeof pullRequestsPlugin>,
+  scope: PluginScope<typeof pullRequestsWithContract>,
   claims: Claims,
   features: Pick<ReturnType<typeof createRecordFeatures>, 'refresh'>
 ) {
@@ -135,11 +131,7 @@ export function createPullRequestEvents(
       heardByChats(core.chatWakes, root).some(({ event }) => carriesPull(event)) ||
       awaitsPulls(core.workflows, root),
     publish,
-    changed: (root, state) => {
-      claims.told()
-      for (const { page, environment } of core.registry.environmentPages())
-        if (environment.path === root) publishTo(page, pullRequests.watchChanged, state)
-    }
+    changed: () => claims.told()
   })
   for (const name of DEMAND)
     scope.events.on(name, ({ payload }) => {

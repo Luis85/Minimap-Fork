@@ -24,7 +24,7 @@ async function setup(mode: 'complete' | 'wait' = 'complete') {
   const start = vi.spyOn(provider, 'start')
   const parts = await shared({ provider, sources: { mentions: places } })
   const { chat } = parts
-  const project = chat.starts.projects()[0]!.id
+  const project = (await chat.starts.projects())[0]!.id
   const order: Omit<RemoteStart, 'request'> = {
     ...{ project, provider: 'fake', model: 'm', effort: null, profile: 'read-only', folder: 'main', prompt: 'Los' }
   }
@@ -36,7 +36,7 @@ async function setup(mode: 'complete' | 'wait' = 'complete') {
     return started.row.id
   }
   const send = async (id: string, mentions: RemoteMentionRef[]) =>
-    chat.send(id, 'Was ist das?', (await chat.read(id))!.sequence, undefined, undefined, { mentions })
+    chat.send(id, 'Was ist das?', (await chat.read(id))!.sequence, undefined, { mentions })
   const given = () => start.mock.calls.at(-1)![0].references
   return { ...parts, board, files, recent, places, provider, start, project, begin, begun, send, given }
 }
@@ -83,14 +83,13 @@ describe('Suchen', () => {
     const { chat, project, begun, windows } = await setup()
     const id = await begun()
     const cleanups: (() => unknown)[] = []
-    const { call, devices } = await pairedDevice(chat, cleanups)
-    const device = devices.devices()[0]!.id
+    const { call, devices, id: device } = await pairedDevice(chat, cleanups)
     const statusOf = async (path: string) => (await call(path)).status
     const [inChat, inProject] = [findPath({ session: id }, 'a b/ü'), findPath({ project }, '')]
     expect([await statusOf(inChat), await statusOf(inProject)]).toEqual([403, 403])
-    await devices.manage(device, { control: true })
+    await devices.setRights(device, { control: true })
     expect([await statusOf(inChat), await statusOf(inProject)]).toEqual([200, 403])
-    await devices.manage(device, { control: false, start: true })
+    await devices.setRights(device, { control: false, start: true })
     expect([await statusOf(inChat), await statusOf(inProject)]).toEqual([403, 200])
     expect(await statusOf(findPath({ project: crypto.randomUUID() }, ''))).toBe(404)
     expect(await statusOf('/find/project/../x/')).toBe(400)
@@ -146,7 +145,7 @@ describe('Senden', () => {
   it('nimmt keine Session eines anderen Projekts', async () => {
     const parts = await setup()
     const id = await parts.begun()
-    const other = parts.chat.starts.projects().find(({ id: one }) => one !== parts.project)
+    const other = (await parts.chat.starts.projects()).find(({ id: one }) => one !== parts.project)
     expect(other).toBeDefined()
     expect((await parts.chat.find({ project: other!.id }, 'los'))!.sessions).toEqual([])
     const started = await parts.chat.starts.start(

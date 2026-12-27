@@ -27,8 +27,8 @@ export type ClaimReply<T> = { value: T } | { reason: ClaimReason }
 export interface ClaimRemote {
   repository: string
   list(): Promise<ClaimReply<RemoteClaim[]>>
-  /** `undefined`: Niemand beansprucht ihn. */
-  read(number: number): Promise<ClaimReply<RemoteClaim | undefined>>
+  /** `undefined`: Niemand beansprucht ihn. `signal` beendet auch das Programm der Plattform. */
+  read(number: number, signal?: AbortSignal): Promise<ClaimReply<RemoteClaim | undefined>>
   /**
    * Setzt eine neue Markierung, nie über eine vorhandene (`exists`). Bei `offline` und `unavailable` kann sie trotzdem
    * stehen: Das sagt erst `read`.

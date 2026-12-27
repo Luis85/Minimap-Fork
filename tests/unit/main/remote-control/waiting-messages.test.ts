@@ -1,5 +1,6 @@
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64): genau einmal und der Reihe nach. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { root } from './computer'
 import { running, texts } from './waiting-chat'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
@@ -56,11 +57,11 @@ it('lässt sich zurücknehmen, auch die erste von zweien', async () => {
 })
 
 it('verfällt mit dem Zugang des Geräts, die eines anderen geht trotzdem ab', async () => {
-  const { send, report, prompts, settle } = await running()
-  let paired = true
-  await send('Entzogen', () => paired)
+  const { send, report, prompts, settle, another, stock } = await running()
+  const theirs = await another()
+  await send('Entzogen', undefined, undefined, theirs)
   await send('Bleibt')
-  paired = false
+  await stock.devices.revoke(stock.devices.list().at(-1)!.id)
   report({ kind: 'completed' })
   await settle()
   expect(prompts().slice(1)).toEqual(['Bleibt'])
@@ -256,7 +257,7 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
     const listed = vi.fn()
     const watching = chat.watch('', listed)
     await send('Null')
-    expect(listed).toHaveBeenCalled()
+    await vi.waitFor(() => expect(listed).toHaveBeenCalled())
     expect(await row()).toMatchObject({ status: 'running', waits: 1 })
     await act('withdraw', (await read()).waiting!.messages[0]!.id)
     await held(['Eins'])
@@ -267,7 +268,7 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
     expect(view).not.toHaveProperty('runId')
     listed.mockClear()
     await act('withdraw', view.waiting!.messages[0]!.id)
-    expect(listed).toHaveBeenCalled()
+    await vi.waitFor(() => expect(listed).toHaveBeenCalled())
     expect(await read()).toMatchObject({ status: 'free' })
     expect(await row()).toMatchObject({ status: 'free' })
     watching.dispose()
@@ -275,8 +276,17 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
 })
 
 it('gehört am Server dem Gerät, das sie schickte: Ein anderes nimmt sie nicht zurück und setzt sie nicht fort', async () => {
-  const { send, read, fail, act, prompts, settle } = await running()
-  const [mine, theirs] = ['handy', 'tablet']
+  const {
+    send,
+    read,
+    fail,
+    act,
+    prompts,
+    settle,
+    chat: mine,
+    another
+  } = await running({ served: () => [{ path: root, name: 'root' }] })
+  const theirs = await another()
   const request = crypto.randomUUID()
   await send('Vorab', undefined, undefined, mine)
   expect(await send('Eins', undefined, request, mine)).toEqual({ value: true })

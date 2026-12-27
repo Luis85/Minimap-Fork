@@ -1,15 +1,16 @@
 /** Ein Chat, dessen Agent Ereignisse abonniert (remote-control/138), mit gestellter Uhr, Strom und Journal. */
 import { vi } from 'vitest'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
-import type { AgentWakes, RemoteSources } from '@src/main/remote-control'
-import type { WakeFeed } from '@src/main/remote-control/sources'
-import { QUIET_MS } from '@src/main/remote-control/wakes'
+import type { AgentWakes, RemoteSources } from '@src/main/device-sessions'
+import type { WakeFeed } from '@src/main/device-sessions/sources'
+import { QUIET_MS } from '@src/main/device-sessions/wakes'
 import { eventIdOf } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { openRequests } from '@src/shared/sessions/native-session'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { deviceToken } from '../adapters/remote-control/paired-device'
 import { root, shared, startable } from './computer'
 
 export const plan = 'plan/reihenfolge.md'
@@ -71,7 +72,8 @@ export async function wokenChat(own: Partial<RemoteSources> = {}) {
     provider,
     sources: { watcher, wakes, files: files as never, events: events.feed, agentWakes, ...own }
   })
-  const { sessions, shares, clock, host } = parts
+  const { sessions, shares, clock, host, stock } = parts
+  const token = await deviceToken(stock)
   now = clock.now
   // Der Aufruf gibt nur auf, wenn ein Test es sagt.
   vi.spyOn(clock, 'wait').mockImplementation(() => new Promise(() => {}))
@@ -85,7 +87,8 @@ export async function wokenChat(own: Partial<RemoteSources> = {}) {
     if ('reason' in found) throw Error(found.reason)
     return found.value
   }
-  const chat = () => host.mock.lastCall![0]
+  /** Das Handy an der Freigabe, die gerade läuft. */
+  const chat = () => host.mock.lastCall![0].withToken(token)
   if (!agent) throw Error('kein Wecken')
   const mine = { environment: root, session: sessionId }
   const id = (await chat().list())[0]!.id

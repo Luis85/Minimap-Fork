@@ -22,7 +22,7 @@ async function share() {
   const parts = await shared({ provider, folders })
   parts.sources.start.worktrees.create = async () => ({ path: '/root/tree', branch: 'idee' })
   const { starts } = parts.chat
-  const project = starts.projects()[0]!.id
+  const project = (await starts.projects())[0]!.id
   const order: RemoteStart = {
     request: crypto.randomUUID(),
     project,
@@ -203,7 +203,7 @@ it('benennt nur diesen einen Chat des Gesprächs um, auch während er arbeitet, 
 it('nimmt keine Zweige aus einem anderen Projekt, ohne Stelle oder mit einem falschen Ort', async () => {
   const { attempt, chat, talk } = await share()
   const idea = await talk('Export bauen', 'Gut.')
-  const other = chat.starts.projects().find(({ name }) => name && name !== idea.project)
+  const other = (await chat.starts.projects()).find(({ name }) => name && name !== idea.project)
   const branches = [{ session: idea.id }]
   const refused = { reason: 'changed' }
   if (other) expect(await attempt({ project: other.id, folder: 'main', branches })).toEqual(refused)

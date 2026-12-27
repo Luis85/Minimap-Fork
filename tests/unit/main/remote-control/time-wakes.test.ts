@@ -1,7 +1,7 @@
 /** Einen Chat nach Zeit wecken (remote-control/139): täglich durch den Menschen, einmal durch seinen Agenten. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { APART_MS, MOST_A_DAY } from '@src/main/remote-control/wake-limits'
-import { nextDaily } from '@src/main/remote-control/wake-time'
+import { APART_MS, MOST_A_DAY } from '@src/main/device-sessions/wake-limits'
+import { nextDaily } from '@src/main/device-sessions/wake-time'
 import { sid } from '@tests/fakes/session-id'
 import { root } from './computer'
 import { checks, pull, wokenChat } from './woken-chat'

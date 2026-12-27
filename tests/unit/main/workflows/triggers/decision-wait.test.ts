@@ -139,6 +139,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.answer('yes')
     const port = decisions.port
     decisions.port = {
+      ...port,
       async verdict(...args) {
         const result = await port.verdict(...args)
         leave()
@@ -253,7 +254,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(last()?.kind).not.toBe('answer')
   })
 
-  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als fehlgeschlagen ab', async () => {
+  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als abgelehnt ab', async () => {
     const { fresh, decisions, ran, start, gatePending, last } = setup()
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
@@ -261,7 +262,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.decline()
     const restarted = fresh()
     await restarted.tick()
-    await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('rejected'))
     expect(ran).toEqual(['other', 'other2'])
   })
 

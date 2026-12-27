@@ -26,7 +26,7 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
   parts.claude.capabilities = async () => ({ value: capabilities })
   const { chat } = parts
   const starts = chat.starts
-  const project = starts.projects().find(({ name }) => name === 'A')!.id
+  const project = (await starts.projects()).find(({ name }) => name === 'A')!.id
   const order = (part: Partial<RemoteStart> = {}): RemoteStart => ({
     request: crypto.randomUUID(),
     project,
@@ -49,8 +49,8 @@ async function share(allows?: Allows, provider = fakeNativeProvider('wait'), fol
 describe('Angebot', () => {
   it('nennt offene Projekte ohne Pfade, je Projekt Anbieter, Modelle, Aufwand und Berechtigungen', async () => {
     const { starts, project } = await share()
-    expect(starts.projects().map(({ name }) => name)).toEqual(['A', 'A'])
-    expect(JSON.stringify(starts.projects())).not.toContain('/root')
+    expect((await starts.projects()).map(({ name }) => name)).toEqual(['A', 'A'])
+    expect(JSON.stringify(await starts.projects())).not.toContain('/root')
     const profiles = ['read-only', 'ask-first', 'allow-all']
     const ready = { state: 'ready', models: capabilities.models, profiles }
     expect(await starts.offer(project)).toEqual({

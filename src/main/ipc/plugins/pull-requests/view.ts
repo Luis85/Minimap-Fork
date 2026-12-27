@@ -3,6 +3,7 @@
  * (remote-control/23). Die Liste kommt aus dem Stand auf dem Rechner; ins Netz gehen nur `read`, `refresh`, `hand` und
  * `asked`.
  */
+import { agentView } from '../../../ports/data-folder'
 import type { ImplOf } from '../../../../shared/capabilities'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { githubOf } from '../../../../shared/pr-platform'
@@ -28,46 +29,62 @@ import type { PackageSources } from '../../routes/package-sources'
 
 type Service = Pick<
   ReturnType<typeof createPullRequests>,
-  'list' | 'backlog' | 'inspect' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'handOver'
+  'readingFor' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'handOver'
 >
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
 
-const refusal = (reason: PrReason) => ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
+type Shut = { reason: 'outside-scope' }
+
+const refusal = (reason: PrReason | 'outside-scope') =>
+  ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
+/** Gelesen wird für ein Gerät: Was dafür zu ist, fehlt überall. */
+const viewer = { kind: 'device' } as const
 
 export function pullRequestViews(
   parts: Parts,
   service: Service
 ): { view: ImplOf<'pull-request-view', 'main'>; handover: ImplOf<'pull-request-handover', 'main'> } {
+  const files = agentView(parts.files, viewer)
+  const reading = (root: AbsolutePath) => service.readingFor(root, viewer)
   /** Vom Commit auf GitHub oder in seinem Branch, sonst aus der Arbeitskopie: Gebaut wird vielleicht auf einem anderen Rechner. */
   async function ticketsOf(root: AbsolutePath, project: string, pr: PullRequest) {
     const published = await service.ticketsAt(root, project, pr)
-    return published?.length ? published : prTickets(parts, root, pr, pr.tickets.slice(0, MAX_TICKETS))
+    if (!published?.length) return prTickets({ ...parts, files }, root, pr, pr.tickets.slice(0, MAX_TICKETS))
+    const seen = await parts.git.view(root, viewer)
+    if (!seen) return []
+    const shut = await Promise.all(published.map(({ path }) => seen.shutEntry(path)))
+    return published.filter((_, index) => !shut[index])
   }
   /** Der Pull Request `id` im Stand auf dem Rechner. */
   async function pick(
     root: AbsolutePath,
     id: string
   ): Promise<{ project: string; pr: PullRequest } | { reason: 'busy' | 'unavailable' | 'missing' }> {
-    const [project, listed] = await Promise.all([parts.workContexts.projectId(root), service.list(root)])
+    const [project, listed] = await Promise.all([parts.workContexts.projectId(root), reading(root).list()])
     if (!('value' in project)) return refusal('unavailable')
     if ('reason' in listed) return refusal(listed.reason)
     const pr = listed.value.items.find((item) => item.id === id)
     return pr ? { project: project.value, pr } : { reason: 'missing' }
   }
-  const inspectLocally = (root: AbsolutePath, id: string) => service.inspect(root, id, undefined, true)
+  const inspectLocally = (root: AbsolutePath, id: string, signal: AbortSignal) =>
+    reading(root).inspect(id, true, signal)
   /** Nennt die Plattform nichts, bleibt, was der Rechner von den Commits hat, mit dem Grund. */
-  async function inspect(root: AbsolutePath, { id, platform }: PullRequest): Promise<PrResult<PrInspection>> {
-    const read = await service.inspect(root, id)
-    if (!('reason' in read) || !platform) return read
-    const known = await inspectLocally(root, id)
+  async function inspect(
+    root: AbsolutePath,
+    { id, platform }: PullRequest,
+    signal: AbortSignal
+  ): Promise<PrResult<PrInspection> | Shut> {
+    const read = await reading(root).inspect(id, false, signal)
+    if (!('reason' in read) || read.reason === 'outside-scope' || !platform || signal.aborted) return read
+    const known = await inspectLocally(root, id, signal)
     return 'reason' in known ? read : onlyLocal(read.reason, known.value)
   }
   const view: ImplOf<'pull-request-view', 'main'> = {
     async list({ root }) {
       const [project, listed, config] = await Promise.all([
         parts.workContexts.projectId(root),
-        service.backlog(root),
+        reading(root).backlog(),
         workflowConfigOf(parts, root)
       ])
       if (!('value' in project)) return refusal('unavailable')
@@ -95,15 +112,19 @@ export function pullRequestViews(
       const done = await service.refresh(root, now)
       return 'reason' in done ? refusal(done.reason) : { value: {} }
     },
-    async read({ root, id, local }) {
+    async read({ root, id, local, signal }) {
+      if (signal.aborted) return refusal('unavailable')
       const found = await pick(root, id)
+      if (signal.aborted) return refusal('unavailable')
       if ('reason' in found) return found
       const { project, pr } = found
       const [tickets, config, inspection] = await Promise.all([
         ticketsOf(root, project, pr),
         workflowConfigOf(parts, root),
-        local ? inspectLocally(root, id) : inspect(root, pr)
+        local ? inspectLocally(root, id, signal) : inspect(root, pr, signal)
       ])
+      if (signal.aborted || ('reason' in inspection && inspection.reason === 'outside-scope'))
+        return refusal('unavailable')
       const { problem, ...view } = viewOf(pr, tickets, config, inspection)
       // Ohne die Plattform gefragt zu haben, ist noch offen, ob wirklich etwas fehlt.
       const known = problem && !(local && pr.platform) ? { ...view, problem } : view

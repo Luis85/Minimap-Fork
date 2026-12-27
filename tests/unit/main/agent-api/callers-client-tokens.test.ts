@@ -1,6 +1,6 @@
 /** Benannte Client-Tokens (agenten-zugriff/15): anlegen, auflisten, widerrufen; gespeichert nur als Hash. */
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createClientTokens } from '@src/main/agent-api'
 import { clientIdSchema, type AccessHolder } from '@src/shared/agent-api/caller'
 import { CLIENT_TOKEN_PATTERN } from '@src/shared/agent-api/caller-tokens'
@@ -18,8 +18,9 @@ function tokens(file = memoryClientTokenFile()) {
     order.push('write')
     return write(entries)
   }
+  const log = { error: vi.fn() }
   const clients = createClientTokens({
-    file,
+    ...{ file, log },
     endAllOf: (holder) => {
       order.push('endAllOf')
       ended.push(holder)
@@ -27,7 +28,7 @@ function tokens(file = memoryClientTokenFile()) {
     now: () => 7_000,
     newClientId: () => `client-${++ids}`
   })
-  return { clients, file, ended, order }
+  return { clients, file, ended, order, log }
 }
 
 async function created(clients: ReturnType<typeof tokens>['clients'], name = 'Codex') {
@@ -137,13 +138,14 @@ describe('Client-Tokens', () => {
     expect(names).toEqual(['Zwei', 'Drei'])
   })
 
-  it('scheitert das Schreiben beim Widerruf, bleibt das Token in diesem Lauf widerrufen', async () => {
-    const { clients, file, ended } = tokens()
+  it('scheitert das Schreiben beim Widerruf, bleibt das Token in diesem Lauf widerrufen, und das Protokoll nennt den Fehlercode', async () => {
+    const { clients, file, ended, log } = tokens()
     await clients.load()
     const { token, entry } = await created(clients)
     file.failWrites = true
     expect(await clients.revoke(entry.clientId)).toEqual({ reason: 'write-failed' })
     expect(clients.recognize(token)).toBeUndefined()
     expect(ended).toEqual([{ kind: 'client', clientId: entry.clientId }])
+    expect(log.error.mock.calls).toEqual([['agent-api.client-tokens', 'write-failed (ENOSPC)']])
   })
 })

@@ -69,7 +69,12 @@ async function working(folder: RemoteStart['folder'] = 'worktree') {
   parts.sources.start.worktrees.create = async () => ({ path: tree, branch: 'minimap/export' })
   const { starts, works } = parts.chat
   async function begin(place: RemoteStart['folder']) {
-    const order = { request: crypto.randomUUID(), project: starts.projects()[0]!.id, provider: 'fake', model: 'm' }
+    const order = {
+      request: crypto.randomUUID(),
+      project: (await starts.projects())[0]!.id,
+      provider: 'fake',
+      model: 'm'
+    }
     const started = await starts.start(
       { ...order, effort: null, profile: 'ask-first', folder: place, prompt: 'Export als CSV' },
       () => true

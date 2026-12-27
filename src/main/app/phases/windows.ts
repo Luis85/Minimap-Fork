@@ -2,6 +2,7 @@
  * Phase 3 des Zusammenbaus: die Fenster mit ihrem Verzeichnis, die Agenten-API dahinter und das Öffnen von Ordnern
  * mit den Sandbox-Projekten. Ohne Fenster (`headless`) steht hier das leere Verzeichnis des Autopilots.
  */
+import { lookupSession, nativeHistory, terminalHistory } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
@@ -16,6 +17,7 @@ import type { PreviewWatch } from '../../explorer'
 import type { AssistantRuntime } from '../../workflows'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
+import { createPreviewFields } from '../preview-fields'
 import { createTicketCopyViews } from '../ticket-copy-views'
 import { closeBehavior } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -141,24 +143,59 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const door = headless
     ? undefined
     : { host: parts.agentDoorHost(appFiles, platform.id, !shell.canShowWindows()), userData: appFiles.file() }
+  const previewFields = createPreviewFields({ views: windows.views, registry, previews: () => previews })
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       endpoint: base.mcpEndpoint,
+      sessionReaders: {
+        list: (root) => late.get('sessions').environmentList(root),
+        onList: (root, notify) => late.get('sessions').onList(root, notify),
+        overviews: () => late.get('sessions').sessionOverviews(),
+        native: () => late.get('nativeSessions'),
+        files,
+        commands: {
+          start: (...args) => late.get('sessionCommands').start(...args),
+          edit: (...args) => late.get('sessionCommands').edit(...args)
+        },
+        register: core.sessionRegister,
+        lookup: (root, id) =>
+          lookupSession(
+            core.sessionRegister,
+            late.get('nativeSessions').overview,
+            late.get('sessions'),
+            root,
+            id,
+            (error) => log.error('sessions:list', error)
+          ),
+        hidden: () => late.get('sessions').hiddenSessionIds(),
+        async refresh(root) {
+          late.get('nativeSessions').overview.list(root)
+          await late.get('sessions').environmentSessions(root)
+        },
+        history: (root, id, kind) =>
+          kind === 'native'
+            ? nativeHistory(late.get('nativeSessions'), late.get('sessions'), root, id)
+            : terminalHistory(late.get('sessions'), root, id)
+      },
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       // Der Autopilot teilt das Profil mit der App; das Journal der Erteilungen schreibt und prüft nur sie.
       grantJournalFile: headless ? undefined : parts.grantJournalFile(appFiles),
+      deviceFile: headless ? undefined : parts.deviceFile(appFiles),
+      certificateFile: headless ? undefined : parts.certificateFile(appFiles),
+      servedPairing: serve?.remote ? parts.servedPairing?.(appFiles) : undefined,
       canonicalPath: (path) => parts.canonicalPath(path),
       views: windows.views,
       steering: windows.steering,
-      ticketCopies: createTicketCopyViews({ views: windows.views, registry, previews: () => previews }),
+      ticketCopies: createTicketCopyViews(previewFields),
       shownFiles: windows.shownFiles,
       core: {
         appVersion: () => appFiles.info().version,
         windowOpen: () => windows.hasOpenWindow(),
         openEnvironments: () => late.get('opener').openEnvironments()
       },
+      onWindowClosed: (listener) => core.localEvents.on('environment.closed', () => listener()),
       capture: parts.windowCapture,
       ecsModel: core.contributions.ecsModel,
       // Die Chats entstehen nach den Fenstern; gefragt werden sie erst bei einem Aufruf.
@@ -236,7 +273,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     services.environmentOpened()
   }
   return {
-    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, sandboxes, opener, diagnostics },
+    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, previewFields },
+    ...{ sandboxes, opener, diagnostics },
     workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources),

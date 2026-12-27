@@ -31,6 +31,7 @@ import type { Logger } from '../ports/logger'
 import type { McpTokenFile } from '../ports/mcp-endpoint'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import type { UnattendedAccount } from '../ports/unattended-account'
+import { withCode, type WriteFailure } from '../ports/write-failure'
 import type { Prompts } from '../prompts'
 import { accountTurns, type ProviderPolicy, type SessionOwnership } from '../providers'
 
@@ -89,7 +90,7 @@ export function journalNames(
   key: McpTokenFile,
   log: Pick<Logger, 'error'>
 ): (root: AbsolutePath, agentId: string) => Promise<string | undefined> {
-  type Loaded = { value: string } | { reason: 'unreadable' | 'malformed' | 'write-failed' }
+  type Loaded = { value: string } | { reason: 'unreadable' | 'malformed' } | WriteFailure
   let secret: Promise<Loaded> | undefined
   let told: string | undefined
   async function load(): Promise<Loaded> {
@@ -104,8 +105,9 @@ export function journalNames(
     const loaded = await (secret ??= load())
     if ('reason' in loaded) {
       secret = undefined
-      if (told !== loaded.reason) log.error('agents.journal-key', loaded.reason)
-      told = loaded.reason
+      const cause = withCode(loaded.reason, loaded)
+      if (told !== cause) log.error('agents.journal-key', cause)
+      told = cause
       return undefined
     }
     return createHmac('sha256', loaded.value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
@@ -138,7 +140,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       connected,
       turns: accountTurns(accounts, agentOf, policy),
       reserve(session: SessionId) {
-        const lease = sources.ownership.reserve(session)
+        const lease = sources.ownership.reserve(session, 'minimap-agent')
         return lease && { dispose: () => lease.release(true) }
       },
       access({ cwd, sessionId, agentId }) {

@@ -31,17 +31,17 @@ const LISTENER_SETS: Record<string, string> = {
     'Zustand des MCP-Endpunkts für Tray und Einstellungen, und die Erneuerung des Tokens, aus der mcp-endpoint.token-renewed entsteht.',
   'src/main/mcp-endpoint/monitor.ts':
     'Stand der verbundenen MCP-Clients und ihrer letzten Aufrufe für die Ansicht der Server; ein Zustand, keine Tatsache.',
-  'src/main/remote-control/favorites.ts':
+  'src/main/device-sessions/favorites.ts':
     'Die gemerkten Chats an die Listen der Handys und Fenster; ein Zustand in den App-Daten.',
-  'src/main/remote-control/groups.ts':
+  'src/main/device-sessions/groups.ts':
     'Die eigenen Gruppen der Chats an dieselben Listen; ein Zustand in den App-Daten.',
-  'src/main/remote-control/order.ts':
+  'src/main/device-sessions/order.ts':
     'Die eigene Reihenfolge der Chats an dieselben Listen; ein Zustand in den App-Daten.',
-  'src/main/remote-control/waiting-messages.ts':
+  'src/main/device-sessions/waiting-messages.ts':
     'Welche Nachrichten eines Chats noch warten, an seine Ansicht am Handy; ein Zustand je Session.',
-  'src/main/remote-control/wakes.ts':
+  'src/main/device-sessions/wakes.ts':
     'Worauf ein Chat wartet (Abos und Wiedervorlage), an seine Ansicht und an die Quelle der Pull Requests; ein Zustand je Session.',
-  'src/main/remote-control/idea-publisher.ts':
+  'src/main/device-sessions/idea-publisher.ts':
     'Dass sich der Stand einer Veröffentlichung zum Draft-PR änderte, an die Ansicht der Session am Handy; ein Zustand je Session.',
   'src/main/ipc/frame-server.ts':
     'Schließt beim Abbau jede offene Verbindung; Rückrufe zum Aufräumen, keine Meldungen.',

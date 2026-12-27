@@ -132,6 +132,7 @@ export function watchActivity(
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
     /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
+    checked?(): void
     events?: { cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void } | undefined
   },
   wanted: () => boolean,
@@ -334,7 +335,16 @@ export function watchActivity(
     const listed = snapshot.get(sessionId)
     if (!listed) return undefined
     const { status, location, hostApp, name, attachId, hasProcess, endedAsking, cwd } = listed
-    const known = { status, location, hostApp, name, attachId, hasProcess }
+    const { runningSince } = listed
+    const known = {
+      status,
+      location,
+      hostApp,
+      name,
+      attachId,
+      hasProcess,
+      ...(runningSince !== undefined && { runningSince })
+    }
     return { ...known, ...(endedAsking && { endedAsking }), ...(cwd && { cwd }) }
   }
 
@@ -371,6 +381,7 @@ export function watchActivity(
     polling = true
     try {
       await pollOnce(startedAt)
+      if (!disposed) sources.checked?.()
     } catch (error) {
       // Ein Wurf außerhalb der Abfrage selbst, etwa beim Melden (A14).
       sources.log.error('Status der Sessions verarbeiten', error)

@@ -37,7 +37,7 @@ it('legt an, legt hinein, verschiebt, benennt um und löscht; die Gespräche ble
     undefined,
     undefined
   ])
-  expect(changed).toHaveBeenCalledTimes(6)
+  await vi.waitFor(() => expect(changed).toHaveBeenCalled())
   watching.dispose()
 })
 

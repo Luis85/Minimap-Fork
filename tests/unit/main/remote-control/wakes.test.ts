@@ -1,10 +1,11 @@
 /** Einen Chat wecken, sobald sich eine Datei ändert (remote-control/124): einmal, nach dem Lauf, nie durch sich selbst. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
-import { QUIET_MS } from '@src/main/remote-control/wakes'
+import { QUIET_MS } from '@src/main/device-sessions/wakes'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { deviceToken, directDevice } from '../adapters/remote-control/paired-device'
 import { route, root, shared, startable } from './computer'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
@@ -29,11 +30,12 @@ async function woken() {
   const parts = await shared({ provider, sources: { watcher, wakes, files: files as never } })
   const opened = await parts.open()
   await opened.start()
-  const { sessions, shares, host } = parts
+  const { sessions, shares, host, stock } = parts
+  const token = await deviceToken(stock)
   const found = sessions.find(root, opened.sessionId)
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
-  const chat = () => host.mock.lastCall![0]
+  const chat = () => host.mock.lastCall![0].withToken(token)
   const id = (await chat().list())[0]!.id
   const settle = (ms = QUIET_MS + 1_000) => vi.advanceTimersByTimeAsync(ms)
   const set = (on?: { file: string; text: string }) =>
@@ -202,8 +204,8 @@ it('nimmt nur eine Textdatei des Projekts und lässt sich ausschalten', async ()
 
 it('verlangt am Rechner das Recht für Freigaben', async () => {
   vi.useRealTimers()
-  const { chat, id } = await woken()
-  const phone = await route(chat())
+  const { host, stock, id } = await woken()
+  const phone = await route(await directDevice(host.mock.lastCall![0], stock))
   const order = { id, sequence: 0, decision: 'wake', on: { file, text } }
   expect(await phone.post('/action', order)).toBe(204)
   expect(await phone.post('/action', { ...order, on: { file, text, inhalt: 'x' } })).toBe(400)

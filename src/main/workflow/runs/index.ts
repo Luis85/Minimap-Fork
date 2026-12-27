@@ -65,6 +65,7 @@ export function createEnvironmentRuns(parts: RunParts) {
       return pages.find((page) => !page.isLoading()) ?? pages[0]
     },
     latest: () => latest,
+    awaiting: new Set(),
     changed: (environment, part) => live.get(environment)?.announce(part)
   }
   const { isOpen, windowOf } = surroundings

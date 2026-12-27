@@ -28,7 +28,7 @@ const binding = { sessionId, providerId, accountId, threadId }
 // `events`: ebenso, ob er diesen Chat von Ereignissen wecken lassen darf; `subject` ist das erste.
 // `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“; dem Nutzer stellt sie sich nicht.
 // `files`: die Dateien einer Änderung relativ zum Arbeitsordner; fehlt, wenn der Anbieter sie nicht sicher nennt.
-const request = v.strictObject({
+export const nativeRequest = v.strictObject({
   requestId,
   actionId,
   kind: v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages', 'links']),
@@ -61,7 +61,7 @@ const active = {
   config,
   runId,
   pending: v.pipe(
-    v.array(request),
+    v.array(nativeRequest),
     v.check((items) => new Set(items.map((item) => item.requestId)).size === items.length)
   )
 }
@@ -122,7 +122,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),
-  v.strictObject({ ...runEvent, kind: v.literal('requested'), request }),
+  v.strictObject({ ...runEvent, kind: v.literal('requested'), request: nativeRequest }),
   v.strictObject({
     ...runEvent,
     kind: v.literal('resolved'),

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { watchEffect, computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import { addressOf } from '../../../../shared/browser'
 import type { Draft } from '../../stores/native-chat'
+import { useShownFilesStore } from '../../stores/shown-files'
 import { useMessages } from '../../composables/use-i18n'
 import { useFollowers } from '../../composables/use-followers'
 import { useInterval } from '../../composables/use-dom-event'
@@ -94,6 +95,14 @@ watch(
   (value) => {
     if (value && value.tabId === tab.value?.id) void add(value)
   }
+)
+const shownFiles = useShownFilesStore()
+watchEffect(
+  (cleanup) => {
+    if (!props.docked || props.hidden) return
+    if (state.value) cleanup(shownFiles.showCompanion(state.value.cwd))
+  },
+  { flush: 'sync' }
 )
 </script>
 <template>

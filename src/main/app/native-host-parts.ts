@@ -36,9 +36,10 @@ export function nativeHostParts(
   const claudeDir = (id: string) => (isFurtherAccount(id) ? (accounts.folderOf(id) ?? '') : platform.claudeDir())
   const files = { ...platform, claudeDir }
   return {
-    remote: (chat, log, invites) => remoteHost(chat, log, undefined, invites),
-    servedRemote: (folder) => (chat, log, invites) =>
-      remoteHost(chat, log, { folder, port: SERVED_PORT, served: true }, invites),
+    remote: (chat, devices, certificate, log, invites) =>
+      remoteHost(chat, devices, certificate, log, undefined, invites),
+    servedRemote: (folder) => (chat, devices, certificate, log, invites) =>
+      remoteHost(chat, devices, certificate, log, { folder, port: SERVED_PORT, served: true }, invites),
     ideaPublish: ideaPublish(platform, github),
     workPublish: workPublish(platform, github),
     inventory: nativeInventory(files, environmentFiles),

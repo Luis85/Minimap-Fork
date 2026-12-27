@@ -1,3 +1,4 @@
+import { createStateSource } from '../../page/state-source'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`. Was der Zusammenbau den
@@ -33,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees, openToAgents, startOwner } from '../../remote-control'
+import { chatWorktrees, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -59,6 +60,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
+import { deviceAdminOf } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -105,7 +107,7 @@ export function routeAll(
   router: AppRouter,
   parts: RouteDependencies,
   traces: TracePorts,
-  gitMain: Parameters<typeof mainPlugins>[1]
+  sealedGit: Parameters<typeof mainPlugins>[1]
 ): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
@@ -168,7 +170,7 @@ export function routeAll(
   const since = (cursor: EventId | undefined, keep: (event: CoreEvent) => boolean | Promise<boolean> = () => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
     contributions,
     capabilities,
     operations: contributions?.operations,
@@ -242,7 +244,9 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
+          screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
           autoStart: parts.sharesAtStart && settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
@@ -299,7 +303,12 @@ export function routeAll(
           branches: parts.handedPulls,
           log,
           host: parts.remote,
-          serving: parts.serving
+          serving: parts.serving,
+          dataFolder: files.dataFolder,
+          deviceGate: parts.deviceGate,
+          devices: parts.devices,
+          certificate: parts.remoteCertificate,
+          admin: deviceAdminOf(operations)
         },
         windowGlance({ gate: parts.agentGate, registry }),
         promptText,
@@ -395,6 +404,7 @@ export function routeAll(
       }),
       routeShell(router, shellParts),
       routeSessions(router, {
+        operations: { gate: parts.agentGate, registry, scopeOf },
         ...sessions,
         checkout,
         nativeSessions: parts.nativeSessions,

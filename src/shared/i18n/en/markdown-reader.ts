@@ -70,6 +70,8 @@ export const readerMessages: typeof de = {
     title: 'Reading preferences',
     font: 'Font',
     fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
+    /** Der feste Name der Einstellung, ohne den Wert. */
+    fontSize: 'Font size',
     size: (pixels) => `Size · ${pixels} px`,
     width: 'Reading width',
     widths: { narrow: 'Narrow', normal: 'Normal', full: 'Full width' },

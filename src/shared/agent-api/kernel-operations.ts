@@ -12,13 +12,34 @@
  * (agenten-zugriff/34), „Herausfinden, was Minimap kann“ mit `catalog.*` (agenten-zugriff/39), „Mit dem Board arbeiten“ mit
  * `board.*` (workflow-board/67), „Dem Board folgen“ und „Etwas am Board nachschlagen“ ebenso (workflow-board/71), „Die Prüfung eines Tickets lesen“ (workflow-board/79) und „Zur Prüfung eines Tickets schreiben“ (workflow-board/82) auch, „Ein Ticket ändern“ auch (workflow-board/72), „Ein Feature ändern“ auch (workflow-board/80), „Das Board einrichten“ auch (workflow-board/81), „Die Workflows eines Projekts lesen“ mit `workflows.*` (workflow-board/73), „Die Workflow-Läufe lesen“ (workflow-board/88) und „Entscheiden, was Workflows dürfen“ (workflow-board/89) ebenso, auch „Einen Workflow starten“ (workflow-board/90) und „Einen Workflow-Lauf steuern“ (workflow-board/91),
  * „Sehen, wer Zugriff hat“ mit `access.journal` (agenten-zugriff/45),
- * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44). Den
+ * „Entscheiden, wer Zugriff hat“ mit `access.grant`, `access.pre-grant` und `client-tokens.*` (agenten-zugriff/44),
+ * „Gekoppelte Geräte verwalten“ mit `devices.*` (agenten-zugriff/59). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
  * „Das Projekt-Kit einrichten“ mit `project-kit.*` (geteilte-domaene/11): Lesen für alle, Schreiben nur der Mensch.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
+import {
+  sessionsAnswer,
+  sessionsSend,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsTimeline
+} from './operations/native-turns'
+import {
+  providersConnection,
+  providersRuntime,
+  providersCapabilities,
+  nativeDiscover,
+  nativeFolderFiles,
+  nativeFolderSkills,
+  nativeFolders
+} from './operations/native-preflight'
+import { remoteProjectsOperation as remoteProjects } from './operations/remote-projects'
+import { remoteScreen, remoteInput } from './operations/remote-terminal'
+import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
+import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
 import {
   workflowsActivate,
@@ -27,6 +48,12 @@ import {
   workflowsSaveSecret
 } from './operations/decide-what-workflows-may-do'
 import { accessGrant, accessPreGrant, clientTokensCreate, clientTokensRevoke } from './operations/decide-who-has-access'
+import {
+  devicesAcceptCertificate,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesSetRights
+} from './operations/manage-paired-devices'
 import {
   goBack,
   openFile,
@@ -318,11 +345,37 @@ export const KERNEL_OPERATIONS = [
   accessPreGrant,
   clientTokensCreate,
   clientTokensRevoke,
+  devicesSetRights,
+  devicesRevoke,
+  devicesRevokeAll,
+  devicesAcceptCertificate,
   eventsSubscribe,
   projectKitStatus,
   projectKitPreview,
   projectKitWrite,
-  projectKitRemove
+  projectKitRemove,
+  sessionsList,
+  sessionsGet,
+  sessionsRead,
+  sessionsWatch,
+  sessionsStart,
+  sessionsEnd,
+  sessionsSend,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsTimeline,
+  sessionsAnswer,
+  providersConnection,
+  providersRuntime,
+  providersCapabilities,
+  nativeDiscover,
+  nativeFolderFiles,
+  nativeFolderSkills,
+  nativeFolders,
+  sessionsRename,
+  remoteScreen,
+  remoteInput,
+  remoteProjects
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

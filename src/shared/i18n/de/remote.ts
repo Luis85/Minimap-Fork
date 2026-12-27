@@ -4,10 +4,12 @@ import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
+import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
 import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
 import { remoteTarget } from './remote-target'
@@ -95,11 +97,31 @@ export const remote = {
   waiting: remoteWaiting,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
+  'certificate-changed': 'Zertifikat geändert: Remote Control startet erst nach deiner Bestätigung.',
+  'certificate-not-saved': 'Remote Control ist nicht gestartet: Das Zertifikat ließ sich nicht im Profil festhalten.',
+  /** Das Zertifikat, das auf die Bestätigung wartet (`CertificateChange`). */
+  certificateChange: {
+    ask: 'Übernimm es nur, wenn du den Wechsel kennst: ein selbst hinterlegtes Zertifikat oder ein anderes Minimap-Profil auf diesem Rechner.',
+    now: 'Neues Zertifikat · SHA-256',
+    before: 'Bisheriges Zertifikat · SHA-256',
+    unknown: 'Das bisherige Zertifikat ist nicht bekannt.',
+    accept: 'Zertifikat übernehmen und aktivieren'
+  },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
   /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
-  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
-  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.',
+  'removal-unsaved':
+    'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.',
+  'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
+  /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
+  notice: {
+    unpaired: (device: string): string => `Gerät ${device} gilt nicht: außerhalb von Minimap eingetragen.`,
+    removed: (device: string): string => `Gerät ${device} gilt nicht: bereits entfernt.`,
+    right: (device: string): string => `Recht von Gerät ${device} gilt nicht: nicht in Minimap erteilt.`,
+    unreadable: 'Gerätebestand nicht lesbar. Kein Gerät ist gekoppelt.',
+    'journal-unreadable': 'Journal der Erteilungen nicht lesbar. Kein Gerät ist gekoppelt.',
+    'old-devices': 'Bisherige Geräte einmal neu koppeln.'
+  },
   unbuilt: 'Die Handyseite fehlt in dieser Installation. Bitte Minimap neu installieren.',
   loadingHelp: 'Die Seite lädt endlos?',
   firewall:
@@ -116,19 +138,7 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
-  inputRefused: {
-    changed: 'Inzwischen geändert. Aktuellen Stand prüfen.',
-    gone: 'Diese Session gibt es am Rechner nicht mehr.',
-    forbidden: 'Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.',
-    busy: 'Gerade belegt.',
-    closed: 'Projekt nicht geöffnet.',
-    unsuited: 'Das nimmt die Session gerade nicht an.',
-    command: 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.',
-    handed: 'Der Autopilot arbeitet daran.',
-    'no-file': 'Keine Textdatei im Projekt.',
-    'no-name': 'Der Name fehlt.',
-    'no-item': 'Nicht gesendet: Ein Eintrag ist nicht mehr da.'
-  },
+  inputRefused: remoteRefused,
   working: 'Arbeitet',
   sending: 'Wird gesendet',
   images: remoteImages,
@@ -145,24 +155,7 @@ export const remote = {
   newBelow: 'Neue Nachricht',
   copyAnswer: 'Antwort kopieren',
   copyText: 'Text kopieren',
-  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
-  ending: {
-    failed: 'Auftrag fehlgeschlagen',
-    interrupted: 'Auftrag unterbrochen',
-    unknown: 'Ausgang unbekannt',
-    maybeDone: 'Der Auftrag kann trotzdem ausgeführt sein.',
-    goesOn: 'Die nächste Nachricht setzt den Chat fort.',
-    /** Nur am Server: Niemand konnte mehr antworten. */
-    unanswered: 'Rückfrage abgelehnt: Die Freigabe am Server war beendet.',
-    reason: {
-      'rate-limited': 'Limit erreicht',
-      'signed-out': 'Abgemeldet',
-      'step-limit': 'Schrittgrenze erreicht',
-      'context-full': 'Kontext voll',
-      'output-limit': 'Ausgabe zu groß',
-      'server-crashed': 'Ollama abgestürzt'
-    }
-  },
+  ending: remoteEnding,
   you: 'Du',
   agent: 'Agent',
   empty: 'Warte auf die erste Nachricht',

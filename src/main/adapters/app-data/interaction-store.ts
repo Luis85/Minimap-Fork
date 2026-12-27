@@ -236,6 +236,11 @@ export function createInteractionStore(
       const found = read(environment)
       return 'reason' in found ? found : pendingOf(found.state)
     },
+    answeredAt(environment, id, eventId) {
+      const found = read(environment)
+      if ('reason' in found) return undefined
+      return found.state.records.get(id)?.outbox.find((job) => job.eventId === eventId)?.storedAt
+    },
     save: (environment, write) => transact(environment, (state, at) => saveStep(state, write, at)),
     commit: (environment, write) => transact(environment, (state, at) => commitStep(state, write, at)),
     markAttempt: (environment, id, eventId) =>

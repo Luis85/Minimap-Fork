@@ -109,7 +109,8 @@ export function withBranches(
 ) {
   const found = fromBranches(catalog, branches)
   linkByBranch(found.items, state.remote)
-  const local = [...catalog.records.values()].map(({ item }) => item)
+  // Ohne eigene Rangfolge zählt die Kennung, nicht die Folge, in der Dateien gelesen wurden.
+  const local = [...catalog.records.values()].map(({ item }) => item).sort((a, b) => a.id.localeCompare(b.id))
   const items = combine(state, [...local, ...found.items], unread)
   for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
   const taken = new Set(items.filter((item) => open(item) && !item.platform?.fork).map(({ branch }) => branch))

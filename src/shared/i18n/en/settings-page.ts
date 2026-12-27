@@ -53,6 +53,13 @@ export const settingsPage: SettingsPageMessages = {
   undo: 'Undo',
   range: (min: number, max: number) => `${min} to ${max}`,
   noLimit: 'No limit',
+  unreadable: 'Unreadable',
+  secretMove: {
+    plain: 'In plain text',
+    unavailable: 'No keychain',
+    failed: 'Move failed',
+    'plaintext-left': 'Move incomplete'
+  },
   pending: 'Waiting',
   disableQuestion: (name: string) => `Turn off ${name}? Running sessions stay open.`,
   rules: 'Rules',

@@ -14,8 +14,12 @@
  *
  * Das Journal der Erteilungen (agenten-zugriff/45) ist hier eines für das Register, die Einstellung und die Client-Tokens.
  *
- * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
+ * Die gekoppelten Geräte von Remote Control (agenten-zugriff/59) hängen am selben Journal: Ohne es gilt keines.
+ * Ebenso das Zertifikat, mit dem es startet (agenten-zugriff/63).
+ *
+ * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
+import { createStateSource } from '../page/state-source'
 import * as v from 'valibot'
 import {
   clientTokenRowsIn,
@@ -23,14 +27,18 @@ import {
   operationsOfRun,
   createAccessRequests,
   createClientTokens,
+  createDevices,
   createGrantJournal,
+  createRemoteCertificate,
   createTokenDesk,
   holderId,
   holderNameOf,
   type AccessRequests,
   type AgentApiGate,
   type ClientTokens,
+  type Devices,
   type OpensEnvironment,
+  type RemoteCertificate,
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
@@ -38,9 +46,13 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { Disposable } from '../ports/disposable'
+import type { Shutdown } from './lifecycle'
 import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { CertificateFile } from '../ports/certificate-file'
+import type { DeviceFile } from '../ports/devices'
 import type { GrantJournalFile } from '../ports/grant-journal'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -51,6 +63,7 @@ import { pathPlatformFor, sameFolder, samePath, type PathPlatform } from '../../
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
+import { createServedPairing, eitherStock, type ServedPairing, type ServedPairingFiles } from '../device-sessions'
 
 type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn' | 'journal'> & {
@@ -58,6 +71,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
@@ -66,6 +80,14 @@ interface AgentApiSources {
    * niemand erteilen, und es schreibt nur der eine Kern des Profils.
    */
   grantJournalFile?: GrantJournalFile | undefined
+  /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
+  deviceFile?: DeviceFile | undefined
+  /** Meldet jedes geschlossene Fenster einer Umgebung: Was ein Gerät dort ansah, endet dann. */
+  onWindowClosed(listener: () => void): () => void
+  /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
+  certificateFile?: CertificateFile | undefined
+  /** Nur bei `minimap serve --remote`: die eigenen Dateien seiner Kopplung (remote-control/147). */
+  servedPairing?: ServedPairingFiles | undefined
   /** Der Pfad in kanonischer Form (`AppParts.canonicalPath`): So speichert auch das Fenster den Ordner eines Tokens. */
   canonicalPath(path: string): Promise<string | undefined>
   views: Parameters<typeof composeAgentApi>[0]['views']
@@ -90,7 +112,7 @@ interface AgentApiSources {
   boardRoot: Parameters<typeof composeAgentApi>[0]['boardRoot']
   /** Die Ereignisse des Kerns für `events.subscribe` (agenten-zugriff/42). */
   feed: Parameters<typeof composeAgentApi>[0]['events']
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'error' | 'warn'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
@@ -137,12 +159,31 @@ function announced(
   }
 }
 
+/** Alles, wonach ein Gerät etwas nicht mehr darf: Änderung oder Ablauf der Kopplung und ein geschlossenes Fenster. */
+function changesOf(
+  devices: Pick<Devices, 'onChange'>,
+  onWindowClosed: AgentApiSources['onWindowClosed']
+): Devices['onChange'] {
+  return (listener) => {
+    const stops = [devices.onChange(listener), onWindowClosed(listener)]
+    return () => {
+      for (const stop of stops) stop()
+    }
+  }
+}
+
 export function composeAgentApiWiring(
   { operations, ...sources }: AccessSources & Pick<Parameters<typeof composeAgentApi>[0], 'operations'>,
   api: AgentApiSources
 ): ReturnType<typeof composeAccess> & {
   gate: AgentApiGate
   clientTokens: ClientTokens
+  /** Die gekoppelten Geräte von Remote Control; ohne Journal keine. */
+  devices: Devices | undefined
+  /** Das Zertifikat, mit dem Remote Control startet; ohne Geräte keines. */
+  remoteCertificate: RemoteCertificate | undefined
+  /** Die Kopplung von `minimap serve --remote`; sonst nichts. */
+  servedPairing: ServedPairing | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
   doorVariables(): Record<string, string>
@@ -161,7 +202,8 @@ export function composeAgentApiWiring(
     file: api.clientTokenFile,
     endAllOf: (holder) => composed.access.endAllOf(holder),
     now,
-    journal
+    journal,
+    log: api.log
   })
   const nameOf = holderNameOf(() => clients.list(), holderId)
   let proposals: AutopilotProposals | undefined
@@ -175,6 +217,35 @@ export function composeAgentApiWiring(
         .filter((entry) => sameFolder(entry.environment, environment, platform))
         .map(({ clientId }) => clientId)
   })
+  const devices =
+    journal &&
+    api.deviceFile &&
+    createDevices({ file: api.deviceFile, journal, now, log: api.log, changes: createStateSource() })
+  // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
+  void devices?.start()
+  // Letzte Gelegenheit für einen Entzug, der sich bisher nicht speichern ließ; ohne einen geschieht nichts.
+  if (devices)
+    sources.own<Shutdown & Disposable>({ name: 'devices.save', shutdown: () => devices.save(), dispose() {} })
+  // Der Abschnitt „Journal“ der Fenster liest neu.
+  devices?.onChange(() => composed.refresh())
+  const remoteCertificate =
+    devices &&
+    api.certificateFile &&
+    createRemoteCertificate({
+      ...{ file: api.certificateFile, journal, log: api.log },
+      devicesNamed: devices.named,
+      onRecorded: () => composed.refresh()
+    })
+  const servedPairing =
+    api.servedPairing &&
+    createServedPairing(api.servedPairing, { platform, now, log: api.log, changes: createStateSource() })
+  if (servedPairing)
+    sources.own<Shutdown & Disposable>({
+      name: 'devices.save-served',
+      shutdown: () => servedPairing.devices.save(),
+      dispose() {}
+    })
+  const recognized = eitherStock(devices, servedPairing?.devices)
   const loaded = clients.load().then((read) => {
     if ('reason' in read) api.log.error('agent-api.client-tokens', read.reason)
     return !('reason' in read)
@@ -199,6 +270,7 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
@@ -215,9 +287,12 @@ export function composeAgentApiWiring(
       ticketCopies: api.ticketCopies,
       boardRoot: api.boardRoot,
       grants: journal,
+      paired: recognized && { recognize: recognized.recognize, onChange: changesOf(recognized, api.onWindowClosed) },
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
-        clientTokens: { tokens: clientTokens, platform }
+        clientTokens: { tokens: clientTokens, platform },
+        devices,
+        remoteCertificate
       },
       show: { steering: api.steering, files: sources.files, nameOf },
       events: api.feed,
@@ -259,6 +334,9 @@ export function composeAgentApiWiring(
     accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
+    devices,
+    remoteCertificate,
+    servedPairing,
     doorVariables: () => door?.variables() ?? {},
     operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.

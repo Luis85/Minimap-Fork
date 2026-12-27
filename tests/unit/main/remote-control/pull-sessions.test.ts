@@ -10,7 +10,7 @@ import type { RemoteStart } from '@src/shared/remote'
 import type { Session } from '@src/shared/session'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { sid } from '@tests/fakes/session-id'
-import { pairedDevice } from '../adapters/remote-control/paired-device'
+import { directDevice, pairedDevice } from '../adapters/remote-control/paired-device'
 import { inTerminal, root, shared, startable } from './computer'
 
 type Source = ImplOf<'pull-request-sessions', 'main'>
@@ -355,4 +355,30 @@ describe('über den Server', () => {
       for (const cleanup of cleanups.reverse()) await cleanup()
     }
   })
+})
+
+it('behält das Terminal im offenen Worktree, wenn ein zweites Gerät den Pull Request im Hauptprojekt liest', async () => {
+  const { chat, host, stock, sources, a, other, pull } = await computer()
+  const second = await directDevice(host.mock.calls[0]![0], stock)
+  sources.registry.environmentPages = () => [
+    { page: a, environment: { path: root, name: 'A' } },
+    { page: other, environment: { path: one, name: 'Worktree' } }
+  ]
+  const session = inTerminal('aktiv', { cwd: one, worktree: one })
+  sources.list.environmentList = async () => ({ revision: 1, sessions: [session] })
+  const write = vi.fn(() => true)
+  const screen = async () => ({ cursorRow: 0, cursorColumn: 0, rows: [{ text: 'Arbeit', solid: 'Arbeit' }] })
+  sources.terminals.terminalOwner = () => other
+  sources.terminals.terminalForInput = () => ({ identity: 'pty', screen, write })
+  sources.terminals.beginPrompt = () => true
+  const { id } = (await chat.list())[0]!
+  const first = await chat.read(id)
+  expect(first?.terminal?.lines).toEqual(['Arbeit'])
+  expect((await second.pulls.sessions(pull))?.sessions).toEqual([id])
+  const next = await chat.read(id)
+  expect(next?.terminal?.lines).toEqual(['Arbeit'])
+  expect(await chat.act({ id, decision: 'key', key: 'left', sequence: first!.sequence }, () => true)).toEqual({
+    value: true
+  })
+  expect(write).toHaveBeenCalledWith('\x1b[D')
 })

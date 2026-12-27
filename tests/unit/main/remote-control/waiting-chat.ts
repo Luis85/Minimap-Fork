@@ -1,8 +1,9 @@
 /** Ein Chat, in dessen Lauf Nachrichten vom Handy warten, für die Tests der Warteschlange (remote-control/64, 251). */
 import { vi } from 'vitest'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import type { RemoteSources } from '@src/main/remote-control/sources'
+import type { RemoteSources } from '@src/main/device-sessions/sources'
 import { startNative } from '@src/main/sessions'
+import { directDevice } from '../adapters/remote-control/paired-device'
 import { root, shared, startable } from './computer'
 
 /** Ein Chat, dessen Auftrag läuft, bei einem Anbieter, der im Lauf nichts annimmt. */
@@ -14,24 +15,27 @@ export async function running(sources: Partial<RemoteSources> = {}) {
   const parts = await shared({ provider, sources })
   const opened = await parts.open()
   await opened.start()
-  const { chat, sessions } = parts
+  const { chat, sessions, host, stock } = parts
+  /** Ein weiteres gekoppeltes Gerät. */
+  const another = () => directDevice(host.mock.calls[0]![0], stock)
   const id = (await chat.list())[0]!.id
   const found = sessions.find(root, opened.sessionId)
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
   const read = async () => (await chat.read(id))!
-  const send = async (text: string, authorized = () => true, request?: string, sender?: string) =>
-    chat.send(id, text, (await read()).sequence, authorized, undefined, undefined, request, sender)
+  /** `from`: ein anderes Gerät als das erste. */
+  const send = async (text: string, authorized = () => true, request?: string, from = chat) =>
+    from.send(id, text, (await read()).sequence, authorized, undefined, request)
   /** Der laufende Auftrag meldet etwas. */
   const report = (fields: object) => {
     const state = item.snapshot
     if (state.phase !== 'active') throw Error('kein Lauf')
     provider.report(state.sessionId, { runId: state.runId, ...fields })
   }
-  const act = async (decision: 'go-on' | 'withdraw', message = '', sender?: string) => {
+  const act = async (decision: 'go-on' | 'withdraw', message = '', from = chat) => {
     const target = { id, sequence: 0 }
     const input = decision === 'go-on' ? { ...target, decision } : { ...target, decision, message }
-    return chat.act(input, () => true, sender)
+    return from.act(input, () => true)
   }
   const prompts = () => start.mock.calls.map(([{ prompt }]) => prompt)
   const settle = () => vi.advanceTimersByTimeAsync(10_000)
@@ -61,6 +65,7 @@ export async function running(sources: Partial<RemoteSources> = {}) {
   const row = async () => (await chat.list()).find((one) => one.id === id)!
   return {
     ...parts,
+    another,
     provider,
     begin,
     start,

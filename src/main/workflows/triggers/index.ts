@@ -25,6 +25,7 @@ import { createStack } from './stack'
 import { createStarts, type StartParts } from './start-run'
 import { createTicketStarts } from './ticket-start'
 import { createActivations, type Activation } from './storage'
+import { createAwaitedReport, type AwaitingEnvironments } from './awaited-answers'
 import { createWaits } from './waits'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
@@ -44,6 +45,7 @@ interface Parts extends Checks, StartParts {
   ready?: Promise<void> | undefined
   lacking: ReturnType<typeof createConsent>['lacking']
   decisions: DecisionSource
+  awaiting?: AwaitingEnvironments | undefined
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
   hasPlace: ReturnType<typeof createDispatch>['hasPlace']
   events?: Pick<EventSink, 'publish'> | undefined
@@ -58,12 +60,24 @@ export function createTriggers(parts: Parts) {
   const claims = createPullClaims(parts)
   const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
+  const reportAwaited = createAwaitedReport(parts.decisions, environment, runs, parts.awaiting ?? new Set())
   const cursors = createCursors(storage)
   const stack = createStack(parts)
   const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, stack, pause })
 
+  /** Welche Register gerade unlesbar sind, wie `status` es zuletzt sagte; `undefined`, solange niemand fragte. */
+  let told: string | undefined
+  const unreadable = (state = storage.read()) => (!state ? 'triggers' : parts.policy.readable() ? '' : 'grants')
+  /** Ein Register wird unlesbar oder wieder lesbar, ohne dass jemand schreibt: Das Fenster liest dann neu (app-rahmen/143). */
+  function tellUnreadable() {
+    if (told === undefined || told === unreadable()) return
+    told = unreadable()
+    parts.changed('')
+  }
+
   function status() {
     const state = storage.identify()
+    told = unreadable(state)
     if (!state) return { reason: 'unavailable' } as const
     const entries = state.entries.map((row) => {
       const { file, id, version, status, reason, parallel, startsPerDay, existing, deferred, next, missed } = row
@@ -83,7 +97,7 @@ export function createTriggers(parts: Parts) {
         missed
       }
     })
-    return { actor: state.actor, entries }
+    return { actor: state.actor, entries, ...(told === 'grants' && { grantsUnreadable: true as const }) }
   }
 
   /** Die Rechte, mit denen die Aktivierung starten darf: nur, was ein Mensch erteilt hat (workflow-board/89). */
@@ -313,6 +327,7 @@ export function createTriggers(parts: Parts) {
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick() {
     if (parts.owns && !parts.owns()) return
+    tellUnreadable()
     active()
     await settleLate()
     if (!late.length) cursors.advance(source.now())
@@ -326,6 +341,7 @@ export function createTriggers(parts: Parts) {
     }
     await drain()
     await waits({ kind: 'tick' })
+    reportAwaited()
   }
 
   async function catchUp(input: CatchUp): Promise<Outcome> {
@@ -349,6 +365,8 @@ export function createTriggers(parts: Parts) {
   const woken = serially(wake)
   let listing = false
   return {
+    /** Sagt den Interaktionsseiten, auf welche neuen Antworten Läufe warten (workflow-board/94). */
+    reportAwaited,
     status,
     activate: serially(activate),
     deactivate: serially(deactivate),

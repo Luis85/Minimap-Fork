@@ -1,0 +1,77 @@
+import { deviceInputs } from '@src/shared/agent-api/device-inputs'
+import { describe, expect, it } from 'vitest'
+import { createAdmission, deviceOperations } from '@src/main/agent-api/device-admission'
+import { absolutePath } from '@src/shared/brands'
+
+// E200 unabhängig von der Umsetzung. Jede Zeile läuft auch ohne Kopplung und ohne jedes einzelne Recht.
+const matrix = [
+  ['sessions.list', 'profile', 'paired', undefined],
+  ['sessions.watch', 'profile', 'paired', undefined],
+  ['sessions.get', 'read', 'paired', undefined],
+  ['sessions.read', 'read', 'paired', undefined],
+  ['sessions.timeline', 'read', 'paired', undefined],
+  ['sessions.send', 'session', 'paired', undefined],
+  ['sessions.steer', 'session', 'paired', undefined],
+  ['pull-requests.list', 'project', 'paired', undefined],
+  ['pull-requests.inspect', 'project', 'paired', undefined],
+  ['remote.projects', 'profile', 'paired', undefined],
+  ['remote.screen', 'session', 'paired', undefined],
+  ['remote.input', 'session', 'paired', 'prompt'],
+  ['remote.input', 'session', 'control', 'key'],
+  ['remote.input', 'session', 'control', 'text'],
+  ['sessions.answer', 'session', 'control', undefined],
+  ['sessions.interrupt', 'session', 'either', undefined],
+  ['sessions.start', 'project', 'start', 'native'],
+  ['providers.connection', 'project', 'start', undefined],
+  ['providers.capabilities', 'project', 'start', undefined]
+] as const
+
+const rights = [
+  { control: false, start: false },
+  { control: true, start: false },
+  { control: false, start: true },
+  { control: true, start: true }
+]
+const session = absolutePath('/session')
+const project = absolutePath('/project')
+
+describe('Geräte am Tor (agenten-zugriff/49)', () => {
+  it('prüft genau die feste Liste, jede Operation mit und ohne ihre Rechte', () => {
+    expect(new Set(deviceOperations)).toEqual(new Set(matrix.map(([name]) => name)))
+    expect(new Set(Object.keys(deviceInputs))).toEqual(new Set(deviceOperations))
+  })
+
+  it.each(matrix)('%s auf %s mit Recht %s (Fall %#)', (operation, target, right, kind) => {
+    const input = { session: 'S', project: 'P', kind }
+    const environment = target === 'profile' ? undefined : target === 'project' ? project : session
+    const targets = {
+      session: (id: string) => (id === 'S' ? session : undefined),
+      project: (id: string) => (id === 'P' ? project : undefined),
+      hasWindow: () => true
+    }
+    for (const { control, start } of rights) {
+      const device = { id: 'A', control, start }
+      const admit = createAdmission(
+        {
+          recognize: (token) => (token === 'A' ? device : undefined),
+          onChange: () => () => {}
+        },
+        Date.now
+      )
+      expect(admit('weg', targets, operation, input)).toEqual({ reason: 'no-caller' })
+      const allows = { paired: true, control, start, either: control || start }[right]
+      const result = admit('A', targets, operation, input)
+      if (!allows) {
+        expect(result).toEqual({ reason: 'no-access' })
+        continue
+      }
+      expect(result).toMatchObject({ caller: { kind: 'device', ...device, environment } })
+      const closed = admit('A', { ...targets, hasWindow: () => false }, operation, input)
+      if (target === 'profile' || target === 'read') expect(closed).toHaveProperty('caller')
+      else expect(closed).toEqual({ reason: 'no-window' })
+      const missing = admit('A', targets, operation, { kind })
+      if (target === 'profile') expect(missing).toHaveProperty('caller')
+      else expect(missing).toEqual({ reason: 'invalid-input' })
+    }
+  })
+})

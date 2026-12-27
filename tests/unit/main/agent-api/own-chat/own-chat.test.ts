@@ -46,7 +46,7 @@ async function setup() {
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const { chat, sessions } = await shared({ provider })
-  const project = chat.starts.projects()[0]!.id
+  const project = (await chat.starts.projects())[0]!.id
   const begin = async (prompt: string) => {
     const order = { request: crypto.randomUUID(), project, provider: 'fake', model: 'm', effort: null, prompt }
     const started = await chat.starts.start({ ...order, profile: 'ask-first', folder: 'main' }, () => true)

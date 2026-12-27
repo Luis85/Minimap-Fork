@@ -20,7 +20,8 @@ export interface GitHubClient extends PullRequestPlatform {
   ideas?: IdeaPulls
   /** Übergebene Pull Requests für den Autopiloten (remote-control/24). */
   handed?: HandedPullsRemote
-  workflows?(repository: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
+  /** `signal` beendet auch `gh`. */
+  workflows?(repository: string, input: WorkflowRequest, signal?: AbortSignal): Promise<PrReply<WorkflowReport>>
   login(): Promise<string | undefined>
   remotePulls(url: string, base: string): Promise<Map<string, string>>
   nativeAction(

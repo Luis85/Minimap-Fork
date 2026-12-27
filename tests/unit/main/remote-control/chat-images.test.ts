@@ -20,7 +20,7 @@ async function computer(sentImage?: (query: SentImageQuery) => Promise<SentImage
   if (sentImage) provider.sentImage = sentImage
   const { chat } = await shared({ provider })
   const order: Omit<RemoteStart, 'request'> = {
-    project: chat.starts.projects()[0]!.id,
+    project: (await chat.starts.projects())[0]!.id,
     provider: 'fake',
     model: 'm',
     effort: null,

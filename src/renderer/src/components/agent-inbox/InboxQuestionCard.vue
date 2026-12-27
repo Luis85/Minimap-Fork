@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -24,17 +25,21 @@ const props = defineProps<{ message: InboxMessage; thread: InboxThread; profiles
 const t = useMessages()
 const words = computed(() => t.value.inbox.questions)
 const attention = useInboxAttentionStore()
-const notes = ref('')
-const option = ref<number>()
+const emit = defineEmits<{ jump: [id: string] }>()
+const drafts = useInboxActionDrafts()
+const draft = drafts.question(props.message.id, 'answer')
+const notes = draft.note
 type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
 const { busy, failed, runEnded, finished, act } = useQuestionAction(
   () => ({ threadId: props.thread.id, messageId: props.message.id }),
-  () => {
+  (kind) => {
+    drafts.accepted(props.message.id, kind)
     dialog.value = undefined
   }
 )
 const options = computed(() => props.message.question?.options ?? [])
+const option = draft.option(() => options.value)
 const references = computed(() =>
   [...props.message.references, ...props.thread.references].filter(
     (reference, index, entries) =>
@@ -104,7 +109,12 @@ useQuestionKeys(useTemplateRef('card'), {
         {{ t.inbox.states.needs }}
       </span>
     </header>
-    <InboxQuestionFacts :question="message.question" :references="references" />
+    <InboxQuestionFacts
+      :thread-id="message.threadId"
+      @jump="emit('jump', $event)"
+      :question="message.question"
+      :references="references"
+    />
     <InboxQuestionOptions
       v-if="options.length"
       v-model="option"
@@ -183,6 +193,7 @@ useQuestionKeys(useTemplateRef('card'), {
       :busy="busy"
       :failed="failed"
       @close="dialog = undefined"
+      @jump="emit('jump', $event)"
       @send="act($event)"
     />
   </section>

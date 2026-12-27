@@ -89,7 +89,7 @@ export function memoryTokenFile(initial?: string): MemoryTokenFile {
     failReads: false,
     read: async () => (file.failReads ? { reason: 'unreadable' } : file.content),
     write: async (token) => {
-      if (file.failWrites) return { reason: 'write-failed' }
+      if (file.failWrites) return { reason: 'write-failed', code: 'ENOSPC' }
       file.writes.push(token)
       file.content = token
       return { ok: true }

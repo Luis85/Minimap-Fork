@@ -2,7 +2,7 @@
 import { expect, it, vi } from 'vitest'
 import type { RemoteStart } from '@src/shared/remote'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { imageModels } from '@src/main/remote-control/image-models'
+import { imageModels } from '@src/main/device-sessions/image-models'
 import * as v from 'valibot'
 import { sessionIdSchema } from '@src/shared/brands'
 import { shared, startable } from './computer'
@@ -24,7 +24,7 @@ async function share({ reads = true, mode = 'complete' as 'complete' | 'wait' } 
   const { starts } = parts.chat
   const order: RemoteStart = {
     request: crypto.randomUUID(),
-    project: starts.projects()[0]!.id,
+    project: (await starts.projects())[0]!.id,
     provider: 'fake',
     model: 'm',
     effort: null,
@@ -50,7 +50,7 @@ it('beginnt eine Session mit Bild und reicht im selben Chat weitere nach', async
   const asked = capabilities.mock.calls.length
   await chat.read(id)
   expect(capabilities).toHaveBeenCalledTimes(asked)
-  const sent = await chat.send(id, 'Und das?', view!.sequence, undefined, undefined, { images: [png, png] })
+  const sent = await chat.send(id, 'Und das?', view!.sequence, undefined, { images: [png, png] })
   expect(sent).toEqual({ value: true })
   expect(start.mock.lastCall![0].contents).toHaveLength(2)
 })
@@ -72,7 +72,7 @@ it('lehnt Bilder ab, die der Chat nicht nimmt: beschädigt, bei falschem Modell 
   const { id } = started.row
   const sequence = (await chat.read(id))!.sequence
   const fake = 'data:image/png;base64,SGFsbG8='
-  expect(await chat.send(id, 'Was?', sequence, undefined, undefined, { images: [fake] })).toEqual({
+  expect(await chat.send(id, 'Was?', sequence, undefined, { images: [fake] })).toEqual({
     reason: 'unsuited'
   })
   expect(start).toHaveBeenCalledTimes(1)
@@ -83,7 +83,7 @@ it('lehnt Bilder ab, die der Chat nicht nimmt: beschädigt, bei falschem Modell 
   const running = await busy.begin()
   if ('reason' in running) throw Error(running.reason)
   const at = (await busy.chat.read(running.row.id))!.sequence
-  expect(await busy.chat.send(running.row.id, 'Was?', at, undefined, undefined, { images: [png] })).toEqual({
+  expect(await busy.chat.send(running.row.id, 'Was?', at, undefined, { images: [png] })).toEqual({
     reason: 'unsuited'
   })
   expect(steer).not.toHaveBeenCalled()

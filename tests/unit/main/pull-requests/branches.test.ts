@@ -56,7 +56,7 @@ async function setup(folder: string) {
     return head
   }
   const service = createPullRequests(parts)
-  const backlog = async () => ok(await service.backlog(root))
+  const backlog = async () => ok(await service.readingFor(root, { kind: 'owner' }).backlog())
   const opened = async () => (await backlog()).items.filter((pr) => !pr.closed && !pr.merged)
   return { root, parts, git, commit, service, backlog, opened }
 }
@@ -251,7 +251,7 @@ it('zeigt ihn mit GitHub einmal und behält Favorit und Notizen', async ({ root,
   const synced = ok(await service.sync(root, still))
   ok(await service.change(root, synced.revision, { kind: 'favorite', id: far.id }))
   pullRequestGit.branches = branches!
-  const { items, unassigned } = ok(await service.backlog(root))
+  const { items, unassigned } = ok(await service.readingFor(root, { kind: 'owner' }).backlog())
   expect(items).toMatchObject([
     { id: 'pr-a', title: 'Titel pr-a', favorite: true, platform: { number: 7 } },
     { id: 'github-org--shop-8', platform: { number: 8 } }

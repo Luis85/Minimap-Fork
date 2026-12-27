@@ -56,18 +56,22 @@ export function createClaimRemotes(request: GitHubRequest) {
   return (repository: string): ClaimRemote => {
     const root = 'repos/' + repository + '/'
 
-    async function get<T extends v.GenericSchema>(path: string, schema: T): Promise<ClaimReply<v.InferOutput<T>>> {
-      const reply = await request({ method: 'GET', path: root + path })
+    async function get<T extends v.GenericSchema>(
+      path: string,
+      schema: T,
+      signal?: AbortSignal
+    ): Promise<ClaimReply<v.InferOutput<T>>> {
+      const reply = await request({ method: 'GET', path: root + path }, signal)
       if ('reason' in reply) return failed(reply)
       const parsed = v.safeParse(schema, reply.value)
       return parsed.success ? { value: parsed.output } : { reason: 'unavailable' }
     }
 
     /** Alle Referenzen, deren Name so beginnt, über alle Seiten. */
-    async function refs(prefix: string): Promise<ClaimReply<Ref[]>> {
+    async function refs(prefix: string, signal?: AbortSignal): Promise<ClaimReply<Ref[]>> {
       const found = new Map<string, Ref>()
       for (let page = 1; ; page++) {
-        const reply = await get(`git/matching-refs/${prefix}?per_page=${PAGE}&page=${page}`, v.array(refSchema))
+        const reply = await get(`git/matching-refs/${prefix}?per_page=${PAGE}&page=${page}`, v.array(refSchema), signal)
         if ('reason' in reply) return reply
         const before = found.size
         for (const row of reply.value) found.set(row.ref, row)
@@ -75,10 +79,10 @@ export function createClaimRemotes(request: GitHubRequest) {
       }
     }
 
-    async function described(row: Ref, number: number): Promise<ClaimReply<RemoteClaim>> {
+    async function described(row: Ref, number: number, signal?: AbortSignal): Promise<ClaimReply<RemoteClaim>> {
       const { sha, type } = row.object
       if (type === 'tag' && !contents.has(sha)) {
-        const reply = await request({ method: 'GET', path: root + 'git/tags/' + sha })
+        const reply = await request({ method: 'GET', path: root + 'git/tags/' + sha }, signal)
         if ('reason' in reply) return reply.reason === 'missing' ? { value: { number, tag: sha } } : failed(reply)
         const parsed = v.safeParse(tag, reply.value)
         if (parsed.success) {
@@ -107,11 +111,11 @@ export function createClaimRemotes(request: GitHubRequest) {
       return { value: claims }
     }
 
-    async function read(number: number): Promise<ClaimReply<RemoteClaim | undefined>> {
-      const rows = await refs(NAMESPACE + number)
+    async function read(number: number, signal?: AbortSignal): Promise<ClaimReply<RemoteClaim | undefined>> {
+      const rows = await refs(NAMESPACE + number, signal)
       if ('reason' in rows) return rows
       const row = rows.value.find((entry) => numberOf(entry) === number)
-      return row ? described(row, number) : { value: undefined }
+      return row ? described(row, number, signal) : { value: undefined }
     }
 
     async function create(number: number, { machineId, machine, at }: ClaimContent): ReturnType<ClaimRemote['create']> {

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ImplOf } from '@src/shared/capabilities'
 import { absolutePath, type SessionId } from '@src/shared/brands'
-import { remotePages } from '@src/main/remote-control/pages'
+import { remotePages } from '@src/main/device-sessions/pages'
 import { fakeClock } from '@tests/fakes/clock'
 
 type Pages = ImplOf<'agent-pages', 'main'>

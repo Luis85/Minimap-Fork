@@ -44,7 +44,7 @@ function stores() {
 type Stores = ReturnType<typeof stores>
 
 /** Was über einen Zugang des Profils in den Speicher kommt, für eine Umgebung. */
-function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
+function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string) {
   const { reviews, windows, extensions, worktrees, studio, inbox, editor } = profile
   profile.recents.environments.remember(root, 1)
   profile.openProjects.save([...profile.openProjects.read(), root])
@@ -53,6 +53,8 @@ function fillProfile({ profile }: Stores, root: AbsolutePath, name: string) {
   reviews.saveTimes(root, '.scratch', { a: 1 })
   reviews.independent(() => 1).setEnabled(root, true)
   profile.costs.saveBook(root, { sessions: {}, links: {} })
+  // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
+  data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))
   profile.boardSessions.link(root, { kind: 'feature', id: 'a', title: 'A', session: sid(`board-${name}`) })
   profile.interactions.settings.update(root, () => ({ enabled: true }))
@@ -94,7 +96,14 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
-  for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
+  for (const target of [
+    f.autopilot,
+    f.autopilotRuns,
+    f.autopilotRunCounts,
+    f.autopilotDecisions,
+    f.autopilotQuestions,
+    f.folderSettings
+  ])
     data.setKey(target, key, { a: 1 })
   data.setKey(f.workspaceLibrary, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `folder:${root}`, { a: 1 })

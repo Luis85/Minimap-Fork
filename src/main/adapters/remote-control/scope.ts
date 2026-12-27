@@ -1,10 +1,10 @@
 /** Was eine Anfrage vom Handy mitbringt, und wie sie antwortet; gemeinsam für Lesen (`reads.ts`) und Aufträge (`orders.ts`). */
 import type { RemoteChat } from '../../ports/remote-control'
 import type { DraftCards } from './draft-cards'
-import type { pairing } from './identity'
+import type { pairing } from './pairing'
 import type { Outcomes } from './outcomes'
 
-export type Devices = Awaited<ReturnType<typeof pairing>>
+export type Devices = ReturnType<typeof pairing>
 export type Finish = (status: number, data?: string | Buffer, kind?: string) => void
 export interface RequestScope {
   token: string

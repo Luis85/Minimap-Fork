@@ -1,44 +1,34 @@
 /**
  * Die eine Freigabe dieses Rechners: an, aus, Geräte und Einladungen. Sie gehört keinem Fenster; solange sie läuft,
- * fragt Minimap den Status der Sessions auch ohne Fenster ab.
+ * fragt Minimap den Status der Sessions auch ohne Fenster ab. Die Geräte gehören dem Kern (agenten-zugriff/59): Auflisten,
+ * Entfernen und Rechte ändern geht auch, während sie aus ist, und ändern nur als Operation am Tor.
  */
-import type { RemoteLaunch, RemoteSettings } from '../../shared/remote'
+import type { RemoteLaunch, RemoteSettings, RemoteUnsaved } from '../../shared/remote/settings'
 import type { Disposable } from '../ports/disposable'
-import type { RemoteControl, RemoteShare } from '../ports/remote-control'
-import type { NativeSessions } from '../sessions'
-import type { ContextGate } from '../work-contexts'
-import { directory } from './directory'
-import { ideaPublisher } from './idea-publisher'
-import type { RemoteSources } from './sources'
-import { agentWakes } from './wake-subscribe'
+import type { RemoteShare } from '../ports/remote-control'
+import type { DeviceAdmin, RemoteSources } from './sources'
 
 /** Beim Anmelden am Rechner steht das WLAN oft noch nicht: So oft und in diesem Abstand beginnt die Freigabe erneut. */
 const LAUNCH_ATTEMPTS = 20
 const LAUNCH_RETRY_MS = 15_000
 
-export function remoteShares(
-  host: RemoteControl | undefined,
-  sessions: NativeSessions,
-  sources?: RemoteSources,
-  gate?: ContextGate
-) {
+export function remoteShares(sources?: RemoteSources) {
+  const host = sources?.host
   /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
-  type Slot = { chat?: ReturnType<typeof directory>; share?: RemoteShare; watching?: Disposable | undefined }
+  type Slot = { stop: AbortController; share?: RemoteShare; watching?: Disposable | undefined }
   let slot: Slot | undefined
   /** Der Beginn der App schaltet die Freigabe noch ein; endet, sobald jemand sie selbst ein- oder ausschaltet. */
   let launching = false
   /** Was der Dialog dazu sagt, solange die Freigabe aus ist. */
   let launchState: RemoteLaunch | undefined
-  // Unabhängig von der Freigabe: Ein Gespräch geht auch am Rechner weiter.
-  const publisher = sources && ideaPublisher(sessions, sources)
-  /** Die letzte Freigabe, auch die beendete: Sie weiß, welcher Entzug noch nicht in der Datei steht, und speichert ihn. */
-  let last: RemoteShare | undefined
-  function stop() {
+  const devices = sources?.devices
+  const certificate = sources?.certificate
+  function stop(cause?: 'forgotten') {
     const previous = slot
     slot = undefined
+    previous?.stop.abort()
     previous?.watching?.dispose()
-    previous?.chat?.dispose()
-    previous?.share?.dispose()
+    previous?.share?.dispose(cause)
   }
   function inspect() {
     const share = slot?.share
@@ -46,69 +36,83 @@ export function remoteShares(
       ? {
           url: share.url,
           code: share.code,
-          remembered: share.remembered(),
+          remembered: devices?.any() ?? false,
           details: share.details()
         }
       : { reason: 'off' as const, ...(launchState && { launch: launchState }) }
   }
-  async function manage({ device, invite, control, start: starts }: RemoteSettings) {
-    const share = slot?.share
-    if (!share) return { reason: 'off' } as const
-    if (device) {
-      const rights = {
-        ...(control !== undefined && { control }),
-        ...(starts !== undefined && { start: starts })
-      }
-      try {
-        const unsaved = await share.manage(device, Object.keys(rights).length ? rights : undefined)
-        if (unsaved) return unsaved
-      } catch (error) {
-        // Ein Recht gilt erst, wenn es gespeichert ist; ein Entzug scheitert daran nicht.
-        if (!control && !starts) throw error
-        sources?.log.error('remote-control.devices.write', error)
-        return { reason: 'right-not-granted' } as const
-      }
-    }
-    if (invite) share.invite()
+  /** Entfernt das Gerät oder ändert seine Rechte, über das Tor; ein Gerät, das es nicht mehr gibt, ist schon entfernt. */
+  async function manage(device: string, { control, start: starts }: RemoteSettings, admin: DeviceAdmin) {
+    const removes = control === undefined && starts === undefined
+    const answer = removes ? await admin.revoke(device) : await admin.setRights({ device, control, start: starts })
+    if (!('reason' in answer) || answer.reason === 'not-found') return inspect()
+    if (answer.reason === 'write-failed')
+      return { reason: removes ? 'removal-unsaved' : 'right-unsaved' } as const satisfies RemoteUnsaved
+    const refused = answer.reason === 'not-recorded' || answer.reason === 'not-saved'
+    return { reason: refused ? 'right-not-granted' : 'unavailable' } as const
+  }
+  async function forgetAll(admin: DeviceAdmin) {
+    // Vor dem Entzug: So koppelt der offene Code währenddessen kein Gerät mehr.
+    stop('forgotten')
+    const answer = await admin.revokeAll()
+    if (!('reason' in answer)) return { reason: 'off' } as const
+    return { reason: answer.reason === 'write-failed' ? 'removal-unsaved' : 'unavailable' } as const
+  }
+  /** Übernimmt das Zertifikat und schaltet ein; wartet inzwischen ein anderes, fragt das Einschalten danach. */
+  async function acceptCertificate(fingerprint: string, admin: DeviceAdmin) {
+    const answer = await admin.acceptCertificate(fingerprint)
+    if (!('reason' in answer) || answer.reason === 'not-found') return start()
+    const isUnsaved = answer.reason === 'not-recorded' || answer.reason === 'not-saved'
+    return { reason: isUnsaved ? 'certificate-not-saved' : 'unavailable' } as const
+  }
+  function invite() {
+    slot?.share?.invite()
     return inspect()
   }
-  async function forgetAll() {
-    const old = slot?.share ?? (last?.unsaved() ? last : undefined)
-    // Vor dem Beenden: So endet eine offene Einladung im Protokoll durch das Entfernen.
-    const forgetting = old?.forget()
-    stop()
-    return (await forgetting) ?? ({ reason: 'off' } as const)
+  /**
+   * Jede Antwort nennt den Bestand: die Geräte, was darin nicht gilt, den Entzug, der nicht gespeichert ist, und das
+   * Zertifikat, das auf die Bestätigung des Besitzers wartet. Kein Fenster muss sich etwas davon merken. `admin` fragt das Tor für das rufende Fenster.
+   */
+  async function change(settings: RemoteSettings, admin: DeviceAdmin) {
+    const reply = await answer(settings, admin)
+    const listed = devices?.list() ?? []
+    const notices = devices?.notices() ?? []
+    return {
+      ...reply,
+      ...(listed.length > 0 && { devices: listed }),
+      ...(notices.length > 0 && { notices: [...notices] }),
+      unsaved: devices?.unsaved(),
+      certificate: certificate?.waiting()
+    }
   }
-  /** Jede Antwort nennt den Entzug, der gilt, aber nicht gespeichert ist: Kein Fenster muss ihn sich merken. */
-  async function change(settings: RemoteSettings) {
-    const reply = await answer(settings)
-    return { ...reply, unsaved: last?.unsaved() }
-  }
-  async function answer(settings: RemoteSettings) {
-    const { enabled, forget, inspect: query, invite, device, save } = settings
-    if (save) await last?.save()
+  async function answer(settings: RemoteSettings, admin: DeviceAdmin) {
+    const { enabled, forget, inspect: query, invite: invites, device, save } = settings
+    if (save) await devices?.save()
     if (query || save) return inspect()
-    if (device || invite) return manage(settings)
+    if (device) return manage(device, settings, admin)
+    if (invites) return invite()
     launching = false
     launchState = undefined
-    if (!enabled) {
-      if (forget) return forgetAll()
-      stop()
-      return { reason: 'off' } as const
-    }
-    return start()
+    if (settings.certificate) return acceptCertificate(settings.certificate, admin)
+    if (enabled) return start()
+    if (forget) return forgetAll(admin)
+    stop()
+    return { reason: 'off' } as const
   }
   async function start(invites = true) {
     if (slot) return inspect()
-    if (!host || !sources || !publisher) return { reason: 'unavailable' } as const
-    const owner: Slot = { watching: sources.list.keepWatching() }
+    if (!host || !sources || !devices || !certificate) return { reason: 'unavailable' } as const
+    const owner: Slot = { stop: new AbortController(), watching: sources.gate.keepWatching() }
     slot = owner
     const current = () => slot === owner
-    const chat = directory(sessions, sources, publisher, current, gate)
-    owner.chat = chat
-    // Ein Handy, das vor dem Neustart einen Chat offen hatte, fragt sofort nach ihm: Er muss dann bekannt sein.
-    if (!invites) await chat.list().catch((error: unknown) => sources.log.error('remote-control.launch.list', error))
-    const result = await host(chat, sources.log, invites)
+    // Vor dem Server: Was nur im Bestand steht und nicht im Journal, kommt nicht herein (E169).
+    await devices.check()
+    if (!current()) return { reason: 'off' } as const
+    const chat = sources.gate.connect(owner.stop.signal)
+    if (!invites)
+      await sources.gate.prepare?.().catch((error: unknown) => sources.log.error('remote-control.launch.list', error))
+    if (!current()) return { reason: 'off' } as const
+    const result = await host(chat, devices, certificate, sources.log, invites)
     if ('reason' in result) {
       if (current()) stop()
       return result
@@ -117,7 +121,7 @@ export function remoteShares(
       result.dispose()
       return { reason: 'off' } as const
     }
-    owner.share = last = result
+    owner.share = result
     return inspect()
   }
   /**
@@ -127,7 +131,7 @@ export function remoteShares(
   async function launch() {
     launching = true
     launchState = 'waiting'
-    await sources?.projectsOpened
+    await sources?.launch?.opened
     for (let left = LAUNCH_ATTEMPTS; left && launching; left--) {
       const reply = await start(false)
       if (!('reason' in reply)) launchState = undefined
@@ -137,11 +141,10 @@ export function remoteShares(
         launchState = reply.reason
         break
       }
-      await sources?.clock.wait(LAUNCH_RETRY_MS)
+      await sources?.launch?.wait(LAUNCH_RETRY_MS)
     }
     launching = false
   }
-  sources?.agentWakes?.(agentWakes(sessions, sources, () => slot?.chat?.wakes))
   return {
     change,
     /** Ein Fehler dabei steht nur im Protokoll. */
@@ -149,12 +152,9 @@ export function remoteShares(
     /** Beginnt die Freigabe ohne Einladung. */
     begin: () => start(false),
     inspect,
-    /** Meldet jede Änderung an Geräten und Rechten der laufenden Freigabe. */
-    watch: (changed: () => void): Disposable => slot?.share?.watch(changed) ?? { dispose() {} },
     dispose() {
       launching = false
       stop()
-      publisher?.dispose()
     }
   }
 }

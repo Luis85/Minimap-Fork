@@ -111,6 +111,7 @@ const item = schemaOf<FrameItem>()(
     recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
     annotations: v.exactOptional(annotationsSchema),
     live: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
+    releaseAgain: v.exactOptional(text(64)),
     frameAnswer: v.exactOptional(v.literal(true))
   })
 )
@@ -406,6 +407,20 @@ export const interactions = {
       interactionId: interactionIdSchema,
       version: counterSchema,
       fields: v.pipe(v.array(localIdSchema), v.maxLength(200))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * „Noch einmal freigeben“ (workflow-board/94): dieselbe Antwort als Korrektur der gezeigten (`supersedes`), nur solange ein
+   * Workflow-Lauf auf eine neue wartet, sonst `conflict`; nach der Frist der Frage `expired`. Ohne `clients`: nur ein Fenster, nie eine Erweiterung, ein Client
+   * oder ein Agent.
+   */
+  releaseAgain: request('interactions.release-again', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      supersedes: interactionEventIdSchema
     }),
     out: v.union([item, refused])
   }),

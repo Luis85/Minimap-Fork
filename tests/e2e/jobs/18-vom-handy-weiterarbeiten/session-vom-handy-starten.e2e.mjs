@@ -2,17 +2,16 @@
 // Zugang wieder verlieren. Die gebaute Handyseite spricht mit dem echten Server der App (remote-control/03, /10); der
 // Chat ist ein Ersatz (`MINIMAP_E2E_KONTEN=1`). Jede einzelne Ablehnung des Servers prüfen
 // tests/unit/main/adapters/remote-control/ und tests/unit/main/remote-control/.
-import { readdir } from 'node:fs/promises'
 import { sessionTitles } from '../../fixtures/fixtures.mjs'
 import { byRole, expect, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   allowStarts,
   environment,
-  pairings,
   pairPhone,
   panel,
   shareComputer,
+  storedDevices,
   togglePanel,
   useStartState
 } from './ausgangslage.mjs'
@@ -134,7 +133,7 @@ nordlicht(({ restartAndOpenProject }) => {
         await byRole('button', 'Entfernen', panel()).click()
         await expect(phone.page.getByLabel('Zugangscode')).toBeVisible()
         await expect(phone.page.getByText(answer)).not.toBeAttached()
-        expect(await readdir(pairings)).toEqual(['local.pem'])
+        await expect.poll(storedDevices).toEqual([])
         // Gewollt: Der Server lehnt den entfernten Zugang ab, und Chromium schreibt jede Ablehnung auf die Konsole.
         expect(phone.errors().filter((text) => !text.includes('401 (Unauthorized)'))).toEqual([])
       })

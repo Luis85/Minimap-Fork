@@ -6,8 +6,7 @@
 import { cliOutput, type CliOutput, type cliWordsOf } from '../../shared/agent-api/cli-face'
 import { refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'
 import { hasOwnClass, ownExitCode, type OwnReason, type TerminalRefusal } from '../../shared/agent-api/own-commands'
-import { presentedToken } from '../../shared/agent-api/caller-tokens'
-import { tokensFromEnvironment } from '../agent-api'
+import { presentedToken, tokensFromEnvironment } from '../../shared/agent-api/caller-tokens'
 
 export type Words = ReturnType<typeof cliWordsOf>
 

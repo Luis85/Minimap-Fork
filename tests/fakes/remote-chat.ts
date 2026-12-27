@@ -4,6 +4,9 @@ import type { RemoteChat } from '@src/main/ports/remote-control'
 export function fakeRemoteChat(part: Partial<RemoteChat> = {}): RemoteChat {
   return {
     id: 'chat',
+    withToken() {
+      return this
+    },
     current: () => true,
     list: async () => [],
     read: async () => undefined,

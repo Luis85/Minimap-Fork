@@ -1,7 +1,7 @@
 /** Was am Auftrag einer Weckung steht (remote-control/233): der Anlass, nie aus dem Text erraten. */
 import * as v from 'valibot'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { APART_MS } from '@src/main/remote-control/wake-limits'
+import { APART_MS } from '@src/main/device-sessions/wake-limits'
 import { storedConversation } from '@src/shared/contract/native'
 import { checks, plan, pull, wokenChat } from './woken-chat'
 

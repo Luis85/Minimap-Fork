@@ -1,0 +1,133 @@
+/**
+ * Jeder Weg des Handys geht über eine Operation am Tor oder steht in der festen Liste der Wege ohne eine (`ways.ts`,
+ * Übergang, Abweichung von E167). Ein neuer Weg, den niemand einordnet, macht diese Datei rot; die Liste wird nur kürzer.
+ */
+import { expect, it, vi } from 'vitest'
+import type { PairedDevice, RemoteChat } from '@src/main/ports/remote-control'
+import { besideDecisions, besideWays, deviceWays, isBesideGate, type BesideGate } from '@src/main/device-sessions/ways'
+import { deviceInput } from '@src/shared/agent-api/device-inputs'
+import { remoteAction } from '@src/shared/remote'
+import { fakeRemoteChat } from '@tests/fakes/remote-chat'
+import { shared } from './computer'
+
+/** Was über eine Operation geht, mit ihr. */
+const atGate: Record<string, string> = {
+  list: 'sessions.list',
+  read: 'sessions.get',
+  earlier: 'sessions.read',
+  watch: 'sessions.timeline',
+  send: 'sessions.send',
+  act: 'sessions.answer',
+  'starts.projects': 'remote.projects',
+  'starts.offer': 'providers.capabilities',
+  'starts.start': 'sessions.start',
+  'pulls.list': 'pull-requests.list',
+  'pulls.read': 'pull-requests.inspect',
+  'pulls.sessions': 'pull-requests.inspect'
+}
+/** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, und der Zugang selbst. */
+const harmless = ['current', 'withToken', 'pulls.available']
+
+/** Alle Methoden, auch in den Teilen. */
+const methodsOf = (part: object, path = ''): string[] =>
+  Object.entries(part).flatMap(([name, value]) => {
+    if (typeof value === 'function') return [path + name]
+    return value && typeof value === 'object' ? methodsOf(value as object, path + name + '.') : []
+  })
+const at = (part: object, way: string) =>
+  way.split('.').reduce<unknown>((found, name) => (found as Record<string, unknown>)[name], part) as (
+    ...args: unknown[]
+  ) => unknown
+
+it('ordnet jeden Weg ein: über das Tor, in die feste Liste oder ohne Projektdaten', async () => {
+  const { chat } = await shared()
+  const known = [...Object.keys(atGate), ...Object.keys(besideWays), ...harmless]
+  expect(methodsOf(chat).toSorted()).toEqual(known.toSorted())
+  for (const operation of Object.values(atGate)) expect(deviceInput(operation), operation).toBeDefined()
+})
+
+it('ordnet jede Aktion ein: über das Tor oder in die feste Liste', () => {
+  const decisions = remoteAction.options.flatMap(({ entries: { decision } }) =>
+    'options' in decision ? [...decision.options] : [decision.literal]
+  )
+  const viaGate = ['interrupt', 'approve', 'approve-session', 'deny', 'reply', 'key', 'type']
+  expect(decisions.toSorted()).toEqual([...viaGate, ...Object.keys(besideDecisions)].toSorted())
+  expect(decisions.filter((decision) => !isBesideGate(decision)).toSorted()).toEqual(viaGate.toSorted())
+})
+
+/** Dieselben Wege mit einem Gerät, dessen Rechte der Test ändert; `asked` merkt sich, was den Dienst erreicht. */
+function gated(rights: Partial<PairedDevice> | undefined) {
+  const state = { device: rights && ({ id: 'd', name: '', control: false, start: false, ...rights } as PairedDevice) }
+  const chat = fakeRemoteChat() as BesideGate & RemoteChat
+  const asked = vi.fn<(...args: unknown[]) => unknown>()
+  for (const way of Object.keys(besideWays)) {
+    const [name, inner] = way.split('.') as [keyof RemoteChat, string | undefined]
+    const target = (inner ? chat[name] : chat) as unknown as Record<string, unknown>
+    target[inner ?? name] = async (...args: unknown[]) => asked(...args)
+  }
+  return { state, asked, ways: deviceWays(chat, () => state.device) }
+}
+const all = Object.keys(besideWays) as (keyof typeof besideWays)[]
+/** Diese prüfen kein Recht: Sie sagen nur, ob es den Bereich gibt. */
+const open = ['inbox.available', 'agents.available']
+const changes = /\.(open|order|publish|hand|act|allow)$/
+const input = { session: 'x' }
+
+it.each(all.filter((way) => !open.includes(way)))('%s: ohne Kopplung und nach dem Entzug nichts', async (way) => {
+  const both = { control: true, start: true }
+  const call = async (ways: object, authorized = () => true) => at(ways, way)(input, authorized)
+  const refused = async (reply: Promise<unknown>) => {
+    if (changes.test(way)) return expect(await reply).toHaveProperty('reason')
+    await expect(reply).rejects.toThrow('gone')
+  }
+  const none = gated(undefined)
+  await refused(call(none.ways))
+  expect(none.asked).not.toHaveBeenCalled()
+
+  const late = gated(both)
+  late.asked.mockImplementation((_input, authorized) => {
+    late.state.device = undefined
+    return typeof authorized === 'function' && !authorized() ? { reason: 'gone' } : { geheim: true }
+  })
+  await refused(call(late.ways))
+  expect(late.asked).toHaveBeenCalledOnce()
+  // Dieselbe Verbindung, nächster Aufruf: Der Dienst erfährt davon nichts mehr.
+  await refused(call(late.ways))
+  expect(late.asked).toHaveBeenCalledOnce()
+})
+
+it.each(all.filter((way) => besideWays[way] !== 'paired'))('%s: nur mit seinem Recht', async (way) => {
+  const right = besideWays[way]
+  for (const [control, start] of [
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true]
+  ] as const) {
+    const { ways, asked } = gated({ control, start })
+    const call = async () => at(ways, way)(input, () => true)
+    await call().catch(() => {})
+    const may = right === 'both' ? control && start : right === 'control' ? control : start
+    expect(asked).toHaveBeenCalledTimes(may ? 1 : 0)
+  }
+})
+
+it('bricht eine Aktion ab, wenn das Recht währenddessen fällt', async () => {
+  const { ways, state } = gated({ control: true, start: true })
+  let still = () => true
+  await ways.act(
+    { decision: 'rename' },
+    'rename',
+    () => true,
+    async (allowed) => {
+      still = allowed
+      return { value: true }
+    }
+  )
+  expect(still()).toBe(true)
+  state.device = { ...state.device!, control: false }
+  expect(still()).toBe(false)
+  const run = vi.fn(async () => ({ value: true as const }))
+  expect(await ways.act({ decision: 'rename' }, 'rename', () => true, run)).toEqual({ reason: 'gone' })
+  expect(run).not.toHaveBeenCalled()
+})

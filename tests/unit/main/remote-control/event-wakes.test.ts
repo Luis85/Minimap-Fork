@@ -1,8 +1,8 @@
 /** Ein Agent abonniert Ereignisse und wird davon geweckt (remote-control/138). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MOST_A_DAY, APART_MS } from '@src/main/remote-control/wake-limits'
+import { MOST_A_DAY, APART_MS } from '@src/main/device-sessions/wake-limits'
 import { sid } from '@tests/fakes/session-id'
-import type { RemoteSources } from '@src/main/remote-control/sources'
+import type { RemoteSources } from '@src/main/device-sessions/sources'
 import { root } from './computer'
 import { checks, plan, pull, wokenChat } from './woken-chat'
 

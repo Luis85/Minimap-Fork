@@ -8,8 +8,8 @@ import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness
 import { openPhone } from '../../support/phone.mjs'
 
 const profile = join(e2eRoot, 'profile')
-/** Zertifikat und Kopplungen der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
-export const pairings = join(e2eRoot, 'remote-control')
+/** Zertifikat und Schlüssel der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
+const certificates = join(e2eRoot, 'remote-control')
 
 /** Was die Fälle im Profil hinterlassen. */
 const leftovers = [
@@ -33,12 +33,19 @@ export function useStartState() {
     await restartApp({
       whileClosed: async () => {
         for (const name of leftovers) await rm(join(profile, name), { force: true })
-        await rm(pairings, { recursive: true, force: true })
+        // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
+        for (const name of ['devices.json', 'remote-certificate.json'])
+          await rm(join(profile, 'agent-api', name), { force: true })
+        await rm(certificates, { recursive: true, force: true })
         await forgetAutoStart()
       }
     })
   })
 }
+
+/** Die gekoppelten Geräte im Profil der Test-App (agenten-zugriff/59). */
+export const storedDevices = async () =>
+  JSON.parse(await readFile(join(profile, 'agent-api', 'devices.json'), 'utf8')).devices
 
 export const environment = { env: { MINIMAP_E2E_KONTEN: '1' } }
 

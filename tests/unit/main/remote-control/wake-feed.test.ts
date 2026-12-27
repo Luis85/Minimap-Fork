@@ -1,7 +1,7 @@
 /** Ein Agent wird nicht von dem geweckt, was aus Minimaps Datenordner kommt (agenten-zugriff/65, remote-control/85). */
 import { expect, it } from 'vitest'
 import type { CoreEvent } from '@src/shared/contract/events'
-import { openToAgents } from '@src/main/remote-control/wake-feed'
+import { openToAgents } from '@src/main/device-sessions/wake-feed'
 
 const closedOne = 'zu'
 const eventOf = (id: string): CoreEvent => ({ name: 'x.y', id, at: 1, payload: {} }) as unknown as CoreEvent

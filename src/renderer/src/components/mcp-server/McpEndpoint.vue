@@ -20,6 +20,8 @@ const props = defineProps<{
   port: number
   /** Noch nicht gelesen: Die Zeile steht ganz gekürzt da, „Kopieren“ wartet. */
   token: string | undefined
+  /** Die Datei des Tokens ist unlesbar: Statt der Zeile steht das Wort, es gilt keiner (app-rahmen/143). */
+  tokenUnreadable?: boolean
   /** Verbindungen, die „Token erneuern“ trennt. */
   connections: number
   windows: boolean
@@ -118,7 +120,8 @@ async function copy(): Promise<void> {
     <small v-if="!valid" :id="hintId" class="field-hint" role="status">{{ words.endpoint.portRange }}</small>
     <div class="token" data-setting="mcp-token">
       <span>{{ words.endpoint.token }}</span>
-      <code class="token-line">{{ shown }}</code>
+      <strong v-if="tokenUnreadable" class="state failed" role="status">{{ words.endpoint.tokenUnreadable }}</strong>
+      <code v-else class="token-line">{{ shown }}</code>
       <span class="control-row">
         <button type="button" class="button" :disabled="token === undefined" @click="copy">
           {{ words.endpoint[copied ?? 'copy'] }}

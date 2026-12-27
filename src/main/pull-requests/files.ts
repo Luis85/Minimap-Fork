@@ -9,6 +9,7 @@ import { canRewriteYaml } from '../../shared/yaml-write'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
+import type { RepositoryView } from '../ports/repository-view'
 import { identityAt } from './damaged-identity'
 import { recordMemory, type ReadRecord, type RecordMemory, type UnreadCopy } from './record-memory'
 import { writeRecord } from './records'
@@ -67,6 +68,8 @@ interface Reading {
   catalog: Catalog
   copies: Map<string, Copy[]>
   hidden: Set<string>
+  /** Die Sicht eines anderen als des Besitzers (git/14): Ein Datensatz zählt auch an seinem Ort im Hauptordner. */
+  view?: RepositoryView | undefined
 }
 const isReadable = (copy: Copy): copy is ReadRecord => copy.version !== undefined
 
@@ -185,24 +188,28 @@ function noteDamage({ damaged }: Catalog, { item, root, path }: Copy) {
   if (item.damage && path) damaged.push({ item, root, path })
 }
 
-async function collect(memory: RecordMemory, root: AbsolutePath, { catalog, copies }: Reading) {
+async function collect(memory: RecordMemory, root: AbsolutePath, { catalog, copies, view }: Reading) {
   const found = await memory.read(root, directory)
   if ('reason' in found) {
     if (found.reason !== 'missing') catalog.invalid++
     return
   }
   for (const copy of found) {
+    if (await view?.shutEntry(`${directory}/${copy.item.id}.md`)) continue
     noteDamage(catalog, copy)
     copies.set(copy.item.id, [...(copies.get(copy.item.id) ?? []), copy])
   }
 }
 
-/** Die Akten aller Arbeitskopien. Mit demselben `memory` liest der nächste Lauf nur, was sich änderte. */
+/**
+ * Die Akten aller Arbeitskopien. Mit demselben `memory` liest der nächste Lauf nur, was sich änderte. `view`: Was für
+ * diesen Aufrufer zu ist, fehlt.
+ */
 export async function scan(
   files: Files,
   root: AbsolutePath,
   git: Git,
-  memory: RecordMemory = recordMemory(files)
+  { memory = recordMemory(files), view }: { memory?: RecordMemory; view?: RepositoryView | undefined } = {}
 ): Promise<Catalog> {
   const { branches, hidden } = await worktreesOf(root, git)
   const catalog: Catalog = {
@@ -211,7 +218,7 @@ export async function scan(
     damaged: []
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
-  const reading: Reading = { catalog, copies: new Map(), hidden }
+  const reading: Reading = { catalog, copies: new Map(), hidden, view }
   await collect(memory, root, reading)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)

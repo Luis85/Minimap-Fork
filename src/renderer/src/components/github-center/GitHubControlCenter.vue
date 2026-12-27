@@ -106,7 +106,12 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
               >
                 {{ c.traceSession }} · {{ session }}
               </button>
-              <GithubRuns v-if="runs" :key="runs.remote.head + runs.login" :remote="runs.remote" :login="runs.login"
+              <GithubRuns
+                v-if="runs"
+                :key="runs.remote.head + runs.login"
+                :pr="store.selected.id"
+                :remote="runs.remote"
+                :login="runs.login"
             /></template>
           </component>
         </template>

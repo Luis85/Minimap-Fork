@@ -36,7 +36,14 @@ export async function readDraft(
   const asked = partsOf(url)
   const card = asked && cards.find(asked.ticket)
   const allowed = () => !!card && chat.current() && devices.allows(card.token)
-  const file = asked && card && allowed() ? await chat.pages.file(card.page, card.version, asked.file) : undefined
+  // Fällt der Zugang währenddessen weg, wirft der Weg: Dann gibt es die Datei nicht.
+  const file =
+    asked && card && allowed()
+      ? await chat
+          .withToken(card.token)
+          .pages.file(card.page, card.version, asked.file)
+          .catch(() => undefined)
+      : undefined
   if (!file || !allowed()) return finish(404)
   finish(200, Buffer.from(file.data), file.type.split(';', 1)[0])
 }

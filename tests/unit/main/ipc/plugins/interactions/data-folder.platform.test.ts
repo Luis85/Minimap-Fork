@@ -5,6 +5,9 @@ import { probe, untouchable, type ProbeEntry } from '@tests/files/data-folder-pr
 import { complete, gaps, only } from '@tests/files/data-folder-lines'
 const LIMIT = { timeout: 60_000 }
 const nowhere = (touched: string[]) => untouchable<EnvironmentFiles>('files', touched)
+import { gitOperations } from '@src/shared/plugins/git/operations'
+import { gitShowOperations } from '@src/shared/plugins/git/show-operations'
+import { gitWorktreeOperations } from '@src/shared/plugins/git/worktree-operations'
 import { interactionOperations } from '@src/shared/plugins/interactions/operations'
 import { app, content, type Id } from './operations.testutil'
 import { INTERACTION_ROWS, type InteractionRun } from './interaction-rows'
@@ -18,7 +21,15 @@ it('die Operationen des Katalogs', () => {
     linesOf(id, toJsonSchema(input, { errorMode: 'ignore' }))
   )
   expect(gaps(wanted, INTERACTION_ROWS)).toEqual(complete)
-  expect(AGENT_OPERATIONS).toEqual([...KERNEL_OPERATIONS, ...interactionOperations])
+  expect(AGENT_OPERATIONS).toEqual([
+    ...KERNEL_OPERATIONS,
+    ...gitOperations,
+    ...gitWorktreeOperations,
+    ...gitShowOperations,
+    ...interactionOperations,
+    // Ohne ihre Datei: Diese Prüfung muss auch ohne die Erweiterung übersetzen.
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.'))
+  ])
 })
 
 it.each(Object.entries(INTERACTION_ROWS).filter(([, row]) => row.files === 'none'))('%s', LIMIT, async (line, row) => {

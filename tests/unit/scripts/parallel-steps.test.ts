@@ -9,6 +9,7 @@ import {
   runPhases,
   runSteps,
   skippedLines,
+  typecheckLanes,
   typecheckSteps
 } from '../../../scripts/lib/parallel-steps.mjs'
 
@@ -58,19 +59,25 @@ describe('runSteps', () => {
 })
 
 describe('typecheckSteps', () => {
-  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, vue-tsc mit 6 GiB', () => {
+  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, den Hauptprozess in Teilen, vue-tsc mit 8 GiB', () => {
     const steps = typecheckSteps('node', '/r')
     expect(steps.map(({ args }) => args.slice(-1)[0])).toEqual([
+      'tsconfig.node.json',
+      'tsconfig.node.json',
       'tsconfig.node.json',
       'tests/e2e/tsconfig.e2e.json',
       'tsconfig.web.json',
       'tsconfig.scripts.json'
     ])
     expect(steps.every(({ file, args }) => file === 'node' && args.includes('--noEmit'))).toBe(true)
-    expect(steps[2]?.args.slice(0, 2)).toEqual(['--max-old-space-size=8192', expect.stringContaining('vue-tsc')])
+    const web = steps.find(({ args }) => args.includes('tsconfig.web.json'))
+    expect(web?.args[0]).toBe('--max-old-space-size=8192')
+    expect(web?.args[2]).toContain('vue-tsc')
     const states = steps.map(({ args }) => args[args.indexOf('--tsBuildInfoFile') + 1])
     expect(states).toEqual([
-      '.tsbuildinfo/node.tsbuildinfo',
+      '.tsbuildinfo/node-quellen.tsbuildinfo',
+      '.tsbuildinfo/node-tests-main.tsbuildinfo',
+      '.tsbuildinfo/node-tests.tsbuildinfo',
       '.tsbuildinfo/e2e.tsbuildinfo',
       '.tsbuildinfo/web.tsbuildinfo',
       '.tsbuildinfo/scripts.tsbuildinfo'
@@ -79,11 +86,28 @@ describe('typecheckSteps', () => {
   })
 })
 
+describe('typecheckLanes', () => {
+  it('fährt vue-tsc neben den Teilen des Hauptprozesses, diese nacheinander, und jede Prüfung genau einmal', () => {
+    const lanes = typecheckLanes('node', '/r')
+    expect(lanes.map((lane) => lane.flat().map(({ args }) => args.at(-1)))).toEqual([
+      ['tsconfig.web.json'],
+      ['tsconfig.node.json', 'tsconfig.node.json', 'tsconfig.node.json'],
+      ['tests/e2e/tsconfig.e2e.json', 'tsconfig.scripts.json']
+    ])
+    // Jede Prüfung ist ein eigenes Glied: Eine rote hält die nächste nicht auf.
+    expect(lanes.flat().every((chain) => chain.length === 1)).toBe(true)
+    const names = (steps: { name: string }[]) => steps.map(({ name }) => name).sort()
+    expect(names(lanes.flat(2))).toEqual(names(typecheckSteps('node', '/r')))
+  })
+})
+
 describe('checkFastLanes', () => {
   it('nimmt Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und clickdummy', () => {
     const steps = checkFastLanes('node', '/r', ['--changed', 'main']).flat(2)
     expect(steps.map(({ name }) => name)).toEqual([
-      ...typecheckSteps('node', '/r').map(({ name }) => name),
+      ...typecheckLanes('node', '/r')
+        .flat(2)
+        .map(({ name }) => name),
       'oxlint',
       'Vitest (betroffene Tests)'
     ])
@@ -124,7 +148,9 @@ describe('checkFastLanes', () => {
     const lanes = checkFastLanes('node', '/r', ['--changed'], { small: true })
     expect(lanes).toHaveLength(1)
     expect(lanes.flat(2).map(({ name }) => name)).toEqual([
-      'Typen: Hauptprozess und Skripte der Tests',
+      'Typen: Quellen des Hauptprozesses und Tests von src/shared',
+      'Typen: Tests des Hauptprozesses',
+      'Typen: Tests von IPC, App und Agenten-Zugriff, übrige Tests',
       'Typen: E2E',
       'Typen: scripts/',
       'oxlint',

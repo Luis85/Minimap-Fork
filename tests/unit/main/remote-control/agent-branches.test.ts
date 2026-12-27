@@ -1,7 +1,7 @@
 /** Ein Agent zweigt aus seinem eigenen Chat ab (remote-control/211): Frage, Worktree, Grenzen und Wiederholung. */
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentBranches } from '@src/main/remote-control'
-import { agentBranches } from '@src/main/remote-control/agent-branches'
+import type { AgentBranches } from '@src/main/device-sessions'
+import { agentBranches } from '@src/main/device-sessions/agent-branches'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { openRequests } from '@src/shared/sessions/native-session'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -33,7 +33,7 @@ async function setup(profile: 'ask-first' | 'read-only' | 'allow-all' = 'ask-fir
     return 'value' in found ? found.value : []
   }
   const begin = async (prompt: string) => {
-    const project = chat.starts.projects().find(({ name }) => name === 'A')!.id
+    const project = (await chat.starts.projects()).find(({ name }) => name === 'A')!.id
     const order = { request: crypto.randomUUID(), project, provider: 'fake', model: 'm', effort: null, prompt }
     const started = await chat.starts.start({ ...order, profile, folder: 'main' }, () => true)
     if ('reason' in started) throw Error(started.reason)
