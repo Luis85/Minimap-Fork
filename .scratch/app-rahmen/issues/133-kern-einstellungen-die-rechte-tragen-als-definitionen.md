@@ -19,6 +19,7 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - [x] Jeder der neun Schlüssel hat eine Definition mit dem Merkmal „trägt Rechte“ und einem strengsten Wert: kein Host, kein Zugriff, kein fremder Server, Schalter aus.
   - Prüfung: critical · Regeltest aus 119 mit diesen neun auf der Liste · manual
   - Beleg: test · `tests/unit/shared/setting-definitions/core-rights.test.ts` (Merkmal, strengster Wert und Grenzen je Schlüssel) und `rights.test.ts` gegen `rights-list.ts`, bestanden · 824eaeb6d
+  - Beleg: test · `unreadable-after-move.test.ts`: „ein widerrufener Zugriff gilt auch dann nicht wieder, wenn die kaputte Datei neu entsteht“, „ein entfernter Server startet nicht wieder …“, bestanden · 0472df59b
 - [x] `markdownImageAccess`, `agentApiAccess` und `ollamaFolderMcpServers` haben Geltung `folder` mit „lokal“.
   - Prüfung: critical · Test: Eine Datei im Projekt mit einem dieser Schlüssel bleibt ohne Wirkung · manual
   - Beleg: test · `tests/unit/main/settings/rights-move.test.ts`: „eine Datei im Projekt mit einem der Schlüssel je Ordner bleibt ohne Wirkung“; `core-rights.test.ts`: Geltung und „lokal“ je Schlüssel, bestanden · 824eaeb6d
@@ -32,6 +33,7 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - [x] Die Umgebungsvariablen in `ollamaMcpServers[].env` und `ollamaFolderMcpServers[].env` sind Werte der Art `secret`; derselbe Schritt bringt sie mit dem Baustein aus 123 in den Schlüsselbund, ein Klartext in der neuen Ablage entsteht nie.
   - Prüfung: critical · Test mit einem Profil alter Form: kein Klartext nach dem Umzug · manual
   - Beleg: test · `tests/unit/main/settings/server-lists.test.ts`: „lässt keinen Klartext zurück, auch nicht in den Kopien, und jeder Server startet wie vorher“, „nennt weder Fenster noch Ereignis noch Protokoll einen Wert“, „ohne Schlüsselbund … läuft alles weiter wie bisher“, bestanden · 824eaeb6d
+  - Beleg: test · `server-scope.test.ts`: Verschieben ohne Schlüsselbund und mit gescheitertem Schreiben, bestanden · 0472df59b
 - [x] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
   - Beleg: test · `tests/unit/main/settings/rights-move.test.ts` mit `fixtures/app-settings/settings-rights-before-move.json`: „behält jeden Wert …“, „zieht einmal um …“, „macht nichts weiter, wenn der Umzug halb oder ganz scheitert …“; `server-lists.test.ts` für die MCP-Server, bestanden · 824eaeb6d
@@ -39,6 +41,7 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
   - Prüfung: critical · Test mit einem Worktree ohne und mit eigenem Eintrag; Test: ein fremder Ordner, der sich mit eigener `.git`-Datei als Worktree ausgibt, erbt nichts; Test mit unlesbarem Hauptordner · manual
   - Beleg: test · `tests/unit/main/settings/worktree-values.test.ts`: ohne und mit eigenem Eintrag, fremder Ordner mit eigener `.git`-Datei, Hauptordner unlesbar und fehlend; `tests/unit/main/adapters/node-files/project-places.platform.test.ts`: „Zugehörigkeit von beiden Seiten“, bestanden · 824eaeb6d
   - Beleg: test · `tests/unit/main/app/access-parts.test.ts`: „Ein Worktree erbt den Zugriff seines Hauptordners“ (Register, Journal, Widerruf), bestanden · 824eaeb6d
+  - Beleg: test · `unreadable-after-move.test.ts`: „erlaubt nichts, auch nicht mit eigenem Eintrag“, bestanden · 0472df59b
 
 ## Comments
 
@@ -66,3 +69,4 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - Dabei an Nachbarstellen behoben: Eine beim Start nur gesperrte Ablage holte nach, was eine ältere App nach dem Umzug in `settings.json` schrieb. Und war `folder-settings.json` gleich nach dem Umzug der Server gesperrt, löschte der Umzug die eben abgelegten Werte.
 - Geändert: War `settings.json` vor dem Umzug kaputt, galten eigene MCP-Server je Ordner danach nie; jetzt gilt eine neu gewählte Liste.
 - Grenzen: Ließ sich die neue Ablage schon vor dem Umzug nicht lesen, gelten die alten Werte ebenfalls nicht, denn das lässt sich nicht unterscheiden. Solange eine Liste der MCP-Server unlesbar bleibt, bleiben Werte entfernter Server im Schlüsselbund, nach einem Neustart für immer. Tauschen zwei Listen in einem Speichern je einen Server, was das Formular nicht anbietet, kann einer bei einem Schreibfehler fehlen; sein Wert bleibt bis zum Beenden.
+- Gelaufen für die Befunde: `npm run typecheck`, `quality:change` gegen f577ce7d7 ohne neuen Befund (CRAP geschätzt), ESLint und oxlint über die geänderten Dateien, neun Regeltests, auf 0472df59b die Tests unter `tests/unit/main/settings` und `access-parts.test.ts`; davor die unter `tests/unit/main/{app,ipc,agent-api,mcp-endpoint,local-agent,adapters/app-data}`, rot nur drei bekannte Fälle dieses Containers. Nicht geprüft: echter Schlüsselbund, laufende App, E2E, Bau, CI, Windows und macOS.
