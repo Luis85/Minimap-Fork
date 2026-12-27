@@ -125,6 +125,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const reply = await api.workContexts
       .saveDraft({ id, draft: { ...draft, ...(stamp !== undefined && { known: stamp }) } })
       .catch(() => ({ reason: 'storage' as const }))
+    // Eine spätere Eingabe auf derselben Grundlage braucht den neuen Sicherungsstand. Nach
+    // Verwerfen und Wiederanlage gehört aber auch dieselbe ID zu einer anderen Fassung.
+    if (drafts.value[id]?.id !== draft.id || known.get(draft.id) !== stamp) return false
     if ('reason' in reply) return reply.reason === 'stale' ? fork(id, draft) : false
     known.set(draft.id, reply.value.saved)
     if (drafts.value[id] !== draft) return false
@@ -233,7 +236,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   async function adopt(id: string, draftId: string): Promise<boolean> {
     const chosen = storedDrafts.value[id]?.find((draft) => draft.id === draftId)
     if (!chosen) return false
+    const before = drafts.value[id]
     if (unsaved.value.includes(id) && !(await persist(id))) return false
+    // Auch nach einer erfolgreichen Sicherung kann unmittelbar davor noch eine Eingabe oder Löschung liegen.
+    if (drafts.value[id] !== before || unsaved.value.includes(id)) return false
     clearTimeout(timers.get(id))
     withdraw()
     known.set(chosen.id, chosen.saved)
