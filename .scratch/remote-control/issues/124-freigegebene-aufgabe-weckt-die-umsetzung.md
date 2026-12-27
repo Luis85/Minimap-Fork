@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 124: Eine freigegebene Aufgabe weckt die Umsetzung
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -47,3 +48,4 @@ Ein nativer Chat arbeitet nur, wenn jemand schreibt. Hintergrundaufgaben sind do
 - Eigene Änderungen erkennt Minimap an den Werkzeugen des Chats: ein Schreiben dieser Datei oder ein Befehl, der ihren Namen nennt. Ändert ein Befehl die Datei, ohne sie zu nennen (etwa ein Skript oder `git pull`), weckt das einmal; danach begrenzt es die Grenze von fünf.
 - Gilt nur bei laufendem Remote Control und offenem Projekt. Was sich sonst ändert, holt das Wecken nach. Nach einem abgebrochenen oder gescheiterten Lauf wartet es auf den nächsten abgeschlossenen, wie die Warteschlange aus 64.
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `5fe98d415e` ([Lauf 51973853913](https://github.com/MichaelKayos/Minimap/actions/runs/51973853913)) mit Unit-Tests und E2E unter Linux.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

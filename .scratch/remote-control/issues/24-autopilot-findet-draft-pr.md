@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 24: Der Autopilot arbeitet übergebene Draft-PRs ab
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 23
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 
@@ -51,3 +52,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 - Nichts davon lief gegen echtes GitHub; die Tests stellen es nach.
 - Der Autopilot meldet erst fertig, wenn alle Commits auf GitHub liegen; sonst fragt er. Neue, nicht hinzugefügte Dateien bemerkt diese Prüfung nicht.
 - Fällt ein Rechner dauerhaft aus, löst sich sein Anspruch nur von Hand (Anleitung in `docs/remote-control.md`).
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

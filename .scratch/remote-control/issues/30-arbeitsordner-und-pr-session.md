@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 30: Sessions im Arbeitsordner und am Pull Request beginnen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 22, 23
 
@@ -30,3 +31,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 22, 
 - Gebaut in PR #372.
 - Grenze: Gibt es den Branch schon lokal, aber in keinem Worktree, scheitert das Anlegen mit „Worktree konnte nicht vorbereitet werden“.
 - Beleg: „Entwurf grün“ für `7296677a7` ([Lauf 51766594171](https://github.com/MichaelKayos/Minimap/actions/runs/51766594171)), mit den betroffenen Unit- und E2E-Tests. `quality:change` lief nicht; Komplexität und CRAP misst erst der volle Lauf.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

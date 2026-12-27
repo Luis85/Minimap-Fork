@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 97: Modellauswahl auf Opus 5.6 und Sonnet 5.6
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** —
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 
 ## Abnahmekriterien
@@ -23,3 +24,4 @@ stage: verify
 ## Comments
 
 **2026-12-26:** Gebaut. `Entwurf grün` für `ad2d501b77` ([Lauf 51952768157](https://github.com/MichaelKayos/Minimap/actions/runs/51952768157)). Wer ein Profil mit fester Fassung über das Formular speichert, wechselt auf den Alias seiner Familie.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

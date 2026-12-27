@@ -32,15 +32,15 @@ Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ä
   - Prüfung: review · Komponententest, Bilder bei 390 und 320 px · Nutzer
 - [ ] Ein Tipp öffnet die Seite, „Zurück“ führt an dieselbe Stelle im Verlauf. Die Fläche zum Tippen ist mindestens 44 px groß, und Vorleser nennen Art und Titel.
   - Prüfung: standard · Komponententest
-- [ ] Bei mehreren Seiten steht ein Zeichen mit Anzahl; ein Tipp zeigt sie mit Titel zur Auswahl.
+- [x] Bei mehreren Seiten steht ein Zeichen mit Anzahl; ein Tipp zeigt sie mit Titel zur Auswahl.
   - Prüfung: standard · Komponententest
-- [ ] Hat der Agent eine Seite in einem späteren Lauf aktualisiert, steht das Zeichen auch dort. Beide öffnen den neuesten Stand.
+- [x] Hat der Agent eine Seite in einem späteren Lauf aktualisiert, steht das Zeichen auch dort. Beide öffnen den neuesten Stand.
   - Prüfung: standard · Unit-Test
-- [ ] Endet der Lauf ohne abschließende Antwort, etwa durch Unterbrechen, bleibt die Seite am Ende dieses Laufs erreichbar.
+- [x] Endet der Lauf ohne abschließende Antwort, etwa durch Unterbrechen, bleibt die Seite am Ende dieses Laufs erreichbar.
   - Prüfung: standard · Unit-Test
-- [ ] Erscheint das Zeichen, springt der Verlauf nicht, auch nicht am unteren Rand. Bei 320 px passt die Reihe, ohne dass sich Flächen überdecken.
+- [x] Erscheint das Zeichen, springt der Verlauf nicht, auch nicht am unteren Rand. Bei 320 px passt die Reihe, ohne dass sich Flächen überdecken.
   - Prüfung: standard · Test im Browser, der die Lage misst
-- [ ] Eine Seite, die eine Antwort des Nutzers braucht oder sich nur am Rechner öffnen lässt, sagt das weiterhin im Verlauf.
+- [x] Eine Seite, die eine Antwort des Nutzers braucht oder sich nur am Rechner öffnen lässt, sagt das weiterhin im Verlauf.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -52,3 +52,4 @@ Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ä
   - Das Zeichen steht unter der abschließenden Antwort jedes Auftrags, in dem eine Seite entstand oder sich änderte. Endete der Auftrag ohne Antwort, steht es dort am Ende.
   - Es steht nur für Seiten, die sich am Handy öffnen lassen. Offene Fragen und Seiten nur für den Rechner sagt weiter die Karte.
   - **Im Browser gemessen** (390 und 320 px): Der Verlauf springt nicht, wenn das Zeichen erscheint, weder am Ende noch weiter oben. Mit Abzweigen-Knopf ragte die Reihe zuerst über den Rand, bei 320 px um 75 px. Wo es eng ist, stehen „Antwort kopieren“ und „Abzweigen“ jetzt nur als Zeichen da; Vorleser hören die Wörter weiter.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4, 5, 6, 7 belegt. Offen: 2: Höhe von 44 px nicht belegt. 1: Nutzer.

@@ -2,26 +2,44 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 21:25 Uhr, dazu die Einordnung von 311.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 22:20 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## 156 ist gebaut, vor dem Einschalten eine Entscheidung (27.12.2026)
+## Paket gepusht, 156 und 275 fertig (27.12.2026)
 
-**Ein neuer Worktree ist in 0,1 s statt in 33 bis 39 s vorbereitet** und belegt 0,6 MB statt 1,4 GB. Vitest, der Bau der Handyseite und Electron laufen darin. Gemessen an einem eigenen Klon, der Hauptordner wurde nur gelesen.
+**Auf #372:** Das Paket aus 287, 284, 293 und 299 (`9ae1fc5d24`). E2E 2/3 war rot, dein zweiter Versuch läuft noch; ich starte nichts zusätzlich. Die beiden Fälle liefen einzeln wiederholt grün.
 
-**Es ist noch nicht eingeschaltet.** Bitte erst entscheiden: **Soll sich Minimap je Projekt mehrere erlaubte Befehle merken?**
-- Heute merkt es sich genau einen. Ein Worktree bekommt den neuen Befehl aber nur, wenn sein Branch das Skript enthält; `main` und ältere Branches brauchen weiter `npm ci`.
-- Mit nur einem Platz verdrängt der eine Befehl den anderen. Dann bricht ein Start vom Handy ab, bis der Nutzer am Rechner wieder zustimmt.
-- **Mein Rat: ja.** Jeder Befehl wird weiter einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Es ändert die Entscheidung Q34 der Worktrees, darum baue ich es nicht ungefragt. Ohne das würde ich mit dem Einschalten warten, bis #372 in `main` ist.
+**Fertig, noch nicht gepusht**, in dieser Folge, jeder Push erst, wenn der vorige grün ist und in der App läuft:
+1. 306, 155 und 157
+2. 156
+3. 275. Es steht nicht in deiner neuen Liste, war aber schon begonnen, darum ist es zu Ende gebaut. Es gilt für Chats, die Minimap führt, nicht für Terminal-Sessions.
 
-**Die Zeile für den Nutzer, sobald es eingeschaltet ist:** Minimap fragt am Rechner beim ersten neuen Worktree. Zu erlauben ist genau:
+Danach 288. Von den Tickets, die zum Ausbau gehen, habe ich keines begonnen.
+
+**Die 38 Tickets sind nachgezogen.** Jedes hat die belegten Kriterien abgehakt und einen Satz zu dem, was fehlt. Dreizehn stehen auf `stage: verify`: 149, 150, 225, 239, 247, 251, 258, 259, 264, 265, 267, 270 und 271. Bei den übrigen fehlen meist nur Tests, Messungen oder Bilder, sonst:
+- **257:** Die Laufansicht am Rechner zeigt bei alten Läufen keinen Hinweis „unvollständig“.
+- **133:** Die Stände der Tickets fehlen in der gemeinsamen Liste der Zeichen.
+- **231, 232:** Der Styleguide nennt noch die alte Fassung.
+- **134, 135:** Alte Stile stehen noch in `phone.css`.
+
+**Zwei Kriterien passen nicht mehr zu deinen Entscheidungen:** 134 nennt zwei Aktionen im Kopf, mit der Mindmap sind es drei (274). 137 schließt eigene Bausteine aus, die bleiben dürfen. Bitte anpassen.
+
+**Mein Vorschlag:** Die fehlenden Tests und Reste baue ich als eigenes kleines Paket nach 288. Soll es früher kommen, schreib es bitte.
+
+## 156: Vorbereitung eines Worktrees (27.12.2026)
+
+**Ein neuer Worktree ist in 0,1 s statt in 33 bis 39 s vorbereitet** und belegt 0,6 MB statt 1,4 GB. Vitest, der Bau der Handyseite und Electron laufen darin. Gemessen an einem eigenen Klon.
+
+**Nach deiner Entscheidung gebaut:** Minimap merkt sich je Projekt mehrere erlaubte Befehle, jeder wird einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Q34 ist ergänzt, `.minimap/worktree.json` schaltet es ein.
+
+**Die Zeile für den Nutzer, sobald es in der App ist:** Minimap fragt am Rechner beim ersten neuen Worktree. Zu erlauben ist genau:
 
 ```
 node scripts/install/prepare-worktree.mjs
 ```
 
-Eingeschaltet wird es mit `.minimap/worktree.json`; die Datei lege ich nach der Entscheidung an.
+Bis er das am Rechner erlaubt hat, bricht ein Start mit neuem Worktree vom Handy mit dieser Frage ab.
 
 **So ist es sicher:** Verlinkt man den ganzen Ordner `node_modules`, leert `npm ci` im Worktree den Hauptordner. Das zeigt die Gegenprobe. Der Worktree bekommt darum einen eigenen Ordner mit einer Verknüpfung je Paket. `npm ci`, `install`, `uninstall`, `prune` und das Entfernen, auch erzwungen, lassen den Hauptordner unverändert; alles mit Test an einem Klon.
 

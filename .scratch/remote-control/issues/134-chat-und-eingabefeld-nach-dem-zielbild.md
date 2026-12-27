@@ -24,9 +24,9 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: review · Bilder · manual
 - [ ] Der Kopf zeigt höchstens zwei Aktionen. Umbenennen, belegter Kontext, „Bei Änderung wecken“ und Archivieren stehen unter „Mehr“; Archivieren fragt nach.
   - Prüfung: standard · Komponententest · manual
-- [ ] „Mehr zum Chat“ nennt auch den verknüpften Pull Request (aus 221).
+- [x] „Mehr zum Chat“ nennt auch den verknüpften Pull Request (aus 221).
   - Prüfung: standard · Komponententest
-- [ ] Ein angefangener Text übersteht jeden Wechsel der Ansicht, ein Neuladen und eine getrennte Verbindung.
+- [x] Ein angefangener Text übersteht jeden Wechsel der Ansicht, ein Neuladen und eine getrennte Verbindung.
   - Prüfung: critical · Komponententest
 - [ ] Bei einem Verlauf mit 500 Nachrichten rollt der Chat nicht spürbar langsamer als vorher; die Werte stehen in den Comments.
   - Prüfung: standard · Messung vorher und nachher · manual
@@ -54,4 +54,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Englisch** bei 390 und 320 px (Chat, leerer Chat, Idee-Entwurf, Terminal): nichts ragt hinaus, alle Knöpfe messen mindestens 44 px. Der frühere englische Lauf stand in Wahrheit auf Deutsch, weil die Seite ihre Sprache vom Rechner nimmt; seine Bilder zählen nicht.
   - **Kontrast** in denselben Ansichten, dunkel: niedrigster Wert 7,46 zu 1. Nicht gemessen: Platzhalter in Feldern, gesperrte Knöpfe, Rückfrage und Freigabe.
   - **Offen:** Alte Stile in `phone.css` brauchen noch Ansichten aus 135 bis 137; sie gehen mit dem letzten dieser Tickets.
-
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4 belegt. Offen: 8: Alte Stile stehen noch in `phone.css`. 7: Kontrast von Rückfrage, Freigabe und Platzhaltern nicht gemessen. 2: Mit der Mindmap stehen drei Aktionen im Kopf; das ist in 274 erlaubt, das Kriterium nennt noch zwei. 5: am iPhone. 1, 6: Bilder, Liste der E2E.

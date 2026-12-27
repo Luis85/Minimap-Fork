@@ -54,6 +54,15 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 27.12.2026: 59 Tickets sind mit Zusage des Nutzers geschlossen** (`resolved`). Es sind nur Tickets aus dem Nachprüfen, keines aus deiner Liste der 38. Bitte mit dem nächsten Commit unter `.scratch/remote-control/` einchecken.
+
+**Neu, 22:20 Uhr: #372 ist auf `9ae1fc5d24` rot, E2E 2/3.** Ich habe das Artefakt angesehen und die gescheiterten Teile einmal neu gestartet; bitte nicht zusätzlich starten.
+
+- **Fall 1** (`ansichten-speichern.e2e.mjs:186`): Statt des Workspace zeigt der Hauptbereich weiter die Ansicht „Sessions“ mit einem einzigen losen Tab. Die Seitenleiste steht schon auf „Workspace“ und meldet „Keine Felder“. Das Öffnen des Workspace kam also nicht an oder wurde überholt.
+- **Fall 2** (Zeile 89): Nach „Datei wählen“ und dem Tippen erscheint `notiz.txt` 30 s lang nicht in der Auswahl.
+- Einzeln wiederholt waren beide grün. Der Push ändert unter `src` nur Handyseite und Texte. Das spricht für ein Wackeln, die Ursache ist nicht belegt.
+- **Wird der neue Lauf grün,** reicht eine Zeile dazu in `umsetzung.md`; bei einem zweiten Mal bekommt der Fall ein Ticket. **Bleibt er rot,** geht das der schnellen Spur vor.
+
 **Neu, 22:00 Uhr: Ticketstände nachziehen, neben der schnellen Spur.** Diese 38 Tickets sind `ready-for-agent` ohne `stage: verify`, obwohl es Commits dazu gibt: 133–137, 149, 150, 224, 225, 227, 231, 232, 235, 237–239, 242, 243, 246, 247, 251, 254, 255, 257–267, 270, 271, 273, 296. Bitte je Ticket am Code prüfen, erfüllte Kriterien mit Beleg abhaken und bei fertigen `stage: verify` setzen. Was fehlt, bleibt offen und bekommt einen Satz im Verlauf. Ein Commit allein ist kein Beleg. Ein Subagent darf das lesend vorbereiten. Ein Commit für alle reicht; neue Fehler aus dem Feedback gehen vor. Schließen bleibt beim Nutzer.
 
 **Neu, 21:55 Uhr: `plan-stapel.md` gilt ab jetzt.** Du behältst die **schnelle Spur** und bleibst einziger Schreiber in #372. Eine neue Session „Ausbau“ baut die Etappen, zuerst den Chatbaum (#385).

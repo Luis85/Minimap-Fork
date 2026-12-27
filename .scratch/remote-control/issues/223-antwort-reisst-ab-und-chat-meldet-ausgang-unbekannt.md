@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 223: Eine kurz abgerissene Antwort endet nicht mehr mit „Ausgang unbekannt“
@@ -8,7 +9,7 @@ stage: verify
 
 **Type:** bug
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-026 · Verwandt: 55 (Chat nach einem Abriss fortsetzen), 54 (Versand bei Abriss), 207 (Nachricht doppelt im Verlauf)
 
@@ -64,3 +65,4 @@ Am Gerät nicht gezielt auszulösen, es hängt an einem Abriss zum Anbieter. Im 
   - Im Protokoll der App steht `claude-native.discarded` mit einem Grund aus einer festen Liste, dazu Session und Lauf, keine Inhalte.
   - Nicht belegt: der Strom des gemeldeten Laufs selbst. Kommt es wieder vor, nennt das Protokoll den Grund.
 - 26.12.2026, Umsetzung: `Entwurf grün` für `5bb0b050ff` ([Lauf 52001255580](https://github.com/MichaelKayos/Minimap/actions/runs/52001255580)), mit den betroffenen E2E-Tests. In der Prüfspalte. Der Strom des gemeldeten Laufs selbst ist nicht belegt.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

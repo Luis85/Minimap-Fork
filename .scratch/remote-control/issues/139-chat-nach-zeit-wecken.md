@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 139: Ein Chat wird nach Zeit geweckt und kann sich selbst wieder vorlegen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 138
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -49,3 +50,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
   - **Ruhezustand:** Der Wecker schläft höchstens eine Minute und vergleicht dann die Uhr.
   - Die Fassung der Agenten-API ist 1.10.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Alle Kriterien belegt. Am iPhone noch nicht angesehen.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

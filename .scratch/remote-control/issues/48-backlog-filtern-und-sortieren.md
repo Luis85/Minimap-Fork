@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 48: Backlog filtern und sortieren
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 46
 
@@ -28,3 +29,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 46
 ## Comments
 
 - Vom Nutzer am 25.12.2026: „The backlog should be like the github ios pull-request page, with filters and sorting.“
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 29: Hauptchat: die Handyseite beginnt mit dem Gespräch
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 21, 24
 
@@ -33,3 +34,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 20, 
 - Am Rechner steht der Hauptchat als Session „Minimap“; ein eigener Einstieg dort ist offen.
 - Beleg: „Entwurf grün“ für `7296677a7` ([Lauf 51766594171](https://github.com/MichaelKayos/Minimap/actions/runs/51766594171)), mit den betroffenen Unit- und E2E-Tests. `quality:change` lief nicht; Komplexität und CRAP misst erst der volle Lauf.
 - 26.12.2026: Den Hauptchat gibt es nicht mehr; seine Kriterien gelten für jeden Chat, siehe Tickets 67 und 69.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

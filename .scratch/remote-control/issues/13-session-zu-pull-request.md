@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 13: Session zu einem Pull Request
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 10, 12
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 4, 5
 
@@ -38,3 +39,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 4, 5
 
 - Gebaut in Welle 6 (869a312e0, 1db72822b, 9ae9af78c, 5b7e92d42, 55c60f3a0), Prüfung am Ende. Von Hand offen: ein Start im Worktree eines Pull Requests in der echten App.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Von Hand offen: ein Start im Worktree eines Pull Requests in der App.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

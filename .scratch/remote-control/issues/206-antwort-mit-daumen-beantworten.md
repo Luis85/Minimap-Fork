@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 206: Eine Antwort mit Daumen hoch oder runter beantworten
@@ -8,7 +9,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Meldung: FB-008 · Verwandt: 28 und 205 (Aktionen unter einer Antwort), 64 (Nachricht nach dem Lauf), 70 (Abzweigen)
 
@@ -49,3 +50,4 @@ Vom Nutzer am 26.12.2026: „ich möchte unter der antwort eines llms accept/den
 - 26.12.2026, Projektleitung: angenommen, samt Annahmen. Kommt nach 207 und 202, weil alle drei das Senden ändern.
 - 26.12.2026, Umsetzung: Gebaut. Die Daumen stehen rechts in der Zeile unter der neuesten fertigen Antwort (`VerdictButtons.vue`) und senden „accepted“ oder „denied“ als gewöhnliche Nachricht. Sie fehlen, solange etwas läuft, wartet, eine Freigabe oder Frage offen ist, der letzte Lauf abbrach oder das Handy nicht schreiben kann (`takesVerdict`). Bleibt offen, ob der Tipper ankam, geht der nächste mit derselben Kennung. Gemessen im Browser: jedes Ziel 44 px, die Zeile passt samt „Abzweigen“ bei 390 und 320 px; auf 320 px zeigt „Antwort kopieren“ neben den Daumen nur sein Zeichen. Tests: `tests/unit/renderer/src/phone/Verdict.test.ts`. Offen von Hand: iPhone und VoiceOver.
 - 26.12.2026, Umsetzung: `Entwurf grün` auf `5fe98d415e` ([Lauf 51973853913](https://github.com/MichaelKayos/Minimap/actions/runs/51973853913)) mit Unit-Tests und E2E unter Linux. Die Tests mit Bild und Datei (`Images.test.ts`) kamen danach dazu und sind örtlich grün.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 58 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

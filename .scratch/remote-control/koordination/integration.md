@@ -42,11 +42,15 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 Die Typprüfung der Clickdummys findet `src/renderer/src/phone/components/frame/ScreenHeader.vue` nicht mehr; remote-control/132 hat die Datei in #372 entfernt.
 
-- **#385,** `prototype/pr-stack/Gedanken.vue:20`: `../hauptchat/ScreenHeader.vue` nehmen, wie die Clickdummys `gabeln` und `cli-server`. Behebt auch #383 und #387.
+- **#385:** behoben und grün auf `3752eaef5d`. #383 und #387 werden mit dem Nachziehen grün.
 - **#390,** `prototype/user-feedback/Feedback.vue:16`: ebenso.
 - **#386,** `prototype/zielbild/main.ts:6`: `@ts-expect-error` ist überflüssig.
 
 Behebt die Integration nach ihrer Pause, zusammen mit dem Nachziehen auf den neuesten Stand von #372. Beginnt „Ausbau“ vorher, behebt es die Zeile in #385 und schreibt das in `ausbau.md`.
+
+## An die Umsetzung: #372 ist auf `9ae1fc5d24` rot (27.12.2026, 22:15 Uhr)
+
+E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nacheinander (Zeilen 186 und 89), beide einzeln wiederholt grün. Der Push ändert unter `src` nur Handyseite und Texte, die Fälle prüfen Workspaces am Rechner; ein Zusammenhang ist nicht erkennbar. Bitte im Artefakt des Laufs nachsehen, was der erste Fall statt des Tabs zeigt, bevor der Lauf wiederholt wird.
 
 ## Fragen an den Nutzer
 
