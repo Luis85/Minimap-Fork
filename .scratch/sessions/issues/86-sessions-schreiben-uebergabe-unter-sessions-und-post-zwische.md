@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 50, 75, 76, 92, 114, 116, 117, 146, 97, 107, 267, 278
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 50, 341, 75, 76, 92, 114, 116, 117, 146, 97, 107, 267, 278
 
 **Anforderungen:** A2, A4, A11, A19, A24
 
@@ -34,11 +34,11 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test: Register und Post vorher und nachher gleich · manual
 - [ ] Eine Nachricht zwischen Sessions trägt ihren Absender (E50): Minimap setzt ihn aus dem Aufrufer, eine Angabe in der Eingabe zählt nicht, und Verlauf und Auftrag der Zielsession nennen ihn. Antworten kann dort nur der Agent dieser Session.
   - Prüfung: critical · Test mit gefälschtem Absender in der Eingabe; Test: eine fremde Session kann die Antwort nicht setzen · manual
-- [ ] Für einen Agenten genügt `control` zum Senden nicht: Er schreibt nur an Sessions, die der Mensch dieser Session freigegeben hat (`grant`, 91), höchstens acht Stunden lang und in der begrenzten Menge an Nachrichten und Starts wie heute (`mail-grants.ts`). Ohne Freigabe antwortet `send` mit einem geschlossenen Grund, und nichts wird vorgemerkt. Bis 91 gebaut ist, gilt die Freigabe aus dem Fenster.
+- [ ] Für einen Agenten genügt `control` zum Senden nicht: Er schreibt nur an Sessions, die der Mensch dieser Session freigegeben hat, auch an die gerade angesehene (`grant`, 91), höchstens acht Stunden lang und in der begrenzten Menge an Nachrichten und Starts wie heute (`mail-grants.ts`). Ohne Freigabe antwortet `send` mit einem geschlossenen Grund, und nichts wird vorgemerkt. Bis 91 gebaut ist, gilt die Freigabe aus dem Fenster.
   - Prüfung: critical · Test je Art von Aufrufer ohne, mit, mit abgelaufener und mit widerrufener Freigabe · manual
 - [ ] Arbeitet die Zielsession gerade, wartet die Nachricht in der Post und geht hinaus, sobald sie frei ist; bis dahin lässt sie sich zurückziehen. Die Schreibreservierung hält Minimap erst bei der Zustellung, nie zwei Schreiber zugleich (A24). `session-busy` aus E74 gilt für das Schreiben in eine Session, nicht für die Post.
   - Prüfung: critical · Test: Zustellung nach dem Lauf, Rückzug davor, Widerruf der Freigabe während des Wartens · manual
-- [ ] Eine Nachricht eines Agenten bekommt eine Antwort. Eine weitere zwischen denselben zwei Sessions führt den Faden in der Inbox fort (agents-actors-and-personas/84, höchstens sechs Züge). Bis 84 gebaut ist, begrenzt sie wie heute die Menge aus der Freigabe. Für den Menschen gilt die Grenze nicht.
+- [ ] Eine Nachricht eines Agenten bekommt eine Antwort. Eine weitere zwischen denselben zwei Sessions führt den Faden in der Inbox fort (agents-actors-and-personas/84, höchstens sechs Züge). Bis 84 gebaut ist, begrenzt sie wie heute die Menge aus der Freigabe. Für den Menschen gilt die Grenze nicht. Für eine Hauptsession und die Sessions, die sie führt, legt 97 Freigabe und Grenzen fest.
   - Prüfung: critical · Test: zweite Nachricht nach einer Antwort · manual
 
 ## Comments

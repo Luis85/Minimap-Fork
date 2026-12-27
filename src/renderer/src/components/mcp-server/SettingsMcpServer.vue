@@ -33,6 +33,8 @@ const props = defineProps<{
   withApp: boolean
   port: number
   token: string | undefined
+  /** Die Datei des Tokens ist unlesbar; es gilt keiner. */
+  tokenUnreadable?: boolean
   windows: boolean
   servers: readonly McpServerRowView[]
   /** Der Name des Ordners der Umgebung; ohne ihn ist keiner offen. */
@@ -91,6 +93,7 @@ function disconnect(id: McpServerRowId): void {
         :with-app="withApp"
         :port="port"
         :token="token"
+        :token-unreadable="tokenUnreadable"
         :connections="connections"
         :windows="windows"
         :asking="asking"

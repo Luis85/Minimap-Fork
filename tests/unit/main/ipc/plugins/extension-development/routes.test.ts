@@ -12,7 +12,7 @@ import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-deve
 import { routeExtensionDevelopment } from '@src/main/ipc/plugins/extension-development/routes'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
-import { memoryAppData } from '@tests/fakes/app-data'
+import { failingAppData, memoryAppData } from '@tests/fakes/app-data'
 
 const project = absolutePath('/home/ada/code/kosten')
 const folder = absolutePath('/home/ada/code/kosten/.minimap/extensions/kosten')
@@ -20,9 +20,10 @@ const inProject = fakePage(1)
 const elsewhere = fakePage(2)
 const onStartPage = fakePage(3)
 
-function harness(chosen: string | null) {
+function harness(chosen: string | null, appData = memoryAppData().appData) {
+  const data = jsonExtensions(appData, { error: () => {} })
   const development = createExtensionDevelopment({
-    data: jsonExtensions(memoryAppData().appData, { error: () => {} }),
+    data,
     files: {
       readText: async (at: string, entry: string) =>
         at === folder && entry === 'extension.json' ? { text: '{}', version: 'v1' } : { reason: 'missing' as const }
@@ -41,7 +42,7 @@ function harness(chosen: string | null) {
   const dialog = { chooseFolder: vi.fn(async () => chosen) }
   const changed = vi.fn()
   const routes = routeHarness<Page>((router) =>
-    routeExtensionDevelopment(router, development, registry, dialog, changed)
+    routeExtensionDevelopment(router, development, registry, dialog, changed, data)
   )
   return { routes, dialog, development, changed }
 }
@@ -63,6 +64,16 @@ describe('Entwicklermodus über den Vertrag', () => {
     expect(await routes.call(extensionDevelopment.state, undefined, inProject)).toEqual({ folder, here: true })
     expect(await routes.call(extensionDevelopment.state, undefined, elsewhere)).toMatchObject({ here: true })
     expect(development.covers(project, '.minimap', 'extensions', 'kosten')).toBe(true)
+  })
+
+  it.each([
+    ['kaputt', failingAppData({ read: 'corrupt' })],
+    ['nicht lesbar', failingAppData({ read: 'io' })],
+    ['in falscher Form', memoryAppData({ 'extension-tools.json': { grants: [] } }).appData]
+  ])('ist das Register der Werkzeuge %s, sagt es der Stand (app-rahmen/143)', async (_name, appData) => {
+    const { routes } = harness(null, appData)
+    const state = await routes.call(extensionDevelopment.state, undefined, inProject)
+    expect(state).toEqual({ here: true, grantsUnreadable: true })
   })
 
   it('abgebrochen oder kein Ordner einer Erweiterung (etwa ~/code): ein Grund, nichts gewählt', async () => {

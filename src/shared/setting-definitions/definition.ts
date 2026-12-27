@@ -1,7 +1,7 @@
 /**
  * Das eine Format für Definitionen von Einstellungen (app-rahmen/117, E10, E82): reine Daten, die Fenster, CLI, MCP und
  * ein Manifest gleich lesen. Aus der Definition entstehen Typ (`DefinedValue`) und Schema (`./schema.ts`) des Werts,
- * nicht umgekehrt. Noch steht hier kein Schlüssel aus `src/shared/settings.ts`; sie ziehen ab app-rahmen/120 um.
+ * nicht umgekehrt. Die Schlüssel aus `src/shared/settings.ts` ziehen seit app-rahmen/120 Gruppe für Gruppe um.
  *
  * Titel, Suchwörter und Beschreibung sind Schlüssel eines Textes: im Kern einer aus `src/shared/i18n/` (das prüft
  * `defineSettings` in `./core.ts` im Typ), in einem Manifest einer aus dem eigenen Katalog.
@@ -107,7 +107,10 @@ export type SettingSpec =
   | GroupSpec
   | ListSpec
 
-/** Ein Geheimnis liegt im Schlüsselbund (app-rahmen/123), nie in einer Datei; darum hat es keine Vorgabe. */
+/**
+ * Ein Geheimnis liegt im Schlüsselbund (app-rahmen/123), nie in einer Datei; darum hat es keine Vorgabe. Die Datei im
+ * Profil hält nur den Verweis (`./secret.ts`); im Projektordner steht auch der nie.
+ */
 interface SecretSpec {
   readonly kind: 'secret'
 }
@@ -150,7 +153,7 @@ type Placed = (InProfile & (WithoutRights | WithRights)) | (InProject & WithoutR
 export type SettingDefinition = Described &
   (
     | (SettingSpec & Placed & { readonly default: Plain })
-    | (SecretSpec & (InProfile | InProject) & WithoutRights & { readonly default?: never })
+    | (SecretSpec & InProfile & WithoutRights & { readonly default?: never })
   )
 
 export type SettingDefinitions = Readonly<Record<DefinitionKey, SettingDefinition>>
@@ -218,12 +221,18 @@ export type CheckedDefinition<D, T extends string> = {
 /** Die drei Ablagen: im Profil für alle Ordner, im Profil je Ordner, im Projektordner. */
 type SettingStorage = 'app' | 'local' | 'project'
 
-/** Die eine Ablage einer Definition. Was Rechte trägt, liegt auch dann im Profil, wenn fremde Daten am Typ vorbei anderes sagen. */
+/**
+ * Die eine Ablage einer Definition. Was Rechte trägt und der Verweis eines Geheimnisses liegen auch dann im Profil, wenn
+ * fremde Daten am Typ vorbei anderes sagen.
+ */
 export function storageOf({
   scope,
   local,
-  rights
-}: Pick<SettingDefinition, 'scope' | 'local' | 'rights'>): SettingStorage {
+  rights,
+  kind
+}: Pick<SettingDefinition, 'scope' | 'local' | 'rights'> & {
+  readonly kind?: SettingDefinition['kind']
+}): SettingStorage {
   if (scope === 'app') return 'app'
-  return local || rights ? 'local' : 'project'
+  return local || rights || kind === 'secret' ? 'local' : 'project'
 }

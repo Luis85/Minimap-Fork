@@ -21,8 +21,15 @@ export const REVOKE_CLIENT_TOKEN_REASONS = ['unknown-client', 'not-loaded', 'wri
 export type RevokeClientTokenReason = (typeof REVOKE_CLIENT_TOKEN_REASONS)[number]
 
 export const clientTokens = {
-  /** Die Client-Tokens der Umgebung dieses Fensters, älteste zuerst. */
-  list: request('client-tokens.list', { in: none, out: v.array(clientTokenRowSchema), reads: true }),
+  /**
+   * Die Client-Tokens der Umgebung dieses Fensters, älteste zuerst. `not-loaded`: Ihre Datei ist unlesbar, keines gilt
+   * (E136, app-rahmen/143).
+   */
+  list: request('client-tokens.list', {
+    in: none,
+    out: v.union([v.array(clientTokenRowSchema), v.object({ reason: v.literal('not-loaded') })]),
+    reads: true
+  }),
   /** „Anlegen“: nur auf Klick des Nutzers; der Klartext kommt nur hier. Den Namen prüft der Hauptprozess. */
   create: request('client-tokens.create', {
     in: v.object({ name: v.pipe(v.string(), v.maxLength(200)) }),
