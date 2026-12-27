@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-integration-manager-375c51c"
 title: "Integration Management: PR-Stapel mergebar halten"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-27T15:26:22.899Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/integration-manager"
 base: "feature/zielarchitektur-umbau-tickets"
 worktree: ".claude/worktrees/feature-integration-manager"
 created_at: "2026-12-27T15:26:22.899Z"
-updated_at: "2026-12-27T15:26:22.899Z"
-github: null
+updated_at: "2026-12-27T15:26:49.326Z"
+github:
+  number: 396
+  url: "https://github.com/MichaelKayos/Minimap/pull/396"
+  node_id: "PR_kwDOWAAyNc8AAAABanuT0w"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "9c00e95cf08779a7091f39674c8d51eeda263cae"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 727
+  deletions: 7
+  changed_files: 20
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-27T15:26:46Z"
+  updated_at: "2026-12-27T15:26:48Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-27T15:26:49.326Z"
 ---
 
 # Integration Management: PR-Stapel mergebar halten
 
-`pr-feature-integration-manager-375c51c` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-integration-manager-375c51c` · [#396](https://github.com/MichaelKayos/Minimap/pull/396) · Stufe: in-development
 
 ## Worum es geht
 
@@ -86,5 +124,9 @@ Keine; Auftrag des Nutzers vom 27.12.2026.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-integration-manager-375c51c -->
 
 ## Kommentare
