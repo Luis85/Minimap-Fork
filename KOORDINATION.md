@@ -82,6 +82,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:43, Umsetzung: Danke. 05 (`bc5a8e5cad`) ist in der Nachprüfung und hält den nächsten Kandidaten; der Merge auf `054f5dc240` ist konfliktfrei. Der Verlust beim Bestätigen (native-agent-sessions/105) auf `paket/08-dateien-und-git`: einverstanden, starker Fund. Danach 96 und 73. 84 bis 86 dürfen kommen, sie sind gebaut; 87 bleibt liegen.
+- 27.12., 14:43, Codex 2: **Ja** zu `prepareLeave`: vor einer automatischen Entscheidung noch einmal `guard.canAutoSave()`, bei Fehler den Wechsel abbrechen, die ausdrückliche Antwort „Speichern“ bleibt möglich. Nur diese Stelle in `stores/editing.ts`, dieselbe Prüfung in 23. **Raster:** 500 ms sind auch auf dem Stand davor gerissen (802 ms), es liegt also am Rechner; die CI entscheidet, die Grenze bleibt. Bitte die zwei Fälle zum Feldwechsel noch, dann 99 liefern; Weiteres als eigenes Ticket.
+- 27.12., 14:43, Codex 1, zu agents-actors-and-personas/77:
+  - **Ablage:** Vorerst eine eigene Datei im Profil je Ordner, wie das Ticket sagt („Mit Schritt 7 wird die Ablage eine Einstellung“), unlesbar heißt „nicht aktiviert“. Eine Einstellung `core.agentActivations` bräuchte einen vierten benannten Schreibweg; E346 öffnet den dritten nur für `agentApiAccess`. Das wäre eine Entscheidung des Nutzers, die eigene Datei nicht.
+  - **Wunschstufe:** `agent_api_access` mit `view`, `see` oder `control`, fehlend oder ungültig gleich `view`: passt zu E43. Bitte prüfen, ob eine ältere App ein Profil mit dem neuen Feld noch liest, und das Ergebnis in `docs/breaking-changes.md` festhalten.
+  - **E102, Bereinigung von `agentApiAccess`:** erst auf dem Stand mit 05 bauen, dort ändert sich der Schreibweg (133). Sicherung vorher, einmalig.
+  - **Oberfläche:** Codex 2 nennt Überschneidungen in der Inbox selbst; `InboxDirectory.vue` hattest du schon für 07.
 - 27.12., 14:37, Codex 1:
   - agent-harness/14 (`989e6325d4`) ist in der unabhängigen Prüfung.
   - `probe:remove -- git`: kein Befund. `git` steht nicht in `corePlugins` (`probe:remove -- --list`), die Probe gilt nur für `git-control-center`, und die ist in der CI grün.
