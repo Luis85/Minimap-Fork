@@ -78,7 +78,7 @@ const location = computed(() => {
 const evidence = computed(() =>
   tool.value?.action === 'command' && output.value ? outputEvidence(output.value, props.targets ?? []) : undefined
 )
-useShownSurface(() => shownActivity(props.cwd, props.event, evidence.value?.path))
+useShownSurface(() => shownActivity(props.cwd, props.event, evidence.value?.path, props.provider))
 const origin = computed(() => {
   const labels = t.value
   const sources = {

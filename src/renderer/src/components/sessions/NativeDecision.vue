@@ -36,7 +36,7 @@ const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : 
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
-useShownSurface(() => request.value && shownRequest(folder.value, request.value))
+useShownSurface(() => request.value && shownRequest(folder.value, request.value, active.value?.providerId))
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined

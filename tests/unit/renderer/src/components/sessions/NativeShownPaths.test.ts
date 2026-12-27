@@ -62,11 +62,11 @@ it('meldet Freigabe und Umbenennung samt Arbeitsordner, ohne den Patch zu übert
   check(cwd, pending.subject)
   await wrapper.setProps({ snapshot: snapshot('vor.ts → nach.ts\n+Inhalt') })
   expect(wrapper.text()).toContain('+Inhalt')
-  check(undefined, cwd, '/worktree/vor.ts → nach.ts', '/worktree/vor.ts', '/worktree/nach.ts')
+  check(cwd, '/worktree/vor.ts → nach.ts', '/worktree/vor.ts', '/worktree/nach.ts')
   await wrapper.setProps({ snapshot: snapshot('vor.ts → nach.ts') })
   check(cwd, '/worktree/vor.ts → nach.ts', '/worktree/vor.ts', '/worktree/nach.ts')
   await wrapper.setProps({ snapshot: snapshot('a.ts\n+Inhalt\nb.ts\n+Geheim') })
-  check(undefined, cwd, '/worktree/a.ts')
+  check(cwd, '/worktree/a.ts')
 })
 
 function tool(fields: object) {
@@ -100,4 +100,15 @@ it('reicht den Arbeitsordner auch bei gruppierter Aktivität an die Werkzeugzeil
 it('ersetzt einen unbekannten Arbeitsordner nicht durch die Umgebung', () => {
   mountWithApp(NativeActivity, { props: { event: tool({ target: 'app.ts' }) } })
   check(undefined, 'app.ts')
+})
+
+it('lässt bei einer Codex-Freigabe im Verlauf die Aufnahme im unbeteiligten Projekt prüfbar', async () => {
+  const request = { ...pending, subject: 'a.ts\n+Inhalt\nb.ts\n+Geheim' }
+  const event = parse(nativeEvent, { ...run, kind: 'requested', request })
+  const { wrapper } = mountWithApp(NativeActivity, { props: { event, cwd, provider: 'codex' } })
+  check(cwd, '/worktree/a.ts')
+  await wrapper.setProps({ provider: 'unbekannt' })
+  check(undefined, cwd, '/worktree/a.ts')
+  await wrapper.setProps({ provider: 'codex', cwd: undefined })
+  check(undefined, 'a.ts')
 })
