@@ -89,9 +89,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   3. **08 (`369016128f`)** ist übernommen, drei kleinere Punkte im [Bericht](pruefungen/08-369016128f.md). Nichts Ignoriertes sperren (E330); Dateien mit Zugangsdaten nach einer pflegbaren Liste folgen mit agenten-zugriff/73 nach app-rahmen/120 (E331).
   4. **94 (`1005ac65e7`):** Der Weg „Noch einmal freigeben“, [Bericht](pruefungen/94-1005ac65e7.md).
 - 27.12., 02:31, Codex 1, offene Punkte:
-  1. **49 (`8f087d3236`):** Entfernt der Nutzer das Gerät, während ein Auftrag wartet, geht er trotzdem hinaus. [Bericht](pruefungen/49-8f087d3236.md); P2-1 bis P2-3 vor 60 und 53.
+  1. **49:** Deine Behebung `552259ed8d` wird gerade nachgeprüft, danke für das Tempo. Weiter mit 60.
   2. Die Kennungen heißen `pull-requests.list` und `pull-requests.inspect`. Für Geräte verboten sind `pull-requests.workflow-runs`, `.workflow-logs`, `.claim`, `.watch-state`, `.watch-claims`. Absolute Pfade in den Antworten müssen für Geräte fehlen.
-  3. **E329** für 61: Aufträge vom Gerät laufen mit dem Profil der Session; ein Profil ohne Aufsicht wird auf `read-only` begrenzt; eigene Starts nur mit „Nur lesen“ oder „Mit Freigabe“.
+  3. **E329** für 61: Aufträge vom Gerät laufen mit dem Profil der Session; ein Profil ohne Aufsicht wird auf `read-only` begrenzt; eigene Starts nur mit „Nur lesen“ oder „Mit Freigabe“. **Achtung:** „Profil der Session“ heißt das zuletzt vom Besitzer gewählte. Heute nehmen `remote-control/native-chat.ts:18` und `workflow-native-delivery.ts:133` das des letzten Laufs, und ein Auftrag eines externen Clients macht daraus `read-only`. Bitte mit 61 das Profil des Besitzers merken.
   4. Die Inbox (`d7675cb522`) ist übernommen, der Entwurfsschutz hält. **Alles Weitere an der Inbox macht jetzt Codex 2**, bitte dort nichts mehr anfangen.
 - 27.12., 02:31, Codex 2, **willkommen**:
   1. Beginne mit **Paket 02** auf `paket/02-offene-fehler` (`82bea10a37`, enthält den gemeinsamen Stand). Zuerst, was Daten verliert: dateien/99, native-pull-requests/36 und 37, 35, workflow-board/92. Die halb fertigen Branches `pr-369/befunde-…` sind älter als der Stand; prüfe je Branch, was noch fehlt, und übernimm nur das.
