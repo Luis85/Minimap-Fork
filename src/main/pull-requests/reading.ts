@@ -79,9 +79,21 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
   const local = createFetches()
   let asks = 0
 
-  async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
-    const compared = await remote.local?.(root, pr)
-    if (!compared) return { reason: 'no-diff' }
+  /** Eine Frage an Git auf einem dieser Plätze. */
+  async function atGit<T>(
+    root: AbsolutePath,
+    { first, signal }: Asker,
+    work: () => Promise<PrResult<T>>
+  ): Promise<PrResult<T>> {
+    const answer = await local.run(root, { key: String(asks++), first, signal }, work)
+    if (signal.aborted) return cancelled
+    return answer ?? { reason: 'unavailable' }
+  }
+
+  async function comparedLocally(root: AbsolutePath, pr: PullRequest, asker: Asker): Promise<PrResult<PrInspection>> {
+    const { local: compare } = remote
+    if (!compare) return { reason: 'no-diff' }
+    const compared = await atGit(root, asker, () => compare(root, pr))
     return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
   }
 
@@ -97,16 +109,9 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
   }
 
   /** Der lokale Stand im Augenblick der Frage; `undefined`, wenn `remote` keinen kennt. */
-  async function standFor(
-    root: AbsolutePath,
-    pr: PullRequest,
-    { first, signal }: Asker
-  ): Promise<PrResult<PrStand | undefined>> {
+  async function standFor(root: AbsolutePath, pr: PullRequest, asker: Asker): Promise<PrResult<PrStand | undefined>> {
     const { stand } = remote
-    if (!stand) return { value: undefined }
-    const answer = await local.run(root, { key: String(asks++), first, signal }, () => stand(root, pr))
-    if (signal.aborted) return cancelled
-    return answer ?? { reason: 'unavailable' }
+    return stand ? atGit(root, asker, () => stand(root, pr)) : { value: undefined }
   }
 
   /**
@@ -119,7 +124,7 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     onlyLocal: boolean,
     asker: Asker
   ): Promise<PrResult<PrInspection>> {
-    if (onlyLocal) return comparedLocally(root, pr)
+    if (onlyLocal) return comparedLocally(root, pr, asker)
     const stand = await standFor(root, pr, asker)
     if ('reason' in stand) return stand
     const { value } = stand

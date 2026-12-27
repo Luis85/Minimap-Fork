@@ -1,14 +1,15 @@
 /**
- * Pull Requests aus mehreren Umgebungen gelesen (git/14): Wer nach einem Schreiben fragt, bekommt auch in einer anderen
- * Umgebung am selben Repository keinen Abruf von davor.
+ * Pull Requests aus mehreren Umgebungen und nur lokal gelesen (git/14): Wer nach einem Schreiben fragt, bekommt auch in
+ * einer anderen Umgebung am selben Repository keinen Abruf von davor, und der lokale Vergleich hält die Plätze ein.
  */
 import { expect, it, vi } from 'vitest'
+import { AT_ONCE_FOR_OTHERS } from '@src/main/pull-requests/fetches'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { absolutePath } from '@src/shared/brands'
 import type { PrPlatform } from '@src/shared/pr-platform'
 import type { PrAction, PrInspection } from '@src/shared/pull-requests'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { codex } from '@tests/support/agent-api-example'
+import { codex, owner } from '@tests/support/agent-api-example'
 import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 import { pullRequestService } from '@tests/support/pull-request-service'
 
@@ -77,4 +78,34 @@ it.each<[string, PrAction]>([
   expect(await late[0]).toMatchObject({ value: { comments: ['Neu'] } })
   // Am anderen Repository hat sich nichts geändert: Dort teilen sich beide den laufenden.
   expect(inspect.mock.calls.map(([root]) => root)).toEqual([second, third, second])
+})
+
+it('local: höchstens drei Vergleiche für Agenten zugleich, der Mensch wartet nie hinter ihnen', async () => {
+  const waiting: (() => void)[] = []
+  const local = vi.fn<NonNullable<PullRequestGit['local']>>(async () => {
+    await new Promise<void>((go) => waiting.push(go))
+    return { value: inspection }
+  })
+  const service = world({ local })
+  const agents = Array.from({ length: 6 }, () => service.readingFor(first!, codex).inspect('pr', true, signal))
+  await expect.poll(() => local.mock.calls.length).toBe(AT_ONCE_FOR_OTHERS)
+  const human = service.readingFor(first!, owner).inspect('pr', true, signal)
+  await expect.poll(() => local.mock.calls.length).toBe(AT_ONCE_FOR_OTHERS + 1)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(local).toHaveBeenCalledTimes(AT_ONCE_FOR_OTHERS + 1)
+  waiting.pop()!()
+  expect(await human).toMatchObject({ value: { onlyLocal: true } })
+  while (local.mock.calls.length < 7 || waiting.length > 0) {
+    waiting.shift()?.()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  expect(await Promise.all(agents)).toHaveLength(6)
+})
+
+it('local: Wer abbricht, bekommt cancelled, ohne auf Git zu warten', async () => {
+  const service = world({ local: () => new Promise(() => undefined) })
+  const gone = new AbortController()
+  const asked = service.readingFor(first!, codex).inspect('pr', true, gone.signal)
+  gone.abort()
+  expect(await asked).toEqual({ reason: 'cancelled' })
 })
