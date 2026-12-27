@@ -4,10 +4,11 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow, RemoteStart } from '@src/shared/remote'
 import { fakeComputer } from '../../fake-computer'
-import { button, click, open, pairedPage, settle } from '../../phone-page'
+import { button, click, open, openPage, pairedPage, settle } from '../../phone-page'
 
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const B = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b12'
+const OTHER = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b13'
 const offer: RemoteOffer = {
   worktree: true,
   providers: [
@@ -65,14 +66,14 @@ async function submit(page: VueWrapper, prompt = ' Baue den Export '): Promise<v
 const orders = () => computer.sent.map(({ body }) => body as RemoteStart)
 
 describe('Auswahl', () => {
-  it('nimmt Projekt, Ordner, Anbieter, Modell, Aufwand und Berechtigungen vom Rechner', async () => {
+  it('nimmt Anbieter, Modell, Aufwand und Berechtigungen vom Rechner und fragt nicht nach dem Ort', async () => {
     const page = await form()
     const options = (name: string) =>
       field(page, name)
         .findAll('option')
         .map((item) => item.text())
-    expect(options('Projekt')).toEqual(['minimap', 'shop'])
-    expect(options('Arbeitsordner')).toEqual(['Hauptordner', 'Neuer Worktree', 'Idee mit Draft-PR'])
+    expect(page.find('select[aria-label="Projekt"], select[aria-label="Arbeitsordner"]').exists()).toBe(false)
+    expect(page.get('textarea').attributes('placeholder')).toBe('Neuer Chat in minimap')
     expect(options('Modell')).toEqual(['opus', 'haiku', 'Codex nicht angemeldet', 'qwen3'])
     expect(options('Aufwand')).toEqual(['Niedrig', 'Hoch'])
     expect(page.text()).toContain('Erst fragen')
@@ -88,21 +89,74 @@ describe('Auswahl', () => {
     expect(field(page, 'Modell').element.value).toBe('claude opus')
   })
 
-  it('passt Modell, Aufwand und Ordner an Anbieter und Projekt an', async () => {
+  it('lässt nur einer neuen Idee die Wahl von Projekt und Ordner', async () => {
+    computer.state.pulls = true
     const page = await form()
+    await click(page, 'Backlog')
+    await click(page, 'Neue Idee')
+    const options = (name: string) => field(page, name).findAll('option')
+    expect(options('Projekt').map((item) => item.text())).toEqual(['minimap', 'shop'])
+    expect(options('Arbeitsordner').map((item) => item.text())).toEqual([
+      'Hauptordner',
+      'Neuer Worktree',
+      'Idee mit Draft-PR'
+    ])
+  })
+
+  it('folgt dem Ordner aus den Einstellungen, auch nach einer anderen Wahl im Feld, und warnt im Hauptordner', async () => {
+    computer.offers.set(A, { ...offer, shared: true })
+    computer.starts.push({ reason: 'busy' }, { row })
+    const page = await form()
+    await field(page, 'Modell').setValue('claude haiku')
+    const crowded = 'Im Hauptordner arbeitet schon jemand.'
+    expect(page.text()).not.toContain(crowded)
+    await page.get('textarea').setValue('Los')
+    expect(page.text()).toContain(crowded)
+    await submit(page)
+    await click(page, 'Einstellungen')
     await field(page, 'Arbeitsordner').setValue('worktree')
+    await click(page, 'Chats')
+    expect(page.text()).not.toContain(crowded)
+    await submit(page)
+    expect(orders().map(({ folder }) => folder)).toEqual(['main', 'worktree'])
+  })
+
+  it('beginnt nie in einem geratenen Projekt: Es führt zur Auswahl und behält den Text', async () => {
+    localStorage.setItem('minimap-project', 'laden')
+    computer.add({ id: A, title: 'Alt', project: 'laden' })
+    computer.projects.push({ id: OTHER, name: 'laden' })
+    computer.offers.set(OTHER, offer)
+    const page = await form()
+    // Am Rechner geht das Projekt zu; die schon gezeigte Liste bleibt stehen.
+    computer.projects.pop()
+    page.unmount()
+    const again = await openPage()
+    await again.get('textarea').setValue('Los')
+    await settle()
+    expect(button(again, 'Senden').attributes('disabled')).toBeDefined()
+    await click(again, 'Projekt wählen')
+    expect(again.get('h1').text()).toBe('Projekt wählen')
+    expect(orders()).toEqual([])
+    await again
+      .findAll('button')
+      .find((item) => item.text().includes('shop'))!
+      .trigger('click')
+    await settle()
+    expect(again.get('textarea').element.value).toBe('Los')
+  })
+
+  it('passt Modell und Aufwand an Anbieter und Projekt an', async () => {
+    const page = await form()
     await field(page, 'Modell').setValue('claude haiku')
     expect(page.find('[aria-label="Aufwand"]').exists()).toBe(false)
     await field(page, 'Modell').setValue('ollama qwen3')
     expect(field(page, 'Denken').element.value).toBe('')
-    await field(page, 'Projekt').setValue(B)
-    await settle()
     computer.starts.push({ row })
     await submit(page)
     expect(orders()).toEqual([
       {
         request: expect.any(String),
-        project: B,
+        project: A,
         provider: 'ollama',
         model: 'qwen3',
         effort: null,

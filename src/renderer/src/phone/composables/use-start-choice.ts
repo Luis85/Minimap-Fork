@@ -4,15 +4,27 @@ import type { RemoteOffer } from '../../../../shared/remote'
 import { chosen, type StartChoice } from '../start/start-choice'
 import { useStartDefaults } from './use-start-defaults'
 
-/** `begin`: womit das Formular beginnt, vor den Vorgaben. `exact`: Fehlt dieser Anbieter, ist keiner gewählt. */
+interface Begin {
+  /** Womit das Formular beginnt, vor den Vorgaben. */
+  begin?: Partial<StartChoice>
+  /** Fehlt dieser Anbieter, ist keiner gewählt. */
+  exact?: boolean
+  /** Der Ordner steht im Formular zur Wahl; sonst gilt immer der aus den Einstellungen (remote-control/284). */
+  placed?: boolean
+}
+
 export function useStartChoice(
   offer: Readonly<Ref<RemoteOffer | undefined>>,
-  begin: Partial<StartChoice> = {},
-  exact = false
+  { begin = {}, exact = false, placed = false }: Begin = {}
 ) {
   const { defaults } = useStartDefaults()
   const picked = ref<Partial<StartChoice>>()
-  const wanted = computed(() => picked.value ?? { ...defaults.value, ...begin })
+  const wanted = computed(() => {
+    const now = picked.value ?? { ...defaults.value, ...begin }
+    if (placed) return now
+    const { folder = 'main' } = defaults.value
+    return { ...now, folder }
+  })
   const choice = computed(() => offer.value && chosen(offer.value, wanted.value, exact))
   function pick(part: Partial<StartChoice>): void {
     picked.value = { ...wanted.value, ...choice.value, ...part }
