@@ -1,51 +1,9 @@
 // Der Gerätebestand, solange er sich nicht lesen lässt (agenten-zugriff/59, A28): Weder eine Kopplung noch ein nachgeholter
 // Entzug schreibt über ihn hinweg. Mit den echten Dateien, denn das gedrehte Journal lässt sich anhängen, ohne lesbar zu sein.
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, onTestFinished } from 'vitest'
-import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
-import { fileGrantJournal } from '@src/main/adapters/grant-journal'
-import type { StoredDevice } from '@src/main/ports/devices'
+import { describe, expect, it } from 'vitest'
 import { deviceStock, pairOne } from '@tests/support/device-stock'
-
-/** Zwei gekoppelte Geräte auf der Platte; jede Zeile des Journals beginnt eine neue Datei. */
-async function onDisk() {
-  const root = await mkdtemp(join(tmpdir(), 'minimap-unread-'))
-  onTestFinished(() => rm(root, { recursive: true, force: true }))
-  const folder = join(root, 'agent-api')
-  const path = join(folder, 'devices.json')
-  const start = async () => {
-    const file = nodeDeviceFile(path, join(root, 'alt.json'))
-    const { devices } = deviceStock({ file: file as never, entries: fileGrantJournal(folder, 1) as never })
-    await devices.start()
-    return devices
-  }
-  const devices = await start()
-  const lost = await pairOne(devices)
-  const kept = await pairOne(devices, 'Pixel')
-  const names = async () =>
-    (JSON.parse(await readFile(path, 'utf8')) as { devices: StoredDevice[] }).devices.map(({ name }) => name)
-  /** Ein Ordner statt der Datei lässt sich nicht lesen, auch nicht als root; die Rückgabe stellt sie wieder her. */
-  async function block(file: string) {
-    await rename(file, `${file}.fort`)
-    await mkdir(file)
-    return async () => {
-      await rm(file, { recursive: true })
-      await rename(`${file}.fort`, file)
-    }
-  }
-  /** Der ganze Ordner ist nicht erreichbar; `as` ist, was statt seiner da steht. */
-  async function detach(as: 'file' | 'nothing') {
-    await rename(folder, `${folder}.fort`)
-    if (as === 'file') await writeFile(folder, '')
-    return async () => {
-      await rm(folder, { recursive: true, force: true })
-      await rename(`${folder}.fort`, folder)
-    }
-  }
-  return { devices, start, lost, kept, names, block, detach, folder, path }
-}
+import { devicesOnDisk as onDisk } from './devices-on-disk.testutil'
 
 describe('Koppeln', () => {
   it('ersetzt den Bestand nicht, wenn nur eine ältere Datei des Journals nicht lesbar ist', async () => {
@@ -175,5 +133,41 @@ describe('Alle Geräte entfernen, ohne den Bestand zu kennen', () => {
     expect(await devices.revokeAll()).toEqual({ ok: true })
     expect(file.broken).toBe(false)
     expect(devices.notices()).toEqual([])
+  })
+})
+
+describe('Entfernen und Entziehen, ohne den Bestand zu kennen', () => {
+  it('nennt ein Gerät, das auch das wieder lesbare Journal nicht kennt, nicht gefunden', async () => {
+    const { start, names, block, folder } = await onDisk()
+    const restore = await block(join(folder, 'grants-0001.jsonl'))
+    const devices = await start()
+    await restore()
+    const unknown = crypto.randomUUID()
+    expect(await devices.revoke(unknown)).toEqual({ reason: 'not-found' })
+    expect(devices.unsaved()).toBeUndefined()
+    expect(devices.list()).toHaveLength(2)
+    expect(await names()).toEqual(['iPhone', 'Pixel'])
+  })
+
+  it('gewinnt gegen einen Abgleich, der den Bestand gerade liest', async () => {
+    const { file, entries } = deviceStock()
+    const before = deviceStock({ file, entries })
+    await before.devices.start()
+    const lost = await pairOne(before.devices)
+    const { id } = file.stored[0]!
+    const { devices } = deviceStock({ file, entries })
+    const read = file.read.bind(file)
+    let removal: Promise<unknown> | undefined
+    file.read = async () => {
+      file.read = read
+      const stored = await read()
+      removal = devices.revoke(id)
+      return stored
+    }
+    await devices.start()
+    expect(devices.recognize(lost)).toBeUndefined()
+    expect(await removal).toEqual({ ok: true })
+    expect(file.stored).toEqual([])
+    expect(devices.unsaved()).toBeUndefined()
   })
 })

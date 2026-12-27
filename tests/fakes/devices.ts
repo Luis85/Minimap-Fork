@@ -30,7 +30,7 @@ export function memoryDeviceFile(initial: readonly StoredDevice[] = []): MemoryD
     },
     async write(entries) {
       await file.held
-      if (file.failWrites || file.unreadable) return { reason: 'write-failed' }
+      if (file.failWrites || file.unreadable) return { reason: 'write-failed', code: 'ENOSPC' }
       file.stored = structuredClone([...entries])
       file.broken = false
       return { ok: true }

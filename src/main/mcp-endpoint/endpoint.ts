@@ -20,6 +20,7 @@ import type { McpMonitorSnapshot } from '../../shared/mcp/monitor'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { McpHttpHost, McpListening, McpTokenFile, McpToolServer } from '../ports/mcp-endpoint'
+import { withCode, type WriteFailure } from '../ports/write-failure'
 import { admitRequest } from './guard'
 import { createMcpMonitor } from './monitor'
 
@@ -107,6 +108,9 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     return next
   }
 
+  const unsaved = (failure: WriteFailure): void =>
+    log.error('MCP-Endpunkt: Token speichern', withCode(failure.reason, failure))
+
   /** Fehlend, nicht lesbar oder fremd: Der Endpunkt nimmt einen neuen Token, die Clients holen ihn sich neu. */
   async function loadToken(): Promise<void> {
     const read = v.safeParse(tokenSchema, await tokenFile.read())
@@ -117,7 +121,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     const fresh = newToken()
     const written = await tokenFile.write(fresh)
     // Auch ohne Datei gilt der neue Token für diesen Lauf; nur der nächste Start bekommt einen anderen.
-    if ('reason' in written) log.error('MCP-Endpunkt: Token speichern', written.reason)
+    if ('reason' in written) unsaved(written)
     token = fresh
   }
 
@@ -160,7 +164,10 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     await prepare()
     const fresh = newToken()
     const written = await tokenFile.write(fresh)
-    if ('reason' in written) return written
+    if ('reason' in written) {
+      unsaved(written)
+      return { reason: 'write-failed' }
+    }
     token = fresh
     for (const listener of renewed) listener()
     await disconnect()

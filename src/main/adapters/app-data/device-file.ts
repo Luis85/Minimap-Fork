@@ -13,7 +13,7 @@ import { deviceHashSchema, deviceIdSchema } from '../../../shared/agent-api/devi
 import type { DeviceFile, StoredDevice } from '../../ports/devices'
 import { sha256OfText } from '../node-hash'
 import { tightenPrivateFile, writePrivateFile } from '../private-file'
-import { contentOf, makeWay, succeeded, textOf } from './kept-file'
+import { contentOf, replaceKept, succeeded, textOf } from './kept-file'
 
 const VERSION = 1
 
@@ -65,15 +65,16 @@ export function nodeDeviceFile(file: string, old: string): DeviceFile {
     },
     async write(entries) {
       const text = JSON.stringify({ version: VERSION, devices: entries }, null, 2) + '\n'
-      const written = (await makeWay(file, await contentOf(file, parsed))) && (await writePrivateFile(file, text))
-      return written ? { ok: true } : { reason: 'write-failed' }
+      return replaceKept(file, await contentOf(file, parsed), text)
     },
     async moveOld() {
       const text = await textOf(old)
       if (text === undefined) return (await hasBackup()) ? 'earlier' : 'none'
-      if (typeof text !== 'string') return 'failed'
+      if (typeof text !== 'string') return { ...text, reason: 'failed' }
       const backup = join(folder, `${backupPrefix}${sha256OfText(text).slice(0, 12)}.json`)
-      return (await writePrivateFile(backup, text)) && (await succeeded(rm(old))) ? 'now' : 'failed'
+      const saved = await writePrivateFile(backup, text)
+      const moved = 'reason' in saved ? saved : await succeeded(rm(old))
+      return 'reason' in moved ? { ...moved, reason: 'failed' } : 'now'
     }
   }
 }

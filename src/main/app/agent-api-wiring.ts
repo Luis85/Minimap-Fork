@@ -179,7 +179,8 @@ export function composeAgentApiWiring(
     file: api.clientTokenFile,
     endAllOf: (holder) => composed.access.endAllOf(holder),
     now,
-    journal
+    journal,
+    log: api.log
   })
   const nameOf = holderNameOf(() => clients.list(), holderId)
   let proposals: AutopilotProposals | undefined
