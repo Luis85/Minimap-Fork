@@ -6,7 +6,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { RemoteProvider, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
 import { shortMemory } from '../../shared/util/short-memory'
-import type { RemoteStarts } from '../ports/remote-control'
+import type { DeviceStarts } from '../ports/device-orders'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
@@ -37,12 +37,6 @@ interface StartsParts {
 const FRESH_MS = 5000
 
 type Connections = Pick<RemoteProvider, 'id' | 'state'>[]
-
-export interface DeviceStarts extends Pick<RemoteStarts, 'start'> {
-  worktree(project: string): Promise<boolean>
-  connection(project: string): Promise<Connections | undefined>
-  capabilities(project: string): Promise<RemoteProvider[] | undefined>
-}
 
 export function remoteStarts(parts: StartsParts): DeviceStarts {
   const { sessions, sources, remote, projects, current, gate, begun, continued, inPull } = parts

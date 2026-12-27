@@ -16,6 +16,7 @@ import { pullSessionAccess } from './pull-sessions'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
 import { pullClient } from '../agent-api'
+import { terminalService } from './screen'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
@@ -52,7 +53,7 @@ export function directory(
       return 'screen'
     return undefined
   }
-  const terminal = [sources, targetOf] as const
+  const terminal = terminalService(sources, targetOf)
   function withToken(token: string): RemoteChat {
     const connection = sources.deviceGate?.(token, {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),

@@ -1,21 +1,15 @@
 /** Die Handyseite und andere Gesichter sehen dieselben Gründe. Die Eingabe bindet immer die gelesene Fassung. */
 import type { remoteInput, remoteScreen } from '../../../shared/agent-api/operations/remote-terminal'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
-
 import type { DevicePass } from '../device-entrance'
-import { terminalService } from './screen'
 
 export function remoteTerminalHandlers() {
-  const shares = new WeakMap<object, ReturnType<typeof terminalService>>()
   function target(device: DevicePass | undefined, id: string, signal: AbortSignal) {
-    const ports = device?.targets.terminal
-    if (!ports) return
-    let access = shares.get(ports)
-    if (!access) {
-      access = terminalService(...ports)
-      shares.set(ports, access)
-    }
-    return access(id, () => !signal.aborted && !device.recheck() && (device.current?.() ?? true), device.allowed)
+    return device?.targets.terminal?.(
+      id,
+      () => !signal.aborted && !device.recheck() && (device.current?.() ?? true),
+      device.allowed
+    )
   }
   const screen: StreamHandler<typeof remoteScreen> = {
     device: true,

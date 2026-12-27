@@ -10,7 +10,6 @@ import {
 import type { DeviceJournal } from '../ports/device-journal'
 import { deviceAudit } from './device-audit'
 import type { OperationRequest } from './operation-handler'
-import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
 import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
 
@@ -27,7 +26,7 @@ interface Routes {
   subscribe(operation: AgentStream, request: OperationRequest, pass: DevicePass): ReturnType<Onward['subscribe']>
 }
 
-type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
+type DeviceRegister = Parameters<typeof createAdmission>[0]
 
 export interface DeviceParts {
   devices?: DeviceRegister | undefined

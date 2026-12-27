@@ -2,14 +2,14 @@
  * Eine Session der CLI im Terminal eines offenen Fensters, vom Handy: ihr Bildschirm und die Eingaben dahin. Jede
  * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
  */
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../../shared/remote'
-import type { TerminalScreen } from '../../../shared/terminal'
-import type { Session } from '../../../shared/session'
-import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
-import { deliverPrompt, type Terminals } from '../../terminal'
-import type { Sessions } from '../../sessions'
-import { bracketedPaste } from '../../../shared/prompts/encode/terminal'
-import { promptReaderOf } from '../../../shared/rename/prompt-screen'
+import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { TerminalScreen } from '../../shared/terminal'
+import type { Session } from '../../shared/session'
+import type { OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import { deliverPrompt, type Terminals } from '../terminal'
+import type { Sessions } from '../sessions'
+import { bracketedPaste } from '../../shared/prompts/encode/terminal'
+import { promptReaderOf } from '../../shared/rename/prompt-screen'
 
 interface TerminalSources {
   registry: Pick<WindowRegistry, 'environmentPages'>
