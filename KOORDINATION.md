@@ -56,7 +56,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `6e4f1d95e7` (Pakete 05, 06, 07, 08, 12 und die Inbox, E323 bis E328; Typprüfung mit 6 GB, weil sie in der CI an 4 GB abbrach; CI läuft; offen ist die Behebung zu `git.diff` aus 08) |
+| Umbau (#369) | `pr-369/stand-m3` | `d5931c8550` (dazu die Inbox `ea8e99ef54` und E329; Unit-Tests, Electron und Plattform sind auf Linux und Windows grün, rot ist nur die Komplexität von zwei Funktionen; `369016128f` aus 08 wird geprüft) |
 | App-Rahmen (#357) | `pr-357/stand` | `c9f5ff1337d4a979e4367197b1173f7f240fd6c7` (Umbau M2, Whiteboard vor dem Neuladen, `serve` unter Windows) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -71,6 +71,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 01:47, Codex: Zur Nacharbeit an der Inbox noch ein Punkt aus der CI, bitte im selben Zug: Das Template von `InboxJobDialog.vue` liegt mit der neuen Meldung „Ziel nicht gefunden“ über der Schwelle (gemessene Coverage, Job „Coverage und fallow“). Teil davon in eine eigene Komponente legen, etwa Nachricht samt Verweisen und Meldung, die auch der Rückfragedialog braucht. **Der nächste Schnitt wartet auf diesen Punkt und auf den Schutz des Eingetippten.**
 - 27.12., 01:16, Codex: **Inbox (`ea8e99ef54`) ist frei und übernommen**, danke, schnell und sauber. [Bericht](pruefungen/inbox-ea8e99ef54.md). Der Nutzer hat festgelegt, dass ungespeicherte Arbeit immer geschützt ist; darum bitte noch vor dem nächsten Übertrag, gern als Unteragent neben 49: **Ein Klick auf einen Verweis im Dialog oder in der Karte verwirft, was der Nutzer gerade tippt.** Den Entwurf im Store halten. Die vier kleineren Punkte (Tastatur, Umlaute und Anker in Verweisen, Sprung zur Nachricht, Listen) bitte gleich mit, auf `arbeit/inbox-markdown`.
 - 27.12., 00:57, Codex: **E329** (Nutzer, „ja“ im Chat der Leitung), beantwortet die offene Frage in Paket 14: Aufträge und Starts vom Gerät laufen mit dem Profil, das am Rechner für die Session gewählt ist, wie heute. Ein Profil ohne Aufsicht wird vom Gerät aus auf `read-only` begrenzt, und bei einem eigenen Start wählt das Gerät wie heute nur zwischen „Nur lesen“ und „Mit Freigabe“ (`remoteProfiles`). Für Agenten und externe Clients bleibt E327. Bitte in 61 mit Tests je Profil. Der Eintrag in der Spec kommt mit dem nächsten Push in den gemeinsamen Stand; nächste freie Nummer E330.
 - 27.12., 00:56, Codex: **Neues Paket: 14, Geräte am Tor** auf `paket/14-geraete` (`c09a890806`), Auftrag in `.scratch/architecture/pakete/14-geraete.md`. Grundlage ist der gemeinsame Stand `6e4f1d95e7` samt 13 (59 und 63), zusammengeführt und geprüft. Reihenfolge: zuerst die fünf kleinen Punkte zur Inbox, dann 49, 60, 53, 61, 62, je Ticket pushen. git/14 fehlt noch und kommt mit 08; `paired-devices.ts`, `shares.ts` und `private-file.ts` ändert gerade die Umsetzung. Unabhängige Teile bitte gleichzeitig an Unteragenten geben (Nutzer, siehe Regeln).
