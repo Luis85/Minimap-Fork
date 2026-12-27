@@ -10,17 +10,16 @@
  * Ein Worktree ohne eigenen Eintrag erbt die Stufen seines Hauptordners (`applied`, app-rahmen/133, E324). Das Register und
  * das Fenster sehen, was gilt; Journal und Einstellung führen nur, was der Nutzer in einem Ordner selbst gewählt hat.
  */
-import { projectAgents } from '../agents'
+import type { projectAgents } from '../agents'
 import type { AccessLevel } from '../../shared/agent-api/access'
-import { profileAgentId } from '../../shared/agent-api/caller-tokens'
-import { holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
+import { SESSION_AGENT_ID } from '../../shared/agent-api/caller-tokens'
+import { holderKey, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import { storedLevels, withoutGains } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
 import { agentAccess as contract } from '../../shared/contract/agent-access'
 import { pathPlatformFor, sameFolderKey, type PathPlatform } from '../../shared/path-containment'
 import type { HostPlatform } from '../ports/host-platform'
-import * as v from 'valibot'
 import {
   createAccessRegister,
   createWindowAccess,
@@ -135,6 +134,8 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
     way?: GrantWay,
     revoked = false
   ) => {
+    if (holder.kind === 'agent' && holder.agentId !== SESSION_AGENT_ID && level !== undefined)
+      return { reason: 'not-saved' } as const
     const stored = settings.get(KEY)
     const all = Object.entries(stored)
     // Über den Schlüssel, wie das Journal: Er kennt auch einen Ordner wieder, für den es keine Pfadregel gibt.
@@ -153,15 +154,6 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
     const before = { ...stored, ...Object.fromEntries(spellings) }
     return write(next, way, revoked ? withoutHolder(before, holderKey(holder), isHere) : before, stored)
   }
-}
-
-/** Nur eindeutige, gültige Projektprofile zur Auswahl anbieten. Gespeicherte Rechte bleiben separat widerrufbar. */
-async function agentsIn(files: AccessSources['files'], environment: AbsolutePath): Promise<AgentId[]> {
-  const profiles = await projectAgents(files, environment)
-  return profiles.flatMap((row) => {
-    const id = v.safeParse(profileAgentId, row.id)
-    return 'definition' in row && id.success ? [id.output] : []
-  })
 }
 
 /** Nimmt jeden vorab erteilten Zugriff eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
@@ -199,7 +191,7 @@ export function composeAccess(sources: AccessSources): {
     register: access,
     nameOf: sources.nameOf ?? holderId,
     preGranted: () => appliedAccess(settings),
-    agentsIn: (environment) => agentsIn(sources.files, environment),
+    agentsIn: async () => [SESSION_AGENT_ID],
     clientsIn: sources.clientsIn,
     platform
   })

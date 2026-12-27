@@ -146,23 +146,25 @@ it('ein abgelehnter Client bleibt in „Vorab erteilt“ und gilt nach dem Ertei
   })
 })
 
-it('Vorab erteilt: Zeilen je Agent und bekanntem Client, Schreiben in die Einstellung, Beenden nimmt sie heraus', async () => {
+it('Vorab erteilt: nur gewöhnliche Sessions und bekannte Clients, Schreiben in die Einstellung, Beenden nimmt sie heraus', async () => {
   stored = { '/u/': { 'client:codex-1': 'see' }, '/v': { 'client:gemini': 'view' } }
-  const { route } = setup()
+  const { route, access } = setup()
+  expect(access.preGrant({ kind: 'agent', agentId: v.parse(agentIdSchema, 'reviewer') }, U, 'control')).toEqual({
+    reason: 'not-saved'
+  })
   expect(await route.call(agentAccess.preGrants, undefined, inU)).toEqual([
-    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'helper') }, name: 'helper', level: 'view' },
-    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'reviewer') }, name: 'reviewer', level: 'view' },
+    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'minimap') }, name: 'minimap', level: 'view' },
     { holder: client, name: 'codex-1', level: 'see' }
   ])
   await route.call(
     agentAccess.setPreGrant,
-    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'reviewer') }, level: 'control' },
+    { holder: { kind: 'agent', agentId: v.parse(agentIdSchema, 'minimap') }, level: 'control' },
     inU
   )
-  expect(stored['/u/']).toEqual({ 'client:codex-1': 'see', 'agent:reviewer': 'control' })
+  expect(stored['/u/']).toEqual({ 'client:codex-1': 'see', 'agent:minimap': 'control' })
   expect(inU.send).toHaveBeenCalled()
   await route.call(agentAccess.revoke, { holder: client }, inU)
-  expect(stored['/u/']).toEqual({ 'agent:reviewer': 'control' })
+  expect(stored['/u/']).toEqual({ 'agent:minimap': 'control' })
   await route.call(agentAccess.revokeAll, undefined, inU)
   // Der Ordner bleibt leer stehen: Ohne Eintrag erbte er wieder, wenn er ein Worktree ist (app-rahmen/133).
   expect(stored).toEqual({ '/u/': {}, '/v': { 'client:gemini': 'view' } })
@@ -211,7 +213,7 @@ describe('Ein Worktree erbt den Zugriff seines Hauptordners (app-rahmen/133, E32
       events: recordingEvents('test', () => 1),
       platform: 'linux',
       settings,
-      files: { list: async () => [] },
+      files: memoryFiles({}),
       registry: { pages: () => [], environmentOf: () => null },
       own: (resource) => resource,
       journal: createGrantJournal({ file, now: () => 1, platform: 'posix', log: { error: vi.fn() } })
