@@ -414,6 +414,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       passage
     )
     if (passage.ended?.aborted) return revoked
+    if (operation.effect === 'read' && passage.device && !(await passage.device.allowed())) return foreign
     const lost = operation.effect === 'read' && passage.device?.recheck()
     if (lost) return { reason: lost }
     if (!isRefused(answer)) return answer

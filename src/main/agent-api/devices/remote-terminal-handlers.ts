@@ -22,7 +22,7 @@ export function remoteTerminalHandlers() {
     scope: callerScope,
     async open({ device, input, signal }) {
       const terminal = target(device, input.session, signal)
-      return terminal?.screen() ?? { reason: 'gone' }
+      return terminal?.screen(device?.allowed) ?? { reason: 'gone' }
     }
   }
   const write: OperationHandler<typeof remoteInput> = {
