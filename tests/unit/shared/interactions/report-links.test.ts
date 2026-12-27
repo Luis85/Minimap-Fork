@@ -28,6 +28,27 @@ describe('Verweise im Bericht', () => {
     expect(linked(text)).toEqual([])
   })
 
+  it('erkennt die Adresse eines Pull Requests bei GitHub und ein Ticket ohne Bereich', () => {
+    const repository = 'https://github.com/Kim/shop.app'
+    expect(linked(`Siehe (${repository}/pull/372), Ticket 143 und ticket 7.`)).toEqual([
+      [`${repository}/pull/372`, { pull: 372, repository }],
+      ['Ticket 143', { number: '143' }],
+      ['ticket 7', { number: '7' }]
+    ])
+  })
+
+  it.each([
+    'https://github.com/kim/shop/pull/372/files',
+    'https://github.com/kim/shop/pull/372#issuecomment-1',
+    'https://github.com/kim/shop/issues/372',
+    'http://github.com/kim/shop/pull/372',
+    'https://github.com.example.org/kim/shop/pull/372',
+    'Tickets 143',
+    'Supportticket 143'
+  ])('lässt „%s“ Text', (text) => {
+    expect(linked(text)).toEqual([])
+  })
+
   it('behält den Text dazwischen', () => {
     const text = 'Erst #1, dann a/2 und Schluss'
     expect(

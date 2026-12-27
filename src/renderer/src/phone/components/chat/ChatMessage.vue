@@ -7,6 +7,7 @@ import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
 import SentImage from './SentImage.vue'
 import SentMentions from '../mentions/SentMentions.vue'
+import PageText from '../pages/PageText.vue'
 
 defineProps<{
   text: string
@@ -33,6 +34,8 @@ defineProps<{
   mentions?: readonly SentMention[] | undefined
   /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
   recorded?: boolean
+  /** Ihre Stelle im Verlauf; dorthin führt „Zurück“ von einem Verweis darin. */
+  place?: number | undefined
 }>()
 /** Was mit einem Ergebnis noch geht; `state`: wie es um deine Nachricht steht, in der Zeile des Knopfs zum Kopieren. */
 defineSlots<{ default?(): unknown; state?(): unknown }>()
@@ -46,9 +49,9 @@ const t = useRemoteText()
       <CopyAnswer v-if="!closes && !grows" class="beside" :text="text" bare />
       <!-- Der Platz des Knopfs bleibt, wächst sie noch oder ist sie das Ergebnis: Sonst bräche ihr Text neu um. -->
       <span v-else class="beside place" />
-      <MessageText :text="text" :grows="grows" />
+      <MessageText :text="text" :grows="grows" :place="place" />
     </div>
-    <p v-else class="text">{{ text }}</p>
+    <p v-else class="text"><PageText :text="text" :place="place" /></p>
     <div v-if="sent && images" class="pictures">
       <SentImage
         v-for="nth in images"
@@ -117,6 +120,10 @@ const t = useRemoteText()
   border: 1px solid transparent;
   border-radius: 16px 16px 6px;
   white-space: pre-wrap;
+}
+
+.own .text :deep(.page-text) {
+  white-space: inherit;
 }
 
 /* Noch nicht beim Agenten: gestrichelt; das Wort dazu steht darunter. */

@@ -58,17 +58,18 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     go({ ...origin(), ...(session && { session }) }, session || pull ? undefined : createRow)
   }
   /** Der Pull Request einer Session; bis ihn jemand gelesen hat (`known`: die Session selbst), öffnet sich nur die Liste. */
-  function openPull(project: string, number: number | undefined, known?: RemotePull): void {
+  function openPull(project: string, number: number | undefined, known?: RemotePull, spot?: string): void {
     const pull = known ?? pulls.value?.find((item) => item.number === number && item.project === project)
     // Aus dem Menü heraus nimmt er dessen Platz ein: „Zurück“ führt in den Chat.
-    if (pull) go({ tab: 'pulls', pull }, undefined, !route.value.menu)
+    if (pull) go({ tab: 'pulls', pull, ...(spot !== undefined && { spot }) }, undefined, !route.value.menu)
     else go({ tab: 'pulls' })
   }
   /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, sonst in die Liste. */
   function closePull(id: string): void {
     const { routes, index } = trail.value
     const under = routes[index - 1]
-    if (under?.page || (under?.session && !under.pull)) go(under, under.page && `#${route.value.pull?.number}`)
+    if (under?.page || (under?.session && !under.pull))
+      go(under, route.value.spot ?? (under.page && `#${route.value.pull?.number}`))
     else go({ tab: 'pulls' }, id)
   }
   /** Wartet die Session auf eine Antwort, ist ihr Eingabefeld dafür da, nicht für den Vorschlag. */
@@ -119,11 +120,13 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const { ticket, ...under } = route.value
     go(under, ticket)
   }
-  const openLink = (link: LinkRef): void => go({ ...route.value, link })
-  /** Darunter liegt wieder das Blatt; den Fokus setzt es selbst. */
+  const openLink = (link: LinkRef, spot?: string): void =>
+    go({ ...route.value, link, ...(spot !== undefined && { spot }) })
+  /** Darunter liegt wieder das Blatt, das den Fokus selbst setzt, oder die Stelle im Chat. */
   function closeLink(): void {
-    const { link: _link, ...under } = route.value
-    move(under)
+    const { link: _link, spot, ...under } = route.value
+    if (spot === undefined) move(under)
+    else go(under, spot)
   }
   /** Ein gesendetes Bild groß; der Verlauf darunter bleibt, wo er ist, und den Fokus setzt es selbst. */
   const openPicture = (picture: Picture): void => move({ ...route.value, picture })

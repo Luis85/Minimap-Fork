@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ImplOf } from '@src/shared/capabilities'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { remotePages } from '@src/main/device-sessions/pages'
+import { projectReferences } from '@src/main/device-sessions/references'
 import { fakeClock } from '@tests/fakes/clock'
 
 type Pages = ImplOf<'agent-pages', 'main'>
@@ -49,16 +50,19 @@ function computer() {
   }
   const pull = { id: 'p12', number: 12, project: 'shop' }
   const emit = { changed: (_event: { name: string }) => {} }
+  const { now } = fakeClock(1_000_000)
+  const pullsIn = async () => new Map([['p12', pull]])
+  const parts = { files, pullsIn, repositoryOf: undefined, now } as unknown as Parameters<typeof projectReferences>[0]
   const pages = remotePages({
     source: () => (state.on ? { list, read, file, allow } : undefined),
     files,
     events: { every: (heard: typeof emit.changed) => ((emit.changed = heard), () => {}) },
     remote: { openProjects: () => [...open], isOpen: (path: string) => open.some((one) => one.path === path) },
     projects: { idOf: () => id, projectOf: (asked: string) => (asked === id ? open[0] : undefined) },
-    pullsIn: async () => new Map([['p12', pull]]),
+    references: projectReferences(parts),
     linkedTo: async (folder: string, ticket: string) => (folder === root && ticket === 'shop/07' ? ['chat'] : []),
     current: () => state.current,
-    now: fakeClock(1_000_000).now
+    now
   } as unknown as Parameters<typeof remotePages>[0])
   return { pages, open, state, id, list, read, file, allow, files, tickets, emit }
 }
@@ -102,7 +106,7 @@ describe('Berichte', () => {
     const page = await pages.read('stand')
     expect(page).toMatchObject({ report })
     expect(page && 'links' in page && page.links).toEqual({
-      'shop/7': { kind: 'ticket', ticket: 'shop/7' },
+      'shop/7': { kind: 'ticket', ticket: 'shop/07' },
       '#12': { kind: 'pull', pull: { id: 'p12', number: 12, project: 'shop' } }
     })
   })

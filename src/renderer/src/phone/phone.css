@@ -72,3 +72,19 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Ein Verweis im Text eines Berichts oder einer Nachricht (remote-control/275): fingerbreit, ohne die Zeile höher zu
+   machen oder den Umbruch zu ändern, sobald er antippbar wird. */
+.remote .page-link {
+  margin: 0 -4px;
+  padding: 10px 4px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.remote .page-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -8px;
+}

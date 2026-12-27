@@ -63,6 +63,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     if ((before.about && !before.page) || before.menu || before.picture) return
     // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
     const over =
+      before.spot ??
       before.ticket ??
       before.pageFrom ??
       before.page?.id ??

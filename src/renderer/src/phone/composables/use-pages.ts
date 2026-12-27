@@ -1,5 +1,5 @@
 /** Die Berichte der offenen Projekte, ein geöffneter und seine Tickets (remote-control/143). Alles lebt so lange wie seine Ansicht. */
-import { inject, onScopeDispose, provide, ref, shallowRef, type InjectionKey, type Ref } from 'vue'
+import { onScopeDispose, ref, shallowRef } from 'vue'
 import type { RemoteLinked } from '../../../../shared/remote/about'
 import type { RemotePage, RemotePageList, RemotePageTicket } from '../../../../shared/remote/pages'
 import { allowPages, listPages, readPage, readPageTicket, type PageProblem } from '../api/pages'
@@ -64,9 +64,3 @@ export const usePageTicket = (page: string, ticket: string, gone: () => void) =>
   useReading<RemotePageTicket>((send, left) => readPageTicket(send, page, ticket, left), gone)
 export const useLinked = (session: string, link: LinkRef, gone: () => void) =>
   useReading<RemoteLinked>((send, left) => readLinked(send, session, link, left), gone)
-
-type Links = RemotePage['links']
-/** Wohin die Verweise des offenen Berichts führen, für jeden Text darin. */
-const linksKey: InjectionKey<Readonly<Ref<Links>>> = Symbol('pageLinks')
-export const providePageLinks = (links: Readonly<Ref<Links>>): void => provide(linksKey, links)
-export const usePageLinks = (): Readonly<Ref<Links>> => inject(linksKey, ref({}))
