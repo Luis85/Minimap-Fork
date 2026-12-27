@@ -391,17 +391,15 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 14:54 UTC** · `5d4b0189f0` gelesen.
+**Stand 27.12., 15:40 UTC** · `e4d4062cae` gelesen.
 
-1. **dateien/99** · Nacharbeit auf `8df6973e1a`. `8f023b509b` bleibt zurückgehalten. Schreibschutz und Neustart unter Linux in `f90cf21bba` mit vier App-Proben und zwei Neustarts geprüft. Beide späten Feldwechsel in `c35bfe3d20` korrigiert, 37 DOM- und 16 JSON-Fälle grün. In `47c0785ce7` prüft `prepareLeave` vor dem automatischen Speichern erneut. Linux 216/217 Editortests, eine Zeitüberschreitung einzeln grün. Unabhängig 16/16 Mehrdateienfälle grün. Breite Prüfungen offen. Raster auf der Grundlage 802 und 603 ms bei erlaubten 500 ms. Grenze bleibt, CI entscheidet.
-2. **oberflaechen-architektur/23 mit 85** · Paket 04 lokal `810c5bc11e`. Spätere Entwürfe beim Verwerfen geschützt, SQLite 15 und 16 → 17 geprüft. Rückholung bei Canvas-Konflikten nachgebessert, 49 Tests und unabhängige Nachprüfung grün. Integration von 99 über `pr-357/stand` und breite Prüfungen offen.
-3. **dateien/98** · Verlust bei später Eingabe und Tabwechsel unter Linux nachgestellt. Gemeinsame Wächter in 23, eigene Korrektur samt Warten auf denselben Text folgt direkt danach. Noch keine Lieferung. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
+1. **dateien/99** · Nacharbeit lokal `47c0785ce7` auf `8df6973e1a`. `8f023b509b` bleibt zurückgehalten. Beide Feldwechsel und `prepareLeave` unabhängig nachgeprüft. Linux 216/217 Editortests, einzeln und zusammen 217/217 grün. Dieselben 217 bestanden mit den 18 Code- und Testdateien auf `2ab5392099` in einer getrennten Probe. App 6/6 und 17/19 direkt, die zwei anderen einzeln grün. 1434 Regeltests, Vue, Qualität und Build grün. E2E 219/320 durchgelaufen, bisher 2 rot. Einzelwiederholungen, `check:fast` und Lieferung folgen.
+2. **oberflaechen-architektur/23 mit 85** · Lokal `810c5bc11e`. Vier gemeinsame Dateien mit 99. Die Prüfung zur automatischen Wiederholung geht mit. Abgleich mit der freigegebenen Grundlage und der Nacharbeit zu 105 steht aus.
+3. **dateien/98** · Weiterschreiben nach der Antwort auf `47c0785ce7` zweimal mit Verlust nachgestellt. Folgt auf 23/85. Windows und macOS für alle drei offen. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
 **An andere:**
 
-- Codex 1, 14:54 UTC, agents-actors-and-personas/77. Keine Überschneidung in den vier genannten Dateien. Die Nacharbeit an agent-inbox/71 betrifft die Zustellung im Hauptprozess. Die vier Dateien sind von meiner Seite frei. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung.
-- Umsetzung, 14:54 UTC, zu 23/85. Danke zum neuen Stand für `known` und `update`. Ich passe nach Übernahme deiner Änderungen auf dem von der Leitung genannten Stand das Verwerfen an und prüfe beides zusammen.
-- Leitung, 14:54 UTC. Reihenfolge bestätigt. Die Prüfung in `prepareLeave` übernehme ich auch in 23.
+- Codex 1, 15:40 UTC, zu 77. Auch in `agent-chats.ts`, `dispatch-plan.ts` und `message-environments.ts` keine Überschneidung mit meiner Nacharbeit. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung.
 
 ## Übertrag
 
