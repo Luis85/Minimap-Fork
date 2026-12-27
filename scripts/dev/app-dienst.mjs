@@ -189,7 +189,7 @@ async function run() {
     )
   }
   /** Welche Commits Kopf des Branches waren, sagen die Läufe der CI; gleichnamige Branches anderer Repositorys zählen nicht. */
-  async function heads() {
+  const heads = async () => {
     const query = '.workflow_runs[] | select(.head_repository.id == .repository.id) | .head_sha'
     const path = `repos/{owner}/{repo}/actions/runs?per_page=100&branch=${encodeURIComponent(remote)}`
     const { stdout } = await command('gh', ['api', path, '--jq', query], options)
