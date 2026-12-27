@@ -78,7 +78,7 @@ it('verweigert auch externen Clients, eigenen Agenten, Läufen und Erweiterungen
 })
 
 it('hält bekannte CI-, Anspruchs- und Beobachtungsoperationen auch mit beiden Rechten geschlossen', async () => {
-  const { pullRequestOperations } = await import('@src/shared/plugins/pull-requests/operations')
+  const { pullRequestOperations } = await import('@src/shared/plugins/contracts')
   const handlerFor = vi.fn(() => {
     throw Error('Das Gerät erreicht keinen Fachdienst')
   })
