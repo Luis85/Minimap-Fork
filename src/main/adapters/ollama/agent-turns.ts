@@ -29,10 +29,9 @@ import { readableText, readDecision } from '../decision-text'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
-import { protectOllama } from './protection'
 import { systemPrompt } from './prompt'
 import { resultBudget, type ResultBudget } from './result-budget'
-import { loopReason, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
+import { loopReason, protectOllama, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
 
 export interface OllamaTurnsDeps {
   api: Pick<OllamaApi, 'show' | 'chat'>

@@ -23,7 +23,7 @@ import type {
   OllamaToolCall
 } from '../../ports/ollama-api'
 import type { NativeRunInput } from '../../ports/native-agent-provider'
-import { protectedTools, redactor } from './protection'
+import { protectedMessages, protectedTools, redactor } from './protection'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
@@ -63,8 +63,20 @@ export type LoopReason = Extract<
 >
 type RunEnd = { kind: 'completed' } | { kind: 'interrupted' } | { kind: 'failed'; reason: LoopReason }
 
+type Chat = Pick<OllamaApi, 'chat'>
+
+/** Die Schleife und die zusätzliche Entscheidungsanfrage senden nur die geschützte Kopie. */
+export function protectOllama(api: Chat, harness: NativeRunInput['harness']) {
+  const redact = redactor(harness)
+  const messages = protectedMessages(redact)
+  const guarded: Chat = {
+    chat: (request, signal, part) => api.chat({ ...request, messages: messages(request.messages) }, signal, part)
+  }
+  return { api: redact ? guarded : api, messages, harness }
+}
+
 export interface RunSetup {
-  api: Pick<OllamaApi, 'chat'>
+  api: Chat
   /** Ohne Register keine Werkzeuge: Das Modell kann keine (G6). */
   registry: ToolRegistry | undefined
   readOnly: boolean
