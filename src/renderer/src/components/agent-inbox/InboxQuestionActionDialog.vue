@@ -6,6 +6,7 @@ import type { QuestionAction } from '../../../../shared/agent-inbox/questions'
 import { nameOf } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
+import InboxMessageBody from './InboxMessageBody.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
 const props = defineProps<{
@@ -58,7 +59,7 @@ function submit(): void {
       </button>
     </header>
     <form class="question-action" @submit.prevent="submit">
-      <p v-if="kind !== 'dismiss'" class="question-context">{{ question.body }}</p>
+      <div v-if="kind !== 'dismiss'" class="question-context"><InboxMessageBody :message="question" /></div>
       <label v-if="kind !== 'dismiss'" class="field"
         >{{ words.addressedTo }}
         <select v-model="recipient">
@@ -103,7 +104,9 @@ p {
   overflow-wrap: anywhere;
 }
 .question-context {
-  color: var(--muted);
+  min-width: 0;
+  max-height: min(35vh, 300px);
+  overflow: auto;
 }
 .checkbox,
 .actions {
