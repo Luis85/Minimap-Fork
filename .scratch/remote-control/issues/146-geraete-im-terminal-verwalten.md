@@ -39,7 +39,9 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 
 - 27.12.2026, Umsetzung: Auf Wunsch der Projektleitung geschnitten, noch kein Code.
 - 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht, CI steht aus. Am Terminal: `koppeln`, `geräte`, `erlaube`, `verbiete`, `entferne`, `hilfe` (`serve-devices.ts`), gelesen nur zwischen den Rückfragen (`serve-questions.ts`). Der Server hat eine Erlaubnisliste (`served-ways.ts`): Was dort nicht steht, ist gesperrt, auch ein künftiger Weg.
-- **Drei Wege aus der Liste `refused` bleiben offen**, weil sie nicht profilweit sind: `POST /outcome` (Ausgang des eigenen Auftrags; ohne ihn bliebe jeder langsame Start ungewiss) und an der eigenen wartenden Nachricht `withdraw` und `go-on`. In `ways.json` stehen sie mit `shortPath` und Grund.
+- **Drei Wege aus der Liste `refused` bleiben offen**, weil sie nicht profilweit sind: `POST /outcome` (Ausgang des eigenen Auftrags; ohne ihn bliebe jeder langsame Start ungewiss) und an der eigenen wartenden Nachricht `withdraw` und `go-on`. Der Server prüft beides selbst: Ausgang und Nachricht gehören dem Gerät, das sie schickte (`outcomes.ts`, `waiting-messages.ts`), und der Chat liegt in einem gewählten Projekt. Je ein Test mit fremdem Gerät (`served-ways.test.ts`, `waiting-messages.test.ts`) und fremdem Projekt (`served.test.ts`). In der App dürfen es wie bisher alle Geräte. In `ways.json` stehen sie mit `shortPath` und Grund.
 - **Zusätzlich gesperrt:** ein Start mit „Alles erlauben“.
 - Schließt das Terminal, endet die Freigabe sofort: Sonst könnte niemand mehr ein Gerät entfernen. Begonnene Arbeit läuft weiter.
 - Die Seite am Handy zeigt am Server noch Knöpfe für gesperrte Wege (etwa Umbenennen); ausgeblendet werden sie, sobald der Umbau aus #372 hier ist.
+- **Grenze:** Ist unklar, ob die erste wartende Nachricht ankam, löst das nur ihr Gerät. Wird es vorher entfernt, bleiben die dahinter liegen, bis die Freigabe neu beginnt.
+- Was gesperrt ist, antwortet mit dem Grund `not-served`. Das Handy zeigt dafür bis zur Anpassung der Seite noch „Unbestätigt.“; der verständliche Satz kommt nach dem Merge von #372.
