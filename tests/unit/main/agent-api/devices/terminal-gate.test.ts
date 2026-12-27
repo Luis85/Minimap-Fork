@@ -46,7 +46,7 @@ function setup(status: 'free' | 'running' = 'free') {
       list: {
         onListed: () => ({ dispose: () => undefined }),
         listedNow,
-        listedAfresh: listed,
+        listedAfresh: listedNow,
         sessionInEnvironment: async () => true
       },
       permitted: () => state.allowed,
