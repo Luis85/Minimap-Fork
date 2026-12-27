@@ -1,22 +1,18 @@
 import type { PaneId } from '../../../shared/pane'
-import type { EditGuard } from './edit-guard'
+import type { EditGuard, HeldDraft } from './edit-guard'
 
 /** Was ein Feld beim Zurückkehren seines Tabs wieder aufnimmt: Entwurf, Stand darunter und das Ende der Sicherung. */
-export interface ParkedDraft {
-  draft: string
-  base: { text: string | undefined; hash: string | null }
-  /** Die lokale Sicherung (Markdown) ist geschrieben; erst dann liest das neue Feld sie, ohne sie anzubieten. */
-  settled: Promise<void>
+export type ParkedDraft = (HeldDraft | { draft?: never }) & {
+  /** Die Revision der eigenen lokalen Sicherung (Markdown). Eine fremde Sicherung bleibt zur Auswahl. */
+  settled: Promise<string | undefined>
 }
-
-const ignore = (): void => undefined
 
 interface Parked {
   pane: PaneId
   /** Der Wächter, der unter dem Feld eingetragen bleibt. */
-  guard: EditGuard
-  /** Der Wächter der abgehängten Ansicht: Modell und Sicherung leben in ihm weiter. */
-  origin: EditGuard
+  guard: EditGuard | undefined
+  /** Ein sauberes Feld hinterlässt nur den Abschluss des laufenden Abgleichs. */
+  read: () => ParkedDraft | undefined
   /** Ob ein Tab des Fensters die Datei noch hält: in diesem Feld oder, nach einem Umzug (app-rahmen/94), in einem anderen. */
   held: () => boolean
 }
@@ -48,15 +44,16 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
 
   /** Der Entwurf des Wächters mit dem Ende seiner lokalen Sicherung. */
   function draftOf(origin: EditGuard): ParkedDraft | undefined {
-    const held = origin.snapshot()
-    if (!held) return undefined
-    const revision = origin.draftRevision?.()
-    return { ...held, settled: revision ? revision.then(ignore, ignore) : Promise.resolve() }
+    const held = origin.isDirty() ? origin.snapshot() : undefined
+    if (!held && !origin.pendingDraft?.()) return undefined
+    const revision = origin.draftRevision?.('transfer')
+    const settled = revision?.catch(() => undefined) ?? Promise.resolve(undefined)
+    return held ? { ...held, settled } : { settled }
   }
 
   function remove(path: string, entry: Parked): void {
     parked.delete(path)
-    if (guards.get(entry.pane) === entry.guard) guards.delete(entry.pane)
+    if (entry.guard && guards.get(entry.pane) === entry.guard) guards.delete(entry.pane)
   }
 
   /** Räumt Einträge weg, deren Feld die Datei nicht mehr hält, etwa nach dem Schließen ihres Tabs. */
@@ -71,15 +68,18 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
    */
   function park(pane: PaneId, origin: EditGuard, held: () => boolean): boolean {
     prune()
-    if (!held() || !origin.isDirty() || !origin.snapshot()) return false
+    if (!held()) return false
     const adopter = adopters.get(origin.path)
-    const draft = adopter && draftOf(origin)
-    if (adopter && draft) {
-      adopter(draft)
+    if (adopter || !origin.isDirty()) {
+      const draft = draftOf(origin)
+      if (!draft) return false
+      if (adopter) adopter(draft)
+      else parked.set(origin.path, { pane, held, guard: undefined, read: () => draft })
       return false
     }
+    if (!origin.snapshot()) return false
     const guard = parkedGuard(origin)
-    parked.set(origin.path, { pane, guard, origin, held })
+    parked.set(origin.path, { pane, guard, read: () => draftOf(origin), held })
     guards.set(pane, guard)
     return true
   }
@@ -90,7 +90,7 @@ export function createParkedDrafts(guards: Map<PaneId, EditGuard>) {
     const entry = parked.get(path)
     if (!entry) return undefined
     remove(path, entry)
-    return draftOf(entry.origin)
+    return entry.read()
   }
 
   /**
