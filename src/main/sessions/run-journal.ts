@@ -2,13 +2,13 @@
  * Vorversionen erhalten unbekannte Schlüssel. Die Bereinigung folgt der Session und ihrem Ordner. */
 import * as v from 'valibot'
 import type { SessionId } from '../../shared/brands'
-import { identifier, sequence } from '../../shared/sessions/native-values'
+import { sequence } from '../../shared/sessions/native-values'
 import type { SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { logLimit } from '../../shared/harness/turns'
 
 const evaluation = v.strictObject({
-  runId: identifier,
+  runId: v.pipe(v.string(), v.uuid()),
   result: v.picklist(['completed', 'interrupted', 'failed', 'unknown']),
   durationMs: v.nullable(sequence),
   inputTokens: v.nullable(sequence),
@@ -28,17 +28,41 @@ function append(rows: Evaluation[], item: Evaluation) {
   if (rows.length > logLimit) rows.shift()
 }
 
-export function runJournal() {
+export function runJournal(schedule: () => void) {
+  const forgotten = new Set<SessionId>()
+  function forget(id: SessionId) {
+    forgotten.add(id)
+    pending.delete(id)
+    schedule()
+  }
   const pending = new Map<SessionId, Evaluation[]>()
   function note(id: SessionId, item: Evaluation) {
-    if (!v.is(evaluation, item)) return
+    if (forgotten.has(id) || !v.is(evaluation, item)) return
     const entries = pending.get(id) ?? []
     append(entries, item)
     pending.set(id, entries)
+    schedule()
   }
   function rows(saved: unknown, row: SessionRecord) {
+    if (forgotten.has(row.id)) return []
     const entries = history(asObject(saved)[row.id])
     for (const item of pending.get(row.id) ?? []) append(entries, item)
+    if (
+      !entries.length &&
+      row.origin.singleTurn &&
+      row.reason === 'connection-lost' &&
+      v.is(evaluation.entries.runId, row.id)
+    )
+      entries.push({
+        runId: row.id,
+        result: 'unknown',
+        durationMs: null,
+        inputTokens: null,
+        outputTokens: null,
+        costUSD: null,
+        interventions: [],
+        limits: []
+      })
     return entries
   }
   function merge(saved: unknown, groups: Record<string, SessionRecord[]>) {
@@ -54,5 +78,9 @@ export function runJournal() {
     }
     return Object.fromEntries(result)
   }
-  return { note, merge, clear: () => pending.clear() }
+  function clear() {
+    pending.clear()
+    forgotten.clear()
+  }
+  return { note, merge, forget, clear, dirty: () => pending.size > 0 || forgotten.size > 0 }
 }

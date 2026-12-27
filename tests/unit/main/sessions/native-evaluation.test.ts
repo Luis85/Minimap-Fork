@@ -225,3 +225,65 @@ it('bewahrt native und einzelne Läufe nach dem Neustart im Profil, ohne Texte a
   })
   expect(JSON.stringify(read)).not.toContain(secret)
 })
+
+it('speichert auch ohne Statusänderung, verwirft freie Kennungen und vergisst das Journal mit dem Verlauf', async () => {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const book = createSessionRegister(file, { error: vi.fn() })
+  const { id } = book.start({
+    place: { environment: root, cwd: root },
+    kind: 'native',
+    provider: 'codex',
+    holder: 'core'
+  })
+  book.shutdown()
+  const item = {
+    runId,
+    result: 'unknown' as const,
+    durationMs: null,
+    inputTokens: null,
+    outputTokens: null,
+    costUSD: null,
+    interventions: [],
+    limits: []
+  }
+  book.evaluate(id, item)
+  book.evaluate(id, { ...item, runId: secret })
+  await Promise.resolve()
+  const read = file.read()
+  expect(read.ok && read.value?.['runJournal']).toEqual({ [root]: { [id]: [item] } })
+  book.forgetRuns(id)
+  book.shutdown()
+  const after = file.read()
+  expect(after.ok && after.value?.['runJournal']).toEqual({})
+})
+
+it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessende ein', () => {
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const open = (dead: boolean) =>
+    createSessionRegister({ ...file, turnProcess: { pid: 21, exited: () => dead } }, { error: vi.fn() })
+  const owner = open(false)
+  singleRun(owner, 'autopilot', 'claude', root)
+  const id = owner.snapshot().records[0]!.id
+  owner.shutdown()
+  open(false).shutdown()
+  const before = file.read()
+  expect(before.ok && before.value?.['runJournal']).toEqual({})
+  open(true).shutdown()
+  const after = file.read()
+  expect(after.ok && after.value?.['runJournal']).toEqual({
+    [root]: {
+      [id]: [
+        {
+          runId: id,
+          result: 'unknown',
+          durationMs: null,
+          inputTokens: null,
+          outputTokens: null,
+          costUSD: null,
+          interventions: [],
+          limits: []
+        }
+      ]
+    }
+  })
+})

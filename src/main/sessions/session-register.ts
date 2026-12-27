@@ -46,7 +46,7 @@ export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
 export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'error'>, now = Date.now) {
-  const journal = runJournal()
+  const journal = runJournal(schedule)
   const read = file.read()
   const data = read.ok ? read.value : undefined
   const writable = read.ok && (data === undefined || data['format'] === FORMAT)
@@ -97,7 +97,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     compact = true
   }
   let oldest = retentionFloor(records.values())
-  if (compact) queueMicrotask(flush)
+  if (compact) schedule()
 
   // Auch schon aus dem Speicher verdrängte Einzelturns abschließen, ohne einen neueren Stand zu ersetzen.
   function recover(row: SessionRecord) {
@@ -126,9 +126,14 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     )
     return { byEnvironment, removed }
   }
+  function schedule() {
+    if (scheduled || !writable) return
+    scheduled = true
+    queueMicrotask(flush)
+  }
   function flush() {
     scheduled = false
-    if ((!dirty.size && !compact) || !writable) return
+    if ((!dirty.size && !compact && !journal.dirty()) || !writable) return
     let removed: SessionRecord[] = []
     const saved = file.update((current) => {
       const value = asObject(current)
@@ -168,10 +173,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     index(row)
     if (persist && writable) {
       dirty.add(row.id)
-      if (!scheduled) {
-        scheduled = true
-        queueMicrotask(flush)
-      }
+      schedule()
     }
     changes.emit(row)
     return row
@@ -378,6 +380,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
   return {
     start,
     evaluate: journal.note,
+    forgetRuns: journal.forget,
     markWriter,
     project,
     terminal,
