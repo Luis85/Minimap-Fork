@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { callerScope, createAccessRegister, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
+import { deviceOperations } from '@src/main/agent-api/device-admission'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { traitsOf, type AgentOperation } from '@src/shared/agent-api/define-operation'
@@ -78,17 +79,17 @@ describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () =
   )
   const entries = ways.flatMap(({ name, granting }) => ('entry' in granting ? [[name, granting.entry] as const] : []))
 
-  it.each(operations)(
-    '%s: Agent, Lauf, Client, Gerät und Erweiterung bekommen human-only',
-    async (_name, operation) => {
-      const { gate, ran } = gateOver(operation)
-      for (const caller of [ownAgent, ownRun, codex, device])
-        expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
-      const { call } = gate.forExtension('demo')
-      expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
-      expect(ran).not.toHaveBeenCalled()
-    }
-  )
+  it.each(operations)('%s: Agent, Lauf, Client, Gerät und Erweiterung kommen nicht durch', async (_name, operation) => {
+    const { gate, ran } = gateOver(operation)
+    for (const caller of [ownAgent, ownRun, codex])
+      expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
+    // Ein gekoppeltes Gerät erreicht nur die Operationen seines eigenen Eingangs (E149).
+    expect(await gate.answer({ operation: operation.id, caller: device, input: {} })).toEqual({ reason: 'no-access' })
+    expect(deviceOperations).not.toContain(operation.id)
+    const { call } = gate.forExtension('demo')
+    expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
+    expect(ran).not.toHaveBeenCalled()
+  })
 
   it.each(entries)('%s: Nur ein Fenster erreicht den Eintrag', async (_name, entry) => {
     const heard = vi.fn()

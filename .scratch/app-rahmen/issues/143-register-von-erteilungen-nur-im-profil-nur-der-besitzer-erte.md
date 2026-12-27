@@ -58,7 +58,6 @@ Keine der 67 Zeilen: E136 führt die Register außerhalb der Schicht. Fundstelle
 - Bei einer unlesbaren `clients.json` kann auch der Mensch kein neues Token anlegen (`not-loaded`), bis die Datei wieder lesbar oder entfernt ist und Minimap neu startet. Das war schon so und verhindert, dass ein Schreiben die alte Liste ersetzt.
 - In der Liste der Client-Tokens und der Werkzeuge fällt ein einzelner ungültiger Eintrag weg; die übrigen gelten weiter.
 - Neben dem Fenster legt `minimap token` am Terminal Client-Tokens an und entzieht sie (ADR 0059); das ist der Besitzer am Terminal und blieb unverändert.
-- Die Art `device` (E149) gibt es am Tor noch nicht; der Test nimmt sie auf, sobald es sie gibt.
 
 **Nicht geprüft:** die echte App, E2E und die Tests auf macOS und Windows.
 
@@ -73,3 +72,4 @@ Alle vier Befunde stimmten.
 
 **Frage:** Archiviert oder löscht jemand den Entwurf eines eingeschalteten Autopiloten in der Bibliothek statt über „Entfernen“, bleibt die Aktivierung bestehen. Nach dem Archivieren fehlt der Autopilot in der Liste, seine veröffentlichte Fassung kann weiter starten. Das ist auch bei lesbarem Register so und älter als dieses Ticket; ich habe es nur im Code gelesen. Soll Archivieren den Autopiloten ausschalten? Empfehlung: ja, wie „Entfernen“, und ablehnen, wenn das Ausschalten scheitert; als eigenes Ticket, weil es die Bibliothek ändert.
 - 2026-12-27: Die Fälle zweier Kern-Erweiterungen stehen jetzt bei deren Tests, damit die Probe „Entfernen“ besteht; kein Fall entfiel. „Werkzeuge der Erweiterungen“ prüft `tests/unit/main/ipc/plugins/extension-development/grant-register.test.ts` mit denselben Regeln (`tests/support/grant-registers/rules.ts`), das Wort im Fenster `ExtensionDevelopmentSection.unreadable.test.ts` und `InboxCommunicationSettings.unreadable.test.ts`. Die Belege oben zählen sie noch in der gemeinsamen Datei.
+- 2026-12-27, nach dem Bericht zu `2bff065529`: `grant-registers.test.ts` prüft auch ein gekoppeltes Gerät (`device`, E149): Keine Operation, die ein Register erteilt, steht an seinem Eingang, und am Tor bekommt es `no-access`. `endpoint.test.ts` prüft, dass ein Terminal bei unlesbarem Token gar keine Variablen bekommt. Zwei Lücken aus dem Bericht stehen als eigene Tickets: agenten-zugriff/76 (Widerruf eines Client-Tokens) und erweiterungen/98 (Werkzeuge einer Erweiterung zurücknehmen).

@@ -77,7 +77,8 @@ describe('Ein altes Profil', () => {
     start()
     expect(text(OLD)).toBe(readFileSync(fixture, 'utf8'))
     const old = json(OLD)
-    expect(json(BACKUP)).toEqual(Object.fromEntries(moved.map((name) => [name, old[name]])))
+    // Die Fassung der Datei setzt `AppData`.
+    expect(json(BACKUP)).toEqual({ version: 1, ...Object.fromEntries(moved.map((name) => [name, old[name]])) })
   })
 
   it('schreibt keinen Klartext eines MCP-Servers in die Kopie (E134)', () => {
