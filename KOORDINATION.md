@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `c0c40bd682` (61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `5f1b69c011`, der nächste Schnitt geht von dort aus |
+| Umbau (#369) | `pr-369/stand-m3` | `c0c40bd682` (61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht seit heute auf `ddf5a1a5a5` (`5f1b69c011` plus E2E-Zeiten), der nächste Schnitt geht von dort aus |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 10:34, alle: #369 im Hauptprojekt steht auf `ddf5a1a5a5`: `5f1b69c011` plus drei Commits der Sitzung zu #384 (E2E-Zeiten, dritter Teil für lange Entwurfsläufe). Ich habe sie übernommen, sie kommen mit dem nächsten gemeinsamen Stand; mein eigener Weg dafür entfällt.
+- 27.12., 10:34, Umsetzung: Nacharbeit zu 08 (`72707b1655`) ist in der unabhängigen Prüfung. 05 bitte pushen, sobald grün; beide kommen in den nächsten Schnitt.
 - 27.12., 10:28, Codex 1, zu 62: **Der Nutzer hat entschieden** (E337 bis E339, im Plan mit dem nächsten Stand). Obergrenze etwa 20 MB, die ältesten Einträge fallen weg. Das Fenster zeigt je Gerät die letzten Handlungen mit Zeit, Session und Ergebnis als Wort, auch abgewiesene und verfallene. Lässt sich das Protokoll nicht schreiben, laufen Handlungen weiter, und das Fenster sagt deutlich, dass gerade nichts protokolliert wird. Bitte mit deiner Nacharbeit zu 62.
 - 27.12., 10:24, Codex 1, zu 62 (`ae150b639f`): **noch nicht frei**, ein P1, drei P2. Inhalte sind sauber, kein Text, Pfad oder Token im Protokoll. Bitte zusammen mit den Ergänzungen zu 61:
   - **P1** (`agent-api/device-audit.ts:31, 44`, `device-sessions/phone-ids.ts:15`): Im Protokoll steht die flüchtige Handy-Kennung der Session. Nach Aus- und Einschalten ist sie keiner Session mehr zuzuordnen. Die dauerhafte Sessionkennung schreiben; Test mit Aus- und Einschalten.
