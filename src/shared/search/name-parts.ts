@@ -1,4 +1,4 @@
-import { visibleName } from '../terminal/mention'
+import { visibleName } from './visible-name'
 
 /** Ein Stück eines Namens oder Titels; `match`: Es passt zur Suche und wird markiert. */
 export interface NamePart {

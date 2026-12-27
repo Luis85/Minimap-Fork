@@ -2,7 +2,7 @@
  * Der unscharfe Abgleich der Suche (suche/02, Q5) für Titel und Namen: die Punkte
  * aus `util/fuzzy.ts` für die Rangfolge, dazu die Stellen für die Hervorhebung.
  */
-import { candidateOf, scoreOf } from '../util/fuzzy'
+import { candidateOf, scoreOf } from './fuzzy'
 import { markedParts, type NamePart } from './name-parts'
 
 export type TextPart = NamePart
@@ -34,4 +34,9 @@ export function rankByMatch<T>(
   })
   ranked.sort((a, b) => b.match.score - a.match.score || a.index - b.index)
   return ranked.map(({ item, match }) => ({ item, match }))
+}
+
+/** Die ausgeblendeten Treffer (archiviert, geschlossen) hinter die anderen; sonst bleibt die Folge (Q16). */
+export function fadedLast<T extends { faded?: boolean | undefined }>(hits: readonly T[]): T[] {
+  return [...hits.filter(({ faded }) => !faded), ...hits.filter(({ faded }) => faded)]
 }

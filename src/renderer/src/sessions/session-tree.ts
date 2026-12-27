@@ -13,6 +13,7 @@
  * Anzeige flach, mit Ebene und Auf- oder Zugeklapptem.
  */
 import type { Session } from '../../../shared/session'
+import { RECENT_ENDED_MS } from '../../../shared/sessions/recent-ended'
 import { sessionLookup } from '../../../shared/workflow/board'
 import { activityIn, activityRank, type GroupActivity } from './tree-activity'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
@@ -102,9 +103,6 @@ export interface TreeInput<S extends TreeSession> {
   foldEnded?: boolean
 }
 
-/** So lange bleibt eine beendete Session im Baum. Mit laufenden Nachkommen länger. */
-export const RECENT_ENDED_MS = 7 * 24 * 60 * 60 * 1000
-
 export const LOOSE_KEY = 'f:loose'
 export const HOSTED_KEY = 'f:hosted'
 export const TERMINALS_KEY = 'f:terminals'
@@ -124,6 +122,7 @@ export const isEnded = (session: TreeSession): boolean => session.status === 'en
 /** Die Sessions im Baum: nicht archiviert; beendete nur kürzlich oder mit laufenden Nachkommen. */
 export function shownSessions<S extends TreeSession>(input: TreeInput<S>, parentOf: Map<string, S>): S[] {
   const active = input.sessions.filter((session) => !session.archived)
+  // Jüngst beendete bleiben im Baum, mit laufenden Nachkommen auch ältere.
   const keep = new Set(active.filter((s) => !isEnded(s) || input.now - s.lastActivity <= RECENT_ENDED_MS))
   // Die Vorfahren einer laufenden Session bleiben, damit die Kette sichtbar ist.
   for (const session of active) {
