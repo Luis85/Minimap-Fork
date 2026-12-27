@@ -8,7 +8,7 @@ import { useInboxAttentionStore } from '../stores/inbox-attention'
  */
 export function useQuestionAction(
   question: () => Pick<QuestionAction, 'threadId' | 'messageId'>,
-  accepted: () => void
+  accepted: (kind: QuestionAction['action']['kind']) => void
 ) {
   const attention = useInboxAttentionStore()
   const busy = ref(false)
@@ -18,7 +18,7 @@ export function useQuestionAction(
   const finished = ref(false)
 
   function settle(kind: QuestionAction['action']['kind'], messageId: string, next: boolean): void {
-    accepted()
+    accepted(kind)
     finished.value = kind !== 'advice'
     if (kind !== 'answer') return
     attention.continueReview = next

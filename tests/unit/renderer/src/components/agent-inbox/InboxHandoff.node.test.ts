@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { handoffSections } from '@src/renderer/src/preview/markdown-message'
+import { handoffSections, messageExcerpt, listExcerpts } from '@src/renderer/src/preview/markdown-message'
 
 describe('Übergabeabschnitte', () => {
   it('erhält Reihenfolge, Vorspann und Code mit scheinbaren Zwischenüberschriften', () => {
@@ -12,4 +12,24 @@ describe('Übergabeabschnitte', () => {
   it('erhält die unveränderte Markdown-Ansicht als Rückfall', () => {
     expect(handoffSections('Nur **Markdown**')).toEqual([{ title: '', body: 'Nur **Markdown**' }])
   })
+})
+
+it('kürzt Auszüge nur vor ganzen Emoji, auch schon beim Lesen der ersten 256 Zeichen', () => {
+  const body = 'a'.repeat(89)
+  for (const emoji of ['😀', '👩‍💻', '🇩🇪']) {
+    expect(messageExcerpt(body + emoji, 'Bild')).toBe(body)
+    expect(messageExcerpt(' '.repeat(254) + 'A' + emoji, 'Bild')).toBe('A')
+  }
+})
+
+it('liest lange Listen als Klartext und aktualisiert geänderte Zeilen und Bildbeschriftungen', () => {
+  const rows = Array.from({ length: 2000 }, (_, i) => ({ body: i + ' **Quelle** `__init__.py` ![](a.png)' }))
+  const excerpt = listExcerpts()
+  const read = () => rows.map((row) => excerpt(row, row.body, 'Bild'))
+  const first = read()
+  expect(first[1999]).toBe('1999 Quelle __init__.py Bild')
+  expect(read()).toEqual(first)
+  const row = rows[0]!
+  expect(excerpt(row, row.body, 'Image')).toBe('0 Quelle __init__.py Image')
+  expect(excerpt(row, '**Neu**', 'Image')).toBe('Neu')
 })
