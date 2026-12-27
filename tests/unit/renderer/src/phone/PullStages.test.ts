@@ -115,5 +115,5 @@ it('schreibt die Nummer wie die Plattform', async () => {
   await openTab(page, 'Backlog')
   expect(page.get('[data-slot=row]').text()).toMatch(/minimap !12/)
   await open(page)
-  expect(page.get('.state').text()).toMatch(/^!12/)
+  expect(page.get('[data-slot=pull-state]').text()).toMatch(/^!12/)
 })
