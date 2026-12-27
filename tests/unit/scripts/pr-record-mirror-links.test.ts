@@ -202,7 +202,7 @@ it('übernimmt die alte Marke beim Adresswechsel ohne Kommentarliste aus dem Akt
 const beforeChange = { ...source, url: source.url.replace('o/r', 'O/R') }
 const unmarked = oldLine.replace(source.url, beforeChange.url)
 const oldSection = [text + MIRROR, 'Eigene Notiz', unmarked, 'Danach'].join('\n\n')
-function switchAddress(input: string, linked: typeof source, messages?: string[]) {
+function switchAddress(input: string, linked: typeof source | null, messages?: string[]) {
   const comments = messages?.map((body) => ({
     body,
     createdAt: '2026-12-22',
@@ -244,5 +244,22 @@ it('erkennt den alten Link nur bei einem Adresswechsel desselben Pull Requests',
     { ...source, url: source.url.replace('o/r', 'x/r') }
   ]) {
     expect(switchAddress(oldSection, other, [])).toContain(unmarked)
+  }
+})
+
+it.each([
+  ['ohne Verknüpfung', null],
+  ['mit anderem Projekt', { ...source, url: source.url.replace('o/r', 'o/fork') }],
+  ['mit anderer Nummer', { number: 8, url: source.url.replace('/7', '/8') }]
+] as const)('schützt ein Zitat zum neuen Pull Request bei bisheriger Akte %s', (_mode, prior) => {
+  const local = [text + MIRROR, own, 'Notiz'].join('\n\n')
+  for (const comments of [[], undefined, ['Neu']]) {
+    const first = switchAddress(local, prior, comments)
+    expect(first).toContain(own)
+    const empty = switchAddress(first, source, [])
+    expect(countOf(empty, own)).toBe(1)
+    expect(countOf(empty, 'Notiz')).toBe(1)
+    expect(empty).not.toContain(' · Neu ')
+    expect(switchAddress(empty, source, [])).toBe(empty)
   }
 })

@@ -750,29 +750,30 @@ function migrateStamps(lines, layout, id, linked, stamp) {
  * die erst zur neuen Schreibweise passt, ist kein Beleg. Die Marken erhalten diese Unterscheidung
  * auch dann, wenn GitHub die Kommentare erst beim nächsten Abgleich liefert. */
 function markOldLinks(lines, layout, linked, pr, stamp) {
-  const prior = mirrorTarget(layout, linked, stamp)
-  if (!prior || prior.markers.size) return false
   const next = mirrorTarget(layout, pr, stamp)
-  if (!next) return false
-  for (const row of prior.comments) lines[row] += '\n<!-- minimap: GitHub ' + stamp(lines[row]) + ' -->'
+  if (!next || next.markers.size) return false
+  // Nur beim selben Pull Request gehören die bisherigen Linkzeilen zu seinem Spiegel.
+  const prior = linked ? mirrorTarget(layout, linked, stamp)?.comments : undefined
+  for (const row of prior ?? []) lines[row] += '\n<!-- minimap: GitHub ' + stamp(lines[row]) + ' -->'
   for (const row of next.comments) {
-    if (!prior.comments.has(row)) lines[row] += '\n<!-- minimap: GitHub -->'
+    if (!prior?.has(row)) lines[row] += '\n<!-- minimap: GitHub -->'
   }
-  return prior.comments.size > 0 || next.comments.size > 0
+  return Boolean(prior?.size || next.comments.size)
 }
 
-/** Maßgeblich sind die Verweise und die Adresse vor dem Ersetzen der Beschreibung. */
+/** Maßgeblich sind die Verweise und die Adresse vor dem Ersetzen der Beschreibung.
+ * `null` im alten Kopf ist die erste Verknüpfung. Ohne Angabe bleibt der Aufrufer bei der bisherigen Adresse. */
 function beforeSync(rest, previous, id, linked, pr) {
   const address = githubAddress(pr)
   const stamp = stampFor(id, address ?? pr.url, pr.number)
   const lines = rest.split('\n')
   const layout = recordLayout(rest, previous)
-  if (address && id && linked && githubAddress(linked) === address) {
-    if (linked.url !== address) migrateStamps(lines, layout, id, linked, stamp)
-    if (linked.url !== pr.url && markOldLinks(lines, layout, linked, pr, stamp)) {
-      const marked = lines.join('\n')
-      return { lines: marked.split('\n'), layout: recordLayout(marked, previous), stamp }
-    }
+  const same = address && linked && githubAddress(linked) === address ? linked : undefined
+  if (id && same && same.url !== address) migrateStamps(lines, layout, id, same, stamp)
+  const changed = linked !== undefined && (!same || same.url !== pr.url)
+  if (id && changed && markOldLinks(lines, layout, same, pr, stamp)) {
+    const marked = lines.join('\n')
+    return { lines: marked.split('\n'), layout: recordLayout(marked, previous), stamp }
   }
   return { lines, layout, stamp }
 }
