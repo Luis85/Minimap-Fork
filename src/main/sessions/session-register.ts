@@ -3,7 +3,7 @@
  * Die Datei enthält weder PTY-Ausgabe noch Nachrichten. Nur der letzte Stand einer Runde wird geschrieben.
  */
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { excessSessions, retentionFloor, savedFence } from './session-retention'
+import { afterRestart, endedOrigin, excessSessions, retentionFloor, savedFence } from './session-retention'
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema, type SessionId } from '../../shared/brands'
@@ -43,26 +43,6 @@ type Change = Partial<
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
-function endedOrigin(row: SessionRecord) {
-  if (!row.origin.catalogStart) return row.origin
-  const { catalogStart: _started, ...origin } = row.origin
-  return origin
-}
-
-function afterRestart(record: SessionRecord): SessionRecord {
-  const empty = { ...record, observers: [], writer: null }
-  if (record.lifecycle === 'ended') return { ...empty, origin: endedOrigin(record) }
-  if (record.lifecycle === 'lost' || record.lifecycle === 'unclear') return empty
-  const native =
-    record.kind === 'native' && (record.writer || record.activity === 'running' || record.activity === 'needs-you')
-  return {
-    ...empty,
-    activity: 'unknown',
-    lifecycle: native || record.backend.terminalId ? 'unclear' : 'unreconciled',
-    ...(native && { reason: 'connection-lost' as const })
-  }
-}
-
 export function createSessionRegister(
   file: StoredFile & { decorate?(row: SessionRecord): SessionRecord },
   log: Pick<Logger, 'error'>,
@@ -95,11 +75,13 @@ export function createSessionRegister(
     for (const handle of row.backend.handles) handles.set(handle, row.id)
     seq = Math.max(seq, row.seq)
   }
+  const interrupted = new Map<SessionId, number>()
   const savedRows = Object.values(asObject(data?.['byEnvironment'])).flatMap(readSessionRecords)
   if (writable)
     for (const row of savedRows) {
       if (records.has(row.id) || row.backend.handles.some((handle) => handles.has(handle))) continue
       stored.add(row.id)
+      if (row.origin.singleTurn && row.lifecycle !== 'ended') interrupted.set(row.id, row.seq)
       index(afterRestart(file.decorate?.(row) ?? row))
     }
 
@@ -109,7 +91,7 @@ export function createSessionRegister(
     records.delete(row.id)
     for (const handle of row.backend.handles) handles.delete(handle)
   }
-  let compact = false
+  let compact = interrupted.size > 0
   for (const row of excessSessions(records.values())) {
     evict(row)
     compact = true
@@ -117,11 +99,16 @@ export function createSessionRegister(
   let oldest = retentionFloor(records.values())
   if (compact) queueMicrotask(flush)
 
+  // Auch schon aus dem Speicher verdrängte Einzelturns abschließen, ohne einen neueren Stand zu ersetzen.
+  function recover(row: SessionRecord) {
+    return row.origin.singleTurn && interrupted.get(row.id) === row.seq ? afterRestart(row) : row
+  }
+
   /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt. */
   function grouped(previous: unknown) {
     const groups = new Map<string, Map<SessionId, SessionRecord>>()
     for (const [path, items] of Object.entries(asObject(previous))) {
-      groups.set(path, new Map(readSessionRecords(items).map((row) => [row.id, row])))
+      groups.set(path, new Map(readSessionRecords(items).map((row) => [row.id, recover(row)])))
     }
     for (const id of dirty) {
       const row = records.get(id)!
@@ -160,6 +147,7 @@ export function createSessionRegister(
     if (saved.ok) {
       for (const id of dirty) stored.add(id)
       dirty.clear()
+      interrupted.clear()
       compact = false
       for (const row of removed) {
         const local = records.get(row.id)
