@@ -2087,7 +2087,7 @@
       "Im Hauptprojekt (#369) liegt unverändert der letzte Übertrag, dort ist die CI grün.",
       "Im neuen Schnitt liegen das Handy am gemeinsamen Tor, Git und Pull Requests für Agenten und der erste Teil der Einstellungen.",
       "Produkt, UX und Architektur haben den Schnitt freigegeben, alle Electron-Tests unter Linux und Windows sind grün.",
-      "Einstellungen mit Rechten und die Nacharbeit zur Geräte-Kopplung sind geliefert und werden geprüft."
+      "Die Nacharbeit zur Geräte-Kopplung ist geprüft. Einstellungen mit Rechten sind geliefert, zwei enge Fehler sind noch zu beheben."
     ],
     "stuck": [
       "Ein CI-Job scheiterte, weil Minimap eine Datei genau beim Anlegen kurz für ungültig hielt. Er läuft noch einmal, die Behebung folgt.",
@@ -4732,7 +4732,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, der Schlüsselbund für Geheimnisse ist angebunden. Einstellungen mit Rechten sind gebaut und in der Prüfung.",
+            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, der Schlüsselbund für Geheimnisse ist angebunden. Einstellungen mit Rechten sind gebaut und in der Nachbesserung.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
