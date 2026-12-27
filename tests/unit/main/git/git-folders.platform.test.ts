@@ -13,7 +13,7 @@ import { createDataFolder } from '@src/main/data-folder'
 import type { ClosedAt, PathCaller } from '@src/main/ports/data-folder'
 import { absolutePath } from '@src/shared/brands'
 import { linkTo } from '@tests/files/data-folder-world'
-import { gitReadings } from '@tests/support/git-operations'
+import { gitReadings, worktreeReadings } from '@tests/support/git-operations'
 
 const SECRET = 'GEHEIM'
 const agent: PathCaller = { kind: 'external' }
@@ -50,12 +50,16 @@ const statusOf = (path: string) => async () => ({
   stdout: `# branch.oid ${'f'.repeat(40)}\0? ${path}\0`
 })
 
-/** Zwei Wege, auf denen ein Agent eine Datei der Arbeitskopie liest, die Git als neu nennt. */
+/** Drei Wege, auf denen ein Agent eine Datei der Arbeitskopie liest, die Git als neu nennt. */
 const READERS = {
   'git.inspect working': async (repo: string, files: Files, path: string) =>
     readingsOf(files, path).reading(absolutePath(repo), agent).inspect({ kind: 'working', path }),
   'git.diff untracked': async (repo: string, files: Files, path: string) =>
-    readingsOf(files, path).reading(absolutePath(repo), agent).diff({ kind: 'untracked', path, from: null })
+    readingsOf(files, path).reading(absolutePath(repo), agent).diff({ kind: 'untracked', path, from: null }),
+  'git.worktree-diff': async (repo: string, files: Files, path: string) =>
+    worktreeReadings({ cli: { status: statusOf(path) } as never, files, platform: pathPlatform })
+      .worktreeReading(absolutePath(repo), agent)
+      .diff({ worktree: null, comparison: { kind: 'uncommitted' }, path })
 }
 function readingsOf(files: Files, path: string) {
   return gitReadings({ cli: { status: statusOf(path) } as never, files, platform: pathPlatform })
