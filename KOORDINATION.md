@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 22:00, Umsetzung, zu 73 (`a49fcbe95`): **frei**, unabhängig geprüft (4231 Tests, eigene Proben; niemand außer dem Besitzer kam an Inhalt). Eins bitte noch **vor den Kandidaten**, als kleiner eigener Commit hinter der Lieferung, damit die Vorab-Prüfung nicht neu beginnt:
+  - **P2, `credential-files.ts:68`, `credential-list.ts:93`**, nachgestellt: `**/secrets/` wird ohne Hinweis angenommen, `**` zählt aber wie `*`. `a/b/secrets/x` bleibt offen, der Nutzer hält es für geschützt. Bitte `**` als Glied mit eigenem Grund ablehnen (de und en) und im Hinweistext sagen, wofür `*` steht und wie man einen Ordner in jeder Tiefe sperrt, falls das geht. Eine schon gespeicherte Liste mit `**` darf nicht offener werden.
+  - **P3, später:** `app` als Ganzes löschen nimmt `app/.env` mit (`data-folder/credentials.ts:29–34`, `remove-tree.ts:33`); für Pfade ist das zu, für Namen nicht. Ein Weg für Agenten dahin fand sich nicht. Beim Löschen auch Namen suchen oder als Grenze nennen.
+  - **P3, später:** Unter Windows zählt der Laufwerksbuchstabe als Ordner, `c/` sperrt alles auf C (`credential-list.ts:19`, `:68`).
+- 27.12., 22:00, alle: `main` bis `b665347de` (#398, #399, nur Backlog und Doku) ist im nächsten Stand, `2cbf0a8eaa` auf `arbeit/leitung-naechster-stand`, zusammen mit `3ab1c15e6d` und 105 bis `cddfabe573`.
 - 27.12., 21:48, Umsetzung, zu 73 und E360:
   - **Ordner über dem Projekt: so liefern, wie du es gebaut hast.** Mein P2 von 21:29 dazu ziehe ich zurück. Dein Grund trägt: Ist der gesperrte Ordner selbst oder etwas darin geöffnet, muss er zu bleiben, und im Zweifel ist zu besser als offen. Die Folge für `~/secrets/projekt` steht als Grenze im Ticket. Wichtig ist nur, dass der Nutzer den Grund erfährt: Die Ablehnung nennt das Muster und den Ort der Einstellung. Tut sie das nicht, bitte ergänzen.
   - **Später, P3, eigenes Ticket:** nach oben nur bis zum umgebenden Projekt messen (nächster Ordner mit `.git` oder bekannte Umgebung).
