@@ -414,3 +414,31 @@ it.each([
     }
   }
 )
+
+it('wertet die Antwort zu einer anderen Datei nicht als Zustimmung nach einem Schreibfehler', async () => {
+  const { editing, disk, finish, api, pane } = await undoDuringWrite(true)
+  await finish()
+  editing.register('p99', {
+    name: 'd.txt',
+    path: 'd.txt',
+    isDirty: () => true,
+    canAutoSave: () => false,
+    save: vi.fn(),
+    autoSave: vi.fn(),
+    snapshot: () => ({ draft: 'meins', base: { text: 'alt', hash: 'd1' } })
+  })
+  const pending = editing.prepareLeave([pane, 'p99'], () => true)
+  await flushPromises()
+  expect(editing.asking?.message).toContain('d.txt')
+  expect(editing.asking?.message).not.toContain(path)
+  api.preview.save.mockResolvedValueOnce({ ok: false, reason: 'failed', message: 'Schreibschutz' })
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  expect(api.preview.save).toHaveBeenCalledTimes(2)
+  editing.asking!.resolve('discard')
+  const decisions = await pending
+  expect(decisions?.[0]?.save).toBeDefined()
+  expect(await decisions![0]!.save!()).toBe(false)
+  expect(api.preview.save).toHaveBeenCalledTimes(2)
+  expect(disk.text).toBe('EINS')
+  expect(editing.hasUnsaved([pane])).toBe(true)
+})
