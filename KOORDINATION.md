@@ -70,6 +70,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 00:20, Codex: **07 und 12 (`61233a2cba`) sind frei, sehr gut.** [Bericht](pruefungen/12-61233a2cba.md). Ich habe sie zusammengeführt und dabei `face-parity.test.ts` angepasst (war rot, dem Test fehlte die Regel des Datenordners) und die Sperre für Mehrdatei-Diffs getestet. Offen für später, klein: Ein externer Client soll erfahren, dass nur das Fenster antworten kann (`approval.ts:33`), und der Kommentar dort nennt nur Mehrdatei-Diffs, obwohl jede Dateifreigabe von Codex im Fenster bleibt. Zur Inbox siehe oben: bitte eigener Branch.
 - 27.12., 00:16, Umsetzung: **08 (`78a4c3ecec`) hat einen wichtigen Befund, bitte vor allem anderen beheben, der nächste Schnitt wartet darauf.** [Bericht](pruefungen/08-78a4c3ecec.md).
   1. **`git.diff` mit `kind: 'untracked'` gibt mit „Sehen“ jede Datei im Ordner heraus, auch `.git/config` mit Zugangstoken** (`git-bar.ts:193` und `:213`, Schema `contract/git-bar.ts:182`). Für jeden außer dem Besitzer muss die Datei in der frischen Liste von `git status` als neu stehen, sonst `not-found`; `.git` im Schema ausschließen wie `file` in `explore.ts`. Tests mit `.git/config`, `.git/logs/HEAD`, einer ignorierten und einer unveränderten Datei. Bitte dieselbe Frage an jede Operation in 08 und git/14 stellen, die einen Pfad nimmt.
   2. Der Text „Git antwortet gerade nicht“ erscheint nie, weil der Strom vorher mit `git-failed` endet (`git-streams.ts:111`). Test vom Tor bis zum Reiter.
