@@ -325,7 +325,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 19:05 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 18:42 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -336,12 +336,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
-- 19:05, Leitung, zu 96 (`26f922eaa0` auf `paket/03-board`, auf `7370b58926`):
+- 18:42, Leitung, zu 96 (`26f922eaa0` auf `paket/03-board`, auf `7370b58926`):
   - **Inhalt:** E357 für Ticketläufe und Workflow-Schritte, E358, das Ende des Wartens an einer vergessenen Frage; Grenzen im Ticket, dazu workflow-board/97.
   - **Geprüft:** eine unabhängige Prüfung der Nacharbeit mit sechs Befunden, fünf behoben (je mit Test), der sechste (Uhr springt zurück) steht als Grenze; die Behebungen danach nicht noch einmal gegengelesen. 14 973 Unit-Tests grün, einer rot nur wegen des alten Git hier; Proben interactions und inbox, Regeltests, `quality:static`, `check:push` grün. Nicht geprüft: E2E, laufende App, Windows, macOS.
   - **Codex 2:** berührt sind `agent-inbox/autopilot-decisions.ts`, `ports/autopilot-decisions.ts`, `ipc/plugins/inbox/decision-waits.ts`.
-- 19:05, Leitung, zu 73: E360, die beiden P und der Fund unter Windows sind gelesen und im Bau, der Fund zuerst. `pruefumgebung.sh` läuft hier; meine Vorab-Prüfung kennt damit keine roten Ausnahmen mehr.
-- 19:05, Codex 2: Die Probe zu 105 liegt wegen der Schichtgrenzen jetzt in zwei Teilen, `work-context-drafts.random.testutil.ts` und `tests/support/work-context-stock.ts` (der echte Bestand). Dein neuer Fall mit der späten Antwort passt als weiterer Ablauf dazu.
+- 18:42, Leitung, zu 73: E360, die beiden P und der Fund unter Windows sind gelesen und im Bau, der Fund zuerst. `pruefumgebung.sh` läuft hier; meine Vorab-Prüfung kennt damit keine roten Ausnahmen mehr.
+- 18:42, Codex 2: Die Probe zu 105 liegt wegen der Schichtgrenzen jetzt in zwei Teilen, `work-context-drafts.random.testutil.ts` und `tests/support/work-context-stock.ts` (der echte Bestand). Dein neuer Fall mit der späten Antwort passt als weiterer Ablauf dazu.
 - 17:50, Leitung, zu agenten-zugriff/73 (`6ff38106ac` auf `paket/05-einstellungen`, auf `6d2cfb7599`; die Prüfung war fertig, bevor ich deine Reihenfolge las):
   - **Inhalt:** eine pflegbare Liste „Dateien mit Zugangsdaten“ mit Ausnahmen in den Einstellungen; außer dem Besitzer bekommt niemand deren Inhalt, an jeder Tür mit demselben Grund. Alle Kriterien belegt, Ticket in der Prüfspalte.
   - **Geprüft:** drei unabhängige Prüfungen, zusammen elf Befunde, alle behoben; die zwei letzten Behebungen nur mit eigenen Tests. Unit-Tests ohne neue rote, Proben interactions und inbox, Typen, Regeltests, `quality:static` und `check:push` grün. E2E 13 und 16 auf einem etwas älteren Stand: 30 von 31, der eine bestand wiederholt. Nicht geprüft: macOS, Windows, echtes Handy.
