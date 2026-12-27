@@ -64,7 +64,7 @@ Alle fünf Tickets stehen nach unabhängiger Gegenprüfung in der Prüfspalte. D
 - 49 · `552259ed8d` · Gerätezugang, Rechte, Ziele und Begrenzung am Tor.
 - 60 · `3f42bcea34`, Nacharbeit `59656d6696` · Bildschirmstrom und Eingaben der Handyseite. Ort, Terminal, sichtbarer Auftrag und Status werden unmittelbar vor dem Schreiben geprüft. Zwei Läufe ohne beobachtbare Pause im selben CLI-Terminal sind nicht immer unterscheidbar (ADR 0054).
 - 53 · `066f484536`, Nacharbeit mit 61 · Lesezugriff auf offene Projekte. Die Geräteansicht entsteht aus den tatsächlich beigesteuerten Operationen. Mehrere Leser teilen sich den Abruf, der letzte Entzug bricht ihn ab. Ein vorgemerkter Abruf darf nach HTTP 202 weiterlaufen.
-- 61 · `cac104148e` · Aufträge, Antworten, Starts und Terminaleingaben mit gemeinsamer Reservierung, erneuter Rechteprüfung und Entzug auch nach dem Vormerken. Maßgeblich ist die letzte Auswahl des Besitzers. Von alten Daten ist nur die letzte Ausführung bekannt.
+- 61 · `71790df41b` · Aufträge, Antworten, Starts und Terminaleingaben mit gemeinsamer Reservierung, erneuter Rechteprüfung und Entzug auch nach dem Vormerken. Beim Zusammenführen mit 13 werden abgelaufene Kopplungen auch nach Ausfall beider Dateien nachgetragen. Maßgeblich ist die letzte Auswahl des Besitzers. Von alten Daten ist nur die letzte Ausführung bekannt.
 - 62 · `d1b43a1c1e` · Geräteprotokoll und letzte Aktivität im Fenster. Zurückgewiesene Schreibversuche und Verfall werden erfasst. Nach Schreibfehlern wird die letzte Aktivität erneut versucht. Fehlende Aktionszeilen werden gemeldet und nicht nachgeschrieben. Unbekannte Dateifassungen bleiben erhalten.
 
 ### Prüfstand unter Linux
