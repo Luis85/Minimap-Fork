@@ -188,6 +188,13 @@ async function run() {
         .map((line) => JSON.parse(line))
     )
   }
+  /** Welche Commits Kopf des Branches waren, sagen die Läufe der CI; gleichnamige Branches anderer Repositorys zählen nicht. */
+  async function heads() {
+    const query = '.workflow_runs[] | select(.head_repository.id == .repository.id) | .head_sha'
+    const path = `repos/{owner}/{repo}/actions/runs?per_page=100&branch=${encodeURIComponent(remote)}`
+    const { stdout } = await command('gh', ['api', path, '--jq', query], options)
+    return stdout.split('\n').filter(Boolean)
+  }
   /** Beim Anmelden steht der Bildschirm oft noch nicht bereit. */
   async function desktop() {
     for (;;) {
@@ -211,7 +218,7 @@ async function run() {
         ['fetch', '--quiet', 'origin', `+refs/heads/${remote}:refs/remotes/origin/${remote}`],
         options
       )
-      return nextVersion({ git, verdict }, { remote, local, failed })
+      return nextVersion({ git, verdict, heads }, { remote, local, failed })
     },
     async apply(target) {
       const previous = git(['rev-parse', 'HEAD']).stdout.trim()
