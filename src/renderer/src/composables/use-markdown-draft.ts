@@ -40,6 +40,7 @@ export function useMarkdownDraft(
   let queued = false
   let pending: Promise<unknown> | undefined
   let closingRevision: string | undefined
+  let finishing: Promise<void> | undefined
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
@@ -127,7 +128,11 @@ export function useMarkdownDraft(
   // bekommt sofort eine neue Revision, auf die sich das Verwerfen nicht bezieht.
   guard.draftRevision = async () => {
     const current = wanted()
-    if (!current || offer.value) return undefined
+    if (!current || offer.value) {
+      // Bei der Rückkehr eines inzwischen sauberen Tabs erst nach dem Aufräumen lesen.
+      if (!current) await finishing
+      return undefined
+    }
     await pending
     await flush()
     if (stored?.text !== current.text || stored.baseHash !== current.baseHash || offer.value) return undefined
@@ -154,7 +159,22 @@ export function useMarkdownDraft(
   onMounted(() => {
     pending = load()
   })
-  onScopeDispose(() => void flush())
+  // Nach dem Abbau beobachtet niemand mehr, dass die Rücknahme durch den Fehler wieder sauber wird.
+  // Nur die zu diesem Auftrag gehörende Sicherung entfernen. Nach Übergabe gehört sie dem neuen Feld.
+  async function finishBackup(): Promise<void> {
+    const held = model.snapshot()
+    await flush()
+    if (!held?.pending || held.base.hash === null || held.draft !== held.base.text) return
+    const saved = await held.pending.done
+    if (!saved.failure || model.dirty.value || model.base.value !== held.base) return
+    await pending
+    if (!stored || stored.revision === closingRevision) return
+    if (stored.text === held.draft && stored.baseHash === held.base.hash) await flush()
+  }
+
+  onScopeDispose(() => {
+    finishing = finishBackup()
+  })
 
   return { offer, failure, busy, readOnly, canRestore, restore, discardOffer, retry }
 }
