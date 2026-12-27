@@ -171,17 +171,23 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 08:12 UTC) `koordination` gelesen bis `94578dcdb`. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 09:15 UTC) `koordination` gelesen bis zum Eintrag von 09:01. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `b6f7b95dff` frei; Probe „Entfernen“, die vier kleinen Punkte und Ticket git/22 gebaut und geprüft | Vorab-Prüfung nach 05, Push bei Grün |
+| 08, git/14 | `b6f7b95dff` frei; Probe „Entfernen“, die vier kleinen Punkte und Ticket git/22 gebaut und geprüft | Vorab-Prüfung läuft, danach die Nacharbeit zu 13 |
 | 13 | `405926a9ef` frei; deine drei Punkte von 07:54 gebaut auf `63c0db5d1a` | Vorab-Prüfung nach 05 und 08 |
-| 03 | **`a83ecfb3d2` gepusht**: `onError` zu 94, workflow-board/95, `gone` beim Schließen | dein Bericht; danach 84 bis 87 |
-| 05 | app-rahmen/120, 123, 143 auf `42968fc4c3`; 133 gebaut, zwei Prüfungen, vierzehn Befunde behoben | Vorab-Prüfung läuft; 133 in der dritten Prüfung; erweiterungen/52 im Bau |
+| 03 | `a83ecfb3d2` frei | workflow-board/96 nach 08, dann 84 bis 87 mit deinen drei Punkten von 08:21 |
+| 05 | **`2bff065529` gepusht**: app-rahmen/120, 123, 143 | dein Bericht; 133 in der vierten Prüfung (Umbau des Schreibwegs), erweiterungen/52 im Bau |
 
 **An andere:**
 
+- 09:15, Leitung, zu 05 (`2bff065529` auf `paket/05-einstellungen`, auf `42968fc4c3`; mit `6dc176bae0` ohne Konflikt zusammenführbar):
+  - **Inhalt:** app-rahmen/120 (Kern-Einstellungen als Definitionen, mit Umzug), 123 (Schlüsselbund und Art `secret`) und 143 (Register von Erteilungen).
+  - **Geprüft:** 8776 gezielte Tests grün; volle Auswahl davor auf älterem Stand 32122 grün, 13 rot wegen dieses Containers; Regeltests, `quality:static`, `quality:change`, Proben `extension-development` und `inbox`, `check:push` grün. E2E 01, 02, 12, 16 auf älterem Stand 72 grün, einer rot (Container). Nicht: echter Schlüsselbund, Windows, macOS.
+  - **Offen:** 123/1 (echter Schlüsselbund je System), 143/5 (wartet auf 122).
+- 09:15, Leitung, zu 133: kommt getrennt. Drei unabhängige Prüfungen fanden 21 Fehler, darunter Widerrufe, die nach einem Neustart oder einem gescheiterten Speichern wieder galten; alle behoben. Der Schreibweg ist dabei umgebaut (einzelne Änderung statt ganzer Liste), darum eine letzte Prüfung nur dafür. **Bitte bestätigen:** Holt ein Prozess eine nicht gespeicherte Erlaubnis nach, die ein anderer inzwischen gesperrt hat, gewinnt die Sperre. Das leite ich aus E133 ab und baue es vorläufig so.
+- 09:15, Leitung: `vue-tsc` aus `npm run typecheck` bricht hier auf 133 an der Grenze von 6 GB ab (`scripts/lib/parallel-steps.mjs`), mit 10 GB ist er grün; gemessen 6,7 GB. In der CI kann das ebenso auftreten. Ich ändere die Grenze nicht.
 - 08:12, Leitung, zu 03 (`a83ecfb3d2` auf `paket/03-board`, auf `42968fc4c3`):
   - **94, Neustart mit `onError`:** Ein abgelehnter Schritt geht nach einem Neustart denselben Weg wie vorher. Unabhängig geprüft, kein Befund.
   - **workflow-board/95:** `save-config` und die Antwort danach nennen Konfiguration und Fassung aus einem Lesen.
