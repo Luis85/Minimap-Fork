@@ -81,6 +81,7 @@ import {
   type OnwardOptions,
   type WithOnward
 } from './onward'
+import { deviceHandler } from './devices/views'
 import { deviceEntrance, type DevicePass, type DeviceRegister } from './devices/entrance'
 import type {
   AnyOperationHandler,
@@ -229,8 +230,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const { contributed } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
-  const handlerFor = (id: string, environment?: AbsolutePath): AnyOperationHandler | undefined =>
-    kernel[id] ?? contributed?.handlerFor(id, environment)
+  const handlerFor = (id:string,environment?:AbsolutePath,caller?:Caller) =>
+    deviceHandler(kernel[id] ?? contributed?.handlerFor(id,environment),caller?.kind==='device')
 
   const known = (operation: AgentOperation, reason: string): boolean =>
     Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
@@ -299,7 +300,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const reason = denied(ask, operation, caller, await callerScope({ caller }))
       if (reason) return { reason }
     }
-    const handler = handlerFor(operation.id, caller.environment)
+    const handler = handlerFor(operation.id, caller.environment,caller)
     if (!handler) return off
     const scope = await handler.scope(request)
     if ('reason' in scope) return unreachable(operation, caller, scope, ask)
@@ -307,7 +308,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
     // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
     if (signal.aborted) return failed
-    const now = handlerFor(operation.id, caller.environment)
+    const now = handlerFor(operation.id, caller.environment,caller)
     return now ? { handler: now, scope } : off
   }
 
@@ -374,7 +375,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
         const reason = passage.device?.recheck()
         if (reason) return reason
         if (ended?.aborted) return revoked.reason
-        if (!handlerFor(operation.id, caller.environment)) return off.reason
+        if (!handlerFor(operation.id, caller.environment,caller)) return off.reason
         if (caller.kind === 'plugin' && !contributed?.callsOf?.(caller.id, caller.environment)) return off.reason
         return denied(peek, operation, caller, scope)
       }
@@ -407,7 +408,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
-    if (!handlerFor(operation.id, caller.environment)) return off
+    if (!handlerFor(operation.id, caller.environment,caller)) return off
     const input = v.safeParse(operation.input, given)
     if (!input.success) {
       const { path, rule } = inputBreach(input.issues)
@@ -421,6 +422,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       passage
     )
     if (passage.ended?.aborted) return revoked
+    const lost=operation.effect==='read' && passage.device?.recheck()
+    if(lost)return {reason:lost}
     if (!isRefused(answer)) return answer
     if (!known(operation, answer.reason)) return failed
     return refusalFields({ reason: answer.reason, detail: explained(operation, given, answer) })
@@ -535,7 +538,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   return {
     forDevice: deviceEntrance(parts.devices, {
-      operations: parts.operations,
+      operations: parts.operations.map(operation=>{
+        const view=kernel[operation.id]?.device
+        return view && view!==true?view.operation:operation
+      }),
       call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
       subscribe: (operation, request, device) =>
         passed<AgentStream, AsyncIterable<StreamElement>>(operation, request, { device }, follow)

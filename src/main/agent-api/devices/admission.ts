@@ -9,6 +9,8 @@ import type { Disposable } from '../../ports/disposable'
 import type { PairedDevices } from '../../ports/remote-control'
 
 export interface DeviceTargets {
+  sessions?: Pick<import('../../ports/remote-control').RemoteChat,'list'|'read'|'earlier'|'watch'>
+  projects?:()=>import('../../../shared/remote').RemoteProject[]
   terminal?: ReturnType<typeof import('./screen').terminalService>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined

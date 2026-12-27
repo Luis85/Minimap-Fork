@@ -22,6 +22,9 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import {withViews} from './devices/views'
+import {deviceSessionOperations,deviceSessionHandlers} from './devices/session-views'
+import {projectHandlers} from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
@@ -73,7 +76,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
-  return {
+  return withViews<KernelOperations,typeof deviceSessionOperations>({
     ...sessionHandlers(parts.sessionReaders),
     ...sessionCommands(parts.sessionReaders),
     ...turnHandlers(parts.sessionReaders),
@@ -103,7 +106,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...accessHandlers(parts),
     ...deviceHandlers(parts),
     ...remoteTerminalHandlers(),
+    ...projectHandlers(),
     ...eventHandlers(parts),
     ...projectKitHandlers(parts)
-  }
+  },deviceSessionOperations,deviceSessionHandlers)
 }
