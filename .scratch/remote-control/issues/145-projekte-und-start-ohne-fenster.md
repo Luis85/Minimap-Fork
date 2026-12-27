@@ -6,7 +6,7 @@
 
 **Blocked by:** 85
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Plan: [Remote Control per CLI](../specs/cli-server.md) · Einschätzung in [umsetzung.md](../koordination/umsetzung.md), „Kann `serve` das heutige Remote Control tragen?“
 
@@ -14,14 +14,11 @@ Plan: [Remote Control per CLI](../specs/cli-server.md) · Einschätzung in [umse
 
 Die Stellen, die heute Fenster fragen: `visible-sessions.ts` (offene Projekte), `session-start.ts` und `agent-branches.ts` (Fensterverbindung, nur für einen neuen Worktree gebraucht), `pull-requests/events.ts` und `inbox/http.ts` (Ereignisse). Terminal-Sessions bleiben ohne Fenster nur lesbar.
 
-## Offen für den Nutzer
+## Entschieden
 
-Der kurze Weg weicht von ADR 0063 ab. Gebaut wird erst, wenn der Nutzer beides annimmt:
+Der Nutzer hat den kurzen Weg am 27.12.2026 gewählt (über die Projektleitung) und nimmt damit an: Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen; ein richtiger Code genügt zum Koppeln, wie heute; Terminals sind nur lesbar; das Handy wird am Server einmal neu gekoppelt. Rechte je Projekt kommen mit 86 bis 89.
 
-1. Rechte gelten im Server zunächst je Gerät für alle gewählten Projekte zusammen, nicht je Projekt.
-2. Ein richtiger Einmalcode genügt zum Lesen und für Aufträge, ohne Bestätigung der Kennung am Rechner.
-
-Lehnt er eines ab, entfällt dieses Ticket, und es bleibt der Weg über das Tor (86 bis 89). Nimmt er an, sind ADR 0063 und A2/A4 im Plan vorher zu ergänzen.
+Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Kriterium nicht halten: anhalten und die Projektleitung fragen.
 
 ## Abnahmekriterien
 

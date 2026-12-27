@@ -16,6 +16,12 @@ Der Kern bleibt alleiniger Besitzer des Profils. Die Bedienung durch den Mensche
 
 Eine Geräteidentität allein gibt im Servermodus keinen Projektzugriff. Umgekehrt darf eine hier erfolgte Kopplung im Fenster keine profilweiten Leserechte erzeugen. Das erfordert eine unterscheidbare, projektgebundene Erteilung auch beim Wechsel des Betriebsmodus. Wenn die Bindung nicht darstellbar oder ungültig ist, wird der Zugriff verweigert. Erst nach der Nachprüfung der Gerätetickets in #369 darf die Ausnahme auf diesen Wegen wirksam werden (E229, E230).
 
+## Zuerst der kurze Weg
+
+27. Dezember 2026, vom Nutzer entschieden. Bis das Tor für Geräte in #369 steht, trägt der Server das heutige Remote Control (Tickets 145 bis 147). Dafür gelten zwei Abweichungen: Die Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen, und ein richtiger Einmalcode genügt zum Koppeln, ohne Bestätigung der Kennung am Rechner. Rechte je Projekt kommen mit 86 bis 89.
+
+Drei Grenzen gelten dabei ohne Ausnahme: Der Server hat einen eigenen Gerätebestand, sodass kein in der App gekoppeltes Gerät am Server gilt und umgekehrt. Er zeigt nur die beim Start gewählten Projekte, auch keine laufenden Sessions oder zuletzt geöffneten Projekte außerhalb der Auswahl. Was das ganze Profil betrifft, ist gesperrt. Terminals bleiben nur lesbar.
+
 ## Verworfene Möglichkeiten
 
 - Nur lesen oder vorab im Fenster koppeln setzt zur ersten Einrichtung einen bedienbaren Desktop voraus.

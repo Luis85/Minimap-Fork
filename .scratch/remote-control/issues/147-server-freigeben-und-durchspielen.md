@@ -6,7 +6,7 @@
 
 **Blocked by:** 145, 146
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Plan: [Remote Control per CLI](../specs/cli-server.md) · Einschätzung in [umsetzung.md](../koordination/umsetzung.md), „Kann `serve` das heutige Remote Control tragen?“
 
@@ -14,14 +14,11 @@ Plan: [Remote Control per CLI](../specs/cli-server.md) · Einschätzung in [umse
 
 Schaltet erst frei, wenn 145 und 146 fertig sind. Der Ordner des Bestands ist schon ein Parameter (`RemotePlace.folder`). Sauberes Abmelden braucht agenten-zugriff/67, das Programm im Paket agenten-zugriff/32 und 33.
 
-## Offen für den Nutzer
+## Entschieden
 
-Der kurze Weg weicht von ADR 0063 ab. Gebaut wird erst, wenn der Nutzer beides annimmt:
+Der Nutzer hat den kurzen Weg am 27.12.2026 gewählt (über die Projektleitung) und nimmt damit an: Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen; ein richtiger Code genügt zum Koppeln, wie heute; Terminals sind nur lesbar; das Handy wird am Server einmal neu gekoppelt. Rechte je Projekt kommen mit 86 bis 89.
 
-1. Rechte gelten im Server zunächst je Gerät für alle gewählten Projekte zusammen, nicht je Projekt.
-2. Ein richtiger Einmalcode genügt zum Lesen und für Aufträge, ohne Bestätigung der Kennung am Rechner.
-
-Lehnt er eines ab, entfällt dieses Ticket, und es bleibt der Weg über das Tor (86 bis 89). Nimmt er an, sind ADR 0063 und A2/A4 im Plan vorher zu ergänzen.
+Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Kriterium nicht halten: anhalten und die Projektleitung fragen.
 
 ## Abnahmekriterien
 
@@ -31,6 +28,8 @@ Lehnt er eines ab, entfällt dieses Ticket, und es bleibt der Weg über das Tor 
   - Prüfung: critical · Start ohne Angabe, Start bei laufender App · manual
 - [ ] Endet die Freigabe, sind neue Zugriffe gesperrt und Verbindungen getrennt; ein laufender Chat arbeitet weiter.
   - Prüfung: critical · Beenden während eines Auftrags · manual
+- [ ] Beschrieben ist, wie der Nutzer von der App zum Server wechselt und zurück und was dabei mit dem gemeinsamen Profil geschieht. Beides zugleich am selben Profil startet nicht unbemerkt.
+  - Prüfung: review · Anleitung und Meldung beim zweiten Start · manual
 - [ ] Ein echtes Handy spielt den Weg durch: koppeln, Projekt wählen, Chat starten, Rückfrage beantworten, Gerät entfernen.
   - Prüfung: review · am Gerät · Nutzer · manual
 

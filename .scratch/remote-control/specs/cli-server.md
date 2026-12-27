@@ -19,9 +19,9 @@ Zwei Geräte können mit unterschiedlicher Projektauswahl dieselbe erlaubte Sess
 ## Anforderungen
 
 - **A1** · muss · Der CLI-Start stellt die ausgewählten Projekte ohne Desktopfenster bereit. · Quelle: Auftrag #384
-- **A2** · muss · Nur der Mensch am lokalen Terminal darf im expliziten Modus Geräte koppeln, Rechte vergeben und entziehen. · Quelle: Entscheidung 26.12.2026, ADR 0063
+- **A2** · muss · Nur der Mensch am lokalen Terminal darf im expliziten Modus Geräte koppeln, Rechte vergeben und entziehen. · Quelle: Entscheidung 26.12.2026, ADR 0063 Auf dem kurzen Weg (145 bis 147) gelten Rechte je Gerät für alle gewählten Projekte zusammen, und der Code genügt zum Koppeln (Entscheidung 27.12.2026); Rechte je Projekt kommen mit 86 bis 89.
 - **A3** · muss · Gekoppelte Clients können Sessions starten, verfolgen und mit den jeweiligen Rechten bedienen. · Quelle: Auftrag #384
-- **A4** · muss · Die Projektgrenze gilt für jeden Zugriff, auch nach Entzug und Wiederverbindung. · Quelle: Entscheidung 26.12.2026, ADR 0063
+- **A4** · muss · Die Projektgrenze gilt für jeden Zugriff, auch nach Entzug und Wiederverbindung. · Quelle: Entscheidung 26.12.2026, ADR 0063 Auf dem kurzen Weg ist die Grenze die Startauswahl, für jedes Gerät dieselbe.
 - **A5** · muss · Der Server beendet seine Freigabe geordnet und beachtet laufende Arbeit. · Quelle: ADR 0059 und Z263
 - **A6** · muss · Der Server verbraucht im Leerlauf weniger Speicher ohne zusätzliche CPU-Last oder Projektabfragen. · Quelle: Auftrag #384, Messvorschlag unten
 - **A7** · muss · Nach einem Live-Update erscheint nur der Hinweis zum selbst gewählten Neustart. · Quelle: Ergänzung zu #384 vom 26.12.2026
@@ -157,7 +157,7 @@ Der Server teilt die bereitgestellte Version auch beim Wiederverbinden mit. Nur 
 | [93 · Leerlauf des Servers messen und begrenzen](../issues/93-server-leerlauf.md) | A6 | 88, 90, 91 |
 | [94 · Server im installierten Paket mit zwei Geräten abnehmen](../issues/94-server-journey.md) | A1, A2, A3, A4, A5, A6, A7 | 89, 90, 92, 93 |
 
-**Kurzer Weg, wartet auf den Nutzer** (Rechte je Gerät statt je Projekt, der Code genügt zum Lesen und für Aufträge):
+**Kurzer Weg, zuerst gebaut** (Entscheidung des Nutzers vom 27.12.2026: Rechte je Gerät für alle gewählten Projekte, der Code genügt zum Koppeln):
 
 | Ticket | Anforderungen | Wartet auf |
 | --- | --- | --- |
