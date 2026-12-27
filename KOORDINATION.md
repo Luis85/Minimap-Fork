@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `5f1b69c011` (freigegeben und auf Linux und Windows grün; liegt zum Übertrag auf `pr-369/uebertrag`) |
+| Umbau (#369) | `pr-369/stand-m3` | `d51d81879c` (nächster Schnitt: dazu 13 `9aa4f7a29e` und agent-inbox/71 `e2ca47ff88`; lokal geprüft, noch keine CI). Zum Übertrag liegt `5f1b69c011` auf `pr-369/uebertrag` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
