@@ -8,7 +8,8 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { NativeProfile } from '@src/shared/sessions/native-values'
 import { setup } from './native-session-setup'
 
-export async function chat() {
+/** `isCredential`: ob eine Datei Zugangsdaten enthält (agenten-zugriff/73); ohne Angabe keine. */
+export async function chat(isCredential = async (_path: string) => false) {
   const parts = await setup()
   const { item, registry, provider, draft, sessionId } = parts
   provider.capabilities = async () => ({
@@ -37,6 +38,7 @@ export async function chat() {
       item,
       () => access.open && access.connected,
       catalogueTexts('de'),
+      isCredential,
       undefined,
       order
     )
@@ -65,7 +67,7 @@ export async function chat() {
     project: () => undefined,
     hasWindow: () => access.open,
     writer: (_id, current, order) =>
-      nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, order)
+      nativeAccess(steering, registry, item, current, catalogueTexts('de'), isCredential, undefined, order)
   })
   return { ...parts, connection, access, expired, phone: device('eins'), second: device('zwei'), begin, finish }
 }

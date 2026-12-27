@@ -22,6 +22,7 @@ function chatWith(pending: object[], events: object[] = []) {
   }
   const isCredential = credentialMatcher(CREDENTIAL_FILES)
   const chat = nativeAccess(
+    new WeakSet(),
     { providerFor: () => undefined } as never,
     item as never,
     () => true,
