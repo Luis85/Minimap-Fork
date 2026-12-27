@@ -1,5 +1,5 @@
 /** Das Geräteprotokoll in einem eigenen Profil, auch nach Neustart und beim Drehen (agenten-zugriff/62). */
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { link, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -214,7 +214,7 @@ it('versucht nach einem Lesefehler der Besuchsdatei die nächste Sichtung erneut
   await mkdir(path)
   const journal = open()
   journal.seen(id)
-  await expect(journal.read(id)).rejects.toThrow()
+  expect(await journal.read(id)).toEqual({ unavailable: true })
   await rm(path, { recursive: true })
   clock(20)
   journal.seen(id)
@@ -341,4 +341,29 @@ it('zeigt eine noch nicht abgeschlossene Ablehnungsgruppe und Verfall vor und na
   await journal.save?.()
   expect(await journal.read(id)).toEqual({ actions })
   expect(await open().read(id)).toEqual({ actions })
+})
+
+it('zeigt den Schreibausfall auch bei gleichzeitigem Lesefehler', async () => {
+  const { folder, id, open } = await setup()
+  await rm(folder, { recursive: true })
+  await writeFile(folder, '')
+  const journal = open()
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  expect(await journal.read(id)).toEqual({ unavailable: true })
+})
+
+it('lässt Mehrfachlinks und abweichend geschriebene Nummern auch beim Anhängen unangetastet', async () => {
+  const { folder, id, open, path, text } = await setup()
+  const journal = open()
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  await journal.save?.()
+  const first = await text()
+  await link(path(), join(folder, 'anderer-Name'))
+  const wrong = join(folder, 'device-actions-00003.jsonl')
+  await writeFile(wrong, first)
+  journal.record(id, 'sessions.answer', undefined, 'ok')
+  await journal.save?.()
+  expect(await text()).toBe(first)
+  expect(await readFile(wrong, 'utf8')).toBe(first)
+  expect(await text(2)).toContain('sessions.answer')
 })

@@ -44,3 +44,10 @@ Entschieden mit E188; Abwägung in der [Erhebung](../../architecture/research/ei
   - Beleg: test · tests/unit/renderer/src/components/sessions/RemoteDevices.test.ts, tests/unit/main/agent-api/devices/seen-stream.test.ts und handlers.test.ts · Sichtung bei gültigem Zugang, laufendem Strom und Lesung, Abruf nur durch den Besitzer · 9679897538
 
 ## Comments
+
+### Nacharbeit vom 27.12.2026
+
+- `d53d1e00cf` · Die Protokollzeile behält beim Aus- und Einschalten dieselbe Sessionkennung des Rechners. Die flüchtige Kennung der Handyseite kommt nicht in die Datei. Die Tests in `device-audit.platform.test.ts` prüfen beide Freigaben.
+- `175c288252` · Nachfragen zu einem Start teilen sich eine Ergebniszeile je Gerät und Anfrage. Der Kern hält das wirkliche Ergebnis fest, auch wenn er es nach einem Widerruf nicht mehr an das Gerät zurückgeben darf. Acht Gegenproben in `audit-result.test.ts`.
+- `d3ac508bfa` · E337. Die Rotation prüft ältere Dateien vor dem Entfernen. Unvollständige, fremde oder während der Prüfung gewechselte Dateien und Verknüpfungen bleiben stehen. `generations.platform.test.ts` und `journal.platform.test.ts` prüfen auch den Neustart, den Wechsel der Stellenzahl und die letzten zwanzig Generationen.
+- `5ab68a4a42` · E338 und E339. Der Verlauf zeigt je Gerät bis zu zwanzig Handlungen mit Zeit, Session und Ergebnis, auch verfallene Aufträge und zusammengefasste Ablehnungen. Nur das eigene Fenster liest diese Angaben. Schreibfehler verhindern keine Aufträge. Das Fenster warnt, und der Adapter meldet einmal den Systemcode ohne den Pfad. Belege in `RemoteDevices.test.ts`, `device-activity.test.ts` und `compose-abbau.test.ts`.

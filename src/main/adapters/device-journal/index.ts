@@ -15,12 +15,11 @@ import type { Logger } from '../../ports/logger'
 import { textOf } from '../app-data/kept-file'
 import { systemCode, writePrivateFile } from '../private-file'
 import { recentActions } from './recent'
-import { pruneGenerations } from './generations'
+import { generation, pruneGenerations } from './generations'
 import { MINUTE, refusals } from './refusals'
 
 const FILE_BYTES = 1024 * 1024
-const FILE = /^device-actions-(\d{4,9})\.jsonl$/
-const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(8_640_000_000_000_000))
 const visit = v.strictObject({ v: v.literal(1), seen: time })
 const operation = v.picklist(DEVICE_OPERATIONS)
 const sessionId = v.pipe(v.string(), v.uuid())
@@ -119,7 +118,7 @@ export function fileDeviceJournal(
 
   async function scan(path: string) {
     const meta = await lstat(path)
-    const text = meta.isFile() && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
+    const text = meta.isFile() && meta.nlink === 1 && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
     let bytes = text?.endsWith('\n') ? Buffer.byteLength(text) : maxBytes
     for (const line of text?.split('\n') ?? []) {
       if (!line) continue
@@ -131,15 +130,24 @@ export function fileDeviceJournal(
   }
 
   // Nur vollständig lesbare Dateien unserer Fassung fallen unter die Obergrenze.
+  const validated = new Map<string, string>()
   async function valid(path: string) {
+    const meta = await lstat(path, { bigint: true })
+    if (!meta.isFile() || meta.nlink !== 1n || meta.size > BigInt(FILE_BYTES)) return false
+    const stamp = [meta.dev, meta.ino, meta.size, meta.mtimeNs, meta.ctimeNs].join(':')
+    if (validated.get(path) === stamp) return true
     const text = await readFile(path, 'utf8')
-    return (
-      text.endsWith('\n') &&
-      text
+    if (
+      !text.endsWith('\n') ||
+      !text
         .slice(0, -1)
         .split('\n')
         .every((line) => !!parse(action, line))
     )
+      return false
+    if (validated.size >= 40) validated.clear()
+    validated.set(path, stamp)
+    return true
   }
 
   /** Einmal einlesen. Nur die letzten Handlungen je Gerät bleiben für die Anzeige im Speicher. */
@@ -150,10 +158,9 @@ export function fileDeviceJournal(
     recent.clear()
     acted.clear()
     let tail = { number: 0, bytes: maxBytes, path: '', modified: 0 }
-    for (const file of names.sort((a, b) => Number(FILE.exec(a)?.[1] ?? 0) - Number(FILE.exec(b)?.[1] ?? 0))) {
-      const match = FILE.exec(file)
-      if (!match) continue
-      const number = Number(match[1])
+    for (const file of names.sort((a, b) => generation(a) - generation(b))) {
+      const number = generation(file)
+      if (!number) continue
       const path = join(folder, file)
       const state = await scan(path)
       if (number > tail.number) tail = { number, path, ...state }
@@ -165,9 +172,10 @@ export function fileDeviceJournal(
   async function refresh() {
     if (!last) return
     const current = last
-    const newer = (await generations()).some((name) => Number(FILE.exec(name)?.[1]) > current.number)
+    const newer = (await generations()).some((name) => generation(name) > current.number)
     const file = current.number && !newer ? await lstat(current.path).catch(() => undefined) : undefined
-    if (!file?.isFile() || file.size !== current.bytes || file.mtimeMs !== current.modified) last = undefined
+    if (!file?.isFile() || file.nlink !== 1 || file.size !== current.bytes || file.mtimeMs !== current.modified)
+      last = undefined
   }
   async function append(entry: Entry, retry = true): Promise<void> {
     // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
@@ -179,6 +187,7 @@ export function fileDeviceJournal(
     if (bytes > maxBytes) throw new RangeError()
     const rotate = tail.bytes + bytes > maxBytes
     const number = rotate ? tail.number + 1 : tail.number
+    if (!Number.isSafeInteger(number)) throw new RangeError()
     const path = rotate ? join(folder, `device-actions-${String(number).padStart(4, '0')}.jsonl`) : tail.path
     await mkdir(folder, { recursive: true, mode: 0o700 })
     // Nach einem abgebrochenen Schreiben vor der nächsten Zeile das Ende erneut prüfen.
@@ -230,14 +239,18 @@ export function fileDeviceJournal(
       if (!v.is(deviceIdSchema, id)) return {}
       const answer: Awaited<ReturnType<DeviceJournal['read']>> = {}
       await enqueue(async () => {
-        const { seen } = await lastVisit(id)
-        if (seen !== undefined) answer.seen = seen
-        await load()
+        if (failed.has(id) || failed.has('actions')) answer.unavailable = true
+        try {
+          const { seen } = await lastVisit(id)
+          if (seen !== undefined) answer.seen = seen
+          await load()
+        } catch (error) {
+          if (!answer.unavailable) throw error
+        }
         const actions = recent.forDevice(id, groups.pending(id))
         if (actions.length) answer.actions = actions
         const at = acted.get(id)
         if (at !== undefined) answer.acted = at
-        if (failed.has(id) || failed.has('actions')) answer.unavailable = true
       })
       return answer
     }
