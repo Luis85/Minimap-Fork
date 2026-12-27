@@ -126,3 +126,20 @@ it.each([
   expect((await git('worktree', 'list', '--porcelain')).stdout).toBe(before)
   expect(await readFile(file, 'utf8')).toBe(source)
 })
+
+it.each(['1234e5', '12345678901234567890'])(
+  'liest zusätzliche Textfelder mit Grund %s ohne Rundung',
+  async (reason) => {
+    const { text, write, now, change } = await setup('eigen: 1.10', {}, folder)
+    const source = text
+      .replace(/^claim:\n(?:  .*\n)+/m, 'claim: {status: claimed, since: 1.10}\n')
+      .replace(/^updated_at: .*$/m, 'updated_at: 0042')
+      .replace('blocked_by: []', `blocked_by: [{ref: "#7", reason: ${reason}, since: 1e-3}]`)
+    await write(source)
+    const known = { claim: { since: '1.10' }, blockers: [{ reason, since: '1e-3' }] }
+    expect.soft(parseRecord(source)).toMatchObject({ ...known, meta: { updated_at: '0042' } })
+    expect(await change({ kind: 'stage', id, stage: 'in-review' })).toHaveProperty('value')
+    expect(parseRecord((await now())!)).toMatchObject(known)
+    expect(await now()).toContain('eigen: 1.10')
+  }
+)

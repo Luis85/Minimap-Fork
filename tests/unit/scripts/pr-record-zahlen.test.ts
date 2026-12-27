@@ -44,6 +44,7 @@ collaborators: []
 blocked_by:
   - ref: "#8"
     reason: wartet
+    fremd: {since: 0042}
 ${numbers('    ')}
   - ref: "#9"
     since: 0042
@@ -80,6 +81,9 @@ const pull = {
 }
 const row = { ...pull, html_url: url, state: 'open' }
 
+// E335: Blocker speichern ihre Zeitangabe als Text. Ein gleichnamiges Zusatzfeld bleibt eine Zahl.
+const written = (version = 3) => record(version).replace('    since: 0042', '    since: "0042"')
+
 describe('eine Zahl in einem Feld, das der Schritt nicht setzt', () => {
   it.each([
     ...[
@@ -98,7 +102,7 @@ describe('eine Zahl in einem Feld, das der Schritt nicht setzt', () => {
     put(id, record())
     for (const _ of [1, 2]) expect(run(['--set', '--id', id, ...args.filter(Boolean)])).toMatchObject({ status: 0 })
     const retained =
-      args[0] === '--unblock' ? numbersIn(record()).filter((line) => line !== 'since 0042') : numbersIn(record())
+      args[0] === '--unblock' ? numbersIn(written()).filter((line) => line !== 'since "0042"') : numbersIn(written())
     expect(numbersIn(get()).sort()).toEqual(retained.sort())
   })
 
@@ -115,7 +119,7 @@ describe('eine Zahl in einem Feld, das der Schritt nicht setzt', () => {
       numbersIn(get())
         .filter((line) => !set.test(line))
         .sort()
-    ).toEqual(numbersIn(record()).sort())
+    ).toEqual(numbersIn(written()).sort())
     expect(get()).toContain('    - by: "kim"')
   })
 
@@ -123,10 +127,10 @@ describe('eine Zahl in einem Feld, das der Schritt nicht setzt', () => {
     const rest = (text: string) => numbersIn(text).filter((line) => !line.startsWith('schema_version'))
     put(id, record(2))
     expect(run(['--migrate'])).toMatchObject({ status: 0 })
-    expect(rest(get())).toEqual(rest(record(2)))
+    expect(rest(get())).toEqual(rest(written(2)))
     put('fremd', record(2).replaceAll(id, 'pr-y-7654321'))
     expect(run(['--migrate'])).toMatchObject({ status: 0 })
-    expect(rest(get('pr-y-7654321')).sort()).toEqual(rest(record(2)).sort())
+    expect(rest(get('pr-y-7654321')).sort()).toEqual(rest(written(2)).sort())
     const head = `schema_version: 1\nnumber: 0007\ntitle: Alt\nurl: ${url}\nhead: z\nadditions: 0x2A\nclaim:\n  eigen: 1.10`
     put('7-alt', `---\n${head}\neigen: 0042\n---\n\n# Alt\n`)
     expect(run(['--migrate'])).toMatchObject({ status: 0 })

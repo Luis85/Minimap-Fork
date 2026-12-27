@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { parseRecordFile } from '@scripts/lib/pr-record.mjs'
 import { parseRecord } from '@src/shared/pull-request-record'
 import { fieldText, textFields } from '../shared/numbered-head.testutil'
 
@@ -164,4 +165,35 @@ it.each([
   put(source)
   expect(run(['--sync'], pull).status).toBe(0)
   expect(get()).toMatch(new RegExp(`^# ${expected}$`, 'm'))
+})
+
+it('erkennt die ID 1.10 in der Markierung trotz eines anderen Branchs', () => {
+  const name = '1.10'
+  const other = text.replace(id, '1.1').replace('branch: 0042', 'branch: alt')
+  put(other, '1.1')
+  put(text.replace(id, name), name)
+  const source = { ...pull, headRefName: 'neu', body: 'Text\n\n<!-- minimap-pr: 1.10 -->' }
+  expect(run(['--sync'], source)).toMatchObject({ status: 0, stderr: '' })
+  expect(readdirSync(folder).sort()).toEqual(['1.1.md', '1.10.md'])
+  expect(get('1.1')).toBe(other)
+  expect(parseRecordFile(get(name))?.meta).toMatchObject({ id: name, github: { number: 7 } })
+})
+
+it('erkennt die ID 1.10 in der Markierung beim Heben der Fassung 1', () => {
+  put(
+    `---\nschema_version: 1\nnumber: 7\ntitle: Titel\nhead: x\nbase: main\nurl: ${pull.url}\nstate: open\ndraft: false\n---\n\n# Titel\n\n<!-- minimap-pr: 1.10 -->\n`,
+    '7-alt'
+  )
+  expect(run(['--migrate']).status).toBe(0)
+  expect(readdirSync(folder)).toEqual(['1.10.md'])
+  expect(parseRecordFile(get('1.10'))?.meta.id).toBe('1.10')
+})
+
+it.each(['1234e5', '12345678901234567890'])('liest zusätzliche Textfelder mit Grund %s ohne Rundung', (reason) => {
+  const line = `assignees: [kim]\nclaim: {status: claimed, since: 1.10}\nblocked_by: [{ref: "#7", reason: ${reason}, since: 1e-3}]`
+  put(text.replace('github: null', `${line}\nupdated_at: 0042\ngithub: null`))
+  const known = { claim: { since: '1.10' }, blocked_by: [{ reason, since: '1e-3' }] }
+  expect.soft(parseRecordFile(get())?.meta).toMatchObject({ ...known, updated_at: '0042' })
+  expect(run(['--set', '--id', id, '--stage', 'in-review'])).toMatchObject({ status: 0, stderr: '' })
+  expect(parseRecordFile(get())?.meta).toMatchObject(known)
 })

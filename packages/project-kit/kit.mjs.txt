@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 358ced9d38d98eee7a423ac7f575d903b43242dde9e5c51f7b5987b459c221a5
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 869cfdc46b653637e04447f39a0aac442ab14b5889b261a61647ddf40b448e53
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -12241,11 +12241,15 @@ const TEXT_FIELDS = [
 	"worktree",
 	"arbeitsstand",
 	"created_at",
+	"updated_at",
 	"owner",
 	"assignees[]",
 	"collaborators[]",
+	"claim.since",
 	"claim.pending_assignees[]",
 	"blocked_by[].ref",
+	"blocked_by[].reason",
+	"blocked_by[].since",
 	"github.assignees[]",
 	"github.labels[]",
 	"github.url",
@@ -12279,7 +12283,6 @@ const FIRST_FIELDS = [
 	"head_sha",
 	"head_repository",
 	"merged_at",
-	"updated_at",
 	"closed_at",
 	"synced_at",
 	"merged_by",

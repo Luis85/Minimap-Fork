@@ -37,7 +37,7 @@ export const STAGES = ['ideation', 'design', 'refinement', 'in-development', 'in
 /** Abgelöste Labels und die Stufe, die an ihre Stelle tritt. */
 const RETIRED_LABELS = { 'in-development': 'in-development', 'ready-for-review': 'in-review' }
 
-const MARKER = /<!--\s*minimap-pr:\s*([\w-]+)\s*-->/
+const MARKER = /<!--\s*minimap-pr:\s*([a-zA-Z0-9][\w.-]{0,255})\s*-->/
 const FAILING = ['failure', 'error', 'timed_out', 'action_required', 'startup_failure']
 
 const isBlock = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
