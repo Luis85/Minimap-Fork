@@ -1,13 +1,14 @@
 /**
  * Zufällige Abläufe mit Entwürfen zu Arbeitsständen (native-agent-sessions/105), vom Store zweier Fenster bis zum echten
  * Bestand in SQLite: tippen, sichern, bestätigen, übernehmen, wiederherstellen und verwerfen, mit langsamen und verlorenen
- * Antworten. Derselbe Startwert ergibt denselben Ablauf. Danach bestätigen beide Fenster, was noch offen ist; dann muss jeder
+ * Antworten, auf Wunsch auch mit Fenstern, die schließen und neu öffnen. Derselbe Startwert ergibt denselben Ablauf. Danach bestätigen beide Fenster, was noch offen ist; dann muss jeder
  * getippte Text da sein, den niemand verworfen hat.
  */
 import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
 import { workContextStock } from '@tests/support/work-context-stock'
 import { fakeApi } from '../../../api-module'
@@ -17,7 +18,16 @@ import { fakeApi } from '../../../api-module'
  * offen hatte (oberflaechen-architektur/85). `randomDrafts` nennt ihn unter `discarded`, sonst wäre er unter `lost`.
  * Ist der Fehler behoben, verlangt der Test, dass die Liste leer wird.
  */
-export const LOST_BY_DISCARD = [31543, 32187, 32895, 33574, 50358, 51638, 52487, 52934, 53511] as const
+export const LOST_BY_DISCARD = [31543, 33574, 51638, 52934] as const
+
+/** Ebenso mit Fenstern, die schließen (`closes`). */
+export const LOST_BY_DISCARD_CLOSING = [2551] as const
+
+/** Startwerte mit `closes`, bei denen ein Fenster eine Zeile verwarf, die ein anderes, gerade schließendes noch zeigte. */
+export const LOST_WHILE_CLOSING = [1273] as const
+
+/** Startwerte mit `closes`, bei denen eine frühere Fassung beim Schließen Text verlor, den nur noch dieses Fenster hatte. */
+export const LOST_BY_CLOSING_BEFORE = [871, 2286] as const
 
 /** Startwerte, bei denen frühere Fassungen des Stores bestätigten Text wieder entfernten. */
 export const REMOVED_BEFORE = [31038, 31654, 32569, 32942] as const
@@ -36,6 +46,8 @@ export interface RandomResult {
   lost: string[]
   /** Wie `lost`, aber ein Verwerfen löschte eine Zeile, in der es stand, ohne dass das Fenster es zeigte (85). */
   discarded: string[]
+  /** Wie `discarded`, aber ein gerade schließendes Fenster zeigte es noch: verworfen zwischen Nachsehen und Ende. */
+  whileClosing: string[]
   /** Einmal bestätigt und danach ohne Zutun des Nutzers wieder fort. */
   removed: string[]
   /** Ein Fenster bekam seinen Rest nicht bestätigt. */
@@ -77,7 +89,8 @@ async function world(random: () => number, faults: number) {
     return isLost || reply === undefined ? { reason: 'storage' } : structuredClone(reply)
   }
   const api = fakeApi()
-  const { saveDraft, update, drafts, discardDraft } = contract.workContexts
+  const { read, saveDraft, update, drafts, discardDraft } = contract.workContexts
+  api.answer(read, () => wired(() => store.read(projectId, id)))
   api.answer(saveDraft, ({ draft }) => wired(() => store.saveDraft(projectId, id, draft)))
   api.answer(update, ({ id: _id, ...change }) =>
     wired(() => store.update(projectId, id, { ...change, provenance }), true)
@@ -87,9 +100,14 @@ async function world(random: () => number, faults: number) {
   return { id, net, ...stock }
 }
 
+/** Je Fenster die Rückfragen, die es zeigt. */
+const editingOf = new WeakMap<Drafts, ReturnType<typeof useEditingStore>>()
+
 function openWindow(): Drafts {
   setActivePinia(createPinia())
-  return useWorkContextDraftsStore()
+  const drafts = useWorkContextDraftsStore()
+  editingOf.set(drafts, useEditingStore())
+  return drafts
 }
 
 /** Kennungen in fester Folge: Bei gleicher Zeit ordnet der Bestand die Entwürfe nach ihnen. */
@@ -104,26 +122,29 @@ function numberedIds() {
 }
 
 /** Ein Ablauf; braucht `vi.useFakeTimers()`. Gerade Startwerte verlieren Antworten, jeder vierte nutzt zwei Fenster. */
-export async function randomDrafts(seed: number): Promise<RandomResult> {
+export async function randomDrafts(seed: number, closes = false): Promise<RandomResult> {
   const ids = numberedIds()
   vi.setSystemTime(START)
   try {
-    return await run(seed)
+    return await run(seed, closes)
   } finally {
     ids.mockRestore()
   }
 }
 
-async function run(seed: number): Promise<RandomResult> {
+async function run(seed: number, closes: boolean): Promise<RandomResult> {
   const random = numbers(seed)
   const hasTwo = seed % 8 >= 6
   const { id, net, rows, current, everConfirmed } = await world(random, seed % 2 === 0 ? 0.4 : 0)
-  const windows = [openWindow(), openWindow()] as const
+  const windows = [openWindow(), openWindow()]
   const trail: string[] = []
   const pending: Promise<unknown>[] = []
   const typed = new Set<string>()
   const dropped = new Set<string>()
   const unseen = new Set<string>()
+  /** Die Fenster, die gerade schließen, und was jemand verwarf, während nur noch sie es zeigten. */
+  const closing = new Set<Drafts>()
+  const late = new Set<string>()
   const openIn = ({ drafts }: Drafts) => (drafts[id] ? textsOf([drafts[id]]) : [])
 
   function type(drafts: Drafts) {
@@ -147,13 +168,32 @@ async function run(seed: number): Promise<RandomResult> {
     const own = openIn(drafts)
     const row = (await rows()).find((one) => one.id === drafts.drafts[id]?.id)
     for (const text of own) dropped.add(text)
-    for (const text of row ? textsOf([row]) : []) if (!own.includes(text)) unseen.add(text)
+    // Zeigt ein anderes Fenster den Text noch, muss er bleiben: Dann ist nicht das Verwerfen schuld.
+    const shown = new Set(windows.flatMap(openIn))
+    const leaving = new Set([...closing].flatMap(openIn))
+    for (const text of row ? textsOf([row]) : []) if (!shown.has(text)) (leaving.has(text) ? late : unseen).add(text)
     pending.push(drafts.discard(id))
     return ' verwirft'
   }
   function save(drafts: Drafts) {
     pending.push(Promise.race([drafts.persist(id), new Promise((resolve) => setTimeout(resolve, 9000))]))
     return ' sichert'
+  }
+  /** Schließt das Fenster wie der Nutzer: Fragt es, versucht er es noch einmal. An seiner Stelle öffnet ein neues. */
+  function close(drafts: Drafts) {
+    const old = windows.indexOf(drafts)
+    const editing = editingOf.get(drafts)!
+    closing.add(drafts)
+    const answer = setInterval(() => editing.asking?.resolve('retry'), 100)
+    pending.push(
+      drafts.confirmLeave().then((isAllowed) => {
+        clearInterval(answer)
+        closing.delete(drafts)
+        if (isAllowed) drafts.leave()
+      })
+    )
+    windows[old] = openWindow()
+    return ' schließt'
   }
   async function step(drafts: Drafts): Promise<string> {
     const choice = random()
@@ -162,12 +202,13 @@ async function run(seed: number): Promise<RandomResult> {
     if (choice < 0.8) return (pending.push(adoptAny(drafts)), ' übernimmt')
     if (choice < 0.85) return (pending.push(drafts.restore(id)), ' stellt wieder her')
     if (choice < 0.9) return discard(drafts)
-    return choice < 0.95 ? save(drafts) : ' wartet'
+    if (choice < 0.95) return save(drafts)
+    return closes ? close(drafts) : ' wartet'
   }
 
   for (let count = 0; count < STEPS; count++) {
     const at = hasTwo ? Math.floor(random() * 2) : 0
-    trail.push(String(at + 1) + (await step(windows[at === 1 ? 1 : 0])))
+    trail.push(String(at + 1) + (await step(windows[at]!)))
     await pass(Math.floor(random() * 600))
   }
   await finished(Promise.all(pending), 90_000)
@@ -191,8 +232,9 @@ async function run(seed: number): Promise<RandomResult> {
   await look()
   return {
     trail: trail.join(', '),
-    lost: [...lost].filter((text) => !unseen.has(text)),
-    discarded: [...lost].filter((text) => unseen.has(text)),
+    lost: [...lost].filter((text) => !unseen.has(text) && !late.has(text)),
+    discarded: [...lost].filter((text) => unseen.has(text) && !late.has(text)),
+    whileClosing: [...lost].filter((text) => late.has(text)),
     removed: [...removed],
     isStuck: windows.some(({ drafts }) => drafts[id] !== undefined)
   }
