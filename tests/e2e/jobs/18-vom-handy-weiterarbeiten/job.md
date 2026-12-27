@@ -125,3 +125,21 @@ Was darunter liegt: Liste, Stelle der Karte und Verweise (`tests/unit/main/remot
 3. Karte antippen → der Bericht; das Ticket des Projekts ist ein Knopf, `fremd/9` bleibt Text.
 4. Ticket antippen → sein Text; „Zurück“ → der Bericht; „Zurück“ → der Chat mit der Karte.
 5. „Projekte“, „Berichte“ → derselbe Bericht.
+
+## 7. Einen Clickdummy bedienen
+
+Datei: `entwurf-am-handy-bedienen.e2e.mjs`
+
+- **Auslöser:** Der Agent veröffentlicht in seinem Chat eine eigene Seite ohne Frage.
+- **Ergebnis:** Seine Karte öffnet sie; sie lässt sich mit Tippen und Tastatur bedienen und kommt an nichts außerhalb ihres Rahmens.
+- **Grenzen:** eingefrorener Stand auf der Platte, HTTPS, Inhaltsrichtlinien der Seite und der Handyseite im echten Browser.
+
+Was darunter liegt: Adressen, Richtlinie und Entzug (`tests/unit/main/adapters/remote-control/drafts.test.ts`), nur veröffentlichte Dateien (`tests/unit/main/ipc/plugins/interactions/agent-pages.test.ts`), Rahmen und neue Fassung (`tests/unit/renderer/src/phone/Pages.test.ts`).
+
+### Journey: Der Clickdummy öffnet sich aus dem Chat und lässt sich bedienen, kommt aber an nichts außerhalb seines Rahmens
+
+1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, Auftrag vom Handy → die Antwort.
+2. Der Agent veröffentlicht einen Clickdummy (Datei des Speichers und Stand, Neustart der App) → Karte im selben Chat; antippen → die Seite unter dem Kopf mit ihrem Titel.
+3. Tippen und schreiben → die Seite antwortet, mit Skript und Stil aus ihrem Paket.
+4. Die Seite versucht Speicher, Zugang, Rechner, Internet, ein Fenster, die Ansicht und ihren Rahmen umzulenken → alles gesperrt, Titel und „Zurück“ bleiben.
+5. „Zurück“ → der Chat mit der Karte.

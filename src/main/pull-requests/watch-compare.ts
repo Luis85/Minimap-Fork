@@ -16,6 +16,8 @@ const stored = v.object({
   draft: v.boolean(),
   labels: v.array(labelName),
   checks: v.nullable(v.picklist(['running', ...CHECK_RESULTS])),
+  /** Fehlt in einem Stand von früher; dann meldet das erste Lesen keine rote Prüfung. */
+  failing: v.fallback(v.optional(v.boolean()), undefined),
   reviews: v.array(v.string()),
   /** Wann welches Label zuletzt gesetzt wurde; ein Stand von früher nennt es nicht, und dann meldet es nichts. */
   labeledAt: v.fallback(v.optional(v.array(v.tuple([v.string(), v.number()]))), undefined)
@@ -42,8 +44,18 @@ interface PullIds {
   commit: WatchedPull['commit']
 }
 export type PullChange =
-  | { kind: 'opened' | 'commit-pushed' | 'ready-for-review' | 'merged'; pull: PullIds }
-  | { kind: 'label-added'; pull: PullIds; label: WatchedPull['labels'][number] }
+  | {
+      kind:
+        | 'opened'
+        | 'commit-pushed'
+        | 'ready-for-review'
+        | 'converted-to-draft'
+        | 'check-failed'
+        | 'merged'
+        | 'closed'
+      pull: PullIds
+    }
+  | { kind: 'label-added' | 'label-removed'; pull: PullIds; label: WatchedPull['labels'][number] }
   | { kind: 'checks-finished'; pull: PullIds; result: (typeof CHECK_RESULTS)[number] }
   | { kind: 'review-submitted'; pull: PullIds; verdict: (typeof REVIEW_VERDICTS)[number] }
 
@@ -77,12 +89,18 @@ function labelTimes(before: Stored | undefined, now: WatchedPull): [string, numb
 }
 
 function remembered(before: Stored | undefined, now: WatchedPull): Stored {
-  const { branch, base, commit, draft, labels, checks, reviews } = now
+  const { branch, base, commit, draft, labels, checks, failing, reviews } = now
   const labeledAt = labelTimes(before, now)
-  return { branch, base, commit, draft, labels, checks, reviews: reviews.map(({ id }) => id), labeledAt }
+  return { branch, base, commit, draft, labels, checks, failing, reviews: reviews.map(({ id }) => id), labeledAt }
 }
 
-function checksChange(pull: PullIds, before: Stored | undefined, { commit, checks }: WatchedPull): PullChange[] {
+/** Die erste rote Prüfung meldet nur, wer dem Ergebnis voraus ist: Laufen keine anderen mehr, sagt es das Ergebnis. */
+function checksChange(pull: PullIds, before: Stored | undefined, now: WatchedPull): PullChange[] {
+  const { commit, checks, failing } = now
+  if (checks === 'running' && failing) {
+    const known = before?.commit === commit && before.failing !== false
+    return known ? [] : [{ kind: 'check-failed', pull }]
+  }
   if (!checks || checks === 'running') return []
   const same = before?.commit === commit && before.checks === checks
   return same ? [] : [{ kind: 'checks-finished', pull, result: checks }]
@@ -102,14 +120,18 @@ function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
   const times = timesOf(before?.labeledAt)
   const latest = timesOf(now.labeledAt)
   const added = now.labels.filter((label) => !hasLabel(before?.labels ?? [], label) || setAgain(times, latest, label))
+  const removed = (before?.labels ?? []).filter((label) => !hasLabel(now.labels, label))
   return [
     ...(before ? [] : [{ kind: 'opened' as const, pull }]),
     ...(before && now.open && before.commit !== commit ? [{ kind: 'commit-pushed' as const, pull }] : []),
     ...(!now.draft && before?.draft !== false ? [{ kind: 'ready-for-review' as const, pull }] : []),
+    ...(now.draft && now.open && before?.draft === false ? [{ kind: 'converted-to-draft' as const, pull }] : []),
+    ...removed.map((label) => ({ kind: 'label-removed' as const, pull, label })),
     ...added.map((label) => ({ kind: 'label-added' as const, pull, label })),
     ...checksChange(pull, before, now),
     ...reviewChanges(pull, before, now),
-    ...(now.merged ? [{ kind: 'merged' as const, pull }] : [])
+    ...(now.merged ? [{ kind: 'merged' as const, pull }] : []),
+    ...(!now.open && !now.merged ? [{ kind: 'closed' as const, pull }] : [])
   ]
 }
 

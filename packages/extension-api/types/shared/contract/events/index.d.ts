@@ -313,6 +313,13 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     branch: string & v.Brand<"BranchName">;
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.label-removed", {
+    label: string & v.Brand<"LabelName">;
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.opened", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
@@ -326,6 +333,18 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.ready-for-review", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.converted-to-draft", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.check-failed", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;
@@ -353,6 +372,12 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     to?: (string & v.Brand<"CommitHash">) | undefined;
     commits?: (string & v.Brand<"CommitCount">) | undefined;
 }> | CoreEventEntry<"pull-requests.merged", {
+    environment: string & v.Brand<"AbsolutePath">;
+    number: string & v.Brand<"PullRequestNumber">;
+    branch: string & v.Brand<"BranchName">;
+    base: string & v.Brand<"BranchName">;
+    commit: string & v.Brand<"CommitHash">;
+}> | CoreEventEntry<"pull-requests.closed", {
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;

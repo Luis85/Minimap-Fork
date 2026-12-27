@@ -56,7 +56,6 @@
     {"way": "POST /action move", "refused": true, "why": "Kein Eintrag in der Liste je Gerät (E4)."},
     {"way": "POST /action daily", "refused": true, "why": "Kein Eintrag in der Liste je Gerät (E4)."},
     {"way": "POST /action events", "refused": true, "why": "Kein Eintrag in der Liste je Gerät (E4)."},
-    {"way": "POST /motion", "refused": true, "why": "Messwerte zur Fehlersuche; kein Eintrag in der Liste je Gerät (E4)."},
     {"way": "POST /outcome", "refused": true, "why": "Der Ausgang eines Auftrags hat noch keine Kennung; Ticket 89 braucht dafür einen Vertrag (E4, E5)."},
     {"way": "GET /groups", "refused": true, "why": "Kein Eintrag in der Liste je Gerät (E4)."},
     {"way": "POST /groups", "refused": true, "why": "Kein Eintrag in der Liste je Gerät (E4)."},

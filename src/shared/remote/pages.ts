@@ -30,6 +30,8 @@ const remotePage = v.object({
   row: remotePageRow,
   /** Fehlt bei einer Seite, die nur der Rechner zeigt. */
   report: v.optional(reportFrameSchema),
+  /** Eine eigene Seite: wo der Rahmen sie lädt. Mit einer neuen Fassung ändert sich die Adresse. */
+  draft: v.optional(v.pipe(v.string(), v.regex(/^\/draft\/[0-9a-f]{64}\/[\w.-]+$/))),
   /** Je Textstelle, wohin sie führt. */
   links: v.record(v.string(), link)
 })

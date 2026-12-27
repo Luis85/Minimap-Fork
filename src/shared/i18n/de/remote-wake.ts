@@ -33,9 +33,13 @@ export const remoteWake = {
     when: {
       'pull-requests.commit-pushed': (pull: string) => `wenn ${pull} einen neuen Commit bekommt`,
       'pull-requests.ready-for-review': (pull: string) => `wenn ${pull} bereit für ein Review ist`,
+      'pull-requests.converted-to-draft': (pull: string) => `wenn ${pull} wieder ein Entwurf ist`,
+      'pull-requests.check-failed': (pull: string) => `sobald bei ${pull} eine Prüfung scheitert`,
       'pull-requests.checks-finished': (pull: string) => `wenn die Prüfungen von ${pull} beendet sind`,
       'pull-requests.review-submitted': (pull: string) => `wenn ${pull} ein Review bekommt`,
-      'pull-requests.merged': (pull: string) => `wenn ${pull} gemergt ist`
+      'pull-requests.merged': (pull: string) => `wenn ${pull} gemergt ist`,
+      'pull-requests.closed': (pull: string) => `wenn ${pull} ohne Merge geschlossen wird`,
+      'pull-requests.label-removed': (pull: string) => `wenn ${pull} ein Label verliert`
     }
   },
   once: 'Einmal',

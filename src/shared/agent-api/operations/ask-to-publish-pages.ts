@@ -29,8 +29,9 @@ export const chatRequestPages = defineOperation({
     'Asks the human to let the chats of this project publish pages, such as progress reports, which they read in ' +
     'Minimap on the computer and on the phone. Call it when you want to show a report and have no interactions_* ' +
     'tools. allowed: use interactions_create (content.type "report" with key figures and tables; interactions_docs ' +
-    'explains it) and interactions_update for a newer version of the same report; a card in this chat opens it. If ' +
-    'the tools do not appear at once, they do with your next turn. The permission holds for every chat of this ' +
+    'explains it), or content {type:"custom",package:"<folder with index.html>"} without question for a page to try, ' +
+    'such as a clickable prototype under .scratch/<area>/prototype/<topic>, and interactions_update ' +
+    'for a newer version of the same page; a card in this chat opens it. If the tools do not appear at once, they do with your next turn. The permission holds for every chat of this ' +
     'project and for nothing but its pages; the human can take it back. pending: they have not answered yet; call ' +
     'again before you end your turn, because an open question ends with it. declined: they said no; do not ask ' +
     'again. not-allowed: they switched it off; only they can switch it on again. no-own-chat: you do not run in a ' +

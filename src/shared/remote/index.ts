@@ -46,8 +46,6 @@ export const remotePaths = {
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
   agents: '/agents',
-  /** Messwerte zur Tastatur (`./motion`), nur zum Schreiben. */
-  motion: '/motion',
   /** Die Berichte der Projekte lesen (`./pages`); ob ihre Chats welche anlegen dürfen, geht an dieselbe Adresse. */
   pages: '/pages'
 } as const
@@ -73,6 +71,8 @@ export const remoteItems = {
   /** Projekt und Agent, wie `agentPath` sie schreibt. */
   agent: '/agent/',
   page: '/page/',
+  /** Eine eigene Seite eines Agenten in ihrem Rahmen (remote-control/144): Karte und Datei, ohne Zugang im Kopf. */
+  draft: '/draft/',
   /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
   pageTicket: '/page-ticket/'
 } as const

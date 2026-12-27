@@ -22,9 +22,33 @@ describe('Vergleich der Pull Requests', () => {
 
   it.each<[string, Partial<WatchedPull>, Partial<WatchedPull>, object[]]>([
     ['ein neues Label', {}, { labels: labels('a') }, [{ kind: 'label-added', label: 'a' }]],
-    ['ein entferntes Label nicht', { labels: labels('a') }, {}, []],
+    [
+      'ein entferntes Label',
+      { labels: labels('a', 'b') },
+      { labels: labels('B') },
+      [{ kind: 'label-removed', label: 'a' }]
+    ],
     ['das Ende des Entwurfs', {}, { draft: false }, [{ kind: 'ready-for-review' }]],
-    ['zurück zum Entwurf nicht', { draft: false }, {}, []],
+    ['zurück zum Entwurf', { draft: false }, {}, [{ kind: 'converted-to-draft' }]],
+    ['die erste rote Prüfung', { checks: 'running' }, { checks: 'running', failing: true }, [{ kind: 'check-failed' }]],
+    [
+      'eine rote Prüfung auf einem neuen Kopf',
+      { checks: 'failed', failing: true },
+      { checks: 'running', failing: true, commit: commitOf('b') },
+      [{ kind: 'commit-pushed' }, { kind: 'check-failed' }]
+    ],
+    [
+      'nach der ersten roten Prüfung nur das Ergebnis',
+      { checks: 'running', failing: true },
+      { checks: 'failed', failing: true },
+      [{ kind: 'checks-finished', result: 'failed' }]
+    ],
+    [
+      'eine wiederholte Prüfung neben einer roten nicht',
+      { checks: 'failed', failing: true },
+      { checks: 'running', failing: true },
+      []
+    ],
     [
       'bestandene Prüfungen',
       { checks: 'running' },
@@ -53,8 +77,9 @@ describe('Vergleich der Pull Requests', () => {
     ],
     ['eine verworfene Review nicht', {}, { reviews: [{ id: 'r1', verdict: null, commit: null }] }, []],
     ['den Merge', {}, { open: false, merged: true }, [{ kind: 'merged' }]],
-    ['das Schließen ohne Merge nicht', {}, { open: false }, []],
-    ['einen Commit nach dem Schließen nicht', {}, { open: false, commit: commitOf('b') }, []]
+    ['das Schließen ohne Merge', {}, { open: false }, [{ kind: 'closed' }]],
+    ['nach dem Schließen keinen Commit', {}, { open: false, commit: commitOf('b') }, [{ kind: 'closed' }]],
+    ['beim Schließen keinen Entwurf', { draft: false }, { open: false }, [{ kind: 'closed' }]]
   ])('meldet %s, und beim nächsten Lesen nichts mehr', (_name, before, after, changes) => {
     const { second, again } = compare([pull(3, before)], [pull(3, after)])
     expect(second.changes).toMatchObject(changes)
@@ -66,13 +91,13 @@ describe('Vergleich der Pull Requests', () => {
     /** Das Label steht (oder nicht), zuletzt gesetzt um `time`. */
     const labeled = (time?: number, on = true) =>
       pull(3, { labels: on ? labels('a') : [], labeledAt: new Map(time === undefined ? [] : [['a', time]]) })
-    /** Was jedes Lesen nach dem ersten meldet, der Reihe nach und über die Ablage. */
+    /** Wie viele gesetzte Labels jedes Lesen nach dem ersten meldet, der Reihe nach und über die Ablage. */
     function reads(...pulls: WatchedPull[]) {
       let state: ReturnType<typeof readWatchedState>
       return pulls.map((now, index) => {
         const result = comparePulls(state, pullsRead([now]).value, index)
         state = readWatchedState(JSON.parse(JSON.stringify(result.state)))
-        return result.changes.length
+        return result.changes.filter(({ kind }) => kind === 'label-added').length
       })
     }
 
@@ -154,6 +179,15 @@ describe('Vergleich der Pull Requests', () => {
     const next = comparePulls(broken, pullsRead([pull(1, { labels: labels('a') }), pull(2)]).value, 2)
     expect(next.changes).toEqual([])
     expect(next.state.pulls['1']).toMatchObject({ labels: ['a'] })
+  })
+
+  it('meldet beim ersten Vergleich mit einem Stand von früher keine rote Prüfung', () => {
+    const red = pullsRead([pull(3, { checks: 'running', failing: true })]).value
+    const { state } = comparePulls(undefined, red, 1)
+    const { failing: _, ...old } = state.pulls[3]!
+    const stored = readWatchedState(JSON.parse(JSON.stringify({ ...state, pulls: { 3: old } })))
+    expect(stored?.pulls[3]).toMatchObject({ checks: 'running' })
+    expect(comparePulls(stored, red, 2).changes).toEqual([])
   })
 
   it('beginnt bei einem anderen Repository neu', () => {

@@ -201,7 +201,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    agentPages: agentPagesOf(composed.controller, access),
+    agentPages: agentPagesOf(composed.controller, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
     workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => composed.controller.interactionsOf(id) })
   }
 }

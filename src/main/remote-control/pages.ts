@@ -8,11 +8,11 @@ import type { PageGlance } from '../../shared/capabilities/agent-pages'
 import type { ReportFrame } from '../../shared/interactions/quick/report'
 import { linksIn, type ReportLink } from '../../shared/interactions/report-links'
 import type { RemotePageRow } from '../../shared/remote/page-row'
-import type { RemotePageAnswer, RemotePageDone, RemotePageLink, RemotePageTicket } from '../../shared/remote/pages'
+import type { RemotePageDone, RemotePageLink, RemotePageTicket } from '../../shared/remote/pages'
 import type { RemotePull } from '../../shared/remote/pulls'
 import { ISSUE_FILE, splitMarkdown } from '../../shared/workflow/markdown'
 import type { Disposable } from '../ports/disposable'
-import type { RemotePages } from '../ports/remote-control'
+import type { RemotePageRead, RemotePages } from '../ports/remote-control'
 import type { projectIds } from './phone-ids'
 import type { AgentPages, RemoteSources } from './sources'
 import type { remoteSessions } from './visible-sessions'
@@ -120,14 +120,24 @@ export function remotePages({ source, files, events, remote, projects, pullsIn, 
 
   return {
     list,
-    async read(id: string): Promise<RemotePageAnswer | undefined> {
+    async read(id: string): Promise<RemotePageRead | undefined> {
       const found = await find(id)
       if (!found || 'reason' in found) return found
-      const { project, page, folder, report } = found
+      const { project, page, folder, report, drawn } = found
       const links = report ? await linksOf(report, project, folder) : {}
       // Die Verweise zu suchen dauert: Danach muss das Projekt noch offen sein.
       if (!current() || !remote.isOpen(project.path)) return undefined
-      return { row: rowOf(page, project.name), ...(report && { report }), links }
+      return { row: rowOf(page, project.name), ...(report && { report }), ...(drawn && { drawn }), links }
+    },
+    /** Nur aus einem offenen Projekt; was veröffentlicht ist, weiß die Erweiterung. */
+    async file(id: string, version: number, file: string) {
+      const found = await find(id)
+      if (!found || 'reason' in found) return undefined
+      const { path } = found.project
+      const read = await source()
+        ?.file({ root: path, id, version, file })
+        .catch(() => unavailable)
+      return read && 'value' in read && current() && remote.isOpen(path) ? read.value : undefined
     },
     /** Nur ein Ticket, das diese Seite nennt. */
     async ticket(id: string, ticket: string): Promise<RemotePageTicket | undefined> {

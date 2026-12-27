@@ -22,6 +22,7 @@ export function pull(number: number, changes: Partial<WatchedPull> = {}): Watche
     labels: [],
     labeledAt: new Map(),
     checks: null,
+    failing: false,
     reviews: [],
     assignees: [],
     createdAt: 0,

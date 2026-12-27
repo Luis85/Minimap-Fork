@@ -2,13 +2,11 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 02:35 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:02 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 144 und der Rest von Stufe 1 aus 236 sind gebaut und örtlich geprüft, Stufe 2 fast. Alles liegt bis zur grünen CI nur örtlich in `halt/remote-control-144`, damit die Korrektur zu 219 zuerst ankommt. Danach 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+**In Arbeit:** Die Messung zu 219 ist wieder ausgebaut, dazu 236, Rest von Stufe 1; beides wartet auf die CI. Danach 236 Stufe 2 mit eigenem Push. Daneben führe ich #369 im Zweig von #384 zusammen, als Grundlage für 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
-**Bitte am iPhone prüfen, sobald die App den Stand hat (219):** ein paarmal ins Eingabefeld tippen, einmal leer und einmal mit mehreren Zeilen. Der Kopf darf nicht mehr rucken, und in der Messung muss `pageTop` in jedem Bild 0 sein. Die 48 px sind geklärt: Mit dem Fokus kommt die Zeile mit den Knöpfen unter dem Feld dazu. Vorschlag: mit 134 lösen.
-
-**CI:** `9881e4687c` war nur noch in einem Fall rot, `bericht-am-handy-lesen`. Im Testfall steckten zwei Fehler: Nach dem Neustart war kein Projekt offen (behoben), und der Bericht des Falls hatte weder Befund noch Tabelle, den nimmt der Speicher nicht an. Das ist jetzt am echten Speicher belegt, und die übrigen Schritte des Falls laufen im echten Browser durch. Deine Vermutung von 02:34 Uhr trifft außerdem zu, unabhängig davon: Ein offener Chat erfuhr nicht, dass sein Projekt aufgeht, und hätte seine Karten nach einem Neustart erst bei der nächsten Änderung gezeigt. Das ist mit behoben, mit Unit-Test. Die Karte aus 143 bleibt drin. Zuletzt grün: `Entwurf grün` auf `a62e02cdf0` (https://github.com/MichaelKayos/Minimap/actions/runs/52029768572). `93a7756ea0` war rot: zwei ungenutzte Exporte aus 143, behoben. Seit `b3b2c38cbc` sind die beiden Ursachen von `81ef75663e` behoben: Ein beendeter Agent meldet keine gescheiterte Zeile mehr, und der Dateiwächter folgt einem Ordner, der gelöscht und sofort neu angelegt wird. Dass Letzteres die beiden E2E-Fälle traf, ist sehr wahrscheinlich, aber nicht bewiesen; kommt der Fall wieder, lege ich ein Wackler-Ticket an. Zwei weitere rote Läufe dazwischen (`e5341a52e6`, `154782dfaa`) kamen aus meinen eigenen Änderungen: eine Grenze zwischen Schichten und die Zeilengrenze einer Datei.
+**CI:** `Entwurf grün` auf `68ac81ae83` (https://github.com/MichaelKayos/Minimap/actions/runs/52042028459). Damit ist 144 in der App, sobald der Dienst den Stand übernimmt.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -32,6 +30,8 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
+| 143, 241, 244, 245 | in der Prüfspalte, `Entwurf grün` auf `f055a72546`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
 | 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
 | 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
 | 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; vom Nutzer am iPhone bestätigt | nein, nur die Handyseite neu laden |
@@ -80,5 +80,5 @@ Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
-- **219, bitte an den Nutzer:** Sobald die Fassung läuft und die Handyseite neu geladen ist: Einstellungen, „Tastatur messen, 10 Minuten“ einschalten, dann im Chat das Eingabefeld drei- bis viermal öffnen und schließen. Am besten einmal gleich nach dem Neuladen und, wenn es geht, einmal mit „Bewegung reduzieren“. Dann bitte hier Bescheid geben, ich lese die Zahlen im Protokoll.
 - **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
+- **144, Clickdummys am Handy:** Sobald die App `68ac81ae83` hat, legst du eine Seite der Art `custom` an, mit `package` und dem Ordner im Projekt: `.scratch/remote-control/prototype/luftig` für 231 und 232, `.scratch/remote-control/prototype/freigaben` für 235. Ohne `question`, dann ist sie zum Ansehen und wartet auf keine Antwort.

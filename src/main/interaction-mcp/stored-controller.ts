@@ -52,7 +52,7 @@ const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conf
  * bei Modus und Zweck; Quiz oder Bericht wird er nicht.
  */
 function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Interaction): Refusal | undefined {
-  const own = defaultPurpose(content.type)
+  const own = defaultPurpose(content)
   if (own !== 'decision') {
     if (purpose !== own) return refuse('unsupported', '/purpose')
     return mode === 'informational' ? undefined : refuse('unsupported', '/mode')

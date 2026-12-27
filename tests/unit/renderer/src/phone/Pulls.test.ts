@@ -106,7 +106,7 @@ describe('Liste', () => {
       computer.pullViews.set('b', { row, view: local })
       setLanguage(language)
       const page = await pairedPage()
-      await click(page, language === 'de' ? 'Pull Requests' : 'Pull requests')
+      await click(page, 'Backlog')
       expect(page.get('.row-meta .bad').text()).toBe(text)
       const meta = page.get('.row-meta').text()
       if (damage === 'unsavable') expect(meta).toContain(unpublished)
@@ -125,7 +125,7 @@ describe('Liste', () => {
       computer.addPull({ id: 'b', title: 'CSV', damage: 'copies' })
       setLanguage(language)
       const page = await pairedPage()
-      await click(page, language === 'de' ? 'Pull Requests' : 'Pull requests')
+      await click(page, 'Backlog')
       expect(page.get('.row-meta .bad').text()).toBe(text)
       expect(page.get('.row-meta').text()).toContain(unpublished)
     }

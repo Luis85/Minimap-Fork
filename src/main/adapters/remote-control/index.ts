@@ -1,7 +1,9 @@
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { remotePaths } from '../../../shared/remote'
+import { idIn, remoteItems, remotePaths } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
+import { draftCards, type DraftCards } from './draft-cards'
+import { draftHeaders, readDraft } from './drafts'
 import { manifest, worker } from './install'
 import { post } from './orders'
 import { outcomes, type Outcomes } from './outcomes'
@@ -32,9 +34,10 @@ const PAGE_ROOT = join(import.meta.dirname, '../phone')
 /**
  * Die Handyseite lädt nur eigene Dateien: kein Skript und kein Stil in der Seite, kein eval, nichts aus dem Internet.
  * `data:` zeigt die Bilder, die man gerade anhängt; `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ * Ein Rahmen zeigt nur eigene Seiten der Agenten (`./drafts`); die Richtlinie verhindert auch, dass er woandershin führt.
  */
-const CONTENT_SECURITY_POLICY =
-  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const policyFor = (origin: string) =>
+  `default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; frame-src ${origin}${remoteItems.draft}`
 
 /**
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
@@ -42,14 +45,14 @@ const CONTENT_SECURITY_POLICY =
  */
 const PATIENCE_MS = 6000
 
-function finishResponse(response: ServerResponse) {
-  return (status: number, data: string | Buffer = '', kind = 'text/plain') => {
+function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
+  return (status, data = '', kind = 'text/plain') => {
     response.writeHead(status, {
       'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': CONTENT_SECURITY_POLICY
+      ...headers
     })
     response.end(data)
   }
@@ -64,6 +67,7 @@ interface Serving {
 /** Dazu, was für die ganze Freigabe gleich bleibt. */
 interface Served extends Serving {
   outcomes: Outcomes
+  cards: DraftCards
   version: string
 }
 
@@ -104,14 +108,20 @@ async function respond(
   devices: Devices,
   serving: Served
 ) {
-  const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
+  const origin = 'https://' + host
+  const drawn = idIn(remoteItems.draft, url) !== undefined
+  const finish = finishResponse(
+    response,
+    drawn ? draftHeaders(url, origin) : { 'Content-Security-Policy': policyFor(origin) }
+  )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
+  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version } = serving
+  if (method === 'GET' && drawn) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const { patienceMs = PATIENCE_MS, outcomes: kept, version } = serving
   const scope = {
     token,
     chat,
@@ -119,6 +129,7 @@ async function respond(
     finish,
     patienceMs,
     outcomes: kept,
+    cards,
     version,
     allowed: () => chat.current() && devices.allows(token)
   }
@@ -173,7 +184,7 @@ export function listen(
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const serves = { ...serving, outcomes: outcomes(), version: pageVersion(serving.page) }
+  const serves = { ...serving, outcomes: outcomes(), cards: draftCards(), version: pageVersion(serving.page) }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {

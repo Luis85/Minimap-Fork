@@ -138,6 +138,24 @@ describe('Stand der Pull Requests von GitHub', () => {
     expect(await only(row(1, {}, checks))).toMatchObject({ checks: expected })
   })
 
+  it.each<[Counts, Counts, boolean]>([
+    [partly, [], true],
+    [[['TIMED_OUT', 1]], [], true],
+    [[['IN_PROGRESS', 2]], [['ERROR', 1]], true],
+    [
+      [
+        ['FAILURE', 0],
+        ['CANCELLED', 1],
+        ['SKIPPED', 1],
+        ['IN_PROGRESS', 1]
+      ],
+      [],
+      false
+    ]
+  ])('nennt eine rote Prüfung, während andere laufen: %j %j', async (runs, statuses, failing) => {
+    expect(await only(row(1, {}, rollup('PENDING', runs, statuses)))).toMatchObject({ checks: 'running', failing })
+  })
+
   it('zählt Prüfungen eines anderen Kopfs nicht', async () => {
     const commits = { nodes: [{ commit: { oid: 'b'.repeat(40), statusCheckRollup: rollup('SUCCESS') } }] }
     expect(await only(row(1, { commits }))).toMatchObject({ checks: null })

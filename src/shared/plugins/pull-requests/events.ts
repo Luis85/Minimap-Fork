@@ -27,6 +27,12 @@ export const pullRequestEvents = forCallers([
     { ...example, label: 'ready-for-dev' },
     { standing: ({ labels }) => labels.map((label) => ({ label })) }
   ),
+  coreEvent(
+    'pull-requests.label-removed',
+    'A pull request no longer has a label it had before.',
+    { ...pull, label: labelName },
+    { ...example, label: 'ready-for-dev' }
+  ),
   coreEvent('pull-requests.opened', 'A new pull request was opened, as a draft or not.', pull, example, {
     standing: () => [{}]
   }),
@@ -37,6 +43,18 @@ export const pullRequestEvents = forCallers([
     pull,
     example,
     { standing: ({ draft }) => (draft ? [] : [{}]) }
+  ),
+  coreEvent(
+    'pull-requests.converted-to-draft',
+    'A pull request that was ready for review is a draft again.',
+    pull,
+    example
+  ),
+  coreEvent(
+    'pull-requests.check-failed',
+    'The first check on the head commit of a pull request failed while others are still running.',
+    pull,
+    example
   ),
   coreEvent(
     'pull-requests.checks-finished',
@@ -71,5 +89,6 @@ export const pullRequestEvents = forCallers([
       commits: '3'
     }
   ),
-  coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example, { merged: true })
+  coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example, { merged: true }),
+  coreEvent('pull-requests.closed', 'A pull request was closed without being merged.', pull, example)
 ])

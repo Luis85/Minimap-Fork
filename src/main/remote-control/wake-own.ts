@@ -17,14 +17,17 @@ const PULL_MS = 15 * 60_000
 
 const PULL_VERBS: Readonly<Record<string, readonly string[]>> = {
   create: ['opened', 'label-added', 'ready-for-review'],
-  edit: ['label-added'],
-  ready: ['ready-for-review'],
+  edit: ['label-added', 'label-removed'],
+  // `--undo` macht ihn wieder zum Entwurf.
+  ready: ['ready-for-review', 'converted-to-draft'],
   'update-branch': ['commit-pushed'],
   review: ['review-submitted'],
-  merge: ['merged']
+  merge: ['merged'],
+  close: ['closed']
 }
 const PUSHED = 'pull-requests.commit-pushed'
 const MERGED = 'pull-requests.merged'
+const CLOSED = 'pull-requests.closed'
 
 /** Wohin `git push` in diesem Befehl geht: der genannte Zielbranch, sonst der Ordner, dessen Branch es ist. */
 function pushOf(command: string, cwd: string): { branch: string } | { folder: string } | undefined {
@@ -95,9 +98,9 @@ export function ownDoings(
       if (names) pulls.push({ names, number: /(?:^|\s)#?(\d+)\b/.exec(rest)?.[1], until: now() + PULL_MS })
       if (tool.action === 'command') void pushed(tool)
     },
-    /** Der eigene Merge oder Commit an einem Pull Request bewegt auch Branches; davon meldet dasselbe Lesen gleich danach. */
+    /** Der eigene Merge, das eigene Schließen oder ein eigener Commit an einem Pull Request bewegt auch Branches; davon meldet dasselbe Lesen gleich danach. */
     see({ name, payload: given }: Pick<CoreEvent, 'name' | 'payload'>): void {
-      if (name !== MERGED && name !== PUSHED) return
+      if (![MERGED, CLOSED, PUSHED].includes(name)) return
       const payload = asObject(given)
       if (!ownPulls(name, payload).length) return
       for (const branch of name === MERGED ? [payload['base'], payload['branch']] : [payload['branch']])

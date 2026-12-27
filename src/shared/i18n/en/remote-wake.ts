@@ -28,9 +28,13 @@ export const remoteWake: typeof german = {
     when: {
       'pull-requests.commit-pushed': (pull) => `when ${pull} gets a new commit`,
       'pull-requests.ready-for-review': (pull) => `when ${pull} is ready for review`,
+      'pull-requests.converted-to-draft': (pull) => `when ${pull} is a draft again`,
+      'pull-requests.check-failed': (pull) => `as soon as a check of ${pull} fails`,
       'pull-requests.checks-finished': (pull) => `when the checks of ${pull} have finished`,
       'pull-requests.review-submitted': (pull) => `when ${pull} gets a review`,
-      'pull-requests.merged': (pull) => `when ${pull} is merged`
+      'pull-requests.merged': (pull) => `when ${pull} is merged`,
+      'pull-requests.closed': (pull) => `when ${pull} is closed without a merge`,
+      'pull-requests.label-removed': (pull) => `when ${pull} loses a label`
     }
   },
   once: 'Once',

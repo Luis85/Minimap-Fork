@@ -18,8 +18,7 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, installation, motion } = usePhone()
-const { on: measuring, arrived } = motion
+const { navigation, installation } = usePhone()
 const { installed, needsHelp, install } = installation
 const t = useRemoteText()
 const { live, online, seenAt, device, leave } = useConnection()
@@ -94,14 +93,6 @@ async function ask(open: boolean): Promise<void> {
           <li v-if="version"><span>{{ t.version }}</span><b class="off">{{ version }}</b></li>
           <UpdateNews />
         </ul>
-        <SwitchButton
-          v-if="motion.offered"
-          class="notify"
-          :on="measuring"
-          :label="t.motion"
-          :detail="measuring ? t.motionArrived(arrived) : undefined"
-          @toggle="motion.toggle"
-        />
         <p v-if="leaving" class="ask" role="status">{{ t.confirmSignOut }}</p>
         <div class="more">
           <button v-if="!installed && !leaving" type="button" class="button" @click="install">{{ t.install }}</button>

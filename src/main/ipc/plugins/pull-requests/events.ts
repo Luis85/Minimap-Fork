@@ -72,18 +72,26 @@ export function createPullRequestEvents(
     switch (change.kind) {
       case 'label-added':
         return scope.publish('pull-requests.label-added', { ...pull, label: change.label })
+      case 'label-removed':
+        return scope.publish('pull-requests.label-removed', { ...pull, label: change.label })
       case 'opened':
         return scope.publish('pull-requests.opened', pull)
       case 'commit-pushed':
         return scope.publish('pull-requests.commit-pushed', pull)
       case 'ready-for-review':
         return scope.publish('pull-requests.ready-for-review', pull)
+      case 'converted-to-draft':
+        return scope.publish('pull-requests.converted-to-draft', pull)
+      case 'check-failed':
+        return scope.publish('pull-requests.check-failed', pull)
       case 'checks-finished':
         return scope.publish('pull-requests.checks-finished', { ...pull, result: change.result })
       case 'review-submitted':
         return scope.publish('pull-requests.review-submitted', { ...pull, verdict: change.verdict })
       case 'merged':
         return scope.publish('pull-requests.merged', pull)
+      case 'closed':
+        return scope.publish('pull-requests.closed', pull)
     }
   }
   function publishBranch(environment: AbsolutePath, { commits, ...change }: BranchChange) {

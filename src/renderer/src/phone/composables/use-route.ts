@@ -18,6 +18,10 @@ function indexIn(state: unknown): number {
   return typeof place === 'number' && Number.isInteger(place) && place >= 0 ? place : 0
 }
 
+/** So lange braucht ein Schritt im Verlauf höchstens, und so viele geht es über Sprünge einer eigenen Seite hinweg. */
+const STEP_MS = 300
+const MOST_JUMPS = 50
+
 /** `moved` folgt auf die Zurück- oder Vor-Geste, mit dem, was vorher offen war. */
 export function useRoute(restored: Route[], moved: (before: Route) => void) {
   const saved = restored[indexIn(history.state)]
@@ -38,6 +42,23 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     for (const place of reading.keys()) if (place >= at) reading.delete(place)
   }
 
+  /** Läuft, solange der Verlauf seiner Stelle noch hinterhergeht. */
+  let stepping: ReturnType<typeof setTimeout> | undefined
+  /**
+   * Stellt nach dem Schließen sicher, dass der Verlauf an der Stelle `at` steht: Auch die Sprünge innerhalb einer eigenen
+   * Seite (`PageDraft`) stehen darin. Ohne die weiteren Schritte zurück öffnete die Zurück-Geste die Seite wieder.
+   */
+  function settleAt(at: number, jumps: number): void {
+    clearTimeout(stepping)
+    stepping = undefined
+    if (!jumps || trail.value.index !== at) return
+    stepping = setTimeout(() => {
+      const behind = trail.value.index === at && indexIn(history.state) > at
+      if (behind) history.back()
+      settleAt(at, behind ? jumps - 1 : 0)
+    }, STEP_MS)
+  }
+
   /** Tiefer legt einen Eintrag an, ebenso `over`, was aus etwas anderem heraus aufgeht; ein Wechsel auf gleicher Höhe ersetzt ihn, der Weg zurück geht im Verlauf zurück. */
   function go(next: Route, over = false): void {
     const { routes, index } = trail.value
@@ -50,6 +71,7 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     if (before >= 0 && before < index) {
       trail.value = { routes: routes.with(before, next), index: before }
       history.go(before - index)
+      settleAt(before, route.value.page ? MOST_JUMPS : 0)
     } else {
       const deeper = over || depthOf(next) > depthOf(route.value)
       const at = deeper ? index + 1 : index
@@ -65,7 +87,7 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     const at = Math.min(indexIn(state), routes.length - 1)
     const next = routes[at]
     // Den eigenen Weg zurück hat `go` schon gezeigt.
-    if (!next || at === index) return
+    if (!next || at === index || (stepping && at > index)) return
     const before = route.value
     trail.value = { routes, index: at }
     route.value = next
@@ -89,6 +111,9 @@ export function useRoute(restored: Route[], moved: (before: Route) => void) {
     history.replaceState({ place: 0 }, '')
   }
   addEventListener('popstate', onPop)
-  onScopeDispose(() => removeEventListener('popstate', onPop))
+  onScopeDispose(() => {
+    clearTimeout(stepping)
+    removeEventListener('popstate', onPop)
+  })
   return { route, trail, go, reset, wayBack, wayForward, reading: () => placeOf(trail.value.index) }
 }

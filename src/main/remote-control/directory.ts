@@ -29,7 +29,6 @@ import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
 import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
-import { motionLog } from './motion-log'
 import { withPages } from './page-cards'
 import { remotePages } from './pages'
 import { remotePulls } from './pulls'
@@ -318,7 +317,6 @@ export function directory(
     },
     inbox: remoteInbox({ source: sources.inboxChats, remote, projects, current, now }),
     agents: remoteAgents({ source: sources.agentProfiles, remote, projects, current }),
-    measured: motionLog(sources.log),
     pages,
     dispose() {
       projectsChanged.dispose()

@@ -16,6 +16,7 @@ function computer() {
     list: vi.fn<RemotePages['list']>(async () => ({ rows: [row], projects: [] })),
     read: vi.fn<RemotePages['read']>(async (id) => (id === 'stand' ? { row, links: {} } : undefined)),
     ticket: vi.fn<RemotePages['ticket']>(async (_id, ticket) => ({ ticket, title: 'Kasse', text: 'Inhalt' })),
+    file: vi.fn<RemotePages['file']>(async () => undefined),
     allow: vi.fn<RemotePages['allow']>(async (_order, authorized) => (authorized() ? {} : { reason: 'missing' }))
   }
   return { chat: fakeRemoteChat({ pages }), pages }
