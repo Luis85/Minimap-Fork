@@ -60,6 +60,8 @@ describe('Auswahl der Konten eines Projekts', () => {
     expect(profile.turnStop('/alles', 'claude')).toBeUndefined()
     expect(profile.turnStop('/kunde', 'claude')).toBe('account-off')
     expect(profile.turnStop('/fremd', 'claude')).toBe('not-permitted')
+    expect(profile.turnStop('/alles', 'claude', '/fremd')).toBe('not-permitted')
+    expect(profile.turnStop('/alles', 'claude', '/kunde')).toBe('account-off')
     const off = createProviderPolicy(
       () => [],
       'posix',

@@ -22,17 +22,17 @@ function setup(start: CliCalls['start'], folder = U) {
     { error: vi.fn() }
   )
   const stopIn = vi.fn<import('@src/main/ports/unattended-account').UnattendedAccount['stopIn']>(() => undefined)
-  const allows = vi.fn<Parameters<typeof commitTurns>[3]>(() => true)
+  const turnStop = vi.fn<Parameters<typeof commitTurns>[3]>(() => undefined)
   const suggest = createCommitSuggest({
     platform: 'posix',
     files: { kind: async (path) => (path === '/u/.git' ? 'directory' : undefined), readText: async () => undefined },
     cli: fakeGitCli({ stagedDiff: gitOutput('+privater Diff') }),
     promptText: catalogueTexts('de'),
-    commitTurns: commitTurns(register, { pipes: true, start }, { of: () => account, stopIn }, allows, {
+    commitTurns: commitTurns(register, { pipes: true, start }, { of: () => account, stopIn }, turnStop, {
       now: () => 1_000
     })
   })
-  return { register, stopIn, allows, run: () => suggest.suggest(folder, 1, 1), stop: () => suggest.cancel(1, 1) }
+  return { register, stopIn, turnStop, run: () => suggest.suggest(folder, 1, 1), stop: () => suggest.cancel(1, 1) }
 }
 
 it('führt einen zeitlich begrenzten Turn und lässt die Liste des Fensters währenddessen und danach unverändert', async () => {
@@ -98,10 +98,13 @@ it('führt einen zeitlich begrenzten Turn und lässt die Liste des Fensters wäh
 
 it.each([
   ['timeout', 'timeout'],
+  ['program-incompatible', 'program-incompatible'],
+  ['account-off', 'account-off'],
+  ['project-unknown', 'project-unknown'],
   ['unsupported', 'claude-missing'],
   ['flag-unknown', 'failed'],
   ['canceled', 'cancelled']
-] as const)('schließt den Lauf bei %s mit dem bisherigen Fehler ab', async (reason, expected) => {
+] as const)('schließt den Lauf bei %s mit dem passenden Grund ab', async (reason, expected) => {
   const start = vi.fn<CliCalls['start']>(async () => ({ reason }))
   const { run, register } = setup(start)
   expect(await run()).toEqual({ ok: false, reason: expected })
@@ -166,35 +169,38 @@ it.each(['account-off', 'project-unknown', 'cancelled'] as const)(
   }
 )
 
-it('sperrt den Turn bei ausgeschaltetem Anbieter schon vor dem Lesen des Diffs', async () => {
-  const start = vi.fn<CliCalls['start']>()
-  const { register, allows, run } = setup(start)
-  allows.mockReturnValue(false)
-  expect(await run()).toEqual({ ok: false, reason: 'account-off' })
-  expect(allows).toHaveBeenCalledWith(U, { instanceId: account, kind: 'turn', autonomous: true }, undefined)
-  expect(start).not.toHaveBeenCalled()
-  expect(register.snapshot().records).toEqual([])
-  register.dispose()
-})
+it.each(['provider-off', 'git-unusable', 'not-permitted'] as const)(
+  'sperrt den Turn bei %s schon vor dem Lesen des Diffs',
+  async (reason) => {
+    const start = vi.fn<CliCalls['start']>()
+    const { register, turnStop, run } = setup(start)
+    turnStop.mockReturnValue(reason)
+    expect(await run()).toEqual({ ok: false, reason })
+    expect(turnStop).toHaveBeenCalledWith(U, account)
+    expect(start).not.toHaveBeenCalled()
+    expect(register.snapshot().records).toEqual([])
+    register.dispose()
+  }
+)
 
 it('beachtet nach dem Lesen auch die Regeln des Repositorys über dem geöffneten Ordner', async () => {
   const start = vi.fn<CliCalls['start']>()
   const folder = absolutePath('/u/sub')
-  const { register, allows, run } = setup(start, folder)
-  allows.mockImplementation((_root, _use, cwd) => cwd !== U)
-  expect(await run()).toEqual({ ok: false, reason: 'account-off' })
-  expect(allows).toHaveBeenLastCalledWith(folder, { instanceId: account, kind: 'turn', autonomous: true }, U)
+  const { register, turnStop, run } = setup(start, folder)
+  turnStop.mockImplementation((_root, _id, cwd) => (cwd === U ? 'not-permitted' : undefined))
+  expect(await run()).toEqual({ ok: false, reason: 'not-permitted' })
+  expect(turnStop).toHaveBeenLastCalledWith(folder, account, U)
   expect(start).not.toHaveBeenCalled()
   register.dispose()
 })
 
 it('prüft vor dem ersten Byte erneut, ob die lokalen Regeln Claude erlauben', async () => {
-  const { register, allows, run } = setup(async (_path, _request, options) => {
-    allows.mockReturnValue(false)
+  const { register, turnStop, run } = setup(async (_path, _request, options) => {
+    turnStop.mockReturnValue('not-permitted')
     expect(await options.beforeInput?.(1, Promise.resolve())).toBe(false)
     return { reason: 'canceled' }
   })
-  expect(await run()).toEqual({ ok: false, reason: 'account-off' })
+  expect(await run()).toEqual({ ok: false, reason: 'not-permitted' })
   expect(register.snapshot().records).toMatchObject([{ reason: 'failed' }])
   register.dispose()
 })
