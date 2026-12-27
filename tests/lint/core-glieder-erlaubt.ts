@@ -383,6 +383,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
         'Worauf Chats warten (remote-control/236): Nur dann fragt sie GitHub ohne offene Ansicht; Innenleben von Remote Control.'
     },
     {
+      member: 'opener',
+      reason:
+        'Welche Projekte offen sind, auch ohne Fenster (remote-control/145): Am Server gibt es keine Seite, an der man es sähe.'
+    },
+    {
       member: 'workflows',
       reason: 'Läufe des Workflows je Ordner (Port `WorkflowProfile`); Innenleben des Workflows.'
     },
