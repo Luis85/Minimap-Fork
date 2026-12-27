@@ -40,3 +40,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 ## Comments
 
 - 26.12.2026, Projektleitung: Aus dem Zielbild geschnitten, das der Nutzer am selben Tag angenommen hat (#386).
+- 27.12.2026, Projektleitung: Aus 219: Beim Antippen kommt unter dem leeren Feld die Zeile mit den Knöpfen dazu, das Feld macht dabei einen Satz von 48 px (`.rests:not(:focus-within)` in `PhoneComposer.vue`). Bitte hier mit lösen: Das Feld geht in einer einzigen Bewegung an seinen Platz. Stört es den Nutzer schon vorher, wird es vorgezogen.
