@@ -241,10 +241,10 @@ const ownerOf = (db: DatabaseSync, draftId: string) =>
 
 type Texts = Pick<WorkContextDraftState, 'title' | 'changes'>
 /** Steht in der Zeile genau dieser Text? */
-const isStored = (db: DatabaseSync, draftId: string, { title = null, changes }: Texts) =>
+const isStored = (db: DatabaseSync, draftId: string, { title, changes }: Texts) =>
   db
     .prepare('SELECT 1 FROM drafts WHERE draftId=? AND title IS ? AND changes=?')
-    .get(draftId, title, JSON.stringify(changes)) !== undefined
+    .get(draftId, title ?? null, JSON.stringify(changes)) !== undefined
 
 /**
  * Derselbe Text behält seinen Stand: Sonst gälte er einem anderen Fenster, das ihn zeigt, als neuere Fassung (118).
