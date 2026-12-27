@@ -67,9 +67,8 @@ describe('Umzug in den Schlüsselbund', () => {
       expect(profile.files()['settings.json']).toBe(old)
       expect(envIn(await settings.ollamaServers(other))).toBe(SECRETS[0])
       expect(settings.standing().secrets).toEqual({ reason })
-      // Die neue Ablage und jede Kopie, die dieser Umzug anlegt, bleiben frei von Klartext aus der neuen Form.
-      expect(plaintextIn()).not.toContain('setting-values.json')
-      expect(plaintextIn()).not.toContain('folder-settings.json')
+      // Neu entsteht kein Klartext, auch nicht in den Kopien, die der Umzug der übrigen Einstellungen anlegt.
+      expect(plaintextIn()).toEqual(['settings.json'])
       profile.secrets.break(undefined)
       const next = profile.start()
       await next.bringSecrets()

@@ -33,13 +33,14 @@ import { createSerially } from '../../shared/util/serially'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 import { maySetRights, type ServersRefusal, type SettingCaller, type SettingsSource } from '../ports/settings-store'
-import type { CoreSettingsLayer } from './moves'
+import { withoutSecrets, type CoreSettingsLayer } from './moves'
 import { ALL, FOLDERS, listAt, placeOf, plaintextsIn, withoutPlaintexts } from './plaintext-servers'
 import type { SecretBox } from './secret-move'
 
 type Content = Readonly<Record<string, unknown>>
 type Target = 'app' | 'folders'
 type Stored = readonly StoredMcpServer[]
+const TARGETS = ['app', 'folders'] as const
 
 /** Die Fassungen in der Folge der Schritte aus `MOVES`; ausgeliefert sind sie so fest wie jene. */
 const STEPS = { app: 4, folders: 5 } as const
@@ -56,7 +57,7 @@ export interface ServerLists {
 }
 
 /** Eine Änderung aus dem Formular: die ganze Liste eines Orts. */
-export interface ServerListChange {
+interface ServerListChange {
   readonly folder?: AbsolutePath | undefined
   readonly servers: readonly McpServerInput[]
 }
@@ -167,7 +168,7 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
     return content ? oldLists(content, target) : layerLists(target)
   }
 
-  const knownRefs = () => new Map((['app', 'folders'] as const).flatMap((one) => refsOf(listsOf(one))).map((ref) => [ref.secret, ref])) // prettier-ignore
+  const knownRefs = () => new Map(TARGETS.flatMap((one) => refsOf(listsOf(one))).map((ref) => [ref.secret, ref])) // prettier-ignore
 
   const tell = () => changes.emit()
 
@@ -184,7 +185,7 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
         ? { version, values: values(lists[0]?.[1]) }
         : { version, folders: new Map(lists.map(([folder, list]) => [folder as AbsolutePath, values(list)])) }
     // Die Kopie ohne jeden Klartext: Der alte Wert selbst ist die Sicherung, bis alles abgelegt ist.
-    const backUp = () => source.backUp(version, (all) => withoutPlaintexts(all, idOf, () => true) ?? all)
+    const backUp = () => source.backUp(version, withoutSecrets)
     return layer.move(step, backUp, { carry: false })
   }
 
@@ -226,23 +227,30 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
     return 'reason' in moved && layer.hasMoved(STEPS[target], target) ? { moved: true } : moved
   }
 
+  /** Die Werte aus dem Schlüsselbund, die gerade gelten, nach ihrem Ort. */
+  async function heldValues(): Promise<ReadonlyMap<string, string>> {
+    const variables = TARGETS.flatMap((target) =>
+      [...listsOf(target).lists].flatMap(([folder, list]) =>
+        list.flatMap((one) =>
+          Object.entries(envOf(one)).map(([name, ref]) => [at(folder, one.name, name), ref] as const)
+        )
+      )
+    )
+    const held = new Map<string, string>()
+    for (const [place, ref] of variables) {
+      const read = await secrets.open(ref)
+      if ('value' in read) held.set(place, read.value)
+    }
+    return held
+  }
+
   /** Welcher Klartext nach dem Umzug noch dasteht: Gleicher geht, abweichender bleibt. */
   async function clean(): Promise<SecretMoveResult> {
-    const isPending = (['app', 'folders'] as const).some((target) => pendingAt(target))
     const left = () => source.contents(COPIES).flatMap((content) => plaintextsIn(content, idOf))
-    if (isPending || left().length === 0) return { moved: true }
-    const held = new Map<string, string>()
-    for (const target of ['app', 'folders'] as const) {
-      for (const [folder, list] of listsOf(target).lists)
-        for (const one of list)
-          for (const [name, ref] of Object.entries(envOf(one))) {
-            const read = await secrets.open(ref)
-            if ('value' in read) held.set(at(folder, one.name, name), read.value)
-          }
-    }
-    const failed = source.rewrite(COPIES, (one) =>
-      withoutPlaintexts(one, idOf, (place, value) => held.get(place) === value)
-    )
+    if (TARGETS.some((target) => pendingAt(target)) || left().length === 0) return { moved: true }
+    const held = await heldValues()
+    const isHeld = (place: string, value: string) => held.get(place) === value
+    const failed = source.rewrite(COPIES, (one) => withoutPlaintexts(one, idOf, isHeld))
     return failed || left().length > 0 ? { reason: 'plaintext-left' } : { moved: true }
   }
 
@@ -253,7 +261,7 @@ export function createServerLists({ layer, source, secrets, log, paths }: Parts)
 
   /** Ohne Klartext gibt es nichts zu warten: Der Schritt läuft gleich beim Start. */
   function begin(): void {
-    for (const target of ['app', 'folders'] as const) {
+    for (const target of TARGETS) {
       if (layer.hasMoved(STEPS[target], target)) continue
       const stored = source.stored()
       const has = 'values' in stored && stored.values?.[target === 'app' ? ALL : FOLDERS] !== undefined

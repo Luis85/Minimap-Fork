@@ -30,7 +30,7 @@ const FORBIDDING: Readonly<Record<string, string>> = {
 }
 
 /** `own` mit allem, was `main` für `key` verbietet. */
-export function narrowedBy(key: string, own: unknown, main: unknown): unknown {
+function narrowedBy(key: string, own: unknown, main: unknown): unknown {
   const forbidding = FORBIDDING[key]
   if (forbidding === undefined) return own
   const forbidden = Object.entries(asObject(main)).filter(([, value]) => value === forbidding)

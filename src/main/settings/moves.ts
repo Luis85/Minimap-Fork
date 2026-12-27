@@ -24,6 +24,7 @@ import { readSettings, type SettingKey } from '../../shared/settings'
 import { isRecord } from '../../shared/util/as-object'
 import type { SettingsSource } from '../ports/settings-store'
 import type { createSettingsLayer } from './layer'
+import { withoutPlaintexts } from './plaintext-servers'
 
 export type CoreSettings = typeof coreSettings
 /** Die Schicht mit den Definitionen des Kerns, wie der Zusammenbau sie anlegt. */
@@ -208,9 +209,12 @@ export function moveSettings({
     }
     layer.withhold(brokenFolders(step, old.values))
     const isEmpty = 'folders' in next ? next.folders.size === 0 : Object.keys(next.values).length === 0
-    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version)))
+    layer.move(next, () => (isEmpty ? undefined : source.backUp(step.version, withoutSecrets)))
   }
 }
+
+/** Für eine Kopie: Klartext der MCP-Server bleibt nur in der alten Datei selbst, bis er im Schlüsselbund liegt (E134). */
+export const withoutSecrets = (stored: Old): Old => withoutPlaintexts(stored, String, () => true) ?? stored
 
 /** Werte je Ordner, die gar kein Objekt sind: Diesmal steht im Fenster, dass sie unlesbar waren. */
 const brokenFolders = (step: SettingsMove, stored: Old): DefinitionKey[] =>
