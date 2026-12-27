@@ -378,6 +378,8 @@ export function createNativeConversation(
   }
   return {
     entry,
+    writer: writer.holder,
+    permits: allowed,
     get snapshot() {
       return current()
     },

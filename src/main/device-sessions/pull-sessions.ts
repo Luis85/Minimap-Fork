@@ -26,7 +26,7 @@ interface PullSessionsParts {
   targetOf: ReturnType<typeof remotePulls>['targetOf']
   /** Fragt mit einer bekannten, noch offenen Arbeitskopie. */
   at: ReturnType<typeof remotePulls>['at']
-  /** Die Kennung, unter der das Handy eine Session kennt. */
+  /** Die Kennung für die Verknüpfung. Das Ziel einer bekannten Session bleibt unverändert. */
   idOf: (target: RemoteTarget) => string
   /** Die Kennung des Projekts für einen Start. */
   projectOf: (root: AbsolutePath) => string | undefined

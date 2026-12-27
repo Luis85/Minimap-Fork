@@ -27,7 +27,6 @@ async function identify({ devices }: Stock, token: string, rights?: Partial<Devi
 export async function directDevice(host: RemoteChat, stock: Stock) {
   const token = await pairOne(stock.devices)
   await identify(stock, token, { control: true, start: true })
-  if (!host.withToken) throw new Error('Der Testrechner braucht den Zugang für Geräte.')
   const chat = host.withToken(token)
   computers.set(chat, { host, stock })
   return chat
@@ -92,6 +91,7 @@ export async function pairedDevice(
     stock,
     devices,
     grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
+    send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>

@@ -161,7 +161,7 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
 
   const whole = {
     list: (root: AbsolutePath) => opened<PrSnapshot>(root, async (w) => ({ value: w.view })),
-    /** Auch vom Handy fragt der Mensch. */
+    /** Das Fenster liest mit Vorrang. Ein Gerät fragt über `of` mit eigener Sicht und ohne Vorrang. */
     inspect: (root: AbsolutePath, id: string, local: boolean, signal = new AbortController().signal) =>
       opened<PrInspection>(root, async (w) => {
         const hit = foundIn(w, id)

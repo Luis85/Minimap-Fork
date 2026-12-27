@@ -5,8 +5,12 @@
  */
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import type { AbsolutePath } from '../../shared/brands'
+import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
+
 /** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
 export interface DeviceTargets {
+  writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
+  starts?: DeviceStarts
   pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect'>
   sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
@@ -29,7 +33,11 @@ type DeviceStreamPart =
 
 /** Die Aufrufe eines Geräts am Tor. */
 export interface DeviceConnection {
-  call(operation: string, input: unknown): Promise<AgentApiAnswer>
+  call(
+    operation: string,
+    input: unknown,
+    options?: { deviceCurrent?: (() => boolean) | undefined }
+  ): Promise<AgentApiAnswer>
   subscribe(
     operation: string,
     input: unknown,

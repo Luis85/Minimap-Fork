@@ -14,6 +14,7 @@ export { resumeSession, resumeWithPrompt, type ResumeDependencies } from './resu
 export { historyInEnvironment } from './session-history'
 export { sessionHandover } from './session-handover'
 export { endNative } from './end-native'
+export { ownerOptions } from './native-store'
 export { startNative } from './start-native'
 export { provisionShown, type ChatWorktreeParts } from './chat-worktree'
 export { createSessions, type Sessions } from './sessions'
