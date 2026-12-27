@@ -13,6 +13,10 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type { Content } from '../frame/layout'
 import { contentsOf, type View } from '../frame/view-history'
+import { useShownSurfacesStore } from '../composables/use-shown-surface'
+import { useNoticesStore } from './notices'
+import { useDocumentFocusStore } from './document-focus'
+import { shownPopovers } from './shown-popovers'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useExplorerStore } from './explorer'
@@ -23,6 +27,7 @@ import { useViewTabsStore } from './view-tabs'
 import { useWorkflowStateStore } from './workflow-state'
 
 /** Seiten, die keine Dateien nennen, oder deren Dateien unten stehen. */
+const COUNTED_AREAS: readonly string[] = ['explorer', 'features']
 const COUNTED: readonly View['kind'][] = ['open', 'grid', 'starting', 'costs', 'board', 'features', 'review']
 /** So lange sammelt das Fenster höchstens weiter, wenn die zweite Frage ausbleibt. */
 const KEEP_MS = 30_000
@@ -51,15 +56,31 @@ function bounded(paths: readonly string[], other: boolean, roots: (string | unde
 }
 
 /** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor, einer aus einem Worktree auch den Ort dort. */
-function filesOf(content: Content): string[] {
-  if (content.kind === 'file' || content.kind === 'ticketCopy' || content.kind === 'worktreeFile') return [content.path]
-  if (content.kind === 'gitDiff') {
-    const { path, from } = content.target
-    return from ? [path, from] : [path]
+function filesOf(content: Content): string[] | undefined {
+  switch (content.kind) {
+    case 'file':
+    case 'ticketCopy':
+    case 'worktreeFile':
+      return [content.path]
+    case 'gitDiff': {
+      const { path, from } = content.target
+      return from ? [path, from] : [path]
+    }
+    case 'worktreeDiff': {
+      const { path, worktree } = content.target
+      return worktree ? [path, `${worktree}/${path}`] : [path]
+    }
+    // Freie Terminalausgabe ist kein Dateiverzeichnis. Dateiflächen am Chat melden sich separat.
+    case 'session':
+    case 'shell':
+      return []
+    case 'workflowRun':
+    case 'gitRemoteBranches':
+      return undefined
+    default:
+      content satisfies never
+      return undefined
   }
-  if (content.kind !== 'worktreeDiff') return []
-  const { path, worktree } = content.target
-  return worktree ? [path, `${worktree}/${path}`] : [path]
 }
 
 /** Bis das Fenster zeigt, was die Stores sagen: zwei Bilder, höchstens `PAINT_MS`. */
@@ -77,12 +98,18 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   const sidebar = useSidebarStore()
   const drawer = useDrawerStore()
   const overlays = useOverlaysStore()
+  const notices = useNoticesStore()
+  const focus = useDocumentFocusStore()
+  const popovers = shownPopovers()
+  const { surfaces } = useShownSurfacesStore()
   const board = useWorkflowStateStore()
 
   /** Der Bereich, den die Seitenleiste gerade zeigt. */
   const area = computed(() =>
-    (drawer.narrow ? drawer.visible : !sidebar.collapsed)
-      ? sidebar.areaOf(environment.environment?.path ?? '')
+    !focus.active && (drawer.narrow ? drawer.visible : !sidebar.collapsed)
+      ? view.page === 'settings'
+        ? 'settings'
+        : sidebar.areaOf(environment.environment?.path ?? '')
       : undefined
   )
   // Die Seitenleiste nennt Features und Tickets zur Prüfung auch neben einer anderen Seite.
@@ -103,16 +130,23 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   }
 
   const shown = computed<ShownFiles>(() => {
-    const tabs = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
+    const contents = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).map(filesOf))
+    const tabs = contents.flatMap((paths) => paths ?? [])
+    const extra = [...surfaces.values()].flatMap((surface) => surface.paths ?? [])
     const rows = area.value === 'explorer' ? explorer.rows.map(({ path }) => path) : []
     // Ein Feature hat einen Namen, auch wenn es kein Ticket hat.
     const backlog = boardShown.value ? [...board.features, ...board.tickets].map(({ path }) => path) : []
-    const covered = overlays.has('dialog', 'search', 'picker')
-    const git = drawer.rightContent === 'git' && drawer.rightExpanded
+    const covered = overlays.covered || notices.items.length > 0 || notices.stackShown || popovers.visible.value
+    const side = drawer.rightExpanded || (area.value !== undefined && !COUNTED_AREAS.includes(area.value))
     const panels = [...companions.values()]
     return bounded(
-      [...tabs, ...rows, ...backlog, ...panels.flatMap((panel) => panel.paths)],
-      covered || git || releases.value || !COUNTED.includes(view.view.kind),
+      [...tabs, ...extra, ...rows, ...backlog, ...panels.flatMap((panel) => panel.paths)],
+      covered ||
+        side ||
+        contents.includes(undefined) ||
+        surfaces.size > 0 ||
+        releases.value ||
+        !COUNTED.includes(view.view.kind),
       panels.map((panel) => panel.root)
     )
   })
@@ -142,6 +176,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   }
 
   const follow = followOnce(() => [
+    popovers.follow(),
     api.view.onAskShownFiles(({ requestId, ...question }) => {
       void answer(question).then((files) => api.view.shownFiles({ requestId, shown: files }))
     })
