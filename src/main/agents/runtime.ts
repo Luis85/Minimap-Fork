@@ -54,7 +54,7 @@ import { createRetry } from '../../shared/util/retry'
 import { createSerially } from '../../shared/util/serially'
 import type { AgentChats } from '../ports/agent-chats'
 import type { Disposable } from '../ports/disposable'
-import type { EnvironmentFiles } from '../ports/environment-files'
+import { revisionOf } from './activation'
 import type { MinimapAgents } from '../ports/minimap-agents'
 import { deliver } from './deliver'
 import { createBrain, type AgentBrain } from './brain'
@@ -67,10 +67,6 @@ import type { AgentRuntimeParts } from './runtime-parts'
 import { createWaiting, type Due } from './waiting'
 import { withProjectAgents } from './project-agents'
 import { createWindows, lockedOverview } from './windows'
-
-/** Woran eine Aktivierung hängt: Profil und Baum; ändert sich eines, ruht der Agent bis zur neuen. */
-export const revisionOf = (files: Pick<EnvironmentFiles, 'hash'>, { id, profile, tree }: AgentDefinition): string =>
-  files.hash.sha256OfText(JSON.stringify([id, profile ?? '', tree]))
 
 type Instance = ReturnType<typeof createInstance>
 

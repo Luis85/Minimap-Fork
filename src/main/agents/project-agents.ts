@@ -1,5 +1,6 @@
 /** Projektagenten (E48, E154). Nur lesen: Keine Aktivierung, kein Journal und kein Zugriff auf Werkzeugcode. */
 import * as v from 'valibot'
+import { profileAgentId } from '../../shared/agent-api/caller-tokens'
 import { agentProfileDir, agentProfileFile, profileMetadataDir } from '../../shared/agent-profiles/files'
 import { profileIdSchema } from '../../shared/agent-profiles/model'
 import { profileIdOf, readProfileFile } from '../../shared/agent-profiles/read'
@@ -10,6 +11,7 @@ import { MAX_AGENT_OVERVIEWS, type AgentOverview } from '../../shared/contract/m
 import { compareText } from '../../shared/util/compare'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
+import { revisionOf } from './activation'
 
 type Files = Pick<EnvironmentFiles, 'kind' | 'list' | 'readText' | 'dataFolder' | 'guarded'>
 const direct = { follow: false }
@@ -36,12 +38,13 @@ async function text(files: Files, root: AbsolutePath, entry: EntryPath) {
 }
 
 async function behavior(files: Files, root: AbsolutePath, folder: EntryPath | undefined) {
-  if (!folder) return readBehavior(shippedAgent.tree)
+  if (!folder) return { tree: readBehavior(shippedAgent.tree) }
   const entry = childEntry(folder, 'tree.json')
   const kind = await files.kind(root, entry, direct)
-  if (typeof kind !== 'string' && kind.reason === 'missing') return readBehavior(shippedAgent.tree)
-  const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), await text(files, root, entry))
-  return readBehavior(parsed.success ? parsed.output : undefined)
+  if (typeof kind !== 'string' && kind.reason === 'missing') return { tree: readBehavior(shippedAgent.tree) }
+  const treeSource = await text(files, root, entry)
+  const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), treeSource)
+  return { tree: readBehavior(parsed.success ? parsed.output : undefined), treeSource }
 }
 
 async function names(files: Files, root: AbsolutePath, folder: EntryPath, area: 'memory' | 'tools') {
@@ -84,7 +87,7 @@ async function definition(
   name: string,
   source: string
 ): Promise<ProjectAgent> {
-  const tree = await behavior(files, root, folder)
+  const { tree, treeSource } = await behavior(files, root, folder)
   if ('reason' in tree) return { id, name, project: 'folder', status: 'behavior-invalid' }
   const tools = folder ? await names(files, root, folder, 'tools') : []
   const memory = folder ? await names(files, root, folder, 'memory') : []
@@ -94,7 +97,7 @@ async function definition(
     name,
     project: folder ? 'folder' : 'file',
     status: 'inactive',
-    definition: { id, name, origin: 'project', tree, profile: source, tools, memory }
+    definition: { id, name, origin: 'project', tree, treeSource, profile: source, tools, memory }
   }
 }
 
@@ -108,10 +111,33 @@ function candidates(entries: FolderEntry[]) {
   return [...ids].sort(compareText)
 }
 
-export async function projectAgents(given: Files, root: AbsolutePath): Promise<ProjectAgent[]> {
+async function projectFiles(given: Files, root: AbsolutePath) {
   const files = agentView(given)
   for (const dir of [profileMetadataDir, agentProfileDir])
-    if ((await files.kind(root, dir, direct)) !== 'folder') return []
+    if ((await files.kind(root, dir, direct)) !== 'folder') return
+  return files
+}
+
+/** Vor Anzeige und Freigabe denselben Stand frisch lesen. Keine Ersetzung defekter Profile durch den mitgelieferten Agenten. */
+export async function readActivation(given: Files & Pick<EnvironmentFiles, 'hash'>, root: AbsolutePath, id: string) {
+  if (!v.is(profileAgentId, id)) return
+  const files = await projectFiles(given, root)
+  if (!files) return
+  const row = await readOne(files, root, id)
+  if (!row || !('definition' in row)) return
+  const { definition } = row
+  return {
+    definition,
+    revision: revisionOf(given, definition),
+    profile: definition.profile,
+    tree: definition.treeSource ?? JSON.stringify(definition.tree),
+    tools: definition.tools
+  }
+}
+
+export async function projectAgents(given: Files, root: AbsolutePath): Promise<ProjectAgent[]> {
+  const files = await projectFiles(given, root)
+  if (!files) return []
   const entries = await files.list(root, agentProfileDir)
   if (!Array.isArray(entries)) return []
   const result: ProjectAgent[] = []

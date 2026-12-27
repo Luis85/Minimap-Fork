@@ -147,6 +147,9 @@ export interface AgentDefinition {
   readonly origin: 'shipped' | 'project'
   /** Das Profil, wie die Aktivierung es deckt; beim mitgelieferten leer. */
   readonly profile?: string | undefined
+  /** Wortlaut der eigenen tree.json, wenn das Projekt einen Baum vorgibt. */
+  readonly treeSource?: string | undefined
+  readonly tools?: readonly string[] | undefined
   /** Der Baum, ungeprüft. */
   readonly tree: unknown
 }
