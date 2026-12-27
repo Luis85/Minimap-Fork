@@ -1,3 +1,4 @@
+import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@src/shared/session'
 import type { TreeNode, TreeRow } from '@src/renderer/src/sessions/session-tree'
@@ -23,6 +24,19 @@ const row = (node: TreeNode<Session>, extra: Partial<TreeRow<Session>> = {}): Tr
 })
 
 describe('SessionTreeRow', () => {
+  it.each([
+    ['de', 'Unklar'],
+    ['en', 'Unclear']
+  ] as const)('zeigt einen ungeklärten Prozess als einzelnes Wort (%s)', async (language, word) => {
+    setLanguage(language)
+    try {
+      const node = sessionNode({ unclear: true, status: undefined })
+      const html = squeeze(await renderHtml(SessionTreeRow, { row: row(node), active: false, current: false }))
+      expect(html).toContain(word)
+    } finally {
+      setLanguage('de')
+    }
+  })
   it('zeigt Anbieter und Zustand einer direkten CLI allein aus der Baumzeile', async () => {
     const node: TreeNode<Session> = {
       kind: 'shell',

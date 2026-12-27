@@ -4,7 +4,9 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type {
   MonitoredRun,
+  RunActivation,
   RunControl,
+  RunGrant,
   ServiceTest,
   RunReason,
   RunStart,
@@ -12,7 +14,8 @@ import type {
   CatchUp,
   CalledWorkflow
 } from '../../../shared/contract/workflow-runs'
-import { followValue } from '../../../shared/contract/follow-value'
+import type { workflowsWatchStack } from '../../../shared/agent-api/operations/read-the-workflow-runs'
+import { followStream } from '../app/follow-stream'
 import type { StackView } from '../../../shared/workflows/autopilots/stack-view'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { RepeatInput, BackgroundStatus } from '../../../shared/workflow/repeat-check'
@@ -37,9 +40,14 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       automation.value = undefined
     }
   }
-  async function configure(input: RunStart | CatchUp | { file: string }) {
+  /** Erteilt zuerst, was der Mensch wählte, und ruft dann (workflow-board/89); ohne Erteilung geschieht nichts weiter. */
+  async function granting<T>(grant: RunGrant | undefined, run: () => Promise<T>) {
+    const granted = grant && (await api.workflowRuns.grant(grant))
+    return granted && 'reason' in granted ? granted : run()
+  }
+  async function configure(input: RunActivation | CatchUp | { file: string }, grant?: RunGrant) {
     const response = await perform(() => {
-      if ('plan' in input) return api.workflowRuns.activate(input)
+      if ('plan' in input) return granting(grant, () => api.workflowRuns.activate(input))
       if ('decision' in input) return api.workflowRuns.catchUp(input)
       return api.workflowRuns.deactivate(input)
     })
@@ -79,7 +87,16 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
     void refresh()
     return [
       unsubscribe,
-      followValue(api.workflowRuns.onStackChanged, api.workflowRuns.stack, (view) => (stack.value = view))
+      followStream<typeof workflowsWatchStack>(
+        'workflows.watch-stack',
+        {},
+        {
+          snapshot: (view) => (stack.value = view),
+          change: (view) => (stack.value = view),
+          // Der letzte Stapel bleibt stehen, bis der Strom wieder da ist.
+          failed: () => undefined
+        }
+      )
     ]
   })
   async function perform<T extends object>(request: () => Promise<T>) {
@@ -109,9 +126,9 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       calls.value = response.calls ?? []
     }
   }
-  async function change(input: RunStart | RunControl) {
+  async function change(input: RunStart | RunControl, grant?: RunGrant) {
     const response = await perform(() =>
-      'plan' in input ? api.workflowRuns.start(input) : api.workflowRuns.control(input)
+      granting(grant, () => ('plan' in input ? api.workflowRuns.start(input) : api.workflowRuns.control(input)))
     )
     if (!response) return
     if ('reason' in response) {
@@ -127,8 +144,15 @@ export const useWorkflowRunsStore = defineStore('workflow-runs', () => {
       return false
     }
   }
-  async function testService(input: ServiceTest) {
-    const response = await perform(() => api.workflowRuns.testService(input))
+  /** Ein Probelauf: Die Erteilung nennt die Kennung, unter der er startet. */
+  async function testService(input: Omit<ServiceTest, 'runId'>, keys: string[]) {
+    const { id, version, file } = input.run.plan
+    const response = await perform(async () => {
+      const grant = { kind: 'service-test', id, version, file, nodeId: input.nodeId, keys } as const
+      const granted = await api.workflowRuns.grant(grant)
+      if ('reason' in granted) return granted
+      return api.workflowRuns.testService({ ...input, runId: granted.runId ?? '' })
+    })
     if (!response) return
     if ('reason' in response) {
       problem.value = response.reason

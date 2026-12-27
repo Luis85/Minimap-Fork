@@ -33,6 +33,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import { inboxViewRoutes } from './inbox-view'
 import { createReviewThreads } from '../../workflow'
 import { inboxReviewRoutes, inboxReviewThreads } from './inbox-review'
+import { reviewReader } from './review-reader'
 import type { AppRouter } from '../sender'
 
 export function routeInbox(
@@ -160,9 +161,11 @@ export function routeInbox(
   const views = inboxViewRoutes(rootOf, registry, inboxProfile)
   // Dieselbe Umsetzung, die die Inbox dem Workflow anbietet (erweiterungen/27).
   const threads = inboxReviewThreads({ coordinator, model, data: reviewProfile })
+  const conversations = createReviewThreads(reviewProfile, threads)
   return router.area(inbox, {
     ...views,
-    ...createReviewThreads(registry, reviewProfile, threads),
+    reviewThreads: (_input, sender) => conversations.reviewThreads(reviewReader(registry, sender)),
+    reviewThread: (query, sender) => conversations.reviewThread(query, reviewReader(registry, sender)),
     ...inboxReviewRoutes(registry, reviewProfile, threads, post),
     async reviewRoles({ decision }, sender) {
       const context = registry.environmentOf(sender)?.path

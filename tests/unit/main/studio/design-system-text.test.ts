@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readDesignText, renameDesignText } from '@src/main/studio/design-system-text'
+import { importDesignSystem } from '@src/main/studio/design-systems-create'
+import { absolutePath } from '@src/shared/brands'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { costlyValues, expectQuick } from '@tests/unit/shared/costly-yaml.testutil'
 
 const design = [
   '---',
@@ -72,6 +76,57 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     expect(results.at(-1)).toEqual({ reason: 'invalid-format' })
   }, 30_000)
 
+  // Das ganze Dokument neu zu schreiben wuchs quadratisch: aus 64.000 Zeichen wurden 76 Millionen, in 14 Sekunden.
+  it.each(costlyValues(120_000))(
+    'ergänzt den Namen neben Fremdem, ohne es neu zu schreiben (KIT-15): %s',
+    async (_, value) => {
+      const text = `---\nx: ${value}\n---\nText\n`
+      const wanted = `---\nx: ${value}\nname: Kopie\n---\nText\n`
+      // Nicht den ganzen Text vergleichen: Die Meldung wäre lang.
+      await expectQuick(
+        () => readDesignText(text),
+        () => {
+          const renamed = renameDesignText(text, 'Kopie')
+          expect('text' in renamed && renamed.text === wanted).toBe(true)
+        }
+      )
+    },
+    120_000
+  )
+
+  // Die Grenze des Lesens zählt die ganze Datei, nicht nur den Kopf.
+  it('schreibt einen Kopf an der Grenze des Lesens, aber keinen darüber (KIT-15)', () => {
+    const rest = (length: number): string => `x: ${'a'.repeat(length)}`
+    const full = 512_000 - '---\nx: \nname: Kopie\n---\n'.length
+    expect(renameDesignText(`---\n${rest(full)}\n---\n`, 'Kopie')).toHaveProperty('text')
+    expect(renameDesignText(`---\n${rest(full + 1)}\n---\n`, 'Kopie')).toEqual({ reason: 'too-large' })
+  })
+
+  // Gelesen werden höchstens 512.000 Bytes der ganzen Datei; eine längere gälte danach als zu groß (reliability/17).
+  it('schreibt keine Datei, die danach zu groß zum Lesen wäre', async () => {
+    const text = (length: number): string => `---\nname: A\n---\n${'ä'.repeat((length - 16) / 2)}`
+    const system = {
+      id: 'ds-01m9ka00000000000a',
+      record: 'pr-01m9ka00000000000a',
+      name: 'Kopie',
+      createdAt: '2026-12-25T09:00:00.000Z'
+    }
+    const env = absolutePath('/test')
+    for (const [length, saved] of [
+      [512_000 - 4, { ok: true }],
+      [512_000 - 2, { reason: 'too-large' }]
+    ] as const) {
+      const files = memoryFiles({})
+      expect(await importDesignSystem(files, env, system, text(length))).toEqual(saved)
+      const written = [...files.contents()].find(([path]) => path.endsWith('DESIGN.md'))?.[1]
+      expect(written?.length).toBe('ok' in saved ? 512_000 : undefined)
+    }
+  })
+
+  it('setzt einen leeren Namen mit Abstand', () => {
+    expect(renameDesignText('---\nname:\na: 1\n---\n', 'Kopie')).toEqual({ text: '---\nname: Kopie\na: 1\n---\n' })
+  })
+
   it('sucht doppelte Schlüssel nicht je Schlüssel in allen vorigen', () => {
     const keys = Array.from({ length: 30_000 }, (_, index) => `s${index}: 1`).join('\n')
     const start = performance.now()
@@ -90,6 +145,13 @@ describe('Name im Frontmatter umschreiben (design-systems/06, D8, D29)', () => {
     expect(renameDesignText('<<<<<<< HEAD\n---\nname: A\n---\n=======\n>>>>>>> b\n', 'X')).toEqual({
       reason: 'conflicted'
     })
+  })
+
+  it('ergänzt den Namen neben Schlüsseln, die als Daten anders heißen (M2-32)', () => {
+    for (const key of ['1.10', 'null', '007', 'True', '~', '0x1F'])
+      expect(renameDesignText(`---\n${key}: eigen\nn: 12345678901234567890\n---\n`, 'X')).toEqual({
+        text: `---\n${key}: eigen\nn: 12345678901234567890\nname: X\n---\n`
+      })
   })
 
   // `yaml` übergeht `- weg` hier ohne Fehler; aus dem Dokument neu geschrieben ginge es verloren (KIT-27).

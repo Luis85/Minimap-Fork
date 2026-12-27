@@ -163,6 +163,7 @@ export function computer(
       environmentOf: () => ({ path: root }),
       environmentPages: () => (world.gone ? [] : [{ page, environment: { path: root } }])
     },
+    opener: { openEnvironments: () => (world.gone ? [] : [root]) },
     policy: { allows: () => true },
     providers: {
       targets: () => [targets.background],

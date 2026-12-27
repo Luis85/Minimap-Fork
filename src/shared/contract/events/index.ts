@@ -20,6 +20,7 @@ import { extensionSwitchEvents } from './extension-switch'
 import { fileEvents } from './files'
 import { mcpEndpointEvents } from './mcp-endpoint'
 import { sessionEvents } from './session'
+import { settingEvents } from './setting'
 import { terminalEvents } from './terminal'
 import { ticketEvents } from './ticket'
 import { workflowEvents } from './workflow'
@@ -34,7 +35,8 @@ export const kernelEvents = [
   ...extensionSwitchEvents,
   ...workflowEvents,
   ...mcpEndpointEvents,
-  ...accessEvents
+  ...accessEvents,
+  ...settingEvents
 ] as const
 
 /** Ein Ereignis irgendeiner Kern-Erweiterung: die Vereinigung ihrer Listen (bei mehreren schließt `flatMap` sie nicht selbst). */

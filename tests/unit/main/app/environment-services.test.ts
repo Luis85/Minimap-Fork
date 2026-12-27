@@ -2,6 +2,7 @@
  * Die Dienste je Umgebung im ganzen Zusammenbau (agenten-zugriff/54), gefragt mit der CLI über die Tür: Sie entstehen ohne
  * Fenster und enden mit ihrer Umgebung. Gezählt wird, was der echte Auflöser anlegt und beendet.
  */
+import { platform } from '@src/main/adapters/platform'
 import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -58,7 +59,7 @@ async function started(kind: 'serve' | 'app') {
   const agentApiAccess = { [folder]: { [`client:${created.entry.clientId}`]: 'see' } }
   writeFileSync(join(run.folder, 'settings.json'), JSON.stringify({ agentApiAccess }))
   const door = memoryAgentDoor()
-  const base = parts()
+  const base = parts(platform.id)
   let shown: { page: ReturnType<typeof fakePage>; environment: { path: AbsolutePath; name: string } }[] = []
   const given = {
     ...base,

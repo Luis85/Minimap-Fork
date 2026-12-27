@@ -1,3 +1,8 @@
+import { followSessionList } from './session-list-stream'
+import { WindowPart } from '../../page/connection-scope'
+import { askGate, type AgentOperationParts } from './agent-operations'
+import { operationRequest } from '../../../shared/contract/operation-request'
+import { sessionsList, sessionsRead } from '../../../shared/agent-api/operations/read-sessions'
 /** Anfragen des Bereichs Sessions. */
 import { sessions } from '../../../shared/contract/sessions'
 import type { ResumeSessionResult } from '../../../shared/session'
@@ -31,6 +36,7 @@ import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
+  operations?: AgentOperationParts
   checkout?: ManualCheckout
   nativeSessions?: Pick<NativeSessions, 'find'> | undefined
   /** Die Prompttexte aus dem einen Dienst, für die erste Nachricht aus einer fremden Session. */
@@ -103,7 +109,27 @@ async function resumeFrom(
   return result
 }
 
+/** Die Liste des Fensters durch das Tor; scheitert sie, gilt sie als nicht erreichbar und steht im Protokoll. */
+async function gateList(operations: AgentOperationParts, sender: WindowConnection, log: SessionsDependencies['log']) {
+  const answer = await askGate(operations, operationRequest(sessionsList))({ details: true, limit: 1 }, sender)
+  if ('value' in answer && answer.value.list) return answer.value.list
+  log.error('sessions:list', new Error('reason' in answer ? answer.reason : 'unavailable'))
+  return { revision: 0, sessions: [], unavailable: true as const }
+}
+
+/** Der Verlauf durch das Tor: ohne Verlauf leer, sonst wirft es den Grund für das Fenster. */
+async function gateHistory(operations: AgentOperationParts, sender: WindowConnection, session: SessionId) {
+  const reply = await askGate(operations, operationRequest(sessionsRead))(
+    { session, details: true, limit: 1, length: 1 },
+    sender
+  )
+  if ('value' in reply) return reply.value.history ?? []
+  if (reply.reason === 'no-history') return []
+  throw new Failed('gone', messages().failures.resume.noHistory)
+}
+
 export function routeSessions(router: AppRouter, dependencies: SessionsDependencies): Disposable {
+  const streams = new WindowPart<Disposable>()
   const { list, registry, log } = dependencies
   const environmentPathOf = environmentPathIn(registry)
   const historyParts = () => ({
@@ -117,7 +143,12 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       // Ohne Umgebung leer; jeder echte Stand ist neuer.
       if (!environment) return { revision: 0, sessions: [] }
       try {
-        return await timeOperation('sessions:list', () => list.environmentList(environment.path))
+        const { operations } = dependencies
+        if (operations) streams.of(operations.scopeOf(sender), () => followSessionList(operations, sender, false))
+        // Beide Wege unter derselben Messung: Die Diagnoseaufzeichnung zeigt damit, wie lange das Fenster wartet.
+        return await timeOperation('sessions:list', () =>
+          operations ? gateList(operations, sender, log) : list.environmentList(environment.path)
+        )
       } catch (error) {
         log.error('sessions:list', error)
         throw error
@@ -126,6 +157,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
       timeOperation('sessions:history', async () => {
+        if (dependencies.operations) return gateHistory(dependencies.operations, sender, sessionId)
         const read = await historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
         if ('value' in read) return read.value
         if (read.reason === 'denied') throw new Failed('gone', messages().failures.resume.noHistory)
@@ -133,7 +165,17 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
       }),
     handover: (input, sender) =>
       sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
-    overviews: () => list.sessionOverviews(),
+    async overviews(_, sender) {
+      // Die Startseite hat keine Umgebung, aus der das Tor einen Aufrufer bilden könnte.
+      if (!dependencies.operations || !registry.environmentOf(sender)) return list.sessionOverviews()
+      const answer = await askGate(dependencies.operations, operationRequest(sessionsList))(
+        { overviews: true, limit: 1 },
+        sender
+      )
+      return 'value' in answer
+        ? Object.fromEntries((answer.value.overviews ?? []).map(({ folder, ...summary }) => [folder, summary]))
+        : {}
+    },
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
     answerStop: ({ requestId, confirmed }, sender) =>
       dependencies.quit.stopAnswerReceived(requestId, confirmed, sender),

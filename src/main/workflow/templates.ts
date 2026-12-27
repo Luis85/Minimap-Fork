@@ -293,13 +293,13 @@ export function watchTemplateFolder(
   const watching = watcher.watch(folder, { depth: 0 }, (event) => {
     if (closed) return
     switch (event.kind) {
-      case 'ready':
-        break
       case 'error':
         log.error(`Beobachten von ${folder}`, event.message)
         changes.touch()
         break
-      // Neu, geändert, gelöscht; oder der Ordner selbst entstand, verschwand oder ist ein anderer.
+      // Neu, geändert, gelöscht; oder der Ordner selbst entstand, verschwand oder ist ein anderer. `ready`: Was zwischen
+      // Lesen und Anschluss geschah, meldet der Wächter nicht einzeln.
+      case 'ready':
       case 'touched':
       case 'rescan':
         changes.touch()

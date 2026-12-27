@@ -5,7 +5,7 @@
  * Fenster weiß dieses Modul nichts: Es gibt Elemente heraus, eines je Abruf.
  *
  * - **Folge:** Erst anmelden, dann die Momentaufnahme lesen. Änderungen, die sie schon enthält (`seq` nicht größer),
- *   fallen weg. Die Folgenummern vergibt die Quelle; sie steigen, müssen aber nicht lückenlos sein.
+ *   fallen weg. Kennt die Quelle den Punkt nicht mehr, ab dem der Aufrufer lesen wollte, sagt sie `missed`. Die Folgenummern vergibt die Quelle; sie steigen, müssen aber nicht lückenlos sein.
  * - **Rückstand:** Ungelesene Änderungen warten bis `bufferBytes`. Darüber fallen alle weg, und das nächste Element ist
  *   eine neue Momentaufnahme mit `missed`, gelesen erst beim Abruf, damit sie nicht im Puffer veraltet.
  * - **Ende:** Ab dem Moment, in dem Token, Erteilung, Erweiterung oder der Zuhörer enden, ist die Quelle abgemeldet und
@@ -17,7 +17,6 @@
 import * as v from 'valibot'
 import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
-import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { HeldLines } from '../../shared/util/async-iterable'
 import { untilAborted } from '../../shared/util/until-aborted'
 import type { Disposable } from '../ports/disposable'
@@ -31,12 +30,25 @@ interface Numbered<T> {
   readonly value: T
 }
 
+/** Die Momentaufnahme; `missed`: Davor fehlt etwas, das die Quelle nicht mehr nachreichen kann (agenten-zugriff/42). */
+interface Snapshot<T> extends Numbered<T> {
+  readonly missed?: true
+}
+
 /** Woraus ein Strom liest; ein Handler gibt je Abonnement eine. */
-export interface StreamSource<Snapshot = unknown, Change = unknown> {
+export interface StreamSource<State = unknown, Change = unknown> {
   /** Der Stand jetzt. Er enthält jede Änderung, die vor diesem Aufruf gemeldet wurde. */
-  snapshot(): Numbered<Snapshot> | Promise<Numbered<Snapshot>>
+  snapshot(): Snapshot<State> | Promise<Snapshot<State>>
   /** Meldet jede Änderung mit steigender Folgenummer, bis zum Abmelden. */
-  subscribe(listener: (change: Numbered<Change>) => void): Disposable
+  subscribe(
+    listener: (change: Numbered<Change> & { prepare?: () => Promise<Change> }) => void,
+    fail?: () => void
+  ): Disposable
+  /**
+   * Meldet, dass hinter der Quelle nichts mehr kommt, weil die Umgebung schloss; der Strom endet dann mit
+   * `environment-not-open` statt still offen zu bleiben (workflow-board/71). Ohne sie endet die Quelle nie von selbst.
+   */
+  onEnd?(listener: () => void): Disposable
 }
 
 /** Ein Element des Stroms; `ended` und `reason` sind immer das letzte. */
@@ -57,10 +69,13 @@ interface StreamParts<Refused> {
   /** Bricht ab, wenn niemand mehr zuhört. */
   signal: AbortSignal
   bufferBytes: number
+  /** So groß darf eine Momentaufnahme sein, sonst `reply-too-large`; ohne Angabe jede (das Fenster, workflow-board/71). */
+  snapshotBytes?: number | undefined
 }
 
 const cancelled = { ended: true } as const
 const failed = { reason: 'operation-failed' } as const
+const environmentClosed = { reason: 'environment-not-open' } as const
 
 /** Ein Strom, den der Aufrufer abbestellte, bevor er begann. */
 export async function* endedStream(): AsyncGenerator<StreamElement> {
@@ -83,10 +98,14 @@ function bytesOf(element: StreamElement): number | undefined {
 export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
   parts: StreamParts<Refused>
 ): Promise<HeldLines<StreamElement> | AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
-  const { operation, signal, bufferBytes } = parts
+  const { operation, signal, bufferBytes, snapshotBytes } = parts
   const life = new AbortController()
   const watched: Disposable[] = []
-  const queue: { element: { seq: number; change: unknown }; bytes: number }[] = []
+  const queue: {
+    element: { seq: number; change: unknown }
+    bytes: number
+    prepare?: (() => Promise<unknown>) | undefined
+  }[] = []
   let queued = 0
   let seen = Number.NEGATIVE_INFINITY
   /** Vor dem nächsten Element fehlt eine Momentaufnahme: am Anfang, oder weil Änderungen wegfielen. */
@@ -124,7 +143,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   }
 
   /** Nimmt eine Änderung der Quelle an. Fehlt noch eine Momentaufnahme, enthält diese sie schon. */
-  function report({ seq, value }: Numbered<unknown>): void {
+  function report({ seq, value, prepare }: Numbered<unknown> & { prepare?: () => Promise<unknown> }): void {
     if (state.end || behind || seq <= seen) return
     seen = seq
     const change = v.safeParse(operation.change, value)
@@ -135,20 +154,33 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       discard()
       behind = 'missed'
     } else {
-      queue.push({ element, bytes })
+      queue.push({ element, bytes, prepare })
       queued += bytes
     }
     wake()
   }
 
-  function nextChange(): StreamElement | undefined {
+  function take() {
     const first = queue.shift()
     queued -= first?.bytes ?? 0
-    return first?.element
+    return first
+  }
+
+  /** Erst beim Abruf sensible Felder nach aktueller Berechtigung ergänzen. Der Puffer
+   * enthält nur die öffentliche Änderung und bleibt auch bei langsamer Pfadprüfung begrenzt. */
+  async function nextChange(): Promise<StreamElement | undefined> {
+    const first = take()
+    if (!first?.prepare) return first?.element
+    const raw = await untilAborted(first.prepare(), life.signal, undefined)
+    const value = v.safeParse(operation.change, raw)
+    if (!value.success) return void end(failed)
+    const element = { seq: first.element.seq, change: value.output }
+    if ((bytesOf(element) ?? Infinity) > bufferBytes) return void end({ reason: 'reply-too-large' })
+    return element
   }
 
   async function nextSnapshot(source: StreamSource): Promise<StreamElement | undefined> {
-    const missed = behind === 'missed'
+    const fellBehind = behind === 'missed'
     // Ab hier zählt wieder jede Änderung: Läuft der Puffer beim Lesen über, folgt gleich noch eine Momentaufnahme.
     behind = undefined
     const read = await untilAborted((async () => source.snapshot())(), life.signal, undefined)
@@ -156,18 +188,21 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     if (!read) return void end(failed)
     const value = v.safeParse(operation.snapshot, read.value)
     if (!value.success) return void end(failed)
+    const missed = fellBehind || read.missed === true
     const element = { seq: read.seq, ...(missed && { missed }), snapshot: value.output }
-    const bytes = bytesOf(element)
-    if (bytes === undefined) return void end(failed)
-    if (bytes > MCP_REPLY_MAX_BYTES) return void end({ reason: 'reply-too-large' })
+    if (snapshotBytes !== undefined) {
+      const bytes = bytesOf(element)
+      if (bytes === undefined) return void end(failed)
+      if (bytes > snapshotBytes) return void end({ reason: 'reply-too-large' })
+    }
     seen = Math.max(seen, read.seq)
-    while (queue[0] && queue[0].element.seq <= read.seq) nextChange()
+    while (queue[0] && queue[0].element.seq <= read.seq) take()
     return element
   }
 
   async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
     for (;;) {
-      const element = behind ? await nextSnapshot(source) : nextChange()
+      const element = behind ? await nextSnapshot(source) : queue.length ? await nextChange() : undefined
       if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
       check()
       if (state.end) {
@@ -195,7 +230,8 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     return source
   }
   try {
-    watched.push(source.subscribe(report))
+    if (source.onEnd) watched.push(source.onEnd(() => end(environmentClosed)))
+    watched.push(source.subscribe(report, () => end(failed)))
   } catch {
     end(failed)
     return failed

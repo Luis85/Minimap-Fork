@@ -1,5 +1,5 @@
 /**
- * Die zuletzt gemeldeten Worktrees je Beobachter (ein Fenster), mit den Pfaden
+ * Die zuletzt gemeldeten Worktrees je Beobachter (einer je Umgebung), mit den Pfaden
  * aus `git status`: für das Board (worktree-management/12) und den Wächter des
  * Autopilots (always-on-agents/04). `createWorktrees` in `worktree-watch.ts`
  * meldet hier, was die Beobachter sehen.
@@ -15,8 +15,8 @@ export function createWorktreeViews<Owner>() {
 
   return {
     /**
-     * Die zuletzt gemeldeten Worktrees der Umgebung, aus allen ihren Fenstern, mit
-     * den Pfaden, die `git status` darin nennt; leer ohne Fenster.
+     * Die zuletzt gemeldeten Worktrees der Umgebung, mit den Pfaden, die
+     * `git status` darin nennt; leer, solange ihr niemand folgt.
      */
     viewsOf(environmentPath: string): readonly ViewWithChanges[] {
       const seen = new Map<string, ViewWithChanges>()
@@ -27,7 +27,7 @@ export function createWorktreeViews<Owner>() {
       return [...seen.values()]
     },
 
-    /** Hat ein Fenster die Worktrees der Umgebung schon gemeldet, auch eine leere Liste? Vorher sagt `viewsOf` nichts. */
+    /** Sind die Worktrees der Umgebung schon gelesen, auch eine leere Liste? Vorher sagt `viewsOf` nichts. */
     hasViews(environmentPath: string): boolean {
       return [...shown.values()].some((entry) => entry.environmentPath === environmentPath)
     },
@@ -39,7 +39,7 @@ export function createWorktreeViews<Owner>() {
       listeners.emit(environmentPath)
     },
 
-    /** Meldet jede Änderung der Worktrees einer Umgebung, auch wenn ihr letztes Fenster sie nicht mehr beobachtet. */
+    /** Meldet jede Änderung der Worktrees einer Umgebung, auch wenn ihr niemand mehr folgt. */
     onViewsChanged(listener: (environmentPath: string) => void): Disposable {
       return listeners.on(listener)
     }

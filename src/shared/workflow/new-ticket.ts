@@ -6,9 +6,13 @@
 import * as v from 'valibot'
 import { singleLine } from '../text-shape'
 
+/** Die Angaben eines Bugs: je ein Abschnitt im Ticket, dazu Kriterien für die Behebung. */
+const bugText = v.pipe(v.string(), v.maxLength(5_000))
+export const newTicketBug = { actual: bugText, expected: bugText, steps: bugText }
+
 /** Die Felder, die jedes neue Ticket trägt. Als Felder, nicht als Objekt: Wer sie nutzt, wählt `object` oder `strictObject`. */
 export const newTicketFields = {
-  /** Der Ordnername des Features. „Ohne Feature“ kennt bisher nur der Vertrag des Fensters. */
+  /** Der Ordnername des Features; wer anlegt, nimmt dazu `null` für „Ohne Feature“ (releases/09, workflow-board/72). */
   feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
   title: v.pipe(
     v.string(),

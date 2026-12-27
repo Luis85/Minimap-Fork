@@ -22,7 +22,9 @@ const NOT_GRANTED = ['not-recorded', 'access-higher', 'access-off'] as const
 
 const coreEventSchema = v.variant('event', [
   /** Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`. */
-  v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']) }),
+  v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']), waiting: v.optional(v.boolean()) }),
+  /** Die Unit wird angehalten. Die CLI nennt einmal die betroffene Arbeit. */
+  v.object({ event: v.literal('service-ending'), reason: v.optional(v.picklist(CORE_HELD_REASONS)) }),
   /** Die Tür ging nicht auf; der Kern endet. */
   v.object({ event: v.literal('closed'), reason: v.picklist(AGENT_DOOR_CLOSED_REASONS) }),
   /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. `cause`: woran es bei `not-checked` liegt, wenn das feststeht. */
@@ -68,6 +70,9 @@ export const stillOpen = (outcome: AccessOutcome): boolean =>
 
 /** Die Bitte der CLI an den Kern, sich zu beenden, je Strg+C eine; die zweite kurz darauf setzt es durch. */
 export const CORE_STOP_LINE = 'stop'
+/** Nur für das Anhalten eines direkt von systemd gestarteten Dienstes (E308). */
+export const SERVICE_STOP_LINE = 'service-stop'
+export const SERVICE_ARGUMENT = '--systemd-service'
 
 export const coreEventLine = (event: CoreEvent): string => JSON.stringify(event)
 

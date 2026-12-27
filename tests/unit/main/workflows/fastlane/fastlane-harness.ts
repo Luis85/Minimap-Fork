@@ -10,7 +10,6 @@ import type { FactsReading } from '@src/main/ports/pull-request-facts'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
-import { fakePage } from '@tests/fakes/connection'
 
 export const MINUTE = 60_000
 type Seat = ReturnType<ReturnType<typeof createFastlane>['seat']>
@@ -84,7 +83,6 @@ export function rechner() {
         resting: async (runId: string) => state.resting.has(runId)
       }
     }
-    const page = fakePage(1)
     const touch = vi.fn()
     let asked: LaneForTickets | undefined
     const reading = (): FactsReading =>
@@ -94,7 +92,7 @@ export function rechner() {
     const sit = () => {
       const seat = fastlane.seat({
         environment,
-        page: () => (state.open ? page : undefined),
+        open: () => state.open,
         facts: () => ({
           latest: reading,
           read: async () => true,

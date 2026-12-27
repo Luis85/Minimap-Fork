@@ -44,14 +44,14 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     expect(button.attributes('aria-haspopup')).toBe('menu')
     expect(button.attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('.branch').exists()).toBe(false)
-    api.emit('git.branch', 'feature/umschalter')
+    api.streams.change('git.watch-branch', { branch: 'feature/umschalter' })
     await flushPromises()
     expect(wrapper.get('.branch').text()).toBe('feature/umschalter')
   })
 
   it('meldet sich einmal für den Branch an', () => {
     const { api } = mountSwitcher()
-    expect(api.git.watchBranch).toHaveBeenCalledOnce()
+    expect(api.streams.open('git.watch-branch')).toHaveLength(1)
   })
 
   it('Klick öffnet das Menü: Überschrift, Einträge mit Name und Pfad, Häkchen am aktuellen, Ordner öffnen, Startseite', async () => {

@@ -1,14 +1,14 @@
 /**
  * Der Auflöser zu den Diensten einer Umgebung (Port `ports/environment-services.ts`, agenten-zugriff/54). Ein Dienst
- * entsteht beim ersten Aufruf, gleich ob ein Fenster offen ist, und endet mit seiner Umgebung. Was offen ist, sagt allein
- * `EnvironmentOpener.openEnvironments`; der Zusammenbau ruft `environmentClosed`, sobald etwas davon wegfällt.
+ * entsteht beim ersten Aufruf, gleich ob ein Fenster offen ist, einer mit `fromOpening` schon mit dem Öffnen, und endet
+ * mit seiner Umgebung. Was offen ist, sagt allein `EnvironmentOpener.openEnvironments`; der Zusammenbau ruft
+ * `environmentOpened`, sobald etwas dazukommt, und `environmentClosed`, sobald etwas davon wegfällt.
  *
  * Schließt eine Umgebung, während ein Aufruf läuft, endet der Dienst sofort, und der Aufruf arbeitet mit dem, den er hat,
  * zu Ende. Öffnet sie gleich wieder, entsteht für den nächsten Aufruf ein neuer.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { samePath, type PathPlatform } from '../../shared/path-containment'
-import { MAIN_PART } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type {
   EnvironmentServices,
@@ -16,6 +16,7 @@ import type {
   ServiceCaller,
   ServiceDefinitions,
   ServiceTarget,
+  ServiceViewer,
   SharedService
 } from '../ports/environment-services'
 import type { Logger } from '../ports/logger'
@@ -24,6 +25,8 @@ interface EnvironmentServicesParts<Services> {
   services: ServiceDefinitions<Services>
   /** Die offenen Umgebungen, mit Fenster oder ohne. */
   openEnvironments(): readonly AbsolutePath[]
+  /** Was an der offenen Umgebung hängt, ohne ein Dienst zu sein (Quellen der Ereignisse): einmal je Umgebung, bis sie schließt. */
+  whileOpen?(environment: AbsolutePath): Disposable
   /** Läuft die Erweiterung und ist sie für diese Umgebung an? Ohne Umgebung zählt nur, ob sie läuft. */
   extensionOn(id: string, environment: AbsolutePath | undefined): boolean
   /** Verglichen wird so streng wie im Datei-Port, wie beim Board (`createBoardTickets`). */
@@ -37,10 +40,14 @@ interface Held<Services> {
   /** War sie offen, als jemand nachsah? Dann endet alles, sobald sie es nicht mehr ist. */
   open: boolean
   calls: number
+  /** Was `whileOpen` für sie hält. */
+  attached?: Disposable | undefined
 }
 
 /** Der Auflöser, wie ihn der Zusammenbau hält; `dispose` beendet jeden Dienst. */
 interface OwnedEnvironmentServices<Services> extends EnvironmentServices<Services>, Disposable {
+  /** Eine Umgebung ist offen: Was mit dem Öffnen entsteht (`fromOpening`), entsteht jetzt. */
+  environmentOpened(): void
   /** Eine Umgebung ist nicht mehr offen: Ihre Dienste enden. */
   environmentClosed(): void
 }
@@ -61,9 +68,12 @@ export function createEnvironmentServices<Services>(
   const openAs = (environment: AbsolutePath): AbsolutePath | undefined =>
     parts.openEnvironments().find((open) => samePath(open, environment, pathPlatform))
 
-  function end({ services: held }: Entry): void {
-    const all = [...held.values()]
+  function end(entry: Entry): void {
+    const { services: held, attached } = entry
+    // Das Jüngste zuerst: Dienste hören noch, was die Quellen melden.
+    const all: Partial<Disposable>[] = [...held.values(), ...(attached ? [attached] : [])]
     held.clear()
+    entry.attached = undefined
     for (const service of all) {
       try {
         service.dispose?.()
@@ -125,13 +135,43 @@ export function createEnvironmentServices<Services>(
     return made
   }
 
+  function environmentOpened(): void {
+    if (ended) return
+    for (const environment of new Set(parts.openEnvironments().map((open) => openAs(open) ?? open))) {
+      const entry = environments.get(environment) ?? newEntry(true)
+      environments.set(environment, entry)
+      entry.open = true
+      attach(entry, environment)
+      for (const name of Object.keys(services) as (keyof Services)[]) begin(entry, environment, name)
+    }
+  }
+  /** Scheitert es, öffnet die Umgebung trotzdem, und das nächste Öffnen versucht es noch einmal. */
+  function attach(entry: Entry, environment: AbsolutePath): void {
+    if (entry.attached) return
+    try {
+      entry.attached = parts.whileOpen?.(environment)
+    } catch (error) {
+      log.error('Eine offene Umgebung verfolgen', error)
+    }
+  }
+  /** Scheitert einer, öffnet die Umgebung trotzdem; der erste Aufruf versucht es noch einmal. */
+  function begin(entry: Entry, environment: AbsolutePath, name: keyof Services): void {
+    const definition = services[name]
+    if (definition.wholeProfile || !definition.fromOpening) return
+    try {
+      sharedIn(entry, name, () => definition.create(environment))
+    } catch (error) {
+      log.error('Dienst einer Umgebung mit dem Öffnen anlegen', error)
+    }
+  }
+
   function take<Name extends keyof Services>(
     name: Name,
     { caller, environment: named }: ServiceTarget
   ): { service: Services[Name]; release(): void } | NoService {
     const refused = refusal(caller, named)
     if (refused) return refused
-    const viewer = caller.kind === 'plugin' ? MAIN_PART : caller
+    const viewer: ServiceViewer = caller.kind === 'plugin' ? { kind: 'extension', id: caller.id } : caller
     const definition = services[name]
     if (definition.wholeProfile) {
       return { service: sharedIn(profile, name, () => definition.create()).for(viewer), release: () => undefined }
@@ -163,6 +203,7 @@ export function createEnvironmentServices<Services>(
       else signal.addEventListener('abort', () => taken.release(), { once: true })
       return taken.service
     },
+    environmentOpened,
     environmentClosed,
     dispose() {
       ended = true

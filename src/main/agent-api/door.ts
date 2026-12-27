@@ -51,6 +51,8 @@ interface DoorParts {
     | undefined
   /** Verwaltet die Client-Tokens für `minimap token` (ADR 0059); ohne antwortet die Tür `not-loaded`. */
   tokens?: TokenDesk | undefined
+  /** Die offenen unter diesen Ordnern, für ein zweites `minimap serve --folder`; ohne nennt die Tür keine. */
+  openAmong?: ((folders: readonly string[]) => readonly string[]) | undefined
 }
 
 async function* streamReplies(elements: AsyncIterable<StreamElement>): AsyncGenerator<DoorReply> {
@@ -74,7 +76,11 @@ type DoorAnswer = (frame: unknown, signal?: AbortSignal) => Promise<DoorReply | 
 export function createAgentDoor(parts: DoorParts): DoorAnswer {
   const { gate } = parts
   /** Die Operationen des Aufrufers; mit `known` erst, wenn sie davon abweichen, spätestens nach `LIST_WAIT_MS`. */
-  async function offered(caller: RecognizedCaller | NoCaller, known?: readonly string[], signal?: AbortSignal) {
+  async function offered(
+    caller: RecognizedCaller | NoCaller,
+    { known, folders }: { known?: readonly string[] | undefined; folders?: readonly string[] | undefined },
+    signal?: AbortSignal
+  ) {
     const now = () => idsOf(gate.available(caller))
     if (known && sameList(now(), known) && !signal?.aborted) {
       await new Promise<void>((resolve) => {
@@ -92,7 +98,9 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
       })
     }
     const instructions = gate.instructions(caller)
-    return doorReplyOf({ ok: true, value: { operations: now(), ...(instructions && { instructions }) } })
+    const open = folders && parts.openAmong?.(folders)
+    const value = { operations: now(), ...(instructions && { instructions }), ...(open && { open }) }
+    return doorReplyOf({ ok: true, value })
   }
   return async (frame, signal) => {
     const request = readDoorRequest(frame)
@@ -102,7 +110,7 @@ export function createAgentDoor(parts: DoorParts): DoorAnswer {
       if ('stop' in request) return await stopReply(parts, signal)
       if ('token' in request) return await tokenReply(parts, request.token, signal)
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
-      if ('list' in request) return await offered(caller, request.list.known, signal)
+      if ('list' in request) return await offered(caller, request.list, signal)
       const { operation, input, folder } = request
       const call = { operation, caller, input, folder, signal }
       const named = findOperation(gate.operations ?? [], operation)
