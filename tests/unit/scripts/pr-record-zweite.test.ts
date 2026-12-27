@@ -367,3 +367,43 @@ it.each([
   expect.soft(result.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
   expect(contents(folder)).toEqual({ 'pr-alt.md': text })
 })
+
+it.each([
+  ['--new', 'einfacher Titel'],
+  ['--new', 'doppelter Titel'],
+  ['--sync', 'einfacher Titel'],
+  ['--sync', 'doppelter Titel']
+])('verhindert mit %s eine zweite Akte vor dem Folgedokument (%s)', (action, title) => {
+  const branch = 'feature/csv'
+  const extra = title === 'doppelter Titel' ? ', title: Neu' : ''
+  const first = `{schema_version: 3, id: pr-alt, title: Alt, stage: design, base: main, branch: ${branch}, local_merged_at: 1234e5${extra}}`
+  const text = yamlRecord(`${first}\n...\n--- # second\nid: foreign\nbranch: other\ngithub:\n  number: 87`)
+  put('pr-alt.md', text)
+  const result = action === '--new' ? fresh(branch) : run(['--sync'], [pull(7, branch)])
+  expect.soft(result).toMatchObject({ status: 1, stdout: '' })
+  expect.soft(result.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+  expect.soft(contents(folder)).toEqual({ 'pr-alt.md': text })
+  // Die Suche im gesamten Text bei --new macht aus einem fremden Namen noch keine sichere Zuordnung.
+  const identity = identityIn(text)
+  expect.soft(identity.branch).not.toBe('other')
+  expect.soft(identity.ids).not.toContain('foreign')
+  expect(identity.numbers).not.toContain(87)
+})
+
+it.each([
+  ['zwei Apostrophe', "a\\U00000062''c", "ab''c"],
+  ['geschütztes Leerzeichen', 'a\\_b', 'a\u00a0b'],
+  ['nächste Zeile', 'a\\Nb', 'a\u0085b'],
+  ['Zeilentrenner', 'a\\Lb', 'a\u2028b'],
+  ['Absatztrenner', 'a\\Pb', 'a\u2029b']
+])('erkennt bei --new den maskierten Branch vor dem Syntaxfehler (%s)', (_, source, branch) => {
+  const text = yamlRecord(
+    `{schema_version: 3, id: pr-alt, title: Alt, branch: "${source}", base: main, title: Neu, rest: [}`
+  )
+  put('pr-alt.md', text)
+  const result = fresh(branch)
+  expect.soft(result).toMatchObject({ status: 1, stdout: '' })
+  expect.soft(result.stderr).toContain('pr-alt.md:')
+  expect.soft(result.stderr).toContain('erst reparieren')
+  expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+})

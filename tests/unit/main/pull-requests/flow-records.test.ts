@@ -3,7 +3,7 @@
  * Branches bleiben gesperrt, auch wenn ein Name im Quelltext nur als Escape vorkommt.
  */
 import { expect, it } from 'vitest'
-import { file, project, root } from './second-record-project.testutil'
+import { file, project, root, second } from './second-record-project.testutil'
 
 const flow = (fields: string) =>
   `---\n{schema_version: 3, id: pr-alt, title: Alt, title: Neu, ${fields}, base: main, extra: {branch: fremd}} # branch: fremd\n---\n\n# Alt\n`
@@ -60,6 +60,31 @@ it.each([
   expect.soft(await service.permits(root, 'fremd')).toHaveProperty('value')
   expect.soft(await service.permits(root, branch)).toMatchObject(refusal)
   expect.soft(await create(branch)).toMatchObject(refusal)
+  expect.soft(stored()).toBe(before)
+  expect.soft(assign).not.toHaveBeenCalled()
+  expect(createWorktree).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['second-document', false],
+  ['second-document', true],
+  ['duplicate-key', false],
+  ['duplicate-key', true]
+] as const)('sperrt den Branch vor dem Folgedokument bei %s (Wiederverwendung %s)', async (kind, reuse) => {
+  const extra = kind === 'duplicate-key' ? ', title: Neu' : ''
+  const branch = 'feature/csv'
+  const first = `{schema_version: 3, id: pr-alt, title: Alt, stage: design, base: main, branch: ${branch}, local_merged_at: 1234e5${extra}}`
+  const text = appHead(`${first}\n...\n--- # second\nid: foreign\nbranch: other\ngithub:\n  number: 87`)
+  const { service, create, stored, assign, createWorktree } = project(
+    { [file]: text },
+    reuse ? [[second, {}, branch]] : []
+  )
+  const before = stored()
+  const refusal = { reason: 'damaged', damage: { file, kind } }
+  expect.soft(await service.list(root)).toMatchObject({ value: { lockedBranches: [branch] } })
+  expect.soft(await service.permits(root, 'other')).toHaveProperty('value')
+  expect.soft(await service.permits(root, branch)).toMatchObject(refusal)
+  expect.soft(await create(branch, { reuse })).toMatchObject(refusal)
   expect.soft(stored()).toBe(before)
   expect.soft(assign).not.toHaveBeenCalled()
   expect(createWorktree).not.toHaveBeenCalled()
