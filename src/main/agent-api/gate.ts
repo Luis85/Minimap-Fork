@@ -186,6 +186,15 @@ function explained(operation: AgentOperation, input: unknown, refused: Refused) 
   return docs === undefined ? detail : { ...detail, docs }
 }
 
+/** Nur Gründe des Vertrags erreichen den Aufrufer, keine fremden Einzelheiten aus dem Handler. */
+function checkedReply<T extends object>(operation: AgentOperation, input: unknown, answer: T | Refused): T | Refused {
+  if (!isRefused(answer)) return answer
+  const { reason } = answer
+  if (!Object.hasOwn(operation.reasons, reason) && !(AGENT_API_REASONS as readonly string[]).includes(reason))
+    return failed
+  return refusalFields({ reason, detail: explained(operation, input, answer) })
+}
+
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
 async function admitted(
   { callers }: AgentOperation,
@@ -224,9 +233,6 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
     return deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
   }
-
-  const known = (operation: AgentOperation, reason: string): boolean =>
-    Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
 
   /**
    * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
@@ -379,18 +385,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
-    if (caller.kind === 'device') {
-      return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
-    }
-    if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
-    const opened = (await parts.environmentOpen?.(caller)) ?? true
+    if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
+    const opened = caller.environment !== undefined && ((await parts.environmentOpen?.(caller)) ?? true)
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
   function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
-    return caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
-      ? { windowTurn: call.windowTurn }
-      : {}
+    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
+    return { windowTurn: call.windowTurn }
   }
 
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
@@ -420,9 +422,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const lost = passage.device.recheck()
       if (lost) return { reason: lost }
     }
-    if (!isRefused(answer)) return answer
-    if (!known(operation, answer.reason)) return failed
-    return refusalFields({ reason: answer.reason, detail: explained(operation, given, answer) })
+    return checkedReply(operation, given, answer)
   }
 
   /**
