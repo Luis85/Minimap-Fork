@@ -245,3 +245,84 @@ it('begrenzt auch das Nachsichern auf die ursprüngliche Frist', async () => {
   expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
   expect(drafts.drafts[a]?.title).toBe('Später')
 })
+
+it.each([
+  ['die Schlussfrage', true],
+  ['das Seitenende', false]
+])('%s wartet eine laufende Sicherung ab und schreibt dieselbe Fassung nicht erneut', async (_when, check) => {
+  drafts.rename(a, 1, 'Gesichert')
+  const save = deferSave(a)
+  const first = drafts.persist(a)
+  await save.started
+  if (check) api.emit('app.leaveRequested', 7)
+  else drafts.leave()
+  await settle()
+  expect(answers()).toEqual([])
+  save.finish()
+  expect(await first).toBe(true)
+  await settle()
+  expect(answers()).toEqual(check ? [{ requestId: 7, allowed: true }] : [])
+  expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
+  expect(drafts.unsaved).toEqual([])
+})
+
+it('widerruft nach einem bloßen Lesen bei neuer Eingabe und sichert sie trotz fremden Verwerfens', async () => {
+  const stored = { id: b, base: 1, operationId: b, title: 'Ausgang', changes: [], saved: 0 }
+  api.answer(contract.workContexts.drafts, () => ({ value: [stored] }))
+  await drafts.restore(a)
+  api.emit('app.leaveRequested', 7)
+  await settle()
+  expect(answers()).toEqual([{ requestId: 7, allowed: true }])
+  // Ein anderes Fenster verwirft die gesicherte Zeile. Die neue Eingabe braucht nun eine eigene.
+  api.answer(contract.workContexts.saveDraft, ({ draft }) =>
+    draft.id === b ? { reason: 'stale' } : { value: { ...draft, saved: 1 } }
+  )
+  drafts.rename(a, 1, 'Späte Fassung')
+  expect(answers()).toEqual([
+    { requestId: 7, allowed: true },
+    { requestId: 7, allowed: false }
+  ])
+  drafts.leave()
+  await settle()
+  const sent = api.workContexts.saveDraft.mock.calls.map(([input]) => input.draft)
+  expect(sent).toHaveLength(2)
+  expect(sent[0]).toMatchObject({ id: b, known: 0, title: 'Späte Fassung' })
+  expect(sent[1]?.id).not.toBe(b)
+  expect(sent[1]?.title).toBe('Späte Fassung')
+  expect(drafts.unsaved).toEqual([])
+  expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
+})
+
+it('schreibt bei einer Eingabe während der Sicherung bis zum Seitenende nur die letzte Fassung nach', async () => {
+  drafts.rename(a, 1, 'Vorher')
+  const save = deferSave(a)
+  const first = drafts.persist(a)
+  await save.started
+  drafts.rename(a, 1, 'Nachher')
+  drafts.leave()
+  save.finish()
+  await first
+  await settle()
+  const sent = api.workContexts.saveDraft.mock.calls.map(([input]) => input.draft)
+  expect(sent.map((draft) => draft.title)).toEqual(['Vorher', 'Nachher'])
+  expect(sent[1]).toMatchObject({ id: sent[0]!.id, known: 5 })
+  expect(drafts.unsaved).toEqual([])
+})
+
+it('fragt nach Ablauf der Frist nicht mehr zu einem inzwischen in einem anderen Fenster gelöschten Stand', async () => {
+  drafts.rename(a, 1, 'Wird gelöscht')
+  const save = deferSave(a)
+  api.emit('app.leaveRequested', 7)
+  await save.started
+  drafts.forget(a)
+  await vi.advanceTimersByTimeAsync(LEAVE_SAVE_MS)
+  expect(editing.asking).toBeUndefined()
+  expect(answers()).toEqual([{ requestId: 7, allowed: true }])
+  save.finish()
+  await settle()
+  drafts.leave()
+  await settle()
+  expect(api.workContexts.saveDraft).toHaveBeenCalledOnce()
+  expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
+  expect(drafts.drafts[a]).toBeUndefined()
+})

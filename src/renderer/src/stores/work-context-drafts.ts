@@ -24,8 +24,9 @@ const UNCERTAIN: readonly string[] = ['storage', 'busy']
  * Nutzerentwürfe zu Arbeitsständen (M15, Ticket 50), getrennt vom bestätigten Inhalt. Eingaben
  * werden verzögert als Entwurf gesichert; eine fremde Änderung berührt keinen Entwurf. Bestätigen
  * führt je Eintrag zusammen. Bleibt der Ausgang offen, sendet die nächste Bestätigung zuerst
- * denselben Vorgang noch einmal: Er wirkt höchstens einmal. Vor dem Schließen des Fensters wird
- * gesichert; gelingt es nicht in `LEAVE_SAVE_MS`, fragt das Fenster: erneut, zurück oder verwerfen.
+ * denselben Vorgang noch einmal. Er wirkt höchstens einmal. Vor dem Schließen sichert das Fenster
+ * nur offene Änderungen. Gelingt das nicht in `LEAVE_SAVE_MS`, kann der Nutzer erneut sichern,
+ * zum Entwurf zurückkehren oder die ungesicherten Änderungen verwerfen.
  */
 export const useWorkContextDraftsStore = defineStore('work-context-drafts', () => {
   const contexts = useWorkContextsStore()
@@ -107,10 +108,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   function persist(id: string): Promise<boolean> {
     clearTimeout(timers.get(id))
     const previous = saving.get(id)
-    const waited = previous
-      ? Promise.race([previous, new Promise((resolve) => setTimeout(resolve, LEAVE_SAVE_MS))])
-      : Promise.resolve()
-    const run = waited.then(() => save(id))
+    const run = previous
+      ? Promise.race([previous, new Promise((resolve) => setTimeout(resolve, LEAVE_SAVE_MS))]).then(() => save(id))
+      : save(id)
     saving.set(id, run)
     void run.then(() => {
       if (saving.get(id) === run) saving.delete(id)
@@ -119,21 +119,24 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   }
   async function save(id: string): Promise<boolean> {
     const draft = drafts.value[id]
-    if (!draft) return true
+    // Bis zum Ende der vorigen Sicherung kann dieselbe Fassung schon gesichert oder ersetzt sein.
+    if (!draft || !unsaved.value.includes(id)) return true
     const stamp = known.get(draft.id)
     const reply = await api.workContexts
       .saveDraft({ id, draft: { ...draft, ...(stamp !== undefined && { known: stamp }) } })
       .catch(() => ({ reason: 'storage' as const }))
-    if ('reason' in reply && reply.reason === 'stale') return fork(id, draft)
-    const saved = 'value' in reply
-    if (saved) known.set(draft.id, reply.value.saved)
-    if (drafts.value[id] === draft) mark(id, saved)
-    return saved && drafts.value[id] === draft
+    if ('reason' in reply) return reply.reason === 'stale' ? fork(id, draft) : false
+    known.set(draft.id, reply.value.saved)
+    if (drafts.value[id] !== draft) return false
+    mark(id, true)
+    return true
   }
   /** Ein anderes Fenster sicherte dieselbe Zeile: Dieser Entwurf geht unter eigener ID weiter. */
   function fork(id: string, draft: LocalDraft): Promise<boolean> {
     const now = drafts.value[id]
     if (!now || now.id !== draft.id) return Promise.resolve(false)
+    // Eine späte Antwort darf keinen gesicherten oder zum Verwerfen vorgemerkten Entwurf neu anlegen.
+    if (!unsaved.value.includes(id) || discarded.get(id)?.draft === now) return Promise.resolve(false)
     drafts.value = { ...drafts.value, [id]: { ...now, id: crypto.randomUUID(), operationId: crypto.randomUUID() } }
     return save(id)
   }
@@ -168,8 +171,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     contexts.settle(reply)
     // Diese ID ist vergeben: Der Entwurf bekommt eine neue, sonst bliebe er dauerhaft abgewiesen.
     const draft = drafts.value[id]
-    if (reply.reason === 'operation-reused' && draft)
-      drafts.value = { ...drafts.value, [id]: { ...draft, operationId: crypto.randomUUID() } }
+    if (reply.reason === 'operation-reused' && draft) put(id, { ...draft, operationId: crypto.randomUUID() })
     if (drafts.value[id]) void persist(id)
     return undefined
   }
@@ -226,12 +228,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /**
    * Übernimmt einen gesicherten Entwurf, etwa den eines anderen Fensters, als offenen Entwurf.
-   * Der bisher offene wird zuerst gesichert und bleibt so erreichbar. `false`: nicht übernommen.
+   * Offene Änderungen am bisherigen Entwurf werden zuerst gesichert. `false`: nicht übernommen.
    */
   async function adopt(id: string, draftId: string): Promise<boolean> {
     const chosen = storedDrafts.value[id]?.find((draft) => draft.id === draftId)
     if (!chosen) return false
-    if (drafts.value[id] && !(await persist(id))) return false
+    if (unsaved.value.includes(id) && !(await persist(id))) return false
     clearTimeout(timers.get(id))
     withdraw()
     known.set(chosen.id, chosen.saved)
@@ -241,17 +243,16 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return true
   }
 
-  /** Sichert alle Entwürfe, höchstens `LEAVE_SAVE_MS` lang. */
+  /** Sichert alle offenen Änderungen, höchstens `LEAVE_SAVE_MS` lang. */
   async function saveAll(): Promise<boolean> {
     let expired = false
     async function saveOpen(): Promise<boolean> {
-      let ids = Object.keys(drafts.value)
-      while (ids.length && !expired) {
+      while (unsaved.value.length && !expired) {
+        const ids = unsaved.value
         const before = drafts.value
         const results = await Promise.all(ids.map(persist))
         // Ein neuer Text macht das vorige Ergebnis ungültig. Ein Fehler für den aktuellen Text braucht eine Frage.
         if (ids.some((id, at) => !results[at] && drafts.value[id] === before[id])) return false
-        ids = unsaved.value
       }
       return !expired
     }
@@ -271,11 +272,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     revokeLeave = undefined
     discarded.clear()
     for (;;) {
-      if (await saveAll()) {
-        if (unsaved.value.length) continue
+      const saved = await saveAll()
+      if (!unsaved.value.length) {
         revokeLeave = revoke
         return true
       }
+      if (saved) continue
       // Die Rückfrage dieses Fensters steht; der Hauptprozess fragt nicht zusätzlich.
       acknowledge()
       const asked = drafts.value
@@ -309,10 +311,12 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   }
   editing.addLeaveCheck(confirmLeave, () => unsaved.value.length > 0, 'revokes')
 
-  /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
+  /** Am Seitenende gilt Verwerfen auch nach einer späten Sicherung noch der damals bekannten Fassung. */
   function leave() {
-    for (const [id, draft] of Object.entries(drafts.value))
-      void (discarded.get(id)?.draft === draft ? discard(id, draft) : persist(id))
+    for (const [id, draft] of Object.entries(drafts.value)) {
+      if (discarded.get(id)?.draft === draft) void discard(id, draft)
+      else if (unsaved.value.includes(id)) void persist(id)
+    }
   }
   // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
   if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)
