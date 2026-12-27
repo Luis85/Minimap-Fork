@@ -71,11 +71,12 @@ describe('Wege am Server', () => {
     const [method = '', path = '', decision] = way.split(' ')
     calls.splice(0)
     const order = decision ? { id, sequence: 1, decision, ...bodies[decision] } : { request, project: id }
-    const { status } = await device.call(
+    const { status, data } = await device.call(
       path.endsWith('/') ? path + (tails[path] ?? id) : path,
       method === 'POST' ? order : undefined
     )
     expect(status).toBe(404)
+    expect(data).toBe('{"reason":"not-served"}')
     expect(calls).toEqual([])
   })
 
@@ -87,6 +88,23 @@ describe('Wege am Server', () => {
     expect(calls).toEqual(['list', 'read', 'send'])
     // Unbekannt, aber gefragt: Der Weg selbst besteht.
     expect((await device.call('/outcome', { request: 'kaputt' })).status).toBe(400)
+  })
+
+  it('hängt Nachricht und Ausgang an das Gerät, das sie schickte', async () => {
+    const own = fakeRemoteChat()
+    const send = vi.fn<RemoteChat['send']>(async () => ({ value: true }))
+    const act = vi.fn<RemoteChat['act']>(async () => ({ value: true }))
+    const first = await pairedDevice({ ...own, send, act }, cleanups, undefined, undefined, true)
+    const other = await first.another()
+    const [mine, theirs] = first.devices.devices().map((paired) => paired.id)
+    await first.call('/prompt', { id, prompt: 'Hallo', sequence: 1, request })
+    expect(send.mock.lastCall?.at(-1)).toBe(mine)
+    expect((await first.call('/outcome', { request })).status).toBe(204)
+    expect((await other('/outcome', { request })).status).toBe(404)
+    await other('/action', { id, sequence: 1, decision: 'withdraw', message: request })
+    expect(act.mock.lastCall?.at(-1)).toBe(theirs)
+    await first.call('/action', { id, sequence: 1, decision: 'go-on' })
+    expect(act.mock.lastCall?.at(-1)).toBe(mine)
   })
 
   it('startet nicht mit „alles erlauben“ und bietet es nicht an, auch nicht mit allen Rechten', async () => {

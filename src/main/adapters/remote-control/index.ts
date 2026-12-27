@@ -10,7 +10,7 @@ import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
 import type { Devices, Finish, RequestScope } from './scope'
-import { servedWay } from './served-ways'
+import { NOT_SERVED, servedWay } from './served-ways'
 import { limitPerSender } from './sender-limit'
 import { addresses, identity, pairing, privateAddress } from './identity'
 import { createServer } from 'node:https'
@@ -139,7 +139,7 @@ async function respond(
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (served && !servedWay(method, url)) return finish(404)
+  if (served && !servedWay(method, url)) return finish(404, NOT_SERVED, 'application/json')
   if (method === 'GET') return read(url, response, scope)
   if (method === 'POST') return post(request, scope)
   finish(405)

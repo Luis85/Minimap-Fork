@@ -21,7 +21,7 @@ const ITEMS: readonly string[] = [
 /** `outcome` sagt einem Gerät nur, wie sein eigener Auftrag ausging; ohne ihn bliebe jeder langsame Start ungewiss. */
 const ORDERS: readonly string[] = [prompt, start, action, outcome]
 
-/** `withdraw` und `go-on` betreffen nur die eigene wartende Nachricht. */
+/** `withdraw` und `go-on` gelten nur für die eigene wartende Nachricht; das prüft die Warteschlange an der Kennung des Geräts. */
 const DECISIONS: readonly RemoteAction['decision'][] = [
   'approve',
   'deny',
@@ -42,3 +42,6 @@ export const servedDecision = (decision: RemoteAction['decision']): boolean => D
 
 /** Kein Betrieb ohne Rückfragen vom Handy aus, auch nicht gleich beim Start. */
 export const servedStart = ({ profile }: Pick<RemoteStart, 'profile'>): boolean => profile !== 'allow-all'
+
+/** Die Antwort auf alles Gesperrte: Es geschah sicher nichts, und das Handy kann sagen, warum. */
+export const NOT_SERVED = JSON.stringify({ reason: 'not-served' })

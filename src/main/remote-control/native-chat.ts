@@ -115,15 +115,15 @@ export function nativeAccess(
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
-    async act(input: RemoteSessionAction): Promise<RemoteReceipt> {
+    async act(input: RemoteSessionAction, sender?: string): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
       if (!current()) return { reason: 'gone' }
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
       if (input.decision === 'rename') return rename(input.name)
-      if (input.decision === 'withdraw') return waiting.withdraw(item, input.message)
-      if (input.decision === 'go-on') return waiting.goOn(item)
+      if (input.decision === 'withdraw') return waiting.withdraw(item, input.message, sender)
+      if (input.decision === 'go-on') return waiting.goOn(item, sender)
       if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'daily') return wakes.setDaily(item, input)
       if (input.decision === 'events') return wakes.manage(item, input)
@@ -155,7 +155,8 @@ export function nativeAccess(
       mayStart = () => true,
       attached?: RemoteAttached,
       /** Die Kennung des Auftrags; so steht er auch im Verlauf. */
-      request: string = crypto.randomUUID()
+      request: string = crypto.randomUUID(),
+      sender?: string
     ): Promise<RemoteReceipt> {
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
@@ -178,7 +179,7 @@ export function nativeAccess(
           gate,
           promptText
         })
-        return waiting.add(item, { request, text: prompt, attached, start })
+        return waiting.add(item, { request, text: prompt, attached, start, sender })
       }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))

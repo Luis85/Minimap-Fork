@@ -206,13 +206,13 @@
       "way": "POST /action withdraw",
       "refused": true,
       "why": "Vorgemerktes zurücknehmen hat noch keine Kennung (E4, Z234).",
-      "shortPath": "Betrifft nur die eigene wartende Nachricht."
+      "shortPath": "Gilt nur für die eigene wartende Nachricht; die Warteschlange prüft das Gerät, die Auswahl das Projekt."
     },
     {
       "way": "POST /action go-on",
       "refused": true,
       "why": "Vorgemerktes fortsetzen hat noch keine Kennung (E4, Z234).",
-      "shortPath": "Betrifft nur die eigene wartende Nachricht."
+      "shortPath": "Gilt nur für die eigene wartende Nachricht; die Warteschlange prüft das Gerät, die Auswahl das Projekt."
     },
     {
       "way": "POST /action rename",

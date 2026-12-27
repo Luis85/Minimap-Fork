@@ -190,6 +190,7 @@ export async function pairing(folder: string, id: string, log?: RemoteLog, invit
     close: () => invitation.end('stopped'),
     remembered: () => active().length > 0,
     allows: (token: string) => !!find(token),
+    idOf: (token: string) => find(token)?.id,
     label: (token: string) => find(token)?.id.slice(0, 6),
     controls: (token: string) => !!find(token)?.control,
     starts: (token: string) => !!find(token)?.start,

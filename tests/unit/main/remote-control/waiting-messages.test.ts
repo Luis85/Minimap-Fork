@@ -22,17 +22,21 @@ async function running(sources: Partial<RemoteSources> = {}) {
   if ('reason' in found) throw Error(found.reason)
   const item = found.value
   const read = async () => (await chat.read(id))!
-  const send = async (text: string, authorized = () => true, request?: string) =>
-    chat.send(id, text, (await read()).sequence, authorized, undefined, undefined, request)
+  const send = async (text: string, authorized = () => true, request?: string, sender?: string) =>
+    chat.send(id, text, (await read()).sequence, authorized, undefined, undefined, request, sender)
   /** Der laufende Auftrag meldet etwas. */
   const report = (fields: object) => {
     const state = item.snapshot
     if (state.phase !== 'active') throw Error('kein Lauf')
     provider.report(state.sessionId, { runId: state.runId, ...fields })
   }
-  const act = async (decision: 'go-on' | 'withdraw', message = '') => {
+  const act = async (decision: 'go-on' | 'withdraw', message = '', sender?: string) => {
     const target = { id, sequence: 0 }
-    return chat.act(decision === 'go-on' ? { ...target, decision } : { ...target, decision, message }, () => true)
+    return chat.act(
+      decision === 'go-on' ? { ...target, decision } : { ...target, decision, message },
+      () => true,
+      sender
+    )
   }
   const prompts = () => start.mock.calls.map(([{ prompt }]) => prompt)
   const settle = () => vi.advanceTimersByTimeAsync(10_000)
@@ -357,4 +361,23 @@ describe('Status mit wartender Nachricht (remote-control/245)', () => {
     expect(await row()).toMatchObject({ status: 'free' })
     watching.dispose()
   })
+})
+
+it('gehört am Server dem Gerät, das sie schickte: Ein anderes nimmt sie nicht zurück und setzt sie nicht fort', async () => {
+  const { send, read, report, act, prompts, settle } = await running()
+  const [mine, theirs] = ['handy', 'tablet']
+  const request = crypto.randomUUID()
+  expect(await send('Eins', undefined, request, mine)).toEqual({ value: true })
+  // Dieselbe Kennung noch einmal macht das andere Gerät nicht zum Besitzer.
+  expect(await send('Eins', undefined, request, theirs)).toEqual({ value: true })
+  const { id: message } = (await read()).waiting!.messages[0]!
+  expect(await act('withdraw', message, theirs)).toEqual({ reason: 'changed' })
+  report({ kind: 'interrupted' })
+  await settle()
+  expect(await act('go-on', '', theirs)).toEqual({ reason: 'changed' })
+  expect(texts(await read())).toEqual(['Eins'])
+  expect(prompts()).toHaveLength(1)
+  expect(await act('go-on', '', mine)).toEqual({ value: true })
+  await settle()
+  expect(prompts().slice(1)).toEqual(['Eins'])
 })

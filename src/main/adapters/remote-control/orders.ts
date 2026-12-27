@@ -23,7 +23,7 @@ import { remoteHandover } from '../../../shared/remote/pulls'
 import { withoutRequest } from './device-rights'
 import type { Outcome } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
-import { servedDecision, servedStart } from './served-ways'
+import { NOT_SERVED, servedDecision, servedStart } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
@@ -95,6 +95,10 @@ function received({ finish }: RequestScope, receipt: RemoteReceipt) {
   finish(409, JSON.stringify(receipt), 'application/json')
 }
 
+/** Das Gerät eines Auftrags, wo nur das eigene zählt: am Server. In der App dürfen alle Geräte dasselbe. */
+const senderOf = ({ served, devices, token }: RequestScope): string | undefined =>
+  served ? (devices.idOf(token) ?? '') : undefined
+
 /** Was eine eigene Nachricht betrifft, darf jedes gekoppelte Gerät, das sie auch schicken darf. */
 function mayAct(decision: RemoteAction['decision'], scope: RequestScope): boolean {
   if (decision === 'withdraw' || decision === 'go-on') return true
@@ -106,10 +110,10 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
-  if (scope.served && !servedDecision(decision)) return finish(404)
+  if (scope.served && !servedDecision(decision)) return finish(404, NOT_SERVED, 'application/json')
   const authorized = () => allowed() && mayAct(decision, scope)
   if (!authorized()) return finish(403)
-  received(scope, await chat.act(action.output, authorized))
+  received(scope, await chat.act(action.output, authorized, senderOf(scope)))
 }
 
 /** Eigene Gruppen; wie bei einem Favoriten ändert sich an den Sessions nichts. */
@@ -176,7 +180,7 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const mayStart = () => scope.devices.starts(scope.token)
   const attached = images || files ? { images, files } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request)
+    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached, request, senderOf(scope))
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

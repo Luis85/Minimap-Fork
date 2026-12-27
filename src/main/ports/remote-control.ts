@@ -165,9 +165,12 @@ export interface RemoteChat {
     mayStart?: () => boolean,
     attached?: RemoteAttached,
     /** Die Kennung, unter der das Handy den Auftrag kennt; an ihr findet es ihn im Verlauf wieder. */
-    request?: string
+    request?: string,
+    /** Das Gerät, wenn eine wartende Nachricht nur ihm gehört; ohne ihn gehört sie allen Geräten. */
+    sender?: string
   ): Promise<RemoteReceipt>
-  act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
+  /** `sender`: wie bei `send`; es nimmt dann nur eigene Nachrichten zurück und setzt nur eigene fort. */
+  act(input: RemoteAction, authorized: () => boolean, sender?: string): Promise<RemoteReceipt>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */

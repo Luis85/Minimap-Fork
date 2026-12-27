@@ -350,17 +350,17 @@ export function directory(
       const parts = [native, other, ...[favorites, groups, order, waiting].map((own) => own.onChanged(changed))]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
-    async act(input, authorized) {
+    async act(input, authorized, sender) {
       if (input.decision === 'favorite') return favorites.mark(input, authorized)
       if (input.decision === 'move') return order.move(input, authorized)
       const chosen = select(input.id, authorized)
-      return 'reason' in chosen ? chosen : chosen.act(input)
+      return 'reason' in chosen ? chosen : chosen.act(input, sender)
     },
-    async send(id, prompt, sequence, authorized, mayStart, attached, request) {
+    async send(id, prompt, sequence, authorized, mayStart, attached, request, sender) {
       const target = targetOf(id)
       if (target?.open && (await pullSessions.isHeld(target))) return { reason: 'handed' }
       const chosen = select(id, authorized)
-      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, attached, request)
+      return 'reason' in chosen ? chosen : chosen.send(prompt, sequence, mayStart, attached, request, sender)
     }
   }
 }

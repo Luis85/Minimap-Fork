@@ -59,6 +59,12 @@ export async function pairedDevice(
     devices,
     grant: (next: Partial<RemoteRights>) => devices.manage(id, next),
     call: (path: string, body?: object) => call(path, token, body),
+    /** Koppelt ein zweites Gerät und gibt seine Aufrufe. */
+    async another() {
+      devices.invite()
+      const second = (await call('/pair', devices.invitation())).data
+      return (path: string, body?: object) => call(path, second, body)
+    },
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>
       new Promise<{ headers: Record<string, unknown>; ended: Promise<void> }>((resolve, reject) => {

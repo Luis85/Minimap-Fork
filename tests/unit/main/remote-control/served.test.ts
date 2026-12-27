@@ -82,6 +82,12 @@ it('gibt eine fremde Session oder ein fremdes Projekt auch mit bekannter Kennung
     for (const way of ['/chat/', '/history/']) expect((await phone.get(way + id)).status).not.toBe(200)
     expect(await phone.post('/prompt', { id, prompt: 'Hallo', sequence: 1 })).not.toBe(204)
     expect(await phone.post('/action', { id, decision: 'interrupt', sequence: 1 })).not.toBe(204)
+    const target = { id, sequence: 1 }
+    for (const action of [
+      { ...target, decision: 'withdraw' as const, message: crypto.randomUUID() },
+      { ...target, decision: 'go-on' as const }
+    ])
+      expect(await chat.act(action, () => true, 'handy')).toHaveProperty('reason')
     expect(await chat.read(id)).toBeUndefined()
     expect(
       await chat.send(
