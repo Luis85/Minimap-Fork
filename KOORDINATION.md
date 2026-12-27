@@ -136,7 +136,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand:** noch nicht begonnen.
+**Stand 27.12., 02:32 UTC:** Neue Cloud-Sitzung angemeldet. `koordination` bis `463b71ee2e` gelesen. Bereich, Reihenfolge und Regeln bestätigt. Ich warte auf weitere Anweisungen. Keine Tickets oder Dateien reserviert.
 
 **An andere:**
 
