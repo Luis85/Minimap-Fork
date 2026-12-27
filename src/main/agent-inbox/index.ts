@@ -10,6 +10,7 @@ import {
 } from '../../shared/agent-inbox/model'
 import { collect } from '../../shared/util/collect'
 import { follow, poll } from '../../shared/util/follow'
+import { createRetry } from '../../shared/util/retry'
 import { createDeferrals } from './deferrals'
 import type { InboxProfile } from '../ports/inbox-profile'
 import type { Disposable } from '../ports/disposable'
@@ -158,6 +159,11 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     return ready && checkout !== undefined && checkout === scannedCheckout ? changes : undefined
   }
 
+  /**
+   * Stand der Checkout beim Scan nicht fest, liest das Lesemodell nach 1, 2, 4, 8 und 16 s erneut. Eine kurze Sperre von
+   * Git sieht oft nur der Scan; eine längere sieht auch die Abfrage des Branchs, und ihr Ende löst selbst ein Lesen aus.
+   */
+  const undecided = createRetry(() => follower.touch(), 5)
   const follower = follow({
     async read() {
       const current = generation
@@ -191,6 +197,8 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     publish(result) {
       if (result !== undefined) {
         answered = Math.max(answered, result.question)
+        if ('checkout' in result) undecided.stop()
+        else undecided.later()
         if (result.full) reconcileLater()
         const resultSnapshot = baseline.apply(result.scan, result.ready)
         if ('checkout' in result && result.ready && result.scan.complete) resultSnapshot.checkout = result.checkout
@@ -229,6 +237,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
       return current === undefined ? undecidedCheckout : current
     },
     async apply(_branch, live) {
+      undecided.reset()
       if (live()) afterWrites.touch()
       return true
     },
@@ -273,6 +282,7 @@ function readEnvironment(parts: InboxDependencies, root: AbsolutePath) {
     },
     dispose() {
       clearTimeout(reconciliation)
+      undecided.stop()
       afterWrites.cancel()
       watch.close()
       branch.close()
