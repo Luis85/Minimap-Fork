@@ -1,4 +1,4 @@
-// Teile der Typprüfung (testarchitektur/110): Jede Datei von tsconfig.node.json hat genau einen Teil, auch an einem neuen Ort,
+// Teile der Typprüfung (testarchitektur/110, 111): Jede Datei beider Projekte hat genau einen Teil, auch an einem neuen Ort,
 // jeder Teil läuft in `projectChecks`, und der Prüfer meldet die Fehler seines Teils und keine fremden. Globale Typen stehen nur in
 // `.d.ts`, die jeder Teil lädt; sonst bliebe ein Widerspruch zwischen zwei Teilen ungemeldet.
 import { spawnSync } from 'node:child_process'
@@ -9,7 +9,7 @@ import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { globalTypesIn } from '../../../scripts/lib/global-types.mjs'
 import { projectChecks } from '../../../scripts/lib/parallel-steps.mjs'
-import { HEAP_MB, LIMIT_GB, PARTS, limitNotice, partFiles, partOf } from '../../../scripts/lib/typecheck-parts.mjs'
+import { PROJECTS, heapMb, limitNotice, partFiles, partOf } from '../../../scripts/lib/typecheck-parts.mjs'
 
 const repo = resolve(import.meta.dirname, '../../..').replaceAll('\\', '/')
 
@@ -26,7 +26,7 @@ const declarationErrors = (files: string[], options: ts.CompilerOptions) => {
     .flatMap((file) => program.getSemanticDiagnostics(file))
     .map(({ code, file }) => `${file?.fileName} TS${code}`)
 }
-const ids = PARTS.map(({ id }) => id)
+const ids = PROJECTS['tsconfig.node.json'].parts.map(({ id }) => id)
 
 describe('partOf', () => {
   it.each([
@@ -41,16 +41,33 @@ describe('partOf', () => {
     ['tests/unit/neu/a.test.ts', 'tests'],
     ['tests/neuer-ordner/a.ts', 'tests']
   ])('ordnet %s dem Teil %s zu', (path, id) => {
-    expect(partOf(path)).toBe(id)
+    expect(partOf(PROJECTS['tsconfig.node.json'].parts, path)).toBe(id)
+  })
+
+  it.each([
+    ['src/shared/failure.ts', 'web-vertrag'],
+    ['tests/unit/shared/a.test.ts', 'web-vertrag'],
+    ['src/renderer/src/components/ui/AppIcon.vue', 'web-ansichten'],
+    ['neuer-ordner/a.vue', 'web-ansichten'],
+    ['tests/unit/renderer/src/components/a.test.ts', 'web-komponententests'],
+    ['.scratch/neu/prototype/a/A.vue', 'web-komponententests'],
+    ['tests/unit/renderer/src/stores/a.test.ts', 'web-tests'],
+    ['tests/neuer-ordner/a.ts', 'web-tests']
+  ])('ordnet %s in der Oberfläche dem Teil %s zu', (path, id) => {
+    expect(partOf(PROJECTS['tsconfig.web.json'].parts, path)).toBe(id)
   })
 })
 
-describe('Aufteilung von tsconfig.node.json', () => {
-  const config = ts.readConfigFile(join(repo, 'tsconfig.node.json'), (path) => ts.sys.readFile(path))
-  const { fileNames: files, options } = ts.parseJsonConfigFileContent(config.config, ts.sys, repo)
+describe.each(['tsconfig.node.json', 'tsconfig.web.json'] as const)('Aufteilung von %s', (name) => {
+  const project = PROJECTS[name]
+  const ids = project.parts.map(({ id }) => id)
+  const config = ts.readConfigFile(join(repo, name), (path) => ts.sys.readFile(path))
+  const vue = project.vue ? [{ extension: 'vue', isMixedContent: true, scriptKind: ts.ScriptKind.Deferred }] : []
+  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, repo, undefined, undefined, undefined, vue)
+  const { fileNames: files, options } = parsed
 
   it('prüft jede Datei des Projekts in genau einem Teil, und kein Teil ist leer', () => {
-    const parts = ids.map((id) => partFiles(id, files, repo))
+    const parts = ids.map((id) => partFiles(project.parts, id, files, repo))
     const wrong = files.filter((file) => parts.filter(({ checks }) => checks(file)).length !== 1)
     expect(wrong).toEqual([])
     // Was ein Teil prüft, lädt er auch.
@@ -63,8 +80,9 @@ describe('Aufteilung von tsconfig.node.json', () => {
   })
 
   it('hat globale Typen und Erweiterungen fremder Module nur in .d.ts, und die widersprechen sich nicht', () => {
+    // Eine `.vue` prüft der Lauf selbst, hier gäbe es nur ihr Markup.
     const wrong = files
-      .filter((file) => !file.endsWith('.d.ts'))
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.d.ts'))
       .filter((file) => globalTypesIn(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023)))
     expect(wrong).toEqual([])
     expect(files.some((file) => file.endsWith('/src/main/build-env.d.ts'))).toBe(true)
@@ -72,14 +90,15 @@ describe('Aufteilung von tsconfig.node.json', () => {
   }, 60_000)
 
   it('startet jeden Teil in projectChecks genau einmal, mit eigenem Stand und Reserve im Heap', () => {
-    const steps = projectChecks('node', repo, { incremental: true }).filter((s) => s.project === 'tsconfig.node.json')
+    const steps = projectChecks('node', repo, { incremental: true }).filter((s) => s.project === name)
     const started = steps.map(({ args }) => args[args.findIndex((arg) => arg.endsWith('typecheck-part.mjs')) + 1])
     expect(started).toEqual(ids)
     const states = steps.map(({ args }) => args[args.indexOf('--tsBuildInfoFile') + 1])
     expect(new Set(states).size).toBe(ids.length)
-    expect(steps.every(({ args }) => args.includes(`--max-old-space-size=${HEAP_MB}`))).toBe(true)
+    expect(steps.every(({ args }) => args.includes(`--max-old-space-size=${heapMb(project)}`))).toBe(true)
     // Die Meldung über der Grenze muss vor dem Abbruch kommen; mehr Heap verschöbe nur die Grenze.
-    expect(HEAP_MB / 1024).toBe(LIMIT_GB + 1)
+    expect(heapMb(project) / 1024).toBe(project.limitGb + 1)
+    expect(project.limitGb).toBeLessThanOrEqual(4)
   })
 })
 
@@ -108,9 +127,9 @@ describe('globale Typen', () => {
 
 describe('limitNotice', () => {
   it('schweigt bis zur Grenze und nennt darüber Teil und Bedarf, in der CI als Warnung', () => {
-    expect(limitNotice('tests', LIMIT_GB * 1024 ** 3, true)).toBe('')
-    expect(limitNotice('tests', 3.4 * 1024 ** 3, false)).toMatch(/^Teil „tests“ der Typprüfung braucht 3,4 GB/)
-    expect(limitNotice('tests', 3.4 * 1024 ** 3, true)).toMatch(/^::warning::Teil „tests“/)
+    expect(limitNotice('tests', 3 * 1024 ** 3, 3, true)).toBe('')
+    expect(limitNotice('tests', 3.4 * 1024 ** 3, 3, false)).toMatch(/^Teil „tests“ der Typprüfung braucht 3,4 GB/)
+    expect(limitNotice('tests', 3.4 * 1024 ** 3, 3, true)).toMatch(/^::warning::Teil „tests“/)
   })
 })
 
