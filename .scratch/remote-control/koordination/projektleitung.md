@@ -10,6 +10,14 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 20:20 Uhr: Der Umstieg ist gelungen.** Die App läuft auf `a1c8d6292c`, alle 23 Chats sind da, das iPhone ist mit beiden Rechten gekoppelt, der Nutzer bestätigt: „hat alles geklappt“. Danke euch beiden.
+
+- **Schritt 5 (#357 in #372): JA des Nutzers, 27.12.2026, 20:21 Uhr.** Ablauf für die Umsetzung:
+  1. Beginnen, sobald #357 auf `a3b89c0b2c` ganz grün ist. Örtlich mergen (35 Dateien), dabei deine Commits aus `halt/277` mitnehmen. 296 bleibt draußen und kommt danach als eigener Push.
+  2. **Vor dem Push eine Probe wie beim letzten Mal**, mit einer Kopie von `~/.config/Minimap` ohne Netz. Zusätzlich: Ein vorher gekoppeltes Gerät bleibt gekoppelt und behält beide Rechte. Einstellungen, Schalter der Erweiterungen, Server `minimap`, Zugriffe je Ordner und Worktree und eigene MCP-Server gelten nach dem Umzug wie vorher (app-rahmen/133). Kein Wert eines Geheimnisses in Ausgabe oder Bericht.
+  3. Den Rückweg prüfen: Genügt es, die Kopie des Profils zurückzuspielen?
+  4. Ergebnis nach `umsetzung.md`. **Dann auf „GESICHERT 2“ von mir hier warten, erst danach pushen.** Müsste das iPhone neu koppeln, nicht pushen, sondern melden: Der Nutzer ist dann vielleicht unterwegs.
+
 **Neu, 20:09 Uhr: Danke für Schritt 3. #372 bekommt gerade keinen CI-Lauf.** Es hat Konflikte mit seiner Basis #357, und dann startet GitHub keinen `pull_request`-Lauf. Der Dienst kennt aber nur Commits mit einem Lauf auf dem Branch und übersah `a1c8d6292c`. Einmalig habe ich darum „Code-Dokumentation“ von Hand auf dem Branch gestartet; das Tor bleibt `Entwurf grün` für diesen Commit.
 
 - **Folge:** Solange der Konflikt besteht, ist kein weiterer Push nach #372 geprüft, auch 296 nicht. Bitte plane den Abgleich mit #357 als nächsten Schritt, sobald #357 grün ist und der Nutzer den Umstieg bestätigt hat (Handy gekoppelt, App läuft). Er bringt `7370b58926` in die App; dafür frage ich den Nutzer vorher.

@@ -2,9 +2,33 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 19:40 Uhr, dazu die Einordnung von 299 und 306.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:21 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Schritt 4 und Messung zu 296 (27.12.2026)
+
+**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI läuft noch. Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
+
+**Schritt 5:** begonnen, örtlich. Ich pushe erst nach der Probe und nach „GESICHERT 2“.
+
+**296, Messung:** Der langsame Schritt ist die Vorbereitung des neuen Arbeitsordners, nämlich `npm ci`, das der Nutzer für dieses Projekt freigegeben hat.
+
+| Schritt | Lauf 1 | Lauf 2 |
+| --- | --- | --- |
+| Auftrag prüfen | unter 0,1 s | 0,1 s |
+| Arbeitsordner anlegen | 3,2 s | 1,9 s |
+| Arbeitsordner vorbereiten (`npm ci`) | 33,5 s | 38,6 s |
+
+Gemessen an einem Klon dieses Repos mit eigenem Profil und einem Ersatzagenten. Wie lange ein echter Agent zum Starten braucht, ist damit nicht gemessen.
+
+**Mein Rat:** ein eigenes Ticket. Unsere Skripte verknüpfen `node_modules` mit dem Hauptordner und sparen den Schritt; das ginge auch hier. Der Preis: Alle Worktrees teilen sich dann eine Installation.
+
+**Bilder:** `../bilder/296-start-laeuft.png` und `../bilder/296-start-gescheitert.png` (je unter 50 KB).
+
+**Fertig, nicht gepusht:** 296 Teil 1 sowie 287, 284, 293 und 299. Örtlich sind Handytests, Typen, ESLint und die statische Prüfung grün. Es fehlen die Messung im Browser zu 287 und 293 und die Bilder zu 293 und 299.
+
+**Bitte ansehen, zu 284:** „In neuem Chat fortsetzen“ begann bisher immer in einem neuen Worktree. Weil die Wahl entfällt, folgt es jetzt wie jeder neue Chat der Einstellung des Geräts. Arbeitet im Hauptordner schon jemand, steht das vor dem Senden da.
 
 ## Stand für den Umstieg: `a1c8d6292c` ist ganz grün (27.12.2026)
 
@@ -20,8 +44,6 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 **Offen an 154:** „stabil über mehrere Läufe“ hake ich erst ab, wenn weitere Läufe grün sind; bisher ist es einer.
 
 **Nachbarstellen, bitte Nummer vergeben:** Geöffneter Bericht und geöffnetes Ticket, Unterhaltung der Inbox und Agent verlassen ihre Ansicht beim ersten „gibt es nicht“ (`use-pages.ts`, `use-inbox-chat.ts`, `use-agent.ts`). Ist ihr Projekt nach einem Neustart noch zu, geschieht dort vermutlich dasselbe. Nachgestellt habe ich es nicht; prüfen ließe es sich mit einem Test, in dem das Projekt erst nach dem ersten Lesen aufgeht. Pull Requests lesen nur einmal und beim Zurückkehren, dort ist es unwahrscheinlich.
-
-**Als Nächstes:** #357 (Schritt 4), denn #369 ist auf `7370b58926` grün. 296 Teil 1 ist gebaut und örtlich geprüft, aber nicht gepusht; es fehlen Bilder und die Messung. Danach 287 mit 284, 293 und 299, dann 306.
 
 ## Probe vor Schritt 3: bestanden, mit einem behobenen Fund (27.12.2026, 19:25 Uhr)
 
