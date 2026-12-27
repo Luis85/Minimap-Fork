@@ -338,8 +338,12 @@ function unrelated(path) {
   return UNRELATED.some((prefix) => path.startsWith(prefix)) || (path.endsWith('.md') && !path.startsWith('src/'))
 }
 
-/** So viele Teile hat die erste Stufe im Entwurf höchstens (testarchitektur/99); ein bereiter Pull Request nimmt drei. */
+/** So viele Teile hat die erste Stufe im Entwurf sonst höchstens (testarchitektur/99); ein bereiter Pull Request nimmt drei. */
 export const CI_PARTS = 2
+/** Und so viele, wenn zwei an die Grenze des Schritts von zwölf Minuten kämen (remote-control/85). */
+const MOST_PARTS = 3
+/** Mehr gemessene Zeit bekommt ein Teil nicht, solange es einen dritten gibt; Anlauf und Schwankung kommen dazu. */
+export const LONGEST_PART_SECONDS = 480
 /** Gemessene Sekunden, ab denen ein weiterer Teil dazukommt: Der Kern (etwa 140 s) passt in einen. */
 export const CI_PART_SECONDS = 160
 
@@ -355,11 +359,16 @@ export const CI_PART_SECONDS = 160
  */
 export function ciSelection(changed, specs, timings, impact) {
   const selection = affectedSpecs(changed, specs, impact)
-  if (selection.scope === 'all') return { scope: 'all', reason: selection.path, files: [], parts: CI_PARTS }
+  const secondsOf = (/** @type {readonly string[]} */ files) =>
+    (secondsFor(files, timings) ?? []).reduce((sum, value) => sum + value, 0)
+  const needed = (/** @type {number} */ seconds) => Math.min(MOST_PARTS, Math.ceil(seconds / LONGEST_PART_SECONDS))
+  if (selection.scope === 'all')
+    return { scope: 'all', reason: selection.path, files: [], parts: Math.max(CI_PARTS, needed(secondsOf(specs))) }
   const files =
     selection.scope === 'core' ? specs.filter((spec) => KERN.some((name) => spec.startsWith(name))) : selection.files
-  const seconds = (secondsFor(files, timings) ?? []).reduce((sum, value) => sum + value, 0)
-  const parts = Math.max(1, Math.min(CI_PARTS, files.length, Math.ceil(seconds / CI_PART_SECONDS)))
+  const seconds = secondsOf(files)
+  const usual = Math.min(CI_PARTS, Math.ceil(seconds / CI_PART_SECONDS))
+  const parts = Math.max(1, Math.min(files.length, Math.max(usual, needed(seconds))))
   return { scope: selection.scope, files, parts }
 }
 

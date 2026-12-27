@@ -158,7 +158,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (!path) return absent
           const outcome = await core.ports.pullRequestGit.workflows?.(path, request)
           // Eine Liste, die gerade noch geholt wird, kennt den neuen Versuch nicht.
-          service.fetches.written(path)
+          service.fetches.written(path, input.repository)
           return outcome ?? absent
         },
         personal: (_, sender) => {

@@ -1,7 +1,8 @@
 /**
  * Ein Handler, zwei Wege (git/14): Fenster und CLI bekommen für jede Operation `pull-requests.*` dieselbe Antwort, ein
  * Aufrufer unter ihrer Stufe einen Grund. Je Plattform und Grund steht hier, was ohne Netz, ohne Verbindung und ohne
- * Plattform kommt und ob dabei etwas hinausging.
+ * Plattform kommt und ob dabei etwas hinausging. Der Anbieter für Azure DevOps ist eine Attrappe; was der echte dabei an
+ * den Dienst schickt, steht in `main/azure-devops/reading*.test.ts`.
  */
 import { createClaimRemotes } from '@src/main/adapters/github-cli/claims'
 import { createRequest, type GhRun } from '@src/main/adapters/github-cli/request'
@@ -16,7 +17,9 @@ import type { GrantLevel } from '@src/shared/agent-api/access'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { facesOf } from '@tests/support/board-faces'
-import { gateOfPullRequests, HEAD, pullRequestService, recorded } from '@tests/support/pull-request-operations'
+import { gateOfPullRequests } from '@tests/support/pull-request-operations'
+import { HEAD, recorded } from '@tests/support/pull-request-records'
+import { pullRequestService } from '@tests/support/pull-request-service'
 import {
   azureDevOps,
   offlineGh,
@@ -121,8 +124,8 @@ describe('Plattform als Wort', () => {
       expect(await gate.answer({ operation: 'pull-requests.inspect', caller, input: { id: 'azure' } })).toMatchObject({
         value: { checks: [{ name: 'Bau', state: 'passed', required: true }], login: 'Kim' }
       })
+      expect(azure.asked()).toBe(1)
       expect(azure.provider.inspect).toHaveBeenCalledOnce()
-      expect(azure.azure.pullRequest).toHaveBeenCalledOnce()
     }
   })
 })
@@ -130,9 +133,8 @@ describe('Plattform als Wort', () => {
 describe('ohne Netz', () => {
   it('die Liste zeigt den letzten Stand mit seiner Zeit', async () => {
     const world = pullRequestWorld({ origin: 'azure' })
-    world.azure.pullRequests.mockResolvedValue({ value: [] })
     expect(await world.service.sync(U, new AbortController().signal)).toHaveProperty('value')
-    world.azure.pullRequests.mockResolvedValue({ reason: 'timeout' })
+    world.provider.list.mockResolvedValue({ reason: 'timeout' })
     expect(await world.service.sync(U, new AbortController().signal)).toEqual({ reason: 'timeout' })
     const { cli } = await faces(world)
     const asked = world.asked()
@@ -175,7 +177,7 @@ describe('ohne Netz', () => {
 
   it.each(['timeout', 'unavailable'] as const)('Azure DevOps nennt den Grund der Plattform: %s', async (reason) => {
     const world = pullRequestWorld({ origin: 'azure' })
-    world.azure.pullRequest.mockResolvedValue({ reason })
+    world.provider.inspect.mockResolvedValue({ reason })
     const { cli } = await faces(world)
     expect(await cli('pull-requests.inspect', { id: 'azure' })).toMatchObject({ remoteProblem: reason, diff: PATCH })
   })
@@ -183,28 +185,32 @@ describe('ohne Netz', () => {
 
 describe('Azure DevOps nur über die bestätigte Verbindung (E288)', () => {
   it.each([
-    ['switched-off', { extension: false }, 0],
-    ['not-connected', { confirmed: false }, 1],
-    ['other-project', { project: 'Fremd' }, 1]
-  ] as const)('%s: der Grund steht da, und kein Aufruf geht an den Dienst', async (reason, more, calls) => {
-    const world = pullRequestWorld({ origin: 'azure', ...more })
-    const { cli, window } = await faces(world)
-    expect(await cli('pull-requests.list', {})).toMatchObject({ items: [{ id: 'azure' }, {}, {}] })
-    const inspected = await cli('pull-requests.inspect', { id: 'azure' })
-    expect(inspected).toMatchObject({ remoteProblem: reason, diff: PATCH, checks: [] })
-    expect(await window('pull-requests.inspect', { id: 'azure' })).toEqual(inspected)
-    // Ohne Kopplung zählt nur Git; der Grund betrifft ihn nicht.
-    expect(await cli('pull-requests.inspect', { id: 'lokal' })).toMatchObject({ diff: PATCH })
-    expect(world.asked()).toBe(0)
-    // Die Verbindung prüft der Anbieter selbst, bevor er `az` startet; ist er aus, fragt ihn niemand.
-    expect(world.provider.inspect).toHaveBeenCalledTimes(2 * calls)
-  })
+    ['switched-off', false],
+    ['not-connected', true],
+    ['other-project', true]
+  ] as const)(
+    '%s: der Grund steht da, und ein abgeschalteter Anbieter wird nicht gefragt',
+    async (reason, extension) => {
+      const world = pullRequestWorld({ origin: 'azure', extension })
+      if (reason !== 'switched-off') world.provider.inspect.mockResolvedValue({ reason })
+      const { cli, window } = await faces(world)
+      expect(await cli('pull-requests.list', {})).toMatchObject({ items: [{ id: 'azure' }, {}, {}] })
+      const inspected = await cli('pull-requests.inspect', { id: 'azure' })
+      expect(inspected).toMatchObject({ remoteProblem: reason, diff: PATCH, checks: [] })
+      expect(await window('pull-requests.inspect', { id: 'azure' })).toEqual(inspected)
+      // Ohne Kopplung zählt nur Git; der Grund betrifft ihn nicht.
+      expect(await cli('pull-requests.inspect', { id: 'lokal' })).toMatchObject({ diff: PATCH })
+      // Die Verbindung prüft der Anbieter selbst, bevor er `az` startet; ist er aus, fragt ihn niemand.
+      expect(world.provider.inspect).toHaveBeenCalledTimes(extension ? 2 : 0)
+      if (!extension) expect(world.asked()).toBe(0)
+    }
+  )
 
   it.each(['program-missing', 'extension-missing', 'signed-out', 'not-found-or-denied', 'timeout'] as const)(
     'auch %s steht neben dem lokalen Vergleich',
     async (reason) => {
       const world = pullRequestWorld({ origin: 'azure' })
-      world.azure.pullRequest.mockResolvedValue({ reason })
+      world.provider.inspect.mockResolvedValue({ reason })
       const { cli } = await faces(world)
       expect(await cli('pull-requests.inspect', { id: 'azure' })).toMatchObject({ remoteProblem: reason })
     }
@@ -221,7 +227,6 @@ describe('local und Abbrechen', () => {
       const { cli } = await faces(world)
       expect(await cli('pull-requests.inspect', { id, local: true })).toMatchObject({ onlyLocal: true, diff: PATCH })
       expect(world.gh).not.toHaveBeenCalled()
-      expect(world.provider.inspect).not.toHaveBeenCalled()
       expect(world.asked()).toBe(0)
     }
   })
@@ -264,22 +269,23 @@ describe('local und Abbrechen', () => {
     expect(await second).toMatchObject({ value: { runs: [RUN] } })
   })
 
-  it('Azure DevOps: Wer abbricht, beendet sein az und kein anderes', async () => {
+  it('Azure DevOps: Wer abbricht, beendet seinen Aufruf beim Anbieter und keinen anderen', async () => {
     const platform = { ...azureDevOps, number: 13 }
     const world = pullRequestWorld({
       origin: 'azure',
       files: { ...recordFiles(), ...recorded('zweiter', { platform }).file }
     })
-    const row = await world.azure.pullRequest(undefined as never, 12, new AbortController().signal)
-    if (!('value' in row)) throw new Error('kein Pull Request')
-    const { value } = row
-    const running: { signal: AbortSignal; go: () => void }[] = []
-    world.azure.pullRequest.mockImplementation(async (_connection, number, signal) => {
-      await new Promise<void>((go) => {
-        running.push({ signal, go })
-        signal.addEventListener('abort', () => go())
-      })
-      return { value: { ...value, number } }
+    const { inspect, cancel } = world.provider
+    const answer = await inspect({ environment: U, call: 'vorab', number: 12 })
+    inspect.mockClear()
+    const running = new Map<string, () => void>()
+    inspect.mockImplementation(async ({ call }) => {
+      await new Promise<void>((go) => running.set(call, go))
+      return answer
+    })
+    cancel.mockImplementation(async ({ call }) => {
+      running.get(call)?.()
+      return { value: undefined }
     })
     const { first, second } = await twice(
       world,
@@ -287,11 +293,12 @@ describe('local und Abbrechen', () => {
         ['pull-requests.inspect', 'azure'],
         ['pull-requests.inspect', 'zweiter']
       ],
-      () => running.length
+      () => running.size
     )
     expect(first).toEqual({ reason: 'cancelled' })
-    expect(running.map(({ signal }) => signal.aborted)).toEqual([true, false])
-    running[1]!.go()
+    const asked = new Map(inspect.mock.calls.map(([{ number, call }]) => [number, call]))
+    expect(cancel.mock.calls).toEqual([[{ call: asked.get(12) }]])
+    running.get(asked.get(13)!)!()
     expect(await second).toMatchObject({ value: { login: 'Kim' } })
   })
 
