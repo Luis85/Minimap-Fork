@@ -11,38 +11,38 @@
       "id": "leitung",
       "title": "Leitung",
       "session": "https://claude.ai/code/session_012v81oWZc3816m3tsVVBcQk",
-      "updated": "2026-12-27T12:22:22Z",
+      "updated": "2026-12-27T13:37:33Z",
       "state": "arbeitet",
-      "doing": "wartet auf die Wiederholung eines CI-Jobs für den Übertrag; prüft daneben die neuen Lieferungen"
+      "doing": "hat den Übertrag abgeschlossen und bereitet den nächsten Schnitt vor"
     },
     {
       "id": "umsetzung",
       "title": "Umsetzung (Claude)",
       "session": "https://claude.ai/code/session_012v81oXv8r57UcjMcqmqFvP",
-      "updated": "2026-12-27T12:22:22Z",
+      "updated": "2026-12-27T13:37:33Z",
       "state": "arbeitet",
-      "doing": "hat Einstellungen mit Rechten geliefert; baut Geheimnisschutz am Handy, Fristen im Board und die nächsten Board-Tickets"
+      "doing": "behebt zwei Fehler an den Einstellungen mit Rechten; baut Geheimnisschutz am Handy und die nächsten Board-Tickets"
     },
     {
       "id": "codex",
       "title": "Codex 1",
-      "updated": "2026-12-27T12:22:22Z",
+      "updated": "2026-12-27T13:37:33Z",
       "state": "arbeitet",
-      "doing": "bessert das Protokoll der Geräte und die Bildschirmfotos für Agenten nach"
+      "doing": "behebt den letzten Fehler an den Bildschirmfotos für Agenten, danach drei am Harness"
     },
     {
       "id": "codex2",
       "title": "Codex 2",
-      "updated": "2026-12-27T12:22:22Z",
+      "updated": "2026-12-27T13:37:33Z",
       "state": "arbeitet",
       "doing": "schützt Eingetipptes in der Inbox und behebt offene Fehler"
     },
     {
       "id": "uebertrag",
       "title": "Übertrag ins Hauptprojekt",
-      "updated": "2026-12-27T12:22:22Z",
-      "state": "wartet",
-      "doing": "wartet auf den freigegebenen Schnitt; Commit 9d4625e0a6 folgt, sobald die CI grün ist"
+      "updated": "2026-12-27T13:37:33Z",
+      "state": "fertig",
+      "doing": "der letzte Übertrag ist im Hauptprojekt angekommen, dort ist die CI grün"
     }
   ],
   "packages": [
@@ -260,7 +260,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-git14",
@@ -280,7 +281,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-09",
@@ -387,7 +389,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-geraete",
@@ -410,7 +413,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-geraete-rest",
@@ -441,7 +445,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-14",
@@ -620,7 +625,8 @@
         "product": "frei",
         "ux": "frei",
         "architecture": "frei"
-      }
+      },
+      "delivered": "9d4625e0a6217400af632ee64442cf7672c493d8"
     },
     {
       "id": "paket-05-rest",
@@ -675,7 +681,8 @@
         "agent-providers/44",
         "agent-providers/45",
         "agent-providers/46"
-      ]
+      ],
+      "started": true
     },
     {
       "id": "paket-08-rest",
@@ -730,10 +737,46 @@
   ],
   "findings": [
     {
+      "id": "GER75-2",
+      "severity": "P2",
+      "title": "Nach einer Dateifreigabe von Codex im Chat bekommt kein Agent mehr ein Bild des Fensters",
+      "state": "in Arbeit",
+      "rule": "Unbeteiligte Projekte bleiben frei",
+      "owner": "codex",
+      "package": "paket-geraete-rest"
+    },
+    {
+      "id": "EIN133-1",
+      "severity": "P2",
+      "title": "In einem Worktree kann eine abgeschaltete Einstellung einer Erweiterung wieder an sein",
+      "state": "in Arbeit",
+      "rule": "Im Zweifel gilt der strengste Wert",
+      "owner": "umsetzung",
+      "package": "paket-05-rest"
+    },
+    {
+      "id": "EIN133-2",
+      "severity": "P2",
+      "title": "Bei ungewöhnlich geformten Einträgen bleibt ein Geheimnis im Klartext in einer Sicherungskopie",
+      "state": "in Arbeit",
+      "rule": "Keine Kopie enthält Geheimnisse",
+      "owner": "umsetzung",
+      "package": "paket-05-rest"
+    },
+    {
+      "id": "HAR13-1",
+      "severity": "P2",
+      "title": "Ein einzelner Agentenlauf bleibt nach einem Absturz für immer „unklar“ und steht falsch in der Liste der Sessions",
+      "state": "in Arbeit",
+      "rule": "Jeder Lauf endet mit einem Ergebnis",
+      "owner": "codex",
+      "package": "paket-07-rest"
+    },
+    {
       "id": "GER62-1",
       "severity": "P2",
       "title": "Ein Start von einem manipulierten Gerät kann im Protokoll fehlen",
-      "state": "in Arbeit",
+      "state": "erledigt",
       "rule": "Jeder Start steht im Protokoll",
       "owner": "codex",
       "package": "paket-geraete-rest"
@@ -742,7 +785,7 @@
       "id": "GER75-1",
       "severity": "P1",
       "title": "Liegt Minimaps Datenordner im Projekt, kann ein Agent weiter ein Bild mit Inhalten daraus bekommen",
-      "state": "in Arbeit",
+      "state": "erledigt",
       "rule": "Aufnahmen zeigen nichts aus dem Datenordner",
       "owner": "codex",
       "package": "paket-geraete-rest"
@@ -751,7 +794,7 @@
       "id": "CI-1",
       "severity": "P2",
       "title": "Genau beim Anlegen gilt die Board-Konfiguration kurz als ungültig; ein Test der CI scheitert daran gelegentlich",
-      "state": "in Arbeit",
+      "state": "erledigt",
       "rule": "Tests sind verlässlich",
       "owner": "leitung"
     },
@@ -2081,17 +2124,16 @@
     }
   ],
   "summary": {
-    "updated": "2026-12-27T12:23:30Z",
-    "headline": "Der nächste Übertrag ins Hauptprojekt ist freigegeben; es fehlt nur die Wiederholung eines CI-Jobs.",
+    "updated": "2026-12-27T13:37:33Z",
+    "headline": "Der Übertrag ist im Hauptprojekt angekommen und dort grün; der Server für Remote Control kann darauf aufbauen.",
     "where": [
-      "Im Hauptprojekt (#369) liegt unverändert der letzte Übertrag, dort ist die CI grün.",
-      "Im neuen Schnitt liegen das Handy am gemeinsamen Tor, Git und Pull Requests für Agenten und der erste Teil der Einstellungen.",
-      "Produkt, UX und Architektur haben den Schnitt freigegeben, alle Electron-Tests unter Linux und Windows sind grün.",
-      "Die Nacharbeit zur Geräte-Kopplung ist geprüft. Einstellungen mit Rechten sind geliefert, zwei enge Fehler sind noch zu beheben."
+      "Im Hauptprojekt (#369) liegen jetzt das Handy am gemeinsamen Tor, Git und Pull Requests für Agenten und der erste Teil der Einstellungen.",
+      "Im Fork liegt schon der nächste gemeinsame Stand, lokal geprüft.",
+      "Das Protokoll der Geräte ist frei und kommt mit dem nächsten Schnitt.",
+      "Neu im Plan: Ein Agent soll für seinen Pull Request selbst einen Soll/Ist-Bericht erstellen können, gebaut wird das nach dem Umbau."
     ],
     "stuck": [
-      "Ein CI-Job scheiterte, weil Minimap eine Datei genau beim Anlegen kurz für ungültig hielt. Er läuft noch einmal, die Behebung folgt.",
-      "Protokoll der Geräte und Bildschirmfotos für Agenten brauchen noch Nacharbeit.",
+      "Zwei Fehler an den Einstellungen mit Rechten und einer an den Bildschirmfotos für Agenten halten den nächsten Schnitt auf.",
       "macOS hat noch niemand geprüft, dafür fehlt ein Rechner."
     ]
   },
@@ -2402,7 +2444,7 @@
       "metrics": {
         "next": "Der Weg zum Server für Remote Control geht vor; die übrigen Pakete folgen danach",
         "yours": 0,
-        "ready": 22,
+        "ready": 17,
         "criteria": {
           "done": 446,
           "total": 1563
@@ -2808,12 +2850,12 @@
     }
   ],
   "recent": [
+    "Der Übertrag mit dem Handy am gemeinsamen Tor ist im Hauptprojekt angekommen, die CI ist grün.",
+    "Das Protokoll zeigt je Gerät, was es getan hat; die Prüfung ist bestanden.",
     "Der nächste Schnitt für #369 ist von Produkt, UX und Architektur freigegeben.",
     "Aufträge, Antworten und das Terminal vom Handy laufen durch das gemeinsame Tor.",
     "Agenten und die Befehlszeile lesen Git und Pull Requests.",
-    "Wer zur älteren App zurückgeht, behält seine Chats.",
-    "Die Inbox zeigt Markdown, Titel und Übergaben jetzt vollständig.",
-    "Aufträge vom Handy laufen mit den Rechten, die am Rechner gewählt sind."
+    "Wer zur älteren App zurückgeht, behält seine Chats."
   ],
   "builtAt": {
     "agenten-zugriff/22": "2026-12-25T11:05:38Z",
@@ -3426,7 +3468,7 @@
             "id": "handy",
             "title": "Handy",
             "target": "Geht durch dasselbe Tor, mit Rechten je Gerät.",
-            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Protokoll der Geräte und Bildschirmfotos sind gebaut und in der Nachbesserung.",
+            "actual": "Lesen und Schreiben gehen durch das Tor: Sessions, Aufträge, Antworten, Terminal, Pull Requests. Das Protokoll der Geräte ist geprüft, an den Bildschirmfotos für Agenten fehlt noch eine Behebung.",
             "tickets": [
               "agenten-zugriff/49",
               "agenten-zugriff/53",
