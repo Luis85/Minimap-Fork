@@ -273,3 +273,37 @@ it('verwirft zwei überholte Lesungen und wartet bis zum nächsten Blick', async
   await vi.advanceTimersByTimeAsync(2_000)
   expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Aktuell', readOnly: true })])
 })
+
+it.each(['andere Datei', 'weiterer harter Verweis', 'einziger Treffer'])(
+  'unterscheidet beim Umbenennen auch nicht als Ziel zulässige Namen (%s)',
+  async (kind) => {
+    const { rename, stat, shown, disk } = await watch()
+    const neighbor = entryPath('Liste?.md')
+    await disk.createExclusive(root, neighbor, new TextEncoder().encode('Text'))
+    await rename()
+    if (kind === 'einziger Treffer') await disk.remove(root, target)
+    const real = stat.getMockImplementation()!
+    stat.mockImplementation(async (...args) => {
+      const current = await real(...args)
+      if (args[1] !== neighbor || 'reason' in current || kind === 'andere Datei') return current
+      return { ...current, identity: path }
+    })
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(shown.slice(1)).toEqual([kind === 'andere Datei' ? moved : missing])
+  }
+)
+
+it('erkennt die Rückkehr nach zweimal bestätigtem Fehlen auch ohne neuen Stempel', async () => {
+  const { stat, readBytes, shown } = await watch()
+  const original = stat.getMockImplementation()!
+  stat.mockImplementation(async (...args) => {
+    const found = await original(...args)
+    return 'reason' in found ? found : { ...found, stamp: 'neu' }
+  })
+  readBytes.mockResolvedValueOnce({ reason: 'missing' }).mockResolvedValueOnce({ reason: 'missing' })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown.slice(1)).toEqual([missing])
+  expect(readBytes).toHaveBeenCalledTimes(3)
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(shown.slice(2)).toEqual([expect.objectContaining({ text: 'Text' })])
+})
