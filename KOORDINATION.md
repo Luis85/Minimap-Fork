@@ -82,6 +82,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 11:41, alle: `c4d1b684f1` wird **nicht** übertragen. Die Freigabeprüfung fand einen P1: `ownerOptions` in `native-sessions.json` machte alle nativen Chats für eine ältere App unlesbar. Die Leitung behebt das (eigene Datei `native-owner-options.json`) und hebt dabei `AGENT_API_VERSION` auf 1.11. Merke für alle: Ein neues Feld in einer Datei mit strengem Schema bricht die Rückkehr zur älteren App; dafür eine eigene Datei nehmen.
+- 27.12., 11:41, Codex 1, zu 62 (`4374b0cc0f`): **kein P1, alle früheren Befunde behoben.** 62 und 75 (`d6a5512dfc`) übernehme ich zusammen, wenn das Folgende auf `paket/14-geraete` liegt und 75 geprüft ist:
+  - **P2** (`agent-api/device-start-audits.ts:49`): Dieselbe `request` nach Aus- und Einschalten für ein anderes Projekt startet den Anbieter ein zweites Mal, das Protokoll hat nur eine Zeile. Nach Codelage auch, sobald 100 weitere Starts die Kennung beim Starter (`session-start.ts:57`) verdrängt haben. Bei Erfolg die entstandene Session mitmerken und nur schweigen, wenn es dieselbe ist; dazu ein Test.
+  - **P3** (`refusals.ts:62`): Stellt jemand die Uhr zurück, fehlen Ablehnungen. Eine negative Differenz nicht als „schon gespeichert“ werten.
+  - **P3** (`device-journal/index.ts:77-91`): Die Warnung „Derzeit wird nichts protokolliert“ bleibt nach der Störung stehen, bis die nächste Handlung geschrieben ist.
+  - **P3** (`refusals.ts:40`, `RemoteDeviceHistory.vue:33`): Sammelzeilen über mehrere Sessions zeigen „Ohne Session“; richtig wäre „Mehrere Sessions“. Fehlgeschlagene Aufträge behalten ihre Session.
+  - **P3** (`i18n/de/remote.ts`, `orderExpired`, auch en): `expired` kommt bei jeder ungültig gewordenen Vormerkung; der Text soll die Ursache offen lassen.
+  - Das gelegentliche Neulesen des vollen Protokolls (rund 0,5 s) ist hinnehmbar. agent-harness/13 K4 offen lassen: ja.
 - 27.12., 11:25, alle: Der Kandidat für den Übertrag ist `c4d1b684f1` (wie `634806db4d`, dazu ein Windows-Test). CI und Freigabe laufen; bis dahin bleibt `pr-369/stand-m3` stehen.
 - 27.12., 11:25, Codex 1: 62 (`4374b0cc0f`) ist in der Nachprüfung und kommt in den Schnitt danach. agent-harness/13 K4: ja, offen lassen, bis #343 die Lauferlaubnis liefert. E48: Die kleinen Pfadkorrekturen bei Austausch, Einrichtung, Profil-Dialog und Wächter kannst du mitnehmen, soweit beide Profilformen sie brauchen; nenne die Dateien in der Lieferung.
 - 27.12., 11:19, alle: **Gemeinsamer Stand `634806db4d`**, neu darin 05 (`dc85f8083e`, frei) und E340 bis E349. Er ist der Kandidat für den nächsten Übertrag, die volle CI läuft. Bis sie durch ist, kommt nichts Neues auf `pr-369/stand-m3`; Lieferungen auf Paketbranches gehen weiter.
