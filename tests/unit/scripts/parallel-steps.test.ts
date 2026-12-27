@@ -59,7 +59,7 @@ describe('runSteps', () => {
 })
 
 describe('typecheckSteps', () => {
-  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, den Hauptprozess in Teilen, vue-tsc mit 6 GiB', () => {
+  it('prüft die vier tsconfigs inkrementell mit eigenem Stand je Prüfung, den Hauptprozess in Teilen, vue-tsc mit 8 GiB', () => {
     const steps = typecheckSteps('node', '/r')
     expect(steps.map(({ args }) => args.slice(-1)[0])).toEqual([
       'tsconfig.node.json',
@@ -71,7 +71,7 @@ describe('typecheckSteps', () => {
     ])
     expect(steps.every(({ file, args }) => file === 'node' && args.includes('--noEmit'))).toBe(true)
     const web = steps.find(({ args }) => args.includes('tsconfig.web.json'))
-    expect(web?.args[0]).toBe('--max-old-space-size=6144')
+    expect(web?.args[0]).toBe('--max-old-space-size=8192')
     expect(web?.args[2]).toContain('vue-tsc')
     const states = steps.map(({ args }) => args[args.indexOf('--tsBuildInfoFile') + 1])
     expect(states).toEqual([

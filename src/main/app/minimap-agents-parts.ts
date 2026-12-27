@@ -105,8 +105,9 @@ export function journalNames(
     const loaded = await (secret ??= load())
     if ('reason' in loaded) {
       secret = undefined
-      if (told !== loaded.reason) log.error('agents.journal-key', withCode(loaded.reason, loaded))
-      told = loaded.reason
+      const cause = withCode(loaded.reason, loaded)
+      if (told !== cause) log.error('agents.journal-key', cause)
+      told = cause
       return undefined
     }
     return createHmac('sha256', loaded.value).update(`${agentId}\0${root}`).digest('hex').slice(0, 32)
