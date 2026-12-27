@@ -8,6 +8,7 @@ import {
   type CommitSuggestOutcome,
   type CommitSuggestReason
 } from '../../shared/git/commit-suggest'
+import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { CommitTurns } from '../ports/commit-turn'
@@ -62,12 +63,16 @@ export function commitTurns(
   book: SessionRegister | undefined,
   service: Calls,
   accounts: Pick<UnattendedAccount, 'of' | 'stopIn'>,
+  allows: (root: string, use: ProviderUse, cwd?: string) => boolean,
   { now = Date.now, timeoutMs = SUGGEST_TIMEOUT_MS }: { now?: () => number; timeoutMs?: number } = {}
 ): CommitTurns {
   return (folder) => {
     const account = accounts.of(folder)
     if (!account) return
-    const off = accounts.stopIn(folder, account)
+    const use = { instanceId: account, kind: 'turn', autonomous: true } as const
+    const denied = (cwd?: AbsolutePath): ProjectStop | undefined =>
+      allows(folder, use, cwd) ? undefined : 'account-off'
+    const off = accounts.stopIn(folder, account) ?? denied()
     if (off) return { reason: off }
     const calls = service.forAccount?.(account) ?? service
     if (!calls.pipes) return
@@ -77,7 +82,7 @@ export function commitTurns(
       let timedOut = false
       try {
         const stop = (): ProjectStop | 'cancelled' | undefined =>
-          signal.aborted ? 'cancelled' : accounts.stopIn(folder, account, cwd)
+          signal.aborted ? 'cancelled' : (accounts.stopIn(folder, account, cwd) ?? denied(cwd))
         const stopped = stop()
         if (stopped) return fail(stopped)
         const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs, stop)
