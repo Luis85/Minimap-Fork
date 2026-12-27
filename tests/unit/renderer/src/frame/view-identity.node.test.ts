@@ -66,6 +66,11 @@ describe('Verschiedene Inhalte am selben Platz', () => {
     ['Map', new Map([['k', 1]]), { map: [['k', 1]] }],
     ['Zahl', Infinity, { number: 'Infinity' }],
     ['leerer Wert', [undefined], [null]],
+    ['Datum', new Date(0), new Date(0).toISOString()],
+    ['Adresse', new URL('https://example.org'), 'https://example.org/'],
+    ['Minusnull', -0, 0],
+    ['Lücke', Array<unknown>(1), [undefined]],
+    ['verschachteltes Datum', new Map([['a', new Date(0)]]), new Map([['a', new Date(0).toISOString()]])],
     ['verschachtelt', { wert: new Set(['a']) }, { wert: { set: ['a'] } }]
   ] as const)('verwechselt %s nicht mit gewöhnlichen Angaben', (_name, first, next) => {
     const now = frame(0, { kind: view.type, id: first } as unknown as View)

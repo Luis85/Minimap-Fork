@@ -39,9 +39,20 @@ function isData(value: unknown): boolean {
  * Schreibt für den Schlüssel auch, was JSON still wegließe oder gleich schriebe: `Set` und `Map` mit ihrem Inhalt und
  * Zahlen wie `Infinity`. Wirft bei allem, was keine Daten sind (Funktionen, Klassen ohne `toJSON`).
  */
-function written(_key: string, value: unknown): unknown {
+function written(this: object, key: string, value: unknown): unknown {
+  // JSON ruft toJSON vor diesem Ersetzer auf. Das Datenfeld liefert den ursprünglichen Typ, ohne einen
+  // Getter ein zweites Mal auszuführen. Ein fehlender Arrayeintrag ist keine Angabe mit Wert undefined.
+  const field = Object.getOwnPropertyDescriptor(this, key)
+  if (Array.isArray(this) && !field) return { hole: true }
+  if (field?.value instanceof Date) return { date: value }
+  if (field?.value instanceof URL) return { url: value }
+  return writtenValue(value)
+}
+
+function writtenValue(value: unknown): unknown {
   if (value instanceof Set) return { set: [...value] }
   if (value instanceof Map) return { map: [...value] }
+  if (Object.is(value, -0)) return { number: '-0' }
   if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
   if (!isData(value)) throw new TypeError('view-params-not-data')
   if (value === undefined) return { undefined: true }
@@ -83,9 +94,9 @@ export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView 
   before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
 
 /** Wie `written`, nur mit einem Platzhalter für alles, was keine Daten sind. */
-function writtenLoosely(key: string, value: unknown): unknown {
+function writtenLoosely(this: object, key: string, value: unknown): unknown {
   try {
-    return written(key, value)
+    return written.call(this, key, value)
   } catch {
     return { noData: typeof value }
   }
@@ -128,10 +139,11 @@ export function readNamed(register: ViewRegister, name: string, params: unknown)
 
 /** Warum ein Inhalt dich braucht (`attention` aus `describe`), leer für nein; ein Wurf ist kein Grund. */
 export function attentionOfNamed(register: ViewRegister, name: string, params: unknown): string {
-  const read = readNamed(register, name, params)
-  if (!('view' in read) || !register.runs(read.view.plugin)) return ''
   try {
-    return read.view.describe?.(read.params).attention ?? ''
+    const named = register.typeOf(name, params, 'running')
+    if (!('type' in named)) return ''
+    const read = readView(register, named.type, params)
+    return 'view' in read ? (read.view.describe?.(read.params).attention ?? '') : ''
   } catch {
     return ''
   }

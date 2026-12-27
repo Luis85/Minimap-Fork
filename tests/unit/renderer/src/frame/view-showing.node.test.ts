@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { ViewPart } from '@src/renderer/src/frame/view-contract'
 import { registerViews } from '@src/renderer/src/frame/view-register'
 import {
+  attentionOfNamed,
   failureKey,
   readView,
   sameRead,
@@ -192,4 +193,38 @@ describe('stepOf', () => {
     // `costs` ist eine Seite mit Umfang; ein Schritt ohne ihn gehört dem Ticket 27.
     expect(stepOf(views, { view: 'probe.c' })).toBeUndefined()
   })
+})
+
+it('ruft für den Hinweis einer abgeschalteten Ansicht weder Schema noch Auswahl oder Beschreibung auf', () => {
+  const calls: string[] = []
+  const params = v.pipe(
+    v.object({}),
+    v.transform((value) => {
+      calls.push('Schema')
+      return value
+    })
+  )
+  const one = view(
+    'a',
+    { params },
+    {
+      takes() {
+        calls.push('Auswahl')
+        return true
+      },
+      describe() {
+        calls.push('Beschreibung')
+        return { title: 'Probe', attention: 'Offen' }
+      }
+    }
+  )
+  let active = false
+  const views = registerViews([{ id: 'probe', views: [one] }], () => active)
+  expect(attentionOfNamed(views, one.type, {})).toBe('')
+  expect(calls).toEqual([])
+  // Zum Verlassen bleibt der Typ auch beim Abschalten bekannt.
+  expect(typeOfNamed(views, one.type, {})).toEqual({ type: one.type })
+  active = true
+  expect(attentionOfNamed(views, one.type, {})).toBe('Offen')
+  expect(calls).toContain('Beschreibung')
 })

@@ -32,16 +32,14 @@ type ViewTypeRead = { readonly type: string } | { readonly reason: 'unknown-type
 export interface ViewRegister {
   /** Alle eingetragenen Ansichten, in der Folge der Anmeldung. */
   readonly all: readonly RegisteredView[]
-  /** Läuft die Erweiterung gerade? Ihre Einträge bleiben auch beim Abschalten im Register. */
-  runs(plugin: string): boolean
   /** Die Ansicht zu einer Typ-ID. */
   get(type: string): RegisteredView | undefined
   /**
    * Der Typ zu gemerktem Namen und Angaben. Ohne `takes` gilt der Name allein; ob die Angaben gültig sind, prüft dann,
    * wer die Ansicht zeigt; ebenso bei `files`, dort zählt nur `path`. Wirft ein `takes`, geht der Fehler an den
-   * Aufrufer.
+   * Aufrufer. Für Hinweise gilt `running`: schon vor der Auswahl nur laufende Erweiterungen fragen.
    */
-  typeOf(name: string, params: unknown): ViewTypeRead
+  typeOf(name: string, params: unknown, scope?: 'running'): ViewTypeRead
   /** Die Erweiterungen (`id`), deren Ansichten nicht eingetragen sind, mit Grund. */
   readonly failed: ReadonlyMap<string, FailureReason>
   /**
@@ -93,7 +91,7 @@ const showsFile = ({ spec }: RegisteredView, params: unknown): boolean =>
 
 /**
  * Trägt die Ansichten jeder Erweiterung in der Folge der Liste ein; wirft nie. `runs` sagt, ob eine Erweiterung läuft;
- * gefragt wird erst in `typeOf`, und nur für Ansichten mit `files`.
+ * gefragt wird erst in `typeOf`, für Ansichten mit `files` und beim Sammeln der Hinweise.
  */
 export function registerViews(
   parts: readonly { readonly id: string; readonly views?: readonly RegisteredView[] }[],
@@ -114,13 +112,12 @@ export function registerViews(
   }
   return {
     all: registered,
-    runs,
     get: (type) => registered.find((view) => view.type === type),
-    typeOf(name, params) {
+    typeOf(name, params, scope) {
       const named = registered.filter((view) => nameOf(view) === name)
       const found =
         named.find((view) => showsFile(view, params) && runs(view.plugin) && takes(view, params)) ??
-        named.find((view) => !hasFiles(view) && takes(view, params))
+        named.find((view) => !hasFiles(view) && (scope !== 'running' || runs(view.plugin)) && takes(view, params))
       if (found) return { type: found.type }
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },
