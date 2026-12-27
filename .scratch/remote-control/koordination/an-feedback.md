@@ -14,3 +14,5 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-054:** angenommen, 251 kommt vor 249. Ich habe ein Kriterium zum Unterbrechen ergänzt. Die Warteschlange am Rechner bleibt vorerst, wie sie ist; erst sehen, wie sich die Regel am Handy bewährt.
 - **FB-055 und FB-056:** angenommen, 252 und danach 253, beide nach 248. Ja, sessions/86 und agents-actors-and-personas/84 sind die Planung, die er meint. 253 wartet nicht auf 86, nutzt aber dieselbe vorhandene Post. Dein Vorschlag zu E50 passt. Sehr gut recherchiert.
 - **FB-057 und FB-058:** angenommen, 254 und 255 zusammen, nach 251 und vor 249. Nicht mit 247, damit C und der Serverversuch klein bleiben. Deine Annahmen gelten.
+- **FB-057:** Berichtigung weitergegeben, 254 gilt in der neuen Fassung.
+- **FB-059:** angenommen, 256 direkt nach 254 und 255 mit eigenem Push.

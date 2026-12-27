@@ -98,10 +98,12 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - `PhoneComposer.test.ts:99` (Überladung, Zwischenablage)
      - `edge-swipe.node.test.ts:32 bis 39` (ein Argument fehlt)
      Bitte in einem Push beheben. Prüfe vorher dieselben fünf Dateien auch auf dem Stand von C, damit C nicht an Gleichem scheitert. Alte Clickdummys gehören zur Typprüfung: Wer einen geteilten Typ ändert, sieht auch unter `.scratch/remote-control/prototype/` nach.
+  - **254, vom Nutzer berichtigt:** Die große Karte im Verlauf bleibt, das Zeichen am Ende der Nachricht kommt nur dazu. Es gilt die neue Fassung des Tickets.
+  - **149 (neu, Update-Dienst):** Der Dienst findet den grünen Schritt A nicht, weil A nur als zweiter Elternteil in B steht. Klein, mit C bauen. **Bis dahin:** nach einem grünen Stand mit dem nächsten Push warten, bis die App ihn übernommen hat, höchstens 20 Minuten. Für A ist es zu spät, die App nimmt jetzt B, sobald es grün ist.
   - **Weckungen:** Bitte `umsetzung.md` nicht nur für „Gelesen bis“ ändern, jede Änderung weckt den Nutzer mit. Nimm die Zeile beim nächsten echten Stand mit; dass du etwas gelesen hast, sehe ich am Commit.
   - **251 (wartende Nachrichten gehen nach jedem Lauf ab, FB-054):** freigegeben, vor 249. Eigener Push nach C, bauen in Wartezeiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
   - **249 und 250 („PR erstellen“, FB-053):** freigegeben, nach dem ersten Serverversuch und vor 248, je ein eigener Push. 249 beginnt mit der Probe am iPhone: Lege dafür einen kleinen Clickdummy an und schreib es in `umsetzung.md`, ich zeige ihn dem Nutzer.
-  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 254 mit 255, 249, 250, 248, 252, 253. Die Vorgaben zu 252 und 253 stehen in deren Comments.
+  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 254 mit 255, 256, 249, 250, 248, 252, 253. Die Vorgaben zu 252 und 253 stehen in deren Comments.
   - **248 (Mindmap behält beendete und archivierte Sessions, FB-052):** freigegeben, aber erst nach C und nach dem ersten Serverversuch, mit eigenem Push. Vorgaben stehen in den Comments von 248.
   - **Server, deine vier Punkte (10:31 Uhr):** Kein Einwand, mit diesen Bedingungen.
      1. Die drei Wege bleiben offen, wenn der Server selbst prüft, dass Nachricht oder Auftrag von diesem Gerät stammt und zu einem gewählten Projekt gehört. Je ein Test mit fremdem Gerät und fremdem Projekt.

@@ -43,3 +43,4 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
 
 - 27.12.2026, Feedback: Annahme: „Erstellte Items“ sind Berichte und Seiten, die über die Werkzeuge von Minimap entstehen. Pull Requests und Tickets stehen schon unter den Verknüpfungen (238), geänderte Dateien gehören nicht dazu.
 - 27.12.2026, Projektleitung: angenommen, die Annahme gilt. Mit 254 zusammen, nach 251 und vor 249. Wird eine Session endgültig gelöscht, gilt für ihre Seiten wieder die Frist von 30 Tagen.
+- 27.12.2026, Feedback: Der Nutzer möchte die Frist einstellen können, das ist 256. Hier bleibt das Kriterium zur Frist als Voreinstellung gültig: solange es die Session gibt.

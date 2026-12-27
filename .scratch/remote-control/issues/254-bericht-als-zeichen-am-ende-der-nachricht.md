@@ -1,6 +1,6 @@
-# 254: Ein Bericht steht als kleines Zeichen am Ende der Nachricht
+# 254: Ein Bericht ist auch am Ende der Nachricht erreichbar
 
-**What to build:** Legt ein Agent einen Bericht oder eine andere Seite an, steht am Ende seiner Nachricht ein kleines, zurückhaltendes Dateizeichen, das sie öffnet. Die große Karte mitten im Verlauf entfällt.
+**What to build:** Legt ein Agent einen Bericht oder eine andere Seite an, steht am Ende seiner Nachricht ein kleines, zurückhaltendes Dateizeichen, das sie öffnet. Die große Karte am Anfang bleibt, wie sie ist.
 
 **Type:** task
 
@@ -14,7 +14,9 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
 Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ähnliches erstellt, erscheint der button zum öffnen am Anfang der Nachricht. Es sollte aber am Ende der Nachricht als file icon klein und dezent erreichbar sein.“
 
-**Nutzen:** Wer eine Antwort zu Ende gelesen hat, findet den Bericht dort, wo der Blick gerade ist. Der Text wird nicht mehr von einer Karte unterbrochen.
+**Nutzen:** Wer eine Antwort zu Ende gelesen hat, findet den Bericht dort, wo der Blick gerade ist, und muss nicht zum Anfang zurückrollen.
+
+**Berichtigt vom Nutzer am 27.12.2026:** „Ich finde den aktuellen großen item button am anfang des chats gut, ich brauche nur auch die besprochenen zugänge am ende um es dem nutzer leichter zumachen“
 
 ## Befund
 
@@ -26,7 +28,7 @@ Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ä
 
 ## Abnahmekriterien
 
-- [ ] Hat der Agent in einem Lauf eine Seite angelegt, steht in der Reihe unter seiner abschließenden Antwort ein Dateizeichen in der Größe und Farbe der übrigen Zeichen. Die Karte im Verlauf entfällt.
+- [ ] Hat der Agent in einem Lauf eine Seite angelegt, steht in der Reihe unter seiner abschließenden Antwort ein Dateizeichen in der Größe und Farbe der übrigen Zeichen. Die Karte am Anfang bleibt in Lage und Aussehen unverändert.
   - Prüfung: review · Komponententest, Bilder bei 390 und 320 px · Nutzer
 - [ ] Ein Tipp öffnet die Seite, „Zurück“ führt an dieselbe Stelle im Verlauf. Die Fläche zum Tippen ist mindestens 44 px groß, und Vorleser nennen Art und Titel.
   - Prüfung: standard · Komponententest
@@ -45,3 +47,4 @@ Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ä
 
 - 27.12.2026, Feedback: Annahmen: „Oder ähnliches“ meint alle Seiten, die ein Agent über Minimap anlegt, auch eigene (144). Solange der Lauf noch arbeitet, erscheint das Zeichen erst mit der fertigen Antwort. Offene Fragen an den Nutzer bleiben auffällig, sie dürfen nicht hinter einem kleinen Zeichen verschwinden.
 - 27.12.2026, Projektleitung: angenommen, die Annahmen gelten. Mit 255 zusammen bauen und pushen, nach 251 und vor 249.
+- 27.12.2026, Feedback: Nach der Freigabe geändert: Meine Annahme, die Karte entfalle, war falsch. Das Zeichen kommt zusätzlich, die Karte bleibt.
