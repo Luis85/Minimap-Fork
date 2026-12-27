@@ -4,7 +4,7 @@
  * Aufrufer zu ist, fehlt in Listen; an einer Datei dort endet die Frage mit `outside-scope`.
  */
 import { MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
-import type { Inspection } from '../../shared/git/explore'
+import { outsideGitFolder, type Inspection } from '../../shared/git/explore'
 import { unquoted } from '../../shared/git/quoted-path'
 import { entryInside, isRelativeInside } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
@@ -23,8 +23,18 @@ function limitedText(text: string, separator: string): InspectionText {
 /** Eine Datei der Arbeitskopie; nichts, wenn sie fehlt, zu groß oder kein Text ist. */
 export async function workingText(top: string, file: string, sources: GitBarSources) {
   if (!isRelativeInside(file) || file.endsWith('/')) return undefined
+  if (await leadsIntoGit(top, file, sources)) return undefined
   const read = sources.readInside ?? sources.files.readTextInside
   return read?.(top, file, MAX_PATCH_BYTES)
+}
+
+/** Führt der Pfad über einen Verweis oder einen kurzen Namen (`GIT~1`) in einen Git-Ordner? Der Besitzer sieht auch das. */
+async function leadsIntoGit(top: string, file: string, sources: GitBarSources): Promise<boolean> {
+  const { files, platform } = sources
+  if (viewOf(sources).whole || !files.realPath) return false
+  const { join, relative } = pathRulesFor(platform)
+  const [root, real] = await Promise.all([files.realPath(top), files.realPath(join(top, file))])
+  return root !== undefined && real !== undefined && !outsideGitFolder(relative(root, real))
 }
 
 /** Aus `ls-files --unmerged` nur diese Datei: Einen Ordner beantwortete Git mit allem, was darin liegt. */

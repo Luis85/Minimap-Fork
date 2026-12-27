@@ -61,6 +61,12 @@ function shown(event: NativeEvent) {
     ...(event.kind === 'text-delta' && { text: event.text })
   }
 }
+type Answer = Parameters<OperationHandler<typeof sessionsAnswer>['run']>[0]['input']
+/** Die Antwort in der Form des Backends; `undefined`: Text und Art der Entscheidung passen nicht zusammen. */
+function decisionOf({ decision, text }: Answer) {
+  if (decision === 'reply') return text === undefined ? undefined : { decision, text }
+  return text === undefined ? { decision } : undefined
+}
 export function turnHandlers(parts?: SessionReaders) {
   async function find(caller: Caller, session: SessionId) {
     if (!parts?.native) return unavailable
@@ -207,6 +213,12 @@ export function turnHandlers(parts?: SessionReaders) {
   }
   const steer: OperationHandler<typeof sessionsSteer> = { scope: callerScope, run: control }
   const interrupt: OperationHandler<typeof sessionsInterrupt> = { scope: callerScope, run: control }
+  /** Eine wartende Freigabe beantwortet nur, wer auch sieht, was sie betrifft; ohne wartende entscheidet das Backend. */
+  async function mayAnswer(caller: Caller, { item, row }: Found, requestId: string) {
+    const state = item.snapshot
+    const request = state.phase === 'active' && state.pending.find((p) => p.requestId === requestId)
+    return !request || visibleRequest(caller, parts?.files, row.place.cwd, request)
+  }
   const answer: OperationHandler<typeof sessionsAnswer> = {
     scope: callerScope,
     async run({ caller, input, signal }) {
@@ -214,16 +226,12 @@ export function turnHandlers(parts?: SessionReaders) {
       const result = await find(caller, input.session)
       if ('reason' in result) return result
       const { item, row } = result
-      const { runId, requestId, actionId, subject, decision, text } = input
-      if ((decision === 'reply') !== (text !== undefined)) return { reason: 'wrong-request' }
-      const state = item.snapshot
-      const request = state.phase === 'active' && state.pending.find((p) => p.requestId === requestId)
-      if (request && !(await visibleRequest(caller, parts?.files, row.place.cwd, request))) return denied
+      const { runId, requestId, actionId, subject } = input
+      const decision = decisionOf(input)
+      if (!decision) return { reason: 'wrong-request' }
+      if (!(await mayAnswer(caller, result, requestId))) return denied
       const target = { sessionId: item.snapshot.sessionId, runId, requestId, actionId, subject }
-      const reply = await item.answer(
-        decision === 'reply' ? { ...target, decision, text: text! } : { ...target, decision },
-        () => !signal.aborted
-      )
+      const reply = await item.answer({ ...target, ...decision }, () => !signal.aborted)
       if ('reason' in reply) return refusal(reply.reason)
       return { ok: true, value: { session: row.id, sequence: item.snapshot.sequence } }
     }

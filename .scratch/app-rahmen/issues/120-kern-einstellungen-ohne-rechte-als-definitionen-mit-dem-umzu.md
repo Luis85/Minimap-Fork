@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 120: Kern-Einstellungen ohne Rechte als Definitionen, mit dem Umzug der alten Schlüssel
 
 **What to build:** Die 22 Einstellungen des Kerns aus `CORE_SETTINGS`, die keine Rechte tragen, werden Definitionen der Schicht. Das Ticket baut den Umzug, der alte Schlüssel einmal vorwärts in den Namensraum ihres Besitzers bringt; die Folgetickets hängen ihre Schlüssel als Schritte an.

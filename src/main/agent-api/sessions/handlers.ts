@@ -60,6 +60,20 @@ function shorten(entry: HistoryEntry, length: number) {
   const role = entry.kind === 'tool' ? 'tool' : entry.role
   return { role, text: text.slice(0, length), truncated: text.length > length } as const
 }
+
+/** Der Verlauf aus dem Backend der Session; eine Shell hat keinen. */
+async function historyOf(parts: SessionReaders, environment: AbsolutePath, row: SessionRecord) {
+  const handle = row.backend.catalogueId ?? row.backend.handles.at(-1)
+  return handle && row.kind !== 'shell' ? parts.history(environment, handle, row.kind) : []
+}
+
+/** Das ganze Gespräch einer nativen Session, wie nur das Fenster es liest. */
+function conversationOf(parts: SessionReaders, environment: AbsolutePath, session: SessionId) {
+  const native = parts.native?.().find(environment, session)
+  if (!native || 'reason' in native) return missing
+  return { ok: true as const, value: { entries: [], more: false, conversation: native.value.entry.conversation } }
+}
+
 export function sessionHandlers(parts?: SessionReaders) {
   async function find(environment: AbsolutePath, id: SessionId) {
     if (parts?.lookup) return parts.lookup(environment, id)
@@ -198,16 +212,10 @@ export function sessionHandlers(parts?: SessionReaders) {
     scope: callerScope,
     async run({ caller, input }) {
       if (!parts) return unavailable
-      if (input.snapshot && !isOwner(caller)) return { reason: 'not-found' }
-      if (input.snapshot) {
-        const native = parts.native?.().find(caller.environment, input.session)
-        if (!native || 'reason' in native) return missing
-        return { ok: true, value: { entries: [], more: false, conversation: native.value.entry.conversation } }
-      }
+      if (input.snapshot) return isOwner(caller) ? conversationOf(parts, caller.environment, input.session) : missing
       const row = await find(caller.environment, input.session)
       if (!row) return missing
-      const handle = row.backend.catalogueId ?? row.backend.handles.at(-1)
-      const entries = handle && row.kind !== 'shell' ? await parts.history(caller.environment, handle, row.kind) : []
+      const entries = await historyOf(parts, caller.environment, row)
       if (!entries.length) return { reason: 'no-history' }
       return {
         ok: true,

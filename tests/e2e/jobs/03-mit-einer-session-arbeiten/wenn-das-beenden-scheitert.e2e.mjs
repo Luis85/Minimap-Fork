@@ -7,6 +7,7 @@ import { byRole, e2eRoot, expect, test } from '../../support/harness.mjs'
 import { withDialogs } from '../../support/shared.mjs'
 import { confirmStopWhereAsked } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { attachStarts } from '../../support/start-state.mjs'
 import { useStartState, tileOf } from './ausgangslage.mjs'
 
 const attachId = 'stopfehler17'
@@ -44,6 +45,12 @@ nordlicht(({ openProject }) => {
         await test.step('„Schließen“: der Hinweis ist weg', async () => {
           await byRole('button', 'Schließen', operations()).click()
           await expect(operations()).not.toBeAttached()
+        })
+
+        // Zum Beenden trennt die App das Terminal; die Kachel hängt sich danach neu an. Erst dann darf der Rahmen
+        // `agents.json` zurückschreiben, sonst sucht dieses Anhängen eine Session, die es nicht mehr gibt.
+        await test.step('Die Kachel hat ihr Terminal wieder', async () => {
+          await expect.poll(() => attachStarts(attachId)).toBe(2)
         })
 
         await test.step('agents.json: die Session läuft weiter', async () => {
