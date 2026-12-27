@@ -31,13 +31,22 @@ export function directory(
   const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
-  const { idOf, targetOf, keepOnly } = sessionIds()
+  const { idOf, targetOf, keepOnly, checked } = sessionIds()
   const projects = openProjectIds(remote, current)
   function kind(id: string) {
     const row = targetOf(id)
     if (!row || !writable(row)) return
     if (row.session.kind === 'native') return 'native'
-    if (sources.terminals.terminalOwner(row.session.id)) return 'screen'
+    const owner = sources.terminals.terminalOwner(row.session.id)
+    if (
+      owner &&
+      !owner.isClosed() &&
+      sources.registry
+        .environmentPages()
+        .some(({ page, environment }) => page.id === owner.id && environment.path === row.environment.path) &&
+      sources.terminals.terminalForInput(row.session.id)
+    )
+      return 'screen'
     return undefined
   }
   const terminal = [sources, targetOf] as const
@@ -47,8 +56,10 @@ export function directory(
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       terminal,
-      isTerminal:id=>targetOf(id)?.session.kind==='terminal',
-      projects: projects.list,
+      isTerminal: (id) => targetOf(id)?.session.kind !== 'native',
+      allowed: async (type, id) =>
+        type === 'session' ? !!(await checked(id, remote.allowed)) : !!(await projects.checked(id)),
+      projects: projects.visible,
       sessions: backend
     })
     return sessionClient(connection, connected(connection), kind)
