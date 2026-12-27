@@ -1,4 +1,4 @@
-# 96: Einzelne Tickets einem anderen Epic zuordnen
+# 98: Einzelne Tickets einem anderen Epic zuordnen
 
 **What to build:** Enthält ein Bereich Arbeit für zwei Epics, lässt sich das zeigen, ohne Tickets zu verschieben und neu zu nummerieren.
 

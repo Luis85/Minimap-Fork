@@ -1,4 +1,4 @@
-# 95: Sehen, welche Tickets wirklich baubar sind
+# 97: Sehen, welche Tickets wirklich baubar sind
 
 **What to build:** Menschen und Agenten erkennen auf einen Blick, welche Tickets gebaut werden können, welche fertig sind und auf Abnahme warten und bei welchen sich Status und Spalte widersprechen.
 

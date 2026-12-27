@@ -76,9 +76,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-066 | 27.12.2026 | Bug | Verknüpfen scheitert ohne brauchbaren Grund (Eingang, ergänzt FB-042) | stört | remote-control/264 | übergeben (freigegeben, nach 265) |
 | FB-067 | 27.12.2026 | Bug | Verknüpfen mit einem Feature ändert still eine Datei im Hauptordner (Eingang, ergänzt FB-042) | stört | remote-control/265 | übergeben (freigegeben, vor 264) |
 | FB-068 | 27.12.2026 | Verbesserung | Agent kann das Backlog nicht abfragen oder zählen (Eingang) | stört | workflow-board/67, 71 (gab es schon) | übergeben (Dublette, Ergänzung vorgeschlagen) |
-| FB-069 | 27.12.2026 | Verbesserung | Status und Spalte von Tickets widersprechen sich oder sagen nicht, was baubar ist (Eingang) | stört | workflow-board/95 | übergeben (wartet auf Einordnung) |
+| FB-069 | 27.12.2026 | Verbesserung | Status und Spalte von Tickets widersprechen sich oder sagen nicht, was baubar ist (Eingang) | stört | workflow-board/97 | übergeben (wartet auf Einordnung) |
 | FB-070 | 27.12.2026 | Verbesserung | Offene Pull Requests vergeben Ticket- und ADR-Nummern doppelt (Eingang) | stört | native-pull-requests/39 | übergeben (wartet auf Einordnung) |
-| FB-071 | 27.12.2026 | Verbesserung | Epic nimmt nur ganze Features auf, keine einzelnen Tickets (Eingang) | Idee | workflow-board/96 | übergeben (wartet auf Einordnung) |
+| FB-071 | 27.12.2026 | Verbesserung | Epic nimmt nur ganze Features auf, keine einzelnen Tickets (Eingang) | Idee | workflow-board/98 | übergeben (wartet auf Einordnung) |
 | FB-072 | 27.12.2026 | Verbesserung | Abgezweigter Chat und sein Pull Request haben je einen eigenen Worktree (Eingang, verwandt FB-041) | Idee | native-pull-requests/40 | übergeben (wartet auf Einordnung) |
 | FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | infrastructure/43 | übergeben (wartet auf Einordnung) |
 | FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (freigegeben, nächster Push der Handyseite) |
