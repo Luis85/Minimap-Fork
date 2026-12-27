@@ -28,7 +28,7 @@ export function createConnection(scope: string, version = '') {
   const cut = ref(false)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false, page: '' })
+  const device = ref({ label: '', control: false, start: false, pulls: false, inbox: false, served: false, page: '' })
   /** Der letzte Auftrag ging an etwas, das der Rechner im Servermodus nicht anbietet (remote-control/146). */
   const barred = ref(false)
   const streams = ref(0)

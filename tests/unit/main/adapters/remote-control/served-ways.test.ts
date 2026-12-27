@@ -138,6 +138,7 @@ describe('Wege am Server', () => {
   it('nennt dem Handy keine Inbox', async () => {
     const { headers } = await device.follow()
     expect(headers[remoteHeaders.inbox.toLowerCase()]).toBe('false')
+    expect(headers[remoteHeaders.served.toLowerCase()]).toBe('true')
     expect(headers[remoteHeaders.pulls.toLowerCase()]).toBe('true')
   })
 })

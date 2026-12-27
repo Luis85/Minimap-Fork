@@ -48,6 +48,19 @@ it('sagt einmal, dass es am Server nicht geht, statt „Unbestätigt“, und ver
   expect(page.text()).not.toContain(sentence)
 })
 
+it.each([
+  [false, true],
+  [true, false]
+])('bietet Berichte nur an, wo es sie gibt (Server: %s)', async (isServed, offered) => {
+  computer.state.served = isServed
+  computer.projects.push({ id: ID, name: 'minimap' })
+  const page = await pairedPage()
+  await click(page, 'Projekte')
+  await settle()
+  expect(page.text()).toContain('Alle Projekte')
+  expect(page.findAll('button').some((one) => one.text() === 'Berichte')).toBe(offered)
+})
+
 it('sagt es nur, wenn der Rechner genau das antwortet', async () => {
   served = new Response('', { status: 404 })
   expect((await interrupted()).text()).not.toContain(sentence)

@@ -39,6 +39,8 @@ interface DeviceInfo {
   pulls: boolean
   /** Ob er die Inbox und ihre Agenten anbietet. */
   inbox: boolean
+  /** Ob er als Server ohne Fenster läuft und darum keine Berichte anbietet. */
+  served: boolean
   /** Die Fassung der Seite, die er jetzt ausliefert; leer, wenn er keine nennt. */
   page: string
 }
@@ -67,6 +69,7 @@ export async function follow(
       start: headers.get(remoteHeaders.start) === 'true',
       pulls: headers.get(remoteHeaders.pulls) === 'true',
       inbox: headers.get(remoteHeaders.inbox) === 'true',
+      served: headers.get(remoteHeaders.served) === 'true',
       page: headers.get(remoteHeaders.page) ?? ''
     })
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

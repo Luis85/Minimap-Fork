@@ -118,6 +118,8 @@ export const remoteHeaders = {
   pulls: 'X-Minimap-Pulls',
   /** Ob er eine Inbox und ihre Agenten anbietet. */
   inbox: 'X-Minimap-Inbox',
+  /** Er läuft als `minimap serve --remote` und bietet weniger an (remote-control/146). */
+  served: 'X-Minimap-Served',
   /** Die Fassung der Seite, die der Rechner jetzt ausliefert (remote-control/123). */
   page: 'X-Minimap-Page'
 } as const

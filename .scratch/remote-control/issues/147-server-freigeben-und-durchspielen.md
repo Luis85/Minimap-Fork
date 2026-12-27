@@ -37,4 +37,12 @@ Proben nur mit eigenem Profil und eigenem Port. Lässt sich ein kritisches Krite
 
 - 27.12.2026, Umsetzung: Auf Wunsch der Projektleitung geschnitten, noch kein Code.
 - 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht, CI steht aus. Port 47832 (App: 47831), Gerätebestand und Zertifikat im Profil unter `remote-server`. Tests am echten Server mit Dateien: `serve-share.test.ts` (getrennter Bestand auch nach Neustart, Entzug bei offenem Strom, fünf Fehlversuche, Code in keinem Protokoll, Ende trennt). Anleitung in `docs/remote-control.md`, „Ohne Fenster freigeben“.
-- **Offen:** eine Probe mit dem gebauten Programm und eigenem Profil, das Handy des Nutzers, und die Anpassung der Seite aus 146.
+- 27.12.2026, Umsetzung: **Probe mit dem gebauten Programm bestanden** (Linux, eigenes HOME und Profil, echtes Terminal, Browser als Handy, nachgestelltes `claude`; die App des Nutzers lief daneben weiter):
+  - Nach rund 1,3 Sekunden bereit; Handy mit dem Code gekoppelt; nur die zwei gewählten Projekte zu sehen, ein drittes nicht.
+  - Ohne Recht sagt das Handy, was fehlt. Nach `erlaube 1 starten` begann ein Chat im gewählten Projekt und antwortete, auch auf eine zweite Nachricht.
+  - Archivieren und Umbenennen: „Am Server geht das nicht vom Handy aus.“
+  - Ein zweiter Start im selben Profil endet mit `core-running`. Ohne `--remote` lauscht nichts im Netz.
+  - Strg+C beendet einen arbeitenden Chat nicht. Terminal hart beendet: Die Freigabe war sofort zu, der Chat lief zu Ende, und nach dem nächsten Start stand seine Antwort da.
+  - Nach dem Neustart war das Gerät noch gekoppelt; `entferne 1` setzte es sofort vor die Tür.
+  - Dabei gefunden und behoben: Der Bau des Fensters scheiterte an einem Import (`visibleName`), und „Berichte“ zeigte am Server „Nicht geladen“; jetzt steht es dort nicht.
+- **Offen:** das Handy des Nutzers. Nicht geprobt: eine Rückfrage beantworten, Windows und macOS, das Programm im Paket.

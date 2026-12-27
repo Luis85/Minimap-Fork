@@ -31,6 +31,7 @@ function changes(
   response.setHeader(remoteHeaders.pulls, String(pulls))
   const inbox = !served && hasInbox(chat)
   response.setHeader(remoteHeaders.inbox, String(inbox))
+  response.setHeader(remoteHeaders.served, String(!!served))
   const same = () => hasPulls(chat) === pulls && (served || hasInbox(chat) === inbox)
   const unchanged = () => devices.controls(token) === control && devices.starts(token) === start && same()
   return stream(response, chat, id, { allowed: () => allowed() && unchanged(), onChange: devices.onChange })

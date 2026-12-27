@@ -71,6 +71,7 @@ export function fakeComputer() {
     start: false,
     pulls: false,
     inbox: false,
+    served: false,
     /** Die Fassung der Seite, die er ausliefert; die Seite im Test ist „alt“. */
     page: 'alt',
     /** Warum dieser Rechner Eingaben ablehnt; ohne Grund nimmt er sie an. */
@@ -146,6 +147,7 @@ export function fakeComputer() {
         [remoteHeaders.start]: String(state.start),
         [remoteHeaders.pulls]: String(state.pulls),
         [remoteHeaders.inbox]: String(state.inbox),
+        [remoteHeaders.served]: String(state.served),
         [remoteHeaders.page]: state.page
       }
     })
