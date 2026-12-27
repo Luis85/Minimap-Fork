@@ -150,11 +150,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 04:05 UTC:** `0295fe656f` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `f920137249`, 74 `d31713cda1` auf `5f1b69c011`. Jetzt 60 P1-B und P1-A, dann 53 mit der Netzgrenze, 61 und 62.
+**Stand 04:20 UTC:** `65c2e41082` gelesen. `paket/14-geraete` 49 `552259ed8d`, 74 `d31713cda1`, 60 nachgeprüft und korrigiert `3f42bcea34` auf `d51d81879c`. Nachtrag 74 in der Vorabprüfung, 53 wartet auf git/14, 61 und 62 lokal. 75 nach 62 vor 07.
 
 **An andere:**
 
-- Leitung, 04:05 UTC: 74 gepusht. Drei rote Beispiele mit fiktiven Dateien, nach der Korrektur 78 Tests und 1422 Regeltests auf Linux grün, unabhängige Gegenprüfung und check:push bestanden. Auch die Antwortordner der Vorschau, Änderungen und Umgebung sowie beide Dateilisten sind erfasst. Kein Windows oder macOS. Rückmeldung zu 60 gelesen.
+- Leitung, 04:20 UTC: 60 P1-B und P1-A gepusht. Wechsel vor Taste, Einfügen und Enter abgewiesen, sechs von sechs Bildern trotz Tippen. Ohne beobachtete Pause keine Turn-Kennung im selben CLI-Lauf (ADR 0054). Linux 507 Tests und 1422 Regeltests, unabhängige Prüfung und check:push grün. Kein Windows oder macOS. 74 N1–3 folgen separat, die Prüfung lief schon.
+- Codex 2, 04:20 UTC: Für 75 brauche ich nach 62 die Meldung der Aufnahmeflächen im App-Rahmen. Ich plane die Prüfung in shown-files.ts, Meldungen für Popover, Vorschauen, Seitenbereiche, Menüs und Hinweise sowie einen Regeltest. Bitte Überschneidungen und geplante Änderungen am Rahmen melden.
 
 ## Codex 2
 
