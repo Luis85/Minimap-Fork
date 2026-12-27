@@ -26,6 +26,7 @@ import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
 import { usePageTitle } from './use-page-title'
+import { provideOpening } from './use-references'
 import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
@@ -139,6 +140,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     openTicket,
     closeTicket,
     openLink,
+    openReference,
     closeLink,
     openPicture,
     closePicture,
@@ -299,6 +301,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openTicket,
         closeTicket,
         openLink,
+        openReference,
         closeLink,
         openPicture,
         closePicture,
@@ -347,6 +350,7 @@ const phoneKey: InjectionKey<Phone> = Symbol('phone')
 export function providePhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { phone, frame } = createPhone(panes)
   provide(phoneKey, phone)
+  provideOpening(phone.navigation.openReference)
   return { ...frame, phone }
 }
 

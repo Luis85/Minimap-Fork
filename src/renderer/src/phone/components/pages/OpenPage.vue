@@ -27,13 +27,7 @@ const {
   navigation.lost(under, t.value.reports.gone)
 })
 const row = computed(() => page.value?.row ?? opened)
-provideReferences({
-  links: computed(() => page.value?.links ?? {}),
-  open(to) {
-    if (to.kind === 'ticket') navigation.openTicket(to.ticket)
-    else navigation.openPull(to.pull.project, to.pull.number, to.pull)
-  }
-})
+provideReferences(computed(() => page.value?.links ?? {}))
 </script>
 
 <template>

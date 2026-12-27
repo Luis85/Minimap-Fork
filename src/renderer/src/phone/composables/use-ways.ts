@@ -2,6 +2,7 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
+import type { RemotePageLink } from '../../../../shared/remote/page-link'
 import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { LinkRef } from '../../../../shared/sessions/chat-links'
@@ -122,6 +123,12 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   }
   const openLink = (link: LinkRef, spot?: string): void =>
     go({ ...route.value, link, ...(spot !== undefined && { spot }) })
+  /** Ein Verweis aus einem Bericht oder, mit `from`, aus einem Chat. */
+  function openReference(to: RemotePageLink, from?: string): void {
+    if (to.kind === 'pull') openPull(to.pull.project, to.pull.number, to.pull, from)
+    else if (from === undefined) openTicket(to.ticket)
+    else openLink({ kind: 'ticket', id: to.ticket }, from)
+  }
   /** Darunter liegt wieder das Blatt, das den Fokus selbst setzt, oder die Stelle im Chat. */
   function closeLink(): void {
     const { link: _link, spot, ...under } = route.value
@@ -169,6 +176,7 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     openTicket,
     closeTicket,
     openLink,
+    openReference,
     closeLink,
     openPicture,
     closePicture,
