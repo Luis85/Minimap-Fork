@@ -8,7 +8,7 @@
  */
 import { defineStore } from 'pinia'
 import { computed, shallowReactive, watch } from 'vue'
-import { MAX_SHOWN_FILES, type ShownFiles } from '../../../shared/agent-api/view'
+import { MAX_SHOWN_FILES, type ShownFiles, type ShownFilesAnswer } from '../../../shared/agent-api/view'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import type { Content } from '../frame/layout'
@@ -161,18 +161,26 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
     { flush: 'sync' }
   )
 
-  async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFiles> {
+  // Auch ein kurzer Wechsel zurück ist ein Wechsel. Die erste und die zweite
+  // Frage allein würden in diesem Fall denselben Pfad melden.
+  const environmentPath = () => environment.environment?.path ?? null
+  watch(environmentPath, () => captures.clear(), { flush: 'sync' })
+
+  async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFilesAnswer> {
     if (last) {
-      const seen = together(captures.get(capture) ?? { ...NONE, other: true, companionRoots: null }, shown.value)
+      const seen = captures.get(capture)
       captures.delete(capture)
       return seen
+        ? { ...together(seen, shown.value), environment: environmentPath() }
+        : { ...NONE, other: true, environment: null }
     }
     // Was der Stand vor dem nächsten Bild war, steht vielleicht noch im Fenster.
     captures.set(capture, shown.value)
     setTimeout(() => captures.delete(capture), KEEP_MS)
     await painted()
+    if (!captures.has(capture)) return { ...NONE, other: true, environment: null }
     captures.set(capture, shown.value)
-    return shown.value
+    return { ...shown.value, environment: environmentPath() }
   }
 
   const follow = followOnce(() => [
