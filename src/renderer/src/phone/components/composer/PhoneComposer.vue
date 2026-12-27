@@ -1,19 +1,25 @@
 <script setup lang="ts">
 /**
- * Das Eingabefeld der Handyseite: der Composer der App (`native-composer.css`) mit fingerbreiten Knöpfen. Steht immer am
- * unteren Rand, der Knopf zum Anhängen immer ganz links. Enter beginnt eine neue Zeile, gesendet wird mit dem Knopf ganz
- * rechts; im Lauf steht dort „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
+ * Das Eingabefeld der Handyseite, überall dasselbe (remote-control/231): in Ruhe eine Kapsel mit einer Zeile, beim
+ * Schreiben ein breiterer Kasten mit Ort und Auswahl. Der Knopf zum Anhängen steht immer ganz links. Enter beginnt eine
+ * neue Zeile, gesendet wird mit dem Knopf ganz rechts, danach geht die Bildschirmtastatur zu; im Lauf steht dort
+ * „Unterbrechen“, bis jemand im Feld etwas schreibt. Ohne Auswahl (`options`) bleibt es einzeilig.
  */
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ArrowUp, Plus, Square } from '@lucide/vue'
 import { MESSAGE_LIMIT } from '../../../../../shared/remote'
 import { currentLocale } from '../../../composables/use-i18n'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useImageNote } from '../../composables/use-image-note'
+import { useAttach } from '../../composables/use-attach'
+import { useGrowth } from '../../composables/use-growth'
 import type { ImageInput } from '../../composables/use-images'
 import { usePressed } from '../../composables/use-asked'
+import { useReading } from '../../composables/use-reading'
 import { useTapGuard } from '../../composables/use-tap-guard'
+import AttachMenu from './AttachMenu.vue'
 import ComposerImages from './ComposerImages.vue'
+import MentionSheet from '../mentions/MentionSheet.vue'
 
 /** Ab hier steht die Länge da. */
 const NEAR_LIMIT = 3600
@@ -23,7 +29,7 @@ const props = defineProps<{
   placeholder: string
   /** Ob sich absenden lässt, was gerade dasteht. */
   ready: boolean
-  /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest, der Fokus bleibt. */
+  /** Ein Auftrag ist unterwegs: Text und Auswahl stehen fest. */
   locked?: boolean
   /** Was der Knopf tut, wenn er nicht „Senden“ heißt. */
   action?: string | undefined
@@ -46,18 +52,29 @@ const slots = defineSlots<{ place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
 const field = useTemplateRef('field')
-/** Die Wege zu einem weiteren Anhang stehen da. */
-const adding = ref(false)
+const box = useTemplateRef('box')
+const line = useTemplateRef('line')
+const picker = useTemplateRef('picker')
+const read = useReading()
+/** Das Menü am Plus steht offen, an diesem Knopf; `focuses`: mit der Tastatur geöffnet. */
+const menu = ref<{ anchor: HTMLElement; focuses: boolean }>()
 /** Der Fokus steht im Feld oder auf einem seiner Knöpfe. */
 const active = ref(false)
-/** Jemand wollte etwas an ein Feld hängen, das nur Text nimmt. */
-const refused = ref(false)
+/** Jemand kam mit der Tab-Taste ins Feld: Dann steht der Fokus deutlich da. */
+const tabbed = ref(false)
+const attach = useAttach(
+  () => props.images,
+  () => !!props.locked,
+  field,
+  text
+)
+const { refusal, reason, picks, pastes, receive } = attach
 const { problem, note, spoken } = useImageNote(
   () => props.images,
   () => !!props.imagesWait,
-  () => refused.value
+  () => refusal.value
 )
-const attached = computed(() => !!props.images?.count)
+const attached = computed(() => !!(props.images?.count || props.images?.mentions.list.length))
 /** „Unterbrechen“ und „Senden“ teilen sich einen Platz: Im Lauf geht Senden vor, solange jemand hier schreibt. */
 const stops = computed(() => !!props.interruptible && !(active.value && text.value.trim()))
 const pressed = usePressed<'stop'>(() => !!props.locked)
@@ -73,7 +90,8 @@ const ready = computed(() => {
   if (!props.ready || props.locked || (ended.value && fresh.value)) return false
   return !props.images?.blocked && !(props.imagesWait && attached.value)
 })
-const showsWays = computed(() => adding.value && !!props.images && !props.images.full)
+const open = computed(() => !props.rests || active.value || !!text.value || attached.value || !!props.images?.reading)
+useGrowth(box, line, () => open.value)
 const hint = computed(() => (attached.value ? t.value.images.ask : props.placeholder))
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
@@ -81,34 +99,48 @@ const length = computed(() => {
   return `${text.value.length.toLocaleString(currentLocale())} / ${MESSAGE_LIMIT.toLocaleString(currentLocale())}`
 })
 function left({ currentTarget, relatedTarget }: FocusEvent): void {
+  tabbed.value = false
   active.value = currentTarget instanceof Node && relatedTarget instanceof Node && currentTarget.contains(relatedTarget)
 }
 function submit(): void {
   if (!ready.value) return
   // Der gesperrte Knopf verlöre den Fokus an die Seite.
   if (document.activeElement?.classList.contains('send')) field.value?.focus()
-  adding.value = false
+  menu.value = undefined
   emit('send')
+  read()
 }
-/** Geht hier nichts dranzuhängen, sagt der Knopf es, statt zu fehlen. */
-function attach(): void {
-  if (props.images) adding.value = !adding.value
-  else refused.value = !refused.value
+function toggleMenu({ currentTarget, detail }: MouseEvent): void {
+  const anchor = currentTarget instanceof HTMLElement && !menu.value ? currentTarget : undefined
+  menu.value = anchor && { anchor, focuses: detail === 0 && document.activeElement !== field.value }
 }
-function added(): void {
-  adding.value = false
-  field.value?.focus()
+/** Wer im Menü war, steht danach wieder am Plus. */
+function closeMenu(): void {
+  const { anchor, focuses } = menu.value ?? {}
+  menu.value = undefined
+  if (focuses) anchor?.focus()
 }
-/** Text geht vor: Wer aus einem Dokument kopiert, bekommt oft beides. */
-function receive(event: ClipboardEvent | DragEvent): void {
-  const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
-  const files = [...(data?.files ?? [])]
-  if (!files.length || data?.getData('text/plain')) return
-  event.preventDefault()
-  refused.value = !props.images
-  if (!props.locked) void props.images?.add(files)
+function pasteNow(): void {
+  closeMenu()
+  void attach.paste()
 }
-watch(text, () => (refused.value = false))
+function pickNow(): void {
+  closeMenu()
+  picker.value?.click()
+}
+/** Das Suchblatt für Einträge aus Minimap steht offen. */
+const finding = ref(false)
+async function find(on: boolean): Promise<void> {
+  closeMenu()
+  finding.value = on
+  // Solange das Blatt offen steht, nimmt das Feld keinen Fokus.
+  await nextTick()
+  if (!on) field.value?.focus()
+}
+/** Ein Knopf nimmt dem Text den Fokus nicht: Sonst ginge die Tastatur zu. */
+function keepFocus(event: MouseEvent): void {
+  if (event.target instanceof Element && !event.target.closest('textarea, select, input')) event.preventDefault()
+}
 onMounted(() => {
   if (props.focused) field.value?.focus()
 })
@@ -116,12 +148,14 @@ onMounted(() => {
 
 <template>
   <form
+    ref="box"
     class="phone-composer"
-    :class="{ single: !slots.options && !slots.place, rests: rests && !attached && !showsWays }"
+    :class="{ open, single: !slots.options && !slots.place, tabbed }"
     @submit.prevent="submit"
-    @mousedown.self.prevent
+    @mousedown="keepFocus"
     @focusin="active = true"
     @focusout="left"
+    @keydown.esc="closeMenu"
     @paste="receive"
     @dragover.prevent
     @drop="receive"
@@ -129,18 +163,16 @@ onMounted(() => {
     <ComposerImages
       v-if="images"
       :images="images"
-      :adding="showsWays"
       :locked="!!locked"
       :note="note"
       :problem="!!problem"
-      @added="added"
       @emptied="field?.focus()"
     />
     <p v-else-if="note" class="refused">{{ note }}</p>
     <!-- Immer da: Was erst mit seinem Text entsteht, lesen Screenreader oft nicht vor. -->
     <span class="visually-hidden" role="status">{{ spoken }}</span>
     <div v-if="slots.place" class="place"><slot name="place" /></div>
-    <div class="editor">
+    <div ref="line" class="editor">
       <textarea
         ref="field"
         v-model="text"
@@ -149,188 +181,186 @@ onMounted(() => {
         :placeholder="hint"
         :aria-label="label"
         :readonly="locked"
+        @keyup.tab="tabbed = true"
+        @pointerdown="tabbed = false"
       />
     </div>
-    <div class="actions" @mousedown.self.prevent>
-      <button
-        type="button"
-        class="icon-button add"
-        :class="{ alone: !slots.options }"
-        :aria-label="t.images.add"
-        :aria-expanded="showsWays"
-        :disabled="locked || images?.full"
-        @mousedown.prevent
-        @click="attach"
-      >
-        <Plus aria-hidden="true" />
-      </button>
+    <button
+      type="button"
+      class="round add"
+      :aria-label="t.images.add"
+      aria-haspopup="menu"
+      :aria-expanded="!!menu"
+      :disabled="locked"
+      @click="toggleMenu"
+    >
+      <Plus aria-hidden="true" />
+    </button>
+    <AttachMenu
+      v-if="menu"
+      :anchor="menu.anchor"
+      :focuses="menu.focuses"
+      :pastes="pastes"
+      :picks="picks"
+      :finds="!!images?.mentions.scope"
+      :reason="reason"
+      @paste="pasteNow"
+      @pick="pickNow"
+      @find="find(true)"
+      @close="closeMenu"
+    />
+    <MentionSheet
+      v-if="finding && images?.mentions.scope"
+      :mentions="images.mentions"
+      :scope="images.mentions.scope"
+      @close="find(false)"
+    />
+    <input v-if="images" ref="picker" type="file" multiple hidden @change="attach.pick" />
+    <div v-if="slots.options || length" class="options">
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
-      <button
-        v-if="stops"
-        type="button"
-        class="button quiet interrupt"
-        :aria-label="t.interruptRun"
-        :title="t.interruptRun"
-        :disabled="locked || fresh"
-        @mousedown.prevent
-        :aria-busy="pressed === 'stop' && locked"
-        @click="stop"
-      >
-        <Square aria-hidden="true" />
-      </button>
-      <button
-        v-else-if="!silent"
-        class="button send primary"
-        :class="{ preview: labelled }"
-        :aria-label="labelled ? undefined : name"
-        :title="labelled ? undefined : name"
-        :disabled="!ready"
-        @mousedown.prevent
-      >
-        <template v-if="labelled">{{ name }}</template>
-        <ArrowUp v-else aria-hidden="true" />
-      </button>
     </div>
+    <button
+      v-if="stops"
+      type="button"
+      class="round go interrupt"
+      :aria-label="t.interruptRun"
+      :title="t.interruptRun"
+      :disabled="locked || fresh"
+      :aria-busy="pressed === 'stop' && locked"
+      @click="stop"
+    >
+      <Square aria-hidden="true" />
+    </button>
+    <button
+      v-else-if="!silent"
+      class="round go send"
+      :class="{ worded: labelled }"
+      :aria-label="labelled ? undefined : name"
+      :title="labelled ? undefined : name"
+      :disabled="!ready"
+    >
+      <template v-if="labelled">{{ name }}</template>
+      <ArrowUp v-else aria-hidden="true" />
+    </button>
   </form>
 </template>
 
-<style scoped src="../../../components/sessions/native-composer.css"></style>
+<style scoped src="./composer-buttons.css"></style>
 <style scoped>
+/* In Ruhe eine Kapsel, 16 px vom Rand; der untere Rand der Ansicht (`ScreenDock.vue`) gibt davon 12. */
 .phone-composer {
-  --composer-edge: var(--line-strong);
-  --composer-radius: var(--radius-xl);
-  --input-gap: 4px;
+  --composer-control: var(--line);
 
+  display: grid;
   flex: 1 1 100%;
+  grid-template:
+    'notes notes notes notes' auto
+    'add text options go' auto / auto minmax(0, 1fr) auto auto;
+  align-content: end;
+  align-items: end;
+  box-sizing: border-box;
   min-width: 0;
-  padding: 5px 7px;
+  margin-inline: 4px;
+  padding: 5px;
+  overflow: clip;
+  background: var(--composer-background);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  isolation: isolate;
 }
 
-/* Das Feld selbst hat keinen Fokusring; der Rahmen zeigt ihn für alle. */
-.phone-composer:focus-within:has(textarea:focus) {
+/* Beim Schreiben ein Kasten, 8 px vom Rand: Der Text bekommt die ganze Breite. */
+.open {
+  margin-inline: -4px;
+}
+
+.open:not(.single) {
+  grid-template:
+    'notes notes notes notes' auto
+    'place place place place' auto
+    'text text text text' auto
+    'add options options go' auto / auto minmax(0, 1fr) auto auto;
+}
+
+/* Beim Tippen genügt die Schreibmarke; wer mit der Tab-Taste kommt, sieht das Feld deutlich. */
+.tabbed {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
-.editor {
-  padding: 0 6px;
-}
-
-.editor textarea {
-  min-height: 44px;
-  max-height: min(8lh, 30dvh);
-  padding: 10px 0;
-  line-height: 1.5;
-}
-
-.actions {
-  flex-wrap: nowrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-/* Ohne Auswahl daneben hält er selbst den Abstand zum Senden. */
-.actions .add.alone {
-  margin-right: auto;
-}
-
-/* Ein gesperrter Knopf gibt den Tipper weiter; `mousedown.self` fängt ihn, sonst verlöre das Feld Fokus und Tastatur. */
-.actions :deep(button:disabled) {
-  pointer-events: none;
-}
-
-/* Ein gefülltes Quadrat im Kreis: anhalten, nicht ankreuzen. */
-.actions .button.interrupt {
-  width: var(--composer-target);
-  background: var(--composer-control);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-round);
-}
-
-/* Heller als ein gesperrtes „Senden“ an derselben Stelle. */
-.actions .button.interrupt:not(:disabled) {
-  color: var(--text);
-}
-
-.actions .button.interrupt svg {
-  width: 14px;
-  height: 14px;
-  fill: currentcolor;
-}
-
-/* Rund wie jeder Knopf hier, auch mit seinem Wort. */
-.actions .button.send.preview {
-  padding: 0 16px;
-  border-radius: var(--radius-round);
-  font-size: var(--text-m);
-}
-
-:is(.place, .actions) :deep(svg) {
-  width: 18px;
-  height: 18px;
-}
-
-/* Eine Zeile, damit der Verlauf Platz behält: ohne Auswahl immer, sonst leer und ohne Fokus. */
-.single,
-.rests:not(:focus-within):has(textarea:placeholder-shown) {
-  display: flex;
-  gap: 4px;
-  align-items: flex-end;
-}
-
-:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .editor {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Die Knöpfe stehen dann einzeln in der Zeile, der zum Anhängen vor dem Text. */
-:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .actions {
-  display: contents;
-}
-
-:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) .add {
-  order: -1;
-}
-
-:is(.single, .rests:not(:focus-within):has(textarea:placeholder-shown)) :is(.images, .refused) {
-  order: -2;
+.phone-composer > :is(.images, .refused) {
+  grid-area: notes;
 }
 
 .place {
   display: flex;
+  grid-area: place;
   gap: 4px;
   min-width: 0;
 }
 
-.rests:not(:focus-within):has(textarea:placeholder-shown) :is(.place, .actions :deep(.choice)) {
+.phone-composer:not(.open) :is(.place, .options :deep(.choice)) {
   display: none;
 }
 
-.phone-composer:has(> .images, > .refused) {
-  flex-wrap: wrap;
+.editor {
+  grid-area: text;
+  min-width: 0;
+  padding: 0 6px;
 }
 
-.actions .add {
-  flex: none;
-  margin: 0;
-  color: var(--composer-label);
+.open:not(.single) .editor {
+  padding-inline: 10px;
+}
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  max-height: min(8lh, 30dvh);
+  padding: 10px 0;
+  overflow-y: auto;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  resize: none;
   background: none;
   border: 0;
-  border-radius: var(--radius-round);
+  outline: none;
+  box-shadow: none;
+  field-sizing: content;
 }
 
-.actions .add svg {
-  width: 22px;
-  height: 22px;
+/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
+textarea::placeholder {
+  overflow: hidden;
+  color: var(--composer-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 1;
 }
 
-.actions .add[aria-expanded='true'] {
-  color: var(--text);
-  background: var(--composer-control);
+.add {
+  grid-area: add;
+}
+
+.go {
+  grid-area: go;
+}
+
+.options {
+  display: flex;
+  grid-area: options;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
 }
 
 .refused {
-  flex: 1 0 100%;
   margin: 0;
   padding: 6px 8px 0;
   color: var(--amber);
@@ -339,15 +369,9 @@ onMounted(() => {
 }
 
 .length {
+  margin-left: auto;
   color: var(--muted);
   font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
-}
-
-/* Eine Zeile bleibt eine, auch auf dem schmalsten Handy. */
-textarea::placeholder {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 </style>

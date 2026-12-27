@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { InlineConfig } from 'vitest/node'
+import { phoneUi } from './scripts/phone/nuxt-ui.ts'
 
 // Tests importieren src, tests und fixtures über Aliase statt über ../../../../ (quality/35); gilt für jedes
 // Projekt, auch in vitest.pty.config.ts. Dieselben Aliase stehen in tsconfig.base.json. `@clickdummy` ist die
@@ -51,6 +52,8 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
   'scripts/pr-image',
+  'scripts/typecheck-parts',
+  'scripts/typecheck-vue',
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
   'adapters/agent-api-door/door.platform',
@@ -62,6 +65,7 @@ const ioSuites = [
   'adapters/mcp-client/client.platform',
   'app/account-folders',
   'app/mcp-server-mode.platform',
+  'app/minimap-cli-process.platform',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
   'adapters/sqlite/work-contexts',
@@ -83,6 +87,7 @@ const ioSuites = [
   'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
+  'app/trigger-restart.real-git',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
@@ -92,6 +97,7 @@ const ioSuites = [
   'sandbox/delete.platform',
   'sandbox/remainders',
   'sandbox/sandboxes',
+  'settings/layer.two-processes',
   'setup/setup',
   'studio/handoff-results',
   'work-contexts/work-contexts',
@@ -213,8 +219,9 @@ export default defineConfig({
           }
         },
         {
-          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010).
-          plugins: [vue(), fakeApiModule()],
+          // Oberfläche: Komponenten und alles, was ein DOM braucht, in happy-dom (ADR 0010). Die Handyseite benutzt
+          // Nuxt UI, dessen Komponenten erst sein Plugin vollständig macht (remote-control/132).
+          plugins: [vue(), phoneUi(), fakeApiModule()],
           resolve: resolveAlias,
           define: { __MINIMAP_E2E__: 'false' },
           test: {

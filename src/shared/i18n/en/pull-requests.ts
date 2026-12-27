@@ -23,6 +23,42 @@ export const pullRequests: PullRequestsMessages = {
   syncing: 'Syncing …',
   synced: 'Last sync',
   invalid: 'Unreadable records',
+  copies: 'Records in two versions',
+  damage: {
+    short: 'Record damaged, nothing can be saved',
+    title: 'Record damaged',
+    effect: 'Minimap shows what is readable and saves nothing to it until the file is repaired. Then reload.',
+    reasons: {
+      syntax: 'YAML error in the header',
+      'duplicate-key': 'Duplicate key in the header',
+      'second-document': 'Second YAML document in the header',
+      'not-kept': 'Saving would lose or change a value in the header',
+      'no-head': 'No complete header between two --- lines',
+      'too-large': 'File or header too large',
+      unreadable: 'File not readable',
+      'not-valid': 'Value in the header missing or invalid',
+      'other-id': 'ID in the header does not match the file name',
+      'newer-version': 'Record format newer than this version of Minimap',
+      copies: 'Different version in a second folder'
+    },
+    line: (line: number) => `reported in line ${line}`,
+    notCreated: (place, reason) =>
+      `Not created: this branch already has a damaged record, ${place} (${reason}). Repair the file first.`,
+    open: 'Open file',
+    shown: 'Version shown is from',
+    copies: {
+      short: 'Record in two versions, nothing can be saved',
+      title: 'Record in two versions',
+      effect:
+        'Minimap cannot tell which one counts. It shows one and saves nothing to it. Delete one of the two files or make them match, then reload.'
+    },
+    newer: {
+      notCreated: (place, reason) => `Not created: this branch already has a record, ${place} (${reason}).`,
+      short: 'Record too new, nothing can be saved',
+      title: 'Record too new',
+      effect: 'Minimap shows what is readable and saves nothing to it. A newer version of Minimap can read it.'
+    }
+  },
   empty: 'No pull requests in this project',
   missing: 'This pull request is no longer available.',
   noAccount: 'No signed-in account identified',
@@ -164,6 +200,8 @@ export const pullRequests: PullRequestsMessages = {
     conflict: 'The revision changed. Please reload.',
     missing: 'Worktree or pull request missing.',
     invalid: 'Invalid input or record.',
+    damaged: 'Not saved: the record is damaged. Repair the file first, then reload.',
+    copies: 'Not saved: there is a second version of the record, and Minimap cannot tell which one counts.',
     busy: 'Another operation is in progress.',
     offline: 'Platform unavailable.',
     'rate-limit': 'GitHub rate limit reached.',

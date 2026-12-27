@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 15: Ein Ordnergang für Board und Überblick, ohne den Katalog der Texte
 
 **What to build:** Die Lesehelfer des Boards ziehen aus `write-plan.ts` in ein Modul ohne Import des Katalogs; eine reine Funktion bestimmt aus Auflistungen Bereiche und Ticketdateien.
@@ -14,10 +18,12 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ## Abnahmekriterien
 
-- [ ] Ein Bündel, das nur diese Helfer nimmt, enthält kein Modul aus `src/shared/i18n/`.
+- [x] Ein Bündel, das nur diese Helfer nimmt, enthält kein Modul aus `src/shared/i18n/`.
   - Prüfung: standard · Test über die Modulliste des Bündels · manual
-- [ ] `src/main/workflow/read.ts` und `scripts/ueberblick/lesen.ts` nutzen dieselbe Regel; ein Ordner mit `issues/`, aber ohne `spec.md`, zählt in beiden als Bereich.
+  - Beleg: test · tests/unit/shared/workflow/board-folders.test.ts, „enthält kein Modul aus dem Katalog der Texte“; CI-Lauf 51837270091 grün · 4576046ce
+- [x] `src/main/workflow/read.ts` und `scripts/ueberblick/lesen.ts` nutzen dieselbe Regel; ein Ordner mit `issues/`, aber ohne `spec.md`, zählt in beiden als Bereich.
   - Prüfung: standard · Test mit einem solchen Ordner unter `fixtures/` · manual
+  - Beleg: test · tests/unit/scripts/ueberblick-bereiche.test.ts, „zählen dieselben Bereiche, auch ohne spec.md mit issues/“; CI-Lauf 51837270091 grün · 4576046ce
 - [ ] `npm run ueberblick` nennt für dieses Repository dieselben Bereiche wie das Board.
   - Prüfung: review · Vergleich im Kommentar des Tickets · manual
 
@@ -29,3 +35,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - Ein Bündel nur aus diesem Modul: 11 Module, 1,6 KB minifiziert, keines aus `src/shared/i18n/`.
 - Vergleich für dieses Repository (Basisordner `.scratch`, `leseBereiche` gegen `createWorkflowReader`): beide 74 Bereiche mit gleicher ID, gleichem Titel und Epic in gleicher Reihenfolge, beide 2337 Tickets mit gleichen Pfaden. Heute hat jeder Bereich eine `spec.md`; die Ausgabe von `npm run ueberblick -- --json` ist darum vor und nach der Änderung gleich (ohne GitHub gelesen).
 - Nur das Board begrenzt die Mengen (500 Bereiche, 2000 Tickets je Bereich) und weist Verweise ab, die aus der Umgebung führen; der Überblick tut beides wie bisher nicht.
+- 2026-12-26, Haken nach dem Schnitt M1 (`4576046ce`, Paket „frei“, CI-Lauf 51837270091 grün). Offen: Kriterium 3: Der Vergleich steht nur im Kommentar des Baus, ohne Commit.

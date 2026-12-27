@@ -5,7 +5,8 @@
  * hat, ihre Einstellungen zum Aufklappen (Q18). Feste Kernteile, nicht vertraute und im abgesicherten Start haben
  * keinen Schalter. Rot ist nur „fehlgeschlagen“ (DESIGN.md: rot ist Fehler). Unter den Feldern steht ihr eigener
  * Abschnitt (erweiterungen/29, Behälter `settingsSections`), für Kern und Nutzer gleich; er hängt sich erst beim
- * Aufklappen ein, bei einer Nutzer-Erweiterung lädt ihr Bündel dann.
+ * Aufklappen ein, bei einer Nutzer-Erweiterung lädt ihr Bündel dann. Läuft sie nicht, hat dieses Fenster ihren Code
+ * aber geladen, sagt es eine Zeile mit dem Knopf zum Neuladen (erweiterungen/96, E273).
  */
 import { computed, useId } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
@@ -19,6 +20,7 @@ const emit = defineEmits<{
   toggle: [on: boolean]
   setting: [key: string, value: boolean | string | number]
   reload: []
+  reloadWindow: []
   'update:open': [open: boolean]
 }>()
 
@@ -112,6 +114,10 @@ function toggle(event: Event): void {
         </button>
       </span>
     </div>
+    <p v-if="entry.codeStays" class="code-stays" role="status">
+      <span>{{ t.codeStays }}</span>
+      <button type="button" class="button" @click="emit('reloadWindow')">{{ t.reloadWindow }}</button>
+    </p>
     <div v-if="open && openable" :id="settingsId" class="extension-settings-block">
       <ExtensionSettingsFields
         v-if="entry.settings"
@@ -128,6 +134,18 @@ function toggle(event: Event): void {
 /* Zeile und Spalten setzt `switch-list` in settings-page.css: So stehen Status und Knöpfe aller Zeilen untereinander. */
 .extension-settings-block {
   grid-column: 1 / -1;
+}
+
+/* Unter dem Namen, wie die Einstellungen; der Knopf bricht schmal darunter um. */
+.code-stays {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0 0 6px 24px;
+  color: var(--muted);
 }
 
 /* Name und Schalter nebeneinander: `.inline-content` (utilities.css). */

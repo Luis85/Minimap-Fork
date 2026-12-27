@@ -3,7 +3,6 @@ import { ref, shallowReactive } from 'vue'
 import { commentItems } from '../workflow/workflow-notices'
 import { readHandoffChat } from '../workflow/handoff-chat'
 import { quickActions } from './quick-accept'
-import { sessionName } from '../../../shared/workflow/prompt'
 import type { Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { DecisionAction } from '../../../shared/workflow/review-write'
 import type { ReviewSelection } from '../../../shared/workflow/return-history'
@@ -46,7 +45,8 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
     if (!template) return 'failed'
     try {
       const choices = await api.newSession.choices()
-      let prompt = templates.fillTemplate(template.prompt, templates.ticketSubject(ticket))
+      const { name, subject } = await templates.forSession(ticket)
+      let prompt = templates.fillTemplate(template.prompt, subject)
       if (linkedChat) {
         const chat = await readHandoffChat(ticket)
         if (!chat) return 'failed'
@@ -55,7 +55,7 @@ export const useReviewActionsStore = defineStore('review-actions', () => {
       const worktree = ticket.worktree ? { kind: 'existing' as const, path: ticket.worktree } : undefined
       const result = await api.newSession.start({
         requestId: ++requestId,
-        request: { ...choices, folder: '', name: sessionName(ticket), prompt, worktree, remember: false }
+        request: { ...choices, folder: '', name, prompt, worktree, remember: false }
       })
       if (!result.ok) return 'failed'
       const linked = await writes.writeLink({ path: ticket.path, sessionId: result.sessionId }).catch(() => false)

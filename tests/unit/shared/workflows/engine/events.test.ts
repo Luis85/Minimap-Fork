@@ -45,6 +45,19 @@ describe('Antworten und Wiederaufnahme', () => {
       'completed'
     )
   })
+  it('eine belegte Ablehnung beendet nur einen ungeklärten Schritt, ohne seinen Fehlerweg', () => {
+    const def = graph([node('a', 'service', { onError: 'f1' }), node('b')], ['s|a', 'a|b', 'a|e', 'b|e'])
+    const started = ok(startWorkflow(def, 'lauf')).state
+    const settled = { ...ref(started), kind: 'reject', settles: true } as const
+    expect(advanceWorkflow(def, started, settled)).toEqual({ reason: 'stale' })
+    const unknown = next(def, started, { ...ref(started), kind: 'unknown' }).state
+    // Eine späte Ablehnung ohne diesen Beleg zählt weiter nicht.
+    expect(advanceWorkflow(def, unknown, { ...ref(unknown), kind: 'reject' })).toEqual({ reason: 'stale' })
+    const { state, commands } = next(def, unknown, settled)
+    expect(state).toMatchObject({ status: 'rejected', pending: [{ nodeId: 'a', status: 'rejected' }] })
+    expect(commands).toEqual([])
+  })
+
   it('löscht überholte Ergebnisse bei Revision und entwertet alte Antworten', () => {
     const def = graph([node('a'), node('review', 'human')], ['s|a', 'a|review', 'review|e'])
     const { state } = ok(startWorkflow(def, 'r'))

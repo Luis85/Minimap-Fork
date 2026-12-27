@@ -46,7 +46,7 @@ export function boardFeed(parts: {
   if (!board) return undefined
   return {
     snapshot: async (environment) => board.read(environment, (await workflowConfigOf(parts, environment)).root),
-    onSnapshot: (listener) => board.watch.onSnapshot((environment, _page, snapshot) => listener(environment, snapshot))
+    onSnapshot: (listener) => board.watch.onSnapshot(listener)
   }
 }
 

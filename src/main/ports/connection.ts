@@ -47,6 +47,10 @@ export interface WindowConnection extends Connection {
   readonly kind: 'window'
   readonly pageId: number
   isCrashed(): boolean
+  /**
+   * Lädt die Seite selbst (ihr Hauptrahmen)? Dann hört ihre Oberfläche nicht zu. Ein ladender Unterrahmen zählt nicht:
+   * Die Oberfläche daneben lebt, antwortet und kann Ungespeichertes haben (KERN33-2).
+   */
   isLoading(): boolean
 }
 
@@ -71,4 +75,12 @@ export function windowConnectionId(pageId: number): ConnectionId {
  */
 export function streamConnectionId(kind: Exclude<ConnectionKind, 'window'> | 'core', n: number): ConnectionId {
   return v.parse(connectionIdSchema, `${kind}-${n}`)
+}
+
+/**
+ * Der Halter eines Starts ohne Fenster: Die Reservierung einer neuen Session (`beginStart`) gehört immer einer
+ * Verbindung, sonst den Fenstern. Board, Worktrees und Wächter hängen nicht daran, sondern an der Umgebung.
+ */
+export function localOwner(alive: () => boolean): Connection {
+  return { id: streamConnectionId('local', 1), kind: 'local', send() {}, isClosed: () => !alive() }
 }

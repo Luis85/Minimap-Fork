@@ -1,14 +1,26 @@
 <script setup lang="ts">
 /** Der rollende Inhalt einer Ansicht, das Einzige, was in ihr rollt. */
-defineProps<{
+import { useTemplateRef } from 'vue'
+import { useKeptScroll } from '../../composables/use-kept-scroll'
+import { useSteadyScroll } from '../../composables/use-steady-scroll'
+
+const props = defineProps<{
   /** Ein Gespräch oder Formular: Breit bleibt es lesbar schmal, an derselben Kante wie das Eingabefeld. */
   chat?: boolean
+  /** Ändert es sich, kommt etwas nach: Die Leseposition bleibt. */
+  steady?: unknown
 }>()
 defineSlots<{ default(): unknown }>()
+const box = useTemplateRef('box')
+const note = useKeptScroll(box, () => props.chat)
+useSteadyScroll(
+  () => box.value ?? undefined,
+  () => props.steady
+)
 </script>
 
 <template>
-  <div class="scroll" :class="{ chat }"><slot /></div>
+  <div ref="box" class="scroll" :class="{ chat, steady }" @scroll.passive="note"><slot /></div>
 </template>
 
 <style scoped>
@@ -18,6 +30,11 @@ defineSlots<{ default(): unknown }>()
   padding: 0 16px max(24px, var(--bottom-inset));
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* `useSteadyScroll` hält die Stelle, auch in Safari; der Browser soll nicht noch einmal nachrücken. */
+.scroll.steady {
+  overflow-anchor: none;
 }
 
 .scroll.chat {

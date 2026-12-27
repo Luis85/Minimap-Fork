@@ -256,3 +256,28 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
   expect(reading.wrapper.find('button[aria-label="Weitere Freigaben"]').exists()).toBe(false)
 })
+
+it('zeigt die Aufgabe eines Zweigs, auch wo der Anbieter nie fragt; eine Erlaubnis für die Session gibt es nicht', async () => {
+  const { wrapper, api } = setup('workspace')
+  const snapshot = parse(nativeSnapshot, {
+    ...wrapper.props('snapshot'),
+    pending: [{ requestId: 'zweig', actionId: 'zweig', kind: 'branch', subject: 'Schreibe die Tests' }]
+  })
+  await wrapper.setProps({ snapshot })
+  expect(wrapper.text()).toContain('Zweig beginnen?')
+  expect(wrapper.get('pre').text()).toBe('Schreibe die Tests')
+  expect(wrapper.text()).not.toContain('C:/code')
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ requestId: 'zweig', decision: 'approve' }))
+})
+it('fragt nach dem Wecken durch Ereignisse und sagt, dass das Ja für die ganze Session gilt', async () => {
+  const { wrapper, api } = setup('read-only')
+  const pending = [{ requestId: 'req', actionId: 'action', kind: 'events', subject: 'ticket.moved' }]
+  await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...wrapper.props('snapshot'), pending }) })
+  expect(wrapper.text()).toContain('Sich selbst wecken lassen?')
+  expect(wrapper.text()).not.toContain('Einmal erlauben')
+  // „Alles erlauben“ beantwortet diese Frage nicht.
+  expect(wrapper.find('.split-button .menu-arrow, .split-button button:nth-of-type(2)').exists()).toBe(false)
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ decision: 'approve' }))
+})

@@ -11,15 +11,19 @@ import {
 import { settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
-/** `right`: Das Gerät darf das nicht (mehr). `uncertain`: Der Rechner sagte nicht, wie es ausging. */
-export type ProjectProblem = NonNullable<RemoteProjectOpened['reason']> | 'right' | 'uncertain'
+/**
+ * `right`: Das Gerät darf das nicht (mehr). `uncertain`: Der Rechner sagte nicht, wie es ausging. `unread`: Es ist offen,
+ * aber seine Chats ließen sich nicht lesen.
+ */
+export type ProjectProblem = OpenProblem | 'unread'
+type OpenProblem = NonNullable<RemoteProjectOpened['reason']> | 'right' | 'uncertain'
 
 export async function listKnownProjects(send: Send): Promise<RemoteKnownProject[] | Unread> {
   return read(remoteKnownProjects, await send(remotePaths.switcher))
 }
 
 /** Nichts, wenn es offen ist. */
-export async function openProject(send: Send, project: string): Promise<ProjectProblem | undefined> {
+export async function openProject(send: Send, project: string): Promise<OpenProblem | undefined> {
   const order: RemoteProjectOpen = { request: crypto.randomUUID(), project }
   const answer = await settled(send, remotePaths.switcher, order)
   if ('reason' in answer) return 'uncertain'

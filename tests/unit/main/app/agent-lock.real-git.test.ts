@@ -14,6 +14,7 @@ import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-file
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { postFromInbox } from '@src/main/agent-inbox'
 import { createAgentRuntime } from '@src/main/agents'
+import { readSettledCheckout } from '@src/main/git'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import { createAppInbox } from '@src/main/ipc/plugins/inbox/parts'
 import { standaloneGitInbox } from '@src/main/ipc/plugins/git-inbox'
@@ -35,10 +36,11 @@ const profile =
 describe('Commit hält die Sperre von Git', () => {
   let root: AbsolutePath
   let git: Awaited<ReturnType<typeof realGitRepo>>
-  const log = { error: vi.fn() }
+  /** Je Fall ein eigenes: Was ein beendeter Agent noch schreibt, scheitert am gelöschten Ordner und meldete sich sonst im nächsten. */
+  let log = { error: vi.fn<(operation: string, error: unknown) => void>() }
 
   beforeEach(async () => {
-    vi.clearAllMocks()
+    log = { error: vi.fn() }
     git = await realGitRepo()
     root = absolutePath(git.repo)
     await mkdir(join(root, '.minimap', 'agents'), { recursive: true })
@@ -48,9 +50,17 @@ describe('Commit hält die Sperre von Git', () => {
     await git.git(...who, 'commit', '-m', 'Anfang')
   })
 
+  /** Wie `Git.checkout.settled` der App, aus den Dateien dieses Repos: Unter der Sperre steht der Stand nicht fest. */
+  async function settled(start: string) {
+    const head = await readSettledCheckout(start, gitFiles)
+    if (head === null) return { reason: 'not-a-repository' } as const
+    return head === undefined ? ({ reason: 'unsettled' } as const) : { value: head }
+  }
+
   /** Die App nach einem Start: Inbox und Laufzeit des Agenten über den Dateien dieses Repos. */
   function app(connected = true) {
     const turns: TurnInput[] = []
+    const watcher = fakeFileWatcher()
     const host = inboxHost((...names) => absolutePath(join(root, '..', 'userdata', ...names)))
     const inboxes = createAppInbox(
       {
@@ -62,10 +72,10 @@ describe('Commit hält die Sperre von Git', () => {
         gitFiles,
         git: {
           inbox: standaloneGitInbox(git.cli),
-          checkout: { settled: async () => ({ value: 'main' }) }
+          checkout: { settled }
         },
         host,
-        watcher: fakeFileWatcher(),
+        watcher,
         log,
         appFiles: { file: (...names: string[]) => join(root, '..', 'userdata', ...names) },
         agentProvider: { id: 'claude', authStatus: async () => 'signed-in', sessions: {} },
@@ -86,7 +96,7 @@ describe('Commit hält die Sperre von Git', () => {
       journalName: async () => 'j1',
       operations: { read: async () => ({ text: 'Board' }) },
       thoughts: {
-        connected: async () => connected,
+        connected: async () => (connected ? true : ({ reason: 'signed-out' } as const)),
         turns: {
           async *startTurn(input) {
             turns.push(input)
@@ -128,6 +138,8 @@ describe('Commit hält die Sperre von Git', () => {
         { to: [to], body: 'Hier?', kind: 'question', mode: 'addressed', expectsResponse: true, references: [] }
       )
       if ('reason' in posted) throw new Error(posted.reason)
+      // Wie der echte Wächter: Die neue Datei ist gemeldet, sonst fände sie erst der Vollabgleich.
+      for (const watch of watcher.watches) watch.rescan()
       runtime.messageReceived(root)
     }
     return { ...inboxes, turns, runtime, chats, open, ask, end }
@@ -164,13 +176,15 @@ describe('Commit hält die Sperre von Git', () => {
     expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toEqual({ reason: 'unavailable' })
     expect(await open()).toEqual({ reason: 'unavailable' })
     openWindow()
-    await vi.waitFor(async () => expect(await runtime.overview(root)).toEqual([]))
+    const halted = { id: SHIPPED_AGENT_ID, status: 'halted', halted: 'delivery-waiting' }
+    await vi.waitFor(async () => expect(await runtime.overview(root)).toMatchObject([halted]), later)
     await rm(lock)
     expect(await open()).toBe(1)
     await vi.waitFor(async () => expect(await open()).toBe(0), { timeout: 10_000 })
     await writeFile(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`), 'kein Profil')
     expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
-    expect(log.error).not.toHaveBeenCalled()
+    // Der Grund steht einmal im Protokoll (AGENT-35), sonst nichts.
+    expect(log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
   }, 30_000)
 
   it('nennt beim gewöhnlichen Öffnen nie eine Sperre', async () => {
@@ -179,7 +193,7 @@ describe('Commit hält die Sperre von Git', () => {
     const seen = new Set<unknown>()
     const asked = ask(SHIPPED_AGENT_ADDRESS)
     while (!turns.length) {
-      seen.add(await chats.halt(root))
+      seen.add((await chats.halt(root, SHIPPED_AGENT_ID))?.all)
       for (const { halted } of await runtime.overview(root)) seen.add(halted)
       await pause(1)
     }

@@ -6,6 +6,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useOffer } from '../../composables/use-offer'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useStartDefaults } from '../../composables/use-start-defaults'
+import FormField from '../ui/FormField.vue'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import { chosen } from '../../start/start-choice'
 import AccessOption from '../start/AccessOption.vue'
@@ -33,61 +34,31 @@ function changeEffort(effort: string | null): void {
 </script>
 
 <template>
-  <section v-if="shown">
-    <h2>{{ t.newChats }}</h2>
-    <ul class="rows">
-      <li>
-        <span>{{ words.model }}</span>
-        <ModelOption :providers="shown.offer.providers" :choice="shown.choice" arrow @pick="change" />
-      </li>
-      <li v-if="shown.graded">
-        <span>{{ words.effort }}</span>
-        <EffortOption :provider="shown.provider" :choice="shown.choice" arrow @pick="changeEffort" />
-      </li>
-      <li>
-        <span>{{ words.access }}</span>
-        <AccessOption :provider="shown.provider" :choice="shown.choice" arrow @pick="change({ profile: $event })" />
-      </li>
-      <li v-if="shown.offer.worktree">
-        <span>{{ t.folder }}</span>
+  <section v-if="shown" class="px-3">
+    <h3 class="m-0 pt-2 pb-2 text-base font-semibold text-highlighted">{{ t.newChats }}</h3>
+    <div class="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">
+      <FormField class="col-span-full" :label="words.model">
+        <ModelOption :providers="shown.offer.providers" :choice="shown.choice" field @pick="change" />
+      </FormField>
+      <FormField v-if="shown.graded" :label="words.effort">
+        <EffortOption :provider="shown.provider" :choice="shown.choice" field @pick="changeEffort" />
+      </FormField>
+      <FormField :label="words.access">
+        <AccessOption :provider="shown.provider" :choice="shown.choice" field @pick="change({ profile: $event })" />
+      </FormField>
+      <FormField v-if="shown.offer.worktree" :label="t.folder">
         <ComposerChoice
           :label="t.folder"
           :value="shown.folder"
           :shown="t.folders[shown.folder]"
-          arrow
+          field
           @pick="change({ folder: $event === 'worktree' ? 'worktree' : 'main' })"
         >
           <template #icon><GitBranch aria-hidden="true" /></template>
           <option value="main">{{ t.folders.main }}</option>
           <option value="worktree">{{ t.folders.worktree }}</option>
         </ComposerChoice>
-      </li>
-    </ul>
+      </FormField>
+    </div>
   </section>
 </template>
-
-<style scoped>
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-/* Der Wert schließt mit der Kante der Zeilen darunter ab. */
-li > :last-child {
-  margin-right: -6px;
-  color: var(--text);
-  font-size: var(--text-base);
-}
-
-li > span:first-child {
-  flex: none;
-}
-
-li :deep(svg) {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-</style>

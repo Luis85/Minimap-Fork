@@ -41,7 +41,7 @@ export function narrow(): void {
 
 /** `code`: aus dem QR-Code; mit `ask` fragt die Seite erst, wie auf dem iPhone. */
 export async function openPage(code = '', ask = false): Promise<VueWrapper> {
-  const connection = createConnection('profil')
+  const connection = createConnection('profil', 'alt')
   const notifications = createNotifications(() => 'Meldung')
   void connection.start({ code, ask })
   const wrapper = mount(PhoneApp, {
@@ -59,12 +59,18 @@ export async function openTab(page: VueWrapper, name: string): Promise<void> {
     ?.trigger('click')
   await settle()
 }
-/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats; `openPage` lädt neu. */
+/**
+ * In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats des zuletzt
+ * benutzten Projekts, ohne Angabe „minimap“; `openPage` lädt neu.
+ */
 export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
-  return await openPage()
+  if (!localStorage.getItem('minimap-project')) localStorage.setItem('minimap-project', 'minimap')
+  const page = await openPage()
+  await openTab(page, 'Chats')
+  return page
 }
 /** Ein Knopf mit diesem Wort; ein Zeichen ohne Text trägt es als Namen. */
 export const button = (page: VueWrapper, text: string) => {
@@ -77,6 +83,41 @@ export async function click(page: VueWrapper, text: string): Promise<void> {
   await settle()
 }
 export async function open(page: VueWrapper): Promise<void> {
-  await page.get('.row-button').trigger('click')
+  await page.get('[data-slot=row]').trigger('click')
+  await settle()
+}
+/** Öffnet das Menü an der Zeile eines Gesprächs und liefert seine Einträge; es liegt neben der Seite. */
+export async function rowMenu(page: VueWrapper, title: string): Promise<HTMLElement[]> {
+  const menu = page.get(`button[aria-label="Aktionen für „${title}“"]`)
+  if (menu.attributes('aria-expanded') !== 'true') await menu.trigger('click', { button: 0 })
+  await settle()
+  return [...document.querySelectorAll<HTMLElement>('[role=menu] :is([role=menuitem], [role=menuitemcheckbox])')]
+}
+/** Wählt dort den Eintrag mit diesem Wort. */
+export async function chooseFor(page: VueWrapper, title: string, entry: string): Promise<void> {
+  const items = await rowMenu(page, title)
+  const item = items.find(({ textContent }) => textContent.trim() === entry)
+  if (!item)
+    throw new Error(`Kein Eintrag „${entry}“: ${items.map(({ textContent }) => textContent.trim()).join(', ')}`)
+  item.click()
+  await settle()
+}
+
+/** Ein Eintrag im offenen Menü des Chats (remote-control/260). */
+export const way = (page: VueWrapper, title: string) =>
+  page.findAll('[data-slot="way"]').find((item) => item.get('[data-slot="way-title"]').text() === title)
+/** Öffnet „⋯“ und mit `title` gleich dessen Feld. */
+export async function openMenu(page: VueWrapper, title?: string): Promise<void> {
+  await page.get('[data-slot="menu-button"]').trigger('click')
+  await settle()
+  if (title === undefined) return
+  const entry = way(page, title)
+  if (!entry) throw new Error(`Kein Eintrag „${title}“: ${page.get('dialog').text()}`)
+  await entry.trigger('click')
+  await settle()
+}
+/** Ein Reiter in „Mehr zum Chat“. */
+export async function openPart(page: VueWrapper, name: string): Promise<void> {
+  await button(page, name).trigger('click')
   await settle()
 }

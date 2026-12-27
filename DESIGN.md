@@ -155,6 +155,7 @@ Rules:
 - The Twelve Pixel Floor Rule. No text is smaller than 12px (U25).
 - The Weight, Not Size Rule. Hierarchy steps between 400 for text, 600-670 for labels, buttons and card titles, and 700 for headings, and between `muted` and `text`.
 - The No Drop Shadow Rule. Surfaces never cast shadows.
+- The Still Phone Rule. The phone page (Remote Control) has no hover and no pressed state. Highlighted is only what means something: the button whose menu or sheet is open, the chosen tab, filter or entry, the answer being sent, and what is locked. A tap answers by changing the view or by saying that it loads or sends. The keyboard focus ring stays (remote-control/259).
 Don't:
 - Don't use neon or "gamer" dark-mode styling: no glows, gradients or saturated colour on dark.
 - Keep session lists and tiles free of message bubbles and avatars. Inside an agent conversation, use right-aligned bubbles for the user's messages. Keep answers and tool results on the reading axis.

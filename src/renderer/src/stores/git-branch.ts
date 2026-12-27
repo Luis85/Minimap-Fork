@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api } from '../app/api'
+import type { GitBranchStream } from '../../../shared/contract/git-watch'
+import { followStream } from '../app/follow-stream'
 
 /**
  * Der Git-Branch der Umgebung dieses Fensters. Ein Beobachter für alle, die ihn
@@ -16,8 +17,10 @@ export const useGitBranchStore = defineStore('git-branch', () => {
   /** Beginnt zu beobachten; gibt zurück, was wieder loslässt. */
   function watch(): () => void {
     if (users++ === 0) {
-      stop = api.git.onBranch((now) => (branch.value = now))
-      api.git.watchBranch()
+      const seen = (now: { branch: string | null }) => (branch.value = now.branch)
+      // Bricht der Strom ab, gilt der letzte Stand, bis er wieder beginnt.
+      const handlers = { snapshot: seen, change: seen, failed: () => undefined }
+      stop = followStream<GitBranchStream>('git.watch-branch', {}, handlers)
     }
     let released = false
     return () => {

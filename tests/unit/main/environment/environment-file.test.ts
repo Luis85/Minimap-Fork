@@ -40,6 +40,26 @@ afterEach(() => {
   ended = undefined
 })
 
+describe('ENVIRONMENT.md an der Größengrenze (reliability/17)', () => {
+  // Gelesen werden höchstens 1.000.000 Bytes; die Vorschau rechnet denselben Text wie das Speichern.
+  it('schreibt keine Datei, die danach zu groß zum Lesen wäre, und nennt den Grund', async () => {
+    const file = (length: number): string => FILE + 'x'.repeat(length - FILE.length)
+    const fields = { ...EMPTY_FIELDS, name: 'Nordlichter' }
+    for (const [length, saved] of [
+      [999_998, { ok: true }],
+      [999_999, { reason: 'too-large' }]
+    ] as const) {
+      const parts = setUp({ 'ENVIRONMENT.md': file(length) })
+      const read = await parts.files.readText(ROOT, 'ENVIRONMENT.md' as never)
+      if ('reason' in read) throw new Error(read.reason)
+      const change = { fields, version: read.version }
+      expect('reason' in (await parts.environmentFile.preview(ROOT, change))).toBe('reason' in saved)
+      expect(await parts.environmentFile.save(ROOT, change)).toEqual(saved)
+      expect(parts.text()?.length).toBe('ok' in saved ? 1_000_000 : length)
+    }
+  })
+})
+
 describe('ENVIRONMENT.md beobachten', () => {
   it('meldet den Stand sofort und nach einer Änderung, beobachtet nur die Datei im Wurzelordner', async () => {
     const parts = setUp({ 'ENVIRONMENT.md': FILE })

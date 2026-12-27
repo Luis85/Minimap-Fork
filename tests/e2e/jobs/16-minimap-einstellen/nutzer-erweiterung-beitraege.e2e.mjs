@@ -11,6 +11,7 @@ import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
 const userExtensions = join(e2eRoot, 'profile', 'extensions')
@@ -61,6 +62,7 @@ nordlicht(({ openProject }) => {
       await mkdir(join(extension, 'dist'), { recursive: true })
       await writeFile(join(extension, 'extension.json'), JSON.stringify(manifest))
       await writeFile(join(extension, 'dist', 'renderer.js'), bundle)
+      await trustUserExtensions()
     })
     test.afterEach(async () => {
       await rm(userExtensions, { recursive: true, force: true })

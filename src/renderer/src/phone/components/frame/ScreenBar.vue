@@ -29,7 +29,7 @@ defineSlots<{ default(): unknown }>()
   overflow-wrap: anywhere;
 }
 
-.bar > :deep(.button) {
+.bar > :deep(button) {
   flex: none;
 }
 

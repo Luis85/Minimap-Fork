@@ -26,7 +26,7 @@ beforeEach(async () => {
     scopeOf: scopes.scopeOf,
     log: { error: vi.fn() },
     rootOf: async () => '.scratch',
-    onBoard: () => ({ dispose() {} })
+    onRoot: () => ({ dispose() {} })
   })
 })
 

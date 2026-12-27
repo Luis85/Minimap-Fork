@@ -6,7 +6,12 @@ import { PassThrough } from 'node:stream'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { runFolderToolsServer } from '@src/main/adapters/folder-tools/server-run'
 import type { ToolListing, ToolRegistry, ToolStep } from '@src/main/ports/local-tools'
-import { FOLDER_SERVER_VARIABLE, FOLDER_SERVER_WRITES } from '@src/shared/mcp/folder-server'
+import {
+  FOLDER_SERVER_DATA,
+  FOLDER_SERVER_SANDBOXES,
+  FOLDER_SERVER_VARIABLE,
+  FOLDER_SERVER_WRITES
+} from '@src/shared/mcp/folder-server'
 
 let folder: string
 beforeAll(async () => {
@@ -28,7 +33,14 @@ const steps: Record<string, ToolStep> = {
   write_file: { kind: 'approval', preview: undefined, apply: () => Promise.reject(new Error('nie')) }
 }
 
-async function served(env: Record<string, string>, ...calls: { method: string; params?: object }[]) {
+/** Datenordner und Sandbox-Ordner der App, neben dem Arbeitsordner. */
+const places = {
+  [FOLDER_SERVER_DATA]: import.meta.dirname,
+  [FOLDER_SERVER_SANDBOXES]: join(import.meta.dirname, 'Sandboxes')
+}
+
+async function served(given: Record<string, string | undefined>, ...calls: { method: string; params?: object }[]) {
+  const env = { ...places, ...given }
   const seen: string[] = []
   const registry: ToolRegistry = {
     list: () => [listing('read_file', 'none'), listing('write_file', 'required')],
@@ -90,6 +102,17 @@ it.each([{}, { [FOLDER_SERVER_VARIABLE]: join(tmpdir(), 'gibt-es-nicht-4711') }]
 )
 
 it.each([
+  [FOLDER_SERVER_DATA, undefined],
+  [FOLDER_SERVER_DATA, 'ohne/wurzel'],
+  [FOLDER_SERVER_DATA, join(tmpdir(), 'gibt-es-nicht-4711')],
+  [FOLDER_SERVER_SANDBOXES, undefined],
+  [FOLDER_SERVER_SANDBOXES, 'ohne/wurzel']
+])('antwortet ohne den Datenordner der App nicht: %s=%s', async (name, value) => {
+  const env = { [FOLDER_SERVER_VARIABLE]: folder, [name]: value }
+  expect((await served(env, { method: 'initialize' })).answers).toEqual([])
+})
+
+it.each([
   ['[]', []],
   ['["hooks"]', ['hooks']],
   [undefined, undefined],
@@ -98,7 +121,11 @@ it.each([
 ])('%s schaltet das Schreiben mit %o', async (value, hooks) => {
   const seen: unknown[] = []
   const stdin = new PassThrough()
-  const env = { [FOLDER_SERVER_VARIABLE]: folder, ...(value !== undefined && { [FOLDER_SERVER_WRITES]: value }) }
+  const env = {
+    ...places,
+    [FOLDER_SERVER_VARIABLE]: folder,
+    ...(value !== undefined && { [FOLDER_SERVER_WRITES]: value })
+  }
   const done = runFolderToolsServer({ env, stdin, write: () => {} }, (given) => {
     seen.push(given)
     return { list: () => [], call: async () => steps['grep']! }
@@ -117,7 +144,7 @@ function slow(writes: boolean, callMs?: number) {
     list: () => [{ ...listing('werkzeug', 'none'), ...(writes && { writes: true as const }) }],
     call: () => new Promise((resolve) => (finish = resolve))
   }
-  const env = { [FOLDER_SERVER_VARIABLE]: folder }
+  const env = { ...places, [FOLDER_SERVER_VARIABLE]: folder }
   const done = runFolderToolsServer(
     { env, stdin, write: (text) => void lines.push(text) },
     () => registry,

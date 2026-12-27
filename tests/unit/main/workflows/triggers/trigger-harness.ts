@@ -1,3 +1,4 @@
+import { activateGranted } from '@tests/support/granted-runs'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 /**
  * Ein Laufmonitor mit Auslöser für die Tests der Auslöser (architecture/129): ein aufzeichnender Sink, dessen
@@ -54,7 +55,8 @@ export function harness(
   directory: string,
   trigger: Record<string, unknown>,
   wait?: Record<string, unknown>,
-  extra?: WorkflowNode
+  extra?: WorkflowNode,
+  place = environment
 ) {
   const document = {
     definition: definition(trigger, wait, extra),
@@ -82,6 +84,8 @@ export function harness(
     now: 1_000_000,
     stamp: 'baseline' as string | undefined,
     fingerprint: 'allowed',
+    /** Das Ticket, das in Minimaps Datenordner liegt (agenten-zugriff/65). */
+    closed: undefined as string | undefined,
     reads: 0,
     /** Ob der Anbieter startet, und ob Minimap das noch prüft. */
     connected: true,
@@ -126,6 +130,7 @@ export function harness(
       record()
     }) as EventSink['publish']
   }
+  const changed = vi.fn()
   const lane = {
     turnOf: () => source.turn,
     beside: () => [],
@@ -140,7 +145,7 @@ export function harness(
     createRunMonitor({
       lane,
       data: profile(),
-      environment,
+      environment: place,
       library: {
         version: async () => (source.broken ? { reason: 'binding', entry: '.minimap/workflows' } : document),
         list: async () => ({
@@ -153,7 +158,7 @@ export function harness(
       executors: [actor],
       events,
       authority: () => ({ allowed: true, level: 'full', connected: source.connected, fingerprint: source.fingerprint }),
-      changed: vi.fn(),
+      changed,
       claimTicket: (ticket) => claims.claim(ticket),
       triggers: {
         now: () => source.now,
@@ -163,7 +168,8 @@ export function harness(
         },
         refreshTickets: source.refreshTickets,
         latest: () => sink.events.at(-1)?.id,
-        since: (cursor, keep) => journal.since(cursor, keep)
+        since: (cursor, keep) => journal.since(cursor, keep),
+        closed: async ({ payload }) => (payload as { ticket?: string }).ticket === (source.closed ?? null)
       }
     })
   const monitor = fresh()
@@ -172,7 +178,7 @@ export function harness(
   async function activate(target = monitor, parallel?: number) {
     const p = await plan()
     const keys = p.permissions.map((row) => row.key)
-    return target.triggers.activate({ plan: p, values: {}, keys, parallel })
+    return activateGranted(target, { plan: p, values: {}, keys, parallel })
   }
   /** Meldet ein Ereignis, ohne einen Monitor zu wecken: Die App war zu, oder kein Fenster zeigte die Umgebung. */
   function happen(name: CoreEventName, payload: Record<string, string>): CoreEvent {
@@ -189,5 +195,20 @@ export function harness(
     return event
   }
   const list = () => ok(monitor.list()).items
-  return { monitor, fresh, claims, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
+  return {
+    monitor,
+    fresh,
+    changed,
+    claims,
+    source,
+    actor,
+    document,
+    plan,
+    activate,
+    list,
+    sink,
+    journal,
+    happen,
+    deliver
+  }
 }

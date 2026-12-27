@@ -1,26 +1,35 @@
 <script setup lang="ts">
 /**
- * Die gekoppelten Geräte im Dialog von Remote Control: entfernen, Rechte geben und entziehen. Gesperrt heißt
- * `aria-disabled`, damit der Fokus bleibt; die Sperre selbst hält `RemoteControl`.
+ * Die gekoppelten Geräte im Dialog von Remote Control: entfernen, Rechte geben und entziehen, auch während es aus ist,
+ * und was im Bestand steht und nicht gilt. Gesperrt heißt `aria-disabled`, damit der Fokus bleibt; die Sperre selbst
+ * hält `RemoteControl`.
  */
 import { computed } from 'vue'
 import { remoteText } from '../../../../shared/i18n/remote'
 import { currentLanguage, currentLocale } from '../../composables/use-i18n'
-import type { RemoteDetails, RemoteSettings } from '../../../../shared/remote'
+import type { RemoteDevice, RemoteSettings, RemoteStock } from '../../../../shared/remote/settings'
+import RemoteDeviceActivity from './RemoteDeviceActivity.vue'
 const t = computed(() => remoteText(currentLanguage()))
-defineProps<{ details: RemoteDetails; pending: boolean; inviting: boolean }>()
+/** `sharing`: Nur dann lässt sich ein weiteres koppeln. */
+const props = defineProps<{ stock: RemoteStock; pending: boolean; sharing: boolean; inviting?: boolean }>()
+const devices = computed(() => props.stock.devices ?? [])
+const notices = computed(() =>
+  (props.stock.notices ?? []).map((notice) =>
+    'device' in notice ? t.value.notice[notice.kind](notice.device.slice(0, 6)) : t.value.notice[notice.kind]
+  )
+)
 const emit = defineEmits<{ change: [options: Omit<RemoteSettings, 'enabled'>] }>()
-type Phone = RemoteDetails['devices'][number]
 /** Das Häkchen folgt dem Stand des Rechners, nicht dem Klick: Ein Recht gilt erst, wenn es gespeichert ist. */
-function toggle(event: Event, phone: Phone, right: 'control' | 'start') {
+function toggle(event: Event, phone: RemoteDevice, right: 'control' | 'start') {
   if (event.target instanceof HTMLInputElement) event.target.checked = phone[right]
   emit('change', { device: phone.id, [right]: !phone[right] })
 }
 </script>
 <template>
   <div>
-    <p v-if="details.devices.length">{{ t.devices }}</p>
-    <div v-for="phone in details.devices" :key="phone.id" class="device">
+    <p v-for="(notice, index) in notices" :key="index" role="status">{{ notice }}</p>
+    <p v-if="devices.length">{{ t.devices }}</p>
+    <div v-for="phone in devices" :key="phone.id" class="device">
       <div>
         <b>{{ phone.name || t.device }} · {{ phone.id.slice(0, 6) }}</b>
         <button
@@ -33,6 +42,7 @@ function toggle(event: Event, phone: Phone, right: 'control' | 'start') {
         </button>
       </div>
       <small>{{ t.expires }} {{ new Date(phone.until).toLocaleDateString(currentLocale()) }}</small>
+      <RemoteDeviceActivity :id="phone.id" :sharing="sharing" />
       <label
         ><input
           type="checkbox"
@@ -50,15 +60,15 @@ function toggle(event: Event, phone: Phone, right: 'control' | 'start') {
         />{{ t.allowStart }}</label
       >
     </div>
-    <small v-if="details.devices.length >= 16">{{ t.limit }}</small>
+    <small v-if="sharing && devices.length >= 16">{{ t.limit }}</small>
     <button
-      v-else-if="!inviting"
+      v-else-if="sharing && !inviting"
       type="button"
       class="button"
       :aria-disabled="pending || undefined"
       @click="emit('change', { invite: true })"
     >
-      {{ details.devices.length ? t.add : t.addFirst }}
+      {{ devices.length ? t.add : t.addFirst }}
     </button>
   </div>
 </template>

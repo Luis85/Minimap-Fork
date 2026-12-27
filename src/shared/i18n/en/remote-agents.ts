@@ -10,6 +10,7 @@ export const remoteAgents: typeof german = {
   template: 'Template',
   noTemplate: 'No template',
   name: 'Name',
+  nameMissing: 'Name is missing.',
   description: 'Description',
   prompt: 'Role prompt',
   run: 'Execution',

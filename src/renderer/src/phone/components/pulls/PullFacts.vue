@@ -23,9 +23,11 @@ const size = computed(() => {
 </script>
 
 <template>
-  <section>
-    <h2>{{ t.pulls.details }}</h2>
-    <dl class="facts">
+  <section class="mt-5">
+    <h2 class="m-0 mb-1 text-base font-semibold text-highlighted">{{ t.pulls.details }}</h2>
+    <dl
+      class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg border border-default bg-elevated p-3 text-sm [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted"
+    >
       <dt>{{ t.project }}</dt>
       <dd>{{ project }}</dd>
       <template v-if="view.assignees.length">

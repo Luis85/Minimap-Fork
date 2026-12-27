@@ -163,6 +163,14 @@ export const nativeChat = {
     failed: 'failed',
     unknown: 'unknown'
   },
+  refusedBy: (reason: string) => `refused by Minimap: ${reason}`,
+  refusal: {
+    protected: 'protected folder',
+    outside: 'outside the working folder',
+    linked: 'link or several hard links',
+    'missing-folder': 'folder missing',
+    unsupported: 'not allowed here'
+  },
   exit: 'Exit code',
   truncated: 'Output truncated',
   unknown: 'Unknown message',
@@ -172,6 +180,7 @@ export const nativeChat = {
   runEnds: {
     'step-limit': 'Step limit reached',
     'context-full': 'Context full',
+    'output-limit': 'Output too large. Your next message continues the chat.',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',

@@ -1,10 +1,12 @@
 /**
  * Was an einer Nachricht vom Handy hängt: Bilder (remote-control/51) verkleinert die Seite und schickt sie als
  * `data:`-Adresse, Textdateien (52) mit ihrem Inhalt. Der Rechner reicht beide wie angehängte Dateien weiter. Im
- * Verlauf bleiben nur die Anzahl der Bilder und die Namen der Dateien.
+ * Verlauf stehen nur die Anzahl der Bilder und die Namen der Dateien; ein Bild holt das Handy einzeln (227).
  */
 import * as v from 'valibot'
+import type { MinimapItem } from '../sessions/minimap-item'
 import { attachmentName, imageFile, officeFile } from '../sessions/native-context'
+import type { RemoteMentionRef } from './mentions'
 
 /** So viele Bilder und Dateien trägt eine Nachricht zusammen; der Rechner nimmt acht Anhänge an, der Grundkontext braucht davon selbst welche. */
 export const MAX_IMAGES = 5
@@ -17,13 +19,12 @@ export const ATTACHED_BODY_BYTES = MAX_IMAGES * IMAGE_CHARS + 65_536
 
 const DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
 
-export const remoteImages = v.optional(
-  v.pipe(
-    v.array(v.pipe(v.string(), v.maxLength(IMAGE_CHARS), v.regex(DATA_URL))),
-    v.minLength(1),
-    v.maxLength(MAX_IMAGES)
-  )
-)
+const picture = v.pipe(v.string(), v.maxLength(IMAGE_CHARS), v.regex(DATA_URL))
+/** Ein gesendetes Bild, wie das Handy es bekommt (remote-control/227). */
+export const remoteImage = v.object({ url: picture })
+export type RemoteImage = v.InferOutput<typeof remoteImage>
+
+export const remoteImages = v.optional(v.pipe(v.array(picture), v.minLength(1), v.maxLength(MAX_IMAGES)))
 type RemoteImages = v.InferOutput<typeof remoteImages>
 
 /** Nur Text: Bilder gehen verkleinert, und was erst umgewandelt werden müsste, nimmt der Agent hier nicht. */
@@ -53,16 +54,21 @@ export const remoteFiles = v.optional(
 export interface RemoteAttached {
   images?: RemoteImages
   files?: RemoteFile[] | undefined
+  /** Einträge aus Minimap (remote-control/246); was dahintersteht, liest der Rechner beim Senden. */
+  mentions?: RemoteMentionRef[] | undefined
 }
 
 /** Ob es zusammen nicht zu viele sind; die Schemas zählen Bilder und Dateien einzeln. */
 export const attachesFew = ({ images = [], files = [] }: RemoteAttached): boolean =>
   images.length + files.length <= MAX_IMAGES
 
-/** Die Anhänge eines Auftrags, Bilder benannt nach ihrer Stelle; den Inhalt prüft der Chat wie jede Datei. */
-export function attachmentsOf({ images = [], files = [] }: RemoteAttached) {
+/**
+ * Die Anhänge eines Auftrags, Bilder benannt nach ihrer Stelle; den Inhalt prüft der Chat wie jede Datei. `items`: die
+ * gefundenen Einträge aus Minimap.
+ */
+export function attachmentsOf({ images = [], files = [] }: RemoteAttached, items: readonly MinimapItem[] = []) {
   const pictures = images.map((text, index) => ({ name: `bild-${index + 1}.${DATA_URL.exec(text)?.[1]}`, text }))
   const attachments = [...pictures, ...files]
-  if (!attachments.length) return { references: [] }
-  return { attachments, references: attachments.map(({ name }) => ({ kind: 'attachment' as const, name })) }
+  const references = [...attachments.map(({ name }) => ({ kind: 'attachment' as const, name })), ...items]
+  return attachments.length ? { attachments, references } : { references }
 }

@@ -34,21 +34,37 @@ interface GitLocation {
  */
 export const gitdirTarget = (text: string): string | undefined => /^gitdir:[ \t]*(.+?)[ \t\r]*$/m.exec(text)?.[1]
 
-/** Der nächste Ordner mit `.git`, wie bei VS Code von unten nach oben gesucht. */
-export async function locateGit(start: string, files: GitFacts, paths: GitPaths): Promise<GitLocation | undefined> {
+/** Der nächste Ordner mit `.git` und dessen Art, wie bei VS Code von unten nach oben gesucht. */
+async function nearestDotGit(start: string, files: Pick<GitFacts, 'kind'>, paths: GitPaths) {
   for (let folder = start; ;) {
     const dotGit = paths.join(folder, '.git')
     const kind = await files.kind(dotGit)
-    if (kind === 'directory') return { folder, gitDir: dotGit }
-    if (kind === 'file') {
-      // Worktree oder Submodul: „gitdir: <Pfad>“, auch relativ zu diesem Ordner.
-      const target = gitdirTarget((await files.readText(dotGit)) ?? '')
-      return { folder, gitDir: target ? paths.resolve(folder, target) : undefined }
-    }
+    if (kind !== undefined) return { folder, dotGit, kind }
     const parent = paths.dirname(folder)
     if (parent === folder) return undefined
     folder = parent
   }
+}
+
+/**
+ * Der oberste Ordner des Checkouts, zu dem `start` gehört: Ab ihm nennt Git die Pfade seiner Listen, auch wenn es in
+ * einem Unterordner läuft. Wer einen solchen Pfad zurückgibt, startet Git hier.
+ */
+export const checkoutFolderOf = async (
+  start: string,
+  files: Pick<GitFacts, 'kind'>,
+  paths: GitPaths
+): Promise<string | undefined> => (await nearestDotGit(start, files, paths))?.folder
+
+/** Der nächste Ordner mit `.git` und der Git-Ordner, auf den es zeigt. */
+export async function locateGit(start: string, files: GitFacts, paths: GitPaths): Promise<GitLocation | undefined> {
+  const found = await nearestDotGit(start, files, paths)
+  if (!found) return undefined
+  const { folder, dotGit, kind } = found
+  if (kind === 'directory') return { folder, gitDir: dotGit }
+  // Worktree oder Submodul: „gitdir: <Pfad>“, auch relativ zu diesem Ordner.
+  const target = gitdirTarget((await files.readText(dotGit)) ?? '')
+  return { folder, gitDir: target ? paths.resolve(folder, target) : undefined }
 }
 
 /**
@@ -64,6 +80,26 @@ export async function gitCommonDirOf(
   if (found.gitDir === undefined) return undefined
   const common = (await files.readText(paths.join(found.gitDir, 'commondir')))?.trim()
   return common ? paths.resolve(found.gitDir, common) : found.gitDir
+}
+
+/**
+ * Der Hauptordner eines Repositorys, soweit er feststeht; `common` ist sein gemeinsamer Git-Ordner (`gitCommonDirOf`).
+ * Steht der Fund selbst im Haupt-Checkout, ist es dessen Ordner, auch mit getrenntem Git-Ordner. In einem verknüpften
+ * Worktree sagt ihn nur ein gemeinsamer Git-Ordner namens `.git`: Bei einem getrennten (`git init --separate-git-dir`),
+ * einem nackten Repository und einem Submodul nennt keine Datei den Weg zurück, und auch `git worktree list` nennt dann
+ * nur den Git-Ordner. Dann nichts, statt den Worktree für den Hauptordner zu halten.
+ */
+export function mainFolderOf(
+  { folder, gitDir }: GitLocation,
+  common: string | undefined,
+  paths: GitPaths & { sep: string }
+): string | undefined {
+  if (gitDir === undefined || common === undefined) return folder
+  // Ein Git-Ordner darunter ohne `commondir` gehört zu einem Submodul des Worktrees.
+  if (common === gitDir)
+    return gitDir.includes(`${paths.sep}.git${paths.sep}worktrees${paths.sep}`) ? undefined : folder
+  const main = paths.dirname(common)
+  return paths.join(main, '.git') === common ? main : undefined
 }
 
 const HEADS = 'refs/heads/'

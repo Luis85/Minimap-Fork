@@ -254,9 +254,7 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
         cli: fakeGitCli({ stagedDiff: gitOutput('diff --git a/a.ts b/a.ts\n+x\n') }),
         files: { kind: async (at) => (at === '/repo/.git' ? 'directory' : undefined), readText: async () => undefined },
         platform: 'posix',
-        promptText: catalogueTexts('en'),
-        now: () => 10_000,
-        timeoutMs: 30_000
+        promptText: catalogueTexts('en')
       })
   }
 }

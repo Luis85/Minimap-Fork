@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
+import { prPlatformSchema } from '../pr-platform'
 import { defineCapability, method } from './define'
 
 const root = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -37,11 +38,38 @@ export const pullRequestSessions = defineCapability({
         reasons: ['busy'],
         sync: false
       }),
+      /** Alle bekannten mit ihren ausdrücklich verknüpften Sessions, auch gemergte und geschlossene (remote-control/238). */
+      known: method({
+        input: v.object({ root }),
+        output: v.array(
+          v.object({
+            id: v.string(),
+            number: v.optional(v.number()),
+            platform: v.optional(prPlatformSchema.entries.kind),
+            /** Sein Branch liegt in einem Fork. */
+            fork: v.optional(v.literal(true)),
+            title: v.string(),
+            branch: v.optional(v.string()),
+            state: v.picklist(['open', 'merged', 'closed']),
+            sessions: v.array(v.string())
+          })
+        ),
+        reasons: ['busy'],
+        sync: false
+      }),
       /** Verknüpft eine Session wie der Rechner beim Start aus einem Pull Request; doppelt schadet nicht. */
       link: method({
         input: v.object({ ...pull, session: v.string() }),
         output: v.literal(true),
-        reasons: ['busy', 'missing', 'uncertain'],
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
+        sync: false,
+        writes: { maybe: 'uncertain' }
+      }),
+      /** Löst diese Sessions; keine davon verknüpft schadet nicht. */
+      unlink: method({
+        input: v.object({ ...pull, sessions: v.array(v.string()) }),
+        output: v.literal(true),
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
         sync: false,
         writes: { maybe: 'uncertain' }
       })

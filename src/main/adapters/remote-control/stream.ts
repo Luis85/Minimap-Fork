@@ -23,12 +23,16 @@ export function stream(response: ServerResponse, chat: RemoteChat, id: string, {
     }
     if (!response.writableNeedDrain) response.write(change ? 'data: changed\n\n' : ': heartbeat\n\n')
   }
-  const subscription = chat.watch(id, () => {
-    timer ??= setTimeout(() => {
-      timer = undefined
-      send(true)
-    }, 120)
-  })
+  const subscription = chat.watch(
+    id,
+    () => {
+      timer ??= setTimeout(() => {
+        timer = undefined
+        send(true)
+      }, 120)
+    },
+    () => response.end()
+  )
   const heartbeat = setInterval(() => send(false), 5000)
   // Entzug und Entfernen beenden den Strom sofort, nicht erst beim nächsten Takt.
   const forget = onChange(() => {

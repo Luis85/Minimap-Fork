@@ -3,40 +3,42 @@
  * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
-import { computed, nextTick, ref, watch } from 'vue'
+import UButton from '@nuxt/ui/components/Button.vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
-import AppIcon from '../../../components/ui/AppIcon.vue'
-import { useMessages } from '../../../composables/use-i18n'
-import { sessionStatusWord } from '../../../sessions/status'
+import { X } from '@lucide/vue'
 import { useConnection } from '../../composables/use-connection'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { useAsked } from '../../composables/use-asked'
-import { useArchive } from '../../composables/use-archive'
+import { useChatMenu } from '../../composables/use-chat-menu'
 import { useBranches } from '../../composables/use-branches'
 import { useChatScroll } from '../../composables/use-chat-scroll'
 import { useIdeaDraft } from '../../composables/use-idea-draft'
+import { useRefusal } from '../../composables/use-refusal'
 import { useSession } from '../../composables/use-session'
 import { useSpokenAnswer } from '../../composables/use-spoken-answer'
 import { useSessionWords } from '../../composables/use-session-words'
 import type { useTreeStart } from '../../composables/use-tree-start'
-import ContextDock from './ContextDock.vue'
+import ChatMenu from './ChatMenu.vue'
+import ChatSheet from './ChatSheet.vue'
 import HandoverBar from './HandoverBar.vue'
 import PublishBar from './PublishBar.vue'
 import SessionDock from './SessionDock.vue'
 import type { StartProblem } from '../../api/starts'
-import type { Continuation } from '../../route'
-import { startProblemText } from '../../start/start-choice'
+import type { Continuation, MenuStep } from '../../route'
+import { takesVerdict } from '../../sessions/session-dock'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import NextSession from './NextSession.vue'
+import PausedBar from './PausedBar.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
 import ToEnd from './ToEnd.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
-import ScreenNote from '../frame/ScreenNote.vue'
-import ScreenNotice from '../frame/ScreenNotice.vue'
+import ScreenOver from '../frame/ScreenOver.vue'
+import StartProgress from '../start/StartProgress.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
@@ -64,14 +66,19 @@ const emit = defineEmits<{
   archived: []
   /** Der Grund, warum kein Chat begann, ist gelesen. */
   understood: []
+  /** Den gescheiterten Start wiederholen. */
+  retry: []
   map: []
 }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
+/** Mehr zu diesem Chat steht als Blatt darüber. */
+const about = defineModel<boolean>('about', { default: false })
+/** Das Menü dieses Chats steht darüber. */
+const menu = defineModel<MenuStep | undefined>('menu')
 /** Die angefangene Antwort auf die offene Frage. */
 const reply = defineModel<string>('reply', { required: true })
 const t = useRemoteText()
-const messages = useMessages()
 const { online } = useConnection()
 const atEnd = ref(true)
 const {
@@ -86,7 +93,8 @@ const {
   busy,
   refused,
   sending,
-  carried,
+  awaited,
+  handing,
   decided,
   ...orders
 } = useSession(
@@ -96,7 +104,6 @@ const {
 )
 
 const tree = useBranches(props, view)
-const { measuring, archives, archiveChat } = useArchive(props, archive, () => emit('archived'))
 const status = computed(() => view.value?.status ?? props.session.status)
 const locked = computed(() => busy.value || !online.value || props.starting)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
@@ -105,19 +112,23 @@ const { request, requestKey, answered } = useAsked(view, decided)
 const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
+const dock = useTemplateRef<InstanceType<typeof SessionDock>>('dock')
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
 const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
   useIdeaDraft(() => props.session, { view, shows: showsDraft, locked })
+/** Auch einer, den die Zeile des Chats noch nicht nennt. */
+const known = computed(() => linked.value ?? dock.value?.work.found)
+const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
+  archive,
+  archived: () => emit('archived'),
+  leads: () => !!known.value || tree.others !== undefined
+})
 const { word, heading, question } = useSessionWords({ view, status, complete, request, answered })
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
 const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
-const problem = computed(() => {
-  if (props.unstarted) return startProblemText(props.unstarted, t.value)
-  if (!refused.value || refused.value === 'offline') return undefined
-  return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
-})
+const problem = useRefusal(refused)
 
 const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
   atEnd,
@@ -126,11 +137,6 @@ const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
   requestKey,
   sending
 })
-/** Was unten wartet, wenn man weiter oben liest. */
-const below = computed(() => {
-  if (requestBelow.value) return sessionStatusWord('needs-you')
-  return unseen.value ? t.value.newBelow : messages.value.files.reading.toEnd
-})
 /** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
 const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !request.value))
 watch(requestKey, (_now, before) => {
@@ -138,16 +144,13 @@ watch(requestKey, (_now, before) => {
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
   if (before) reply.value = ''
 })
-/** Zurückgenommen steht der Text wieder im Feld, vor dem, was dort schon steht. */
-async function withdraw({ id, text }: RemoteQueued['messages'][number]): Promise<void> {
-  if (await orders.withdraw(id)) draft.value = [text, draft.value].filter((part) => part.trim()).join('\n\n')
+async function withdraw(message: RemoteQueued['messages'][number]): Promise<void> {
+  if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
 const finished = useSpokenAnswer(status, history)
 watch(showsDraft, async (shown) => {
-  if (shown) return
   await nextTick()
-  if (request.value) toRequest()
-  else toEnd()
+  if (!shown) (request.value ? toRequest : toEnd)()
 })
 </script>
 
@@ -159,16 +162,16 @@ watch(showsDraft, async (shown) => {
         :status="status"
         :word="word"
         :question="question"
-        :linked="linked"
-        :others="tree.others"
-        :archives="archives !== undefined"
+        :menu="menuShown"
+        :allows-all="!!view?.allowsAll"
+        :wakes="[view?.wake, view?.daily, view?.events]"
+        :context="view?.context"
+        :rows="rows"
+        :about="about"
         @back="$emit('back')"
         @map="$emit('map')"
-        :allows-all="!!view?.allowsAll"
-        :context="view?.context"
-        :measuring="measuring"
-        @measure="measuring = !measuring"
-        @pull="(number, known) => $emit('pull', number, known)"
+        @about="about = true"
+        @menu="menu = 'list'"
       />
       <span class="visually-hidden" role="status">{{ finished }}</span>
       <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
@@ -187,48 +190,54 @@ watch(showsDraft, async (shown) => {
       >
         <SessionContent
           :view="view"
+          :session="session.id"
           :history="history"
           :loading="loading"
           :provider="session.provider"
-          :asked="!!request"
+          :asked="request"
           :sending="sending"
+          :awaited="awaited"
           :failed="failed"
           @retry="refresh"
-          :carried="carried"
           :tree="tree"
           :locked="locked"
+          :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
+          @judge="orders.judge"
           @withdraw="withdraw"
-          @go-on="orders.goOn"
           @earlier="loadEarlier"
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
         />
         <RequestCard
-          v-if="request"
+          v-if="request?.kind === 'question'"
           ref="card"
           :key="requestKey"
           v-model="choice"
           :request="request"
           :heading="heading"
         />
-        <button v-else-if="complete" type="button" class="button show" @click="showsDraft = true">
+        <UButton v-else-if="complete && !request" class="mt-4" block variant="soft" @click="showsDraft = true">
           {{ t.idea.show }}
-        </button>
+        </UButton>
       </ScreenContent>
-      <ToEnd v-if="offersEnd" :waits="requestBelow" :word="below" @click="requestBelow ? toRequest() : toEnd()" />
+      <ToEnd v-if="offersEnd" :waits="requestBelow" :unseen="unseen" @click="requestBelow ? toRequest() : toEnd()" />
     </template>
+    <ScreenOver :problem="about || menu ? undefined : problem">
+      <template v-if="starting || (unstarted && !about && !menu)" #start>
+        <StartProgress docked :starting="starting" :problem="unstarted" @retry="$emit('retry')">
+          <UButton
+            square
+            :icon="X"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t.close"
+            @click="$emit('understood')"
+          />
+        </StartProgress>
+      </template>
+      <UButton square :icon="X" color="neutral" variant="ghost" :aria-label="t.close" @click="refused = undefined" />
+    </ScreenOver>
     <template #footer>
-      <ScreenNote v-if="starting" role="status">{{ t.starting }}</ScreenNote>
-      <ScreenNotice alert :text="problem">
-        <button
-          type="button"
-          class="icon-button"
-          :aria-label="t.close"
-          @click="((refused = undefined), $emit('understood'))"
-        >
-          <AppIcon name="close" />
-        </button>
-      </ScreenNotice>
       <PublishBar
         v-if="publishes"
         :allowed="publication.allowed.value"
@@ -251,17 +260,54 @@ watch(showsDraft, async (shown) => {
         :changed="readPulls"
         @device="$emit('device')"
       />
+      <PausedBar
+        v-if="view?.waiting?.paused"
+        :waiting="view.waiting"
+        :running="status === 'running'"
+        :locked="locked"
+        @withdraw="withdraw"
+        @go-on="orders.goOn"
+      />
       <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
-      <ContextDock
-        v-if="measuring"
-        :context="view?.context"
+      <ChatSheet
+        v-if="about"
+        :session="session"
+        :status="status"
+        :word="word"
+        :view="view"
+        :pull="known?.reference"
+        :problem="problem"
+        :unlink="orders.unlink"
+        :locked="locked"
+        :creatable="!!dock?.work.creatable"
+        :mapped="tree.others !== undefined"
+        @open="$emit('pull', $event.number, $event)"
+        @create="((about = false), dock?.work.toggle(true))"
+        @map="$emit('map')"
+        @events="menu = 'events'"
+        @close="about = false"
+      />
+      <ChatMenu
+        v-model="menu"
+        :session="session"
+        :status="status"
+        :view="view"
+        :pull="known && (known.reference ?? '')"
         :branches="archives"
-        :locked="locked || occupied"
-        @close="measuring = false"
+        :others="tree.others"
+        :problem="problem"
+        :rename="orders.rename"
+        :set-wake="orders.wake"
+        :set-daily="orders.daily"
+        :set-events="orders.events"
+        :locked="locked"
+        @pull="known && $emit('pull', known.number, known.known)"
+        @map="$emit('map')"
         @archive="archiveChat"
       />
+      <slot />
       <SessionDock
-        v-else
+        ref="dock"
         v-model="draft"
         v-model:reply="reply"
         v-model:shows-draft="showsDraft"
@@ -271,7 +317,7 @@ watch(showsDraft, async (shown) => {
         :request="request"
         :request-key="requestKey"
         :choice="choice"
-        :sending="sending !== undefined"
+        :sending="handing"
         :locked="locked"
         :fresh="fresh"
         :settled="answered"
@@ -280,8 +326,10 @@ watch(showsDraft, async (shown) => {
         :orders="orders"
         :delivered="delivered"
         :tree="tree"
+        :linked="linked"
         :begin="begin"
         @spot="tree.spot = $event"
+        @withdraw="withdraw"
         @device="$emit('device')"
         @continue="$emit('continue', $event)"
       />
@@ -292,9 +340,5 @@ watch(showsDraft, async (shown) => {
 <style scoped>
 .log {
   overflow-anchor: none;
-}
-
-.show {
-  margin-top: 16px;
 }
 </style>

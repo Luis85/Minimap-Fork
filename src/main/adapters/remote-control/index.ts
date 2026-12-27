@@ -1,22 +1,26 @@
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
-import { remotePaths } from '../../../shared/remote'
+import { idIn, NOT_SERVED, remoteItems, remotePaths } from '../../../shared/remote'
 import { checkLocal, firewall } from './diagnostics'
+import { draftCards, type DraftCards } from './draft-cards'
+import { draftHeaders, readDraft } from './drafts'
 import { manifest, worker } from './install'
 import { post } from './orders'
 import { outcomes, type Outcomes } from './outcomes'
 import type { RemoteLog } from './pairing-log'
 import { read } from './reads'
 import type { Devices, Finish, RequestScope } from './scope'
+import { servedWay } from './served-ways'
 import { limitPerSender } from './sender-limit'
-import { addresses, identity, pairing, privateAddress } from './identity'
+import { addresses, identity, privateAddress } from './identity'
+import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { PlatformId } from '../../ports/host-platform'
-import type { RemoteChat, RemoteControl } from '../../ports/remote-control'
-import { pageFiles, personalized, type PageFiles } from './page-files'
+import type { CertificateTrust, PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
+import { pageFiles, pageVersion, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
 
@@ -32,9 +36,10 @@ const PAGE_ROOT = join(import.meta.dirname, '../phone')
 /**
  * Die Handyseite lädt nur eigene Dateien: kein Skript und kein Stil in der Seite, kein eval, nichts aus dem Internet.
  * `data:` zeigt die Bilder, die man gerade anhängt; `style-src` und `font-src` gelten den Stilen und Schriften des Bündels.
+ * Ein Rahmen zeigt nur eigene Seiten der Agenten (`./drafts`); die Richtlinie verhindert auch, dass er woandershin führt.
  */
-const CONTENT_SECURITY_POLICY =
-  "default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const policyFor = (origin: string) =>
+  `default-src 'none'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; frame-src ${origin}${remoteItems.draft}`
 
 /**
  * So lange wartet eine Antwort auf Angebot oder Start; danach sagt 202, dass es noch läuft, und das Handy fragt mit
@@ -42,14 +47,14 @@ const CONTENT_SECURITY_POLICY =
  */
 const PATIENCE_MS = 6000
 
-function finishResponse(response: ServerResponse) {
-  return (status: number, data: string | Buffer = '', kind = 'text/plain') => {
+function finishResponse(response: ServerResponse, headers: Record<string, string>): Finish {
+  return (status, data = '', kind = 'text/plain') => {
     response.writeHead(status, {
       'Content-Type': /^(image|font)\//.test(kind) ? kind : kind + '; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': CONTENT_SECURITY_POLICY
+      ...headers
     })
     response.end(data)
   }
@@ -60,9 +65,17 @@ interface Serving {
   icons?: Icons | undefined
   /** Ohne Angabe `PATIENCE_MS`. */
   patienceMs?: number | undefined
+  /** Für `minimap serve --remote`: Nur was `served-ways.ts` nennt, gibt es. */
+  served?: boolean | undefined
+}
+/** Dazu, was für die ganze Freigabe gleich bleibt. */
+interface Served extends Serving {
+  outcomes: Outcomes
+  cards: DraftCards
+  version: string
 }
 
-function assets(url: string, devices: Devices, finish: Finish, { page, icons }: Serving) {
+function assets(url: string, devices: Devices, finish: Finish, { page, icons, version }: Served) {
   switch (url) {
     case '/manifest.webmanifest':
       return finish(200, manifest, 'application/manifest+json')
@@ -74,7 +87,7 @@ function assets(url: string, devices: Devices, finish: Finish, { page, icons }: 
   }
   const file = page.get(url)
   if (!file) return false
-  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope) : file.data, file.kind)
+  finish(200, url === '/' ? personalized(file, processLanguage(), devices.scope, version) : file.data, file.kind)
   return true
 }
 
@@ -82,6 +95,8 @@ async function pair({ headers, socket }: IncomingMessage, { chat, devices, token
   const name = headers['user-agent']?.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/i)?.[0] ?? ''
   const credential = await devices.exchange(token, name, socket.remoteAddress)
   if (!credential || !chat.current()) return finish(401)
+  // Ohne Antwort: Der Code stimmte, das Handy soll nicht „Zugangscode prüfen“ sagen.
+  if (typeof credential !== 'string') return void socket.destroy()
   finish(200, credential)
 }
 
@@ -97,28 +112,43 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving & { outcomes: Outcomes }
+  serving: Served
 ) {
-  const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
   const host = socket.localAddress + ':' + socket.localPort
+  const origin = 'https://' + host
+  const drawn = idIn(remoteItems.draft, url) !== undefined
+  const finish = finishResponse(
+    response,
+    drawn ? draftHeaders(url, origin) : { 'Content-Security-Policy': policyFor(origin) }
+  )
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
+  const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version, served = false } = serving
+  if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const { patienceMs = PATIENCE_MS, outcomes: kept } = serving
   const scope = {
     token,
-    chat,
+    // Ab hier sieht und ändert die Anfrage nur, was das Tor diesem Token erlaubt.
+    chat: chat.withToken(token),
     devices,
     finish,
     patienceMs,
     outcomes: kept,
+    cards,
+    version,
+    served,
     allowed: () => chat.current() && devices.allows(token)
   }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (method === 'GET') return read(url, response, scope)
+  if (served && !servedWay(method, url)) return finish(404, NOT_SERVED, 'application/json')
+  if (method === 'GET')
+    return read(url, response, scope).catch(() => {
+      if (response.headersSent) return response.destroy()
+      finish(scope.allowed() ? 503 : 401)
+    })
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
@@ -126,20 +156,58 @@ async function respond(
 export interface RemotePlace {
   /** Der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
   pageRoot: string
-  /** Zertifikat und Kopplungen. */
+  /** Zertifikat und Schlüssel. */
   folder: string
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
   port: number
+  /** Die Freigabe von `minimap serve --remote`; die App lässt es weg. */
+  served: boolean
+}
+
+/**
+ * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
+ * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
+ */
+async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
+  const presented = await identity(folder, ips)
+  if (!presented) return { reason: 'certificate' } as const
+  const { fingerprint, custom, replaces, keep } = presented
+  const answer = await trust.check({
+    ...{ fingerprint, custom },
+    ...(replaces !== undefined && { replaces }),
+    ...(keep && { keep })
+  })
+  return 'reason' in answer ? answer : presented
+}
+
+/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
+let lastCheck: Promise<unknown> = Promise.resolve()
+
+/**
+ * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
+ * Ende das eine im Ordner und das andere wäre bekannt.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lastCheck.then(work)
+  lastCheck = turn.catch(() => undefined)
+  return turn
+}
+
+/** Was der Kern der Freigabe mitgibt; `log` und `invites` wie bei `RemoteControl`. */
+interface RemoteParts {
+  chat: RemoteChat
+  devices: PairedDevices
+  certificate: CertificateTrust
+  log?: RemoteLog | undefined
+  invites?: boolean | undefined
 }
 
 export async function serveRemote(
-  chat: RemoteChat,
+  { chat, devices: paired, certificate, log, invites }: RemoteParts,
   icons: Icons,
   platform: PlatformId,
-  place: Partial<RemotePlace> = {},
-  log?: RemoteLog,
-  invites = true
+  place: Partial<RemotePlace> = {}
 ): ReturnType<RemoteControl> {
   const { pageRoot = PAGE_ROOT, folder = join(homedir(), '.minimap-remote'), port = PORT } = place
   let devices: Devices | undefined
@@ -148,10 +216,10 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await identity(folder, ips)
-    if (!credentials) return { reason: 'certificate' }
-    devices = await pairing(folder, chat.id, log, invites)
-    return await listen(chat, credentials, devices, { icons, page }, port, platform)
+    const credentials = await inTurn(() => approved(certificate, folder, ips))
+    if ('reason' in credentials) return credentials
+    devices = pairing(paired, chat.id, log, invites)
+    return await listen(chat, credentials, devices, { icons, page, served: place.served }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
     devices?.close()
@@ -162,12 +230,12 @@ export async function serveRemote(
 export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
-  devices: Awaited<ReturnType<typeof pairing>>,
+  devices: Devices,
   serving: Serving,
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
-  const serves = { ...serving, outcomes: outcomes() }
+  const serves = { ...serving, outcomes: outcomes(), cards: draftCards(), version: pageVersion(serving.page) }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: REQUEST_MS, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
@@ -177,8 +245,8 @@ export function listen(
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
-  function dispose() {
-    devices.close()
+  function dispose(cause?: 'forgotten') {
+    devices.close(cause)
     server.close()
     server.closeAllConnections()
   }
@@ -208,16 +276,11 @@ export function listen(
           }
           resolve({
             url,
-            details: () => ({ fingerprint, custom, checked, firewall: rule, devices: devices.devices() }),
-            manage: devices.manage,
+            details: () => ({ fingerprint, custom, checked, firewall: rule }),
             invite: devices.invite,
             get code() {
               return devices.invitation()
             },
-            remembered: devices.remembered,
-            forget: devices.forget,
-            unsaved: devices.unsaved,
-            save: devices.save,
             dispose
           })
         },

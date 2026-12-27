@@ -1,0 +1,334 @@
+# Umsetzung
+
+Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
+
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:52 Uhr.
+
+**Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Schritt 5 ist gepusht und grün, 157 ist gebaut (27.12.2026)
+
+**#372 steht auf `5396d8388c`, „Entwurf grün“.** Die App läuft noch auf `a1c8d6292c`; der Dienst holt den neuen Stand, sobald Ruhe ist.
+
+**Eine Zeile mehr als geprobt:** Die Typprüfung der CI wurde nach dem Push rot. Behoben mit einem Typ-Import in `tests/web/package-types.d.ts`. An der App ändert das nichts.
+
+**Als Nächstes:** Läuft die App auf diesem Stand, pushe ich 296 Teil 1 allein. Danach das Paket aus 287, 284, 293 und 299.
+
+**Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, so verhält es sich:**
+- Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.
+- „Erneut senden“ schickt sie genau einmal, „Zurücknehmen“ holt ihren Text ins Eingabefeld. Von selbst geht sie nie ab.
+- Der Chat steht solange auf „braucht dich“. Ein Update hält sie nicht auf.
+- **Grenze:** Nach einem Neustart fehlen ihre Bilder und Dateien. Dann steht das dabei, und es bleibt nur „Zurücknehmen“.
+- **Neu auf der Platte:** Der Text wartender Nachrichten steht im Profil in `held-messages.json`, bis sie zugestellt oder zurückgenommen sind.
+- Bild: `.scratch/remote-control/bilder/157-verfallen-390.png`
+
+### Profilprobe zu Schritt 5
+
+**So geprobt:** Kopie des Profils in einem Raum ohne Netz. Zuerst lief die heutige Fassung (`a1c8d6292c`), ein Browser als Handy wurde gekoppelt und bekam beide Rechte. Danach lief der neue Stand zweimal auf demselben Profil. Was der Nutzer nicht eingestellt hat, habe ich vorher in die Kopie eingetragen.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Kopplung | Browser ohne neuen Code verbunden; er und das iPhone stehen mit beiden Rechten im Bestand |
+| Chats | alle 23 unverändert, gleiche Liste am Handy |
+| Schalter der Erweiterungen, Server `minimap`, `inbox` und `extensions`, Start mit der App | wie vorher |
+| Zugriff je Ordner, eigener Eintrag eines Worktrees | wie vorher; Worktrees ohne Eintrag erben jetzt „Steuern“ (E324, vom Nutzer angenommen) |
+| Erlaubte Bildadressen | wie vorher, gelten jetzt auch in den Worktrees |
+| Eigene MCP-Server | wie vorher, für alle Ordner und je Ordner |
+
+**Rückweg: Ja, die Kopie des Profils zurückzuspielen genügt.** Der Browser war danach ohne neuen Code verbunden, alle Einstellungen stimmten. Die heutige Fassung lief sogar auf dem schon umgezogenen Profil weiter. Sie liest dann aber die Einstellungen von vor dem Update: Was der Nutzer danach abgeschaltet oder entzogen hat, gälte wieder.
+
+**Nicht geprüft:**
+- Das echte iPhone und ein echter Agent, weil der Raum kein Netz hat.
+- Der Umzug von Geheimnissen in den Schlüsselbund, den es im Raum nicht gibt. Der Nutzer hat keine eigenen MCP-Server, also nichts umzuziehen.
+- Die Typen einiger Ansichten am Rechner; dafür reicht der Speicher nicht, das prüft die CI. Sonst sind die Tests der betroffenen Bereiche, Typen, ESLint und die statische Prüfung örtlich grün.
+
+## Schritt 4 und Messung zu 296 (27.12.2026)
+
+**#357 steht auf `a3b89c0b2c`**, enthält `7370b58926` und hat keinen Konflikt mehr. Die CI ist ganz grün („Entwurf grün“). Außer den fünf Konflikten waren drei Dinge ohne Textkonflikt unverträglich (Folger der Agentensteuerung, ein Test an der alten Stelle, 17 neue Importe des Rahmens); gelöst wie in #384.
+
+**296, Messung:** Der langsame Schritt ist die Vorbereitung des neuen Arbeitsordners, nämlich `npm ci`, das der Nutzer für dieses Projekt freigegeben hat.
+
+| Schritt | Lauf 1 | Lauf 2 |
+| --- | --- | --- |
+| Auftrag prüfen | unter 0,1 s | 0,1 s |
+| Arbeitsordner anlegen | 3,2 s | 1,9 s |
+| Arbeitsordner vorbereiten (`npm ci`) | 33,5 s | 38,6 s |
+
+Gemessen an einem Klon dieses Repos mit eigenem Profil und einem Ersatzagenten. Wie lange ein echter Agent zum Starten braucht, ist damit nicht gemessen.
+
+**Mein Rat:** ein eigenes Ticket. Unsere Skripte verknüpfen `node_modules` mit dem Hauptordner und sparen den Schritt; das ginge auch hier. Der Preis: Alle Worktrees teilen sich dann eine Installation.
+
+**Bilder:** `../bilder/296-start-laeuft.png` und `../bilder/296-start-gescheitert.png` (je unter 50 KB).
+
+**Fertig, nicht gepusht:** 296 Teil 1 sowie 287, 284, 293 und 299. Örtlich sind Handytests, Typen, ESLint und die statische Prüfung grün. Es fehlen die Messung im Browser zu 287 und 293 und die Bilder zu 293 und 299.
+
+**Bitte ansehen, zu 284:** „In neuem Chat fortsetzen“ begann bisher immer in einem neuen Worktree. Weil die Wahl entfällt, folgt es jetzt wie jeder neue Chat der Einstellung des Geräts. Arbeitet im Hauptordner schon jemand, steht das vor dem Senden da.
+
+## Stand für den Umstieg: `a1c8d6292c` ist ganz grün (27.12.2026)
+
+**#384 steht auf `a1c8d6292c`, „Entwurf grün“ im ersten Anlauf** (Lauf 52153617639). E2E: 109, 129 und 89 Fälle bestanden, keiner wiederholt. Bitte diesen Stand für Schritt 3 nehmen. Er enthält 154 und nichts von 296. Nach #372 habe ich nichts gepusht.
+
+**154, Ursache:** Ging ein Projekt auf, während der Rechner die Liste der Chats las, stand sein Chat weder bei den offenen noch bei den übrigen Projekten. Der Rechner vergaß seine Kennung, und das Handy bekam „gibt es nicht“. Der Fehler steckt in Code aus #369 (`collect()` in `visible-sessions.ts`); er gehört auch dorthin.
+
+**Jetzt:**
+- Der Rechner bietet solche Projekte noch in derselben Liste an und liest vor einem unbekannten Chat zuerst die Liste.
+- Das Handy verlässt einen Chat erst, wenn ein zweites Lesen nach zwei Sekunden den Verlust bestätigt.
+- Ein Gerät ohne Zugriff bekommt für vorhandene und erfundene Chats dieselbe Antwort.
+
+**Offen an 154:** „stabil über mehrere Läufe“ hake ich erst ab, wenn weitere Läufe grün sind; bisher ist es einer.
+
+**Nachbarstellen, bitte Nummer vergeben:** Geöffneter Bericht und geöffnetes Ticket, Unterhaltung der Inbox und Agent verlassen ihre Ansicht beim ersten „gibt es nicht“ (`use-pages.ts`, `use-inbox-chat.ts`, `use-agent.ts`). Ist ihr Projekt nach einem Neustart noch zu, geschieht dort vermutlich dasselbe. Nachgestellt habe ich es nicht; prüfen ließe es sich mit einem Test, in dem das Projekt erst nach dem ersten Lesen aufgeht. Pull Requests lesen nur einmal und beim Zurückkehren, dort ist es unwahrscheinlich.
+
+## Probe vor Schritt 3: bestanden, mit einem behobenen Fund (27.12.2026, 19:25 Uhr)
+
+**Ergebnis:** Der Umstieg ist aus meiner Sicht bereit, sobald `10871347f4` grün ist. Das ist der Nachfolger von `afb37cd0b1`, CI läuft (Lauf 52150570023). Bitte diesen Stand nehmen, nicht `afb37cd0b1`: Dort lädt das Backlog nach dem Start deutlich langsamer.
+
+**So geprobt:** `afb37cd0b1`, gebaut, mit Kopien beider Ordner in einem abgeschotteten Raum ohne Netz. Agenten, Autopilot und Wecker konnten dort nichts erreichen. Ein Browser war das Handy. Zum Vergleich lief die heutige Fassung genauso.
+
+| Geprüft | Ergebnis |
+| --- | --- |
+| Chats | alle 23 da (16 offen, 7 archiviert), Liste und ein geöffneter Verlauf gleich wie heute |
+| Verknüpfungen, Wecker, Reihenfolge, Konten, Einstellungen, Worktrees | Dateien gleich dem Original |
+| Berichte | gleiche Liste wie heute; einen einzelnen habe ich nicht geöffnet |
+| Kopplung | Freigabe startet von selbst, Hinweis zum Neukoppeln und Code erscheinen, der Browser koppelt |
+| `~/.minimap-remote` des Nutzers | unberührt, letzte Änderung 24. und 26.12. |
+
+**Nicht prüfbar:** Gruppen und Favoriten, der Nutzer hat keine. Benachrichtigungen an ein echtes Handy, weil der Raum kein Netz hat. Eine Netzverbindung zu GitHub oder zu den Agenten gab es ebenfalls nicht.
+
+**Rückweg: Ja, eine Kopie beider Ordner vor dem Update genügt.** Durchgespielt: heute gekoppelt, neue Fassung benutzt, zurück zur heutigen. Der Browser war ohne neuen Code wieder verbunden. Für die Kopplung reicht schon `~/.minimap-remote`. Das Profil bitte nur zurückspielen, wenn es beschädigt ist, sonst fehlen die Chats seit dem Update. Die neue Fassung löscht den alten Ordner übrigens nicht ganz: Die Gerätedatei zieht ins Profil um, das Zertifikat bleibt liegen.
+
+**Fund, behoben in `f6e16728a0`: Das Backlog lud am Handy direkt nach dem Start langsam.** Zeit vom Antippen bis zur Liste, dieselben Daten mit 32 Worktrees:
+
+| Fassung | Zeit |
+| --- | --- |
+| heute | rund 5 s |
+| `afb37cd0b1` | 17 bis 18 s |
+| mit der Behebung | rund 8 s |
+
+- **Ursache:** Zwei Stellen lasen beim Öffnen gleichzeitig alle Tickets aller Worktrees, zusammen 145.000 statt 73.000 Zugriffe. Drei weitere lasen nebeneinander dieselben Akten der Pull Requests.
+- **Jetzt:** Wer denselben Ordner liest, wartet kurz und nimmt das schon Gelesene. Worktrees liest das Board zu viert statt alle auf einmal.
+- **Rest von rund 3 s:** #369 liest das ganze Board schon beim Öffnen des Projekts, heute geschieht das erst später. Das betrifft nur die Zeit kurz nach dem Start; ich lasse es so.
+- **Für #369:** Die Stellen liegen in `workflow/read.ts`, `workflow/worktree-board.ts` und `pull-requests/record-memory.ts`. Die Behebung gehört auch dorthin.
+
+**Versehen von mir:** Ein Prüfskript hat den Inhalt der kopierten Gerätedatei in meine Sitzung ausgegeben: Gerätenamen, Kennungen und Prüfwerte der Zugänge, keine Zugangsschlüssel. Nichts davon steht in Dateien des Projekts, in Commits oder auf GitHub. Es bleibt im örtlichen Verlauf dieser Sitzung.
+
+**Aufgeräumt:** Alle Kopien sind gelöscht. Nach #372 habe ich nichts gepusht. Ich beginne jetzt mit 296 Teil 1 auf dem Stand von #384.
+
+## #369 ist in #384, gepusht und grün (27.12.2026)
+
+**Für die Integration (Schritt 2):** #384 steht auf `afb37cd0b1`. Der Merge ist `c68c965227` und enthält `9d4625e0a6` ganz. Danach kamen zwei kleine Korrekturen an Tests. „Entwurf grün“ steht, Lauf 52144630132, mit allen drei E2E-Teilen unter Linux. Mit #357 beginne ich, sobald du geprüft hast.
+
+**Für die Projektleitung, vor der Übernahme in die App:** Jedes in der App gekoppelte Handy muss danach einmal neu gekoppelt werden. #384 kommt nicht von selbst in die App, der Dienst holt nur #372. Bitte den Zeitpunkt mit dem Nutzer festlegen.
+
+**Was der Nutzer am Server geprobt hat, geht weiter.** Mit dem gebauten Programm, eigenem Profil und einem Browser als Handy: koppeln, chatten, neu starten, Gerät entfernen, Terminal hart schließen. Ein nicht gewähltes Projekt blieb unsichtbar.
+
+**Entscheidungen umgesetzt:** „Alles erlauben“ geht in der App am Handy mit beiden Rechten und ist am Server gesperrt. Die Wege ohne Operation am Tor stehen als feste Liste mit Test im Plan `cli-server.md` und in der Beschreibung von #384. Dazu gibt es die Tickets 300 bis 305 (`needs-triage`).
+
+**Unterwegs gefunden:**
+
+- Zwei Geräte konnten zugleich in denselben Lauf schreiben. Jetzt geht eine Nachricht nach der anderen hinein.
+- Die Geräteliste im Fenster von Remote Control griff auf eine Angabe zu, die es nicht mehr gibt. Behoben.
+- #369 erwartete in einem E2E-Fall, dass ein Chat nach dem Neustart nur noch liest. Bei uns behält er seine Berechtigung und fragt wieder (Ticket 16). Das bleibt so, der Fall ist angepasst.
+
+**Nicht geprüft:** Windows, macOS, das Programm im Paket und ein echtes Handy.
+
+## Merge von #369 (`9d4625e0a6`) in #384: Einordnung und zwei Fragen (27.12.2026)
+
+Gelesen, noch nichts gelöst: 95 Dateien mit Konflikten, der Kern sind `src/main/remote-control/` und der Server dahinter.
+
+**Was #369 ersetzt (agenten-zugriff/53, 60, 61):**
+
+- **Rechte und Kopplung prüft das Tor**, bei jedem Aufruf neu, statt der Server der Handyseite. Dahinter liegen Liste, Lesen, Senden, Lenken, Unterbrechen, Antworten, Starten, Terminal, Projekte und Pull Requests.
+- **Der Gerätebestand gehört dem Kern** und steht zusätzlich im Journal der Erteilungen.
+- **Unser Code zieht um** nach `src/main/device-sessions/`. In `remote-control/` bleibt nur die Freigabe.
+
+**Was der kurze Weg behält, weil #369 es nicht kennt:** die Beschränkung auf die gewählten Projekte (`served.ts`), die Erlaubnisliste des Servers, den eigenen Port und den eigenen Gerätebestand. Den lege ich als zweiten Bestand derselben Bauart an, mit eigener Datei. Rechte je Projekt (86 bis 89) bringt #369 nicht; auch dort gelten sie je Gerät.
+
+**Folge für den Nutzer:** #369 übernimmt alte Kopplungen nicht. Kommt es in die App, koppelt jedes Handy dort einmal neu, nicht nur am Server.
+
+**Frage 1, „Alles erlauben“ am Handy.** #369 legt fest (E329, Nutzer, 27.12.): Ein Handy wählt beim Start nur „Nur lesen“ oder „Mit Freigabe“. In #372 hat der Nutzer „Alles erlauben“ am Handy bestellt und nutzt es. Das ist dort kein Profil ohne Aufsicht, sondern „Mit Freigabe“ mit automatischer Zusage, und braucht beide Rechte. **Vorschlag:** In der App bleibt es, am Server bleibt es gesperrt. So baue ich es, bis du etwas anderes sagst. E329 bräuchte dann einen Zusatz.
+
+**Frage 2, was noch keine Operation am Tor hat.** #369 verlangt, dass hinter der Anmeldung alles über das Tor geht (E167). Inbox, Agenten, Gruppen, Favoriten, Berichte, Verknüpfungen, Wecken, Draft-PRs aus Chats, Übergabe an den Autopiloten, Projekt öffnen, Bilder und die Suche nach Einträgen gibt es dort nicht. Sie alle im Merge zu Operationen zu machen, machte ihn viel größer. **Vorschlag:** Im Merge prüft eine gemeinsame Stelle in `device-sessions/` bei jedem dieser Wege Kopplung und Recht am selben Bestand. Die Wege stehen einzeln in einer Liste, die ein Test festhält und die nur kürzer werden darf. Danach je Gruppe ein Ticket. Auch damit fange ich an.
+
+**Reihenfolge:** Erst muss #384 grün sein, dann hole ich den neuen Stand von #372, sobald auch er grün ist (ein Konflikt in `link-places.ts`), dann #369 als eigener Commit und Push.
+
+## Stand 27.12.2026, nach 15:33 Uhr
+
+- **#372 `a915f23496` gepusht, CI läuft:** 274, 277 und 278. Damit ist das Angefangene fertig, neue Handytickets beginne ich nicht.
+  - **278:** nachgestellt und gemessen. Der Platzhalter lag rund 150 ms bis zu 44 Pixel daneben, jetzt 0. Dahinter steckte ein zweiter Fehler: Das Feld ging beim Senden zu, kurz auf und wieder zu.
+  - **277:** Die Zahl ragte bei „99+“ in „Senden“. Behoben, bei 320 und 390 Pixel nachgemessen.
+  - **274, für den Nutzer zum Ansehen:** Mit drei Knöpfen im Kopf bleiben dem Titel bei 320 Pixel 120 Pixel in zwei Zeilen.
+- **#372 `f5016e1bd7`:** 153 und 269 ganz grün, beide in der Prüfspalte.
+- **#384 `0a5aa98c28`:** Typen, Format, Bau und Doku grün, Unit-Tests und E2E laufen noch. Darin ist 151; ich habe es mit dem gebauten Programm durchgespielt.
+
+## Antwort: `npm run typecheck` örtlich (27.12.2026)
+
+**Nein, es läuft hier nicht durch, und es liegt nur am Speicher.** Gemessen mit 1130 MB Grenze, damit 1,5 GB für die App und die Sessions frei bleiben:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Hauptprozess mit Tests (`tsc`) | nach 5 s wegen Speicher beendet |
+| Oberfläche (`vue-tsc`) | nach 8 s wegen Speicher beendet |
+| Derselbe Hauptprozess mit dem Go-Prüfer (`oxlint --type-check`), 1145 und 1300 MB | beendet, mit 1300 MB nach über 6 Minuten ohne Ergebnis |
+
+Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner keinen.
+
+**Was ich bisher tat und wo es riss:** Ich prüfe geänderte Dateien in kleinen Teilen. Drei Dateien fielen dabei mit „zu wenig Speicher“ aus oder wurden nicht mitgenommen, und genau dort lagen die Fehler. Ich hatte sie nur als „prüft die CI“ vermerkt.
+
+**Vorschläge, einer davon genügt:**
+1. **Auslagerungsspeicher anlegen, 4 GB.** Dann läuft die echte Prüfung vermutlich örtlich, langsamer. Das braucht das Passwort des Nutzers, ich lege nichts an.
+2. **Ein eigener Prüfzweig**, auf dem die CI nur die Typen prüft. Dafür brauche ich eure Zusage.
+3. **Ohne beides:** Vor jedem Push jede geänderte Datei und jede, die einen geänderten Namen nutzt, einzeln mit 1300 MB prüfen. Was auch dann nicht passt, steht vorher hier. Umbenanntes suche ich zusätzlich im ganzen Quelltext.
+
+**Beantwortet am 27.12.2026, 10:00 Uhr: Weg 3, den Rest prüft die CI.** Die Behebung für #372 (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
+
+**In Arbeit:** der Server in #384. Schritt B ist dort zusammengeführt, Tests und Regeln sind grün. Ein gesendetes Bild aus dem Verlauf ist am Server lesbar, die Suche nach Einträgen aus Minimap bleibt dort gesperrt, weil sie in der Liste je Gerät fehlt. Es fehlt der verständliche Satz am Handy für Gesperrtes.
+
+**137, eigene Elemente:** Antwort gelesen, sie bleiben eigen. Der Eintrag ins Design-System gehört in #386 (`design-system.md`), dort schreibe ich nicht.
+
+**Außerdem offen:** `ipc/routes/all.ts` aus 246, der Lauf wurde wegen Speicher beendet. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`), 232 (`halt/232`), aus 134 bisher 231, 243, 235, 237, 242 und die Bewegung aus 219 (`halt/134`). Kopf, Verlauf, Terminal und Idee-Entwurf nach dem Zielbild und 227 sind seit 08:00 Uhr auch örtlich fertig. 246 (Stufe 1) ist jetzt auch örtlich fertig, mit Messung und Abweichungen im Ticket. Entwurf, Englisch und Kontrast aus 134 sind nachgeprüft (Werte im Ticket).
+
+**Typen dazu:** Die 42 Dateien der Oberfläche sind mit `vue-tsc` in Teilen geprüft, fehlerfrei. Die Testdateien passen zusammen mit den Komponenten nicht in den Speicher; ihr Code ist mit `tsc` und einem Platzhalter für `.vue` geprüft, ebenfalls fehlerfrei. Dabei bleibt offen, ob Tests Komponenten falsche Eigenschaften geben. Nicht prüfbar bleiben `app/work-context-parts.ts` und `app/phases/work.ts` aus 239.
+
+**CI:** #372 rot auf `ce950ef9df` (nur die zwei Typfehler), zuletzt grün auf `fa4facd675`. #384 rot auf `97b199f164` (ein Typfehler, mit `5e847211a7` behoben und gepusht), zuletzt grün auf `4bc4ad4156`. #384 hat einen Konflikt mit #372, die CI läuft dort erst nach dem Hineinholen.
+
+## Einschätzung: Kann `serve` das heutige Remote Control tragen? (27.12.2026)
+
+Am Code von #384 (`97b199f164`) gelesen, nicht ausprobiert. **Kurz: ja, für native Chats und Pull Requests, ohne die Art `device`. Terminals bleiben dabei nur lesbar. Es ist so streng wie heute in der App, wenn die drei Punkte unter 3 mitgebaut werden, aber weniger streng als die Server-ADR aus #384: Rechte gelten je Gerät, nicht je Projekt.**
+
+**1. Was noch am Fenster hängt**
+- **Welche Projekte offen sind:** `visible-sessions.ts:41` fragt nur die Fenster. Die ohne Fenster geöffneten Ordner kennt `opener.openEnvironments()` schon. Fast alle Wege (Sessions, Pull Requests, Inbox, Agenten, Seiten) gehen über diese eine Stelle.
+- **Start eines Chats:** `session-start.ts:212` und `agent-branches.ts:81` verlangen eine Fensterverbindung. Gebraucht wird sie nur bei neuem Worktree, um den Start bei den Terminals anzumelden (`beginStart`).
+- **Koppeln und Rechte:** gehen nur über den Dialog im Fenster (`native.ts:234`). Im Terminal fehlt die Bedienung, das ist der größte Teil der Arbeit.
+- **Terminal-Sessions:** Eingabe braucht das Fenster, in dem das Terminal liegt (`terminal.ts:61`). Ohne Fenster bleiben sie nur lesbar.
+- **Ereignisse von Pull Requests und Inbox** fragen an je einer Stelle nach Fenstern (`pull-requests/events.ts:145`, `inbox/http.ts:28`).
+- Unabhängig vom Fenster sind schon: Liste der Sessions, laufende native Chats halten den Kern offen, HTTPS-Server, Einmalcode.
+
+**2. Was später für 49, 53 und 59 bis 63 wieder heraus müsste**
+- Der Filter auf die gewählten Projekte (zieht ans Tor), der eigene Gerätebestand (zieht mit 59 ins Profil, dann koppelt jedes Gerät ohnehin einmal neu) und der Anschluss des Terminaldialogs an den alten Bestand. Die Bedienung im Terminal selbst bleibt.
+- Die direkten Aufrufe der Dienste ersetzen 53 und 61 so oder so, denn die App nutzt sie heute auch.
+
+**3. Bleibt es so streng wie heute?** Einmalcode, fünf Fehlversuche, 30 Minuten, 16 Geräte, 90 Tage und „neue Geräte ohne Zusatzrechte und ohne Startrecht“ kommen aus demselben Code. Nur mit diesen drei Punkten:
+- **Eigener Gerätebestand für den Server.** Sonst gälte jedes in der App gekoppelte Handy sofort auch dort. Der Ordner ist schon ein Parameter (`RemotePlace.folder`).
+- **Nur die gewählten Projekte.** Heute zeigt die Seite auch laufende Sessions anderer Projekte zum Lesen und öffnet zuletzt geöffnete Projekte. Beides muss im Server weg.
+- **Profilweites gesperrt**, also Agenten bearbeiten und was `ways.json` sonst ablehnt, bis der Nutzer es einzeln freigibt.
+
+Was der Plan zusätzlich verspricht und dieser Weg nicht hält: Rechte je Projekt und Gerät (E3), das Bestätigen der Kennung am Rechner, bevor das Handy etwas sieht (heute gilt der Code sofort zum Lesen und für Aufträge), das Journal der Erteilungen und das Protokoll je Gerät.
+
+**4. Was von den 30 Tickets nötig ist**
+- **Für diesen Weg keines der 24 unbegonnenen.** Von den sechs begonnenen zählen 32 (Programm im Paket finden), 33 (Strg+C, Terminal schließen) und 46 (Rückfragen im selben Terminal). 67 braucht es für sauberes Abmelden, 35 und 65 halten den Server nicht auf.
+- **Für den Weg durch das Tor alle 24:** 49, 53 und 61 ziehen über ihre Abhängigkeiten Session-Register, Harness, Einstellungen und Git nach.
+
+**Vorschlag:** den kurzen Weg bauen, in drei Tickets: (a) Projekte und Start ohne Fenster, auf die Auswahl begrenzt; (b) Koppeln, Rechte und Entfernen im Terminal; (c) Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy. 86 bis 89 bleiben für den Ausbau am Tor stehen. **Der Nutzer müsste dafür annehmen:** Rechte gelten im Server zunächst für alle gewählten Projekte zusammen, und ein richtiger Code genügt zum Lesen und für Aufträge. Lehnt er eines davon ab, bleibt nur der Weg über #369. die Server-ADR aus #384 und A2/A4 im Plan müssten entsprechend ergänzt werden.
+
+**128:** Neuer Wert gelesen und im Ticket eingetragen.
+
+## Ausfall am 26.12.2026, 15:53 bis 16:15 Uhr
+
+Ein Testlauf der Umsetzung brauchte den Speicher auf, und der Kernel beendete die App. Seit 16:15 Uhr läuft sie mit Zusage des Nutzers wieder, auf demselben Stand (`861968f205`), als Dienst `minimap-dev-neustart-3`. Schwere Läufe der Umsetzung haben jetzt eine feste Speichergrenze, die nur sie selbst trifft.
+
+## Zweiter Ausfall am 26.12.2026, ab 17:01 Uhr
+
+Wieder beendete der Kernel die App, weil Tests der Umsetzung den Speicher füllten: Die Grenze je Befehl hielt, aber vorher hatte niemand geprüft, wie viel frei war. Seit 17:32 Uhr läuft sie mit Zusage des Nutzers wieder, jetzt auf `5fe98d415e` mit allen Tickets bis 203, als Dienst `minimap-dev-neustart-4`. Die App-Daten von davor liegen in `~/.config/Minimap-sicherung-2026-12-26`. Schwere Läufe starten jetzt nur, wenn danach 1,5 GB frei bleiben, laufen einzeln und werden bei Speichernot vor der App beendet. Auffällig: Der Hauptprozess der App belegte nach 45 Minuten 1,7 GB, die Ursache ist nicht untersucht.
+
+## Speicher der App, beobachtet am 26.12.2026, 18:02 Uhr
+
+Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren es noch 242 MB). **Belegt:** Solange ein Chat arbeitet, schreibt die App alle zwei bis vier Sekunden die ganze Chatablage neu, `native-sessions.json` mit 5,4 MB für alle Chats zusammen (`write()` in `src/main/sessions/native-sessions.ts`). Das ist nach Messung **nicht** die Hauptursache; die steht mit Zahlen in Ticket 128: Ticketkopien je Worktree (über 600 MB) und ein Beobachter, der alle fünf Sekunden grundlos alles neu lesen ließ. Das erklärt auch die 5037-mal `ticket.review-changed` aus 130. Weiter in Ticket 128.
+
+## Speichernot am 26.12.2026, 20:05 Uhr
+
+`npm run check:push` der Umsetzung füllte den Speicher, und der Kernel beendete dessen ESLint-Prozess. Die App lief weiter. Der Befehl prüft hier über 2.300 geänderte Dateien und passt nicht neben die App; die Umsetzung lässt ihn örtlich weg, die CI prüft dasselbe.
+
+## Fertig
+
+| Ticket | Stand | Neustart nötig |
+| --- | --- | --- |
+| 238 | Stufe 1 fertig, `Entwurf grün` auf `fa4facd675`; Stufe 2 örtlich gebaut, darum noch nicht in der Prüfspalte | ja, sobald der Dienst ihn übernimmt |
+| 236 | Stufe 1 und 2 in der Prüfspalte, `Entwurf grün` auf `845a6fc5f4`; Stufe 3 nicht gebaut | ja, sobald der Dienst ihn übernimmt |
+| 219 | in der Prüfspalte, `Entwurf grün` auf `da0309a7ab`; Kopf ruhig bestätigt, der Rest kommt mit 134 | ja, sobald der Dienst ihn übernimmt |
+| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; der Nutzer hat beide Clickdummys am iPhone geöffnet | ja, sobald der Dienst ihn übernimmt |
+| 143, 241, 244, 245 | in der Prüfspalte, `Entwurf grün` auf `f055a72546`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
+| 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
+| 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
+| 230 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc`; vom Nutzer am iPhone bestätigt | nein, nur die Handyseite neu laden |
+| 229 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
+| 138 | in der Prüfspalte, `Entwurf grün` auf `e78ada4ade`; der echte Lauf mit #372 ist Sache der Projektleitung | ja, sofern `e78ada4ade` noch nicht läuft |
+| 132 | in der Prüfspalte, `Entwurf grün` auf `6723574bda`; am iPhone zu prüfen | nein, läuft |
+| 221 | in der Prüfspalte, `Entwurf grün`; der verknüpfte Pull Request fehlt noch im Blatt | nein, läuft; Handyseite einmal neu laden |
+| 220 | in der Prüfspalte, `Entwurf grün`; „Antwort kopieren“ zeigt auf dem Handy nur noch sein Zeichen, sonst passte die Zeile nicht | nein, nur die Handyseite neu laden |
+| 218 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 222 | in der Prüfspalte, `Entwurf grün`; das Zielbild (#386) nennt noch die alte Folge, bitte dort angleichen | nein, nur die Handyseite neu laden |
+| 217 | in der Prüfspalte, `Entwurf grün` | nein, nur die Handyseite neu laden |
+| 223 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 84 | in der Prüfspalte (#384), `Entwurf grün`; nur Vertragsfälle und ihr Test | nein |
+| 131 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 216 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 211 | in der Prüfspalte, `Entwurf grün`; Werkzeug `chat_branch` | nein, läuft; Handyseite einmal neu laden |
+| 212 | in der Prüfspalte, `Entwurf grün`; ein echter Pull Request auf GitHub ist nicht geprüft | nein, läuft; Handyseite einmal neu laden |
+| 215 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 213 | in der Prüfspalte, `Entwurf grün`; Liste warm 110 statt 720 ms, kalt 350 ms (außerhalb der App gemessen) | nein, läuft; Handyseite einmal neu laden |
+| 214 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 208 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 210 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 209 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 130 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 129 | in der Prüfspalte, `Entwurf grün` | erst mit dem Dienst (126) |
+| 128 | in der Prüfspalte, `Entwurf grün`; 30 Minuten gemessen, neuer Wert der Projektleitung erreicht | nein, läuft |
+| 201 | in der Prüfspalte, `Entwurf grün`; am iPhone abzustimmen | nein, läuft; Handyseite einmal neu laden |
+| 127 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 204 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 120 | in der Prüfspalte, `Entwurf grün` | nein, läuft; Handyseite einmal neu laden |
+| 203 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 206 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 202 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 207 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 205 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 123 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 124 | in der Prüfspalte, `Entwurf grün`; Bedienung im Kommentar des Tickets | nein, läuft |
+| 122 | in der Prüfspalte, `Entwurf grün`; eine Frage offen, siehe unten | erst mit dem Dienst (126) |
+| 121 | in der Prüfspalte, `Entwurf grün`; Rezept zum Einrichten: `docs/howto/app-dienst.md` (macht 126) | nein, läuft |
+| 200 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+| 95, 96, 97 | in der Prüfspalte, `Entwurf grün` | nein, läuft |
+
+## Fragen an den Nutzer
+
+Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
+
+## An die Projektleitung
+
+**239, bitte entscheiden:** Ein Konflikt in einem verknüpften Worktree weckt nicht, weil ihn heute nichts meldet. Dafür müsste Minimap in jedem Worktree regelmäßig `git status` laufen lassen, und gerade solche Blicke haben wir in 128 abgebaut. Mein Vorschlag: weglassen. Konflikte des Pull Requests wecken.
+
+**27.12.2026, Stand zu 05:26 Uhr:**
+
+- **E2E-Fall von 238:** Ursache wie von dir vermutet. Das Handy des Falls darf jetzt auch steuern. Den Fall ohne das Recht prüft `ChatLinks.test.ts` schon („lässt ein Gerät ohne das Recht nur sehen …“). Örtlich gelaufen ist der E2E-Fall nicht, dafür fehlt der Speicher; der Beleg kommt aus der CI.
+- **Die CI eines Entwurfs prüft die Regeltests unter `tests/lint/` nicht.** In #384 waren dadurch 15 Prüfungen rot, ohne dass es auffiel. Einer war ein echter Fund: Der Entwurf einer Idee wurde gelesen, ohne Minimaps Datenordner auszunehmen. Den habe ich behoben, dazu fehlende Einträge in den Begründungslisten und eine feste Farbe im Blatt der Handyseite. In #372 sind es heute 11 (nachgemessen). Dort behebe ich sie örtlich und pushe sie, sobald ich wieder darf. Sonst fallen sie erst auf, wenn #372 auf „ready“ geht.
+- **Örtlich nicht prüfbar:** `ein-weg-in-die-terminals.test.ts` bricht auch mit 1300 MB ab, für beide Pull Requests ist er also ungeprüft. In #372 gilt das auch für `typenpaket.test.ts` zu Stufe 2. Wie bei den Typen bräuchte es dafür einen Lauf in der CI.
+
+- **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
+- **144, Clickdummys am Handy:** Sobald die App `68ac81ae83` hat, legst du eine Seite der Art `custom` an, mit `package` und dem Ordner im Projekt: `.scratch/remote-control/prototype/luftig` für 231 und 232, `.scratch/remote-control/prototype/freigaben` für 235. Ohne `question`, dann ist sie zum Ansehen und wartet auf keine Antwort.
+- **85, Merge von #369 in #384:** Was dabei auffiel:
+  - **Werkzeuge:** Mit #369 dürfen höchstens 40 Operationen ein eigenes Werkzeug sein (E104). Mit unseren neun wären es 42. `chat.scheduled` und `chat.unschedule` ruft ein Agent deshalb dort über `call-operation`; alle anderen bleiben Werkzeuge. Damit ist die Grenze ausgeschöpft: Neue Operationen bekommen kein eigenes mehr.
+  - **Datenordner:** Mit #369 sehen Agenten keine Dateien aus dem Datenordner der App. Unser Dateiabo hielt das nicht ein und tut es jetzt. Offen: Abos auf Ereignisse prüfen das noch nicht. Es betrifft nur ein Projekt, in dem der Datenordner selbst liegt. Vorschlag: mit 85 beheben, in #384.
+  - **App-Rahmen:** #369 bringt sechs Importe mit, die der Rahmen seit #357 nicht mehr haben soll (`window-reload.ts`, `shown-files.ts`, `McpProjectDiff.vue`, `diff-lines.ts`). Sie stehen jetzt auf den Ausgangslisten, obwohl diese nur kürzer werden sollen. Wer den Rahmen betreut, sollte das bestätigen.
+  - **Bekannte Grenze, schon vorher da:** Ändert man die Akte eines Pull Requests in einem anderen Ordner, dessen Branch sie nur im Commit hat, ist die Änderung danach nicht zu sehen, weil die Fassung aus dem Branch gewinnt.
+- **Zu deinen Antworten von 03:42 Uhr:** Die Beschreibung von `chat.schedule` nennt den Weg zu den beiden anderen. Das Ticket zu den sechs Importen ist `oberflaechen-architektur/85` (in #384). An den Listen selbst kann es nicht stehen, weil dort jede Zeile ein Import sein muss; es steht in `docs/architecture.md` bei der Regel.
+- **Aus der CI von #384 (Merge):** Die Typprüfung des Hauptprozesses brauchte mit beiden Zweigen zusammen mehr als 4 GB und brach ab. Sie hat jetzt 6 GB, wie die Oberfläche schon vorher, und läuft in 76 Sekunden durch.
+- **Typen, zu 05:02 Uhr:** Die Fehler aus Lauf 52053389401 sind behoben, auch „[object Object]“ am Handy: Die Rückfrage heißt jetzt „Verknüpfung ändern“. Der Fehler lag bei mir: Ich hatte vor dem Push nur geänderte Dateien geprüft, nicht die, die ihre Typen nutzen, und die Verdrahtung gar nicht.
+  - **Was nicht in den Speicher passt:** Neben der App sind rund 2,8 GB verfügbar. Mit 1,5 GB Reserve bleiben etwa 1,3 GB, die ganze Prüfung braucht mehr als 4 GB. Einzeln geht fast alles. Nicht prüfen kann ich hier `phases/late-parts.ts`, `phases/surface.ts`, `phases/windows.ts`, `ipc/routes/all.ts`, `serve-core.ts` und Tests, die eine ganze Handyansicht laden.
+  - **Ab jetzt:** Ich prüfe auch alle Dateien, die einen geänderten Typ nutzen, und schreibe hier dazu, was offen blieb.
+  - **Vorschlag für einen anderen Weg:** ein eigener Zweig nur zum Prüfen, auf dem die CI Typen und Tests fährt, bevor der Stand auf #372 kommt. Das legte einen weiteren Zweig auf GitHub an, darum mache ich es nicht ohne Zusage.
+  - **Reihenfolge verstanden:** 238 grün, dann nach #384 (der Merge ist örtlich schon gelöst), danach auf #372 kein Push, bis #384 ganz grün ist.
+- **Zu den drei Ursachen vom 27.12.2026, 04:41 Uhr:**
+  - **`serve-core.board-settings`: ein echter Fehler, nicht der Test und nicht der Dateiwächter.** Legt der Kern `.minimap/workflow.json` an, konnte ein Zuhörer sie genau zwischen „fehlt“ und „ist da“ lesen. Er hielt sie dann für ungültig und meldete kurz die lokale Konfiguration. Jetzt liest er in diesem Fall noch einmal; ein Test stellt die Lücke nach (ohne die Änderung rot).
+  - **E2E 1/2:** 80 Dateien hatten keine gemessene Zeit, darunter `kern-ohne-fenster` mit 152 s. Alle Fälle der beiden Teile zusammen brauchten rund 1.200 s statt der angenommenen 480 s. Die Zeiten sind nachgetragen, und ein Entwurf bekommt einen dritten Teil, sobald einer von zweien mehr als 480 s hätte. Die Grenze von 12 Minuten bleibt.
+  - `quick-docs` war schon behoben.
+- **85, `serve --remote`:** Bis 88 gibt es keinen Adapter für das Tor eines Servers. Der Befehl endet bis dahin mit `remote-unavailable`, und die Hilfe nennt ihn noch nicht. Die Regel zum Datenordner für Abos auf Ereignisse ist mit 85 gebaut.
+- **238 und die Entwürfe #385 und #389:** Ich sehe keinen Widerspruch.
+- **Akte eines Pull Requests:** 27 bis 37 decken den Fund nicht ab. Er steht jetzt als `native-pull-requests/38` in #384, gebaut wird er hier nicht.
+
+## An die Projektleitung: 246, zwei Punkte (27.12.2026)
+
+- **Gemini:** Minimap führt Gemini nur im Terminal, nicht als nativen Chat. „Aus Minimap“ gibt es dort nicht. Soll das Kriterium auf Claude, Codex und Ollama lauten?
+- **Stufe 2:** Ich lege das Ticket an, sobald 246 grün ist, und nehme einen eigenen Arbeiter für die Dateisuche auf. In sehr großen Projekten rechnet der Hauptprozess sonst bis zu 150 ms je Eingabe.

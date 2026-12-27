@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 75, 76, 92, 114, 116, 117, 146, 97, 107, 267, 278
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 50, 341, 75, 76, 92, 114, 116, 117, 146, 97, 107, 267, 278
 
-**Anforderungen:** A2, A4, A11, A24
+**Anforderungen:** A2, A4, A11, A19, A24
 
 Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe SS3. Abweichung von der Erhebung: Die Gruppe SS3 ist geteilt, weil `native.preview` nach E116 vier Operationen wird und `native.automation` dazukommt (dort offen, mit E116 entschieden); den anderen Teil baut 87. Heute gehen `native.teamLaunch` und `native.mailCommand` nur für das bedienende Fenster; im Register wird daraus die Schreibreservierung (A24). Ein Agent startet eigene Sub-Sessions als native Sessions (E92). Nur nach Name, Schema und Route eingeordnet: `native.teamLaunch`.
 
@@ -32,7 +32,17 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
   - Prüfung: critical · Test je Aktion und je Art von Aufrufer · manual
 - [ ] Für jeden anderen Aufrufer als `owner` gehen Verweise auf Dateien in `native.transfer`, `native.teamLaunch` und `native.mailCommand` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Nennt der Auftrag eine Datei daraus, antwortet die Operation mit einem geschlossenen Grund; nichts startet, und nichts wird zugestellt oder vorgemerkt.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test: Register und Post vorher und nachher gleich · manual
+- [ ] Eine Nachricht zwischen Sessions trägt ihren Absender (E50): Minimap setzt ihn aus dem Aufrufer, eine Angabe in der Eingabe zählt nicht, und Verlauf und Auftrag der Zielsession nennen ihn. Antworten kann dort nur der Agent dieser Session.
+  - Prüfung: critical · Test mit gefälschtem Absender in der Eingabe; Test: eine fremde Session kann die Antwort nicht setzen · manual
+- [ ] Für einen Agenten genügt `control` zum Senden nicht: Er schreibt nur an Sessions, die der Mensch dieser Session freigegeben hat, auch an die gerade angesehene (`grant`, 91), höchstens acht Stunden lang und in der begrenzten Menge an Nachrichten und Starts wie heute (`mail-grants.ts`). Ohne Freigabe antwortet `send` mit einem geschlossenen Grund, und nichts wird vorgemerkt. Bis 91 gebaut ist, gilt die Freigabe aus dem Fenster.
+  - Prüfung: critical · Test je Art von Aufrufer ohne, mit, mit abgelaufener und mit widerrufener Freigabe · manual
+- [ ] Arbeitet die Zielsession gerade, wartet die Nachricht in der Post und geht hinaus, sobald sie frei ist; bis dahin lässt sie sich zurückziehen. Die Schreibreservierung hält Minimap erst bei der Zustellung, nie zwei Schreiber zugleich (A24). `session-busy` aus E74 gilt für das Schreiben in eine Session, nicht für die Post.
+  - Prüfung: critical · Test: Zustellung nach dem Lauf, Rückzug davor, Widerruf der Freigabe während des Wartens · manual
+- [ ] Eine Nachricht eines Agenten bekommt eine Antwort. Eine weitere zwischen denselben zwei Sessions führt den Faden in der Inbox fort (agents-actors-and-personas/84, höchstens sechs Züge). Bis 84 gebaut ist, begrenzt sie wie heute die Menge aus der Freigabe. Für den Menschen gilt die Grenze nicht. Für eine Hauptsession und die Sessions, die sie führt, legt 97 Freigabe und Grenzen fest.
+  - Prüfung: critical · Test: zweite Nachricht nach einer Antwort · manual
 
 ## Comments
+
+- 27.12.2026 · Kriterien nach der Ergänzung von E50 nachgezogen, vom Nutzer bestätigt (im Chat der Leitung). Festgelegt sind Absender, Freigabe durch den Menschen, Warten statt Abweisen und eine Antwort je Nachricht.
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

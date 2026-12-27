@@ -33,6 +33,8 @@ export const nativeReason = v.picklist([
   // der lokale Server brach weg (G18).
   'step-limit',
   'context-full',
+  // Die Ausgabe des Anbieters überschritt eine Grenze von Minimap (remote-control/153).
+  'output-limit',
   'server-crashed'
 ])
 export type NativeReason = v.InferOutput<typeof nativeReason>

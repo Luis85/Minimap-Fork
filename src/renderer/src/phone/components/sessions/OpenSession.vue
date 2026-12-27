@@ -3,6 +3,7 @@
 import { answerKey } from '../../composables/use-drafts'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
+import OpenImage from '../chat/OpenImage.vue'
 import SessionView from './SessionView.vue'
 
 const t = useRemoteText()
@@ -31,11 +32,16 @@ function leave(id: string): void {
     :draft="draftOf(session.id)"
     :reply="draftOf(answerKey(session.id))"
     :shows-draft="!!route.draft"
+    :about="!!route.about"
+    :menu="route.menu"
     :delivered="sessions.clearDraft"
     @update:draft="drafts.set(session.id, $event)"
     @update:reply="drafts.set(answerKey(session!.id), $event)"
     @update:shows-draft="navigation.showDraft"
+    @update:about="navigation.showAbout"
+    @update:menu="navigation.showMenu"
     @understood="starts.understood"
+    @retry="starts.again"
     @archived="leave(session.id)"
     @map="navigation.openMap(session)"
     @open="navigation.openSession"
@@ -43,7 +49,9 @@ function leave(id: string): void {
     @pull="(number, known) => navigation.openPull(session!.project, number, known)"
     @continue="go({ ...origin(), session, form: true, from: $event })"
     @device="navigation.toSettings"
-    @back="go(origin(), session.id)"
+    @back="navigation.closeSession(session.id)"
     @gone="navigation.lost(origin(), t.gone)"
-  />
+  >
+    <OpenImage v-if="route.picture" :session="session.id" :picture="route.picture" @close="navigation.closePicture()" />
+  </SessionView>
 </template>

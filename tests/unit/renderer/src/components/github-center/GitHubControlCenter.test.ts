@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { contract } from '@src/shared/contract'
+import type { Language } from '@src/shared/i18n'
 import type { PullRequest, PrSnapshot, PrAction } from '@src/shared/pull-requests'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
@@ -49,7 +50,8 @@ async function page(
   items: PullRequest[] = [
     item,
     { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, platform: null }
-  ]
+  ],
+  language: Language = 'en'
 ) {
   const api = createFakeApi()
   api.answer(pullRequests.claim, () => ({ value: null }))
@@ -86,12 +88,44 @@ async function page(
   api.answer(pullRequests.change, change)
   api.answer(pullRequests.inspect, inspect)
   api.answer(contract.gitBar.branches, () => ({ ok: true, local: [], remote: [], defaultRemote: null }))
-  const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language: 'en' })
+  const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language })
   await flushPromises()
   const button = (label: string) => wrapper.findAll('button').find((b) => b.text().trim() === label)!
   return { api, wrapper, store: usePullRequestsStore(), change, sync, inspect, button }
 }
 describe('GitHub-Kontrollzentrum', () => {
+  it.each([
+    ['syntax', 'de', 'Datensatz beschädigt, nichts speicherbar'],
+    ['syntax', 'en', 'Record damaged, nothing can be saved'],
+    ['newer-version', 'de', 'Datensatz zu neu, nichts speicherbar'],
+    ['newer-version', 'en', 'Record too new, nothing can be saved']
+  ] as const)(
+    'nennt in der Warteschlange eine Akte, an der nichts speicherbar ist (%s, %s)',
+    async (kind, language, text) => {
+      const damage = { kind, file: '.minimap/pull-requests/remote.md' }
+      const { wrapper } = await page(
+        [
+          { ...item, damage },
+          { ...item, id: 'heil' }
+        ],
+        language
+      )
+      const [damaged, sound] = wrapper.findAll('.request')
+      expect(damaged!.get('.pr-warning').text()).toBe(text)
+      expect(damaged!.text()).toContain('map → main')
+      expect(sound!.find('.pr-warning').exists()).toBe(false)
+    }
+  )
+  it('behauptet zu einer nicht lesbaren Akte weder Branches noch Unveröffentlicht', async () => {
+    const damage = { kind: 'no-head' as const, file: '.minimap/pull-requests/x.md', unread: true as const }
+    const { wrapper } = await page([{ ...item, platform: null, branch: null, base: null, local: true, damage }])
+    expect(wrapper.get('.request').text()).toContain('Unknown')
+    expect(wrapper.get('.request').text()).not.toMatch(/→|Unpublished/)
+    await wrapper.get('.request').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.content [role=note]').text()).toContain('.minimap/pull-requests/x.md')
+    expect(wrapper.find('.content nav').exists()).toBe(false)
+  })
   it('lädt Actions auf Wunsch und wiederholt fehlgeschlagene Jobs nur nach Bestätigung', async () => {
     const { api, wrapper } = await page()
     const run = {
@@ -105,7 +139,9 @@ describe('GitHub-Kontrollzentrum', () => {
       conclusion: 'failure',
       created_at: '2026-01-03'
     }
-    api.answer(pullRequests.workflows, ({ op }) => {
+    const asked: string[] = []
+    api.answer(pullRequests.workflows, ({ op, pr }) => {
+      asked.push(`${op} ${pr}`)
       if (op === 'list') return { value: { kind: 'runs', runs: [run], more: false } }
       if (op === 'logs') return { value: { kind: 'logs', text: 'Prüffehler', truncated: true } }
       return { value: { kind: 'queued' } }
@@ -126,6 +162,7 @@ describe('GitHub-Kontrollzentrum', () => {
     await buttons[1]!.trigger('click')
     await flushPromises()
     expect(wrapper.get('.runs').text()).toContain('Rerun requested')
+    expect(asked).toEqual([`list ${item.id}`, `logs ${item.id}`, `failed ${item.id}`])
   })
   it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
     const { wrapper, change, sync, inspect, button } = await page()

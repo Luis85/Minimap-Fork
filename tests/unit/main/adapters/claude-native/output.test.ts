@@ -28,6 +28,34 @@ it('übernimmt nur Kosten und Tokenzahlen des bestätigten Ergebnisses', () => {
   expect(output.end(exit)).toEqual({ kind: 'completed' })
   expect(consumption).toHaveBeenCalledWith(30, 15, 0.012, { calls: [], models: [{ model: 'demo', costUSD: 0.012 }] })
 })
+it.each([
+  [
+    // Wortlaut der CLI, auch was Minimap nicht braucht.
+    {
+      input_tokens: 4,
+      cache_creation_input_tokens: 2_855,
+      cache_read_input_tokens: 79_557,
+      output_tokens: 15,
+      server_tool_use: { web_search_requests: 0 },
+      service_tier: 'standard',
+      cache_creation: { ephemeral_1h_input_tokens: 2_800, ephemeral_5m_input_tokens: 55 }
+    },
+    { read: 79_557, written: 2_855, long: 2_800 }
+  ],
+  [
+    { input_tokens: 4, output_tokens: 15, cache_read_input_tokens: 7 },
+    { read: 7, written: 0 }
+  ],
+  [{ input_tokens: 4, output_tokens: 15 }, undefined],
+  [{ input_tokens: 4, output_tokens: 15, cache_read_input_tokens: null, cache_creation_input_tokens: null }, undefined],
+  // Unlesbar: Die übrigen Zahlen gelten trotzdem.
+  [{ input_tokens: 4, output_tokens: 15, cache_read_input_tokens: -1 }, undefined]
+])('hält Token des Zwischenspeichers getrennt fest und nennt nie 0, wo nichts gemeldet ist (%#)', (usage, cached) => {
+  const { write, output, consumption } = setup()
+  write(init, { ...terminal, usage })
+  expect(output.end(exit)).toEqual({ kind: 'completed' })
+  expect(consumption).toHaveBeenCalledWith(4, 15, undefined, { ...(cached && { cached }), calls: [], models: [] })
+})
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
 it('misst nur abgeschlossene Modellaufrufe und verwirft Unteragenten und fremde Preise', () => {
   const { write, output, consumption } = setup()
@@ -377,6 +405,14 @@ it('erkennt eine Ablehnung aus der eigenen Entscheidung und meldet auch Fehler a
   expect(calls[1]?.status).toBe('declined')
   expect(result).toHaveBeenCalledOnce()
   expect(output.end({ ...exit, exitCode: 1 })).toMatchObject({ kind: 'failed', reusable: true })
+})
+it('nennt am abgelehnten Werkzeug, warum Minimap selbst ablehnte', () => {
+  const { write, calls, denied, refusal } = setup('approval')
+  denied.mockImplementation((id) => id === 'e')
+  refusal.mockImplementation((id) => (id === 'e' ? 'protected' : undefined))
+  write(editInit, assistant(edit), toolResult('e', true), assistant(read), toolResult('r'))
+  expect(calls[1]).toMatchObject({ status: 'declined', refusal: 'protected' })
+  expect(calls[3]).not.toHaveProperty('refusal')
 })
 it('schließt eine offene Aktion bei einem bestätigten Fehler oder einer Ablehnung aus dem Endergebnis', () => {
   for (const denied of [true, false]) {

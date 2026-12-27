@@ -2,12 +2,15 @@
  * Der Teil des Bildschirms, den die Tastatur frei lässt (remote-control/28, 74). Safari verkleinert für sie nur das
  * sichtbare Fenster, nicht die Seite, und meldet es erst, wenn sie offen ist. Läge das Feld bis dahin dort, wo sie
  * hinkommt, schöbe es vorher die ganze Seite hoch. Darum macht der Rahmen auf iOS schon beim Fokussieren Platz, noch
- * bevor Safari nachsieht, und übernimmt danach die gemessene Höhe. Nach dem Schließen bleibt oft ein Rest der Verschiebung
- * (WebKit 297779): Der Kopf folgt ihm darum immer. Maße und Zustand stehen am Wurzelelement, `PhoneFrame.vue` richtet
- * sich danach.
+ * bevor Safari nachsieht, und stellt das Feld für diesen Moment in die Mitte (`frame/centred-field.ts`). Danach übernimmt
+ * er die gemessene Höhe. Beim Schließen wartet er ebenso wenig. Beides geschieht in einer Bewegung mit der Tastatur
+ * (`frame/glide.ts`, 219). Nach dem Schließen bleibt oft ein Rest der Verschiebung (WebKit 297779): Der Kopf folgt ihm
+ * darum immer. Maße und Zustand stehen am Wurzelelement, `PhoneFrame.vue` richtet sich danach.
  */
 import { onScopeDispose } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
+import { centreField } from '../frame/centred-field'
+import { glider, type Moved } from '../frame/glide'
 import { keyboardSizes } from '../frame/keyboard'
 import { canPan } from '../frame/pan'
 import { fromHomeScreen, isAppleTouch, leastTop } from '../frame/status-bar'
@@ -20,27 +23,50 @@ const CLOSING_MS = 350
 const OPENING_MS = 900
 
 const focusIn = (fields: string): boolean => !!document.activeElement?.matches(fields)
-/** Ohne Fokus im Text wurde nur das Fenster kleiner. Auch gesperrt, solange eine Nachricht unterwegs ist: Die Tastatur bleibt. */
+/** Ohne Fokus im Text wurde nur das Fenster kleiner. Ein gesperrtes Feld zählt mit: Seine Tastatur ist noch offen. */
 const isTyping = (): boolean => focusIn('textarea, input')
 /** Dieses Feld öffnet eine Tastatur. */
 const opensKeyboard = (): boolean =>
   focusIn('textarea:not([readonly]), input:not([readonly], [type="checkbox"], [type="radio"])')
 
-export function useVisibleArea(area = window.visualViewport): void {
+export function useVisibleArea(
+  moved: () => Moved = () => ({ frame: null, panes: null }),
+  area = window.visualViewport
+): void {
   if (!area) return
   const { style, dataset } = document.documentElement
   const installed = fromHomeScreen()
   /** Anderswo verkleinert der Browser die Seite selbst (`interactive-widget` in index.html). */
   const foresees = isAppleTouch()
   const sizes = keyboardSizes()
+  const glide = glider(moved)
+  /** Der sichtbare Teil, als zuletzt keine Tastatur offen war. */
+  let rest = { width: 0, height: 0 }
   /** Läuft, solange der Platz für eine Tastatur frei ist, die noch nicht offen ist. */
   let opening: ReturnType<typeof setTimeout> | undefined
   let closing: ReturnType<typeof setTimeout> | undefined
+  /** Der Rahmen hat die Höhe ohne Tastatur schon; Safari meldet noch die alte. */
+  let ahead = false
+  let leaving: ReturnType<typeof setTimeout> | undefined
+  let shown = 0
 
-  function show(height: number, keyboard: boolean): void {
-    style.setProperty('--visible-height', `${height}px`)
-    dataset['keyboard'] = String(keyboard)
-    dataset['low'] = String(keyboard || height < LOW)
+  function show(height: number, keyboard: boolean, atOnce = true): void {
+    // Anderswo bewegt der Browser die Seite selbst, auch wenn er seine Leisten einfährt. Hat Safari sie doch verschoben,
+    // steht alles sofort an seinem Platz.
+    const panned = !!area && area.pageTop > 0
+    const glides = foresees && !panned && height !== shown && (keyboard || dataset['keyboard'] === 'true')
+    if (panned) glide.stop()
+    shown = height
+    if (!keyboard && area) rest = { width: area.width, height }
+    const place = (): void => {
+      style.setProperty('--visible-height', `${height}px`)
+      dataset['keyboard'] = String(keyboard)
+      dataset['low'] = String(keyboard || height < LOW)
+      // Der Kopf richtet sich nur nach der Seite: Neben der Tastatur bleibt er, wie er war.
+      dataset['short'] = String((rest.width === area?.width ? rest.height : height) < LOW)
+    }
+    if (glides) glide.to(place, atOnce)
+    else place()
   }
   function arrived(): void {
     clearTimeout(opening)
@@ -57,8 +83,14 @@ export function useVisibleArea(area = window.visualViewport): void {
     const page = { width, height: window.innerHeight, screen: window.screen.height }
     if (installed) style.setProperty('--least-top', `${leastTop(page)}px`)
     if (keyboard) arrived()
+    if (ahead && height < rest.height && !keyboard) return
+    letGo()
     // Bis sie offen ist, meldet Safari noch die alte Höhe.
     if (opening === undefined) show(height, keyboard)
+  }
+  function letGo(): void {
+    ahead = false
+    delete dataset['closing']
   }
   /** Ein Feld bekam den Fokus. Muss sofort wirken: Gleich danach entscheidet Safari, ob es die Seite verschiebt. */
   function makeRoom(): void {
@@ -67,12 +99,24 @@ export function useVisibleArea(area = window.visualViewport): void {
     if (navigator.userActivation?.isActive === false) return
     const height = sizes.expected(area)
     if (height === undefined) return
-    show(height, true)
+    letGo()
+    show(height, true, false)
+    centreField(document.activeElement, height)
     opening = setTimeout(() => {
       sizes.absent(area)
       arrived()
       measure()
     }, OPENING_MS)
+  }
+  /**
+   * Der Fokus ging nicht in ein anderes Feld: Die Tastatur schließt. Wo eben noch das Eingabefeld war, stehen gleich die
+   * Reiter; bis sie steht, nimmt der untere Rand keinen Tipper an (`PhoneFrame.vue`).
+   */
+  function takeBack(): void {
+    if (isTyping() || !area || area.scale > 1.01 || rest.width !== area.width) return
+    show(rest.height, false)
+    ahead = true
+    dataset['closing'] = 'true'
   }
   /** Ohne Tastatur gehört die Seite an ihren Anfang; was sich nicht zurückschieben lässt, gleicht `measure` aus. */
   function settle(): void {
@@ -81,7 +125,11 @@ export function useVisibleArea(area = window.visualViewport): void {
       measure()
     }
     clearTimeout(closing)
+    clearTimeout(leaving)
+    // Erst danach steht fest, ob der Fokus in ein anderes Feld ging.
+    if (foresees && dataset['keyboard'] === 'true') leaving = setTimeout(takeBack)
     closing = setTimeout(() => {
+      letGo()
       if (!isTyping() && area && area.scale <= 1.01 && area.pageTop) window.scrollTo(0, 0)
       measure()
     }, CLOSING_MS)
@@ -98,6 +146,9 @@ export function useVisibleArea(area = window.visualViewport): void {
   area.addEventListener('resize', measure)
   area.addEventListener('scroll', measure)
   onScopeDispose(() => {
+    letGo()
+    glide.stop()
+    clearTimeout(leaving)
     clearTimeout(opening)
     clearTimeout(closing)
     area.removeEventListener('resize', measure)

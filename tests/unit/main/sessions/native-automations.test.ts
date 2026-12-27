@@ -7,7 +7,7 @@ import { gitStatus } from '@src/shared/sessions/native-git'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { createNativeSessions } from '@src/main/sessions/native-sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { createNativeAutomations } from '@src/main/sessions/native-automations'
 import { automationStore } from '@src/main/adapters/app-data/automation-store'
 const root = absolutePath('/project')

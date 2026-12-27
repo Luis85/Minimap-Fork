@@ -21,6 +21,7 @@ import { checkoutId, checkoutState } from '../git/checkout-ids'
 import { sessionStatuses } from '../session'
 import { identifier, nativeReason } from '../sessions/native-values'
 import { environment } from './events/define'
+import { instanceKey } from './extension-host'
 import { event, message, none, request, schemaOf } from './define'
 import { cliName, filledEntry, sessionId } from './values'
 import { extensionTicketChange } from './workflow'
@@ -36,14 +37,26 @@ export const MAX_EXTENSION_TEXT = 1_000_000
 const extension = cliName
 const settingKey = v.pipe(v.string(), v.regex(/^[A-Za-z][\w.-]{0,63}$/))
 
-/** Ein Wert einer Einstellung: was das Manifest erklären kann (Q18). */
-const settingValue = v.union([v.boolean(), v.number(), v.pipe(v.string(), v.maxLength(1000))])
+/** So groß darf der Wert einer Einstellung sein, als JSON. */
+const MAX_SETTING = 100_000
+
+/** Ein Wert einer Einstellung: JSON; ob er zu ihrer Definition passt, prüft die Schicht (erweiterungen/52). */
+const settingValue = v.pipe(
+  v.unknown(),
+  v.check((value) => (JSON.stringify(value)?.length ?? Infinity) <= MAX_SETTING)
+)
+
+/** Welche Instanz ruft; nur der Erweiterungs-Host nennt sie, ein Fenster steht durch seinen Ordner fest. */
+const instance = v.optional(instanceKey)
 
 /** Die Gründe, aus denen das Lesen einer Datei scheitert. */
 const READ_REASONS = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
 
 /** Die Gründe, aus denen `files.update` scheitert; die ersten beiden sind die Gurte (Q6). */
 const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASONS] as const
+
+/** Warum eine Einstellung nicht gesetzt ist (erweiterungen/52): die Gründe der Schicht und die der Ablage. */
+const SETTING_REASONS = [...UPDATE_REASONS, 'invalid', 'not-allowed', 'unknown-key', 'unavailable'] as const
 
 /** Der Status einer Session als Wort; `unknown`, wenn er sich nicht feststellen lässt. */
 const SESSION_WORDS = [...sessionStatuses, 'unknown'] as const
@@ -158,20 +171,30 @@ export const extensionApi = {
     out: v.union([v.object({ ran: v.literal(true) }), reason(['no-window', 'not-allowed'])]),
     ...both
   }),
-  /** Die gespeicherten Einstellungen einer Erweiterung: app-weit und, mit `environment`, je Ordner (Q18). */
+  /**
+   * Die geltenden Einstellungen einer Erweiterung, geprüft gegen ihr Manifest: für alle Ordner und, mit `environment`, je
+   * Ordner (Q18, E88). Ein Geheimnis kommt als `{ secret: 'set' | 'unset' }`. `not-allowed`: Für diesen Absender läuft
+   * keine Erweiterung mit der Kennung.
+   */
   settings: request('extension-api.settings', {
-    in: v.object({ extension, environment: v.optional(environment) }),
-    out: v.object({ app: v.record(v.string(), v.unknown()), folder: v.record(v.string(), v.unknown()) }),
+    in: v.object({ extension, instance, environment: v.optional(environment) }),
+    out: v.union([
+      v.object({ app: v.record(v.string(), v.unknown()), folder: v.record(v.string(), v.unknown()) }),
+      reason(['not-allowed'])
+    ]),
     reads: true,
     ...both
   }),
-  /** Setzt eine Einstellung; `folder` schreibt `.minimap/extension-settings/<id>.json`, nur der Kern (Q18). */
+  /**
+   * Setzt eine Einstellung aus dem Manifest. Was nicht zur Definition passt, ist `invalid`, ein Schlüssel eines anderen
+   * `not-allowed`; ebenso, was Rechte trägt, und ein Geheimnis, wenn nicht das Fenster ruft. `null` entfernt ein Geheimnis.
+   */
   setSetting: request('extension-api.set-setting', {
     in: v.variant('scope', [
-      v.object({ scope: v.literal('app'), extension, key: settingKey, value: settingValue }),
-      v.object({ scope: v.literal('folder'), extension, key: settingKey, value: settingValue, environment })
+      v.object({ scope: v.literal('app'), extension, instance, key: settingKey, value: settingValue }),
+      v.object({ scope: v.literal('folder'), extension, instance, key: settingKey, value: settingValue, environment })
     ]),
-    out: v.union([v.object({ saved: v.literal(true) }), reason(UPDATE_REASONS)]),
+    out: v.union([v.object({ saved: v.literal(true) }), reason(SETTING_REASONS)]),
     ...both
   }),
   /** Die Daten einer Erweiterung aus ihrem Ordner in den Nutzerdaten (`loadData`); leer, wenn es keine gibt. */

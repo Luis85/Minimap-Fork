@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/inbox-git"
-base: "feature/remote-pr-stack"
+base: "feature/user-feedback"
 worktree: ".claude/worktrees/feature-inbox-git"
 created_at: "2026-12-26T12:10:31.297Z"
 updated_at: "2026-12-26T12:13:14.480Z"

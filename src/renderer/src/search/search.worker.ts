@@ -2,7 +2,7 @@
  * Die Suche nach Dateinamen in einem eigenen Thread: Bei hunderttausenden
  * Dateien stünden sonst die Oberfläche und die Terminals.
  */
-import { FileIndex } from './file-index'
+import { FileIndex } from '../../../shared/search/file-index'
 import type { SearchRequest, SearchState } from './search-messages'
 
 const index = new FileIndex()

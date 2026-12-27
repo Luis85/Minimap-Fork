@@ -15,8 +15,9 @@
  *   letzte gültige Stand, ohne einen Agenten oder eine Session zu starten.
  * - Eine erledigte Interaktion (`settledLongAgo`) fällt nach `RETENTION_MS`
  *   weg: Lesen lässt sie aus, das nächste Schreiben der Umgebung entfernt sie.
- *   Ein Auftrag, der noch aussteht, hält sie immer fest. Mit ihr enden ihre
- *   gemerkten requestKeys.
+ *   Ein Auftrag, der noch aussteht, hält sie immer fest, ebenso die Session,
+ *   aus der sie kommt, solange es sie gibt (`SessionLives`). Mit ihr enden
+ *   ihre gemerkten requestKeys.
  *
  * - Je Interaktion bleibt die Versionshistorie (Ticket 17, Q34, Q91): ein Schnappschuss je Inhaltsfassung,
  *   angelegt, sobald `save` oder `commit` eine neue Fassung sieht, begrenzt in `versions.ts`. Eine Datei
@@ -24,6 +25,7 @@
  *
  * Kein Aufruf wirft: Ergebnisse tragen den Wert oder einen geschlossenen Grund.
  */
+import type { SessionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
@@ -67,17 +69,29 @@ export interface DeliveryJob {
 export const RETENTION_MS = 30 * 24 * 60 * 60_000
 
 /**
+ * Gibt es die Session noch, aus der eine Interaktion kommt (remote-control/255)? Auch eine archivierte zählt. Wer es
+ * nicht weiß, sagt ja: Sonst ginge verloren, was noch jemand sucht.
+ */
+export type SessionLives = (sessionId: SessionId) => boolean
+
+/**
  * Darf der Speicher den Eintrag fallen lassen? Endgültig (abgelehnt,
  * abgelaufen, geschlossen) oder beantwortet, jeder Auftrag zugestellt und die
  * letzte Änderung (Stand, Versuch, Zustellung) länger als `RETENTION_MS` her.
  * Ein geschlossener Eintrag hat keinen Auftrag und fällt nach der Frist weg.
+ * Solange es seine Session gibt (`lives`), bleibt jeder.
  */
-export function settledLongAgo(latest: Restored, jobs: readonly DeliveryJob[], now: number): boolean {
-  const { state } = latest.interaction
+export function settledLongAgo(
+  latest: Restored,
+  jobs: readonly DeliveryJob[],
+  now: number,
+  lives: SessionLives
+): boolean {
+  const { state, owner } = latest.interaction
   if (!isFinal(state) && state !== 'answered') return false
   if (jobs.some((job) => job.state !== 'delivered')) return false
   const touched = Math.max(latest.savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
-  return now - touched > RETENTION_MS
+  return now - touched > RETENTION_MS && !lives(owner.sessionId)
 }
 
 /** Ein ausstehender Auftrag mit dem Ereignis, das zugestellt werden soll. */
@@ -135,6 +149,8 @@ export interface InteractionStore {
   versions(environment: string, id: InteractionId): StoredVersion[] | Refused<ReadReason | 'missing'>
   /** Die Aufträge im Zustand `stored`, in der Folge ihrer Speicherung. */
   pending(environment: string): PendingDelivery[] | Refused<ReadReason>
+  /** Wann `commit` dieses Ereignis speicherte, in ms; `undefined`, wenn der Speicher seinen Auftrag nicht kennt. */
+  answeredAt(environment: string, id: InteractionId, eventId: string): number | undefined
   /** Speichert einen Stand ohne Zustellauftrag. Ereignisse dürfen nur angehängt werden. */
   save(environment: string, write: CheckpointWrite): { savedAt: number } | Refused<InteractionStoreReason>
   /**

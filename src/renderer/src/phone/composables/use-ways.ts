@@ -2,8 +2,10 @@
 import { computed, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemoteInboxRow } from '../../../../shared/remote/inbox'
+import type { RemotePageRow } from '../../../../shared/remote/page-row'
 import type { RemotePull } from '../../../../shared/remote/pulls'
-import type { AgentPlace, Continuation, Route } from '../route'
+import type { LinkRef } from '../../../../shared/sessions/chat-links'
+import type { AgentPlace, Continuation, MenuStep, Picture, Route } from '../route'
 import type { useRoute } from './use-route'
 import { useNotice } from './use-notice'
 import { useSuggestion } from './use-suggestion'
@@ -38,6 +40,16 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     move({ ...rest, ...(part && { part }), ...(draft && { draft }) })
   }
   const showDraft = (on: boolean): void => show(on ? { draft: true } : {})
+  /** Das Blatt mit mehr zur Session; den Fokus setzt es selbst. */
+  function showAbout(on: boolean): void {
+    const { about: _about, ...rest } = route.value
+    move({ ...rest, ...(on && { about: true }) })
+  }
+  /** Das Menü der Session statt ihres Blatts; ohne Schritt geht es zu. */
+  function showMenu(step: MenuStep | undefined): void {
+    const { about: _about, menu: _menu, ...rest } = route.value
+    move({ ...rest, ...(step && { menu: step }) })
+  }
   /** Der gewählte Reiter des Pull Requests. */
   const part = computed(() => route.value.part ?? 'overview')
   /** Zurück zu dem, worüber das Formular liegt. */
@@ -48,14 +60,15 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Der Pull Request einer Session; bis ihn jemand gelesen hat (`known`: die Session selbst), öffnet sich nur die Liste. */
   function openPull(project: string, number: number | undefined, known?: RemotePull): void {
     const pull = known ?? pulls.value?.find((item) => item.number === number && item.project === project)
-    if (pull) go({ tab: 'pulls', pull }, undefined, true)
+    // Aus dem Menü heraus nimmt er dessen Platz ein: „Zurück“ führt in den Chat.
+    if (pull) go({ tab: 'pulls', pull }, undefined, !route.value.menu)
     else go({ tab: 'pulls' })
   }
-  /** Zurück ins Gespräch, aus dem er aufging, sonst in die Liste. */
+  /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, sonst in die Liste. */
   function closePull(id: string): void {
     const { routes, index } = trail.value
     const under = routes[index - 1]
-    if (under?.session && !under.pull) go(under)
+    if (under?.page || (under?.session && !under.pull)) go(under, under.page && `#${route.value.pull?.number}`)
     else go({ tab: 'pulls' }, id)
   }
   /** Wartet die Session auf eine Antwort, ist ihr Eingabefeld dafür da, nicht für den Vorschlag. */
@@ -63,10 +76,29 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     go({ ...origin(), session: row })
     if (row.status !== 'needs-you') suggest(drafts, row.id, suggested)
   }
+  /** Über dem, was gerade offen ist; „Zurück“ führt wieder dorthin. */
+  const openAside = (row: RemoteRow): void => go({ tab: 'chats', session: row, aside: true }, undefined, true)
+  function closeSession(id: string): void {
+    const { routes, index } = trail.value
+    const under = routes[index - 1]
+    if (route.value.aside && under) go(under)
+    else go(origin(), id)
+  }
   /** Die nächste Session, die wartet. */
   const openNext = (row: RemoteRow): void => go({ tab: 'chats', session: row })
-  /** Die Mindmap eines Gesprächs, bei diesem Chat. */
-  const openMap = (row: RemoteRow): void => go({ ...origin(), session: row, map: true })
+  /** Die Mindmap eines Gesprächs, bei diesem Chat; über einem Ticket bleibt dieses darunter offen. */
+  function openMap(row: RemoteRow): void {
+    const { ticket, link } = route.value
+    go({ ...origin(), session: row, map: true }, undefined, !!(ticket || link))
+  }
+  /** Zurück zum Pull Request oder Ticket, von dem aus sie aufging, sonst in ihren Chat. */
+  function closeMap(): void {
+    const { session } = route.value
+    const { routes, index } = trail.value
+    const under = routes[index - 1]
+    if (under?.ticket || under?.link || (under?.pull && !under.session)) go(under)
+    else go({ ...origin(), ...(session && { session }) })
+  }
   /** Ein neuer Chat im geöffneten Pull Request. */
   function openForm(from: Continuation, suggested?: string): void {
     const { pull } = route.value
@@ -77,6 +109,32 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   /** Die Agenten stehen unter den Einstellungen. */
   const openAgents = (from?: string): void => go({ tab: 'device', agents: true }, from)
   const openAgent = (agent: AgentPlace): void => go({ tab: 'device', agents: true, agent })
+  const openPages = (): void => go({ tab: 'home', pages: true })
+  /** Ein Bericht über dem Gespräch oder der Liste, aus der er aufgeht; `from`: die Zeile, wenn nicht seine eigene. */
+  const openPage = (page: RemotePageRow, from?: string): void =>
+    go({ ...route.value, page, ...(from !== undefined && { pageFrom: from }) })
+  /** Zurück zu dem, worüber er liegt. */
+  function closePage(): void {
+    const { page, pageFrom, ticket: _ticket, ...under } = route.value
+    go(under, pageFrom ?? page?.id)
+  }
+  const openTicket = (ticket: string): void => go({ ...route.value, ticket })
+  function closeTicket(): void {
+    const { ticket, ...under } = route.value
+    go(under, ticket)
+  }
+  const openLink = (link: LinkRef): void => go({ ...route.value, link })
+  /** Darunter liegt wieder das Blatt; den Fokus setzt es selbst. */
+  function closeLink(): void {
+    const { link: _link, ...under } = route.value
+    move(under)
+  }
+  /** Ein gesendetes Bild groß; der Verlauf darunter bleibt, wo er ist, und den Fokus setzt es selbst. */
+  const openPicture = (picture: Picture): void => move({ ...route.value, picture })
+  function closePicture(): void {
+    const { picture: _picture, ...under } = route.value
+    move(under)
+  }
   useNotice({
     rows,
     pulls,
@@ -90,17 +148,31 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     origin,
     show,
     showDraft,
+    showAbout,
+    showMenu,
     part,
     closeForm,
     openPull,
     closePull,
     openSession,
+    openAside,
+    closeSession,
     openNext,
     openMap,
+    closeMap,
     openForm,
     openInbox,
     openAgents,
     openAgent,
+    openPages,
+    openPage,
+    closePage,
+    openTicket,
+    closeTicket,
+    openLink,
+    closeLink,
+    openPicture,
+    closePicture,
     withdraw
   }
 }

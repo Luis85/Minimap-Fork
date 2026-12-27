@@ -25,13 +25,14 @@ const binary = windows ? 'node.exe' : 'bin/node'
 const tar = windows ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
 const licenses = resolve('build', 'licenses')
 
-/** Bündelt `input` mit allen JavaScript-Abhängigkeiten zu einer CommonJS-Datei `output`. */
-export async function bundleProgram(input, output) {
+/** Bündelt `input` mit allen JavaScript-Abhängigkeiten zu einer CommonJS-Datei `output`; `plugins` nur für Tests. */
+export async function bundleProgram(input, output, plugins = []) {
   mkdirSync(dirname(output), { recursive: true })
   const bundle = await rolldown({
     input,
     platform: 'node',
     plugins: [
+      ...plugins,
       {
         name: 'ohne-electron-worker',
         resolveId(source) {

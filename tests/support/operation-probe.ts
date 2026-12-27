@@ -13,6 +13,7 @@ export const look = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({ gone: v.optional(v.boolean()) }),
   output: v.object({ seen: v.string() }),
   reasons: { 'probe-gone': 'absent' },

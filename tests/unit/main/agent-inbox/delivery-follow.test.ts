@@ -92,6 +92,83 @@ describe('Abo der Zustellung', () => {
     expect(waits(root)).toBe(false)
   })
 
+  describe('sagt der Anzeige auch, dass niemand mehr wartet (AGENT-40)', () => {
+    async function refused() {
+      const fx = setup()
+      const watch = fx.open()
+      fx.arrived(context, root)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(fx.waits(root)).toBe(true)
+      fx.changed.mockClear()
+      // Die Anzeige liest `waits` in diesem Augenblick.
+      const shown: boolean[] = []
+      fx.changed.mockImplementation(() => void shown.push(fx.waits(root)))
+      return { ...fx, watch, shown }
+    }
+
+    it.each([
+      { how: 'der Stamm steht fest', answer: found, starts: 1 },
+      { how: 'es gibt dort keinen', answer: { reason: 'conflict' } as const, starts: 0 }
+    ])('$how', async ({ answer, starts }) => {
+      const { answers, start, shown } = await refused()
+      answers(answer)
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(start).toHaveBeenCalledTimes(starts)
+      expect(shown.at(-1)).toBe(false)
+    })
+
+    it('das Fenster schließt', async () => {
+      const { watch, shown } = await refused()
+      watch.dispose()
+      watch.dispose()
+      expect(shown).toEqual([false])
+    })
+
+    it('sonst schweigt es, auch wenn die Zustellung endet', async () => {
+      const { dispose, changed } = await refused()
+      dispose()
+      expect(changed).not.toHaveBeenCalled()
+      const fx = setup()
+      fx.answers(found)
+      fx.open().dispose()
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect(fx.changed).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('während eine Anfrage noch läuft (AGENT-41)', () => {
+    function asked() {
+      const fx = setup()
+      const answers: ((answer: InboxResult<InboxRoot>) => void)[] = []
+      fx.holding.mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+      return { ...fx, watch: fx.open(), answers }
+    }
+
+    it.each([
+      { how: 'das Fenster schließt', end: ({ watch }: ReturnType<typeof asked>) => watch.dispose() },
+      { how: 'die Zustellung endet', end: ({ dispose }: ReturnType<typeof asked>) => dispose() }
+    ])('$how: Ihre Antwort beginnt nichts und fragt nicht erneut', async ({ end }) => {
+      for (const answer of [found, { reason: 'unavailable' } as const]) {
+        const fx = asked()
+        end(fx)
+        fx.answers[0]!(answer)
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(fx.start).not.toHaveBeenCalled()
+        expect(fx.holding).toHaveBeenCalledOnce()
+      }
+    })
+
+    it('fragt ein zweiter Anlass nicht daneben, und es beginnt nur einmal', async () => {
+      const { answers, arrived, holding, start } = asked()
+      arrived(context, root)
+      arrived(context, root)
+      expect(holding).toHaveBeenCalledOnce()
+      for (const answer of answers) answer(found)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(start).toHaveBeenCalledOnce()
+    })
+  })
+
   it('beginnt nach einem Notstopp während des Wartens gestoppt', async () => {
     const { open, answers, emergency, stopped, start } = setup()
     stopped.mockImplementation(() => expect(start).not.toHaveBeenCalled())

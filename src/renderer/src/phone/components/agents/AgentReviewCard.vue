@@ -3,7 +3,6 @@
 import { computed } from 'vue'
 import type { AgentReview } from '../../../../../shared/agent-editing'
 import { useRemoteText } from '../../composables/use-remote-text'
-import AskCard from '../chat/AskCard.vue'
 
 const props = defineProps<{ review: AgentReview }>()
 const t = useRemoteText()
@@ -11,33 +10,14 @@ const changed = computed(() => props.review.changed.map((part) => t.value.agents
 </script>
 
 <template>
-  <AskCard :label="t.agents.unapproved">
-    <template #title>{{ t.agents.unapproved }}</template>
-    <p v-if="changed">{{ t.agents.changed }}: {{ changed }}</p>
+  <section class="rounded-xl border border-default bg-elevated px-4 py-3" :aria-label="t.agents.unapproved">
+    <h2 class="m-0 text-base font-semibold text-warning">{{ t.agents.unapproved }}</h2>
+    <p v-if="changed" class="m-0 mt-1 text-sm wrap-anywhere">{{ t.agents.changed }}: {{ changed }}</p>
     <details v-if="review.template">
-      <summary>{{ t.agents.template }}</summary>
-      <pre>{{ review.template }}</pre>
+      <summary class="min-h-11 cursor-pointer leading-[44px]">{{ t.agents.template }}</summary>
+      <pre class="m-0 max-h-[40dvh] overflow-auto font-mono text-sm wrap-anywhere whitespace-pre-wrap">{{
+        review.template
+      }}</pre>
     </details>
-  </AskCard>
+  </section>
 </template>
-
-<style scoped>
-p {
-  margin: 4px 0 0;
-}
-
-summary {
-  display: list-item;
-  min-height: 44px;
-  line-height: 44px;
-}
-
-pre {
-  max-height: 40dvh;
-  margin: 0;
-  overflow: auto;
-  font: var(--text-m) / 1.5 var(--mono);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-</style>

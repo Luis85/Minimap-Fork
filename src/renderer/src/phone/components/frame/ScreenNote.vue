@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Eine leise Zeile im Fuß, etwa dass etwas gerade beginnt. */
+/** Eine leise Zeile, etwa dass etwas gerade beginnt. */
 defineSlots<{ default(): unknown }>()
 </script>
 

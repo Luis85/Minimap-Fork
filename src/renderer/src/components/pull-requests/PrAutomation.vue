@@ -7,7 +7,9 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import type { PrPreview, PrOutcome, PrBatch } from '../../../../shared/autopilot/pull-request'
 import { runWord } from '../../../../shared/autopilot/run-word'
 import { useMessages } from '../../composables/use-i18n'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { useAutopilotStore } from '../../stores/autopilot'
 import { useWorkflowRunsStore } from '../../stores/workflow-runs'
 import { texts } from '../../workflows/autopilots/texts'
@@ -22,6 +24,7 @@ function updated(next: PrOptionView | undefined) {
 }
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const pilot = useAutopilotStore()
 const workflows = useWorkflowRunsStore()
 const t = useMessages()
@@ -64,7 +67,7 @@ async function refresh(id: string, reply: PrOutcome) {
   if ('reason' in reply || !reply.started.length) return
   await store.load()
   if (props.pr.stage !== 'in-development' && store.selected?.id === id) {
-    await store.change({ kind: 'stage', id, stage: 'in-development' })
+    await change({ kind: 'stage', id, stage: 'in-development' })
   }
 }
 async function start(batch: PrBatch) {
@@ -118,6 +121,7 @@ const notices = computed(() => {
     <p v-if="plan && 'reason' in plan" role="status">{{ m[plan.reason] }}</p>
     <PrAutomationPlan v-else-if="plan && policy" :plan="plan" :options="policy" :busy="busy" @start="start" />
     <div role="status"><p v-for="line in notices" :key="line">{{ line }}</p></div>
+    <PrProblem :reason="problem" />
     <p v-for="run in runs" :key="run.ticket + run.start">{{ run.title || run.ticket }} · {{ wordOf(run) }}</p>
   </section>
 </template>

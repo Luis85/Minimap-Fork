@@ -92,12 +92,14 @@
         "@mdit/plugin-tex",
         "katex",
         "ignore",
-        "pele"
+        "pele",
+        // Nur im Bündel der Handyseite (remote-control/132).
+        "@nuxt/ui",
+        "@iconify-json/lucide"
       ]
     }
   ],
-  // vue-tsc läuft in `npm run typecheck` als `node --max-old-space-size=4096 node_modules/vue-tsc/bin/vue-tsc.js`
-  // (größerer Heap, plattformneutral; app-rahmen/75). Diesen Aufruf über den Pfad erkennt fallow nicht als Nutzung
+  // vue-tsc lädt scripts/lib/vue-program.mjs mit `createRequire` (testarchitektur/111). Das erkennt fallow nicht als Nutzung
   // des Pakets und meldete es sonst als ungenutzte devDependency.
   // vue-eslint-parser ist Peer-Abhängigkeit von eslint-plugin-vue (^10.4.2) und wird nur von dort geladen,
   // nie direkt importiert.
@@ -213,8 +215,13 @@
         "patterns": [
           "src/renderer/src/phone/components/frame/**",
           "src/renderer/src/phone/frame/**",
+          "src/renderer/src/phone/composables/use-edge-swipe.ts",
+          "src/renderer/src/phone/composables/use-kept-scroll.ts",
+          "src/renderer/src/phone/composables/use-reading.ts",
+          "src/renderer/src/phone/composables/use-steady-scroll.ts",
           "src/renderer/src/phone/composables/use-visible-area.ts",
-          "src/renderer/src/phone/composables/use-remote-text.ts"
+          "src/renderer/src/phone/composables/use-remote-text.ts",
+          "src/renderer/src/phone/composables/use-way-back.ts"
         ]
       },
       // Der Zugang zum Rechner: nur Adressen, Kopfzeilen und Schemas, nichts von der Oberfläche der Seite.

@@ -20,22 +20,29 @@ defineSlots<{
   notice?(): unknown
   list(): unknown
   view(): unknown
+  /** Unter Liste und Ansicht, über die ganze Breite. */
+  foot?(): unknown
+  /** Schwebt über Liste und Ansicht und nimmt nichts an. */
+  over?(): unknown
   navigation(): unknown
 }>()
 const panes = useTemplateRef('panes')
+const frame = useTemplateRef('frame')
 defineExpose({ panes })
-useVisibleArea()
+useVisibleArea(() => ({ frame: frame.value, panes: panes.value }))
 </script>
 
 <template>
-  <div class="remote" :class="{ wide, closed }">
+  <div ref="frame" class="remote" :class="{ wide, closed }">
     <slot v-if="closed" name="gate" />
     <template v-else>
       <slot name="notice" />
       <main ref="panes" class="panes" :class="{ detail }">
         <div v-show="wide || !detail" class="master"><slot name="list" /></div>
         <div v-if="detail" class="view"><slot name="view" /></div>
+        <slot name="over" />
       </main>
+      <div class="foot"><slot name="foot" /></div>
       <div class="navigation"><slot name="navigation" /></div>
     </template>
   </div>
@@ -69,6 +76,7 @@ useVisibleArea()
 }
 
 .panes {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -89,8 +97,17 @@ useVisibleArea()
 }
 
 /* Breit bleiben Verlauf und Eingabefeld lesbar schmal und an derselben Kante. */
-.wide .view {
+.wide :is(.view, .foot) {
   --reading-inset: max(16px, calc((100% - 760px) / 2));
+}
+
+/* Reicht die Höhe nicht (quer, neben der Tastatur), gibt er nach wie der Fuß einer Ansicht. */
+.foot {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 .navigation {
@@ -104,5 +121,10 @@ useVisibleArea()
 
 :global(:root[data-keyboard='true'] .remote .navigation) {
   display: none;
+}
+
+/* Die Tastatur schließt: Ein zweiter Tipper auf „Senden“ träfe sonst einen Reiter. */
+:global(:root[data-closing='true'] .remote .navigation) {
+  pointer-events: none;
 }
 </style>

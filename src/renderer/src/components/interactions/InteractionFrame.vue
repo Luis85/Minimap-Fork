@@ -189,7 +189,7 @@ function mainShortcut(event: KeyboardEvent): void {
     <footer class="frame-foot">
       <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
       <!-- `locked` umfasst `busy`. -->
-      <InteractionRecheck :item="item" :disabled="locked" />
+      <InteractionRecheck :item="item" :disabled="locked" @settled="settleFocus()" />
       <InteractionFramePreview
         :answered="item.state !== 'published'"
         :recipient="recipient"

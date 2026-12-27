@@ -62,6 +62,8 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
     const draft = await open()
     const id = draft.sessionId
     await call(native.snapshot, id, a)
+    expect(await call(native.snapshot, id, b)).not.toHaveProperty('value.observing')
+    expect(await call(native.resume, id, a)).toHaveProperty('value')
     expect(await call(native.snapshot, id, b)).toMatchObject({ value: { observing: true } })
     const start = vi.spyOn(provider, 'start')
     expect(await call(native.start, draft, b)).toEqual({ reason: 'busy' })
@@ -108,6 +110,7 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
     }
     const start = vi.spyOn(provider, 'start')
     await call(native.snapshot, input.sessionId, a)
+    await call(native.resume, input.sessionId, a)
     expect(await call(native.fork, request, b)).toEqual({ reason: 'busy' })
     expect(await call(native.fork, request, other)).toHaveProperty('reason', 'missing')
     expect(await call(native.fork, { ...request, sequence: 0 }, a)).toHaveProperty('reason', 'busy')
@@ -148,6 +151,7 @@ describe('Zugriff auf Chat, Entwurf und Abzweigung', () => {
       sessions: [{ id: sessionId, hasNativeDraft: true }]
     })
     await call(native.snapshot, sessionId, a)
+    await call(native.resume, sessionId, a)
     expect(await call(native.snapshot, sessionId, b)).not.toHaveProperty('value.draft')
     expect(await call(native.saveDraft, { ...input, previous: 'first' }, b)).toEqual({ reason: 'busy' })
     expect(await call(native.saveDraft, { ...input, draft: { ...draft, revision: 'second' } }, b)).toEqual({

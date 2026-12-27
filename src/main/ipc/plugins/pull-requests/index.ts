@@ -9,12 +9,13 @@ import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/aut
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
-import type { Connection } from '../../../ports/connection'
+import type { ChatWakes } from '../../../ports/chat-wakes'
+import type { WindowConnection } from '../../../ports/connection'
 import type { Settings } from '../../../settings'
 import type { Autopilot } from '../../../autopilot'
-import { createWindowViews } from '../../../page/window-views'
 import type { MachineLabels } from '../../../costs'
 import {
+  createFetches,
   createPullRequestClaims,
   createPullRequests,
   createReads,
@@ -27,9 +28,13 @@ import { packageTickets, type PackageSources } from '../../routes/package-source
 import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
+import type { AgentOperationParts } from '../../routes/agent-operations'
 import { whileOpen, type ConnectionScopes } from '../../../page/connection-scope'
 import { createPullRequestEvents } from './events'
+import { pullRequestLookUps } from './look-ups'
+import { pullRequestHandlers } from './operations'
 import { pullRequestSessions } from './sessions'
+import { createPullRequestStreams } from './streams'
 import { pullRequestViews } from './view'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -46,10 +51,15 @@ interface PullRequestsCore {
   /** Wer dieser Rechner ist (workflows/85). */
   machine: Pick<MachineLabels, 'identity'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
+  opener: { openEnvironments(): readonly AbsolutePath[] }
   /** „Pull Requests zugleich“ und der Abstand der Abfragen (workflows/86). */
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Was Chats abonniert haben (remote-control/138). */
+  chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   capabilities?: Pick<Capabilities, 'get'>
+  /** Womit ein Fenster die Operationen dieser Erweiterung am Tor fragt (git/14). */
+  agentGate: AgentOperationParts['gate']
 }
 
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
@@ -77,12 +87,18 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     capabilities: { get: true },
     machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true },
-    settings: { get: true, onSet: true }
+    opener: { openEnvironments: true },
+    settings: { get: true, onSet: true },
+    chatWakes: { of: true, sessions: true, onSaved: true },
+    agentGate: true
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
     const { core } = context
+    // Eine Grenze für alles, was ein Aufrufer bei der Plattform nachliest (git/14).
+    const fetches = createFetches()
     const service = createPullRequests({
       ...core,
+      fetches,
       ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
@@ -91,21 +107,26 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       machine: () => core.machine.identity(),
       readings: () => watch.readings(),
       limit: () => core.settings.get('pullRequestsAtOnce'),
-      changed: () => stands.tell()
+      fetches,
+      changed: () => streams.tell()
     })
     // Der Stapel zeigt sie in jedem Fenster, nicht nur in dem ihres Ordners (workflows/90).
-    const stands = createWindowViews(core.registry, pullRequests.claimsChanged, () => {
-      const all = claims.stands()
-      return (named) => all.map(({ environment, ...stand }) => ({ ...stand, ...named(environment) }))
-    })
+    const streams = context.own(
+      createPullRequestStreams({
+        state: (root) => watch.state(root),
+        stands: () => claims.stands(),
+        nameOf: (root) =>
+          core.registry.environmentPages().find(({ environment }) => environment.path === root)?.environment.name
+      })
+    )
     const features = createRecordFeatures(core)
-    const watch = createPullRequestEvents(core, context, { ...claims, told: () => stands.tell() }, features)
+    const watch = createPullRequestEvents(core, context, { ...claims, told: () => streams.tell() }, features)
     const unlisten = core.settings.onSet((key) => {
       if (key === 'pullRequestsInterval') watch.retime()
     })
     context.own({ dispose: unlisten })
     return {
-      service: { ...service, claims, stands, watch, features },
+      service: { ...service, fetches, claims, streams, watch, features },
       reads: context.own(createReads()),
       ...pullRequestViews(core, service),
       sessions: pullRequestSessions(service)
@@ -117,19 +138,35 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     'pull-request-sessions': ({ provided }) => provided.sessions,
     'pull-request-handover': ({ provided }) => provided.handover
   },
+  operations: ({ provided: { service } }) => pullRequestHandlers(service),
   routes(router, { core }, { provided: { service, reads } }) {
-    const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
+    const root = (sender: WindowConnection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
-    const readKey = ({ id }: Connection, read: string) => id + ' ' + read
+    const readKey = ({ id }: WindowConnection, read: string) => id + ' ' + read
     /** Ein Abruf dieses Fensters: Er endet mit ihm, mit `cancel` und mit der Erweiterung. */
-    const reading = <T>(sender: Connection, read: string, work: (signal: AbortSignal) => Promise<T>): Promise<T> =>
-      whileOpen(core.scopes.scopeOf(sender), (window) => reads.run(readKey(sender, read), window, work))
+    const reading = <T>(
+      sender: WindowConnection,
+      read: string,
+      work: (signal: AbortSignal) => Promise<T>
+    ): Promise<T> => whileOpen(core.scopes.scopeOf(sender), (window) => reads.run(readKey(sender, read), window, work))
+    const lookUps = pullRequestLookUps({
+      operations: { gate: core.agentGate, registry: core.registry, scopeOf: core.scopes.scopeOf },
+      reading
+    })
     return {
       pullRequests: router.area(pullRequests, {
-        workflows: (input, sender) => {
+        list: lookUps.list,
+        inspect: lookUps.inspect,
+        claim: lookUps.claim,
+        workflows: async (input, sender) => {
+          if (input.op === 'list' || input.op === 'logs') return lookUps.workflows(input, sender)
           const path = root(sender)
-          if (!path) return Promise.resolve(absent)
-          return core.ports.pullRequestGit.workflows?.(path, input) ?? Promise.resolve(absent)
+          const { pr: _pr, ...request } = input
+          if (!path) return absent
+          const outcome = await core.ports.pullRequestGit.workflows?.(path, request)
+          // Eine Liste, die gerade noch geholt wird, kennt den neuen Versuch nicht.
+          service.fetches.written(path, input.repository)
+          return outcome ?? absent
         },
         personal: (_, sender) => {
           const environment = core.registry.environmentOf(sender)
@@ -137,29 +174,13 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (environment?.sandbox) return Promise.resolve({ reason: 'unsupported' } as const)
           return environment ? ensurePersonal(core, environment.path, service) : Promise.resolve(absent)
         },
-        list: (_, sender) => {
-          const path = root(sender)
-          return path ? service.list(path) : Promise.resolve(absent)
-        },
-        watchState: async (_, sender) => {
-          const path = root(sender)
-          return path ? { value: service.watch.state(path) } : absent
-        },
         readNow: async (_, sender) => {
           const path = root(sender)
           return path ? { value: await service.watch.readNow(path) } : absent
         },
-        claim: async (input, sender) => {
-          const path = root(sender)
-          return path ? service.claims.read(path, input) : absent
-        },
         releaseClaim: async (input, sender) => {
           const path = root(sender)
           return path ? service.claims.release(path, input) : absent
-        },
-        claims: async (_, sender) => {
-          const path = root(sender)
-          return path ? service.stands.view(sender, path) : []
         },
         setFastlane: async (input, sender) => {
           const path = root(sender)
@@ -172,12 +193,6 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         fetchCommits: ({ id }, sender) => {
           const path = root(sender)
           return path ? service.fetchCommits(path, id) : Promise.resolve(absent)
-        },
-        inspect: ({ id, call, local }, sender) => {
-          const path = root(sender)
-          return path
-            ? reading(sender, 'inspect ' + call, (signal) => service.inspect(path, id, signal, local))
-            : Promise.resolve(absent)
         },
         sync: async (_, sender) => {
           const path = root(sender)
@@ -200,7 +215,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (!path) return absent
           const outcome = await service.change(path, revision, action)
           if ('reason' in outcome) return outcome
-          if (action.kind !== 'link-session') core.autopilot.touch(path)
+          if (action.kind !== 'link-session' && action.kind !== 'unlink-session') core.autopilot.touch(path)
           if (action.kind === 'fastlane') void service.watch.readNow(path)
           return outcome
         }
@@ -209,7 +224,16 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   },
   // Ein offener Ordner startet sie: Seine Autopiloten hören auf Pull Requests, ohne dass jemand die Seite öffnet.
   contributes: {
-    environmentOpened: ({ provided }, root) => provided.service.watch.open(root),
+    environmentOpened({ provided: { service } }, root) {
+      const watching = service.watch.open(root)
+      return {
+        dispose() {
+          // Erst die Ströme: Danach folgt niemand mehr dem Stand dieser Umgebung.
+          service.streams.environmentClosed(root)
+          watching.dispose()
+        }
+      }
+    },
     // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
     pullRequestFacts: ({ provided: { service } }) => ({ ...service.watch.facts, featuresOf: service.features.of }),
     // Der Anspruch vor dem Start eines Autopiloten (workflows/85).

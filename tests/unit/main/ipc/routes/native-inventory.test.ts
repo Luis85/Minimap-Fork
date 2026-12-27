@@ -11,6 +11,7 @@ it('bindet den Werkzeugbestand an Projekt, Anbieter und schreibendes Fenster', a
   if ('reason' in result) throw Error(result.reason)
   const id = result.value.snapshot.sessionId
   await call(native.snapshot, id, a)
+  await call(native.resume, id, a)
   expect(await call(native.inventory, id, other)).toEqual({ reason: 'missing' })
   expect(await call(native.inventory, id, b)).toEqual({ reason: 'busy' })
   expect(read).not.toHaveBeenCalled()

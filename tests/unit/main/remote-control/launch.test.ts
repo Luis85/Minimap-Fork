@@ -15,10 +15,10 @@ it('beginnt ohne Einladung; von Hand eingeschaltet lädt die Freigabe ein', asyn
   const { shares, host } = starting()
   await shares.launch()
   expect(await shares.change({ enabled: true, inspect: true })).toHaveProperty('url')
-  expect(host.mock.calls[0]?.[2]).toBe(false)
+  expect(host.mock.calls[0]?.[4]).toBe(false)
   await shares.change({ enabled: false })
   await shares.change({ enabled: true })
-  expect(host.mock.calls[1]?.[2]).toBe(true)
+  expect(host.mock.calls[1]?.[4]).toBe(true)
 })
 
 it('versucht es erneut, solange das Netzwerk fehlt, und nennt jeden anderen Grund im Dialog und im Protokoll', async () => {

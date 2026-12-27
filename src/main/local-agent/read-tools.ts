@@ -80,7 +80,7 @@ export const searchTool = (files: EnvironmentFiles, search: TextSearch): LocalTo
     const place = await searchPlace(files, context, path)
     if ('reason' in place) return refusedStep(place.reason)
     const { scope } = place
-    const { end, kept, more } = await collect<TextLineMatch, TextSearchEnd>(
+    const { end, kept, stopped } = await collect<TextLineMatch, TextSearchEnd>(
       { place, signal: context.signal, most: OWN_TOOL_LIMITS.searchMatches },
       (signal, found) =>
         search.search(
@@ -96,5 +96,5 @@ export const searchTool = (files: EnvironmentFiles, search: TextSearch): LocalTo
         )
     )
     if ('reason' in end) return refusedStep(end.reason === 'rg-missing' ? 'search-unavailable' : 'failed')
-    return foundStep(context, kept.map(matchLine), more && OWN_TOOL_LIMITS.searchMatches)
+    return foundStep(context, kept.map(matchLine), stopped)
   })

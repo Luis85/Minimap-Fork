@@ -7,6 +7,11 @@ import AgentList from '../components/agents/AgentList.vue'
 import OpenAgent from '../components/agents/OpenAgent.vue'
 import InboxList from '../components/inbox/InboxList.vue'
 import OpenInbox from '../components/inbox/OpenInbox.vue'
+import ProjectList from '../components/projects/ProjectList.vue'
+import OpenPage from '../components/pages/OpenPage.vue'
+import OpenLink from '../components/pages/OpenLink.vue'
+import OpenTicket from '../components/pages/OpenTicket.vue'
+import PageList from '../components/pages/PageList.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
@@ -14,20 +19,46 @@ import OpenSession from '../components/sessions/OpenSession.vue'
 import SessionList from '../components/sessions/SessionList.vue'
 import SettingsView from '../components/settings/SettingsView.vue'
 import OpenForm from '../components/start/OpenForm.vue'
+import { linkKey } from '../../../../shared/sessions/chat-links'
 import type { Tab } from '../route'
 import { agentKey } from './use-agents'
 import type { usePhone } from './use-phone'
 
-const lists: Record<Tab, Component> = { chats: SessionList, inbox: InboxList, pulls: PullList, device: SettingsView }
+const lists: Record<Tab, Component> = {
+  home: ProjectList,
+  chats: SessionList,
+  inbox: InboxList,
+  pulls: PullList,
+  device: SettingsView
+}
 
 type Place = Pick<ReturnType<typeof usePhone>, 'navigation' | 'opened'>
 
 /** Von oben nach unten: Es gilt die erste, die etwas zu zeigen hat. `key`: Wechselt er, beginnt die Ansicht neu. */
 const details: { view: Component; key: (place: Place) => string | undefined }[] = [
+  {
+    view: OpenLink,
+    key: ({ navigation, opened }) => {
+      const { link } = navigation.route.value
+      const id = opened.session.value?.id
+      return link && id && `${id} ${linkKey(link)}`
+    }
+  },
+  {
+    view: OpenTicket,
+    key: ({ navigation }) => {
+      const { page, ticket } = navigation.route.value
+      return page && ticket && `${page.id} ${ticket}`
+    }
+  },
+  { view: OpenPage, key: ({ navigation }) => navigation.route.value.page?.id },
   { view: OpenForm, key: ({ opened }) => opened.form.value },
   {
     view: OpenMap,
-    key: ({ navigation, opened }) => (navigation.route.value.map ? opened.session.value?.id : undefined)
+    key: ({ navigation, opened }) => {
+      const id = opened.session.value?.id
+      return navigation.route.value.map && id ? `${id} map` : undefined
+    }
   },
   { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },
@@ -39,7 +70,8 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
       return agent && agentKey(agent)
     }
   },
-  { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) }
+  { view: AgentList, key: ({ navigation }) => (navigation.route.value.agents ? 'agents' : undefined) },
+  { view: PageList, key: ({ navigation }) => (navigation.route.value.pages ? 'pages' : undefined) }
 ]
 
 export function useViews(place: Place) {

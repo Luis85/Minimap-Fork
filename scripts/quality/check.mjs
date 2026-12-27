@@ -13,5 +13,5 @@ if (!npmCli) {
 }
 const root = resolve(import.meta.dirname, '..', '..')
 const phases = checkPhases(process.execPath, npmCli)
-// Auf einem kleinen Rechner auch die Bahnen einer Phase nacheinander (testarchitektur/101); vue-tsc lässt typecheck.mjs aus.
+// Auf einem kleinen Rechner auch die Bahnen einer Phase nacheinander (testarchitektur/101); die Oberfläche lässt typecheck.mjs aus.
 process.exit(await runPhasesInTerminal(isSmallMachine() ? phases.map((lanes) => [lanes.flat()]) : phases, root))

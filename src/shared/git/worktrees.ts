@@ -158,12 +158,13 @@ export function inEnvironment(
 /**
  * Wie Worktrees in der Umgebung gehen (worktree-management/09): `git` mit Git;
  * `none` ohne nutzbares Git, ohne Repo oder wenn die Umgebung nicht der
- * Hauptordner ihres Repos ist. Später kommt die Kopie ohne Git dazu.
+ * Hauptordner ihres Repos ist; `silent`, solange Git nicht antwortete und niemand es weiß. Später kommt die Kopie ohne
+ * Git dazu.
  */
-export const WORKTREE_SUPPORT = ['git', 'none'] as const
+export const WORKTREE_SUPPORT = ['git', 'none', 'silent'] as const
 export type WorktreeSupport = (typeof WORKTREE_SUPPORT)[number]
 
-/** Was ein Fenster über einen Worktree seiner Umgebung erfährt (Ereignis `git.worktrees`). */
+/** Was ein Fenster über einen Worktree seiner Umgebung erfährt (Strom `git.watch-worktrees`). */
 export interface WorktreeView {
   /** Nur beim Anlegen durch den Autopiloten gemerkt. Ein Branchwechsel ändert diese Herkunft nicht. */
   automaticBranch?: string

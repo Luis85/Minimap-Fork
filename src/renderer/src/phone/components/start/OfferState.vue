@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Warum sich gerade nichts starten lässt: der Hinweis, die Anbieter, die nicht gehen, und der Weg, es noch einmal zu lesen. */
+import UButton from '@nuxt/ui/components/Button.vue'
 import { computed } from 'vue'
 import type { RemoteOffer } from '../../../../../shared/remote'
 import { useMessages } from '../../../composables/use-i18n'
@@ -31,7 +32,9 @@ const missing = computed(() =>
 <template>
   <p v-if="hint" class="state" role="status">{{ hint }}</p>
   <p v-for="line in missing" :key="line" class="state">{{ line }}</p>
-  <button v-if="failed" type="button" class="button" :disabled="!online" @click="$emit('retry')">{{ t.retry }}</button>
+  <UButton v-if="failed" color="neutral" variant="outline" :disabled="!online" @click="$emit('retry')">{{
+    t.retry
+  }}</UButton>
 </template>
 
 <style scoped>

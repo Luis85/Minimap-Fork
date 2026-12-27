@@ -179,7 +179,7 @@ async function reviewData(
     reviewNotes(read, root, row.number, row),
     local ?? remoteDiff(read, path, row)
   ])
-  if (!changes || !comments || !status || !login) return { reason: 'unavailable' }
+  if (!changes || !login || !(comments || status)) return { reason: 'unavailable' }
   const latest = await readPull(gh, repository, row.number)
   if (!latest || !sameReview(row, latest)) return { reason: 'stale' }
   return {
@@ -189,10 +189,16 @@ async function reviewData(
       repository,
       dirty: false,
       ...changes,
-      ...discussion({ login }, repository, row, comments.inline),
-      comments: comments.comments,
-      messages: comments.messages,
-      ...status,
+      comments: [],
+      checks: [],
+      ...(comments && {
+        ...discussion({ login }, repository, row, comments.inline),
+        comments: comments.comments,
+        messages: comments.messages
+      }),
+      ...(status && { checks: status.checks, runs: status.runs }),
+      // Fehlt eins von beiden, bleibt das andere lesbar, aber es ist kein Nachweis für eine Freigabe.
+      ...(comments && status ? { checksPassed: status.checksPassed } : { remoteProblem: 'unavailable' as const }),
       login
     }
   }
