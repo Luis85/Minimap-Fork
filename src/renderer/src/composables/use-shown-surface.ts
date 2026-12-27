@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 import { onMounted, shallowReactive, watch } from 'vue'
 
 interface Surface {
+  /** Enthält eine Fläche Bezüge zu einem Arbeitsordner, muss auch dieser Baum geprüft werden. */
+  root?: string | undefined
   paths?: readonly string[]
 }
 

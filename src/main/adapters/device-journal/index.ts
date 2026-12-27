@@ -78,11 +78,11 @@ export function fileDeviceJournal(
   })
   let last: { number: number; bytes: number; path: string; modified: number } | undefined
 
-  function enqueue(work: () => Promise<void>, target?: string) {
+  function enqueue(work: () => Promise<void | false>, target?: string) {
     const result = pending.then(work)
     pending = result.then(
-      () => {
-        if (target) {
+      (written) => {
+        if (target && written !== false) {
           failed.delete(target)
           reported.delete(target)
         }
@@ -185,11 +185,11 @@ export function fileDeviceJournal(
     if (!file?.isFile() || file.nlink !== 1 || file.size !== current.bytes || file.mtimeMs !== current.modified)
       last = undefined
   }
-  async function append(entry: Entry, retry = true): Promise<void> {
+  async function append(entry: Entry, retry = true): Promise<void | false> {
     // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
     await refresh()
     const tail = await load()
-    if (groups.alreadySaved(entry)) return
+    if (groups.alreadySaved(entry)) return false
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
     if (bytes > maxBytes) throw new RangeError()
@@ -236,6 +236,7 @@ export function fileDeviceJournal(
 
   async function unavailable(id: string) {
     if (failed.has('actions') && probeActions) {
+      await refresh()
       const tail = await load()
       const target = tail.bytes < maxBytes ? tail.path : undefined
       if (await writable(folder, target)) failed.delete('actions')

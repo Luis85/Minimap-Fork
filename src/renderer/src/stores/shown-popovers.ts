@@ -5,10 +5,10 @@ import { shallowRef } from 'vue'
  * im selben Bild, für die der Browser nur ein gemeinsames toggle schickt. */
 export function shownPopovers() {
   const visible = shallowRef(false)
+  function refresh() {
+    visible.value = Array.from(document.querySelectorAll('[popover]')).some((panel) => panel.matches(':popover-open'))
+  }
   function follow() {
-    const refresh = () => {
-      visible.value = Array.from(document.querySelectorAll('[popover]')).some((panel) => panel.matches(':popover-open'))
-    }
     const before = (event: Event) => {
       if (!(event.target instanceof HTMLElement && event.target.hasAttribute('popover'))) return
       if ((event as ToggleEvent).newState === 'open') visible.value = true
@@ -21,5 +21,5 @@ export function shownPopovers() {
       visible.value = false
     }
   }
-  return { visible, follow }
+  return { visible, follow, refresh }
 }

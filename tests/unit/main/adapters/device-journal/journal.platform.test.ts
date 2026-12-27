@@ -389,3 +389,17 @@ it('holt nach einem Schreibausfall nur die tatsächliche Sichtung ohne neue Hand
   expect(await journal.read(id)).toEqual({ seen: 10 })
   expect(await open().read(id)).toEqual({ seen: 10 })
 })
+
+it('erkennt einen wiederhergestellten leeren Ordner trotz einer früheren Generation', async () => {
+  const { folder, id, open } = await setup()
+  const journal = open()
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  await journal.save?.()
+  await rm(folder, { recursive: true })
+  await writeFile(folder, '')
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  expect(await journal.read(id)).toMatchObject({ unavailable: true })
+  await rm(folder)
+  await mkdir(folder)
+  expect(await journal.read(id)).toEqual({})
+})

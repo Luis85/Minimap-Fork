@@ -17,6 +17,8 @@ import { useShownSurfacesStore } from '../composables/use-shown-surface'
 import { useNoticesStore } from './notices'
 import { useDocumentFocusStore } from './document-focus'
 import { shownPopovers } from './shown-popovers'
+import { useSessionsStore } from './sessions'
+import type { Session } from '../../../shared/session'
 import { useDrawerStore } from './drawer'
 import { useEnvironmentStore } from './environment'
 import { useExplorerStore } from './explorer'
@@ -28,7 +30,7 @@ import { useWorkflowStateStore } from './workflow-state'
 
 /** Seiten, die keine Dateien nennen, oder deren Dateien unten stehen. */
 const COUNTED_AREAS: readonly string[] = ['explorer', 'features']
-const COUNTED: readonly View['kind'][] = ['open', 'grid', 'starting', 'costs', 'board', 'features', 'review']
+const COUNTED: readonly View['kind'][] = ['open', 'grid', 'starting', 'costs', 'board', 'features']
 /** So lange sammelt das Fenster höchstens weiter, wenn die zweite Frage ausbleibt. */
 const KEEP_MS = 30_000
 /** So lange wartet es auf das nächste Bild; ein verdecktes Fenster zeichnet keines. */
@@ -67,7 +69,7 @@ function bounded(
 }
 
 /** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor, einer aus einem Worktree auch den Ort dort. */
-function filesOf(content: Content): string[] | undefined {
+function filesOf(content: Content, sessions: readonly Session[] | undefined): string[] | undefined {
   switch (content.kind) {
     case 'file':
     case 'ticketCopy':
@@ -81,8 +83,11 @@ function filesOf(content: Content): string[] | undefined {
       const { path, worktree } = content.target
       return worktree ? [path, `${worktree}/${path}`] : [path]
     }
-    // Freie Terminalausgabe ist kein Dateiverzeichnis. Dateiflächen am Chat melden sich separat.
-    case 'session':
+    case 'session': {
+      // Bei bestehenden Terminal-Sessions fehlt die Art. Ein unbekanntes Feld bleibt geschützt.
+      const current = sessions?.find((session) => session.id === content.id)
+      return current && (current.kind === 'terminal' || current.kind === undefined) ? [] : undefined
+    }
     case 'shell':
       return []
     case 'workflowRun':
@@ -103,6 +108,7 @@ const painted = (): Promise<void> =>
 
 export const useShownFilesStore = defineStore('shownFiles', () => {
   const view = useViewStore()
+  const sessions = useSessionsStore()
   const viewTabs = useViewTabsStore()
   const explorer = useExplorerStore()
   const environment = useEnvironmentStore()
@@ -142,7 +148,9 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
 
   const surfacePaths = () => [...surfaces.values()].flatMap((surface) => surface.paths ?? [])
   const shown = computed<ShownFiles>(() => {
-    const contents = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).map(filesOf))
+    const contents = viewTabs.tabs.list.flatMap((tab) =>
+      contentsOf(tab.view).map((content) => filesOf(content, sessions.sessions))
+    )
     const tabs = contents.flatMap((paths) => paths ?? [])
     const extra = surfacePaths()
     const rows = area.value === 'explorer' ? explorer.rows.map(({ path }) => path) : []
@@ -150,9 +158,9 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
     const backlog = boardShown.value ? [...board.features, ...board.tickets].map(({ path }) => path) : []
     const covered = overlays.covered || notices.items.length > 0 || notices.stackShown || popovers.visible.value
     const side = drawer.rightExpanded || (area.value !== undefined && !COUNTED_AREAS.includes(area.value))
-    const panels = [...companions.values()]
+    const panels = [...companions.values(), ...Array.from(surfaces.values()).filter((surface) => 'root' in surface)]
     return bounded(
-      [...tabs, ...extra, ...rows, ...backlog, ...panels.flatMap((panel) => panel.paths)],
+      [...tabs, ...extra, ...rows, ...backlog, ...Array.from(companions.values()).flatMap((panel) => panel.paths)],
       covered ||
         side ||
         contents.includes(undefined) ||
@@ -180,6 +188,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   watch(environmentPath, () => captures.clear(), { flush: 'sync' })
 
   async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFilesAnswer> {
+    popovers.refresh()
     if (last) {
       const seen = captures.get(capture)
       captures.delete(capture)

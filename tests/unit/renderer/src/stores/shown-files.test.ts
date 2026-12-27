@@ -1,4 +1,7 @@
 /** Welche Dateien das Fenster zeigt, für eine Aufnahme eines Agenten (agenten-zugriff/65). */
+import { session } from '../../../builders'
+import { sid } from '@tests/fakes/session-id'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -219,4 +222,38 @@ it.each([
   surfaces.delete(key)
   expect(await ask(true)).toMatchObject({ entries: [path], other: true })
   expect(await ask(false, 2)).toMatchObject({ entries: [], other: false })
+})
+
+it('kennt nur ein reines Terminal als dateifreies Sessionfeld', async () => {
+  const store = useSessionsStore()
+  const id = sid('terminal')
+  await useViewOpenStore().open({ kind: 'session', id, reading: false })
+  expect((await ask(false)).other).toBe(true)
+  store.sessions = [session({ id, kind: 'terminal' })]
+  expect((await ask(false, 2)).other).toBe(false)
+  store.sessions = [session({ id, kind: 'native' })]
+  expect((await ask(true, 2)).other).toBe(true)
+  expect((await ask(false, 3)).other).toBe(true)
+})
+
+it('löst den Schutz nach Entfernen eines offenen Popovers ohne toggle bei der nächsten Aufnahme', async () => {
+  const panel = document.createElement('div')
+  panel.setAttribute('popover', 'auto')
+  document.body.append(panel)
+  vi.spyOn(panel, 'matches').mockReturnValue(true)
+  panel.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState: 'open' }))
+  await nextTick()
+  expect((await ask(false)).other).toBe(true)
+  panel.remove()
+  expect((await ask(true)).other).toBe(true)
+  expect((await ask(false, 2)).other).toBe(false)
+})
+
+it('meldet den fremden Arbeitsordner einer zusätzlich sichtbaren Fläche auch nach ihrem Schließen', async () => {
+  const { surfaces } = useShownSurfacesStore()
+  const key = Symbol()
+  await ask(false)
+  surfaces.set(key, { root: 'D:/extern', paths: ['D:/extern/file.ts'] })
+  surfaces.delete(key)
+  expect(await ask(true)).toMatchObject({ other: true, companionRoots: ['D:/extern'], entries: ['D:/extern/file.ts'] })
 })
