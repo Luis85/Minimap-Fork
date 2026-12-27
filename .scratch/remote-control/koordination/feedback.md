@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `projektleitung.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 10:10 Uhr (Projektleitung vom 27.12.2026, 10:09 Uhr)
+**Gelesen bis:** 27.12.2026, 10:43 Uhr (`an-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -58,6 +58,7 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-048 | 27.12.2026 | Bug | Neue Nachricht überholt die wartende, die danach hängen bleibt | stört | remote-control/244 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-049 | 27.12.2026 | Verbesserung | Session mit wartender Nachricht zeigt „Arbeitet“ | stört | remote-control/245 | übergeben (gebaut und in der App, Abnahme offen) |
 | FB-050 | 27.12.2026 | Verbesserung | Inhalte aus Minimap über die Suche als Referenz mitgeben | stört | remote-control/246 | übergeben (Stufe 1 gebaut, kommt mit Schritt B) |
+| FB-051 | 27.12.2026 | Verbesserung | Kopierknopf wandert in langen Codeblöcken mit | stört | remote-control/247 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -76,6 +77,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
+- **FB-051:** 247 ist klein und nur Gestaltung der Handyseite. Nach Schritt B, damit es nicht mit 134 zusammenstößt?
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
