@@ -73,8 +73,7 @@ export const remote = {
   },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
   /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
-  'removal-unsaved':
-    'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.',
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */
