@@ -12,7 +12,7 @@
  *
  * Rein, ohne Node. Aufrufer geben den YAML-Leser und die Prüfung von Branchnamen mit.
  */
-import { Lexer } from 'yaml'
+import { isMap, isScalar, Lexer } from 'yaml'
 import { readRecordTextFields } from './record-head.ts'
 import type { YamlHeadOptions } from './yaml-head.ts'
 
@@ -291,18 +291,39 @@ const numbersOf = (values: readonly unknown[]): number[] =>
 const idsOf = (values: readonly unknown[]): string[] =>
   values.filter((id): id is string => typeof id === 'string' && id !== '')
 
+/** Der vollständige Zahlenwert des Branches aus der YAML-Quelle, auch bei einer einzeiligen Map. */
+function writtenBranch(text: string, key: string, { read, isBranch }: Readers): string | undefined {
+  const lines = linesOf(text)
+  const end = endOf(lines)
+  if (end < 0) return undefined
+  let source: string | undefined
+  const head = read(`${lines.slice(1, end).join('\n')}\n`, {
+    ignore: 'warnings',
+    maxLength: MAX_WHOLE,
+    prepare: ({ contents }) => {
+      const node = isMap(contents) ? contents.get(key, true) : undefined
+      if (isScalar(node) && typeof node.value === 'number') source = node.source
+    }
+  })
+  return head && source !== undefined && isBranch(source) ? source : undefined
+}
+
 /** Dasselbe aus einem Kopf, der sich ohne Fehler lesen ließ; in Fassung 1 heißen und stehen die Felder anders. */
 function identityOf(
   head: Readonly<Record<string, unknown>>,
+  text: string,
   lines: HeadLines,
   readers: Readers
 ): Omit<RecordIdentity, 'cut'> {
   const first = head['schema_version'] === 1
-  const branch = first ? head['head'] : head['branch']
+  const key = first ? 'head' : 'branch'
+  const branch = head[key]
   const number = first ? head['number'] : (head['github'] as { number?: unknown } | null | undefined)?.number
+  const written = typeof branch === 'number' ? writtenBranch(text, key, readers) : undefined
+  const doubtful = typeof branch === 'number' ? doubtfulNames(lines, [key], readers) : []
   return {
     branch: isName(branch, readers) ? branch : undefined,
-    doubtful: typeof branch === 'number' ? doubtfulNames(lines, [first ? 'head' : 'branch'], readers) : [],
+    doubtful: written === undefined ? doubtful : [written],
     numbers: numbersOf([number]),
     ids: idsOf([head['id']])
   }
@@ -330,7 +351,7 @@ export function recordIdentity(
   head?: Readonly<Record<string, unknown>>
 ): RecordIdentity {
   const lines = headLines(text)
-  const known = head ? identityOf(head, lines, readers) : identityIn(lines, readers)
+  const known = head ? identityOf(head, text, lines, readers) : identityIn(lines, readers)
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
   return { ...known, doubtful, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }

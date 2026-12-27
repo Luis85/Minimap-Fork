@@ -8,7 +8,8 @@ import {
   prInspectionSchema,
   prReasons,
   prSnapshotSchema,
-  pullRequestSchema
+  pullRequestSchema,
+  type PrChangeDamage
 } from '../pull-requests'
 import {
   CLAIM_REASONS,
@@ -19,12 +20,23 @@ import {
   pullClaimSchema
 } from '../pull-request-claim'
 import { prWatchStateSchema } from '../pull-request-watch'
-import { event, none, nothing, request } from './define'
+import { event, none, nothing, request, schemaOf } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
 /** Beim Anlegen nennt `damage` die beschädigte Akte, neben der für denselben Branch keine zweite entsteht (E298). */
 const notCreated = v.object({ ...refusal.entries, damage: v.exactOptional(prDamageSchema) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
+const changeDamage = schemaOf<PrChangeDamage>()(
+  v.object({
+    kind: prDamageSchema.entries.kind,
+    file: v.pipe(v.string(), v.regex(/^\.minimap\/pull-requests\/[a-z0-9][a-z0-9._-]{0,255}\.md$/i)),
+    field: v.exactOptional(v.pipe(v.string(), v.maxLength(65_536), v.regex(/^[^/\\:\p{Cc}]+$/u)))
+  })
+)
+const changeRefusal = v.pipe(
+  v.object({ ...refusal.entries, damage: v.exactOptional(changeDamage) }),
+  v.check(({ reason, damage }) => damage === undefined || reason === 'damaged')
+)
 const watchState = v.union([v.object({ value: prWatchStateSchema }), refusal])
 /** So nennt ein Fenster einen Abruf, den es abbrechen will. */
 const call = v.pipe(v.number(), v.safeInteger())
@@ -89,6 +101,6 @@ export const pullRequests = {
   }),
   change: request('pull-requests.change', {
     in: v.object({ revision: v.pipe(v.number(), v.integer(), v.minValue(0)), action: prActionSchema }),
-    out: snapshot
+    out: v.union([v.object({ value: prSnapshotSchema }), changeRefusal])
   })
 }

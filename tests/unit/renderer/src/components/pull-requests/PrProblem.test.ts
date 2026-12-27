@@ -408,3 +408,53 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
     await fc.assert(check, { numRuns: 40, seed: 147 })
   })
 })
+
+describe('Datei und Feld bei einer abgelehnten Veröffentlichung', () => {
+  const file = '.minimap/pull-requests/pr-csv.md'
+  const failure = { reason: 'damaged', damage: { kind: 'not-kept', file, field: '1.10' } } as const
+  const publish = async (view: Page) => {
+    await view.press(view.button(words.publish))
+    await view.press(view.wrapper.get('.pr-panel .primary'))
+  }
+
+  it('zeigt die validierte Ablehnung am ausgelösten Vorgang und räumt sie beim Wechsel ab', async () => {
+    const view = await page()
+    view.answer.change = () => failure
+    await publish(view)
+    const alerts = view.wrapper.findAll('[role=alert]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.element.closest('.pr-panel')).not.toBeNull()
+    expect(alerts[0]!.text()).toContain(`(1.10): ${file}`)
+    view.store.open('pr-pdf')
+    await flushPromises()
+    expect(view.wrapper.text()).not.toContain(file)
+  })
+
+  it('hält die Details nach einem Reiterwechsel im selben PR fest', async () => {
+    const view = await page()
+    const pending = Promise.withResolvers<PrResult<PrSnapshot>>()
+    view.answer.change = () => pending.promise
+    await publish(view)
+    view.store.tab = 'changes'
+    await flushPromises()
+    pending.resolve(failure)
+    await flushPromises()
+    const alerts = view.wrapper.findAll('[role=alert]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.text()).toContain(`(1.10): ${file}`)
+    expect(alerts[0]!.element.closest('form, .pr-panel')).toBeNull()
+  })
+
+  it('verwirft eine verspätete Ablehnung nach dem Wechsel zu einem anderen PR', async () => {
+    const view = await page()
+    const pending = Promise.withResolvers<PrResult<PrSnapshot>>()
+    view.answer.change = () => pending.promise
+    await publish(view)
+    view.store.open('pr-pdf')
+    await flushPromises()
+    pending.resolve(failure)
+    await flushPromises()
+    expect(view.wrapper.find('[role=alert]').exists()).toBe(false)
+    expect(view.wrapper.text()).not.toContain(file)
+  })
+})
