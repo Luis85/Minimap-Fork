@@ -241,8 +241,18 @@ function finishAll(answers: readonly Answer[], fail: Fail): void {
   }
 }
 
-/** Ein ganzer Ablauf: fragen, dann wirken. `false`: Es blieb alles offen, und nichts ist verworfen. */
-export async function leave(parts: LeaveParts): Promise<boolean> {
+/**
+ * Die Antworten eines Fensters. Bei mehreren Fenstern wartet jedes vor dem Sichern auf alle
+ * Antworten und vor dem Verwerfen auf alle Sicherungen. Bis zuletzt kann eine Eingabe das Ja entwerten.
+ */
+export interface PreparedLeave {
+  save(): Promise<boolean>
+  ready(): boolean
+  finish(): boolean
+}
+
+/** Sammelt die Entscheidungen der Ansichten und der älteren Wächter. Bei Abbruch entsteht kein Auftrag. */
+export async function prepareLeaving(parts: LeaveParts): Promise<PreparedLeave | undefined> {
   const { questions, hold, older, current, act, fail, unsaved = () => [] } = parts
   const asked = questions()
   /** Was während der Fragen dazukam oder erst jetzt ungespeichert ist, hat niemand beantwortet. */
@@ -254,19 +264,41 @@ export async function leave(parts: LeaveParts): Promise<boolean> {
   const stays = (): boolean => asked.some(({ contents }) => contents.some(({ held }) => parts.stays?.(held)))
   const holds = (): boolean => current() && covered() && !stays()
   const views = await askViews(asked, hold, holds, fail)
-  if (!views) return false
+  if (!views) return undefined
   const others = await older()
-  if (!others) return false
+  if (!others || !holds()) return undefined
   const answers: Answer[] = [...views, ...others.map((decision) => ({ decision }))]
-  if (!(await saveAll(answers, holds, fail))) return false
-  if (parts.again && views.some(({ decision }) => decision.save) && !(await parts.again())) return false
   const said = [...others]
-  if (!(await saveLate(said, () => (holds() ? unsaved() : undefined)))) return false
-  // Eine Eingabe seit den Antworten, etwa während gesichert wurde: Sie ginge ungefragt verloren.
-  if (!holds() || !answersTo(said, unsaved()) || !answers.every(stands)) return false
-  finishAll(answers, fail)
-  act(answers.map(({ decision }) => decision))
-  return true
+  let phase: 'asked' | 'saving' | 'saved' | 'finished' = 'asked'
+
+  // Eine Eingabe seit den Antworten, etwa während ein anderes Fenster sichert, ginge sonst ungefragt verloren.
+  const valid = () => holds() && answersTo(said, unsaved()) && answers.every(stands)
+  const ready = () => phase === 'saved' && valid()
+  return {
+    async save() {
+      if (phase !== 'asked') return false
+      phase = 'saving'
+      if (!(await saveAll(answers, holds, fail))) return false
+      if (parts.again && views.some(({ decision }) => decision.save) && !(await parts.again())) return false
+      if (!(await saveLate(said, () => (holds() ? unsaved() : undefined))) || !valid()) return false
+      phase = 'saved'
+      return true
+    },
+    ready,
+    finish() {
+      if (!ready()) return false
+      phase = 'finished'
+      finishAll(answers, fail)
+      act(answers.map(({ decision }) => decision))
+      return true
+    }
+  }
+}
+
+/** Ein örtlicher Wechsel braucht auf kein weiteres Fenster zu warten. */
+export async function leave(parts: LeaveParts): Promise<boolean> {
+  const pending = await prepareLeaving(parts)
+  return !!pending && (await pending.save()) && pending.finish()
 }
 
 /**
