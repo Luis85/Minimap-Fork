@@ -183,6 +183,18 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
     expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 5, allowed: false })
   })
 
+  it('zieht die frühe Zustimmung der Startseite zurück, ehe die erste Zeichnung entsteht', async () => {
+    const { api, click } = await mountApp(null)
+    expect(api.listeners('app.leaveRequested')).toBe(0)
+    api.emit('app.leaveForReload', 6)
+    api.emit('app.leaveRequested', 6)
+    await flushPromises()
+    await click()
+    expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 6, allowed: false })
+    expect(api.listeners('app.leaveForReload')).toBe(1)
+    expect(api.listeners('app.leaveRequested')).toBe(1)
+  })
+
   it('lässt die Startseite ohne eigene Zeichnung ohne Rückfrage neu laden', async () => {
     const { api, wrapper, click } = await mountApp(null)
     // Vor der ersten Benutzung braucht es keine Wächter. Der Client beantwortet die Frage selbst.

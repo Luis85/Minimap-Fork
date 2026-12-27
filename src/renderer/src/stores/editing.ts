@@ -1,12 +1,12 @@
 import { toLf } from '../../../shared/text-shape'
 import { defineStore } from 'pinia'
-import { computed, shallowReactive, shallowRef } from 'vue'
+import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import type { EditGuard } from '../explorer/edit-guard'
 import { createParkedDrafts } from '../explorer/parked-drafts'
-import { createAnswerEnds, saveLate, type UnsavedState } from '../frame/leave-answers'
+import { answersTo, createAnswerEnds, saveLate, type UnsavedState } from '../frame/leave-answers'
 import type { GuardDecision } from '../frame/leaving'
 import type { LeaveDraft } from '../frame/view-contract'
 import { createWindowLeave } from '../frame/window-leave'
@@ -43,22 +43,31 @@ interface OpenFile {
   guard: EditGuard
 }
 
-const textOf = (guard: EditGuard): string | undefined => guard.snapshot()?.draft
+/** Die Fassung bleibt auch beim Wechsel des Wächters dieselbe, bis die Datei eine neue Grundlage bekommt. */
+function fileState(guard: EditGuard) {
+  const snapshot = guard.snapshot()
+  return { state: snapshot?.draft, base: guard.version?.() ?? snapshot?.base.text }
+}
 
 /**
  * Eine Antwort zu dieser Datei gilt dem Text, der jetzt da steht (`leave-answers.ts`). Genannt ist die Datei, nicht ihr
  * Wächter: Kommt ihr Tab unterwegs nach vorn, hält ein neuer denselben Entwurf (`takeParked`). Pfade sind relativ zur
  * Umgebung, und ein Fenster hat eine.
  */
-const about = (guard: EditGuard): GuardDecision => ({ of: [[guard.path, { state: textOf(guard) }]] })
+function about(guard: EditGuard): GuardDecision {
+  const entry = fileState(guard)
+  return { of: [[guard.path, entry]], holds: () => guard.snapshot()?.draft === entry.state }
+}
 
 /** „Speichern“: Die Antwort gilt dem Text, der gesichert wird. */
-function saving(guard: EditGuard, save: () => Promise<boolean>) {
-  const entry = { state: textOf(guard) }
+function saving(guard: EditGuard, save: () => Promise<boolean>, chosen = false) {
+  const entry = fileState(guard)
+  const asked = entry.state
   return {
+    ...(chosen && { holds: () => guard.snapshot()?.draft === asked }),
     of: [[guard.path, entry]],
     save() {
-      entry.state = textOf(guard)
+      Object.assign(entry, fileState(guard))
       return save()
     }
   } satisfies GuardDecision
@@ -94,7 +103,15 @@ export const useEditingStore = defineStore('editing', () => {
     asking: (requestId) => api.app.checkingLeave({ requestId }),
     files: (except) => askLeave('all', { except, window: true }),
     unsavedFiles: (except) => unsaved('all', except),
-    ended: answerEnds.ended
+    ended: answerEnds.ended,
+    observe: (agreed, revoke) =>
+      watch(
+        agreed,
+        (holds) => {
+          if (!holds) revoke()
+        },
+        { flush: 'sync' }
+      )
   })
 
   function register(pane: PaneId, guard: EditGuard): void {
@@ -107,8 +124,8 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Eine Rückfrage nach der anderen: Zwei Dialoge zugleich gäbe es nicht. */
-  function ask(question: Omit<Ask, 'id' | 'resolve'>): Promise<string> {
-    const shown = new Promise<string>((resolve) => {
+  function ask(question: Omit<Ask, 'id' | 'resolve'>, answered?: () => void): Promise<string> {
+    const shown = new Promise<string>((resolve, reject) => {
       queue = queue.then(
         () =>
           new Promise<void>((done) => {
@@ -116,9 +133,15 @@ export const useEditingStore = defineStore('editing', () => {
               ...question,
               id: ++askCount,
               resolve(id) {
-                asking.value = undefined
-                resolve(id)
-                done()
+                try {
+                  answered?.()
+                  resolve(id)
+                } catch (error) {
+                  reject(error)
+                } finally {
+                  asking.value = undefined
+                  done()
+                }
               }
             }
             // Eine Rückfrage zu einem Fenster im Hintergrund soll man sehen.
@@ -133,24 +156,34 @@ export const useEditingStore = defineStore('editing', () => {
     return askUnsavedWith(m().files.editing.unsaved(name))
   }
 
-  async function askUnsavedWith(message: string): Promise<UnsavedChoice> {
+  async function askUnsavedWith(message: string, answered?: () => void): Promise<UnsavedChoice> {
     const text = m().files.editing
-    return (await ask({
-      message,
-      detail: text.unsavedDetail,
-      choices: [
-        { id: 'save', label: text.save },
-        { id: 'discard', label: text.discard },
-        { id: 'cancel', label: text.cancel }
-      ],
-      cancelId: 'cancel'
-    })) as UnsavedChoice
+    return (await ask(
+      {
+        message,
+        detail: text.unsavedDetail,
+        choices: [
+          { id: 'save', label: text.save },
+          { id: 'discard', label: text.discard },
+          { id: 'cancel', label: text.cancel }
+        ],
+        cancelId: 'cancel'
+      },
+      answered
+    )) as UnsavedChoice
   }
 
   /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
-  function askAllUnsaved(open: readonly EditGuard[]): Promise<UnsavedChoice> {
+  async function askAllUnsaved(open: readonly EditGuard[]) {
     const names = open.map(({ name }) => name)
-    return names.length === 1 ? askUnsaved(names[0]!) : askUnsavedWith(m().files.editing.unsavedMany(names))
+    const text = m().files.editing
+    const message = names.length === 1 ? text.unsaved(names[0]!) : text.unsavedMany(names)
+    // Zwischen dem Klick und der Fortsetzung hinter `await` kann schon eine weitere Eingabe stehen (Entscheidung 139).
+    let drafts: (string | undefined)[] = []
+    const choice = await askUnsavedWith(message, () => {
+      drafts = open.map((guard) => guard.snapshot()?.draft)
+    })
+    return { choice, holds: () => open.every((guard, at) => guard.snapshot()?.draft === drafts[at]) }
   }
 
   /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. */
@@ -181,7 +214,7 @@ export const useEditingStore = defineStore('editing', () => {
     const dirty = open.filter((guard) => guard.isDirty() && !parked.stale(guard))
     return dirty.map((guard) => [
       guard.path,
-      { state: textOf(guard), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
+      { ...fileState(guard), ...(savesItself(guard) && { save: () => guard.autoSave() }) }
     ])
   }
 
@@ -219,7 +252,10 @@ export const useEditingStore = defineStore('editing', () => {
     if (!decisions) return false
     // Eine Datei nach der anderen; sobald eine scheitert, bleibt alles.
     for (const { save } of decisions) if (save && !(await save())) return false
-    if (!(await saveLate([...older, ...decisions], now))) return false
+    const answers = [...older, ...decisions]
+    if (!(await saveLate(answers, now))) return false
+    const left = now()
+    if (!left || !answersTo(answers, left) || answers.some(({ holds }) => holds?.() === false)) return false
     for (const decision of decisions) {
       decision.finish?.()
       drafts?.push(...(decision.drafts ?? []))
@@ -246,11 +282,11 @@ export const useEditingStore = defineStore('editing', () => {
     }
     if (!asking.length) return saved
     onAsk?.()
-    const choice = await askAllUnsaved(asking)
-    if (choice === 'cancel') return undefined
+    const { choice, holds } = await askAllUnsaved(asking)
+    if (choice === 'cancel' || !holds()) return undefined
     const answers = asking.map((guard): GuardDecision | Promise<GuardDecision> => {
       // Auch wenn das Feld inzwischen weg ist, etwa mit seinem Tab: Der Nutzer wählte „Speichern“ für diese Datei.
-      if (choice === 'save') return saving(guard, () => guard.save())
+      if (choice === 'save') return saving(guard, () => guard.save(), true)
       return window ? discardWithWindow(guard) : { ...about(guard), finish: () => guard.discardDraft?.() }
     })
     return [...saved, ...(await Promise.all(answers))]
@@ -268,19 +304,19 @@ export const useEditingStore = defineStore('editing', () => {
     if (!current()) return undefined
     const dirty = dirtyIn(panes)
     // Ein Konflikt nach der Rückfrage bricht den Wechsel ab, ohne eine Datei zu überschreiben.
-    const quietly = ({ pane, guard }: OpenFile): GuardDecision =>
-      saving(guard, () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false)))
+    const quietly = ({ pane, guard }: OpenFile, chosen = false): GuardDecision =>
+      saving(guard, () => (guards.get(pane) === guard ? guard.autoSave() : Promise.resolve(false)), chosen)
     const automatic = dirty.filter(({ guard }) => savesItself(guard))
     const asking = dirty.filter((entry) => !automatic.includes(entry))
-    const decisions = automatic.map(quietly)
+    const decisions = automatic.map((file) => quietly(file))
     if (!asking.length) return decisions
     onAsk?.()
-    const choice = await askAllUnsaved(asking.map(({ guard }) => guard))
-    if (choice === 'cancel' || !current() || asking.some(({ pane, guard }) => guards.get(pane) !== guard))
+    const { choice, holds } = await askAllUnsaved(asking.map(({ guard }) => guard))
+    if (choice === 'cancel' || !holds() || !current() || asking.some(({ pane, guard }) => guards.get(pane) !== guard))
       return undefined
     for (const file of asking) {
       const { guard } = file
-      if (choice === 'save') decisions.push(quietly(file))
+      if (choice === 'save') decisions.push(quietly(file, true))
       else decisions.push({ ...about(guard), ...(guard.discardDraft && { finish: guard.discardDraft }) })
     }
     return decisions
@@ -300,7 +336,8 @@ export const useEditingStore = defineStore('editing', () => {
     api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
     api.app.onLeaveForReload(windowLeave.reload),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort. Der eine Empfänger des Fensters.
-    api.app.onLeaveRequested(windowLeave.request)
+    api.app.onLeaveRequested(windowLeave.request),
+    windowLeave.stopObserving
   ])
 
   function exportDiagram(request: Parameters<typeof api.preview.exportDiagram>[0]) {

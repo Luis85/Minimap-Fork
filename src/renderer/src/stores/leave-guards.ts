@@ -221,7 +221,6 @@ export function useNavigationGuards() {
   return {
     hasUnsaved: guards.hasUnsaved,
     unsaved: guards.unsaved,
-    confirm: guards.confirm,
     decide: guards.decide,
     prepare: guards.prepare,
     views: guards.views,

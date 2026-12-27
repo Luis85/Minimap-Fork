@@ -56,6 +56,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     path: options.path,
     name: options.name,
     isDirty: () => model.dirty.value,
+    version: () => model.base.value,
     canAutoSave: () => !model.notice.value,
     save: saveNow,
     autoSave: () => {

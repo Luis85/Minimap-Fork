@@ -261,7 +261,7 @@ export async function leave(parts: LeaveParts): Promise<boolean> {
   if (!(await saveAll(answers, holds, fail))) return false
   if (parts.again && views.some(({ decision }) => decision.save) && !(await parts.again())) return false
   const said = [...others]
-  if (!(await saveLate(said, unsaved))) return false
+  if (!(await saveLate(said, () => (holds() ? unsaved() : undefined)))) return false
   // Eine Eingabe seit den Antworten, etwa während gesichert wurde: Sie ginge ungefragt verloren.
   if (!holds() || !answersTo(said, unsaved()) || !answers.every(stands)) return false
   finishAll(answers, fail)
@@ -333,8 +333,6 @@ export function createViewLeaving({ register, frame, fail }: LeavingParts) {
   return {
     ...createQueue(),
     fail,
-    /** Kann eine Ansicht gefragt werden? Dann läuft auch ein Weg, der nur alte Wächter fragt, über `leave`. */
-    asking,
     moving,
     /** Vor dem Schließen des Fensters: jede Ansicht mit `leave`, auch ohne ungespeicherten Inhalt. */
     atWindow(): Question[] {

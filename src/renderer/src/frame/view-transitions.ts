@@ -1,6 +1,5 @@
 import type { Layout } from './layout'
 import {
-  leaveGuarded,
   leaveWithViews,
   leavingPlan,
   pageAnswered,
@@ -172,8 +171,8 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     const before = frameNow()
     const planned = plan.from(before)
     const leaving = leavingPlan(before, planned)
-    if (guards.hasUnsaved(leaving))
-      return guards.views.asking() ? besideViews(plan) : leaveGuarded({ frameNow, guards }, plan, leaving)
+    // Prüfung und Wechsel gehören in denselben Schritt. Sonst kann „Zurück“ inzwischen einem anderen Tab gelten.
+    if (guards.hasUnsaved(leaving)) return besideViews(plan)
     plan.accept(before, planned)
     return Promise.resolve(true)
   }

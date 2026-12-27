@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, onMounted, shallowRef, watch } from 'vue'
 import type { QuitChoice, QuitQuestion } from '../../shared/contract/app'
 import type { QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import BackgroundStatus from './components/sessions/BackgroundStatus.vue'
@@ -81,6 +81,22 @@ const environments = useEnvironmentStore()
 const environment = computed(() => environments.environment)
 const t = useStartMessages()
 const view = computed(() => appView(environment.value))
+// Vor dem ersten Whiteboard antwortet der Client selbst mit Ja. Diese Zustimmung gilt nur für die leere
+// Startseite. Ein anderes Fenster kann noch gefragt werden, wenn hier schon die erste Zeichnung entsteht.
+function followEarlyReload() {
+  let earlyReload: number | undefined
+  return watch(
+    () => view.value !== 'environment' && !questionsLoaded.value,
+    (early, _, cleanup) => {
+      if (early) cleanup(api.app.onLeaveForReload((id) => (earlyReload = id)))
+      else if (earlyReload !== undefined) {
+        api.app.answerLeave({ requestId: earlyReload, allowed: false })
+        earlyReload = undefined
+      }
+    },
+    { immediate: true, flush: 'sync' }
+  )
+}
 // Claude Code wird im Hintergrund geprüft; keine Ansicht wartet darauf (app-rahmen/32).
 const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
@@ -102,6 +118,7 @@ useFollowers([
   {
     follow: followOnce(() => [
       api.app.onNotice(receiveNotice),
+      followEarlyReload(),
       api.app.onQuitQuestion((question) => (quitQuestion.value = question)),
       // Cmd+/ bzw. F1 und „Hilfe → Tastenkürzel“ schalten die Übersicht um, auch auf der Startseite (hotkeys-anzeigen/04).
       followCommands({
