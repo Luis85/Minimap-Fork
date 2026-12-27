@@ -3,6 +3,7 @@ import { restoredCompactions } from '../../../shared/sessions/native-compaction'
 import { renameStoredProfiles } from '../../../shared/sessions/native-values'
 import * as v from 'valibot'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import type { Logger } from '../../ports/logger'
 import { writeFailure } from '../../ports/stored-content'
 import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../ports/native-history'
 import type { NativeReply } from '../../ports/native-agent-provider'
@@ -61,7 +62,11 @@ function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): N
 }
 
 /** Die Verläufe in ihrer Datei und, was seit deren letzter Fassung dazukam, in einer kleinen daneben (`native-history-tail.ts`). */
-export function jsonNativeHistory(data: Pick<AppData, 'read' | 'update'>, now?: () => number): NativeHistory {
+export function jsonNativeHistory(
+  data: Pick<AppData, 'read' | 'update'>,
+  log?: Pick<Logger, 'error'>,
+  now?: () => number
+): NativeHistory {
   const owners = ownerOptionsFile(data)
   const tail = createTail(now)
   /** Ob in der kleinen Datei etwas stehen kann. */
@@ -71,9 +76,12 @@ export function jsonNativeHistory(data: Pick<AppData, 'read' | 'update'>, now?: 
     const read = data.read(APP_FILES.nativeSessions)
     if (!read.ok) return { reason: read.reason === 'io' ? 'storage' : read.reason }
     const end = data.read(APP_FILES.nativeSessionsTail)
-    const joined = withTail(read.value, end.ok ? end.value : undefined)
-    const whole = joined === undefined ? undefined : decodeNative(joined)
-    return whole && 'value' in whole ? whole : decodeNative(read.value)
+    const joined = end.ok ? withTail(read.value, end.value) : { reason: end.reason }
+    const whole = joined && 'value' in joined ? decodeNative(joined.value) : joined
+    if (whole && 'value' in whole) return whole
+    // Die große Datei gilt weiter; ohne diese Zeile wüsste niemand, warum die letzten Minuten fehlen.
+    if (whole) log?.error('native-history.tail-ignored', whole.reason)
+    return decodeNative(read.value)
   }
 
   /** Zuerst die große Datei: Danach passt das Ende nicht mehr dazu und zählt nicht, auch wenn Minimap gleich abbricht. */

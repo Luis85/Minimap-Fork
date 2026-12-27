@@ -7,6 +7,7 @@ import { answer, chat } from './native-history.testutil'
 export const historyIn = (folder: string, now?: () => number) =>
   jsonNativeHistory(
     createAppData((file) => join(folder, file)),
+    undefined,
     now
   )
 

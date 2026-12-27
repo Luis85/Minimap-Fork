@@ -40,12 +40,18 @@ function markOf(entries: readonly (Row | StoredEntry)[]): string {
   return hash.digest('hex')
 }
 
-/** Der Inhalt der großen Datei mit dem Ende darin; `undefined`, wenn es keines gibt oder es nicht dazu passt. */
-export function withTail(whole: unknown, tail: unknown): unknown {
+/** Warum ein Ende nicht zählt: beschädigt, oder es folgt auf einen anderen Stand der großen Datei. */
+export type TailRefusal = 'corrupt' | 'stale'
+
+/** Der Inhalt der großen Datei mit dem Ende darin; `undefined`, wenn es keines gibt. */
+export function withTail(whole: unknown, tail: unknown): { value: unknown } | { reason: TailRefusal } | undefined {
   // Nur prüfen, nicht umformen: Eine andere Reihenfolge der Felder wäre ein anderer Stand.
-  if (!v.is(wholeFile, whole) || !v.is(tailFile, tail) || tail.entries.length === 0) return undefined
+  if (tail === undefined) return undefined
+  if (!v.is(tailFile, tail)) return { reason: 'corrupt' }
+  if (tail.entries.length === 0) return undefined
+  if (!v.is(wholeFile, whole)) return { reason: 'stale' }
   const { entries } = whole
-  if (markOf(entries) !== tail.base) return undefined
+  if (markOf(entries) !== tail.base) return { reason: 'stale' }
   const newer = new Map(tail.entries.map((one) => [idOf(one.entry), one]))
   const joined = ({ from, entry }: { from: number; entry: Row }, before: readonly unknown[] = []): Row => ({
     ...entry,
@@ -56,7 +62,7 @@ export function withTail(whole: unknown, tail: unknown): unknown {
     newer.delete(idOf(entry))
     return next ? joined(next, entry.conversation.history) : entry
   })
-  return { ...whole, entries: [...known, ...[...newer.values()].map((one) => joined(one))] }
+  return { value: { ...whole, entries: [...known, ...[...newer.values()].map((one) => joined(one))] } }
 }
 
 /** So lange folgt höchstens Ende auf Ende, dann schreibt der Adapter wieder alles. */

@@ -1,7 +1,7 @@
 /** Ein harter Abbruch verliert nichts, was schon gesichert war (remote-control/313, kritisch). */
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, truncate } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -43,4 +43,18 @@ it.each([1, 4, 5, 6, 23, 60])('hat nach einem Abbruch ab Sicherung %s jedes best
   // Höchstens die eine Sicherung mehr, deren Bestätigung nicht mehr ankam.
   expect(seen.length).toBeGreaterThanOrEqual(confirmed)
   expect(seen).toEqual(Array.from(seen, (_, index) => index + 1))
+})
+
+it('startet nach einem halb geschriebenen Ende mit der großen Datei und sichert danach wieder', async () => {
+  const folder = join(root, 'halb')
+  await killAfter(folder, 23)
+  const tail = join(folder, 'native-sessions-tail.json')
+  await truncate(tail, Math.floor((await stat(tail)).size / 2))
+  const history = historyIn(folder)
+  const read = history.load()
+  if ('reason' in read) throw Error(read.reason)
+  expect(read.value.flatMap((entry) => lastTexts(entry).slice(1)).length).toBeGreaterThanOrEqual(20)
+  expect(history.replace(read.value, new Set(read.value))).toEqual({ value: true })
+  expect(historyIn(folder).load()).toEqual(read)
+  expect(JSON.parse(await readFile(tail, 'utf8'))).toMatchObject({ entries: [] })
 })

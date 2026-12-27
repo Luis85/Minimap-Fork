@@ -10,7 +10,7 @@ function setup(entries: NativeEntry[]) {
   const data = nativeAppData()
   const update = vi.spyOn(data, 'update')
   let time = 0
-  const history = jsonNativeHistory(data, () => time)
+  const history = jsonNativeHistory(data, undefined, () => time)
   expect(history.replace(entries)).toEqual({ value: true })
   update.mockClear()
   const written = () => update.mock.calls.map(([file]) => file).filter((file) => file !== APP_FILES.nativeOwnerOptions)
@@ -75,15 +75,48 @@ it('schreibt nach fünf Minuten und nach vielen Runden wieder alles und leert da
   expect(written().slice(3)).toEqual([APP_FILES.nativeSessions])
 })
 
-it('lässt ein Ende liegen, das nicht zur großen Datei gehört', () => {
-  const entries = [chat(0, 2)]
+/** Lädt wie nach einem Start und gibt dazu zurück, was im Protokoll steht. */
+function restart(data: ReturnType<typeof nativeAppData>) {
+  const error = vi.fn()
+  const history = jsonNativeHistory(data, { error })
+  const read = history.load()
+  if ('reason' in read) throw Error(read.reason)
+  return { history, entries: read.value, logged: error.mock.calls }
+}
+
+// Kritisch (remote-control/313): harter Abbruch, dann eine ältere App ohne Wissen vom Ende, dann wieder die neue.
+it.each<[string, (entries: NativeEntry[]) => unknown]>([
+  ['weitergeschrieben', (entries) => answer(entries[0]!, 'von der älteren')],
+  ['einen Chat gelöscht', (entries) => entries.splice(1, 1)],
+  ['einen Chat umbenannt', (entries) => Object.assign(entries[1]!, { title: 'Neuer Name' })]
+])('holt nichts zurück, nachdem eine ältere App %s hat', (_name, change) => {
+  const entries = [chat(0, 2), chat(1, 2)]
   const { data, history, loaded } = setup(entries)
-  answer(entries[0]!, 'neu')
+  for (const entry of entries) answer(entry, 'nur im Ende')
   history.replace(entries, new Set(entries))
-  // Eine ältere App hat weitergeschrieben; sie kennt das Ende nicht.
-  const other = [chat(0, 4)]
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: other }))
-  expect(loaded()).toEqual(other)
+  // Ab hier gibt es `history` nicht mehr: Minimap ist hart abgebrochen.
+  const older = [chat(0, 2), chat(1, 2)]
+  change(older)
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: older }))
+  const next = restart(data)
+  expect(next.entries).toEqual(older)
+  expect(next.logged).toEqual([['native-history.tail-ignored', 'stale']])
+  next.history.replace(next.entries, new Set(next.entries))
+  expect(loaded()).toEqual(older)
+  expect(JSON.stringify(data.read(APP_FILES.nativeSessionsTail))).not.toContain('nur im Ende')
+})
+
+it.each([
+  ['kein JSON', { ok: false, reason: 'corrupt' } as const],
+  ['eine andere Form', { ok: true, value: { format: 1, base: 'x', entries: [{}] } } as const]
+])('startet mit der großen Datei, wenn das Ende beschädigt ist: %s', (_name, broken) => {
+  const entries = [chat(0, 2)]
+  const { data } = setup(entries)
+  const read = data.read
+  data.read = (file) => (file === APP_FILES.nativeSessionsTail ? broken : read(file))
+  const next = restart(data)
+  expect(next.entries).toEqual(entries)
+  expect(next.logged).toEqual([['native-history.tail-ignored', 'corrupt']])
 })
 
 it('bringt einen gelöschten Chat nicht zurück, auch wenn Minimap vor dem Leeren des Endes abbricht', () => {
