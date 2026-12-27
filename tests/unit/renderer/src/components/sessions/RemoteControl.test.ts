@@ -86,7 +86,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       computer.state = sharing()
       await press('Entfernen')
       expect(wrapper.get('[role="alert"]').text()).toBe(
-        'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+        'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.'
       )
       expect(wrapper.text()).not.toContain('iPhone')
       expect(wrapper.text()).toContain('https://example.test')
@@ -111,7 +111,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
       await wrapper.get('.device input').trigger('change')
       await flushPromises()
       expect(wrapper.get('[role="alert"]').text()).toBe(
-        'Recht entzogen, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+        'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.'
       )
       expect(wrapper.get<HTMLInputElement>('.device input').element.checked).toBe(false)
     } finally {
@@ -175,7 +175,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
 
   it('hält den Hinweis über weitere Aktionen, bis etwas gespeichert ist', async () => {
     const { wrapper, computer, press, names } = await dialog()
-    const hint = 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+    const hint = 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.'
     const other = { ...phone, id: crypto.randomUUID(), name: 'Pixel' }
     const alerts = () => wrapper.findAll('[role="alert"]').map((alert) => alert.text())
     try {
@@ -213,7 +213,7 @@ describe('Entzug, der sich nicht speichern lässt', () => {
   it('zeigt ihn auch nach „Remote Control aktivieren“ und in einem Dialog, der erst danach entsteht', async () => {
     const machine = newComputer()
     const { computer } = machine
-    const hint = 'Getrennt, aber nicht gespeichert: Der Entzug gilt nur bis zum Neustart von Minimap.'
+    const hint = 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.'
     const first = await dialog(machine)
     const alertsOf = ({ wrapper }: typeof first) => wrapper.findAll('[role="alert"]').map((alert) => alert.text())
     const opened = [first]
