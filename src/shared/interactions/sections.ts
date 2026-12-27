@@ -12,12 +12,13 @@ import * as v from 'valibot'
 import { localIdSchema } from './ids'
 import { breach, type Refusal } from './reasons'
 import { isRecord } from '../util/as-object'
+import { wholeRecord } from '../util/whole-record'
 
 /** So viele Abschnitte ersetzt ein Aufruf höchstens. */
 const MAX_SECTIONS = 20
 
 export const sectionsSchema = v.pipe(
-  v.array(v.strictObject({ sectionId: localIdSchema, content: v.record(v.string(), v.unknown()) })),
+  v.array(v.strictObject({ sectionId: localIdSchema, content: wholeRecord(v.string(), v.unknown()) })),
   v.minLength(1),
   v.maxLength(MAX_SECTIONS)
 )

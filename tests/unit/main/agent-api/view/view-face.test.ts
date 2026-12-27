@@ -22,7 +22,11 @@ import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
+import { noServices } from '@tests/fakes/agent-board'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { windowlessCore } from '@tests/fakes/core-status'
+import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
@@ -61,6 +65,10 @@ async function setup() {
       views: windows.views,
       autopilots: noProposals,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
+      ecsModel: noEcsModel,
+      core: windowlessCore(),
+      services: noServices,
+      catalog: noCatalog,
       words: () => words
     }),
     access
@@ -84,7 +92,9 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
   it('nennt view_windows, view_show und view_capture als nur lesend, das Steuern nicht', async () => {
     const { client } = await setup()
     const listed = await client.listTools()
-    const tools = listed.tools.filter((tool) => !tool.name.startsWith('autopilots_'))
+    const tools = listed.tools.filter(
+      (tool) => !/^((autopilots|core|ecs)_|search-catalog$|call-operation$)/.test(tool.name)
+    )
     expect(tools.map((tool) => tool.name)).toEqual([
       'view_windows',
       'view_show',

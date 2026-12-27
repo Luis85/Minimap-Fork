@@ -1,0 +1,236 @@
+/**
+ * Neben einer beschädigten Akte entsteht für denselben Branch keine zweite, auch nicht mit `--new` (E295,
+ * native-pull-requests/29): `claim-pr/pr-record.mjs` als Prozess mit echten Dateien, dazu, was es aus einem Kopf mit
+ * Fehlern noch liest.
+ */
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { identityIn, mentionsBranch } from '../../../scripts/lib/record-folder.mjs'
+import { RECORD_SCRIPT, contents, recordFolder } from './pr-record-eingriff.testutil'
+
+vi.setConfig({ testTimeout: 60_000 })
+let dir = ''
+let folder = ''
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'minimap-akte-zweite-'))
+  folder = recordFolder(dir)
+})
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }))
+
+const run = (args: readonly string[], input: unknown = '') =>
+  spawnSync(process.execPath, [RECORD_SCRIPT, ...args, '--dir', dir], {
+    encoding: 'utf8',
+    input: typeof input === 'string' ? input : JSON.stringify(input)
+  })
+const put = (name: string, text: string | Buffer) => writeFileSync(join(folder, name), text)
+const fresh = (branch: string) => run(['--new', '--title', 'Neu', '--branch', branch])
+const pull = (number: number, branch: string, body = '') => ({
+  ...{ number, id: `PR_${number}`, title: 'Neu', headRefName: branch, url: `u${number}`, state: 'OPEN', body }
+})
+const record = (lines: string, version = 'schema_version: 3') =>
+  `---\n${version}\nid: pr-alt\ntitle: Alt\n${lines}\n---\n\n# Alt\n\nText.\n`
+const github = (number: number) => `github: {number: ${number}, url: u${number}, state: open, labels: []}`
+const conflict = (one: string, other: string) => `<<<<<<< HEAD\n${one}\n=======\n${other}\n>>>>>>> main`
+
+/**
+ * Beschädigte Akten, neben denen für `zweig` keine zweite entsteht. Steht vor ihm ein offenes Zeichen, gilt er als nicht
+ * lesbar (AS1), und die Akte sperrt ihn, weil er darin vorkommt; sonst ist er lesbar.
+ */
+const readable: [name: string, text: string | Buffer][] = [
+  ['doppelter Schlüssel', record('branch: zweig\neigen: 1\neigen: 2')],
+  ['doppelter Branch mit demselben Wert', record('branch: zweig\nbranch: "zweig"')],
+  ['offene Klammer', record('eigen: {a: 1\nbranch: zweig')],
+  ['einzelne Klammer', record("}\n'branch' : 'zweig' # so")],
+  ['offenes Anführungszeichen', record('stage: "offen\nbranch: zweig')],
+  ['Konfliktmarken an anderer Stelle', record(`${conflict('stage: a', 'stage: b')}\nbranch: zweig`)],
+  ['Konflikt mit demselben Branch', record(conflict('branch: zweig\nstage: a', 'branch: zweig\nstage: b'))],
+  ['Kopf ohne Ende', record('branch: zweig').replace('\n---\n\n', '\n\n')],
+  ['CRLF und BOM', `\uFEFF${record('branch: zweig\n}').replaceAll('\n', '\r\n')}`],
+  ['kein UTF-8', Buffer.from(record('branch: zweig\nort: Köln'), 'latin1')],
+  ['ohne Fassung', record('branch: zweig', 'eigen: 1')],
+  ['Fassung 1', record('head: zweig\nbranch: anders\n}', 'schema_version: 1')],
+  ['eine zu große Zahl', record('branch: zweig\neigen: 12345678901234567890')]
+]
+
+describe('neben einer beschädigten Akte mit lesbarem Branch', () => {
+  it.each(readable)('entsteht für ihn keine zweite: %s', (_, text) => {
+    const linked = (value: string | Buffer) =>
+      Buffer.from(value.toString('latin1').replace(/title: Alt/, `title: Alt\n${github(5)}`), 'latin1')
+    for (const stored of [Buffer.from(text), linked(Buffer.from(text))]) {
+      put('pr-alt.md', stored)
+      const before = contents(folder)
+      for (const ran of [fresh('zweig'), run([], pull(7, 'zweig')), run(['--sync'], [pull(7, 'zweig')])]) {
+        expect(ran.stderr).toContain(`${join(folder, 'pr-alt.md')}: `)
+        expect(ran.stderr).toContain('erst reparieren')
+        expect(ran.stderr).not.toContain('    at ')
+        expect(ran).toMatchObject({ status: 1, stdout: '' })
+        expect(contents(folder)).toEqual(before)
+      }
+    }
+  })
+
+  it('entsteht für jeden anderen eine, ohne Hinweis', () => {
+    put('pr-alt.md', record('branch: zweig\n}\nnotiz: anders'))
+    expect(fresh('anders')).toMatchObject({ status: 0, stderr: '' })
+    expect(Object.keys(contents(folder))).toHaveLength(2)
+  })
+})
+
+/** Beschädigte Akten, die ihren Branch nicht eindeutig nennen. */
+const unclear: [name: string, text: string][] = [
+  ['zwei Werte in Konfliktmarken', record(conflict('branch: zweig', 'branch: "neu"'))],
+  ['ein Konflikt um das Ende des Kopfs', `---\nid: a\n${conflict('branch: zweig\n---', 'branch: neu\n---')}\n\n# T\n`],
+  ['zwei Werte ohne Marken', record('branch: zweig\nbranch: neu')],
+  ['kein Text', record('branch: [zweig, neu]\n}')],
+  ['nur im Text darunter', record('}').replace('Text.', 'Von `zweig` nach neu.')],
+  ['ganz ohne Kopf', 'zweig\nneu\n']
+]
+
+describe('neben einer beschädigten Akte, deren Branch sich nicht lesen lässt', () => {
+  it.each(unclear)('legt --new keinen an, der darin steht, sonst mit Hinweis: %s', (_, text) => {
+    put('pr-alt.md', text)
+    for (const branch of ['zweig', 'neu']) {
+      const ran = fresh(branch)
+      expect(ran.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+      expect(ran.status).toBe(1)
+      expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    }
+    const other = fresh('zweig-2')
+    expect(other.stderr).toContain(`${join(folder, 'pr-alt.md')}: `)
+    expect(other.stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(other.status).toBe(0)
+    expect(Object.keys(contents(folder))).toHaveLength(2)
+  })
+
+  it.each([
+    ['im Kopf', record(`${github(7)}\n}`)],
+    ['als Abschnitt', record('github:\n  url: u7\n  number: 7\n}')],
+    ['als eine von zweien', record(`github:\n${conflict('  number: 6', '  number: 7')}`)],
+    ['in Fassung 1', record('number: 7\n}', 'schema_version: 1')],
+    ['in einem lesbaren Kopf', record(github(7), 'schema_version: "3"')]
+  ])('legt --new keine an, wenn ihre Nummer schon zu dem Branch gehört: %s', (_, text) => {
+    put('pr-alt.md', text)
+    put('pr-heil.md', record(`branch: zweig\n${github(7)}`).replaceAll('pr-alt', 'pr-heil'))
+    const ran = fresh('zweig')
+    expect(ran.stderr).toMatch(/pr-alt\.md: .*#7.*erst reparieren/)
+    expect(ran.status).toBe(1)
+    expect(fresh('anders').status).toBe(0)
+  })
+
+  it('hält eine README --new nicht auf', () => {
+    put('README.md', '# Akten\n\nEtwa für `zweig`.\n')
+    expect(fresh('zweig')).toMatchObject({ status: 0, stderr: '' })
+  })
+})
+
+it('eine heile Akte einer neueren Fassung gilt nicht als beschädigt: Gekoppelt sperrt sie ihren Branch nicht', () => {
+  put('pr-alt.md', record(`branch: zweig\n${github(5)}`, 'schema_version: 4'))
+  expect(fresh('zweig')).toMatchObject({ status: 0, stderr: '' })
+})
+
+describe('ein Branch mit Zeichen, die Git erlaubt', () => {
+  const special = ['fix(csv)', 'a&b', '100%', 'a=b', 'feat!x', 'x$y']
+  const expectRefused = (branch: string) => {
+    const before = contents(folder)
+    for (const ran of [fresh(branch), run(['--sync'], [pull(7, branch)])]) {
+      expect(ran.stderr).toContain('erst reparieren')
+      expect(ran.status).toBe(1)
+      expect(contents(folder)).toEqual(before)
+    }
+  }
+
+  it.each(special)('sperrt nur sich selbst, wenn er sicher dasteht: %s', (branch) => {
+    const texts = [
+      record(`branch: "${branch}"\neigen: 1\neigen: 2`),
+      record(`branch: '${branch}'\n}`),
+      record(`branch: ${branch}\neigen: 12345678901234567890`)
+    ]
+    for (const [at, text] of texts.entries()) {
+      put('pr-alt.md', text)
+      expectRefused(branch)
+      expect(run(['--sync'], [pull(8, `fremd/${at}`)])).toMatchObject({ status: 0 })
+    }
+  })
+
+  it('sperrt den Abgleich weiter ganz, wenn er ohne Anführungszeichen in einem kaputten Kopf steht (E296)', () => {
+    put('pr-alt.md', record('branch: fix(csv)\n}'))
+    expectRefused('fix(csv)')
+    expect(run(['--sync'], [pull(8, 'fremd/eins')]).stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(contents(folder)).toHaveProperty(['pr-alt.md'])
+    expect(Object.keys(contents(folder))).toHaveLength(1)
+  })
+})
+
+it.each(['# Stand vom Montag', '\n# Stand vom Montag'])(
+  'ein Kommentar in einem Kopf ohne Ende verdeckt den abgebrochenen Namen nicht: %j',
+  (comment) => {
+    const text = `---\nschema_version: 3\nid: pr-alt\ntitle: Csv\n${comment}\nbranch: feature/cs`
+    put('pr-alt.md', text)
+    const ran = fresh('feature/csv')
+    expect(ran.stderr).toContain('beginnt wie der Rest „feature/cs“ darin')
+    expect(ran.status).toBe(1)
+    expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    expect(fresh('anders').status).toBe(0)
+  }
+)
+
+describe('identityIn', () => {
+  it.each([
+    ['branch: zweig,', undefined],
+    ['{\nbranch: zweig}', undefined],
+    ['branch: zweig, id: x', undefined],
+    ['branch: 12', undefined],
+    ['branch:', undefined],
+    ['branch: "offen', undefined],
+    ['branch: *a', undefined],
+    ['branch: |\n  zweig\n  zwei', undefined],
+    ['branch: zweig\n  base: main', undefined],
+    ['eigen:\n  branch: zweig', undefined],
+    ['# branch: zweig', undefined],
+    ['branch: >-\n  feature/a.b', 'feature/a.b'],
+    ['branch: !!str zweig', 'zweig'],
+    ['branch:   zweig   ', 'zweig'],
+    ['branch: "zweig,"', 'zweig,'],
+    ['head: zweig', undefined]
+  ])('liest aus %j den Branch %j', (lines, branch) => {
+    expect(identityIn(record(`${lines}\n]`)).branch).toBe(branch)
+  })
+})
+
+describe('mentionsBranch', () => {
+  it.each([
+    'zweig',
+    '"zweig"',
+    "'zweig'",
+    '`zweig`',
+    'von zweig.',
+    '[zweig,neu]',
+    'branch=zweig',
+    'main..zweig',
+    'origin/zweig',
+    'refs/heads/zweig',
+    'https://github.com/o/r/tree/zweig/',
+    '"zw\\u0065ig"',
+    'zweig-2 und zweig'
+  ])('findet den ganzen Namen in %s', (text) => expect(mentionsBranch(text, 'zweig')).toBe(true))
+  it.each([
+    'zweig-2',
+    'neuer-zweig',
+    'zweige',
+    'zweig/a',
+    'feature/zweig',
+    'zweig.2',
+    'v1.zweig',
+    'zweig_',
+    'Zweig',
+    ''
+  ])('trifft keinen anderen in %s', (text) => expect(mentionsBranch(text, 'zweig')).toBe(false))
+  it('vergleicht Umlaute in beiden Schreibweisen und nimmt Sonderzeichen wörtlich', () => {
+    expect(mentionsBranch('für-ko\u0308ln', 'für-köln')).toBe(true)
+    expect(mentionsBranch('a+b', 'a+b')).toBe(true)
+    expect(mentionsBranch('aab', 'a+b')).toBe(false)
+  })
+})

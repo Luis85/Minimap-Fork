@@ -103,6 +103,8 @@ export interface SessionList {
 
 /** Eine Session der Umgebung, so wie ihre Kachel sie zeigt. */
 export interface Session {
+  /** Der frühere Prozess ist noch nicht sicher beendet. */
+  unclear?: true | undefined
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
   providerId?: string | undefined

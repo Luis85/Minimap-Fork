@@ -4,6 +4,7 @@ import InboxPriority from './InboxPriority.vue'
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
 import { authoredMessageKinds } from '../../../../shared/agent-inbox/chat-writes'
 import { nameOf, type InboxThread } from '../../agent-inbox/threads'
+import { messageExcerpt } from '../../preview/markdown-message'
 import { kindPatch } from '../../agent-inbox/composer'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -113,7 +114,7 @@ const sendLabel = computed(() =>
   <form class="composer" @submit.prevent="send" @keydown.enter="shortcutSend">
     <div v-if="quote" class="quote control-row">
       <button class="button quiet truncate" type="button" @click="emit('jump', quote.id)">
-        ↪ {{ name(quote.from) }} · {{ quote.body.slice(0, 90) }}
+        ↪ {{ name(quote.from) }} · {{ messageExcerpt(quote.body, t.files.writing.actions.image) }}
       </button>
       <button class="button quiet" type="button" :aria-label="words.clearQuote" @click="patch({ replyTo: undefined })">
         <AppIcon name="close" />
@@ -203,7 +204,7 @@ const sendLabel = computed(() =>
       />
       <InboxReferencePicker :model-value="draft.references" @update:model-value="patch({ references: $event })" />
       <span class="spacer"></span>
-      <InboxActivation :to="receivers" :expects="expects" :thread-id="thread.id" />
+      <InboxActivation :to="receivers" :expects="draft.expectsResponse" :thread-id="thread.id" />
       <button class="button primary" :disabled="!canSend" type="submit">
         {{ sendLabel }} <kbd>{{ shortcut }}</kbd>
       </button>

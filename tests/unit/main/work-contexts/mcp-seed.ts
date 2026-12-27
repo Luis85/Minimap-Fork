@@ -1,9 +1,10 @@
 /** Gemeinsamer Aufbau der Tests des lokalen MCP-Zugangs (Ticket 69): Bestand, Gateway, Pipe und Prozesse. */
+import { pathPlatform } from '@src/main/adapters/platform'
 import { expect, vi } from 'vitest'
 import { createMcpAccess, createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import { MCP_TOKEN_VARIABLE } from '@src/shared/work-contexts/mcp-access'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { sid } from '@tests/fakes/session-id'
@@ -32,7 +33,14 @@ export const TERMINALS: Record<string, { instance: string; cwd: string; pid: num
   t2: { instance: 'claude', cwd: `${env}/wt`, pid: 42 }
 }
 
-export async function setup() {
+/** `place`: ein anderer Ordner mit den Dateien, an denen der Bestand sein Projekt erkennt. */
+export async function setup(
+  place: { env: AbsolutePath; files: Parameters<typeof createWorkContexts>[1] } = { env, files }
+) {
+  const { env, files } = place
+  const terminals = Object.fromEntries(
+    Object.entries(TERMINALS).map(([id, terminal]) => [id, { ...terminal, cwd: `${env}/wt` }])
+  )
   let clock = 1000
   let ids = 0
   const contexts = createWorkContexts(
@@ -60,9 +68,9 @@ export async function setup() {
     now: () => clock,
     token: () => `token-${++ids}`,
     id: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
-    platform: 'posix',
+    platform: env.startsWith('/') ? 'posix' : pathPlatform,
     terminalOf: async (environment, session) => {
-      const terminal = environment === env ? TERMINALS[session] : undefined
+      const terminal = environment === env ? terminals[session] : undefined
       return terminal && { instance: terminal.instance, cwd: terminal.cwd }
     },
     verify: async (session, ppid) => TERMINALS[session]?.pid === ppid,
@@ -85,7 +93,7 @@ export async function setup() {
   const open = async (session: 't1' | 't2') => {
     if (started.has(session)) return access.activate(env, session)
     started.add(session)
-    const launch = await access.start(env, absolutePath(TERMINALS[session]!.cwd))
+    const launch = await access.start(env, absolutePath(terminals[session]!.cwd))
     if (!launch) throw new Error('kein Start')
     launch.bind(sid(session))
     const binding = (await access.list(env)).find((item) => item.session === session && item.state === 'waiting')

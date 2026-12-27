@@ -19,7 +19,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { unixPty, type NodePtySpawn } from '@src/main/adapters/node-pty/unix'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import { createTerminals } from '@src/main/terminal/terminals'
+import { testTerminals as createTerminals } from '@tests/fakes/terminal-registry'
 import { terminal } from '@src/shared/contract/terminal'
 import type { TerminalId } from '@src/shared/brands'
 import { OUTPUT_FLOW } from '@src/shared/terminal/output-flow'

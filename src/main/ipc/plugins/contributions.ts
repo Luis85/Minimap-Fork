@@ -13,10 +13,12 @@
 import { createContributedOperations } from '../../agent-api'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
+import type { AgentChats } from '../../ports/agent-chats'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
+import type { EcsModel } from '../../ports/ecs-model'
 import type { HandoverInbox } from '../../ports/handover-inbox'
 import type { InteractionWait } from '../../ports/interaction-controller'
 import type { Logger } from '../../ports/logger'
@@ -44,14 +46,23 @@ export interface MainContributions {
   keepsAlive?(): boolean
   /** Sessions der Erweiterung: Die Liste der Sessions zeigt sie nicht (Inbox: ihre Züge). */
   ownSessions?(): Promise<ReadonlySet<SessionId>>
-  /** Ein Ordner öffnet in einem Fenster; was zurückkommt, endet, wenn er schließt. */
+  /** Ein Ordner ist offen, mit Fenster oder ohne (`minimap serve`), einmal; was zurückkommt, endet, wenn er schließt. */
   environmentOpened?(root: AbsolutePath): Disposable
+  /**
+   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet (Inbox,
+   * Minimap-Agenten): Ohne Fenster beginnt sie nicht (E312, workflow-board/77).
+   */
+  windowOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
   trayArrived?(): void
   /** Empfänger und Zustellung einer Übergabe der Interaktionsseiten (Inbox, agent-driven-interactions/21). */
   handoverInbox?: HandoverInbox
+  /** Die Chats eines Minimap-Agenten mit dem Menschen (Inbox, agents-actors-and-personas/71). */
+  agentChats?: AgentChats
+  /** Das Produktmodell einer Umgebung für die Operationen `ecs.*` (Design-Studio, studio-ecs/33). */
+  ecsModel?: EcsModel
   /** Der Stand benannter Entscheidungen für wartende Workflow-Zweige (Interaktionsseiten, agent-driven-interactions/22). */
   workflowDecisions?: WorkflowDecisions
   /** Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (Pull Requests, workflows/73). */
@@ -68,16 +79,18 @@ export interface MainContributions {
   isGuest?(page: Pick<WindowConnection, 'pageId'>): boolean
 }
 
-/** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` hält. */
+/** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` oder `windowOpened` hält. */
 interface Entry {
   readonly id: string
   readonly contributions: MainContributions
   readonly opened: Map<OpenRoot, Disposable>
 }
 
-/** Ein offener Ordner eines Fensters; zwei Fenster mit demselben Ordner sind zwei. */
+/** Ein offener Ordner; wer ihn zweimal öffnet, hat zwei. */
 interface OpenRoot {
   readonly root: AbsolutePath
+  /** Welcher Beitrag dazu gehört: der der Umgebung oder der ihres Fensters. */
+  readonly by: 'environmentOpened' | 'windowOpened'
 }
 
 export function createPluginContributions(log: Pick<Logger, 'error'>) {
@@ -88,8 +101,21 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
   const each = () => [...all].map(({ contributions }) => contributions)
   /** Was `entry` für den offenen Ordner hält; einmal je Ordner. */
   function open(entry: Entry, root: OpenRoot): void {
-    const opened = entry.contributions.environmentOpened?.(root.root)
+    const opened = entry.contributions[root.by]?.(root.root)
     if (opened) entry.opened.set(root, opened)
+  }
+  /** Je Erweiterung ihr Beitrag `by`, bis der Ordner schließt oder sie abgeschaltet wird. */
+  function hold(root: AbsolutePath, by: OpenRoot['by']): Disposable {
+    const opened: OpenRoot = { root, by }
+    roots.add(opened)
+    for (const entry of all) open(entry, opened)
+    return {
+      dispose: () => {
+        if (!roots.delete(opened)) return
+        // Die Jüngste zuerst, wie jeder Abbau.
+        for (const entry of [...all].reverse()) close(entry, opened)
+      }
+    }
   }
   function close(entry: Entry, root: OpenRoot): void {
     const opened = entry.opened.get(root)
@@ -135,23 +161,18 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       // Eine Erweiterung: ihre Menge, wie bisher; mehrere zusammen.
       return nonEmpty.length <= 1 ? (nonEmpty[0] ?? none) : new Set(nonEmpty.flatMap((set) => [...set]))
     },
-    /** Ein Ordner öffnet in einem Fenster: je Erweiterung ihr Beitrag, bis er schließt oder sie abgeschaltet wird. */
-    environmentOpened(root: AbsolutePath): Disposable {
-      const opened: OpenRoot = { root }
-      roots.add(opened)
-      for (const entry of all) open(entry, opened)
-      return {
-        dispose: () => {
-          if (!roots.delete(opened)) return
-          // Die Jüngste zuerst, wie jeder Abbau.
-          for (const entry of [...all].reverse()) close(entry, opened)
-        }
-      }
-    },
+    /** Ein Ordner öffnet, mit Fenster oder ohne. */
+    environmentOpened: (root: AbsolutePath): Disposable => hold(root, 'environmentOpened'),
+    /** Ein Fenster zeigt den Ordner. */
+    windowOpened: (root: AbsolutePath): Disposable => hold(root, 'windowOpened'),
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
     trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
     /** Die Übergabe über die Inbox der ersten Erweiterung, die sie bietet; ohne eine `undefined`. */
     handoverInbox: (): HandoverInbox | undefined => each().find((one) => one.handoverInbox)?.handoverInbox,
+    /** Die Chats der Minimap-Agenten der ersten Erweiterung, die sie bietet; ohne eine `undefined`: kein Chat. */
+    agentChats: (): AgentChats | undefined => each().find((one) => one.agentChats)?.agentChats,
+    /** Das Produktmodell der ersten Erweiterung, die es bietet; ohne eine `undefined`: `ecs.*` antwortet `unavailable`. */
+    ecsModel: (): EcsModel | undefined => each().find((one) => one.ecsModel)?.ecsModel,
     /** Die Entscheidungen der ersten Erweiterung, die sie bietet; ohne eine `undefined`: Kein Zweig rückt vor. */
     workflowDecisions: (): WorkflowDecisions | undefined =>
       each().find((one) => one.workflowDecisions)?.workflowDecisions,

@@ -8,6 +8,7 @@ import PrComposer from './PrComposer.vue'
 import PrReview from './PrReview.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
+import PrDamage from './PrDamage.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
 import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
@@ -21,7 +22,10 @@ const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'his
 /** Ein anderer Stand auf der Plattform ist bei lokaler Arbeit normal und kein Fehler. */
 const problem = computed(() => {
   const remote = store.inspection?.remoteProblem
-  return store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  const found = store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  // Das sagt schon `PrDamage`, mit Datei und Ordner.
+  const said = props.pr.damage && (found === 'damaged' || found === 'copies')
+  return said ? undefined : found
 })
 const prompt = ref('')
 const focusReview = ref<HTMLElement>()
@@ -40,6 +44,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
 </script>
 <template>
   <PrDetailHeading :pr="props.pr" />
+  <PrDamage v-if="pr.damage" :damage="pr.damage" />
   <slot name="status" />
   <nav class="pr-row" :aria-label="m.title">
     <button

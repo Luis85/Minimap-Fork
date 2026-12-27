@@ -22,6 +22,11 @@ export const dialogs: DialogsMessages = {
     failed: 'Minimap could not start.',
     detail: (reason, logFolder) => `${reason}\n\nLog: ${logFolder}`
   },
+  noDisplay: {
+    message: 'The running core has no display.',
+    detail: 'It cannot open a window. Run "minimap stop" first, then start Minimap.'
+  },
+  uncaught: 'Unexpected error in the Minimap main process',
   quit: {
     nativeClosing: (count) =>
       count === 1 ? '1 agent task will be interrupted.' : count + ' agent tasks will be interrupted.',
@@ -99,6 +104,12 @@ export const dialogs: DialogsMessages = {
     detail: 'Unsaved changes in it are lost if you close it.',
     leave: 'Close Anyway',
     stay: 'Keep Open'
+  },
+  reloadUnanswered: {
+    message: 'The window is not responding.',
+    detail: 'Unsaved changes in it are lost if you reload it.',
+    leave: 'Reload Anyway',
+    stay: 'Do Not Reload'
   },
   crash: {
     message: 'The view crashed',

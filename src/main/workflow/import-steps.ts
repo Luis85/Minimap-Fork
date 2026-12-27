@@ -1,8 +1,8 @@
 /**
  * Die Schritte von „Anforderungen importieren“ (workflow-board/60, Spec
  * `.scratch/workflow-board/specs/anforderungen-importieren.md`): Quelle öffnen,
- * neu zählen, planen und schreiben. Die Route `workflow-import.*` hält nur die
- * Wahl je Fenster, das Token und „ein Lauf je Umgebung“ und reicht weiter.
+ * neu zählen, planen und schreiben. Der Dienst der Umgebung (`import-service.ts`)
+ * hält die Quelle und „ein Lauf je Umgebung“.
  * Gerechnet wird im Import-Planer (Worker), geschrieben nur über den Datei-Port
  * der Umgebung in deren Basisordner, nie in die Quelle.
  */
@@ -14,6 +14,7 @@ import type { ImportFields, ImportMapping } from '../../shared/workflow/import/m
 import type { ImportPlanArgs } from '../../shared/workflow/import/plan-model'
 import { defaultImportMapping, surveyFits, type ImportSurvey } from '../../shared/workflow/import/survey-model'
 import type { ImportPlanner, PlannerSource } from '../ports/import-planner'
+import type { Logger } from '../ports/logger'
 import type { MarkdownSource, MarkdownSourceRead, MarkdownSourceReason } from '../ports/markdown-source'
 import type { BoardWrite } from './board'
 import { workflowConfigOf } from './follow'
@@ -25,12 +26,13 @@ import { importTexts } from './import-texts'
 import { writeImport } from './requirements-import'
 
 /** Was die Schritte brauchen: Datei-Port und Board-Stand der Umgebung, die Quelle und den Planer. */
-type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
+export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
   Parameters<typeof saveImportEpics>[0] & {
     markdownSource: MarkdownSource
     importPlanner: ImportPlanner
     files: BoardWrite['files']
     board: { state: BoardWrite['state'] }
+    log: Pick<Logger, 'error'>
   }
 
 /** Eine geöffnete Quelle: der volle Pfad bleibt im Hauptprozess, die Dateien im Worker. */

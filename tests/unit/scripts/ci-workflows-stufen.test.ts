@@ -134,6 +134,18 @@ describe('Plattform-Jobs (testarchitektur/72, testarchitektur/103, testarchitekt
   })
 })
 
+it('startet unter Linux den Kern ohne Anzeige aus dem gebauten Paket, nie unter xvfb-run (agenten-zugriff/36)', () => {
+  const steps = jobsOf('electron-e2e-plattform.yml')['package']?.steps ?? []
+  const at = (run: string) => steps.findIndex((step) => step.run === run)
+  const serve = at('node scripts/package/serve-linux-package.mjs')
+  expect(steps[serve]?.if).toBe("inputs.platform == 'linux'")
+  // Nach dem Bau und nach den User-Namespaces für die Sandbox, die auch der Kern ohne Fenster braucht.
+  expect(at('npm run build:${{ inputs.package }}')).toBeGreaterThan(-1)
+  expect(serve).toBeGreaterThan(at('npm run build:${{ inputs.package }}'))
+  expect(at('sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0')).toBeGreaterThan(-1)
+  expect(serve).toBeGreaterThan(at('sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0'))
+})
+
 describe('Nachtlauf und Wochenlauf (testarchitektur/105)', () => {
   const crons = (name: string) =>
     v

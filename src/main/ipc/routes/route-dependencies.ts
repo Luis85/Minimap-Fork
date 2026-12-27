@@ -1,3 +1,4 @@
+import type { AssistantRuntime } from '../../workflows'
 import type { InventoryRoutes } from '../../page/runtime-inventory'
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`), aus `all.ts` gezogen, damit beide unter der Grenze der
@@ -18,12 +19,14 @@ import type { ProfileRoutes } from '../profile-routes'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { EnvironmentServices } from '../../ports/environment-services'
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
+import type { PreviewFields } from '../../ports/preview-fields'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
@@ -52,37 +55,37 @@ import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
-import type { Board } from '../../workflow'
+import type { Board, EnvironmentRuns, ReviewSources, RunActors } from '../../workflow'
 import type { routeSandbox } from './sandbox'
 import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
 import type { WorkflowParts } from './workflow'
-import type { RunActors } from './workflow-runs'
-import type { ImportSources } from './workflow-import'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
+import type { AgentOperationParts, WindowServiceParts } from './agent-operations'
 import type { AutopilotProposalDependencies } from './autopilot-proposals'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
+import type { MinimapAgentsDependencies } from './minimap-agents'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
- * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies
   extends
-    ImportSources,
+    Pick<WindowServiceParts, 'services'>,
     ProfileRoutes,
     InventoryRoutes,
     AgentAccessDependencies,
     ClientTokensDependencies,
     AutopilotProposalDependencies,
-    AgentDoorDependencies {
+    AgentDoorDependencies,
+    MinimapAgentsDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -154,7 +157,13 @@ export interface RouteDependencies
   /** Die Release-Dateien des Boards je Fenster (ADR 0042). */
   releases: Releases
   previews: PreviewWatch
+  /** Dieselbe Vorschau als Felder der Fenster, für eine Operation, die `slot` nimmt (git/13). */
+  previewFields: PreviewFields
   images: ImageResources
+  /** Die Dienste je Umgebung (agenten-zugriff/54). */
+  services: EnvironmentServices
+  /** Gibt dem Auflöser die Läufe je Umgebung, sobald sie mit den Routen entstanden sind (workflow-board/77). */
+  connectWorkflowRuns(runs: Pick<EnvironmentRuns, 'create' | 'jobs'>): void
   searches: FileSearch
   /** Die Textsuche je Fenster (suche/06). */
   texts: TextSearches
@@ -234,6 +243,14 @@ export interface RouteDependencies
   sessionTools: SessionToolsRegister
   /** Der Server `minimap` für Sessions aus `claude --bg` (agenten-zugriff/27): beim ersten Start und vor jedem Wecken. */
   sessionServerFiles?: SessionServerFiles | undefined
+  /** Das Tor der Agenten-API für Aufrufe aus einem Fenster (agenten-zugriff/43). */
+  agentGate: AgentOperationParts['gate']
+  /** Sagt den Diensten der Umgebung, welche Kern-Erweiterung läuft (workflow-board/71). */
+  connectExtensions?: ((extensions: { running(id: string): boolean }) => void) | undefined
+  /** Gibt den Diensten der Umgebung, was für die Prüfung eines Tickets erst mit den Routen entsteht (workflow-board/79). */
+  connectReview?: ((sources: ReviewSources) => void) | undefined
+  /** Ebenso dem Assistenten der Workflows seinen Anbieter (workflow-board/83). */
+  connectAssistant?: ((runtime: AssistantRuntime) => void) | undefined
   /** Die Läufe mit gültigem Token der Agenten-API (`SessionTokens.runs`). */
   agentRuns?: () => readonly LiveRun[]
 }

@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../brands'
 import { providerId } from '../../sessions/native-values'
-import { coreEvent, environment } from './define'
+import { coreEvent, environment, forCallers } from './define'
 
 /** Die Status einer laufenden Session; das Ende meldet `session.ended`. */
 export const LIVE_STATUSES = ['needs-you', 'free', 'running'] as const
@@ -24,7 +24,7 @@ const origin = {
   provider: v.optional(providerId)
 }
 
-export const sessionEvents = [
+export const sessionEvents = forCallers([
   coreEvent(
     'session.status-changed',
     'A session has a different status.',
@@ -59,4 +59,4 @@ export const sessionEvents = [
     kind: 'cli',
     provider: 'claude'
   })
-] as const
+])

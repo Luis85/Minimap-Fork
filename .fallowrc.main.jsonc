@@ -25,6 +25,7 @@
         "patterns": ["src/main/agent-api/**"],
         "publicFiles": ["src/main/agent-api/index.ts"]
       },
+      { "name": "agents", "patterns": ["src/main/agents/**"], "publicFiles": ["src/main/agents/index.ts"] },
       {
         "name": "agent-profiles",
         "patterns": ["src/main/agent-profiles/**"],
@@ -63,6 +64,12 @@
         "name": "stored-file",
         "patterns": ["src/main/stored-file/**"],
         "publicFiles": ["src/main/stored-file/index.ts"]
+      },
+      // Minimaps Datenordner (agenten-zugriff/65): die eine Frage, ob ein Pfad für den Aufrufer zu ist; nur Ports und shared.
+      {
+        "name": "data-folder",
+        "patterns": ["src/main/data-folder/**"],
+        "publicFiles": ["src/main/data-folder/index.ts"]
       },
       {
         "name": "diagnostics",
@@ -122,6 +129,12 @@
         "publicFiles": ["src/main/mcp-endpoint/index.ts"]
       },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
+      // Der Dienst der Projektkarte je Umgebung (workflow-board/71): liest Board, Sessions und Pull Requests zusammen.
+      {
+        "name": "project-map",
+        "patterns": ["src/main/project-map/**"],
+        "publicFiles": ["src/main/project-map/index.ts"]
+      },
       { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
@@ -214,6 +227,7 @@
       // Von unten nach oben; eine Zeile nennt nur Ordner, die über ihr stehen.
       // Agentenprofile gehören zum Kern (erweiterungen/08); die Inbox liest sie, schreibt und zeigt sie.
       { "from": "agent-profiles", "allow": [] },
+      { "from": "agents", "allow": [] },
       // Die Agenten-API (agenten-zugriff/07): das Register der Zugriffe kennt nur Ports und shared; die Handler von
       // Anwendungsfall 1 lesen den Stand der Ansicht je Fenster (agenten-zugriff/08).
       { "from": "agent-api", "allow": ["view"] },
@@ -224,6 +238,7 @@
       // den Anbietern.
       { "from": "cli-calls", "allow": ["stored-file"] },
       { "from": "stored-file", "allow": [] },
+      { "from": "data-folder", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       // Ein Eintrag je Ordner in einer Datei der App-Daten (Autopilot, Interaktionsseiten).
       { "from": "host", "allow": [] },
@@ -258,6 +273,7 @@
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
       { "from": "pull-requests", "allow": ["work-contexts", "workflows"] },
+      { "from": "project-map", "allow": ["page", "pull-requests", "sessions", "workflow"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Die Assistenten kennen das Studio nicht, nur den Ordner `.minimap/studio` aus shared und die Anbieter.
       { "from": "studio-assistants", "allow": ["providers"] },
@@ -411,6 +427,7 @@
       {
         "from": "assembly",
         "allow": [
+          "agents",
           "agent-api",
           "agent-inbox",
           "agent-profiles",
@@ -420,6 +437,7 @@
           "claude-check",
           "cli-calls",
           "costs",
+          "data-folder",
           "diagnostics",
           "environment",
           "explorer",
@@ -433,6 +451,7 @@
           "local-agent",
           "mcp-endpoint",
           "menu",
+          "project-map",
           "prompts",
           "providers",
           "quit",

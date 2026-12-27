@@ -40,6 +40,26 @@ afterEach(() => {
   ended = undefined
 })
 
+describe('ENVIRONMENT.md an der Größengrenze (reliability/17)', () => {
+  // Gelesen werden höchstens 1.000.000 Bytes; die Vorschau rechnet denselben Text wie das Speichern.
+  it('schreibt keine Datei, die danach zu groß zum Lesen wäre, und nennt den Grund', async () => {
+    const file = (length: number): string => FILE + 'x'.repeat(length - FILE.length)
+    const fields = { ...EMPTY_FIELDS, name: 'Nordlichter' }
+    for (const [length, saved] of [
+      [999_998, { ok: true }],
+      [999_999, { reason: 'too-large' }]
+    ] as const) {
+      const parts = setUp({ 'ENVIRONMENT.md': file(length) })
+      const read = await parts.files.readText(ROOT, 'ENVIRONMENT.md' as never)
+      if ('reason' in read) throw new Error(read.reason)
+      const change = { fields, version: read.version }
+      expect('reason' in (await parts.environmentFile.preview(ROOT, change))).toBe('reason' in saved)
+      expect(await parts.environmentFile.save(ROOT, change)).toEqual(saved)
+      expect(parts.text()?.length).toBe('ok' in saved ? 1_000_000 : length)
+    }
+  })
+})
+
 describe('ENVIRONMENT.md beobachten', () => {
   it('meldet den Stand sofort und nach einer Änderung, beobachtet nur die Datei im Wurzelordner', async () => {
     const parts = setUp({ 'ENVIRONMENT.md': FILE })
@@ -123,6 +143,19 @@ describe('ENVIRONMENT.md schreiben', () => {
     )
     expect(await parts.environmentFile.save(ROOT, change)).toEqual({ reason: 'changed' })
     expect(await parts.environmentFile.preview(ROOT, change)).toEqual({ reason: 'changed' })
+  })
+
+  it('schreibt keinen Kopf, der danach zu lang zum Lesen wäre', async () => {
+    const long = FILE.replace('eigen', 'x'.repeat(32_000))
+    const parts = setUp({ 'ENVIRONMENT.md': long })
+    ended = parts.page
+    parts.environmentFile.watch(ROOT, parts.page)
+    await vi.waitFor(() => expect(parts.states).toHaveLength(1), settle)
+    const read = parts.states[0]?.state
+    const version = read?.state === 'valid' ? read.version : ''
+    const fields = { ...EMPTY_FIELDS, setup: Array.from({ length: 30 }, () => 'y'.repeat(200)) }
+    expect(await parts.environmentFile.save(ROOT, { fields, version })).toEqual({ reason: 'invalid-head' })
+    expect(parts.text()).toBe(long)
   })
 
   it('ungültige Felder und eine Datei ohne Kopf schreibt es nicht', async () => {

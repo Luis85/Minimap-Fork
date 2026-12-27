@@ -12,12 +12,19 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
+import type {
+  boardWatch,
+  boardWatchConfig,
+  boardWatchTemplates
+} from '../../../shared/agent-api/operations/watch-the-board'
 import type { AgentProviderId } from '../../../shared/agent-provider'
 import { followValue } from '../../../shared/contract/follow-value'
+import { applyBoardChange } from '../../../shared/workflow/board-change'
 import type { Ticket, WorkflowEpic, WorkflowSnapshot } from '../../../shared/workflow/model'
-import { sessionName, type PromptEpic, type PromptFeature } from '../../../shared/workflow/prompt'
-import { ticketEntry, type SessionTemplate } from '../../../shared/workflow/templates'
+import type { PromptEpic, PromptFeature } from '../../../shared/workflow/prompt'
+import { ticketEntry, type SessionTemplate, type TemplateLists } from '../../../shared/workflow/templates'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
 import { errorText } from '../errors/readable-error'
@@ -69,18 +76,29 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   const e2eHold: { on: boolean; held?: WorkflowSnapshot | undefined } = { on: false }
   /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
   const follow = followOnce(() => {
-    // Der Stand kommt nur als Ereignis, ohne Anfrage dazu; darum ohne `followValue`.
-    // Ein älterer Stand, der nach einem neueren ankommt, ändert nichts (architecture/82).
-    let seenRevision = -1
-    const stopSnapshot = api.workflow.onSnapshot((next) => {
-      if (next.revision <= seenRevision) return
-      seenRevision = next.revision
+    // Nach dem Stand kommen nur Änderungen; `latest` ist der Stand, zu dem die nächste gehört.
+    let latest: WorkflowSnapshot | undefined
+    function read(next: WorkflowSnapshot): void {
+      latest = next
       if (__MINIMAP_E2E__ && e2eHold.on) {
         e2eHold.held = next
         return
       }
       useSnapshot(next)
-    })
+    }
+    const stopSnapshot = followStream<typeof boardWatch>(
+      'board.watch',
+      {},
+      {
+        snapshot: read,
+        change: (change) => latest && read(applyBoardChange(latest, change)),
+        // Ohne lesbare Konfiguration gibt es keinen Stand: Das Board zeigt dann einen Fehlerstand statt zu warten.
+        failed(reason) {
+          reportError('Workflow lesen', reason)
+          if (!latest) useSnapshot({ root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] })
+        }
+      }
+    )
     // Nur im E2E-Build: Der Test hält neue Stände an, damit das Board beim
     // Schreiben sicher den alten Hash kennt (testarchitektur/63). Loslassen liefert
     // den letzten angehaltenen Stand nach.
@@ -107,26 +125,31 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
         navigation.showBoard(wanted.feature)
       }
     }
-    const stopConfig = followValue(api.workflow.onConfigChanged, api.workflow.config, state.useConfigState, {
-      onError: (error) => reportError('Workflow-Einstellungen lesen', error)
-    })
+    const stopConfig = followStream<typeof boardWatchConfig>(
+      'board.watch-config',
+      {},
+      {
+        snapshot: state.useConfigState,
+        change: state.useConfigState,
+        failed: (reason) => reportError('Workflow-Einstellungen lesen', reason)
+      }
+    )
     const stopLinks = followValue(
       api.workflow.onPendingLinksChanged,
       api.workflow.pendingLinks,
       (next) => (writes.failedLinks = next),
       { onError: (error) => reportError('Verknüpfungen lesen', error) }
     )
-    const stopTemplates = followValue(
-      api.workflow.onTemplatesChanged,
-      api.workflow.templates,
-      (next) => (workflowTemplates.templateLists = next),
-      { onError: (error) => reportError('Vorlagen lesen', error) }
+    const useTemplates = (next: TemplateLists): void => void (workflowTemplates.templateLists = next)
+    const stopTemplates = followStream<typeof boardWatchTemplates>(
+      'board.watch-templates',
+      {},
+      {
+        snapshot: useTemplates,
+        change: useTemplates,
+        failed: (reason) => reportError('Vorlagen lesen', reason)
+      }
     )
-    // Scheitert das Lesen der Konfiguration, kommt nie ein Stand: Das Board zeigt dann einen Fehlerstand statt zu warten.
-    api.workflow.show().catch((error: unknown) => {
-      reportError('Workflow lesen', error)
-      useSnapshot({ root: '', problem: 'unreadable', features: [], tickets: [], unreadable: [] })
-    })
     newSessions.onTicketSessionStarted((link, sessionId) =>
       isEpicLink(link) ? void linkEpicSession(link.epic, sessionId) : void writes.writeLink({ ...link, sessionId })
     )
@@ -202,11 +225,11 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * Verschieben steht, wenn die Vorlage das Ticket nach rechts brächte
    * (`moveOf`), und ist dann gesetzt.
    */
-  function ticketDialog(found: Ticket, template: SessionTemplate, prompt: string): void {
+  function ticketDialog(found: Ticket, template: SessionTemplate, name: string, prompt: string): void {
     const target = workflowTemplates.moveOf(found, template)
     const phase = boardSessions.phaseOf(found)
     newSessions.openDialog({
-      name: sessionName(found),
+      name,
       ...templatePreset(template),
       prompt,
       feature: found.feature,
@@ -250,17 +273,15 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       found && (options.choice?.template ?? workflowTemplates.defaultTemplate(options.entry ?? ticketEntry(found)))
     if (!found || !settings || !template || state.isSunset(found.feature)) return
     const stage = workflowTemplates.moveOf(found, template)
-    const prompt = workflowTemplates.promptOf(options.choice ?? { template }, workflowTemplates.ticketSubject(found))
-    if (options.choice?.withOptions || template.agent) {
-      ticketDialog(found, template, prompt)
-      return
-    }
     try {
+      const { name, subject } = await workflowTemplates.forSession(found)
+      const prompt = workflowTemplates.promptOf(options.choice ?? { template }, subject)
+      if (options.choice?.withOptions || template.agent) return ticketDialog(found, template, name, prompt)
       // Den Worktree legt der Schalter fest, nicht die Vorlage (worktree-management/05).
       await useWorktreesStore().startAt(
         ticketStartSubject(found),
         state.worktreeDefault,
-        { name: sessionName(found), prompt, providerId: template.provider, model: template.model },
+        { name, prompt, providerId: template.provider, model: template.model },
         { path, stage }
       )
     } catch (error) {
@@ -358,12 +379,13 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('feature-session')
     if (!owner || owner.sunset || !settings || !template) return
     try {
-      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature: owner })
+      const feature = await workflowTemplates.featureForSession(owner)
+      const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'board', feature })
       // Nach dem Start hängt die Session am Feature selbst (sessions/54).
       const link = { feature: owner.id }
       if (choice?.withOptions || template.agent)
         return newSessions.openDialog({
-          name: owner.title,
+          name: feature.title,
           prompt,
           link,
           feature: owner.id,
@@ -373,7 +395,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
       await useWorktreesStore().startAt(
         { feature: owner.id },
         state.worktreeDefault,
-        { name: owner.title, prompt, providerId: template.provider, model: template.model },
+        { name: feature.title, prompt, providerId: template.provider, model: template.model },
         link
       )
     } catch (error) {
@@ -394,8 +416,9 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
   async function startEpicSession(id: string, choice?: TemplateChoice): Promise<void> {
     const template = choice?.template ?? workflowTemplates.defaultTemplate('epic-session')
     if (!state.config || !template) return
-    const epic = epicSubject(id, state.config.epics)
+    const { epics } = state.config
     try {
+      const epic = await workflowTemplates.epicForSession(epicSubject(id, epics))
       const prompt = workflowTemplates.promptOf(choice ?? { template }, { kind: 'epic', epic })
       const link = { epic: id }
       if (choice?.withOptions || template.agent)

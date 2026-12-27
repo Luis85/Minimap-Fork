@@ -157,6 +157,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       'npm run build',
       'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0',
       'node tests/autopilot-cli/linux.mjs',
+      'npm run test:kern',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
       'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app',
@@ -171,7 +172,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
   })
 
   it('prüft Node 26 mit Typen und Unit-Tests ohne Coverage, im Pull Request nur bei neuen Abhängigkeiten', () => {
-    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run'])
+    expect(runList(checks, 'node26')).toEqual(['npm run typecheck', 'npx vitest run --shard="$TEIL/$TEILE"'])
     expect(checks['node26']?.steps.find(({ uses }) => uses === './.github/actions/setup')?.with).toEqual({
       'node-version': 26
     })

@@ -11,7 +11,10 @@ import type { InlineConfig } from 'vitest/node'
 export const resolveAlias = {
   alias: {
     ...Object.fromEntries(
-      ['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, fileURLToPath(new URL(`./${dir}`, import.meta.url))])
+      ['src', 'tests', 'fixtures', 'scripts'].map((dir) => [
+        `@${dir}`,
+        fileURLToPath(new URL(`./${dir}`, import.meta.url))
+      ])
     ),
     '@clickdummy': fileURLToPath(new URL('./scripts/clickdummy', import.meta.url))
   }
@@ -59,6 +62,7 @@ const ioSuites = [
   'adapters/mcp-client/client.platform',
   'app/account-folders',
   'app/mcp-server-mode.platform',
+  'app/minimap-cli-process.platform',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
   'adapters/sqlite/work-contexts',
@@ -80,6 +84,7 @@ const ioSuites = [
   'ipc/plugins/canvas/library/routes',
   'ipc/plugins/interactions/parts.codex.platform',
   'ipc/plugins/interactions/parts.two-sessions',
+  'app/trigger-restart.real-git',
   'git/checkout-state.real-git.platform',
   'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
@@ -89,6 +94,7 @@ const ioSuites = [
   'sandbox/delete.platform',
   'sandbox/remainders',
   'sandbox/sandboxes',
+  'settings/layer.two-processes',
   'setup/setup',
   'studio/handoff-results',
   'work-contexts/work-contexts',

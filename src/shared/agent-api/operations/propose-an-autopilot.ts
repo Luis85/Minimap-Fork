@@ -5,7 +5,9 @@
  *
  * Ein Vorschlag wirkt nicht: Einschalten kann nur ein Mensch im Dialog. Darum nimmt keine Eingabe eine Definition,
  * einen Zustand oder Rechte an, und keine Operation schaltet ein, aus oder veröffentlicht. Vorschlagen und Zurückziehen
- * verlangen die Stufe Steuern, weil sie etwas ins Fenster des Menschen legen. Rein, ohne den Ereigniskatalog.
+ * verlangen die Stufe Steuern, weil sie etwas ins Fenster des Menschen legen. Die Liste verlangt Sehen wie andere
+ * Projektinhalte, die Ereignisse nur Ansicht: Sie nennen den öffentlichen Katalog (Zielarchitektur, E259). Rein, ohne
+ * den Ereigniskatalog.
  */
 import * as v from 'valibot'
 import {
@@ -15,6 +17,7 @@ import {
   PROPOSAL_SIZE,
   STARTS_PER_DAY
 } from '../../workflows/autopilots/limits'
+import { wholeRecord } from '../../util/whole-record'
 import { COMMON_REASONS, defineOperation } from '../define-operation'
 
 /** Die eigenen Gründe des Anwendungsfalls; wie der Agent sie behebt, steht in der Beschreibung von `propose`. */
@@ -43,8 +46,9 @@ const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const text = v.pipe(v.string(), v.maxLength(500))
 const parallel = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
 const startsPerDay = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_STARTS_PER_DAY))
-const where = v.record(v.string(), v.union([text, v.strictObject({ prefix: text })]))
-const inputs = v.record(v.string(), v.string())
+/** `wholeRecord`: Fiele eine Bedingung still weg, löste der Vorschlag öfter aus, als der Agent wollte. */
+const where = wholeRecord(v.string(), v.union([text, v.strictObject({ prefix: text })]))
+const inputs = wholeRecord(v.string(), v.string())
 /** Locker in Namen und Werten, damit ein falsches Feld seinen eigenen Grund bekommt statt `invalid-input`. */
 const trigger = v.strictObject({ event: short, where: v.optional(where), inputs: v.optional(inputs) })
 
@@ -66,6 +70,7 @@ export const autopilotEvents = defineOperation({
   access: 'view',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({
     events: v.array(
@@ -93,9 +98,10 @@ export const autopilotEvents = defineOperation({
 export const autopilotList = defineOperation({
   id: 'autopilots.list',
   useCase,
-  access: 'view',
+  access: 'see',
   effect: 'read',
   needsApp: true,
+  mcpTool: true,
   input: v.object({}),
   output: v.strictObject({
     autopilots: v.array(
@@ -140,6 +146,7 @@ export const autopilotPropose = defineOperation({
   access: 'control',
   effect: 'write',
   needsApp: true,
+  mcpTool: true,
   input: v.strictObject({
     name: short,
     template: v.optional(short),
@@ -185,6 +192,7 @@ export const autopilotWithdraw = defineOperation({
   access: 'control',
   effect: 'write',
   needsApp: true,
+  mcpTool: true,
   input: v.strictObject({ proposal: short }),
   output: v.strictObject({ proposal: v.string() }),
   reasons: {

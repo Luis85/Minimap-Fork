@@ -57,6 +57,16 @@ describe('Zeile', () => {
       updatedAt: 5
     })
   })
+  it.each([
+    [{ kind: 'syntax' }, 'unsavable'],
+    [{ kind: 'no-head', unread: true }, 'unread'],
+    [{ kind: 'newer-version', unread: true }, 'newer-version'],
+    [{ kind: 'copies' }, 'copies']
+  ] as const)('nennt, dass nichts speicherbar ist, ohne Datei und Ordner: %o', (damage, word) => {
+    const glance = glanceOf(pull({ damage: { ...damage, file: 'a.md', folder: '/home/ich/csv' } }), null)
+    expect(glance.damage).toBe(word)
+    expect(glanceOf(pull({}), null)).not.toHaveProperty('damage')
+  })
   it('rät nichts, was es nicht weiß: unbekannte CI, fremdes Konto, Blocker nur als Label', () => {
     const pr = pull({ platform: { ...platform, labels: ['blocked'] }, blockers: ['blocked'] })
     const glance = glanceOf(pr, null)
@@ -83,6 +93,7 @@ describe('Einzelheiten', () => {
     ['offline', 'offline'],
     ['signed-out', 'signed-out'],
     ['stale', 'stale'],
+    ['copies', 'conflict'],
     ['unavailable', 'unavailable'],
     ['invalid', 'unavailable']
   ] as const)('behält bei „%s“ die lokalen Angaben und nennt den Grund', (reason, problem) => {

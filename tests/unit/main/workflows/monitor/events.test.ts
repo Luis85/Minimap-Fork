@@ -1,3 +1,4 @@
+import { startGranted } from '@tests/support/granted-runs'
 import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
@@ -72,7 +73,7 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
   })
   const state = () => value(monitor.list()).items[0]?.run.checkpoints.at(-1)?.state
   const { plan } = value(await monitor.preview(version))
-  const { runId } = value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+  const { runId } = value(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} }))
   await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
   const invocationId = state()?.pending[0]?.invocationId ?? 0
   value(await monitor.control({ kind: 'answer', runId, sequence: 2, invocationId, questionId: 'q', answer: 'yes' }))
@@ -113,7 +114,7 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
   // Der Auftrag kehrt nie zurück: Die App endet, während er läuft.
   const monitor = open(first, () => new Promise(() => undefined))
   const { plan } = value(await monitor.preview(version))
-  const { runId } = value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+  const { runId } = value(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} }))
   await vi.waitFor(() => expect(first.names()).toContain('workflow.task-started'))
   const second = recordingEvents()
   open(second, async () => ({ value: { kind: 'complete' } }))
@@ -125,3 +126,54 @@ it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unkla
   open(third, async () => ({ value: { kind: 'complete' } }))
   expect(third.names()).toEqual([])
 })
+
+it.each([undefined, 'three'])(
+  'hält im Journal fest, warum ein Schritt scheiterte; der Fehlerpfad gilt weiter: %s (REL-36, REL-39)',
+  async (onError) => {
+    const events = recordingEvents()
+    const failing = {
+      ...definition,
+      nodes: definition.nodes
+        .filter(({ id }) => id !== 'a')
+        .map((node) =>
+          node.id === 'b' ? { ...node, settings: { ...node.settings, ...(onError && { onError }) } } : node
+        ),
+      flows: [{ id: 'one', sourceId: 's', targetId: 'b' }, definition.flows[2]!]
+    }
+    const open = () =>
+      createRunMonitor({
+        claimTicket: freeTickets,
+        data: jsonWorkflows(createAppData((name) => join(folder, name))),
+        environment: absolutePath('/a'),
+        library: {
+          list: emptyListing,
+          version: async () => ({
+            file: 'snapshot',
+            definition: failing,
+            revision: 'one',
+            metadata: { targetNamespace: 'test' }
+          })
+        },
+        authority: () => ({ allowed: true, level: 'full', connected: true }),
+        executors: [
+          {
+            available: () => true,
+            execute: async () => ({ value: { kind: 'fail', blockedBy: 'unsupported-session' } })
+          }
+        ],
+        changed: vi.fn(),
+        events
+      })
+    const monitor = open()
+    const { plan } = value(await monitor.preview(version))
+    value(await startGranted(monitor, { plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const outcome = onError ? 'completed' : 'failed'
+    await vi.waitFor(() => expect(events.names().at(-1)).toBe('workflow.run-ended'))
+    // Ein neuer Monitor liest den gespeicherten Lauf wieder, mit dem Grund.
+    expect(value(open().list()).items[0]?.run.checkpoints.at(-1)).toMatchObject({
+      kind: 'fail',
+      blockedBy: 'unsupported-session',
+      state: { status: outcome }
+    })
+  }
+)

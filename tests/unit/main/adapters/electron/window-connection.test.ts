@@ -24,7 +24,9 @@ class FakeContents extends EventEmitter implements PageContents {
     return this.destroyed
   }
   isCrashed = vi.fn(() => false)
+  /** Lädt der Hauptrahmen, lädt die Seite; umgekehrt nicht. */
   isLoading = vi.fn(() => true)
+  isLoadingMainFrame = vi.fn(() => true)
   getURL = vi.fn(() => 'app://minimap/index.html')
   setWindowOpenHandler = vi.fn()
   reload = vi.fn()
@@ -51,6 +53,13 @@ describe('Seite von Electron als Verbindung', () => {
 
     expect(pageOf(contents)).toBe(pageOf(contents))
     expect(pageOf(new FakeContents())).not.toBe(pageOf(contents))
+  })
+
+  it('lädt nur, solange ihr Hauptrahmen lädt: Ein Unterrahmen allein nimmt der Seite nichts (KERN33-2)', () => {
+    const contents = new FakeContents()
+    contents.isLoadingMainFrame.mockReturnValue(false)
+
+    expect(pageOf(contents).isLoading()).toBe(false)
   })
 
   it('reicht Zustand, Ereignisse, Rahmen und Neuladen an die Seite durch', () => {

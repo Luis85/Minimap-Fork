@@ -28,6 +28,7 @@ describe('Status des Servers im Thread', () => {
 
   it.each([
     ['mit den Interaktionsseiten', listed(['view_show', 'interactions_create']), 'interactions'],
+    ['mit den zwei festen Werkzeugen', listed(['view_show', 'search-catalog', 'call-operation']), 'connected'],
     ['ohne Eintrag', { value: { data: [] } }, 'missing'],
     ['nur ein fremder Server', listed(['view_show'], 'fremd'), 'missing'],
     ['ein fremdes Werkzeug unter dem Namen', listed(['view_show', 'shell']), 'missing'],

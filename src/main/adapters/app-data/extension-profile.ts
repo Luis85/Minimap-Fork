@@ -56,17 +56,17 @@ export function jsonExtensions(data: Pick<AppData, 'read' | 'update'>, log: Pick
     return { reason: 'unreadable' } as const
   }
   return {
-    trusted(root) {
+    trusted(owner) {
       const row = lookup(APP_FILES.extensionTrust, 'extension-trust.read')
-      return 'reason' in row ? undefined : trustedIn(row.value, root)
+      return 'reason' in row ? undefined : trustedIn(row.value, owner)
     },
-    saveTrust(root, value) {
+    saveTrust(owner, value) {
       return change(
         APP_FILES.extensionTrust,
         (row) => {
           const next = { ...row }
-          if (value) next[root] = value
-          else delete next[root]
+          if (value) next[owner] = value
+          else delete next[owner]
           return next
         },
         'extension-trust.write'

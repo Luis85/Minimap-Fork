@@ -53,7 +53,12 @@ export function createInboxDispatch(
     if ('reason' in pending) return pending
     const { id, root, verifiedCheckout, trust, found } = pending.value
     const rows: Candidate[] = []
+    // Vom mitgelieferten Agenten Beantwortetes bekommt keinen neuen Anspruch; einen, den es schon gibt, führt der Abgleich weiter.
+    const known = found.some(({ answered }) => answered) ? await claims.list(root) : { value: [] }
+    if ('reason' in known) return known
+    const claimed = new Set(known.value.map(({ messageId, recipient }) => `${recipient}/${messageId}`))
     for (const item of found) {
+      if (item.answered && !claimed.has(`agent:${item.profile.id}/${item.message.id}`)) continue
       const { thread, message, profile } = item
       const offer = await claims.offer(
         root,
@@ -79,6 +84,21 @@ export function createInboxDispatch(
     return { value: result.value.rows.filter((item) => !item.reviewRequired).map((item) => item.claim) }
   }
 
+  /** Holt die Quittung eines bestätigten Abbruchs nach, die etwa an einem laufenden Commit scheiterte. */
+  async function settleCanceled(context: AbsolutePath, rows: readonly Candidate[], journal: DeliveryJournal) {
+    const canceled = new Set(
+      [...journal.deliveries.values()].flatMap(({ status, runId }) => (status === 'canceled' && runId) || [])
+    )
+    let settled = false
+    for (const { claim } of rows) {
+      const { state, bundle, claimId, deliveryId, recipient: actor } = claim
+      if (state !== 'running' || bundle || !claimId || !canceled.has(claimId)) continue
+      const command = { deliveryId, actor, claimId, phase: 'failed', idempotencyKey: randomUUID() } as const
+      settled = 'value' in (await claims.acknowledge(context, command, active)) || settled
+    }
+    return settled
+  }
+
   async function reconcile(
     context: AbsolutePath,
     snapshot: InboxSnapshot,
@@ -86,7 +106,9 @@ export function createInboxDispatch(
     now: number,
     uuid: () => string
   ) {
-    const result = await collect(context)
+    let result = await collect(context)
+    if ('reason' in result) return false
+    if (await settleCanceled(context, result.value.rows, journal)) result = await collect(context)
     if ('reason' in result) return false
     const { rows, id, trust, verifiedCheckout } = result.value
     const occupied = await claims.occupied(context)

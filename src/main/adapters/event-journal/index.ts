@@ -162,7 +162,9 @@ export function fileEventJournal({ folder, limits: given, log }: JournalOptions)
           continue
         }
         const event = parseJournalLine(line)
-        if (!event || !keep(event)) continue
+        if (!event) continue
+        const kept = keep(event)
+        if (!(typeof kept === 'boolean' ? kept : await kept)) continue
         if (events.length === JOURNAL_PAGE) return { events, more: true }
         events.push(event)
       }

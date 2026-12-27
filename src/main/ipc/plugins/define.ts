@@ -364,18 +364,24 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
         )
       if (capabilities)
         for (const offer of standIns(part, started, () => activate()?.own)) scope.own(offer(id, capabilities))
-      if (part.operations && operations)
+      if (operations) {
+        // Jede meldet sich an, auch ohne eigene Operationen: Nur wer hier steht, darf das Tor rufen (agenten-zugriff/48).
+        const extension = { id, calls: part.plugin.calls ?? [] }
         scope.own(
           operations.add(
-            lazyOperations({
-              operations: part.plugin.operations ?? [],
-              make: part.operations,
-              activate: () => activate()?.own,
-              on: part.operationsOn,
-              core: () => coreFields(parts, part.fields)
-            })
+            part.operations
+              ? lazyOperations({
+                  extension,
+                  operations: part.plugin.operations ?? [],
+                  make: part.operations,
+                  activate: () => activate()?.own,
+                  on: part.operationsOn,
+                  core: () => coreFields(parts, part.fields)
+                })
+              : { extension, handlers: {} }
           )
         )
+      }
       // Wer in Workflows eingreift (architecture/136), startet gleich: Der Eingreifer muss vor dem ersten Lauf stehen,
       // und kein Gebrauch im Fenster fragt ihn vorher.
       if (Object.keys(part.plugin.intercepts ?? {}).length > 0) activate()

@@ -238,4 +238,22 @@ describe('Baustein quiz (39): zwei Bildmarkierungen nacheinander', () => {
     expect(api.preview.documentImage.mock.calls.map(([path]) => path)).toEqual(['quiz-schaubild.svg', 'zweites.svg'])
     expect(wrapper.get('[data-test="quiz-image"] img').attributes('alt')).toBe('Zweites Bild')
   })
+  it('zeigt eine offene Lücke oder Vorgabe namens constructor leer und meldet ihre Eingabe (82)', async () => {
+    const options = [{ id: 'x', label: 'X' }]
+    const shared = { question: 'Ergänze', points: 1, hint: false }
+    const cloze = { ...shared, id: 'a', kind: 'cloze' as const, segments: [{ gap: 'constructor' }, { gap: 'b' }] }
+    const gaps = mountWithApp(QuizAnswer, { attach: true, props: { task: cloze, value: { b: 'y' } } }).wrapper
+    const field = gaps.get<HTMLInputElement>('[data-gap="constructor"]')
+    expect(field.element.value).toBe('')
+    await field.setValue('x')
+    expect(gaps.emitted('answer')?.at(-1)).toEqual([{ b: 'y', constructor: 'x' }])
+
+    const prompts = [{ id: 'constructor', label: 'Eins' }]
+    const matching = { ...shared, id: 'a', kind: 'matching' as const, prompts, options }
+    const pairs = mountWithApp(QuizAnswer, { attach: true, props: { task: matching } }).wrapper
+    const select = pairs.get<HTMLSelectElement>('[data-prompt="constructor"] select')
+    expect(select.element.value).toBe('')
+    await select.setValue('x')
+    expect(pairs.emitted('answer')?.at(-1)).toEqual([{ constructor: 'x' }])
+  })
 })

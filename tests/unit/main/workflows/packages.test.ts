@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { absolutePath } from '@src/shared/brands'
-import { createWorkflowLibrary, createWorkflowTransfer } from '@src/main/workflows'
+import { createWorkflowExport, createWorkflowImport, createWorkflowLibrary, inspectTransfer } from '@src/main/workflows'
 import { readBpmn } from '@src/shared/workflows/bpmn'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 
@@ -55,7 +55,11 @@ async function setup(doc = definition) {
   })
   const library = createWorkflowLibrary(files, root)
   const base = value(await library.create({ file, definition: doc }))
-  const transfer = createWorkflowTransfer(files, root, async (id) => id === 'tester')
+  const transfer = {
+    inspect: inspectTransfer,
+    exportFile: createWorkflowExport(createWorkflowLibrary(files, root)),
+    importDraft: createWorkflowImport(files, root, async (id) => id === 'tester')
+  }
   const request = { file, revision: base.revision, personal: false }
   return { files, library, base, transfer, request }
 }
@@ -242,5 +246,35 @@ describe('Workflow-Übertragung', () => {
     expect(transfer.inspect(text.replace('Bericht prüfen', 'Bearer not-for-export'))).toHaveProperty('reason')
     expect(transfer.inspect(text.replace('"prompt":', '"file":"../privat","prompt":'))).toHaveProperty('reason')
     expect(transfer.inspect('<!DOCTYPE bad>')).toHaveProperty('reason')
+  })
+  it('nennt beim Import ein loses & in einer Bedingung als unlesbares XML, maskiert liest er sie', async () => {
+    const flows = definition.flows.map((f) => ({ ...f, condition: 'fertig' }))
+    const { transfer, request } = await setup({ ...definition, flows })
+    const { text } = value(await transfer.exportFile({ ...request, format: 'xml' }))
+    const loose = text.replaceAll('>fertig<', '>a && b<')
+    expect(loose).not.toBe(text)
+    expect(transfer.inspect(loose)).toEqual({ reason: 'xml', entry: '' })
+    expect(await transfer.importDraft({ ...destination, text: loose })).toEqual({ reason: 'xml', entry: '' })
+    expect(value(transfer.inspect(loose.replaceAll('&&', '&amp;&amp;'))).name).toBe(definition.name)
+  })
+  it('nennt eine zu große Datei beim Import so wie die Bibliothek', async () => {
+    const { transfer, request } = await setup()
+    const { text } = value(await transfer.exportFile({ ...request, format: 'xml' }))
+    const filled = (size: number) => text.replace(/<\/[^<]*$/, (end) => ' '.repeat(size - text.length) + end)
+    const big = filled(1_000_001)
+    for (const source of [big, ' '.repeat(1_000_001), `<a>${'ü'.repeat(500_000)}`]) {
+      expect(transfer.inspect(source)).toEqual({ reason: 'too-large', entry: '' })
+    }
+    expect(await transfer.importDraft({ ...destination, text: big })).toEqual({ reason: 'too-large', entry: '' })
+    expect(value(transfer.inspect(filled(1_000_000))).name).toBe(definition.name)
+    expect(transfer.inspect('   ')).toEqual({ reason: 'xml', entry: '' })
+    const library = createWorkflowLibrary(memoryFiles({ '.minimap/workflows/Groß.bpmn': big }), root)
+    expect(value(await library.list()).problems).toEqual([{ reason: 'too-large', entry: 'Groß.bpmn' }])
+  })
+
+  it('nimmt lesbare Dateien an, die nur mit Leerraum am Ende über der Grenze liegen', async () => {
+    const { transfer, request } = await setup()
+    const { text } = value(await transfer.exportFile({ ...request, format: 'xml' }))
+    expect(value(transfer.inspect(text + '\n'.repeat(1_000_001))).name).toBe(definition.name)
   })
 })

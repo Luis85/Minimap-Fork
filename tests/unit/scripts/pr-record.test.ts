@@ -16,7 +16,7 @@ import {
   migrate,
   mirrorOf,
   newMeta,
-  parseRecord,
+  parseRecordFile,
   renderRecord,
   replaceFrontmatter,
   triageMeta,
@@ -94,7 +94,7 @@ function gh(overrides: Record<string, unknown> = {}) {
 }
 
 describe('Fassung 1 wird zu Fassung 3', () => {
-  const parsed = parseRecord(v1)
+  const parsed = parseRecordFile(v1)
 
   it('gibt dem PR eine stabile ID aus der node_id und behält die Nummer unter github', () => {
     expect(parsed?.meta.id).toBe(idFor('claude/workflows', 'PR_abc'))
@@ -115,7 +115,7 @@ describe('Fassung 1 wird zu Fassung 3', () => {
   })
 
   it('kommt in jedem Checkout auf dieselbe ID, auch mit einem älteren Titel', () => {
-    const older = parseRecord(v1.replace('title: "workflows: Workflows als Skills"', 'title: "workflows: Entwurf"'))
+    const older = parseRecordFile(v1.replace('title: "workflows: Workflows als Skills"', 'title: "workflows: Entwurf"'))
     expect(older?.meta.id).toBe(parsed?.meta.id)
   })
 
@@ -127,7 +127,7 @@ describe('Fassung 1 wird zu Fassung 3', () => {
     const text = renderRecord(parsed!.meta, parsed!.description, parsed!.sections)
     expect(text).toContain('## Worum es geht\n\nText.')
     expect(text).toContain('## Übergaben\n\n### 2026-12-20 · luis\n\nWeiter mit Ticket 31.')
-    const again = parseRecord(text)!
+    const again = parseRecordFile(text)!
     expect(renderRecord(again.meta, again.description, again.sections)).toBe(text)
   })
 })
@@ -175,6 +175,15 @@ describe('lokal zuerst', () => {
     expect(findRecord([linked, loose], { branch: 'pr-lebenszyklus' })).toBe(loose)
     expect(findRecord([linked], { marker: local.id })).toBe(linked)
     expect(findRecord([linked], { number: 999 })).toBeNull()
+  })
+
+  it('übergeht über den Branch eine schon lokal gemergte Akte, über ID und Markierung nicht (A4)', () => {
+    const merged = { meta: { ...local, local_merged_at: now } }
+    const next = { meta: newMeta({ title: 'Danach', branch: 'pr-lebenszyklus', now }) }
+    expect(findRecord([merged], { number: 301, branch: 'pr-lebenszyklus', marker: null })).toBeNull()
+    expect(findRecord([merged, next], { branch: 'pr-lebenszyklus' })).toBe(next)
+    expect(findRecord([merged], { id: local.id })).toBe(merged)
+    expect(findRecord([merged], { branch: 'pr-lebenszyklus', marker: local.id })).toBe(merged)
   })
 
   it('liest die ID aus ihrer Markierung, sonst keine', () => {
@@ -270,7 +279,7 @@ describe('Kommentare', () => {
     const mirror = mirrorOf([{ author: { login: 'kim' }, body: 'Sieht gut aus\nDetails', createdAt: now, url: 'u' }])
     expect(mirror).toBe('## Kommentare auf GitHub\n\n- 2026-12-21 · kim · Sieht gut aus ([Link](u))')
     const meta = newMeta({ title: 'T', branch: 'b', now })
-    const parsed = parseRecord(renderRecord(meta, 'Text', '## Kommentare\n\n- lokal', mirror))
+    const parsed = parseRecordFile(renderRecord(meta, 'Text', '## Kommentare\n\n- lokal', mirror))
     expect(parsed?.sections).toBe('## Kommentare\n\n- lokal')
     expect(parsed?.description).toBe('Text')
   })
@@ -306,7 +315,7 @@ describe('Blocker', () => {
 
   it('übersteht einen Abgleich mit GitHub und das Schreiben', () => {
     const meta = updateMeta(newMeta({ title: 'T', branch: 'b', now }), null, { now, block: '#7', reason: 'wartet' })
-    const reread = parseRecord(renderRecord(meta, 'Beschreibung', ''))
+    const reread = parseRecordFile(renderRecord(meta, 'Beschreibung', ''))
     expect(reread?.meta.blocked_by).toEqual([{ ref: '#7', kind: 'pr', reason: 'wartet', since: now }])
     expect(updateMeta(reread!.meta, null, { now }).blocked_by).toHaveLength(1)
   })
@@ -329,6 +338,6 @@ describe('Vorlage der Beschreibung', () => {
 
   it('bleibt beim Schreiben und Lesen des Datensatzes gleich', () => {
     const meta = newMeta({ title: 'T', branch: 'b', now })
-    expect(parseRecord(renderRecord(meta, description, ''))?.description).toBe(description)
+    expect(parseRecordFile(renderRecord(meta, description, ''))?.description).toBe(description)
   })
 })

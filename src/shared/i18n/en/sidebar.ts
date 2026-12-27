@@ -82,6 +82,7 @@ export const sidebar: SidebarMessages = {
     mainLabel: (branch, sessions) =>
       `Main folder${branch ? `, ${branch}` : ''}, ${sessions === 1 ? '1 session' : `${sessions} sessions`}`,
     noGit: 'No Git',
+    silent: 'Git is not answering right now. Minimap will ask again shortly.',
     none: 'No worktrees',
     merged: (count) => `Merged (${count})`,
     noOwner: 'no owner',

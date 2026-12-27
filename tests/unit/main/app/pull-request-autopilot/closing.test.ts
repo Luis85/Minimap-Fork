@@ -88,7 +88,7 @@ describe('Das Fenster schließt beim Lesen vor dem Senden', () => {
     const before = await closedAt(count, known)
     before.quit()
     const after = await setUp({ machine: known, pulls: [ready] })
-    await after.app.monitor.open(after.page)
+    await after.app.monitor.open()
     await startsOnce(after)
   })
 
@@ -100,7 +100,7 @@ describe('Das Fenster schließt beim Lesen vor dem Senden', () => {
     before.quit()
     const app = await setUp({ machine: known, pulls: [ready] })
     closeAt(app, count)
-    await app.app.monitor.open(app.page)
+    await app.app.monitor.open()
     await waits(app)
     app.world.gone = false
     await startsOnce(app)

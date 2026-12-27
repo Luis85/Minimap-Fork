@@ -1,104 +1,12 @@
 /**
- * Der Datensatz eines PRs unter `.minimap/pull-requests/<id>.md`. Gekoppelt mit GitHub trägt er den Block `github`, mit
- * Azure DevOps den Block `azure_devops` und Fassung 4 (ADR 0058): Eine ältere Fassung von Minimap, die den Block nicht
- * kennt, meldet ihn dann als ungültig, statt ihn für ungekoppelt zu halten und lokal zu mergen. Aus demselben Grund macht
- * ein ungültiger Block hier den ganzen Datensatz ungültig.
+ * Schreiben der Akten unter `.minimap/pull-requests/`: eine neue Akte und der Text für die Datei. Gelesen wird sie in
+ * `src/shared/pull-request-record.ts`; dort stehen die Fassungen und die Blöcke `github` und `azure_devops`.
  */
-import * as v from 'valibot'
-import { parse, stringify } from 'yaml'
-import { azureOriginOf, azurePullRequestUrl } from '../../shared/azure-devops/origin'
+import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
-import { prStages, type PrCreate, type PullRequest } from '../../shared/pull-requests'
-
-const words = v.array(v.string())
-const nullable = v.nullish(v.string(), null)
-const commit = /^[0-9a-f]{40,64}$/i
-const azureBlock = v.object({
-  /** `organisation/projekt/repository`; die Adresse entsteht nur daraus. */
-  repository: v.pipe(
-    v.string(),
-    v.check((name) => azureOriginOf(name) !== undefined)
-  ),
-  number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
-  state: v.picklist(['open', 'closed', 'merged']),
-  draft: v.boolean(),
-  head_sha: v.nullable(v.pipe(v.string(), v.regex(commit))),
-  merged_at: v.exactOptional(v.string())
-})
-type AzureBlock = v.InferOutput<typeof azureBlock>
-
-const fields = v.looseObject({
-  schema_version: v.picklist([2, 3, 4]),
-  id: v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/)),
-  title: v.string(),
-  stage: v.nullish(v.picklist(prStages), null),
-  owner: v.exactOptional(nullable),
-  assignees: v.exactOptional(words),
-  collaborators: v.optional(words, []),
-  branch: nullable,
-  base: nullable,
-  arbeitsstand: nullable,
-  blocked_by: v.optional(v.array(v.looseObject({ ref: v.string() })), []),
-  github: v.nullish(
-    v.looseObject({
-      number: v.pipe(v.number(), v.integer(), v.minValue(1)),
-      url: v.string(),
-      state: v.string(),
-      author: v.optional(v.string(), ''),
-      head_sha: nullable,
-      head_repository: nullable,
-      draft: v.optional(v.boolean(), false),
-      labels: v.optional(words, []),
-      assignees: v.optional(words, []),
-      merged_at: nullable
-    }),
-    null
-  ),
-  azure_devops: v.exactOptional(azureBlock),
-  local_merged_at: nullable,
-  // Zuletzt: So steht es beim Zurückschreiben, wo es stand, bevor das Schema es kannte.
-  updated_at: v.fallback(nullable, null)
-})
-/** Fassung 4 heißt: gekoppelt mit Azure DevOps und nur damit. */
-const recordSchema = v.pipe(
-  fields,
-  v.check(({ schema_version, azure_devops, github }) =>
-    schema_version === 4 ? azure_devops !== undefined && github === null : azure_devops === undefined
-  )
-)
-export interface RecordContent {
-  item: PullRequest
-  meta: v.InferOutput<typeof recordSchema>
-  sections: string
-  body: string
-}
-
-/** Wer den PR anlegte und seine Labels stehen nicht im Datensatz; der Abgleich bringt sie. */
-function azurePlatform({ repository, number, draft, head_sha }: AzureBlock): PrPlatform | null {
-  const origin = azureOriginOf(repository)
-  if (!origin) return null
-  const url = azurePullRequestUrl(origin, number)
-  return { kind: 'azure-devops', repository, number, url, draft, head: head_sha ?? '', labels: [], author: '' }
-}
-
-function platformOf({ github, azure_devops }: RecordContent['meta']): PrPlatform | null {
-  if (azure_devops) return azurePlatform(azure_devops)
-  return github && githubPlatform(github)
-}
-
-function githubPlatform(github: NonNullable<RecordContent['meta']['github']>): PrPlatform {
-  const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1]
-  return {
-    kind: 'github',
-    number: github.number,
-    url: repo ? github.url : '',
-    repository: repo ?? github.head_repository ?? '',
-    draft: github.draft,
-    head: github.head_sha ?? '',
-    labels: github.labels,
-    author: github.author
-  }
-}
+import { commitId, ticketsIn, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
+import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import { isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
   return {
@@ -123,69 +31,6 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
   }
 }
 
-function assignments(meta: RecordContent['meta']) {
-  if (meta.github) return meta.github.assignees
-  if (meta.schema_version === 2 && meta.owner) return [meta.owner]
-  return meta.assignees ?? []
-}
-
-function ticketsIn(body: string) {
-  const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
-  const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
-  return [...new Set(Array.from(paths, (match) => match[1]!))]
-}
-
-/** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */
-const stateOf = (meta: RecordContent['meta']) => (meta.azure_devops ?? meta.github)?.state.toLowerCase()
-function isMerged(meta: RecordContent['meta']) {
-  return Boolean(meta.local_merged_at || meta.github?.merged_at || stateOf(meta) === 'merged')
-}
-export function parseRecord(source: string): RecordContent | undefined {
-  const parts = /^---\n([\s\S]+?)\n---\n([\s\S]*)$/.exec(source.replaceAll('\r\n', '\n'))
-  if (!parts) return
-  let raw: unknown
-  try {
-    raw = parse(parts[1]!, { maxAliasCount: 0, logLevel: 'silent' })
-  } catch {
-    return
-  }
-  const parsed = v.safeParse(recordSchema, raw)
-  if (!parsed.success) return
-  const meta = parsed.output
-  const content = parts[2]!
-    .trim()
-    .replace(/^# [^\n]*(?:\n+|$)/, '')
-    .replace(/^`[a-zA-Z0-9._-]+` · [^\n]*\n+/, '')
-  const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
-  const body = (split < 0 ? content : content.slice(0, split)).trim()
-  const sections = split < 0 ? '' : content.slice(split)
-  const merged = isMerged(meta)
-  const updatedAt = Date.parse(meta.updated_at ?? '')
-  const item: PullRequest = {
-    id: meta.id,
-    title: meta.title,
-    stage: meta.stage,
-    description: body,
-    assignees: assignments(meta),
-    contributors: meta.collaborators,
-    branch: meta.branch,
-    base: meta.base,
-    contextId: meta.arbeitsstand,
-    platform: platformOf(meta),
-    merged,
-    closed: merged || stateOf(meta) === 'closed',
-    worktree: null,
-    local: true,
-    blockers: meta.blocked_by.map((b) => b.ref),
-    tickets: ticketsIn(body),
-    notes: [],
-    favorite: false,
-    approval: null,
-    ...(!Number.isNaN(updatedAt) && { updatedAt })
-  }
-  return { meta, item, sections, body }
-}
-
 function withTickets(item: PullRequest) {
   const selected = item.tickets
   if (selected.join('\n') === ticketsIn(item.description).join('\n')) return item.description
@@ -196,90 +41,173 @@ function withTickets(item: PullRequest) {
   return selected.length ? item.description.trimEnd() + '\n\n' + heading : item.description
 }
 
-const stateWord = ({ merged, closed }: PullRequest) => (merged ? 'merged' : closed ? 'closed' : 'open')
+const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>
+  merged ? 'merged' : closed ? 'closed' : 'open'
 
-function githubFields(item: PullRequest, original?: RecordContent) {
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
+
+/**
+ * Aus `next` nur, was sich gegenüber `before` geändert hat. Beide stammen aus dem Modell, das für fehlende und unbekannte
+ * Angaben eine Vorgabe zeigt: Was niemand geändert hat, bleibt in der Akte, wie es gespeichert ist.
+ */
+function changedFields<T extends object>(next: T, before: T | null | undefined): Partial<T> {
+  if (!before) return next
+  const shown = new Map<string, unknown>(Object.entries(before))
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) => !same(value, shown.get(key)))) as Partial<T>
+}
+
+/** Der Block `github`, wie das Modell ihn zeigt. */
+function shownGithub(item: PullRequest) {
   const gh = githubOf(item)
   return gh
     ? {
-        ...original?.meta.github,
-        number: gh.number,
-        url: gh.url,
-        head_sha: gh.head,
-        draft: gh.draft,
-        author: gh.author,
-        labels: gh.labels,
-        assignees: item.assignees,
-        head_repository: original?.meta.github?.head_repository ?? gh.repository,
-        state: stateWord(item)
+        ...{ number: gh.number, url: gh.url, head_sha: gh.head, draft: gh.draft, author: gh.author },
+        ...{ labels: gh.labels, assignees: item.assignees, state: stateWord(item) }
       }
     : null
 }
 
-/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. */
-function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | undefined {
-  const { platform } = item
-  if (platform?.kind !== 'azure-devops') return
-  const { repository, number, draft, head } = platform
+function githubFields(item: PullRequest, original?: RecordContent) {
+  const next = shownGithub(item)
+  if (!next) return null
+  // Der Block aus der Datei, ohne die Vorgaben des Schemas.
+  const stored = original?.head['github']
+  if (!original || !isRecord(stored)) return { ...next, head_repository: githubOf(item)?.repository }
+  const { url, ...changed } = changedFields(next, shownGithub(original.item))
+  // Eine Adresse, die Minimap nicht kennt, bleibt stehen.
+  return { ...stored, ...changed, ...(url && { url }) }
+}
+
+/**
+ * Aus dem bisherigen Block: die Zeit des Merges und ob er schon als gemergt galt, wenn er denselben PR nennt, und alle
+ * übrigen Felder.
+ */
+function keptFields(platform: PrPlatform, original?: RecordContent) {
   const before = original?.meta.azure_devops
-  const known = before && samePullRequest(before, platform) ? before.merged_at : undefined
-  const merged = item.merged ? (known ?? item.mergedAt ?? new Date().toISOString()) : known
+  if (!before) return { fields: {} }
+  const { merged_at: mergedAt, ...fields } = before
+  return samePullRequest(before, platform) ? { known: mergedAt, merged: original.item.merged, fields } : { fields }
+}
+
+/** Der Block `azure_devops`, wie das Modell ihn zeigt, ohne die Zeit des Merges. */
+function shownAzure(item: PullRequest) {
+  const { platform } = item
+  if (platform?.kind !== 'azure-devops') return null
+  const { repository, number, draft, head } = platform
+  return { repository, number, state: stateWord(item), draft, head_sha: commitId.test(head) ? head : null }
+}
+
+/** Nur, was zum Wiederfinden nötig ist: keine Namen von Personen und keine Adresse. Fremde Felder bleiben. */
+function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | undefined {
+  const next = shownAzure(item)
+  if (!next || !item.platform) return
+  const { known, merged: before, fields } = keptFields(item.platform, original)
+  // Jetzt gemergt ist nur, was es vorher nicht war; sonst bleibt eine fehlende Zeit offen.
+  const now = before ? undefined : new Date().toISOString()
+  const merged = item.merged ? (known ?? item.mergedAt ?? now) : known
   return {
-    repository,
-    number,
-    state: stateWord(item),
-    draft,
-    head_sha: commit.test(head) ? head : null,
+    ...next,
+    ...fields,
+    ...changedFields(next, original && shownAzure(original.item)),
     ...(merged !== undefined && { merged_at: merged })
   }
 }
 
-/** Nach dem Lösen von Azure DevOps wieder 3; sonst bleibt die gelesene Fassung. */
-function versionFor(azure: AzureBlock | undefined, original?: RecordContent) {
-  if (azure) return 4
-  return original && original.meta.schema_version !== 4 ? original.meta.schema_version : 3
+/** Die Blocker mit allem, was die Akte zu ihnen sagt, auch wenn sie einen Verweis zweimal nennt. */
+function blockersFor(item: PullRequest, original: RecordContent | undefined, now: string) {
+  const stored = original?.meta.blocked_by ?? []
+  const refs = stored.map((blocker) => blocker.ref)
+  if (same(refs, item.blockers)) return stored
+  return [...new Set(item.blockers)].flatMap((ref) => {
+    const known = stored.filter((blocker) => blocker.ref === ref)
+    return known.length ? known : [{ ref, kind: /^[#!]/.test(ref) ? 'pr' : 'other', reason: null, since: now }]
+  })
 }
 
-export function writeRecord(item: PullRequest, original?: RecordContent) {
-  const now = new Date().toISOString()
-  const gh = githubOf(item)
+/** Mit GitHub gelten die Zuweisungen dort; die oben bleiben nur, bis sich jene ändern. */
+function assigneesFor(item: PullRequest, original?: RecordContent) {
+  if (!githubOf(item)) return item.assignees
+  return original?.meta.github && same(item.assignees, original.item.assignees) ? original.meta.assignees : undefined
+}
+
+/** Ob Fassung 2 ohne GitHub nur `owner` als Zuweisung läse, obwohl andere gelten. */
+const hidesAssignees = (item: PullRequest, owner: string | null | undefined) =>
+  !githubOf(item) && Boolean(owner) && !same(item.assignees, [owner])
+
+/** Nach dem Lösen von Azure DevOps wieder 3, ebenso statt 2, wenn `owner` widerspricht; sonst bleibt die gelesene Fassung. */
+function versionFor(item: PullRequest, azure: AzureBlock | undefined, original?: RecordContent) {
+  if (azure) return 4
+  return original?.meta.schema_version === 2 && !hidesAssignees(item, original.meta.owner) ? 2 : 3
+}
+
+/** Wann der Pull Request gemergt wurde, soweit es jemand nennt: die Akte selbst, die Plattform oder ihr Block in der Akte. */
+function mergeTime({ mergedAt }: PullRequest, original?: RecordContent) {
+  const { local_merged_at: local, github, azure_devops: azure } = original?.meta ?? {}
+  // Ein leerer Text ist keine Zeit; mit ihm gälte der Pull Request als offen.
+  return [local, mergedAt, github?.merged_at, azure?.merged_at].find(Boolean)
+}
+
+/** Die Felder des Kopfs, die Minimap kennt, zu diesem Stand des Pull Requests. */
+function headFields(item: PullRequest, original: RecordContent | undefined, now: string) {
   const azure = azureFields(item, original)
-  const schema_version = versionFor(azure, original)
-  const meta = {
+  return {
+    schema_version: versionFor(item, azure, original),
+    blocked_by: blockersFor(item, original, now),
+    id: item.id,
+    title: item.title,
+    stage: item.stage,
+    assignees: assigneesFor(item, original),
+    branch: item.branch,
+    base: item.base,
+    arbeitsstand: item.contextId,
+    ...(item.merged && !item.platform && { local_merged_at: mergeTime(item, original) ?? now }),
+    github: githubFields(item, original),
+    azure_devops: azure
+  }
+}
+
+/**
+ * Der Kopf einer gelesenen Akte zu diesem Stand: wie er in der Datei steht, darüber nur, worin sich `item` vom gelesenen
+ * Stand unterscheidet, dazu `updated_at`. Auch ein Feld, das dort fehlt, fehlt so weiter.
+ */
+function updatedHead(item: PullRequest, original: RecordContent, now: string) {
+  const next = headFields(item, original, now)
+  // Nur Fassung 2 liest die Zuweisung aus `owner`; mit einer anderen muss sie dastehen.
+  const lifted = original.meta.schema_version === 2 && next.schema_version !== 2
+  return {
+    ...original.head,
+    ...changedFields(next, headFields(original.item, original, now)),
+    ...(lifted && { assignees: next.assignees }),
+    updated_at: now
+  }
+}
+
+function newHead(item: PullRequest, now: string) {
+  const { schema_version, ...fields } = headFields(item, undefined, now)
+  return {
     schema_version,
     created_at: now,
     claim: { status: 'open', since: null },
     collaborators: [],
-
     worktree: null,
-    ...(original && { ...original.meta, schema_version }),
-    blocked_by: item.blockers.map(
-      (ref) =>
-        original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
-          ref,
-          kind: /^[#!]/.test(ref) ? 'pr' : 'other',
-          reason: null,
-          since: now
-        }
-    ),
-    id: item.id,
-    title: item.title,
-    stage: item.stage,
-    assignees: gh ? undefined : item.assignees,
-    branch: item.branch,
-    base: item.base,
-    arbeitsstand: item.contextId,
-    updated_at: now,
-    ...(item.merged && !item.platform ? { local_merged_at: now } : {}),
-    github: githubFields(item, original),
-    azure_devops: azure
+    ...fields,
+    updated_at: now
   }
+}
+
+/**
+ * Der Text der Akte aus ihren Werten. Die Kommentare im Kopf von `original` fehlen darin: Sie trägt `recordText` in
+ * `files.ts` nach, über das jedes Speichern geht.
+ */
+export function writeRecord(item: PullRequest, original?: RecordContent) {
+  const now = new Date().toISOString()
+  const gh = githubOf(item)
+  const meta = original ? updatedHead(item, original, now) : newHead(item, now)
   const linked = item.platform ? ' · ' + prReference(item.platform) : ''
   const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : linked
   return [
-    '---',
-    stringify(meta, { lineWidth: 0 }).trimEnd(),
-    '---',
+    // `stringify` endet selbst mit einem Umbruch; weitere davor gehören zum letzten Wert.
+    '---\n' + stringify(meta, { lineWidth: 0 }) + '---',
     '',
     '# ' + item.title,
     '',

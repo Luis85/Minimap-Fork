@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { mkdir, rm, writeFile, readFile } from 'node:fs/promises'
 import { expect, byRole, test, e2eRoot, restartApp } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 import {
   inspector,
   monitor,
@@ -52,6 +53,7 @@ nordlicht(({ openProject }) => {
         join(guard, 'dist', 'main.js'),
         "export default {activate({api}) { api.workflows.intercept('run', () => ({allow:true})) }}"
       )
+      await trustUserExtensions()
       await restartApp()
     })
     test.afterEach(async () => {

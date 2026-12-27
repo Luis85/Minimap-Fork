@@ -12,6 +12,7 @@ import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { instanceLock } from '../adapters/app-data/instance-lock'
+import { startTurn } from '../adapters/app-data/start-turn'
 import { join } from 'node:path'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
@@ -74,6 +75,7 @@ import { nodeAccountFolders } from '../adapters/node-files/account-folders'
 import { sandboxGit } from '../adapters/git-cli/sandbox'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { realPlaces } from '../adapters/node-files/real-places'
 import { sandboxFolders } from '../adapters/node-files/sandbox-folders'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
 import { createImportPlanner } from '../adapters/import-planner'
@@ -102,6 +104,8 @@ import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { CoreChannel } from '../ports/core-channel'
+import { processCoreChannel } from '../adapters/core-channel'
 import type { BrowserHost } from '../ports/browser-host'
 import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
@@ -117,6 +121,7 @@ import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { codexTurnPlace } from './codex-turn-place'
+import { dataFolderOf, dataFolderPlaces } from './data-folder-parts'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -157,6 +162,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       return costParts({ usageTranscripts: usage, platform }, needs)
     },
     files: environmentFiles,
+    realPlaces,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
         log,
@@ -175,6 +181,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
       lock: instanceLock
     },
+    startTurn: (userData, run) => startTurn(join(userData, 'start.lock'), run),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths, projectPlaces),
@@ -191,6 +198,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
+    agentJournalKey: (appFiles) => nodeMcpTokenFile(appFiles.file('minimap-agents', 'journal-key')),
     ...agentApiHostParts(platform.id, mainEntry),
     native: nativeHostParts(platform, github, branches, accounts),
     workflowHttp,
@@ -236,7 +244,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform, appFiles, settings, localTools, foreign, promptText)
+      const ollama = ollamaParts(
+        platform,
+        appFiles,
+        settings,
+        localTools,
+        foreign,
+        promptText,
+        appFiles && dataFolderOf(appFiles, platform, realPlaces)
+      )
       return {
         accounts,
         agentProvider: claude,
@@ -308,6 +324,7 @@ function pluginPortsOn(
     // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
     extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
       extensionToolsHost({
+        appPlaces: dataFolderPlaces(appFiles, platform),
         folder: appFiles.file('extension-tools'),
         packaged: appFiles.info().packaged,
         system,
@@ -339,12 +356,12 @@ function pluginPortsOn(
     inboxHost,
     inboxHttpServer,
     systemNotice: showSystemNotice,
-    ...interactionPorts()
+    ...interactionPorts(platform)
   }
 }
 
 /** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host. */
-function interactionPorts() {
+function interactionPorts(platform: HostPlatform) {
   type Proposals = (instance: string, proposal: GuestProposal) => void
   type Restore = (instance: string) => SavedGuestState | undefined
   type Network = {
@@ -396,7 +413,8 @@ function interactionPorts() {
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
-    interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
+    interactionFileCopies: (appFiles: AppFiles) =>
+      interactionFileCopies(appFiles.file('interaction-packages'), dataFolderOf(appFiles, platform, realPlaces)),
     interactionExportRenderer: electronExportRenderer,
     interactionExportFiles: () => exportFiles()
   }
@@ -414,6 +432,16 @@ export function prepareAutopilotProcess() {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
   if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
+/**
+ * Vor „bereit“ bei `minimap serve`: kein Symbol im Dock, und die Leitung zur CLI. Anders als beim Autopiloten bleiben
+ * Anzeige und GPU, wie sie sind, damit derselbe Prozess später ein Fenster öffnen kann (agenten-zugriff/31); ohne
+ * Anzeige setzt die CLI den Schalter.
+ */
+export function prepareServeProcess(): CoreChannel {
+  app.dock?.hide()
+  return processCoreChannel(systemPlatform.id)
 }
 
 /** Die Hülle der App von Electron (architecture/64). */

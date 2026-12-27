@@ -11,7 +11,7 @@ import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { isFurtherAccount } from '../../shared/accounts/instance'
 import { refusalFailure } from '../../shared/cli-calls/refusal'
 import type { SessionId } from '../../shared/brands'
-import { Failed } from '../../shared/failure'
+import { Failed, failureOf, type Failure } from '../../shared/failure'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { LocatedSession, SessionMetadata } from '../ports/agent-session-data'
 import type {
@@ -33,12 +33,13 @@ const PARALLEL = 4
 
 const missing = () => ({ ok: false, failure: refusalFailure('account-missing') }) as const
 
-/** Liest jedes Konto für sich, wenige zugleich; was wirft, gilt als nicht gelesen. */
+/** Liest jedes Konto für sich, wenige zugleich; was wirft, gilt als nicht gelesen, mit seinem Fehler. */
 async function readEach<T>(accounts: readonly string[], read: (account: string) => Promise<SessionResult<T>>) {
-  const results: { account: string; result: SessionResult<T> | undefined }[] = []
+  const results: { account: string; result: SessionResult<T> }[] = []
   for (let at = 0; at < accounts.length; at += PARALLEL) {
     const group = accounts.slice(at, at + PARALLEL)
-    const read_ = group.map(async (account) => ({ account, result: await read(account).catch(() => undefined) }))
+    const failed = (error: unknown) => ({ ok: false, failure: failureOf(error) }) as const
+    const read_ = group.map(async (account) => ({ account, result: await read(account).catch(failed) }))
     results.push(...(await Promise.all(read_)))
   }
   return results
@@ -73,21 +74,23 @@ export function accountSessions(
    * niemand zu, gilt der Fehler: Eine unvollständige Liste sieht nie vollständig aus.
    */
   async function merged<T>(
-    read: (sessions: AgentSessions) => Promise<SessionResult<T[]>>,
+    read: (sessions: AgentSessions, account: string) => Promise<SessionResult<T[]>>,
     rename: (account: string, item: T) => T,
-    failed: ((accounts: string[]) => void) | undefined
+    failed: ((accounts: string[]) => void) | undefined,
+    why?: (account: string, failure: Failure) => void
   ): Promise<SessionResult<T[]>> {
     const results = await readEach(everyone(), async (account) => {
       const sessions = of(account)
-      return sessions ? read(sessions) : missing()
+      return sessions ? read(sessions, account) : missing()
     })
     // Ein währenddessen entferntes Konto fehlt nicht, es ist weg.
     const present = results.filter(({ account }) => of(account))
-    const lost = present.filter(({ result }) => !result?.ok)
+    const lost = present.flatMap(({ account, result }) => (result.ok ? [] : { account, result }))
+    for (const { account, result } of lost) why?.(account, result.failure)
     failed?.(lost.map(({ account }) => account))
     if (lost.length && (!failed || lost.length === present.length)) return lost[0]?.result ?? missing()
     const value = present.flatMap(({ account, result }) =>
-      result?.ok ? result.value.map((item) => rename(account, item)) : []
+      result.ok ? result.value.map((item) => rename(account, item)) : []
     )
     return { ok: true, value }
   }
@@ -131,9 +134,11 @@ export function accountSessions(
     if (!onlyFirst()) {
       const heard = options?.onUnreadAccount
       return merged<ListedAgent>(
-        (sessions) => sessions.listAgents(options),
+        (sessions, account) =>
+          sessions.listAgents({ ...options, onUnreadable: (count) => options?.onUnreadable?.(count, account) }),
         claimAgent,
-        heard && ((lost) => lost.forEach(heard))
+        heard && ((lost) => lost.forEach((account) => heard(account))),
+        options?.onAccountFailure
       )
     }
     const own = await first.listAgents(options)

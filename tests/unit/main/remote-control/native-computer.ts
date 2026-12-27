@@ -7,7 +7,7 @@ import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
 import type { RemoteSources } from '@src/main/remote-control'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { fakeClock } from '@tests/fakes/clock'
@@ -68,7 +68,7 @@ export function nativeComputer({
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
     promptText: catalogueTexts('de'),
-    log: { error: vi.fn() },
+    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     start: {
       account: () => 'claude',
       worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }

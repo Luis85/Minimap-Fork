@@ -1,3 +1,4 @@
+import { forAgents } from '../for-agents'
 import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil des Design-Studios (erweiterungen/36): Beim Start meldet es seine Quellen und seine Ablage der
@@ -34,7 +35,7 @@ import type { LocalToolHost } from '../../../ports/studio-tool'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
-import { activeMarking, createHandoffsPending, studioSessionTools } from '../../../studio'
+import { activeMarking, createEcsModel, createHandoffsPending, studioSessionTools } from '../../../studio'
 import type { FolderLog } from '../../../diagnostics'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
@@ -73,7 +74,8 @@ interface StudioCore {
 
 type Context = CoreContext<StudioCore, Record<never, never>, typeof designStudioWithContract>
 
-function provide({ core, own }: Context) {
+function provide({ core: given, own }: Context) {
+  const core = forAgents(given)
   const { guests, scopes } = core
   own(
     browserTabsOf({
@@ -100,6 +102,7 @@ function provide({ core, own }: Context) {
     tool,
     sessionTools: studioSessionTools(tool),
     handoffs: createHandoffsPending(),
+    ecsModel: createEcsModel(core.files, core.studioProfile),
     // Die Assistenten bieten den Hash der Leitlinien ihrer Fassungen an, solange sie laufen (erweiterungen/31).
     ideaGuidance: createIdeaGuidance()
   }
@@ -127,7 +130,9 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
   provides: provide,
   routes: (router, { core }, { provided }) =>
     routeStudioAreas(router, {
-      ...core,
+      ...forAgents(core),
+      // Die Datei, die der Mensch im Dialog wählt, geht wie vorher.
+      readChosen: core.files.readTextAt,
       sessions: core.list,
       platform: pathPlatformFor(core.platform.id),
       scopeOf: core.scopes.scopeOf,
@@ -139,6 +144,8 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
     }),
   contributes: {
     environmentOpened: () => ({ dispose: () => undefined }),
+    // Das Produktmodell für die Operationen `ecs.*` der Agenten-API (studio-ecs/33).
+    ecsModel: ({ provided }) => provided.ecsModel,
     // Aufträge, die warten oder getippt werden: Beenden und Abschalten fragen vorher (`runningWorkOf`).
     running: ({ provided }) => provided.handoffs.running(),
     closing: (_own, count) => messages().studio.handoff.closing(count)

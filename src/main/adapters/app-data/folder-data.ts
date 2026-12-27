@@ -16,7 +16,7 @@ import { costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
 import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher, type Place } from './folder-match'
 import { APP_ROWS, extensionRows, type Row } from './folder-rules'
-import { inboxProfileFiles } from './inbox-profile'
+import { inboxProfileFiles, inboxStopFile } from './inbox-profile'
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
@@ -64,8 +64,9 @@ function filesOf(hash: string): string[][] {
     ['markdown-history', hash],
     ['studio-captures', hash],
     ['agent-inbox', `${hash}.jsonl`],
+    [inboxStopFile(hash)],
     // Journal und Kennzeichen gehen zusammen: Eines ohne das andere gilt als beschädigt.
-    ...['claims', 'publication', 'checkpoint'].flatMap((kind) => [
+    ...['claims', 'publication', 'checkpoint', 'environment'].flatMap((kind) => [
       [`inbox-${kind}`, 'agent-inbox', `${hash}.jsonl`],
       ['inbox-identities', `${kind}-${hash}`]
     ]),

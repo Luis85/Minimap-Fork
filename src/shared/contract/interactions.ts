@@ -8,6 +8,7 @@
  * (`proposal`), wird erst mit `confirmRequest` zum Ereignis `request`.
  */
 import * as v from 'valibot'
+import { keptRecord } from '../util/whole-record'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { c4ModelSchema } from '../interactions/c4/model'
@@ -54,8 +55,11 @@ const sent = schemaOf<SentAnswer>()(
   })
 )
 
-/** Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt. */
-const proposalData = v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
+/**
+ * Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt; ein Feld `prototype` oder
+ * `constructor` der Seite bleibt darin (Ticket 83).
+ */
+const proposalData = keptRecord(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
 
 /** Die gezeigte Nutzlast eines geteilten Quizversuchs; ihren Inhalt prüft der Hauptprozess gegen den Versuch. */
 const sharedPayload = v.pipe(
@@ -94,6 +98,9 @@ const item = schemaOf<FrameItem>()(
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
+    dropped: v.exactOptional(
+      v.object({ names: v.pipe(v.array(text(100)), v.maxLength(20)), more: v.exactOptional(v.literal(true)) })
+    ),
     shownHere: v.exactOptional(v.boolean()),
     guestReady: v.exactOptional(v.boolean()),
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),

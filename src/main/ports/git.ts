@@ -65,11 +65,18 @@ export interface GitReview {
     root: string,
     scope: Accepted
   ): Promise<GitResult<{ path: string; source: 'committed' | 'open'; stamp: string }[], 'unavailable'>>
-  /** Eine eigene Lesung des Worktrees: Ansicht und Diff einer Datei daraus (die unabhängige Review). */
+  /**
+   * Eine eigene Lesung des Worktrees: Ansicht und Diff einer Datei daraus (die unabhängige Review). `mainFolder`: der
+   * Hauptordner des Repositorys, auf den sich die Pfade beziehen, auch wenn `root` darunter liegt.
+   */
   read(
     root: string,
     path: string
-  ): Promise<{ details: Details; diff: (input: ReviewDiffRequest) => Promise<ReviewDiff> }>
+  ): Promise<{
+    details: Details
+    mainFolder?: string | undefined
+    diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>
+  }>
   diff(repo: string, input: ReviewDiffRequest): Promise<ReviewDiff>
   text(repo: string, input: ReviewDiffRequest): Promise<ReviewText>
 }

@@ -1,3 +1,4 @@
+import { activateGranted, startGranted } from '@tests/support/granted-runs'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -23,7 +24,7 @@ it('startet erst nach lokaler Freigabe und verarbeitet eine Änderung auch nach 
   const { monitor, fresh, source, plan, activate, list, deliver, happen } = setup({ kind: 'file', path: 'docs/a.md' })
   await deliver('files.changed', docs)
   expect(list()).toEqual([])
-  expect(await monitor.triggers.activate({ plan: await plan(), values: {}, keys: [] })).toEqual({ reason: 'denied' })
+  expect(await activateGranted(monitor, { plan: await plan(), values: {}, keys: [] })).toEqual({ reason: 'denied' })
   ok(await activate())
   await deliver('files.changed', docs)
   expect(list()).toEqual([])
@@ -90,7 +91,7 @@ it.each([
 ])('wartet dauerhaft ohne eine interaktive Session zu starten', async (wait) => {
   const { monitor, source, actor, fresh, plan, list, deliver } = setup({ kind: 'manual' }, wait)
   const p = await plan()
-  ok(await monitor.start({ plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
+  ok(await startGranted(monitor, { plan: p, keys: p.permissions.map((r) => r.key), values: {} }))
   await vi.waitFor(() => expect(list()[0]?.run.checkpoints.at(-1)?.state.status).toBe('waiting'))
   const restored = fresh()
   await restored.tick()
@@ -136,7 +137,7 @@ it('weist einen rekursiven Abschluss als Auslöser zurück', async () => {
 it('verweigert die Übernahme eines Zeitereignisses durch eine manuelle Antwort', async () => {
   const { monitor, plan, list } = setup({ kind: 'manual' }, { kind: 'timer', minutes: 1 })
   const p = await plan()
-  const { runId } = ok(await monitor.start({ plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
+  const { runId } = ok(await startGranted(monitor, { plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
   await vi.waitFor(() => expect(list()[0]?.run.checkpoints.at(-1)?.state.status).toBe('waiting'))
   const pending = list()[0]?.run.checkpoints.at(-1)?.state.pending[0]
   if (!pending?.questionId) throw new Error('Zeitereignis fehlt')

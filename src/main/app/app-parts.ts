@@ -24,6 +24,7 @@ import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
 import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
+import type { McpTokenFile } from '../ports/mcp-endpoint'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { FolderFactsReader } from '../ports/native-folder-facts'
@@ -64,6 +65,7 @@ import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { GrantJournalFile } from '../ports/grant-journal'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -74,6 +76,8 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
 export interface ClaudeTurnParts {
+  /** Die Dateien des Projekts für seine Skills; sie kennen Minimaps Datenordner (agenten-zugriff/65). */
+  files?: EnvironmentFiles | undefined
   /**
    * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` über stdin, agenten-zugriff/27)
    * bekommen (agenten-zugriff/15).
@@ -144,6 +148,8 @@ export interface AppParts {
   /** Das Kontingent eines weiteren Kontos von Claude (mehrere-konten/09), im Ordner des Kontos gelesen. */
   furtherQuota?: (id: string, calls: CliCalls) => import('../ports/account-quota').AccountQuota
   files: EnvironmentFiles
+  /** Wohin ein Pfad führt, für die Regel des Datenordners (agenten-zugriff/65). */
+  realPlaces: import('../ports/real-places').RealPlaces
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   watchInventory?: WatchInventory
@@ -180,8 +186,23 @@ export interface AppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
+  grantJournalFile(appFiles: AppFiles): GrantJournalFile
+  /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
+  agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
-  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  agentDoorHost(appFiles: AppFiles, system: PlatformId, windowless?: boolean): AgentDoorHost
+  /** Lässt Starts mit demselben Profil einzeln durch `run`, während sie die Einzelinstanz anfordern. */
+  startTurn?<Result>(userData: string, run: () => Result): Result
+  /** Nur unter Linux: was ein Start der App über den Kern erfährt, der ihr Profil schon hält (`second-start.ts`). */
+  runningCore?: {
+    /** Kann er Fenster öffnen? `undefined`: Seine Tür ist noch zu. Synchron, denn Electron öffnet gleich die Anzeige. */
+    windows(userData: string): 'any' | 'none' | undefined
+    /** Antwortet die Anzeige dieses Starts? Ohne beendet Electron ihn, sobald es sie öffnet. */
+    seesDisplay(): boolean
+    /** Sagt es dem Nutzer am Bildschirm, erst nach „bereit“. */
+    tell(message: string, detail: string): void
+  }
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
   windowCapture: WindowCapture
   /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */

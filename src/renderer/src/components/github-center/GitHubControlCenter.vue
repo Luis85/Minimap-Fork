@@ -8,6 +8,8 @@ import { usePrWorkspace } from '../../composables/use-pr-workspace'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import PrHeading from '../pull-requests/PrHeading.vue'
 import PrDetail from '../pull-requests/PrDetail.vue'
+import PrUnread from '../pull-requests/PrUnread.vue'
+import { isUnread } from '../../pull-requests/list'
 import PrComposer from '../pull-requests/PrComposer.vue'
 import GithubQueue from './GithubQueue.vue'
 import GithubOverview from './GithubOverview.vue'
@@ -69,6 +71,7 @@ navigation.receive(
   () => !!store.snapshot,
   (id) => store.open(id)
 )
+const detail = computed(() => (isUnread(store.selected) ? PrUnread : PrDetail))
 const sessions = computed(() => (navigation.available('harnessDetails') ? (store.selected?.sessions ?? []) : []))
 </script>
 <template>
@@ -89,7 +92,7 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
           <PrComposer :context-id="store.context || undefined" @created="created" @cancel="showQueue" />
         </template>
         <template v-else-if="store.selected">
-          <PrDetail :key="store.selected.id" :pr="store.selected">
+          <component :is="detail" :key="store.selected.id" :pr="store.selected">
             <template #status
               ><GithubChecks v-if="store.inspection" :inspection="store.inspection" />
               <button v-if="localHead" class="button small" @click="navigation.open('gitControlCenter', localHead)">
@@ -105,7 +108,7 @@ const sessions = computed(() => (navigation.available('harnessDetails') ? (store
               </button>
               <GithubRuns v-if="runs" :key="runs.remote.head + runs.login" :remote="runs.remote" :login="runs.login"
             /></template>
-          </PrDetail>
+          </component>
         </template>
         <p v-else-if="store.id && !store.loading">{{ words.missing }}</p>
         <GithubOverview v-else-if="store.snapshot" @filter="narrow" />

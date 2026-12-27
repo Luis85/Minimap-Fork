@@ -33,6 +33,12 @@ describe('Verlauf', () => {
     expect(historyOf(line).map((entry) => entry.kind)).toEqual(['message', 'tool', 'message'])
   })
 
+  it('nennt bei call-operation von Minimap die gerufene Operation (agenten-zugriff/41)', () => {
+    const name = 'mcp__minimap__call-operation'
+    const line = withBlocks([{ type: 'tool_use', name, input: { operation: 'view.show' } }])
+    expect(historyOf(line)).toEqual([{ kind: 'tool', name: 'mcp__minimap__view_show', subagent: false }])
+  })
+
   it('erkennt einen Subagent auch an seinem Typ, wenn das Werkzeug anders heißt', () => {
     const line = withBlocks([{ type: 'tool_use', name: 'Delegate', input: { subagent_type: 'Explore' } }])
     expect(historyOf(line)).toEqual([{ kind: 'tool', name: 'Explore', subagent: true }])
