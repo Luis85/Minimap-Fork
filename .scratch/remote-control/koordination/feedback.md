@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 20:59 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 22:36 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -120,7 +120,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-110 | 27.12.2026 | Verbesserung | Jeden Chat in der Hierarchie umhängen, Kinder gehen immer mit | stört | remote-control/281 | übergeben (Erweiterung freigegeben, zuerst Probe der Geste) |
 | FB-111 | 27.12.2026 | Verbesserung | Mindmap-Knopf ins Eingabefeld, dort auch zurück zum Chat | stört | remote-control/307 | übergeben (freigegeben, mit 283 nach 288) |
 | FB-112 | 27.12.2026 | Verbesserung | Mindmap: Tippen wählt die Session für das Feld, andere Knoten werden Kontext | stört | remote-control/308, 309 | übergeben (angenommen: 308 nach 283 und 307, 309 nach 248) |
-| FB-113 | 27.12.2026 | Verbesserung | Uhrzeit an jedem Turn im Chat | stört | remote-control/310 | übergeben (wartet auf Einordnung) |
+| FB-113 | 27.12.2026 | Verbesserung | Uhrzeit an jedem Turn im Chat | stört | remote-control/310 | übergeben (freigegeben, nach 308) |
+| FB-114 | 27.12.2026 | Verbesserung | Fehler und Diagnose der App als Ereignisse für Agenten | Idee | remote-control/311 | übergeben (Teil 1 und 2 freigegeben, nach 298 Teil 1; Teil 3 wartet) |
+| FB-115 | 27.12.2026 | Bug | Seite eines Pull Requests lädt sehr lange und meldet einen anderen Stand der Plattform | stört | remote-control/312, 313 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -139,7 +141,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-113:** Neues Ticket 310, klein bis mittel: Die Zeiten liegen am Rechner schon vor, der Weg zum Handy fehlt. Bitte einordnen.
+- **FB-115:** Zwei neue Bugs, beide für die schnelle Spur vorgeschlagen. **313 bitte zuerst ansehen:** Der Hauptthread der laufenden App lag bei 91 und 94 Prozent, das bremst vermutlich alles am Handy; es braucht ein CPU-Profil. **312:** Bei #372 ist der lokale Branch sieben Stunden alt, darum fehlen dort Prüfungen und Diskussion. Der Nutzer ist gefragt, welcher Pull Request es war.
 - **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

@@ -1,6 +1,7 @@
 /** Berichte am Handy (remote-control/143): Karte im Chat, Liste, geöffneter Bericht, Verweise und die Erlaubnis. */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, openPart, openTab, pairedPage, settle } from './phone-page'
 
@@ -304,6 +305,7 @@ describe('Geöffneter Bericht', () => {
     const page = await opened()
     computer.pages.opened.delete('stand')
     await settle(11_000)
+    await settle(SURE_MS)
     expect(heading(page)).toBe('Berichte')
     expect(page.text()).toContain('Dieser Bericht ist nicht mehr verfügbar.')
   })

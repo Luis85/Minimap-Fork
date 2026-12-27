@@ -204,6 +204,7 @@ watch(showsDraft, async (shown) => {
           :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
           @judge="orders.judge"
           @withdraw="withdraw"
+          @resend="orders.resend"
           @earlier="loadEarlier"
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"

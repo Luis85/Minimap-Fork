@@ -1,6 +1,13 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
-import type { RemoteHistory, RemoteQueued, RemoteRequest, RemoteRow, RemoteView } from '../../../../../shared/remote'
+import type {
+  RemoteHistory,
+  RemoteLapsed,
+  RemoteQueued,
+  RemoteRequest,
+  RemoteRow,
+  RemoteView
+} from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import ChatHistory from '../chat/ChatHistory.vue'
@@ -35,6 +42,7 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
+  resend: [message: RemoteLapsed]
   judge: [text: string]
 }>()
 </script>
@@ -57,6 +65,7 @@ defineEmits<{
     :judges="judges"
     @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
+    @resend="$emit('resend', $event)"
     @earlier="$emit('earlier')"
     @open="$emit('open', $event)"
     @spot="$emit('spot', $event)"

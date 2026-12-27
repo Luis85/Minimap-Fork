@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 142: Neue Ereignisse: Commit in einem Branch auf GitHub, App aktualisiert
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 138
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -46,3 +47,4 @@ Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
   - **Eigener Push:** weckt den Chat nicht. Erkannt wird er am Branch, aus dem Befehl oder dem ausgecheckten; ein Push auf einen anderen Branch weckt.
   - **Schleifen:** Für den Commit gilt die Grenze je Pull Request und Tag wie bei den übrigen `pull-requests.*`; ein Update der App löst kein Workflow aus.
 - 27.12.2026, Umsetzung: `Entwurf grün` auf `b3b2c38cbc` (https://github.com/MichaelKayos/Minimap/actions/runs/52025156581). Alle Kriterien belegt.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

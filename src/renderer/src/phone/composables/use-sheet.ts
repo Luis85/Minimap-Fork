@@ -14,12 +14,8 @@ interface Sheet {
 }
 
 export function useSheet({ rows, opened, project, start }: Sheet) {
-  /** Womit „Neue Session“ beginnt: dem gewählten Projekt, sonst dem des jüngsten Chats. */
-  const named = computed(() => {
-    if (project.value) return project.value
-    const chats = (rows.value ?? []).filter(({ projectId }) => projectId !== undefined)
-    return chats.toSorted((a, b) => (a.quietMs ?? 0) - (b.quietMs ?? 0))[0]?.project
-  })
+  /** Womit ein neuer Chat beginnt: nur mit dem gewählten Projekt, nie mit einem geratenen (remote-control/284). */
+  const named = computed(() => project.value || undefined)
   const own = computed(() => opened.writing.value === start.form.value)
   /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
   const problemHere = computed((): StartProblem | undefined => {

@@ -48,21 +48,21 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
   - Prüfung: standard · Unit-Test auf gemeinsamer Suche, E2E
 - [ ] Jede Art der Tabelle lässt sich wählen. Mehrere Referenzen stehen als kurze Zeilen mit Zeichen und Titel am Eingabefeld und lassen sich einzeln entfernen.
   - Prüfung: standard · Komponententest je Art
-- [ ] Der Agent erhält jede Referenz eindeutig, bei Claude, Codex und Ollama (Gemini läuft nur im Terminal, dort gibt es „Aus Minimap“ nicht). Zwei gleich benannte Einträge sind unterscheidbar.
+- [x] Der Agent erhält jede Referenz eindeutig, bei Claude, Codex und Ollama (Gemini läuft nur im Terminal, dort gibt es „Aus Minimap“ nicht). Zwei gleich benannte Einträge sind unterscheidbar.
   - Prüfung: critical · Unit-Test je Anbieter
 - [ ] Im Verlauf steht die Referenz an der eigenen Nachricht, und ein Tipp öffnet den Eintrag in Remote Control, soweit es dafür eine Ansicht gibt.
   - Prüfung: standard · E2E
-- [ ] Eine Referenz gibt weder Handy noch Agent neue Rechte. Die Suche zeigt nur, was dieses Gerät im gewählten, offenen Projekt sehen darf; Pfade außerhalb des Projekts und des Rechners gehen nicht ans Handy.
+- [x] Eine Referenz gibt weder Handy noch Agent neue Rechte. Die Suche zeigt nur, was dieses Gerät im gewählten, offenen Projekt sehen darf; Pfade außerhalb des Projekts und des Rechners gehen nicht ans Handy.
   - Prüfung: critical · Unit-Test
-- [ ] Vom Handy kommt nur die Kennung eines Treffers. Der Rechner prüft sie beim Senden erneut; ein erfundener Pfad oder eine fremde Kennung wird abgelehnt.
+- [x] Vom Handy kommt nur die Kennung eines Treffers. Der Rechner prüft sie beim Senden erneut; ein erfundener Pfad oder eine fremde Kennung wird abgelehnt.
   - Prüfung: critical · Unit-Test
-- [ ] Titel und Namen gehen als Daten an den Agenten, nicht als Anweisung. Eine Datei oder ein Ticket mit einem Titel wie ein Befehl ändert nichts.
+- [x] Titel und Namen gehen als Daten an den Agenten, nicht als Anweisung. Eine Datei oder ein Ticket mit einem Titel wie ein Befehl ändert nichts.
   - Prüfung: critical · Unit-Test
-- [ ] Ist ein Eintrag beim Senden gelöscht oder verschoben, steht das da, und die Nachricht geht nicht still ohne ihn ab. Bei einer wartenden Nachricht (64) gilt das beim Abgehen.
+- [x] Ist ein Eintrag beim Senden gelöscht oder verschoben, steht das da, und die Nachricht geht nicht still ohne ihn ab. Bei einer wartenden Nachricht (64) gilt das beim Abgehen.
   - Prüfung: critical · Unit-Test
-- [ ] Referenzen gehören zum Entwurf und überstehen den Wechsel der Ansicht und das Neuladen. Sie gehen auch bei einer neuen Session mit.
+- [x] Referenzen gehören zum Entwurf und überstehen den Wechsel der Ansicht und das Neuladen. Sie gehen auch bei einer neuen Session mit.
   - Prüfung: standard · Unit-Test
-- [ ] Treffer erscheinen beim Tippen ohne spürbares Warten, auch in einem großen Projekt; der zusätzliche Speicher am Rechner ist gemessen und steht in den Comments.
+- [x] Treffer erscheinen beim Tippen ohne spürbares Warten, auch in einem großen Projekt; der zusätzliche Speicher am Rechner ist gemessen und steht in den Comments.
   - Prüfung: critical · Messung
 - [ ] Bei 390 und 320 px und neben der Tastatur ist alles bedienbar, Ziele mindestens 44 px, mit VoiceOver, auf Deutsch und Englisch. Kopf und Verlauf springen dabei nicht (219).
   - Prüfung: standard · E2E, dazu am iPhone · Nutzer
@@ -81,4 +81,4 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
   - **Gemini** hat keinen nativen Anbieter in Minimap, nur ein Terminal, das Text annimmt. Dort gibt es „Aus Minimap“ nicht; das Kriterium ist für Gemini damit nicht erfüllt.
   - **Offen:** E2E, VoiceOver und Tastatur am iPhone, ein echter Lauf mit einem Anbieter.
   - **Mitbehoben:** Das Feld „Umbenennen“ stand mit 14 px da; Safari vergrößert die Seite dann beim Antippen. Jetzt 16 px.
-
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 5, 6, 7, 8, 9, 10 belegt. Stufe 1. 2: Komponententest für jede Art, nicht nur Ticket und Datei. 1, 4, 11: E2E und iPhone.

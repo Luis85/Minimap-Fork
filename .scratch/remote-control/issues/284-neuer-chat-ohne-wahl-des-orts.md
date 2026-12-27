@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 284: Im neuen Chat gibt es keine Wahl von Ordner, Branch oder Worktree
 
 **What to build:** Das Eingabefeld außerhalb eines Chats fragt nicht mehr nach dem Ort. Zur Wahl steht dort nur, statt eines neuen Chats eine andere Session anzusprechen.
@@ -30,15 +34,15 @@ Der Nutzer: „Im neuer chat composer will ich kein ordner, branch, worktree wä
   - Prüfung: standard · Komponententest je Seite · Nutzer
 - [ ] Ein neuer Chat beginnt im gewählten Projekt und mit dem Arbeitsordner aus den Einstellungen des Geräts. Am Pull Request beginnt er wie bisher in dessen Worktree.
   - Prüfung: critical · Komponententest und Test am Hauptprozess
-- [ ] Der Platzhalter nennt das Projekt, sobald mehrere zur Wahl stehen. Ohne gewähltes Projekt beginnt nichts im falschen: Das Feld führt zur Projektauswahl und behält den Text.
+- [x] Der Platzhalter nennt das Projekt, sobald mehrere zur Wahl stehen. Ohne gewähltes Projekt beginnt nichts im falschen: Das Feld führt zur Projektauswahl und behält den Text.
   - Prüfung: critical · Komponententest
-- [ ] Eine früher im Feld gewählte Abweichung wirkt nicht unsichtbar weiter.
+- [x] Eine früher im Feld gewählte Abweichung wirkt nicht unsichtbar weiter.
   - Prüfung: critical · Komponententest mit gespeicherter alter Wahl
-- [ ] Arbeitet im Hauptordner schon jemand und würde der neue Chat dort beginnen, steht das vor dem Senden kurz da.
+- [x] Arbeitet im Hauptordner schon jemand und würde der neue Chat dort beginnen, steht das vor dem Senden kurz da.
   - Prüfung: standard · Komponententest
-- [ ] Eine Idee mit Draft-PR beginnt weiter über den Knopf im Backlog; dieses Formular bleibt unverändert.
+- [x] Eine Idee mit Draft-PR beginnt weiter über den Knopf im Backlog; dieses Formular bleibt unverändert.
   - Prüfung: standard · vorhandene Tests
-- [ ] In den Einstellungen bleibt die Vorgabe für den Arbeitsordner.
+- [x] In den Einstellungen bleibt die Vorgabe für den Arbeitsordner.
   - Prüfung: standard · vorhandene Tests
 
 ## Comments
@@ -46,4 +50,5 @@ Der Nutzer: „Im neuer chat composer will ich kein ordner, branch, worktree wä
 - 27.12.2026, Feedback: Annahme: Auch die Auswahl des Projekts entfällt. Sie trägt im Feld das Ordner-Symbol, und „nur eine andere session“ lässt nichts anderes übrig. Berechtigung, Modell und Aufwand hat der Nutzer hier nicht genannt; sie bleiben und werden nach 283 zu Symbolen. Die künftige Agentenwahl (268) ist sein eigener Wunsch und bleibt geplant.
 - 27.12.2026, Feedback: Vorschlag: zuerst dieses Ticket, dann 283. Es ist kleiner und nimmt zwei der sechs Auswahlen weg.
 - 27.12.2026, Projektleitung: Freigegeben, nach 274, 275 und 278, vor 279. Die Annahmen gelten.
-- 27.12.2026, Umsetzung: Gebaut, noch nicht gepusht. „In neuem Chat fortsetzen“ begann bisher immer in einem neuen Worktree. Weil die Wahl entfällt, folgt es wie jeder neue Chat dem Arbeitsordner aus den Einstellungen des Geräts. Die Projektleitung ist einverstanden; Pflicht ist der Hinweis vor dem Senden, wenn im Hauptordner schon jemand arbeitet. Er ist gebaut.
+- 27.12.2026, Umsetzung: Gebaut. „In neuem Chat fortsetzen“ begann bisher immer in einem neuen Worktree. Weil die Wahl entfällt, folgt es wie jeder neue Chat dem Arbeitsordner aus den Einstellungen des Geräts. Die Projektleitung ist einverstanden; Pflicht ist der Hinweis vor dem Senden, wenn im Hauptordner schon jemand arbeitet. Er ist gebaut.
+- 27.12.2026, Umsetzung: Gepusht mit `9ae1fc5d24`, Lauf 52170182108 im zweiten Versuch grün, die App läuft darauf. Im ersten Versuch scheiterten zwei Fälle zu Workspaces, die einzeln wiederholt grün waren. Offen: der Blick des Nutzers, und beim zweiten Kriterium der ausdrückliche Test am Hauptprozess für diesen Weg.

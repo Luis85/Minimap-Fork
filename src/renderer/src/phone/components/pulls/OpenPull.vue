@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der offene Pull Request mit seinen Wegen: zurück, in eine Session dazu, in einen neuen Chat. */
+/** Der offene Pull Request mit seinen Wegen: zurück und in eine Session dazu. */
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 import PullView from './PullView.vue'
@@ -11,6 +11,11 @@ const { part } = navigation
 const { pull } = opened
 const { rows } = sessions
 const { starting, problem } = starts
+/** Der Vorschlag steht im Eingabefeld des Pull Requests, auch wenn dort gerade eine verknüpfte Session dran war. */
+function suggest(pull: string, text: string): void {
+  if (linked.value) target.release()
+  navigation.suggestStart(pull, text)
+}
 </script>
 
 <template>
@@ -29,7 +34,7 @@ const { starting, problem } = starts
     @release="target.release"
     @open="navigation.openSession"
     @map="navigation.openMap"
-    @session="navigation.openForm"
+    @suggest="suggest(pull.id, $event)"
     @ci="backlog.noteCi(pull.id, $event)"
     @handed="backlog.handed"
     @device="navigation.toSettings"

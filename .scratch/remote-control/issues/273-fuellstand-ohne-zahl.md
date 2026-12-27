@@ -28,7 +28,7 @@ Der Nutzer am 27.12.2026: „in der chat toolbar soll der contextwindow indicato
   - Prüfung: standard · Komponententest, Bilder bei 390 und 320 Pixel
 - [ ] „Leer“, „nicht gemessen“, „wird voll“, „fast voll“ und „zuletzt bekannt“ sind am Kreis zu unterscheiden, nicht nur an der Farbe.
   - Prüfung: review · Bilder je Zustand
-- [ ] Vorleser hören weiter Prozentwert, „ca.“ und Stufe.
+- [x] Vorleser hören weiter Prozentwert, „ca.“ und Stufe.
   - Prüfung: standard · Komponententest
 - [ ] Ein Tipp öffnet „Mehr zum Chat“; dort steht der genaue Wert. Das Ziel bleibt 44 Pixel groß, und der Kreis sitzt in seiner Mitte.
   - Prüfung: standard · Komponententest, Messung im Browser
@@ -36,3 +36,4 @@ Der Nutzer am 27.12.2026: „in der chat toolbar soll der contextwindow indicato
 ## Comments
 
 - 27.12.2026, Projektleitung: Freigegeben, mit dem Push von 264. Das Kriterium zum Prozentwert am Knopf aus 241 gilt damit nicht mehr.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3 belegt. Offen: 4: Größe und Mitte nicht gemessen. 1, 2: Bilder.

@@ -217,7 +217,7 @@ it('gibt sie einer neuen Session mit und nennt, was beim Start fehlt', async () 
       }
     ]
   }
-  computer.projects.push({ id: PROJECT, name: 'Projekt' })
+  computer.projects.push({ id: PROJECT, name: 'minimap' })
   computer.offers.set(PROJECT, offer)
   const page = await pairedPage()
   await page.get('textarea').trigger('focusin')

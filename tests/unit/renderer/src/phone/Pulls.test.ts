@@ -2,6 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
@@ -345,6 +346,7 @@ describe('Pull Request', () => {
   it('kehrt zur Liste zurück, wenn es ihn nicht mehr gibt', async () => {
     computer.addPull({ id: 'a', title: 'Weg' })
     const page = await openPull()
+    await settle(SURE_MS)
     expect(page.find('[data-slot=pull-tabs]').exists()).toBe(false)
     expect(page.text()).toContain('Dieser Pull Request ist nicht mehr verfügbar.')
   })
