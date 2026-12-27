@@ -2,9 +2,20 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:25 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 23:59 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Projekt-Kit behoben, Backlog-Paket gepusht, 313 Schritt 4 gebaut (28.12.2026)
+
+**Rot auf `2cf5b2d6d9`:** meine Schuld, die Vorlage des Projekt-Kits war nach 312 nicht neu gebaut. Behoben. Der Test läuft ab jetzt vor jedem Push mit.
+
+**Gepusht:** die Behebung zusammen mit 279, 280, 315 und 323. Handytests, Regeltests, ESLint und Typen sind örtlich grün. Bilder mit den neuen Wörtern liegen unter denselben Namen in `bilder/279-*.png`.
+
+**Als Nächstes, jeweils eigener Push:**
+1. **313, Schritt 4:** `git status` nur bei Anlass, je Ordner nie zweimal zugleich. Gebaut und örtlich grün; Zahlen und Grenze im Ticket.
+2. **313, Schritt 3:** Verläufe seltener sichern.
+3. Danach 316, im Wechsel mit 156, 275 und 288.
 
 ## 313 ist grün, 312 und das erste Backlog-Paket sind gebaut (27.12.2026)
 

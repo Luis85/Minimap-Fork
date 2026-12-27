@@ -40,3 +40,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Vorschlag: noch vor dem Push von 279, 280 und 315 einarbeiten oder direkt danach.
 - 27.12.2026, Projektleitung: Freigegeben, **vor dem Push von 279, 280 und 315**, damit sich keine Beschriftung zweimal ändert. Es bleibt beim Backlog samt geöffneter Arbeit; Chat, Mindmap und Rechner behalten ihre Wörter.
 - 27.12.2026, Projektleitung: Der Nutzer will „Arbeit“ auch in Chat und Mindmap. Das bleibt aus diesem Ticket heraus und kommt mit 249 in Etappe 1, weil er den Wortlaut zuerst im Clickdummy sehen soll. Der Umfang hier ändert sich nicht.
+- 28.12.2026, Umsetzung: **Gebaut,** im Push mit 279, 280 und 315. Alle Wörter des Backlogs stehen jetzt in einem eigenen Teil des Katalogs (`remote-pulls.ts`, deutsch und englisch); ein Test prüft beide Sprachen auf „PR“, „Pull Request“, „Merge“ und „CI“.
+  - „Konflikt lösen“ und „Fertig zum Übernehmen“ erscheinen erst mit 316, „Nach Aufbau“ mit 319.
+  - **Name der Ansicht:** Tab und Kopf heißen weiter „Backlog“. „Arbeit“ als Name braucht das Gegenstück „Features“ und kommt mit dem Pill-Knopf aus 325. Soll es schon vorher so heißen, bitte sagen.
+  - **Grenze:** Chat und Mindmap nennen weiter „Pull Request“, wie festgelegt.
