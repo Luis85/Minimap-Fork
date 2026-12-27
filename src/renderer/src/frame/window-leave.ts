@@ -31,11 +31,13 @@ type LaterInput = 'revokes' | (() => UnsavedState)
 const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : [])
 
 interface WindowLeaveParts {
+  /** Anmeldungen im Fenster. Die Beobachtung muss auch neu hinzugekommene Bereiche sehen. */
+  checks: Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>
   answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void
   /** Eine Rückfrage steht: Das System fragt nicht dazwischen (`app.checkingLeave`). */
   asking(requestId: number): void
   /** Die Rückfrage zu den offenen Dateien, ohne die Felder in `except`; `undefined`: Abbrechen. */
-  files(except: ReadonlySet<PaneId>): Promise<GuardDecision[] | undefined>
+  files(except: ReadonlySet<PaneId>, asking: () => void): Promise<GuardDecision[] | undefined>
   /** Was davon gerade ungespeichert ist. */
   unsavedFiles(except: ReadonlySet<PaneId>): UnsavedState
   /** Hält eine Zustimmung nur bis zur nächsten Eingabe, während etwa ein zweites Fenster noch fragt. */
@@ -54,8 +56,7 @@ interface Round {
   drafts: LeaveDraft[]
 }
 
-export function createWindowLeave({ answer, asking, files, unsavedFiles, ended, observe }: WindowLeaveParts) {
-  const checks = new Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>()
+export function createWindowLeave({ checks, answer, asking, files, unsavedFiles, ended, observe }: WindowLeaveParts) {
   const reloadChecks = new Set<(withdraw: () => void) => Promise<boolean>>()
   let invalidate: (() => void) | undefined
   let announcedReload: number | undefined
@@ -70,6 +71,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended, 
   }
 
   function acknowledge(round: Round): void {
+    if (round.asking) return
     round.asking = true
     round.ids.forEach(asking)
   }
@@ -97,7 +99,7 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended, 
           if (!allowed) return undefined
           decisions.push(...(allowed === true ? [{ of: unsavedAt(later) }] : allowed))
         }
-        const open = await files(answered())
+        const open = await files(answered(), hold.asking)
         return open && [...decisions, ...open]
       },
       async again() {
@@ -109,8 +111,12 @@ export function createWindowLeave({ answer, asking, files, unsavedFiles, ended, 
       act(decisions) {
         // Der Hauptprozess entscheidet erst nach allen Fenstern. Beim nächsten Auftrag ersetzt er diese Zustimmung.
         const accepted = [{ of: unsaved() }]
+        // Wer sich später erst anmeldet, hat auch dann keinen eigenen Widerruf, wenn er sonst selbst widerruft.
+        const asked = new Set(checks.keys())
         stop = observe(
-          () => answersTo(accepted, unsaved()),
+          () =>
+            answersTo(accepted, unsaved()) &&
+            [...checks].every(([check, entry]) => asked.has(check) || !entry.unsaved()),
           () => {
             stopObserving()
             hold.revoke()

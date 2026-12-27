@@ -99,9 +99,10 @@ export const useEditingStore = defineStore('editing', () => {
   const answerEnds = createAnswerEnds()
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   const windowLeave = createWindowLeave({
+    checks: shallowReactive(new Map()),
     answer: (answer) => api.app.answerLeave(answer),
     asking: (requestId) => api.app.checkingLeave({ requestId }),
-    files: (except) => askLeave('all', { except, window: true }),
+    files: (except, onAsk) => askLeave('all', { except, window: true, onAsk }),
     unsavedFiles: (except) => unsaved('all', except),
     ended: answerEnds.ended,
     observe: (agreed, revoke) =>

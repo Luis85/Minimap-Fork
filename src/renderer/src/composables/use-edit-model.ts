@@ -60,9 +60,22 @@ const blank: FilePreview = { kind: 'text', text: '', truncated: false, hash: '' 
 const isMissing = (preview: FilePreview) => preview.kind === 'unavailable' && preview.reason === 'missing'
 
 export function createEditModel(options: EditModelOptions) {
-  const base = shallowRef<Base>()
+  // Beim Einlesen sind Grundlage und Text ein Stand. Sonst zieht eine synchrone Rückfrage zum
+  // Fensterschluss die Zustimmung schon zwischen den beiden Zuweisungen zurück (oberflaechen-architektur/23).
+  const content = shallowRef<{ base: Base | undefined; draft: string }>({ base: undefined, draft: '' })
+  const base = computed({
+    get: () => content.value.base,
+    set: (base: Base | undefined) => {
+      content.value = { ...content.value, base }
+    }
+  })
   /** Der Text im Editor, mit LF. */
-  const draft = ref('')
+  const draft = computed({
+    get: () => content.value.draft,
+    set: (draft: string) => {
+      content.value = { ...content.value, draft }
+    }
+  })
   const notice = ref<Notice>()
   /** Der Grund, warum das Speichern scheiterte. */
   const failure = ref('')
@@ -118,8 +131,7 @@ export function createEditModel(options: EditModelOptions) {
       if (!current || !dirty.value || text === draft.value) {
         // Ohne eigene Änderungen lädt der Editor still nach. Ist die Datei
         // genau das, was im Editor steht, gibt es nichts zu entscheiden.
-        base.value = { text, hash: preview.hash }
-        draft.value = text
+        content.value = { base: { text, hash: preview.hash }, draft: text }
         notice.value = undefined
         failure.value = ''
         options.show(preview)
@@ -147,8 +159,7 @@ export function createEditModel(options: EditModelOptions) {
     const current = base.value
     if (current) return current.hash === null && current.text !== undefined
     if (dirty.value) return false
-    base.value = { text: '', hash: null }
-    draft.value = ''
+    content.value = { base: { text: '', hash: null }, draft: '' }
     notice.value = undefined
     failure.value = ''
     return true
@@ -243,8 +254,7 @@ export function createEditModel(options: EditModelOptions) {
 
   /** Der Editor nimmt einen gesicherten Stand wieder auf, etwa den Entwurf nach dem Neustart (`use-markdown-draft`). */
   function restore(held: { draft: string; base: Base }): void {
-    base.value = held.base
-    draft.value = held.draft
+    content.value = { base: held.base, draft: held.draft }
   }
 
   return {

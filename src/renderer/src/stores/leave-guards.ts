@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed } from 'vue'
+import { computed, shallowReactive } from 'vue'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import type { View } from '../frame/view-history'
 import { reportError } from '../errors/report-error'
@@ -68,31 +68,27 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * weiter. Gefragt wird, wenn ein Weg das Feld schließt (`navigate` in `stores/view.ts`).
    */
   type LeaveGuard = () => Promise<boolean>
-  const leaveGuards = new Map<PaneId, LeaveGuard>()
-  /** Ob die Ansicht mit Wächter gerade Ungespeichertes hat, ohne zu fragen; etwa für die Rückfrage beim Löschen. */
-  const preparations = new Map<PaneId, () => Promise<GuardDecision | undefined>>()
-  const unsavedChecks = new Map<PaneId, UnsavedHere>()
+  /** Wechsel des Besitzers und seines Stands sind ein Schritt, auch während andere Fenster noch entscheiden. */
+  interface FieldGuard {
+    ask: LeaveGuard
+    unsaved: UnsavedHere | undefined
+    prepare: (() => Promise<GuardDecision | undefined>) | undefined
+  }
+  const leaveGuards = shallowReactive(new Map<PaneId, FieldGuard>())
   function registerLeaveGuard(
     pane: PaneId,
     guard: () => Promise<boolean>,
     unsaved?: UnsavedHere,
     prepare?: () => Promise<GuardDecision | undefined>
   ): void {
-    leaveGuards.set(pane, guard)
-    if (prepare) preparations.set(pane, prepare)
-    else preparations.delete(pane)
-    if (unsaved) unsavedChecks.set(pane, unsaved)
-    else unsavedChecks.delete(pane)
+    leaveGuards.set(pane, { ask: guard, unsaved, prepare })
   }
   function unregisterLeaveGuard(pane: PaneId, guard: () => Promise<boolean>): void {
-    if (leaveGuards.get(pane) !== guard) return
-    leaveGuards.delete(pane)
-    preparations.delete(pane)
-    unsavedChecks.delete(pane)
+    if (leaveGuards.get(pane)?.ask === guard) leaveGuards.delete(pane)
   }
   /** Eine Ansicht mit Wächter, etwa eine Canvas, hat in diesem Feld Ungespeichertes. */
   function hasGuardedUnsaved(pane: PaneId): boolean {
-    return !!unsavedChecks.get(pane)?.() || views.unsavedIn(pane)
+    return !!leaveGuards.get(pane)?.unsaved?.() || views.unsavedIn(pane)
   }
   /**
    * Fragt die Wächter der Felder, einen nach dem anderen; je Antwort der Stand dieses Wächters, auch wenn sein Feld
@@ -103,14 +99,14 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     for (const pane of guarded(inScope(leaveGuards.keys(), panes))) {
       const guard = leaveGuards.get(pane)
       if (!guard) continue
-      const here = unsavedChecks.get(pane)
-      if (!(await guard())) return undefined
-      answers.push({ of: unsavedOf(guard, here) })
+      if (!(await guard.ask())) return undefined
+      answers.push({ of: unsavedOf(guard.ask, guard.unsaved) })
     }
     return answers
   }
   /** Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt. */
-  const mayBeUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && !!(unsavedChecks.get(pane)?.() ?? true)
+  const mayBeUnsaved = (pane: PaneId): boolean =>
+    leaveGuards.has(pane) && !!(leaveGuards.get(pane)?.unsaved?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
   editing.addLeaveCheck(
     () => mayLeave('all'),
@@ -119,8 +115,10 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   )
   /** Die Wächter der Felder mit Ungespeichertem. Eine Ansicht, die nicht sagt, ob sie welches hat, wird gefragt. */
   function unsavedGuards(panes: readonly PaneId[]): UnsavedState {
-    const own = panes.filter((pane) => leaveGuards.has(pane))
-    return own.flatMap((pane) => unsavedOf(leaveGuards.get(pane), unsavedChecks.get(pane)))
+    return panes.flatMap((pane) => {
+      const guard = leaveGuards.get(pane)
+      return guard ? unsavedOf(guard.ask, guard.unsaved) : []
+    })
   }
   /** Was in den Feldern ungespeichert ist, Dateien und Ansichten mit Wächter: Wer nachrechnet, sieht, was dazukam. */
   function unsaved(panes: PaneScope): UnsavedState {
@@ -152,11 +150,11 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
 
   /** Fragt den Wächter eines Felds; `undefined`: Es bleibt, oder das Feld hat inzwischen einen anderen. */
-  async function askGuard(pane: PaneId, guard: LeaveGuard, onAsk?: () => void): Promise<GuardDecision | undefined> {
-    const [prepareCanvas, here] = [preparations.get(pane), unsavedChecks.get(pane)]
-    if (prepareCanvas) onAsk?.()
-    const decision = prepareCanvas ? await prepareCanvas() : (await guard()) ? {} : undefined
-    return decision && leaveGuards.get(pane) === guard ? { ...decision, of: unsavedOf(guard, here) } : undefined
+  async function askGuard(pane: PaneId, guard: FieldGuard, onAsk?: () => void): Promise<GuardDecision | undefined> {
+    const { ask, unsaved, prepare } = guard
+    if (prepare) onAsk?.()
+    const decision = prepare ? await prepare() : (await ask()) ? {} : undefined
+    return decision && leaveGuards.get(pane) === guard ? { ...decision, of: unsavedOf(ask, unsaved) } : undefined
   }
 
   /** Bereitet alle Abgänge vor. Die Canvas meldet eine eigene Entscheidung an. `onAsk` läuft vor jeder Rückfrage. */
@@ -170,7 +168,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     for (const pane of asked) {
       if (!current()) return undefined
       const guard = leaveGuards.get(pane)
-      if (!guard || unsavedChecks.get(pane)?.() === false) continue
+      if (!guard || guard.unsaved?.() === false) continue
       const decision = await askGuard(pane, guard, onAsk)
       if (!decision) return undefined
       decisions.push(decision)

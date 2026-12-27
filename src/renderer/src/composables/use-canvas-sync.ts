@@ -52,7 +52,7 @@ export function useCanvasSync(
         files.value = { ...files.value, ...update.files }
       })
     )
-    canvasSlots.claim(pane, leave.confirmLeave)
+    canvasSlots.claim(pane, leave.confirmLeave, leave.takeDiscard)
     services.canvas.show({ slot: pane, path })
     sendWatched(true)
   }

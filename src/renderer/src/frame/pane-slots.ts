@@ -8,21 +8,24 @@
  */
 import type { PaneId } from '../../../shared/pane'
 
-interface SlotOwners {
+interface SlotOwners<T> {
   /** `owner` zeigt ab jetzt etwas im Slot des Feldes. */
-  claim(pane: PaneId, owner: object): void
+  claim(pane: PaneId, owner: object, info?: T): void
+  /** Die Anmeldung des aktuellen Besitzers, auch wenn ein Vorgänger noch eine Antwort erwartet. */
+  current(pane: PaneId): { owner: object; info: T | undefined } | undefined
   /** `owner` geht. `true`: Er hielt den Slot noch, der Hauptprozess soll ihn räumen. */
   release(pane: PaneId, owner: object): boolean
 }
 
-export function slotOwners(): SlotOwners {
-  const owners = new Map<PaneId, object>()
+export function slotOwners<T = never>(): SlotOwners<T> {
+  const owners = new Map<PaneId, { owner: object; info: T | undefined }>()
   return {
-    claim(pane, owner) {
-      owners.set(pane, owner)
+    current: (pane) => owners.get(pane),
+    claim(pane, owner, info) {
+      owners.set(pane, { owner, info })
     },
     release(pane, owner) {
-      if (owners.get(pane) !== owner) return false
+      if (owners.get(pane)?.owner !== owner) return false
       owners.delete(pane)
       return true
     }
@@ -32,5 +35,5 @@ export function slotOwners(): SlotOwners {
 /** Die Slots der Vorschau (`preview.show`). */
 export const previewSlots = slotOwners()
 
-/** Die Slots der Canvas (`canvas.show`). */
-export const canvasSlots = slotOwners()
+/** Die Slots der Canvas (`canvas.show`). Der aktuelle Besitzer kann ein Verwerfen für dasselbe Dokument übernehmen. */
+export const canvasSlots = slotOwners<(source: object) => boolean>()

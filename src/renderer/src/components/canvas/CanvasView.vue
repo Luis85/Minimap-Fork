@@ -63,8 +63,8 @@ const theme = 'dark'
 /** Ein Board der Bibliothek: randlose Fläche, Werkzeuge links, Schnellaktionen und Inspektor (whiteboard-canvas/07). */
 const board = props.pane === undefined
 // Dieselbe Datei hat über Explorer und Bibliothek dasselbe Dokument; nur die Datei bestimmt, wohin es schreibt.
-const shared = useCanvasDocumentsStore().acquire({ scope: props.scope ?? 'project', path: props.path })
-const canvas = shared.document
+const source = { scope: props.scope ?? 'project', path: props.path, pane: props.pane }
+const { document: canvas, release } = useCanvasDocumentsStore().acquire(source)
 watch(canvas.mode, (mode) => emit('mode', mode), { immediate: true })
 
 const usable = computed(() => canvas.mode.value === 'edit' || canvas.mode.value === 'readOnly')
@@ -150,14 +150,14 @@ useCanvasKeys({
 })
 
 // --- Schließen ---
-const leave = useCanvasLeave({ path: props.path, usable: () => usable.value, canvas, edit, release: shared.release })
+const leave = useCanvasLeave({ ...source, usable: () => usable.value, canvas, edit, release })
 defineExpose({ confirmLeave: leave.confirmLeave })
 
 // --- Wächter, Stand vom Hauptprozess und Slot des Feldes, in der Bibliothek der Wächter des Boards ---
 const sync =
-  props.pane === undefined
-    ? useWhiteboardSync({ scope: props.scope ?? 'project', path: props.path, canvas, files, sendWatched, leave })
-    : useCanvasSync({ pane: props.pane, path: props.path, canvas, files, sendWatched, leave })
+  source.pane === undefined
+    ? useWhiteboardSync({ scope: source.scope, path: source.path, canvas, files, sendWatched, leave })
+    : useCanvasSync({ pane: source.pane, path: source.path, canvas, files, sendWatched, leave })
 onMounted(sync.start)
 onBeforeUnmount(sync.stop)
 </script>

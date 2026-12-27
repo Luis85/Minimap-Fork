@@ -1,10 +1,11 @@
 /** Die letzte Prüfung vor dem Wirken einer Antwort darf bei keinem Wechsel entfallen (oberflaechen-architektur/23). */
-import { beforeEach, it, expect, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { effectScope, ref } from 'vue'
 import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '@tests/unit/api-module'
 import { leaveWindow, file } from '@tests/unit/renderer/src/stores/view.leave.testutil'
-import { settle } from '@tests/unit/renderer/src/frame/leave-probe.testutil'
+import { settle, typedFile } from '@tests/unit/renderer/src/frame/leave-probe.testutil'
+import { createEditorSession } from '@src/renderer/src/composables/use-editor-session'
 import { single } from '@src/renderer/src/frame/layout'
 import { leave, type GuardDecision } from '@src/renderer/src/frame/leaving'
 
@@ -12,6 +13,7 @@ let api: ReturnType<typeof fakeApi>
 let w: ReturnType<typeof leaveWindow>
 beforeEach(() => {
   api = fakeApi()
+  api.app.checkingLeave.mockImplementation(() => undefined as never)
   api.app.answerLeave.mockImplementation(() => undefined as never)
   w = leaveWindow()
   w.offer()
@@ -121,3 +123,114 @@ it.each(['Schlussrechnung', 'Gültigkeit', 'Stand'])(
     expect([allowed, finish.mock.calls.length, act.mock.calls.length]).toEqual([false, 0, 0])
   }
 )
+
+describe('Solange ein anderes Fenster noch entscheidet', () => {
+  const answers = () => api.app.answerLeave.mock.calls.map(([answer]) => answer)
+  async function request(id: number) {
+    api.emit('app.leaveRequested', id)
+    await settle()
+  }
+  const yes = { requestId: 71, allowed: true }
+  const no = { requestId: 71, allowed: false }
+
+  it('der neue Feldwächter mit einer Änderung widerruft auch nach einem sauberen Vorgänger', async () => {
+    const guards = w.guards
+    const previous = async () => true
+    const next = async () => true
+    guards.registerLeaveGuard('p4', previous, () => false)
+    await request(71)
+    expect(answers()).toEqual([yes])
+    guards.registerLeaveGuard('p4', next, () => ({ state: 'neu' }))
+    guards.unregisterLeaveGuard('p4', previous)
+    expect(answers()).toEqual([yes, no])
+  })
+
+  it('derselbe Stand übersteht einen Neuaufbau und bleibt danach beobachtet', async () => {
+    const guards = w.guards
+    const source = {}
+    const draft = ref('A')
+    guards.registerLeaveGuard(
+      'p4',
+      async () => true,
+      () => ({ source, state: 'A' })
+    )
+    await request(71)
+    guards.registerLeaveGuard(
+      'p4',
+      async () => true,
+      () => ({ source, state: draft.value })
+    )
+    expect(answers()).toEqual([yes])
+    draft.value = 'B'
+    draft.value = 'C'
+    expect(answers()).toEqual([yes, no])
+  })
+
+  it('ein erst danach angemeldeter sauberer Bereich widerruft erst bei der ersten Eingabe', async () => {
+    await request(71)
+    const source = {}
+    const draft = ref('')
+    const off = w.editing.addLeaveCheck(
+      async () => true,
+      () => !!draft.value,
+      () => (draft.value ? [[source, { state: draft.value }]] : [])
+    )
+    expect(answers()).toEqual([yes])
+    draft.value = 'Text'
+    expect(answers()).toEqual([yes, no])
+    off()
+  })
+
+  it('ein abgemeldeter Bereich kann die Antwort nicht mehr widerrufen', async () => {
+    const draft = ref('')
+    const off = w.editing.addLeaveCheck(
+      async () => true,
+      () => !!draft.value,
+      () => (draft.value ? [[draft, { state: draft.value }]] : [])
+    )
+    await request(71)
+    off()
+    draft.value = 'alt'
+    expect(answers()).toEqual([yes])
+  })
+
+  it('auch eine reine Dateifrage meldet sich genau einmal je wartender Kennung', async () => {
+    w.editing.register('p4', typedFile('a.md', 'Entwurf').guard)
+    await request(71)
+    expect(w.editing.asking).toBeDefined()
+    await request(72)
+    expect(api.app.checkingLeave.mock.calls).toEqual([[{ requestId: 71 }], [{ requestId: 72 }]])
+    w.editing.asking!.resolve('cancel')
+    await settle()
+    expect(answers()).toEqual([no, { requestId: 72, allowed: false }])
+  })
+})
+
+describe('Ein sauberes Feld nach der Zustimmung', () => {
+  it.each(['erstmals öffnen', 'unverändert wieder aufbauen', 'anderen Stand von außen laden'])(
+    '%s gilt erst mit dem Tippen als Eingabe',
+    async (how) => {
+      const session = createEditorSession({
+        path: 'c.txt',
+        name: 'c.txt',
+        autoSave: () => false,
+        confirmOverwrite: async () => false,
+        save: vi.fn(),
+        show: vi.fn()
+      })
+      const load = (text: string) => session.model.accept({ kind: 'text', hash: 'h-' + text, text, truncated: false })
+      if (how === 'anderen Stand von außen laden') load('alt')
+      w.editing.register('p4', session.guard)
+      api.emit('app.leaveRequested', 71)
+      await settle()
+      const answers = () => api.app.answerLeave.mock.calls.map(([answer]) => answer)
+      const yes = { requestId: 71, allowed: true }
+      expect(answers()).toEqual([yes])
+      if (how === 'unverändert wieder aufbauen') session.model.restore({ base: { hash: 'h-x', text: 'x' }, draft: 'x' })
+      else load('x')
+      expect(answers()).toEqual([yes])
+      session.input('neu')
+      expect(answers()).toEqual([yes, { requestId: 71, allowed: false }])
+    }
+  )
+})

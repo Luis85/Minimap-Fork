@@ -21,6 +21,7 @@ afterEach(() => vi.unstubAllGlobals())
 function setup(scope: WhiteboardScope = 'personal', unsaved = false) {
   const leave = {
     confirmLeave: vi.fn(async () => true),
+    takeDiscard: vi.fn(() => false),
     hasUnsaved: vi.fn(() => unsaved),
     prepareLeave: vi.fn(async () => undefined),
     onUnload: vi.fn(),
