@@ -48,7 +48,7 @@ function show(state = 'queued', lifecycle = 'open', kind = 'assignment') {
             to: [recipient],
             body:
               kind === 'handoff'
-                ? '## Kontext\n[Dokument](./src/x.ts)\n## Mitte\nText\n## Ziel\nText'
+                ? '## Kontext\n[Dokument](./src/x.ts)\n## Mitte\n`<Foo>` in __init__.py\n## Ziel\nText'
                 : '**Zusammenfassung** prüfen\n\n- Erster Schritt\n- Zweiter Schritt',
             expectsResponse: true,
             correlationId: messageId,
@@ -184,10 +184,29 @@ it('öffnet die Übergabe vollständig und fokussiert den Ursprung vor dem erste
   const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
   await flushPromises()
   await wrapper.get('tbody button').trigger('click')
+  expect(wrapper.get('tbody small').text()).toContain('<Foo> in __init__.py')
   expect(wrapper.get('dialog details.handoff').attributes('open')).toBeDefined()
   expect(wrapper.findAll('dialog details.handoff > details:has(.message-body):not([open])')).toHaveLength(0)
   expect(wrapper.get('dialog [autofocus]').attributes('data-origin')).toBeDefined()
   await wrapper.get('dialog .message-body a').trigger('click')
   expect(file).toHaveBeenCalledWith('src/x.ts', undefined)
   wrapper.unmount()
+})
+
+it('hält die Entscheidung und Notiz über einen Dateiverweis hinweg im Fenster', async () => {
+  const { wrapper, pinia } = show('queued', 'open', 'handoff')
+  vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
+  await flushPromises()
+  await wrapper.get('tbody button').trigger('click')
+  await wrapper.get('dialog select').setValue('decline')
+  await wrapper.get('dialog textarea').setValue('Noch offen')
+  await wrapper.get('dialog .message-body a').trigger('click')
+  wrapper.unmount()
+  const list = vi.fn().mockResolvedValue({ value: [row] })
+  const back = mountWithApp(InboxJobs, { pinia, api: { inboxJobs: { list } } }).wrapper
+  await flushPromises()
+  await back.get('tbody button').trigger('click')
+  expect(back.get('dialog select').element).toHaveProperty('value', 'decline')
+  expect(back.get('dialog textarea').element).toHaveProperty('value', 'Noch offen')
+  back.unmount()
 })
