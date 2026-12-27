@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Meldung: FB-039 · Verwandt: 28, 44, 56 (Freigaben ohne Springen), 27 und 57 („Alles erlauben“), 138 (Ereignisse abonnieren), 231 und 232 (Gestaltung A 1), 134 (Chat nach dem Zielbild)
 
@@ -53,3 +53,4 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
 - 27.12.2026, Projektleitung: Angenommen. Der verständliche Satz beim Abo kommt vorab mit 233. Für die Gestaltung zuerst ein Clickdummy mit zwei bis drei Entwürfen in der Art von A 1, dann wählt der Nutzer; gebaut wird mit 134.
 - 27.12.2026, Umsetzung: Der Satz statt Ereignisname und JSON ist mit 233 gebaut. Der Clickdummy liegt unter `prototype/freigaben/` mit drei Entwürfen (A Kasten, B Verlauf, C Zeilen) und allen Arten von Freigaben. Die Wahl des Nutzers steht aus, bis 144 ihn am Handy zeigt.
 - 27.12.2026, Projektleitung: Der Nutzer hat `b0d2c70f12` am Handy angesehen: „passt alles“. Das betrifft nur den Satz beim Abo; der Clickdummy steht noch aus.
+- 27.12.2026, Projektleitung: **Entschieden.** Der Nutzer hat den Clickdummy am iPhone in Remote Control geöffnet und gewählt: Entwurf **C**. Der Kasten steht am Platz des Eingabefelds, jede Antwort steht offen als Zeile da, nichts liegt hinter drei Punkten. Bauen mit 134.

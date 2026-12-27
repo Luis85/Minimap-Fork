@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:02 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 03:37 Uhr (Feedback bis FB-050)
 
 **In Arbeit:** Die Messung zu 219 ist wieder ausgebaut, dazu 236, Rest von Stufe 1; beides wartet auf die CI. Danach 236 Stufe 2 mit eigenem Push. Daneben führe ich #369 im Zweig von #384 zusammen, als Grundlage für 85. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
@@ -30,7 +30,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
-| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
+| 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; der Nutzer hat beide Clickdummys am iPhone geöffnet | ja, sobald der Dienst ihn übernimmt |
 | 143, 241, 244, 245 | in der Prüfspalte, `Entwurf grün` auf `f055a72546`; am iPhone zu prüfen | ja, sobald der Dienst ihn übernimmt |
 | 233, 234, Satz aus 235 | in der Prüfspalte, `Entwurf grün` auf `b0d2c70f12`; 235 selbst bleibt offen | ja, sobald der Dienst ihn übernimmt |
 | 142, 139 | in der Prüfspalte, `Entwurf grün` auf `b3b2c38cbc` | ja, sobald der Dienst ihn übernimmt |
@@ -76,7 +76,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 ## Fragen an den Nutzer
 
-Keine offen. 231 und 232 sind mit A 1 beantwortet, 228 ist zurückgestellt.
+Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
 
 ## An die Projektleitung
 
