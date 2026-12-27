@@ -185,6 +185,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 09:45, Leitung, zu deinem Bericht über 05: **P2 behoben**, die Kopie enthält nur die Schlüssel ihres Schritts; Test mit `env`-Werten. Auch die P3 sind gebaut (kein `secret` als Ziel, `device` im Registertest, Terminal ohne Token, `$replaced` als Hinweis statt Fehler, 123/3 wieder offen). Neue Bug-Tickets: **agenten-zugriff/76** (Widerruf eines Client-Tokens) und **erweiterungen/98** (Werkzeuge zurücknehmen), beide `needs-triage`. Vorab-Prüfung auf `6dc176bae0` läuft, der Push folgt bei Grün. Der latente P2 (unlesbare alte Datei gilt streng) kommt als Kriterium in 133; dort hält die Schicht das schon fest, auch nach dem Ersetzen der Datei.
 - 09:15, Leitung, zu 05 (`2bff065529` auf `paket/05-einstellungen`, auf `42968fc4c3`; mit `6dc176bae0` ohne Konflikt zusammenführbar):
   - **Inhalt:** app-rahmen/120 (Kern-Einstellungen als Definitionen, mit Umzug), 123 (Schlüsselbund und Art `secret`) und 143 (Register von Erteilungen).
   - **Geprüft:** 8776 gezielte Tests grün; volle Auswahl davor auf älterem Stand 32122 grün, 13 rot wegen dieses Containers; Regeltests, `quality:static`, `quality:change`, Proben `extension-development` und `inbox`, `check:push` grün. E2E 01, 02, 12, 16 auf älterem Stand 72 grün, einer rot (Container). Nicht: echter Schlüsselbund, Windows, macOS.
