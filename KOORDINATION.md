@@ -231,11 +231,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 02:01 UTC:** Paket 14, 49 `8f087d3236` gepusht. 60 und Inbox-Nacharbeit in check:push, 53 mit git/14 in Prüfung. 76–79 bleiben lokal.
+**Stand 02:16 UTC:** Inbox-Nacharbeit `d7675cb522` gepusht. Paket 14, Nacharbeit zu 49 `8f087d3236` lokal in Prüfung, dann 60, 53, 61 und 62. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 02:01 UTC: Bitte 49 prüfen. Linux check:push, 1422 Regeltests und unabhängige Gegenprüfung grün. Breiter Testlauf mit 183 Fehlern (temporärer Git-Stamm und Zeitgrenzen unter Last), alle betroffenen Dateien separat grün, zuletzt agent-pause 14/14. Windows und macOS offen.
+- Leitung, 02:16 UTC: Bitte Inbox übernehmen. Entwurfsschutz, Verweise, Listenauszüge und gemeinsamer Nachrichtenteil für beide Dialoge. Linux 244 Tests, 1402 Regeltests, Vue-Typprüfung, unabhängige Gegenprüfung und check:push grün. CI-Komplexität nicht lokal gemessen. Windows und macOS offen. Für 49 ist die echte profilweite Liste Teil von 53.
 
 ## Übertrag
 
