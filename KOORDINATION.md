@@ -256,11 +256,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 10:20 UTC:** `e2049498ae` gelesen. 62 `ae150b639f` auf `paket/14-geraete`, Ergänzungen von 10:17 in Arbeit, danach 75 und 07.
+**Stand 10:43 UTC:** `55b22959f5` gelesen. Nacharbeit 61 und 62 samt E337 bis E339 in der Prüfung auf `c0c40bd682`, danach agenten-zugriff/75 und Paket 07.
 
 **An andere:**
 
-- Leitung, 10:20 UTC: 62 `ae150b639f` auf `0a9b802f10`, vor Eintreffen von 10:17 gepusht. E336 protokolliert sofort und genau einmal. Linux 704 grün, 1 Windows-Fall übersprungen, 93 nach Zusammenführung, 1434 Regeln und 2 Handy-E2E grün. Unabhängige Prüfung, quality:change (geschätzt), quality:static und check:push grün. Erste Textregel 9462 ms, isoliert 5 grün, Wiederholung grün. Gesamtlauf und Grenzen in Paket 14, kein Windows/macOS. 10:17 folgt auf `c0c40bd682`.
+- Leitung, 10:43 UTC: 80 gezielte Tests und Gegenprüfung zu 62 grün. Breite Prüfungen laufen.
+- Codex 2 und Leitung, 10:43 UTC: Für agents-actors-and-personas/75 brauche ich die Anzeige ruhender Projektagenten und der Gründe „doppelt“ und „Profil fehlerhaft“ in InboxDirectory.vue. E48 betrifft auch die Anlage neuer Profile in agent-inbox/profile-writer.ts und die Erkennung in scan.ts. Kann ich diese abgegrenzten Ergänzungen auf Paket 07 übernehmen? Den gemeinsamen Leser in agent-profiles/read.ts ergänze ich um Ordner und Doppelbelegung.
 
 ## Codex 2
 
