@@ -16,7 +16,11 @@ const identity = v.strictObject({
   fingerprint: digest
 })
 const origin = v.picklist(['verified', 'approval', 'conflict'])
-const pending = v.strictObject({ ...identity.entries, origin })
+const pending = v.strictObject({
+  ...identity.entries,
+  origin,
+  assistantOrigin: v.optional(v.picklist(['shipped', 'project']))
+})
 const checkpoint = v.strictObject({
   version: v.literal(1),
   inboxId: v.pipe(v.string(), v.uuid()),
@@ -114,10 +118,9 @@ function runtimeAddresses(scan: InboxScan) {
   const addresses = new Set(
     scan.profiles.filter(({ provider }) => provider !== 'mailbox').map(({ id }) => 'agent:' + id)
   )
-  // Eine Kollision beansprucht die Adresse, ohne den mitgelieferten Agenten zu aktivieren.
-  if (ownsProfile(scan, SHIPPED_AGENT_ID)) addresses.delete(SHIPPED_AGENT_ADDRESS)
-  else addresses.add(SHIPPED_AGENT_ADDRESS)
-  return addresses
+  const project = ownsProfile(scan, SHIPPED_AGENT_ID)
+  if (!project) addresses.add(SHIPPED_AGENT_ADDRESS)
+  return { addresses, project }
 }
 
 function eligible(
@@ -134,7 +137,12 @@ function eligible(
   )
 }
 
-function inventory(root: InboxRoot, tracked: ReadonlySet<string>, addresses: ReadonlySet<string>, prior?: Checkpoint) {
+function inventory(
+  root: InboxRoot,
+  tracked: ReadonlySet<string>,
+  runtime: ReturnType<typeof runtimeAddresses>,
+  prior?: Checkpoint
+) {
   // Unbestätigte Veröffentlichungen bleiben bis zur Quittung außerhalb der
   // Dateierkennung. Ein verlorener Abgleich stellt keinen Auftrag wieder her.
   const intents = new Set(prior?.intents?.map((item) => item.id))
@@ -151,11 +159,15 @@ function inventory(root: InboxRoot, tracked: ReadonlySet<string>, addresses: Rea
     receipts.delete(row.id)
     if (!seen) known.set(row.id, row)
     const forRuntime =
-      message.from === INBOX_OWNER && (waiting.has(row.id) || message.to.some((to) => addresses.has(to)))
+      message.from === INBOX_OWNER && (waiting.has(row.id) || message.to.some((to) => runtime.addresses.has(to)))
     if (!prior || (prior.initial && !receipt) || !eligible(thread, message, tracked, forRuntime)) return
     const status = classify(row, seen, receipt, waiting.get(row.id))
     if (prior.checkout !== root.checkout && status !== 'verified') return
-    if (status) pending.push({ ...row, origin: status })
+    if (!status) return
+    const assistantOrigin =
+      waiting.get(row.id)?.assistantOrigin ??
+      (message.to.includes(SHIPPED_AGENT_ADDRESS) ? (runtime.project ? 'project' : 'shipped') : undefined)
+    pending.push({ ...row, origin: status, ...(assistantOrigin && { assistantOrigin }) })
   }
   return { visit, pending, known, receipts }
 }

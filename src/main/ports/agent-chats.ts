@@ -86,7 +86,8 @@ export interface AgentChats {
   reply(
     root: AbsolutePath,
     agentId: string,
-    reply: AgentChatReply
+    reply: AgentChatReply,
+    live?: () => Promise<boolean>
   ): Promise<{ ok: true } | { reason: AgentChatRefusal } | AgentChatsUnsure>
   /**
    * Welche Chats der Nutzer gerade anhält: mit der Pause der Inbox alle, sonst die einzeln pausierten. Ist der Stand
