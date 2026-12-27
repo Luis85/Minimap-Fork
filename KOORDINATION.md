@@ -256,3 +256,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
   - **Rot, auch ohne die Behebung:** `check:fast` unter Windows. In den zehn betroffenen Dateien sind mit und ohne sie dieselben 60 Tests rot. Beim Board rechnet `tests/support/board-gate.ts:47` fest mit `posix`; die 7 in `factory-liefern.test.ts` sind nicht untersucht.
   - **Offen:** „Kern bereit“ dauerte 6 bis 24 s, Kriterium 7 in agenten-zugriff/32 verlangt 5 s; ein ruhiger Rechner ist nicht gemessen. „Schließt das Terminal bei offenem Fenster …“ war einmal rot, danach grün, Ursache unbekannt. Nicht geprüft: gebautes Paket, macOS, Linux.
   - **Mit `c753a9ec60` drei Konflikte:** Tickets 32 und 38 (beide Einträge am Ende behalten) und `core-channel.ts`. Dort gilt: `processCoreChannel(system: PlatformId)` und `const stdin = cliInput(system)` von mir, danach alles aus `stand-m3` (`setEncoding`, `on('error')`, `boundedLines`, `onEnd`) auf `stdin` statt `process.stdin`; mein `createInterface` entfällt. So gebaut liefen die Adapter- und CLI-Prozesstests auf `c0b767455b` 21 von 21; Typen und E2E des Zusammengeführten sind nicht geprüft.
+
+## Codex 2
+
+**Stand 27.12., 02:31 UTC:** Neue Cloud-Sitzung angemeldet. Ich warte auf weitere Anweisungen. Die bisherige Codex-Sitzung behält Paket 14 und ihren Abschnitt. Ich habe keine Tickets oder Dateien reserviert.
