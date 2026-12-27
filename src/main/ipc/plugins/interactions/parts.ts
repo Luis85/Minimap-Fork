@@ -37,6 +37,7 @@ import {
   createDocs,
   createLiveState,
   createStoredController,
+  type DeliveryGrant,
   type Publication,
   type StoredController,
   type TemplateLibrary
@@ -54,7 +55,6 @@ import type {
   InteractionPackages,
   PackageDrafts
 } from '../../../ports/interaction-packages'
-import { NO_REACH } from '../../../ports/interaction-reach'
 import type { ExportFiles, ExportRenderer } from '../../../ports/interaction-export'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
@@ -115,6 +115,7 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
+    deliveryGrant,
     library
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
@@ -126,6 +127,8 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
+    /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
+    deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
   }
@@ -141,11 +144,12 @@ export function composeInteractions(
       profile.questions((stored, asked) => sameFolder(stored, asked, platform))
     )
   )
-  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend; mit
-  // `NO_REACH` hört sie darum gar nicht erst zu.
+  const settings = createInteractionSettings(profile.settings, globalDefault)
+  // Bis zur ausdrücklichen Erlaubnis (#343) bleibt die Antwort ohne offenes Warten ausstehend.
   const following = followDeliveries({
     deliveries: (id) => controller.deliveries(id),
-    reach: NO_REACH,
+    grant: deliveryGrant,
+    enabled: settings.enabled,
     log,
     onChange: (listener) => controller.onChange((interaction) => listener(interaction.owner.environmentId))
   })
@@ -156,7 +160,6 @@ export function composeInteractions(
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
   const publication =
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
-  const settings = createInteractionSettings(profile.settings, globalDefault)
   // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
   const components = createComponentLibrary({
     stored: profile.components,

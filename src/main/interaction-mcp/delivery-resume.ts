@@ -6,6 +6,7 @@
  * ausstehend und steht in `deliveries` des Controllers. Wirft nie: Ein Fehler
  * des Ports steht im Protokoll, der Auftrag bleibt ausstehend.
  */
+import { followSessionDelivery, type SessionDelivery } from './session-delivery'
 import type { SessionId } from '../../shared/brands'
 import { deliveryStep, type DeliveryStep, type OutstandingDelivery } from '../../shared/interactions/delivery'
 import { NO_REACH, type InteractionReach } from '../ports/interaction-reach'
@@ -50,12 +51,13 @@ export function createDeliveryResume({ deliveries, reach, log }: DeliveryResumeP
 }
 
 /**
- * Nimmt die Zustellung bei jeder Änderung einer Umgebung wieder auf. Solange die App keine Reichweite hat
- * (`NO_REACH`), bliebe jeder Schritt ausstehend: Dann meldet sie keinen Abonnenten an und liest nichts (I11).
+ * Die App kennt nur die Freigabe für einen einzelnen Hinweis. Ohne sie meldet sie keinen Abonnenten an
+ * und liest nichts (I11). Der ältere Port bleibt für die Proben der Zustellregeln aus Q28.
  */
 export function followDeliveries(
-  parts: DeliveryResumeParts & { onChange(listener: (environmentId: string) => void): () => void }
+  parts: SessionDelivery | (DeliveryResumeParts & { onChange(listener: (environmentId: string) => void): () => void })
 ): () => void {
+  if (!('reach' in parts)) return followSessionDelivery(parts)
   if (parts.reach === NO_REACH) return () => {}
   const { resume } = createDeliveryResume(parts)
   return parts.onChange((environmentId) => void resume(environmentId))
