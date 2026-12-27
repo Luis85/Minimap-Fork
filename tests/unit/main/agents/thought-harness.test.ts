@@ -24,7 +24,7 @@ async function setup(rules: HarnessRules, connected = true) {
   const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
   const book = createSessionRegister(file, log, Date.now, undefined, () => rules)
   const policy = createProviderPolicy(
-    () => new Map(),
+    () => [],
     'posix',
     account,
     undefined,
