@@ -5,25 +5,10 @@
 import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
-import type { DeviceOrder, DeviceStarts, DeviceWriter } from '../ports/device-orders'
 import type { Disposable } from '../ports/disposable'
 import type { PairedDevices, PairedDevice } from '../ports/remote-control'
 
-export interface DeviceTargets {
-  writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
-  starts?: DeviceStarts
-  pulls?: Pick<import('../ports/device-pulls').DevicePulls, 'list' | 'inspect'>
-  sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
-  isTerminal?: (id: string) => boolean
-  projects?: () =>
-    | import('../../shared/remote').RemoteProject[]
-    | Promise<import('../../shared/remote').RemoteProject[]>
-  allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
-  terminal?: import('../ports/device-terminal').DeviceTerminal
-  session(id: string): AbsolutePath | undefined
-  project(id: string): AbsolutePath | undefined
-  hasWindow(root: AbsolutePath): boolean
-}
+import type { DeviceTargets } from '../ports/device-gate'
 
 export type Admission =
   | {

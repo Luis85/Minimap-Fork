@@ -3,11 +3,11 @@ import * as v from 'valibot'
 import { remoteProjects } from '../../shared/remote'
 import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
-import type { AgentApiGate } from './gate'
+import type { DeviceConnection } from '../ports/device-gate'
 import type { DevicePulls } from '../ports/device-pulls'
 
 export function pullClient(
-  gate: ReturnType<AgentApiGate['forDevice']> | undefined,
+  gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
 ): RemotePulls {

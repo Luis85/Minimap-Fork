@@ -16,7 +16,7 @@ import { reviewPath } from '../../../shared/git/review-diff'
 import { acquireIndex } from './commit-index'
 import { openDoor, type Door } from './door'
 import { guardedGitFiles } from './guarded-git-files'
-import { readBytesAt, readTextAt } from './read'
+import { readBytesAt, readTextAt, type ReadResult } from './read'
 import { textSeenAt } from './seen-places'
 import type { ClosedAt } from '../../ports/data-folder'
 
@@ -97,6 +97,25 @@ async function targetInside(root: string, relative: string): Promise<string | un
   }
 }
 
+function startOf(read: ReadResult): FileStart | undefined {
+  if (read.kind !== 'bytes') return undefined
+  if (read.data.includes(0)) return 'binary'
+  const truncated = read.size > read.data.length
+  // Wie die Ausgabe von `git`: Was kein UTF-8 ist, wird ein Ersatzzeichen; ein halbes Zeichen am Ende fällt weg.
+  return { text: new TextDecoder().decode(read.data, { stream: truncated }), truncated }
+}
+
+/** Der Anfang einer Datei durch die Tür: gefragt und gelesen am selben offenen Ordner. */
+async function startSeen(door: Door, target: string, maxBytes: number): Promise<FileStart | undefined> {
+  try {
+    const real = join(await realpath(dirname(target)), basename(target))
+    const read = await door.read(real, (path, opened) => readBytesAt(path, maxBytes, { mode: 'start', opened }))
+    return 'reason' in read ? undefined : startOf(read)
+  } catch {
+    return undefined
+  }
+}
+
 type NodeGitFiles = GitFiles & WorktreeFiles & PreparationFiles
 
 export const nodeGitFiles: NodeGitFiles = {
@@ -168,12 +187,7 @@ export const nodeGitFiles: NodeGitFiles = {
   async readStartInside(root, relative, maxBytes): Promise<FileStart | undefined> {
     const target = await targetInside(root, relative)
     // Einer Verknüpfung am Ende folgt `readBytesAt` nicht.
-    const read = target === undefined ? undefined : await readBytesAt(target, maxBytes, { mode: 'start' })
-    if (read?.kind !== 'bytes') return undefined
-    if (read.data.includes(0)) return 'binary'
-    const truncated = read.size > read.data.length
-    // Wie die Ausgabe von `git`: Was kein UTF-8 ist, wird ein Ersatzzeichen; ein halbes Zeichen am Ende fällt weg.
-    return { text: new TextDecoder().decode(read.data, { stream: truncated }), truncated }
+    return target === undefined ? undefined : startOf(await readBytesAt(target, maxBytes, { mode: 'start' }))
   },
   async readReviewFile(root, relative, maxBytes) {
     return reviewFile(openDoor, root, relative, maxBytes)
@@ -240,6 +254,10 @@ function guardedFiles(closed: ClosedAt): NodeGitFiles {
     async readTextInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
       return target === undefined ? undefined : textSeenAt(door, target, maxBytes)
+    },
+    async readStartInside(root, relative, maxBytes) {
+      const target = await targetInside(root, relative)
+      return target === undefined ? undefined : startSeen(door, target, maxBytes)
     },
     guarded: (also) => guardedFiles(async (...asked) => (await closed(...asked)) || also(...asked))
   }

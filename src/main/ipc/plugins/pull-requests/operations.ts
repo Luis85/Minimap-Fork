@@ -3,7 +3,7 @@
  * Form der Antwort. Fenster, CLI und Agenten kommen alle durch das Tor hierher.
  */
 import type { AgentCall } from '../../../../shared/agent-api/define-operation'
-import type { CallerInEnvironment } from '../../../../shared/agent-api/caller'
+import { isOwner, type CallerInEnvironment } from '../../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../../shared/brands'
 import {
   pullRequestsInspect,
@@ -18,7 +18,7 @@ import type { PullRequestStreams } from './streams'
 
 export interface PullRequestHandlerParts {
   readingFor: ReturnType<typeof createPullRequests>['readingFor']
-  claims: Pick<ReturnType<typeof createPullRequestClaims>, 'read'>
+  claims: Pick<ReturnType<typeof createPullRequestClaims>, 'look' | 'read'>
   streams: Pick<PullRequestStreams, 'watched' | 'claims'>
 }
 
@@ -64,8 +64,13 @@ export function pullRequestHandlers(parts: PullRequestHandlerParts): HandlersOf<
     },
     'pull-requests.claim': {
       scope,
-      async run({ input, scope: { environment }, signal }) {
-        const answer = await claims.read(environment, input, signal)
+      async run(call) {
+        const { caller, input, signal } = call
+        const { environment } = call.scope
+        // Der Dienst fragt nur GitHub, aber über das `origin` dieses Ordners.
+        if (await reading(call).shut()) return { reason: 'outside-scope' }
+        // Nur was der Mensch nachsieht, gilt danach auch für die Autopiloten.
+        const answer = await (isOwner(caller) ? claims.read : claims.look)(environment, input, signal)
         return 'reason' in answer ? answer : { ok: true, value: { claim: answer.value } }
       }
     },

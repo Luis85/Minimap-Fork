@@ -1,10 +1,10 @@
 import type { RemoteChat } from '../ports/remote-control'
 import type { RemoteReceipt } from '../../shared/remote'
-import type { AgentApiGate } from './gate'
+import type { DeviceConnection } from '../ports/device-gate'
 import { terminalClient } from './device-terminal-client'
 
 export function writeClient(
-  gate: ReturnType<AgentApiGate['forDevice']> | undefined,
+  gate: DeviceConnection | undefined,
   operation: (id: string) => 'remote.input' | 'sessions.send' | 'sessions.steer'
 ): Pick<RemoteChat, 'act' | 'send'> {
   async function submit(name: string, input: object, authorized: () => boolean): Promise<RemoteReceipt> {

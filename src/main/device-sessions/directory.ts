@@ -21,7 +21,7 @@ import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { sessionClient } from '../agent-api'
-import type { AgentApiGate } from '../agent-api'
+import type { DeviceConnection } from '../ports/device-gate'
 import { writeClient, startClient } from '../agent-api'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
@@ -212,7 +212,7 @@ export function directory(
       }
     }
   }
-  function connected(connection?: ReturnType<AgentApiGate['forDevice']>): RemoteChat {
+  function connected(connection?: DeviceConnection): RemoteChat {
     return sessionClient(
       connection,
       {

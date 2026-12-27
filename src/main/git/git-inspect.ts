@@ -4,11 +4,12 @@
  * Aufrufer zu ist, fehlt in Listen; an einer Datei dort endet die Frage mit `outside-scope`.
  */
 import { MAX_PATCH_BYTES } from '../../shared/git/diff-lines'
-import { outsideGitFolder, type Inspection } from '../../shared/git/explore'
+import type { Inspection } from '../../shared/git/explore'
 import { unquoted } from '../../shared/git/quoted-path'
 import { entryInside, isRelativeInside } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import { remoteAddress } from './administration'
+import { readingFiles } from './git-folders'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
 import type { RepositoryView } from '../ports/repository-view'
 
@@ -20,21 +21,16 @@ function limitedText(text: string, separator: string): InspectionText {
   return { text: text.slice(0, end < 0 ? 0 : end + 1), truncated: true }
 }
 
-/** Eine Datei der Arbeitskopie; nichts, wenn sie fehlt, zu groß oder kein Text ist. */
+/**
+ * Eine Datei der Arbeitskopie; nichts, wenn sie fehlt, zu groß oder kein Text ist. Für jeden außer dem Besitzer auch
+ * nichts, wenn der Pfad über einen Verweis oder einen kurzen Namen (`GIT~1`) in einen Git-Ordner oder hinaus führt: Der
+ * Datei-Port fragt danach am geöffneten Ordner, nicht vorher.
+ */
 export async function workingText(top: string, file: string, sources: GitBarSources) {
   if (!isRelativeInside(file) || file.endsWith('/')) return undefined
-  if (await leadsIntoGit(top, file, sources)) return undefined
-  const read = sources.readInside ?? sources.files.readTextInside
+  const { whole, closed } = viewOf(sources)
+  const read = (whole && sources.readInside) || readingFiles(sources.files, closed).readTextInside
   return read?.(top, file, MAX_PATCH_BYTES)
-}
-
-/** Führt der Pfad über einen Verweis oder einen kurzen Namen (`GIT~1`) in einen Git-Ordner? Der Besitzer sieht auch das. */
-async function leadsIntoGit(top: string, file: string, sources: GitBarSources): Promise<boolean> {
-  const { files, platform } = sources
-  if (viewOf(sources).whole || !files.realPath) return false
-  const { join, relative } = pathRulesFor(platform)
-  const [root, real] = await Promise.all([files.realPath(top), files.realPath(join(top, file))])
-  return root !== undefined && real !== undefined && !outsideGitFolder(relative(root, real))
 }
 
 /** Aus `ls-files --unmerged` nur diese Datei: Einen Ordner beantwortete Git mit allem, was darin liegt. */

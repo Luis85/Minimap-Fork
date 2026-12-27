@@ -1,0 +1,49 @@
+/**
+ * Wie ein gekoppeltes Gerät das Tor der Agenten-API erreicht (agenten-zugriff/49, 60). Das Tor prüft Token und Rechte je
+ * Aufruf; welche Sessions und Projekte es gibt und wie ihr Terminal zu lesen ist, sagt ihm der Aufrufer über
+ * `DeviceTargets`. So kennt das Tor weder Sessions noch Terminals, und die Fernsteuerung kennt das Tor nicht.
+ */
+import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
+import type { AbsolutePath } from '../../shared/brands'
+import type { DeviceOrder, DeviceStarts, DeviceWriter } from './device-orders'
+
+/** Der Bestand hinter den Kennungen, die ein Gerät nennt; ein Pfad kommt nie von ihm. */
+export interface DeviceTargets {
+  writer?: (id: string, current: () => boolean, order: DeviceOrder) => DeviceWriter | undefined
+  starts?: DeviceStarts
+  pulls?: Pick<import('./device-pulls').DevicePulls, 'list' | 'inspect'>
+  sessions?: Pick<import('./remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
+  isTerminal?: (id: string) => boolean
+  projects?: () =>
+    | import('../../shared/remote').RemoteProject[]
+    | Promise<import('../../shared/remote').RemoteProject[]>
+  allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
+  terminal?: import('./device-terminal').DeviceTerminal
+  session(id: string): AbsolutePath | undefined
+  project(id: string): AbsolutePath | undefined
+  hasWindow(root: AbsolutePath): boolean
+}
+
+/** Ein Element eines Stroms; `ended` und `reason` sind immer das letzte. */
+type DeviceStreamPart =
+  | { readonly seq: number; readonly snapshot: unknown }
+  | { readonly seq: number; readonly change: unknown }
+  | { readonly ended: true }
+  | { readonly reason: string }
+
+/** Die Aufrufe eines Geräts am Tor. */
+export interface DeviceConnection {
+  call(
+    operation: string,
+    input: unknown,
+    options?: { deviceCurrent?: (() => boolean) | undefined }
+  ): Promise<AgentApiAnswer>
+  subscribe(
+    operation: string,
+    input: unknown,
+    options?: { signal?: AbortSignal | undefined }
+  ): Promise<AsyncIterable<DeviceStreamPart> | { reason: string }>
+}
+
+/** Der Zugang für das Token eines Geräts. */
+export type DeviceGate = (token: string, targets: DeviceTargets) => DeviceConnection
