@@ -23,12 +23,8 @@ import * as v from 'valibot'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { emptyToolServer, fakeMcpHttpHost } from '@tests/fakes/mcp-endpoint'
 import { harness } from '../../workflows/triggers/trigger-harness'
-import { GRANT_REGISTERS, INBOX_ID, type CoreRegisterName } from './registers'
-
-export interface RegisterWorld {
-  grant(profile: string): Promise<void>
-  takesEffect(profile: string): Promise<boolean>
-}
+import { GRANT_REGISTERS, INBOX_ID, type CoreRegisterName } from '@tests/support/grant-registers/registers'
+import type { RegisterWorld } from '@tests/support/grant-registers/rules'
 
 const appData = (profile: string) => createAppData((file) => join(profile, file))
 const silent = { info: () => {}, error: () => {} }

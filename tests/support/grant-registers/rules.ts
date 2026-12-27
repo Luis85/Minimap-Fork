@@ -8,7 +8,11 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { GRANT_REGISTERS, type GrantRegisterName } from './registers'
-import type { RegisterWorld } from './worlds'
+
+export interface RegisterWorld {
+  grant(profile: string): Promise<void>
+  takesEffect(profile: string): Promise<boolean>
+}
 
 // Jeder Fall schreibt auf die Platte; unter Last dauert das mehrere Sekunden.
 vi.setConfig({ testTimeout: 20_000 })
