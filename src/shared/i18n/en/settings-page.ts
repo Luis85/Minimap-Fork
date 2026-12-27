@@ -88,7 +88,7 @@ export const settingsPage: SettingsPageMessages = {
     title: 'Files with credentials',
     keywords: 'credentials folder path secret key password .env',
     description: 'Minimap gives the content of these files to no agent, client, device or extension.',
-    help: 'A name such as “.env” applies in every folder. A folder such as “secrets/” is relative to the project folder and locks everything inside.',
+    help: 'A name such as “.env” applies in every folder. A folder such as “secrets/” is relative to the project folder and locks everything inside. “*” stands for part of a name or for one folder. Deeper folders need one pattern per level, such as “*/secrets/”.',
     patterns: 'Patterns',
     exceptions: 'Exceptions',
     none: { patterns: 'No patterns: every file is readable', exceptions: 'No exceptions' },
@@ -107,6 +107,7 @@ export const settingsPage: SettingsPageMessages = {
       'empty-part': 'Two slashes in a row',
       character: 'No colon',
       'only-wildcards': 'Matches every file',
+      'any-depth': '“**” does not cover every depth. Use one pattern per level, such as “*/secrets/”',
       edge: 'No space at the edges, no dot at the end',
       duplicate: 'Already in the list',
       full: 'List full'

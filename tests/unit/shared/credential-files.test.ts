@@ -7,6 +7,7 @@ import {
   credentialPatternProblem
 } from '@src/shared/credential-files'
 import { credentialList } from '@src/shared/credential-list'
+import { credentialFilesIn } from '@src/shared/setting-definitions/credential-files'
 
 const byDefault = credentialList(CREDENTIAL_FILES).isListed
 const only = (...patterns: string[]) => credentialList({ patterns, exceptions: [] }).isListed
@@ -131,17 +132,39 @@ describe('Muster', () => {
     ['*', 'only-wildcards'],
     ['*.*', 'only-wildcards'],
     ['??', 'only-wildcards'],
+    ['**/secrets/', 'any-depth'],
+    ['secrets/**', 'any-depth'],
+    ['app\\***\\x', 'any-depth'],
+    ['**/', 'only-wildcards'],
     [' .env', 'edge'],
     ['.env.', 'edge'],
     ['.env ', 'edge']
   ])('%j geht nicht: %s', (pattern, problem) => expect(credentialPatternProblem(pattern)).toBe(problem))
 
-  it.each(['secrets/', 'secrets\\', '.aws/credentials', 'app\\*\\geheim-?.txt', 'a b/ü/'])(
+  it.each(['secrets/', 'secrets\\', '.aws/credentials', 'app\\*\\geheim-?.txt', 'a b/ü/', '**.pem', '*/secrets/'])(
     '%j ist ein Ordner oder Pfad und gilt',
     (pattern) => expect(credentialPatternProblem(pattern)).toBeUndefined()
   )
 
-  it('Grund und Schema sind sich einig', () => {
+  it('eine schon gespeicherte Liste mit `**` gilt weiter, mit allen Mustern und so weit wie bisher', () => {
+    const value = { patterns: ['**/secrets/', 'eigenes.txt'], exceptions: [] }
+    expect(CREDENTIAL_PATTERN.test('**/secrets/')).toBe(true)
+    const list = credentialFilesIn({ value })
+    expect(list).toEqual(value)
+    const { isListed } = credentialList(list)
+    const from = { projects: ['/projekt'], isOwnProject: () => false }
+    expect(isListed('/projekt/eigenes.txt', from)).toBe(true)
+    expect(isListed('/projekt/a/secrets/x', from)).toBe(true)
+  })
+
+  it('je Ebene ein Muster sperrt den Ordner in dieser Tiefe, wie die Hilfe es sagt', () => {
+    const { isListed } = credentialList({ patterns: ['secrets/', '*/secrets/', '*/*/secrets/'], exceptions: [] })
+    const from = { projects: ['/projekt'], isOwnProject: () => false }
+    for (const folder of ['', 'a/', 'a/b/']) expect(isListed(`/projekt/${folder}secrets/x`, from), folder).toBe(true)
+    expect(isListed('/projekt/a/b/c/secrets/x', from)).toBe(false)
+  })
+
+  it('Grund und Schema sind sich einig, außer bei `**` als Ordner', () => {
     const samples = [...CREDENTIAL_FILES.patterns, ...CREDENTIAL_FILES.exceptions, 'ä*', '.a', 'a b', '* a', 'a.', ' a', '*', 'a:b', 'a/b', 'a\\b', 'secrets/', 'secrets\\', '.aws/credentials', '*/x', '/a', 'a//b', '..', '../a', 'a/..', '~/a', '~', 'a /b', '*/', 'a\nb', 'a\r', ''] // prettier-ignore
     for (const one of samples)
       expect(CREDENTIAL_PATTERN.test(one), JSON.stringify(one)).toBe(credentialPatternProblem(one) === undefined)

@@ -2,7 +2,8 @@
 /**
  * Eine der zwei Listen aus „Dateien mit Zugangsdaten“ (agenten-zugriff/73): je Eintrag ein Feld mit „Entfernen“, darunter
  * ein leeres mit „Hinzufügen“. Gespeichert wird beim Verlassen des Felds oder mit der Eingabetaste. Ein ungültiges Muster
- * nennt seinen Grund als Wort, bleibt im Feld stehen und wird nicht gespeichert.
+ * nennt seinen Grund als Wort, bleibt im Feld stehen und wird nicht gespeichert. Auch ein schon gespeichertes nennt ihn:
+ * `**` als Ordner aus einer früheren Fassung schützt weniger, als es aussieht.
  */
 import { computed, ref, useId, watch } from 'vue'
 import {
@@ -40,8 +41,9 @@ const isNew = (index: number) => index === props.names.length
 
 function problemAt(index: number): string | undefined {
   const draft = (drafts.value[index] ?? '').trim()
-  if (draft === props.names[index] || (isNew(index) && draft === '')) return undefined
-  if (props.names.some((name, other) => other !== index && slashed(name) === slashed(draft)))
+  if (isNew(index) && draft === '') return undefined
+  const isStored = draft === props.names[index]
+  if (!isStored && props.names.some((name, other) => other !== index && slashed(name) === slashed(draft)))
     return words.value.problems.duplicate
   if (isNew(index) && props.names.length >= CREDENTIAL_PATTERNS_MAX) return words.value.problems.full
   const problem = credentialPatternProblem(draft)

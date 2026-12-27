@@ -119,7 +119,7 @@ export const settingsPage = {
     title: 'Dateien mit Zugangsdaten',
     keywords: 'Zugangsdaten Ordner Pfad Geheimnis Schlüssel Passwort .env',
     description: 'Den Inhalt dieser Dateien gibt Minimap keinem Agenten, Client, Gerät und keiner Erweiterung.',
-    help: 'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin.',
+    help: 'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin. „*“ steht für einen Teil eines Namens oder einen Ordner. Tiefere Ordner brauchen je Ebene ein Muster, etwa „*/secrets/“.',
     patterns: 'Muster',
     exceptions: 'Ausnahmen',
     none: { patterns: 'Keine Muster: Jede Datei ist lesbar', exceptions: 'Keine Ausnahmen' },
@@ -139,6 +139,7 @@ export const settingsPage = {
       'empty-part': 'Zwei Schrägstriche hintereinander',
       character: 'Kein Doppelpunkt',
       'only-wildcards': 'Trifft jede Datei',
+      'any-depth': '„**“ gilt nicht für jede Tiefe. Je Ebene ein Muster, etwa „*/secrets/“',
       edge: 'Kein Leerzeichen am Rand, kein Punkt am Ende',
       duplicate: 'Steht schon in der Liste',
       full: 'Liste voll'

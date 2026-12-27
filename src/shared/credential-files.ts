@@ -4,7 +4,7 @@
  *
  * Ein Muster ohne Schrägstrich ist ein Name: Es gilt der Datei in jedem Ordner. Eines mit Schrägstrich ist ein Pfad ab
  * dem Ordner des Projekts, etwa `secrets/` oder `.aws/credentials`: Es gilt dem Eintrag und allem darin. `/` und `\`
- * gelten gleich. `*` steht für beliebig viele Zeichen eines Namens, `?` für eines.
+ * gelten gleich. `*` steht für beliebig viele Zeichen eines Namens, `?` für eines; mehrere Ordner fasst nichts zusammen.
  */
 
 /** Der Grund, mit dem jeder außer dem Besitzer eine Datei der Liste nicht bekommt, an jeder Tür derselbe. */
@@ -52,7 +52,8 @@ const PART = '(?! )[^/\\\\:\\r\\n]*[^/\\\\:. \\r\\n]'
 
 /**
  * Die Form eines Musters für die Schemas; `credentialPatternProblem` nennt den Grund dazu. Ein eigenes Zeichen verlangt
- * sie, weil `*` allein jede Datei träfe.
+ * sie, weil `*` allein jede Datei träfe. `**` als Ordner lässt sie zu, obwohl es sich nicht mehr eintragen lässt: Sonst
+ * wäre eine schon gespeicherte Liste damit unlesbar, statt ihrer gälte die Vorgabe, und ihre übrigen Muster wären offen.
  */
 export const CREDENTIAL_PATTERN = new RegExp(`^(?=.*[^*?. /\\\\])(?!~[/\\\\])${PART}(?:[/\\\\]${PART})*[/\\\\]?$`)
 
@@ -64,6 +65,7 @@ type CredentialPatternProblem =
   | 'empty-part'
   | 'character'
   | 'only-wildcards'
+  | 'any-depth'
   | 'edge'
 
 /** Die Glieder eines Musters; ein Schrägstrich am Ende gehört zum letzten. */
@@ -78,13 +80,15 @@ const PROBLEMS: readonly (readonly [CredentialPatternProblem, (pattern: string) 
   ['empty-part', (pattern) => partsOf(pattern).includes('')],
   ['character', (pattern) => /[:\r\n]/.test(pattern)],
   ['only-wildcards', (pattern) => !/[^*?. /\\]/.test(pattern)],
+  ['any-depth', (pattern) => partsOf(pattern).some((part) => /^\*{2,}$/.test(part))],
   ['edge', (pattern) => !CREDENTIAL_PATTERN.test(pattern)]
 ]
 
 /**
- * Warum ein Muster nicht geht; `undefined`, wenn es gilt. `absolute`: Es beginnt an einem Laufwerk, an der Wurzel oder im
+ * Warum sich ein Muster nicht eintragen lässt; `undefined`, wenn es geht. `absolute`: Es beginnt an einem Laufwerk, an der Wurzel oder im
  * Benutzerordner statt im Projekt. `dots`: ein Glied `.` oder `..`. `empty-part`: zwei Schrägstriche hintereinander.
- * `character`: ein Doppelpunkt oder Zeilenumbruch, den hier kein Name hat. `edge`: Ein Glied beginnt mit einem Leerzeichen
+ * `character`: ein Doppelpunkt oder Zeilenumbruch, den hier kein Name hat. `any-depth`: `**` als Ordner, das anderswo jede
+ * Tiefe meint, hier aber wie `*` nur eine Ebene trifft. `edge`: Ein Glied beginnt mit einem Leerzeichen
  * oder endet mit einem oder einem Punkt und träfe darum nie.
  */
 export const credentialPatternProblem = (pattern: string): CredentialPatternProblem | undefined =>
