@@ -33,9 +33,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }>, CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -46,6 +50,12 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}>, CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}>, CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }>, CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"environment.closed", {
@@ -296,9 +306,13 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }> | CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -309,6 +323,12 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}> | CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {

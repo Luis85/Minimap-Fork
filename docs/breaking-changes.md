@@ -346,3 +346,5 @@ Das Projekt-Kit ([ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md), getei
   - `hilfe`: `commands` (je `name`, `usage`, `purpose`).
 
 Der Text für Menschen gehört nicht dazu: Wortlaut und Aufbau dürfen sich ändern; ein Skript nimmt `--json`. Zeitpunkte in JSON stehen in ISO 8601, `since` eines Blockers und eines Anspruchs so, wie die Akte ihn nennt.
+
+**Feature und Epic an den Ereignissen der Tickets** (remote-control/239, Stand 27. Dezember 2026), nur hinzugefügt: `ticket.created` und `ticket.moved` tragen `feature` und, wenn das Feature einem Epic zugeordnet ist, `epic`; eine Kennung aus mehr als einem Wort fehlt. Neu sind `feature.completed` (`environment`, `feature`) und `epic.completed` (`environment`, `epic`). `userData/chat-wakes.json` kennt an einem Abo zusätzlich `links`, `only`, `heard` und `over`; eine ältere Fassung kann die Abos eines solchen Chats nicht lesen und weckt ihn dann nicht mehr.

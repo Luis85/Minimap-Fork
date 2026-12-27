@@ -248,3 +248,23 @@ it('meldet das Entfernen eines Worktrees, auch wenn er schon fort ist, und endet
   expect(prompts()).toHaveLength(1)
   expect(events()?.items).toEqual([])
 })
+
+it.each([
+  ['feature', 'ticket.moved', { ticket: path, from: 'a', to: 'b' }],
+  ['feature', 'feature.completed', {}],
+  ['epic', 'ticket.created', { ticket: path }],
+  ['epic', 'epic.completed', {}]
+] as const)('%s: weckt bei %s nur für das eigene', async (kind, name, payload) => {
+  const { subscribed, publish, finish, pass, prompts, links, session } = await linkedChat()
+  links.state.targets = [{ kind, id: 'chat', title: 'Chat', sessions: [session] }]
+  links.marks.save(session, [])
+  await subscribed({ links: { kind, id: 'chat' } })
+  await finish()
+  publish(name, { environment, ...payload, [kind]: 'anderes' })
+  publish(name, { environment, ...payload })
+  await pass()
+  expect(prompts()).toEqual([])
+  publish(name, { environment, ...payload, [kind]: 'chat' })
+  await pass()
+  expect(prompts()).toHaveLength(1)
+})

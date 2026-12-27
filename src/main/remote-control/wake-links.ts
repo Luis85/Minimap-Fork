@@ -26,6 +26,8 @@ const OF_KIND: Partial<Record<LinkKind, readonly string[]>> = {
   branch: [BRANCH_PUSHED, 'git.head-moved'],
   // Einen Konflikt in einem verknüpften Worktree meldet der Katalog nicht.
   worktree: ['git.branch-changed', REMOVED],
+  feature: ['ticket.created', 'ticket.moved', 'feature.completed'],
+  epic: ['ticket.created', 'ticket.moved', 'epic.completed'],
   ticket: ['ticket.moved', 'ticket.review-changed', 'ticket.changed']
 }
 
@@ -53,6 +55,8 @@ function whereOf({ kind, id, at }: LinkNow): WhereData | undefined {
   // Ohne Nummer steht der Pull Request noch nicht auf GitHub.
   if (kind === 'pull-request') return /^\d+$/.test(id) ? { number: id } : undefined
   if (kind === 'branch') return { branch: id }
+  if (kind === 'feature') return { feature: id }
+  if (kind === 'epic') return { epic: id }
   if (at === undefined) return undefined
   return kind === 'worktree' ? { checkout: at } : { ticket: at }
 }

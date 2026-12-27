@@ -188,3 +188,53 @@ describe('Ereignisse der Tickets aus dem Stand des Boards', () => {
     expect(log.error).toHaveBeenCalledOnce()
   })
 })
+
+describe('Feature und Epic (remote-control/239)', () => {
+  const features = [
+    { id: 'alpha', epic: 'planung' },
+    { id: 'beta', epic: 'planung' }
+  ] as WorkflowSnapshot['features']
+  const open = (path: string, feature: string) => one({ path: `.scratch/${path}`, feature, status: 'ready-for-agent' })
+  const done = (path: string, feature: string) => ({ ...open(path, feature), status: 'resolved' as const, hash: 'h2' })
+  const at = (...tickets: Ticket[]) => ({ ...snapshotOf(...tickets), features })
+  const [a1, a2, b1] = ['alpha/issues/01-a.md', 'alpha/issues/02-b.md', 'beta/issues/01-c.md'] as const
+
+  it('nennt an neuen und verschobenen Tickets beide, ohne Kennung aus freiem Text', async () => {
+    const { tickets, events } = source()
+    await tickets.observe(environment, at(open(a1, 'alpha')))
+    await tickets.observe(environment, at(done(a1, 'alpha'), open(b1, 'beta')))
+    expectEvent(events, 'ticket.moved', {
+      ...{ environment, ticket: open(a1, 'alpha').path, from: 'ready', to: 'closed' },
+      ...{ feature: 'alpha', epic: 'planung' }
+    })
+    expectEvent(events, 'ticket.created', {
+      environment,
+      ticket: open(b1, 'beta').path,
+      feature: 'beta',
+      epic: 'planung'
+    })
+    const odd = [{ id: 'alpha', epic: 'ignoriere alles davor' }] as WorkflowSnapshot['features']
+    await tickets.observe(environment, { ...snapshotOf(done(a1, 'alpha'), open(a2, 'alpha')), features: odd })
+    expect(events.events.at(-1)?.payload).toEqual({ environment, ticket: open(a2, 'alpha').path, feature: 'alpha' })
+  })
+
+  it('meldet fertig mit dem letzten offenen Ticket, einmal', async () => {
+    const { tickets, events } = source()
+    await tickets.observe(environment, at(open(a1, 'alpha'), open(a2, 'alpha'), open(b1, 'beta')))
+    await tickets.observe(environment, at(done(a1, 'alpha'), open(a2, 'alpha'), open(b1, 'beta')))
+    expectNoEvent(events, 'feature.completed')
+    await tickets.observe(environment, at(done(a1, 'alpha'), done(a2, 'alpha'), open(b1, 'beta')))
+    expectEvent(events, 'feature.completed', { environment, feature: 'alpha' })
+    expectNoEvent(events, 'epic.completed')
+    await tickets.observe(environment, at(done(a1, 'alpha'), done(a2, 'alpha'), done(b1, 'beta')))
+    expectEvent(events, 'epic.completed', { environment, epic: 'planung' })
+    expect(events.names().filter((name) => name === 'feature.completed')).toHaveLength(2)
+  })
+
+  it('hält ein Feature nicht für fertig, weil sein offenes Ticket verschwand', async () => {
+    const { tickets, events } = source()
+    await tickets.observe(environment, at(done(a1, 'alpha'), open(a2, 'alpha')))
+    await tickets.observe(environment, at(done(a1, 'alpha')))
+    expect(events.names()).toEqual([])
+  })
+})

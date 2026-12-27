@@ -6,7 +6,9 @@
  *
  * - `ticket.created`: ein Pfad steht neu im Stand;
  * - `ticket.moved`: derselbe Pfad steht in einer anderen Spalte (`columnOf`);
- * - `ticket.changed`: derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash).
+ * - `ticket.changed`: derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash);
+ * - `feature.completed`, `epic.completed`: Das letzte offene Ticket darin ist fertig (remote-control/239). Ein Ticket, das
+ *   nur aus dem Stand verschwindet, etwa mit seinem Worktree, macht nichts fertig.
  *
  * Verknüpft die App darin nur eine Session (remote-control/238), hat sich am Ticket nichts geändert.
  *
@@ -19,8 +21,8 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import { columnId } from '../../shared/contract/events/ticket'
-import { columnOf } from '../../shared/workflow/board'
+import { columnId, epicId, featureId } from '../../shared/contract/events/ticket'
+import { columnOf, isOpenWork } from '../../shared/workflow/board'
 import type { Ticket, WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import { createSerially } from '../../shared/util/serially'
 import type { EventSink } from '../ports/event-sink'
@@ -45,6 +47,13 @@ interface TicketEventParts {
   linked?: { has(path: string, before: string, after: string): boolean } | undefined
 }
 
+/** Wohin ein Ticket gehört, soweit sich die Kennungen melden lassen. */
+function placeOf(feature: string, epic = '') {
+  const inFeature = v.safeParse(featureId, feature)
+  const inEpic = v.safeParse(epicId, epic)
+  return { ...(inFeature.success && { feature: inFeature.output }), ...(inEpic.success && { epic: inEpic.output }) }
+}
+
 const asColumn = (id: string) => v.safeParse(columnId, id)
 
 export function createTicketEventSource({ events, configOf, log, linked }: TicketEventParts) {
@@ -52,19 +61,38 @@ export function createTicketEventSource({ events, configOf, log, linked }: Ticke
   const serially = createSerially()
 
   function compare(environment: AbsolutePath, before: Baseline, after: WorkflowSnapshot, config: WorkflowConfig) {
+    const epicOf = new Map(after.features.map(({ id, epic }) => [id, epic]))
     for (const ticket of after.tickets) {
       if (ticket.worktree !== undefined && !before.worktrees.has(ticket.worktree)) continue
       const earlier = before.tickets.get(ticket.path)
+      const place = placeOf(ticket.feature, epicOf.get(ticket.feature))
       if (!earlier) {
-        events.publish('ticket.created', { environment, ticket: ticket.path })
+        events.publish('ticket.created', { environment, ticket: ticket.path, ...place })
         continue
       }
       if (earlier.hash === ticket.hash || linked?.has(ticket.path, earlier.hash, ticket.hash)) continue
       const from = asColumn(columnOf(earlier, config))
       const to = asColumn(columnOf(ticket, config))
       if (from.success && to.success && from.output !== to.output)
-        events.publish('ticket.moved', { environment, ticket: ticket.path, from: from.output, to: to.output })
+        events.publish('ticket.moved', { environment, ticket: ticket.path, from: from.output, to: to.output, ...place })
       else events.publish('ticket.changed', { environment, ticket: ticket.path })
+    }
+    const finished = (ticket: Ticket): boolean => {
+      const earlier = before.tickets.get(ticket.path)
+      return !!earlier && isOpenWork(earlier) && !isOpenWork(ticket)
+    }
+    const doneIn = (keyOf: (ticket: Ticket) => string | undefined): string[] => {
+      const open = new Set(after.tickets.filter(isOpenWork).map(keyOf))
+      const now = new Set(after.tickets.filter(finished).flatMap((ticket) => keyOf(ticket) || []))
+      return [...now].filter((key) => !open.has(key))
+    }
+    for (const id of doneIn(({ feature }) => feature)) {
+      const { feature } = placeOf(id)
+      if (feature) events.publish('feature.completed', { environment, feature })
+    }
+    for (const id of doneIn(({ feature }) => epicOf.get(feature))) {
+      const { epic } = placeOf('', id)
+      if (epic) events.publish('epic.completed', { environment, epic })
     }
   }
 

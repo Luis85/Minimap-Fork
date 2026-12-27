@@ -55,6 +55,8 @@ export const ORIGINS: Record<CoreEventName, Origin> = {
   'session.run-finished': ['core', 'src/main/sessions/session-events.ts'],
   'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],
+  'feature.completed': ['core', 'src/main/workflow/ticket-events.ts'],
+  'epic.completed': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.review-changed': ['core', 'src/main/app/wire-reviews.ts'],
   'environment.opened': ['core', 'src/main/windows/windows.ts'],
