@@ -151,7 +151,12 @@ describe('ein Ordner der Tickets in Minimaps Datenordner', () => {
     const closed = async (path: string, caller: { kind: string }) => caller.kind !== 'owner' && path.includes('geheim')
     const personal = async () => false
     const dataFolder = {
-      ...{ closed, closedInRepository: async () => false, closedUnder: async () => () => false },
+      ...{
+        closed,
+        closedInRepository: async () => false,
+        closedInRepositoryFolder: async () => () => false,
+        closedUnder: async () => () => false
+      },
       ...{ personalWhiteboard: personal, view: <F extends object>(port: F) => port }
     }
     return { ...files, dataFolder }

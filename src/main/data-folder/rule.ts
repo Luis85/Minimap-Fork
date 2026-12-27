@@ -31,6 +31,9 @@ const PERSONAL_FOLDER = 'whiteboards'
 /** Namen, unter denen Windows etwas anderes öffnet: ein Datenstrom, ein Punkt oder Leerzeichen am Ende. */
 const UNCLEAR_NAME = /:|[ .]$/
 
+/** Ein einzelner Name, kein Weg zu einem anderen Ordner. */
+const SINGLE_NAME = /^(?!\.{1,2}$)[^/\\]+$/
+
 /** Die letzten `count` Namen eines aufgelösten Pfads. */
 const lastNames = (path: string, count: number): string[] =>
   count === 0
@@ -44,6 +47,8 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string =>
     platform === 'posix' ? name : (platform === 'darwin' ? name.normalize('NFC') : name).toLowerCase()
+
+  const isUnclear = (name: string): boolean => platform === 'win32' && UNCLEAR_NAME.test(name)
 
   /** Wo ein Ordner der App liegt; sobald es ihn gibt, bleibt die Antwort für diesen Lauf. */
   function settled(path: string): () => Promise<RealPlace | undefined> {
@@ -87,8 +92,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     ])
     if (!place || !data) return true
     if (options.tree && within(data, place)) return true
-    if (!within(place, data))
-      return platform === 'win32' && lastNames(place.path, place.missing).some((name) => UNCLEAR_NAME.test(name))
+    if (!within(place, data)) return lastNames(place.path, place.missing).some(isUnclear)
     if (sandbox && within(place, sandbox)) return false
     const own = await ownFolder(caller, data)
     return !(own && within(place, own))
@@ -119,6 +123,18 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
       const full = join(mainFolder, path)
       // Git führt auch den Verweis selbst, und sein Inhalt nennt das Ziel: Beides zählt.
       return (await closed(full, caller)) || closed(full, caller, { follow: false })
+    },
+    async closedInRepositoryFolder(mainFolder, folder, caller) {
+      if (isOwner(caller)) return () => false
+      const full = join(mainFolder, folder)
+      const [under, links] = await Promise.all([closedUnder(full, caller), places.linksIn(full)])
+      const looked = (name: string): Promise<boolean> => rule.closedInRepository(full, name, caller)
+      // Den eigenen Ordner von „extensions“ kennt nur der einzelne Blick.
+      if (!links || caller.kind === 'extension-tools' || folder.split('/').some(isUnclear)) return looked
+      const linked = new Set(links.map(plain))
+      // Ein Verweis zählt auch an seinem Ziel.
+      const alone = (name: string): boolean => linked.has(plain(name)) || !SINGLE_NAME.test(name) || isUnclear(name)
+      return (name) => (alone(name) ? looked(name) : under(name))
     },
     async personalWhiteboard(path) {
       const [place, data] = await Promise.all([places.placeOf(path), dataPlace()])

@@ -2,6 +2,7 @@
  * Port „Sicht auf ein Repository“ (git/08, git/14): was ein Aufrufer darin sehen darf. Die Antwort baut
  * `src/main/git/repository-view.ts`; der Port `Git` gibt sie jedem, der Dateien aus Git nennt (`Git.view`).
  */
+import type { ClosedAt } from './data-folder'
 
 /** Eine Datei, wie Git sie nennt: relativ zum obersten Ordner, bei Umbenennung mit dem alten Namen. */
 export interface NamedFile {
@@ -14,6 +15,11 @@ export type OpenRows = <T extends NamedFile>(files: readonly T[]) => Promise<T[]
 
 /** Was der Aufrufer in einem Checkout des Repositorys sieht (git/12): im Hauptordner oder in einem Worktree. */
 export interface CheckoutView {
+  /**
+   * Was beim Lesen einer Datei darin zu ist, gefragt am wirklichen Ort: außerhalb des Checkouts und in einem Git-Ordner,
+   * gleich wie er heißt. Fehlt für den Besitzer.
+   */
+  readonly closed?: ClosedAt
   /** Ist diese Datei zu? `path`, wie Git sie in diesem Checkout nennt. */
   shut(path: string): Promise<boolean>
   /**
@@ -24,6 +30,8 @@ export interface CheckoutView {
 }
 
 export interface RepositoryView {
+  /** Wie `CheckoutView.closed`, für die Umgebung. */
+  readonly closed?: ClosedAt
   /** Sieht der Aufrufer alles? Dann ist nichts zu fragen und nichts wegzulassen. */
   readonly whole: boolean
   /** Ist diese Datei zu? `path` relativ zum obersten Ordner des Checkouts. */

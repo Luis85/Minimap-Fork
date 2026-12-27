@@ -45,6 +45,15 @@ export interface DataFolder {
    */
   closedInRepository(mainFolder: string, path: string, caller: PathCaller): Promise<boolean>
   /**
+   * `closedInRepository` für viele Dateien eines Ordners, einmal je Ordner gefragt: `folder` ab dem Hauptordner, dann
+   * jeder Name darin. Ein Versprechen gibt nur ein Name, zu dem es einen eigenen Blick braucht, etwa ein Verweis.
+   */
+  closedInRepositoryFolder(
+    mainFolder: string,
+    folder: string,
+    caller: PathCaller
+  ): Promise<(name: string) => boolean | Promise<boolean>>
+  /**
    * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`. Für
    * eine Suche, die ihre Funde ohne Warten meldet.
    */
