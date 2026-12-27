@@ -20,7 +20,8 @@ it(
     for (let seed = from; seed <= to; seed++) {
       const result = await randomLeaving(seed)
       left += result.left
-      if (result.lost.length > 0 || result.overwritten.length > 0 || result.isStuck) broken.push({ seed, ...result })
+      if ([result.lost, result.overwritten, result.outdated].some(({ length }) => length > 0) || result.isStuck)
+        broken.push({ seed, ...result })
     }
     expect(broken).toEqual([])
     // Sonst prüfte die Probe nichts.

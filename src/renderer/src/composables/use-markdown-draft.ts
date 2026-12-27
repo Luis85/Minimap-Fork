@@ -35,7 +35,8 @@ export function useMarkdownDraft(
   )
   // undefined: Die Sicherung ist noch nicht sicher gelesen. Bis dahin bleibt sie unangetastet.
   let stored: StoredDraft | null | undefined
-  let discarded = false
+  /** Der verworfene Text. Bleibt die Datei doch offen, wird jeder andere wieder gesichert (dateien/98). */
+  let discarded: string | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let queued = false
   let pending: Promise<void> | undefined
@@ -44,7 +45,7 @@ export function useMarkdownDraft(
 
   function wanted(): DraftWrite['draft'] {
     const base = model.base.value
-    if (discarded || !base || !model.dirty.value) return null
+    if (!base || !model.dirty.value || discarded === model.draft.value) return null
     return { text: model.draft.value, baseHash: base.hash, ...(base.text === undefined ? {} : { baseText: base.text }) }
   }
 
@@ -147,7 +148,7 @@ export function useMarkdownDraft(
   }
 
   guard.discardDraft = () => {
-    discarded = true
+    discarded = model.draft.value
     void flush()
   }
 

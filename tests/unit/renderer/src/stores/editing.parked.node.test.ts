@@ -130,7 +130,7 @@ describe('Entwürfe in Tabs dahinter', () => {
   it('Fenster schließen findet die gehaltenen Entwürfe; Verwerfen merkt ihre Sicherung', async () => {
     await twoTabs()
     const drafts: { path: string; revision: string }[] = []
-    const leaving = editing.confirmLeave('all', drafts)
+    const leaving = editing.confirmLeave('all', { drafts })
     await vi.waitFor(() => expect(editing.asking).toBeDefined())
     expect(editing.asking?.message).toContain('„a.md“')
     editing.asking!.resolve('discard')

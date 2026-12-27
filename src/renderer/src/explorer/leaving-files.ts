@@ -22,8 +22,8 @@ interface LeavingFilesHost {
   dirtyIn(panes: PaneScope): DirtyFile[]
   /** „Automatisch speichern“. */
   autoSave(): boolean
-  /** Eine Rückfrage für alle diese Dateien. */
-  ask(open: readonly EditGuard[]): Promise<UnsavedChoice>
+  /** Eine Rückfrage für alle diese Dateien. `answered` läuft mit der Antwort, noch vor der nächsten Rückfrage. */
+  ask(open: readonly EditGuard[], answered: (choice: UnsavedChoice) => void): Promise<UnsavedChoice>
   /** Ob gerade eine Rückfrage zu sehen ist. */
   asking(): boolean
 }
@@ -34,6 +34,8 @@ interface LeaveHow {
   remember?: (guard: EditGuard) => Promise<void>
   /** Läuft, bevor eine Rückfrage kommt. */
   beforeAsk?: () => void
+  /** Ginge der Weg jetzt noch? Gefragt, bevor eine Datei ihre Sicherung verliert. */
+  goes?: () => boolean
 }
 
 /** So oft sichert das Verlassen still nach, wenn währenddessen neuer Text kommt. Danach fragt es. */
@@ -53,6 +55,14 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   const limited = <T>(work: Promise<T>): Promise<T | 'late'> => withinLeave(work, host.asking)
   /** Wer die Datei jetzt hält: Kam ihr Tab nach vorn, ist es ein anderer als vorher. */
   const holderOf = (path: string): EditGuard | undefined => [...guards.values()].find((guard) => guard.path === path)
+
+  /** Fragt. Nach „Abbrechen“ und „Verwerfen“ schreibt und fragt kein angestellter Auftrag der Dateien mehr. */
+  function askAbout(open: readonly EditGuard[]): Promise<UnsavedChoice> {
+    return host.ask(open, (choice) => {
+      if (choice === 'save') return
+      for (const guard of open) (holderOf(guard.path) ?? guard).withdraw?.(choice === 'discard' ? 'all' : 'leave')
+    })
+  }
 
   /** Schreibt gerade jemand genau den offenen Text, etwa nach Cmd+S, wartet der Weg darauf. `false`: Es dauert zu lange. */
   async function savesSettled(panes: PaneScope): Promise<boolean> {
@@ -111,20 +121,24 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     return !dirtyIn(panes).length && untouched(answered)
   }
 
-  /** Verwirft die genannten Dateien; `false`: Eine andere bekam inzwischen Text, oder er schrieb weiter. */
+  /**
+   * Verwirft die genannten Dateien; `false`: Eine andere bekam inzwischen Text, er schrieb weiter, oder der Weg ginge
+   * nicht mehr. Dann bleibt auch die lokale Sicherung: Sie geht erst, wenn nichts mehr dazwischenkommt.
+   */
   async function discard(
     named: readonly EditGuard[],
+    panes: PaneScope,
     answered: ReadonlyMap<string, string | undefined>,
-    remember: LeaveHow['remember']
+    { remember, goes }: LeaveHow
   ): Promise<boolean> {
-    if (answered.size > new Set(named.map(({ path }) => path)).size) return false
-    for (const path of answered.keys()) {
-      const holder = holderOf(path)
-      if (!holder?.isDirty()) continue
-      if (remember) await limited(remember(holder))
-      else holder.discardDraft?.()
-    }
-    return untouched(answered)
+    const paths = new Set(named.map(({ path }) => path))
+    const open = (): EditGuard[] =>
+      [...paths].flatMap((path) => holderOf(path) ?? []).filter((guard) => guard.isDirty())
+    if (remember) for (const holder of open()) await limited(remember(holder))
+    const isCovered = dirtyIn(panes).every(({ guard }) => paths.has(guard.path)) && untouched(answered)
+    if (!isCovered || goes?.() === false) return false
+    if (!remember) for (const holder of open()) holder.discardDraft?.()
+    return true
   }
 
   /**
@@ -133,16 +147,16 @@ export function createLeavingFiles(host: LeavingFilesHost) {
    * „Speichern“ stumm, noch einmal. Mit „Abbrechen“ bleibt alles, wie es war. `true`: In diesen Feldern ginge nichts
    * verloren.
    */
-  async function confirm(panes: PaneScope, { remember, beforeAsk }: LeaveHow = {}): Promise<boolean> {
+  async function confirm(panes: PaneScope, how: LeaveHow = {}): Promise<boolean> {
     if ((await savesSettled(panes)) && host.autoSave()) await saveSilently(panes)
     for (;;) {
       const named = dirtyIn(panes).map(({ guard }) => guard)
       if (!named.length) return true
-      beforeAsk?.()
-      const choice = await host.ask(named)
+      how.beforeAsk?.()
+      const choice = await askAbout(named)
       if (choice === 'cancel') return false
       const answered = answeredTexts(named, panes)
-      if (choice === 'discard') return discard(named, answered, remember)
+      if (choice === 'discard') return discard(named, panes, answered, how)
       const allowed = await finishSaving(answered, panes)
       if (allowed !== 'late') return allowed
     }
@@ -159,7 +173,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
 
     /** `false`: „Abbrechen“. */
     async function ask(files: readonly DirtyFile[]): Promise<boolean> {
-      const choice = await host.ask(files.map(({ guard }) => guard))
+      const choice = await askAbout(files.map(({ guard }) => guard))
       for (const { guard } of files) {
         answered.set(guard, textOf(guard))
         if (choice === 'discard') dropped.add(guard)

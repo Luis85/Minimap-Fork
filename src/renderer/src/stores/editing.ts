@@ -32,6 +32,23 @@ export interface Ask {
   resolve(id: string): void
 }
 
+interface AskHow {
+  /** Hat sich die Frage erledigt, bevor sie an die Reihe kommt, gilt „Abbrechen“. */
+  needed?: () => boolean
+  /** Läuft mit der Antwort, noch vor der nächsten Rückfrage. */
+  answered?: (id: string) => void
+}
+
+/** Womit ein Weg fragt, der Felder verlässt. */
+interface ConfirmHow {
+  /** Nimmt das Verworfene auf, statt es gleich wegzuräumen. */
+  drafts?: DraftReference[]
+  /** Läuft, bevor eine Rückfrage kommt. */
+  beforeAsk?: () => void
+  /** Ginge der Weg jetzt noch? Sonst bleibt auch nach „Verwerfen“ alles, wie es ist. */
+  goes?: () => boolean
+}
+
 async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
   const revision = await guard.draftRevision?.()
   if (revision) drafts.push({ path: guard.path, revision })
@@ -74,7 +91,10 @@ export const useEditingStore = defineStore('editing', () => {
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
         return false
     // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
-    const allowed = await confirmLeave('all', drafts, () => api.app.checkingLeave({ requestId }))
+    const allowed = await confirmLeave('all', {
+      drafts,
+      beforeAsk: () => api.app.checkingLeave({ requestId })
+    })
     if (allowed) revokeOnInput(revoke)
     return allowed
   }
@@ -106,16 +126,21 @@ export const useEditingStore = defineStore('editing', () => {
   }
 
   /** Eine Rückfrage nach der anderen: Zwei Dialoge zugleich gäbe es nicht. */
-  function ask(question: Omit<Ask, 'id' | 'resolve'>): Promise<string> {
+  function ask(question: Omit<Ask, 'id' | 'resolve'>, { needed, answered }: AskHow = {}): Promise<string> {
     const shown = new Promise<string>((resolve) => {
       queue = queue.then(
         () =>
           new Promise<void>((done) => {
+            if (needed && !needed()) {
+              resolve(question.cancelId)
+              return done()
+            }
             asking.value = {
               ...question,
               id: ++askCount,
               resolve(id) {
                 asking.value = undefined
+                answered?.(id)
                 resolve(id)
                 done()
               }
@@ -132,39 +157,49 @@ export const useEditingStore = defineStore('editing', () => {
     return askUnsavedWith(m().files.editing.unsaved(name))
   }
 
-  async function askUnsavedWith(message: string): Promise<UnsavedChoice> {
+  async function askUnsavedWith(message: string, answered?: (choice: UnsavedChoice) => void): Promise<UnsavedChoice> {
     const text = m().files.editing
-    return (await ask({
-      message,
-      detail: text.unsavedDetail,
-      choices: [
-        { id: 'save', label: text.save },
-        { id: 'discard', label: text.discard },
-        { id: 'cancel', label: text.cancel }
-      ],
-      cancelId: 'cancel'
-    })) as UnsavedChoice
-  }
-
-  /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
-  function askAllUnsaved(open: readonly EditGuard[]): Promise<UnsavedChoice> {
-    const names = open.map(({ name }) => name)
-    return names.length === 1 ? askUnsaved(names[0]!) : askUnsavedWith(m().files.editing.unsavedMany(names))
-  }
-
-  /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. */
-  async function askOverwrite(name: string): Promise<boolean> {
-    const text = m().files.editing
-    return (
-      (await ask({
-        message: text.changedOutside(name),
-        detail: text.changedOutsideDetail,
+    return (await ask(
+      {
+        message,
+        detail: text.unsavedDetail,
         choices: [
-          { id: 'overwrite', label: text.overwrite },
+          { id: 'save', label: text.save },
+          { id: 'discard', label: text.discard },
           { id: 'cancel', label: text.cancel }
         ],
         cancelId: 'cancel'
-      })) === 'overwrite'
+      },
+      { answered: (id) => answered?.(id as UnsavedChoice) }
+    )) as UnsavedChoice
+  }
+
+  /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
+  function askAllUnsaved(
+    open: readonly EditGuard[],
+    answered: (choice: UnsavedChoice) => void
+  ): Promise<UnsavedChoice> {
+    const names = open.map(({ name }) => name)
+    const { unsaved, unsavedMany } = m().files.editing
+    return askUnsavedWith(names.length === 1 ? unsaved(names[0]!) : unsavedMany(names), answered)
+  }
+
+  /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. `needed`: Das Schreiben gilt noch. */
+  async function askOverwrite(name: string, needed?: () => boolean): Promise<boolean> {
+    const text = m().files.editing
+    return (
+      (await ask(
+        {
+          message: text.changedOutside(name),
+          detail: text.changedOutsideDetail,
+          choices: [
+            { id: 'overwrite', label: text.overwrite },
+            { id: 'cancel', label: text.cancel }
+          ],
+          cancelId: 'cancel'
+        },
+        { needed }
+      )) === 'overwrite'
     )
   }
 
@@ -196,10 +231,9 @@ export const useEditingStore = defineStore('editing', () => {
     ask: askAllUnsaved,
     asking: () => asking.value !== undefined
   })
-  /** `drafts` nimmt das Verworfene auf, statt es gleich wegzuräumen; `beforeAsk` läuft, bevor eine Rückfrage kommt. */
-  function confirmLeave(panes: PaneScope = 'all', drafts?: DraftReference[], beforeAsk?: () => void): Promise<boolean> {
+  function confirmLeave(panes: PaneScope = 'all', { drafts, ...how }: ConfirmHow = {}): Promise<boolean> {
     const remember = drafts && ((guard: EditGuard) => rememberDiscard(guard, drafts))
-    return leaving.confirm(panes, { ...(remember && { remember }), ...(beforeAsk && { beforeAsk }) })
+    return leaving.confirm(panes, { ...(remember && { remember }), ...how })
   }
 
   /**

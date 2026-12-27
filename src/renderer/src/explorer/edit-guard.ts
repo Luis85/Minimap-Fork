@@ -1,3 +1,5 @@
+import type { Withdraw } from './save-orders'
+
 /** Eine bestätigte Entscheidung, deren Wirkung bis zum Wechsel warten kann. */
 export interface LeaveDecision {
   save?: () => Promise<boolean>
@@ -23,6 +25,11 @@ export interface EditGuard {
   save(): Promise<boolean>
   /** Wie `save`, doch ohne Rückfrage: Hat sich die Datei geändert, bleibt es beim Hinweis. */
   autoSave(): Promise<boolean>
+  /**
+   * Der Nutzer wählte „Abbrechen“ (`leave`) oder „Verwerfen“ (`all`): Angestellte Schreibaufträge schreiben und fragen
+   * nicht mehr. Ein schon laufendes Schreiben endet, wie es endet.
+   */
+  withdraw?: Withdraw
   /** Erst beim bestätigten Verwerfen der Datei die zugehörige lokale Sicherung entfernen. */
   discardDraft?: () => void
   /** Beim Schließen gilt nur die vorgemerkte Sicherung. Ein Feldwechsel übergibt die Revision an das neue Feld. */
@@ -40,7 +47,7 @@ export interface HeldDraft {
   /** Der Schreibfehler zu genau diesem Entwurf. Die Rückkehr in den Tab ist keine neue Eingabe. */
   failure?: string
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
-  pending?: { text: string; done: Promise<WriteReceipt> }
+  pending?: { text: string; done: Promise<WriteReceipt>; withdraw?: Withdraw }
 }
 
 /** Die Schreibantwort des früheren Feldes, bevor es Meldungen der Dateibeobachtung auswertet. */

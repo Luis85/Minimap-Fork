@@ -24,7 +24,8 @@ interface NavigationHost {
     /** Könnte eine Seite beim Verlassen fragen oder sichern? */
     pageGuarded?(): boolean
     hasUnsaved(panes: readonly PaneId[]): boolean
-    confirm(panes: readonly PaneId[]): Promise<boolean>
+    /** `goes`: Ginge der Weg jetzt noch? Sonst verwirft auch „Verwerfen“ nichts. */
+    confirm(panes: readonly PaneId[], goes: () => boolean): Promise<boolean>
     prepare(panes: readonly PaneId[], current: () => boolean): Promise<LeaveDecision[] | undefined>
   }
 }
@@ -164,13 +165,19 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
       take(list, before, planned, edited, how)
       return Promise.resolve(true)
     }
-    return guards.confirm(leaving).then((allowed) => {
-      // Beim Sichern bleibt das Fenster bedienbar: Verlässt der Plan inzwischen weitere Felder mit Ungespeichertem,
-      // galt die Antwort nicht für sie (dateien/98).
-      const added = leavingPlan(frameNow(), list.reduce(advance, frameNow())).filter((pane) => !leaving.includes(pane))
-      if (!allowed || guards.hasUnsaved(added)) return false
-      return navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
-    })
+    // Beim Sichern bleibt das Fenster bedienbar: Verlässt der Plan inzwischen weitere Felder mit Ungespeichertem,
+    // galt die Antwort nicht für sie (dateien/98).
+    const goes = (): boolean => {
+      const now = frameNow()
+      const added = leavingPlan(now, list.reduce(advance, now)).filter((pane) => !leaving.includes(pane))
+      return how.valid?.() !== false && !guards.hasUnsaved(added)
+    }
+    return guards
+      .confirm(leaving, goes)
+      .then(
+        (allowed) =>
+          allowed && goes() && navigateWithIntent(list as readonly NavigationStep[], { ...how, ask: false }, edited)
+      )
   }
 
   /** Wechselt den Workspace erst, wenn derselbe Plan noch gilt und alle Abgänge bestätigt sind. */
