@@ -1,6 +1,6 @@
 # Design-System
 
-**Stand 27.12.2026 · Tickets 132 und 137.** Die 30 Ansichten verwenden Vue, Nuxt UI, Tailwind und Lucide. Zuerst eine Komponente von Nuxt UI wählen, dann ihr Theme anpassen. Eigene Elemente sind unten mit ihrem Grund festgehalten. Der [Clickdummy](../../prototype/zielbild/README.md) zeigt sie unter `#design-system`. Die [Gestaltung](styleguide.md) und die [Regeln für jede Ansicht](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten) gehören dazu.
+**Stand 27.12.2026 · Tickets 132 und 137.** Die 32 Ansichten verwenden Vue, Nuxt UI, Tailwind und Lucide. Zuerst eine Komponente von Nuxt UI wählen, dann ihr Theme anpassen. Eigene Elemente sind unten mit ihrem Grund festgehalten. Der [Clickdummy](../../prototype/zielbild/README.md) zeigt sie unter `#design-system`. Die [Gestaltung](styleguide.md) und die [Regeln für jede Ansicht](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-32-ansichten) gehören dazu.
 
 ## Rahmen
 
@@ -66,6 +66,19 @@ Die Testlage „Karte mit 100 Chats“ (248) wechselt nur die Beispieldaten von 
 **Entscheidung und Rückfrage.** In I1 bleibt ein Entwurf mit dem gewählten Agenten im Projekt. Die Wahl in I2 gehört zur Nachricht und rollt mit ihr. Eine Rückfrage ohne Wahl bleibt eine Rückfrage. Ist die Verbindung unterbrochen, erscheint eine Antwort des Agenten frühestens beim Wiederverbinden. „Ausstehend“ bezeichnet die noch offene Veröffentlichung. I3 schaltet das Teilen für das Projekt frei. Die einzelne Nachricht bleibt lokal, bis die Person für diese Nachricht „Öffentlich“ wählt und die Vorschau bestätigt. Bei fehlendem Git gibt es nur „Lokal“.
 
 **Feedback.** Ein UButton unter „Mehr“ in C8 und ein zweiter in E1 öffnen denselben getrennten Feedback-Chat F1. Die Eingabe des Projektchats bleibt erhalten. F2 zeigt das öffentliche Ziel, das Konto und nur die zur Veröffentlichung bestimmten Inhalte. Bei einer ausstehenden Bestätigung ersetzen „Status prüfen“ und der lesbare Entwurf die Veröffentlichung.
+
+## Studio am PR
+
+**Produktentwurf vom 27.12.2026 für #386 und #394.** Der [Weg durch Studio und App](studio-am-pr.md) verwendet die vorhandenen Handybausteine. Die beiden neuen Ansichten bilden den Arbeitsablauf ab. Es gibt keine zusätzliche Leiste und keine weitere Ausnahme von Nuxt UI.
+
+| Stelle | Wiederverwendet | Regel |
+| --- | --- | --- |
+| B2 · PR | UTabs, `ScreenDock`, `RowButton`, `StateWord` | Die vier Bereiche bleiben erhalten. Zustände der Entwurfsarbeit, App-Prüfung und CI getrennt benennen. |
+| B8 · Studio | `ScreenTop`, `ScreenBody`, `RowButton`, UEmpty und UButton | Sitemap und Schritte verweisen auf die bestehenden Seiten. Design-Assets öffnen die Beispiele aus demselben Build. |
+| B9 · Vorschau | `ScreenTop`, `BottomSheet`, `NativeField`, UButton | Die eingebettete App bedient ihre eigene Leiste. Das Blatt bindet Änderungen an Fassung, Seite und Schritt. Innerhalb eines Ablaufs lässt sich der Umfang auf den aktuellen Schritt beschränken. Nur die angezeigte Stelle verlässt die Vorschau. |
+| B8 und B6 · Aufträge | `StudioOrder` setzt `NativeField`, UButton und `details` zusammen | Ein Formular für Planung und Umsetzung. Vor dem Start kann die Person die Grundlage und den Auftrag lesen. |
+| B6 · Prüfung | UCheckbox, `NativeField`, `RowButton` | Eine Rückmeldung setzt keinen Haken. Nach dem Festhalten rückt die Notiz ins Blickfeld. |
+| C3 · Entwurfsarbeit | Vorhandenes Gespräch, `MessageBox`, `ScreenDock` | Dieselben Wege zum Unterbrechen und für wartende Nachrichten. „Entwurf prüfen“ steht beim Ergebnis. |
 
 ## Erstes Projekt
 

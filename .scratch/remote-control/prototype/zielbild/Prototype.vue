@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Der Rahmen des Clickdummys: das Handy und, außerhalb der App, das Menü „Prototyp“ mit Abläufen, Ansichten und Lagen. */
 import { provideImages } from '../../../../src/renderer/src/phone/composables/use-images'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, toRef, useTemplateRef, watch, watchPostEffect } from 'vue'
+import { inPreview, packaged } from './edition-file'
 import { inSetup } from './first-project'
 import { flows, openArchiveExample, reconnect } from './flows'
 import OutcomeSample from './parts/OutcomeSample.vue'
@@ -38,7 +39,7 @@ watch(
   () => attachments.forget()
 )
 
-const page = ref<'phone' | 'style' | 'system'>('phone')
+const page = toRef(s, 'catalog')
 const open = ref(false)
 const guide = useTemplateRef<InstanceType<typeof ReviewSheet>>('guide')
 const part = ref('flows')
@@ -46,7 +47,17 @@ const dirty = ref(false)
 const prompt = ref(false)
 const nextFlow = ref<string>()
 const targetView = ref<(typeof viewIds)[number]>()
-const hasWork = () => dirty.value || active.value || attachments.images.size || attachments.files.size
+const studioWork = computed(() =>
+  s.pulls.some(
+    ({ id, studio }) =>
+      studio &&
+      (id !== 'p386' ||
+        studio.jobs.length ||
+        studio.editions.some((item) => item.decision || item.review?.trim()) ||
+        Object.values(studio.drafts).some((draft) => draft.observed.trim() || draft.proposal.trim()))
+  )
+)
+const hasWork = () => dirty.value || active.value || attachments.images.size || attachments.files.size || studioWork.value
 const previous = computed(() => reached.value > 0 && !finished.value)
 const promptAction = computed(() => {
   if (targetView.value) return targetView.value + ' öffnen'
@@ -58,7 +69,8 @@ const promptAction = computed(() => {
 const reviewIndex = computed(() => Math.max(0, reached.value - 1))
 const nextFlowId = computed(() => {
   const index = flows.findIndex((one) => one.id === active.value?.id)
-  return index < 0 ? undefined : flows[index + 1]?.id
+  const next = flows[index + 1]?.id
+  return index < 0 || (inPreview && next === 'Studio') ? undefined : next
 })
 let afterMenu: (() => void) | undefined
 function closeMenuThen(action: () => void) {
@@ -146,13 +158,36 @@ function show(id: (typeof viewIds)[number]) {
 const pages = { style: 'Styleguide', system: 'Design-System' } as const
 onMounted(() => {
   const name = location.hash.slice(1)
-  if (name === 'styleguide') page.value = 'style'
+  if (packaged && (inPreview || !name)) {
+    if (packaged.flow || packaged.open === 'R0') run(packaged.flow ?? 'Start')
+    else jump(packaged.open)
+  } else if (name === 'styleguide') page.value = 'style'
   else if (name === 'design-system') page.value = 'system'
   else if (name === 'C2=archiv') run('Archiv')
   else if (!name || name === 'Start') run('Start')
-  else if (/^UC\d+$/.test(name)) run(name)
-  followHash()
+  else if (name === 'Studio' || /^UC\d+$/.test(name)) run(name)
+  if (!inPreview) followHash()
+  else
+    window.addEventListener('message', (event) => {
+      if (event.source === window.parent && event.data === 'minimap:options') open.value = true
+    })
 })
+// Nur die Kennung und der aktuelle Prüfschritt verlassen das isolierte Beispiel.
+if (inPreview)
+  onMounted(() =>
+    watchPostEffect(() => {
+      window.parent.postMessage(
+        {
+          kind: 'minimap:page',
+          page: inSetup.value ? 'R0' : here.value.view,
+          flow: active.value?.id,
+          step: active.value ? position.value + 1 : undefined,
+          finished: finished.value
+        },
+        '*'
+      )
+    })
+  )
 </script>
 
 <template>
@@ -222,6 +257,7 @@ onMounted(() => {
         <StyleGuide v-if="page === 'style'" /><DesignSystem v-else />
       </main>
       <footer
+        v-if="(!inPreview && here.view !== 'B9') || active || page !== 'phone'"
         :class="{ 'with-guide': page === 'phone' && active }"
         aria-label="Clickdummy"
         class="toolbar flex w-full shrink-0 items-center gap-1 border-t border-dashed border-accented bg-muted px-2 py-1 text-sm sm:w-[390px] sm:rounded-xl sm:border"
@@ -290,7 +326,11 @@ onMounted(() => {
       v-model:open="prompt"
       test-menu
       :title="promptAction + '?'"
-      description="Die Beispieldaten werden zurückgesetzt. Texte und Anhänge im Handy gehen verloren. Bewertungen und Notizen bleiben erhalten."
+      :description="
+        studioWork
+          ? 'Der Neustart löscht auch Entwürfe, App-Rückmeldungen und Abnahmen am Beispiel-PR. Die sichtbare Fassung kannst du vorher im Studio als HTML sichern. Die Auswertung der Prüfhilfe bleibt erhalten.'
+          : 'Die Beispieldaten werden zurückgesetzt. Texte und Anhänge im Handy gehen verloren. Bewertungen und Notizen bleiben erhalten.'
+      "
     >
       <div class="grid gap-2">
         <UButton block color="neutral" variant="outline" @click="prompt = false">Abbrechen</UButton>
@@ -324,7 +364,7 @@ onMounted(() => {
             <p class="my-2 text-sm text-muted">Wähle einen Ablauf. Jede Aufgabe hat einen Tipp.</p>
             <div class="divide-y divide-default">
               <button
-                v-for="one in flows"
+                v-for="one in flows.filter((item) => !inPreview || item.id !== 'Studio')"
                 :key="one.id"
                 type="button"
                 class="flow-choice flex w-full items-center gap-2 py-2 text-left"
@@ -347,7 +387,7 @@ onMounted(() => {
           </div>
           <div v-else-if="part === 'views'" class="mt-3 grid gap-1 sm:grid-cols-2">
             <button
-              v-for="id in viewIds"
+              v-for="id in viewIds.filter((item) => !inPreview || item !== 'B9')"
               :key="id"
               type="button"
               class="view-choice flex min-h-11 items-center gap-2 rounded-lg px-3 text-left"

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { checkFlowDocs } from './check-flow-docs.mjs'
 import { checkCurrent } from './check-current.mjs'
+import { checkStudio, checkEditions } from './check-studio.mjs'
 import { checkStart } from './check-start.mjs'
 import { checkProduct } from './check-product.mjs'
 import { checkReview } from './check-review.mjs'
@@ -69,60 +70,72 @@ async function check(page, width) {
     await page.goto('http://localhost/clickdummy.html#' + name)
     await page.locator('#app button:visible').first().waitFor()
     await page.evaluate(() => document.fonts.ready)
+    if (name.split('=')[0] === 'B9') {
+      await button('Bearbeiten').waitFor()
+      await page.frameLocator('iframe').locator('#phone .surface > header').waitFor()
+    }
   }
   const measured = { states: 0, targets: 0, min: Infinity }
   const measure = async (id) => {
-    const { errors, count, min } = await page.evaluate(() => {
-      const result = []
-      let count = 0
-      let min = Infinity
-      const targets = 'button, a[href], input, textarea, select, summary, [role=tab], [role=option], [role=menuitem]'
-      for (const el of document.querySelectorAll(targets)) {
-        const { width, height, left, right } = el.getBoundingClientRect()
-        if (!width || !height || getComputedStyle(el).visibility === 'hidden' || el.closest('[aria-hidden=true]')) continue
-        const name = el.getAttribute('aria-label') || el.innerText || el.tagName
-        count++
-        min = Math.min(min, width, height)
-        if (width < 43.99 || height < 43.99) result.push([name, width, height])
-        // Die frei verschiebbare Karte hat einen eigenen Ausschnitt.
-        if (!el.closest('.touch-none') && (left < -0.5 || right > innerWidth + 0.5)) result.push([name, left, right])
-        if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2) result.push([name, 'Überlauf'])
-        if (el.tagName === 'BUTTON' && getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2)
-          result.push([name, 'Höhe', el.scrollHeight, el.clientHeight])
-      }
-      // Der Knopf kann groß genug sein und trotzdem seine Beschriftung abschneiden.
-      for (const part of document.querySelectorAll('button span, [role=tab] span, #phone header div')) {
-        if (part.clientWidth <= 3 || !part.clientHeight || part.closest('[aria-hidden=true]') || !part.textContent?.trim()) continue
-        const style = getComputedStyle(part)
-        const clips = (axis) => axis === 'hidden' || axis === 'clip'
-        const wide = part.scrollWidth > part.clientWidth + 2 && (clips(style.overflowX) || part.matches('header div'))
-        const tall = part.scrollHeight > part.clientHeight + 2 && clips(style.overflowY)
-        if (wide || tall) result.push(['Beschriftung', part.textContent.trim().slice(0, 60), wide ? 'Breite' : 'Höhe'])
-      }
-      for (const el of document.querySelectorAll(
-        'body, #phone, header, nav, dialog, .dock, .overflow-y-auto, [popover], [role=dialog], [role=tablist], [role=tabpanel]'
-      )) {
-        if (el.scrollWidth > el.clientWidth + 2) result.push([el.tagName, el.scrollWidth, el.clientWidth])
-        if (getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) {
-          result.push([el.tagName, 'vertikal abgeschnitten', el.scrollHeight, el.clientHeight])
+    for (const scope of page.frames()) {
+      const { errors, count, min } = await scope.evaluate(() => {
+        const result = []
+        let count = 0
+        let min = Infinity
+        const targets = 'button, a[href], input, textarea, select, summary, [role=tab], [role=option], [role=menuitem]'
+        for (const el of document.querySelectorAll(targets)) {
+          const { width, height, left, right } = el.getBoundingClientRect()
+          if (!width || !height || getComputedStyle(el).visibility === 'hidden' || el.closest('[aria-hidden=true]')) continue
+          const name = el.getAttribute('aria-label') || el.innerText || el.tagName
+          count++
+          min = Math.min(min, width, height)
+          if (width < 43.99 || height < 43.99) result.push([name, width, height])
+          // Die frei verschiebbare Karte hat einen eigenen Ausschnitt.
+          if (!el.closest('.touch-none') && (left < -0.5 || right > innerWidth + 0.5)) result.push([name, left, right])
+          if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2) result.push([name, 'Überlauf'])
+          if (el.tagName === 'BUTTON' && getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2)
+            result.push([name, 'Höhe', el.scrollHeight, el.clientHeight])
         }
-      }
-      const frame = document.querySelector('#phone')
-      if (frame) {
-        const header = frame.querySelector('.surface > header')
-        if (header && Number.parseFloat(getComputedStyle(header).borderBottomWidth) > 0) result.push(['Linie unter dem Kopf'])
-        const nav = frame.querySelector('nav[aria-label="Bereiche"]')
-        const body = frame.querySelector('.screen-body')
-        if (body && body.clientHeight < 44) result.push(['Lesebereich', body.clientHeight])
-        if (nav && nav.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1)
-          result.push(['Navigation abgeschnitten'])
-      }
-      return { errors: result, count, min }
-    })
-    measured.states++
-    measured.targets += count
-    measured.min = Math.min(measured.min, min)
-    if (errors.length) failures.push({ width, id, errors })
+        // Der Knopf kann groß genug sein und trotzdem seine Beschriftung abschneiden.
+        for (const part of document.querySelectorAll('button span, [role=tab] span, #phone header div')) {
+          if (part.clientWidth <= 3 || !part.clientHeight || part.closest('[aria-hidden=true]') || !part.textContent?.trim())
+            continue
+          const style = getComputedStyle(part)
+          const clips = (axis) => axis === 'hidden' || axis === 'clip'
+          const wide = part.scrollWidth > part.clientWidth + 2 && (clips(style.overflowX) || part.matches('header div'))
+          const tall = part.scrollHeight > part.clientHeight + 2 && clips(style.overflowY)
+          if (wide || tall) result.push(['Beschriftung', part.textContent.trim().slice(0, 60), wide ? 'Breite' : 'Höhe'])
+        }
+        for (const el of document.querySelectorAll(
+          'body, #phone, header, nav, dialog, .dock, .overflow-y-auto, [popover], [role=dialog], [role=tablist], [role=tabpanel]'
+        )) {
+          if (el.scrollWidth > el.clientWidth + 2) result.push([el.tagName, el.scrollWidth, el.clientWidth])
+          if (getComputedStyle(el).overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) {
+            result.push([el.tagName, 'vertikal abgeschnitten', el.scrollHeight, el.clientHeight])
+          }
+        }
+        const frame = document.querySelector('#phone')
+        if (frame) {
+          const header = frame.querySelector('.surface > header')
+          if (header && Number.parseFloat(getComputedStyle(header).borderBottomWidth) > 0) result.push(['Linie unter dem Kopf'])
+          const nav = frame.querySelector('nav[aria-label="Bereiche"]')
+          const body = frame.querySelector('.screen-body')
+          if (body && body.clientHeight < 44) result.push(['Lesebereich', body.clientHeight])
+          if (nav && nav.getBoundingClientRect().bottom > frame.getBoundingClientRect().bottom + 1)
+            result.push(['Navigation abgeschnitten'])
+        }
+        return { errors: result, count, min }
+      })
+      measured.states++
+      measured.targets += count
+      measured.min = Math.min(measured.min, min)
+      if (errors.length) failures.push({ width, id: scope === page.mainFrame() ? id : id + ' · Vorschau', errors })
+    }
+  }
+  if (process.argv.includes('--seiten')) {
+    await checkEditions({ page, width, views, measure, role, start, field, button, tap, title })
+    console.log(width, measured.states, 'Messungen mit', measured.targets, 'Zielen, kleinste Kante', measured.min.toFixed(2), 'px')
+    return
   }
   const pin = async (digits) => {
     await page.locator('input').first().tap()
@@ -604,6 +617,7 @@ async function check(page, width) {
   await checkGestures({ page, width, start, tap, composer, role })
   await checkLarge({ page, width, start, measure, views })
   await checkStart({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
+  await checkStudio({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkCurrent({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkProduct({ page, width, measure, role, start, toggle, composer, field, button, tap, text, send, back, title })
   await checkReview({ page, width, role, tap, button, field, start, text, measure, toggle, composer })

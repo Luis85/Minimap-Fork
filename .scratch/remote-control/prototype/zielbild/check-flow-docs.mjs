@@ -49,7 +49,7 @@ export async function checkFlowDocs() {
   let steps = 0
   function visit(node) {
     if (ts.isPropertyAssignment(node) && node.name.getText(file) === 'steps' && ts.isArrayLiteralExpression(node.initializer)) {
-      const flow = flows++ === 0 ? 'Start' : 'UC' + (flows - 1)
+      const flow = flows++ === 0 ? 'Start' : flows === 14 ? 'Studio' : 'UC' + (flows - 1)
       const id = node.parent.properties.find((prop) => ts.isPropertyAssignment(prop) && prop.name.getText(file) === 'id')
       assert.equal(id?.initializer.text, flow)
       const question = node.parent.properties.find(
@@ -85,8 +85,8 @@ export async function checkFlowDocs() {
     ts.forEachChild(node, visit)
   }
   visit(file)
-  assert.equal(flows, 13)
-  assert.equal(steps, 95)
-  console.log('Erststart und', flows - 1, 'Abläufe mit insgesamt', steps, 'Aufgaben mit der Anleitung abgeglichen')
+  assert.equal(flows, 14)
+  assert.equal(steps, 115)
+  console.log('Erststart, Studio und', flows - 2, 'Abläufe mit insgesamt', steps, 'Aufgaben mit der Anleitung abgeglichen')
   return viewIds
 }

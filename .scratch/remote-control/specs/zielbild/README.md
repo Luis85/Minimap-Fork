@@ -11,9 +11,10 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 | Frage | Einstieg |
 | --- | --- |
 | Was nehmen wir in den nächsten Auftrag mit? | [Vom ersten Gespräch zum Wissensgraphen](projektkarte.md) |
-| Wie komme ich hin und zurück? | [Sitemap mit allen 30 Ansichten](sitemap.md) · A3 |
+| Wie bearbeite ich den Clickdummy am PR? | [Studio und Rückmeldungen aus der App](studio-am-pr.md) |
+| Wie komme ich hin und zurück? | [Sitemap mit allen 32 Ansichten](sitemap.md) · A3 |
 | Welche Dinge hängen zusammen? | [Informationsarchitektur und Zustände](informationsarchitektur.md) · A4 |
-| Was passiert Schritt für Schritt? | [Erststart und zwölf User Flows mit 95 Prüfschritten](user-flows.md) · A1 |
+| Was passiert Schritt für Schritt? | [Erststart, zwölf User Flows und Studio mit 115 Prüfschritten](user-flows.md) · A1 |
 | Wo kann ich das ausprobieren? | [Clickdummy bauen, starten und prüfen](../../prototype/zielbild/README.md) · A2 |
 | Wie prüfen Mensch und Agent das Ergebnis? | [Produktprüfung mit 13 Perspektiven und Gegenproben je Weg](produktreview.md) |
 | Was hat die Prüfung ergeben? | [Impeccable-Review](review.md) und [Recherche mit Originalquellen](recherche.md) |
@@ -21,6 +22,8 @@ Das Zielbild und der Clickdummy zu [#386](https://github.com/MichaelKayos/Minima
 | Welche Bausteine sind wiederverwendbar? | [Design-System und Ausnahmen von Nuxt UI](design-system.md) · A6 |
 
 ### Gemeinsam durchgehen
+
+Öffne **Studio**, wenn du direkt am Beispiel-PR #386 weiterarbeiten willst. Dort kannst du eine Seite ändern und das Ergebnis bis zur Rückmeldung aus dem App-Beispiel verfolgen.
 
 Öffne **Start** für die gesamte Geschichte eines Projekts. Spiele „Leseliste“ durch und wähle am Ende in der Prüfhilfe, ob der PR gemergt oder ohne Merge geschlossen wurde. Vergleiche, was der Agent danach wissen darf. Für einen kurzen Durchgang eignet sich **UC3**. Nach der Freigabe einen Schritt bewerten, die nächste Frage beantworten und nachsehen, ob der Zähler stimmt. [So funktioniert die Prüfhilfe](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen). Bei einem Problem zuerst die Beobachtung festhalten, dann den Vorschlag und im nächsten Durchgang das Ergebnis prüfen.
 
@@ -55,11 +58,12 @@ Die Nummern bezeichnen [Tickets in remote-control](https://github.com/MichaelKay
 | 27.12.2026 | 271 · Abweichung | In #372 steht Backlog jetzt vor Chats. Im Zielbild und im Clickdummy bleiben Chats wie in 222 an zweiter Stelle. |
 | 27.12.2026 | 273 | Im Kopf von C3 zeigt ein Kreis den belegten Kontext. Den Wert liest man unter „Stand“. Ein Screenreader nennt ihn bereits am Knopf. |
 | 27.12.2026 | Produktziel · Setup 01 und Studio 01, 03, 14, 24, 28 | Jeder Chat ist ein Knoten der gemeinsamen Projektkarte. Der erste Chat fragt nach der Idee. Die [Verbindung von Einrichtung, Studio, Agenten und PR](projektkarte.md) ist als neuer Weg entworfen. |
-| 27.12.2026 | Gemeinsame Prüfung · Start und UC1–12 | Nach einem erkannten Ergebnis wechselt die Aufgabe automatisch. Das Urteil ist freiwillig. Beobachtung und Verbesserungsvorschlag haben jeweils ein eigenes Feld. Diese Wahl betrifft nur den Clickdummy. |
+| 27.12.2026 | Gemeinsame Prüfung · Start, UC1–12 und Studio | Nach einem erkannten Ergebnis wechselt die Aufgabe automatisch. Das Urteil ist freiwillig. Beobachtung und Verbesserungsvorschlag haben jeweils ein eigenes Feld. Diese Wahl betrifft nur den Clickdummy. |
+| 27.12.2026 | Ziel für [#386](https://github.com/MichaelKayos/Minimap/pull/386) und [#394](https://github.com/MichaelKayos/Minimap/pull/394) | Der PR bündelt die Arbeit. Erst den Clickdummy dort anlegen und gemeinsam bearbeiten, dann im Studio die Umsetzung ableiten und in der App prüfen. [B8 und B9](studio-am-pr.md) schlagen den Ablauf vor. |
 
 ## Was „heute“ bedeutet
 
-Gelesen am 27.12.2026 in [#372 bei `a915f23496efa0f7bc1b271bafccaa0d177f6f3e`](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 248, 251, 254, 255, 257, 259–261, 263 und 266–274, 277 und 278. Dort ist der Kern von **14 Ansichten** vorhanden. **16 Ansichten** sind geplant. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 30 Ansichten hat ausschließlich diesen Zwischenstand.
+Gelesen am 27.12.2026 in [#372 bei `a915f23496efa0f7bc1b271bafccaa0d177f6f3e`](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/src/renderer/src/phone). Grundlage sind die Dateien dieses Commits, einschließlich der Tickets 131–137, 222, 224, 225, 231, 232, 235, 237, 242, 243 und 246. Hinzu kommen die Tickets 150, 248, 251, 254, 255, 257, 259–261, 263 und 266–274, 277 und 278. Dort ist der Kern von **14 Ansichten** vorhanden. **18 Ansichten** sind geplant, darunter B8 und B9 am PR. **Beschlossen** sind darüber hinaus Änderungen an vorhandenen Ansichten. Keine der 32 Ansichten hat ausschließlich diesen Zwischenstand.
 
 **Was beim Abgleich auffällt.** Der Code unterscheidet sich bei der Reihenfolge (271). Leiste n2, Feld a, Freigabe C, Ordnen per langem Druck, Wischen aus der Mitte und die Angaben zum Arbeitsstand und zur Aktivität sind in diesem Commit bereits enthalten. „Alle Projekte“ ist aus den drei Listen entfernt. Der Kopf hat keine Trennlinie mehr (150, 266). Auch die sechs Codefelder, die Gliederung nach Projekt und Gerät sowie die Auswahl direkt an der Inbox-Nachricht sind jetzt im Code zu sehen (135–137). Für das Backlog fehlt weiterhin die Gruppierung mehrerer PRs. Die archivierten Knoten aus 248 fehlen in der heutigen Mindmap. Der Code kennt außerdem schon „Aus Minimap“ für geeignete Chats (246, Stufe 1). Für die hier vereinbarte Fassung bleiben nur die zwei Einträge aus 243 im Menü. Die weitere Suche aus Stufe 2 bleibt geplant.
 
@@ -67,7 +71,7 @@ Die [Sitemap](sitemap.md) trennt den Codebeleg vom Ziel. Ein vorhandener Kern be
 
 ### Weitere Arbeit am Eingabefeld
 
-Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unterstützung am Rechner in #395 (268). Eine Session lässt sich im gelesenen Code bereits mit dem Feld anderer Seiten verknüpfen (269). Auch die Dateizahl (277) und der direkte Weg zur Mindmap (274) sind dort vorhanden. Die Abnahme auf einem iPhone steht aus. Das Menü am Plus und der Platz neben „Senden“ bleiben unverändert.
+Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unterstützung am Rechner in #395 (268). Ein Standardagent je Seitentyp ist ein [Vorschlag in 289](https://github.com/MichaelKayos/Minimap/blob/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/.scratch/remote-control/issues/289-standardagent-je-seite.md). Eine Session lässt sich im gelesenen Code bereits mit dem Feld anderer Seiten verknüpfen (269). Auch die Dateizahl (277) und der direkte Weg zur Mindmap (274) sind dort vorhanden. Die Abnahme auf einem iPhone steht aus. Das Menü am Plus und der Platz neben „Senden“ bleiben unverändert.
 
 ### Annahmen im Entwurf
 
@@ -75,4 +79,5 @@ Stand 27.12.2026. Die Wahl des Agenten beim Start eines Chats wartet auf die Unt
 - Während ein Zweig arbeitet, eine Frage offen ist oder eine Nachricht wartet, bleibt der Baum in der Chatliste. Im Erststart schützt der Entwurf die beiden Gespräche, die den Prüfstand belegen.
 - Der Feedback-Entwurf gehört zum Gerät und bleibt beim Projektwechsel getrennt vom Projektchat.
 - Der Erststart setzt im Beispiel einen leeren Projektordner und ein bereits gekoppeltes Handy voraus. Er zeigt die Freigabe eines Beispielagenten als Teil der Einrichtung. Die Geräteverbindung selbst lässt sich in UC1 prüfen.
-- Browser, Terminal und Rechner werden nur so weit gezeigt, wie sie am Erststart und den zwölf Wegen beteiligt sind.
+- Ein Studio-Auftrag zur Planung erzeugt im Beispiel ein Ticket je abgenommener Fassung. Der technische Anschluss an die App und die Zahl der echten Umsetzungstickets sind offen.
+- Browser, Terminal und Rechner werden nur so weit gezeigt, wie sie am Erststart, den zwölf Wegen und der Arbeit im Studio beteiligt sind.

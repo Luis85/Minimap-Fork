@@ -7,6 +7,7 @@ import { computed, nextTick, reactive, watch } from 'vue'
 import { copyText as writeClipboard } from '../../../../src/renderer/src/phone/clipboard'
 import { events, sample, type Agent, type Chat, type Message, type ProjectFact, type Pull, type PullPhase } from './data'
 import { viewIds, views, type ViewId } from './map'
+import type { Page } from './studio-model'
 import type { FirstProject } from './first-project'
 
 export interface Place {
@@ -15,7 +16,9 @@ export interface Place {
   context?: string
   id?: string
   /** C8 bleibt am Chat. Auch nach dem Weg zum PR öffnet sich derselbe Teil. */
-  panel?: 'actions' | 'report'
+  panel?: 'actions' | 'report' | 'sitemap' | 'flows' | 'assets' | 'plan' | 'versions'
+  basis?: number
+  preview?: { page: Page; version: number; flow?: string; readOnly?: boolean; loaded?: boolean; trial?: string; report?: string }
   evidence?: ProjectFact['key']
 }
 
@@ -52,6 +55,7 @@ const fresh = () => ({
   projectAgents: {} as Record<string, Agent[]>,
   projectPlans: {} as Record<string, Pick<ReturnType<typeof sample>, 'epics' | 'features' | 'tickets'>>,
   paired: true,
+  catalog: 'phone' as 'phone' | 'style' | 'system',
   target: undefined as string | undefined,
   deviceName: 'B7K4D2',
   project: 'shop' as string | undefined,
@@ -246,7 +250,7 @@ export function jump(view: ViewId, id = views[view].sample): void {
 
 /** Das Ziel am Gerät ruht während eines Chats, beim Start und in der getrennten Rückmeldung (269). */
 export const linked = computed(() => {
-  if (!s.paired || s.is.noProjects || ['C3', 'C4', 'C8', 'F1', 'F2'].includes(here.value.view)) return
+  if (!s.paired || s.is.noProjects || ['C3', 'C4', 'C8', 'B9', 'F1', 'F2'].includes(here.value.view)) return
   return s.chats.find((chat) => chat.id === s.target)
 })
 
@@ -572,6 +576,11 @@ export const missing = computed(() => {
     case 'I2':
     case 'B2':
       return !targetOf(here.value)
+    case 'B8':
+    case 'B9': {
+      const pull = pullOf(id)
+      return !pull || !visiblePull(pull) || !inProject(pull) || (view === 'B9' && !pull.studio)
+    }
     case 'C5':
       return !chatOf(id) || !!chatOf(id)?.archived
     case 'C8':

@@ -5,6 +5,7 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Chat } from '../data'
+import { look } from '../review'
 import { pendingReview } from '../first-project'
 import GroupTitle from '../parts/GroupTitle.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
@@ -19,7 +20,7 @@ import { folderOf, isPull, pathTo, linked, go, inProject, projectName, pullName,
 
 const arranging = ref(false)
 const questions = computed({
-  get: () => !!s.questions[s.project ?? ''],
+  get: () => s.questions[s.project ?? ''] ?? (shown.value.length > 0 && !!look('C1')?.questions),
   set: (value: boolean) => {
     if (s.project) s.questions[s.project] = value
   }

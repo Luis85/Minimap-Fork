@@ -2,26 +2,49 @@
 /** Ein neuer Chat (C4): Auftrag und die vier Vorgaben, die man vor dem Start ändern kann. */
 import NativeField from '../parts/NativeField.vue'
 import { computed, ref, toRefs, watch } from 'vue'
-import { titleFrom, type Chat, type Message } from '../data'
+import { activity, providerFor, titleFrom, type Chat, type Message } from '../data'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { agentBlock, assistant, contextFor, initialSelection, openEvidence } from '../first-project'
-import { chatOf, folderOf, here, newId, projectName, pullOf, reply, s, say, startAccess, swap } from '../store'
+
+import { latest } from '../studio-model'
+import {
+  chatOf,
+  folderOf,
+  visiblePull,
+  pullName,
+  here,
+  newId,
+  projectName,
+  pullOf,
+  reply,
+  s,
+  say,
+  startAccess,
+  swap
+} from '../store'
 
 const source = computed(() => chatOf(here.value.id))
 const project = s.project ?? 'shop'
 const origin = pullOf(here.value.id)
 const proof = computed(() => origin && contextFor(origin))
+const atPull = origin?.studio && !origin.outcome
+const unavailable = computed(
+  () => atPull && (!origin || !visiblePull(origin) || origin.phase === 'done' || origin.project !== s.project)
+)
 const selected = ref(s.first?.selection ?? initialSelection())
 // Die Eingabe auf C1 gehört nur zum freien Chat. Eine Fortsetzung trägt die Kennung ihrer Quelle.
-const draftKey = origin
-  ? 'follow-' + origin.id
-  : source.value
-    ? 'continue-' + source.value.id
-    : here.value.id === 'idea'
-      ? 'idea-' + project
-      : 'new-' + project
+const draftKey =
+  atPull && origin
+    ? 'pr-session-' + origin.id
+    : origin
+      ? 'follow-' + origin.id
+      : source.value
+        ? 'continue-' + source.value.id
+        : here.value.id === 'idea'
+          ? 'idea-' + project
+          : 'new-' + project
 s.startOptions[draftKey] ??= {
   place: source.value || origin ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main',
   access: startAccess() === 'Nur lesen' ? 'read' : 'ask',
@@ -64,6 +87,8 @@ watch(
 )
 
 function context(): Message[] {
+  if (atPull && origin?.studio)
+    return [{ from: 'tool', text: pullName(origin) + ' · Fassung ' + latest(origin.studio).number, detail: origin.studio.purpose }]
   if (origin && proof.value) {
     const chosen = proof.value.filter((row) => selected.value[row.key])
     return chosen.length
@@ -83,11 +108,11 @@ function context(): Message[] {
 }
 
 function start(text: string) {
-  if (origin && agentBlock.value) {
+  if (origin && !atPull && agentBlock.value) {
     s.drafts[draftKey] = text
     return say(agentBlock.value)
   }
-  if (origin && !proof.value) {
+  if (unavailable.value || (origin && !atPull && !proof.value)) {
     s.drafts[draftKey] = text
     return say('Die Quelle ist nicht mehr verfügbar. Prüfe den Projektzugriff.')
   }
@@ -106,13 +131,14 @@ function start(text: string) {
     title: titleFrom(text),
     gist: text,
     status: 'running',
-    provider: model.value === 'GPT' ? 'Codex' : model.value === 'Lokal' ? 'Ollama' : 'Claude',
+    provider: providerFor(model.value),
     worktree: place.value === 'main' ? undefined : 'auftrag-' + (s.chats.length + 1),
     access: rights.value.find((one) => one.value === access.value)?.label ?? 'Erst fragen',
     age: 'gerade eben',
     model: model.value,
     effort: effort.value,
-    agentName: origin ? assistant.value?.name : undefined,
+    agentName: !atPull && origin ? assistant.value?.name : undefined,
+    pull: atPull ? origin?.id : undefined,
     context: 2,
     idea,
     parent: origin?.id ?? source.value?.id,
@@ -122,6 +148,13 @@ function start(text: string) {
   s.chats.unshift(chat)
   const added = s.chats[0]!
   swap('C3', chat.id)
+  if (atPull && origin) {
+    origin.activity = activity('Session gestartet · ' + chat.title)
+    return reply(
+      added,
+      'Ich habe den Auftrag und die angegebene Fassung. Über den PR kannst du eine Änderung an einer Seite beauftragen.'
+    )
+  }
   if (origin && s.first) {
     s.first.followUp = chat.id
     s.first.selection = initialSelection()
@@ -150,12 +183,20 @@ function start(text: string) {
 </script>
 
 <template>
-  <ScreenTop :title="source ? 'In neuem Chat fortsetzen' : place === 'idea' ? 'Neue Idee' : 'Neuer Chat'">{{
-    projectName(project)
-  }}</ScreenTop>
+  <ScreenTop
+    :title="atPull ? 'Neue Session' : source ? 'In neuem Chat fortsetzen' : place === 'idea' ? 'Neue Idee' : 'Neuer Chat'"
+    >{{ projectName(project) }}</ScreenTop
+  >
   <ScreenBody>
     <div class="grid gap-3 p-4 pt-3 min-[365px]:gap-4">
-      <section v-if="proof" class="grid gap-2">
+      <section v-if="atPull && origin?.studio" class="grid gap-1">
+        <h2 class="font-semibold">{{ pullName(origin) }} · {{ origin.title }}</h2>
+        <p>Clickdummy · Fassung {{ latest(origin.studio).number }}</p>
+        <p class="text-sm text-muted">
+          Die Session erhält den Zweck und die Fassung. Rückmeldungen und andere Chats bleiben am PR.
+        </p>
+      </section>
+      <section v-else-if="proof" class="grid gap-2">
         <h2 class="font-semibold text-highlighted">Was soll {{ assistant?.name }} übernehmen?</h2>
         <p class="text-sm text-muted">
           Der Agent erhält deine Auswahl und den Auftrag. Die anderen Nachrichten bleiben in ihren Chats.
@@ -200,7 +241,7 @@ function start(text: string) {
         label="Arbeitsordner"
         :help="place === 'idea' ? 'Minimap legt einen eigenen Worktree an. Daraus wird ein Draft-PR.' : undefined"
         v-model="place"
-        :items="places"
+        :items="atPull ? places.filter((item) => item.value === 'worktree') : places"
       />
       <UAlert
         v-if="busy"
@@ -226,9 +267,9 @@ function start(text: string) {
     v-else
     :place="draftKey"
     :blocked="
-      origin && agentBlock
+      origin && !atPull && agentBlock
         ? agentBlock
-        : origin && !proof
+        : unavailable || (origin && !atPull && !proof)
           ? 'Prüfe den Zugriff auf das Projekt.'
           : busy && access !== 'read'
             ? 'Wähle „Nur lesen“ oder einen neuen Worktree.'

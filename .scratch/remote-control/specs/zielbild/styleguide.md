@@ -23,6 +23,8 @@
 | C6 Pfad | „Auf Karte zeigen“ steht oben neben der Zahl der Stationen und bei großer Schrift in einer eigenen Zeile. Lange Querverweise nutzen mehrere Zeilen. | Die zeitliche Herkunft bleibt von der aktuellen Git-Basis getrennt. |
 | C8 Angaben | Unter „Stand“ sind Kontext und Kontingent ohne Rollen lesbar. Die Höhe bleibt beim Reiterwechsel gleich. | „Verlauf“ mit „Erstellt“, Aktivität und Verbrauch entfällt ohne Inhalt. „Umgebung“ nennt Modell, Projekt und Berechtigung (237, 242, 254, 255, 257, 261). |
 | B1 Backlog | „Arbeitsstände“ steht zuerst. Name und Anzahl halten mehrere PRs zusammen. | Nummer oder „lokal“, Titel, Zeit, Stand und letzte Aktivität gehören zur einzelnen Zeile. Bei wenig Breite rückt die Zeit unter den Titel. |
+| B8 Studio | Fassung und Stand bekommen eine gemeinsame Überschrift. | „Vorher“ und „Öffnen“ nennen jeweils die Nummer. Die Abnahme braucht eine Bestätigung. |
+| B9 Clickdummy | Im schmalen Kopf bleiben Rückweg, Seitenkennung, Fassung und Seitenauswahl. | „Bearbeiten“ öffnet ein Blatt. Die Referenz trägt „Nur lesen“, das App-Beispiel „Beispiel“ und „Feedback“. Die innere Leiste gilt nur für die Vorschau. |
 | B2 Pull Request | Die Übersicht beginnt mit dem nächsten Schritt oder dem Hindernis. | Die vier Bereiche stehen bei 320 px in zwei Reihen, bei 390 px in einer. Der gewählte Bereich hat eine eigene Fläche. Eine einzige Aktion am unteren Rand nutzt die volle Breite. |
 | I1 und I2 Inbox | Die Frage führt zur Wahl und einer optionalen Notiz. | „Lokal“ ist die Vorgabe. Vor dem Veröffentlichen stehen genauer Text, Ziel und Leserkreis beieinander. |
 | E1 Einstellungen | Projekt und Gerät stehen in getrennten Abschnitten. | Feedback zu Minimap ist auch im Chat unter „Mehr“ erreichbar. Die Prüfansicht zeigt, was öffentlich wird. |
@@ -35,7 +37,7 @@ Beim Senden rollt der Chat direkt zur eigenen Nachricht. Solange man unten bleib
 
 ## Komponenten am unteren Rand
 
-**Feld a** (134, 231 vom 27.12.). Eine feine Linie von 1 px in `#69788d` umfasst Text und Aktionen. Der Radius beträgt 26 px. Jedes Zeichen sitzt mittig mit höchstens 0,5 px Abweichung. Plus, „PR erstellen“ und Senden messen 20 px, das Quadrat zum Unterbrechen 14 px. Die beiden rechten Flächen bleiben auch bei mehrzeiligem Text auf einer Höhe (267 vom 27.12.). Die Linie erreicht auf dem Feld 3,68 zu 1 Kontrast. 16 px Abstand zum Rand in Ruhe werden beim Schreiben zu 8 px. Die Berechtigung bleibt beim Schreiben im Blick. Die Fokusmarkierung einer externen Tastatur ist sichtbar. Bei laufendem Auftrag und leerem Feld nimmt „Unterbrechen“ denselben Platz ein wie „Senden“. Die einzige Zusatzaktion daneben ist „PR erstellen“. Bei offenem PR oder ungeklärter Zuordnung bleibt sie ausgeblendet. Sie erscheint nur bei Änderungen am eigenen Branch (270, 277). Der kleine Zähler über dem Zeichen reicht bis „99+“. Vorleser hören die genaue Zahl. Die beiden Zeilen eines verknüpften Ziels stehen über dem Feld (269). Der Kopf hat ab zwei Chats Platz für ein Kartenzeichen mit gesprochenem Namen und Anzahl (274).
+**Feld a** (134, 231 vom 27.12.). Eine feine Linie von 1 px in `#69788d` umfasst Text und Aktionen. Der Radius beträgt 26 px. Jedes Zeichen sitzt mittig mit höchstens 0,5 px Abweichung. Plus, „PR erstellen“ und Senden messen 20 px, das Quadrat zum Unterbrechen 14 px. Die beiden rechten Flächen bleiben auch bei mehrzeiligem Text auf einer Höhe (267 vom 27.12.). Die Linie erreicht auf dem Feld 3,68 zu 1 Kontrast. 16 px Abstand zum Rand in Ruhe werden beim Schreiben zu 8 px. Die Berechtigung bleibt beim Schreiben im Blick. Die Fokusmarkierung einer externen Tastatur ist sichtbar. Bei laufendem Auftrag und leerem Feld nimmt „Unterbrechen“ denselben Platz ein wie „Senden“. Die einzige Zusatzaktion daneben ist „PR erstellen“. Bei offenem PR oder ungeklärter Zuordnung bleibt sie ausgeblendet. Sie erscheint nur bei Änderungen am eigenen Branch (270, 277). Der Zähler über dem Zeichen verwendet UBadge wie in der Leiste. Er wächst von 12 bis 16 px und reicht bis „99+“. Vorleser hören die genaue Zahl. Die beiden Zeilen eines verknüpften Ziels stehen über dem Feld (269). Der Kopf hat ab zwei Chats Platz für ein Kartenzeichen mit gesprochenem Namen und Anzahl (274).
 
 **Plus** (243). Das Menü öffnet über dem Plus mit „Einfügen“ und „Foto oder Datei“, jeweils als Zeile mit Zeichen und Wort. Der Verlauf bleibt am Platz. „Aus Minimap“ folgt in dieser Fassung später, nur für Claude, Codex und Ollama (246). [#372 enthält schon Stufe 1](sitemap.md#abgleich-mit-dem-code).
 
@@ -53,7 +55,7 @@ Beim Senden rollt der Chat direkt zur eigenen Nachricht. Solange man unten bleib
 | 16 px | Native Felder und Eingabefeld, damit iOS beim Tippen den Maßstab hält |
 | 15 px | Lesetext, Frage, Hauptaktionen |
 | 14 px | Zeit, Hilfe und Nebenzeile |
-| 12 px | Kurze Nebenaktionen und Zusatzangaben auf der Karte |
+| 12 px | Zähler, kurze Nebenaktionen und Zusatzangaben auf der Karte |
 
 Inter mit Systemschrift als Ersatz, Festbreitenschrift für Befehle und Kennungen. Überschriften verteilen Wörter möglichst gleichmäßig auf die Zeilen. Absätze vermeiden einzelne Schlusswörter, soweit der Browser das unterstützt. Das angenommene mobile Zielbild weicht bei Inter, der Leseschrift von 15 px, den 18 px für die Titel und der 26-px-Kapsel des Eingabefelds vom Desktop-Raster ab. Die Schriftgrößen sind Ausgangswerte für 16 px Standardschrift. Lucide-Zeichen messen in Zeilen 16 px, an Knöpfen meist 20 px, in n2 22 px. Ein Zeichenknopf hat immer einen zugänglichen Namen. Oben und unten bleibt der von iOS gemeldete sichere Rand frei.
 
@@ -95,6 +97,8 @@ Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#
 | Feldkante | `#69788d` auf `#1a1f27` | 3,7 zu 1 für den Umriss |
 
 ## Wörter und Rückmeldung
+
+**Arbeit am PR · 27.12.2026, #386 und #394.** Die Aktion benennt ihr Ergebnis. „Änderung beauftragen“ öffnet die Session. „Fassung abnehmen“ verlangt Bestätigung. „App-Beispiel prüfen“ hat keine Wirkung auf die echte App. „Am Ticket festhalten“ sichert die Beobachtung nur in diesem Beispiel. Eine Freigabe, ein App-Test und der Ausgang des PR bleiben getrennt lesbar.
 
 | Gegenstand | Wörter |
 | --- | --- |

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import ApprovalCard from '../parts/ApprovalCard.vue'
 import NativeField from '../parts/NativeField.vue'
 import type { Request } from '../data'
-import type { ViewId } from '../map'
+import { viewIds, type ViewId } from '../map'
 import ChatTools from '../parts/ChatTools.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import GroupTitle from '../parts/GroupTitle.vue'
@@ -64,7 +64,9 @@ const frame = 'overflow-hidden rounded-lg border border-default bg-default'
   <article id="phone" class="mx-auto grid max-w-3xl gap-10 p-5 pb-16">
     <header>
       <h1 class="text-3xl font-bold text-highlighted">Design-System</h1>
-      <p class="mt-2 text-muted">Die Bausteine der 30 Ansichten. Nuxt UI gibt die Farben und Standardaktionen vor.</p>
+      <p class="mt-2 text-muted">
+        Die Bausteine der {{ viewIds.length }} Ansichten. Nuxt UI gibt die Farben und Standardaktionen vor.
+      </p>
     </header>
     <section>
       <h2 class="text-xl font-bold text-highlighted">Kopf</h2>

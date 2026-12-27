@@ -1,5 +1,11 @@
 /** Die Beispieldaten des Clickdummys und ihre Formen. Alles erfunden; die Projekte folgen den Beispielen der Entwürfe. */
 
+import { design, type Delivery, type TicketSource } from './studio-model'
+import { packaged } from './edition-file'
+
+/** Dieselbe Auswahl für eine neue Session am PR, den Einstieg und C4. */
+export const providerFor = (model: string) => (model === 'GPT' ? 'Codex' : model === 'Lokal' ? 'Ollama' : 'Claude')
+
 /** Die vier Status einer Session, wie GLOSSARY.md sie nennt. */
 export type Status = 'needs-you' | 'running' | 'ready' | 'ended'
 
@@ -119,6 +125,7 @@ export function activity(text: string, minutesAgo = 0) {
 }
 
 export interface Pull {
+  studio?: Delivery
   /** Ohne gemeinsame Zuordnung bildet der Pull Request einen eigenen Arbeitsstand. */
   workItem?: { id: string; title: string }
   activity: ReturnType<typeof activity>
@@ -144,6 +151,8 @@ export interface Pull {
 }
 
 export interface Ticket {
+  /** Der Auftrag bleibt an genau die abgenommene Fassung gebunden. */
+  source?: TicketSource
   id: string
   title: string
   state: 'open' | 'building' | 'review' | 'done'
@@ -275,10 +284,26 @@ export function sample() {
     projects: [
       { id: 'shop', name: 'Shop', open: true },
       { id: 'website', name: 'Website', open: true },
+      { id: 'minimap', name: 'Minimap', open: true },
       { id: 'archiv', name: 'Archiv', open: false },
       { id: 'alt', name: 'Kasse 2024', open: false }
     ],
     chats: [
+      {
+        id: 'idee-386',
+        project: 'minimap',
+        title: 'Remote Control entwerfen',
+        gist: 'Die Gespräche im Projekt bilden eine Karte.',
+        status: 'ready',
+        provider: 'Claude',
+        model: 'Opus',
+        age: 'gestern',
+        context: null,
+        messages: [
+          { from: 'me', text: 'Ich will am Handy sehen, wie aus einem Gespräch ein fertiger PR wird.' },
+          { from: 'agent', text: 'Im Backlog liegt der Entwurf #386. Dort können wir die nächsten Seiten prüfen.' }
+        ]
+      },
       {
         id: 'suche',
         project: 'shop',
@@ -442,6 +467,26 @@ export function sample() {
       }
     ] as Chat[],
     pulls: [
+      {
+        id: 'p386',
+        number: 386,
+        project: 'minimap',
+        title: 'Remote Control',
+        gist: 'Sitemap und User Flows',
+        branch: 'feature/remote-sitemap',
+        base: 'feature/inbox-git',
+        parent: 'idee-386',
+        phase: 'open',
+        checks: 'none',
+        tickets: [],
+        workItem: { id: 'sitemap', title: 'Sitemap und User Flows' },
+        activity: activity('Clickdummy zur Prüfung · Fassung ' + (packaged?.number ?? 1), 1),
+        body: 'Prüfe, wie aus dem ersten Gespräch eine Projektkarte wächst. Alle Änderungen bleiben in diesem Beispiel.',
+        studio: design(
+          undefined,
+          packaged ? { number: packaged.number, pages: packaged.pages, adjustments: packaged.adjustments } : undefined
+        )
+      },
       {
         id: 'p41',
         number: 41,
@@ -615,6 +660,13 @@ export function sample() {
         task: 'Lässt Tests laufen und fasst zusammen, was rot ist.',
         approved: true,
         abilities: ['Befehle ausführen']
+      },
+      {
+        id: 'entwicklung',
+        name: 'Entwickler',
+        task: 'Setzt eine abgenommene Fassung in der App um und legt das Ergebnis zur Prüfung vor.',
+        approved: true,
+        abilities: ['Dateien ändern']
       },
       {
         id: 'triage',

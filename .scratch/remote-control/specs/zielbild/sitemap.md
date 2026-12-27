@@ -1,6 +1,6 @@
 # Sitemap
 
-Die 30 Handyansichten tragen den neuen [Erststart](user-flows.md#start--vom-ersten-chat-zum-ergebnis) und die zwölf [Abläufe](user-flows.md). **Heute** bedeutet, der Kern steht im Code von [#372 bei `a915f23496`](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
+Die 32 Handyansichten decken den [Erststart](user-flows.md#start--vom-ersten-chat-zum-ergebnis), die zwölf [Abläufe](user-flows.md) und die [Arbeit am PR im Studio](studio-am-pr.md) ab. **Heute** bedeutet, der Kern steht im Code von [#372 bei `a915f23496`](https://github.com/MichaelKayos/Minimap/tree/a915f23496efa0f7bc1b271bafccaa0d177f6f3e/src/renderer/src/phone). **Beschlossen** bezeichnet bestätigte Änderungen daran. **Geplant** bezeichnet zusätzliche Ansichten aus Entwürfen. Die mobile Neugestaltung selbst ist ein Vorschlag.
 
 Durchgezogene Pfeile führen tiefer oder zum nächsten Schritt. Gestrichelte Pfeile wechseln den Zusammenhang. „Zurück“ folgt dem tatsächlichen Weg. Ein Blatt schließt zuerst. Alle Rückwege, Leer- und Fehlerzustände stehen in der [Informationsarchitektur](informationsarchitektur.md).
 
@@ -108,7 +108,22 @@ flowchart LR
   B5["B5 · Backlog · Planung<br/>geplant"]:::geplant
   B6["B6 · Ticket<br/>geplant"]:::geplant
   B7["B7 · PR planen<br/>geplant"]:::geplant
+  B8["B8 · Studio am PR<br/>geplant"]:::geplant
+  B9["B9 · Clickdummy<br/>geplant"]:::geplant
   B1 -->|"Letzte Aktivität am Pull Request"| B2
+  B2 --> B8
+  B2 -- "Direkt öffnen" --> B9
+  B8 -- "Seite oder Ablauf" --> B9
+  B9 -- "Änderung beauftragen" --> C3
+  C3 -- "Entwurf prüfen" --> B8
+  B8 -- "Abnehmen und planen" --> C3
+  C3 -- "Umsetzungsticket" --> B6
+  B6 -- "Referenz, App-Beispiel oder Rückmeldung" --> B9
+  B9 -- "Am Ticket festhalten" --> B6
+  B6 -. "Studio" .-> B8
+  B6 -- "Umsetzung starten" --> C3
+  B8 -. "Zum PR" .-> B2
+  B2 -- "Neue Session" --> C4
   B3 --> B4
   B4 --> B6
   B4 --> B7
@@ -205,7 +220,7 @@ Die Dateien liegen unter [`src/renderer/src/phone/`](https://github.com/MichaelK
 | C8 | `components/sessions/SessionHeader.vue` trennt das Menü `ChatMenu.vue` von den Angaben `ChatSheet.vue` mit drei Reitern in `ChatFacts.vue` (260, 261). `ChatWorkplace.vue` öffnet den Arbeitsstand, `ChatDoings.vue` zeigt die Aktivität. `src/shared/remote/about.ts` enthält die Daten dazu (237, 242). Bei einem Lesefehler oder einem unerwartet als geschlossen gemeldeten Projekt fragt `composables/use-about.ts` nach 2,5 Sekunden erneut nach (238). | Das Ziel führt zum Pfad C6 und zum Feedback F1. Die Angaben zum Branch werden vor dem Öffnen erneut geprüft. |
 | C3 und C8 | `components/chat/PageMark.vue` und `components/sessions/ChatPages.vue` verweisen auf erstellte Seiten. `sessions/facts.ts` zählt den Zwischenspeicher mit. `composables/use-chat-scroll.ts` rollt nach dem Senden ans Ende (254, 255, 257, 263). | Der Dummy zeigt einen Beispielbericht und Beispielzahlen. Er speichert keine echten Seiten. |
 | C7 | `components/sessions/PublishBar.vue` für Ideen und `WorkBar.vue` für geeignete Chats prüfen vor dem Veröffentlichen. `PullButton.vue` bietet allein „PR erstellen“ mit Dateizahl an. `composables/use-work.ts` behält die letzte Zahl im Lauf (212, 270, 277). | Die eigene editierbare Seite mit Prüfung der Basis für Folge-PRs aus #385 bleibt geplant. Ein bestehender PR ist im Menü „Mehr“ und unter „Stand“ erreichbar. |
-| B1, B2 | `components/pulls/PullList.vue`, `PullView.vue` und `PullTabs.vue` zeigen die PRs des gewählten Projekts und vier Detailreiter (135, 150). | Mehrere PRs je Arbeitsstand sind Zielbild. B3–B7 folgen #387. Berichtstickets und verknüpfte Inhalte lassen sich schon lesen, der Ticketeditor B6 fehlt. |
+| B1, B2 | `components/pulls/PullList.vue`, `PullView.vue` und `PullTabs.vue` zeigen die PRs des gewählten Projekts und vier Detailreiter (135, 150). | Mehrere PRs je Arbeitsstand sind Zielbild. B3–B7 folgen #387. B8 und B9 sind der Vorschlag zum Studio am PR aus #386 und #394. Berichtstickets und verknüpfte Inhalte lassen sich schon lesen, der Ticketeditor B6 fehlt. |
 | I1, I2 | `components/inbox/InboxList.vue` und `InboxThread.vue` zeigen lokale Unterhaltungen. `InboxLetter.vue` bietet die Wahl in der Nachricht an (136). | Reichweite pro Nachricht, Verteilung und I3 folgen #388. Das Eventlog in der Inbox (272) ist geplant und liegt außerhalb der zwölf Wege. |
 | E1, E2, E3 | `components/settings/SettingsView.vue` trennt Projekt und Gerät. `UpdateNews.vue`, `components/agents/AgentList.vue` und `OpenAgent.vue` zeigen Stand, Agenten und Fehler am betroffenen Feld (136). | E4–E6 folgen #383, F1 und F2 folgen #390. Ereignisabos gelten für einen Chat. |
 | Rahmen | `route.ts` und `components/navigation/TabBar.vue` setzen Backlog vor Chats (271). Leiste n2 behält Namen für Screenreader (232). `components/composer/PhoneComposer.vue` hat die feine Linie von Feld a. `AttachMenu.vue` enthält Einfügen und Dateiauswahl (231, 243). `components/navigation/DisconnectedBanner.vue` und `NewVersion.vue` verwenden `TopAlert` für schließbare Hinweise (137). | Für diesen Entwurf gilt weiterhin 222 mit Chats vor Backlog. Der Clickdummy verwendet die älteren Eingabekomponenten aus #386 mit eigenen Stilen. |

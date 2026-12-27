@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** R0. Der Prototyp zeigt die Einrichtung am Rechner. Der erste Chat gehört dann zum Projekt auf beiden Geräten. */
+import { look } from '../review'
 import { logo } from '../brand'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { finishSetup, startBlock } from '../first-project'
@@ -62,7 +63,9 @@ watch(step, async () => {
       <div class="grid gap-3">
         <img v-if="step === 1" class="size-12" :src="logo" alt="" />
         <h1 ref="title" tabindex="-1" class="text-2xl font-bold leading-tight tracking-tight text-highlighted">
-          {{ step === 1 ? 'Minimap installieren' : step === 2 ? 'Dein erstes Projekt' : 'Einrichtung prüfen' }}
+          {{
+            step === 1 ? look('R0')?.heading || 'Minimap installieren' : step === 2 ? 'Dein erstes Projekt' : 'Einrichtung prüfen'
+          }}
         </h1>
         <template v-if="step === 1">
           <p>Aus dem ersten Gespräch wächst deine Projektkarte.</p>

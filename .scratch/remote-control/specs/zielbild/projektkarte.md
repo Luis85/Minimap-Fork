@@ -75,6 +75,10 @@ Im [Entwurf zum Entity Component System](https://github.com/MichaelKayos/Minimap
 
 Die Projektkarte erklärt, **warum** der Artikel darin bleiben soll. Das Modell beschreibt, **wie** das Speichern funktioniert. Eine einzelne Sicht im Studio kann die Herkunft zeigen und ein Gespräch kann auf einen Modellstand verweisen. Die interne Struktur muss man zum Antworten am Handy nicht kennen.
 
+### Das Design des Produkts als Beispiel
+
+Im [Studio am PR](studio-am-pr.md) lässt sich die Herkunft der eigenen Oberfläche verfolgen. Am Beispiel-PR #386 ändert die zuständige Session die Chatliste C1. Eine Person nimmt die zweite Fassung ab. Die Planung ist ein neues Gespräch mit dieser Grundlage. Das Umsetzungsticket verweist auf die abgenommene Fassung. Die Session zur Umsetzung folgt der Planung. Eine Beobachtung zur App gehört zum getesteten Stand und kann wieder in die Entwurfsarbeit einfließen. Die nächste Fassung verschiebt keine frühere Abnahme.
+
 ## Welche Aussage darf ein Agent verwenden?
 
 | Aussage | Tragfähige Quelle | Grenze |

@@ -6,6 +6,7 @@
 - [Bausteine und Zustände](#bausteine-und-zustände)
 - [Abläufe gemeinsam verbessern](#abläufe-gemeinsam-verbessern)
 - [Wie aus einem Gespräch Projektwissen wird](#wie-aus-einem-gespräch-projektwissen-wird)
+- [Vom Entwurf im PR zur App-Prüfung](#vom-entwurf-im-pr-zur-app-prüfung)
 - [Gegenproben](#gegenproben)
 
 WCAG liefert Prüfkriterien. Die W3C-Erläuterungen und ARIA-Beispiele helfen bei der Auslegung. Beispiele aus anderen Produkten zeigen mögliche Vorgehensweisen. Die sieben bestehenden Entscheidungen und die Prioritäten **Projekte**, **Frage** und **kompakt** bleiben maßgeblich. Eine Studie mit Anwendern steht aus.
@@ -136,6 +137,26 @@ GitHub dokumentiert [Schließen ohne Übernahme](https://github.com/github/docs/
 **Wer kann eine gesperrte Seite noch lesen?** [MDN zu Tastatur und Rollbereichen](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/css/reference/properties/overflow/index.md#L383-L386) empfiehlt bei Bedarf einen fokussierbaren Bereich mit verständlichem Namen und passender Rolle. Der Fall trat in C3, I2 und E6 auf, als die letzte bedienbare Aktion wegfiel. Die Nachprüfung umfasst Fokus per Tastatur und das Rollen zur ersten Nachricht. Auf dem iPhone bleibt die Prüfung mit VoiceOver erforderlich.
 
 Die [Produktprüfung](produktreview.md) beschreibt die Versuche und die daraus abgeleiteten Änderungen.
+
+## Vom Entwurf im PR zur App-Prüfung
+
+### Wo gehört der Hinweis hin?
+
+Das [Web Annotation Data Model des W3C zum Ziel einer Markierung](https://github.com/w3c/web-annotation/blob/74992e5d3ca3ac10b3289f6c855c876cc9b024a1/model/wd2/index-respec.html#L1152-L1158) beschreibt, wie man innerhalb einer Quelle einen bestimmten Teil auswählt. Der [Zustand der Quelle](https://github.com/w3c/web-annotation/blob/74992e5d3ca3ac10b3289f6c855c876cc9b024a1/model/wd2/index-respec.html#L1637-L1645) ist davon unabhängig. Eine passende Stelle in der heutigen Fassung kann im früheren Stand etwas anderes bedeutet haben.
+
+**Im Entwurf** identifizieren PR und Fassung den Stand. Die Stelle besteht aus Seite, optionalem Ablauf und Schritt. B9 bietet „Nur dieser Schritt“ und „Ganze Seite“. Ein Hinweis zu UC3, Schritt 2, darf nicht bereits beim ersten Erlauben des Befehls erscheinen. In der Produktfassung braucht der Schritt eine dauerhafte Kennung, damit ihn eine geänderte Reihenfolge nicht verschiebt.
+
+### Was hat sich seit der letzten Prüfung geändert?
+
+GitHub beschreibt das [erneute Anfordern einer Prüfung und den Umgang mit weiterführenden Vorschlägen](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/pull-requests/how-tos/review-pull-requests/incorporating-feedback-in-your-pull-request.md#L49-L56). Daraus folgt für diesen Entwurf eine Entscheidung pro Fassung. Der PR zeigt, was sich geändert hat. Ein neuer Wunsch kann in einen Folgeauftrag gehen, ohne den laufenden Auftrag umzudeuten.
+
+[Prüfungen vor dem Merge](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/pull-requests/concepts/deploying-code.md#L14-L24) und der [Verlauf tatsächlicher Bereitstellungen](https://github.com/github/docs/blob/4810584fb4e8cbac9a162cda0bdcad0b35de0dea/content/repositories/viewing-activity-and-data-for-your-repository/viewing-deployment-activity-for-your-repository.md#L18-L24) beantworten verschiedene Fragen. Soweit die Bereitstellung angebunden ist, kann der PR zu dieser Information führen. Für Remote Control muss ersichtlich bleiben, welche Fassung eine Person sieht, welche Fassung zur Prüfung steht und auf welche sich die Beobachtung bezieht. Bei fehlendem Ergebnis bleibt die Prüfung offen.
+
+### Was gehört in die Vorschau?
+
+MDN erläutert [Einschränkungen eines eingebetteten Dokuments](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/html/reference/elements/iframe/index.md#L120-L154) und den [zugänglichen Titel eines Rahmens](https://github.com/mdn/content/blob/b7f0930346223bb7a1b2e425e7dfdc8be3a4af5d/files/en-us/web/html/reference/elements/iframe/index.md#L239-L249). Die gebaute Einzeldatei verwendet einen Rahmen mit der eigenen Vorlage. Er darf die für den Clickdummy nötigen Skripte ausführen. Seine Bezeichnung nennt PR und Fassung. Der äußere Entwurfsauftrag übernimmt keine Chatnachricht aus dem Beispiel. Der Entwicklungsserver ist ein lokaler Sonderfall für diese vertrauenswürdige Vorlage.
+
+**Gegenprobe** — In der Vorschau einen Chat beginnen, den Text stehen lassen und beim Bearbeiten der Seite den Auftrag lesen. Anschließend die HTML-Fassung sichern. In Auftrag und exportierter Fassung darf dieser Chattext nicht auftauchen. Die sichtbaren Änderungen müssen sich aus der gesicherten Datei wieder öffnen lassen.
 
 ## Gegenproben
 

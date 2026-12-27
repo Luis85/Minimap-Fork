@@ -4,7 +4,7 @@
  * liegt hier auch „Zusammenführen“. Ziehen verschiebt den Ausschnitt, zwei Finger oder die Knöpfe zoomen.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
-import type { Chat, Pull } from '../data'
+import { providerFor, type Chat, type Pull } from '../data'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -280,9 +280,9 @@ function merge() {
     title: `Konzept: ${picked[0]!.title}`,
     gist: picked.length === 1 ? picked[0]!.gist : `Aus ${picked.length} Gesprächen zusammengeführt`,
     status: 'running',
-    provider: 'Claude',
+    provider: providerFor(s.defaults.model),
     age: 'gerade eben',
-    model: 'Opus',
+    model: s.defaults.model,
     context: 12,
     idea: true,
     parent: picked[0]!.id,

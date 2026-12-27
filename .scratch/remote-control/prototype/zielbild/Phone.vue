@@ -7,7 +7,9 @@ import TabBar from './parts/TabBar.vue'
 import { imagesKey } from '../../../../src/renderer/src/phone/composables/use-images'
 import { useSwipe } from './gestures'
 import LinkedSession from './parts/LinkedSession.vue'
-import { back, here, linked, missing, s, say, type Place } from './store'
+import { look } from './review'
+import { views } from './map'
+import { back, here, jump, linked, missing, s, say, type Place } from './store'
 import AgentList from './views/AgentList.vue'
 import AgentView from './views/AgentView.vue'
 import BacklogView from './views/BacklogView.vue'
@@ -32,6 +34,8 @@ import PairingView from './views/PairingView.vue'
 import PlanPull from './views/PlanPull.vue'
 import PullView from './views/PullView.vue'
 import SettingsView from './views/SettingsView.vue'
+import StudioView from './views/StudioView.vue'
+import PreviewView from './views/PreviewView.vue'
 import TicketView from './views/TicketView.vue'
 import WatcherForm from './views/WatcherForm.vue'
 import WatcherList from './views/WatcherList.vue'
@@ -60,6 +64,8 @@ const screens: Record<ViewId, Component> = {
   B5: BacklogView,
   B6: TicketView,
   B7: PlanPull,
+  B8: StudioView,
+  B9: PreviewView,
   E1: SettingsView,
   E2: AgentList,
   E3: AgentView,
@@ -72,8 +78,10 @@ const screens: Record<ViewId, Component> = {
 /** Die drei Bereiche des Backlogs und „Mehr zum Chat“ sind Lagen derselben Ansicht und bauen sie nicht neu auf. */
 const same: Partial<Record<ViewId, ViewId>> = { B3: 'B1', B5: 'B1', C8: 'C3' }
 const key = computed(() => `${same[here.value.view] ?? here.value.view}=${here.value.id ?? ''}`)
+const studioPreview = computed(() => here.value.view === 'B9' && !missing.value)
 const gate = computed(() => inSetup.value || here.value.view[0] === 'Z')
 
+const note = computed(() => look(inSetup.value ? 'R0' : here.value.view))
 const surface = useTemplateRef<HTMLElement>('surface')
 const callers = new WeakMap<Place, string>()
 let interacted = false
@@ -101,7 +109,9 @@ watch(here, async (place, previous) => {
   const source =
     place.evidence ?? (place.view === 'C3' && pendingReview.value && pendingReview.value.chat === place.id ? 'goal' : undefined)
   const evidence = source && root.querySelector<HTMLElement>('[data-evidence="' + source + '"]')
-  const target = caller || evidence || task || root.querySelector<HTMLElement>('h1')
+  const newNote = previous.preview?.trial === place.id && place.view === 'B6' && place.evidence === 'observation' && evidence
+  if (newNote) delete place.evidence
+  const target = newNote || caller || evidence || task || root.querySelector<HTMLElement>('h1')
   if (!target) return
   if (target.tagName.startsWith('H') || target === evidence) target.tabIndex = -1
   target.focus({ preventScroll: true })
@@ -166,6 +176,16 @@ function reload() {
           <UButton aria-label="Updatehinweis schließen" variant="ghost" square icon="i-lucide-x" @click="s.is.newVersion = false" />
         </div>
       </div>
+      <aside
+        v-if="!missing && (note?.hint || note?.next)"
+        aria-label="Seitenhinweis"
+        class="max-h-[22dvh] shrink-0 overflow-y-auto bg-primary/10 px-4 py-2 text-sm wrap-anywhere"
+      >
+        <p v-if="note.hint">{{ note.hint }}</p>
+        <UButton v-if="note.next" variant="link" class="px-0" trailing-icon="i-lucide-arrow-right" @click="jump(note.next!)">{{
+          views[note.next].name
+        }}</UButton>
+      </aside>
       <SetupView v-if="inSetup" @examples="$emit('examples')" />
       <UEmpty
         v-else-if="missing"
@@ -179,9 +199,14 @@ function reload() {
       <LinkedSession v-if="linked && !gate && !missing" :key="linked.id" :chat="linked" />
     </div>
     <div role="status" aria-atomic="true" class="shrink-0">
-      <p v-if="s.toast && !gate" class="max-h-[14dvh] overflow-y-auto bg-accented px-3 py-2 text-center text-sm">{{ s.toast }}</p>
+      <p
+        v-if="s.toast && !gate"
+        class="max-h-[max(14dvh,calc(3lh+16px))] overflow-y-auto bg-accented px-3 py-2 text-center text-sm"
+      >
+        {{ s.toast }}
+      </p>
     </div>
-    <TabBar v-if="!gate" />
+    <TabBar v-if="!gate && !studioPreview" />
     <BottomSheet
       v-model:open="warning"
       title="Trotzdem neu laden?"

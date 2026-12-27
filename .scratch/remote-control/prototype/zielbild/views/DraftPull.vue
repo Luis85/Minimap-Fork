@@ -2,7 +2,7 @@
 /** Die Prüfansicht vor einem Draft-PR (C7): Ziel, Leserkreis, Basis und Inhalt. Erst die Bestätigung legt etwas an. */
 import NativeField from '../parts/NativeField.vue'
 import { firstChat, revision } from '../first-project'
-import { activity } from '../data'
+import { activity, providerFor } from '../data'
 import { computed, nextTick, ref, watch, useTemplateRef } from 'vue'
 import type { Pull } from '../data'
 import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
@@ -131,11 +131,11 @@ function create() {
         title: pull.title,
         gist: pull.gist,
         status: 'ready',
-        provider: 'Claude',
+        provider: providerFor(s.defaults.model),
         age: 'gerade eben',
         parent: pull.id,
         pull: pull.id,
-        model: 'Opus',
+        model: s.defaults.model,
         context: 3,
         messages: [{ from: 'agent', text: `Der Arbeitsstand beginnt bei ${base.value}. Womit fange ich an?` }]
       })

@@ -1,6 +1,8 @@
 /** Prüfhilfe außerhalb der Handy-App. Die Simulation kann ein Ziel erreichen, ein Urteil gibt nur der Mensch ab. */
 import * as v from 'valibot'
 import { computed, ref, watch, watchEffect } from 'vue'
+import { inPreview, packaged } from './edition-file'
+import { displayed, type Page } from './studio-model'
 import { begin, discountDecision, flows, otherConcept, type Flow } from './flows'
 import { chatOf, s } from './store'
 
@@ -9,6 +11,13 @@ export const reached = ref(0)
 export const finished = computed(() => !!active.value && reached.value === active.value.steps.length)
 export const position = computed(() => (finished.value ? reached.value - 1 : reached.value))
 export const task = computed(() => active.value?.steps[position.value])
+
+/** Texte der Vorschau sind rein darstellend. Die Bedingungen des Prüfwegs bleiben unverändert. */
+export function look(page: Page) {
+  if (!packaged) return
+  const flow = active.value?.id
+  return displayed(packaged, flow ? { page, flow, step: position.value + 1 } : { page })
+}
 
 /** Hilf auf einem anderen Weg weiter, ohne ihn als erreicht oder als Fehler zu werten. */
 export const recovery = computed(() => {
@@ -77,7 +86,9 @@ const entry = v.object({
 type Entry = v.InferOutput<typeof entry>
 const empty = (): Entry => ({ rating: 'open', observed: '', proposal: '' })
 const storageKey = 'minimap.zielbild.review.v1'
-export const volatile = ref(false)
+// Ein exportierter Entwurf und seine Vorschau dürfen Notizen des umgebenden Tabs weder lesen noch ersetzen.
+const isolated = inPreview || !!packaged
+export const volatile = ref(isolated)
 
 const keyFor = (flow: Flow, index: number) => flow.id + '-' + (index + 1)
 function blankNotes(): Record<string, Entry> {
@@ -90,6 +101,7 @@ function blankNotes(): Record<string, Entry> {
 }
 function read() {
   const result = blankNotes()
+  if (isolated) return result
   try {
     const raw = sessionStorage.getItem(storageKey)
     if (!raw) return result
@@ -131,6 +143,7 @@ export const changes = computed(() => records.value.filter(({ item }) => item.ra
 watch(
   notes,
   () => {
+    if (isolated) return
     try {
       if (records.value.length)
         sessionStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(records.value.map(({ key, item }) => [key, item]))))

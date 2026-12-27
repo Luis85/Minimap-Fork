@@ -1,6 +1,7 @@
 /** Erstes Projekt im Clickdummy. Gespräch, Entscheidung, Prüfstand und Ergebnis teilen ihre Kennungen mit der Karte. */
 import { computed } from 'vue'
-import { activity, titleFrom, type Chat, type Pull, type ProjectFact } from './data'
+import { finishStudio } from './studio'
+import { activity, providerFor, titleFrom, type Chat, type Pull, type ProjectFact } from './data'
 import { chatOf, go, here, mergeLabel, newId, openTab, pathTo, pullOf, s, say } from './store'
 
 export const exampleIdea = 'Eine Leseliste, damit ich gute Artikel später wiederfinde.'
@@ -82,7 +83,7 @@ export function finishSetup() {
     idea: true,
     model: s.defaults.model,
     status: 'ready',
-    provider: 'Claude',
+    provider: providerFor(s.defaults.model),
     age: 'gerade eben',
     context: null,
     messages: []
@@ -215,6 +216,7 @@ export function receiveOutcome(outcome: NonNullable<Pull['outcome']>, pull = fir
     ((pull === firstPull.value || outcome === 'merged') && pull.phase !== 'review')
   )
     return
+  finishStudio(pull)
   pull.question = undefined
   pull.phase = 'done'
   pull.outcome = outcome

@@ -22,6 +22,8 @@ const entries = {
   B5: { name: 'Backlog · Planung', stand: 'geplant', up: 'H1' },
   B6: { name: 'Ticket', stand: 'geplant', up: 'B4', sample: 't2' },
   B7: { name: 'PR planen', stand: 'geplant', up: 'B5' },
+  B8: { name: 'Studio am PR', stand: 'geplant', up: 'B2', sample: 'p386' },
+  B9: { name: 'Clickdummy', stand: 'geplant', up: 'B2', sample: 'p386' },
   I1: { name: 'Inbox · Liste', stand: 'heute', up: 'H1' },
   I2: { name: 'Unterhaltung', stand: 'heute', up: 'I1', sample: 'i1' },
   I3: { name: 'Über Git teilen', stand: 'geplant', up: 'I1' },

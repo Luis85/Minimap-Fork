@@ -14,6 +14,31 @@ export async function checkCurrent({ page, width, measure, role, start, toggle, 
   await start('C3=suche')
   const count = button('PR erstellen, 2 geänderte Dateien')
   await count.waitFor()
+  const badge = count.getByText('2', { exact: true })
+  const badgeSize = await badge.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  assert.ok(badgeSize >= 12 && badgeSize <= 16, 'Dateizahl bleibt im mobilen Schriftraster')
+  assert.equal(await badge.getAttribute('aria-hidden'), 'true')
+  // Auch das breiteste Etikett passt über das Zeichen. Nur die Beschriftung zur Messung wechseln.
+  const fits = await badge.evaluate((el) => {
+    const saved = el.textContent
+    const button = el.closest('button')
+    const area = button.getBoundingClientRect()
+    const icon = button.querySelector('svg, .iconify').getBoundingClientRect()
+    try {
+      el.textContent = '99+'
+      const label = el.getBoundingClientRect()
+      return (
+        label.left >= area.left - 0.5 &&
+        label.right <= area.right + 0.5 &&
+        label.bottom <= icon.top + 0.5 &&
+        label.height <= 21 &&
+        label.width >= el.scrollWidth - 1
+      )
+    } finally {
+      el.textContent = saved
+    }
+  })
+  assert.ok(fits, '99+ verdeckt weder das PR-Zeichen noch die benachbarte Taste')
   await tap(/^Karte öffnen · \d+ Chats/)
   await title('Karte')
   await page.locator('.touch-none [aria-pressed=true]').getByText('Suche verbessern', { exact: true }).waitFor()

@@ -164,7 +164,7 @@ body {
 
 /* Der Rahmen darf bei hoher Schrift rollen. Die Navigation behält ihren Platz. */
 .surface > .screen-body {
-  min-height: min(48px, 12dvh);
+  min-height: 48px;
 }
 /* Im reinen Lesemodus bleibt der Tastaturfokus innerhalb des sichtbaren Ausschnitts. */
 .surface > .screen-body:focus-visible {
@@ -467,6 +467,10 @@ button,
   /* Bei großer Schrift ein einziger Lesefluss zwischen Leiste und Testrahmen. */
   #phone .surface {
     display: block;
+  }
+  /* Die eingebettete App nutzt den freien Platz und darf im Rahmen des PR nach oben rollen. */
+  #phone .surface:has(> iframe) {
+    display: flex;
   }
   #phone .surface > :is(header, .screen-body, .notices, .approval, .dock),
   #phone .surface > .approval > div:first-child {

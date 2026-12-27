@@ -160,7 +160,7 @@ function addFeature() {
           <RowButton v-else :title="latest.title" :time="when(latest.activity.at)" @click="go('B2', latest.id)">
             <span class="font-semibold">{{ pullName(latest) }}</span>
             <StateWord v-if="latest.outcome" :word="pullWord(latest)" quiet />
-            <span>{{
+            <span v-if="latest.tickets.length || !latest.studio">{{
               latest.tickets.length ? `${done(latest.tickets)} von ${latest.tickets.length} erledigt` : 'Keine Tickets'
             }}</span>
             <StateWord v-if="latest.checks !== 'none' && !s.is.noGit" :word="checkWords[latest.checks]" quiet />

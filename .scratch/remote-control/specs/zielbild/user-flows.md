@@ -1,8 +1,8 @@
 # User Flows
 
-Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `a915f23496`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten).
+Jeder Ablauf lässt sich im [Clickdummy](../../prototype/zielbild/README.md) mit seiner Kennung öffnen. Die Schritte zeigen das Ziel vom 27.12.2026. „Heute“ bezieht sich nur auf den [Codeabgleich mit #372](sitemap.md#abgleich-mit-dem-code) bei `a915f23496`. Für jede einzelne Ansicht gibt es [Einstieg, Rückweg, Leerzustand, Fehler und Wiedereinstieg](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-32-ansichten).
 
-**Rahmen für den Erststart und die zwölf Wege.** Im ersten Projekt beginnt man mit einer Idee. Wer schon Projekte hat, wählt eines im Haus. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
+**Rahmen für Erststart, UC1–12 und Studio.** Im ersten Projekt beginnt man mit einer Idee. Wer schon Projekte hat, wählt eines im Haus. Es folgen Chats, Backlog, Inbox und Einstellungen (222). n2 zeigt die Zeichen mit zugänglichen Namen und die aktive Kapsel (232). Chats, Backlog und Inbox beginnen mit der Liste im zuletzt gewählten Projekt. Das Backlog beginnt mit „Arbeitsstände“. Bei fehlender Wahl bleibt man im Haus. Einstellungen sind auch dann erreichbar (150). „Zurück“ folgt dem tatsächlichen Weg.
 
 Zum Prüfen unter der Überschrift den Weg aufklappen. Jeder Schritt nennt Startansicht und Aufgabe. Der Pfeil führt zum sichtbaren Ergebnis. „Was zusammengehört“ benennt die beteiligten Dinge und ihre Beziehungen. Eine Gegenprobe beschreibt den nächsten Durchgang. Beides steht auch unter „Alle Schritte“ im Clickdummy. [Im Clickdummy](../../prototype/zielbild/README.md#schritt-für-schritt-prüfen) lassen sich Beobachtung und Verbesserung je Schritt festhalten.
 
@@ -17,6 +17,7 @@ Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md)
 |  | Ablauf | Stand |
 | --- | --- | --- |
 | Start | [Vom ersten Chat zum Ergebnis](#start--vom-ersten-chat-zum-ergebnis) | Erststart und gemeinsame Projektkarte · Entwurf |
+| Studio | [Clickdummy am PR verbessern](#studio--clickdummy-am-pr-verbessern) | Entwurf für #386 und #394 · Design, Abnahme, Planung, Umsetzung und Prüfung |
 | UC1 | [Handy koppeln und das erste Projekt öffnen](#uc1--handy-koppeln-und-das-erste-projekt-öffnen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Koppeln mit sechs Feldern heute (137), Kennungsvergleich und Terminal geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC2 | [Zurückkommen und das Projekt wechseln](#uc2--zurückkommen-und-das-projekt-wechseln) | Projekte, letzte Stelle und Listen im zuletzt gewählten Projekt heute (131, 132, 150, 208) |
 | UC3 | [Eine Frage beantworten oder etwas freigeben](#uc3--eine-frage-beantworten-oder-etwas-freigeben) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute einschließlich Freigabe C (235) |
@@ -118,6 +119,87 @@ flowchart TD
 | **Ergebnis** | Erster Chat, Prüfchat, PR und Folgegespräch bilden vier Stationen. Eine Schließung ohne Merge lässt die Umsetzung offen. |
 | **Rückweg** | C6 öffnet jede erreichbare Quelle. Der Rückweg stellt den bisherigen Pfad wieder her. |
 | **Wiedereinstieg** | Innerhalb der Simulation über H1, C1, B1 oder C2. Nach echtem Neuladen beginnt das Beispiel neu. Eigene Prüfnotizen bleiben bei verfügbarem Tab-Speicher erhalten. |
+
+## Studio · Clickdummy am PR verbessern
+
+**Entwurf vom 27.12.2026 für [#386](https://github.com/MichaelKayos/Minimap/pull/386) und [#394](https://github.com/MichaelKayos/Minimap/pull/394).** Mit `#Studio` beginnt der Weg im Backlog von Minimap. Die Arbeit am Entwurf ergänzt den Erststart und die zwölf bestehenden Abläufe. Der PR, alle Aufträge und die Umsetzung sind lokale Beispiele.
+
+<details>
+<summary>Studio in 20 Schritten prüfen</summary>
+
+1. **B1 · PR finden**. Öffne den Entwurf von Remote Control im Backlog.<br/>
+   → Die Übersicht zeigt den Clickdummy am Beispiel-PR #386.
+2. **B2 · Clickdummy öffnen**. Probiere den Entwurf direkt im PR aus.<br/>
+   → Eine spielbare Seite mit Fassung und Zugang zur Bearbeitung ist geöffnet.
+3. **B9 · Seite ändern**. Gib dem Agenten eine Beobachtung und eine konkrete Änderung mit.<br/>
+   → Die Design-Session nennt Fassung, Seite und Änderung.
+4. **C3 · Vorschlag abwarten**. Warte ab, bis der Agent die nächste Fassung vorlegt.<br/>
+   → Die Vorschau ist bereit. Die Abnahme steht aus.
+5. **C3 · Entwurf prüfen**. Lies nach, was sich an dieser Stelle geändert hat.<br/>
+   → Im Studio stehen Auftrag und Änderung beieinander.
+6. **B8 · Fassung ansehen**. Prüfe die bearbeitete Seite im neuen Stand.<br/>
+   → Du siehst die Änderung im vollständigen Clickdummy.
+7. **B9 · Zur Prüfung**. Kehre mit deinem Eindruck zum Studio zurück.<br/>
+   → Die Abnahme steht für die geöffnete Fassung bereit.
+8. **B8 · Abnahme festhalten**. Bestätige im Beispiel die geprüfte Fassung.<br/>
+   → Die Fassung bleibt unverändert abrufbar.
+9. **B8 · Umsetzung planen**. Leite aus dem abgenommenen Stand einen Auftrag für die App ab.<br/>
+   → Titel, Prüfziel und Agent sind vor dem Start sichtbar.
+10. **B8 · Planung starten**. Prüfe das Ziel und starte die Planung.<br/>
+   → Eine eigene Session legt das Umsetzungsticket als Beispiel an.
+11. **C3 · Ticket prüfen**. Folge dem Auftrag zum Umsetzungsticket.<br/>
+   → Das Ticket nennt den PR, die abgenommene Fassung und das Kriterium.
+12. **B6 · Umsetzung starten**. Beauftrage die Umsetzung im Beispiel.<br/>
+   → Eine weitere Session arbeitet am selben PR auf der festgelegten Grundlage.
+13. **C3 · Ergebnis öffnen**. Öffne das bereitgestellte Ergebnis.<br/>
+   → Das Ticket steht zur Prüfung. Es wurde noch kein Kriterium bestätigt.
+14. **B6 · Grundlage lesen**. Rufe vom Ticket aus die zugrunde liegende Fassung auf.<br/>
+   → Die Vorschau ist schreibgeschützt und trägt die Nummer aus dem Ticket.
+15. **B9 · Zum Kriterium**. Kehre zum Prüfziel zurück.<br/>
+   → Das Ticket bleibt offen zur Prüfung.
+16. **B6 · App ausprobieren**. Spiele die Umsetzung als Beispiel durch.<br/>
+   → Du siehst die Fassung mit einem Weg für Feedback.
+17. **B9 · Beobachtung notieren**. Halte fest, wie gut die Seite funktioniert.<br/>
+   → Die Rückmeldung nennt die Seite und die Breite im Beispiel. Das Kriterium bleibt offen.
+18. **B6 · Zurück in den Entwurf**. Übernimm die Rückmeldung in den nächsten Entwurf.<br/>
+   → Die Rückmeldung ist am passenden Ort eingetragen. Noch ist kein Auftrag gestartet.
+19. **B9 · Auftrag abwägen**. Prüfe den Vorschlag und kehre ohne neuen Auftrag zum Ticket zurück.<br/>
+   → Der Entwurf ist vorbereitet. Die Grundlage im Ticket bleibt erhalten.
+20. **B6 · Arbeit überblicken**. Finde am PR die Gespräche zu Entwurf, Planung und Umsetzung.<br/>
+   → Die drei Sessions sind am PR verknüpft. Von dort kannst du weiterarbeiten.
+
+**Was zusammengehört.** Die Seite und der Prüfschritt gehören zur Rückmeldung. Die Änderung gehört zur Session des Clickdummys. Der Plan und das Umsetzungsticket behalten den Verweis auf die abgenommene Fassung.
+
+**Gegenprobe.** Ändere nach der Abnahme eine zweite Seite. Öffne das erste Ticket erneut. Es zeigt weiterhin den abgenommenen Stand und weist auf die neuere Fassung hin.
+
+</details>
+
+```mermaid
+flowchart TD
+  B1["B1 · Arbeitsstände"] --> B2["B2 · PR mit Clickdummy"]
+  B2 --> B9["B9 · Seite oder Schritt ausprobieren"]
+  B9 --> C3["C3 · Auftrag am Entwurf"]
+  C3 --> B8["B8 · Im Studio vergleichen"]
+  B8 --> B9
+  B8 -- "Abnahme durch die Person" --> Plan["B8 · Ticket und Prüfziel planen"]
+  Plan --> P["C3 · Planung am PR"]
+  P --> T["B6 · Ticket mit fester Grundlage"]
+  T --> U["C3 · Umsetzung im Beispiel"]
+  U --> T
+  T -- "Abgenommene Fassung lesen" --> Stand["B9 · Referenzstand"]
+  Stand --> T
+  T -- "App-Beispiel prüfen" --> A["B9 · Rückmeldung zur Seite"]
+  A --> T
+  T -- "Rückmeldung im Entwurf öffnen" --> B9
+  T --> B2
+  B2 --> S["C4 · Neue Session"]
+  S --> C["C3 · Weiteres Gespräch"]
+  C --> B2
+```
+
+**Zweiter Durchgang mit einer Unterbrechung.** Bei „Im Entwurf öffnen“ den Filter ändern und das Blatt schließen. Inzwischen eine andere Seite bearbeiten und den neuen Stand öffnen. Dann vom ursprünglichen Ticket wieder zur Beobachtung gehen. „Entwurf übernehmen“ muss die eigene Filterwahl wiederherstellen und die andere Seite unverändert lassen. Vor dem Senden den Auftrag prüfen.
+
+Der [Arbeitsablauf am PR](studio-am-pr.md) beschreibt die Grenzen der Simulation, die Artefakte und die nächsten Schritte in Studio und ECS.
 
 ## UC1 · Handy koppeln und das erste Projekt öffnen
 

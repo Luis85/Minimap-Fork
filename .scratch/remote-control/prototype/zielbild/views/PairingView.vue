@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Zugang: Koppeln (Z1), Warten auf den Rechner (Z2) und Zugriff beendet (Z3). */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { look } from '../review'
 import { here, openTab, s, swap } from '../store'
 
 const pin = useTemplateRef<{ inputsRef: { $el: HTMLInputElement }[] }>('pin')
@@ -46,7 +47,7 @@ function confirmed() {
     </template>
     <template v-else-if="view === 'Z1'">
       <div>
-        <h1 class="text-2xl font-bold text-highlighted">Mit deinem Rechner verbinden</h1>
+        <h1 class="text-2xl font-bold text-highlighted">{{ look('Z1')?.heading || 'Mit deinem Rechner verbinden' }}</h1>
         <p class="mt-2 text-muted">Der Zugangscode steht am Rechner neben dem QR-Code.</p>
       </div>
       <UFormField
@@ -79,7 +80,7 @@ function confirmed() {
     </template>
     <template v-else-if="view === 'Z2'">
       <div>
-        <h1 class="text-2xl font-bold text-highlighted">Jetzt am Rechner bestätigen</h1>
+        <h1 class="text-2xl font-bold text-highlighted">{{ look('Z2')?.heading || 'Jetzt am Rechner bestätigen' }}</h1>
         <p class="mt-2 text-muted">Vergleiche diese Kennung. Am Rechner wählst du, welche Projekte dieses Handy sieht.</p>
       </div>
       <p
@@ -96,7 +97,7 @@ function confirmed() {
       v-else
       :as="{ title: 'h1' }"
       icon="i-lucide-lock"
-      title="Zugriff beendet"
+      :title="look('Z3')?.heading || 'Zugriff beendet'"
       description="Der Rechner hat dieses Handy entfernt, oder die Kopplung ist nach 90 Tagen abgelaufen. Laufende Chats arbeiten am Rechner weiter."
       variant="naked"
       :actions="[{ label: 'Neu koppeln', onClick: () => swap('Z1') }]"

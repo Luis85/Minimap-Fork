@@ -49,6 +49,7 @@ Die Prüffrage steht im Clickdummy unter **Alle Schritte → Zusammenhang und Ge
 | UC10 | Welcher Text wird öffentlich und was bleibt beim Projekt? | Die Beschreibung leeren, zurückgehen, erneut prüfen. Während der Veröffentlichung zurückgehen. Den Status desselben Vorgangs abrufen. |
 | UC11 | Was wartet noch auf Bestätigung und was darf nach einem Entzug nicht wiederkehren? | Getrennt schreiben, wieder verbinden und die Nachricht zählen. Dann Zugriff entziehen und neu koppeln. Entwurf und letzte Stelle prüfen. |
 | UC12 | Welche der drei Arbeiten braucht jetzt deine Entscheidung? | In der gemeinsamen Gruppe #41, #42 und #43 vergleichen. Den unterschiedlichen Stand und die jüngste Aktivität erklären. Aus jedem Detail zurückkehren. |
+| Studio | Welche Fassung wird umgesetzt und wie kommst du zur Rückmeldung zurück? | Eine Seite bearbeiten, die geprüfte Fassung abnehmen und das Umsetzungsticket anlegen. Eine Rückmeldung zur App aufgreifen. Eine zweite Seite ändern. Vom ersten Ticket zur unveränderten Grundlage zurückfinden. |
 
 ## Was sich im Prototyp geändert hat
 
@@ -68,7 +69,7 @@ Verglichen mit dem [Stand vor der Produktprüfung](https://github.com/Luis85/Min
 | F1 → F2 | Bei schnellem Zurückgehen stand erneut „Veröffentlichen“ bereit. Der Ausgang des ersten Versuchs war unbekannt. | Bis zur Rückmeldung lässt sich nur der Status des gesperrten Entwurfs prüfen. Die geleerte Beschreibung bleibt leer. Im Beispiel erhält man genau eine Issue-Nummer. |
 | C3, I2 und E6 | Nach dem Ausblenden der letzten Aktion konnte eine reine Textfläche den Tastaturfokus verlieren. | Der Lesebereich ist beschriftet und fokussierbar. Der Rahmen liegt innen. Zu den Gegenproben gehören die erste Idee ohne Verbindung, eine veröffentlichte Nachricht und eine gesperrte Regel. |
 
-Die [Produktproben](../../prototype/zielbild/check-product.mjs) und die [weiteren Zustandsprüfungen](../../prototype/zielbild/check-states.mjs) testen Berechtigungen, Wechsel des Projekts, Abbruch, Rückweg und Wiederholung anhand der sichtbaren Oberfläche. Der [Abgleich der Anleitung](../../prototype/zielbild/check-flow-docs.mjs) vergleicht auch die 13 Prüffragen mit dem Text in diesem Dokument.
+Die [Produktproben](../../prototype/zielbild/check-product.mjs) und die [weiteren Zustandsprüfungen](../../prototype/zielbild/check-states.mjs) testen Berechtigungen, Wechsel des Projekts, Abbruch, Rückweg und Wiederholung anhand der sichtbaren Oberfläche. Der [Abgleich der Anleitung](../../prototype/zielbild/check-flow-docs.mjs) vergleicht auch die 14 Prüffragen mit dem Text in diesem Dokument.
 
 ## Was die Gegenprüfung noch aufgedeckt hat
 
@@ -92,7 +93,24 @@ Die [Produktproben](../../prototype/zielbild/check-product.mjs) und die [weitere
 
 **So lässt es sich nachprüfen.** Die [Produktproben](../../prototype/zielbild/check-product.mjs) öffnen Zweig, Archiv und Inbox und wechseln Projekt und Berechtigungen. Der [Erststart](../../prototype/zielbild/check-start.mjs) vergleicht zwei Ziele, zwei Prüfstände und beide PR-Ausgänge. Der [Test der Prüfhilfe](../../prototype/zielbild/check-review.mjs) wählt in UC5 absichtlich den anderen Weg.
 
+## Den PR als Arbeitsplatz prüfen
+
+**27.12.2026 · [Studio am PR](studio-am-pr.md).** Die wichtigste Gegenprobe besteht aus zwei gleichzeitigen Aufgaben. Die erste Person prüft die abgenommene Fassung der Chatliste. Eine andere ändert inzwischen den Einstieg ins Haus. Beim erneuten Öffnen muss die erste Person sagen können, welche Fassung sie geprüft hat und wohin ihr nächster Auftrag geht. Der [Browser-Test](../../prototype/zielbild/check-studio.mjs) stellt diese Abfolge in einem Tab nach.
+
+| Blickwinkel | Was leicht schiefgeht | Gegenprobe nach der Änderung |
+| --- | --- | --- |
+| Produkt und Planung | Die neueste Fassung erscheint ungefragt im laufenden Ticket. | Ein Ticket zu Fassung 3 beginnen, Fassung 4 erstellen und die Planung über „Fassungen“ wieder öffnen. Titel und Prüfziel bleiben bei 3. |
+| Design und Forschung | Der zweite Schritt verändert alle Vorkommen derselben Seite. | In UC3 nach der ersten Freigabe den Weg zur nächsten Frage erklären. Der Hinweis erscheint nur bei Schritt 2. |
+| Agent und Entwicklung | Das Leeren eines Felds ist im Auftrag unsichtbar. | Einen Hinweis entfernen. „Auftrag ansehen“, Fassung, Änderungsvergleich und Prüfziel benennen „Ohne Hinweis“. |
+| Redaktion und Dokumentation | Ein unfertiger Kommentar wirkt wie eine Freigabe. | Die Prüfnotiz ohne Entscheidung stehen lassen. Die nächste Fassung beginnt ohne Urteil. Unter „Fassungen“ bleibt der alte Text lesbar. |
+| Support und Qualität | Eine Beobachtung gilt versehentlich als bestandener Test. | App-Beispiel am Ticket öffnen und Feedback festhalten. Das Kriterium bleibt offen. Beim Folgeauftrag stehen die damalige Seite und Breite dabei. |
+| Zusammenarbeit und ECS | Eine spätere Antwort verschluckt die eigene Eingabe. | Während der Lieferung an derselben Stelle weiterschreiben. Den alten Entwurf am neuen Stand ausdrücklich übernehmen. Bereits ausgefüllte Felder bleiben geschützt. |
+| Betrieb und Rechte | Die jüngste Session verdeckt die ursprüngliche Frage. | Am bestehenden PR #41 einen Entwurf ergänzen. Die Übergabe an den Autopiloten führt zur offenen Freigabe. Beim Schließen erhält eine verspätete Lieferung keine neue Fassung. |
+| Datenschutz und Übergabe | Die gesicherte HTML-Datei enthält Notizen oder private Probeeingaben. | Einen Entwurf mit einer internen Beobachtung sichern. Die neuen sichtbaren Texte mit der erneut geöffneten Datei vergleichen. Die Notiz und die im Beispiel getippten Nachrichten fehlen. |
+
 ## Welche Bausteine reichen?
+
+Die folgende Zählung beschreibt den Vergleich vor und nach der ersten Produktprüfung. Die Erweiterungen für die Sitzungswahl und das Studio kamen danach hinzu.
 
 Das [Design-System](design-system.md#was-aus-dem-bestand-kommt) unterscheidet die vorhandenen Handykomponenten, Nuxt UI und die begründeten Ausnahmen. Gezählt sind die öffnenden Tags im Quelltext von `Phone.vue` sowie unter `parts/` und `views/`, inklusive bedingter Alternativen. Die Prüfhilfe, ihre Werkbank und die beiden Musterseiten zählen hier nicht. Die Zahlen sagen, wo dieselbe Lösung wiederkehrt. Sie messen keine Bedienqualität.
 
@@ -104,6 +122,8 @@ Das [Design-System](design-system.md#was-aus-dem-bestand-kommt) unterscheidet di
 | `RowButton` | 27 | 30 | Letzte Stelle, Zweig und Station im Pfad. |
 | UButton | 169 | 174 | Navigation, Übernahmen und Aktionen. |
 | Direkt geschriebene `button`-Elemente | 11 | 6 | Sie bleiben in Zeile, Leiste, Anhangmenü und verschiebbarer Karte. |
+
+**Mit Sitzungswahl und Studio.** Jetzt sind es 54 Vue-Dateien und weiterhin 16 Nuxt-UI-Komponenten. Die neue Oberfläche setzt vorhandene Bausteine zusammen. Es gibt 15 Verwendungen von `ScreenDock`, 47 von `RowButton`, 46 von `NativeField`, 17 von `BottomSheet` und 227 von UButton. Die Zahl der direkt geschriebenen Knöpfe bleibt bei sechs. B9 spielt denselben Clickdummy mit eigenen Beispieldaten. Die vier Artefakte greifen auf die vorhandenen Listen, die Vorlage und die Musterseiten zu.
 
 **Stilvergleich.** Die Regeln für das ältere Eingabefeld und seine Slots stehen jetzt in [message-box.css](../../prototype/zielbild/parts/message-box.css), direkt beim Baustein. Die Handykomponenten selbst bleiben unverändert. Vorher und nachher wurden in Chromium die berechneten Stile von 2.684 Elementen in 37 Vergleichen geprüft. Bei 320, 390, 1.030 und 1.280 px gab es keine Abweichungen. Bei 320 px war auch doppelte Standardschrift dabei. Die Prüfleiste blendet einen Teil der Aufgabe nur bei Platzmangel visuell aus. Die Statusansage des Eingabefelds bleibt dauerhaft für Vorleser erhalten. Die beiden Regeln haben deshalb unterschiedliche Einsatzorte.
 

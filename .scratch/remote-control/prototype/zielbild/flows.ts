@@ -1,4 +1,4 @@
-/** Der Erststart und die zwölf Prüfwege. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
+/** Der Erststart, die zwölf Prüfwege und die Arbeit am Studio-Entwurf. Ein Schritt benennt das Ziel und beobachtet nur den simulierten Zustand. */
 import { archiveBranches } from './data'
 import { firstChat, firstPull, revision, startProject } from './first-project'
 import type { ViewId } from './map'
@@ -68,6 +68,18 @@ function sameTickets(ids: string[]) {
   return ids.length === 2 && tickets?.length === 2 && tickets.every((id) => ids.includes(id))
 }
 const localPlan = () => s.pulls.find((item) => !item.planned && item.id.startsWith('plan-neu-') && sameTickets(item.tickets))
+
+const studioBook = () => pullOf('p386')?.studio
+const draftNow = () => studioBook()?.editions.at(-1)
+const withJob = (kind: 'design' | 'plan' | 'implementation') =>
+  at('C3') ? studioBook()?.jobs.findLast((job) => job.kind === kind && job.chat === here.value.id) : undefined
+const workTicket = () => s.tickets.find((t) => t.source?.pull === 'p386' && t.source.version === studioBook()?.accepted)
+const sessionsAtPull = () =>
+  new Set(
+    studioBook()
+      ?.jobs.filter((job) => job.state === 'ready' && chatOf(job.chat)?.pull === 'p386')
+      .map((job) => job.kind)
+  ).size
 
 export interface Flow {
   id: string
@@ -1024,6 +1036,194 @@ export const flows: Flow[] = [
       )
     ],
     start: () => jump('B1')
+  },
+  {
+    id: 'Studio',
+    question: 'Welche Fassung wird umgesetzt und wie kommst du zur Rückmeldung zurück?',
+    title: 'Clickdummy am PR verbessern',
+    relation:
+      'Die Seite und der Prüfschritt gehören zur Rückmeldung. Die Änderung gehört zur Session des Clickdummys. Der Plan und das Umsetzungsticket behalten den Verweis auf die abgenommene Fassung.',
+    countercheck:
+      'Ändere nach der Abnahme eine zweite Seite. Öffne das erste Ticket erneut. Es zeigt weiterhin den abgenommenen Stand und weist auf die neuere Fassung hin.',
+    steps: [
+      step(
+        'B1',
+        'PR finden',
+        'Öffne den Entwurf von Remote Control im Backlog.',
+        'Wähle „Remote Control“ unter „Offen“.',
+        'Die Übersicht zeigt den Clickdummy am Beispiel-PR #386.',
+        () => at('B2', 'p386')
+      ),
+      step(
+        'B2',
+        'Clickdummy öffnen',
+        'Probiere den Entwurf direkt im PR aus.',
+        '„Clickdummy öffnen“ führt zunächst zur Chatliste.',
+        'Eine spielbare Seite mit Fassung und Zugang zur Bearbeitung ist geöffnet.',
+        () => at('B9', 'p386') && !!draftNow()?.seen
+      ),
+      step(
+        'B9',
+        'Seite ändern',
+        'Gib dem Agenten eine Beobachtung und eine konkrete Änderung mit.',
+        'Unter „Bearbeiten“ kannst du ein Beispiel einsetzen. Fülle auch „Beobachtung“ aus und tippe auf „Änderung beauftragen“.',
+        'Die Design-Session nennt Fassung, Seite und Änderung.',
+        () => !!withJob('design')
+      ),
+      step(
+        'C3',
+        'Vorschlag abwarten',
+        'Warte ab, bis der Agent die nächste Fassung vorlegt.',
+        'Bei einem Abbruch führt „Zum PR“ zum erneuten Start.',
+        'Die Vorschau ist bereit. Die Abnahme steht aus.',
+        () => withJob('design')?.state === 'ready' && !!draftNow()?.feedback
+      ),
+      step(
+        'C3',
+        'Entwurf prüfen',
+        'Lies nach, was sich an dieser Stelle geändert hat.',
+        'Tippe auf „Entwurf prüfen“.',
+        'Im Studio stehen Auftrag und Änderung beieinander.',
+        () => at('B8', 'p386') && !here.value.panel && !!draftNow()?.feedback
+      ),
+      step(
+        'B8',
+        'Fassung ansehen',
+        'Prüfe die bearbeitete Seite im neuen Stand.',
+        '„Vorher“ öffnet die letzte Fassung. „Öffnen“ mit der höheren Nummer führt zur neuen Seite.',
+        'Du siehst die Änderung im vollständigen Clickdummy.',
+        () =>
+          at('B9', 'p386') &&
+          !here.value.preview?.readOnly &&
+          here.value.preview?.version === draftNow()?.number &&
+          !!draftNow()?.seen
+      ),
+      step(
+        'B9',
+        'Zur Prüfung',
+        'Kehre mit deinem Eindruck zum Studio zurück.',
+        'Tippe oben links auf den Rückpfeil.',
+        'Die Abnahme steht für die geöffnete Fassung bereit.',
+        () => at('B8', 'p386') && !here.value.panel
+      ),
+      step(
+        'B8',
+        'Abnahme festhalten',
+        'Bestätige im Beispiel die geprüfte Fassung.',
+        '„Fassung abnehmen“ und „Abnahme bestätigen“. Bei „Nachbessern“ bearbeitest du die Seite erneut.',
+        'Die Fassung bleibt unverändert abrufbar.',
+        () => at('B8', 'p386') && draftNow()?.decision === 'accepted'
+      ),
+      step(
+        'B8',
+        'Umsetzung planen',
+        'Leite aus dem abgenommenen Stand einen Auftrag für die App ab.',
+        'Tippe auf „Umsetzung planen“.',
+        'Titel, Prüfziel und Agent sind vor dem Start sichtbar.',
+        () => at('B8', 'p386') && here.value.panel === 'plan'
+      ),
+      step(
+        'B8',
+        'Planung starten',
+        'Prüfe das Ziel und starte die Planung.',
+        'Sieh den Startauftrag an und tippe auf „Planung starten“.',
+        'Eine eigene Session legt das Umsetzungsticket als Beispiel an.',
+        () => withJob('plan')?.state === 'ready' && !!workTicket()
+      ),
+      step(
+        'C3',
+        'Ticket prüfen',
+        'Folge dem Auftrag zum Umsetzungsticket.',
+        'Öffne das Ticket aus der Antwort der Planung.',
+        'Das Ticket nennt den PR, die abgenommene Fassung und das Kriterium.',
+        () => at('B6') && workTicket()?.id === here.value.id
+      ),
+      step(
+        'B6',
+        'Umsetzung starten',
+        'Beauftrage die Umsetzung im Beispiel.',
+        'Prüfe Agent und Startauftrag. Tippe auf „Umsetzung starten“.',
+        'Eine weitere Session arbeitet am selben PR auf der festgelegten Grundlage.',
+        () => !!withJob('implementation')
+      ),
+      step(
+        'C3',
+        'Ergebnis öffnen',
+        'Öffne das bereitgestellte Ergebnis.',
+        'Warte auf die Antwort und tippe auf „Ergebnis prüfen“.',
+        'Das Ticket steht zur Prüfung. Es wurde noch kein Kriterium bestätigt.',
+        () => at('B6') && workTicket()?.id === here.value.id && workTicket()?.state === 'review'
+      ),
+      step(
+        'B6',
+        'Grundlage lesen',
+        'Rufe vom Ticket aus die zugrunde liegende Fassung auf.',
+        '„Abgenommene Fassung“ öffnet den Referenzstand.',
+        'Die Vorschau ist schreibgeschützt und trägt die Nummer aus dem Ticket.',
+        () =>
+          at('B9', 'p386') &&
+          !!here.value.preview?.readOnly &&
+          !here.value.preview.trial &&
+          !!here.value.preview.loaded &&
+          here.value.preview.version === workTicket()?.source?.version
+      ),
+      step(
+        'B9',
+        'Zum Kriterium',
+        'Kehre zum Prüfziel zurück.',
+        'Verlasse die Vorschau über den Pfeil oben. Ein echtes Testergebnis brauchst du erst in der App.',
+        'Das Ticket bleibt offen zur Prüfung.',
+        () => at('B6') && workTicket()?.id === here.value.id && workTicket()?.state === 'review'
+      ),
+      step(
+        'B6',
+        'App ausprobieren',
+        'Spiele die Umsetzung als Beispiel durch.',
+        '„App-Beispiel prüfen“ öffnet die Seite aus dem Ticket.',
+        'Du siehst die Fassung mit einem Weg für Feedback.',
+        () => at('B9', 'p386') && !!here.value.preview?.loaded && here.value.preview.trial === workTicket()?.id
+      ),
+      step(
+        'B9',
+        'Beobachtung notieren',
+        'Halte fest, wie gut die Seite funktioniert.',
+        'Tippe auf „Feedback“. Trage eine Beobachtung und bei Bedarf eine Verbesserungsidee ein. Wähle „Am Ticket festhalten“.',
+        'Die Rückmeldung nennt die Seite und die Breite im Beispiel. Das Kriterium bleibt offen.',
+        () => at('B6') && workTicket()?.id === here.value.id && !!workTicket()?.source?.notes.length
+      ),
+      step(
+        'B6',
+        'Zurück in den Entwurf',
+        'Übernimm die Rückmeldung in den nächsten Entwurf.',
+        '„Im Entwurf öffnen“ bringt dich zur aktuellen Fassung. Bei einem Ablauf gehe bis zum angegebenen Schritt.',
+        'Die Rückmeldung ist am passenden Ort eingetragen. Noch ist kein Auftrag gestartet.',
+        () =>
+          at('B9', 'p386') &&
+          !!here.value.preview?.report &&
+          !!here.value.preview.loaded &&
+          workTicket()?.source?.notes.some((note) => note.id === here.value.preview?.report)
+      ),
+      step(
+        'B9',
+        'Auftrag abwägen',
+        'Prüfe den Vorschlag und kehre ohne neuen Auftrag zum Ticket zurück.',
+        'Schließe „Seite bearbeiten“ und tippe oben auf den Rückpfeil.',
+        'Der Entwurf ist vorbereitet. Die Grundlage im Ticket bleibt erhalten.',
+        () => at('B6') && workTicket()?.id === here.value.id && workTicket()?.state === 'review'
+      ),
+      step(
+        'B6',
+        'Arbeit überblicken',
+        'Finde am PR die Gespräche zu Entwurf, Planung und Umsetzung.',
+        'Unter „Gehört zu“ öffnest du den PR.',
+        'Die drei Sessions sind am PR verknüpft. Von dort kannst du weiterarbeiten.',
+        () => at('B2', 'p386') && sessionsAtPull() === 3
+      )
+    ],
+    start: () => {
+      chooseProject('minimap')
+      jump('B1')
+    }
   }
 ]
 

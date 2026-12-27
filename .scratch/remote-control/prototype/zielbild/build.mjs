@@ -5,7 +5,7 @@
  *
  * `node build.mjs` baut `dist/clickdummy.html`, `node build.mjs --watch` startet den Server mit Neuladen.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -111,6 +111,15 @@ if (watching) {
   server.printUrls()
 } else {
   await build(settings)
-  const size = statSync(resolve(outDir, 'clickdummy.html')).size
+  // Ausschließlich das eigene, komprimierte Modul und das eigene Stylesheet dürfen in eine Fassung.
+  const path = resolve(outDir, 'clickdummy.html')
+  const bundle = readFileSync(path, 'utf8')
+  if (!bundle.includes('<script type="module">') || !bundle.includes('<style>'))
+    throw new Error('Das Format der Einzeldatei hat sich geändert.')
+  writeFileSync(
+    path,
+    bundle.replace('<script type="module">', '<script type="module" data-zielbild>').replace('<style>', '<style data-zielbild>')
+  )
+  const size = statSync(path).size
   console.log(`dist/clickdummy.html, ${(size / 1e6).toFixed(2)} MB`)
 }

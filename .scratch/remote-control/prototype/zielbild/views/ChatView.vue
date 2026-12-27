@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** Ein Chat (C3) mit seinen Sonderformen „Nur lesen“ und Terminal, dazu „Mehr“ (C8) als Blatt darüber. */
+import { look } from '../review'
+import { stopStudio } from '../studio'
 import { logo } from '../brand'
 import { computed, nextTick, ref, watch } from 'vue'
 import { titleFrom, type Chat } from '../data'
@@ -46,6 +48,11 @@ const chat = computed(() => chatOf(here.value.id))
 const opening = computed(() => !!chat.value && s.first?.blank === chat.value)
 const seedBlock = computed(() => (opening.value ? startBlock.value || agentBlock.value : undefined))
 const studio = computed(() => !!chat.value && revision.value?.chat === chat.value.id)
+const assigned = computed(() => {
+  const pull = pullOf(chat.value?.pull)
+  if (pull?.studio && inProject(pull) && visiblePull(pull) && !chat.value?.archived) return pull
+})
+const job = computed(() => assigned.value?.studio?.jobs.findLast((task) => task.chat === chat.value?.id))
 const pullAction = computed(() => chat.value && chatPullAction(chat.value))
 const files = computed(() => chat.value?.changedFiles?.length ?? 0)
 const blocked = computed(() => {
@@ -225,6 +232,7 @@ function stop() {
   const one = chat.value
   confirmStop.value = false
   if (!one || s.is.offline) return
+  stopStudio(one)
   one.status = 'ready'
   one.messages.push({ from: 'tool', text: 'Auftrag unterbrochen', detail: 'von dir, am Handy' })
   sendNext(one)
@@ -418,6 +426,17 @@ const confirmEnter = ref(false)
             >
           </div>
         </div>
+        <section v-if="assigned" class="grid gap-2">
+          <UButton v-if="job?.state === 'ready' && job.kind === 'design'" block @click="go('B8', assigned.id)"
+            >Entwurf prüfen</UButton
+          >
+          <UButton v-if="job?.state === 'ready' && job.ticket" block @click="go('B6', job.ticket)">{{
+            job.kind === 'plan' ? 'Umsetzungsticket öffnen' : 'Ergebnis prüfen'
+          }}</UButton>
+          <UButton block variant="soft" icon="i-lucide-git-pull-request" @click="go('B2', assigned.id)"
+            >Zum PR {{ pullName(assigned) }}</UButton
+          >
+        </section>
         <div v-if="pullAction === 'check'" class="grid gap-1">
           <p role="status" class="text-sm text-warning">Noch keine Bestätigung von GitHub.</p>
           <UButton block data-return="PR erstellen" variant="soft" icon="i-lucide-search" @click="go('C7', chat.id)"
@@ -541,10 +560,12 @@ const confirmEnter = ref(false)
           title="PR erstellen"
           :aria-disabled="!!blocked"
           @click="blocked ? say(blocked) : go('C7', chat.id)"
-          ><span
+          ><UBadge
             aria-hidden="true"
-            class="absolute -top-1.5 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-[11px] leading-4 font-bold text-inverted"
-            >{{ files > 99 ? '99+' : files }}</span
+            size="sm"
+            variant="solid"
+            class="absolute -right-0.5 bottom-[28px] w-max min-w-[16px] justify-center rounded-full whitespace-nowrap px-[4px] py-0 text-[length:min(var(--text-xs),16px)] leading-tight font-bold text-inverted"
+            >{{ files > 99 ? '99+' : files }}</UBadge
           ></UButton
         >
       </template>
@@ -565,7 +586,11 @@ const confirmEnter = ref(false)
       </div>
     </BottomSheet>
 
-    <BottomSheet v-model:open="more" :title="actions ? 'Mehr zum Chat' : 'Angaben zum Chat'" :description="chat.title">
+    <BottomSheet
+      v-model:open="more"
+      :title="look('C8')?.heading || (actions ? 'Mehr zum Chat' : 'Angaben zum Chat')"
+      :description="chat.title"
+    >
       <ChatActions v-if="more && actions" :chat="chat" />
       <ChatDetails v-else-if="more" :chat="chat" :blocked="blocked" :report="here.panel === 'report'" />
     </BottomSheet>
