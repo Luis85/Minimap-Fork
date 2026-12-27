@@ -8,8 +8,8 @@ import { ollamaProvider } from '@src/main/adapters/ollama/provider'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { fakeToolRegistry } from '@tests/fakes/local-tools'
 import { fakeOllamaApi } from '@tests/fakes/ollama-api'
-import { config, open, setup } from './codex/test-server'
-import { probe } from './claude-native/test-protocol'
+import { config, open, setup } from '../adapters/codex/test-server'
+import { probe } from '../adapters/claude-native/test-protocol'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
