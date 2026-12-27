@@ -5,7 +5,7 @@
 // zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie wie jede
 // unbekannte Fassung als nicht lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
-import { parse } from 'yaml'
+import { parse, parseDocument } from 'yaml'
 import { keepYamlComments } from '../../src/shared/yaml-comments.ts'
 import {
   EMPTY_REST,
@@ -16,7 +16,7 @@ import {
   withDescription,
   withoutMirror
 } from '../../src/shared/record-body.ts'
-import { readYamlHead } from '../../src/shared/yaml-head.ts'
+import { readRecordHead, readRecordTextFields } from '../../src/shared/record-head.ts'
 
 const SCHEMA_VERSION = 3
 
@@ -492,8 +492,8 @@ const dataOf = (head) => parse(head, { resolveKnownTags: false })
 export function isLossy(text) {
   const parts = partsOf(text)
   if (!parts) return true
-  const read = readYamlHead(parts.head, { ignore: 'errors', maxLength: Infinity })
-  return !read || read.faulty || read.lossy || read.document.warnings.length > 0
+  const read = readHead(parts.head)
+  return !read || Boolean(read.invalidNumber) || read.faulty || read.lossy || read.document.warnings.length > 0
 }
 
 /** Warum das Skript diese Fassung nicht schreibt. */
@@ -524,20 +524,23 @@ export function newerVersion(text) {
 export function readRecord(text) {
   const parts = partsOf(text)
   if (!parts) return { reason: 'Am Anfang steht kein Kopf zwischen zwei Zeilen „---“' }
-  let head
   try {
-    head = dataOf(parts.head)
+    // Der reine Skriptleser zeigt auch alte Akten mit YAML-Verweisen. `isLossy` sperrt deren Schreiben.
+    const document = parseDocument(parts.head, { resolveKnownTags: false })
+    if (document.errors[0]) throw document.errors[0]
+    const field = readRecordTextFields(document)
+    return liftedRecord(document.toJS(), parts.rest, field)
   } catch (error) {
     return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
   }
-  return liftedRecord(head, parts.rest)
 }
 
-function liftedRecord(head, rest) {
+function liftedRecord(head, rest, field) {
   try {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body
     return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
@@ -736,18 +739,20 @@ function yaml(value, indent = '') {
     .join('')
 }
 
-const readHead = (head) => readYamlHead(head, { ignore: 'errors', maxLength: Infinity })
+const readHead = (head) => readRecordHead(head, Infinity)
 
 /**
  * Der Kopf mit seinen Linien. `previous`: der Text der Akte davor; ihre Kommentare bleiben bei ihren Feldern und
- * Einträgen. Wirft, wenn das nicht geht.
+ * Einträgen, ihre Zahlen in ihrer Schreibweise. Wirft, wenn das nicht geht.
  */
 function headOf(meta, previous) {
   const next = `${yaml(meta)}\n`
   const old = previous && partsOf(previous)?.head
   const { schema_version: version } = /** @type {any} */ (old && readHead(old)?.data) || {}
-  const head = old ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version] }) : next
-  if (head === undefined) throw new Error('die Kommentare im Kopf ließen sich nicht mitnehmen')
+  const head = old
+    ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version], preserveNumbers: true })
+    : next
+  if (head === undefined) throw new Error('die Kommentare oder Zahlenschreibweisen im Kopf ließen sich nicht mitnehmen')
   return `---\n${head}---`
 }
 

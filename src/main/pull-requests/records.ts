@@ -203,7 +203,7 @@ function newHead(item: PullRequest, now: string) {
 }
 
 /**
- * Der Text der Akte aus ihren Werten. Die Kommentare im Kopf von `original` fehlen darin: Sie trägt `recordText` in
+ * Der Text der Akte aus ihren Werten. Die Kommentare und Zahlenschreibweisen aus `original` trägt `recordText` in
  * `files.ts` nach, über das jedes Speichern geht.
  */
 export function writeRecord(item: PullRequest, original?: RecordContent) {
