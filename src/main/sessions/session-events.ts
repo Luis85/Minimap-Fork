@@ -1,6 +1,6 @@
 /**
  * Die eine Quelle der Ereignisse `session.*` (session-ereignisse/01, ADR 0027 mit Nachtrag vom 18. Dezember 2026).
- * Nur hier gehen `session.status-changed`, `session.run-finished` und `session.ended` an den Sink (`ORIGINS` in
+ * Nur hier gehen die Ereignisse der Sessions an den Sink (`ORIGINS` in
  * `tests/lint/ereignisse-des-kerns.test.ts`). Die Abfrage von `claude agents` (`activity.ts`) gibt ihre Änderungen
  * über `cliChanged` hierher; jede native Session meldet über ihre Beobachtung `watchNative` (session-ereignisse/02)
  * mit denselben Bausteinen `status` und `ended`. So kommt dieselbe Session nie zweimal mit verschiedener Nutzlast:
@@ -17,6 +17,9 @@ import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PayloadOf } from '../../shared/contract/events'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
+import type { Evaluation } from '../../shared/harness/evaluation'
+import type { SessionRecord } from '../../shared/sessions/session-record'
+import { evaluatedRunId } from '../../shared/contract/events/session'
 import { providerId } from '../../shared/sessions/native-values'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import type { SessionChange } from '../../shared/sessions/session-changes'
@@ -25,6 +28,29 @@ import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
 import type { SessionRegister } from './session-register'
 import type { NativeEntry } from './native-store'
+
+const known = (value: number | null): 'known' | 'unknown' => (value == null ? 'unknown' : 'known')
+
+/** E356: Der Katalog nennt die Verfügbarkeit, die genauen Messwerte bleiben im Journal der Session. */
+export function publishEvaluation(sink: EventSink, session: Pick<SessionRecord, 'id' | 'place'>, item: Evaluation): void {
+  const run = v.safeParse(evaluatedRunId, item.runId)
+  if (!run.success) return
+  sink.publish('session.run-evaluated', {
+    sessionId: session.id,
+    environment: session.place.environment,
+    runId: run.output,
+    result: item.result,
+    durationMs: known(item.durationMs),
+    inputTokens: known(item.inputTokens),
+    outputTokens: known(item.outputTokens),
+    costUSD: known(item.costUSD),
+    steered: item.interventions.includes('steered') ? 'yes' : 'no',
+    resolved: item.interventions.includes('resolved') ? 'yes' : 'no',
+    stepLimit: item.limits.includes('steps') ? 'yes' : 'no',
+    timeLimit: item.limits.includes('time') ? 'yes' : 'no',
+    costLimit: item.limits.includes('cost') ? 'yes' : 'no'
+  })
+}
 
 /** Der Anbieter jeder CLI-Session: `claude agents` listet nur Sessions von Claude Code. */
 const CLI_PROVIDER = v.parse(providerId, DEFAULT_PROVIDER_ID)

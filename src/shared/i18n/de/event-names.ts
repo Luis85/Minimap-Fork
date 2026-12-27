@@ -29,6 +29,9 @@ export interface EventNameTexts {
   readonly values: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
+const measurement = { known: 'Bekannt', unknown: 'Nicht bekannt' }
+const occurred = { yes: 'Ja', no: 'Nein' }
+
 export const eventNames: EventNameTexts = {
   search: 'Ereignis suchen',
   list: 'Ereignisse',
@@ -77,6 +80,7 @@ export const eventNames: EventNameTexts = {
     'git.upstream-changed': { label: 'Stand zum Upstream geändert' },
     'worktrees.added': { label: 'Hinzugekommen' },
     'worktrees.removed': { label: 'Entfernt' },
+    'session.run-evaluated': { label: 'Lauf ausgewertet' },
     'session.run-finished': { label: 'Lauf beendet' },
     'session.status-changed': { label: 'Status geändert' },
     'session.ended': { label: 'Session beendet' },
@@ -136,6 +140,16 @@ export const eventNames: EventNameTexts = {
     reason: 'Grund',
     result: 'Ergebnis',
     run: 'Lauf',
+    runId: 'Lauf',
+    durationMs: 'Dauer',
+    inputTokens: 'Eingabetokens',
+    outputTokens: 'Ausgabetokens',
+    costUSD: 'Kosten',
+    steered: 'Nachgesteuert',
+    resolved: 'Entscheidung getroffen',
+    stepLimit: 'Schrittgrenze erreicht',
+    timeLimit: 'Zeitgrenze erreicht',
+    costLimit: 'Kostengrenze erreicht',
     sessionId: 'Session',
     source: 'Auslösender Lauf',
     state: 'Zustand',
@@ -148,6 +162,15 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    durationMs: measurement,
+    inputTokens: measurement,
+    outputTokens: measurement,
+    costUSD: measurement,
+    steered: occurred,
+    resolved: occurred,
+    stepLimit: occurred,
+    timeLimit: occurred,
+    costLimit: occurred,
     duration: { '15m': '15 Minuten', '1h': '1 Stunde', app: 'Bis zum Ende der App' },
     end: {
       exited: 'Beendet',

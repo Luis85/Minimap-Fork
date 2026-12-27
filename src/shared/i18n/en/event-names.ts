@@ -1,5 +1,8 @@
 import type { EventNameTexts } from '../de/event-names'
 
+const measurement = { known: 'Known', unknown: 'Unknown' }
+const occurred = { yes: 'Yes', no: 'No' }
+
 export const eventNames: EventNameTexts = {
   search: 'Search events',
   list: 'Events',
@@ -45,6 +48,7 @@ export const eventNames: EventNameTexts = {
     'git.upstream-changed': { label: 'Upstream state changed' },
     'worktrees.added': { label: 'Added' },
     'worktrees.removed': { label: 'Removed' },
+    'session.run-evaluated': { label: 'Run evaluated' },
     'session.run-finished': { label: 'Run finished' },
     'session.status-changed': { label: 'Status changed' },
     'session.ended': { label: 'Session ended' },
@@ -104,6 +108,16 @@ export const eventNames: EventNameTexts = {
     reason: 'Reason',
     result: 'Result',
     run: 'Run',
+    runId: 'Run',
+    durationMs: 'Duration',
+    inputTokens: 'Input tokens',
+    outputTokens: 'Output tokens',
+    costUSD: 'Cost',
+    steered: 'Steered',
+    resolved: 'Decision made',
+    stepLimit: 'Step limit reached',
+    timeLimit: 'Time limit reached',
+    costLimit: 'Cost limit reached',
     sessionId: 'Session',
     source: 'Triggering run',
     state: 'State',
@@ -116,6 +130,15 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    durationMs: measurement,
+    inputTokens: measurement,
+    outputTokens: measurement,
+    costUSD: measurement,
+    steered: occurred,
+    resolved: occurred,
+    stepLimit: occurred,
+    timeLimit: occurred,
+    costLimit: occurred,
     duration: { '15m': '15 minutes', '1h': '1 hour', app: 'Until the app quits' },
     end: {
       exited: 'Exited',
