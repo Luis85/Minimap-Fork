@@ -91,8 +91,6 @@ const failedTwice = (item: NativeItem): boolean => {
 }
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
-export type WaitingMessages = ReturnType<typeof waitingMessages>
-
 /** Was davon einen Neustart überlebt. */
 const heldOf = ({ id, request, text, attached, named, sender }: Waiting, unclear: boolean): HeldMessage => ({
   ...{ id, request, text, attached, sender },

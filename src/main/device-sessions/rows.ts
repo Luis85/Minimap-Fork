@@ -6,13 +6,12 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { remoteFavorites } from './favorites'
 import type { groupAccess } from './groups'
-import type { LapsedMessages } from './lapsed-messages'
+import type { MessageQueue } from './message-queue'
 import type { remoteOrder } from './order'
 import type { projectIds, sessionIds } from './phone-ids'
 import type { pullLinks } from './pull-links'
 import type { NativeItem } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
-import type { waitingMessages } from './waiting-messages'
 
 interface RowParts {
   sessions: Pick<NativeSessions, 'overview' | 'relations'>
@@ -22,8 +21,7 @@ interface RowParts {
   favorites: Pick<ReturnType<typeof remoteFavorites>, 'has'>
   groups: Pick<ReturnType<typeof groupAccess>, 'of'>
   order: Pick<ReturnType<typeof remoteOrder>, 'placesOf'>
-  waiting: Pick<ReturnType<typeof waitingMessages>, 'countOf' | 'statusOf'>
-  lapsed: Pick<LapsedMessages, 'countOf' | 'statusOf'>
+  waiting: Pick<MessageQueue, 'countOf' | 'statusOf'>
   pullsOf: ReturnType<typeof pullLinks>
   chatAt: (target: RemoteTarget) => NativeItem | undefined
   writable: (target: RemoteTarget) => boolean
@@ -32,7 +30,7 @@ interface RowParts {
 }
 
 export function sessionRows(parts: RowParts) {
-  const { sessions, remote, projects, favorites, groups, order, waiting, lapsed, current } = parts
+  const { sessions, remote, projects, favorites, groups, order, waiting, current } = parts
   const { idOf, knownId, keepOnly } = parts.ids
   /**
    * Die Zeile der Session. An einem nativen Chat steht, woraus er entstand, auch wenn sein Projekt zu ist: Sonst stünden
@@ -45,11 +43,7 @@ export function sessionRows(parts: RowParts) {
     if (target.session.kind !== 'native') return row
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
     const item = target.open ? parts.chatAt(target) : undefined
-    const waits = item && {
-      ...waiting.countOf(item),
-      ...lapsed.countOf(item),
-      status: lapsed.statusOf(item, waiting.statusOf(item, row.status))
-    }
+    const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
       const session = knownId({ ...target.session, id: sessionId })
       return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]

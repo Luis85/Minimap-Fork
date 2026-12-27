@@ -17,12 +17,11 @@ import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
 import type { ChatLinks } from './chat-links'
 import { ideaDraft } from './idea-draft'
-import type { LapsedMessages } from './lapsed-messages'
+import type { MessageQueue } from './message-queue'
 import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
 import type { Mentions } from './mentions'
-import type { WaitingMessages } from './waiting-messages'
 import type { Wakes } from './wakes'
 import type { IdeaPublisher } from './idea-publisher'
 import type { ReadsImages } from './image-models'
@@ -66,7 +65,6 @@ export function nativeAccess(
     readsImages,
     arrivals,
     waiting,
-    lapsed,
     wakes,
     links,
     mentions,
@@ -79,8 +77,7 @@ export function nativeAccess(
     publisher: IdeaPublisher
     readsImages: ReadsImages
     arrivals: ReturnType<typeof remoteArrivals>
-    waiting: WaitingMessages
-    lapsed: LapsedMessages
+    waiting: MessageQueue
     wakes: Wakes
     links: Pick<ChatLinks, 'disconnect'>
     mentions: Pick<Mentions, 'resolve'>
@@ -229,7 +226,7 @@ export function nativeAccess(
         sequence: before,
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
-        status: lapsed.statusOf(item, waiting.statusOf(item, status())),
+        status: waiting.statusOf(item, status()),
         history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
         ...(unanswered(item) && { unanswered: true as const }),
@@ -240,7 +237,6 @@ export function nativeAccess(
         ...(resting() && { restarts: true as const }),
         ...(options && queues() && { queues: true as const }),
         ...waiting.viewOf(item),
-        ...lapsed.viewOf(item),
         ...wakes.viewOf(item),
         writable: !!options && writable() && item.permits(options) && before === messageVersion(item)
       }
@@ -252,10 +248,7 @@ export function nativeAccess(
       // Eine Einstellung des Chats, keine Antwort: Sie hängt nicht am gezeigten Stand.
       if (input.decision === 'archive') return receipt(await archiveTree(sessions, item))
       if (input.decision === 'rename') return rename(input.name)
-      if (input.decision === 'withdraw') {
-        const waits = waiting.withdraw(item, input.message, sender)
-        return 'value' in waits ? waits : lapsed.withdraw(item, input.message, sender)
-      }
+      if (input.decision === 'withdraw') return waiting.withdraw(item, input.message, sender)
       if (input.decision === 'go-on') return waiting.goOn(item, sender)
       if (input.decision === 'wake') return wakes.set(item, input)
       if (input.decision === 'daily') return wakes.setDaily(item, input)
@@ -288,7 +281,7 @@ export function nativeAccess(
       sequence: number,
       { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
     ): Promise<RemoteReceipt> =>
-      lapsed.resend(item, { request, attached, sender }, (all) =>
+      waiting.resend(item, { request, attached, sender }, (all) =>
         hand(prompt, sequence, { request, attached: all, mayStart })
       )
   }
