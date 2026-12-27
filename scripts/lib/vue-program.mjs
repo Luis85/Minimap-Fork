@@ -42,6 +42,8 @@ export function vueSupport(project) {
   const { vueOptions } = core.createParsedCommandLine(ts, ts.sys, project)
   /** @type {string[]} */
   const extensions = core.getAllExtensions(vueOptions)
+  if (!extensions.includes('.vue'))
+    throw new Error('Vue nennt die Endung .vue nicht, Komponenten ohne Import blieben ungeprüft.')
   const createProgram = proxyCreateProgram(
     ts,
     ts.createProgram,
