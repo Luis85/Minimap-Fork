@@ -12,7 +12,11 @@ import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
 import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
 
-export type DevicePass = Exclude<Admission, { reason: string }> & { targets: DeviceTargets }
+export type DevicePass = Exclude<Admission, { reason: string }> & {
+  targets: DeviceTargets
+  current?: (() => boolean) | undefined
+  expired?: (session: string) => void
+}
 
 interface Routes {
   operations: OperationCatalog
@@ -41,7 +45,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         return await go(
           operation,
           { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },
-          { ...pass, targets }
+          { ...pass, targets, current: options?.deviceCurrent }
         )
       } catch {
         return { reason: 'operation-failed' }

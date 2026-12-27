@@ -1,6 +1,6 @@
 /** Das Handy erhält nur den vom Tor für diese Kopplung geprüften Stand. */
 import * as v from 'valibot'
-import { remoteRows, remoteHistory, remoteProjects, remoteView } from '../../shared/remote'
+import { remoteRows, remoteHistory, remoteView } from '../../shared/remote'
 import type { AgentApiGate } from './gate'
 import type { RemoteChat } from '../ports/remote-control'
 import { terminalClient } from './device-terminal-client'
@@ -54,7 +54,6 @@ export function sessionClient(
       return read('sessions.get', { session }, remoteView)
     },
     earlier: (session, before) => read('sessions.read', { session, before }, remoteHistory),
-    watch,
-    starts: { ...chat.starts, projects: async () => (await read('remote.projects', {}, remoteProjects)) ?? [] }
+    watch
   }
 }

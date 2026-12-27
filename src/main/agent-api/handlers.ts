@@ -23,7 +23,7 @@ import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
 import { withViews } from './device-views'
-import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
+import { deviceOperations, deviceViews } from './devices/views'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -76,7 +76,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
-  return withViews<KernelOperations, typeof deviceSessionOperations>(
+  return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
       ...sessionCommands(parts.sessionReaders),
@@ -111,7 +111,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },
-    deviceSessionOperations,
-    deviceSessionHandlers
+    deviceOperations,
+    deviceViews
   )
 }

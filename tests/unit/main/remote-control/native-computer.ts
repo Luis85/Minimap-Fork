@@ -3,8 +3,18 @@ import { withViews } from '@src/main/agent-api/device-views'
 import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import { sessionsGet, sessionsList, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
-import { sessionsSend, sessionsTimeline } from '@src/shared/agent-api/operations/native-turns'
-import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
+import { sessionCommands } from '@src/main/agent-api/sessions/commands'
+import { preflightHandlers } from '@src/main/agent-api/sessions/preflight'
+import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
+import { providersConnection, providersCapabilities } from '@src/shared/agent-api/operations/native-preflight'
+import {
+  sessionsSend,
+  sessionsTimeline,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsAnswer
+} from '@src/shared/agent-api/operations/native-turns'
+import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
@@ -82,12 +92,25 @@ export function nativeComputer({
     sessionsGet,
     sessionsRead,
     sessionsTimeline,
-    sessionsSend
+    sessionsSend,
+    sessionsSteer,
+    sessionsInterrupt,
+    sessionsAnswer,
+    sessionsStart,
+    providersConnection,
+    providersCapabilities
   ] as const
-  const handlers = withViews<typeof operations, typeof deviceSessionOperations>(
-    { ...remoteTerminalHandlers(), ...projectHandlers(), ...sessionHandlers(), ...turnHandlers() },
-    deviceSessionOperations,
-    deviceSessionHandlers
+  const handlers = withViews<typeof operations, typeof deviceOperations>(
+    {
+      ...remoteTerminalHandlers(),
+      ...projectHandlers(),
+      ...sessionHandlers(),
+      ...turnHandlers(),
+      ...sessionCommands(),
+      ...preflightHandlers()
+    },
+    deviceOperations,
+    deviceViews
   )
   const gate = createAgentApiGate({
     devices: stock.devices,

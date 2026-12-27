@@ -9,6 +9,12 @@ import type { Disposable } from '../ports/disposable'
 import type { PairedDevices } from '../ports/remote-control'
 
 export interface DeviceTargets {
+  writer?: (
+    id: string,
+    current: () => boolean,
+    order: import('../device-sessions/native-chat').DeviceOrder
+  ) => ReturnType<typeof import('../device-sessions/native-chat').nativeAccess> | undefined
+  starts?: import('../device-sessions/starts').DeviceStarts
   sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
   projects?: () =>
@@ -24,6 +30,7 @@ export interface DeviceTargets {
 export type Admission =
   | {
       caller: DeviceCaller
+      paired(): boolean
       allowed(): Promise<boolean>
       reserve(): boolean
       recheck(): AgentApiReason | undefined
@@ -112,6 +119,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
     return {
       allowed,
+      paired: () => devices.recognize(token)?.id === id,
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch: (changed) => ({ dispose: devices.onChange(changed) }),

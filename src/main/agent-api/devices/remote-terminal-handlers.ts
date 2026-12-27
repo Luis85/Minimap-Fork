@@ -15,7 +15,7 @@ export function remoteTerminalHandlers() {
       access = terminalService(...ports)
       shares.set(ports, access)
     }
-    return access(id, () => !signal.aborted && !device.recheck())
+    return access(id, () => !signal.aborted && !device.recheck() && (device.current?.() ?? true))
   }
   const screen: StreamHandler<typeof remoteScreen> = {
     device: true,
