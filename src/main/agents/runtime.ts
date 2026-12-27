@@ -124,6 +124,10 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
       if (agent.origin === 'project' && root !== environment) continue
       const key = JSON.stringify([root, agent.id, agent.origin])
       const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
+      if (typeof answer === 'string') {
+        const other = agent.origin === 'project' ? 'shipped' : 'project'
+        instances.get(JSON.stringify([root, agent.id, other]))?.displace()
+      }
       instances.set(key, instance)
       instance.adopt(agent)
       instance.environments.add(environment)

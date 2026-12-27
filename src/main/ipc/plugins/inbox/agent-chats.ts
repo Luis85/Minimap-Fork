@@ -20,6 +20,7 @@
  *   nicht zu sehen. Beim ersten gefundenen Stamm fragt ihr Abo sofort nach (`arrived`); scheitert es, nennt `halt` es.
  * - **Ganz:** Was nicht in eine Datei der Inbox passt, geht in mehreren Nachrichten in den Chat (`partsOf`).
  */
+import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agent'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import { INBOX_OWNER } from '../../../../shared/agent-inbox/questions'
 import type { AbsolutePath } from '../../../../shared/brands'
@@ -140,7 +141,8 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
     agentId: string,
     inbox: Parameters<typeof coordinator.published>[0],
     { chat, message, key, text, correlationId }: AgentChatReply & Pick<Message, 'correlationId'>,
-    answers: readonly Message[]
+    answers: readonly Message[],
+    live: () => Promise<boolean>
   ): Promise<{ reason: 'chat-archived' } | ReturnType<typeof refusalOf> | undefined> {
     for (const [index, body] of partsOf(text).entries()) {
       const receipt = await coordinator.publish(
@@ -158,7 +160,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
           correlationId,
           references: []
         },
-        always
+        live
       )
       if (!('reason' in receipt)) continue
       if (receipt.reason === 'archived') return { reason: 'chat-archived' }
@@ -183,7 +185,7 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       if (origin === 'project') return root === environment && !('reason' in own) ? root : undefined
       return 'reason' in own && own.reason === 'missing' ? root : undefined
     },
-    async open(root, agentId, origin) {
+    async open(root, agentId, origin = 'shipped') {
       const state = await threadsOf(root)
       if ('reason' in state) return unavailable
       const verified = new Set(state.pending.flatMap(({ id, origin }) => (origin === 'verified' ? [id] : [])))
@@ -209,12 +211,14 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const known = await coordinator.environmentsOf(state.inbox)
       // Ohne diese Angaben sähe eine Nachricht aus einem Worktree aus wie eine ohne: lieber beim nächsten Mal lesen.
       if ('reason' in known) return unavailable
-      return open.map((message) => {
-        const environment = known.value.get(message.id)
-        return environment ? { ...message, environment } : message
-      })
+      return open
+        .filter(({ id }) => agentId !== SHIPPED_AGENT_ID || (known.assistantOrigins.get(id) ?? 'shipped') === origin)
+        .map((message) => {
+          const environment = known.value.get(message.id)
+          return environment ? { ...message, environment } : message
+        })
     },
-    async reply(root, agentId, reply) {
+    async reply(root, agentId, reply, live = always) {
       const { chat, message, key, earlier } = reply
       const state = await threadsOf(root)
       if ('reason' in state) return state
@@ -227,7 +231,14 @@ export function inboxAgentChats({ coordinator, files, delivery }: ChatSources): 
       const other = await answeredByOther(state.inbox, agentId, { key, earlier }, ids)
       if (typeof other === 'object') return other
       if (other) return { ok: true }
-      const refused = await send(root, agentId, state.inbox, { ...reply, correlationId: source.correlationId }, answers)
+      const refused = await send(
+        root,
+        agentId,
+        state.inbox,
+        { ...reply, correlationId: source.correlationId },
+        answers,
+        live
+      )
       if (refused) return refused
       // Beantwortet: Ein Profil mit seiner Kennung, das später entsteht, startet auf diese Nachricht nicht mehr. Ging
       // sie auch an andere, bleibt sie für deren Zustellung vorgemerkt.

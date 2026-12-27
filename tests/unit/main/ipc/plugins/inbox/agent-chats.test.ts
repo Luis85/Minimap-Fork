@@ -81,7 +81,7 @@ describe('Chats des mitgelieferten Agenten', () => {
   }
   // Pausen prüft `tests/unit/main/app/agent-pause.test.ts` über der echten Zustellung.
   const delivery = {
-    read: async () => emptyDeliverySnapshot,
+    read: async () => ({ ...emptyDeliverySnapshot, journalAvailable: true }),
     stopping: () => false,
     journalFailed: async () => false,
     waits: () => false,
@@ -290,6 +290,29 @@ describe('Chats des mitgelieferten Agenten', () => {
     expect((await started()).ids).toEqual([])
     await rm(join(root, '.minimap', 'agents', `${SHIPPED_AGENT_ID}.md`))
     expect((await chats().open(root, SHIPPED_AGENT_ID)).map((entry) => entry.chat)).toEqual([chat])
+  })
+
+  it('bindet die Post beim Rollenwechsel und Neustart weiter an die ursprüngliche Herkunft', async () => {
+    const read = async (origin: 'project' | 'shipped') =>
+      (await chats().open(root, SHIPPED_AGENT_ID, origin)).map((item) => item.chat)
+    const first = await post()
+    await addProfile(SHIPPED_AGENT_ID)
+    const next = await post({}, [shippedAgentProfile])
+    expect(await read('project')).toEqual([next])
+    await coordinator.dispose()
+    coordinator = createCoordinator()
+    expect(await read('project')).toEqual([next])
+    await rm(join(root, '.minimap', 'agents', SHIPPED_AGENT_ID + '.md'))
+    expect(await read('shipped')).toEqual([first])
+  })
+
+  it('prüft vor dem Veröffentlichen die Freigabe und belässt bei Entzug die Nachricht offen', async () => {
+    const chat = await post()
+    const [message] = await chats().open(root, SHIPPED_AGENT_ID)
+    const reply = { chat, message: message!.id, text: 'Spät', key: 'late' }
+    expect(await chats().reply(root, SHIPPED_AGENT_ID, reply, async () => false)).toEqual({ reason: 'unavailable' })
+    expect(await documents(chat)).toHaveLength(1)
+    expect(await chats().open(root, SHIPPED_AGENT_ID)).toEqual([message])
   })
 
   it('holt eine schlichte Notiz nicht nach, die ein früherer Abgleich schon kannte', async () => {

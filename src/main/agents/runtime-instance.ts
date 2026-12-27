@@ -8,6 +8,7 @@ import type { AgentOverview } from '../../shared/contract/minimap-agents'
 import { createRetry } from '../../shared/util/retry'
 import { createSerially } from '../../shared/util/serially'
 import { revisionOf } from './activation'
+import { deferredThoughts, pending, reevaluate } from './backlog'
 import { deliver } from './deliver'
 import type { AgentBrain } from './brain'
 import { createHalts } from './halts'
@@ -26,10 +27,12 @@ export function createInstance(
   isOpen: (environment: AbsolutePath) => boolean
 ) {
   const { changed } = parts
+  let displaced = false
   let agent = initial
   let behavior: BehaviorNode | undefined
   /** Der Stand aus dem Projekt gilt sofort; war er aktiviert und hat sich geändert, ruht der Agent. */
   function adopt(next: AgentDefinition): void {
+    displaced = false
     agent = next
     const parsed = readBehavior(next.tree)
     behavior = 'reason' in parsed ? undefined : parsed
@@ -64,7 +67,7 @@ export function createInstance(
     if (typeof found === 'object') unsure()
     // Schreibt gerade ein anderer Prozess dort, fragt nur eine nicht angenommene Antwort weiter.
     else if (found !== root && waiting.replies()) unsure(replies)
-    return found === root
+    return !displaced && found === root
   }
 
   const { pauses, halted, ask: askHalt, known: halts } = createPauses(parts, root, initial.id)
@@ -77,11 +80,12 @@ export function createInstance(
 
   /** Ein Weckruf, das Öffnen des Journals und selbst das Schreiben von sent können einen git pull überdauern. */
   async function current(from = root, expected = revision()): Promise<boolean> {
+    if (displaced) return false
     const checked = agent
     if (checked.origin === 'shipped') return true
     if (from !== root || expected !== revision() || !active()) return false
     if (parts.validate && !(await parts.validate(root, checked).catch(() => false))) return false
-    return active() && revision() === expected
+    return !displaced && active() && revision() === expected
   }
 
   function hold(): Hold | undefined {
@@ -103,15 +107,19 @@ export function createInstance(
   }
 
   /** Ein Takt; `true`, wenn die Eingabe im Journal steht. Wirkungen laufen danach, ihr Ergebnis ist ein neuer Takt. */
-  const take = (input: AgentInput): Promise<boolean> =>
+  const take = (input: AgentInput, deferred = false): Promise<boolean> =>
     serially('tick', async () => {
       const held = hold()
       // Ruht der Agent inzwischen, steht das Ende eines Gedankens trotzdem im Journal; ein Beschluss folgt erst wieder,
       // wenn er aktiv ist.
-      const rests = held === 'inactive' && input.type !== 'message'
+      const rests =
+        held === 'inactive' && input.type !== 'message' && !(input.type === 'effect-ended' && input.reconsider)
       if (!behavior || (held && !rests)) return false
-      if (input.type === 'message' && knowsMessage(memory.world, input.chat, input.message)) return true
-      const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, memory.world, input)
+      const stamp = revision()
+      if (!pending(memory.world, input, stamp, deferred)) return true
+      const { effects: planned, steps } = rests ? { effects: [], steps: [] } : tick(behavior, memory.world, input)
+      if (deferred && !planned.length) return true
+      const effects = stamp ? planned.map((effect) => ({ ...effect, revision: stamp })) : planned
       if (!(await memory.record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
       for (const effect of effects) run({ chat: input.chat, effect })
       if (input.type !== 'message') freed(input)
@@ -140,6 +148,10 @@ export function createInstance(
           )
           .catch(() => ({ reason: 'operation-failed' }))
       : { reason: 'operation-failed' }
+    // Eine zwischenzeitlich entzogene Ansicht fließt nicht in den nächsten Beschluss ein.
+    if (agentRevision && !(await current(message?.environment as AbsolutePath, agentRevision))) {
+      return run({ chat, effect })
+    }
     const result = 'text' in answer ? { value: answer.text } : { reason: 'failed' as const }
     await take({ type: 'effect-ended', chat, effectId: effect.effectId, ...result })
   }
@@ -157,6 +169,7 @@ export function createInstance(
     const from = waiting.environmentOf(due) ?? root
     const delivering: Parameters<typeof deliver>[0] = {
       ...{ chats: parts.chats(), root, agentId: agent.id, chat, known: memory.world.chats[chat] },
+      live: async () => (await addressed()) && (await current(from, effect.revision)) && !stop.signal.aborted,
       stop: async () => (waiting.isGone(from) ? 'folder-missing' : brain.recent(from)),
       begun: (text: string) => begun(chat, effectId, { text })
     }
@@ -206,23 +219,32 @@ export function createInstance(
     return undefined
   }
 
-  async function perform(due: Due): Promise<void> {
-    const { chat, effect } = due
-    if (waiting.isCanceled(due)) return giveUp(due, 'canceled')
-    const agentRevision = revision()
+  async function permission(due: Due) {
+    let agentRevision: string | undefined
     await waiting.look([waiting.environmentOf(due)])
     let waits: boolean
     let seen: number
     do {
       seen = news
+      agentRevision = revision()
       waits =
         !(await addressed()) ||
         waiting.waits(due, await pauses()) ||
         (agentRevision !== undefined && !(await current(waiting.environmentOf(due), agentRevision)))
     } while (seen !== news)
+    return { waits, agentRevision }
+  }
+
+  async function perform(due: Due): Promise<void> {
+    const { chat, effect } = due
+    if (waiting.isCanceled(due)) return giveUp(due, 'canceled')
+    const { waits, agentRevision } = await permission(due)
     if (waits) rest(due)
     else if (waiting.isLost(due)) await giveUp(due, 'folder-missing')
-    else if (effect.kind === 'api-read') await read(chat, effect, agentRevision)
+    else if (effect.revision !== agentRevision) {
+      const replacement = reevaluate(memory.world, due)
+      if (replacement && !(await take(replacement))) rest(due)
+    } else if (effect.kind === 'api-read') await read(chat, effect, agentRevision)
     else if (effect.kind === 'write-reply') await reply(due, effect)
     else {
       const session = await running.during(chat, effect.message, (signal) =>
@@ -282,7 +304,10 @@ export function createInstance(
       const paused = await pauses()
       await waiting.look()
       resume(paused)
-      if (agent.origin === 'project' && !(await current())) return
+      if (agent.origin === 'project') {
+        if (!(await current())) return
+        for (const input of deferredThoughts(memory.world)) await take(input, true)
+      }
       const open = (await parts.chats()?.open(root, agent.id, agent.origin)) ?? []
       if ('reason' in open) return unsure()
       retry.reset()
@@ -307,6 +332,11 @@ export function createInstance(
     origin: initial.origin,
     environments,
     adopt,
+    displace() {
+      displaced = true
+      news++
+      for (const environment of environments) this.closed(environment)
+    },
     wake,
     /** Es gibt ein neues Ereignis: Alles, was von selbst erneut fragt, beginnt von vorn. */
     fresh(): void {

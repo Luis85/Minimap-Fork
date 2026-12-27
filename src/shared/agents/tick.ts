@@ -44,8 +44,16 @@ const endedThought = ({ chat }: Evaluation) =>
 
 /** Je Prädikat: ob es gilt, und die Nachricht, die es bindet. */
 const tests: Readonly<Record<AgentPredicate, (e: Evaluation) => { holds: boolean; subject?: string | undefined }>> = {
-  'message-received': ({ input }) =>
-    input.type === 'message' ? { holds: true, subject: input.message } : { holds: false },
+  'message-received': ({ input, chat }) => {
+    if (input.type === 'message') return { holds: true, subject: input.message }
+    if (
+      input.type === 'effect-ended' &&
+      input.reconsider &&
+      chat.messages.some(({ id, state }) => id === input.reconsider && state === 'unanswered')
+    )
+      return { holds: true, subject: input.reconsider }
+    return { holds: false }
+  },
   'message-unanswered': ({ chat }) => {
     const message = chat.messages.find(({ state }) => state === 'unanswered')
     return { holds: !!message, subject: message?.id }

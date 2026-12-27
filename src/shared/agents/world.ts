@@ -62,9 +62,10 @@ const thoughtSchema = v.object({
 })
 
 const effectSchema = v.variant('kind', [
-  v.object({ kind: v.literal('api-read'), effectId: id, message: id, operation: v.string() }),
+  v.object({ kind: v.literal('api-read'), revision: v.optional(id), effectId: id, message: id, operation: v.string() }),
   v.object({
     kind: v.literal('write-reply'),
+    revision: v.optional(id),
     effectId: id,
     message: id,
     template: v.picklist(REPLY_TEMPLATES),
@@ -75,7 +76,13 @@ const effectSchema = v.variant('kind', [
     /** Warum der Agent beim Beschluss nicht denken konnte, für die Vorlagen ohne Modell. */
     stop: v.optional(brainStopSchema)
   }),
-  v.object({ kind: v.literal('start-thought'), effectId: id, message: id, view: v.optional(text) })
+  v.object({
+    kind: v.literal('start-thought'),
+    revision: v.optional(id),
+    effectId: id,
+    message: id,
+    view: v.optional(text)
+  })
 ])
 /** Eine beschlossene Wirkung als Daten; der Ausführer der Laufzeit führt sie aus. Der Satz ist geschlossen (M4). */
 export type PlannedEffect = v.InferOutput<typeof effectSchema>
@@ -135,6 +142,8 @@ const inputSchema = v.variant('type', [
   /** Das Ergebnis von `read` oder `reply`; ohne Grund gelungen. */
   v.object({
     type: v.literal('effect-ended'),
+    /** Nachricht eines vor dem ersten Schritt überholten Beschlusses. */
+    reconsider: v.optional(id),
     chat: id,
     effectId: id,
     value: v.optional(text),
@@ -241,10 +250,32 @@ function applyThoughtEnd(chat: ChatWorld, input: Extract<AgentInput, { type: 'th
   return fault?.kind === 'brain' ? undefined : fault
 }
 
+/** Beim Profilwechsel verfällt nur ein noch nicht begonnener Beschluss, nie ein wirklicher Modellaufruf. */
+function reconsider(chat: ChatWorld, key: string): void {
+  const receipt = chat.receipts[key]
+  if (receipt?.state !== 'planned') return
+  const { effect } = receipt
+  const message = chat.messages.find(({ id }) => id === effect.message)
+  if (!message) return
+  delete chat.receipts[key]
+  // Auch eine gelesene Ansicht gehört zur früheren Erteilung.
+  for (const [id, prior] of Object.entries(chat.receipts)) {
+    if (prior.effect.message === message.id && prior.effect.kind === 'api-read') delete chat.receipts[id]
+  }
+  if (effect.kind === 'start-thought') chat.thoughts = chat.thoughts.filter(({ effectId }) => effectId !== key)
+  const ended = chat.thoughts.find((thought) => thought.message === message.id && thought.state === 'ended')
+  if (ended) ended.delivered = false
+  message.state = ended ? 'in-thought' : 'unanswered'
+}
+
 /** Nur die Eingabe eines Takts, noch ohne seinen Beschluss: Damit wertet `tick` den Baum aus. */
 export function applyInput(world: World, input: AgentInput): World {
   const chat = structuredClone(world.chats[input.chat] ?? emptyChat())
   const chats = withChat(world.chats, input.chat, chat)
+  if (input.type === 'effect-ended' && input.reconsider) {
+    reconsider(chat, input.effectId)
+    return { ...world, chats }
+  }
   if (input.type === 'message') {
     if (!knowsMessage(world, input.chat, input.message))
       chat.messages.push({

@@ -140,3 +140,126 @@ it('meldet den Stand ruhender und ungültiger Profile nur für Projektagenten', 
   ])
   bench.runtime.dispose()
 })
+
+it.each([false, true])(
+  'entscheidet nach Wechsel des Baums über unbegonnene Gedanken neu, Neustart %s',
+  async (restart) => {
+    const bench = await project()
+    const nextTree = entryPath('.minimap/agents/helper/tree.json')
+    const direct = {
+      type: 'sequence',
+      children: [
+        { type: 'fact', predicate: 'message-unanswered' },
+        { type: 'reply', id: 'direct', template: 'offer' }
+      ]
+    }
+    let changed = false
+    bench.chats.paused.mockImplementation(async () => {
+      if (!changed && bench.journal()[0]?.lines.at(-1)?.includes('"kind":"sent"')) {
+        changed = true
+        await bench.files.writeText(ROOT, nextTree, JSON.stringify(direct), 'any')
+      }
+      return () => false
+    })
+    bench.write('m1')
+    await settle()
+    expect(changed).toBe(true)
+    expect(bench.turns).toEqual([])
+    const next = await readActivation(bench.files, ROOT, 'helper')
+    if (!next) throw Error('Profil fehlt')
+    bench.state.agents = [next.definition]
+    bench.state.activation = next.revision
+    if (restart) {
+      bench.runtime.dispose()
+      bench.restart().environmentOpened(ROOT)
+    }
+    bench.runtime.messageReceived(ROOT)
+    bench.runtime.messageReceived(ROOT)
+    await settle()
+    expect(bench.turns).toEqual([])
+    expect(bench.replies.map(({ message }) => message)).toEqual(['m1'])
+    bench.runtime.dispose()
+  }
+)
+
+it.each([false, true])('holt beendete Gedanken ohne neue Nachricht genau einmal nach, Neustart %s', async (restart) => {
+  const bench = await project()
+  bench.write('m1')
+  await settle()
+  const active = bench.state.activation
+  bench.state.activation = undefined
+  bench.turns[0]!.finish(answer('Spät'))
+  await settle()
+  expect(bench.replies).toEqual([])
+  bench.state.activation = active
+  if (restart) {
+    bench.runtime.dispose()
+    bench.restart().environmentOpened(ROOT)
+  }
+  bench.runtime.messageReceived(ROOT)
+  bench.runtime.messageReceived(ROOT)
+  await settle()
+  expect(bench.turns).toHaveLength(1)
+  expect(bench.replies.map(({ text }) => text)).toEqual(['Spät'])
+  bench.runtime.dispose()
+})
+
+it('bindet die Freigabe zur Veröffentlichung an die entscheidende Revision', async () => {
+  const bench = await project()
+  bench.write('m1')
+  await settle()
+  bench.turns[0]!.finish(answer('Fertig'))
+  await settle()
+  const live = bench.chats.reply.mock.calls[0]?.[3]
+  expect(await live?.()).toBe(true)
+  await bench.files.writeText(ROOT, own, profile + 'Neu', 'any')
+  expect(await live?.()).toBe(false)
+  bench.runtime.dispose()
+})
+
+it('verwirft eine beim Entzug gelesene Ansicht und liest erst mit neuer Freigabe erneut', async () => {
+  const bench = await project()
+  const active = bench.state.activation
+  bench.read.mockImplementationOnce(async () => {
+    bench.state.activation = undefined
+    return { text: 'Überholt' }
+  })
+  bench.write('m1')
+  await settle()
+  expect(bench.turns).toEqual([])
+  bench.state.activation = active
+  bench.runtime.messageReceived(ROOT)
+  await settle()
+  expect(bench.read).toHaveBeenCalledTimes(2)
+  expect(bench.turns).toHaveLength(1)
+  expect(JSON.stringify(bench.turns[0]!.input)).not.toContain('Überholt')
+  bench.runtime.dispose()
+})
+
+it('lässt eine verdrängte Instanz erst wieder unter ihrer eigenen Herkunft zustellen', async () => {
+  let definition = shippedAgent
+  const bench = agentBench({
+    activation: {
+      definitions: async () => [definition],
+      journalName: async (_root, _id, origin) => origin,
+      validate: async () => true
+    }
+  })
+  bench.runtime.environmentOpened(ROOT)
+  bench.write('m1')
+  await settle()
+  bench.chats.open.mockResolvedValue([])
+  definition = { ...shippedAgent, origin: 'project', profile }
+  bench.state.activation = revisionOf(bench.files, definition)
+  bench.runtime.messageReceived(ROOT)
+  await settle()
+  bench.turns[0]!.finish(answer('Eigene Antwort'))
+  await settle()
+  expect(bench.replies).toEqual([])
+  definition = shippedAgent
+  bench.runtime.messageReceived(ROOT)
+  await settle()
+  expect(bench.turns).toHaveLength(1)
+  expect(bench.replies.map(({ text }) => text)).toEqual(['Eigene Antwort'])
+  bench.runtime.dispose()
+})

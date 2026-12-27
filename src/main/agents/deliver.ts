@@ -22,11 +22,13 @@ interface Delivering {
   stop(): Promise<BrainStop | 'folder-missing' | undefined>
   /** Schreibt den Text ins Journal; `false`: Der Agent ruht, und nichts geht hinaus. */
   begun(text: string): Promise<boolean>
+  /** Gehört die Adresse noch diesem Agenten und gilt seine Freigabe weiterhin? */
+  live(): Promise<boolean>
 }
 
 /** `text`: Die Antwort war schon begonnen. Ohne Ergebnis ruht der Agent. */
 export async function deliver(
-  { chats, root, agentId, chat, known, stop, begun }: Delivering,
+  { chats, root, agentId, chat, known, stop, begun, live }: Delivering,
   effect: Extract<PlannedEffect, { kind: 'write-reply' }>,
   text?: string
 ): Promise<{ reason?: AgentFault } | { waits: string } | undefined> {
@@ -38,9 +40,9 @@ export async function deliver(
   )
   if (text === undefined && !(await begun(body))) return undefined
   // Ist die Inbox inzwischen aus, wartet die Antwort, bis sie wieder an ist.
-  if (!chats) return { waits: body }
+  if (!chats || !(await live())) return { waits: body }
   const written = await chats
-    .reply(root, agentId, { chat, message, key: keyOf(effectId), text: body, earlier })
+    .reply(root, agentId, { chat, message, key: keyOf(effectId), text: body, earlier }, live)
     .catch(() => ({ reason: 'answer-unconfirmed' as const }))
   if (!('reason' in written)) return {}
   return written.reason === 'unavailable' ? { waits: body } : { reason: written.reason }
