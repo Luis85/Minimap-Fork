@@ -8,7 +8,7 @@ import { terminalClient } from './terminal-client'
 export function sessionClient(
   gate: ReturnType<AgentApiGate['forDevice']> | undefined,
   chat: RemoteChat,
-  kind: (id: string) => 'screen' | 'native' | undefined
+  kind: (id: string) => 'screen' | 'native' | 'refresh' | undefined
 ): RemoteChat {
   async function read<S extends v.GenericSchema>(
     operation: string,
@@ -46,6 +46,7 @@ export function sessionClient(
     ...chat,
     list: async () => (await read('sessions.list', {}, remoteRows)) ?? [],
     async read(session) {
+      if (kind(session) === 'refresh') await read('sessions.list', {}, remoteRows)
       if (kind(session) === 'screen') {
         const screen = await terminalClient(gate, session, chat.current).read()
         if (screen) return screen

@@ -35,6 +35,7 @@ export function directory(
   const projects = openProjectIds(remote, current)
   function kind(id: string) {
     const row = targetOf(id)
+    if (row && row.open !== remote.isOpen(row.environment.path)) return 'refresh'
     if (!row || !writable(row)) return
     if (row.session.kind === 'native') return 'native'
     const owner = sources.terminals.terminalOwner(row.session.id)
