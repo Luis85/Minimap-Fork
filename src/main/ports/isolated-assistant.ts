@@ -1,3 +1,4 @@
+/** Schmaler Zugang zu isolierten Vorschlägen des Studio-Assistenten über den Harness. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
 /** Die Kennung stammt aus der Belegung. Das Modell erhält nur den freigegebenen Prompt, keinen Ordner. */
