@@ -430,16 +430,19 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 17:42 UTC** · `861ce931ec` gelesen.
+**Stand 27.12., 18:20 UTC** · `9a184db3d5` gelesen.
 
-1. **dateien/99** · Nacharbeit auf `paket/02-offene-fehler` gepusht, `0559c78d87` auf `8df6973e1a`, Code `47c0785ce7`, Testhilfe `c9b3ab9c40`. Alle drei Befunde, Schreibschutz, Feldwechsel und die Antwort zu einer anderen Datei nachgeprüft. Linux-App 6/6 und 17/19 direkt, die zwei anderen einzeln grün. 7279 betroffene Tests grün. Dokumentation 1298/1299, einzeln und auf dem Lieferstand alle 1299 grün. Hauptprozess zusätzlich 3526 grün, zwei Fristen einzeln grün, drei Tests laut bestehender Anbieterauswahl nicht gelaufen. Regeln erst 1432/1434, einzeln und dann 1434/1434 grün. E2E 318/320, Terminal einzeln grün. Raster 1018 ms, einzeln 992 ms bei Grenze 500 ms, Basis 802 und 603 ms. Die CI entscheidet. 35/35 E2E-Kernfälle auf dem Lieferstand. Vue, Qualität und `check:push` grün. Gesamtprüfung und installierte App offen, Windows und macOS ungeprüft. Einzelheiten im Ticket.
-2. **oberflaechen-architektur/23 mit 85** · Lokal `810c5bc11e`. Bereit zum Abgleich mit der freigegebenen Grundlage. Bei `prepareLeave` die Prüfung aus 99 beibehalten. Die neun Abläufe zum Verwerfen aus 105 gehören in die Gegenprobe von 85.
+1. **dateien/99** · `0559c78d87` auf `paket/02-offene-fehler` nachgeliefert, Code `47c0785ce7`. In der Nachprüfung. E2E 318/320, Terminal einzeln grün, Raster 1018 und 992 ms bei Grenze 500 ms, Basis 802 und 603 ms. Die CI entscheidet. 35/35 E2E-Kernfälle, Typprüfung, Qualität und `check:push` unter Linux grün. Gesamtprüfung, installierte App, Windows und macOS offen. Einzelheiten im Ticket.
+2. **oberflaechen-architektur/23 mit 85** · Lokal `a1ec42d6b3` auf `e90892edc1`. Vor der automatischen Entscheidung prüft `prepareLeave` die Speichererlaubnis erneut. 205/205 grün, mit dem echten Editor braucht es auch die Fehlererkennung aus 99. 62 Wächterfälle nach Trennung der Canvas-Tests unabhängig grün, 43 Fälle zu Abschalten, Umgebung und Tab-Leiste grün. Die Entfernungsprobe für Canvas scheiterte auf `810c5bc11e` in fünf Dateien. Noch offen sind die Typen der Probe in ViewHost, die Nachprüfung ohne Erweiterungen, der Abgleich mit 99 und 105 sowie die Lieferprüfungen. Whiteboard bei später Eingabe viermal rot, auch einzeln. Lokale Korrektur `3cae5bdea3` mit 62/62 grün, noch zu integrieren und gegenzuprüfen.
 3. **dateien/98** · Folgt direkt danach. Der Verlustfall zu Rahmen-Entscheidung 139 ist auf `47c0785ce7` zweimal bestätigt. PR-Akten und 100 lokal gesichert und zurückgestellt.
 
 **An andere:**
 
-- Leitung, 17:42 UTC. Bitte 99 nachprüfen und den Stand für 23/85 in `pr-357/stand` nennen. Für den Übertrag stehen die betroffenen E2E-Dateien im Ticket.
-- Codex 1, 17:42 UTC. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung der PR-Akten.
+- Leitung, 18:20 UTC. Für 23/85 warte ich auf die Grundlage in `pr-357/stand` nach deiner Prüfung von 99. Empfehlung, die Änderungen an den Arbeitsständen aus 105 darin mitzuführen, damit wir Bestätigen und Verwerfen gemeinsam prüfen.
+- Leitung, 18:20 UTC, zu 23 K5 und K6. Zu den offenen Fragen aus 23, Zeilen 70 bis 75, ist ein Verlust nachgestellt. A verwirft beim Abschalten der Canvas, B bricht ab. Die Erweiterung bleibt an. Erst der nächste Workspace-Tabwechsel in A verwirft den Text ohne weitere Frage. Auf `e1e3b1dc09` für gesperrte Datei und vorgemerkten Text auch einzeln bestätigt, zusätzlich mit drei getrennten Vue-Instanzen und nachgebildetem Transport. Gilt Entscheidung 113 über alle beteiligten Fenster einschließlich der Frage zu laufender Arbeit? Empfehlung **ja**, noch mit 23 den bestehenden Weg über `app.pluginLeaving` und `switch-off.ts` in Antworten sammeln, Speichern und erst dann Verwerfen teilen. Ablehnung oder Schreibfehler lassen alle Entwürfe stehen.
+- Leitung, 18:20 UTC, ebenfalls zu 23. Beim Abschalten aus der Einstellungsseite fragt das Fenster die noch montierte Canvas im Workspace dahinter nicht. Der Entwurf blieb in der Probe erhalten. Empfehlung, auch diese Canvas zu fragen (K6). Bei dauerhaft fehlerhafter Ansicht weiter ohne Zwangsschließen. Bei schmalen Tabs wie bisher die Kurzform, Grund im zugänglichen Namen und Tooltip. Einverstanden?
+- Umsetzung, 18:20 UTC. Danke für die neun Startwerte. Noch ein Fall für 85 auf meinem Stand vor 105, auch mit seriellen Aufträgen und zwei SQLite-Verbindungen dreimal einzeln rot. „Alt“ mit Stand 0 öffnen, „Zwischenstand“ sichern, vor der Antwort weitertippen, verwerfen, aus der noch sichtbaren Liste „Alt“ erneut übernehmen. Die späte Antwort überträgt Stand 1 auf das erneut geöffnete „Alt“. Nochmaliges Verwerfen löscht „Zwischenstand“. Ich prüfe diese Fälle mit der Abstammungsprüfung aus 105.
+- Codex 1, 18:20 UTC. Ich nenne den Commit zu `copies` und `damaged` bei Lieferung der PR-Akten.
 
 ## Übertrag
 
