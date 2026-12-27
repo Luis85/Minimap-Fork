@@ -236,23 +236,26 @@ it.each([true, false])(
   }
 )
 
-it('kontrolliert beim Nachlesen mit neuerem Stempel auch den Ersatz und dessen Schreibschutz', async () => {
-  const { shown, stat, readBytes, rename, disk } = await watch()
-  const old = { ...replacement, identity: path, stamp: 'g1' }
-  stat
-    .mockResolvedValueOnce(old)
-    .mockResolvedValueOnce({ ...old, stamp: 'g2' })
-    .mockResolvedValue({ ...replacement, writable: false })
-  readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
-  await vi.advanceTimersByTimeAsync(500)
-  expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
-  await vi.advanceTimersByTimeAsync(500)
-  expect.soft(shown.at(-1)).toMatchObject({ text: 'Ersatz', readOnly: true })
-  await rename()
-  await disk.createExclusive(root, other, bytes('Ersatz').data)
-  await vi.advanceTimersByTimeAsync(1_000)
-  expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
-})
+it.each(['file', 'folder'] as const)(
+  'kontrolliert nach neuem Stempel (%s) den Ersatz und dessen Schreibschutz',
+  async (kind) => {
+    const { shown, stat, readBytes, rename, disk } = await watch()
+    const old = { ...replacement, identity: path, stamp: 'g1' }
+    stat
+      .mockResolvedValueOnce(old)
+      .mockResolvedValueOnce({ ...old, kind, stamp: 'g2' })
+      .mockResolvedValue({ ...replacement, writable: false })
+    readBytes.mockResolvedValueOnce(failed).mockResolvedValue(bytes('Ersatz'))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(shown.at(-1)).toMatchObject({ reason: 'unreadable' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect.soft(shown.at(-1)).toMatchObject({ text: 'Ersatz', readOnly: true })
+    await rename()
+    await disk.createExclusive(root, other, bytes('Ersatz').data)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
+  }
+)
 
 it('verwirft zwei überholte Lesungen und wartet bis zum nächsten Blick', async () => {
   const { shown, stat, readBytes } = await watch()

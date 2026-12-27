@@ -208,7 +208,8 @@ export function watchPreview(
   // einem zweiten Wechsel warten wir auf den nächsten Blick.
   async function afterBlock(next: PreviewCheck | undefined) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (!markdown || next?.kind !== 'file') return next
+      // Auch aus einem eben gesehenen Ordner kann vor dem Lesen eine Datei werden.
+      if (!markdown || next?.identity === undefined) return next
       next.recovered ??= await read()
       if (next.recovered.kind !== 'text') return next
       const current = await checkFile(next.stamp)
