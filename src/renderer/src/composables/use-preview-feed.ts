@@ -118,11 +118,16 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     restoreCaret()
   }
 
+  /** Der Wechsel hat die Frist der alten Ansicht beendet. Ein laufendes Schreiben kann Nachsichern erfordern. */
+  function resume(draft: ParkedDraft): void {
+    model.restore(draft)
+    if (draft.pending) session.autoSaveChanged(edits.autoSave)
+    settle(draft.settled)
+  }
+
   /** Ein Entwurf derselben Datei, deren altes Feld erst jetzt abhängt: Nur ein unverändertes Feld nimmt ihn auf. */
   function adopted(draft: ParkedDraft): void {
-    if (model.dirty.value) return
-    model.restore(draft)
-    settle(draft.settled)
+    if (!model.dirty.value) resume(draft)
   }
 
   function start(): void {
@@ -130,8 +135,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     // Einhängen, nicht beim Aufbau: Das alte Feld hängt in derselben Runde womöglich erst nach dem Aufbau dieses ab
     // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
     const parked = edits.takeParked(inputs.path)
-    if (parked) model.restore(parked)
-    settle(parked?.settled ?? Promise.resolve())
+    if (parked) resume(parked)
+    else settle(Promise.resolve())
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),

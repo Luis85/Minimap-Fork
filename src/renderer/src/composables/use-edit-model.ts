@@ -5,6 +5,7 @@
  * Reine Logik ohne Oberfläche.
  */
 import { computed, ref, shallowRef } from 'vue'
+import type { HeldDraft } from '../explorer/edit-guard'
 import { toLf } from '../../../shared/text-shape'
 import type { FilePreview, FileSaveResult } from '../../../shared/explorer'
 
@@ -66,7 +67,9 @@ export function createEditModel(options: EditModelOptions) {
   const notice = ref<Notice>()
   /** Der Grund, warum das Speichern scheiterte. */
   const failure = ref('')
-  const saving = ref(false)
+  /** Der Text des laufenden Schreibens. Auch eine Rücknahme auf den alten Stand muss ihn überstehen. */
+  const writing = ref<string>()
+  const saving = computed(() => writing.value !== undefined)
   const historyFailed = ref(false)
   /** Der jüngste Stand, den die Datei meldete, auch wenn die Ansicht ihn nicht zeigt. */
   const latest = shallowRef<FilePreview>()
@@ -76,7 +79,10 @@ export function createEditModel(options: EditModelOptions) {
 
   /** Die Datei ist bearbeitbar und der Editor zeigt sie. */
   const editing = computed(() => base.value !== undefined)
-  const dirty = computed(() => !!base.value && (base.value.text === undefined || draft.value !== base.value.text))
+  // Erst die Antwort entscheidet, welcher der beiden Stände auf der Platte steht.
+  const dirty = computed(
+    () => !!base.value && (draft.value !== base.value.text || (saving.value && draft.value !== writing.value))
+  )
   /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
   const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
 
@@ -103,7 +109,9 @@ export function createEditModel(options: EditModelOptions) {
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
     if (saving.value) {
-      deferred = true
+      // Beim Zurückkehren in den Tab liest die Vorschau oft noch die alte Datei.
+      // Sie darf den danach bestätigten Stand nicht wieder ablösen.
+      deferred = !isEditable(preview) || preview.hash !== base.value?.hash
       return
     }
     const current = base.value
@@ -195,7 +203,7 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   function finishSaving(): void {
-    saving.value = false
+    writing.value = undefined
     if (deferred && latest.value) {
       deferred = false
       acceptState(latest.value)
@@ -206,10 +214,10 @@ export function createEditModel(options: EditModelOptions) {
     if (merge && !canMerge(merge)) return false
     const current = base.value
     if (!current || !needsSave.value) return true
-    saving.value = true
+    const text = merge?.text ?? draft.value
+    writing.value = text
     failure.value = ''
     try {
-      const text = merge?.text ?? draft.value
       const result = await write(text, merge?.hash ?? current.hash, !silent && !merge)
       if (!result) return false
       if (!result.ok) {
@@ -240,10 +248,37 @@ export function createEditModel(options: EditModelOptions) {
     return result
   }
 
+  /** Beim Wechsel des Feldes kommt auch ein laufendes Schreiben mit, einschließlich schon angestellter Aufträge. */
+  function snapshot(): HeldDraft | undefined {
+    if (!base.value) return undefined
+    const held: HeldDraft = { draft: draft.value, base: base.value }
+    if (writing.value !== undefined) {
+      held.pending = {
+        text: writing.value,
+        done: chain.then(() => ({
+          base: base.value,
+          draft: draft.value,
+          failure: failure.value,
+          historyFailed: historyFailed.value
+        }))
+      }
+    }
+    return held
+  }
+
   /** Der Editor nimmt einen gesicherten Stand wieder auf, etwa den Entwurf nach dem Neustart (`use-markdown-draft`). */
-  function restore(held: { draft: string; base: Base }): void {
+  function restore(held: HeldDraft): void {
     base.value = held.base
     draft.value = held.draft
+    if (!held.pending) return
+    writing.value = held.pending.text
+    chain = held.pending.done.then((saved) => {
+      base.value = saved.base
+      if (draft.value === held.draft) draft.value = saved.draft
+      failure.value = saved.failure
+      historyFailed.value = saved.historyFailed
+      finishSaving()
+    })
   }
 
   return {
@@ -261,6 +296,7 @@ export function createEditModel(options: EditModelOptions) {
     reload,
     keep,
     save,
+    snapshot,
     restore
   }
 }

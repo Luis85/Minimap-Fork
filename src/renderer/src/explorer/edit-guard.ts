@@ -27,7 +27,17 @@ export interface EditGuard {
 }
 
 /** Die ungespeicherten Änderungen einer Ansicht. */
-interface HeldDraft {
+export interface HeldDraft {
   draft: string
   base: { text: string | undefined; hash: string | null }
+  /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
+  pending?: {
+    text: string
+    done: Promise<{
+      base: HeldDraft['base'] | undefined
+      draft: string
+      failure: string
+      historyFailed: boolean
+    }>
+  }
 }
