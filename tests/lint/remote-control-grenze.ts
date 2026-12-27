@@ -83,7 +83,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     "log: Pick<Logger,'info'|'warn'|'error'>",
     'gate: ShareGate'
   ],
-  ShareGate: ['connect(current:()=>boolean):RemoteChat', 'keepWatching():Disposable'],
+  ShareGate: ['connect(stopped:AbortSignal):RemoteChat', 'keepWatching():Disposable'],
   RemoteDeviceStock: [
     'extends PairedDevices',
     'list(): RemoteDevice[]',
