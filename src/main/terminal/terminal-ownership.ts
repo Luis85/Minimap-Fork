@@ -7,7 +7,8 @@ import type { SessionOwnership, WriterLease } from '../providers'
 export function terminalOwnership(state: () => SessionAccess, ownership: SessionOwnership) {
   const held = new Map<SessionId, WriterLease>()
   function enter(id: SessionId) {
-    if (held.has(id)) return true
+    const existing = held.get(id)
+    if (existing) return existing.current()
     // Nach /clear wartet nextAccess auf das Ende des alten PTY. Beide Kennungen teilen bis dahin den Zaun.
     for (const [previous, active] of held) {
       if (ownership.sameSession(previous, id) && active.current()) {
@@ -41,7 +42,8 @@ export function terminalOwnership(state: () => SessionAccess, ownership: Session
       lease.release(true)
     }
   }
-  return { enter, reconcile, withBackgroundLease }
+  const currentWriter = (id: SessionId) => held.get(id)?.current() === true
+  return { enter, reconcile, withBackgroundLease, currentWriter }
 }
 
 export function typingAccess(
