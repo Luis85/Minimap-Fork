@@ -191,6 +191,8 @@ export type HistoryEntry =
       kind: 'message'
       role: 'user' | 'assistant'
       text: string
+      /** Wann der Agent sie bekam oder begann, sie zu schreiben, in Millisekunden; fehlt, wo es niemand festhielt. */
+      at?: number | undefined
       images?: number | undefined
       files?: string[] | undefined
       woken?: WokenBy[] | undefined

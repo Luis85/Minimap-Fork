@@ -168,6 +168,7 @@ const afterwards = computed(() => {
       <ChatMessage
         v-else-if="row.entry.role === 'user'"
         :text="row.entry.text"
+        :at="row.entry.at"
         :images="row.entry.images"
         :sent="pictured.get(row.key)"
         :files="row.entry.files"
@@ -178,6 +179,7 @@ const afterwards = computed(() => {
       <ChatMessage
         v-else
         :text="row.entry.text"
+        :at="row.entry.at"
         :place="row.key"
         :author="author"
         :follows="!row.leads"

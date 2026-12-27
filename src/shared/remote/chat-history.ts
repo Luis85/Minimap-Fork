@@ -19,6 +19,9 @@ const isItem = (ref: Reference): ref is MinimapItem => ref.kind === 'minimap-ite
 interface Turn {
   prompt: string
   events: readonly NativeEvent[]
+  submittedAt?: number | undefined
+  /** Wann der Rechner welches Ereignis sah; alte Aufträge haben es nicht mehr. */
+  observed?: Readonly<Record<string, number>> | undefined
   woken?: WokenBy[] | undefined
   references?: readonly Reference[] | undefined
 }
@@ -58,16 +61,18 @@ interface Call extends Pick<Tool, 'action' | 'status'> {
 
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
 function turnRows(
-  { prompt, events, woken, references = [] }: Turn,
+  { prompt, events, submittedAt, observed = {}, woken, references = [] }: Turn,
   cwd: string,
   promptText: PromptTextOf
 ): { rows: HistoryEntry[]; calls: ReadonlyMap<string, Call> } {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
-  function say(role: 'user' | 'assistant', text: string): void {
+  /** Eine Antwort trägt die Zeit ihres ersten Stücks. */
+  function say(role: 'user' | 'assistant', { text, sequence }: { text: string; sequence: number }): void {
     const last = rows.at(-1)
+    const at = observed[sequence]
     if (role === 'assistant' && last && 'role' in last && last.role === role) last.text += text
-    else rows.push({ kind: 'message', role, text })
+    else rows.push({ kind: 'message', role, text, ...(at !== undefined && { at }) })
   }
   const images = references.filter((ref) => imageNameOf(ref) !== undefined).length
   const files = references.flatMap((ref) =>
@@ -80,6 +85,7 @@ function turnRows(
     kind: 'message',
     role: 'user',
     text: woken ? prompt : taskOf(prompt, promptText),
+    ...(submittedAt !== undefined && { at: submittedAt }),
     ...(woken && { woken }),
     ...(images && { images }),
     ...(files.length && { files }),
@@ -105,8 +111,8 @@ function turnRows(
     call.entries.push(toolEntry(tool, tool.cwd ?? cwd))
   }
   for (const event of events) {
-    if (event.kind === 'text-delta') say('assistant', event.text)
-    if (event.kind === 'steered') say('user', event.text)
+    if (event.kind === 'text-delta') say('assistant', event)
+    if (event.kind === 'steered') say('user', event)
     if (event.kind === 'tool') use(event.tool)
   }
   return { rows: rows.flat(), calls }

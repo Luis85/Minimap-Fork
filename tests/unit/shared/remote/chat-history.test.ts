@@ -125,3 +125,30 @@ it('findet den Aufruf, auf dessen Freigabe der Chat wartet, auch wenn Minimap se
   expect(asked('events', 'eigene')).toEqual([call('chat_subscribe')])
   expect(asked('command', 'unbekannt')).toEqual([])
 })
+
+// remote-control/310
+it('nennt je Nachricht ihre Zeit und lässt sie weg, wo niemand sie festhielt', () => {
+  const said = (sequence: number, value: string) => ({ ...text(value), sequence })
+  const events = [
+    said(2, 'Ich '),
+    said(3, 'lese.'),
+    { ...tool('1', { action: 'file', target: 'a.ts' }), sequence: 4 },
+    { kind: 'steered', text: 'Auch b', sequence: 5 },
+    said(6, 'Gut.')
+  ]
+  const read = (turn: object) =>
+    chatHistory(
+      { entry: { cwd: '/', conversation: { history: [{ prompt: 'Los', events, ...turn }] } } } as unknown as Parameters<
+        typeof chatHistory
+      >[0],
+      catalogueTexts('de')
+    ).flatMap((entry) => (entry.kind === 'message' ? [[entry.text, entry.at]] : []))
+  expect(read({ submittedAt: 10, observed: { 2: 20, 4: 40, 5: 50, 6: 60 } })).toEqual([
+    ['Los', 10],
+    ['Ich lese.', 20],
+    ['Auch b', 50],
+    ['Gut.', 60]
+  ])
+  // Kennt nur ein späteres Stück seine Zeit, steht keine da.
+  expect(read({ observed: { 3: 30 } }).map(([, at]) => at)).toEqual([undefined, undefined, undefined, undefined])
+})
