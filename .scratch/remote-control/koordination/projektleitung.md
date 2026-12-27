@@ -87,6 +87,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 28.12.2026, 00:21 Uhr: `main` steckt in #369 (`2fb25bd0f9`), nur Tickets und Doku.** Ist #369 grün, bitte in #357 mergen. Nach #372 kommt es dann **zusammen mit deinem nächsten ohnehin fälligen Push,** ohne eigene Runde; 313 Schritt 4 wartet nicht darauf.
+
 **Neu, 23:58 Uhr: #372 ist auf `2cf5b2d6d9` rot, ein echter Fehler, kein Wackeln.** `tests/unit/scripts/project-kit.test.ts`: Die Vorlage des Projekt-Kits passt nicht zum Quelltext, vermutlich seit der Änderung an `src/shared/pull-requests.ts` in 312. Behebung: `npm run kit:build` und das Ergebnis einchecken. Alles andere in dem Lauf ist grün.
 
 - **Bitte zusammen mit dem Backlog-Paket** (279, 280, 315 mit 323) in einem Push, wenn es örtlich fertig und grün ist. Sonst die Behebung allein, damit 312 nicht wartet.
