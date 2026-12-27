@@ -108,7 +108,12 @@ export function withInput(edits: PrEdits, field: PrField, to: string, pr: PullRe
   return to === today || to === from ? others : { ...others, [field]: { from, to } }
 }
 
+/** Nur die angezeigte Kopie wartet auf den Vergleich. Die nächste gelesene Akte darf wieder zur Wahl stehen. */
+export const pendingComparison = (pr: PullRequest) => ({ ...pr, awaitingList: true })
+export const awaitsList = (pr: PullRequest & { awaitingList?: boolean }) => pr.awaitingList === true
+
 export function conflictOf(edits: PrEdits, field: PrField, pr: PullRequest): FieldConflict | undefined {
+  if (awaitsList(pr)) return undefined
   const other = recordValue(pr, field)
   const edit = liveEdit(edits, field, other)
   if (!edit || sameValue(field, edit.from, other) || sameValue(field, edit.to, other)) return undefined

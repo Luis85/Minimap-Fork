@@ -1,6 +1,6 @@
-import { nextTick } from 'vue'
+import { nextTick, watch } from 'vue'
 import type { PrAction, PullRequest } from '../../../shared/pull-requests'
-import { conflictOf, editedValue, type PrField } from '../pull-requests/edits'
+import { awaitsList, conflictOf, editedValue, type PrField } from '../pull-requests/edits'
 import { usePullRequestsStore } from '../stores/pull-requests'
 import { usePrEditsStore } from '../stores/pr-edits'
 
@@ -27,6 +27,10 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
 
   async function save(fields: readonly PrField[], action: PrAction, form: Element | null): Promise<boolean> {
     const { id } = pr()
+    if (awaitsList(pr())) {
+      requests.problem ??= 'stale'
+      return false
+    }
     if (fields.some((field) => conflictOf(store.editsOf(id), field, pr()))) {
       await focusNextEdit(form)
       return false
@@ -35,10 +39,23 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
     const opened = requests.selection
     const complete = store.beginSave(id, fields, action)
     if (!(await change(action)) || !complete()) return false
+    const confirmed = store.editsOf(id)
+    // Ein konkurrierender Abruf kann eine Nachlese erfordern. Erst danach über das Schließen entscheiden.
+    if (here() && requests.loading) {
+      await new Promise<void>((resolve) => {
+        watch(
+          () => requests.loading,
+          () => resolve(),
+          { flush: 'sync', once: true }
+        )
+      })
+    }
     if (!here() || opened !== requests.selection) return false
+    const current = store.editsOf(id)
+    if (fields.some((field) => current[field] !== confirmed[field])) return false
     // Ein schon wieder anderer Stand braucht eine Wahl. Das Formular bleibt dafür offen.
     const now = requests.items.find((item) => item.id === id)
-    return !!now && !fields.some((field) => conflictOf(store.editsOf(id), field, now))
+    return !!now && !awaitsList(now) && !fields.some((field) => conflictOf(current, field, now))
   }
   return { value, input, save }
 }

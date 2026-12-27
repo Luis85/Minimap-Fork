@@ -12,6 +12,7 @@ import {
   type PrChangeDamage
 } from '../../../shared/pull-requests'
 import { useEnvironmentStore } from './environment'
+import { pendingComparison } from '../pull-requests/edits'
 import { active, type Filter } from '../pull-requests/list'
 
 /** Ein eigener Abbruch ist kein Problem. */
@@ -81,6 +82,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const drafts = ref(new Map<string, string>())
   const ranks = computed(() => new Map(items.value.filter(active).map((p, i) => [p.id, i + 1])))
   let read = 0
+  let listed = 0
+  let synced = 0
   let inspectionRead = 0
   const environment = useEnvironmentStore()
   const folder = () => (environment.environment === null ? null : environment.environment?.path)
@@ -179,8 +182,13 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (version === inspectionRead) inspecting.value = false
     }
   }
+  function holdComparison() {
+    const current = snapshot.value
+    if (current) snapshot.value = { ...current, items: current.items.map(pendingComparison) }
+  }
   async function load() {
     const version = ++read
+    const priorSync = synced
     let before = snapshot.value?.revision
     loading.value = true
     problem.value = undefined
@@ -189,31 +197,36 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       let reply = await requestClient(api).list()
       if (version !== read) return
       const current = snapshot.value?.revision
-      if (before !== current) {
-        // Das Schreiben kam zuerst. Ein dritter Stand kann noch jüngere externe Änderungen enthalten.
-        if ('reason' in reply || reply.value.revision === before || reply.value.revision === current) return
+      if (before !== current || priorSync !== synced) {
+        // Die frühere Liste vom Stand vor dem eigenen Schreiben ist überholt. Der Abgleich kann
+        // dagegen selbst ältere Dateiinhalte enthalten, auch wenn er die Projektsperre hatte.
+        if ('reason' in reply || reply.value.revision === current) return
+        if (priorSync === synced && reply.value.revision === before) return
+        holdComparison()
         before = current
         reply = await requestClient(api).list()
         if (version !== read) return
       }
       if ('reason' in reply) problem.value = reply.reason
-      else snapshot.value = reply.value
+      else {
+        listed++
+        snapshot.value = reply.value
+      }
     } catch {
       if (version === read && before === snapshot.value?.revision) problem.value = 'unavailable'
     } finally {
       if (version === read) loading.value = false
     }
   }
-  /** Der Abgleich übernimmt unter der Projektsperre und entwertet noch ausstehende Listen. */
-  function takeSync(next: PrSnapshot) {
-    read++
-    loading.value = false
-    snapshot.value = next
+  function reread() {
+    holdComparison()
+    return load()
   }
   /** Sperrt nichts: Während des Abgleichs bleiben alle PRs änderbar. */
   async function sync() {
     if (!snapshot.value || syncing.value) return
     const here = staysHere()
+    const priorList = listed
     syncing.value = true
     problem.value = undefined
     changeDamage.value = undefined
@@ -222,8 +235,12 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (!here()) return
       if ('reason' in reply) problem.value = shown(reply.reason)
       else {
-        takeSync(reply.value)
-        if (id.value && !inspecting.value) void inspect()
+        if (priorList !== listed && snapshot.value?.revision !== reply.value.revision) await reread()
+        else {
+          synced++
+          snapshot.value = reply.value
+        }
+        if (here() && id.value && !inspecting.value) void inspect()
       }
     } catch {
       if (here()) problem.value = 'unavailable'
@@ -304,7 +321,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       }
       // Die Liste kam zuerst. Ihre Dateifassung bleibt sichtbar, bis ein neuer Scan beide Antworten überholt.
       const current = snapshot.value?.revision
-      if (revision !== current && current !== reply.value.revision) void load()
+      if (revision !== current && current !== reply.value.revision) void reread()
       else snapshot.value = reply.value
       if (id.value && ['merge', 'publish', 'push', 'remote', 'edit', 'dependencies'].includes(action.kind))
         void inspect()
