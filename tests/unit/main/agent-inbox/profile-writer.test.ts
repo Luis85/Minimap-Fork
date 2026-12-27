@@ -254,6 +254,31 @@ describe('Agentenprofile schreiben', () => {
     await expect(readFile(profile)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  it.each(['*\n', 'journal/\nwork/\nprofile.md\n', 'journal/\n', 'journal/\nwork/\n!work/\n'])(
+    'belässt die fremde oder lokale Git-Regel %j und meldet keine erfolgreiche Anlage',
+    async (rule) => {
+      const own = join(root, '.minimap', 'agents', 'assistant')
+      await mkdir(join(own, 'journal'), { recursive: true })
+      await writeFile(join(own, '.gitignore'), rule)
+      const result = await saveInboxProfile(environmentFiles, root, { kind: 'new', id: 'assistant', fields })
+      expect(result).toEqual({ reason: 'denied' })
+      await expect(readFile(join(own, 'profile.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+      expect(await readFile(join(own, '.gitignore'), 'utf8')).toBe(rule)
+    }
+  )
+
+  it('erhält Kommentare, Leerzeilen und Reihenfolge der beiden gültigen Git-Regeln', async () => {
+    const own = join(root, '.minimap', 'agents', 'code-pruefer')
+    await mkdir(own, { recursive: true })
+    const rule = '# lokal\r\nwork/\r\n\r\njournal/\r\n'
+    await writeFile(join(own, '.gitignore'), rule)
+    expect(await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })).toEqual({
+      ok: true,
+      id: 'code-pruefer'
+    })
+    expect(await readFile(join(own, '.gitignore'), 'utf8')).toBe(rule)
+  })
+
   it('verlangt vor Änderung einer automatischen Rolle eine neue Freigabe', async () => {
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields })
     const loaded = await readAgentProfile(environmentFiles, root, 'code-pruefer')

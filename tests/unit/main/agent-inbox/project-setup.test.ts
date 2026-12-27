@@ -60,7 +60,7 @@ describe('Optionale Inbox-Einrichtung', { timeout: 30000 }, () => {
     const read = (...paths: string[]) => readFile(join(root, '.minimap', ...paths), 'utf8')
     expect(readThread(await read('inbox', 'examples', 'thread.md'))).toHaveProperty('schemaVersion', 2)
     expect(readMessage(await read('inbox', 'examples', 'message.md'))).toHaveProperty('schemaVersion', 2)
-    expect(readProfile(await read('agents', 'reviewer.md'))).toMatchObject({
+    expect(readProfile(await read('agents', 'reviewer', 'profile.md'))).toMatchObject({
       activation: 'manual',
       capabilityProfile: 'read-only'
     })
@@ -73,8 +73,66 @@ describe('Optionale Inbox-Einrichtung', { timeout: 30000 }, () => {
     expect(await run({ action: 'revoke', token: again.token, groups: [...groups] })).toMatchObject({ state: 'done' })
     expect(await readFile(skill(), 'utf8')).toBe('Nutzerinhalt')
     expect(await readFile(join(root, '.gitignore'), 'utf8')).toBe('# erhalten')
-    await expect(read('agents', 'reviewer.md')).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(read('agents', 'reviewer', 'profile.md')).rejects.toMatchObject({ code: 'ENOENT' })
   })
+  it('zeigt alle neuen Profilordner samt Git-Regeln und schützt das Journal auch nach Widerruf', async () => {
+    const plan = await preview()
+    const paths = plan.files.filter(({ group }) => group === 'profiles').map(({ path }) => path)
+    for (const agent of ['reviewer', 'architect']) {
+      expect(paths).toContain('.minimap/agents/' + agent + '/profile.md')
+      expect(paths).toContain('.minimap/agents/' + agent + '/.gitignore')
+    }
+    const groups = ['profiles'] as const
+    expect(await run({ action: 'install', token: plan.token, groups: [...groups] })).toEqual({
+      state: 'done',
+      count: 4
+    })
+    const agents = join(root, '.minimap', 'agents')
+    for (const agent of ['reviewer', 'architect']) {
+      const source = await readFile(join(agents, agent, 'profile.md'), 'utf8')
+      expect(readProfile(source)).toMatchObject({ id: agent, schemaVersion: 2 })
+      await expect(readFile(join(agents, agent + '.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+    }
+    await mkdir(join(agents, 'reviewer', 'journal'))
+    await writeFile(join(agents, 'reviewer', 'journal', 'test.jsonl'), 'lokal')
+    expect(await run({ action: 'revoke', token: (await preview()).token, groups: [...groups] })).toEqual({
+      state: 'done',
+      count: 2
+    })
+    expect(await readFile(join(agents, 'reviewer', '.gitignore'), 'utf8')).toBe('journal/\nwork/\n')
+  })
+
+  it('bewahrt beide Profilformen und erkennt nach der Vorschau entstandene Einzeldateien', async () => {
+    const agents = join(root, '.minimap', 'agents')
+    await mkdir(join(agents, 'reviewer'), { recursive: true })
+    await writeFile(join(agents, 'reviewer', 'profile.md'), 'bestehendes Projekt')
+    const before = await preview()
+    await writeFile(join(agents, 'architect.md'), 'alte Rolle')
+    expect(await run({ action: 'install', token: before.token, groups: ['profiles'] })).toEqual({ reason: 'stale' })
+    expect(await run({ action: 'install', token: (await preview()).token, groups: ['profiles'] })).toEqual({
+      state: 'done',
+      count: 0
+    })
+    await expect(readFile(join(agents, 'reviewer.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(join(agents, 'architect', 'profile.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(join(agents, 'reviewer', '.gitignore'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(agents, 'reviewer', 'profile.md'), 'utf8')).toBe('bestehendes Projekt')
+    expect(await readFile(join(agents, 'architect.md'), 'utf8')).toBe('alte Rolle')
+  })
+
+  it('legt neben einer fremden Git-Regel kein unsichtbares Profil an', async () => {
+    const agents = join(root, '.minimap', 'agents')
+    await mkdir(join(agents, 'reviewer'), { recursive: true })
+    await writeFile(join(agents, 'reviewer', '.gitignore'), 'profile.md\n')
+    expect(await run({ action: 'install', token: (await preview()).token, groups: ['profiles'] })).toEqual({
+      state: 'done',
+      count: 2
+    })
+    await expect(readFile(join(agents, 'reviewer', 'profile.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(join(agents, 'reviewer.md'))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readFile(join(agents, 'reviewer', '.gitignore'), 'utf8')).toBe('profile.md\n')
+  })
+
   it('verweigert veraltete Vorschau und Fensterwechsel und übernimmt keine fremden Dateien', async () => {
     const plan = await preview()
     await writeFile(join(root, '.gitignore'), 'lokal')

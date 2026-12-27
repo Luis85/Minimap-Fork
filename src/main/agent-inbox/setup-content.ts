@@ -14,7 +14,7 @@ const reviewer = 'agent:reviewer'
 
 const protocol = `# Agent Inbox · Protokoll 2
 
-Die gemeinsame Inbox liegt im bestätigten Hauptordner. Profile liegen unter .minimap/agents/<id>.md. Eine Unterhaltung besteht aus .minimap/chats/<thread_id>/thread.md und je einer unveränderlichen <message_id>.md. UTF-8, UTC, UUID v4 oder v7, höchstens 64 KiB je Nachricht. YAML-Kopf und Markdown-Inhalt bleiben getrennt.
+Die gemeinsame Inbox liegt im bestätigten Hauptordner. Neue Profile liegen unter .minimap/agents/<id>/profile.md. Bestehende Einzeldateien .minimap/agents/<id>.md bleiben gültig. Eine Kennung darf nur in einer Form vorkommen. Eine Unterhaltung besteht aus .minimap/chats/<thread_id>/thread.md und je einer unveränderlichen <message_id>.md. UTF-8, UTC, UUID v4 oder v7, höchstens 64 KiB je Nachricht. YAML-Kopf und Markdown-Inhalt bleiben getrennt.
 
 Die optionalen Unterordner schemas und examples enthalten die Felddefinitionen und Beispiele. Schema 1 bleibt lesbar. Keine fremden Felder entfernen, keine fremde Version umschreiben. Keine Zugangsdaten, Rechtebelege oder Ausführungszustände veröffentlichen. Verweise müssen relativ im bestätigten Projekt liegen. Die lokale Freigabe und das Journal gelten unabhängig vom Inhalt einer Datei.
 
@@ -131,10 +131,10 @@ export function setupTemplates(): Template[] {
   const files: Template[] = [
     { group: 'protocol', path: '.minimap/inbox/PROTOCOL.md', content: protocol },
     { group: 'skill', path: '.minimap/inbox/skills/agent-inbox/SKILL.md', content: skill },
-    { group: 'profiles', path: '.minimap/agents/reviewer.md', content: samples['profile.md'] },
+    { group: 'profiles', path: '.minimap/agents/reviewer/profile.md', content: samples['profile.md'] },
     {
       group: 'profiles',
-      path: '.minimap/agents/architect.md',
+      path: '.minimap/agents/architect/profile.md',
       content: profile('architect', architecture.name, architecture.prompt)
     },
     { group: 'ignore', path: '.gitignore', content: '/.minimap/chats/\n' }

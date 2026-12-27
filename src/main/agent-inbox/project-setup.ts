@@ -4,6 +4,7 @@ import type { InboxProfile, Owned } from '../ports/inbox-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { InboxRoot } from './inbox-root'
 import { setupTemplates, type Template } from './setup-content'
+import { freeAddress, profileIgnore, protectsLocalData } from './profile-ignore'
 
 type Scope = Pick<InboxRoot, 'root' | 'id'>
 type Plan = { file: InboxSetupFile; version?: string }
@@ -59,6 +60,35 @@ async function inspect(work: Work, item: Template, owned?: Owned): Promise<Plan>
   return { ...preserved, version }
 }
 
+async function plansFor(work: Work, item: Template, state: Record<string, Owned>): Promise<Plan[]> {
+  const plan = await inspect(work, item, state[item.path])
+  if (item.group !== 'profiles' || plan.file.status !== 'missing') return [plan]
+  const id = item.path.split('/')[2]
+  if (!id) return [{ file: { ...item, status: 'preserved' } }]
+
+  // Frühere Installationen bleiben widerrufbar. Auch eine fremde oder defekte Einzeldatei belegt die Kennung.
+  const path = '.minimap/agents/' + id + '.md'
+  const flat = await inspect(work, { ...item, path }, state[path])
+  if (flat.file.status !== 'missing') return [flat]
+
+  const ignore = await inspect(work, {
+    group: 'profiles',
+    path: '.minimap/agents/' + id + '/.gitignore',
+    content: profileIgnore
+  })
+  if (ignore.file.status === 'missing') return [ignore, plan]
+  if (await protectsLocalData(work.files, work.root, id)) return [plan]
+  return [ignore, { file: { ...item, status: 'preserved' } }]
+}
+
+async function canPublish({ files, root, live }: Work, file: InboxSetupFile) {
+  if (file.group !== 'profiles') return live()
+  const id = file.path.split('/')[2]
+  if (!id || !(await freeAddress(files, root, id))) return false
+  if (file.path.endsWith('/profile.md') && !(await protectsLocalData(files, root, id))) return false
+  return live()
+}
+
 async function install(work: Work, plan: Plan, entry: EntryPath) {
   const { root, files, live } = work
   const { file, version } = plan
@@ -71,7 +101,7 @@ async function install(work: Work, plan: Plan, entry: EntryPath) {
     if ('reason' in update || !update.written) return
     return { hash: files.hash.sha256OfText(update.text), prior: update.text.length - file.content.length }
   }
-  const result = await files.createExclusive(root, entry, file.content, async () => live(), 'atomic')
+  const result = await files.createExclusive(root, entry, file.content, () => canPublish(work, file), 'atomic')
   if ('reason' in result) return
   return { hash: files.hash.sha256OfText(file.content) }
 }
@@ -104,7 +134,8 @@ async function change(work: Work, plan: Plan, state: Record<string, Owned>, acti
   if (action.action === 'install' && (file.status === 'missing' || file.status === 'append')) {
     const saved = await install(work, plan, entry)
     if (!saved) return 'failed'
-    state[file.path] = saved
+    // Die lokalen Daten überleben einen Widerruf des Beispielprofils und müssen weiter vor Git geschützt sein.
+    if (!file.path.endsWith('/.gitignore')) state[file.path] = saved
     return 'changed'
   }
   const owned = state[file.path]
@@ -124,7 +155,7 @@ export async function projectSetup(
   const work = { root, files, live }
   const state = data.setup(id)
   if (!state) return unavailable
-  const plans = await Promise.all(setupTemplates().map((template) => inspect(work, template, state[template.path])))
+  const plans = (await Promise.all(setupTemplates().map((template) => plansFor(work, template, state)))).flat()
   const token = files.hash.sha256OfText(JSON.stringify([id, root, plans]))
   if (!live()) return unavailable
   if (command.action === 'preview') return { state: 'preview', token, files: plans.map((plan) => plan.file) }

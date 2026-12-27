@@ -20,6 +20,7 @@ import { patchYamlHead } from '../../shared/yaml-write'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { locateProfile, profileFolder, profileWithId as sameProfile, readAgentProfile } from '../agent-profiles'
 import { readDocument } from './markdown'
+import { freeAddress, profileIgnore, protectsLocalData } from './profile-ignore'
 
 type InboxProfileFiles = Pick<EnvironmentFiles, 'kind' | 'makeFolder' | 'readText' | 'update' | 'createExclusive'>
 const limits = { maxBytes: 65_536 }
@@ -162,9 +163,15 @@ async function createProfile(
   if (typeof created !== 'string') return created
   if (created === 'exists' && (await files.kind(root, own, { follow: false })) !== 'folder')
     return { reason: 'outside' }
-  const ignored = await files.createExclusive(root, childEntry(own, '.gitignore'), 'journal/\nwork/\n')
+  const ignored = await files.createExclusive(root, childEntry(own, '.gitignore'), profileIgnore)
   if ('reason' in ignored && ignored.reason !== 'exists') return ignored
-  const saved = await files.createExclusive(root, childEntry(own, 'profile.md'), revision.content)
+  if ('reason' in ignored && !(await protectsLocalData(files, root, id))) return { reason: 'denied' }
+  const saved = await files.createExclusive(
+    root,
+    childEntry(own, 'profile.md'),
+    revision.content,
+    async () => (await freeAddress(files, root, id)) && (await protectsLocalData(files, root, id))
+  )
   return 'reason' in saved ? saved : { ok: true, id }
 }
 
