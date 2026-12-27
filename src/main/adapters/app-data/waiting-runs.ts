@@ -41,7 +41,12 @@ type Registration = 'registered' | 'known' | 'unavailable'
 export function waitingRuns<Run extends object>(
   entries: ReturnType<typeof folderEntries>,
   schema: v.GenericSchema<unknown, Run>,
-  finished: (run: Run) => boolean
+  finished: (run: Run) => boolean,
+  /** Was eine Änderung an `index` für die anderen Läufe heißt; `before` ist der Stand davor. */
+  settle: (runs: Run[], index: number, before: Run) => { runs: Run[]; result: boolean } = (runs) => ({
+    runs,
+    result: true
+  })
 ) {
   /** Die gültigen Läufe eines Eintrags; alles andere fällt weg. */
   function readRuns(stored: unknown): Run[] {
@@ -81,7 +86,7 @@ export function waitingRuns<Run extends object>(
           if (index < 0) return { result: false }
           // Über JSON: Ein Feld, das die Änderung auf `undefined` setzt, fällt weg, wie beim nächsten Lesen.
           const changed = v.safeParse(schema, JSON.parse(JSON.stringify({ ...runs[index], ...patch })))
-          return changed.success ? { runs: runs.with(index, changed.output), result: true } : { result: false }
+          return changed.success ? settle(runs.with(index, changed.output), index, runs[index]!) : { result: false }
         },
         false
       )
