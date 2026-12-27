@@ -27,11 +27,14 @@ export async function readRepoConfig(
   environmentPath: AbsolutePath,
   language: Language
 ): Promise<RepoRead> {
-  const read = await files.readText(environmentPath, REPO_CONFIG_PATH)
+  let read = await files.readText(environmentPath, REPO_CONFIG_PATH)
   if ('reason' in read) {
     // Ein Verweis an ihrer Stelle zählt als Datei, auch einer nach draußen; ein Ordner des Pfads, der hinausführt, nicht.
     const there = typeof (await files.kind(environmentPath, REPO_CONFIG_PATH, { follow: false })) === 'string'
-    return there ? { kind: 'problem', problem: 'invalid' } : { kind: 'none' }
+    if (!there) return { kind: 'none' }
+    // Sie kann eben erst entstanden sein: Schon ihr neuer Ordner weckt alle, die der Konfiguration folgen.
+    read = await files.readText(environmentPath, REPO_CONFIG_PATH)
+    if ('reason' in read) return { kind: 'problem', problem: 'invalid' }
   }
   const parsed = parseRepoConfig(read.text, workflowDefaults(language))
   return parsed.kind === 'ok' ? { kind: 'ok', config: parsed.config, hash: read.version } : parsed
