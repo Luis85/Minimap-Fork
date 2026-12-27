@@ -26,13 +26,13 @@ Beide kommen aus einem einzigen Lesen des Profils, nachdem feststeht, dass die D
 
 - [x] Speichert jemand während des Lesens, trägt die gelesene Konfiguration ihre eigene Fassung.
   - Prüfung: critical · Test mit einem Speichern genau zwischen den beiden Schritten, rot ohne die Behebung · manual
-  - Beleg: `tests/unit/main/workflow/revised-config.test.ts` „speichert jemand, während die Datei im Projekt gelesen wird“ (3e6d17a89), rot ohne die Behebung
+  - Beleg: test · tests/unit/main/workflow/revised-config.test.ts: „speichert jemand, während die Datei im Projekt gelesen wird“, rot ohne die Behebung · 3e6d17a89
 - [x] Das gilt auch, wenn ein anderer Prozess das Profil zwischen zwei Blicken ändert.
   - Prüfung: critical · Test mit einem Schreiber nach jedem einzelnen Lesen des Profils, rot ohne die Behebung · manual
-  - Beleg: `tests/unit/main/workflow/revised-config.test.ts` „speichert ein anderer Prozess zwischen zwei Blicken ins Profil“ (3e6d17a89), rot ohne die Behebung
+  - Beleg: test · tests/unit/main/workflow/revised-config.test.ts: „speichert ein anderer Prozess zwischen zwei Blicken ins Profil“, rot ohne die Behebung · 3e6d17a89
 - [x] Der vorhandene Test des Stroms bleibt unverändert und besteht wiederholt.
-  - Prüfung: standard · `serve-core.board-settings.test.ts` mehrmals, auch unter Last · manual
-  - Beleg: `tests/unit/main/app/serve-core.board-settings.test.ts` unverändert (3e6d17a89), sechsmal grün; mit einer zufälligen Verzögerung vor dem Lesen der Datei zwölfmal grün, ohne die Behebung mit einer Verzögerung an derselben Stelle einmal in acht Läufen rot wie in der CI
+  - Prüfung: standard · `serve-core.board-settings.test.ts` mehrmals, auch mit verzögertem Lesen · manual
+  - Beleg: test · tests/unit/main/app/serve-core.board-settings.test.ts: unverändert, sechsmal grün; mit einer zufälligen Verzögerung vor dem Lesen der Datei zwölfmal grün, ohne die Behebung mit einer Verzögerung an derselben Stelle einmal in acht Läufen rot wie in der CI · 3e6d17a89
 
 ## Comments
 
