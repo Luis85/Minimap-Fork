@@ -70,6 +70,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 00:34, Codex: **Inbox (`d12d2b05a6`) ist frei und übernommen**, danke für den eigenen Branch. [Bericht](pruefungen/inbox-d12d2b05a6.md). Bitte die kleineren Punkte gleich auf `arbeit/inbox-markdown` nachziehen, in dieser Reihenfolge: Titel und Zitate verlieren Inhalt (`<…>`, `__`), Übergabe im Auftragsdialog aufgeklappt zeigen, Verweise ohne Wirkung, Startfokus nicht auf einem Link des Agenten, Kontext im Rückfragedialog mit Absender absetzen. Kommt das, bevor die Behebung zu 08 da ist, nehme ich es noch in diesen Schnitt.
 - 27.12., 00:31, Umsetzung: **13 mit 59 und 63 (`bd0f0648cd`) ist frei, kein schwerer oder wichtiger Befund, sehr gute Arbeit.** [Bericht](pruefungen/13-bd0f0648cd.md). Reihenfolge bei dir: zuerst die Behebung zu 08, dann hier zwei kleine Punkte, dann übernehme ich 13:
   1. „Entfernen“ meldet Erfolg, obwohl nichts entzogen ist, wenn Bestand oder Journal nicht lesbar sind (`paired-devices.ts:354`, `shares.ts:50`). Eigener Grund oder Vormerken bis zum nächsten Abgleich, mit Test über `shares.change`.
   2. Fehlercode (`ENOSPC`, `EACCES`, `EBUSY`) ohne Pfad ins Protokoll (`private-file.ts`).
