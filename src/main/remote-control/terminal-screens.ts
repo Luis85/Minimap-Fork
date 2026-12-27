@@ -1,16 +1,10 @@
 /** Eine Freigabe teilt die Fassungen unter ihren Geräten. Nur der Strom liest den Bildschirm. */
-import type { RemoteView } from '../../../shared/remote'
-import type { Session } from '../../../shared/session'
-import type { OpenEnvironment } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
-import type { Terminals } from '../../terminal'
-import type { StreamSource } from '../operation-stream'
-import { terminalAccess } from './terminal'
-import { createStateSource } from '../../page/state-source'
-
-type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
-  screen(): StreamSource<RemoteView, RemoteView>
-}
+import type { Session } from '../../shared/session'
+import type { DeviceTerminal } from '../ports/device-gate'
+import type { OpenEnvironment } from '../ports/window-registry'
+import type { Sessions } from '../sessions'
+import { createPulse, type Terminals } from '../terminal'
+import { terminalAccess } from './terminal-access'
 
 export function terminalService(
   sources: Parameters<typeof terminalAccess>[0] & {
@@ -27,16 +21,8 @@ export function terminalService(
     (id) => updates.get(id)?.schedule()
   )
   function observe(id: Session['id'], root: OpenEnvironment['path'], identity: string | undefined) {
-    const changes = createStateSource<[]>()
+    const { on, schedule, stop } = createPulse(120)
     let count = 0
-    let timer: ReturnType<typeof setTimeout> | undefined
-    function schedule() {
-      if (timer !== undefined) return
-      timer = setTimeout(() => {
-        timer = undefined
-        changes.emit()
-      }, 120)
-    }
     const output = sources.terminals.observeOutput(id, schedule)
     // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
     const listed = sources.list.onListed((path) => {
@@ -47,7 +33,7 @@ export function terminalService(
       identity,
       schedule,
       subscribe(refresh: () => void) {
-        const listener = changes.on(refresh)
+        const listener = on(refresh)
         count++
         let stopped = false
         return {
@@ -57,7 +43,7 @@ export function terminalService(
             listener.dispose()
             if (--count > 0) return
             if (updates.get(id)?.schedule === schedule) updates.delete(id)
-            clearTimeout(timer)
+            stop()
             output?.dispose()
             listed.dispose()
           }

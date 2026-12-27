@@ -7,7 +7,7 @@ import { follow, U } from '@tests/support/agent-api-example'
 afterEach(() => vi.useRealTimers())
 
 async function setup() {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   const screen = { ...follow, id: 'remote.screen', input: v.strictObject({ session: v.string() }) } as const
   const watch = { ...follow, id: 'sessions.watch', wholeProfile: true } as const
   const counters = { screen: counterStream(), watch: counterStream() }
@@ -50,12 +50,13 @@ async function setup() {
 
 it('beendet bei Fensterschluss nur den ruhenden Bildschirm und bei Ablauf auch die ruhende Liste', async () => {
   const { screen, watch, state, counters, listeners } = await setup()
-  expect(vi.getTimerCount()).toBe(1)
+  expect(vi.getTimerCount()).toBe(2)
   state.open = false
   vi.advanceTimersByTime(1_000)
   expect(counters.screen.subscribers()).toBe(0)
   expect(counters.watch.subscribers()).toBe(1)
   expect((await screen.next()).value).toEqual({ reason: 'no-window' })
+  expect(vi.getTimerCount()).toBe(1)
   state.valid = false
   vi.advanceTimersByTime(1_000)
   expect(counters.watch.subscribers()).toBe(0)
@@ -79,7 +80,7 @@ it('lässt einen Strom bei mehr Rechten offen und beendet ihn beim Verlust des u
   expect(listeners.size).toBe(0)
 })
 
-it('beendet bei einem Wurf in der Nachprüfung alle betroffenen Ströme und den gemeinsamen Zeitgeber', async () => {
+it('beendet bei einem Wurf in der Nachprüfung alle betroffenen Ströme und ihre Zeitgeber', async () => {
   const { screen, watch, state, listeners } = await setup()
   state.broken = true
   expect(() => vi.advanceTimersByTime(1000)).not.toThrow()

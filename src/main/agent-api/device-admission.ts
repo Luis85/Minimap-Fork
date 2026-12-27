@@ -2,19 +2,12 @@
  * Das Tor für gekoppelte Geräte (agenten-zugriff/49). Ein Token gilt im Profil.
  * Das Ziel kommt je Aufruf aus dem Bestand des Kerns, nie aus einem mitgeschickten Pfad.
  */
-import { createStateSource } from '../page/state-source'
 import type { DeviceCaller } from '../../shared/agent-api/caller'
 import type { AgentApiReason } from '../../shared/agent-api/define-operation'
 import type { AbsolutePath } from '../../shared/brands'
+import type { DeviceTargets } from '../ports/device-gate'
 import type { Disposable } from '../ports/disposable'
 import type { PairedDevices } from '../ports/remote-control'
-
-export interface DeviceTargets {
-  terminal?: Readonly<Parameters<typeof import('./devices/screen').terminalService>>
-  session(id: string): AbsolutePath | undefined
-  project(id: string): AbsolutePath | undefined
-  hasWindow(root: AbsolutePath): boolean
-}
 
 export type Admission =
   | {
@@ -82,35 +75,14 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
   const prompt = budget(30)
   const start = budget(6)
   // Der Bestand meldet Entzüge sofort, aber weder das Erreichen der Ablaufzeit noch den Verlust des
-  // letzten Fensters. Ein gemeinsames Lebenszeichen je Profil weckt dafür auch ruhende Ströme.
-  const tick = createStateSource<[]>()
-  let watching = 0
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function schedule() {
-    if (!watching || timer !== undefined) return
-    timer = setTimeout(() => {
-      timer = undefined
-      tick.emit()
-      schedule()
-    }, 1_000)
-    timer.unref()
-  }
+  // letzten Fensters. Ein Lebenszeichen je Beobachtung weckt dafür auch ruhende Ströme.
   function watch(changed: () => void): Disposable {
     const stop = devices.onChange(changed)
-    let active = true
-    const clock = tick.on(() => changed())
-    watching++
-    schedule()
+    const clock = setInterval(changed, 1_000)
+    clock.unref()
     return {
       dispose() {
-        if (!active) return
-        active = false
-        clock.dispose()
-        watching--
-        if (!watching) {
-          clearTimeout(timer)
-          timer = undefined
-        }
+        clearInterval(clock)
         stop()
       }
     }

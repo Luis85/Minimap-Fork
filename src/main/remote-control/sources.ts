@@ -19,6 +19,7 @@ import type { Environment } from '../../shared/environment'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WindowConnection } from '../ports/connection'
+import type { DeviceGate } from '../ports/device-gate'
 import type { Logger } from '../ports/logger'
 import type { CertificateTrust, PairedDevices, RemoteControl } from '../ports/remote-control'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -83,7 +84,7 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   /** Fehlen sie, lässt sich nichts freigeben. */
-  deviceGate?: import('../agent-api').AgentApiGate['forDevice'] | undefined
+  deviceGate?: DeviceGate | undefined
   devices?: RemoteDeviceStock | undefined
   /** Fehlt es, lässt sich nichts freigeben. */
   certificate?: RemoteCertificateStock | undefined

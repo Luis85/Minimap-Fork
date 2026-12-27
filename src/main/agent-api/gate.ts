@@ -85,10 +85,10 @@ import { deviceHandler, deviceCatalog } from './device-views'
 import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
 import type {
   AnyOperationHandler,
+  CallRefusal,
   OperationHandler,
   OperationHandlers,
-  OperationRequest,
-  Refusal
+  OperationRequest
 } from './operation-handler'
 export type { AnyOperationHandler, OperationHandler, OperationHandlers, StreamHandler } from './operation-handler'
 import type { TokenHold } from './token-hold'
@@ -142,7 +142,7 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
 }
 
 /** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
-type Refused = Refusal<string>
+type Refused = CallRefusal<string>
 
 const isDevice = (caller: Caller) => caller.kind === 'device'
 const isRefused = (answer: object): answer is Refused => 'reason' in answer

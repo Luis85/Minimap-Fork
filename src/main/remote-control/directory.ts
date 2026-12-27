@@ -5,6 +5,7 @@
 import type { SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
+import type { DeviceConnection } from '../ports/device-gate'
 import { remoteProfileId, type RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
@@ -17,8 +18,8 @@ import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
-import type { AgentApiGate } from '../agent-api'
 import { terminalClient } from './terminal-client'
+import { terminalService } from './terminal-screens'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
 export function directory(
@@ -32,7 +33,7 @@ export function directory(
   const reading = remoteReading(sessions, sources, remote)
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
-  const terminal = [sources, targetOf] as const
+  const terminal = terminalService(sources, targetOf)
   function withToken(token: string): RemoteChat {
     return connected(
       sources.deviceGate?.(token, {
@@ -106,7 +107,7 @@ export function directory(
     inPull: pullSessions.startIn
   })
   return connected()
-  function connected(connection?: ReturnType<AgentApiGate['forDevice']>): RemoteChat {
+  function connected(connection?: DeviceConnection): RemoteChat {
     /** Die Session, an die eine Eingabe geht, oder warum es sie dafür nicht gibt. */
     function select(id: string, authorized = () => true) {
       const target = targetOf(id)

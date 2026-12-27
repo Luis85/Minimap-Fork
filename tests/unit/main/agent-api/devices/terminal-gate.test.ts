@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { createAgentApiGate, minimapMcpServer, type AgentApiGate } from '@src/main/agent-api'
 import { catalogHandlers } from '@src/main/agent-api/catalog/handlers'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
+import { terminalService } from '@src/main/remote-control/terminal-screens'
 import { servedTools } from '@src/shared/agent-api/fixed-tools'
 import { catalogDescribe, catalogList } from '@src/shared/agent-api/operations/find-out-what-minimap-can-do'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
@@ -36,7 +37,7 @@ function setup(status: 'free' | 'running' = 'free') {
   })
   const listeners = new Set<() => void>()
   const listed = async () => ({ status, location: 'background' }) as const
-  const terminal: NonNullable<Parameters<AgentApiGate['forDevice']>[1]['terminal']> = [
+  const terminal = terminalService(
     {
       list: {
         onListed: () => ({ dispose: () => undefined }),
@@ -65,7 +66,7 @@ function setup(status: 'free' | 'running' = 'free') {
       }
     },
     () => ({ session, environment })
-  ]
+  )
   const granted = () => ({ ok: true, level: 'control' }) as const
   const onChange = () => ({ dispose: () => {} })
   const gate: AgentApiGate = createAgentApiGate({
