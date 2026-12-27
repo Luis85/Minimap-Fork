@@ -16,12 +16,16 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 - [ ] Schreiben legt den Wert im Schlüsselbund ab (Windows, macOS, Linux mit Anzeige); Lesen über jede Tür antwortet mit „gesetzt“ oder „nicht gesetzt“, nie mit dem Wert.
   - Prüfung: critical · Konformitätstest des Ports je System; Test der Operationen · manual
-- [ ] Ohne Schlüsselbund (etwa Linux ohne Anzeige) antwortet Schreiben mit einem geschlossenen Grund; ein Klartext in einer Datei entsteht nie.
+- [x] Ohne Schlüsselbund (etwa Linux ohne Anzeige) antwortet Schreiben mit einem geschlossenen Grund; ein Klartext in einer Datei entsteht nie.
   - Prüfung: critical · Test mit einem Port, der „nicht verfügbar“ meldet · manual
-- [ ] Der Umzug eines Klartextwerts in den Schlüsselbund ist ein Baustein mit Sicherung: Scheitert er, bleibt der alte Wert unverändert liegen, und das Fenster zeigt es als Wort. Die drei Stellen aus E134 ziehen damit im Schritt ihres Tickets um: `ollamaMcpServers[].env` und `ollamaFolderMcpServers[].env` in 133, die Variablen aus `cli-calls.json` in 138.
+  - Beleg: test · `tests/unit/main/settings/secrets.test.ts`: „nennt Setzen `unavailable`“ und „entsteht unter Linux ohne Anzeige auch nicht als Rückfall in einer Datei“; `tests/unit/main/adapters/app-data/secret-store.test.ts`: „schreibt unter Linux ohne Anzeige nichts“, bestanden · e9a015370
+- [x] Der Umzug eines Klartextwerts in den Schlüsselbund ist ein Baustein mit Sicherung: Scheitert er, bleibt der alte Wert unverändert liegen, und das Fenster zeigt es als Wort. Die drei Stellen aus E134 ziehen damit im Schritt ihres Tickets um: `ollamaMcpServers[].env` und `ollamaFolderMcpServers[].env` in 133, die Variablen aus `cli-calls.json` in 138.
   - Prüfung: critical · Test des Bausteins mit einem Profil alter Form und einem Schlüsselbund, der scheitert · manual
-- [ ] Ein Geheimnis erscheint in keinem Log, Journal oder Ereignis.
+  - Beleg: test · `tests/unit/main/settings/secret-move.test.ts` mit `fixtures/app-settings/plaintext-secrets-2026-12.json`: „Ein Umzug, der scheitert, lässt den alten Wert liegen“ und „Bleibt der Klartext nach dem Umzug stehen“, bestanden · e9a015370
+  - Beleg: test · `tests/unit/renderer/src/components/settings/SecretMoveState.test.ts`: das Wort je Grund, deutsch und englisch, bestanden; die Zeilen dazu bringen 133 und 138 · e9a015370
+- [x] Ein Geheimnis erscheint in keinem Log, Journal oder Ereignis.
   - Prüfung: critical · Test sucht den Wert in allen drei · manual
+  - Beleg: test · `tests/unit/main/settings/secrets.test.ts`: „Der Wert in Dateien, Protokoll, Journal und Ereignissen“ mit echten Dateien und Ereignisjournal, bestanden · e9a015370
 
 ## Comments
 
@@ -37,3 +41,4 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 - Gemessen mit dem echten Electron in diesem Container (Linux ohne Anzeige, `--ozone-platform=headless`, Wegwerfskript um den Adapter): `safeStorage` meldet sich als verfügbar, mit dem Backend `basic_text`, also ohne Schutz. Der Adapter antwortet `unavailable`, und es entsteht keine Datei.
 - **Kriterium 1 bleibt offen.** Die Suite läuft je System nur gegen einen Nachbau von `safeStorage` (`tests/support/safe-storage.ts`); den echten Schlüsselbund unter Windows, macOS und Linux mit Anzeige hat niemand geprüft. „Jede Tür“ gibt es erst mit 122; geprüft ist die Antwort der Schicht, aus der alle Türen lesen. Vorschlag: ein Lauf der Suite im echten Electron je System, nach dem Vorbild von `npm run test:pty`.
 - Grenzen: Bricht die App zwischen Ablegen und Schreiben des Verweises ab, oder verschwindet ein Ordner mit seinen Einstellungen, bleibt der verschlüsselte Wert verwaist in `secrets.json` liegen; niemand räumt ihn auf. Dasselbe Geheimnis noch einmal zu setzen meldet `setting.changed`, weil der Vergleich den alten Wert öffnen müsste.
+- Gelaufen: Typen, ESLint und oxlint über die geänderten Dateien, `quality:change` (kein neuer Befund), die genannten Tests und die Nachbarn unter `tests/unit/main/settings`, `tests/unit/main/adapters/app-data` und `tests/unit/shared/setting-definitions`, einzeln acht Regeltests. Nicht geprüft: die ganze Suite, E2E, Bau, CI, Windows und macOS.
