@@ -45,7 +45,7 @@ const adapters =
   /^(?:claude-native|claude-provider|codex|ollama|gemini-provider|electron\/codex-provider|turn-stream)(?:\/|$)/
 function adapter(file: string, specifier: string) {
   const resolved = specifier.startsWith('.')
-    ? posix.join(posix.dirname(file), specifier)
+    ? posix.join(main, posix.dirname(file), specifier).replace(/^src\/main\//, '')
     : specifier.replace(/^@?src\/main\//, '')
   if (!resolved.startsWith('adapters/')) return
   const path = resolved
@@ -60,6 +60,7 @@ function adapter(file: string, specifier: string) {
 
 function imported(node: ts.Node) {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier
+  if (ts.isExternalModuleReference(node)) return node.expression
   if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) return node.argument.literal
   if (ts.isCallExpression(node) && ['import', 'require'].includes(node.expression.getText())) return node.arguments[0]
 }
@@ -72,7 +73,11 @@ function member(node: ts.Node) {
     const source = node.parent.parent
     const name = node.propertyName ?? node.name
     if (ts.isIdentifier(name) || ts.isStringLiteral(name))
-      return { name: name.text, owner: ts.isVariableDeclaration(source) ? (source.initializer?.getText() ?? '') : '' }
+      return {
+        name: name.text,
+        owner:
+          ts.isVariableDeclaration(source) && source.initializer ? source.initializer.getText() : node.parent.getText()
+      }
   }
 }
 
@@ -85,7 +90,12 @@ function pathOf(node: ts.Node) {
 
 function cliAllowed(file: string, method: string, path: string | undefined) {
   if (path && terminal.get(file) === path) return true
-  if (path === 'claude.sign-in' && method === 'prepare') return true
+  if (
+    path &&
+    method === 'prepare' &&
+    /^(?:claude\.sign-in|codex\.(?:sign-in|account|probe|quota)|antigravity\.(?:probe|quota))$/.test(path)
+  )
+    return true
   if (file === 'sessions/harness-commit.ts') return method === 'start' && path === 'claude.commit-suggestion'
   // Nur Status und Version. Der Startdienst und die Kontobindung reichen bereits gewählte Wege weiter.
   if (path === 'claude.sessions' && method === 'run') return true
@@ -112,6 +122,21 @@ function nativeAllowed(file: string, method: string, node: ts.Node) {
 
 const ports = ['CliCalls', 'NativeAgentProvider', 'OllamaApi']
 
+function ownerPort(typed: Map<string, string>, owner: string) {
+  const name = owner.split('.').at(-1)?.replace(/!$/, '') ?? ''
+  if (typed.has(name)) return typed.get(name)
+  if (['calls', 'cliCalls', 'claudeCalls'].includes(name)) return 'CliCalls'
+  if (['native', 'backend'].includes(name)) return 'NativeAgentProvider'
+}
+
+function inferredPort(typed: Map<string, string>, node: ts.Node) {
+  if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) return
+  const value = node.initializer
+  if (ts.isIdentifier(value)) return ownerPort(typed, value.text)
+  const field = member(value)
+  if (field) return ownerPort(typed, field.name)
+}
+
 /** Lokale Typnamen, Parameter und Felder, auch hinter Pick, einer Umbenennung oder einem Alias. */
 function receivers(source: ts.SourceFile) {
   const aliases = new Map(ports.map((name) => [name, name]))
@@ -136,7 +161,7 @@ function receivers(source: ts.SourceFile) {
       ts.isVariableDeclaration(node) ||
       ts.isPropertyDeclaration(node)
     ) {
-      const port = portOf(node.type)
+      const port = portOf(node.type) ?? inferredPort(typed, node)
       if (port) typed.set(node.name.getText(), port)
     }
     ts.forEachChild(node, visit)
@@ -154,26 +179,44 @@ function access(file: string, typed: Map<string, string>, node: ts.Node) {
     if (file === 'app/app-entry.ts' && owner === 'parts') return
     return file === 'ports/harness-turn.ts' ? undefined : 'AgentTurns.startTurn'
   }
-  const port = typed.get(owner.split('.').at(-1) ?? '')
+  const port = ownerPort(typed, owner)
   if (name === 'chat' && (port === 'OllamaApi' || invoked(node))) {
     if (!['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts'].includes(file)) return 'OllamaApi.chat'
   }
   if (!['start', 'review', 'prepare', 'run'].includes(name)) return
-  return launch(file, port, node, owner, name)
+  return launch(file, port, node, name)
 }
 
 function invoked(node: ts.Node) {
   return ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : undefined
 }
 
-function launch(file: string, port: string | undefined, node: ts.Node, owner: string, name: string) {
+const modelRoute =
+  /^(?:claude\.(?:commit-suggestion|chat|sealed-review|turn|autopilot|background|background-answer)|codex\.(?:turn|chat)|antigravity\.turn)$/
+
+function safePreparation(file: string, node: ts.Node) {
+  if (!ts.isBindingElement(node) || !ts.isIdentifier(node.name)) return false
+  const local = node.name.text
+  const parameter = node.parent.parent
+  if (!ts.isParameter(parameter)) return false
+  function unsafe(use: ts.Node): boolean {
+    if (use !== node.name && ts.isIdentifier(use) && use.text === local)
+      return !cliAllowed(file, 'prepare', pathOf(use))
+    return !!ts.forEachChild(use, unsafeChild)
+  }
+  function unsafeChild(use: ts.Node) {
+    return unsafe(use) || undefined
+  }
+  return !unsafe(parameter.parent)
+}
+
+function launch(file: string, port: string | undefined, node: ts.Node, name: string) {
   const path = pathOf(node)
-  const cli = /\b(?:claudeCalls|calls|cliCalls)$/.test(owner) || port === 'CliCalls'
+  const cli = port === 'CliCalls' || modelRoute.test(path ?? '')
+  if (cli && name === 'prepare' && safePreparation(file, node)) return
   if (cli && name !== 'review' && !cliAllowed(file, name, path)) return 'CliCalls.' + name
   // NativeAgentProvider.start hat genau eine Eingabe. Ein Workflow ruft dagegen NativePrompts.start mit vier Argumenten.
-  const native =
-    port === 'NativeAgentProvider' ||
-    (/(?:\.|^)(?:native|backend)$/.test(owner) && (invoked(node)?.arguments.length ?? 1) === 1)
+  const native = port === 'NativeAgentProvider' && (invoked(node)?.arguments.length ?? 1) === 1
   if (native && (name === 'review' || name === 'start') && !nativeAllowed(file, name, node))
     return 'NativeAgentProvider.' + name
 }
@@ -181,7 +224,7 @@ function launch(file: string, port: string | undefined, node: ts.Node, owner: st
 export function bypasses(file: string, text: string) {
   if (
     !file.startsWith(main) ||
-    !/adapters|CliCalls|NativeAgentProvider|OllamaApi|startTurn|\b(?:native|backend|chat|calls|claudeCalls|cliCalls)\b/.test(
+    !/(?:claude|codex|antigravity)\.|adapters|CliCalls|NativeAgentProvider|OllamaApi|startTurn|\b(?:native|backend|chat|calls|claudeCalls|cliCalls)\b/.test(
       text
     )
   )
