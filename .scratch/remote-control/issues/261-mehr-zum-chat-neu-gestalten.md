@@ -51,3 +51,4 @@ Drei Entwürfe mit denselben echten Angaben, hell und dunkel:
 
 - 27.12.2026, Feedback: Vom Nutzer bestätigt: „für das design meinte ich das ganze modal“.
 - 27.12.2026, Projektleitung: angenommen. Die drei Entwürfe macht die Projektleitung selbst, sobald die App Schritt B hat, damit die Umsetzung am Server bleibt. Gebaut wird erst nach der Wahl des Nutzers und nach 255, 257 und 260. Der Inhalt der Entwürfe schließt „Erstellt“ (255) und die vollständigen Token (257) schon ein; die Knöpfe fehlen darin (260).
+- 27.12.2026, Projektleitung: Die drei Entwürfe liegen dem Nutzer als Seite vor, Quelle: `prototype/blatt/index.html`, mit vollem und kurzem Chat, hell und dunkel. Empfehlung: b. Die Wahl steht noch aus.
