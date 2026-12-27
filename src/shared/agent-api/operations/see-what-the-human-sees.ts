@@ -73,6 +73,6 @@ export const viewCapture = defineOperation({
     'view_show, the capture time and the image size. Without a window id, the most recently focused window of your ' +
     'environment. A minimized window or one hidden in the tray is window-hidden, and so is one hidden with ' +
     'Cmd+H on macOS, although view_windows calls it unfocused. partial: ["studio"] means a studio preview is missing ' +
-    'from the image. private-files-shown means the window shows files of Minimap itself, so there is no image. ' +
+    'from the image. private-files-shown means the window shows files of Minimap itself or a file with credentials, so there is no image. ' +
     'Minimap does not keep the image.'
 })

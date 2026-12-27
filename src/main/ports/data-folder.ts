@@ -6,8 +6,12 @@
  * Wer Dateien einem anderen als dem Besitzer gibt, liest und schreibt über `agentView(files)`: derselbe Port, für den
  * ein gesperrter Pfad außerhalb des Ordners liegt (`outside`). Das gilt auch, wenn Minimap einem Agenten von sich aus
  * etwas in Worktree, Auftrag oder Systemprompt legt: Dann zählt der Empfänger, nicht wer geklickt hat.
+ *
+ * Dieselbe Stelle sagt, welche Dateien Zugangsdaten enthalten (agenten-zugriff/73, E331). Anders als beim Datenordner darf
+ * jeder wissen, dass es sie gibt; nur ihr Inhalt bleibt dem Besitzer. Der Grund heißt darum `credential-file`.
  */
 import type { Caller } from '../../shared/agent-api/caller'
+import type { CREDENTIAL_FILE } from '../../shared/credential-files'
 
 /**
  * Wer fragt. `owner` (aus `Caller`): das Fenster am Tor. Minimaps eigene Dienste und der Fenster-Teil vertrauter
@@ -33,12 +37,31 @@ export interface ClosedOptions {
   tree?: boolean
 }
 
+/** Die Frage eines Ports für Dateien. `content`: Der Inhalt der Datei geht heraus oder ändert sich, nicht nur ihr Name. */
+interface AccessOptions extends ClosedOptions {
+  content?: boolean
+}
+
+/** Ob etwas zu ist; `credential-file`: Den Namen darf der Aufrufer kennen, den Inhalt nicht. */
+export type Closed = boolean | typeof CREDENTIAL_FILE
+
+/** Welche Dateien Zugangsdaten enthalten, wie die Liste es jetzt sagt. */
+export type CredentialNames = (path: string) => boolean
+
 export interface DataFolder {
   /**
    * Ist `path` (voller Pfad) für `caller` zu? Es zählt das aufgelöste Ziel; gibt es das noch nicht, sein tiefster
    * vorhandener Ordner. Lässt sich nicht feststellen, wohin der Pfad führt, ist er zu. Wirft nie.
    */
   closed(path: string, caller: PathCaller, options?: ClosedOptions): Promise<boolean>
+  /**
+   * Enthält die Datei `path` (voller Pfad) Zugangsdaten, die `caller` nicht bekommt (agenten-zugriff/73, E331)? Es zählt
+   * ihr Name nach der Liste des Nutzers, wie genannt und am aufgelösten Ziel. Wer Inhalt herausgibt, fragt das neben
+   * `closed`; der Name der Datei darf heraus. Wirft nie.
+   */
+  credentials(path: string, caller: PathCaller, options?: Pick<ClosedOptions, 'follow'>): Promise<boolean>
+  /** Dasselbe allein nach dem Namen, für viele Dateien und frühere Stände: einmal je Liste geholt, dann ohne Warten. */
+  credentialNames(caller: PathCaller): CredentialNames
   /**
    * Dasselbe für einen Pfad im Repository, auch für einen früheren Stand und eine gelöschte Datei: Es zählt sein Ort im
    * Hauptordner, gleich in welchem Worktree er gelesen wird.
@@ -69,8 +92,16 @@ export interface DataFolder {
   view<F extends object>(files: F, caller: PathCaller): F
 }
 
-/** Die Frage der Regel für einen festen Aufrufer (`DataFolder.closed`). */
-export type ClosedAt = (path: string, options?: ClosedOptions) => Promise<boolean>
+/** Die Frage der Regel für einen festen Aufrufer, wie ein Port für Dateien sie stellt. */
+export type ClosedAt = (path: string, options?: AccessOptions) => Promise<Closed>
+
+/** `ClosedAt` aus der Regel: der Datenordner immer, die Liste der Zugangsdaten nur, wo Inhalt herausgeht. */
+export const closedAt =
+  (rule: Pick<DataFolder, 'closed' | 'credentials'>, caller: PathCaller): ClosedAt =>
+  async (path, { content = false, ...options } = {}) => {
+    if (await rule.closed(path, caller, options)) return true
+    return content && (await rule.credentials(path, caller, options)) ? 'credential-file' : false
+  }
 
 /** Ein Port für Dateien, der seinen Datenordner kennt. Nur Attrappen und einzelne Adapter kommen ohne. */
 export interface KnowsDataFolder {

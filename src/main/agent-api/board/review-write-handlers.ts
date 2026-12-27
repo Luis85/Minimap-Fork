@@ -116,6 +116,7 @@ export function boardReviewWriteHandlers({ services }: BoardReviewWriteHandlerPa
           return FAILED
         case 'invalid':
         case 'outside-scope':
+        case 'credential-file':
           return { reason: reply.reason }
       }
     }),

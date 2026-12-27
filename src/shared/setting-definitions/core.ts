@@ -1,8 +1,9 @@
 /**
  * Die Definitionen des Kerns, Namensraum `core` (app-rahmen/117). Seit app-rahmen/120 stehen hier die 22 Einstellungen
- * ohne Rechte aus `CORE_SETTINGS` (`../settings.ts`), alle mit Geltung `app`, seit app-rahmen/133 die neun mit Rechten;
- * dort bleiben Name und Schema für den
- * Vertrag der Fenster. Dass beide dasselbe annehmen und dieselbe Vorgabe haben, prüft
+ * ohne Rechte aus `CORE_SETTINGS` (`../settings.ts`), alle mit Geltung `app`, seit app-rahmen/133 die neun mit Rechten, dazu
+ * `credentialFiles` (agenten-zugriff/73). Für diese 32 bleiben Name und Schema für den Vertrag der Fenster dort.
+ * Die drei Werte des Harness (agent-harness/17) sind direkt als Definitionen mit Rechten angelegt.
+ * Dass beide dasselbe annehmen und dieselbe Vorgabe haben, prüft
  * `tests/unit/shared/setting-definitions/core.test.ts`. Den alten Namen zum neuen nennt der Umzug
  * (`src/main/settings/moves.ts`).
  */
@@ -21,6 +22,7 @@ import {
 } from '../sessions/ollama'
 import { MAX_PLUGIN_SWITCHES, MAX_USER_AREAS, readerDefaults } from '../settings'
 import { harnessSettings } from './harness'
+import { credentialFilesSetting } from './credential-files'
 import type { CheckedDefinition, SettingDefinitions } from './definition'
 import type { CatalogText } from './texts'
 
@@ -367,6 +369,7 @@ export const coreSettings = defineSettings({
     maxItems: 1000,
     title: 'agentAccess.request.title'
   },
+  'core.credentialFiles': credentialFilesSetting,
   'core.ollamaMcpServers': { ...mcpServers, scope: 'app', rights: true },
   'core.ollamaFolderMcpServers': { ...mcpServers, ...folderRights }
 })

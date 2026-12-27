@@ -49,6 +49,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     { profile, log, shell, parts, file: appFiles.file, paths },
     () => broadcast
   )
+  late.bind({ settings })
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) und die Abweichungen je Weg (08); jeder Start fragt sie neu.
   const { programs, callOverrides, stored } = callSettings(
     profile.calls,
