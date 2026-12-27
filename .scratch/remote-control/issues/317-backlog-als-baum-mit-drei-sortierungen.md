@@ -51,3 +51,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Feedback: Neue Pull Requests oben ist eine Annahme aus dem Konzept. Der eigene Baum ist reine Ordnung und nicht der Stapel aus #385.
 - 27.12.2026, Feedback: Unterordnen kommt mit 318; ohne 318 lässt sich der Baum nur anzeigen. Beide gehören in denselben Schritt.
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3 (#387), gebaut nach 313 und Etappe 2. Zuklappen und Ziehen kommen aus Etappe 1 (286, 281) und werden hier wiederverwendet.
+- 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr. **Zuklappen baut dieses Ticket selbst,** als Teil der gemeinsamen Liste ohne Wissen über Pull Requests; 286 nutzt es später.
