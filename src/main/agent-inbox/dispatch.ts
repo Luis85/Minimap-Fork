@@ -16,6 +16,12 @@ import type { DeliveryStatus } from '../../shared/agent-inbox/delivery'
 type Access = Pick<InboxAccess, 'review' | 'classifyFile' | 'roles'>
 const active = async () => true
 
+/**
+ * Was ein Abgleich ergab. `unsettled`: Anspruch oder Stand waren gerade nicht zu lesen, etwa unter einer Sperre von Git;
+ * ob etwas zu tun ist, bleibt offen, und der Aufrufer fragt bald erneut.
+ */
+type Reconciled = 'changed' | 'unchanged' | 'unsettled'
+
 export function createInboxDispatch(
   coordinator: InboxCoordinator,
   claims: InboxClaims,
@@ -105,14 +111,14 @@ export function createInboxDispatch(
     journal: DeliveryJournal,
     now: number,
     uuid: () => string
-  ) {
+  ): Promise<Reconciled> {
     let result = await collect(context)
-    if ('reason' in result) return false
+    if ('reason' in result) return 'unsettled'
     if (await settleCanceled(context, result.value.rows, journal)) result = await collect(context)
-    if ('reason' in result) return false
+    if ('reason' in result) return 'unsettled'
     const { rows, id, trust, verifiedCheckout } = result.value
     const occupied = await claims.occupied(context)
-    if ('reason' in occupied) return false
+    if ('reason' in occupied) return 'unsettled'
     const changes: DeliveryRecord[] = []
     for (const item of rows) {
       const old = journal.deliveries.get(item.claim.deliveryId)
@@ -131,7 +137,8 @@ export function createInboxDispatch(
       )
       if (next) changes.push(next)
     }
-    return changes.length > 0 && journal.append({ deliveries: changes })
+    // Nimmt das Journal nichts an, bleibt das so bis zum Neustart: Erneut zu fragen hülfe nicht.
+    return changes.length > 0 && (await journal.append({ deliveries: changes })) ? 'changed' : 'unchanged'
   }
 
   type Outstanding = Extract<Awaited<ReturnType<typeof outstanding>>, { value: unknown }>['value']
