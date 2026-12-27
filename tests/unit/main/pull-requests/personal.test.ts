@@ -117,6 +117,19 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
     })
     expect(await folders()).toHaveLength(2)
     expect((await run(root, 'status', '--porcelain')).trim()).toBe('')
+    // Nach dem Schreiben der Akte fehlte nur die letzte Bindung im Profil. Derselbe Vorgang darf fortsetzen.
+    expect(
+      parts.prProfile.records.change((all) => {
+        const pairs = Object.entries(all ?? {})
+        const remaining = pairs.filter(([key]) => !key.startsWith('workspace:'))
+        return pairs.length === remaining.length + 1 ? Object.fromEntries(remaining) : undefined
+      })
+    ).toBe('saved')
+    const again = ok(await ensurePersonal(parts, root, createPullRequests(parts)))
+    expect(again.pr).toMatchObject({ id: first.pr.id, contextId: first.pr.contextId, worktree: workspace })
+    expect(await parts.workContexts.as({ kind: 'user' }).list(root)).toMatchObject({
+      value: [{ id: first.pr.contextId }]
+    })
     await run(root, 'commit', '--allow-empty', '-m', 'Neue Basis')
     expect(ok(await ensure()).sync).toBe('advanced')
     expect(ok(await ensure()).sync).toBe('current')
@@ -168,6 +181,12 @@ it.each(['neu', 'mit vorhandenem Branch', 'mit vorhandenem Worktree'])(
       const before = await state()
       expect(await ensure()).toMatchObject({ reason: 'damaged', damage: { file: '.minimap/pull-requests/pr-alt.md' } })
       expect(await state()).toEqual(before)
+      // Die reparierte, noch offene Akte gehört zu einem anderen Vorgang. Auch ein Konflikt wirkt vor der Anlage.
+      await writeFile(file, record('design').replace(merged, ''))
+      const repaired = await state()
+      expect(await ensure()).toEqual({ reason: 'conflict' })
+      expect(await state()).toEqual(repaired)
+      expect(await readFile(file, 'utf8')).toBe(record('design').replace(merged, ''))
       await writeFile(file, record('design'))
       expect(ok(await ensure()).pr).toMatchObject({ branch: 'workspaces/Luisa', worktree: path })
     } finally {

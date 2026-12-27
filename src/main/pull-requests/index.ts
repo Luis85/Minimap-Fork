@@ -390,7 +390,7 @@ export function createPullRequests(parts: PrParts) {
     }
   }
 
-  const { create, damageOn } = createCreation(parts)
+  const { create, permits, withPersonal } = createCreation(parts, lock, read)
   const reading = createReading(parts, (root, work, view) => using(root, false, work, view), fetches)
   const whole = reading.whole
 
@@ -433,12 +433,9 @@ export function createPullRequests(parts: PrParts) {
         if (!refused && 'value' in bound) written(root, bound.value)
         return refused ? { reason: refused } : { value: null }
       }),
-    /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */
-    permits: (root: AbsolutePath, branch: string) =>
-      using<true>(root, false, async (w) => {
-        const damage = await damageOn(w, branch)
-        return damage ? { reason: 'damaged', damage } : { value: true }
-      }),
+    withPersonal,
+    /** Ob der Branch noch frei ist (E298). */
+    permits: (root: AbsolutePath, branch: string) => using<true>(root, false, (w) => permits(w, branch)),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
 }

@@ -10,6 +10,7 @@ import { createPullRequests } from '@src/main/pull-requests'
 import { branchIn } from '@src/main/pull-requests/second-record'
 import { ensurePersonal } from '@src/main/pull-requests/personal'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
+import type { PersonalGit } from '@src/main/ports/personal-git'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WorkContexts } from '@src/main/work-contexts'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -64,7 +65,8 @@ function project(texts: Contents, others: [at: AbsolutePath, texts: Contents, br
     projectId: async () => ({ value: 'project' }),
     as: () => ({
       read: async () => ({ value: { state: 'active' } }),
-      create: async () => ({ value: { id: 'work' } })
+      create: async () => ({ value: { id: 'work' } }),
+      revision: async () => ({ value: { operationId: 'ursprung' } })
     }),
     assign,
     assignments: async () => ({
@@ -116,6 +118,79 @@ const readable: [name: string, text: string | Uint8Array, kind: string][] = [
   ['zu große Datei', record('branch: zweig') + 'x'.repeat(1024 * 1024), 'too-large'],
   ['schon gemergt', record('branch: zweig\nlocal_merged_at: "2026-01-01"\n}'), 'syntax']
 ]
+
+it('erkennt die persönliche Wiederholung an der ersten Revision statt allein am Namen', async () => {
+  const branch = 'workspaces/ann'
+  const { parts, service, stored, create } = project({}, [[second, {}, branch]])
+  expect(await create(branch, { title: branch, reuse: true })).toHaveProperty('value')
+  const before = stored()
+  const original = parts.workContexts.as({ kind: 'user' })
+  const revision = vi.spyOn(original, 'revision')
+  parts.workContexts.as = () => original
+  const permit = (id: string) => service.withPersonal(root, 'project', (make) => make.permits(branch, id))
+  expect(await permit('fremd')).toEqual({ reason: 'conflict' })
+  expect(await permit('ursprung')).toEqual({ value: true })
+  expect(revision).toHaveBeenNthCalledWith(1, root, 'work', 1)
+  expect(revision).toHaveBeenNthCalledWith(2, root, 'work', 1)
+  expect(stored()).toBe(before)
+})
+
+it.each(['vor der Prüfung', 'beim Checkout'])('schreibt bei Projektwechsel %s nichts', async (when) => {
+  const { parts, service, stored, assign } = project({}, [[second, {}, 'workspaces/ann']])
+  const before = stored()
+  let moved = false
+  let checkout = false
+  parts.workContexts.projectId = async () => ({ value: moved ? 'fremd' : 'project' })
+  const prPersonalGit: PersonalGit = {
+    username: async () => 'ann',
+    checkout: async (_root, _username, permitted) => {
+      moved = when === 'vor der Prüfung'
+      const veto = await permitted?.()
+      if (veto && 'reason' in veto) return veto
+      checkout = true
+      moved = true
+      return { value: second }
+    },
+    advance: async () => ({ value: 'current' }),
+    once: (_key, work) => work()
+  }
+  const answer = await ensurePersonal({ ...parts, ports: { ...parts.ports, prPersonalGit } }, root, service)
+  expect(answer).toEqual({ reason: 'stale' })
+  expect(checkout).toBe(when === 'beim Checkout')
+  expect(assign).not.toHaveBeenCalled()
+  expect(stored()).toBe(before)
+})
+
+it.each(['einrichten', 'abbrechen'])(
+  'reserviert beim persönlichen Anlegen das Projekt bis zum Ende (%s)',
+  async (step) => {
+    const branch = 'workspaces/ann'
+    const { parts, service, create, stored } = project({}, [[second, {}, branch]])
+    const before = stored()
+    let other: unknown
+    const prPersonalGit: PersonalGit = {
+      username: async () => 'ann',
+      checkout: async (_root, _username, permitted) => {
+        const veto = await permitted?.()
+        if (veto && 'reason' in veto) return veto
+        other = await create(branch, { reuse: true })
+        return step === 'abbrechen' ? { reason: 'unavailable' } : { value: second }
+      },
+      advance: async () => ({ value: 'current' }),
+      once: (_key, work) => work()
+    }
+    const answer = await ensurePersonal({ ...parts, ports: { ...parts.ports, prPersonalGit } }, root, service)
+    expect(other).toEqual({ reason: 'busy' })
+    if (step === 'abbrechen') {
+      expect(answer).toEqual({ reason: 'unavailable' })
+      expect(stored()).toBe(before)
+      expect(await create(branch, { reuse: true })).toHaveProperty('value')
+    } else {
+      expect(answer).toMatchObject({ value: { pr: { branch, title: branch, worktree: second } } })
+      expect(await create(branch, { reuse: true })).toEqual({ reason: 'conflict' })
+    }
+  }
+)
 
 describe('neben einer beschädigten Akte mit lesbarem Branch', () => {
   it.each(readable)('entsteht für ihn kein zweiter Pull Request: %s', async (_, text, kind) => {

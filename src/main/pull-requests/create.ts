@@ -4,12 +4,20 @@ import { isSafeRefName } from '../../shared/git/ref-name'
 import type { PrCreate, PrDamage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
+import type { createProjectLock } from './project-lock'
 import { newRecord } from './records'
 import { damagedFor } from './second-record'
 import { saveState } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
-export function createCreation(parts: PrParts) {
+export interface PersonalCreation {
+  current(): Promise<boolean>
+  permits(branch: string, operationId: string): Promise<PrResult<true>>
+  create(input: PrCreate): Promise<PrResult<PullRequest>>
+}
+type Read = (root: AbsolutePath, project: string) => Promise<PrResult<Workspace>>
+
+export function createCreation(parts: PrParts, lock: ReturnType<typeof createProjectLock>, read: Read) {
   const { files, git, workContexts, prProfile } = parts
 
   async function existing(w: Workspace, input: PrCreate): Promise<PrResult<AbsolutePath>> {
@@ -107,5 +115,54 @@ export function createCreation(parts: PrParts) {
     }
     return stored
   }
-  return { create, damageOn }
+  /**
+   * Ein anderer offener Pull Request sperrt die persönliche Anlage schon vor dem Checkout. Nach einem
+   * Teilfehler darf derselbe Vorgang die fehlende Bindung im Profil ergänzen. Titel und Branch allein
+   * belegen das nicht, dafür zählt die erste Revision des zugeordneten Arbeitsstands.
+   */
+  async function permits(w: Workspace, branch: string, operationId?: string): Promise<PrResult<true>> {
+    const damage = await damageOn(w, branch)
+    if (damage) return { reason: 'damaged', damage }
+    const matches = w.view.items.filter((p) => open(p) && p.branch === branch)
+    if (!matches.length) return { value: true }
+    const [found] = matches
+    if (!operationId || matches.length !== 1 || !found?.contextId || !found.worktree) return { reason: 'conflict' }
+    if (
+      !found.local ||
+      found.damage ||
+      found.title !== branch ||
+      found.base !== 'main' ||
+      w.catalog.branches.get(branch) !== found.worktree
+    )
+      return { reason: 'conflict' }
+    const first = await workContexts.as({ kind: 'user' }).revision(w.root, found.contextId, 1)
+    if (!('value' in first) || first.value.operationId !== operationId) return { reason: 'conflict' }
+    return { value: true }
+  }
+  /**
+   * Zwischen dem Veto und der Anlage darf kein zweiter Auftrag denselben Branch belegen. Nach dem
+   * Checkout gehört die neue Arbeitskopie zum Projekt, deshalb vor dem Schreiben nochmals einlesen.
+   */
+  async function withPersonal<T>(
+    root: AbsolutePath,
+    project: string,
+    work: (make: PersonalCreation) => Promise<PrResult<T>>
+  ): Promise<PrResult<T>> {
+    const current = async () => {
+      const bound = await workContexts.projectId(root)
+      return 'value' in bound && bound.value === project
+    }
+    async function onCurrent<U>(action: (w: Workspace) => Promise<PrResult<U>>): Promise<PrResult<U>> {
+      if (!(await current())) return { reason: 'stale' }
+      const refreshed = await read(root, project)
+      return 'value' in refreshed ? action(refreshed.value) : refreshed
+    }
+    const make: PersonalCreation = {
+      current,
+      permits: (branch, operationId) => onCurrent((w) => permits(w, branch, operationId)),
+      create: (input) => onCurrent((w) => create(w, input))
+    }
+    return lock.now(project, () => work(make)) ?? { reason: 'busy' }
+  }
+  return { create, permits, withPersonal }
 }

@@ -2,9 +2,10 @@ import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-requests'
 import type { PersonalGit } from '../ports/personal-git'
+import type { PersonalCreation } from './create'
 import type { PrParts, createPullRequests } from './index'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create' | 'permits'>
+type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'withPersonal'>
 type Result = PrResult<PersonalTarget>
 interface Scope {
   parts: PrParts
@@ -12,6 +13,7 @@ interface Scope {
   git: PersonalGit
   service: Service
   key: string
+  project: string
 }
 const binding = v.object({ username: v.string(), contextId: v.string(), id: v.string(), version: v.string() })
 type Binding = v.InferOutput<typeof binding>
@@ -32,18 +34,25 @@ function operation(hex: string) {
   )
 }
 
-async function provision(scope: Scope, path: AbsolutePath, username: string): Promise<PrResult<Binding>> {
-  const { parts, root, key, service } = scope
+async function provision(
+  scope: Scope,
+  path: AbsolutePath,
+  username: string,
+  operationId: string,
+  make: PersonalCreation
+): Promise<PrResult<Binding>> {
+  const { parts, root, key } = scope
   const branch = 'workspaces/' + username
-  const operationId = operation(parts.files.hash.sha256OfText(JSON.stringify([key, branch])))
+  if (!(await make.current())) return { reason: 'stale' }
   const draft = await parts.workContexts
     .as({ kind: 'user' })
     .create(root, { operationId, title: branch, entries: [], provenance: { origin: 'user' } })
   if (!('value' in draft)) return unavailable
   const contextId = draft.value.id
+  if (!(await make.current())) return { reason: 'stale' }
   const assignment = await parts.workContexts.assign(root, contextId, path)
   if (!('value' in assignment)) return conflict
-  const created = await service.create(root, {
+  const created = await make.create({
     title: branch,
     contextId,
     base: 'main',
@@ -116,14 +125,23 @@ async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result
   return found.value === root ? conflict : readTarget(scope, found.value, saved)
 }
 async function prepareNew(scope: Scope): Promise<Result> {
-  const { root, git, service } = scope
+  const { root, git, service, key, parts } = scope
   const username = await git.username()
+  const branch = 'workspaces/' + username
+  const operationId = operation(parts.files.hash.sha256OfText(JSON.stringify([key, branch])))
   // Vor jeder Wirkung: Legte erst `create` das Veto ein, blieben Branch, Worktree, Arbeitsstand und Zuordnung zurück.
-  const found = await git.checkout(root, username, () => service.permits(root, 'workspaces/' + username))
-  if ('reason' in found) return found
-  if (found.value === root) return conflict
-  const result = await provision(scope, found.value, username)
-  return 'reason' in result ? result : readTarget(scope, found.value, result.value)
+  const result = await service.withPersonal<{ path: AbsolutePath; saved: Binding }>(
+    root,
+    scope.project,
+    async (make) => {
+      const found = await git.checkout(root, username, () => make.permits(branch, operationId))
+      if ('reason' in found) return found
+      if (found.value === root) return conflict
+      const saved = await provision(scope, found.value, username, operationId, make)
+      return 'reason' in saved ? saved : { value: { path: found.value, saved: saved.value } }
+    }
+  )
+  return 'reason' in result ? result : readTarget(scope, result.value.path, result.value.saved)
 }
 async function readTarget(scope: Scope, path: AbsolutePath, saved: Binding): Promise<Result> {
   const list = await scope.service.list(scope.root)
@@ -139,7 +157,7 @@ export async function ensurePersonal(parts: PrParts, root: AbsolutePath, service
     const bound = await parts.workContexts.projectId(root)
     if (!('value' in bound)) return unavailable
     const key = 'workspace:' + bound.value
-    return await git.once(key, () => resolve({ root, parts, git, key, service }))
+    return await git.once(key, () => resolve({ root, parts, git, key, project: bound.value, service }))
   } catch {
     return unavailable
   }
