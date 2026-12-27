@@ -143,6 +143,15 @@ describe('Liste', () => {
     expect(page.get('.master').text()).toContain('Noch keine ChatsSchreib unten, was entstehen soll.')
     expect(page.get('textarea').attributes('placeholder')).toBe('Neuer Chat')
   })
+
+  it('sagt nicht „Noch keine Chats“, während der erste beginnt', async () => {
+    computer.starts.push('pending')
+    const page = await pairedPage()
+    await page.get('textarea').setValue('Export bauen')
+    await page.get('form').trigger('submit')
+    expect(page.find('.start').exists()).toBe(true)
+    expect(page.get('.master').text()).not.toContain('Noch keine Chats')
+  })
 })
 
 describe('Abzweigen', () => {
