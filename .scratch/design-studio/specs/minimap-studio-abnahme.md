@@ -2,16 +2,18 @@
 
 Stand 27.12.2026 · gehört zum [Epic-Plan](minimap-studio.md) · geschlossen wird ein Ticket nur vom Nutzer
 
-Von 66 Tickets in der Prüfspalte haben 54 alle Kriterien abgehakt. Bei 12 Tickets im Design Studio sind zusammen 23 Kriterien offen. Kein Ticket trägt bisher ein Review-Urteil. Grundlage sind die Häkchen und Belege in den Tickets; die App wurde für diese Übersicht nicht gestartet.
+Von 67 Tickets in der Prüfspalte haben 55 alle Kriterien abgehakt. Bei 12 Tickets im Design Studio sind zusammen 23 Kriterien offen. Kein Ticket trägt bisher ein Review-Urteil. Grundlage sind die Häkchen und Belege in den Tickets; die App wurde für diese Übersicht nicht gestartet.
 
 | Runde | Tickets | Stand | Vorher klären |
 | --- | --- | --- | --- |
 | 1 · Designsysteme | 11: design-systems/03–12, 14 | alle Kriterien mit Beleg | nichts |
 | 2 · Research und Personas | 8: agents-actors-and-personas/29–33, 36–38 | alle Kriterien abgehakt, ohne Belegzeile | [#354](https://github.com/MichaelKayos/Minimap/issues/354) und [#355](https://github.com/MichaelKayos/Minimap/issues/355): Nachtlauf auf macOS am 24.12. rot, betrifft 31 und 37 |
-| 3 · Produktmodell | 30: studio-ecs/01–04, 06, 08–14, 16, 17, 24, 36, 37, 39, 49–56, 58, 60, 64, 66 | alle Kriterien mit Beleg | nichts |
+| 3 · Produktmodell | 31: studio-ecs/01–04, 06, 08–14, 16, 17, 24, 33, 36, 37, 39, 49–56, 58, 60, 64, 66 | alle Kriterien mit Beleg | nichts |
 | 3b · Ereignisse und Wächter | 2: studio-ecs/05, 07 | alle Kriterien mit Beleg, Status `needs-info` | 05 wartet auf erweiterungen/51 und testarchitektur/95, 07 auf 05 |
 | 4a · Design Studio, vollständig | 3: design-studio/09, 13, 28 | alle Kriterien abgehakt, ohne Belegzeile | nichts |
 | 4b · Design Studio, mit Lücken | 12: design-studio/08, 10–12, 14–20, 24 | 23 offene Kriterien | je Lücke entscheiden, siehe unten |
+
+Geprüft wird auf dem Stand von [#369](https://github.com/MichaelKayos/Minimap/pull/369), nicht auf `main`. Vor Runde 4 den Fehler [design-studio/41](../issues/41-rueckmeldung-speichern-haelt-minimap-an.md) nachprüfen: Eine präparierte Rückmeldung hielt Minimap beim Speichern an. Laut Commits ist das in #369 behoben, das Ticket ist noch offen.
 
 ## Von Hand prüfen
 
