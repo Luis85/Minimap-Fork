@@ -68,7 +68,7 @@ function setup({ platform, sessions, installation, ...overrides }: Overrides = {
         of: () => targets.background.instanceId,
         stopIn: () => undefined
       },
-      () => true
+      () => undefined
     ),
     pathPlatform: 'posix',
     promptText: catalogueTexts('en'),
@@ -98,7 +98,12 @@ describe('Route git-actions (git-integration/04)', () => {
     const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
-      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn }, () => true)
+      commitTurns: commitTurns(
+        undefined,
+        { ...callsOf('claude'), forAccount: callsOf },
+        { of, stopIn },
+        () => undefined
+      )
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,

@@ -31,7 +31,7 @@ import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { SettingsRouteParts } from './settings'
-import type { ExtensionSettings, Settings } from '../../settings'
+import type { ExtensionSettings, OpenedSettings, Settings } from '../../settings'
 import type { Autopilot } from '../../autopilot'
 import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
@@ -208,7 +208,7 @@ export interface RouteDependencies
   gitCli: import('../../ports/git-reads').ExampleReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
-  settings: Settings & SettingsRouteParts & { extensions: ExtensionSettings }
+  settings: Settings & SettingsRouteParts & Pick<OpenedSettings, 'credentialFiles'> & { extensions: ExtensionSettings }
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */

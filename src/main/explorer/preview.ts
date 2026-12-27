@@ -72,6 +72,9 @@ async function withoutBytes(
     // Ein Ordner fehlt als Datei; aus einer Pipe oder einem Gerät liest die App nicht.
     case 'not-a-file':
       return (await files.kind(environmentPath, entry)) === 'folder' ? missing : noPreview
+    // Bekommt nur, wer nicht der Besitzer ist.
+    case 'credential-file':
+      return noPreview
     case 'too-large':
       return { kind: 'none', tooLarge: true }
     case 'failed':

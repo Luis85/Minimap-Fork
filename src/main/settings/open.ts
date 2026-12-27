@@ -1,5 +1,6 @@
 /** Die Einstellungen der App, wie jeder Einstieg sie öffnet (app-rahmen/120): erst der Umzug, dann alte und neue Ablage als eine. */
 import type { AbsolutePath } from '../../shared/brands'
+import { strictestWith, type CredentialFiles } from '../../shared/credential-files'
 import type { McpServer } from '../../shared/local-agent/mcp-servers'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Broadcast } from '../page/publish'
@@ -65,6 +66,14 @@ export function openSettings({
     ...settings,
     retireAgentAccess: retireAgentAccess(settings, layer, store, paths),
     harness: harnessSettingsIn(layer),
+    /**
+     * Die Liste „Dateien mit Zugangsdaten“, nach der gesperrt wird (agenten-zugriff/73). Anders als `get`, das dem Fenster
+     * den zuletzt bekannten Wert zeigt, gilt bei gerade nicht lesbarer Ablage mindestens die Vorgabe.
+     */
+    credentialFiles(): CredentialFiles {
+      const known = settings.get('credentialFiles')
+      return layer.isBusy('app') ? strictestWith(known) : known
+    },
     /** Ändert die MCP-Server von Ollama aus dem Formular, nur vom Besitzer. */
     saveServers: servers.save,
     /** Die MCP-Server für einen Lauf in `folder`, mit Klartext: nur für den Kern, der sie gleich startet. */

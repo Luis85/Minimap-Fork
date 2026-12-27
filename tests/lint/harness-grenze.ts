@@ -3,6 +3,7 @@
  * Ein Import nur für Typen, Login, Konten, Modelle oder Befehlsvorschau startet noch kein Modell. */
 import { posix } from 'node:path'
 import ts from 'typescript'
+import { cliBypasses } from './harness-cli'
 
 const main = 'src/main/'
 
@@ -182,6 +183,7 @@ function ownerPort(typed: Map<string, string>, owner: ts.Node): string | undefin
 
 function accountPort(typed: Map<string, string>, value: ts.CallExpression) {
   const method = member(unwrap(value.expression))
+  if (method?.name === 'providerFor') return 'NativeAgentProvider'
   if (method?.name === 'forAccount' && ownerPort(typed, method.owner) === 'CliCalls') return 'CliCalls'
 }
 
@@ -333,9 +335,13 @@ function nativeLaunch(file: string, node: ts.Node, name: string) {
 }
 
 export function bypasses(file: string, text: string) {
+  if (!file.startsWith(main)) return []
+  const cli =
+    /(?:claude|codex|antigravity)\.|runClaudePrint|runPrint|spawn|execFile/.test(text) ||
+    (file.startsWith('src/main/app/') && text.includes('adapters'))
   if (
-    !file.startsWith(main) ||
-    !/(?:claude|codex|antigravity)\.|adapters|CliCalls|NativeAgentProvider|OllamaApi|startTurn|\b(?:native|backend|chat|calls|claudeCalls|cliCalls)\b/.test(
+    !cli &&
+    !/adapters|CliCalls|NativeAgentProvider|OllamaApi|providerFor|startTurn|\b(?:native|backend|chat|calls|claudeCalls|cliCalls)\b/.test(
       text
     )
   )
@@ -343,7 +349,7 @@ export function bypasses(file: string, text: string) {
   const relative = file.slice(main.length)
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const typed = receivers(source)
-  const found: string[] = []
+  const found = cli ? cliBypasses(source) : []
   function visit(node: ts.Node) {
     bindReceiver(typed, node)
     const target = imported(node)

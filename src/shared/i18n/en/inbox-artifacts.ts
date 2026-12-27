@@ -10,6 +10,7 @@ export const inboxArtifacts: typeof German = {
   noPreview: (bytes) => 'No text preview · ' + bytes + ' bytes',
   errors: {
     outside: 'Unsafe project-relative path',
+    'credential-file': 'The file contains credentials.',
     missing: 'File missing',
     'too-large': 'File is too large.',
     archived: 'The conversation is not open.',

@@ -20,7 +20,9 @@
  * Eigene Angaben neben den Werten beginnen mit `$` und sind darum nie ein Schlüssel.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
+import type { CredentialFiles } from '../../../shared/credential-files'
 import { folderKey, type PathPlatform } from '../../../shared/path-containment'
+import { CREDENTIAL_FILES_KEY, credentialFilesIn } from '../../../shared/setting-definitions/credential-files'
 import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
@@ -38,6 +40,7 @@ import type {
 } from '../../ports/setting-values'
 import { writeFailure, type StoredFailure } from '../../ports/stored-content'
 import { ownPart } from './extension-profile'
+import { createAppData } from './index'
 
 /** Diese Datei trat an die Stelle einer kaputten. */
 const REPLACED = '$replaced'
@@ -369,5 +372,22 @@ export function extensionSettingValues(data: Pick<AppData, 'read' | 'update'>, b
       readProject: (place) => base.readProject(place),
       writeProject: (place, key, value) => base.writeProject(place, key, value)
     }
+  }
+}
+
+/**
+ * Die Liste „Dateien mit Zugangsdaten“ eines Profils (agenten-zugriff/73), bei jeder Frage frisch gelesen: So gilt eine
+ * Änderung ab der nächsten, auch aus einem zweiten Minimap mit demselben Profil und in den Prozessen ohne
+ * Einstellungsschicht (der Server „folder“, das Startprogramm der Inbox). Was sich nicht lesen lässt, ist die Vorgabe.
+ * `pathOf`: die Dateien des Profils, wie `createAppData` sie nimmt.
+ */
+export function credentialFilesAt(pathOf: (file: AppFile) => string): () => CredentialFiles {
+  const data = createAppData(pathOf)
+  return () => {
+    const stored = data.read(APP_FILES.settingValues)
+    if (!stored.ok) return credentialFilesIn('unreadable')
+    const all = stored.value ?? {}
+    if (!Object.hasOwn(all, CREDENTIAL_FILES_KEY)) return credentialFilesIn('missing')
+    return credentialFilesIn({ value: all[CREDENTIAL_FILES_KEY] })
   }
 }

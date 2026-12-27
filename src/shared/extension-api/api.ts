@@ -52,7 +52,16 @@ export interface FileText {
   readonly version: string
 }
 
-export type ReadReason = 'not-open' | 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+/** `credential-file`: Die Datei steht in der Liste „Dateien mit Zugangsdaten“ des Nutzers. */
+export type ReadReason =
+  | 'not-open'
+  | 'missing'
+  | 'not-a-file'
+  | 'outside'
+  | 'too-large'
+  | 'not-text'
+  | 'credential-file'
+  | 'failed'
 
 /** `expect-required` und `blocked` sind die Gurte (Q6); die übrigen kommen vom Datei-Port. */
 export type UpdateReason =
