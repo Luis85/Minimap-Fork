@@ -8,7 +8,6 @@ import { absolutePath } from '@src/shared/brands'
 import { preview } from '@src/shared/contract/preview'
 import { jsonEditor } from '@src/main/adapters/app-data/editor-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { platform } from '@src/main/adapters/platform'
 import { createPreviewTickets } from '@src/main/explorer/preview-tickets'
 import { createPreviewWatch } from '@src/main/explorer/preview-watch'
 import { routePreview } from '@src/main/ipc/routes/preview'
@@ -54,7 +53,7 @@ async function open(...slots: string[]) {
       log,
       editor: jsonEditor(memoryAppData().appData),
       settings: createSettings({ store: memorySettings(), broadcast: vi.fn(), log }),
-      host: platform.id,
+      host: 'win32',
       imageNetwork: async () => ({ reason: 'blocked' }),
       system: fakeSystemHost()
     })
