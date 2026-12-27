@@ -42,23 +42,41 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     const answered = views.answered()
     return [...panes].filter((pane) => !answered.has(pane))
   }
-  // Seiten ohne Feld, etwa der Workflow-Editor, haben keinen PaneId.
-  type PageGuard = (next: View) => Promise<boolean> | undefined
-  /** Je Wächter, ob er gerade etwas zu schützen hat. */
-  const pageGuards = new Map<PageGuard, UnsavedHere>()
-  /** `protects`: ob es gerade etwas zu schützen gibt; ein Wächter darf auch ohne angemeldet bleiben. */
+  /**
+   * Seiten ohne Feld haben keine PaneId. Ein Ja gilt dem Stand bei Aufruf. Bei stiller Sicherung nennt
+   * `keeps` die Fassung, die nach einem Ja bleiben darf. Bei `false` muss dann alles gesichert oder verworfen sein.
+   */
+  type PageGuard = (next: View, keeps: (at: ReturnType<UnsavedHere>) => void) => Promise<boolean> | undefined
+  const pageGuards = new Map<PageGuard, { protects: UnsavedHere }>()
+  /** Eine neue Anmeldung desselben Wächters übernimmt keine Antwort aus der alten. */
   function guardPage(guard: PageGuard, protects: UnsavedHere) {
-    pageGuards.set(guard, protects)
-    return () => pageGuards.delete(guard)
+    const registration = { protects }
+    pageGuards.set(guard, registration)
+    return () => pageGuards.get(guard) === registration && pageGuards.delete(guard)
   }
   /** Was die Seiten gerade zu schützen haben, ohne zu fragen. */
-  const pageUnsaved = (): UnsavedState => [...pageGuards].flatMap(([guard, protects]) => unsavedOf(guard, protects))
+  const pageUnsaved = (): UnsavedState => [...pageGuards.values()].flatMap((one) => unsavedOf(one, one.protects))
   /** Könnte ein Wechsel der Seite gerade fragen oder sichern, ohne ihn auszulösen? */
   const pageGuarded = (): boolean => pageUnsaved().length > 0
-  function confirmPage(next: View) {
+
+  /** Jeder Wächter sieht den Stand zu seiner eigenen Frage, auch wenn davor ein anderer gewartet hat. */
+  function confirmPage(next: View, record?: (of: UnsavedState) => void) {
     let result: Promise<boolean> | undefined
-    for (const guard of pageGuards.keys()) {
-      result = result ? result.then((allowed) => allowed && (guard(next) ?? true)) : guard(next)
+    for (const [guard, registration] of pageGuards) {
+      function ask() {
+        if (pageGuards.get(guard) !== registration) return
+        let of = unsavedOf(registration, registration.protects)
+        const pending = guard(next, (at) => (of = unsavedOf(registration, () => at)))
+        if (!pending) {
+          record?.(of)
+          return
+        }
+        return pending.then((allowed) => {
+          if (allowed) record?.(of)
+          return allowed
+        })
+      }
+      result = result ? result.then((allowed) => allowed && (ask() ?? true)) : ask()
     }
     return result
   }

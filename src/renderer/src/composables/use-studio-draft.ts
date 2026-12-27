@@ -75,13 +75,16 @@ export function createDraftPersistence(
   }
 
   /** Erst die bestätigte Fassung darf den Tab verlassen. Bei späterer Eingabe erneut sichern. */
-  async function protectDraft(leaving = false): Promise<boolean> {
+  async function protectDraft(leaving = false, onSaved?: (draft: CommentDraft) => void): Promise<boolean> {
     while (draft.value) {
       const current = draft.value
       const saved = await persist()
       if (!draft.value) return false
       if (current !== draft.value) continue
-      if (saved) return true
+      if (saved) {
+        onSaved?.(current)
+        return true
+      }
       const decision = await askAfterFailure(leaving)
       if (decision !== 'retry') return decision === 'discard' && current === draft.value
     }
@@ -117,7 +120,9 @@ export function createDraftPersistence(
         { flush: 'sync' }
       ),
       useLeaveGuardsStore().guardPage(
-        (next) => (protects() && next.kind !== STUDIO_PAGE ? protectDraft() : undefined),
+        (next, keeps) => {
+          if (protects() && next.kind !== STUDIO_PAGE) return protectDraft(false, (state) => keeps({ state }))
+        },
         () => protects() && { state: draft.value }
       )
     ]

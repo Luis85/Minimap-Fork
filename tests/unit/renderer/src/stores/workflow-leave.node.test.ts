@@ -188,3 +188,21 @@ it('fragt beim Wechsel auf einen anderen Tab weiter und behält bei Abbruch den 
   expect(w.viewTabs.frontTab?.id).toBe(workflowTab)
   expect(store.draft?.name).toBe('Im Workflow-Tab')
 })
+
+it('behält eine neue Workflow-Fassung zwischen der Dialogantwort und dem Seitenwechsel', async () => {
+  write('Alter Entwurf')
+  const moving = w.view.navigate(page('archive'))
+  await settle()
+  expect(dialogs.question?.body).toBe('Alter Entwurf')
+  dialogs.answer(true)
+  // Nach der Prüfung im Workflow, noch vor der Übernahme der Antwort im Rahmen.
+  for (let turn = 0; turn < 3; turn++) await Promise.resolve()
+  expect(w.view.view.kind).toBe('workflows')
+  write('Nach Zustimmung')
+  expect(store.draft?.name).toBe('Nach Zustimmung')
+  await settle()
+  expect(dialogs.question).toBeUndefined()
+  expect(await moving).toBe(false)
+  expect(w.view.view.kind).toBe('workflows')
+  expect(store.draft?.name).toBe('Nach Zustimmung')
+})

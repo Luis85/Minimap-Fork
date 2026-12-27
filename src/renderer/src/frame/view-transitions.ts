@@ -1,8 +1,8 @@
 import type { Layout } from './layout'
 import {
+  askPage,
   leaveWithViews,
   leavingPlan,
-  pageAnswered,
   pageStands,
   sameFrame,
   type NavigationGuards,
@@ -128,15 +128,11 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     return goes
   }
 
-  /** Die Antwort der Seite, wenn sie auf diesem Stand noch gilt. */
-  const stillAnswered = (answer: PageAnswer | undefined, now: Frame): PageAnswer | undefined =>
-    answer && pageStands(answer, now, guards) ? answer : undefined
-
   function navigateWithIntent(
     steps: NavigationStep | readonly NavigationStep[],
     how: TransitionHow,
     edited: boolean,
-    pageAnswer?: PageAnswer
+    page?: PageAnswer
   ): Promise<boolean> {
     if (how.valid?.() === false) return Promise.resolve(false)
     const list: readonly Step[] = Array.isArray(steps) ? steps : [steps as NavigationStep]
@@ -144,7 +140,7 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     const planned = list.reduce(advance, before)
     if (how.quiet || how.ask === false) return Promise.resolve(goUnasked(list, before, planned, edited, how))
     const workspace = list.some(exactRestore)
-    const page = stillAnswered(pageAnswer, before)
+    if (page && !pageStands(page, before, planned, guards)) return Promise.resolve(false)
     const plan: Plan = {
       from: (now) => list.reduce(advance, now),
       workspace,
@@ -156,14 +152,13 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
     if (asksViews(before, planned, workspace))
       return askingViews(plan, () => navigateWithIntent(steps, how, edited, page))
     if (workspace) return confirmWorkspace(plan)
-    const answer = page ? undefined : guards.confirmPage(viewOf(planned))
-    if (answer)
-      return answer.then((ok) =>
-        ok && sameFrame(before, frameNow())
-          ? navigateWithIntent(steps, how, edited, pageAnswered(guards, before))
-          : false
+    if (page) return leavePanes(plan)
+    const answer = askPage(guards, viewOf(planned), before)
+    if (answer.pending)
+      return answer.pending.then((ok) =>
+        ok && sameFrame(before, frameNow()) ? navigateWithIntent(steps, how, edited, answer.page) : false
       )
-    return leavePanes({ ...plan, page: page ?? pageAnswered(guards) })
+    return leavePanes({ ...plan, page: answer.page })
   }
 
   /** Die Ansichten und die Seite sind gefragt: Ohne Ungespeichertes in den Feldern wirkt der Wechsel sofort. */
@@ -198,14 +193,14 @@ export function createViewTransitions({ frameNow, commit, guards, restored, move
   async function confirmWorkspace(plan: Plan): Promise<boolean> {
     const before = frameNow()
     const after = plan.from(before)
-    if (asksViews(before, after, true)) return askingViews(plan, () => confirmWorkspace(plan))
     const current = (): boolean => sameFrame(before, frameNow()) && plan.valid?.() !== false
-    if (!current()) return false
-    const known = stillAnswered(plan.page, before)
-    const answer = known ? undefined : guards.confirmPage(viewOf(after))
-    if (!answer) return leaveWorkspace({ ...plan, page: known ?? pageAnswered(guards) })
-    if (!(await answer) || !current()) return false
-    const next = { ...plan, page: pageAnswered(guards, before) }
+    if (!current() || (plan.page && !pageStands(plan.page, before, after, guards))) return false
+    if (asksViews(before, after, true)) return askingViews(plan, () => confirmWorkspace(plan))
+    if (plan.page) return leaveWorkspace(plan)
+    const { pending, page } = askPage(guards, viewOf(after), before)
+    const next = { ...plan, page }
+    if (!pending) return leaveWorkspace(next)
+    if (!(await pending) || !current() || !pageStands(page, before, after, guards)) return false
     // Während der Frage zur Seite kann eine Ansicht Ungespeichertes bekommen haben.
     if (asksViews(before, after, true)) return askingViews(next, () => confirmWorkspace(next))
     return leaveWorkspace(next)

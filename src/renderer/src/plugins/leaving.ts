@@ -11,6 +11,7 @@ import { ownerOf, paneKindOf } from '../../../shared/plugins/registry'
 import type { PaneId } from '../../../shared/pane'
 import { api } from '../app/api'
 import { leave, type GuardDecision } from '../frame/leaving'
+import { askPage } from '../frame/leaving-plan'
 import { useNavigationGuards } from '../stores/leave-guards'
 import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useViewStore } from '../stores/view'
@@ -73,14 +74,14 @@ export function useAnswerPluginLeaving(): void {
       const leaving = leavingPanes()
       if (leaving.length && guards.hasUnsaved(leaving)) api.app.focusWindow()
       const decisions = leaving.length ? await guards.prepare(leaving, current, asking) : []
-      if (!decisions) return undefined
-      const answer = owned ? guards.confirmPage({ kind: 'grid' }) : undefined
-      if (answer) {
+      if (!decisions || !owned) return decisions
+      const answer = askPage(guards, { kind: 'grid' })
+      if (answer.pending) {
         api.app.focusWindow()
         pageAsked = true
-        if (!(await answer)) return undefined
+        if (!(await answer.pending)) return undefined
       }
-      return [...decisions, { of: pageUnsaved() }]
+      return [...decisions, answer.page]
     }
 
     const allowed = await leave({

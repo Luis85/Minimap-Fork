@@ -15,7 +15,7 @@ import type { View } from './view-history'
 
 /** Was ein Wechsel von den Wächtern braucht (`stores/leave-guards.ts`). */
 export interface NavigationGuards {
-  confirmPage(next: View): Promise<boolean> | undefined
+  confirmPage(next: View, record: (of: UnsavedState) => void): Promise<boolean> | undefined
   /** Könnte eine Seite beim Verlassen fragen oder sichern? */
   pageGuarded(): boolean
   /** Was die Seiten dabei zu schützen haben, je Wächter mit seinem Stand. */
@@ -37,7 +37,7 @@ export interface NavigationGuards {
 export interface PageAnswer {
   /** Sie haben gefragt: Die Antwort gilt nur auf diesem Stand. */
   readonly frame?: Frame
-  /** Was die Seiten danach noch zu schützen haben, etwa das eben Verworfene. */
+  /** Der Stand, dem jeder einzelne Wächter zugestimmt hat. */
   readonly of: UnsavedState
 }
 
@@ -73,17 +73,25 @@ export function leavingPlan(before: Frame, planned: Frame): PaneId[] {
   return leavingOf(heldLayoutsOf(before), heldLayoutsOf(planned))
 }
 
-/** Gilt die Antwort der Seitenwächter noch? Nicht nach einem anderen Wechsel, und nicht nach einer neuen Eingabe. */
-export function pageStands(answer: PageAnswer, now: Frame, guards: Pick<NavigationGuards, 'pageUnsaved'>): boolean {
+/** Was vorn bleibt, darf während des Wechsels weiter bearbeitet werden, etwa beim Schließen eines Tabs dahinter. */
+export function pageStands(
+  answer: PageAnswer,
+  now: Frame,
+  planned: Frame,
+  guards: Pick<NavigationGuards, 'pageUnsaved'>
+): boolean {
+  if (viewOf(now) === viewOf(planned)) return true
   if (answer.frame && !sameFrame(answer.frame, now)) return false
   return answersTo([answer], guards.pageUnsaved())
 }
 
-/** Der Stand der Seitenwächter unmittelbar nach ihrer Antwort. */
-export const pageAnswered = (guards: Pick<NavigationGuards, 'pageUnsaved'>, frame?: Frame): PageAnswer => ({
-  ...(frame && { frame }),
-  of: guards.pageUnsaved()
-})
+/** Sammelt die Stände bei den einzelnen Fragen. Nach dem Warten dienen neue Eingaben nur noch zum Vergleich. */
+export function askPage(guards: Pick<NavigationGuards, 'confirmPage'>, next: View, frame?: Frame) {
+  const of: UnsavedState[number][] = []
+  const pending = guards.confirmPage(next, (asked) => of.push(...asked))
+  const page: PageAnswer = { ...(pending && frame && { frame }), of }
+  return { page, pending }
+}
 
 interface PlanHost {
   frameNow(): Frame
@@ -101,18 +109,12 @@ function planNow({ frameNow, guards }: PlanHost, plan: Plan) {
     const held = heldLayoutsOf(frameNow()).some((layout) => panesIn(layout).some(({ id }) => id === pane))
     return held && !leaving().includes(pane)
   }
-  /**
-   * Was vorn steht, bleibt vorn, etwa beim Schließen eines Tabs dahinter: Dort schreibt man weiter, auch wenn die Seite
-   * vorher gefragt wurde oder still gesichert hat, wie ein Whiteboard.
-   */
-  const frontStays = (): boolean => viewOf(frameNow()) === viewOf(planned())
   return {
     planned,
     leaving,
-    wanted,
     /** Gilt der Weg noch, samt der Antwort der Seite, und verlässt er, wonach gefragt wurde (`asked`)? */
     stands: (page: PageAnswer | undefined, asked: readonly PaneId[]): boolean =>
-      wanted() && (!page || frontStays() || pageStands(page, frameNow(), guards)) && !asked.some(paneStays),
+      wanted() && (!page || pageStands(page, frameNow(), planned(), guards)) && !asked.some(paneStays),
     /** Das Fenster hält den Inhalt, und der Weg ließe ihn stehen, etwa nach einem Umzug in einen anderen Tab. */
     stays: (held: HeldContent): boolean => holds(frameNow(), held) && holds(planned(), held)
   }
@@ -133,11 +135,11 @@ export async function leaveWithViews(
   const { views } = guards
   const start = frameNow()
   const now = planNow(host, plan)
-  if (!now.wanted()) return false
+  if (!now.stands(plan.page, [])) return false
   const questions = () => views.moving(frameNow(), now.planned(), plan.workspace)
   if (!always && !questions().length) return undefined
   let revoked = false
-  let page = plan.page && pageStands(plan.page, start, guards) ? plan.page : undefined
+  let page = plan.page
   /** Die Felder, nach denen die alten Wächter gefragt haben. */
   let asked: readonly PaneId[] = []
 
@@ -149,11 +151,9 @@ export async function leaveWithViews(
   /** Fragt die Seitenwächter, wenn ihre Antwort noch fehlt; `false`: Einer sagt Nein. */
   async function pageLeaves(): Promise<boolean> {
     if (page) return true
-    const frame = frameNow()
-    const answer = guards.confirmPage(viewOf(now.planned()))
-    if (answer && !(await answer)) return false
-    page = pageAnswered(guards, answer && frame)
-    return true
+    const answer = askPage(guards, viewOf(now.planned()), frameNow())
+    page = answer.page
+    return !answer.pending || (await answer.pending)
   }
 
   async function older(): Promise<readonly GuardDecision[] | undefined> {
