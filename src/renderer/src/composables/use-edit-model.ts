@@ -194,11 +194,17 @@ export function createEditModel(options: EditModelOptions) {
   async function write(text: string, hash: string | null, ask: boolean): Promise<FileSaveResult | undefined> {
     const result = await options.save(options.path, text, hash, false)
     if (result.ok || result.reason !== 'changed') return result
-    // Auch nach Zustimmung ist der fremde Stand erst mit dem erfolgreichen Schreiben erledigt.
-    // Bis dahin bleibt eine Rücknahme geschützt, selbst wenn das Überschreiben scheitert.
-    notice.value = 'changed'
-    if (!ask || !(await options.confirmOverwrite())) return undefined
-    return options.save(options.path, text, hash, true)
+    // Bis zur Antwort bleibt der fremde Stand offen. Ein Hinweis vor dem Ende des Schreibens
+    // böte eine zweite Entscheidung über den alten Stand an und blockierte die Automatik.
+    let saved = false
+    try {
+      if (!ask || !(await options.confirmOverwrite())) return undefined
+      const next = await options.save(options.path, text, hash, true)
+      saved = next.ok
+      return next
+    } finally {
+      if (!saved) notice.value = 'changed'
+    }
   }
 
   /**

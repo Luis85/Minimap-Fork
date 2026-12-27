@@ -1,3 +1,4 @@
+import { AUTO_SAVE_DELAY_MS } from '@src/renderer/src/preview/auto-saver'
 import { deferred } from '@tests/support/deferred'
 import { expect, it, vi } from 'vitest'
 import { fakeEdits, pane, setup, text } from './use-preview-feed.testutil'
@@ -248,3 +249,48 @@ it('holt eine Meldung des alten Felds nach, wenn auf die erste Lesung des neuen 
   expect(model.notice.value).toBeUndefined()
   feed.stop()
 })
+
+it.each(['DREI', 'FREMD', 'abgeschaltet'])(
+  'prüft nach einer Lesesperre erneut die automatische Sicherung (%s)',
+  async (step) => {
+    vi.useFakeTimers()
+    const { feed, services, send } = setup()
+    const { edits } = services
+    edits.autoSave = true
+    const write = deferred<{ ok: boolean; hash: string }>()
+    edits.savePreview.mockReturnValueOnce(write.promise)
+    const receive = (value: string) => send({ slot: pane, path: 'Plan.md', preview: text(value) })
+    feed.start()
+    try {
+      receive('EINS')
+      feed.session.input('DREI')
+      const saving = feed.session.saveNow()
+      await Promise.resolve()
+      feed.session.input('x')
+      receive('EINS')
+      write.resolve({ ok: true, hash: 'DREI' })
+      expect(await saving).toBe(true)
+      expect(services.preview.show).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+      expect(edits.savePreview).toHaveBeenCalledOnce()
+      send({ slot: pane, path: 'Plan.md', preview: { kind: 'unavailable', reason: 'unreadable' } })
+      expect(feed.session.model.notice.value).toBe('unreadable')
+      if (step === 'abgeschaltet') edits.autoSave = false
+      receive(step === 'FREMD' ? 'FREMD' : 'DREI')
+      await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+      expect(edits.savePreview).toHaveBeenCalledTimes(step === 'DREI' ? 2 : 1)
+      if (step === 'DREI')
+        expect(edits.savePreview).toHaveBeenLastCalledWith({
+          path: 'Plan.md',
+          text: 'x',
+          expectedHash: 'DREI',
+          overwrite: false
+        })
+      expect(feed.session.model.draft.value).toBe('x')
+      expect(feed.session.guard.isDirty()).toBe(step !== 'DREI')
+    } finally {
+      feed.stop()
+      vi.useRealTimers()
+    }
+  }
+)
