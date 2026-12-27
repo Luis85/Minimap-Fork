@@ -235,3 +235,73 @@ describe('mentionsBranch', () => {
     expect(mentionsBranch('aab', 'a+b')).toBe(false)
   })
 })
+
+const flowRecord = (fields: string, version = 3, id = 'pr-alt') =>
+  `---\n{schema_version: ${version}, id: ${id}, title: Alt, title: Neu, ${fields}} # branch: fremd\n---\n\n# Alt\n`
+
+describe('geschlossener Flow-Kopf mit doppeltem Schlüssel (E295/E296)', () => {
+  it.each([
+    [3, 'branch', '0042'],
+    [3, 'branch', '1.10'],
+    [3, 'branch', '1234e5'],
+    [1, 'head', '0042']
+  ] as const)('sperrt in Fassung %i nur den in %s genannten Branch %s', (version, field, branch) => {
+    const text = flowRecord(`${field}: ${branch}, base: main, extra: {branch: fremd, head: fremd}`, version)
+    put('pr-alt.md', text)
+    for (const own of [fresh(branch), run(['--sync'], [pull(7, branch)])]) {
+      expect(own).toMatchObject({ status: 1, stdout: '' })
+      expect(own.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+      expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    }
+    const other = fresh('fremd')
+    const synced = run(['--sync'], [pull(8, 'abgleich')])
+    const stored = contents(folder)
+    expect(stored['pr-alt.md']).toBe(text)
+    expect({ other, synced }).toMatchObject({
+      other: { status: 0, stderr: '' },
+      synced: { status: 0, stderr: expect.stringMatching(/pr-alt\.md: .*übersprungen/) }
+    })
+    expect(Object.keys(stored)).toHaveLength(3)
+  })
+
+  it.each([
+    ['Zahl mit !!int', 'branch: !!int 0042', ['0042']],
+    ['zwei verschiedene Branches', 'branch: 0042, branch: 1234e5', ['0042', '1234e5']]
+  ] as const)('lässt den Abgleich bei mehrdeutiger Akte gesperrt: %s', (_, fields, names) => {
+    const text = flowRecord(fields)
+    put('pr-alt.md', text)
+    for (const branch of names) {
+      const denied = fresh(branch)
+      expect(denied).toMatchObject({ status: 1, stdout: '' })
+      expect(denied.stderr).toMatch(/pr-alt\.md: .*erst reparieren/)
+    }
+    const synced = run(['--sync'], [pull(8, 'abgleich')])
+    expect(synced).toMatchObject({ status: 1, stdout: '' })
+    expect(synced.stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    const other = fresh('unbeteiligt')
+    expect(other.status).toBe(0)
+    expect(other.stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(contents(folder)['pr-alt.md']).toBe(text)
+  })
+
+  it('sperrt Änderungen auch über die ID im Kopf und die GitHub-Nummer', () => {
+    const text = flowRecord('branch: 0042, github: {number: 7}, extra: {id: falsch, github: {number: 88}}', 3, '1.10')
+    put('pr-alt.md', text)
+    const byId = run(['--set', '--id', '1.10', '--stage', 'in-review'])
+    const byNumber = run(['--sync'], [pull(7, 'umbenannt')])
+    expect(contents(folder)).toEqual({ 'pr-alt.md': text })
+    const unrelated = run(['--sync'], [pull(88, 'abgleich')])
+    expect(contents(folder)['pr-alt.md']).toBe(text)
+    const refused = {
+      status: 1,
+      stdout: '',
+      stderr: expect.stringMatching(/pr-alt\.md: .*der Aufruf meint diese Akte, erst reparieren/)
+    }
+    expect({ byId, byNumber, unrelated }).toMatchObject({
+      byId: refused,
+      byNumber: refused,
+      unrelated: { status: 0, stderr: expect.stringMatching(/pr-alt\.md: .*übersprungen/) }
+    })
+  })
+})

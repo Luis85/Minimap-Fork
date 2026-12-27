@@ -186,3 +186,50 @@ it('bleibt bei kaputtem Text beliebiger Länge schnell', () => {
     expect(performance.now() - started, text.slice(0, 12)).toBeLessThan(3_000)
   }
 })
+
+/** Der Kopf endet eindeutig, obwohl einer seiner Schlüssel doppelt ist. */
+const flowHead = (fields: string, version = 3) =>
+  `---\n{schema_version: ${version}, title: Alt, title: Neu, ${fields}} # branch: kommentar, id: kommentar, number: 99\n---\n\n# Alt\n`
+
+describe('geschlossener Flow-Kopf mit doppeltem Schlüssel', () => {
+  it.each(['0042', '1.10', '1234e5'])('erkennt %s ohne Tag in seiner Schreibweise', (name) => {
+    const text = flowHead(
+      `branch: ${name}, id: 1.10, github: {number: 7}, extra: {branch: falsch, id: falsch, github: {number: 88}}`
+    )
+    expect(readAll(text)).toEqual({ branch: name, cut: [], doubtful: [], numbers: [7], ids: ['1.10'] })
+  })
+
+  it('nennt !!int nur als zweifelhaften Branch und behält die Schreibweise', () => {
+    expect(readAll(flowHead('branch: !!int 0042'))).toEqual({
+      branch: undefined,
+      cut: [],
+      doubtful: ['0042'],
+      numbers: [],
+      ids: []
+    })
+  })
+
+  it('behält verschiedene Branchangaben als Möglichkeiten, ohne eine auszuwählen', () => {
+    const found = readAll(flowHead('branch: 0042, branch: 1234e5, extra: {branch: falsch}'))
+    expect(found.branch).toBeUndefined()
+    expect(new Set(found.doubtful)).toEqual(new Set(['0042', '1234e5']))
+    expect(found.cut).toEqual([])
+  })
+
+  it('erkennt alle IDs und GitHub-Nummern an den vorgesehenen Stellen', () => {
+    const found = readAll(
+      flowHead(
+        'id: 0042, id: 1.10, github: {number: 7}, github: {number: 8}, extra: {id: falsch, github: {number: 88}}'
+      )
+    )
+    expect(new Set(found.ids)).toEqual(new Set(['0042', '1.10']))
+    expect(new Set(found.numbers)).toEqual(new Set([7, 8]))
+    expect(found.branch).toBeUndefined()
+    expect(found.doubtful).toEqual([])
+  })
+
+  it('liest Fassung 1 aus head und number, auch neben einem fremden branch-Feld', () => {
+    const text = flowHead('head: 0042, branch: falsch, number: 7, id: 1.10, extra: {head: falsch, number: 88}', 1)
+    expect(readAll(text)).toEqual({ branch: '0042', cut: [], doubtful: [], numbers: [7], ids: ['1.10'] })
+  })
+})
