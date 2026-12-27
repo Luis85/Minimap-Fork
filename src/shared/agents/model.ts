@@ -152,7 +152,7 @@ export interface AgentDefinition {
 }
 
 /** Eine Projektdefinition ist noch keine Aktivierung. Vom Gedächtnis liest das Verzeichnis nur die Namen. */
-export interface ProjectDefinition extends AgentDefinition {
+interface ProjectDefinition extends AgentDefinition {
   readonly origin: 'project'
   readonly profile: string
   readonly tree: BehaviorNode

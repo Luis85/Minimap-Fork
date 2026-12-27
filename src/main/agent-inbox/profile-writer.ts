@@ -191,14 +191,21 @@ export async function saveInboxProfile(
 
   const folder = await profileFolder(files, root, command.kind === 'new')
   if (folder) return folder
+  if (command.kind === 'edit') return editProfile(files, root, id, command)
   const location = await locateProfile(files, root, id)
-  if (command.kind === 'new') {
-    if (!('reason' in location) || location.reason === 'duplicate-id') return { reason: 'exists' }
-    if (location.reason !== 'missing') return { reason: location.reason }
-    return createProfile(files, root, id, command)
-  }
-  if ('reason' in location) return { reason: location.reason === 'duplicate-id' ? 'invalid-fields' : location.reason }
+  if (!('reason' in location) || location.reason === 'duplicate-id') return { reason: 'exists' }
+  if (location.reason !== 'missing') return { reason: location.reason }
+  return createProfile(files, root, id, command)
+}
 
+async function editProfile(
+  files: InboxProfileFiles,
+  root: AbsolutePath,
+  id: string,
+  command: Extract<InboxProfileWrite, { kind: 'edit' }>
+): Promise<InboxProfileWriteResult> {
+  const location = await locateProfile(files, root, id)
+  if ('reason' in location) return { reason: location.reason === 'duplicate-id' ? 'invalid-fields' : location.reason }
   let refusal: 'too-large' | 'invalid-fields' | 'denied' | undefined
   const result = await files.update(
     root,
