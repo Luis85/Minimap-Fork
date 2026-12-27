@@ -1,7 +1,7 @@
 /**
  * Was ein Fenster an Features und Epics ändert (workflow-board/80): je Anfrage eine Operation aus `change-a-feature.ts` am
- * Tor, mit der Antwortform, die die Oberfläche kennt. Die Markierungen `autopilot` und `fastlane` nimmt keine Operation;
- * „Feature bearbeiten“ setzt sie danach über dieselben Einträge wie die Schalter (bis workflow-board/86).
+ * Tor, mit der Antwortform, die die Oberfläche kennt. Die Markierungen `autopilot` und `fastlane` nimmt keine davon;
+ * „Feature bearbeiten“ setzt sie danach über dieselben Einträge wie die Schalter (`board-decisions.ts`, workflow-board/86).
  */
 import type * as v from 'valibot'
 import * as change from '../../../shared/agent-api/operations/change-a-feature'
@@ -24,7 +24,7 @@ type Input<Name extends Entry> = (typeof workflow)[Name] extends { input: infer 
   ? v.InferOutput<Schema>
   : never
 
-/** Die Schalter eines Features, wie `feature-marks.ts` sie schreibt. */
+/** Die Schalter eines Features, wie `board-decisions.ts` sie schreibt. */
 interface FeatureMarkSwitches {
   setFeatureAutopilot(
     input: { autopilot: boolean; features: string[] },
@@ -37,17 +37,24 @@ interface FeatureMarkSwitches {
 }
 
 type RefusedFile = RefusalDetail['file']
+type FeatureFile = Pick<NonNullable<RefusedFile>, 'reason' | 'entry'>
 
 /** Warum ein Feature blieb, wie es ist, in den Worten des Fensters. */
-function unchanged(
-  reason: string,
-  file: Pick<NonNullable<RefusedFile>, 'reason' | 'entry'> | undefined
-): Exclude<FeatureEditResult, { kind: 'saved' }> {
+function unchanged(reason: string, file: FeatureFile | undefined): Exclude<FeatureEditResult, { kind: 'saved' }> {
   if (file) return { kind: 'failed', ...fileProblem(file.reason, file.entry) }
   if (reason === 'revision-changed') return { kind: 'changed' }
   if (reason === 'write-failed') return { kind: 'failed', ...fileProblem('failed', '') }
   return { kind: 'refused', reason: reason === 'not-found' ? 'gone' : 'outside' }
 }
+
+/** Was mit jedem Feature geschah, wenn eine Operation mehrere ändert. */
+export const markWrites = (
+  features: readonly { feature: string; reason?: string | undefined; file?: FeatureFile | undefined }[]
+): FeatureMarkWrite[] =>
+  features.map(({ feature, reason, file }) => ({
+    feature,
+    result: reason === undefined ? { kind: 'saved' } : unchanged(reason, file)
+  }))
 
 /** Dasselbe fürs Einstellen und Wiederbeleben, dazu wie viele Tickets davor schon geändert waren. */
 function sunsetRefused(reason: string, file: RefusedFile): SunsetResult {
@@ -105,10 +112,7 @@ export function boardFeatureRoutes(operations: AgentOperationParts, marks: Featu
       const answer = await assign({ epic: epic === '' ? null : epic, features: named }, sender)
       if ('reason' in answer)
         return features.map(({ feature }) => ({ feature, result: unchanged(answer.reason, answer.detail?.file) }))
-      return answer.value.features.map(({ feature, reason, file }) => ({
-        feature,
-        result: reason === undefined ? { kind: 'saved' } : unchanged(reason, file)
-      }))
+      return markWrites(answer.value.features)
     },
     async sunsetFeature(
       { feature, reason, restoreTickets }: Input<'sunsetFeature'>,

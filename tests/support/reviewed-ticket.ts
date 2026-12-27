@@ -111,7 +111,10 @@ export const reviewSources = (): ReviewSources => ({
     },
     sessions: async () => []
   },
-  automaticReview: { read: async () => ({ enabled: true, state: 'running', head: HEAD, report: null }) }
+  automaticReview: {
+    read: async () => ({ enabled: true, state: 'running', head: HEAD, report: null }),
+    set: (_root, on) => ({ enabled: on })
+  }
 })
 
 /** Eine Umgebung ohne Worktrees: Git liest sie, und an keinem Ticket hat die Arbeit begonnen. */

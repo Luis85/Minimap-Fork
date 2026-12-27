@@ -77,8 +77,9 @@ export interface DataFolder {
     caller: PathCaller
   ): Promise<(name: string) => boolean | Promise<boolean>>
   /**
-   * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`. Für
-   * eine Suche, die ihre Funde ohne Warten meldet.
+   * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`, die
+   * Namen wie auf der Platte (unter Linux sind NFC und NFD zwei Namen). Für eine Suche, die ihre Funde ohne
+   * Warten meldet.
    */
   closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean>
   /**

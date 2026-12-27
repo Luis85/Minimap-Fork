@@ -151,11 +151,13 @@ export function createAutopilotDecisions(deps: Dependencies) {
 
   /**
    * Was sie für diesen Lauf heißt: ohne verbrauchte Ergebnisse, und nach der Frist nur noch mit der Freigabe, die er schon
-   * genutzt hat oder auf die er wartete, als sie kam (E333, E334, E357).
+   * genutzt hat oder auf die er wartete, als sie kam (E333, E334, E357). Hat er schon eine und gilt die Frage weiter als
+   * freigegeben, bleibt er bei seiner: Eine neuere Freigabe ist für den Lauf da, der noch auf eine wartet (E358).
    */
   async function verdictOf(root: AbsolutePath, run: AutopilotDecisionRun): Promise<RunVerdict | undefined> {
     const verdict = await readVerdict(root, run)
     if (!verdict) return undefined
+    if (verdict.kind === 'released' && run.released) return { kind: 'released', ...run.released }
     const over = overCause(verdict, run)
     if (!isLapsed(verdict) && !over) return unspent(verdict, usedUp(run))
     if (verdict.kind === 'released' && cameWhileWaiting(verdict, run.waitingSince, usedUp(run))) return verdict
