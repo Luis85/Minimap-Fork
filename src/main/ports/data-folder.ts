@@ -45,10 +45,24 @@ export interface DataFolder {
    */
   closedInRepository(mainFolder: string, path: string, caller: PathCaller): Promise<boolean>
   /**
+   * `closedInRepository` für viele Dateien eines Ordners, einmal je Ordner gefragt: `folder` ab dem Hauptordner, dann
+   * jeder Name darin. Ein Versprechen gibt nur ein Name, zu dem es einen eigenen Blick braucht, etwa ein Verweis.
+   */
+  closedInRepositoryFolder(
+    mainFolder: string,
+    folder: string,
+    caller: PathCaller
+  ): Promise<(name: string) => boolean | Promise<boolean>>
+  /**
    * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`. Für
    * eine Suche, die ihre Funde ohne Warten meldet.
    */
   closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean>
+  /**
+   * Ob ein freier Text den gesperrten Ordner nennt, auch mit Leerzeichen im Pfad: als vollen Pfad oder ab einem Ordner
+   * aus `roots`. Einen Verweis mit anderem Namen erkennt nur die Frage nach dem einzelnen Pfad.
+   */
+  namedIn(roots: readonly string[], caller: PathCaller): Promise<(text: string) => boolean>
   /** Gehört `path` zu den persönlichen Whiteboards, samt Sicherungen? Gilt für jeden, auch den Besitzer. */
   personalWhiteboard(path: string): Promise<boolean>
   /** Der Port `files`, wie `caller` ihn sieht. */

@@ -9,14 +9,16 @@ import { createPullRequestClaims } from '@src/main/pull-requests'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { commitOf, repository } from '@tests/fakes/watched-pulls'
-import { describe, expect, it } from 'vitest'
+import { commitOf, pull, repository } from '@tests/fakes/watched-pulls'
+import { describe, expect, it, vi } from 'vitest'
+import { stackRank } from '@src/shared/workflows/autopilots/stack'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { facesOf } from '@tests/support/board-faces'
-import { gateOfPullRequests, HEAD, pullRequestService } from '@tests/support/pull-request-operations'
+import { gateOfPullRequests, HEAD, pullRequestService, recorded } from '@tests/support/pull-request-operations'
 import {
+  azureDevOps,
   offlineGh,
   onlineGh,
   PATCH,
@@ -28,7 +30,7 @@ import {
 
 type World = ReturnType<typeof pullRequestWorld>
 const claim = { number: 7, tag: commitOf('c'), machine: 'Büro', since: 1, own: true }
-const claims = { read: async () => ({ value: claim }) }
+const claims = { look: async () => ({ value: claim }), read: async () => ({ value: claim }) }
 const stands = [{ environment: U, claims: [{ ...claim, key: 'acme/shop#7' }], fastlane: [] }]
 const gateOf = ({ given, service }: World, access?: Parameters<typeof gateOfPullRequests>[1]) =>
   gateOfPullRequests({ ...given, claims, stands }, access, service)
@@ -138,6 +140,20 @@ describe('ohne Netz', () => {
     expect(world.asked()).toBe(asked)
   })
 
+  it('nimmt GitHub keine Anfragen mehr an, sagen es CI-Läufe und Protokoll', async () => {
+    const world = pullRequestWorld({
+      gh: async (args, _signal, failed) => {
+        if (args[3] === 'user') return onlineGh(args)
+        failed?.('rate-limit')
+        return undefined
+      }
+    })
+    const { cli } = await faces(world)
+    expect(await cli('pull-requests.workflow-runs', { id: 'hub' })).toEqual({ reason: 'rate-limit' })
+    const run = { id: 'hub', run: 71, attempt: 2 }
+    expect(await cli('pull-requests.workflow-logs', run)).toEqual({ reason: 'rate-limit' })
+  })
+
   it('GitHub nennt offline, neben dem lokalen Vergleich und für die CI-Läufe', async () => {
     const world = pullRequestWorld({ gh: offlineGh })
     const { cli } = await faces(world)
@@ -210,13 +226,14 @@ describe('local und Abbrechen', () => {
     }
   })
 
-  /** Ruft zweimal zugleich und bricht den ersten ab, sobald beide bei der Plattform sind. */
-  async function twice(world: World, id: string, started: () => number) {
+  type Ask = [operation: string, id: string]
+  /** Ruft beides zugleich und bricht das erste ab, sobald beide bei der Plattform sind. */
+  async function twice(world: World, asks: readonly [Ask, Ask], started: () => number) {
     const gate = gateOf(world)
     const gone = new AbortController()
-    const ask = (signal?: AbortSignal) =>
-      gate.answer({ operation: 'pull-requests.inspect', caller: codex, input: { id }, signal })
-    const [first, second] = [ask(gone.signal), ask()]
+    const ask = ([operation, id]: Ask, signal?: AbortSignal) =>
+      gate.answer({ operation, caller: codex, input: { id }, signal })
+    const [first, second] = [ask(asks[0], gone.signal), ask(asks[1])]
     await expect.poll(started).toBe(2)
     gone.abort()
     return { first: await first, second }
@@ -233,29 +250,75 @@ describe('local und Abbrechen', () => {
         })
       return signal?.aborted ? undefined : onlineGh(args)
     })
-    const { first, second } = await twice(world, 'hub', () => running.length)
+    const { first, second } = await twice(
+      world,
+      [
+        ['pull-requests.inspect', 'hub'],
+        ['pull-requests.workflow-runs', 'hub']
+      ],
+      () => running.length
+    )
     expect(first).toEqual({ reason: 'cancelled' })
-    expect(running.map(({ signal }) => signal?.aborted)).toEqual([true, false])
-    running[1]!.go()
-    expect(await second).toMatchObject({ value: { login: 'Ada' } })
+    expect(running.filter(({ signal }) => signal?.aborted)).toHaveLength(1)
+    for (const { go } of running) go()
+    expect(await second).toMatchObject({ value: { runs: [RUN] } })
   })
 
   it('Azure DevOps: Wer abbricht, beendet sein az und kein anderes', async () => {
-    const world = pullRequestWorld({ origin: 'azure' })
+    const platform = { ...azureDevOps, number: 13 }
+    const world = pullRequestWorld({
+      origin: 'azure',
+      files: { ...recordFiles(), ...recorded('zweiter', { platform }).file }
+    })
     const row = await world.azure.pullRequest(undefined as never, 12, new AbortController().signal)
+    if (!('value' in row)) throw new Error('kein Pull Request')
+    const { value } = row
     const running: { signal: AbortSignal; go: () => void }[] = []
-    world.azure.pullRequest.mockImplementation(async (_connection, _number, signal) => {
+    world.azure.pullRequest.mockImplementation(async (_connection, number, signal) => {
       await new Promise<void>((go) => {
         running.push({ signal, go })
         signal.addEventListener('abort', () => go())
       })
-      return row
+      return { value: { ...value, number } }
     })
-    const { first, second } = await twice(world, 'azure', () => running.length)
+    const { first, second } = await twice(
+      world,
+      [
+        ['pull-requests.inspect', 'azure'],
+        ['pull-requests.inspect', 'zweiter']
+      ],
+      () => running.length
+    )
     expect(first).toEqual({ reason: 'cancelled' })
     expect(running.map(({ signal }) => signal.aborted)).toEqual([true, false])
     running[1]!.go()
     expect(await second).toMatchObject({ value: { login: 'Kim' } })
+  })
+
+  it('fragen zwei dasselbe, liest gh einmal; es endet erst, wenn der letzte abbricht', async () => {
+    const world = pullRequestWorld()
+    let go = (): void => undefined
+    const waiting = new Promise<void>((open) => (go = open))
+    const signals = new Set<AbortSignal | undefined>()
+    world.gh.mockImplementation(async (args, signal) => {
+      signals.add(signal)
+      await Promise.race([waiting, new Promise<void>((stop) => signal?.addEventListener('abort', () => stop()))])
+      return signal?.aborted ? undefined : onlineGh(args)
+    })
+    const gate = gateOf(world)
+    const ask = (signal?: AbortSignal) =>
+      gate.answer({ operation: 'pull-requests.inspect', caller: codex, input: { id: 'hub' }, signal })
+    const gone = [new AbortController(), new AbortController()]
+    const [first, second] = [ask(gone[0]!.signal), ask(gone[1]!.signal)]
+    await expect.poll(() => signals.size).toBe(1)
+    gone[0]!.abort()
+    expect(await first).toEqual({ reason: 'cancelled' })
+    expect([...signals].map((signal) => signal?.aborted)).toEqual([false])
+    gone[1]!.abort()
+    expect(await second).toEqual({ reason: 'cancelled' })
+    expect([...signals].map((signal) => signal?.aborted)).toEqual([true])
+    go()
+    expect(await ask()).toMatchObject({ value: { login: 'Ada' } })
   })
 
   it('auch ein Protokoll endet mit seinem Aufruf', async () => {
@@ -293,6 +356,68 @@ describe('local und Abbrechen', () => {
     expect(await gate.answer({ ...call, signal: gone.signal })).toEqual({ reason: 'unavailable' })
     expect(seen.map((signal) => signal?.aborted)).toEqual([true])
   })
+})
+
+describe('Der Anspruch und die Autopiloten', () => {
+  const [one, two] = [pull(1), pull(2)]
+  const rank = stackRank([], 0)
+
+  /** Echte Ansprüche über einem GitHub im Speicher; ein Pull Request zugleich. */
+  async function autopilots() {
+    const github = fakeGitHubClaims()
+    const remote = github.remote()
+    const told = vi.fn()
+    const real = createPullRequestClaims({
+      remote: async () => ({ value: remote }),
+      machine: () => ({ machineId: 'id-1', label: 'Büro' }),
+      readings: () => [[U, [one, two], 0]],
+      ...{ limit: () => 1, changed: told, now: () => 0 }
+    })
+    await real.refresh(U)
+    const { given, service } = pullRequestWorld()
+    const { window, cli } = await facesOf(
+      (access) => gateOfPullRequests({ ...given, claims: real }, access, service),
+      'see'
+    )
+    const ask = (number: number) => ({ repository, number })
+    told.mockClear()
+    return { github, real, told, window, cli, ask }
+  }
+
+  it('wer mit „Sehen“ nachsieht, löscht keine gemerkte Pause und meldet nichts; der Mensch am Fenster schon', async () => {
+    const { github, real, told, window, cli, ask } = await autopilots()
+    github.world.fails = ({ method }) => (method === 'POST' ? 'unavailable' : undefined)
+    expect(await real.port.take(U, 1, rank)).toBe(false)
+    expect(await cli('pull-requests.claim', ask(1))).toEqual({ claim: null })
+    expect(real.port.latest(U)?.problems).toEqual(new Map([[1, 'unavailable']]))
+    expect(told).not.toHaveBeenCalled()
+    expect(await window('pull-requests.claim', ask(1))).toEqual({ claim: null })
+    expect(real.port.latest(U)?.problems.size).toBe(0)
+  })
+
+  it.each(['cli', 'window'] as const)(
+    'bei „ein Pull Request zugleich“ gelingt nur ein Anspruch, auch wenn %s währenddessen nachsieht',
+    async (face) => {
+      const { github, real, ask, ...faces } = await autopilots()
+      let answered = (): void => undefined
+      const taken = new Promise<void>((done) => (answered = done))
+      let first = true
+      // Die Frage ist gestellt, als noch niemand ihn beansprucht; ihre Antwort kommt erst nach dem Anspruch.
+      github.world.before = async () => {
+        if (!first) return
+        first = false
+        await taken
+      }
+      const looking = faces[face]('pull-requests.claim', ask(1))
+      await expect.poll(() => first).toBe(false)
+      expect(await real.port.take(U, 1, rank)).toBe(true)
+      github.drop(1)
+      answered()
+      await looking
+      expect(await real.port.take(U, 2, rank)).toBe(false)
+      expect(real.port.latest(U)?.claims).toMatchObject([{ number: 1, own: true }])
+    }
+  )
 })
 
 describe('CI-Läufe eines bestimmten Stands', () => {
