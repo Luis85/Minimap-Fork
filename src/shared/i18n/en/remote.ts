@@ -100,6 +100,7 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  orderExpired: 'Order expired. Remote Control was turned off.',
   orderPending: 'Waiting for delivery.',
   inputRefused: {
     busy: 'Busy right now.',

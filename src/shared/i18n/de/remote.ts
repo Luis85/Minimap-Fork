@@ -104,6 +104,7 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
+  orderExpired: 'Auftrag verfallen. Die Fernsteuerung wurde ausgeschaltet.',
   orderPending: 'Auftrag wartet auf Zustellung.',
   inputRefused: {
     busy: 'Gerade belegt.',
