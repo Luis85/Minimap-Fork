@@ -7,7 +7,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import * as v from 'valibot'
 import { defineComponent, h, reactive, type Component } from 'vue'
 import ViewHost from '@src/renderer/src/components/frame/ViewHost.vue'
-import type { ViewPart } from '@src/renderer/src/frame/view-contract'
+import type { ViewParams, ViewPart } from '@src/renderer/src/frame/view-contract'
 import { defineRendererPlugin, slotsByPlugin } from '@src/renderer/src/plugins/define'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { definePlugin } from '@src/shared/plugins/define'
@@ -31,7 +31,9 @@ const probe = definePlugin({
   }
 })
 
-type ProbeParts = Partial<Record<'page' | 'other' | 'soon' | 'counted', Partial<ViewPart>>>
+export type ProbeParts = {
+  [K in keyof typeof probe.views]?: Partial<ViewPart<ViewParams<(typeof probe.views)[K]>>>
+}
 
 /** Meldet die Probe an; was ein Test nicht nennt, zeigt eine leere Ansicht. Nur im Setup einer Komponente oder nach dem Einhängen. */
 export function offerProbe({ page, other, soon, counted }: ProbeParts): void {

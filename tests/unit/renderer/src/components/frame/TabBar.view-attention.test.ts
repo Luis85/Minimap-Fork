@@ -81,14 +81,17 @@ describe('„braucht dich“ aus einer Ansicht', () => {
 
 it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleichem Namen', async () => {
   const { wrapper, api } = mountWithApp(TabBar, { language: 'de' })
-  const manifest = probeManifest('probe', {
+  const manifest = probeManifest('bisher', {
     renderer: 'dist/renderer.js',
     contributes: { pages: { tafel: { title: 'title' } } },
     messages: { en: { title: 'Studio' } }
   })
-  api.answer(contract.userExtensions.list, () => [{ id: 'probe', place: 'user', state: { kind: 'ready' }, manifest }])
+  api.answer(contract.userExtensions.list, () => [
+    { id: 'probe', place: 'user', state: { kind: 'ready' }, manifest: probeManifest('probe') },
+    { id: 'bisher', place: 'user', state: { kind: 'ready' }, manifest }
+  ])
   await useUserExtensionsStore().load()
-  const { view } = draftView('probe.a', { name: 'probe.tafel' })
+  const { view } = draftView('probe.a', { name: 'bisher.tafel' })
   const register = usePluginRegisterStore()
   register.connectViews(() => [
     {
@@ -98,12 +101,13 @@ it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleich
       views: [{ ...view, describe: () => ({ title: 'Aus der Erweiterung' }) }]
     }
   ])
-  await useViewStore().navigate({ type: 'page', kind: 'probe.tafel' })
+  await useViewStore().navigate({ type: 'page', kind: 'bisher.tafel' })
   await flushPromises()
   const title = () => wrapper.get('.tab-title').text()
   expect(title()).toBe('Aus der Erweiterung')
   register.setEnabled('probe', false)
   await flushPromises()
+  expect(useUserExtensionsStore().pageTitle('bisher.tafel').text).toBe('Studio')
   expect(title()).toBe(messagesFor('de').tabs.page)
   register.setEnabled('probe', true)
   await flushPromises()

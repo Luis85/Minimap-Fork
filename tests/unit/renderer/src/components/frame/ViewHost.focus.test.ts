@@ -5,10 +5,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import type { ViewPart } from '@src/renderer/src/frame/view-contract'
 import { useOverlaysStore, type OverlayKind } from '@src/renderer/src/stores/overlays'
 import { unmountLeftovers } from '@tests/unit/mount'
-import { heldLoader, loaderOf, mountRegion, type HostProps } from './ViewHost.testutil'
+import { heldLoader, loaderOf, mountRegion, type HostProps, type ProbeParts } from './ViewHost.testutil'
 
 /** Eine Ansicht mit einem Feld; `answer` ist, was `focus()` sagt; `none`: Sie kennt es nicht. `refocus`: ebenso danach. */
 const fieldView = (id: string, answer: boolean | 'none', refocus = false) =>
@@ -30,7 +29,7 @@ async function region(
   start: Partial<HostProps> = {},
   answer: boolean | 'none' = true,
   refocus = false,
-  soon: Partial<ViewPart> = {}
+  soon: ProbeParts['soon'] = {}
 ) {
   const mounted = mountRegion(
     {

@@ -37,12 +37,15 @@ describe('EnvironmentView: Stores folgen dem Hauptprozess, solange die Ansicht s
   })
 
   it('beantwortet vor einer Aufnahme die Frage nach sichtbaren Dateien', async () => {
-    const { api } = await view()
+    const { api, wrapper } = await view()
     expect(api.view.onAskShownFiles).toHaveBeenCalledOnce()
     expect(api.listeners('view.askShownFiles')).toBe(1)
     api.emit('view.askShownFiles', { requestId: 7, capture: 3, last: true })
     await flushPromises()
     expect(api.view.shownFiles).toHaveBeenCalledWith(expect.objectContaining({ requestId: 7 }))
+    wrapper.unmount()
+    mounted = undefined
+    expect(api.listeners('view.askShownFiles')).toBe(0)
   })
 })
 
