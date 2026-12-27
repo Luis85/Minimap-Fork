@@ -3,7 +3,6 @@
  * eines Tickets, das der Chat nennt. Ein anderes öffnet dieser Weg nicht.
  */
 import { linkParts, linksOfTexts, type ReportLink } from '../../shared/interactions/report-links'
-import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { RemoteHistory } from '../../shared/remote'
 import type { RemoteLinked } from '../../shared/remote/about'
 import { chatHistory } from '../../shared/remote/chat-history'
@@ -29,7 +28,11 @@ const textsOf = (entries: readonly HistoryEntry[]): string[] =>
 const isLoose = (link: ReportLink): boolean => !('pull' in link) && link.area === undefined
 
 /** Alles, was in diesem Chat gesagt wurde, auch im geerbten Teil. */
-function saidIn({ entry }: NativeItem, sessions: ChatReferenceParts['sessions'], text: PromptTextOf): string[] {
+function saidIn(
+  { entry }: NativeItem,
+  sessions: ChatReferenceParts['sessions'],
+  text: RemoteSources['promptText']
+): string[] {
   const inherited = inheritedTalks((id) => {
     const found = sessions.find(entry.environment, id)
     return 'value' in found ? found.value.entry : undefined
