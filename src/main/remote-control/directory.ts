@@ -53,6 +53,30 @@ export function directory(
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
   }
+  function watchOverview(changed: () => void) {
+    const native = sessions.overview.onChanged(changed)
+    const other = sources.list.onListed(changed)
+    return {
+      dispose() {
+        native.dispose()
+        other.dispose()
+      }
+    }
+  }
+  function hasScreen(target: RemoteTarget) {
+    if (!writable(target)) return false
+    const { id } = target.session
+    const owner = sources.terminals.terminalOwner(id)
+    return (
+      owner &&
+      !owner.isClosed() &&
+      !sources.terminals.isChanging(id) &&
+      sources.registry
+        .environmentPages()
+        .some(({ page, environment }) => page.id === owner.id && environment.path === target.environment.path) &&
+      sources.terminals.terminalForInput(id)
+    )
+  }
   async function list() {
     const forgetMissing = keepOnly()
     const found = await remote.collect()
@@ -151,18 +175,11 @@ export function directory(
           if (target.session.kind === 'native') {
             const found = sessions.find(target.environment.path, target.session.id)
             if ('value' in found) return found.value.subscribe(changed, changed)
-          } else {
-            return terminalClient(connection, id, current).watch(changed, ended)
+          } else if (hasScreen(target)) {
+            return terminalClient(connection, id, current).watch(changed, ended, () => watchOverview(changed))
           }
         }
-        const native = sessions.overview.onChanged(changed)
-        const other = sources.list.onListed(changed)
-        return {
-          dispose() {
-            native.dispose()
-            other.dispose()
-          }
-        }
+        return watchOverview(changed)
       },
       async act(input, authorized) {
         const chosen = select(input.id, authorized)
