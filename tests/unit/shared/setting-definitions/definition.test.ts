@@ -33,6 +33,7 @@ const CASES: Record<keyof Examples, { valid: unknown[]; invalid: unknown[] }> = 
   'core.exampleFolder': { valid: ['docs'], invalid: ['', null] },
   'core.exampleColor': { valid: ['#336699', '#ABCDEF'], invalid: ['#369', 'red', '#3366990'] },
   'core.exampleSecret': { valid: ['s3cret'], invalid: ['', null, 5] },
+  'core.exampleLocalSecret': { valid: ['s3cret'], invalid: ['', null] },
   'core.exampleGroup': {
     valid: [
       { enabled: false, days: 1 },
@@ -178,6 +179,14 @@ describe('Geltung und Rechte', () => {
   it('legt einen Wert mit Rechten nie ins Projekt, auch wenn Daten am Typ vorbei das sagen', () => {
     const foreign = JSON.parse('{"scope":"folder","rights":true}') as { scope: 'folder'; rights: true }
     expect(storageOf(foreign)).toBe('local')
+  })
+
+  it('legt auch den Verweis eines Geheimnisses nie ins Projekt', () => {
+    expect(storageOf(exampleSettings['core.exampleLocalSecret'])).toBe('local')
+    const foreign = JSON.parse('{"kind":"secret","scope":"folder"}') as { kind: 'secret'; scope: 'folder' }
+    expect(storageOf(foreign)).toBe('local')
+    // @ts-expect-error ein Geheimnis je Ordner ist immer lokal
+    defineSettings({ 'core.a': { kind: 'secret', scope: 'folder', title } })
   })
 
   it('lässt der Typ Rechte nur mit strengstem Wert und nie im Projektordner zu', () => {

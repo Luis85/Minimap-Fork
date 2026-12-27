@@ -159,7 +159,7 @@ flowchart LR
   ES --> SE["Seite und Suche im Fenster"]
   ES --> CL["CLI, MCP, HTTP (geplant)"]
   ES --> PO["Port: Dateien im Profil und im Ordner"]
-  ES --> SB["Port: Schlüsselbund (geplant)"]
+  ES --> SB["Port: Schlüsselbund"]
 ```
 
 - Einstellungen sind eine eigene Schicht des Kerns, `src/main/settings/layer.ts`; Dateinamen und Fassungen kennt nur ihr Adapter (Nutzer, 24.12.2026; prüft: `tests/lint/einstellungsschicht.test.ts`).
@@ -168,6 +168,7 @@ flowchart LR
 - Der Kern prüft jeden Wert bei jedem Schreiben und Lesen und meldet jede Änderung als `setting.changed` (Plan Zielarchitektur, A14; prüft: `tests/unit/main/settings/layer.test.ts`).
 - Mehrere Prozesse dürfen die Werte im Profil schreiben: Ihre Dateien stehen in `SHARED_FILES` (`src/main/ports/app-data.ts`) und sind vom Lesen bis zum Schreiben gesperrt. Werte, die Rechte tragen, liest die Schicht immer frisch (app-rahmen/118; prüft: `tests/unit/main/settings/layer.two-processes.test.ts` und `layer.test.ts`).
 - Was Rechte trägt, schreibt nur der Besitzer, liegt immer im Profil und gilt unlesbar mit seinem strengsten Wert (Nutzer, 24.12.2026; prüft: `tests/unit/main/settings/rights.test.ts` und `tests/unit/shared/setting-definitions/rights.test.ts`).
+- Ein Geheimnis (Art `secret`) liegt hinter dem Port `src/main/ports/secret-store.ts`: Den Schlüssel hält das System, die verschlüsselten Werte stehen in `secrets.json` im Profil, die Datei der Einstellung hält nur den Verweis. Jede Tür erfährt nur „gesetzt“ oder „nicht gesetzt“; ohne Schlüsselbund lässt sich keines setzen (Plan Zielarchitektur, E4, E134, app-rahmen/123; prüft: `tests/unit/main/settings/secrets.test.ts` und `tests/lint/einstellungsschicht.test.ts`).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**

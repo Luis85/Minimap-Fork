@@ -33,3 +33,16 @@ it('importiert den Adapter höchstens im Zusammenbau', () => {
 it('gibt den Port nur der Schicht: Niemand schreibt an ihrer Prüfung der Rechte vorbei', () => {
   expect(filesWith(PORT).sort()).toEqual([ADAPTER, LAYER])
 })
+
+// app-rahmen/123: Wer den Schlüsselbund hält, könnte einen Wert herausgeben oder an der Schicht vorbei setzen.
+it('nennt die Datei des Schlüsselbunds nur im Adapter und gibt den Port nur der Schicht und dem Umzug', () => {
+  const adapter = 'src/main/adapters/app-data/secret-store.ts'
+  const settings = ['layer', 'secret-move', 'secrets'].map((name) => `src/main/settings/${name}.ts`)
+  expect(filesWith(/APP_FILES\.secrets\b|(?<!\w)secrets\.json/).sort()).toEqual([adapter, LIST])
+  expect(filesWith(/from '[^']*ports\/secret-store'/).sort()).toEqual([adapter, ...settings])
+})
+
+it('öffnet kein Geheimnis in einer Tür: weder im Fenstervertrag noch in der API für Agenten', () => {
+  const doors = /^src\/(?:main\/(?:ipc|agent-api|mcp-endpoint|adapters)|preload|renderer|extension-host)\//
+  expect(filesWith(/\bopenSecret\b/).filter((file) => doors.test(file))).toEqual([])
+})

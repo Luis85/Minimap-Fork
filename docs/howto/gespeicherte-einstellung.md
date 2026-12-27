@@ -57,10 +57,25 @@ export const coreSettings = defineSettings({
 Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118) liest und schreibt danach:
 
 - `get(key, folder?)` gibt den geltenden Wert mit Herkunft (`stored`, `default`, `strictest`) oder einen Grund; `current(key)` gibt ihn dem Kern ohne Warten, für alles, was im Profil liegt.
-- `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`.
+- `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`, bei einem Geheimnis auch `unavailable`.
 - Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess. Las hier jemand zuvor etwas anderes, als die Datei beim `set` sagt (sie war nicht lesbar oder ein anderer schrieb sie), kommt es auch beim Setzen des gespeicherten Werts und wenn das Schreiben scheitert.
 - Liest die Schicht eine Ablage neu, meldet sie jeden Schlüssel darin, den sie zuletzt anders herausgab, je einmal. Werte mit Rechten, je Ordner und im Projekt liest sie bei jedem `get` und `current` neu, `set` immer. Nur Werte für alle Ordner ohne Rechte gelten aus dem Speicher, bis etwas neu liest. Von selbst beobachtet sie die Dateien nicht.
 - Schreiben zwei Prozesse zugleich ins Profil, wartet der zweite bis zu 2,5 s auf die Sperre und bekommt sonst `failed`.
+
+### Geheimnis
+
+Ein API-Schlüssel oder Token ist eine Definition der Art `secret` (app-rahmen/123), ohne Vorgabe und je Ordner immer mit `local: true`:
+
+```ts
+'core.exampleKey': { kind: 'secret', scope: 'app', title: 'settingsPage.…' }
+```
+
+- `get` antwortet mit `{ secret: 'set' }` oder `{ secret: 'unset' }`, mit `invalid: true`, wenn in der Datei etwas steht, das zu keinem Wert führt. `set` antwortet ebenso, nie mit dem Wert. Setzen darf nur der Besitzer; `null` entfernt das Geheimnis.
+- Den Wert liest nur der Kern, kurz bevor er ihn verwendet: `openSecret(key, folder?)`. Er kommt nie in ein Protokoll, ein Ereignis oder die Antwort einer Tür.
+- Der Port ist `SecretStore` (`src/main/ports/secret-store.ts`), der Adapter `sealedSecretStore(data, cipher)` (`src/main/adapters/app-data/secret-store.ts`). Der Zusammenbau gibt ihn der Schicht als `secrets`; ohne ihn ist jedes Setzen `unavailable`, wie unter Linux ohne Anzeige.
+- Steht ein Geheimnis bisher im Klartext in einer Datei, zieht es mit `moveToSecretStore` (`src/main/settings/secret-move.ts`) um: Die Stelle nennt ihre `values` und sagt, wie sie Verweise schreibt (`adopt`), schon geschriebene findet (`adopted`) und den Klartext entfernt (`clear`). Scheitert etwas, bleibt der alte Wert unverändert. Das Ergebnis zeigt `SecretMoveState` in der Zeile der Einstellungsseite.
+
+Tests nehmen `memorySecretStore` (`tests/fakes/secret-store.ts`); `break` nimmt den Schlüsselbund weg.
 
 ### Einstellung, die Rechte trägt
 

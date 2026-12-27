@@ -11,6 +11,8 @@ export const APP_FILES = {
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',
+  /** Die Werte der Geheimnisse, vom System verschlüsselt, je Verweis (app-rahmen/123); nur ihr Adapter liest sie. */
+  secrets: 'secrets.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
   newSession: 'new-session.json',
@@ -140,7 +142,7 @@ export type HistoryIndex = `markdown-history/${string}/index.json`
 
 /**
  * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
- * Einstellungsschicht (app-rahmen/118). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
+ * Einstellungsschicht (app-rahmen/118) und ihre Geheimnisse (app-rahmen/123). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
  * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
  */
 export const SHARED_FILES: readonly AppFile[] = [
@@ -150,7 +152,8 @@ export const SHARED_FILES: readonly AppFile[] = [
   APP_FILES.sessionRegister,
   APP_FILES.worktrees,
   APP_FILES.settingValues,
-  APP_FILES.folderSettings
+  APP_FILES.folderSettings,
+  APP_FILES.secrets
 ]
 
 /**

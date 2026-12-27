@@ -13,6 +13,9 @@
  * sofort gilt; die übrigen Werte für alle Ordner bleiben gemerkt, bis hier etwas neu liest. Ist die Datei dann gerade
  * nicht lesbar, gelten sie weiter, auch nach einem `set`.
  *
+ * Von einem Geheimnis (app-rahmen/123, E134) hält die Datei nur den Verweis, der Wert liegt im Schlüsselbund. Jede Tür
+ * erfährt „gesetzt“ oder „nicht gesetzt“; den Wert öffnet nur der Kern selbst (`openSecret`).
+ *
  * Die Schlüssel aus `src/shared/settings.ts` führt weiter `./settings.ts`; sie ziehen ab app-rahmen/120 um.
  */
 import * as v from 'valibot'
@@ -31,14 +34,17 @@ import {
   type SettingReading,
   type StoredSetting
 } from '../../shared/setting-definitions/read'
+import type { SecretFailure, SecretReading } from '../../shared/setting-definitions/secret'
 import { createSerially } from '../../shared/util/serially'
 import type { LocalEvents } from '../page/local-events'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
+import type { SecretStore } from '../ports/secret-store'
 import type { ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../ports/setting-values'
+import { noSecretStore, secretReading, storedSecret } from './secrets'
 
-/** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. */
-type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed'
+/** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. `unavailable` nur bei einem Geheimnis: kein Schlüsselbund. */
+type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed' | 'unavailable'
 
 /** `set` mit Ordner für eine Einstellung mit Geltung `folder`; ohne ihn ist sie `invalid`. */
 interface SettingWriter {
@@ -55,12 +61,16 @@ interface SettingChanged {
 }
 
 type Plain = Exclude<SettingDefinition, { kind: 'secret' }>
+type Secret = Extract<SettingDefinition, { kind: 'secret' }>
 
 /** Die Schlüssel, deren Werte im Profil liegen und die sich darum ohne Warten lesen lassen. */
 type AppKey<D> = {
   [K in keyof D]: D[K] extends { kind: 'secret' } ? never : D[K] extends { scope: 'app' } ? K : never
 }[keyof D]
-type LocalKey<D> = { [K in keyof D]: D[K] extends { scope: 'folder'; local: true } ? K : never }[keyof D]
+type LocalKey<D> = {
+  [K in keyof D]: D[K] extends { kind: 'secret' } ? never : D[K] extends { scope: 'folder'; local: true } ? K : never
+}[keyof D]
+type SecretKey<D> = { [K in keyof D]: D[K] extends { kind: 'secret' } ? K : never }[keyof D]
 
 type Place = { readonly profile: ProfilePlace } | { readonly project: ProjectPlace }
 
@@ -94,6 +104,16 @@ function withValue(stored: StoredSettings, key: string, value: unknown): StoredS
   return { ...stored, values: { ...stored.values, [key]: value } }
 }
 
+/** Was gilt; bei einem Geheimnis der Verweis, der hier nie herausgeht. */
+const readingIn = (definition: SettingDefinition, stored: StoredSetting): SettingReading =>
+  definition.kind === 'secret' ? storedSecret(stored) : readSetting(definition, stored)
+
+/**
+ * Rechte und Geheimnisse setzt nur der Besitzer. Beides kommt auch immer frisch aus der Datei: Eine strengere Wahl gilt
+ * sofort, und ein alter Verweis führte ins Leere.
+ */
+const isOwned = ({ rights, kind }: SettingDefinition): boolean => rights === true || kind === 'secret'
+
 /** Zwei Werte sind gleich, wenn sie als JSON gleich sind. */
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
@@ -108,7 +128,7 @@ function createDelivered() {
   const at = (place: Place) => places.get(placeId(place))
   const stateOf = ({ value, invalid }: Shown) => JSON.stringify([value, invalid === true])
   return {
-    note(key: string, place: Place, reading: SettingReading): void {
+    note(key: string, place: Place, reading: Shown): void {
       const states = at(place) ?? new Map<string, string>()
       places.set(placeId(place), states.set(key, stateOf(reading)))
     },
@@ -126,13 +146,16 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   definitions,
   store,
   events,
-  log
+  log,
+  secrets = noSecretStore
 }: {
   definitions: D
   store: SettingValues
   /** Der Sink zum Melden, die Abonnenten im Hauptprozess zum Hören. */
   events: Pick<EventSink, 'publish'> & Pick<LocalEvents, 'on'>
   log: Pick<Logger, 'error' | 'info'>
+  /** Der Schlüsselbund. Ohne ihn lässt sich kein Geheimnis setzen (`unavailable`). */
+  secrets?: SecretStore
 }) {
   const serially = createSerially()
   const delivered = createDelivered()
@@ -145,15 +168,15 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     Object.hasOwn(definitions, key) ? (definitions as SettingDefinitions)[key as keyof SettingDefinitions] : undefined
 
   /** Der geltende Wert. Ein unlesbarer oder ungültiger kommt ins Protokoll, bis er herausging; ein ungültiger nur mit seinem Schlüssel. */
-  function readingOf(key: string, place: Place, definition: Plain, stored: StoredSettings): SettingReading {
-    const reading = readSetting(definition, storedIn(stored, key))
+  function readingOf(key: string, place: Place, definition: SettingDefinition, stored: StoredSettings): SettingReading {
+    const reading = readingIn(definition, storedIn(stored, key))
     if (!reading.invalid || delivered.holds(key, place, reading)) return reading
     if ('reason' in stored) log.error('setting-values.read', stored.reason)
     else if (Object.hasOwn(stored.values, key)) log.info('setting-values.invalid', { keys: [key] })
     return reading
   }
 
-  function handOut(key: string, place: Place, definition: Plain, stored: StoredSettings): SettingReading {
+  function handOut(key: string, place: Place, definition: SettingDefinition, stored: StoredSettings): SettingReading {
     const reading = readingOf(key, place, definition, stored)
     delivered.note(key, place, reading)
     return reading
@@ -176,9 +199,9 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Meldet einmal jede Einstellung aus `place`, die hier anders herausging, als `stored` sagt. */
   function reportDeviations(place: Place, stored: StoredSettings, isRightsOnly = false): void {
     const deviating = delivered.keys(place).filter((key) => {
-      const definition = definitionOf(key) as Plain
+      const definition = definitionOf(key) as SettingDefinition
       if (isRightsOnly && !definition.rights) return false
-      return delivered.differs(key, place, readSetting(definition, storedIn(stored, key)))
+      return delivered.differs(key, place, readingIn(definition, storedIn(stored, key)))
     })
     // Erst alle vergessen: Wer das erste Ereignis hört und dabei liest, meldete die übrigen sonst ein zweites Mal.
     for (const key of deviating) delivered.forget(key, place)
@@ -199,11 +222,11 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   }
 
   /** Was statt `stored` gilt: ohne Rechte der gemerkte Stand, solange die Datei gerade nicht lesbar ist. */
-  const heldOver = (profile: ProfilePlace, definition: Plain, stored: StoredSettings): StoredSettings =>
+  const heldOver = (profile: ProfilePlace, definition: SettingDefinition, stored: StoredSettings): StoredSettings =>
     profile.storage === 'app' && !definition.rights && isBusy(stored) ? (app ?? stored) : stored
 
-  function storedAt(profile: ProfilePlace, definition: Plain): StoredSettings {
-    if (profile.storage === 'app' && app && !isStale && !definition.rights) return app
+  function storedAt(profile: ProfilePlace, definition: SettingDefinition): StoredSettings {
+    if (profile.storage === 'app' && app && !isStale && !isOwned(definition)) return app
     return heldOver(profile, definition, reload(profile))
   }
 
@@ -237,12 +260,12 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   const isSettled = (before: SettingReading, value: unknown) => before.source === 'stored' && same(before.value, value)
 
   /** Vergleicht immer mit der Datei, nie mit dem gemerkten Stand, und liest danach für die übrigen Werte neu. */
-  function setInProfile(profile: ProfilePlace, key: string, definition: Plain, value: unknown) {
+  function setInProfile(profile: ProfilePlace, key: string, definition: SettingDefinition, value: unknown) {
     const place = { profile }
     const stored = store.read(profile)
     const inFile = readingOf(key, place, definition, stored)
     // Was bisher galt, ist nicht immer, was in der Datei steht: Nur daran misst sich, ob sich etwas ändert.
-    const before = readSetting(definition, storedIn(heldOver(profile, definition, stored), key))
+    const before = readingIn(definition, storedIn(heldOver(profile, definition, stored), key))
     const saved = isSettled(inFile, value) ? undefined : store.write(profile, key, value)
     if (profile.storage === 'app') outdate(key, value, saved === undefined)
     const answer = settle(key, place, before, value, saved?.reason)
@@ -250,7 +273,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     return answer
   }
 
-  async function setInProject(project: ProjectPlace, key: string, definition: Plain, value: unknown) {
+  async function setInProject(project: ProjectPlace, key: string, definition: SettingDefinition, value: unknown) {
     const place = { project }
     const before = readingOf(key, place, definition, await store.readProject(project))
     const saved = isSettled(before, value) ? undefined : await store.writeProject(project, key, value)
@@ -259,22 +282,62 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     return answer
   }
 
+  /** Der Verweis auf ein Geheimnis, wie er jetzt in der Datei steht. */
+  const refAt = (profile: ProfilePlace, key: string, definition: Secret) =>
+    storedSecret(storedIn(storedAt(profile, definition), key)).value
+
+  /**
+   * Legt den neuen Wert neben den alten und tauscht dann den Verweis: Scheitert etwas, gilt der alte weiter. `null`
+   * entfernt das Geheimnis, auch ohne Schlüsselbund.
+   */
+  async function setSecret(profile: ProfilePlace, key: string, definition: Secret, value: string | null) {
+    const put = value === null ? { ref: null } : await secrets.put(value)
+    if ('reason' in put) return put
+    // Ab hier ohne Warten: Zwei `set` zugleich sehen je den Verweis des anderen.
+    const old = refAt(profile, key, definition)
+    const answer = setInProfile(profile, key, definition, put.ref)
+    const unused = 'reason' in answer ? put.ref : old
+    if (unused) secrets.remove(unused)
+    return 'reason' in answer ? answer : ({ secret: put.ref ? 'set' : 'unset' } as const)
+  }
+
+  /** Was `set` annimmt: der geprüfte Wert, bei einem Geheimnis auch `null`. */
+  const acceptedBy = (definition: SettingDefinition, value: unknown) =>
+    definition.kind === 'secret' && value === null ? { value } : acceptedValue(definition, value)
+
   return {
     /**
-     * Der geltende Wert mit seiner Herkunft, für jede Tür. Ein Geheimnis gibt nie seinen Wert (`secret`); ob es gesetzt
-     * ist, sagt der Schlüsselbund (app-rahmen/123).
+     * Der geltende Wert mit seiner Herkunft, für jede Tür. Von einem Geheimnis sagt er nur, ob es gesetzt ist.
      */
     async get(
       key: string,
       folder?: AbsolutePath
-    ): Promise<SettingReading | { readonly reason: 'unknown-key' | 'folder-required' | 'secret' }> {
+    ): Promise<SettingReading | SecretReading | { readonly reason: 'unknown-key' | 'folder-required' }> {
       const definition = definitionOf(key)
       if (!definition) return { reason: 'unknown-key' }
-      if (definition.kind === 'secret') return { reason: 'secret' }
       const place = placeOf(key, definition, folder)
       if (!place) return { reason: 'folder-required' }
       const stored = 'profile' in place ? storedAt(place.profile, definition) : await reloadProject(place.project)
-      return handOut(key, place, definition, stored)
+      const reading = handOut(key, place, definition, stored)
+      return definition.kind === 'secret' ? secretReading(storedSecret(storedIn(stored, key)), secrets) : reading
+    },
+
+    /**
+     * Öffnet ein Geheimnis für den Kern selbst, der es gleich verwendet. Der Wert geht durch keine Tür und steht in keinem
+     * Protokoll, Journal oder Ereignis.
+     */
+    async openSecret(
+      key: SecretKey<D> & string,
+      folder?: AbsolutePath
+    ): Promise<{ readonly value: string } | { readonly reason: 'unset' | 'folder-required' | SecretFailure }> {
+      const definition = definitions[key as keyof D] as unknown as Secret
+      const place = placeOf(key, definition, folder)
+      if (!place || !('profile' in place)) return { reason: 'folder-required' }
+      const ref = refAt(place.profile, key, definition)
+      if (!ref) return { reason: 'unset' }
+      const read = await secrets.read(ref)
+      if ('value' in read) return read
+      return { reason: read.reason === 'missing' ? 'unset' : read.reason }
     },
 
     /** Der geltende Wert ohne Warten, für den Kern selbst: jede Einstellung, deren Wert im Profil liegt. */
@@ -289,21 +352,25 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
     /**
      * Setzt einen Wert und antwortet mit ihm, wie ihn die Definition annahm, oder mit einem Grund. Liegt er im Profil,
-     * gilt er schon, wenn der Aufruf zurückkehrt. Ein Geheimnis ist `failed`, solange es keinen Schlüsselbund gibt.
+     * gilt er schon, wenn der Aufruf zurückkehrt. Ein Geheimnis setzt nur der Besitzer, `null` entfernt es; die Antwort
+     * nennt nie den Wert, und ohne Schlüsselbund ist sie `unavailable`.
      */
     async set(
       key: string,
       value: unknown,
       { caller, folder }: SettingWriter
-    ): Promise<{ readonly value: unknown } | { readonly reason: SettingRefusal }> {
+    ): Promise<{ readonly value: unknown } | SecretReading | { readonly reason: SettingRefusal }> {
       const definition = definitionOf(key)
       if (!definition) return { reason: 'unknown-key' }
-      if (definition.rights && !isOwner(caller)) return { reason: 'not-allowed' }
-      const accepted = acceptedValue(definition, value)
+      if (isOwned(definition) && !isOwner(caller)) return { reason: 'not-allowed' }
+      const accepted = acceptedBy(definition, value)
       const place = placeOf(key, definition, folder)
       if (!accepted || !place) return { reason: 'invalid' }
-      if (definition.kind === 'secret') return { reason: 'failed' }
-      if ('profile' in place) return setInProfile(place.profile, key, definition, accepted.value)
+      if ('profile' in place) {
+        if (definition.kind === 'secret')
+          return setSecret(place.profile, key, definition, accepted.value as string | null)
+        return setInProfile(place.profile, key, definition, accepted.value)
+      }
       const { project } = place
       return serially(project.folder, () => setInProject(project, key, definition, accepted.value))
     },
