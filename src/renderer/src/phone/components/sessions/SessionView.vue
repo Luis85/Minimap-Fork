@@ -109,7 +109,7 @@ const { request, requestKey, answered } = useAsked(view, decided)
 const upcoming = computed(() => (decided.value && !request.value ? props.next : undefined))
 /** Die gewählte Antwort auf die offene Anfrage. */
 const choice = ref('')
-const dock = useTemplateRef('dock')
+const dock = useTemplateRef<InstanceType<typeof SessionDock>>('dock')
 /** Bei einer Idee: der Entwurf statt des Gesprächs. */
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
 const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
