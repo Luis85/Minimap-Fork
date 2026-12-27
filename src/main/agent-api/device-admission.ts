@@ -30,6 +30,7 @@ export type Admission =
       caller: DeviceCaller
       paired(): boolean
       allowed(): Promise<boolean>
+      paired(): boolean
       reserve(): boolean
       recheck(): AgentApiReason | undefined
       watch(changed: () => void): Disposable

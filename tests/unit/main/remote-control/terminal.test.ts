@@ -24,6 +24,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     identity: 'eins',
     owner,
     revision: 0,
+    runningSince: undefined as number | undefined,
     writer: true,
     allowed: true,
     changing: false,
@@ -45,7 +46,7 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     state.value = data === '\r' ? '' : data.slice(6, -6)
     return true
   })
-  const listed = async () => ({ location, status: state.status })
+  const listed = async () => ({ location, status: state.status, runningSince: state.runningSince })
   const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
   const { sources } = nativeComputer()
   sources.registry = { environmentPages: () => [{ page: state.owner, environment }] }
@@ -67,12 +68,9 @@ function connected(first: SessionStatus = 'free', providerId?: string, location:
     }
   })
   const terminal = terminalAccess(sources, async () => readOnly)
-  const access = terminal(
-    { id: sid('a'), providerId, cwd: '/repo', archived: false, lastActivity: 1 },
-    environment,
-    () => true
-  )
-  return { access, state, write, readOnly, pasted: pasted.promise }
+  const device = (id = 'a') =>
+    terminal({ id: sid(id), providerId, cwd: '/repo', archived: false, lastActivity: 1 }, environment, () => true)
+  return { access: device(), device, state, write, readOnly, pasted: pasted.promise }
 }
 
 it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Eingaben ab', async () => {
@@ -142,12 +140,64 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
     expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
   })
 
+  it.each([false, true])('bleibt bei einer neuen Eingabefassung gültig (Zwischenlesen: %s)', async (readBetween) => {
+    const { access, state, write } = connected('running')
+    state.runningSince = 10
+    const { sequence } = (await access.read())!
+    state.revision++
+    if (readBetween) expect((await access.read())!.sequence).not.toBe(sequence)
+    expect(await press(access, 'interrupt', sequence)).toEqual({ value: true })
+    expect(write.mock.calls).toEqual([['\x03']])
+  })
+
+  it.each([false, true])(
+    'behält nach der Taste eines anderen Geräts nur Strg+C für den Lauf (Zwischenlesen: %s)',
+    async (readBetween) => {
+      const { access, device, state, write } = connected('running')
+      state.runningSince = 10
+      const { sequence } = (await access.read())!
+      const second = device()
+      const arrow = { id: 'a', sequence, decision: 'key', key: 'left' } as const
+      expect(await second.act(arrow)).toEqual({ value: true })
+      expect(await second.act(arrow)).toEqual({ reason: 'changed' })
+      if (readBetween) expect((await second.read())!.sequence).not.toBe(sequence)
+      expect(await press(access, 'interrupt', sequence)).toEqual({ value: true })
+      expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
+      await second.read()
+      expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
+      expect(write.mock.calls).toEqual([['\x1b[D'], ['\x03']])
+    }
+  )
+
+  it('nimmt keine dazwischen gelesene Fassung einer anderen Session zum Unterbrechen', async () => {
+    const { access, device, state, write } = connected('running')
+    state.runningSince = 10
+    const first = (await access.read())!
+    const other = (await device('b').read())!
+    state.value = 'Fortschritt'
+    await access.read()
+    expect(await press(access, 'interrupt', other.sequence)).toEqual({ reason: 'changed' })
+    expect(await press(access, 'interrupt', first.sequence)).toEqual({ value: true })
+    expect(write.mock.calls).toEqual([['\x03']])
+  })
+
+  it('braucht in der freien Session die genaue Fassung', async () => {
+    const { access, state, write } = connected()
+    const { sequence } = (await access.read())!
+    state.revision++
+    expect(await press(access, 'interrupt', sequence)).toEqual({ reason: 'changed' })
+    expect(await press(access, 'interrupt', (await access.read())!.sequence)).toEqual({ value: true })
+    expect(write.mock.calls).toEqual([['\x03']])
+  })
+
   it.each([
+    ['ein neuer Lauf ohne sichtbare Pause begann', { runningSince: 20 }],
     ['ein anderes Terminal hängt', { identity: 'zwei' }],
     ['der Lauf endete', { status: 'free' as const }]
   ])('gilt nicht mehr, wenn %s', async (_name, change) => {
     for (const readBetween of [false, true]) {
       const { access, state, write } = connected('running')
+      state.runningSince = 10
       const { sequence } = (await access.read())!
       Object.assign(state, change)
       if (readBetween) await access.read()
@@ -169,6 +219,16 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
     expect(await press(access, 'interrupt', now.sequence)).toEqual({ value: true })
   })
 })
+
+it.each([' \u200b/exit', '\u2060!ls', '\u202e# Titel'])(
+  'weist unsichtbare Zeichen vor Befehlen ab: %s',
+  async (text) => {
+    const { access, write } = connected()
+    const { sequence } = (await access.read())!
+    expect(await access.send(text, sequence)).toEqual({ reason: 'unsuited' })
+    expect(write).not.toHaveBeenCalled()
+  }
+)
 
 it.each(['# Titel', '!ls', '\n /exit'])(
   'nennt den Anfang als Grund, wenn der Auftrag als Befehl gälte: %s',

@@ -9,11 +9,57 @@ import { terminalAccess } from './terminal'
 export function terminalService(
   sources: Parameters<typeof terminalAccess>[0] & {
     terminals: Pick<Terminals, 'observeOutput'>
+    screenChanges(): { on(listener: () => void): { dispose(): void }; emit(): void }
     list: Pick<Sessions, 'onListed'>
   },
   target: (id: string) => { session: Session; environment: OpenEnvironment } | undefined
 ): DeviceTerminal {
-  const access = terminalAccess(sources, async () => undefined)
+  // Pro Terminal nur ein Wecker. Auch Tasten ohne Echo verbrauchen die angezeigte Fassung.
+  const updates = new Map<Session['id'], ReturnType<typeof observe>>()
+  const access = terminalAccess(
+    sources,
+    async () => undefined,
+    (id) => updates.get(id)?.schedule()
+  )
+  function observe(id: Session['id'], root: OpenEnvironment['path'], identity: string | undefined) {
+    const changes = sources.screenChanges()
+    let count = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function schedule() {
+      if (timer !== undefined) return
+      timer = setTimeout(() => {
+        timer = undefined
+        changes.emit()
+      }, 120)
+    }
+    const output = sources.terminals.observeOutput(id, schedule)
+    // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
+    const listed = sources.list.onListed((path) => {
+      if (path === root) schedule()
+    })
+    return {
+      root,
+      identity,
+      schedule,
+      subscribe(refresh: () => void) {
+        const listener = changes.on(refresh)
+        count++
+        let stopped = false
+        return {
+          dispose() {
+            if (stopped) return
+            stopped = true
+            listener.dispose()
+            if (--count > 0) return
+            if (updates.get(id)?.schedule === schedule) updates.delete(id)
+            clearTimeout(timer)
+            output?.dispose()
+            listed.dispose()
+          }
+        }
+      }
+    }
+  }
   return (id, current, allowed) => {
     const row = target(id)
     if (!row || row.session.kind === 'native') return
@@ -44,6 +90,7 @@ export function terminalService(
         const original = attached()
         async function snapshot() {
           if (!(await allowed()) || !active()) throw new Error('gone')
+          if (attached() !== original) throw new Error('gone')
           const value = await terminal.read()
           if (!value?.terminal || !(await allowed()) || !active() || attached() !== original) throw new Error('gone')
           return { seq: ++seq, value }
@@ -77,16 +124,18 @@ export function terminalService(
                 reading = false
               }
             }
-            const listener = sources.terminals.observeOutput(session.id, () => void refresh())
-            // Auch ohne weitere PTY-Ausgabe kann die Session enden oder auf eine Antwort warten.
-            const listed = sources.list.onListed((root) => {
-              if (root === environment.path) void refresh()
-            })
+            // observeOutput bleibt an die ursprüngliche PTY gebunden, auch bei gleicher Sessionkennung.
+            let shared = updates.get(session.id)
+            if (!shared || shared.identity !== original || shared.root !== environment.path) {
+              shared?.schedule()
+              shared = observe(session.id, environment.path, original)
+              updates.set(session.id, shared)
+            }
+            const listener = shared.subscribe(() => void refresh())
             return {
               dispose() {
                 stopped = true
-                listener?.dispose()
-                listed.dispose()
+                listener.dispose()
               }
             }
           }

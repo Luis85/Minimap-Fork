@@ -46,6 +46,7 @@ interface Clock {
 }
 
 export interface RemoteSources {
+  screenChanges(): { on(listener: () => void): { dispose(): void }; emit(): void }
   clock: Clock
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined

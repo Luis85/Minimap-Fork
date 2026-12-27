@@ -45,6 +45,7 @@ export function directory(
     if (
       owner &&
       !owner.isClosed() &&
+      !sources.terminals.isChanging(row.session.id) &&
       sources.registry
         .environmentPages()
         .some(({ page, environment }) => page.id === owner.id && environment.path === row.environment.path) &&
