@@ -393,7 +393,7 @@ export function createSessionRegister(
     const saved = file.read()
     if (!saved.ok || (saved.value !== undefined && saved.value['format'] !== FORMAT)) return undefined
     const previous = saved.value?.['runJournal']
-    return journal.rows(asObject(previous)[row.place.environment], row, recover)
+    return journal.read(previous, row, recover)
   }
   function evaluate(id: SessionId, item: Evaluation) {
     const row = get(id)
