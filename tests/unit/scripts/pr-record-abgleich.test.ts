@@ -31,6 +31,9 @@ const pull = (number: number, branch: string, id = '') => ({
 const record = (id: string, lines: string, version = '3') =>
   `---\nschema_version: ${version}\nid: ${id}\ntitle: Alt\n${lines}\n---\n\n# Alt\n\nText.\n`
 const github = (number: number) => `github: {number: ${number}, url: u${number}, state: open, labels: []}`
+const azure = 'github: null\nazure_devops: {repository: o/p/r, number: 12, state: open, draft: false, head_sha: null}'
+const versionFour = record('pr-alt', `branch: null\n${azure}`, '4')
+const damagedFour = versionFour.replace('branch: null', 'branch: null\neigen: !fremd text')
 const conflict = '<<<<<<< HEAD\nbranch: alt\n=======\nbranch: "neu"\n>>>>>>> main'
 /** Beide Wege des Abgleichs: die Liste und ein einzelner Pull Request ohne Schalter. */
 const ways = [
@@ -57,6 +60,7 @@ describe.each(ways)('der Abgleich %s', (_, sync) => {
     ['zwei Werte in Konfliktmarken', record('pr-alt', conflict)],
     ['kein Text', record('pr-alt', 'branch: [alt]\n}')],
     ['leer', record('pr-alt', 'branch:', '"3"')],
+    ['Fassung 4 mit unbekanntem Tag', damagedFour],
     ['Nummer lesbar, Branch nicht', record('pr-alt', `${github(5)}\n}`)],
     ['Nummer und Kopf lesbar, Branch nicht', record('pr-alt', github(5), '"3"')],
     ['ohne Branch, aber nicht ohne Verlust zu schreiben', record('pr-alt', `${github(5)}\neigen: 12345678901234567890`)]
@@ -74,6 +78,14 @@ describe.each(ways)('der Abgleich %s', (_, sync) => {
     expect(after['pr-alt.md']).toBe(text)
     expect(after['pr-gekoppelt.md']).toContain('title: "Neu"')
     expect(after['pr-lokal.md']).toContain('number: 9')
+  })
+
+  it('legt neben einer heilen Fassung 4 ohne Branch eine neue Akte an', () => {
+    put('pr-alt', versionFour)
+    expect(sync(pull(7, 'anders')).status).toBe(0)
+    const { 'pr-alt.md': old, ...others } = contents(folder)
+    expect(old).toBe(versionFour)
+    expect(Object.values(others)).toEqual([expect.stringContaining('number: 7')])
   })
 
   it.each([
@@ -118,4 +130,16 @@ it('--sync fährt nach einem gesperrten Pull Request mit den übrigen fort', () 
   expect(ran.status).toBe(1)
   expect(ran.stdout.trim().split('\n')).toHaveLength(1)
   expect(Object.keys(contents(folder))).toHaveLength(2)
+})
+
+it('--sync gleicht neben einer Fassung 4 mit unbekanntem Tag vorhandene Akten im selben Aufruf ab', () => {
+  put('pr-alt', damagedFour)
+  put('pr-heil', record('pr-heil', `branch: alt\n${github(8)}`))
+  const ran = run(['--sync'], [pull(7, 'anders'), pull(8, 'alt')])
+  expect(ran).toMatchObject({ status: 1, stdout: expect.stringContaining('pr-heil.md') })
+  expect(ran.stderr).toMatch(/pr-alt\.md: .*ohne Verlust.*ihr Branch ist nicht lesbar/)
+  const after = contents(folder)
+  expect(Object.keys(after).sort()).toEqual(['pr-alt.md', 'pr-heil.md'])
+  expect(after['pr-alt.md']).toBe(damagedFour)
+  expect(after['pr-heil.md']).toContain('title: "Neu"')
 })

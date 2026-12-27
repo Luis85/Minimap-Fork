@@ -17,6 +17,7 @@ import { Refused } from './record-file.mjs'
 /** @typedef {import('./record-folder.d.mts').RecordFiles} RecordFiles */
 
 const READERS = { read: readYamlHead, isBranch: isSafeRefName }
+const LOSSY = 'Der Kopf lässt sich nicht ohne Verlust neu schreiben'
 
 /**
  * Was der Text einer beschädigten Akte noch über sie verrät, wie in der App. `head`: ihr Kopf, wenn ihn das Skript schon
@@ -87,16 +88,17 @@ function maybeRecord(/** @type {string} */ file, /** @type {string} */ text, /**
 function lockedFile({ parsed, ...one }) {
   const { reason = '', head, error } = /** @type {import('./pr-record.d.mts').LockedRecord} */ (parsed)
   const version = head?.['schema_version']
-  // Eine neuere Fassung, als das Skript kennt, ist heil und gehört Minimap.
+  // Auch eine neuere Fassung kann einen beschädigten Kopf haben. Nur eine heile bleibt Minimap vorbehalten.
   const newer = Number.isInteger(version) && Number(version) > 3
+  const lossy = newer && isLossy(one.text)
   const possible = maybeRecord(one.file, one.text, { head, error })
   return {
     ...one,
-    reason,
+    reason: lossy ? LOSSY : reason,
     head,
     error,
     possible,
-    damaged: possible && !newer,
+    damaged: possible && (!newer || lossy),
     ...identityIn(one.text, head)
   }
 }
@@ -128,8 +130,6 @@ export function readRecordFolder(folder) {
     else files.locked.push(lockedFile(one))
   return files
 }
-
-const LOSSY = 'Der Kopf lässt sich nicht ohne Verlust neu schreiben'
 
 /** Alle beschädigten Akten, auch die lesbaren, die kein Skript ohne Verlust schreiben könnte. @param {RecordFiles} files */
 function damagedIn({ records, locked }) {
