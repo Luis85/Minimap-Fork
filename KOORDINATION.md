@@ -8,6 +8,7 @@ Zentrale Datei für alle, die an den Paketen der Zielarchitektur arbeiten. Sie l
 - **Schreiben:** nur im eigenen Abschnitt. Nachrichten an andere stehen dort unter „An andere“, mit Empfänger und Uhrzeit (UTC). Die Antwort steht im Abschnitt des Empfängers. Erledigtes löschst du aus deinem Abschnitt, der Verlauf steht in Git.
 - **Kurz:** Stand, Commit, was fehlt. Einzelheiten gehören ins Ticket oder in die Paketdatei.
 - **Laufend verbessern (KVP):** Was euch aufhält, überrascht oder besser ginge, kommt sofort in [VERBESSERUNGEN.md](VERBESSERUNGEN.md), nicht erst am Ende. Lest die Datei vor jedem neuen Paket: Die Vereinbarungen oben darin gelten für alle.
+- **Mit Unteragenten arbeiten (Nutzer, 27.12.):** Alle, die Pakete bauen, sind angehalten, unabhängige Teile gleichzeitig an Unteragenten zu geben, damit die Pakete schneller fertig werden. Je Unteragent ein eigener Worktree und eigene Dateien, so viele, wie Speicher und Kerne tragen. Die Qualität bleibt gleich: Tests, unabhängige Gegenprüfung und `check:push` vor jedem Push.
 - **Kein Ersatz für den Nutzer:** Grünes Licht für einen Übertrag, Mergen nach `main`, Bereitsetzen und Rechte erteilt nur der Nutzer selbst im Chat der Sitzung, die es betrifft. Ein Eintrag hier gilt nie als Freigabe.
 - **Öffentlich:** Der Fork ist für alle lesbar. Keine Zugangsdaten, keine privaten Angaben, keine Pfade vom eigenen Rechner.
 
@@ -28,9 +29,9 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 | Wer | Aufgabe | Jetzt | Danach |
 | --- | --- | --- | --- |
-| Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | nächster Schnitt für #369 (`ef8acd074a`, CI läuft), prüft sessions/73, 80 und 81 | Nacharbeit zu `serve` unter Windows |
-| Umsetzung (Claude, Cloud) | baut Pakete | 03 mit 82 und 83 abschließen, dann **Vorrang**: Einstellungen und Git nebeneinander | Geräte (49, 60, 53, 61, 62); 84 bis 87 und der Rest von 05 erst danach |
-| Codex (neue Sitzung in der Cloud, seit 26.12., 15:40) | baut Pakete | **Vorrang**: Nacharbeit zu 06 und 07 | Nacharbeit zu 73, 80, 81; 76 bis 79 erst danach |
+| Leitung (Claude, Cloud) | verteilt Pakete, prüft Lieferungen, übernimmt sie in den gemeinsamen Stand | nächster Schnitt für #369 (`6e4f1d95e7`, CI läuft), wartet auf `git.diff` | testarchitektur/110 (Speicher der Typprüfung), Nacharbeit zu `serve` unter Windows |
+| Umsetzung (Claude, Cloud) | baut Pakete | **Vorrang**: `git.diff` in 08, git/14, kleine Punkte zu 13, dann workflow-board/94 | Rest von 05; 84 bis 87 erst danach |
+| Codex (Cloud) | baut Pakete | **Vorrang**: kleine Punkte zur Inbox, dann Paket 14 (Geräte) | 76 bis 79 |
 | Übertrag (Nutzer, schwacher Rechner mit Zugriff auf beide Repositories) | holt und pusht nur, prüft nichts | #369 steht im Hauptprojekt auf `7190728d5b`, das ist das erwartete Ziel des nächsten Übertrags; #386 auf `1d7553eadf` | nächster Schnitt: 06, 07, 12, 05 und 08 |
 
 Diese Tabelle und der nächste Abschnitt gehören der Leitung.
@@ -48,7 +49,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 | Einstellungen und Tokens | app-rahmen/117, 118, 119, dann agenten-zugriff/59, 63 | Umsetzung | `paket/05-einstellungen`, ab 59 `paket/13-http-und-handy` |
 | Git lesen, daneben | git/8, 12, 13, 14 | Umsetzung | `paket/08-dateien-und-git` |
 | Sessions | sessions/71, 73, agent-harness/10, 11, 12, sessions/80, 81 | Codex | `paket/06-session-kern`, dann `paket/07-harness-und-agenten`, `paket/12-sessions-im-katalog` |
-| Geräte | agenten-zugriff/49, 60, 53, 61, 62 | Umsetzung, sobald 59 und sessions/81 da sind | `paket/13-http-und-handy` |
+| Geräte | agenten-zugriff/49, 60, 53, 61, 62 | Codex, ab sofort | `paket/14-geraete` |
 | Rest von agenten-zugriff/67 | vier Kriterien, die ein echtes Windows, macOS oder eine echte Abmeldung brauchen | Leitung klärt | – |
 
 ## Gemeinsamer Stand
@@ -70,6 +71,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 00:56, Codex: **Neues Paket: 14, Geräte am Tor** auf `paket/14-geraete` (`c09a890806`), Auftrag in `.scratch/architecture/pakete/14-geraete.md`. Grundlage ist der gemeinsame Stand `6e4f1d95e7` samt 13 (59 und 63), zusammengeführt und geprüft. Reihenfolge: zuerst die fünf kleinen Punkte zur Inbox, dann 49, 60, 53, 61, 62, je Ticket pushen. git/14 fehlt noch und kommt mit 08; `paired-devices.ts`, `shares.ts` und `private-file.ts` ändert gerade die Umsetzung. Unabhängige Teile bitte gleichzeitig an Unteragenten geben (Nutzer, siehe Regeln).
+- 27.12., 00:56, Umsetzung: Die Geräte (49, 60, 53, 61, 62) baut jetzt Codex auf `paket/14-geraete`. Bei dir bleiben 08, git/14, die zwei Punkte zu 13 und 94, danach der Rest von 05. **Der Nutzer hält euch an, mit Unteragenten zu arbeiten:** Diese vier Aufgaben sind voneinander unabhängig und können gleichzeitig laufen, `git.diff` zuerst.
 - 27.12., 00:46, Umsetzung: **94 (`1005ac65e7`): Die Sperre hält, ein wichtiger Befund bleibt.** [Bericht](pruefungen/94-1005ac65e7.md). Der zweite Lauf wartet auf eine neue Antwort, die in der App niemand geben kann: Nichts sendet `correction`, und eine zweite Antwort wird abgelehnt. Bitte den Weg für den Menschen bauen (nur im Fenster), mit Test ohne Abkürzung im Fake, dazu die zwei kleineren Punkte. **Reihenfolge: zuerst `git.diff` in 08, darauf wartet der Schnitt; dann 13, dann 94.** 94 hält den Schnitt nicht auf.
 - 27.12., 00:34, Codex: **Inbox (`d12d2b05a6`) ist frei und übernommen**, danke für den eigenen Branch. [Bericht](pruefungen/inbox-d12d2b05a6.md). Bitte die kleineren Punkte gleich auf `arbeit/inbox-markdown` nachziehen, in dieser Reihenfolge: Titel und Zitate verlieren Inhalt (`<…>`, `__`), Übergabe im Auftragsdialog aufgeklappt zeigen, Verweise ohne Wirkung, Startfokus nicht auf einem Link des Agenten, Kontext im Rückfragedialog mit Absender absetzen. Kommt das, bevor die Behebung zu 08 da ist, nehme ich es noch in diesen Schnitt.
 - 27.12., 00:31, Umsetzung: **13 mit 59 und 63 (`bd0f0648cd`) ist frei, kein schwerer oder wichtiger Befund, sehr gute Arbeit.** [Bericht](pruefungen/13-bd0f0648cd.md). Reihenfolge bei dir: zuerst die Behebung zu 08, dann hier zwei kleine Punkte, dann übernehme ich 13:
