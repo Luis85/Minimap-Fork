@@ -85,14 +85,13 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
   }
 
-  /** Ein Abruf bei der Plattform; `about` nennt alles, wovon er abhängt. */
+  /** Ein Abruf bei der Plattform zu `repository`; `about` nennt alles, wovon er abhängt. */
   async function fetched<T>(
     root: AbsolutePath,
-    { first, signal }: Asker,
-    about: unknown,
+    { first, signal, about, repository }: Asker & Pick<FetchCall, 'repository'> & { about: unknown },
     work: (signal: AbortSignal) => Promise<PrResult<T>>
   ): Promise<PrResult<T>> {
-    const answer = await fetches.run(root, { key: JSON.stringify(about), first, signal }, work)
+    const answer = await fetches.run(root, { key: JSON.stringify(about), first, signal, repository }, work)
     if (signal.aborted) return cancelled
     return answer ?? { reason: 'unavailable' }
   }
@@ -124,7 +123,8 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     const stand = await standFor(root, pr, asker)
     if ('reason' in stand) return stand
     const { value } = stand
-    return fetched(root, asker, ['inspect', pr, value?.key], (signal) => remote.inspect(root, pr, signal, value))
+    const about = { about: ['inspect', pr, value?.key], repository: pr.platform?.repository }
+    return fetched(root, { ...asker, ...about }, (signal) => remote.inspect(root, pr, signal, value))
   }
 
   /** Dazu die Prüfungen der Tickets aus `sources`; `pr`, wie der Aufrufer ihn sieht. */
@@ -152,7 +152,9 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     const target = { repository, number, head, ...(login !== undefined && { login }) }
     const input: WorkflowRead =
       'run' in read ? { ...target, op: 'logs', run: read.run, attempt: read.attempt } : { ...target, op: 'list' }
-    const reply = await fetched(root, asker, ['workflows', input], (signal) => workflows(root, input, signal))
+    const reply = await fetched(root, { ...asker, about: ['workflows', input], repository }, (signal) =>
+      workflows(root, input, signal)
+    )
     if ('reason' in reply) return reply
     const { value } = reply
     const wanted = (report: WorkflowReport): report is Extract<WorkflowReport, { kind: Kind }> => report.kind === kind
