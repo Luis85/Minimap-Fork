@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Eine Session als Zeile, überall gleich: Titel, Stand, wie lange sie ruht, ihr Pull Request, Projekt, Ort und was sie gerade will. */
+/** Eine Session als Zeile, überall gleich: Titel, Stand, wie lange sie ruht, ihr Pull Request, Projekt, Ort, Worktree und was sie gerade will. */
 import { computed } from 'vue'
-import { Lock } from '@lucide/vue'
+import { FolderGit2, Lock } from '@lucide/vue'
 import type { RemoteRow } from '../../../../../shared/remote'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { pullNumber } from '../../pulls/pull-words'
@@ -49,6 +49,12 @@ const waiting = computed(() => waitingText(props.row, t.value))
     <span v-if="!without?.includes('project')" class="wrap-anywhere">{{ row.project }}</span>
     <span v-if="place || locked" class="inline-flex items-center gap-1"
       ><Lock v-if="locked" class="size-3.5" role="img" :aria-label="t.readOnly" />{{ place }}</span
+    >
+    <span v-if="row.worktree" class="inline-flex max-w-44 min-w-0 items-center gap-1"
+      ><FolderGit2 class="size-3.5 flex-none" role="img" :aria-label="t.linked.kinds.worktree" /><span
+        class="truncate"
+        >{{ row.worktree }}</span
+      ></span
     >
     <span v-if="waiting" data-slot="row-asks" class="line-clamp-2 basis-full wrap-anywhere text-default">{{
       waiting

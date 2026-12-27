@@ -294,7 +294,7 @@ describe('Mitten im Inhalt (remote-control/225)', () => {
     const page = await pairedPage()
     await open(page)
     const canvas = inView(page).appendChild(document.createElement('div'))
-    canvas.dataset.canvas = ''
+    canvas.setAttribute('data-canvas', '')
     await right(canvas)
     expect(heading(page)).toBe('Suchindex')
     await swipe(canvas, [5, 300], [40, 302], [90, 305], [120, 305])
@@ -313,7 +313,7 @@ describe('Mitten im Inhalt (remote-control/225)', () => {
     const row = inView(page).appendChild(document.createElement('div'))
     touch(row, 'touchstart', 150, 300)
     // Erst der lange Druck macht sie zum Griff.
-    row.dataset.grip = ''
+    row.setAttribute('data-grip', '')
     touch(row, 'touchmove', 330, 300)
     touch(row, 'touchend', 0, 0)
     await settle()

@@ -11,7 +11,7 @@ import { giveWay, targetOf, type Slot } from '../sessions/reorder'
 const RIM = 56
 const FASTEST = 12
 /** So lange muss der Finger liegen, und so weit darf er dabei zittern. */
-export const PRESS_MS = 450
+const PRESS_MS = 450
 const STILL = 8
 
 interface Drag {

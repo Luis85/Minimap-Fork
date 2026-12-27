@@ -297,6 +297,8 @@ export const remoteRow = v.object({
   group: v.optional(v.string()),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
+  /** Der Ordnername ihres Worktrees, nie sein Pfad; fehlt im Hauptordner (remote-control/237). */
+  worktree: v.optional(v.string()),
   /** Ein nativer Chat eines offenen Projekts: dessen Kennung (`RemoteProject`). Aus ihm lässt sich abzweigen. */
   projectId: v.optional(v.string()),
   /** Woraus er entstand, soweit das Handy es sieht: beim Abzweigen eines, beim Zusammenführen mehrere. */

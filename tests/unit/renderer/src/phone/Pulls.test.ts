@@ -1,5 +1,5 @@
 // Pull Requests auf dem Handy gegen einen nachgestellten Rechner (remote-control/12).
-import { enableAutoUnmount } from '@vue/test-utils'
+import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
@@ -59,8 +59,7 @@ async function openPull() {
   await open(page)
   return page
 }
-const titles = (page: Awaited<ReturnType<typeof pairedPage>>) =>
-  page.findAll('[data-slot=row-title]').map((row) => row.text())
+const titles = (page: VueWrapper) => page.findAll('[data-slot=row-title]').map((row) => row.text())
 
 describe('Liste', () => {
   it('fehlt ohne die Erweiterung und verschwindet, wenn sie am Rechner ausgeht', async () => {

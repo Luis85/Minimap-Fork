@@ -49,13 +49,15 @@ const items = computed((): DropdownMenuItem[][] => {
         onSelect: () => emit('step', by)
       }))
     ],
-    grouping
+    ...(grouping
       ? [
-          ...list.value.map(({ id, name }) => place(id, name)),
-          place(undefined, words.rest),
-          { label: words.createFor, icon: Plus, onSelect: () => groups.edit({ tree }) }
+          [
+            ...list.value.map(({ id, name }) => place(id, name)),
+            place(undefined, words.rest),
+            { label: words.createFor, icon: Plus, onSelect: () => groups.edit({ tree }) }
+          ]
         ]
-      : []
+      : [])
   ]
 })
 </script>

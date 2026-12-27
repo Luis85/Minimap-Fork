@@ -103,6 +103,15 @@ describe('Sessionliste', () => {
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
   })
 
+  it('nennt in der Zeile den Worktree, im Hauptordner nichts (remote-control/237)', async () => {
+    computer.add({ id: 'a', worktree: 'csv-export' })
+    computer.add({ id: 'b' })
+    const page = await pairedPage()
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[aria-label="Worktree"]').element.parentElement?.textContent).toBe('csv-export')
+    expect(second!.find('[aria-label="Worktree"]').exists()).toBe(false)
+  })
+
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'running', closed: true, place: 'chat' }, { status: 'running', closed: true })

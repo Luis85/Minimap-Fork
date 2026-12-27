@@ -15,14 +15,13 @@ import {
   Square,
   X
 } from '@lucide/vue'
-import type { Component } from 'vue'
 import type { RemoteRow } from '../../../shared/remote'
 import type { PrCheckState } from '../../../shared/pull-request-view'
 import type { Lane } from './pulls/pull-list'
 
 export interface StateLook {
   tone: 'warning' | 'info' | 'success' | 'error' | 'neutral'
-  icon: Component
+  icon: typeof Bot
 }
 
 export const chatLooks: Record<RemoteRow['status'], StateLook> = {
