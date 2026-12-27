@@ -57,7 +57,7 @@ describe('Die Fernsteuerung erreicht die Fachdienste nur über das Tor (agenten-
     expect(
       findings(`
       import type {RemoteChat} from '../ports/remote-control'
-      interface ShareGate {connect(current:()=>boolean):RemoteChat;keepWatching():Disposable}
+      interface ShareGate {connect(stopped:AbortSignal):RemoteChat;keepWatching():Disposable}
       interface RemoteSources {gate:ShareGate}
       function remoteShares(sources?:RemoteSources){}
     `)

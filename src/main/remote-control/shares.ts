@@ -98,7 +98,7 @@ export function remoteShares(sources?: RemoteSources) {
     // Vor dem Server: Was nur im Bestand steht und nicht im Journal, kommt nicht herein (E169).
     await devices.check()
     if (!current()) return { reason: 'off' } as const
-    const result = await host(sources.gate.connect(current, owner.stop.signal), devices, certificate, sources.log)
+    const result = await host(sources.gate.connect(owner.stop.signal), devices, certificate, sources.log)
     if ('reason' in result) {
       if (current()) stop()
       return result
