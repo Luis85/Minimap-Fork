@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
-import { changeBase, highestBase, type Provenance } from '../../../shared/work-contexts/entries'
+import { changeBase, draftSchema, highestBase, type Provenance } from '../../../shared/work-contexts/entries'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
@@ -204,7 +204,8 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
 }
 
 const revisionRow = v.object({ revision: v.number() })
-const ownerRow = v.object({ contextId: v.string(), saved: v.number() })
+const ownerRow = v.object({ contextId: v.string(), saved: draftSchema.entries.saved })
+const stampRow = v.object({ saved: draftSchema.entries.saved })
 export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'save-draft'>) {
   return transaction(db, () => {
     const now = rowOf(
@@ -217,8 +218,12 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     if (owner && owner.contextId !== id) return refuse('invalid')
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
     if (owner?.saved !== draft.known) return refuse('stale')
-    // Streng steigend, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
-    const saved = owner ? Math.max(at, owner.saved + 1) : at
+    // Eine Fassung bleibt auch nach dem Löschen vergeben, selbst wenn die Uhr stehen bleibt.
+    const stamp = db
+      .prepare('UPDATE store SET lastDraftSaved=max(?,lastDraftSaved+1) RETURNING lastDraftSaved AS saved')
+      .get(at)
+    const saved = rowOf(stampRow, stamp)?.saved
+    if (saved === undefined) return refuse('corrupt')
     nextGeneration(db)
     db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?,?)').run(
       draft.id,
@@ -235,10 +240,14 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
   })
 }
 
-export function discardDraft(db: DatabaseSync, { projectId, id, draftId }: Op<'discard-draft'>) {
+/** Der Schreibzugriff gilt vom Prüfen bis zum Löschen. Keine andere Sicherung kommt dazwischen. */
+export function discardDraft(db: DatabaseSync, { projectId, id, draftId, known }: Op<'discard-draft'>) {
   return transaction(db, () => {
     if (!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id))
       return refuse('not-found')
+    const row = rowOf(stampRow, db.prepare('SELECT saved FROM drafts WHERE draftId=? AND contextId=?').get(draftId, id))
+    if (!row) return true
+    if (known !== undefined && row.saved !== known) return refuse('stale')
     nextGeneration(db)
     dropDraft(db, draftId, id)
     return true

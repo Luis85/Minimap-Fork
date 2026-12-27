@@ -89,10 +89,16 @@ watch(
 // Zurück im Fenster: Entwürfe anderer Fenster neu lesen.
 useDomEvent('window', 'focus', () => void drafts.loadStored(props.id))
 
-async function discard(): Promise<void> {
-  await drafts.discard(props.id)
-  await drafts.loadStored(props.id)
-}
+/** Der Knopf gilt dem gezeichneten Entwurf, auch kurz vor dem nächsten Zeichnen. */
+const discard = computed(() => {
+  const id = props.id
+  const shown = draft.value
+  return async () => {
+    if (!shown) return
+    await drafts.discard(id, shown)
+    await drafts.loadStored(id)
+  }
+})
 </script>
 
 <template>

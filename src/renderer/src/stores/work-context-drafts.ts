@@ -10,6 +10,7 @@ import { useDomEvent } from '../composables/use-dom-event'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
+type DiscardAnswer = { draft: LocalDraft; known: number | null }
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 
 /** Wie lange das Sichern beim Schließen höchstens dauern darf, bevor die Rückfrage kommt. */
@@ -44,7 +45,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    */
   const known = new Map<string, number>()
   /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
-  const discarded = new Map<string, LocalDraft>()
+  let discarded = new Map<string, DiscardAnswer>()
   /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
   let revokeLeave: (() => void) | undefined
 
@@ -185,13 +186,22 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return true
   }
 
-  /** Verwirft ausdrücklich, auch den gesicherten Entwurf. */
-  async function discard(id: string) {
+  /**
+   * Verwirft ausdrücklich, auch den gesicherten Entwurf. Editor und Fenster nennen den gezeigten
+   * Entwurf. Bei einer Rückfrage gilt der Sicherungsstand vor der Frage, auch nach späterer Antwort
+   * auf ein Sichern. Ohne gezeigten Entwurf bleibt das ausdrückliche Verwerfen nach ID möglich.
+   */
+  async function discard(id: string, shown?: LocalDraft) {
     const draft = drafts.value[id]
     if (!draft) return true
+    if (shown && shown !== draft) return false
+    const answer = discarded.get(id)
+    const stamp = answer?.draft === draft ? answer.known : (known.get(draft.id) ?? null)
     drop(id)
     known.delete(draft.id)
-    const reply = await api.workContexts.discardDraft({ id, draftId: draft.id }).catch(() => ({ reason: 'storage' }))
+    const reply = await api.workContexts
+      .discardDraft({ id, draftId: draft.id, ...(shown && { known: stamp }) })
+      .catch(() => ({ reason: 'storage' }))
     return 'value' in reply
   }
 
@@ -269,7 +279,11 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       // Die Rückfrage dieses Fensters steht; der Hauptprozess fragt nicht zusätzlich.
       acknowledge()
       const asked = drafts.value
-      const open = unsaved.value
+      const open = new Map<string, DiscardAnswer>()
+      for (const id of unsaved.value) {
+        const draft = asked[id]
+        if (draft) open.set(id, { draft, known: known.get(draft.id) ?? null })
+      }
       const text = m().workContexts.draft
       const choice = await editing.ask({
         message: text.leaveUnsaved,
@@ -285,10 +299,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
       if (choice === 'cancel') return false
       if (choice === 'discard') {
         if (asked !== drafts.value) return false
-        for (const id of open) {
-          const draft = asked[id]
-          if (draft) discarded.set(id, draft)
-        }
+        discarded = open
         // Bleibt das Fenster doch offen, wird wieder gesichert.
         editing.onLeaveEnd((how) => how === 'stays' && discarded.clear())
         revokeLeave = revoke
@@ -301,7 +312,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
   function leave() {
     for (const [id, draft] of Object.entries(drafts.value))
-      void (discarded.get(id) === draft ? discard(id) : persist(id))
+      void (discarded.get(id)?.draft === draft ? discard(id, draft) : persist(id))
   }
   // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
   if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)

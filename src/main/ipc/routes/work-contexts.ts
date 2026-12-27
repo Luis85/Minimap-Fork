@@ -141,8 +141,8 @@ export function routeWorkContexts(
       ),
     drafts: ({ id }, sender) => inWindow(sender, (environment) => own().drafts(environment, id)),
     saveDraft: ({ id, draft }, sender) => inWindow(sender, (environment) => own().saveDraft(environment, id, draft)),
-    discardDraft: ({ id, draftId }, sender) =>
-      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId)),
+    discardDraft: ({ id, draftId, known }, sender) =>
+      inWindow(sender, (environment) => own().discardDraft(environment, id, draftId, known)),
     access: ({ id }, sender) => inWindow(sender, (environment) => contexts.access(environment, id)),
     setSectionRight: ({ id, right }, sender) =>
       inWindow(sender, async (environment) =>

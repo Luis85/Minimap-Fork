@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as v from 'valibot'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage, wid } from '@tests/fakes/connection'
@@ -107,6 +108,34 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     expect(await route.call(workContexts.list, undefined, page(1))).toMatchObject({ value: [{ id, revision: 2 }] })
     expect(await route.call(workContexts.list, undefined, page(2))).toEqual({ value: [] })
   })
+
+  it('prüft beim Verwerfen Projekt und bekannte Fassung bis zum Bestand', async () => {
+    const route = harness()
+    const own = page(1)
+    const created = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [] },
+      own
+    )
+    if (!('value' in created)) throw new Error(created.reason)
+    const { id } = created.value
+    const draft = { id: crypto.randomUUID(), base: 1, operationId: crypto.randomUUID(), changes: [] }
+    const saved = await route.call(workContexts.saveDraft, { id, draft }, own)
+    if (!('value' in saved)) throw new Error(saved.reason)
+    const discard = (known: number | null, sender = own) =>
+      route.call(workContexts.discardDraft, { id, draftId: draft.id, known }, sender)
+    const stamp = saved.value.saved
+    expect(await discard(stamp, page(2))).toEqual({ reason: 'not-found' })
+    for (const invalid of [-1, 0.1, 2 ** 53]) await expect(discard(invalid)).rejects.toThrow()
+    expect(v.is(workContexts.discardDraft.input, { id, draftId: draft.id, known: undefined })).toBe(false)
+    expect(await discard(null)).toEqual({ reason: 'stale' })
+    expect(await discard(stamp + 1)).toEqual({ reason: 'stale' })
+    expect(await route.call(workContexts.drafts, { id }, own)).toEqual({ value: [saved.value] })
+    expect(await discard(stamp)).toEqual({ value: true })
+    expect(await route.call(workContexts.drafts, { id }, own)).toEqual({ value: [] })
+    expect(await discard(stamp)).toEqual({ value: true })
+  })
+
   it('reicht die Entscheidung über einen Konflikt und ihr Zurücknehmen unverändert durch (Ticket 55)', async () => {
     const route = harness()
     const made = await route.call(

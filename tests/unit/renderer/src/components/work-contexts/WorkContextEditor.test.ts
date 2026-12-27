@@ -186,4 +186,36 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'workContext' })
   })
+
+  it('übergibt beim Verwerfen die gespeicherte Fassung des angezeigten Entwurfs', async () => {
+    const saved = { id: other, operationId: other, base: 1, saved: 5, title: 'Ausgang', changes: [] }
+    const { wrapper, api } = await editor(a, { [a]: [saved] })
+    await wrapper.get('.actions .button:not(.primary)').trigger('click')
+    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id: a, draftId: other, known: 5 })
+  })
+
+  it('kennt vor dem ersten Sichern keine zu löschende Fassung', async () => {
+    const { wrapper, api } = await editor(a)
+    await editNotes(wrapper)
+    await textarea(wrapper).setValue('Noch nicht gespeichert')
+    const draftId = useWorkContextDraftsStore().drafts[a]!.id
+    await wrapper.get('.actions .button:not(.primary)').trigger('click')
+    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id: a, draftId, known: null })
+  })
+
+  it('verwirft über den alten Knopf weder vor dem Zeichnen noch nach dem Abbau eine neue Eingabe', async () => {
+    const saved = { id: other, operationId: other, base: 1, saved: 5, title: 'Ausgang', changes: [] }
+    const { wrapper, api } = await editor(a, { [a]: [saved] })
+    const button = wrapper.get('.actions .button:not(.primary)')
+    const store = useWorkContextDraftsStore()
+    store.rename(a, 1, 'Neu')
+    await button.trigger('click')
+    expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
+    expect(store.drafts[a]?.title).toBe('Neu')
+    wrapper.unmount()
+    mounted = undefined
+    await button.trigger('click')
+    expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
+    expect(store.drafts[a]?.title).toBe('Neu')
+  })
 })

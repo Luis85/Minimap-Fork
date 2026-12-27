@@ -156,8 +156,11 @@ export interface WorkContextStore
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
-  /** Verwirft ausdrücklich; ein schon fehlender Entwurf gilt als verworfen. */
-  discardDraft(projectId: string, id: string, draftId: string): Promise<StoreReply<true>>
+  /**
+   * Ein fehlender Entwurf gilt als verworfen. Mit `known` bleibt eine andere Fassung erhalten
+   * (`stale`), mit `null` jede gespeicherte. Ohne Angabe genügt die ID.
+   */
+  discardDraft(projectId: string, id: string, draftId: string, known?: number | null): Promise<StoreReply<true>>
   close(): Promise<StoreReply<true>>
 }
 
@@ -174,7 +177,7 @@ export type WorkContextRequest =
   | ContextOp<'update', WorkContextChange & { at: number } & Guarded>
   | ContextOp<'drafts'>
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
-  | ContextOp<'discard-draft', { draftId: string }>
+  | ContextOp<'discard-draft', { draftId: string; known?: number | null | undefined }>
   | AccessRequest
   | StructureRequest
   | LifecycleRequest
@@ -250,6 +253,7 @@ const draftInput = v.object({
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 })
+const draftToDiscard = v.object({ draftId: idSchema, known: v.optional(v.nullable(draftSchema.entries.saved)) })
 const ids = v.object({ projectId: idSchema, id: idSchema })
 
 /** Eine Ablehnung des Bestands oder der Prüfung, oder die Antwort nach Schema; sonst `corrupt`. */
@@ -364,12 +368,12 @@ export function workContextClient(
         (draft) => ({ op: 'save-draft', projectId, id, draft: withoutUndefined(draft), at: now() }),
         draftSchema
       ),
-    discardDraft: (projectId, id, draftId) =>
+    discardDraft: (projectId, id, draftId, known) =>
       inContext(
         projectId,
         id,
-        [idSchema, draftId],
-        (draft) => ({ op: 'discard-draft', projectId, id, draftId: draft }),
+        [draftToDiscard, { draftId, known }],
+        (draft) => ({ op: 'discard-draft', projectId, id, ...withoutUndefined(draft) }),
         v.literal(true)
       ),
     close: () => call({ op: 'close' }, v.literal(true))
