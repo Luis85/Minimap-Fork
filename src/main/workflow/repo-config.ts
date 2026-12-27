@@ -27,12 +27,14 @@ export async function readRepoConfig(
   environmentPath: AbsolutePath,
   language: Language
 ): Promise<RepoRead> {
-  const read = await files.readText(environmentPath, REPO_CONFIG_PATH)
-  if ('reason' in read) {
-    // Ein Verweis an ihrer Stelle zählt als Datei, auch einer nach draußen; ein Ordner des Pfads, der hinausführt, nicht.
-    const there = typeof (await files.kind(environmentPath, REPO_CONFIG_PATH, { follow: false })) === 'string'
-    return there ? { kind: 'problem', problem: 'invalid' } : { kind: 'none' }
-  }
+  const first = await files.readText(environmentPath, REPO_CONFIG_PATH)
+  // Ein Verweis an ihrer Stelle zählt als Datei, auch einer nach draußen; ein Ordner des Pfads, der hinausführt, nicht.
+  const isThere =
+    'reason' in first && typeof (await files.kind(environmentPath, REPO_CONFIG_PATH, { follow: false })) === 'string'
+  // Fehlte sie eben und ist jetzt da, entstand sie gerade: noch einmal lesen. Ein Verweis ins Leere bleibt dabei ungültig.
+  const isNew = isThere && first.reason === 'missing'
+  const read = isNew ? await files.readText(environmentPath, REPO_CONFIG_PATH) : first
+  if ('reason' in read) return isThere ? { kind: 'problem', problem: 'invalid' } : { kind: 'none' }
   const parsed = parseRepoConfig(read.text, workflowDefaults(language))
   return parsed.kind === 'ok' ? { kind: 'ok', config: parsed.config, hash: read.version } : parsed
 }
