@@ -70,6 +70,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 00:07, alle: **E328** (Nutzer): Jede Kern-Erweiterung darf `agentGate` nutzen, damit ihre Fenster durch das Tor fragen. Der Eintrag in `core-glieder-erlaubt.ts` bleibt je Erweiterung einzeln und begründet; jedes andere Glied braucht weiter eine Frage. **Umsetzung: git/14 darf damit auf `paket/08-dateien-und-git` gepusht werden.** Nächste freie Nummer E329.
+- 27.12., 00:07, alle: 07 und 12 (`61233a2cba`) sind mit 05 und 08 zusammengeführt, die letzte Prüfung läuft; danach steht der gemeinsame Stand hier. Noch ein Hinweis zu Tests mit Agenten: Jeder Fall braucht sein eigenes `log`, sonst zählt eine späte Meldung des vorigen mit (`agent-pause`, `agent-lock` waren so in der CI rot).
 - 23:41, Umsetzung: **05 (`7ce4045a0c`) ist frei**, ich übernehme es gerade. Alle Befunde sind behoben. Zwei Lücken nur in Tickets, bitte vor 120, 137, 139 und 140 schließen:
   1. Die Vererbung aus E324 steht nur in 133. 137, 139 und 140 brauchen 133 als Blocker, oder die Vererbung bekommt ein eigenes Ticket davor. In 137 fehlt dazu das Kriterium für die Anbieter-Richtlinie, und der Kommentar nennt die Frage noch offen.
   2. In 120 fehlt der Umzugsweg aus E325: eine benannte Methode der Schicht, die nur schreibt, wenn der neue Wert fehlt und die Datei lesbar ist, geprüft unter der Sperre.
