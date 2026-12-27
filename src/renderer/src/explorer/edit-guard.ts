@@ -20,8 +20,8 @@ export interface EditGuard {
   autoSave(): Promise<boolean>
   /** Erst beim bestätigten Verwerfen der Datei die zugehörige lokale Sicherung entfernen. */
   discardDraft?: () => void
-  /** Nur die zur Rückfrage gehörende Sicherung darf beim Fensterschluss weg. */
-  draftRevision?: () => Promise<string | undefined>
+  /** Beim Schließen gilt nur die vorgemerkte Sicherung. Ein Feldwechsel übergibt die Revision an das neue Feld. */
+  draftRevision?: (purpose?: 'transfer') => Promise<string | undefined>
   /** Die Änderungen, falls es welche gibt: Entwurf und der Stand, auf dem er beruht. */
   snapshot(): HeldDraft | undefined
 }
