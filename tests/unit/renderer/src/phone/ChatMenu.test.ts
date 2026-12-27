@@ -45,7 +45,7 @@ it('nennt alle Aktionen in Gruppen mit ihrem Stand, Archivieren zuletzt; das Bla
       .map((item) => item.text())
   ).toEqual([
     ...['Umbenennen', 'Mindmap, 1 Zweig'],
-    ...['Bei ÄnderungWecken angehalten', 'Täglich08:00', 'Durch den AgentenAus'],
+    ...['Bei ÄnderungAngehalten', 'Täglich08:00', 'Durch den AgentenAus'],
     'Mit 1 Zweig archivieren'
   ])
   await click(page, 'Schließen')

@@ -57,3 +57,8 @@ Drei Entwürfe mit denselben echten Angaben, hell und dunkel:
   - **Verlauf:** Erstellt, Aktivität, Verbrauch
   - **Umgebung:** Womit und wo
   - Das Blatt öffnet immer mit „Stand“. Abschnitte ohne Inhalt fehlen; ein Reiter ohne jeden Inhalt steht nicht da. Beim Wechsel des Reiters bleibt die Höhe des Blatts ruhig. 254, 255, 257 und 260 bauen ihre Angaben gleich so, dass sie in diese Reiter passen; ist es weniger Arbeit, 261 mit ihnen zusammen zu bauen, dann so.
+- 27.12.2026, Umsetzung: **Entwurf c gebaut**, die CI steht aus.
+  - Kontext und Kontingente stehen bei 390 × 844 und 320 × 568 ohne Rollen da, auch bei einem vollen Chat. Die Höhe des Blatts bleibt beim Wechsel der Reiter gleich und ändert sich nicht, wenn Angaben nachkommen.
+  - Kleinster Kontrast 7,46:1. Die Handyseite gibt es nur dunkel, darum ist Hell nicht geprüft.
+  - Der Reiter „Verlauf“ rollt bei vielen Seiten und voller Aktivität weiterhin.
+  - Bei fremden Sessions steht unter „Umgebung“ nur, was der Rechner weiß.

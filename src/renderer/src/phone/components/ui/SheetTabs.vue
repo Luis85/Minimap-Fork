@@ -15,7 +15,7 @@ const tab = defineModel<Name>({ required: true })
 
 <template>
   <div
-    class="flex rounded-xl bg-elevated p-1"
+    class="flex rounded-xl bg-default p-1"
     role="tablist"
     :aria-label="label"
     @keydown="onTabKeys($event, tabs, tab, (name) => (tab = name))"

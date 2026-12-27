@@ -7,6 +7,7 @@ export const remoteMenu: typeof german = {
   file: 'On change',
   daily: 'Daily',
   events: 'By the agent',
+  halted: 'Paused',
   off: 'Off',
   subscriptions: (count) => (count === 1 ? '1 subscription' : `${count} subscriptions`),
   offline: 'No connection',

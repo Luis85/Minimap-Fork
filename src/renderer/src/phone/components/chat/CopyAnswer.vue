@@ -42,13 +42,13 @@ async function copy(): Promise<void> {
   </span>
   <template v-else>
     <UButton
-      class="px-2 text-xs text-muted"
+      class="min-w-11 justify-center px-2 text-xs text-muted"
       :icon="result === 'copied' ? Check : Copy"
       color="neutral"
       variant="ghost"
       :ui="{ leadingIcon: 'size-4' }"
       @click="copy"
-      >{{ result ? messages.codeBlocks[result] : t.copyAnswer }}</UButton
+      ><span class="word">{{ result ? messages.codeBlocks[result] : t.copyAnswer }}</span></UButton
     >
     <span class="visually-hidden" role="status">{{ result && messages.codeBlocks[result] }}</span>
   </template>

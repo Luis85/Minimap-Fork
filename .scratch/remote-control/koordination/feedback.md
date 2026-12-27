@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 12:28 Uhr (`an-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 13:10 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -71,7 +71,16 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-061 | 27.12.2026 | Bug | Titel und Fußbereich wirken aktiv; keine Hover- und Active-Zustände am Handy | stört | remote-control/258, 259 | übergeben (angenommen und geteilt; 258 früh, 259 nach 254, 255 und 150) |
 | FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (freigegeben, mit 254, 255, 150 und 257) |
 | FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (angenommen, Entwürfe macht die Projektleitung; Nutzer bestätigt: das ganze Blatt) |
-| FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (wartet auf Einordnung) |
+| FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (freigegeben, mit 251) |
+| FB-065 | 27.12.2026 | Bug | Nach dem Senden rollt der Chat nicht ans Ende | stört | remote-control/263 | übergeben (wartet auf Einordnung) |
+| FB-066 | 27.12.2026 | Bug | Verknüpfen scheitert ohne brauchbaren Grund (Eingang, ergänzt FB-042) | stört | remote-control/264 | übergeben (wartet auf Einordnung) |
+| FB-067 | 27.12.2026 | Bug | Verknüpfen mit einem Feature ändert still eine Datei im Hauptordner (Eingang, ergänzt FB-042) | stört | remote-control/265 | übergeben (wartet auf Einordnung) |
+| FB-068 | 27.12.2026 | Verbesserung | Agent kann das Backlog nicht abfragen oder zählen (Eingang) | stört | – (nicht Remote Control) | offen (Bereich beim Nutzer und bei der Projektleitung angefragt) |
+| FB-069 | 27.12.2026 | Verbesserung | Status und Spalte von Tickets widersprechen sich oder sagen nicht, was baubar ist (Eingang) | stört | – (nicht Remote Control) | offen (Bereich angefragt) |
+| FB-070 | 27.12.2026 | Verbesserung | Offene Pull Requests vergeben Ticket- und ADR-Nummern doppelt (Eingang) | stört | – (nicht Remote Control) | offen (Bereich angefragt) |
+| FB-071 | 27.12.2026 | Verbesserung | Epic nimmt nur ganze Features auf, keine einzelnen Tickets (Eingang) | Idee | – (nicht Remote Control) | offen (Bereich angefragt) |
+| FB-072 | 27.12.2026 | Verbesserung | Abgezweigter Chat und sein Pull Request haben je einen eigenen Worktree (Eingang, verwandt FB-041) | Idee | – (nicht Remote Control) | offen (Bereich angefragt) |
+| FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | – (nicht Remote Control) | offen (Bereich angefragt) |
 
 ## Retro 27.12.2026
 
@@ -90,7 +99,12 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-064:** 262 liegt in derselben Datei und demselben Ablauf wie 251. Ohne 262 scheitert genau der Fall, den 251 bequem machen soll. Bitte zusammen mit 251 bauen.
+- **FB-065:** 263 ändert nur `use-chat-scroll.ts` und dreht ein Kriterium aus 202 um, das ich damals angenommen hatte. Passt es zu 251 und 262, weil es denselben Moment betrifft?
+- **FB-066, FB-067:** Aus dem Eingang anderer Sessions, beide am Code geprüft. Bei 265 liegt seitdem eine uncommittete Zeile in `.scratch/design-studio/spec.md` im Hauptordner; ich habe sie nicht angefasst.
+- **FB-068 bis FB-073:** Ebenfalls aus dem Eingang, aber nicht Remote Control, und ich darf nur dort Tickets anlegen. Einzelheiten stehen in `eingang-feedback.md`. In welche Bereiche gehören sie, und wer schreibt die Tickets?
+  - Nachgezählt auf `main` (FB-069): 957 von 1206 Tickets mit `ready-for-agent` stehen in der Prüfspalte, bei 887 sind alle Kriterien abgehakt. 103 von 402 mit `needs-triage` ebenso.
+  - Am Skript bestätigt (FB-073): `check:push` vergleicht immer mit `main` und nimmt keine andere Basis an.
+  - Nicht aufgenommen: Treffer aus Worktrees in der Dateisuche von Claude Code, das ist kein Werkzeug von Minimap.
 - **FB-061:** Geteilt: 258 enthält nur den Rahmen, 259 die Regel. Bitte gib auch 258 selbst frei; der Nutzer hat festgelegt, dass nur die Projektleitung `ready-for-agent` setzt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

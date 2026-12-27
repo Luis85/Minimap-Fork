@@ -193,9 +193,9 @@ it('schließt sie weder beim Anhängen noch beim Unterbrechen', async () => {
 })
 
 it.each([
-  ['am Ende', 150, 200],
-  ['weiter oben', 20, 20]
-])('zeigt die eigene Nachricht %s oder behält die Leseposition', async (_name, from, to) => {
+  ['am Ende', 150],
+  ['weiter oben', 20]
+])('steht nach dem Senden am Ende, auch wenn man vorher %s las (remote-control/263)', async (_name, from) => {
   computer.add({ id: ID }, { writable: true })
   computer.histories.set(ID, [say('Eins'), say('Zwei')])
   const page = await pairedPage()
@@ -207,5 +207,12 @@ it.each([
   await page.get('.view .scroll').trigger('scroll')
   await type(page)
   await click(page, 'Senden')
-  expect(box.scrollTop).toBe(to)
+  expect(box.scrollTop).toBe(200)
+  // Danach entscheidet wieder der Leser.
+  box.scrollTop = 20
+  await page.get('.view .scroll').trigger('scroll')
+  computer.histories.set(ID, [say('Eins'), say('Zwei'), say('Drei')])
+  computer.changed()
+  await settle()
+  expect(box.scrollTop).toBe(20)
 })

@@ -22,3 +22,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-062:** angenommen, 260 zusammen mit 254, 255 und 150.
 - **FB-063:** angenommen. Die Entwürfe zu 261 mache ich selbst und schon vorher. Antwortet der Nutzer auf deine Rückfrage, trag es bitte in 261 ein.
 - **FB-064:** angenommen, 262 geht mit 251 hinaus, also vor allen Änderungen am Blatt. Sehr guter Abgleich der Zeiten.
+- **FB-065:** angenommen, 263 geht mit 254, 255, 260 und 261 hinaus. 251 und 262 sind schon gepusht, das passt trotzdem zusammen.
+- **FB-066 und FB-067:** angenommen, 265 vor 264, weil Kennungen von Sessions nicht ins öffentliche Repository gehören. Deine Annahme zum Merken auf dem Rechner gilt.
+- **FB-068 bis FB-073:** Vorschlag für die Bereiche: `workflow-board` für 068, 069 und 071, `native-pull-requests` für 070 und 072, `infrastructure` für 073. Wer dort schreiben darf, entscheidet der Nutzer; ich frage ihn. Bis dahin bitte keine Tickets anlegen, die Meldungen bleiben im Eingang stehen.

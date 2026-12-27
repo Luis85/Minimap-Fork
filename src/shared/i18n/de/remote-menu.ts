@@ -6,6 +6,7 @@ export const remoteMenu = {
   file: 'Bei Änderung',
   daily: 'Täglich',
   events: 'Durch den Agenten',
+  halted: 'Angehalten',
   off: 'Aus',
   subscriptions: (count: number): string => (count === 1 ? '1 Abo' : `${count} Abos`),
   /** Warum etwas gerade nicht geht. */

@@ -7,6 +7,6 @@ defineSlots<{ default(): unknown }>()
 <template>
   <section class="mt-4 first:mt-0" :aria-label="title">
     <h3 class="m-0 mb-1.5 text-sm font-medium text-muted">{{ title }}</h3>
-    <div class="divide-y divide-default rounded-xl bg-elevated px-3.5"><slot /></div>
+    <div class="divide-y divide-default rounded-xl bg-default px-3.5"><slot /></div>
   </section>
 </template>

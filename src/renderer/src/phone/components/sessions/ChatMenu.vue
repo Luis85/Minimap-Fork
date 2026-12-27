@@ -66,11 +66,11 @@ const unfinished = computed(() => {
 })
 const wakes = computed((): Entry[] => {
   if (!native.value) return []
-  const { menu, wake: words } = t.value
+  const { menu } = t.value
   const { wake, daily, events } = props.view ?? {}
   const count = events?.items.length ?? 0
   const stateOf = (one: { halted?: unknown } | undefined, on: string | undefined): string =>
-    one?.halted ? words.halted : (on ?? menu.off)
+    one?.halted ? menu.halted : (on ?? menu.off)
   const { file, daily: time } = menu
   return [
     {

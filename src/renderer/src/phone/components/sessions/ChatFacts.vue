@@ -128,7 +128,7 @@ watch(tab, async () => {
 </script>
 
 <template>
-  <div class="sticky top-0 z-1 bg-default pb-3">
+  <div class="sticky top-0 z-1 bg-elevated pb-3">
     <SheetTabs v-model="tab" :tabs="tabs" :words="t.about.tabs" :label="t.about.title" :panel="panel" />
   </div>
   <div :id="panel" ref="place" role="tabpanel" :aria-label="t.about.tabs[tab]">

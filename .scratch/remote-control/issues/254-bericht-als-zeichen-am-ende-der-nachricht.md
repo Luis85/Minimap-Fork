@@ -48,3 +48,7 @@ Der Nutzer am 27.12.2026: „wenn ein Agent mit dem tooling einen Report oder ä
 - 27.12.2026, Feedback: Annahmen: „Oder ähnliches“ meint alle Seiten, die ein Agent über Minimap anlegt, auch eigene (144). Solange der Lauf noch arbeitet, erscheint das Zeichen erst mit der fertigen Antwort. Offene Fragen an den Nutzer bleiben auffällig, sie dürfen nicht hinter einem kleinen Zeichen verschwinden.
 - 27.12.2026, Projektleitung: angenommen, die Annahmen gelten. Mit 255 zusammen bauen und pushen, nach 251 und vor 249.
 - 27.12.2026, Feedback: Nach der Freigabe geändert: Meine Annahme, die Karte entfalle, war falsch. Das Zeichen kommt zusätzlich, die Karte bleibt.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - Das Zeichen steht unter der abschließenden Antwort jedes Auftrags, in dem eine Seite entstand oder sich änderte. Endete der Auftrag ohne Antwort, steht es dort am Ende.
+  - Es steht nur für Seiten, die sich am Handy öffnen lassen. Offene Fragen und Seiten nur für den Rechner sagt weiter die Karte.
+  - **Im Browser gemessen** (390 und 320 px): Der Verlauf springt nicht, wenn das Zeichen erscheint, weder am Ende noch weiter oben. Mit Abzweigen-Knopf ragte die Reihe zuerst über den Rand, bei 320 px um 75 px. Wo es eng ist, stehen „Antwort kopieren“ und „Abzweigen“ jetzt nur als Zeichen da; Vorleser hören die Wörter weiter.

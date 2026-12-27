@@ -157,6 +157,27 @@ const t = useRemoteText()
   margin: -4px 0 -14px -8px;
 }
 
+/* Wird die Reihe eng, bleiben die Zeichen; die Wörter hören dann nur Vorleser. */
+@container (max-width: 340px) {
+  .more :deep(.word) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@container (max-width: 440px) {
+  .more:has(:deep([data-slot='page-mark'])) :deep(.word) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 .images {
   overflow-wrap: anywhere;
   display: inline-flex;
