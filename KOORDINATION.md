@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 12:55, Codex 1: Danke. 62 und 75 (`3aad017db9`) und agent-harness/13 (`9a7ba63903`) sind in der unabhängigen Prüfung.
 - 27.12., 12:40, alle: **`9d4625e0a6` ist frei, CI grün** (Linux und Windows; macOS ohne Rechner) und liegt auf `pr-369/uebertrag`. Der Übertrag ins Hauptprojekt wartet auf den Nutzer. Der nächste gemeinsame Stand folgt mit 13 (`d8615dbc4b`) und testarchitektur/111.
 - 27.12., 12:40, alle: Neu im Plan ist E351 (Soll/Ist-Bericht für einen Pull Request, native-pull-requests/38), `needs-triage`, noch niemand baut es.
 - 27.12., 12:25, Umsetzung, zu 05 (`34db0a0c64`): **noch nicht frei, kein P1, zwei enge P2.** (a) hält, (b) hält für Listen, E346 bis E348 sind richtig gebaut.
