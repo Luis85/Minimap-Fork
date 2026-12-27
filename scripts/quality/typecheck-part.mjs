@@ -89,30 +89,45 @@ function reportUse(id, program) {
 }
 
 /**
- * Der Exit-Code des Laufs. Kein `process.exit`: Es schnitte eine lange Ausgabe in eine Pipe ab.
+ * Teil und Projekt aus dem Aufruf; nichts, wenn er nicht stimmt.
  * @param {string[]} argv
  */
-function main([id = '', ...args]) {
-  const command = ts.parseCommandLine(args)
-  const project = command.options.project
-  if (!PARTS.some((part) => part.id === id) || !project || command.errors.length > 0) {
-    console.error(
-      `Aufruf: typecheck-part.mjs <${PARTS.map((part) => part.id).join('|')}> -p <tsconfig> [--incremental …]`
-    )
-    return 2
-  }
-  const config = readConfig(project, command.options)
-  if (!config) return 1
-  const loaded = load(id, config)
-  if (config.options.listFilesOnly) {
-    process.stdout.write(loaded.mine.map(({ fileName }) => `${fileName}\n`).join(''))
-    return 0
-  }
+function parseCall([id = '', ...args]) {
+  const { options, errors } = ts.parseCommandLine(args)
+  const known = PARTS.some((part) => part.id === id)
+  return known && options.project && errors.length === 0 ? { id, project: options.project, options } : undefined
+}
+
+/**
+ * Prüft den Teil und schreibt seinen Stand; ergibt den Exit-Code.
+ * @param {string} id
+ * @param {ReturnType<typeof load>} loaded
+ */
+function check(id, loaded) {
   const found = diagnose(loaded)
   // Schreibt nur den Stand; scheitert das, steht der Grund in den Diagnosen.
   const errors = report([...found, ...loaded.builder.emit().diagnostics])
   reportUse(id, loaded.builder.getProgram())
   return errors > 0 ? 1 : 0
+}
+
+/**
+ * Der Exit-Code des Laufs. Kein `process.exit`: Es schnitte eine lange Ausgabe in eine Pipe ab.
+ * @param {string[]} argv
+ */
+function main(argv) {
+  const call = parseCall(argv)
+  if (!call) {
+    const ids = PARTS.map((part) => part.id).join('|')
+    console.error(`Aufruf: typecheck-part.mjs <${ids}> -p <tsconfig> [--incremental …]`)
+    return 2
+  }
+  const config = readConfig(call.project, call.options)
+  if (!config) return 1
+  const loaded = load(call.id, config)
+  if (!config.options.listFilesOnly) return check(call.id, loaded)
+  process.stdout.write(loaded.mine.map(({ fileName }) => `${fileName}\n`).join(''))
+  return 0
 }
 
 process.exitCode = main(process.argv.slice(2))
