@@ -21,6 +21,8 @@ export const remote = {
   events: 'Sich selbst wecken lassen',
   /** Als `events` eine Bitte des Agenten; `reports` ist die Ansicht dazu. */
   pages: 'Berichte anlegen',
+  /** Ebenso; `linked` sind die Verknüpfungen selbst. */
+  links: 'Verknüpfung ändern',
   notification: 'Minimap braucht deine Aufmerksamkeit.',
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
@@ -198,7 +200,7 @@ export const remote = {
   verdict: remoteVerdict,
   wake: remoteWake,
   reports: remotePages,
-  links: remoteLinks,
+  linked: remoteLinks,
   signOut: 'Abmelden',
   confirmSignOut: 'Dieses Gerät abmelden?',
   marker: 'Kennung',

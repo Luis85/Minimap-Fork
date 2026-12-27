@@ -14,13 +14,13 @@ const {
   refresh
 } = useLinked(opened.session.value!.id, link, () => {
   const { link: _link, ...under } = navigation.route.value
-  navigation.lost(under, t.value.links.gone)
+  navigation.lost(under, t.value.linked.gone)
 })
 </script>
 
 <template>
   <DocumentView
-    :name="`${t.links.kinds[link.kind]} ${link.id}`"
+    :name="`${t.linked.kinds[link.kind]} ${link.id}`"
     :read="read"
     :failed="failed"
     @back="navigation.closeLink()"

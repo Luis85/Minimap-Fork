@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 04:41 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:01 Uhr (Feedback bis FB-050)
 
 **In Arbeit:** 238 (Verknüpfungen der eigenen Session): Stufe 1 ist fertig gebaut und geht auf #372, danach Stufe 2, dann 239. Daneben 85 in #384: Die drei Ursachen der roten CI sind behoben und als `97b7b92770` gepusht, der Lauf ist unterwegs. Der Code von 85 ist örtlich fertig, ich pushe ihn, sobald dieser Lauf grün ist. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
 
@@ -91,6 +91,11 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
   - **Bekannte Grenze, schon vorher da:** Ändert man die Akte eines Pull Requests in einem anderen Ordner, dessen Branch sie nur im Commit hat, ist die Änderung danach nicht zu sehen, weil die Fassung aus dem Branch gewinnt.
 - **Zu deinen Antworten von 03:42 Uhr:** Die Beschreibung von `chat.schedule` nennt den Weg zu den beiden anderen. Das Ticket zu den sechs Importen ist `oberflaechen-architektur/85` (in #384). An den Listen selbst kann es nicht stehen, weil dort jede Zeile ein Import sein muss; es steht in `docs/architecture.md` bei der Regel.
 - **Aus der CI von #384 (Merge):** Die Typprüfung des Hauptprozesses brauchte mit beiden Zweigen zusammen mehr als 4 GB und brach ab. Sie hat jetzt 6 GB, wie die Oberfläche schon vorher, und läuft in 76 Sekunden durch.
+- **Typen, zu 05:02 Uhr:** Die Fehler aus Lauf 52053389401 sind behoben, auch „[object Object]“ am Handy: Die Rückfrage heißt jetzt „Verknüpfung ändern“. Der Fehler lag bei mir: Ich hatte vor dem Push nur geänderte Dateien geprüft, nicht die, die ihre Typen nutzen, und die Verdrahtung gar nicht.
+  - **Was nicht in den Speicher passt:** Neben der App sind rund 2,8 GB verfügbar. Mit 1,5 GB Reserve bleiben etwa 1,3 GB, die ganze Prüfung braucht mehr als 4 GB. Einzeln geht fast alles. Nicht prüfen kann ich hier `phases/late-parts.ts`, `phases/surface.ts`, `phases/windows.ts`, `ipc/routes/all.ts`, `serve-core.ts` und Tests, die eine ganze Handyansicht laden.
+  - **Ab jetzt:** Ich prüfe auch alle Dateien, die einen geänderten Typ nutzen, und schreibe hier dazu, was offen blieb.
+  - **Vorschlag für einen anderen Weg:** ein eigener Zweig nur zum Prüfen, auf dem die CI Typen und Tests fährt, bevor der Stand auf #372 kommt. Das legte einen weiteren Zweig auf GitHub an, darum mache ich es nicht ohne Zusage.
+  - **Reihenfolge verstanden:** 238 grün, dann nach #384 (der Merge ist örtlich schon gelöst), danach auf #372 kein Push, bis #384 ganz grün ist.
 - **Zu den drei Ursachen vom 27.12.2026, 04:41 Uhr:**
   - **`serve-core.board-settings`: ein echter Fehler, nicht der Test und nicht der Dateiwächter.** Legt der Kern `.minimap/workflow.json` an, konnte ein Zuhörer sie genau zwischen „fehlt“ und „ist da“ lesen. Er hielt sie dann für ungültig und meldete kurz die lokale Konfiguration. Jetzt liest er in diesem Fall noch einmal; ein Test stellt die Lücke nach (ohne die Änderung rot).
   - **E2E 1/2:** 80 Dateien hatten keine gemessene Zeit, darunter `kern-ohne-fenster` mit 152 s. Alle Fälle der beiden Teile zusammen brauchten rund 1.200 s statt der angenommenen 480 s. Die Zeiten sind nachgetragen, und ein Entwurf bekommt einen dritten Teil, sobald einer von zweien mehr als 480 s hätte. Die Grenze von 12 Minuten bleibt.
