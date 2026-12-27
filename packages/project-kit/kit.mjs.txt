@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 2909c79a7e16bc1fc8cb6f4f73185ce71e9e240b07b86e72e242999a69d4a87a
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: cebf453cc2197287cd0615c89684b1d51a5d8c5ab5b80f32bf53646eef82a3a8
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -9278,6 +9278,22 @@ function isExact(value, source) {
 	if (digits === void 0) return !Number.isFinite(value) || Number.isSafeInteger(value);
 	return digits === digitsOf(String(value));
 }
+/** Auch ein quotierter Schlüssel mit der Schreibweise einer YAML-Zahl behält in einer Akte seinen Platz. */
+const isNumericKeyName = (value) => typeof value === "string" && /^(?:[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?|0x[0-9a-f]+|0o[0-7]+|[-+]?\.inf|\.nan)$/i.test(value);
+/** Ein Schlüssel wie `42`, den JavaScript vor den übrigen einordnet. */
+const isIndex = (name) => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1;
+/** Ob die Reihenfolge im neu aufgebauten Abschnitt einen numerischen Schlüssel verschiebt. */
+function movesNumberKey({ items }, document) {
+	if (items.length < 2) return false;
+	let previous = -1;
+	for (const { key } of items) {
+		const name = nameOf(key, document);
+		const order = isIndex(name) ? Number(name) : Infinity;
+		if (order < previous) return true;
+		previous = order;
+	}
+	return false;
+}
 /** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
 function isAltered(node) {
 	if ((0, import_dist.isPair)(node)) {
@@ -9310,14 +9326,14 @@ const earliest = (places) => places.reduce((first, at) => first === void 0 || at
 * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, sonst
 * `undefined`. `duplicate`: wo der erste doppelte Schlüssel steht; `altered`: Das Umwandeln ändert eine Angabe.
 */
-function inspect(document) {
+function inspect(document, orderedNumbers) {
 	const nodes = nodesOf(document);
 	if (!nodes) return void 0;
 	if (nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length > MAX_KEY_STEPS) return void 0;
 	const duplicates = nodes.filter((node) => (0, import_dist.isMap)(node)).flatMap((map) => duplicateIn(map, document) ?? []);
 	return {
 		duplicate: earliest(duplicates),
-		altered: nodes.some(isAltered)
+		altered: nodes.some((node) => isAltered(node) || orderedNumbers && (0, import_dist.isMap)(node) && movesNumberKey(node, document))
 	};
 }
 /** Die erste Stelle, die nicht stimmt. */
@@ -9351,7 +9367,7 @@ function faultOf({ errors }, duplicate, more) {
 * stehen in den Warnungen. Wer nur eine Stelle ersetzt (`patchYamlHead`), verliert höchstens, was in `skipped` steht:
 * wo eine Angabe beginnt, die `data` und `document` fehlt.
 */
-function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = {}) {
+function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD, prepare, orderedNumbers = false } = {}) {
 	if (yaml.length > maxLength) return void 0;
 	try {
 		const first = firstDocument(yaml, new import_dist.Composer({
@@ -9362,7 +9378,8 @@ function readYamlHead(yaml, { ignore, schema = "core", maxLength = MAX_HEAD } = 
 			logLevel: "error"
 		}), ignore !== "errors");
 		const document = first?.document;
-		const found = document && inspect(document);
+		if (document) prepare?.(document);
+		const found = document && inspect(document, orderedNumbers);
 		if (!found) return void 0;
 		const fault = faultOf(document, found.duplicate, first.more);
 		if (fault && ignore !== "errors") return void 0;
@@ -12211,6 +12228,145 @@ function insertedBesideMirror(tail, mark) {
 	return insertedIn(raw.join("\n"), mark);
 }
 
+/** Die Textfelder eines PR-Kopfs vor der Umwandlung von YAML in JavaScript lesen (E307). */
+const TEXT_FIELDS = [
+	"id",
+	"title",
+	"branch",
+	"base",
+	"worktree",
+	"arbeitsstand",
+	"created_at",
+	"owner",
+	"assignees[]",
+	"collaborators[]",
+	"claim.pending_assignees[]",
+	"blocked_by[].ref",
+	"github.assignees[]",
+	"github.labels[]",
+	"github.url",
+	"github.author",
+	"github.state",
+	"github.head_sha",
+	"github.head_repository",
+	"github.merged_at",
+	"github.created_at",
+	"github.updated_at",
+	"github.closed_at",
+	"github.synced_at",
+	"github.merged_by",
+	"github.node_id",
+	"github.reviews[].by",
+	"github.reviews[].at",
+	"github.reviews[].state",
+	"local_merged_at",
+	"azure_devops.repository",
+	"azure_devops.head_sha",
+	"azure_devops.merged_at"
+];
+const FIRST_FIELDS = [
+	"head",
+	"url",
+	"labels[]",
+	"claim.owner",
+	"claim.worktree",
+	"author",
+	"state",
+	"head_sha",
+	"head_repository",
+	"merged_at",
+	"updated_at",
+	"closed_at",
+	"synced_at",
+	"merged_by",
+	"node_id",
+	"reviews[].by",
+	"reviews[].at",
+	"reviews[].state"
+];
+/** Nur ausdrücklich benannte Listen auflösen. Ein skalares Feld bleibt auch mit falscher Form skalar definiert. */
+function valuesAt(root, path) {
+	return path.split(".").reduce((nodes, part) => {
+		const list = part.endsWith("[]");
+		const name = list ? part.slice(0, -2) : part;
+		return nodes.flatMap((node) => {
+			if (!(0, import_dist.isMap)(node)) return [];
+			const value = node.get(name, true);
+			return list ? (0, import_dist.isSeq)(value) ? value.items : [] : [value];
+		});
+	}, [root]);
+}
+/** Nur eine unmarkierte Folge von Ziffern sagt hier genau denselben Text wie eine Zeichenkette. */
+function readDigits(node) {
+	if (!(0, import_dist.isScalar)(node) || typeof node.value !== "number") return true;
+	if (node.tag || !/^[0-9]+$/.test(node.source ?? "")) return false;
+	node.value = node.source;
+	return true;
+}
+/**
+* Übernimmt den Quelltext in bekannten Textfeldern. Andere Zahlen bleiben für die Diagnose unverändert;
+* zurück kommt das erste Textfeld mit einer solchen Zahl. `only` dient den einzeln gelesenen Identitätsfeldern.
+*/
+function readRecordTextFields({ contents }, only) {
+	const first = (0, import_dist.isMap)(contents) && contents.get("schema_version") === 1;
+	const fields = only ?? (first ? [...TEXT_FIELDS, ...FIRST_FIELDS] : TEXT_FIELDS);
+	let invalid;
+	for (const field of fields) for (const node of valuesAt(contents, field)) if (!readDigits(node)) invalid ??= field.replaceAll("[]", "");
+	return invalid;
+}
+/** Ob ein zusammengesetzter YAML-Schlüssel Zahlen enthält, die beim Umwandeln in einen Objektschlüssel verloren gingen. */
+function hasNumber(root) {
+	const nodes = [root];
+	for (const node of nodes) {
+		if ((0, import_dist.isScalar)(node) && (typeof node.value === "number" || isNumericKeyName(node.value))) return true;
+		if ((0, import_dist.isCollection)(node)) for (const child of node.items) nodes.push(child);
+		if ((0, import_dist.isPair)(node)) nodes.push(node.key, node.value);
+	}
+	return false;
+}
+/**
+* Das Feld mit dem ersten zusammengesetzten Zahlenschlüssel, den das Neuschreiben verändern würde.
+* `$` bezeichnet die Wurzel des Kopfs, wenn es kein übergeordnetes Feld gibt.
+*/
+function recordNumberKey({ contents }) {
+	const entries = [{
+		node: contents,
+		field: ""
+	}];
+	for (const { node, field } of entries) {
+		if ((0, import_dist.isSeq)(node)) for (const item of node.items) entries.push({
+			node: item,
+			field
+		});
+		if (!(0, import_dist.isMap)(node)) continue;
+		for (const { key, value } of node.items) {
+			if ((0, import_dist.isCollection)(key) && hasNumber(key)) return field || "$";
+			const name = (0, import_dist.isScalar)(key) ? String(key.value) : "";
+			entries.push({
+				node: value,
+				field: field && name ? `${field}.${name}` : field || name
+			});
+		}
+	}
+}
+/** Der Kopf einer Akte mit ihrer Textfeldregel und dem ersten unzulässigen Zahlenfeld. */
+function readRecordHead(yaml, maxLength) {
+	let invalidNumber;
+	const head = readYamlHead(yaml, {
+		ignore: "errors",
+		maxLength,
+		orderedNumbers: true,
+		prepare: (document) => {
+			invalidNumber = readRecordTextFields(document);
+		}
+	});
+	return head && {
+		...head,
+		invalidNumber,
+		invalidKey: recordNumberKey(head.document)
+	};
+}
+
 /**
 * Die Akte eines Pull Requests (`.minimap/pull-requests/<id>.md`) lesen: Schema und Parser, rein aus dem Text. Das
 * Projekt-Kit bündelt dieses Modul (ADR 0055); darum weder Node-Module noch Texte aus `i18n/`. Geschrieben wird die
@@ -12404,10 +12560,7 @@ function recordParts(source) {
 	} : void 0;
 }
 /** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
-const recordHead = (yaml) => readYamlHead(yaml, {
-	ignore: "errors",
-	maxLength: MAX_HEAD + 1
-});
+const recordHead = (yaml) => readRecordHead(yaml, MAX_HEAD + 1);
 /** Die gezeigte Beschreibung und alles darunter aus dem Text unter dem Kopf; `text`: beides, wie das Schreiben es nimmt. */
 function recordTexts(source, title, id) {
 	const text = readBody(source, title, id);
@@ -12426,7 +12579,7 @@ function parseRecord(source) {
 	const parts = recordParts(source);
 	if (!parts) return;
 	const head = recordHead(parts.yaml);
-	if (!head || !isRecord(head.data)) return;
+	if (!head || head.invalidNumber || head.invalidKey || !isRecord(head.data)) return;
 	const parsed = safeParse(recordSchema, head.data);
 	if (!parsed.success) return;
 	const meta = parsed.output;

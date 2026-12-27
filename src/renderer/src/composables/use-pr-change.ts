@@ -1,19 +1,21 @@
 import { inject, nextTick, onBeforeUnmount, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
-import type { PrAction, PrReason } from '../../../shared/pull-requests'
+import type { PrAction, PrChangeDamage, PrReason } from '../../../shared/pull-requests'
 import { usePullRequestsStore } from '../stores/pull-requests'
 
 /** Wo ein Grund gerade steht: Jedes `PrProblem` meldet seine Zeile an und beim Verschwinden wieder ab. */
 interface ProblemPlace {
+  damage: Readonly<Ref<PrChangeDamage | undefined>>
   shown(line: HTMLElement): void
   gone(): void
 }
 const PLACE: InjectionKey<ProblemPlace> = Symbol('pr-problem')
 
 /** Für `PrProblem`: Die Zeile gehört zum nächsten `usePrChange` darüber. */
-export function useProblemLine(line: Readonly<Ref<HTMLElement | null>>): void {
+export function useProblemLine(line: Readonly<Ref<HTMLElement | null>>) {
   const place = inject(PLACE, undefined)
   watch(line, (now) => now && place?.shown(now), { flush: 'sync' })
   onBeforeUnmount(() => line.value && place?.gone())
+  return place?.damage
 }
 
 /**
@@ -24,14 +26,20 @@ export function useProblemLine(line: Readonly<Ref<HTMLElement | null>>): void {
 export function usePrChange() {
   const store = usePullRequestsStore()
   const problem = ref<PrReason>()
+  const damage = ref<PrChangeDamage>()
   let line: HTMLElement | undefined
   function toHead(): void {
     // Der letzte Grund zählt: Ein gescheiterter Abgleich, der dort schon steht, verdeckt ihn nicht.
-    if (problem.value) store.problem = problem.value
+    if (damage.value) {
+      store.problem = undefined
+      store.changeDamage = damage.value
+    } else if (problem.value) store.problem = problem.value
+    damage.value = undefined
     problem.value = undefined
   }
   const opened = store.id
   provide(PLACE, {
+    damage,
     shown: (now) => (line = now),
     gone() {
       line = undefined
@@ -44,16 +52,24 @@ export function usePrChange() {
     (busy) => {
       if (!busy) return
       problem.value = undefined
+      damage.value = undefined
       line = undefined
+    },
+    { flush: 'sync' }
+  )
+  watch(
+    () => store.selection,
+    () => {
+      problem.value = undefined
+      damage.value = undefined
     },
     { flush: 'sync' }
   )
   /** `from`: wo der Nutzer gehandelt hat, wenn davor schon auf etwas zu warten war. */
   async function change(action: PrAction, from = document.activeElement) {
-    const done = await store.change(action, problem)
-    if (done) return true
-    // Ohne Grund lief schon etwas anderes.
-    problem.value ??= 'busy'
+    const done = await store.change(action, problem, damage)
+    // Eine verworfene Antwort hat hier weder eine Meldung noch einen Fokuswechsel zur Folge.
+    if (done || !problem.value) return done
     await nextTick()
     const lost = !document.activeElement || document.activeElement === document.body
     if (lost && from instanceof HTMLElement) from.focus({ preventScroll: true })

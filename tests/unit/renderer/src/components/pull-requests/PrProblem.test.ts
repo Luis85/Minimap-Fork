@@ -89,7 +89,7 @@ async function page({ fields = {}, language = 'de', tab = 'overview' }: Setup = 
     else await found.trigger('click')
     await flushPromises()
   }
-  return { wrapper, store, answer, state, button, press }
+  return { wrapper, store, answer, state, button, press, api }
 }
 type Page = Awaited<ReturnType<typeof page>>
 
@@ -406,5 +406,80 @@ describe('Grund einer Ablehnung in der Einzelansicht', () => {
       expectReason(view, place, control.element, words.errors[reason])
     })
     await fc.assert(check, { numRuns: 40, seed: 147 })
+  })
+})
+
+describe('Datei und Feld bei einer abgelehnten Veröffentlichung', () => {
+  const file = '.minimap/pull-requests/pr-csv.md'
+  const failure = { reason: 'damaged', damage: { kind: 'not-kept', file, field: '1.10' } } as const
+  const publish = async (view: Page) => {
+    await view.press(view.button(words.publish))
+    await view.press(view.wrapper.get('.pr-panel .primary'))
+  }
+
+  const delayedPublish = async () => {
+    const view = await page()
+    const pending = Promise.withResolvers<PrResult<PrSnapshot>>()
+    view.answer.change = () => pending.promise
+    await publish(view)
+    return { view, pending }
+  }
+
+  it('zeigt die validierte Ablehnung am ausgelösten Vorgang und räumt sie beim Wechsel ab', async () => {
+    const view = await page()
+    view.answer.change = () => failure
+    await publish(view)
+    const alerts = view.wrapper.findAll('[role=alert]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.element.closest('.pr-panel')).not.toBeNull()
+    expect(alerts[0]!.text()).toContain(`(1.10): ${file}`)
+    view.store.open('pr-pdf')
+    await flushPromises()
+    expect(view.wrapper.text()).not.toContain(file)
+  })
+
+  it.each([
+    ['load', 1],
+    ['load', 2],
+    ['sync', 1],
+    ['sync', 2]
+  ] as const)('ordnet die Ablehnung nach %s der Revision %i zu', async (refresh, revision) => {
+    const { view, pending } = await delayedPublish()
+    const refreshed = { ...view.state, revision }
+    view.api.answer(pullRequests.list, () => ({ value: refreshed }))
+    view.api.answer(pullRequests.sync, () => ({ value: refreshed }))
+    await view.store[refresh]()
+    await flushPromises()
+    expect(view.store.snapshot?.revision).toBe(revision)
+    pending.resolve(failure)
+    await flushPromises()
+    expect(view.store.saving || view.store.loading || view.store.syncing).toBe(false)
+    const detail = `${words.errors.damaged} · ${words.damage.reasons['not-kept']} (1.10): ${file}`
+    expect(view.wrapper.findAll('[role=alert]').map((one) => one.text())).toEqual([
+      revision === 1 ? detail : words.errors.stale
+    ])
+  })
+
+  it('hält die Details nach einem Reiterwechsel im selben PR fest', async () => {
+    const { view, pending } = await delayedPublish()
+    view.store.tab = 'changes'
+    await flushPromises()
+    pending.resolve(failure)
+    await flushPromises()
+    const alerts = view.wrapper.findAll('[role=alert]')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]!.text()).toContain(`(1.10): ${file}`)
+    expect(alerts[0]!.element.closest('form, .pr-panel')).toBeNull()
+  })
+
+  it.each([false, true])('verwirft eine verspätete Ablehnung nach PR-Wechsel (zurück: %s)', async (back) => {
+    const { view, pending } = await delayedPublish()
+    view.store.open('pr-pdf')
+    if (back) view.store.open(pr.id)
+    await flushPromises()
+    pending.resolve(failure)
+    await flushPromises()
+    expect(view.wrapper.find('[role=alert]').exists()).toBe(false)
+    expect(view.wrapper.text()).not.toContain(file)
   })
 })

@@ -10,14 +10,15 @@
  * Git erlaubt in einem Namen auch Zeichen wie `(`, `&` und `%`. Sie gelten in einem Kopf ohne Fehler und in
  * Anführungszeichen; sonst können sie von einem Schaden stammen, und der Name ist nur zweifelhaft.
  *
- * Rein, ohne Node; die Skripte laden das Modul direkt, darum importiert es im Lauf nur `yaml`, und die Leser gibt der
- * Aufrufer mit.
+ * Rein, ohne Node. Aufrufer geben den YAML-Leser und die Prüfung von Branchnamen mit.
  */
-import { Lexer } from 'yaml'
+import { isMap, isScalar, Lexer } from 'yaml'
+import { readRecordTextFields } from './record-head.ts'
+import type { YamlHeadOptions } from './yaml-head.ts'
 
 interface Readers {
   /** `readYamlHead`. */
-  read: (yaml: string, options: { ignore: 'warnings'; maxLength: number }) => { data: unknown } | undefined
+  read: (yaml: string, options: YamlHeadOptions) => { data: unknown } | undefined
   /** `isSafeRefName`. */
   isBranch: (name: string) => boolean
 }
@@ -59,7 +60,13 @@ export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Record
   const lines = linesOf(text)
   const end = endOf(lines)
   if (end < 0) return undefined
-  const data = read(`${lines.slice(1, end).join('\n')}\n`, { ignore: 'warnings', maxLength: MAX_WHOLE })?.data
+  const data = read(`${lines.slice(1, end).join('\n')}\n`, {
+    ignore: 'warnings',
+    maxLength: MAX_WHOLE,
+    prepare: (document) => {
+      readRecordTextFields(document)
+    }
+  })?.data
   return typeof data === 'object' && data !== null && !Array.isArray(data)
     ? (data as Record<string, unknown>)
     : undefined
@@ -184,16 +191,34 @@ const plainOf = (name: string): string => name.replace(/[^\p{L}\p{M}\p{N}._/+@#-
 const isName = (value: unknown, { isBranch }: Readers): value is string =>
   typeof value === 'string' && isBranch(value) && !value.includes('\uFFFD')
 
-/** Der Wert eines Felds allein gelesen; `undefined`, wenn das nicht ohne Fehler geht. */
-function readValue({ text }: Place, key: string, { read }: Readers): unknown {
-  const data = read(text, { ignore: 'warnings', maxLength: MAX_FIELD })?.data
-  return (data as Record<string, unknown> | null | undefined)?.[key]
+/** Die ausgeschriebene Zahl ohne Tag und Anführungszeichen. */
+function numberSource(contents: unknown, key: string): string | undefined {
+  const node = isMap(contents) ? contents.get(key, true) : undefined
+  return isScalar(node) && typeof node.value === 'number' ? node.source : undefined
+}
+
+/** Der Wert eines Felds allein gelesen, bei einer Zahl auch die Schreibweise vor der Umwandlung. */
+function readValue({ text }: Place, key: string, { read }: Readers) {
+  let source: string | undefined
+  const isText = key === 'branch' || key === 'head' || key === 'id'
+  const data = read(text, {
+    ignore: 'warnings',
+    maxLength: MAX_FIELD,
+    ...(isText && {
+      prepare: (document) => {
+        readRecordTextFields(document, [key])
+        source = numberSource(document.contents, key)
+      }
+    })
+  })?.data
+  const value = (data as Record<string, unknown> | null | undefined)?.[key]
+  return { value, source }
 }
 
 /** Dasselbe, aber nur, wenn der Wert sicher nur zu diesem Feld gehört. */
 function valueIn(place: Place, key: string, readers: Readers): unknown {
   const { text } = place
-  const value = readValue(place, key, readers)
+  const { value } = readValue(place, key, readers)
   // Der Rest einer Klammer, die eine Zeile davor begann, gehört nicht zum Wert.
   const isRest = typeof value === 'string' && /[,}\]]$/.test(value) && !/:\s*["']/.test(text)
   return isRest ? undefined : value
@@ -226,10 +251,12 @@ function branchIn(lines: readonly string[], keys: readonly string[], readers: Re
 }
 
 /** Was in einem Feld als Name dasteht, auch wenn es nicht sicher ganz ist: der Wert, ohne einen der Text der Zeile. */
-function writtenIn(place: Place, key: string, readers: Readers): string | undefined {
+function writtenIn(place: Place, key: string, readers: Readers): { name: string; numeric: boolean } | undefined {
   const [raw = ''] = place.value.slice(0, MAX_FIELD).split(/\n|\s#/, 1)
-  const name = readValue(place, key, readers) ?? raw.trimEnd()
-  return isName(name, readers) ? name : undefined
+  const { value, source } = readValue(place, key, readers)
+  const numeric = typeof value === 'number'
+  const name = (numeric ? source : value) ?? raw.trimEnd()
+  return isName(name, readers) ? { name, numeric } : undefined
 }
 
 /** Die zweifelhaften Namen: wegen eines Zeichens, das Git erlaubt, oder weil nicht feststeht, wo der Kopf endet. */
@@ -238,8 +265,8 @@ function doubtfulNames({ possible, isUnsure }: HeadLines, keys: readonly string[
     placesOf(possible, key)
       .slice(0, MAX_VALUES)
       .flatMap((place) => {
-        const name = writtenIn(place, key, readers)
-        if (name === undefined || !isPlain(name)) return name ?? []
+        const written = writtenIn(place, key, readers)
+        if (!written || written.numeric || !isPlain(written.name)) return written?.name ?? []
         return (isUnsure && nameIn(possible, place, key, readers)) || []
       })
   )
@@ -273,14 +300,38 @@ const numbersOf = (values: readonly unknown[]): number[] =>
 const idsOf = (values: readonly unknown[]): string[] =>
   values.filter((id): id is string => typeof id === 'string' && id !== '')
 
+/** Der vollständige Zahlenwert des Branches aus der YAML-Quelle, auch bei einer einzeiligen Map. */
+function writtenBranch(text: string, key: string, { read, isBranch }: Readers): string | undefined {
+  const lines = linesOf(text)
+  const end = endOf(lines)
+  if (end < 0) return undefined
+  let source: string | undefined
+  const head = read(`${lines.slice(1, end).join('\n')}\n`, {
+    ignore: 'warnings',
+    maxLength: MAX_WHOLE,
+    prepare: ({ contents }) => {
+      source = numberSource(contents, key)
+    }
+  })
+  return head && source !== undefined && isBranch(source) ? source : undefined
+}
+
 /** Dasselbe aus einem Kopf, der sich ohne Fehler lesen ließ; in Fassung 1 heißen und stehen die Felder anders. */
-function identityOf(head: Readonly<Record<string, unknown>>, readers: Readers): Omit<RecordIdentity, 'cut'> {
+function identityOf(
+  head: Readonly<Record<string, unknown>>,
+  text: string,
+  lines: HeadLines,
+  readers: Readers
+): Omit<RecordIdentity, 'cut'> {
   const first = head['schema_version'] === 1
-  const branch = first ? head['head'] : head['branch']
+  const key = first ? 'head' : 'branch'
+  const branch = head[key]
   const number = first ? head['number'] : (head['github'] as { number?: unknown } | null | undefined)?.number
+  const written = typeof branch === 'number' ? writtenBranch(text, key, readers) : undefined
+  const doubtful = typeof branch === 'number' ? doubtfulNames(lines, [key], readers) : []
   return {
     branch: isName(branch, readers) ? branch : undefined,
-    doubtful: [],
+    doubtful: written === undefined ? doubtful : [written],
     numbers: numbersOf([number]),
     ids: idsOf([head['id']])
   }
@@ -308,7 +359,7 @@ export function recordIdentity(
   head?: Readonly<Record<string, unknown>>
 ): RecordIdentity {
   const lines = headLines(text)
-  const known = head ? identityOf(head, readers) : identityIn(lines, readers)
+  const known = head ? identityOf(head, text, lines, readers) : identityIn(lines, readers)
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
   return { ...known, doubtful, cut: known.branch === undefined ? cutNames(lines.possible, readers) : [] }

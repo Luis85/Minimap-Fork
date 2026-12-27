@@ -5,7 +5,7 @@
 // zu Fassung 3. Fassung 4 (mit Azure DevOps gekoppelt, ADR 0058) schreibt nur Minimap selbst: Hier gilt sie wie jede
 // unbekannte Fassung als nicht lesbar, damit kein Schritt sie zurückstuft.
 import { createHash } from 'node:crypto'
-import { parse } from 'yaml'
+import { parse, parseDocument } from 'yaml'
 import { keepYamlComments } from '../../src/shared/yaml-comments.ts'
 import {
   EMPTY_REST,
@@ -21,7 +21,7 @@ import {
   withDescription,
   withoutMirror
 } from '../../src/shared/record-body.ts'
-import { readYamlHead } from '../../src/shared/yaml-head.ts'
+import { readRecordHead, readRecordTextFields, recordNumberKey } from '../../src/shared/record-head.ts'
 
 export { changeSections }
 
@@ -401,22 +401,30 @@ export function blockerKind(ref) {
   return 'other'
 }
 
+// Nur für den Weg zu `headOf`. Der Schlüssel gehört weder zur Akte noch zu ihren frei benannten Feldern.
+const BLOCKER_ORDER = Symbol('blocked_by')
+
 /**
  * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur einen neuen Grund),
  * `unblock` nimmt einen weg, `all` alle.
  */
 export function blockersOf(previous, { block, reason, unblock, now }) {
-  if (unblock === 'all') return withBlock([], { block, reason, now })
-  const left = listOf(previous, 'blocked_by').filter((b) => !unblock || b?.ref !== unblock)
-  return withBlock(left, { block, reason, now })
+  const list = unblock === 'all' ? [] : listOf(previous, 'blocked_by')
+  const left = list.map((_, at) => at).filter((at) => !unblock || list[at]?.ref !== unblock)
+  if (!block) return left.map((at) => list[at])
+  return withBlock(list, left, { block, reason, now })
 }
 
-function withBlock(list, { block, reason, now }) {
-  if (!block) return list
-  const known = list.find((b) => b?.ref === block)
+function withBlock(list, left, { block, reason, now }) {
+  // Der erste Treffer zieht ans Ende. Gleiche Werte können verschiedene Kommentare und Zahlenschreibweisen haben.
+  const index = left.find((at) => list[at]?.ref === block) ?? -1
+  const known = list[index]
   const fresh = { ref: block, kind: blockerKind(block), reason: null, since: now }
-  // Steht derselbe Verweis zweimal da, bekommt nur der erste den Grund.
-  return [...list.filter((b) => b !== known), { ...fresh, ...known, ...(reason && { reason }) }]
+  // Bekannte Felder behalten ihren Platz, auch ein Zahlenschlüssel vor `ref`. Fehlende Vorgaben kommen ans Ende.
+  const updated = { ...known, ...fresh, ...known, ...(reason && { reason }) }
+  const others = left.filter((at) => at !== index)
+  const result = [...others.map((at) => list[at]), updated]
+  return Object.defineProperty(result, BLOCKER_ORDER, { value: { field: 'blocked_by', from: [...others, index] } })
 }
 
 /** Was ein Schritt von GitHub übernimmt, über dem vorhandenen Block `github`; ohne `pr` nichts. */
@@ -499,8 +507,14 @@ const dataOf = (head) => parse(head, { resolveKnownTags: false })
 export function isLossy(text) {
   const parts = partsOf(text)
   if (!parts) return true
-  const read = readYamlHead(parts.head, { ignore: 'errors', maxLength: Infinity })
-  return !read || read.faulty || read.lossy || read.document.warnings.length > 0
+  const read = readHead(parts.head)
+  return (
+    !read ||
+    Boolean(read.invalidNumber ?? read.invalidKey) ||
+    read.faulty ||
+    read.lossy ||
+    read.document.warnings.length > 0
+  )
 }
 
 /** Warum das Skript diese Fassung nicht schreibt. */
@@ -531,20 +545,24 @@ export function newerVersion(text) {
 export function readRecord(text) {
   const parts = partsOf(text)
   if (!parts) return { reason: 'Am Anfang steht kein Kopf zwischen zwei Zeilen „---“' }
-  let head
   try {
-    head = dataOf(parts.head)
+    // Der reine Skriptleser zeigt auch alte Akten mit YAML-Verweisen. `isLossy` sperrt deren Schreiben.
+    const document = parseDocument(parts.head, { resolveKnownTags: false })
+    if (document.errors[0]) throw document.errors[0]
+    const field = readRecordTextFields(document)
+    return liftedRecord(document.toJS(), parts.rest, field, recordNumberKey(document))
   } catch (error) {
     return { reason: `Der Kopf lässt sich nicht lesen (${String(error).split('\n')[0]})`, error }
   }
-  return liftedRecord(head, parts.rest)
 }
 
-function liftedRecord(head, rest) {
+function liftedRecord(head, rest, field, key) {
   try {
     if (!isBlock(head)) return { reason: 'Der Kopf hat keine Felder' }
     const version = head.schema_version
     if (![1, 2, SCHEMA_VERSION].includes(version)) return { reason: unknownVersion(version), head }
+    if (field) return { reason: `Im Feld ${field} steht eine Zahl ohne Anführungszeichen, es muss Text sein`, head }
+    if (key) return { reason: `Im Feld ${key} steht ein zusammengesetzter Zahlenschlüssel`, head }
     const body = readBody(rest, head.title, head.id)
     const { description } = body
     return { version, meta: migrate(head, description), description, sections: withoutMirror(body.rest), body }
@@ -769,18 +787,33 @@ function yaml(value, indent = '') {
     .join('')
 }
 
-const readHead = (head) => readYamlHead(head, { ignore: 'errors', maxLength: Infinity })
+const readHead = (head) => readRecordHead(head, Infinity)
 
 /**
  * Der Kopf mit seinen Linien. `previous`: der Text der Akte davor; ihre Kommentare bleiben bei ihren Feldern und
- * Einträgen. Wirft, wenn das nicht geht.
+ * Einträgen, ihre Zahlen in ihrer Schreibweise. Wirft, wenn das nicht geht.
  */
 function headOf(meta, previous) {
   const next = `${yaml(meta)}\n`
   const old = previous && partsOf(previous)?.head
   const { schema_version: version } = /** @type {any} */ (old && readHead(old)?.data) || {}
-  const head = old ? keepYamlComments({ old, next, read: readHead, moved: MOVED[version] }) : next
-  if (head === undefined) throw new Error('die Kommentare im Kopf ließen sich nicht mitnehmen')
+  let displaced
+  const head = old
+    ? keepYamlComments({
+        old,
+        next,
+        read: readHead,
+        moved: MOVED[version],
+        listOrder: meta.blocked_by?.[BLOCKER_ORDER],
+        preserveNumbers: true,
+        movedNumberKey: (field) => {
+          displaced = field
+        }
+      })
+    : next
+  if (displaced !== undefined)
+    throw new Error(`Der Zahlenschlüssel ${displaced} würde beim Schreiben seinen Platz ändern`)
+  if (head === undefined) throw new Error('die Kommentare oder Zahlenschreibweisen im Kopf ließen sich nicht mitnehmen')
   return `---\n${head}---`
 }
 

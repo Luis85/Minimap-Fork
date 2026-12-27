@@ -9,6 +9,7 @@ import PrReview from './PrReview.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
 import PrDamage from './PrDamage.vue'
+import PrProblem from './PrProblem.vue'
 import PrDetailHeading from './PrDetailHeading.vue'
 import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
@@ -46,6 +47,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
   <PrDetailHeading :pr="props.pr" />
   <PrDamage v-if="pr.damage" :damage="pr.damage" />
   <slot name="status" />
+  <PrProblem v-if="store.changeDamage && store.id === pr.id" reason="damaged" :damage="store.changeDamage" />
   <nav class="pr-row" :aria-label="m.title">
     <button
       v-for="tab in tabs"

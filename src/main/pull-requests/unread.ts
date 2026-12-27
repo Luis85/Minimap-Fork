@@ -73,10 +73,12 @@ function entry(
 }
 
 /** Was am gelesenen Kopf gegen eine Akte spricht: erst ein Fehler im YAML, dann Fassung, Schema und ID. */
-function headDamage({ fault, data }: Head, yaml: string): RecordDamage {
+function headDamage({ fault, data, invalidNumber, invalidKey }: Head, yaml: string): RecordDamage {
   if (fault) return { kind: fault.kind, line: lineAt(yaml, fault.at) }
   const version = isRecord(data) ? data['schema_version'] : undefined
   if (typeof version === 'number' && version > 4) return { kind: 'newer-version' }
+  const fieldInHead = invalidNumber ?? invalidKey
+  if (fieldInHead) return { kind: 'not-valid', field: fieldInHead }
   const read = v.safeParse(recordSchema, data)
   if (read.success) return { kind: 'other-id' }
   const field = read.issues[0].path?.[0]?.key

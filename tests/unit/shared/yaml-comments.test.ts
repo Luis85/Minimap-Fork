@@ -227,3 +227,51 @@ describe('keepYamlComments mit Zufallsfällen', () => {
     return all(yaml) - all(JSON.stringify(dataOf(yaml)))
   }
 })
+
+describe('Zahlenschreibweisen einer PR-Akte', () => {
+  it('hält Zahlenschlüssel, Zahlenwerte und Kommentare an ihrem Platz', () => {
+    const old = '1: 0042 # beim Schlüssel\na: 0x2A # beim Feld\nb: 1.10\n'
+    const next = text(dataOf(old))
+    const result = keepYamlComments({ old, next, read, preserveNumbers: true })
+    expect(result).toBe(old)
+    expect(dataOf(result!)).toEqual({ '1': 42, a: 42, b: 1.1 })
+  })
+
+  it('lehnt einen neuen Platz für einen Zahlenschlüssel ab', () => {
+    const old = 'a: Eins\n1: 0042 # beim Schlüssel\nb: Zwei\n'
+    expect(keepYamlComments({ old, next: text(dataOf(old)), read, preserveNumbers: true })).toBeUndefined()
+  })
+})
+
+it('nennt den verschobenen Zahlenschlüssel unter einem frei benannten verschachtelten Feld', () => {
+  const old = 'Arbeitsfeld frei_innen:\n  vor: Wert\n  "1.10": bleibt\n'
+  const next = 'Arbeitsfeld frei_innen:\n  "1.10": bleibt\n'
+  const fields: string[] = []
+  expect(
+    keepYamlComments({ old, next, read, preserveNumbers: true, movedNumberKey: (field) => fields.push(field) })
+  ).toBeUndefined()
+  expect(fields).toEqual(['Arbeitsfeld frei_innen.1.10'])
+})
+
+it.each(['!!str 42', '! 42', '!<tag:yaml.org,2002:str> 42', '? |-\n  42\n'])(
+  'zitiert den Textschlüssel %s beim Übertragen der Schreibweise',
+  (key) => {
+    const old = `${key}: 0042 # Zahl\n`
+    const next = text(dataOf(old))
+    expect(keepYamlComments({ old, next, read, preserveNumbers: true })).toBe('"42": 0042 # Zahl\n')
+  }
+)
+
+it('weist bei gleichem gelesenen Wert einen beschädigten Zielkopf zurück', () => {
+  const old = 'x: 0012\n'
+  const next = 'x: 12\nx: 12\n'
+  expect(dataOf(next)).toEqual(dataOf(old))
+  expect(keepYamlComments({ old, next, read, preserveNumbers: true })).toBeUndefined()
+})
+
+it('erhält lesbare Maskierungen und kürzt nur die ungeeignete Schreibform eines Zahlenschlüssels', () => {
+  const old = 'eigen:\n  "\\x3042": 1.10 # oben\n  ? "00\\\n    42"\n  : 0012 # unten\n'
+  const next = text(dataOf(old))
+  const result = keepYamlComments({ old, next, read, preserveNumbers: true })
+  expect(result).toBe('eigen:\n  "\\x3042": 1.10 # oben\n  "0042": 0012 # unten\n')
+})

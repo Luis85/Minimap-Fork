@@ -278,12 +278,17 @@ function failure(reason: string): PrResult<PullRequest> {
 export const LINK_ROOM = 4096
 
 /**
- * Der geschriebene Text mit den Kommentaren aus dem Kopf der gelesenen Akte, jeder bei seinem Feld oder Eintrag;
+ * Der geschriebene Text mit Kommentaren und Zahlenschreibweisen aus dem Kopf der gelesenen Akte;
  * `undefined`, wenn das nicht ginge, ohne etwas zu verändern.
  */
-function withComments(text: string, { yaml: old }: RecordContent): string | undefined {
+function withSource(
+  text: string,
+  { yaml: old }: RecordContent,
+  movedNumberKey: (field: string) => void
+): string | undefined {
   const parts = splitHead(text)
-  const head = parts && keepYamlComments({ old, next: `${parts.yaml}\n`, read: recordHead })
+  const head =
+    parts && keepYamlComments({ old, next: `${parts.yaml}\n`, read: recordHead, preserveNumbers: true, movedNumberKey })
   return head === undefined ? undefined : `---\n${head}---\n${parts!.body}`
 }
 
@@ -295,18 +300,25 @@ export function recordText(
   item: PullRequest,
   original?: RecordContent,
   room = 0
-): { text: string } | Refused<'damaged' | 'invalid'> {
+): { text: string } | (Refused<'damaged' | 'invalid'> & { field?: string }) {
   // Fremde Felder schreibt `writeRecord` neu; tief verschachtelt hielte oder würfe das.
   if (original && !canRewriteYaml(original.meta)) return { reason: 'invalid' }
   // Was der Leser nicht ganz versteht, überschreibt niemand: Der Rest des Kopfs ginge verloren.
   if (original?.damage) return { reason: 'damaged' }
   const written = writeRecord(item, original)
-  const text = original ? withComments(written, original) : written
+  let field: string | undefined
+  const text = original
+    ? withSource(written, original, (name) => {
+        field = name
+      })
+    : written
+  if (field !== undefined) return { reason: 'damaged', field }
   // Mit einem NUL gälte die Datei als binär: Die Akte stünde nur noch als nicht lesbarer Eintrag in der Liste.
   if (text === undefined || text.includes('\0')) return { reason: 'invalid' }
-  // Ebenso eine Akte, die sich nicht wieder läse, etwa mit einem Kopf über der Grenze.
+  // Auch ein beschädigter Kopf lässt sich noch anzeigen. Das Ergebnis muss sich wieder schreiben lassen.
   const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
-  return parseRecord(probe) ? { text } : { reason: 'invalid' }
+  const checked = parseRecord(probe)
+  return checked && !checked.damage ? { text } : { reason: 'invalid' }
 }
 
 export async function persist(

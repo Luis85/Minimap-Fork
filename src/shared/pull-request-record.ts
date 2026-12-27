@@ -12,6 +12,7 @@ import { azureOriginOf, azurePullRequestUrl } from './azure-devops/origin'
 import type { PrPlatform } from './pr-platform'
 import { prStages, type PrDamage, type PullRequest } from './pull-requests'
 import { readBody, recordLayout, type RecordBody } from './record-body'
+import { readRecordHead } from './record-head'
 import { isRecord } from './util/as-object'
 import { MAX_HEAD, readYamlHead } from './yaml-head'
 
@@ -234,7 +235,7 @@ export function recordParts(source: string): { yaml: string; text: string } | un
 }
 
 /** Der Kopf mit allem, was sich darin lesen ließ; `undefined`, wenn `readYamlHead` ihn ablehnt. */
-export const recordHead = (yaml: string) => readYamlHead(yaml, { ignore: 'errors', maxLength: MAX_HEAD + 1 })
+export const recordHead = (yaml: string) => readRecordHead(yaml, MAX_HEAD + 1)
 
 /** Die gezeigte Beschreibung und alles darunter aus dem Text unter dem Kopf; `text`: beides, wie das Schreiben es nimmt. */
 export function recordTexts(source: string, title?: string, id?: string) {
@@ -251,7 +252,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const parts = recordParts(source)
   if (!parts) return
   const head = recordHead(parts.yaml)
-  if (!head || !isRecord(head.data)) return
+  if (!head || head.invalidNumber || head.invalidKey || !isRecord(head.data)) return
   const parsed = v.safeParse(recordSchema, head.data)
   if (!parsed.success) return
   const meta = parsed.output

@@ -1,5 +1,5 @@
 import { requestClient } from '../pull-requests/client'
-import { computed, ref, shallowRef, type Ref } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
@@ -8,7 +8,8 @@ import {
   type PrSnapshot,
   type PrAction,
   type PrInspection,
-  type PrReason
+  type PrReason,
+  type PrChangeDamage
 } from '../../../shared/pull-requests'
 import { active, type Filter } from '../pull-requests/list'
 
@@ -28,6 +29,32 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const syncing = ref(false)
   const fetching = ref(false)
   const problem = ref<PrReason>()
+  const changeDamage = shallowRef<PrChangeDamage>()
+  const selection = ref(0)
+  const atHead = { reason: problem, detail: changeDamage }
+  let refusal = atHead
+  // Auch eine bereits sichtbare Ablehnung gehört nur zum gesendeten Stand. Beim Schließen des Formulars
+  // wandert sie in den Detailkopf, während der Abruf noch unterwegs sein kann.
+  watch(
+    () => snapshot.value?.revision,
+    () => {
+      const { reason, detail } = changeDamage.value ? atHead : refusal
+      refusal = atHead
+      if (!detail.value) return
+      detail.value = undefined
+      reason.value = 'stale'
+    },
+    { flush: 'sync' }
+  )
+  watch(
+    id,
+    () => {
+      selection.value++
+      refusal = atHead
+      changeDamage.value = undefined
+    },
+    { flush: 'sync' }
+  )
   const inspectionProblem = ref<PrReason>()
   const filter = ref<Filter>('all')
   const query = ref('')
@@ -108,6 +135,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     const version = ++read
     loading.value = true
     problem.value = undefined
+    changeDamage.value = undefined
     try {
       const reply = await requestClient(api).list()
       if (version !== read) return
@@ -130,6 +158,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     if (!snapshot.value || syncing.value) return
     syncing.value = true
     problem.value = undefined
+    changeDamage.value = undefined
     try {
       const reply = await requestClient(api).sync()
       if ('reason' in reply) problem.value = shown(reply.reason)
@@ -144,14 +173,32 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     }
   }
   /** `place` nimmt den Grund einer Ablehnung, wo er neben der Bedienung steht (`usePrChange`), sonst der Kopf der Seite. */
-  async function change(action: PrAction, place: Ref<PrReason | undefined> = problem) {
-    if (!snapshot.value || saving.value || loading.value) return false
+  async function change(action: PrAction, place?: Ref<PrReason | undefined>, damage?: Ref<PrChangeDamage | undefined>) {
+    if (!snapshot.value || saving.value || loading.value) {
+      if (place !== undefined) place.value = snapshot.value ? 'busy' : 'unavailable'
+      return false
+    }
+    const opened = selection.value
+    const { revision } = snapshot.value
+    const reason = place ?? problem
+    const detail = damage ?? changeDamage
     saving.value = true
+    detail.value = undefined
     problem.value = undefined
+    changeDamage.value = undefined
     try {
-      const reply = await requestClient(api).change({ revision: snapshot.value.revision, action })
+      const reply = await requestClient(api).change({ revision, action })
       if ('reason' in reply) {
-        place.value = reply.reason
+        if (reply.reason === 'damaged' && reply.damage) {
+          if (opened !== selection.value || !('id' in action) || action.id !== id.value) return false
+          // Ein neuer Abruf kann denselben Stand liefern. Nur zu ihm gehören Datei und Feld der Ablehnung.
+          if (revision !== snapshot.value?.revision) reason.value = 'stale'
+          else {
+            refusal = { reason, detail }
+            detail.value = reply.damage
+            if (place !== undefined) reason.value = reply.reason
+          }
+        } else reason.value = reply.reason
         return false
       }
       take(reply.value)
@@ -159,7 +206,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         void inspect()
       return true
     } catch {
-      place.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
+      reason.value = checksBeforeResend(action) ? 'maybe-written' : 'unavailable'
       return false
     } finally {
       saving.value = false
@@ -222,6 +269,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     inspection,
     inspectionProblem,
     problem,
+    changeDamage,
+    selection,
     load,
     change,
     open,

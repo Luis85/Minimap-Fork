@@ -23,7 +23,11 @@ import {
 /** Länger liest Minimap keinen Kopf, in Zeichen, wenn der Leser nichts anderes angibt. */
 export const MAX_HEAD = 65_536
 
-interface YamlHeadOptions {
+export interface YamlHeadOptions {
+  /** Fachliche Typen einsetzen, solange die skalaren Quellwerte noch vorliegen. */
+  prepare?: (document: Document) => void
+  /** Beim Neuaufbau dürfen Zahlenschlüssel ihren Platz nicht ändern. */
+  orderedNumbers?: boolean
   /**
    * Was der Leser übergeht: ohne Angabe nichts, `warnings` etwa unbekannte Tags, `errors` dazu jeden Fehler im YAML
    * und doppelte Schlüssel; dann gilt, was sich lesen ließ.
@@ -173,6 +177,27 @@ function isExact(value: number, source: string): boolean {
   return digits === digitsOf(String(value))
 }
 
+/** Auch ein quotierter Schlüssel mit der Schreibweise einer YAML-Zahl behält in einer Akte seinen Platz. */
+export const isNumericKeyName = (value: unknown): boolean =>
+  typeof value === 'string' &&
+  /^(?:[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:e[-+]?[0-9]+)?|0x[0-9a-f]+|0o[0-7]+|[-+]?\.inf|\.nan)$/i.test(value)
+
+/** Ein Schlüssel wie `42`, den JavaScript vor den übrigen einordnet. */
+const isIndex = (name: string): boolean => /^(?:0|[1-9]\d{0,9})$/.test(name) && Number(name) < 2 ** 32 - 1
+
+/** Ob die Reihenfolge im neu aufgebauten Abschnitt einen numerischen Schlüssel verschiebt. */
+function movesNumberKey({ items }: YAMLMap, document: Document): boolean {
+  if (items.length < 2) return false
+  let previous = -1
+  for (const { key } of items) {
+    const name = nameOf(key, document)
+    const order = isIndex(name) ? Number(name) : Infinity
+    if (order < previous) return true
+    previous = order
+  }
+  return false
+}
+
 /** Eine Zahl, die JavaScript nicht genau hält, oder ein Schlüssel, der danach anders heißt (`1.10`, `null`, `True`). */
 function isAltered(node: unknown): boolean {
   if (isPair(node)) {
@@ -224,13 +249,19 @@ const earliest = (places: readonly number[]): number | undefined =>
  * Ob sich das Dokument ohne Verweise und abgelehnte Schlüssel und in höchstens `MAX_KEY_STEPS` umwandeln lässt, sonst
  * `undefined`. `duplicate`: wo der erste doppelte Schlüssel steht; `altered`: Das Umwandeln ändert eine Angabe.
  */
-function inspect(document: Document): { duplicate: number | undefined; altered: boolean } | undefined {
+function inspect(
+  document: Document,
+  orderedNumbers: boolean
+): { duplicate: number | undefined; altered: boolean } | undefined {
   const nodes = nodesOf(document)
   if (!nodes) return undefined
   const steps = nodes.filter(hasAnchor).length * nodes.filter(hasWrittenKey).length
   if (steps > MAX_KEY_STEPS) return undefined
   const duplicates = nodes.filter((node) => isMap(node)).flatMap((map) => duplicateIn(map, document) ?? [])
-  return { duplicate: earliest(duplicates), altered: nodes.some(isAltered) }
+  return {
+    duplicate: earliest(duplicates),
+    altered: nodes.some((node) => isAltered(node) || (orderedNumbers && isMap(node) && movesNumberKey(node, document)))
+  }
 }
 
 /** Was am Kopf nicht stimmt, und wo, in Zeichen ab seinem Anfang. */
@@ -272,7 +303,7 @@ function faultOf({ errors }: Document, duplicate: number | undefined, more: numb
  */
 export function readYamlHead(
   yaml: string,
-  { ignore, schema = 'core', maxLength = MAX_HEAD }: YamlHeadOptions = {}
+  { ignore, schema = 'core', maxLength = MAX_HEAD, prepare, orderedNumbers = false }: YamlHeadOptions = {}
 ): YamlHead | undefined {
   if (yaml.length > maxLength) return undefined
   try {
@@ -289,7 +320,8 @@ export function readYamlHead(
     })
     const first = firstDocument(yaml, composer, ignore !== 'errors')
     const document = first?.document
-    const found = document && inspect(document)
+    if (document) prepare?.(document)
+    const found = document && inspect(document, orderedNumbers)
     if (!found) return undefined
     const fault = faultOf(document, found.duplicate, first.more)
     if (fault && ignore !== 'errors') return undefined

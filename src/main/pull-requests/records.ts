@@ -5,9 +5,9 @@
 import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketList, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
-import type { PrCreate, PullRequest } from '../../shared/pull-requests'
+import type { PrAction, PrCreate, PullRequest } from '../../shared/pull-requests'
 import { bodyHeading, bodyText, withDescription } from '../../shared/record-body'
-import { isRecord } from '../../shared/util/as-object'
+import { asObject, isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
   return {
@@ -208,10 +208,13 @@ function githubFields(item: PullRequest, original?: RecordContent) {
  * übrigen Felder.
  */
 function keptFields(platform: PrPlatform, original?: RecordContent) {
-  const before = original?.meta.azure_devops
-  if (!before) return { fields: {} }
-  const { merged_at: mergedAt, ...fields } = before
-  return samePullRequest(before, platform) ? { known: mergedAt, merged: original.item.merged, fields } : { fields }
+  if (!original?.meta.azure_devops) return {}
+  const before = original.meta.azure_devops
+  // Das Schema stellt bekannte Felder voran. Die Reihenfolge einschließlich `merged_at` kommt aus dem Kopf.
+  const fields = { ...asObject(original.head['azure_devops']), ...before }
+  if (samePullRequest(before, platform)) return { known: before.merged_at, merged: original.item.merged, fields }
+  delete fields.merged_at
+  return { fields }
 }
 
 /** Der Block `azure_devops`, wie das Modell ihn zeigt, ohne die Zeit des Merges. */
@@ -231,8 +234,7 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
   const now = before ? undefined : new Date().toISOString()
   const merged = item.merged ? (known ?? item.mergedAt ?? now) : known
   return {
-    ...next,
-    ...fields,
+    ...(fields ?? next),
     ...changedFields(next, original && shownAzure(original.item)),
     ...(merged !== undefined && { merged_at: merged })
   }
@@ -240,11 +242,13 @@ function azureFields(item: PullRequest, original?: RecordContent): AzureBlock | 
 
 /** Die Blocker mit allem, was die Akte zu ihnen sagt, auch wenn sie einen Verweis zweimal nennt. */
 function blockersFor(item: PullRequest, original: RecordContent | undefined, now: string) {
-  const stored = original?.meta.blocked_by ?? []
-  const refs = stored.map((blocker) => blocker.ref)
+  // Der geprüfte Verweis bestimmt den Eintrag. Der Kopf hält auch die Felder vor dem Verweis an ihrem Platz.
+  const raw = original?.head['blocked_by']
+  const stored = Array.isArray(raw) && raw.every(isRecord) ? raw : (original?.meta.blocked_by ?? [])
+  const refs = stored.map((blocker) => blocker['ref'])
   if (same(refs, item.blockers)) return stored
   return [...new Set(item.blockers)].flatMap((ref) => {
-    const known = stored.filter((blocker) => blocker.ref === ref)
+    const known = stored.filter((blocker) => blocker['ref'] === ref)
     return known.length ? known : [{ ref, kind: /^[#!]/.test(ref) ? 'pr' : 'other', reason: null, since: now }]
   })
 }
@@ -320,8 +324,31 @@ function newHead(item: PullRequest, now: string) {
   }
 }
 
+/** Der geplante Kopf beim Koppeln, bevor die Plattform Nummer und Metadaten liefert. */
+export function plannedLink(item: PullRequest, action: PrAction, kind: PrPlatform['kind'] = 'github'): PullRequest {
+  const link =
+    action.kind === 'publish'
+      ? action
+      : action.kind === 'remote' && action.request.op === 'pair'
+        ? action.request
+        : undefined
+  if (!link || item.platform) return item
+  const repository = kind === 'azure-devops' ? 'organisation/projekt/repository' : 'minimap/repository'
+  const platform: PrPlatform = {
+    kind,
+    repository,
+    number: 'number' in link ? link.number : 1,
+    head: link.head,
+    url: 'https://github.com/minimap/repository/pull/1',
+    labels: [],
+    author: '',
+    draft: false
+  }
+  return { ...item, platform }
+}
+
 /**
- * Der Text der Akte aus ihren Werten. Die Kommentare im Kopf von `original` fehlen darin: Sie trägt `recordText` in
+ * Der Text der Akte aus ihren Werten. Die Kommentare und Zahlenschreibweisen aus `original` trägt `recordText` in
  * `files.ts` nach, über das jedes Speichern geht.
  */
 export function writeRecord(item: PullRequest, original?: RecordContent) {
