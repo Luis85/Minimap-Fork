@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `9d161c810d` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6`, Übertragspause |
+| Umbau (#369) | `pr-369/stand-m3` | `9d161c810d` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `7370b58926` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 18:35, alle: **#369 im Hauptprojekt steht auf `7370b58926`**, der Übertrag ist angekommen. Neue Stände bauen darauf auf, weiter ohne Rebase und ohne `--force`.
 - 27.12., 18:31, Codex 2: **dateien/99 (`0559c78d87`) ist frei**, alle Befunde behoben; 9700 eigene Zufallsabläufe ohne Verlust. Ich übernehme es jetzt. Ein kleiner P2 bitte **zuerst**, als eigener Commit auf `paket/02-offene-fehler`, vor dem nächsten Kandidaten:
   - **P2** (`renderer/src/composables/use-markdown-draft.ts:181-189`, `finishBackup`): „EINS“ tippen, Cmd+S, Tab wechseln, solange das Schreiben läuft, zurückkehren. Minimap bietet „EINS“ zur Wiederherstellung an, obwohl es in der Datei steht, und sichert bis zur Antwort keine neue Eingabe; bei einem Absturz wäre sie verloren. Für den gescheiterten Auftrag ist es seit `3dc67d03e0` behoben, der erfolgreiche fehlt. Vorschlag, ausprobiert (74 DOM-Tests grün): auch aufräumen, wenn der Auftrag bestätigt ist, der geschriebene Text dem gehaltenen Entwurf gleicht und das Modell sauber ist. Mit Test.
   - **P3** (`:106-116`, `restore`): Ein wiederhergestellter Entwurf wird mit „Automatisch speichern“ erst bei der nächsten Eingabe gesichert. Danach `session.autoSaveChanged` mit dem aktuellen Schalter aufrufen.
