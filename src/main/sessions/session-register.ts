@@ -145,7 +145,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ...value,
         format: FORMAT,
         fenceFloor: removed.reduce((max, row) => Math.max(max, row.fence), floor),
-        runJournal: journal.merge(value['runJournal'], next.byEnvironment),
+        runJournal:
+          compact || removed.length || journal.dirty()
+            ? journal.merge(value['runJournal'], next.byEnvironment)
+            : (value['runJournal'] ?? {}),
         turnOwners: turnOwners(
           value['turnOwners'],
           next.byEnvironment,
