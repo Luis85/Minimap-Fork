@@ -7,7 +7,14 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { MessageCircle } from '@lucide/vue'
 import { computed } from 'vue'
-import type { RemoteHistory, RemoteRow, RemoteRequest, RemoteView, RemoteQueued } from '../../../../../shared/remote'
+import type {
+  RemoteHistory,
+  RemoteRow,
+  RemoteRequest,
+  RemoteView,
+  RemoteLapsed,
+  RemoteQueued
+} from '../../../../../shared/remote'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
 import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -26,6 +33,7 @@ import ChatMessage from './ChatMessage.vue'
 import ChatOrigins from './ChatOrigins.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import VerdictButtons from './VerdictButtons.vue'
+import LapsedMessages from './LapsedMessages.vue'
 import WaitingMessages from './WaitingMessages.vue'
 import WakeLine from './WakeLine.vue'
 import PageCard from './PageCard.vue'
@@ -57,6 +65,7 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
+  resend: [message: RemoteLapsed]
   judge: [text: string]
 }>()
 const t = useRemoteText()
@@ -68,6 +77,8 @@ const running = computed(() => props.view.status === 'running')
 /** Wartet sie auf das Ende des Laufs, steht sie gleich bei den wartenden. */
 const queued = computed(() => (props.view.queues ? props.sending : undefined))
 const joins = computed(() => (queued.value ? undefined : props.sending))
+/** Eine, die gerade noch einmal hinausgeht, steht schon an ihrem neuen Platz. */
+const lapsed = computed(() => (props.view.lapsed ?? []).filter(({ id }) => id !== props.sending?.request))
 const works = computed(() => running.value || props.awaited)
 const rows = computed(() => {
   const { from, waits = [] } = props.history ?? {}
@@ -204,6 +215,13 @@ const afterwards = computed(() => {
     <!-- „Arbeitet“ sagt schon der Kopf des Chats an. -->
     <span class="visually-hidden" role="status">{{ sending && t.sending }}</span>
     <WaitingCard v-if="request" :request="request" />
+    <LapsedMessages
+      v-if="lapsed.length"
+      :messages="lapsed"
+      :locked="locked"
+      @resend="$emit('resend', $event)"
+      @withdraw="$emit('withdraw', $event)"
+    />
     <WaitingMessages
       v-if="view.waiting || queued"
       :waiting="view.waiting"

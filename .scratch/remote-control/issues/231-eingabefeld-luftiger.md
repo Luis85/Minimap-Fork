@@ -32,17 +32,17 @@ Das Mikrofon des Vorbilds gehört nicht dazu; Diktieren bietet die Tastatur.
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau sieht der Nutzer am Handy einen Entwurf in Ruhe, beim Schreiben, mit Text, mit Bild und im Lauf und stimmt zu.
+- [x] Vor dem Bau sieht der Nutzer am Handy einen Entwurf in Ruhe, beim Schreiben, mit Text, mit Bild und im Lauf und stimmt zu.
   - Prüfung: review · Clickdummy · Nutzer
 - [ ] In Ruhe und beim Schreiben entsprechen Form, Abstände, Rahmen und runde Flächen dem angenommenen Entwurf.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
-- [ ] Die sichtbare Fläche eines Knopfs darf kleiner sein, sein Ziel misst mindestens 44 px, und Ziele überlappen nicht.
+- [x] Die sichtbare Fläche eines Knopfs darf kleiner sein, sein Ziel misst mindestens 44 px, und Ziele überlappen nicht.
   - Prüfung: critical · Test im Browser, der misst
 - [ ] Wo der Fokus steht, bleibt mit angeschlossener Tastatur deutlich zu sehen, auch ohne den hellblauen Rahmen beim Tippen.
   - Prüfung: critical · Komponententest und Bilder
 - [ ] Der Wechsel zwischen Ruhe und Schreiben ist eine Bewegung mit der Tastatur und verschiebt den Kopf nicht (219).
   - Prüfung: critical · Test im Browser, dazu am iPhone · manual
-- [ ] Alle Eigenschaften aus 134 bleiben: Entwurf je Stelle, Warteschlange, ein Platz für Senden und Unterbrechen, Einklappen, Anhänge, „PR erstellen“. Die Berechtigung bleibt beim Schreiben sichtbar.
+- [x] Alle Eigenschaften aus 134 bleiben: Entwurf je Stelle, Warteschlange, ein Platz für Senden und Unterbrechen, Einklappen, Anhänge, „PR erstellen“. Die Berechtigung bleibt beim Schreiben sichtbar.
   - Prüfung: critical · vorhandene Tests
 - [ ] Design-System und Styleguide im Zielbild nennen die neue Gestaltung.
   - Prüfung: review · Durchsicht
@@ -55,3 +55,4 @@ Das Mikrofon des Vorbilds gehört nicht dazu; Diktieren bietet die Tastatur.
 - 26.12.2026, Projektleitung: Der Nutzer hat am Clickdummy A gewählt (feine Linie). Bauen mit 134.
 - 27.12.2026, Projektleitung: **Entschieden.** Der Nutzer hat den Clickdummy am iPhone in Remote Control geöffnet und gewählt: Feld **a**, mit feiner Linie. Das ersetzt die Wahl vom 26.12.2026, die er nur nach der Beschreibung traf. Bauen mit 134.
 - 27.12.2026, Umsetzung: Örtlich gebaut, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Feld nach Entwurf a. Gemessen in Chromium bei 390, 320 und 844 px: in Ruhe 358 × 56, beim Schreiben 374 × 100, alle Ziele mindestens 44 px, keines überlappt. Der deutliche Rahmen erscheint nur nach der Tab-Taste. Am iPhone nicht geprüft. **An die Projektleitung:** Design-System und Styleguide im Zielbild liegen in #386, dort habe ich nichts geändert.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 3, 6 belegt. Offen: 7: Design-System und Styleguide nachziehen. 2, 4, 5: Bilder und iPhone.

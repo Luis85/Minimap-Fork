@@ -6,6 +6,7 @@ import { computed, watch, type Ref } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { Route, Tab } from '../route'
 import { useConnection } from './use-connection'
+import type { useLastChat } from './use-last-chat'
 import type { useOpened } from './use-opened'
 import type { provideProjects } from './use-projects'
 
@@ -18,11 +19,14 @@ interface Gate {
   rows: Readonly<Ref<RemoteRow[] | undefined>>
   projects: Pick<ReturnType<typeof provideProjects>, 'known' | 'open' | 'name' | 'enter'>
   go: (next: Route) => void
+  /** Der zuletzt offene Chat und der Weg zu ihm. */
+  chat: Pick<ReturnType<typeof useLastChat>, 'find' | 'keeping'>
+  reopen: (chat: NonNullable<ReturnType<ReturnType<typeof useLastChat>['find']>>) => void
   /** Ins Haus, mit dem Satz; den Namen des Projekts nennt er nie. */
   refuse: () => void
 }
 
-export function useProjectGate({ route, opened, rows, projects, go, refuse }: Gate) {
+export function useProjectGate({ route, opened, rows, projects, go, chat, reopen, refuse }: Gate) {
   const { paired } = useConnection()
   const { known, open, name, enter } = projects
   const isOpen = (project: string): boolean => open.value.some((one) => one.name === project)
@@ -51,10 +55,15 @@ export function useProjectGate({ route, opened, rows, projects, go, refuse }: Ga
   }
   watch([paired, usable, at, rows, name, route], check, { immediate: true })
 
-  /** Ein Tipp auf einen Reiter. */
+  /** Ein Tipp auf einen Reiter. Der für die Chats führt in den letzten zurück; steht schon einer da, zur Liste. */
   function toTab(tab: Tab): void {
-    if (lists.includes(tab) && usable.value === false) refuse()
-    else go({ tab })
+    if (lists.includes(tab) && usable.value === false) return refuse()
+    if (tab !== 'chats') return chat.keeping(() => go({ tab }))
+    if (route.value.session) return go({ tab })
+    const last = route.value.tab === 'chats' ? undefined : chat.find()
+    if (last) reopen(last)
+    // Kennt der Rechner ihn gerade nicht, steht die Liste da, und er bleibt gemerkt.
+    else chat.keeping(() => go({ tab }))
   }
   return { toTab }
 }

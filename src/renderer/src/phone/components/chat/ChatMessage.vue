@@ -146,7 +146,9 @@ const t = useRemoteText()
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
 .under {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   justify-self: end;
   margin: -4px -14px -20px 0;
 }

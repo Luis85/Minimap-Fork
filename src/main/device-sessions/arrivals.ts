@@ -4,6 +4,7 @@
  */
 import type { RemoteHistory } from '../../shared/remote'
 import type { NativeItem } from './sources'
+import { hasBegun } from './turns'
 
 /** So viele zurück; das Handy fragt nur nach der letzten. */
 const RECENT = 20
@@ -31,15 +32,14 @@ export function remoteArrivals() {
     return result
   }
   return {
-    /** Das Ende des Verlaufs, dazu die Kennung der nachgereichten Nachricht. */
-    on: (item: NativeItem, page: RemoteHistory): RemoteHistory => ({
+    /** Das Ende des Verlaufs, dazu die Kennung der nachgereichten Nachricht und die der noch einmal gesendeten (157). */
+    on: (item: NativeItem, page: RemoteHistory, resent: string[]): RemoteHistory => ({
       ...page,
-      arrived: [...(page.arrived ?? []), ...steeredIn(item)]
+      arrived: [...(page.arrived ?? []), ...steeredIn(item), ...resent]
     }),
     /** Ob der Agent den Auftrag dieser Kennung sicher hat; noch einmal geschickt, geht er nicht noch einmal ab. */
     has(item: NativeItem, request: string): boolean {
-      const turn = item.entry.conversation.history.find(({ commandId }) => commandId === request)
-      return !!turn?.events.some(({ kind }) => kind === 'started') || steeredIn(item).includes(request)
+      return hasBegun(item, request) || steeredIn(item).includes(request)
     },
     /** Reicht eine Nachricht nach der anderen nach und merkt sich, wo im Verlauf sie erscheint. */
     async steer<T extends object>(item: NativeItem, request: string, steer: () => Promise<T>): Promise<T> {

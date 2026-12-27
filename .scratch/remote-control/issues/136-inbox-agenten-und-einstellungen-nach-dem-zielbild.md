@@ -22,7 +22,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Prüfung: review · Bilder · manual
 - [ ] Unter „Projekt“ stehen die Agenten, unter „Dieses Gerät“ Vorgaben für neue Chats, Benachrichtigen, Verbindung, Rechte, Fassung samt Update-Hinweisen (122), Installieren und Abmelden.
   - Prüfung: standard · Komponententest · manual
-- [ ] Beschriftungen stehen immer über dem Feld; Fehler erscheinen erst nach dem Versuch und am Feld.
+- [x] Beschriftungen stehen immer über dem Feld; Fehler erscheinen erst nach dem Versuch und am Feld.
   - Prüfung: standard · Komponententest
 - [ ] Was vorher ging, geht weiter: Die vorhandenen Komponenten- und E2E-Tests dieser Ansichten bestehen, geändert nur, wo das Zielbild es verlangt; jede geänderte Erwartung steht in den Comments.
   - Prüfung: critical · vorhandene Tests · manual
@@ -41,3 +41,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Abweichungen vom Zielbild:** Die Möglichkeiten einer Entscheidung stehen in der Nachricht statt über dem Eingabefeld, dort haben auch lange Platz. Agenten mehrerer Projekte stehen je Projekt mit eigenem Plus. „Lokal“ und „Veröffentlicht“ kommen mit #388. Der Satz, dass der Rechner die Rechte vergibt, fehlt, weil die Oberfläche keine Erklärungen trägt; ebenso der Satz über Zeichen, Farbe und Löschen.
   - **Geänderte Testerwartungen:** „Speichern“ ohne Namen ist bedienbar und meldet den Fehler, statt gesperrt zu sein. Die Angaben zum Gerät enthalten jetzt auch Rechner und Verbindung in derselben Liste. Der Weg zu den Rechten prüft „Sessions starten“, die Überschrift „Rechte dieses Geräts“ gibt es nicht mehr. Sonst nur Selektoren.
   - **Offen:** E2E, helles Farbschema, iPhone, der Schalter „Benachrichtigen“ im Browser (die Vorlage hat kein vertrauenswürdiges Zertifikat).
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3 belegt. Offen: 2: Test für Vorgaben, Benachrichtigen und Fassung. 4: E2E. 5: am Gerät. 1, 6: Bilder, Durchsicht.
