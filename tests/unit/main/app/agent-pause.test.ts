@@ -36,7 +36,8 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
   let coordinator: ReturnType<typeof createInboxCoordinator>
   let app: ReturnType<typeof start>
   const writer = createInboxThreadWriter(files)
-  const log = { error: vi.fn() }
+  /** Je Fall ein eigenes: Eine späte Meldung des vorigen Falls zählt sonst hier mit (testarchitektur/109). */
+  let log = { error: vi.fn<(operation: string, error: unknown) => void>() }
   /** Wie das Journal der Zustellung eines Ordners seine nächste Zeile speichert; ohne Eintrag wie immer. */
   const saving = new Map<AbsolutePath, () => Promise<void>>()
   const releases: (() => void)[] = []
@@ -106,6 +107,7 @@ describe('Pause und Notstopp erreichen den mitgelieferten Agenten', () => {
     saving.clear()
     refused = false
     vi.clearAllMocks()
+    log = { error: vi.fn() }
     base = await realpath(await mkdtemp(join(tmpdir(), 'agent-pause-')))
     coordinator = createInboxCoordinator({
       host: inboxHost((...names) => absolutePath(join(base, 'userdata', ...names))),

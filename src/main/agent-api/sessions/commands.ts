@@ -1,15 +1,21 @@
 import type { sessionsStart, sessionsEnd, sessionsRename } from '../../../shared/agent-api/operations/manage-sessions'
 import { createHash } from 'node:crypto'
-import { hasHolder, holderKey, holderOf, isOwner } from '../../../shared/agent-api/caller'
+import { isOwner } from '../../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { SessionRecord } from '../../../shared/sessions/session-record'
 import { callerScope, type OperationHandler } from '../gate'
+import { writerOf } from './turns'
 import type { SessionReaders } from './handlers'
 
 type Start = OperationHandler<typeof sessionsStart>
 type Edit = OperationHandler<typeof sessionsEnd>
 export interface SessionCommands {
-  start(root: AbsolutePath, input: Parameters<Start['run']>[0]['input'], signal: AbortSignal): ReturnType<Start['run']>
+  start(
+    root: AbsolutePath,
+    input: Parameters<Start['run']>[0]['input'],
+    signal: AbortSignal,
+    by?: string
+  ): ReturnType<Start['run']>
   edit(
     root: AbsolutePath,
     row: SessionRecord,
@@ -33,12 +39,12 @@ export function sessionCommands(parts?: SessionReaders) {
       const root = caller.environment
       if (input.source && !(await find(root, input.source))) return missing
       if (signal.aborted) return unavailable
-      if (!input.request) return parts.commands.start(root, input, signal)
-      const by = hasHolder(caller) ? holderKey(holderOf(caller)) : 'interactive'
+      if (!input.request) return parts.commands.start(root, input, signal, writerOf(caller))
+      const by = writerOf(caller)
       const request = createHash('sha256')
         .update(JSON.stringify([root, by, input.request]))
         .digest('hex')
-      return parts.commands.start(root, { ...input, request }, signal)
+      return parts.commands.start(root, { ...input, request }, signal, by)
     }
   }
   async function edit({ caller, input, signal }: Parameters<Edit['run']>[0], name?: string) {

@@ -5,6 +5,7 @@ import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import InboxJobTarget from './InboxJobTarget.vue'
+import InboxMessageBody from './InboxMessageBody.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxJobContinuation from './InboxJobContinuation.vue'
 
@@ -113,7 +114,7 @@ async function apply() {
     </header>
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
-      <p>{{ message.body }}</p>
+      <div class="job-message"><InboxMessageBody :message="message" /></div>
       <InboxJobContinuation :job="job" :message="message" @open="emit('open', job.threadId, $event)" />
       <p v-if="decisionLabel">{{ decisionLabel }}</p>
       <button class="button quiet" data-origin @click="emit('open', job.threadId, job.messageId)">
@@ -179,6 +180,11 @@ h1 {
   background: var(--base);
   border-block: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+.job-message {
+  margin-block: 12px;
+  max-height: min(40vh, 360px);
+  overflow: auto;
 }
 p {
   white-space: pre-wrap;

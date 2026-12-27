@@ -355,3 +355,24 @@ it('liest 501 beendete Sessions wiederholt ohne neue Änderungen und nimmt einen
   book.project(place.environment, { ...rows[0]!, status: 'running' })
   expect(book.get(rows[0]!.id)?.lifecycle).toBe('live')
 })
+
+it('bestätigt den Verlust nicht, solange ein Schreiber lebt', () => {
+  const { book } = setup()
+  const { id } = book.start(input)
+  const ownership = createSessionOwnership(book)
+  const writer = ownership.reserve(id, 'live')!
+  book.change(id, { lifecycle: 'unclear' })
+  ownership.confirmLost(id)
+  expect(book.get(id)).toMatchObject({ lifecycle: 'unclear', writer: { by: 'live' } })
+  expect(ownership.accepts(id, writer.fence)).toBe(true)
+  createSessionOwnership(book).confirmLost(id)
+  expect(book.get(id)?.lifecycle).toBe('unclear')
+  writer.release(false)
+  // Selbst wenn der letzte Stand des Registers den Schreiber nicht mehr nennt, lebt seine Belegung noch.
+  book.change(id, { writer: null })
+  ownership.confirmLost(id)
+  expect(book.get(id)?.lifecycle).toBe('unclear')
+  writer.release(true)
+  ownership.confirmLost(id)
+  expect(book.get(id)?.lifecycle).toBe('ended')
+})
