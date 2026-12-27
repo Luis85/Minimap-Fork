@@ -1,5 +1,5 @@
 import { waitForEvent, waitForReply } from './wait'
-import { createInboxDispatch } from './dispatch'
+import { createMailboxDispatch } from './dispatch'
 import { createInboxScanner, scanProfiles, type InboxScan } from './scan'
 import {
   admitted,
@@ -22,7 +22,7 @@ import { activeClaims, type InboxClaimRow } from './claim-ledger'
 import { INBOX_TOOL_REASONS } from '../../shared/agent-inbox/reasons'
 
 type Request = Extract<ToolCall, { name: 'acknowledge' | 'claim_delivery' }>
-type Dispatcher = ReturnType<typeof createInboxDispatch>
+type Dispatcher = ReturnType<typeof createMailboxDispatch>
 const reasons: readonly string[] = INBOX_TOOL_REASONS
 
 function refusal(reason: string) {
@@ -172,7 +172,7 @@ async function initialInventory(parts: McpParts, peer: Peer, request: ToolCall, 
 }
 
 export function createInboxMcp(parts: McpParts) {
-  const dispatch = createInboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
+  const dispatch = createMailboxDispatch(parts.coordinator, parts.claims, parts.access, parts.files)
   async function authorized(
     peer: Peer,
     scan: InboxScan,

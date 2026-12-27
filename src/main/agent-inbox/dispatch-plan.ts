@@ -18,11 +18,7 @@ export type DispatchSource = {
   manual: boolean
   reviewRequired?: boolean
   resumeOf?: string
-  /**
-   * Der Empfänger hat die Kennung des mitgelieferten Agenten, und unter seiner Adresse steht im Chat schon eine
-   * Antwort auf die Nachricht. Ohne Anspruch ist sie nicht von ihm: Ein neues Profil mit dieser Kennung übernimmt
-   * nichts, was der Agent beantwortet hat. Bei jedem anderen Profil ist sie seine eigene und hält keinen Anspruch auf.
-   */
+  /** Antwort unter derselben Adresse: Nach einem Profilwechsel entsteht dafür kein neuer Anspruch. */
   answered?: boolean
 }
 export type Candidate = DispatchSource & { claim: InboxClaimRow; blocker?: InboxClaimRow | undefined }
@@ -52,6 +48,15 @@ function eligiblePublication(
   return thread.lifecycle === 'open' && message.expectsResponse && thread.participants.includes(message.from)
 }
 
+function alreadyAnswered(thread: Thread, message: Source, target: string, profile: AgentProfile) {
+  const shipped = target === SHIPPED_AGENT_ADDRESS
+  if (!shipped && (profile.provider !== 'mailbox' || message.from !== 'human:owner')) return false
+  // Mehrere Empfänger teilen eine Vormerkung. Die Agentenlaufzeit quittiert sie erst bei einem einzelnen Empfänger.
+  return thread.messages.some(
+    ({ from, replyTo, kind }) => from === target && replyTo === message.id && (shipped || kind === 'response')
+  )
+}
+
 /** Ein Dateiname oder die Angabe human:owner im Markdown ersetzt keine lokale Freigabe. */
 export function candidates(snapshot: InboxScan, publications: PendingPublication[], access: InboxAccessSnapshot) {
   const found: DispatchSource[] = []
@@ -63,9 +68,7 @@ export function candidates(snapshot: InboxScan, publications: PendingPublication
       for (const target of message.to) {
         const choice = recipient(snapshot.profiles, message, target, access)
         if (!choice || !thread.participants.includes(target)) continue
-        const answered =
-          target === SHIPPED_AGENT_ADDRESS &&
-          thread.messages.some(({ from, replyTo }) => from === target && replyTo === message.id)
+        const answered = alreadyAnswered(thread, message, target, choice.profile)
         found.push({ ...choice, thread, message, publication, answered })
       }
     }
