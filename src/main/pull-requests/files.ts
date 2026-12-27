@@ -2,7 +2,6 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import type { Refused } from '../../shared/file-problem'
 import { splitHead } from '../../shared/frontmatter'
 import { isSafeRefName } from '../../shared/git/ref-name'
-import { parseWorktreeList } from '../../shared/git/worktree-output'
 import { parseRecord, recordHead, type RecordContent } from '../../shared/pull-request-record'
 import type { PrDamage, PrResult, PullRequest } from '../../shared/pull-requests'
 import { keepYamlComments } from '../../shared/yaml-comments'
@@ -11,6 +10,7 @@ import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import { WHOLE_REPOSITORY, type RepositoryView } from '../ports/repository-view'
+import { worktreesOf } from './checkout-folders'
 import { identityAt } from './damaged-identity'
 import { writeRecord } from './records'
 import { unreadFile, unreadRecord, type Unread } from './unread'
@@ -44,7 +44,10 @@ export interface Catalog {
   records: Map<string, Source>
   /** Die Sicht des Aufrufers gilt auch beim Nachlesen eines Branches. */
   view?: RepositoryView | undefined
+  /** Eindeutige erreichbare Checkout-Ziele, je Branch höchstens eines. */
   branches: Map<string, AbsolutePath>
+  /** Nur Hauptprozess: Git nennt mehrere Arbeitsordner für diesen Branch, auch wenn dort noch keine Akte liegt. */
+  duplicateCheckouts: Set<string>
   /** IDs, bei denen Minimap nicht weiß, welche Kopie gilt; `damage` am Eintrag nennt Art und Ordner. */
   conflicts: Set<string>
   /** Die ungelösten Kopienkonflikte je genanntem Branch (M2-90). */
@@ -63,51 +66,51 @@ export interface Catalog {
   invalid: number
 }
 
-/** Je Branch sein Ordner; `hidden`: Branches, deren Ordner es gibt, aber hier nicht zu lesen ist. */
-async function worktreesOf(root: AbsolutePath, git: Git) {
-  const absent = new Set<string>()
-  const [raw, known] = await Promise.all([
-    git.workflow.listWorktrees(root),
-    git.nativeFolders.list(root, { onAbsentLinked: (path) => absent.add(path) })
-  ])
-  const available = 'value' in known ? known.value.map((f) => f.path) : [root]
-  const entries = 'value' in raw ? parseWorktreeList(raw.value) : undefined
-  const branches = new Map<string, AbsolutePath>()
-  const hidden = new Set<string>()
-  for (const { path: folder, branch, prunable, bare } of entries ?? []) {
-    if (!branch || bare) continue
-    const path = available.find((p) => p.replaceAll('\\', '/') === folder.replaceAll('\\', '/'))
-    // Git kann auch einen vorübergehend unzugänglichen Ordner als verwaist melden (M2-91).
-    // Erst wenn die Arbeitskopie zweifelsfrei fehlt, darf eine andere Fassung für sie gelten.
-    if (prunable && 'value' in known && !path && absent.has(folder)) continue
-    if (path && !prunable) branches.set(branch, path)
-    else hidden.add(branch)
-  }
-  return { branches, hidden }
-}
 export const checkouts = async (root: AbsolutePath, git: Git) => (await worktreesOf(root, git)).branches
 
 /** Die Kopien eines Laufs, je ID; `hidden` wie bei `worktreesOf`. */
 interface Reading {
   catalog: Catalog
   copies: Map<string, Copy[]>
+  confirmed: Map<string, Set<AbsolutePath>>
   hidden: Set<string>
 }
 const isReadable = (copy: Copy): copy is Source => copy.version !== undefined
 
+interface Selection {
+  leader?: Copy | undefined
+  /** Gleichrangige sichtbare Kopien ohne eindeutiges Schreibziel, auch bei gleichem Inhalt. */
+  tied?: readonly Copy[]
+}
+
 /**
  * Maßgeblich ist die Kopie am ausgecheckten Branch, sonst die geöffnete, sonst gleiche Fassungen (/33).
- * Ohne Zugriff auf den Branchordner bleibt die Wahl offen. Eine unlesbare führende Kopie sperrt (M2-86).
+ * Ohne Zugriff oder bei mehreren gleichrangigen Checkouts bleibt die Wahl offen (M2-90, M2-91).
  */
-function leading(copies: readonly Copy[], named: readonly string[], { catalog, hidden }: Reading): Copy | undefined {
-  const { branches, opened } = catalog
-  if (named.some((branch) => hidden.has(branch))) return
-  const [first, ...rest] = copies
-  const homes = new Set(named.map((branch) => branches.get(branch)))
+function leading(
+  copies: readonly Copy[],
+  named: readonly string[],
+  { catalog, confirmed, hidden }: Reading
+): Selection {
+  if (named.some((branch) => hidden.has(branch))) return {}
+  const homes = new Set(named.flatMap((branch) => [...(confirmed.get(branch) ?? [])]))
   const atHome = copies.filter(({ root }) => homes.has(root))
-  const inOpened = copies.find(({ root }) => root === opened)
-  const leader = atHome.length ? (named.length === 1 ? atHome[0] : undefined) : inOpened
-  return leader ?? (rest.every(({ version }) => version === first?.version) ? first : undefined)
+  if (named.length === 1 && atHome.length > 1) return { tied: atHome }
+  const leader = atHome.length
+    ? named.length === 1
+      ? atHome[0]
+      : undefined
+    : copies.find(({ root }) => root === catalog.opened)
+  if (leader) return { leader }
+  const [first, ...rest] = copies
+  if (rest.some(({ version }) => version !== first?.version)) return {}
+  const tied = new Set<Copy>()
+  for (const paths of confirmed.values()) {
+    if (paths.size < 2) continue
+    const group = copies.filter(({ root }) => paths.has(root))
+    if (group.length > 1) for (const copy of group) tied.add(copy)
+  }
+  return tied.size ? { tied: copies.filter((copy) => tied.has(copy)) } : { leader: first }
 }
 
 /** Der Eintrag muss an beiden Orten offen sein: im Hauptordner und im gelesenen Checkout (git/14). */
@@ -163,30 +166,38 @@ function settleUnread({ unread, unsure, opened }: Catalog, id: string, broken: B
 }
 
 /** Warum die gezeigte Kopie gesperrt ist: wegen einer, die sich nicht lesen ließ, oder wegen der nächsten, die anders ist. */
-function lockOf(shown: Source, broken: Broken | undefined, copies: readonly Copy[], opened: AbsolutePath): PrDamage {
+function lockOf(
+  shown: Source,
+  broken: Broken | undefined,
+  copies: readonly Copy[],
+  opened: AbsolutePath,
+  tied: Selection['tied']
+): PrDamage {
   const { path, root, version } = shown
   const at = root !== opened && { shown: root }
   if (broken) {
     const { unread: _unread, ...damage } = damageAt(broken, opened)
     return { ...damage, ...at }
   }
-  const second = copies.find((copy) => copy.version !== version)
+  const second = tied?.find((copy) => copy.root !== root) ?? copies.find((copy) => copy.version !== version)
   return { kind: 'copies', file: path, ...(second && { folder: second.root }), ...at }
 }
 
 /** Sperrt die gezeigte Kopie; `leader`: die maßgebliche, wenn sie sich nicht lesen ließ. */
-function lock(catalog: Catalog, shown: Source, copies: readonly Copy[], leader: Broken | undefined) {
+function lock(catalog: Catalog, shown: Source, copies: readonly Copy[], { leader, tied }: Selection) {
   const { item } = shown
   catalog.conflicts.add(item.id)
   const broken = brokenOf(copies)
   if (broken) catalog.invalid++
   // Zu reparieren ist zuerst die maßgebliche Datei, sonst die gezeigte. Erst danach steht fest, ob zwei Fassungen bleiben.
-  if (leader || !item.damage) item.damage = lockOf(shown, leader ?? broken, copies, catalog.opened)
+  const foremost = leader && !isReadable(leader) ? leader : undefined
+  if (foremost || !item.damage) item.damage = lockOf(shown, foremost ?? broken, copies, catalog.opened, tied)
 }
 
 /** Trägt die geltende Kopie ein, sonst die erste lesbare, gesperrt und mit Datei und Ordner der, an der es liegt. */
-function settleReadable(catalog: Catalog, copies: readonly Copy[], named: readonly string[], leader: Copy | undefined) {
+function settleReadable(catalog: Catalog, copies: readonly Copy[], named: readonly string[], selection: Selection) {
   const { records, branches, opened } = catalog
+  const { leader, tied } = selection
   // `leading` nennt eine der Kopien; ist sie lesbar, steht sie hier vorn.
   const source = [...(leader ? [leader] : []), ...copies].find(isReadable)!
   const { item } = source
@@ -194,9 +205,9 @@ function settleReadable(catalog: Catalog, copies: readonly Copy[], named: readon
   if (item.damage) item.damage = damageAt(source, opened)
   records.set(item.id, source)
   if (source === leader) return
-  lock(catalog, source, copies, leader && brokenOf([leader]))
+  lock(catalog, source, copies, selection)
   // Der konkrete Schaden hat in der Anzeige Vorrang. Er gibt keinen anderen beteiligten Branch frei.
-  const conflict = item.damage?.kind === 'copies' ? item.damage : lockOf(source, undefined, copies, opened)
+  const conflict = item.damage?.kind === 'copies' ? item.damage : lockOf(source, undefined, copies, opened, tied)
   rememberBranches(catalog.copyConflicts, named, conflict)
 }
 
@@ -280,17 +291,17 @@ function noteDamage({ damaged }: Catalog, { item, root, path }: Source | Broken)
 }
 
 /** Geschlossene Arbeitskopien liefern keine Akten und zählen für die Auswahl wie unbekannte (git/14). */
-async function readerAt(files: Files, root: AbsolutePath, { catalog, hidden }: Reading) {
-  const scope = await scopeAt(catalog, root)
+async function readerAt(files: Files, root: AbsolutePath, reading: Reading) {
+  const scope = await scopeAt(reading.catalog, root)
   const reader = scope?.closed ? files.guarded?.(scope.closed) : files
   if (scope && reader) return { reader, scope }
-  hideBranches(root, { catalog, hidden })
+  hideBranches(root, reading)
 }
 
 /** Wo sich der Bestand nicht prüfen ließ, darf keine andere Kopie an seine Stelle treten. */
-function hideBranches(root: AbsolutePath, { catalog, hidden }: Pick<Reading, 'catalog' | 'hidden'>) {
-  for (const [branch, path] of catalog.branches) {
-    if (path !== root) continue
+function hideBranches(root: AbsolutePath, { catalog, confirmed, hidden }: Reading) {
+  for (const [branch, paths] of confirmed) {
+    if (!paths.has(root)) continue
     catalog.branches.delete(branch)
     hidden.add(branch)
   }
@@ -320,16 +331,16 @@ async function collect(files: Files, root: AbsolutePath, reading: Reading) {
 }
 
 export async function scan(files: Files, root: AbsolutePath, git: Git, view?: RepositoryView): Promise<Catalog> {
-  const { branches, hidden } = await worktreesOf(root, git)
+  const { branches, confirmed, duplicateCheckouts, hidden } = await worktreesOf(root, git)
   const catalog: Catalog = {
-    ...{ opened: root, records: new Map(), branches, invalid: 0, view },
+    ...{ opened: root, records: new Map(), branches, duplicateCheckouts, invalid: 0, view },
     ...{ conflicts: new Set(), copyConflicts: new Map(), copied: new Set(), unread: new Map(), unsure: new Map() },
     damaged: []
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
-  const reading: Reading = { catalog, copies: new Map(), hidden }
+  const reading: Reading = { catalog, copies: new Map(), confirmed, hidden }
   await collect(files, root, reading)
-  const others = [...new Set(branches.values())].filter((path) => path !== root)
+  const others = [...new Set([...confirmed.values()].flatMap((paths) => [...paths]))].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
     await Promise.all(others.slice(i, i + 4).map((other) => collect(files, other, reading)))
   await settle(files, reading)

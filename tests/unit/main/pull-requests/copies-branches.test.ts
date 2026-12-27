@@ -298,3 +298,77 @@ it('M2-91 gibt nur einen übereinstimmend als entfernt bestätigten Arbeitsordne
   git.nativeFolders.list = list
   expect((await open()).records.get(id)?.item.damage?.kind).toBe('copies')
 })
+
+it('git/14 liest beim doppelten Checkout den erreichbaren Ordner, ohne die verborgene Akte zu verraten', async () => {
+  const { root, second, hidden, git, confirmed } = await project()
+  confirmed.add(hidden)
+  const original = await git.workflow.listWorktrees(root)
+  if ('reason' in original) throw Error(original.reason)
+  git.workflow.listWorktrees = async () => ({ value: original.value.replace('refs/heads/neu\n', 'refs/heads/csv\n') })
+  await writeFile(join(second, file), record('sichtbar'))
+  await writeFile(join(hidden, file), record('verborgen'))
+  let granted = false
+  const restricted: RepositoryView = {
+    ...WHOLE_REPOSITORY,
+    whole: false,
+    at: async (path) => (path === hidden && !granted ? undefined : WHOLE_REPOSITORY)
+  }
+  const read: string[] = []
+  const files = {
+    ...environmentFiles,
+    list: (...args: Parameters<typeof environmentFiles.list>) => {
+      read.push(args[0])
+      return environmentFiles.list(...args)
+    }
+  }
+  const visible = await scan(files, root, git, restricted)
+  expect(visible.records.get(id)).toMatchObject({ root: second, item: { branch: 'sichtbar' } })
+  expect(visible.records.get(id)?.item.damage).toBeUndefined()
+  expect(read).not.toContain(hidden)
+  expect(await lockedBranches(files, visible)).toEqual([])
+  expect(copiesFor(visible, 'verborgen')).toBeUndefined()
+
+  granted = true
+  const opened = await scan(files, root, git, restricted)
+  expect(read).toContain(hidden)
+  expect(await lockedBranches(files, opened)).toEqual(['sichtbar', 'verborgen'])
+  expect(copiesFor(opened, 'sichtbar')).toMatchObject({ kind: 'copies', file, folder: hidden })
+})
+
+it('unterscheidet einen Backslash im POSIX-Ordnernamen vom Pfadtrenner', async () => {
+  const root = absolutePath('/repo')
+  const literal = absolutePath('/kopie\\teil')
+  const nested = absolutePath('/kopie/teil')
+  const git = fakeGit()
+  git.workflow.listWorktrees = async () => ({
+    value: `worktree ${root}\nbranch refs/heads/main\n\nworktree ${literal}\nbranch refs/heads/csv\n\nworktree ${nested}\nbranch refs/heads/csv\n\n`
+  })
+  git.nativeFolders.list = async () => ({
+    value: [root, literal, nested].map((path) => ({ path, key: path, busy: false }))
+  })
+  const paths: string[] = []
+  const list: typeof environmentFiles.list = async (path) => {
+    paths.push(path)
+    return { reason: 'missing' }
+  }
+  const catalog = await scan({ ...environmentFiles, list }, root, git)
+  expect(paths.sort()).toEqual([root, literal, nested].sort())
+  expect(catalog.branches.has('csv')).toBe(false)
+  expect(catalog.duplicateCheckouts.has('csv')).toBe(true)
+})
+
+it('erkennt Git- und Native-Schreibweise eines Windows-Ordners als dasselbe Ziel', async () => {
+  const root = absolutePath('C:\\repo')
+  const checkout = absolutePath('C:\\kopie\\teil')
+  const git = fakeGit()
+  git.workflow.listWorktrees = async () => ({
+    value: 'worktree C:/repo\nbranch refs/heads/main\n\nworktree C:/kopie/teil\nbranch refs/heads/csv\n\n'
+  })
+  git.nativeFolders.list = async () => ({
+    value: [root, checkout].map((path) => ({ path, key: path, busy: false }))
+  })
+  const list: typeof environmentFiles.list = async () => ({ reason: 'missing' })
+  const catalog = await scan({ ...environmentFiles, list }, root, git)
+  expect(catalog.branches.get('csv')).toBe(checkout)
+  expect(catalog.duplicateCheckouts.has('csv')).toBe(false)
+})
