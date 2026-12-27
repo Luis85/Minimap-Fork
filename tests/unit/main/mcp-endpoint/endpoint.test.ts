@@ -246,14 +246,15 @@ describe('Token des Rechners', () => {
     expect(await fresh.endpoint.token()).toMatch(/^mm_[A-Za-z0-9_-]{43}$/)
   })
 
-  it('„Token erneuern“ mit Fehler beim Schreiben behält den alten', async () => {
+  it('„Token erneuern“ mit Fehler beim Schreiben behält den alten, und das Protokoll nennt den Fehlercode', async () => {
     const tokenFile = memoryTokenFile(VALID)
-    const { endpoint, http } = setup({ tokenFile })
+    const { endpoint, http, lines } = setup({ tokenFile })
     await endpoint.start()
     tokenFile.failWrites = true
     expect(await endpoint.renewToken()).toEqual({ reason: 'write-failed' })
     expect(http.handlers()!.admit(authorized(VALID))).not.toEqual({ reason: 'unauthorized' })
     expect(http.disconnects).toEqual([])
+    expect(lines).toContainEqual(['MCP-Endpunkt: Token speichern', 'write-failed (ENOSPC)'])
   })
 })
 

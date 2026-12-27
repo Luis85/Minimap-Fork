@@ -13,6 +13,7 @@ import type {
 import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { Logger } from './logger'
 import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
+import type { WriteFailure } from './write-failure'
 
 /**
  * Vorgang der Fehlversuche, die keine Einladung beenden und deren Menge offen ist: bei offener Einladung ohne Code oder
@@ -79,10 +80,10 @@ export interface PresentedCertificate {
   /** Nur wenn Minimap es eben erzeugt hat, weil dieses abgelaufen war oder zur Adresse nicht passte. */
   readonly replaces?: string
   /**
-   * Nur bei einem eben erzeugten: legt es im Ordner des Kontos ab, `false`, wenn es scheitert. Erst danach liegt es beim
+   * Nur bei einem eben erzeugten: legt es im Ordner des Kontos ab. Erst danach liegt es beim
    * nächsten Einschalten wieder vor; darum ruft der Kern es, bevor er das Zertifikat als bekannt merkt.
    */
-  keep?(): Promise<boolean>
+  keep?(): Promise<{ ok: true } | WriteFailure>
 }
 /**
  * Ob der Server mit einem Zertifikat starten darf (agenten-zugriff/63); den bekannten Fingerabdruck führt der Kern

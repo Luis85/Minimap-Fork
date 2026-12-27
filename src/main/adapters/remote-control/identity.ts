@@ -8,6 +8,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { generate } from 'selfsigned'
+import type { PresentedCertificate } from '../../ports/remote-control'
 import { tightenPrivateFile, tightenPrivateFolder, writePrivateFile } from '../private-file'
 
 export function privateAddress(ip: string) {
@@ -39,8 +40,8 @@ interface Identity {
   fingerprint: string
   /** Nur bei einem eben erzeugten: der Fingerabdruck des abgelaufenen oder zur Adresse nicht passenden davor. */
   replaces?: string
-  /** Nur bei einem eben erzeugten: schreibt es nach `local.pem`; `false`, wenn es scheitert. */
-  keep?(): Promise<boolean>
+  /** Nur bei einem eben erzeugten: schreibt es nach `local.pem`. */
+  keep?: PresentedCertificate['keep']
 }
 
 const fits = (cert: X509Certificate, address: string | undefined): address is string =>
