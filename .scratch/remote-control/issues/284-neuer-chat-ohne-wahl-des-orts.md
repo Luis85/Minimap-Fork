@@ -1,0 +1,48 @@
+# 284: Im neuen Chat gibt es keine Wahl von Ordner, Branch oder Worktree
+
+**What to build:** Das Eingabefeld außerhalb eines Chats fragt nicht mehr nach dem Ort. Zur Wahl steht dort nur, statt eines neuen Chats eine andere Session anzusprechen.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+Meldung: FB-091 · Verwandt: 30 (Arbeitsordner), 45 (Vorgaben je Gerät), 49, 52, 208 (Projektauswahl), 269, 283
+
+Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
+
+## Anlass
+
+Der Nutzer: „Im neuer chat composer will ich kein ordner, branch, worktree wählen. Nur eine andere session.“
+
+**Nutzen:** Ein neuer Chat beginnt mit der Nachricht, nicht mit Fragen zur Ablage.
+
+## Befund
+
+- Über dem Text stehen heute drei Auswahlen: das Ziel („Neuer Chat“ oder eine Session, `TargetChoice.vue`), das Projekt mit Ordner-Symbol und der Arbeitsordner mit Branch-Symbol (beide `StartPlace.vue`).
+- Der Arbeitsordner bietet „Hauptordner“, „Neuer Worktree“ und „Idee mit Draft-PR“. Für die ersten beiden gibt es schon eine Vorgabe je Gerät in den Einstellungen (`StartDefaults.vue`).
+- Eine Idee lässt sich auch über den Knopf im Kopf des Backlogs beginnen (`PullList.vue`).
+- Das Projekt ist seit 208 schon durch die Projektauswahl bestimmt.
+- Arbeitet im Hauptordner schon jemand, sagt das heute nur das Wort an dieser Auswahl (`shared`). Dieser Hinweis ginge verloren.
+
+## Abnahmekriterien
+
+- [ ] Im Eingabefeld für neue Chats stehen auf keiner Seite Projekt, Ordner, Branch oder Worktree zur Wahl. Die Auswahl einer Session (269) bleibt.
+  - Prüfung: standard · Komponententest je Seite · Nutzer
+- [ ] Ein neuer Chat beginnt im gewählten Projekt und mit dem Arbeitsordner aus den Einstellungen des Geräts. Am Pull Request beginnt er wie bisher in dessen Worktree.
+  - Prüfung: critical · Komponententest und Test am Hauptprozess
+- [ ] Der Platzhalter nennt das Projekt, sobald mehrere zur Wahl stehen. Ohne gewähltes Projekt beginnt nichts im falschen: Das Feld führt zur Projektauswahl und behält den Text.
+  - Prüfung: critical · Komponententest
+- [ ] Eine früher im Feld gewählte Abweichung wirkt nicht unsichtbar weiter.
+  - Prüfung: critical · Komponententest mit gespeicherter alter Wahl
+- [ ] Arbeitet im Hauptordner schon jemand und würde der neue Chat dort beginnen, steht das vor dem Senden kurz da.
+  - Prüfung: standard · Komponententest
+- [ ] Eine Idee mit Draft-PR beginnt weiter über den Knopf im Backlog; dieses Formular bleibt unverändert.
+  - Prüfung: standard · vorhandene Tests
+- [ ] In den Einstellungen bleibt die Vorgabe für den Arbeitsordner.
+  - Prüfung: standard · vorhandene Tests
+
+## Comments
+
+- 27.12.2026, Feedback: Annahme: Auch die Auswahl des Projekts entfällt. Sie trägt im Feld das Ordner-Symbol, und „nur eine andere session“ lässt nichts anderes übrig. Berechtigung, Modell und Aufwand hat der Nutzer hier nicht genannt; sie bleiben und werden nach 283 zu Symbolen. Die künftige Agentenwahl (268) ist sein eigener Wunsch und bleibt geplant.
+- 27.12.2026, Feedback: Vorschlag: zuerst dieses Ticket, dann 283. Es ist kleiner und nimmt zwei der sechs Auswahlen weg.
+- 27.12.2026, Projektleitung: Freigegeben, nach 274, 275 und 278, vor 279. Die Annahmen gelten.

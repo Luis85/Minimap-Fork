@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 15:16 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 15:26 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -94,7 +94,14 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-084 | 27.12.2026 | Verbesserung | Links und Verweise im Chat sind antippbar | stört | remote-control/275, 276 | übergeben (beide freigegeben; 275 nach 269, 276 nach 272 mit Probe am iPhone) |
 | FB-085 | 27.12.2026 | Verbesserung | „PR erstellen“ nur bei Änderungen im Branch, mit ihrer Zahl als Punkt | stört | remote-control/277, dazu 249 ergänzt | übergeben (gebaut) |
 | FB-086 | 27.12.2026 | Bug | Nach dem Senden springt der Platzhalter im Eingabefeld ins Bild | stört | remote-control/278 | übergeben (freigegeben, mit 274 und 275) |
-| FB-087 | 27.12.2026 | Verbesserung | Backlog: PR-Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge | stört | remote-control/279 | übergeben (wartet auf Einordnung) |
+| FB-087 | 27.12.2026 | Verbesserung | Backlog: PR-Status als farbiges Symbol vor dem Titel, Stufe als farbiges Badge | stört | remote-control/279 | übergeben (freigegeben, vor 272) |
+| FB-088 | 27.12.2026 | Verbesserung | Backlog: Alter des Abgleichs klein im Kopf, Abgleichen und Idee nur als Symbole | stört | remote-control/280 | übergeben (freigegeben, mit 279) |
+| FB-089 | 27.12.2026 | Verbesserung | Chats per Ziehen einem anderen Chat unterordnen | stört | remote-control/281 | übergeben (freigegeben, nach 272 und 276, zuerst Probe der Geste) |
+| FB-090 | 27.12.2026 | Verbesserung | Bild des Agenten vor jeder Session, ohne eigenen Agenten Minimap | stört | remote-control/282 | übergeben (angenommen, Zeitpunkt klärt die Projektleitung mit dem Nutzer) |
+| FB-091 | 27.12.2026 | Verbesserung | Eingabefeld entlasten: Knöpfe nur als Symbole, im neuen Chat keine Wahl des Orts | stört | remote-control/283, 284 | übergeben (284 freigegeben, vor 279; 283 wartet auf den Entwurf der Projektleitung) |
+| FB-092 | 27.12.2026 | Verbesserung | Session im Menü der Übersicht umbenennen | stört | remote-control/285 | übergeben (wartet auf Einordnung) |
+| FB-093 | 27.12.2026 | Verbesserung | Umgebung einer Session aus der Übersicht ansehen | stört | remote-control/285 | übergeben (wartet auf Einordnung) |
+| FB-094 | 27.12.2026 | Verbesserung | Bäume in der Übersicht auf- und zuklappen | stört | remote-control/286 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -113,7 +120,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-087:** Neues Ticket 279. Für die Stufen schlage ich die Töne des Workflow-Boards vor statt der violetten GitHub-Labels, weil Violett dort „gemergt“ heißt. Passt das?
+- **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
+- **FB-092 bis FB-094:** 285 bringt Umbenennen und Umgebung ins Menü der Zeile, auch an Zweigen; 286 klappt Bäume. Vorschlag: beide vor 281, weil es dieselben Zeilen und dasselbe Menü nutzt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

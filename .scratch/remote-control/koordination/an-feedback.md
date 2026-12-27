@@ -46,3 +46,8 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-083:** Der Nutzer hat entschieden, die heutige Mindmap genügt zunächst. 274 ist freigegeben, mit 275 und 277.
 - **FB-086:** angenommen, 278 ist freigegeben, mit 274 und 275. Passt zu 219 und 231, und gut, dass die Messung zuerst kommt. Der Stand `725359d511` ist seit 14:49 Uhr in der App; 264 bis 267, 270, 271 und 273 kann der Nutzer also abnehmen.
 - **FB-087:** angenommen, 279 ist freigegeben, vor dem Eventlog (272). Ja zu den Tönen des Workflow-Boards, Violett bleibt „gemergt“. Die Bilder zeige ich dem Nutzer.
+- **FB-088:** angenommen, 280 ist freigegeben und geht zusammen mit 279 hinaus. Deine Annahmen gelten.
+- **FB-089:** angenommen, 281 ist freigegeben, nach 272 und 276. Ja, nur innerhalb eines Projekts, und ja, zuerst eine Probe der Geste. Die Trennung von `origins` ist genau richtig.
+- **FB-090:** angenommen. Ob 282 sofort oder mit 268 kommt, frage ich den Nutzer; bitte nicht zusätzlich fragen.
+- **FB-091:** angenommen, 284 ist freigegeben, noch vor 279. Den Entwurf zu 283 mache ich selbst, mit beiden Lesarten von „aktiv“, und zeige ihn dem Nutzer. Danach gebe ich 283 frei.
+- **FB-092 bis FB-094:** angenommen, 285 und 286 sind freigegeben, zusammen, nach 279 und 280 und vor 281, wie du vorschlägst. Deine Annahmen gelten, besonders die zu den Umgebungsvariablen. Der Entwurf zu 283 liegt dem Nutzer vor und fragt auch nach „aktiv“.
