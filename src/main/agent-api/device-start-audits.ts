@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { remoteStarted } from '../../shared/remote'
+import type { DeviceTargets } from '../ports/device-gate'
 
 const created = v.object({ value: v.object({ row: v.object({ id: v.string() }) }) })
 const refusal = v.object({ value: v.object({ reason: remoteStarted.options[1].entries.reason }) })
@@ -16,24 +17,25 @@ interface Group {
  * Die früheste fachliche Antwort zum Auftrag zählt vor einer am Tor abgewiesenen Nachfrage.
  * Von der Antwort bleibt nur das Ergebniswort, kein Branch oder Auftragstext. */
 function outcome(group: Group, index: number, answer: object) {
-  if (group.started) return
   if (v.is(created, answer)) {
     group.started = true
-    return answer
+    return { answer, row: answer.value.row.id }
   }
+  if (group.started) return
   const rejected = v.safeParse(refusal, answer)
   if (rejected.success && (!group.refusal || index < group.refusal.index))
     group.refusal = { index, reason: rejected.output.value.reason }
   if (group.pending) return
-  return group.refusal ? { reason: group.refusal.reason } : answer
+  return { answer: group.refusal ? { reason: group.refusal.reason } : answer }
 }
 
 /** Auch nach einem neuen HTTPS-Aufruf gehört die Nachfrage zum selben Start.
  * Offene Starts verdrängt die Grenze nicht. */
 export function deviceStartAudits() {
   const running = new Map<string, Group>()
-  const finished = new Map<string, boolean>()
-  return (device: string, input: unknown) => {
+  // Jede entstandene Session zählt zur Grenze, auch bei immer wieder derselben request.
+  const finished = new Map<string, string>()
+  return (device: string, input: unknown, targets: Pick<DeviceTargets, 'sessionId'>) => {
     const parsed = v.safeParse(start, input)
     if (!parsed.success) return
     const key = device + ':' + parsed.output.request
@@ -45,11 +47,17 @@ export function deviceStartAudits() {
       if (--group.pending === 0) running.delete(key)
       const result = outcome(group, index, answer)
       if (!result) return
-      // Eine frühere Ablehnung verdeckt keinen später zugelassenen Start.
-      if (finished.get(key) || (!group.started && finished.has(key))) return
-      finished.set(key, group.started)
+      // Eine frühere Ablehnung verdeckt keinen später zugelassenen Start. Nach erneutem
+      // Freigeben kann dieselbe Session eine andere Kennung fürs Handy bekommen.
+      let stamp = key
+      if (result.row !== undefined) {
+        const session = targets.sessionId?.(result.row)
+        stamp += session === undefined ? ':row:' + result.row : ':session:' + session
+        if (finished.has(stamp)) return
+      } else if ([...finished.values()].includes(key)) return
+      finished.set(stamp, key)
       if (finished.size > 512) finished.delete(finished.keys().next().value!)
-      return result
+      return result.answer
     }
   }
 }

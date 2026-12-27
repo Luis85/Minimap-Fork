@@ -44,11 +44,12 @@ async function setup() {
     const start = vi.fn(() => reply.promise)
     const send = vi.fn(() => receipt.promise)
     const allowed = vi.fn(async (_kind: 'session' | 'project') => true)
+    const sessionId = vi.fn((_row: string): string | undefined => session)
     const targets = {
       allowed,
       project: () => absolutePath('/repo'),
       session: () => absolutePath('/repo'),
-      sessionId: () => session,
+      sessionId,
       hasWindow: () => true,
       starts: { start, capabilities: vi.fn(), connection: vi.fn(), worktree: vi.fn() },
       writer: () => ({ send, steer: vi.fn(), act: vi.fn() })
@@ -56,6 +57,7 @@ async function setup() {
     const connect = () => gate.forDevice(token, targets)
     return {
       id,
+      sessionId,
       start,
       send,
       reply,
@@ -66,7 +68,7 @@ async function setup() {
           ...input,
           source: { session, parts: { ask: true, latest: true, files: true } }
         }),
-      begin: () => connect().call('sessions.start', input),
+      begin: (project = input.project) => connect().call('sessions.start', { ...input, project }),
       prompt: () => connect().call('sessions.send', { session, sequence: 1, prompt: 'Text' }),
       revoke: () => devices.revoke(id),
       allow: (allowed: boolean) => devices.setRights(id, { start: allowed })
@@ -162,4 +164,51 @@ it('die fachliche Ablehnung zählt auch vor der späteren Ablehnung am Tor', asy
   check.resolve(false)
   expect(await lookup).toEqual({ reason: 'outside-scope' })
   expect(record.mock.calls).toEqual([[phone.id, 'sessions.start', undefined, 'worktree']])
+})
+
+function created(row: string): RemoteStarted {
+  return { row: { id: row, title: 'Chat', kind: 'native', project: 'Repo', provider: 'test', status: 'free' } }
+}
+
+it('merkt je request die dauerhafte Session auch über das erneute Freigeben hinweg', async () => {
+  const { pair, record } = await setup()
+  const phone = await pair('Handy')
+  const other = crypto.randomUUID()
+  const alias = crypto.randomUUID()
+  phone.sessionId.mockImplementation((row) => (row === other ? other : session))
+  phone.reply.resolve(started)
+  await phone.begin()
+  await phone.allow(false)
+  await phone.allow(true)
+  phone.start.mockResolvedValueOnce(created(alias))
+  await phone.begin()
+  expect(record).toHaveBeenCalledOnce()
+  const project = crypto.randomUUID()
+  phone.start.mockResolvedValue(created(other))
+  await Promise.all([phone.begin(project), phone.begin(project)])
+  phone.start.mockResolvedValue(started)
+  await phone.begin()
+  expect(record.mock.calls).toEqual([
+    [phone.id, 'sessions.start', session, 'ok'],
+    [phone.id, 'sessions.start', other, 'ok']
+  ])
+})
+
+it('beide Erfolge paralleler Starts mit gleicher request erscheinen je Session genau einmal', async () => {
+  const { pair, record } = await setup()
+  const phone = await pair('Handy')
+  const other = crypto.randomUUID()
+  phone.sessionId.mockImplementation((row) => row)
+  const pending = phone.begin()
+  await vi.waitFor(() => expect(phone.start).toHaveBeenCalledOnce())
+  phone.start.mockResolvedValue(created(other))
+  const project = crypto.randomUUID()
+  await Promise.all([phone.begin(project), phone.begin(project)])
+  expect(record.mock.calls).toEqual([[phone.id, 'sessions.start', other, 'ok']])
+  phone.reply.resolve(started)
+  await pending
+  expect(record.mock.calls).toEqual([
+    [phone.id, 'sessions.start', other, 'ok'],
+    [phone.id, 'sessions.start', session, 'ok']
+  ])
 })

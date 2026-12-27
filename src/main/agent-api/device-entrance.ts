@@ -78,7 +78,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
       async function invoke() {
         try {
           const input: unknown = structuredClone(given)
-          if (id && operation === 'sessions.start') report = startAudit(id, input)
+          if (id && operation === 'sessions.start') report = startAudit(id, input, targets)
           audit?.capture(input)
           const pass = admit?.(token, targets, operation, input)
           if (!pass) return { reason: 'no-caller' }
