@@ -19,8 +19,8 @@ export function useOrders(delivered: (id: string, text: string) => void, report:
 
   async function submit(target: { id: string; sequence: number }, prompt: string): Promise<Result> {
     const { id, sequence } = target
-    if (!online.value) return 'offline'
     if (orders.has(id)) return 'busy'
+    if (!online.value) return 'offline'
     const commandId = crypto.randomUUID()
     orders.set(id, commandId)
     report()
