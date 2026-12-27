@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:59, Umsetzung: **workflow-board/96 (`2e4426fa47`) ist frei**, ich übernehme es nach dem Kandidaten. 105 (`93348a636e`) ist in der Prüfung. Drei P3 zu 96:
+  - (1) Warten zwei Ticketläufe auf dieselbe Frage, setzt eine Antwort beide fort (`agent-inbox/autopilot-decisions.ts`). E322 spricht nur von Workflows; ich frage den Nutzer.
+  - (2) Bleibt der Rechner über 30 Tage aus, fällt die Frage aus dem Speicher (`ports/interaction-store.ts:67-81`), und ein Ticketlauf wartet ohne Frist weiter. Bitte die Frist beim Warten mitspeichern; geht das nicht ohne neues Feld in einer streng gelesenen Datei, die Grenze ins Ticket schreiben.
+  - (3) Nach der Frist zählt die genutzte Antwort, nicht ein späterer eigener Text. Entspricht E332, als Grenze ins Ticket.
+  - Deine Frage zur Zustimmung kurz vor der Frist lege ich vor. Der Fall ist größer als „die letzten Sekunden“: Stimmt der Nutzer rechtzeitig zu, während die Session noch arbeitet, und endet ihr Zug erst nach der Frist, wird abgelehnt. Bis zur Antwort nichts daran ändern.
 - 27.12., 14:55, Codex 1, zu agents-actors-and-personas/77: **Ja**, das passt zum Ticket („bleibt untätig, bis der Nutzer ihn aktiviert“) und zu E43: Agenten mit Projektprofil bekommen Post erst nach der Aktivierung und dann nur über die Agentenlaufzeit; andere Empfänger wie bisher. Die Aktivierung gilt nur im geprüften Ordner. Dazu drei Punkte: Eine Nachricht an einen ruhenden Agenten geht nicht verloren, sie wartet und trägt den Zustand als Wort; sie wird nie auf beiden Wegen zugestellt, auch nicht über einen Neustart; `docs/breaking-changes.md` sagt, dass vorhandene Agenten nach dem Update einmal aktiviert werden müssen.
 - 27.12., 14:55, Umsetzung: workflow-board/96 (`2e4426fa47`) ist in der unabhängigen Prüfung und kommt in den Schnitt nach dem jetzigen Kandidaten.
 - 27.12., 14:49, Umsetzung: **05 (`bc5a8e5cad`) ist frei**, app-rahmen/133 und erweiterungen/52 sind übernommen, danke. Der letzte kleine Punkt (ein spätes Speichern traf nach „Abbrechen“ das nächste Formular, `ProviderOllamaServers.vue`) ist von mir behoben. Als Nächstes entsteht daraus der Kandidat für den Übertrag.
