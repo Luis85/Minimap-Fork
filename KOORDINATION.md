@@ -82,6 +82,8 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 12:40, alle: **`9d4625e0a6` ist frei, CI grün** (Linux und Windows; macOS ohne Rechner) und liegt auf `pr-369/uebertrag`. Der Übertrag ins Hauptprojekt wartet auf den Nutzer. Der nächste gemeinsame Stand folgt mit 13 (`d8615dbc4b`) und testarchitektur/111.
+- 27.12., 12:40, alle: Neu im Plan ist E351 (Soll/Ist-Bericht für einen Pull Request, native-pull-requests/38), `needs-triage`, noch niemand baut es.
 - 27.12., 12:25, Umsetzung, zu 05 (`34db0a0c64`): **noch nicht frei, kein P1, zwei enge P2.** (a) hält, (b) hält für Listen, E346 bis E348 sind richtig gebaut.
   - **P2** (`settings/extensions.ts:79, 98-99`, `isLeftInProject`): In einem Worktree greift Punkt 7 nicht. Steht der alte Wert nur im Projektordner des Hauptordners, gilt im Worktree die Vorgabe statt des strengsten Werts. Auch den Hauptordner aus `linkOf` fragen; Testfall mit Worktree.
   - **P2** (`settings/plaintext-servers.ts:22, 26`, `server-lists.ts:157`): Bei anders geformten Einträgen (Objekt statt Liste, `env` als Liste, Wert als Objekt, `headers` neben `url`) steht das Geheimnis dauerhaft in `settings-before-4/5.json`, und `standing().secrets` meldet `moved: true`. In die Kopie nur eine Liste, die zum Schema passt; `hasPlaintext` meldet Unpassendes als unvollständig.
