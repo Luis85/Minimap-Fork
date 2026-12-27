@@ -312,9 +312,10 @@ export function recordText(
   if (field !== undefined) return { reason: 'damaged', field }
   // Mit einem NUL gälte die Datei als binär: Die Akte stünde nur noch als nicht lesbarer Eintrag in der Liste.
   if (text === undefined || text.includes('\0')) return { reason: 'invalid' }
-  // Ebenso eine Akte, die sich nicht wieder läse, etwa mit einem Kopf über der Grenze.
+  // Auch ein beschädigter Kopf lässt sich noch anzeigen. Das Ergebnis muss sich wieder schreiben lassen.
   const probe = room ? text.replace('---\n', `---\n#${' '.repeat(room)}\n`) : text
-  return parseRecord(probe) ? { text } : { reason: 'invalid' }
+  const checked = parseRecord(probe)
+  return checked && !checked.damage ? { text } : { reason: 'invalid' }
 }
 
 export async function persist(

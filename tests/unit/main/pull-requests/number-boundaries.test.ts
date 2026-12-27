@@ -186,3 +186,37 @@ it('sperrt bei einer ausdrücklich gesetzten Ganzzahl im Branch die ausgeschrieb
   expect(await change(stage)).toEqual({ reason: 'damaged' })
   expect(await now()).toBe(source)
 })
+
+it.each([
+  ['geteilt', '"00\\\n    42"', '0042'],
+  ['maskiert', `"${'\\x39'.repeat(300)}"`, '9'.repeat(300)]
+])('erhält den expliziten Zahlenschlüssel (%s) bei zwei Stufenwechseln', async (_, key, name) => {
+  const { now, change, shown } = await setup(`eigen:\n  ? ${key}\n  : 0012 # Zeile\n  daneben: 1.10 # Rest`, {}, folder)
+  expect((await shown()).item.damage).toBeUndefined()
+  for (const value of ['design', 'in-review'] as const) {
+    expect(await change({ ...stage, stage: value })).toHaveProperty('value')
+    const yaml = (await now())!.split('---')[1]!
+    const fields = parseYaml(yaml, { mapAsMap: true }).get('eigen')
+    expect([...fields]).toEqual([
+      [name, 12],
+      ['daneben', 1.1]
+    ])
+    expect(yaml).toContain(': 0012 # Zeile\n  daneben: 1.10 # Rest')
+    expect((await shown()).item.damage).toBeUndefined()
+  }
+})
+
+it.each(['!!int 0042', '!!int "0042"', '!!int "\\x30042"', '!!str 0042', '0042'])(
+  'sperrt bei doppeltem Titel den Branch aus %s',
+  async (branch) => {
+    const { text, write, now, shown, service, change } = await setup('title: Zweiter', {}, folder)
+    const source = text.replace(/^branch: .*$/m, `branch: ${branch} # Name`)
+    await write(source)
+    const damage = { file, kind: 'duplicate-key' }
+    expect((await shown()).item.damage).toMatchObject(damage)
+    expect(await service.permits(folder, '0042')).toMatchObject({ reason: 'damaged', damage })
+    expect(await service.permits(folder, '42')).toEqual({ value: true })
+    expect(await change(stage)).toEqual({ reason: 'damaged' })
+    expect(await now()).toBe(source)
+  }
+)

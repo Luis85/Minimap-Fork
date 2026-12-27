@@ -13,6 +13,7 @@ import { isNumericKeyName } from './yaml-head.ts'
 interface ReadHead {
   document: Document
   data: unknown
+  faulty: boolean
 }
 
 /** Ein Feld, das der Schreiber umbenennt oder verschiebt, als Weg aus Schlüsseln. */
@@ -30,6 +31,8 @@ interface RewrittenHead {
   next: string
   read: (yaml: string) => ReadHead | undefined
   moved?: readonly MovedField[]
+  /** Bei umsortierter Liste der alte Platz jedes Eintrags, bei neuen Einträgen `-1`. */
+  listOrder?: { field: string; from: readonly number[] }
   /** Bei PR-Akten bleibt auch die Schreibweise von Zahlen und ihrer Schlüssel erhalten. */
   preserveNumbers?: boolean
   /** Nennt den ersten Zahlenschlüssel, den der neue Kopf verschieben würde. */
@@ -204,7 +207,10 @@ class Outline {
     if (!this.preserveNumbers) return undefined
     if (!isScalar(node) || !isNumericKeyName(node.value)) return spellingOf(node)
     // Die Spanne enthält das Tag vor `!!str 42` nicht. Ohne Anführungszeichen würde der Textschlüssel zur Zahl.
-    return node.type?.startsWith('QUOTE') ? this.text.slice(from, to) : JSON.stringify(node.value)
+    // Ein impliziter Schlüssel darf nur eine Zeile und höchstens 1024 Zeichen beanspruchen.
+    const raw = this.text.slice(from, to)
+    if (node.type?.startsWith('QUOTE') && raw.length <= 1024 && !/[\r\n]/.test(raw)) return raw
+    return JSON.stringify(node.value)
   }
 
   private addItems(parent: Entry, items: readonly unknown[]): void {
@@ -319,7 +325,15 @@ function sameItems(olds: readonly Entry[], nexts: readonly Entry[], contentOf: K
   return new Map([...equal, ...alike])
 }
 
-function sameChildren(old: Entry, next: Entry, contentOf: KeyOf): Map<Entry, Entry> {
+function sameChildren(old: Entry, next: Entry, contentOf: KeyOf, order?: readonly number[]): Map<Entry, Entry> {
+  if (order) {
+    const pairs = new Map<Entry, Entry>()
+    for (const [at, item] of next.children.entries()) {
+      const original = old.children[order[at]!]
+      if (original) pairs.set(original, item)
+    }
+    return pairs
+  }
   if (Array.isArray(old.data) !== Array.isArray(next.data)) return new Map()
   if (Array.isArray(old.data)) return sameItems(old.children, next.children, contentOf)
   const named = new Map(next.children.map((entry) => [entry.name, entry]))
@@ -337,7 +351,12 @@ function targetOf(field: Entry, { to, asItem }: MovedField, next: Outline): Entr
 }
 
 /** Zu jedem Eintrag des alten Kopfs derselbe im neuen; der Eintrag fehlt, wenn es ihn dort nicht mehr gibt. */
-function sameEntries(old: Outline, next: Outline, moved: readonly MovedField[], contentOf: KeyOf): Map<Entry, Entry> {
+function sameEntries(
+  old: Outline,
+  next: Outline,
+  contentOf: KeyOf,
+  { moved = [], listOrder }: RewrittenHead
+): Map<Entry, Entry> {
   const targets = new Map(
     moved.flatMap((move) => {
       const field = old.find(move.from)
@@ -346,9 +365,12 @@ function sameEntries(old: Outline, next: Outline, moved: readonly MovedField[], 
   )
   const pairs = new Map([[old.root, next.root]])
   for (const [field, target] of targets) if (target) pairs.set(field, target)
+  const ordered = listOrder && old.find([listOrder.field])
   // Die Schleife sieht auch, was sie selbst anfügt.
-  for (const [one, other] of pairs)
-    for (const [child, same] of sameChildren(one, other, contentOf)) if (!targets.has(child)) pairs.set(child, same)
+  for (const [one, other] of pairs) {
+    const children = sameChildren(one, other, contentOf, one === ordered ? listOrder?.from : undefined)
+    for (const [child, same] of children) if (!targets.has(child)) pairs.set(child, same)
+  }
   return pairs
 }
 
@@ -454,25 +476,19 @@ function displacedNumber(pairs: ReadonlyMap<Entry, Entry>): string | undefined {
 
 /**
  * `next` mit den Kommentaren aus `old`, jeder bei demselben Feld oder Eintrag, und mit jeder Zahl, die dieselbe blieb, in
- * ihrer Schreibweise aus `old`; ein Listeneintrag ist an seinem Inhalt zu erkennen. `undefined`, wenn ein Kopf sich nicht
+ * ihrer Schreibweise aus `old`. `listOrder` ordnet auch gleiche Einträge eindeutig zu. `undefined`, wenn ein Kopf sich nicht
  * lesen lässt oder sich das Ergebnis nicht genau so wieder liest wie `next`.
  */
-export function keepYamlComments({
-  old,
-  next,
-  read,
-  moved = [],
-  preserveNumbers = false,
-  movedNumberKey
-}: RewrittenHead): string | undefined {
+export function keepYamlComments(head: RewrittenHead): string | undefined {
+  const { old, next, read, preserveNumbers = false, movedNumberKey } = head
   if (!preserveNumbers && !old.includes('#')) return next
   const [before, after] = [read(old), read(next)]
-  if (!before || !after) return undefined
+  if (!before || !after || after.faulty) return undefined
   const from = new Outline(old, before, preserveNumbers)
   if (!preserveNumbers && !from.comments.length) return next
   const into = new Outline(next, after, preserveNumbers)
   const encode = preserveNumbers ? valueKey : (value: unknown) => JSON.stringify(value)
-  const pairs = sameEntries(from, into, moved, ({ data }) => encode(data))
+  const pairs = sameEntries(from, into, ({ data }) => encode(data), head)
   const displaced = preserveNumbers ? displacedNumber(pairs) : undefined
   if (displaced !== undefined) {
     movedNumberKey?.(displaced)
@@ -488,5 +504,6 @@ export function keepYamlComments({
   const text = new Insertions(into, places, preserveNumbers ? respelled(pairs, into) : []).applied()
   if (text === next) return next
   const isWhole = marksIn(text).comments.length === places.length
-  return isWhole && encode(read(text)?.data) === encode(after.data) ? text : undefined
+  const checked = isWhole && read(text)
+  return checked && !checked.faulty && encode(checked.data) === encode(after.data) ? text : undefined
 }

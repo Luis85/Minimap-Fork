@@ -261,3 +261,17 @@ it.each(['!!str 42', '! 42', '!<tag:yaml.org,2002:str> 42', '? |-\n  42\n'])(
     expect(keepYamlComments({ old, next, read, preserveNumbers: true })).toBe('"42": 0042 # Zahl\n')
   }
 )
+
+it('weist bei gleichem gelesenen Wert einen beschädigten Zielkopf zurück', () => {
+  const old = 'x: 0012\n'
+  const next = 'x: 12\nx: 12\n'
+  expect(dataOf(next)).toEqual(dataOf(old))
+  expect(keepYamlComments({ old, next, read, preserveNumbers: true })).toBeUndefined()
+})
+
+it('erhält lesbare Maskierungen und kürzt nur die ungeeignete Schreibform eines Zahlenschlüssels', () => {
+  const old = 'eigen:\n  "\\x3042": 1.10 # oben\n  ? "00\\\n    42"\n  : 0012 # unten\n'
+  const next = text(dataOf(old))
+  const result = keepYamlComments({ old, next, read, preserveNumbers: true })
+  expect(result).toBe('eigen:\n  "\\x3042": 1.10 # oben\n  "0042": 0012 # unten\n')
+})

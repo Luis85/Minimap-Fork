@@ -142,3 +142,58 @@ it('behandelt eine ausdrücklich gesetzte Ganzzahl im Branch nicht als Ziffernte
   expect(result.stderr).toContain('pr-x.md: Im Feld branch steht eine Zahl')
   expect(saved()).toBe(source)
 })
+
+it.each([
+  ['geteilt', '"00\\\n    42"', '0042'],
+  ['maskiert', `"${'\\x39'.repeat(300)}"`, '9'.repeat(300)]
+])('schreibt den expliziten Zahlenschlüssel (%s) wieder lesbar', (_, key, name) => {
+  writeFileSync(path(), text(`${base}\neigen:\n  ? ${key}\n  : 0012 # Zeile\n  daneben: 1.10 # Rest`))
+  for (const stage of ['design', 'in-review']) {
+    const result = run(['--set', '--id', 'pr-x', '--stage', stage])
+    expect(result.status, result.stderr).toBe(0)
+    const yaml = saved().split('---')[1]!
+    const fields = parse(yaml, { mapAsMap: true }).get('eigen')
+    expect([...fields]).toEqual([
+      [name, 12],
+      ['daneben', 1.1]
+    ])
+    expect(yaml).toContain(': 0012 # Zeile\n  daneben: 1.10 # Rest')
+  }
+})
+
+it.each([
+  ['gleich', '"1.10"', '"1.10"', '42'],
+  ['anderer Schlüsseltyp', '42', '"42"', '42'],
+  ['anderer Wert', '"1.10"', '"1.10"', '43']
+])('ordnet bei doppeltem Blocker den Grund und die Kommentare zu (%s)', (_, first, second, value) => {
+  const fields = '\n    ref: 0012\n    kind: other\n    reason: alt\n    since: null\n    by: 0005\n    at: .inf'
+  const blockers = `  - ${first}: 0042 # erster${fields}\n  - ${second}: ${value} # zweiter${fields}`
+  writeFileSync(path(), text(`${base}\nblocked_by:\n  - ref: vorne # vorn\n${blockers}\n  - ref: hinten # hinten`))
+  const result = run(['--set', '--id', 'pr-x', '--block', '0012', '--reason', 'neu'])
+  expect(result.status, result.stderr).toBe(0)
+  const yaml = saved().split('---')[1]!
+  const old = fields.replace('0012', '"0012"').replace('other', '"other"').replace('alt', '"alt"')
+  const changed = old.replace('"alt"', '"neu"')
+  expect(yaml).toContain(
+    `  - ref: "vorne" # vorn\n  - ${second}: ${value} # zweiter${old}\n  - ref: "hinten" # hinten\n  - ${first}: 0042 # erster${changed}`
+  )
+  expect(read().blocked_by.map((item: { ref: string }) => item.ref)).toEqual(['vorne', '0012', 'hinten', '0012'])
+})
+
+it.each(['!!int 0042', '!!int "0042"', '!!int "\\x30042"'])(
+  'behandelt bei doppeltem Titel %s nur als möglichen Branchnamen',
+  (branch) => {
+    const source = text(`${base.replace('branch: x', `branch: ${branch}`)}\ntitle: Zweiter`)
+    writeFileSync(path(), source)
+    const fresh = (name: string) => run(['--new', '--branch', name, '--title', 'Neu'])
+    const blocked = fresh('0042')
+    expect(blocked.status).toBe(1)
+    expect(blocked.stderr).toContain('für den Branch 0042 entsteht keine zweite Akte')
+    const synced = run(['--sync'], { number: 7, id: 'n', title: 'Neu', headRefName: 'anders', state: 'OPEN', url })
+    expect(synced.status).toBe(1)
+    expect(synced.stderr).toContain('ihr Branch ist nicht lesbar')
+    expect(readdirSync(folder)).toEqual(['pr-x.md'])
+    expect(fresh('42').status).toBe(0)
+    expect(saved()).toBe(source)
+  }
+)

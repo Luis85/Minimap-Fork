@@ -191,8 +191,15 @@ const plainOf = (name: string): string => name.replace(/[^\p{L}\p{M}\p{N}._/+@#-
 const isName = (value: unknown, { isBranch }: Readers): value is string =>
   typeof value === 'string' && isBranch(value) && !value.includes('\uFFFD')
 
-/** Der Wert eines Felds allein gelesen; `undefined`, wenn das nicht ohne Fehler geht. */
-function readValue({ text }: Place, key: string, { read }: Readers): unknown {
+/** Die ausgeschriebene Zahl ohne Tag und Anführungszeichen. */
+function numberSource(contents: unknown, key: string): string | undefined {
+  const node = isMap(contents) ? contents.get(key, true) : undefined
+  return isScalar(node) && typeof node.value === 'number' ? node.source : undefined
+}
+
+/** Der Wert eines Felds allein gelesen, bei einer Zahl auch die Schreibweise vor der Umwandlung. */
+function readValue({ text }: Place, key: string, { read }: Readers) {
+  let source: string | undefined
   const isText = key === 'branch' || key === 'head' || key === 'id'
   const data = read(text, {
     ignore: 'warnings',
@@ -200,16 +207,18 @@ function readValue({ text }: Place, key: string, { read }: Readers): unknown {
     ...(isText && {
       prepare: (document) => {
         readRecordTextFields(document, [key])
+        source = numberSource(document.contents, key)
       }
     })
   })?.data
-  return (data as Record<string, unknown> | null | undefined)?.[key]
+  const value = (data as Record<string, unknown> | null | undefined)?.[key]
+  return { value, source }
 }
 
 /** Dasselbe, aber nur, wenn der Wert sicher nur zu diesem Feld gehört. */
 function valueIn(place: Place, key: string, readers: Readers): unknown {
   const { text } = place
-  const value = readValue(place, key, readers)
+  const { value } = readValue(place, key, readers)
   // Der Rest einer Klammer, die eine Zeile davor begann, gehört nicht zum Wert.
   const isRest = typeof value === 'string' && /[,}\]]$/.test(value) && !/:\s*["']/.test(text)
   return isRest ? undefined : value
@@ -244,9 +253,9 @@ function branchIn(lines: readonly string[], keys: readonly string[], readers: Re
 /** Was in einem Feld als Name dasteht, auch wenn es nicht sicher ganz ist: der Wert, ohne einen der Text der Zeile. */
 function writtenIn(place: Place, key: string, readers: Readers): { name: string; numeric: boolean } | undefined {
   const [raw = ''] = place.value.slice(0, MAX_FIELD).split(/\n|\s#/, 1)
-  const value = readValue(place, key, readers)
+  const { value, source } = readValue(place, key, readers)
   const numeric = typeof value === 'number'
-  const name = numeric ? raw.trimEnd() : (value ?? raw.trimEnd())
+  const name = (numeric ? source : value) ?? raw.trimEnd()
   return isName(name, readers) ? { name, numeric } : undefined
 }
 
@@ -301,8 +310,7 @@ function writtenBranch(text: string, key: string, { read, isBranch }: Readers): 
     ignore: 'warnings',
     maxLength: MAX_WHOLE,
     prepare: ({ contents }) => {
-      const node = isMap(contents) ? contents.get(key, true) : undefined
-      if (isScalar(node) && typeof node.value === 'number') source = node.source
+      source = numberSource(contents, key)
     }
   })
   return head && source !== undefined && isBranch(source) ? source : undefined

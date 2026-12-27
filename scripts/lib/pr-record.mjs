@@ -394,24 +394,30 @@ export function blockerKind(ref) {
   return 'other'
 }
 
+// Nur für den Weg zu `headOf`. Der Schlüssel gehört weder zur Akte noch zu ihren frei benannten Feldern.
+const BLOCKER_ORDER = Symbol('blocked_by')
+
 /**
  * Blocker nach einem Schritt: `block` fügt einen Verweis hinzu (derselbe Verweis bekommt nur einen neuen Grund),
  * `unblock` nimmt einen weg, `all` alle.
  */
 export function blockersOf(previous, { block, reason, unblock, now }) {
-  if (unblock === 'all') return withBlock([], { block, reason, now })
-  const left = listOf(previous, 'blocked_by').filter((b) => !unblock || b?.ref !== unblock)
-  return withBlock(left, { block, reason, now })
+  const list = unblock === 'all' ? [] : listOf(previous, 'blocked_by')
+  const left = list.map((_, at) => at).filter((at) => !unblock || list[at]?.ref !== unblock)
+  if (!block) return left.map((at) => list[at])
+  return withBlock(list, left, { block, reason, now })
 }
 
-function withBlock(list, { block, reason, now }) {
-  if (!block) return list
-  const known = list.find((b) => b?.ref === block)
+function withBlock(list, left, { block, reason, now }) {
+  // Der erste Treffer zieht ans Ende. Gleiche Werte können verschiedene Kommentare und Zahlenschreibweisen haben.
+  const index = left.find((at) => list[at]?.ref === block) ?? -1
+  const known = list[index]
   const fresh = { ref: block, kind: blockerKind(block), reason: null, since: now }
   // Bekannte Felder behalten ihren Platz, auch ein Zahlenschlüssel vor `ref`. Fehlende Vorgaben kommen ans Ende.
   const updated = { ...known, ...fresh, ...known, ...(reason && { reason }) }
-  // Steht derselbe Verweis zweimal da, bekommt nur der erste den Grund.
-  return [...list.filter((b) => b !== known), updated]
+  const others = left.filter((at) => at !== index)
+  const result = [...others.map((at) => list[at]), updated]
+  return Object.defineProperty(result, BLOCKER_ORDER, { value: { field: 'blocked_by', from: [...others, index] } })
 }
 
 /** Was ein Schritt von GitHub übernimmt, über dem vorhandenen Block `github`; ohne `pr` nichts. */
@@ -765,6 +771,7 @@ function headOf(meta, previous) {
         next,
         read: readHead,
         moved: MOVED[version],
+        listOrder: meta.blocked_by?.[BLOCKER_ORDER],
         preserveNumbers: true,
         movedNumberKey: (field) => {
           displaced = field
