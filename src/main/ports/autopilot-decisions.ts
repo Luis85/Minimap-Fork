@@ -34,7 +34,10 @@ export interface AutopilotDecisionRun {
   stoppedId?: AttachId | undefined
   /** Ergebnisse, die nicht (mehr) freigeben: die beim Beginn des Wartens schon geltende Freigabe, frühere Runden. */
   spent?: readonly string[] | undefined
-  /** Die Freigabe, mit der der Lauf fortgesetzt wird; vor dem Prozessstart gespeichert. */
+  /**
+   * Die Freigabe, die der Lauf genutzt hat: vor dem Prozessstart gespeichert, und sie bleibt seine, wenn sicher nichts
+   * startete und er es noch einmal versucht, auch nach der Frist der Frage (workflow-board/96).
+   */
   released?: { eventId: string; version: number } | undefined
   /** Warum die Entscheidung den Lauf nicht freigibt; die Session bleibt angehalten. */
   refused?: string | undefined

@@ -85,6 +85,7 @@ function setup({
   const windowOf = (path: AbsolutePath) => pages.find(({ environment }) => environment.path === path)!.page
   const api = extensionApiParts({
     ...parts,
+    settings: {},
     platform: { id: platform === 'posix' ? 'linux' : platform }
   } as unknown as Parameters<typeof extensionApiParts>[0])
   return { route, windowOf, refreshed, board, api, service: createBoardTickets(parts) }

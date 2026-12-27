@@ -64,14 +64,39 @@ describe('Entscheidungen für Workflows', () => {
     const heard = vi.fn()
     const stop = own.onChange(heard)
     const answers = [{ interactionId: 'i7', eventId: 'e1' }]
-    decisions.awaited(ENV, answers)
-    decisions.awaited(ENV, [...answers])
+    decisions.awaited(ENV, answers, 'workflow')
+    decisions.awaited(ENV, [...answers], 'workflow')
     expect(own.of(ENV)).toEqual(answers)
     expect(own.of('/anderes')).toEqual([])
-    decisions.awaited(ENV, [])
+    decisions.awaited(ENV, [], 'workflow')
     expect(own.of(ENV)).toEqual([])
     stop.dispose()
-    decisions.awaited(ENV, answers)
+    decisions.awaited(ENV, answers, 'workflow')
     expect(heard.mock.calls).toEqual([[ENV], [ENV]])
+  })
+
+  it('hält Workflows und Autopilot auseinander: Der Stand des einen löscht nicht den des anderen', () => {
+    const own = createAwaitedAnswers(createStateSource())
+    const decisions = createWorkflowDecisions({ interactionsOf: () => [], awaited: own })
+    const [step, ticket] = ['e1', 'e2'].map((eventId) => ({ interactionId: 'i7', eventId }))
+    decisions.awaited(ENV, [step!], 'workflow')
+    decisions.awaited(ENV, [ticket!], 'autopilot')
+    expect(own.of(ENV)).toEqual([step, ticket])
+    decisions.awaited(ENV, [], 'workflow')
+    expect(own.of(ENV)).toEqual([ticket])
+  })
+
+  it('geht die Uhr nach der Frist zurück, bleibt eine verfallene Freigabe verfallen; eine neue Antwort zählt', async () => {
+    let now = T0 + 5
+    let found: Interaction = { ...inEnv(approved()), expiresAt: T0 + 5 }
+    const decisions = createWorkflowDecisions({ interactionsOf: () => [found], now: () => now, awaited })
+    const lapsed = { kind: 'released', eventId: 'e1', version: 1, expired: true }
+    expect(await decisions.verdict(ENV, 'i7', release)).toEqual(lapsed)
+    now = T0
+    expect(await decisions.verdict(ENV, 'i7', release)).toEqual(lapsed)
+    const payload = { answer: { optionId: 'pilot' } }
+    const correction = { eventId: 'e2', version: 1, kind: 'correction', supersedes: 'e1', payload }
+    found = ok(submitResponse(found, correction, now)).interaction
+    expect(await decisions.verdict(ENV, 'i7', release)).toEqual({ kind: 'released', eventId: 'e2', version: 1 })
   })
 })

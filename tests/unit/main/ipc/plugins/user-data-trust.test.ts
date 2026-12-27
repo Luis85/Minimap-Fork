@@ -211,7 +211,7 @@ describe('Ohne Fenster', () => {
       const host = createExtensionHost({
         start,
         parts: () => extensions.mainParts(),
-        disabled: () => [],
+        isOff: () => false,
         safeMode: false,
         notify: vi.fn(),
         log: { error: vi.fn(), info: vi.fn() }
@@ -335,7 +335,7 @@ describe('Ein Profil aus der Zeit davor', () => {
     expect(Object.fromEntries(files)).toEqual(old)
     await trusted(extensions)
     expect(await mainKeys(extensions)).toEqual(['eigen'])
-    expect(profile.settings('eigen')).toEqual({ grenze: 3 })
+    expect(files.get('extension-data/eigen/settings.json')).toEqual({ settings: { grenze: 3 } })
     expect(profile.loadData('eigen')).toEqual({ data: { stand: 7 } })
     expect(profile.trusted(first)).toEqual({ team: 'a'.repeat(64) })
     expect(await code()).toBe(before)
