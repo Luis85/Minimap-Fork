@@ -262,20 +262,23 @@ function surfacesIn(children: readonly Child[], kindOf: (node: Element) => strin
 const mayHaveSurface = (path: string, text: string) =>
   fixed.test(text) || named.test(path) || /<(?:aside|dialog|teleport)\b|\brole\b/i.test(text)
 
+function parsed(path: string, text: string) {
+  const { descriptor, errors } = parse(text, { filename: path })
+  if (errors.length) throw new Error(`${path}: ${String(errors[0])}`)
+  const setup = ts.createSourceFile('probe.ts', descriptor.scriptSetup?.content ?? '', ts.ScriptTarget.Latest, true)
+  return { styles: descriptor.styles, children: descriptor.template?.ast?.children ?? [], setup }
+}
+
 /** Eine Meldung schützt eine Fläche samt Inhalt. Geschwister außerhalb brauchen eine eigene Meldung. */
 export function unreported(path: string, text: string, shared: readonly string[] = []) {
   const common = shared.filter((selector) => text.includes(selector.replace(/^[.#]/, '')))
   if (!common.length && !mayHaveSurface(path, text)) return []
-  const { descriptor, errors } = parse(text, { filename: path })
-  if (errors.length) throw new Error(`${path}: ${String(errors[0])}`)
-  const setup = ts.createSourceFile('probe.ts', descriptor.scriptSetup?.content ?? '', ts.ScriptTarget.Latest, true)
+  const { styles: blocks, children, setup } = parsed(path, text)
   const count = setup.statements.reduce((sum, statement) => sum + countLayer(statement), 0)
-  const local = descriptor.styles.flatMap((style) => fixedSelectors(style.content))
+  const local = blocks.flatMap((style) => fixedSelectors(style.content))
   const styles = selectorNames(setup, [...local, ...common])
   const script = fixed.test(setup.text)
-  const { findings, delegated } = surfacesIn(descriptor.template?.ast?.children ?? [], (node) =>
-    surface(node, local.length > 0, styles, script)
-  )
+  const { findings, delegated } = surfacesIn(children, (node) => surface(node, local.length > 0, styles, script))
   if (named.test(path) && !delegated && findings.every((issue) => issue.startsWith('role='))) findings.push('Name')
   return findings.slice(count).map((kind) => `${path} (${kind})`)
 }
