@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-064 · Verwandt: 54 (Nachricht kommt genau einmal an), 64 (Nachricht nach dem Lauf), 244 (Reihenfolge), 251 (wartende gehen von selbst ab), 138 (Wecken)
 
@@ -59,3 +59,4 @@ Aus dem Code und den Zeiten abgeleitet, nicht in der App nachgestellt:
 ## Comments
 
 - 27.12.2026, Feedback: Annahme: Eine gewöhnliche Nachricht braucht die Bindung an den Stand nicht; gemeint war sie für Antworten auf etwas Gezeigtes. Bildinhalte des Nutzers liegen nicht im Repository.
+- 27.12.2026, Projektleitung: angenommen, die Annahme gilt: Nur Antworten auf etwas Gezeigtes bleiben an den Stand gebunden. Mit 251 und dem Speichern aus 257 in einem Push, weil 251 sonst seinen Zweck verfehlt: Die erste wartende Nachricht käme weiter nicht sicher an.
