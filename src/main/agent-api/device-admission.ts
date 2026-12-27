@@ -112,6 +112,19 @@ function permissionFor(
   }
 }
 
+function location(target: Rule['target'], targets: DeviceTargets, input: unknown) {
+  let allowed = async () => true
+  let resolve: (() => AbsolutePath | undefined) | undefined
+  if (target !== 'profile') {
+    const key = field(input, target)
+    if (typeof key !== 'string' || !key) return undefined
+    resolve = () => targets[target](key)
+    if (targets.allowed) allowed = () => targets.allowed!(target, key)
+  }
+
+  return { resolve, allowed }
+}
+
 /** Einmal je Profil anlegen, damit ein Verbindungswechsel keine neuen Aufträge freigibt. */
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
@@ -162,14 +175,9 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     const permits = permissionFor(right, !!sendsPrompt, device)
     if (!permits(device)) return { reason: 'no-access' }
 
-    let allowed = async () => true
-    let resolve: (() => AbsolutePath | undefined) | undefined
-    if (target !== 'profile') {
-      const key = field(input, target)
-      if (typeof key !== 'string' || !key) return { reason: 'invalid-input' }
-      resolve = () => targets[target](key)
-      if (targets.allowed) allowed = () => targets.allowed!(target, key)
-    }
+    const place = location(target, targets, input)
+    if (!place) return { reason: 'invalid-input' }
+    const { resolve, allowed } = place
     const environment = resolve?.()
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
