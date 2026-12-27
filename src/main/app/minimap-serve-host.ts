@@ -20,10 +20,20 @@ interface ServeHost {
   doorFile?: string
 }
 
+/** Die wirksame Kennung entscheidet. Kein Schalter der Umgebung kann root freigeben. */
+export const linuxRoot = (system: string, uid: number | undefined): boolean => system === 'linux' && uid === 0
+
+/** Der Dienstverwalter nennt die PID des gestarteten Programms. Ein Terminal vererbt eine fremde PID. */
+export function systemService(system: string, pid: number, env: ServeHost['env']): boolean {
+  return system === 'linux' && env['SYSTEMD_EXEC_PID'] === String(pid)
+}
+
 export function hostServe({ env, program, doorFile }: ServeHost): ServeParts {
   const interactive = process.stdin.isTTY && process.stdout.isTTY
   return {
-    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin),
+    service: systemService(platform.id, process.pid, env),
+    linuxRoot: linuxRoot(platform.id, process.geteuid?.()),
+    input: terminalRefusal({ env, interactive }) ? undefined : terminalInput(process.stdin, platform.id),
     launcher: coreLauncher({
       system: platform.id,
       env,

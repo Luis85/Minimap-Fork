@@ -6,11 +6,12 @@ import { dirname, join } from 'node:path'
 import { nodeMarkdownSource } from '../../src/main/adapters/node-files/markdown-source'
 import { sha256OfText } from '../../src/main/adapters/node-hash'
 import type { AgentApiGate } from '../../src/main/agent-api'
+import { pathPlatform } from '../../src/main/adapters/platform'
 import { agentView } from '../../src/main/ports/data-folder'
 import type { EnvironmentServices } from '../../src/main/ports/environment-services'
 import type { TicketCopyViews } from '../../src/main/ports/ticket-copy-views'
 import { workflowDefaults } from '../../src/main/workflow/config-store'
-import { configRevision, workflowState } from '../../src/main/workflow/follow'
+import { revisedConfig } from '../../src/main/workflow/follow'
 import { createReviewNotes } from '../../src/main/workflow'
 import { defaultImportFields } from '../../src/shared/workflow/import/mapping'
 import { DRAFT_QUESTION, draftReply, fakeAssistant } from '../fakes/assistant-runtime'
@@ -160,7 +161,7 @@ const undoing = (gateOver: GateOver): OperationRow => ({
       const { environment, files } = world
       const path = world.entry(TICKET)
       const parts = boardPartsAt(files, { environment, root: path.slice(0, path.indexOf('/bereich/')) })
-      const services = servicesOf(boardServicesOver(parts), () => [environment])
+      const services = servicesOf(boardServicesOver(parts), () => [environment], pathPlatform)
       try {
         const target = { caller: { kind: 'owner' } as const, environment }
         const read = await files.readText(environment, path)
@@ -194,7 +195,13 @@ const showingCopy = (gateOver: GateOver): OperationRow =>
       gateOver(world, {
         ...more,
         ticketCopies: {
-          field: () => ({ included: true, showsCopy: () => true, begin: () => () => true, show: () => {} })
+          field: () => ({
+            included: true,
+            copyOf: () => world.environment,
+            begin: () => () => true,
+            show: () => {},
+            showAgain: () => {}
+          })
         }
       }),
     'board.show-ticket-copy',
@@ -238,12 +245,8 @@ const settingUp = (
       const parts = boardParts(world.files)
       const services = servicesOf(boardServicesOver(parts))
       const files = agentView(world.files, { kind })
-      const state = await workflowState({ ...parts, files }, world.environment)
-      const { answer } = await gateOver(world, { services }).answer(
-        operation,
-        inputOf(configRevision(parts, state)),
-        kind
-      )
+      const { revision } = await revisedConfig({ ...parts, files }, world.environment)
+      const { answer } = await gateOver(world, { services }).answer(operation, inputOf(revision), kind)
       return answer
     }
   })
@@ -387,12 +390,7 @@ export const boardRows = (gateOver: GateOver) =>
       written,
       NO_LINKS
     ),
-    'board.choose-extra': onReview(
-      gateOver,
-      'board.choose-extra',
-      ({ scope }) => ({ ...scope, path: 'a.ts', source: 'open', stamp: 'd'.repeat(64), decision: 'object' }),
-      written
-    ),
+    'board.choose-extra': { files: 'human' },
     'board.save-runbook': onReview(
       gateOver,
       'board.save-runbook',

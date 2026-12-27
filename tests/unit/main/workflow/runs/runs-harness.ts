@@ -14,6 +14,7 @@ import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/mod
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles, type MemoryFiles } from '@tests/fakes/memory-files'
 import { freeTickets } from '@tests/fakes/ticket-claims'
+import { startGranted } from '@tests/support/granted-runs'
 import { workflowRunServices, type RunsGiven } from '@tests/fakes/workflow-runs'
 
 export const root = absolutePath('/projekt')
@@ -108,7 +109,7 @@ export async function runsWorld(
     async begin() {
       const { plan } = ok(await app.ask(root, (service) => service.preview({ id: 'bauen', version: 'v1', file })))
       const input = { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
-      return ok(await app.ask(root, (service) => service.start(input))).runId
+      return ok(await app.ask(root, (service) => startGranted(service, input))).runId
     },
     show: (page: WindowConnection) => void shown.add(page),
     hide: (page: WindowConnection) => void shown.delete(page),

@@ -155,6 +155,46 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.inspect': { text: 'a' },
   'workflows.export-file': { file: 'Review.bpmn', revision: 'a', personal: false, format: 'xml' },
   'workflows.skill-state': { id: 'review', version: '1' },
+  'workflows.watch-runs': {},
+  'workflows.watch-triggers': {},
+  'workflows.watch-stack': {},
+  'workflows.startable-agents': {},
+  'workflows.effect-plan': { id: 'review', version: '1', file: 'Review.bpmn' },
+  'workflows.run-basis': { runId: 'lauf', head: 'a'.repeat(40) },
+  'workflows.grant': { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } },
+  'workflows.revoke': { file: 'Review.bpmn' },
+  'workflows.save-secret': { name: 'registry', value: 'geheim' },
+  'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+  'workflows.start': { id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } },
+  'workflows.repeat': {
+    path: '.scratch/a/issues/01-a.md',
+    hash: 'h',
+    index: 0,
+    head: 'a'.repeat(40),
+    id: 'review',
+    version: '1'
+  },
+  'workflows.test-service': {
+    id: 'review',
+    version: '1',
+    file: 'Review.bpmn',
+    nodeId: 'eins',
+    runId: 'probe',
+    confirmed: true
+  },
+  'workflows.deactivate': { file: 'Review.bpmn' },
+  'workflows.catch-up': { file: 'Review.bpmn', next: 1, decision: 'latest' },
+  'workflows.pause': { runId: 'lauf', sequence: 1 },
+  'workflows.resume': { runId: 'lauf', sequence: 1 },
+  'workflows.stop': { runId: 'lauf', sequence: 1 },
+  'workflows.cancel': { runId: 'lauf', sequence: 1 },
+  'workflows.restart': { runId: 'lauf', sequence: 1 },
+  'workflows.fork': { runId: 'lauf', sequence: 1 },
+  'workflows.compensate': { runId: 'lauf', sequence: 1, targetId: 'zurueck' },
+  'workflows.answer': { runId: 'lauf', sequence: 1, invocationId: 1, questionId: 'frage', answer: 'accept' },
+  'workflows.retry': { runId: 'lauf', sequence: 1, invocationId: 1 },
+  'workflows.reconcile': { runId: 'lauf', sequence: 1, invocationId: 1, outcome: 'completed' },
+  'workflows.intercept': { runId: 'lauf', sequence: 1, skip: 'wache' },
   'workflows.ask-assistant': {
     mode: 'analysis',
     instructions: 'Was fehlt?',
@@ -178,6 +218,25 @@ const INPUTS: Readonly<Record<string, object>> = {
   'board.survey-import': { source: '/quelle', fields: defaultImportFields },
   'board.preview-import': { source: '/quelle', mapping: MAPPING },
   'board.run-import': { source: '/quelle', mapping: MAPPING },
+  'sessions.start': { kind: 'native', provider: 'codex', prompt: 'Hallo' },
+  'sessions.end': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.rename': { session: '11111111-1111-4111-8111-111111111111', name: 'Plan' },
+  'sessions.send': { session: 's1', prompt: 'Hallo' },
+  'sessions.steer': { session: 's1', prompt: 'Hallo' },
+  'sessions.interrupt': { session: 's1' },
+  'sessions.timeline': { session: 's1' },
+  'sessions.answer': { session: 's1', runId: 'run', requestId: 'r', actionId: 'a', subject: 'Plan', decision: 'deny' },
+  'providers.connection': { provider: 'codex' },
+  'providers.runtime': { provider: 'codex' },
+  'providers.capabilities': { provider: 'codex' },
+  'native.discover': { session: '11111111-1111-4111-8111-111111111111' },
+  'native.folder-files': { provider: 'codex' },
+  'native.folder-skills': { provider: 'codex' },
+  'native.folders': {},
+  'sessions.list': {},
+  'sessions.get': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.watch': {},
+  'sessions.read': { session: '11111111-1111-4111-8111-111111111111' },
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
   'access.journal': {},
@@ -185,7 +244,18 @@ const INPUTS: Readonly<Record<string, object>> = {
   'access.pre-grant': { holder: { kind: 'client', clientId: 'codex-1' }, level: 'see' },
   'client-tokens.create': { name: 'Codex' },
   'client-tokens.revoke': { clientId: 'codex-1' },
-  'events.subscribe': {}
+  'devices.set-rights': { device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true },
+  'devices.revoke': { device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
+  'remote.screen': { session: 's1' },
+  'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
+  'remote.projects': {},
+  'devices.revoke-all': {},
+  'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
+  'events.subscribe': {},
+  'project-kit.status': {},
+  'project-kit.preview': { action: 'write' },
+  'project-kit.write': { token: 'a'.repeat(64), replace: false },
+  'project-kit.remove': { token: 'a'.repeat(64), replace: false }
 }
 
 function kernelGate(): AgentApiGate {
@@ -218,7 +288,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern genau die acht Operationen aus E268', async () => {
+  it('sind vom Kern die acht Operationen aus E268 und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -236,7 +306,10 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'go.back',
       'view.highlight',
       'autopilots.propose',
-      'autopilots.withdraw'
+      'autopilots.withdraw',
+      'remote.screen',
+      'remote.input',
+      'remote.projects'
     ])
   })
 

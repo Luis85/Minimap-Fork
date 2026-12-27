@@ -17,8 +17,16 @@ import type { AnyOperationHandler } from './gate'
 
 /** Was eine laufende Erweiterung anmeldet. */
 export interface OperationOffer {
-  /** Wer sie ist und welche Operationen des Katalogs sie ruft. */
-  readonly extension?: { readonly id: string; readonly calls: readonly string[] }
+  /**
+   * Wer sie ist und welche Operationen des Katalogs sie ruft. `id` nennt die Instanz: Aus einem Ordner trägt sie dessen
+   * Zusatz (`<id>.<scope>`), damit zwei gleichnamige nie die Rechte der anderen bekommen.
+   */
+  readonly extension?: {
+    readonly id: string
+    readonly calls: readonly string[]
+    /** Darf sie hier rufen, ohne Umgebung für das ganze Profil? Ohne gilt `enabled`. */
+    appliesIn?(environment: AbsolutePath | undefined): boolean
+  }
   /** Je Kennung ihr Handler. */
   readonly handlers: Readonly<Record<string, AnyOperationHandler>>
   /** Ist sie für diese Umgebung an? Ohne: für jede, solange sie läuft. */
@@ -38,7 +46,7 @@ export interface ContributedOperations {
   /** Die Kennung der laufenden Erweiterung, die diese Operation beiträgt. */
   extensionOf(operation: string): string | undefined
   /**
-   * Was die Erweiterung rufen darf, wenn sie läuft und für `environment` an ist; ohne Umgebung zählt nur, ob sie läuft.
+   * Was die Instanz `extension` rufen darf, wenn sie läuft und für `environment` gilt; ohne Umgebung: für das ganze Profil.
    * `undefined`: Sie ist aus.
    */
   callsOf(extension: string, environment?: AbsolutePath): readonly string[] | undefined
@@ -46,6 +54,9 @@ export interface ContributedOperations {
   /** Die Sätze der für `environment` eingeschalteten Erweiterungen, die eine der Operationen `ids` anbieten. */
   instructionsFor(environment: AbsolutePath, ids: readonly string[]): string[]
 }
+
+const mayCall = ({ extension, enabled }: OperationOffer, environment: AbsolutePath | undefined): boolean =>
+  extension?.appliesIn?.(environment) ?? (environment === undefined || enabled?.(environment) !== false)
 
 export function createContributedOperations(
   operations: OperationCatalog = operationsOf(corePluginsWithContract)
@@ -72,9 +83,7 @@ export function createContributedOperations(
     },
     extensionOf: (operation) => offering(operation)?.extension?.id,
     callsOf: (id, environment) =>
-      [...offers].find(
-        (offer) => offer.extension?.id === id && (environment === undefined || offer.enabled?.(environment) !== false)
-      )?.extension?.calls,
+      [...offers].find((offer) => offer.extension?.id === id && mayCall(offer, environment))?.extension?.calls,
     handlerFor(operation, environment) {
       const offer = offering(operation)
       if (environment !== undefined && offer?.enabled?.(environment) === false) return undefined

@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { listedTicket } from '../../shared/workflow/board-folders'
+import type { Ticket } from '../../shared/workflow/model'
 import type { ReviewNoteChange } from '../../shared/workflow/review-notes'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer } from '../ports/environment-services'
@@ -23,6 +24,7 @@ import type { ReviewReadingParts } from './review-reading'
 import { reviewQueue } from './review-queue'
 import { notesRootOf } from './review-threads'
 import { runbookFor } from './runbook'
+import { workBegun } from './work-begun'
 
 /** Was zum Lesen der Prüfung nötig ist, dazu der Weg zum Board, auf dem ein Bug entsteht. */
 export type ReviewWritingParts = ReviewReadingParts & BoardTicketsParts
@@ -72,7 +74,10 @@ export const createReviewWriting =
       chooseExtra: (scope, choice) =>
         inTurn(scope.ticket, async (folder) => {
           if (listedTicket(await rootOf(folder), scope.ticket) !== scope.ticket) return { reason: 'invalid' }
-          if (await parts.files.dataFolder?.closed(join(scope.worktree, choice.path), viewer)) return outside
+          // Wie beim Lesen zählt auch ihr Ort im Hauptordner.
+          const rule = isOwner(viewer) ? undefined : parts.files.dataFolder
+          if (await rule?.closed(join(scope.worktree, choice.path), viewer)) return outside
+          if (await rule?.closedInRepository(folder, choice.path, viewer)) return outside
           if (!reviewProfile.extras.choose(folder, scope, choice)) return { reason: 'failed' }
           if (choice.decision === 'object') state.reviewHistory?.record(folder, scope.ticket, 'objection')
           return 'saved'
@@ -97,8 +102,15 @@ export const createReviewWriting =
           const { assignments } = state
           if (!assignments) return { reason: 'failed' }
           const config = await workflowConfigOf(own, folder)
-          if (await assignments.begin(state, folder, config, ticket, revision))
-            return { recorded: assignments.read(folder, ticket) !== null }
+          // Hat die Arbeit schon begonnen, sagt nur der Mensch, was beauftragt war (E318).
+          const begun = isOwner(viewer)
+            ? undefined
+            : (found: Ticket) => workBegun(parts.reviewSources()?.returnSources, state, folder, found)
+          const begin = await assignments.begin(state, folder, config, ticket, revision, begun)
+          if (begin) {
+            if (assignments.read(folder, ticket) !== null) return { recorded: true }
+            return { recorded: false, because: begin === 'not-needed' ? 'not-needed' : 'work-began' }
+          }
           const { current } = await assignments.view(state, folder, config, ticket)
           if (!current) return { reason: 'not-found' }
           return { reason: current.hash === revision ? 'failed' : 'changed' }

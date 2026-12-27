@@ -5,7 +5,7 @@
  *
  * Die Umgebung ist immer das geprüfte Ziel, also die des Fensters. Entschieden wird im Register und in den Client-Tokens.
  */
-import { hasHolder, type Caller } from '../../../shared/agent-api/caller'
+import { isOwner, type Caller } from '../../../shared/agent-api/caller'
 import type {
   accessGrant,
   accessPreGrant,
@@ -36,8 +36,14 @@ const notLoaded = { reason: 'not-loaded' } as const
 const writeFailed = { reason: 'write-failed' } as const
 const done = { ok: true, value: {} } as const
 
-/** Jeder Aufrufer mit Halter ist ein Agent oder ein fremder Client, nie der Mensch am Fenster. */
-const isHuman = (caller: Caller): boolean => !hasHolder(caller)
+type NotCreated = Extract<Awaited<ReturnType<ManagedClientTokens['create']>>, { reason: unknown }>['reason']
+
+/** Ein Journal, das sich nicht schreiben lässt, heißt am Fenster „Nicht gespeichert“ (agenten-zugriff/45). */
+const createRefusal = (reason: NotCreated) =>
+  reason === 'unknown-client' || reason === 'not-recorded' ? writeFailed.reason : reason
+
+/** Der Mensch ist nur das Fenster; auch eine Erweiterung hat keinen Halter. */
+const isHuman = (caller: Caller): boolean => isOwner(caller)
 
 export function accessHandlers({ grants, granting, clientTokens }: AccessHandlerParts) {
   // Das Journal nennt jeden Ordner und jeden Client: Es prüft den Menschen seit agenten-zugriff/45 auch selbst.
@@ -73,7 +79,7 @@ export function accessHandlers({ grants, granting, clientTokens }: AccessHandler
     async run({ scope: { environment }, input: { name } }) {
       if (!clientTokens) return notLoaded
       const created = await clientTokens.tokens.create(name, environment, 'window-token')
-      if ('reason' in created) return created.reason === 'unknown-client' ? writeFailed : { reason: created.reason }
+      if ('reason' in created) return { reason: createRefusal(created.reason) }
       return { ok: true, value: { token: created.token, entry: clientTokenRowOf(created.entry) } }
     }
   }

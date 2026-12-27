@@ -1,4 +1,5 @@
 /** Was die Workflow-Läufe einer Umgebung aus dem Zusammenbau bekommen (workflow-board/77); ein Teil entsteht erst mit den Routen. */
+import type { Logger } from '../../ports/logger'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { CoreEvent } from '../../../shared/contract/events'
@@ -8,10 +9,8 @@ import type { BoardConfig } from '../../ports/board-config'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EventSink } from '../../ports/event-sink'
-import type { FileWatcher } from '../../ports/file-watcher'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import type { HaltSessions } from '../../ports/halt-sessions'
-import type { Logger } from '../../ports/logger'
 import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { ClaimTicket } from '../../ports/ticket-claims'
@@ -58,9 +57,6 @@ export interface RunParts {
   opener: { openEnvironments(): readonly AbsolutePath[] }
   trackActivity?: TrackActivity | undefined
   board?: Board | undefined
-  /** Beobachtet das Board einer Umgebung ohne Fenster; ohne ihn starten dort keine Prüfläufe. */
-  watcher?: FileWatcher | undefined
-  log?: Pick<Logger, 'error'> | undefined
   worktrees?:
     | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>)
     | undefined
@@ -101,4 +97,6 @@ export interface RunParts {
   interceptors?: Interceptors | undefined
   /** Nennt das Ereignis etwas aus Minimaps Datenordner (agenten-zugriff/65)? Es startet dann nichts. */
   closedEvent(event: CoreEvent): Promise<boolean>
+  /** Wohin ein Strom der Läufe meldet, dass er nicht lesen konnte. */
+  log?: Pick<Logger, 'error'> | undefined
 }

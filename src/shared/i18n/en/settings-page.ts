@@ -53,6 +53,21 @@ export const settingsPage: SettingsPageMessages = {
   undo: 'Undo',
   range: (min: number, max: number) => `${min} to ${max}`,
   noLimit: 'No limit',
+  unreadable: 'Unreadable',
+  strictest: {
+    server: 'Server off',
+    endpoint: 'Does not start with the app',
+    extensions: 'Your extensions off',
+    images: 'No host allowed',
+    access: 'Nothing granted in advance',
+    ollamaServers: 'No servers of your own'
+  },
+  secretMove: {
+    plain: 'In plain text',
+    unavailable: 'No keychain',
+    failed: 'Move failed',
+    'plaintext-left': 'Move incomplete'
+  },
   pending: 'Waiting',
   disableQuestion: (name: string) => `Turn off ${name}? Running sessions stay open.`,
   rules: 'Rules',

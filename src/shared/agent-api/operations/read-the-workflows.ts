@@ -22,7 +22,16 @@ export const WORKFLOW_FILE_FIELD = '/file'
 const read = { useCase: 'read-the-workflows', access: 'see', effect: 'read', needsApp: true } as const
 
 /** Warum die Bibliothek selbst nicht lesbar ist; fehlt ihr Ordner, ist sie leer. */
-const folderReasons = { missing: 'absent', 'not-a-file': 'other', failed: 'other' } as const
+/** Gründe einer Datei, die hier anders heißen: `denied` sagt im Katalog, dass ein Recht des Laufs fehlt. */
+export const WORKFLOW_FILE_REASONS = { 'no-permission': 'denied', 'file-locked': 'locked' } as const
+
+const folderReasons = {
+  missing: 'absent',
+  'not-a-file': 'other',
+  'no-permission': 'other',
+  'file-locked': 'other',
+  failed: 'other'
+} as const
 /** Warum eine Fassung mit ihren Teilprozessen nicht gilt. */
 const versionReasons = { ...folderReasons, binding: 'other', invalid: 'other' } as const
 const fileReasons = {
@@ -35,11 +44,13 @@ const fileReasons = {
   integrity: 'other'
 } as const
 
-const UNREADABLE = 'not-a-file, failed: the library is not readable. outside-scope: it is not inside this environment. '
+const UNREADABLE =
+  'not-a-file, no-permission, file-locked (another program holds it), failed: the library is not readable. ' +
+  'outside-scope: it is not inside this environment. '
 const FILE_WORDS =
   'missing: no such file. xml, unsupported, invalid: not a workflow Minimap can read. integrity: a published ' +
   'version whose text was changed. binding: a workflow it calls is not there in that version. too-large, not-text, ' +
-  `not-a-file, failed: not readable. "detail.path" is "${WORKFLOW_FILE_FIELD}" if it is this file. `
+  `not-a-file, no-permission, file-locked, failed: not readable. "detail.path" is "${WORKFLOW_FILE_FIELD}" if it is this file. `
 
 export const workflowsList = defineOperation({
   ...read,

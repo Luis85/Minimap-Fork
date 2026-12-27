@@ -104,7 +104,7 @@ export const boardResolveTicket = defineOperation({
   description:
     'Closes a ticket (status resolved). Some projects leave that to the human; follow their rules. ' +
     'criteria-open: a criterion is not ticked, or there is none. blockers-open: a ticket it depends on is not closed. ' +
-    `ticket-closed: closed or archived already.${MAY_START_RUNS}${COMMON}`,
+    `ticket-closed: closed or archived already, or the human declined it (wontfix).${MAY_START_RUNS}${COMMON}`,
   example: at
 })
 

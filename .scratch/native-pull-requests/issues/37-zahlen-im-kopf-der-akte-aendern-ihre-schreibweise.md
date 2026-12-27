@@ -47,7 +47,7 @@ Heute liest das Skript den Branch als Zahl 42. Ein `--sync` für den Branch `004
 
 ## Offene Frage
 
-E307 nennt nur Werte aus Ziffern. Offen ist, was für andere Schreibweisen einer Zahl in einem bekannten Textfeld gilt, etwa `title: 1.10`, `arbeitsstand: 1.10` oder `branch: 1234e5`: ebenso Text, oder ungültig mit Datei und Feld in der Meldung. Bis zur Antwort gilt für sie nur, dass kein Schritt den Wert ändert und Skript und Minimap dasselbe tun.
+Für andere Schreibweisen einer Zahl in einem bekannten Textfeld, etwa `title: 1.10`, `arbeitsstand: 1.10` oder `branch: 1234e5`, hat der Nutzer am 27. Dezember 2026 dasselbe entschieden (E335): Sie gelten als Text, in Skript und Minimap gleich, und kein Schritt ändert ihre Schreibweise.
 
 ## Schritte zum Nachstellen
 
@@ -87,3 +87,5 @@ E307 nennt nur Werte aus Ziffern. Offen ist, was für andere Schreibweisen einer
 26.12.2026 · Nach der Prüfung des Tickets ergänzt und nachgestellt, auf `main` (`b7c74b58d`) und im Umbau (`695e52bf1`): die bekannten Textfelder mit `--set`, die ID mit `--migrate`, Zuweisungen mit `--set`, `.inf`, `-0`, `1_000` und die Feldnamen mit `--migrate`; Minimap durchweg nur mit `parseRecord` und `writeRecord`. `1_000` ist aus der Prüfzeile gestrichen: Der YAML-Leser hält es für Text, das Skript setzt es wie jeden Text in Anführungszeichen, der Wert bleibt gleich. Der Code der Akten ist im Umbau seit `259e0b62d` unverändert, und Ticket 27 steht dort weiter in der Prüfspalte.
 
 26.12.2026 · Der Nutzer hat die offene Frage für Werte aus Ziffern beantwortet (E307, `akte-zahl-als-text`; „Empfehlung angenommen“ im Leitstand): Sie gelten als Text. Die Kriterien sind angepasst. Für Zahlen wie `1.10` in einem Textfeld bleibt sie offen. Der Status bleibt, die Freigabe liegt beim Nutzer.
+
+27.12.2026 · Der Nutzer hat die offene Frage beantwortet (E335): Auch `1.10` und `1234e5` gelten in einem bekannten Textfeld als Text. Die vorläufige Ablehnung mit Datei und Feld entfällt. Wo ein Kriterium oben die Wahl zwischen gleicher Schreibweise und Ablehnung lässt, gilt jetzt die gleiche Schreibweise.

@@ -73,6 +73,17 @@ it('ein nicht lesbarer Ordner der Bibliothek steht als Eintrag in der Ablehnung'
   expect(await call(workflows.version, { id, version: '1' }, page)).toEqual({ reason: 'not-a-file', entry: FOLDER })
 })
 
+it.each(['denied', 'locked'] as const)('ein Ordner mit dem Grund %s behält ihn im Fenster', async (reason) => {
+  const files = memoryFiles(PROJECT.files)
+  const { call } = setup({
+    ...files,
+    list: async (environment, folder, ...rest) =>
+      folder === FOLDER ? { reason } : files.list(environment, folder, ...rest)
+  })
+  expect(await call(workflows.list, undefined, page)).toEqual({ reason, entry: FOLDER })
+  expect(await call(workflows.version, { id, version: '1' }, page)).toEqual({ reason, entry: FOLDER })
+})
+
 it('eine zu große Datei steht beim Export mit ihrem Namen in der Ablehnung', async () => {
   const { call } = setup(memoryFiles({ [`${FOLDER}/Gross.bpmn`]: 'x'.repeat(1_000_001) }))
   const request = { file: 'Gross.bpmn', revision, personal: false, format: 'xml' as const }

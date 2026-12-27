@@ -71,9 +71,15 @@ it('ohne Fenster gilt die Fassung im Worktree: Verschieben ändert dessen Datei,
   const { repo, cli, git } = await realGitRepo()
   const issues = join('.scratch', 'terminal', 'issues')
   const ticket = '.scratch/terminal/issues/01-a.md'
-  const text = (title: string) => `# 01: ${title}\n\n**Type:** task\n\n**Status:** ready-for-agent\n`
+  const text = (title: string) =>
+    `# 01: ${title}\n\n**Type:** task\n\n**Status:** ready-for-agent\n\nPlan: [Plan](../specs/plan.md)\n\n**Anforderungen:** A1\n`
   mkdirSync(join(repo, issues), { recursive: true })
   writeFileSync(join(repo, ticket), text('Hauptordner'))
+  mkdirSync(join(repo, '.scratch/terminal/specs'), { recursive: true })
+  writeFileSync(
+    join(repo, '.scratch/terminal/specs/plan.md'),
+    '# Plan\n\n## Anforderungen\n\n- **A1** · muss · Findet\n'
+  )
   await git('add', '.')
   await git('-c', 'user.name=a', '-c', 'user.email=a@b.c', 'commit', '-m', 'Start')
   const worktree = `${repo}.worktrees/terminal`
@@ -84,6 +90,11 @@ it('ohne Fenster gilt die Fassung im Worktree: Verschieben ändert dessen Datei,
   // Wie alt das Git dieses Rechners ist, prüft ein anderer Test.
   const gitCli = { ...cli, version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }) }
   const { ask } = await serveFolders([repo], { over: { gitCli, gitFiles: nodeGitFiles as never } })
+  // Als Erstes gefragt: Auch die Pläne warten den ersten Blick auf die Worktrees ab.
+  const { result } = await ask(repo, ['board', 'feature-plans', '--feature', 'terminal'])
+  expect(result).toMatchObject({
+    plans: [{ requirements: [{ id: 'A1', tickets: [{ title: 'Worktree' }, { title: 'Nur dort' }] }] }]
+  })
   const shown = await ask(repo, ['board', 'show'])
   expect(shown).toMatchObject({ ok: true, result: { worktreesKnown: true } })
   const card = (shown.result['tickets'] as { ticket: string; title: string; revision: string }[]).find(

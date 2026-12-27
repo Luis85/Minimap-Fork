@@ -11,7 +11,7 @@ import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { OllamaProbe } from '../ports/ollama-api'
 import type { LocalToolSources } from '../ports/local-tools'
-import type { Settings } from '../settings'
+import type { OpenedSettings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -65,6 +65,8 @@ import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { CertificateFile } from '../ports/certificate-file'
+import type { DeviceFile } from '../ports/devices'
 import type { GrantJournalFile } from '../ports/grant-journal'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
@@ -176,6 +178,13 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
+  /** Die Einstellungsschicht über demselben Ordner (app-rahmen/120). */
+  settingsLayer(
+    file: AppFiles['file'],
+    log: Logger,
+    paths: PathPlatform,
+    events: import('../settings').SettingsEvents
+  ): import('../settings').ProfileSettingsBase
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
@@ -188,6 +197,10 @@ export interface AppParts {
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
   /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
   grantJournalFile(appFiles: AppFiles): GrantJournalFile
+  /** Der Bestand der gekoppelten Geräte von Remote Control im Profil (agenten-zugriff/59). */
+  deviceFile(appFiles: AppFiles): DeviceFile
+  /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
+  certificateFile(appFiles: AppFiles): CertificateFile
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
@@ -277,7 +290,7 @@ export interface AppParts {
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
-    settings?: () => Pick<Settings, 'get'>,
+    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>,
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */

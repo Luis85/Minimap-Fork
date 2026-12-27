@@ -14,6 +14,7 @@ import type { BoardSettings } from './board-settings'
 import type { BoardTickets } from './board-tickets'
 import type { PathCaller } from './data-folder'
 import type { Disposable } from './disposable'
+import type { ProjectKit } from './project-kit'
 import type { ProjectMap } from './project-map'
 import type { QuickAcceptance } from './quick-acceptance'
 import type { RequirementsImport } from './requirements-import'
@@ -39,6 +40,8 @@ export interface KernelServices {
   boardSettings: BoardSettings
   /** Die Bilder, die Tickets verlinken (workflow-board/74). */
   images: TicketImages
+  /** Das Projekt-Kit `.minimap/kit.mjs` (geteilte-domaene/11). */
+  projectKit: ProjectKit
   /** Die Projektkarte (workflow-board/71). */
   projectMap: ProjectMap
   /** Der Import fremder Anforderungen mit den Quellen, die er hält (workflow-board/76). */

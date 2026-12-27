@@ -3,14 +3,13 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotView } from '../../shared/autopilot/runs'
 import type { Connection } from '../ports/connection'
 import { streamConnectionId } from '../ports/connection'
-import type { ScopeOf } from '../page/connection-scope'
-import type { HeadlessGit } from '../ipc/plugins/git-assembly'
+import type { Scope } from '../lifecycle'
 import type { Sessions } from '../sessions'
 import type { Autopilot } from '../autopilot'
 import { followBoard, workflowConfigOf } from '../workflow'
 import type { BoardConfig } from '../ports/board-config'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Disposable } from '../ports/disposable'
+import type { Git } from '../ports/git'
 import type { Logger } from '../ports/logger'
 
 export interface HeadlessRun {
@@ -22,28 +21,12 @@ export interface HeadlessRun {
   failed(reason: 'locked' | 'unavailable'): void
 }
 
+/**
+ * Der Halter der Ticketstarts ohne Fenster: Die Reservierung einer neuen Session (`beginStart`) gehört immer einer
+ * Verbindung, sonst den Fenstern. Board, Worktrees und Wächter hängen nicht daran, sondern an der Umgebung.
+ */
 export function localOwner(alive: () => boolean): Connection {
   return { id: streamConnectionId('local', 1), kind: 'local', send() {}, isClosed: () => !alive() }
-}
-
-/** Dieselben Quellen wie ein Fenster. Die lokale Verbindung besitzt deren Abos und Reservierungen. */
-function observeHeadless(
-  run: HeadlessRun,
-  owner: Connection,
-  scopeOf: ScopeOf,
-  sources: {
-    sessions: Pick<Sessions, 'watchStatus'>
-    worktrees: HeadlessGit
-    autopilot: Pick<Autopilot, 'attach'>
-  },
-  board: () => Disposable
-) {
-  const { sessions, worktrees, autopilot } = sources
-  sessions.watchStatus()
-  worktrees.show(run.root, owner, scopeOf)
-  scopeOf(owner).own(board())
-  autopilot.attach(run.root, owner)
-  run.ready()
 }
 
 interface HeadlessContext {
@@ -53,31 +36,39 @@ interface HeadlessContext {
   boardConfig: BoardConfig
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
-  scopeOf: ScopeOf
+  /** Der Abbau: Was hier folgt, endet mit ihm; danach beginnt nichts mehr. */
+  lifecycle: Pick<Scope, 'own' | 'alive'>
 }
+
+interface HeadlessSources {
+  board: Parameters<typeof followBoard>[0]['board']
+  sessions: Pick<Sessions, 'watchStatus'>
+  worktrees: Pick<Git['worktrees'], 'follow'>
+  autopilot: Pick<Autopilot, 'follow'>
+}
+
+/** Folgt der Umgebung wie ein Fenster, nur ohne eines: Sessions, Worktrees, Board, zuletzt der Wächter. */
 export function startHeadless(
   run: HeadlessRun,
-  owner: Connection,
   context: HeadlessContext,
-  {
-    board,
-    ...sources
-  }: Parameters<typeof observeHeadless>[3] & {
-    board: Parameters<typeof followBoard>[0]['board']
-  }
+  { board, sessions, worktrees, autopilot }: HeadlessSources
 ) {
-  const { shell, language, claudeStatus, boardConfig, files, log, scopeOf } = context
+  const { shell, language, claudeStatus, boardConfig, files, log, lifecycle } = context
   void shell
     .whenReady()
     .then(async () => {
-      if (owner.isClosed()) return
+      if (!lifecycle.alive) return
       language.useChosenLanguage()
       claudeStatus.start()
       // Ohne lesbare Konfiguration gibt es kein Board und darum keinen Lauf.
       await workflowConfigOf({ boardConfig, files }, run.root)
-      if (owner.isClosed()) return
-      const follow = () => followBoard({ board, boardConfig, files, log }, run.root, owner)
-      observeHeadless(run, owner, scopeOf, sources, follow)
+      if (!lifecycle.alive) return
+      const { own } = lifecycle
+      sessions.watchStatus()
+      own(worktrees.follow(run.root))
+      own(followBoard({ board, boardConfig, files, log }, run.root))
+      own(autopilot.follow(run.root, run.changed))
+      run.ready()
     })
     .catch((error: unknown) => {
       log.error('Autopilot', error)

@@ -25,6 +25,8 @@ interface EnvironmentServicesParts<Services> {
   services: ServiceDefinitions<Services>
   /** Die offenen Umgebungen, mit Fenster oder ohne. */
   openEnvironments(): readonly AbsolutePath[]
+  /** Was an der offenen Umgebung hängt, ohne ein Dienst zu sein (Quellen der Ereignisse): einmal je Umgebung, bis sie schließt. */
+  whileOpen?(environment: AbsolutePath): Disposable
   /** Läuft die Erweiterung und ist sie für diese Umgebung an? Ohne Umgebung zählt nur, ob sie läuft. */
   extensionOn(id: string, environment: AbsolutePath | undefined): boolean
   /** Verglichen wird so streng wie im Datei-Port, wie beim Board (`createBoardTickets`). */
@@ -38,6 +40,8 @@ interface Held<Services> {
   /** War sie offen, als jemand nachsah? Dann endet alles, sobald sie es nicht mehr ist. */
   open: boolean
   calls: number
+  /** Was `whileOpen` für sie hält. */
+  attached?: Disposable | undefined
 }
 
 /** Der Auflöser, wie ihn der Zusammenbau hält; `dispose` beendet jeden Dienst. */
@@ -64,9 +68,12 @@ export function createEnvironmentServices<Services>(
   const openAs = (environment: AbsolutePath): AbsolutePath | undefined =>
     parts.openEnvironments().find((open) => samePath(open, environment, pathPlatform))
 
-  function end({ services: held }: Entry): void {
-    const all = [...held.values()]
+  function end(entry: Entry): void {
+    const { services: held, attached } = entry
+    // Das Jüngste zuerst: Dienste hören noch, was die Quellen melden.
+    const all: Partial<Disposable>[] = [...held.values(), ...(attached ? [attached] : [])]
     held.clear()
+    entry.attached = undefined
     for (const service of all) {
       try {
         service.dispose?.()
@@ -134,7 +141,17 @@ export function createEnvironmentServices<Services>(
       const entry = environments.get(environment) ?? newEntry(true)
       environments.set(environment, entry)
       entry.open = true
+      attach(entry, environment)
       for (const name of Object.keys(services) as (keyof Services)[]) begin(entry, environment, name)
+    }
+  }
+  /** Scheitert es, öffnet die Umgebung trotzdem, und das nächste Öffnen versucht es noch einmal. */
+  function attach(entry: Entry, environment: AbsolutePath): void {
+    if (entry.attached) return
+    try {
+      entry.attached = parts.whileOpen?.(environment)
+    } catch (error) {
+      log.error('Eine offene Umgebung verfolgen', error)
     }
   }
   /** Scheitert einer, öffnet die Umgebung trotzdem; der erste Aufruf versucht es noch einmal. */

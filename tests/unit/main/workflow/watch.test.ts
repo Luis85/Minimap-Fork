@@ -3,11 +3,10 @@
  * (`board-feed.ts`), mit echtem Lesen über Dateien im Speicher und einem Wächter von Hand.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Connection } from '@src/main/ports/connection'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { Feed } from '@src/main/ports/feed'
-import { createBoardFeeds, followBoard } from '@src/main/workflow'
+import { createBoardFeeds, followBoard, followUnattended } from '@src/main/workflow'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { applyBoardChange } from '@src/shared/workflow/board-change'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
@@ -210,6 +209,18 @@ describe('Konfiguration (workflow-board/41)', () => {
     expect(changes).toMatchObject([{ source: 'repo' }])
   })
 
+  it('holt nach, was sich zwischen dem ersten Lesen und der Bereitschaft des Wächters änderte, auch den Basisordner', async () => {
+    const { feedsOf, parts, watcher, put } = setup({ watcher: fakeFileWatcher({ ready: false }) })
+    const moved = vi.fn()
+    parts.board.watch.onRoot(ENV, moved)
+    const { changes } = await reading(feedsOf(ENV).for(owner).config())
+    await put(CONFIG, configOf('plan'))
+    watcher.at(`/env/${CONFIG}`)!.emit({ kind: 'ready' })
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toMatchObject([{ source: 'repo', config: { root: 'plan' } }])
+    expect(moved.mock.calls).toEqual([['plan']])
+  })
+
   it('nach eigenem Schreiben erfährt es nur die eigene Umgebung, auch bei der lokalen Konfiguration', async () => {
     const { feedsOf, parts } = setup()
     const here = await reading(feedsOf(ENV).for(owner).config())
@@ -272,6 +283,15 @@ describe('Session-Vorlagen (session-templates/03)', () => {
     expect(watcher.at(LOCAL)).toBeDefined()
   })
 
+  it('holt eine Datei nach, die vor der Bereitschaft des Wächters entstand', async () => {
+    const { feedsOf, watcher, put } = setup({ watcher: fakeFileWatcher({ ready: false }) })
+    const { changes } = await reading(feedsOf(ENV).for(owner).templates())
+    await put('.minimap/templates/b.md', template('B'))
+    watcher.at('/env/.minimap/templates')!.emit({ kind: 'ready' })
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(changes).toMatchObject([{ repo: [{ name: 'B' }] }])
+  })
+
   it('meldet eine neue Datei', async () => {
     const { feedsOf, watcher, put } = setup()
     const { changes } = await reading(feedsOf(ENV).for(owner).templates())
@@ -282,13 +302,13 @@ describe('Session-Vorlagen (session-templates/03)', () => {
   })
 })
 
-describe('Worktrees (worktree-management/12)', () => {
-  const view = (path: string): ViewWithChanges => ({
-    ...{ path, branch: 'minimap/alpha', base: 'main', state: { kind: 'dirty' as const }, since: 0 },
-    owner: { kind: 'feature', feature: 'alpha' },
-    ...{ changed: [ticketOf('01')], committed: [] }
-  })
+const view = (path: string): ViewWithChanges => ({
+  ...{ path, branch: 'minimap/alpha', base: 'main', state: { kind: 'dirty' as const }, since: 0 },
+  owner: { kind: 'feature', feature: 'alpha' },
+  ...{ changed: [ticketOf('01')], committed: [] }
+})
 
+describe('Worktrees (worktree-management/12)', () => {
   it('liest und beobachtet den Basisordner jedes aktiven Worktrees und folgt deren Änderung', async () => {
     const worktrees = [view('/wt/alpha')]
     const files = memoryFiles({ [ticketOf('01')]: titled('01: im Worktree') })
@@ -308,46 +328,154 @@ describe('Worktrees (worktree-management/12)', () => {
   })
 })
 
-describe('onSnapshot: der Stand der Fenster für andere Teile', () => {
+describe('onSnapshot: der Stand einer offenen Umgebung für andere Teile', () => {
   const windowOn = (id: number, path: AbsolutePath) => ({ page: fakePage(id), environment: { path, name: '' } })
 
-  it('nennt je Fenster der Umgebung den Stand einmal, auch wenn zwei Fenster lesen; ein Agent zählt nicht', async () => {
-    const windows = [windowOn(1, ENV), windowOn(2, ENV), windowOn(3, OTHER)]
-    const { feedsOf, parts, put } = setup({ windows })
-    const heard: [string, Connection][] = []
-    parts.board.watch.onSnapshot((environment, connection) => heard.push([environment, connection]))
+  function listening(windows: ReturnType<typeof windowOn>[]) {
+    const world = setup({ windows })
+    const heard: [AbsolutePath, string[]][] = []
+    world.parts.board.watch.onSnapshot((environment, snapshot) => heard.push([environment, titles(snapshot)]))
+    const change = async (number: string, title: string) => {
+      heard.length = 0
+      await world.put(ticketOf(number), titled(`${number}: ${title}`))
+      world.parts.board.watch.refresh(ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+    }
+    return { ...world, heard, change }
+  }
+
+  it('nennt mit Fenstern jeden neuen Stand einmal, auch wenn zwei lesen; ein Agent zählt nicht', async () => {
+    const { feedsOf, heard, change } = listening([windowOn(1, ENV), windowOn(2, ENV), windowOn(3, OTHER)])
     const service = feedsOf(ENV)
     const agent = await board(service.for({ kind: 'external' }))
     expect(heard).toEqual([])
     const first = await board(service.for(owner))
     await board(service.for(owner))
-    heard.length = 0
-    await put(ticketOf('02'), titled('02: zwei'))
-    parts.board.watch.refresh(ENV)
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    const both = [
-      [ENV, windows[0]!.page],
-      [ENV, windows[1]!.page]
-    ]
-    expect(heard).toEqual(both)
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
     // Geht der erste Leser, meldet der zweite weiter.
     first.stop()
-    heard.length = 0
-    await put(ticketOf('03'), titled('03: drei'))
-    parts.board.watch.refresh(ENV)
-    await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual(both)
+    await change('03', 'drei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei']]])
     agent.stop()
   })
 
-  it('folgt ohne Fenster für eine lokale Verbindung, bis sie endet (`minimap autopilot`)', async () => {
-    const { parts, live } = setup()
-    const connection = fakePage(9)
-    const heard: unknown[] = []
-    parts.board.watch.onSnapshot((_environment, page, snapshot) => heard.push([page, titles(snapshot)]))
-    const following = followBoard(parts, ENV, connection)
+  it('schließt das Fenster, bevor seine Seite dem Board folgt, liest die Umgebung trotzdem weiter', async () => {
+    const windows = [windowOn(1, ENV)]
+    const { feedsOf, heard, change, parts } = listening(windows)
+    feedsOf(ENV)
+    const following = followUnattended(parts, ENV)
+    windows.length = 0
     await vi.advanceTimersByTimeAsync(COLLECT)
-    expect(heard).toEqual([[connection, ['eins']]])
+    heard.length = 0
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
+    following.dispose()
+  })
+
+  it('ohne Fenster liest es selbst; es ruht, solange eines liest, und endet mit der Umgebung', async () => {
+    const windows: ReturnType<typeof windowOn>[] = []
+    const { feedsOf, heard, change, live, parts } = listening(windows)
+    const service = feedsOf(ENV)
+    const following = followUnattended(parts, ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(heard).toEqual([[ENV, ['eins']]])
+    await change('02', 'zwei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei']]])
+    windows.push(windowOn(1, ENV))
+    const window = await board(service.for(owner))
+    await change('03', 'drei')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei']]])
+    windows.length = 0
+    window.stop()
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    await change('04', 'vier')
+    expect(heard).toEqual([[ENV, ['eins', 'zwei', 'drei', 'vier']]])
+    following.dispose()
+    expect(live()).toEqual([])
+  })
+
+  describe('bevor die Worktrees bekannt sind (workflow-board/77)', () => {
+    /** `look` beendet den ersten Blick; danach gilt der Worktree mit `title`, ohne `title` keiner. */
+    function unlooked(title?: string) {
+      const worktrees: ViewWithChanges[] = []
+      const files = memoryFiles({ [ticketOf('01')]: titled(`01: ${title}`) })
+      const windows = [windowOn(1, ENV)]
+      const world = setup({ windows, worktrees, copy: { folder: '/wt/alpha', files } })
+      const heard: string[][] = []
+      world.parts.board.watch.onSnapshot((_environment, snapshot) => heard.push(titles(snapshot)))
+      let known = false
+      let end = (): void => undefined
+      const looked = new Promise<void>((resolve) => (end = resolve))
+      Object.assign(world.parts.board.state, { worktreesKnown: () => known, worktreesLooked: () => looked })
+      /** Der erste Blick endet, ohne etwas zu sehen. */
+      async function fail() {
+        end()
+        await vi.advanceTimersByTimeAsync(COLLECT)
+      }
+      async function look() {
+        if (title) worktrees.push(view('/wt/alpha'))
+        known = true
+        end()
+        world.parts.board.watch.worktreesChanged(ENV)
+        await vi.advanceTimersByTimeAsync(COLLECT)
+      }
+      return { ...world, windows, heard, look, fail }
+    }
+    const cases: [string, string | undefined, string[]][] = [
+      ['mit abweichendem Ticket im Worktree', 'im Worktree', ['im Worktree']],
+      ['ohne Unterschied', undefined, ['eins']]
+    ]
+
+    it.each(cases)(
+      '%s: Ein Fenster sieht das Board sofort, wer vergleicht, erst den richtigen Stand',
+      async (...one) => {
+        const [, title, expected] = one
+        const { feedsOf, heard, look } = unlooked(title)
+        const { value, states } = await board(feedsOf(ENV).for(owner))
+        expect(titles(value)).toEqual(['eins'])
+        expect(heard).toEqual([])
+        await look()
+        expect(titles(states().at(-1)!)).toEqual(expected)
+        expect(heard).toEqual([expected])
+      }
+    )
+
+    it.each(cases)('%s: Ohne Fenster liest die Umgebung erst danach', async (_name, title, expected) => {
+      const { parts, windows, heard, look } = unlooked(title)
+      windows.length = 0
+      const following = followUnattended(parts, ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+      expect(heard).toEqual([])
+      await look()
+      expect(heard).toEqual([expected])
+      following.dispose()
+    })
+
+    it.each(cases)('%s: Scheitert der erste Blick, wartet, wer vergleicht, auf den nächsten', async (...one) => {
+      const [, title, expected] = one
+      const { feedsOf, parts, windows, heard, look, fail } = unlooked(title)
+      const errors = vi.spyOn(parts.log, 'error')
+      const reader = await board(feedsOf(ENV).for(owner))
+      await fail()
+      expect(heard).toEqual([])
+      reader.stop()
+      windows.length = 0
+      const following = followUnattended(parts, ENV)
+      await vi.advanceTimersByTimeAsync(COLLECT)
+      expect(heard).toEqual([])
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining('unbekannt'), undefined)
+      await look()
+      expect(heard).toEqual([expected])
+      following.dispose()
+    })
+  })
+
+  it('folgt der Umgebung auch ohne ihren Dienst, bis es endet (`minimap autopilot`)', async () => {
+    const { parts, live, heard } = listening([])
+    const following = followBoard(parts, ENV)
+    await vi.advanceTimersByTimeAsync(COLLECT)
+    expect(heard).toEqual([[ENV, ['eins']]])
     following.dispose()
     expect(live()).toEqual([])
   })

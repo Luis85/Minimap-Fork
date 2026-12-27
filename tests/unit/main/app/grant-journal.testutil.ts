@@ -2,8 +2,10 @@
  * Eine laufende App über dem Journal der Erteilungen (agenten-zugriff/45), bedient wie in echt: über die Kanäle des Fensters
  * und `minimap token` an der Tür. Die Datei des Tests ruft selbst `useComposeFolder`.
  */
+import { platform } from '@src/main/adapters/platform'
 import { expect, onTestFinished, vi } from 'vitest'
 import { compose } from '@src/main/app/compose'
+import type { QuitStep } from '@src/main/app/quit-flow'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import type { PreGrantedAccess } from '@src/main/agent-api'
 import type { GrantJournalFile } from '@src/main/ports/grant-journal'
@@ -28,7 +30,7 @@ export async function startedOver(
   const door = memoryAgentDoor()
   const app = compose(
     {
-      ...parts(),
+      ...parts(platform.id),
       grantJournalFile: () => file,
       clientTokenFile: () => tokenFile,
       agentDoorHost: () => door.host,
@@ -43,6 +45,11 @@ export async function startedOver(
     stopped = true
   }
   onTestFinished(stop)
+  /** Beendet sie wie „Beenden“: mit jedem Schritt, der vorher noch etwas speichert. */
+  const quit = async () => {
+    stopped = true
+    for (const { run: step } of (app as typeof app & { quitSteps(): QuitStep[] }).quitSteps()) await step()
+  }
   await settle()
 
   const cli = async (argv: string[], token?: string) => {
@@ -54,6 +61,7 @@ export async function startedOver(
       interactive: true,
       door: door.client,
       serve: {
+        linuxRoot: false,
         launcher: { launch: vi.fn() },
         door: door.client,
         signals: process,
@@ -84,7 +92,7 @@ export async function startedOver(
     send(contract.channel, PAGE, input)
     await settle()
   }
-  return { stop, tokenFile, cli, call, send: tell, setAccess, tokenOfWindow, asking }
+  return { stop, quit, tokenFile, cli, call, send: tell, setAccess, tokenOfWindow, asking }
 }
 
 /** Dieselbe App über einem Journal im Speicher, das der Test liest und stört. */

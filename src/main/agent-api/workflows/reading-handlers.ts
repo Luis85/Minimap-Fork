@@ -4,6 +4,7 @@
  */
 import {
   WORKFLOW_FILE_FIELD,
+  WORKFLOW_FILE_REASONS,
   workflowsExportFile,
   workflowsInspect,
   workflowsList,
@@ -24,7 +25,7 @@ export interface WorkflowReadingHandlerParts {
 
 /**
  * Der Wert oder ein Grund der Operation. `LibraryProblem` kennt auch die Gründe des Schreibens; beim Lesen kommen sie
- * nicht vor und hießen `other`. Meint der Grund die Datei der Eingabe (`file`), sagt es die Einzelheit.
+ * nicht vor und hießen `other`. Einige heißen im Katalog anders (`WORKFLOW_FILE_REASONS`). Meint der Grund die Datei der Eingabe (`file`), sagt es die Einzelheit.
  */
 function answerOf<T extends object, R extends string>(
   { reasons }: { readonly reasons: Readonly<Record<R, unknown>> },
@@ -34,7 +35,8 @@ function answerOf<T extends object, R extends string>(
 ) {
   if (!('reason' in answer && 'entry' in answer)) return { ok: true as const, value: answer as T }
   const { reason: said, entry } = answer
-  const own = (Object.keys(reasons) as R[]).find((one) => one === said)
+  const named = Object.entries(WORKFLOW_FILE_REASONS).find(([, plain]) => plain === said)?.[0] ?? said
+  const own = (Object.keys(reasons) as R[]).find((one) => one === named)
   const reason = said === 'outside' ? ('outside-scope' as const) : (own ?? other)
   return entry === file ? { reason, detail: { path: WORKFLOW_FILE_FIELD } } : { reason }
 }

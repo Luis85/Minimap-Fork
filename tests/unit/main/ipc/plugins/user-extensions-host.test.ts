@@ -218,7 +218,7 @@ describe('Ein Name, der schon im Register steht (erweiterungen/19, Kriterium 8)'
     const supervisor = createExtensionHost({
       start: () => ({ dispose: vi.fn(), onExit: vi.fn() }),
       parts: () => extensions.mainParts(),
-      disabled: () => [],
+      isOff: () => false,
       safeMode: false,
       notify,
       log: { error: vi.fn(), info: vi.fn() }

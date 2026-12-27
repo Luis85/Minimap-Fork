@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 83: Board und Workflows: Ticketdatei eines Worktrees zeigen, Assistent der Workflows fragen
 
 **What to build:** Ein Aufrufer zeigt die Ticketdatei eines Worktrees in der Vorschau eines Fensters, liest ihren Pfad und fragt den Assistenten der Workflows nach Vorschlägen.
@@ -50,3 +54,9 @@ Einträge (2): `workflow.showTicketCopy`, `workflowAssistant.ask`. Einordnung je
   - Für einen Agenten gilt der Assistent mit denselben Dateien wie sonst: Ob es einen Skill oder ein Agentenprofil gibt, liest er ohne Minimaps Datenordner.
 - Frage: Ein Agent kann die Kopie eines Tickets heute nicht selbst in einem neuen Feld öffnen; `board.show-ticket-copy` frischt nur ein Feld auf, das sie schon zeigt. Welche Felder es gibt, nennt `view.show` nicht. Empfehlung: `open.file` und `open.ticket` später auf die geltende Fassung aus `board.ticket-copy` führen. Sie öffnen ein Feld mit `control` und dem Vorschlag, wenn der Nutzer beschäftigt ist. Plan und Ticket nennen das nicht, darum hier nicht gebaut.
 - Nicht geprüft: E2E, die laufende App, `npm run budget`, Windows und macOS. Rot blieben `git-panel-native`, `package-sources` und `file-list.platform` (dieser Container: altes Git, läuft als root) sowie `tests/lint/wege-in-den-auftrag.test.ts` wie bei 82.
+- 2026-12-26, unabhängige Prüfung, zwei Befunde behoben:
+  - Galt inzwischen der Hauptordner, beendete ein fremder Aufruf von `board.show-ticket-copy` still die Aktualisierung des Feldes. Jetzt nennt er nur das Ergebnis, und das Feld bleibt, wie es ist.
+  - Ein fremder Aufrufer konnte den Text eines anderen Worktrees in ein Feld stellen, dessen Hinweis noch den alten nannte, auch in eine Datei, die der Nutzer selbst geöffnet hatte. Beides ist jetzt `not-visible`.
+- 2026-12-26, Prüfung der Leitung (`b3f96214`), zwei Befunde behoben:
+  - Ein fremder Aufruf von `board.show-ticket-copy` konnte die Anfrage des Fensters überholen; das Feld blieb dann auf dem alten Worktree. Er zählt jetzt nicht mehr als Anfrage und liest nur neu, was das Feld zeigt. Test: `ticket-copy.test.ts`, in beiden Reihenfolgen.
+  - `board.ticket-copy` nannte auch den Pfad einer Datei, die kein Ticket ist, etwa `src/a.txt`. Jetzt kommt `not-found`, auch für ein Ticket außerhalb des Boards.

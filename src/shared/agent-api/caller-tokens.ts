@@ -72,3 +72,17 @@ export function presentedToken(value: string | undefined): string | undefined {
   const trimmed = value?.trim()
   return trimmed === undefined || trimmed === '' || UNEXPANDED.test(trimmed) ? undefined : trimmed
 }
+
+/** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
+export interface PresentedTokens {
+  readonly agentToken?: string | undefined
+  readonly clientToken?: string | undefined
+}
+
+/**
+ * Die Tokens aus der Umgebung eines Prozesses: so legen CLI (Ticket 16) und stdio-MCP sie vor, dieselben wie über die
+ * Kopfzeilen von HTTP-MCP.
+ */
+export function tokensFromEnvironment(env: Readonly<Record<string, string | undefined>>): PresentedTokens {
+  return { agentToken: env[AGENT_TOKEN_VARIABLE], clientToken: env[CLIENT_TOKEN_VARIABLE] }
+}

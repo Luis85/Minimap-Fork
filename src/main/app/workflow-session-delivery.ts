@@ -8,7 +8,7 @@ import { CLI_CALL_STOPS, isAccountHold } from '../../shared/cli-calls/types'
 import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
-import { lendWriter, type StartInput } from '../sessions'
+import { lendWriter, ownerOptions, type StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
 import type { NativeFolders } from '../ports/native-folders'
@@ -249,7 +249,7 @@ export function createPromptPort(parts: Parts) {
       const session = request.target === 'new' ? undefined : parts.native?.find(request)
       const target = targetOf(request, session)
       if (!target && (session || request.target === 'new')) return failed
-      const model = session ? session.snapshot.lastRun?.config.model : request.model
+      const model = session ? ownerOptions(session.entry)?.model : request.model
       const scope = parts.scopeOf(page)
       const alive = () =>
         scope.alive &&
@@ -257,6 +257,7 @@ export function createPromptPort(parts: Parts) {
         !page.isClosed() &&
         !page.isLoading() &&
         parts.project(page) === environment &&
+        (!session || ownerOptions(session.entry)?.model === model) &&
         parts.permitted(
           environment,
           request.cwd ?? environment,

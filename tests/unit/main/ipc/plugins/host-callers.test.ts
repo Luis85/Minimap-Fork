@@ -8,7 +8,7 @@ import { hostCallers } from '@src/main/ipc/plugins/host-callers'
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import type { AgentOperation } from '@src/shared/agent-api/define-operation'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { EXTENSION_API_CALLS } from '@src/shared/extension-api/base-calls'
 import { readManifest } from '@src/shared/extension-api/manifest'
 import { corePluginsWithContract } from '@src/shared/plugins/contracts'
@@ -20,11 +20,12 @@ const V = absolutePath('/v')
 const operations: readonly AgentOperation[] = AGENT_OPERATIONS.map((operation) => ({
   ...echo,
   id: operation.id,
-  ...(operation.callers && { callers: operation.callers })
+  ...(operation.callers && { callers: operation.callers }),
+  ...(operation.wholeProfile && { wholeProfile: true as const })
 }))
 const main = (key: string, calls?: string[]) => part(key, undefined, { main: 'main.js', ...(calls && { calls }) })
 
-async function setup(parts: MainPart[], appliesIn = (_part: MainPart, _environment: string) => true) {
+async function setup(parts: MainPart[], appliesIn = (_part: MainPart, _environment: string | undefined) => true) {
   const supervisor = supervised([])
   let running = parts
   supervisor.setRead(async () => running)
@@ -39,7 +40,7 @@ async function setup(parts: MainPart[], appliesIn = (_part: MainPart, _environme
     contributed,
     isOpen: () => true
   })
-  const ask = (id: string, operation: string, environment = U) =>
+  const ask = (id: string, operation: string, environment: AbsolutePath | null = U) =>
     gate.forExtension(id).call(operation, { text: '' }, { environment })
   return {
     ask,
@@ -66,14 +67,43 @@ describe('Nutzer-Erweiterungen am Tor', () => {
 
   it('aus einem Ordner nur für ihn; endet sie, erreicht sie das Tor nicht mehr', async () => {
     const { added, ask, change } = await setup([main('team.f1')], (_part, environment) => environment === U)
-    expect(await ask('team', 'board.show')).toMatchObject({ ok: true })
-    expect(await ask('team', 'board.show', V)).toEqual({ reason: 'extension-off' })
+    expect(await ask('team.f1', 'board.show')).toMatchObject({ ok: true })
+    expect(await ask('team.f1', 'board.show', V)).toEqual({ reason: 'extension-off' })
     await change([])
-    expect(await ask('team', 'board.show')).toEqual({ reason: 'extension-off' })
+    expect(await ask('team.f1', 'board.show')).toEqual({ reason: 'extension-off' })
     await change([main('team.f1')])
-    expect(await ask('team', 'board.show')).toMatchObject({ ok: true })
+    expect(await ask('team.f1', 'board.show')).toMatchObject({ ok: true })
     added.dispose()
-    expect(await ask('team', 'board.show')).toEqual({ reason: 'extension-off' })
+    expect(await ask('team.f1', 'board.show')).toEqual({ reason: 'extension-off' })
+  })
+
+  it('zwei gleichnamige aus verschiedenen Ordnern: jede nur ihr Ordner und nur ihre `calls`', async () => {
+    const folders: Record<string, string> = { 'team.f1': U, 'team.f2': V }
+    const { ask } = await setup(
+      [main('team.f1', ['board.move-ticket']), main('team.f2', ['board.create-ticket'])],
+      ({ key }, environment) => folders[key] === environment
+    )
+    expect(await ask('team.f1', 'board.move-ticket', U)).toMatchObject({ ok: true })
+    expect(await ask('team.f2', 'board.create-ticket', V)).toMatchObject({ ok: true })
+    expect(await ask('team.f1', 'board.create-ticket', U)).toMatchObject({ reason: 'no-access' })
+    expect(await ask('team.f2', 'board.move-ticket', V)).toMatchObject({ reason: 'no-access' })
+    expect(await ask('team.f1', 'board.show', V)).toEqual({ reason: 'extension-off' })
+    expect(await ask('team', 'board.show', U)).toEqual({ reason: 'extension-off' })
+  })
+
+  it('ohne Umgebung: aus den Nutzerdaten das ganze Profil, aus einem Ordner oder abgeschaltet gar nichts', async () => {
+    const calls = ['core.status']
+    const off = new Set<string>()
+    const { ask } = await setup(
+      [main('ueberall', calls), main('team.f1', calls)],
+      ({ id, key }, environment) => !off.has(id) && (key === id || environment === U)
+    )
+    expect(await ask('ueberall', 'core.status', null)).toMatchObject({ ok: true })
+    expect(await ask('team.f1', 'core.status', null)).toEqual({ reason: 'extension-off' })
+    expect(await ask('team.f1', 'core.status', U)).toMatchObject({ ok: true })
+    // Der Schalter gilt schon, bevor der Host abgleicht.
+    off.add('ueberall')
+    expect(await ask('ueberall', 'core.status', null)).toEqual({ reason: 'extension-off' })
   })
 
   it('das Manifest: `calls` sind Kennungen des Katalogs, höchstens der Form nach geprüft', () => {

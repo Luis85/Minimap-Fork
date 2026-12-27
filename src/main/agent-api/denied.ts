@@ -37,3 +37,11 @@ export function denied(
   const verdict = ask({ ...scope, environment, caller, required: access })
   return 'reason' in verdict ? verdict.reason : undefined
 }
+
+/** Eine höhere Stufe für einzelne Felder des Stroms prüfen, ohne eine Anfrage anzulegen. */
+export function mayControl(peek: AskAccess, caller: Caller, scope: AccessScope<AbsolutePath | undefined>) {
+  const { environment } = scope
+  if (!hasHolder(caller) || !environment) return false
+  const verdict = peek({ ...scope, environment, caller, required: 'control' })
+  return 'ok' in verdict && verdict.level === 'control'
+}

@@ -20,7 +20,7 @@ const write = { useCase: 'write-the-workflows', access: 'control', effect: 'writ
 const fileReasons = {
   missing: 'absent',
   changed: 'conflict',
-  exists: 'other',
+  exists: 'conflict',
   'not-a-file': 'other',
   'too-large': 'other',
   'not-text': 'other',

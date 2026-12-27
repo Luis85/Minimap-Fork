@@ -40,8 +40,9 @@ beforeEach(() => {
   const copies: TicketCopyViews = {
     field: (folder, field, windowId) => ({
       included: false,
-      showsCopy: () => false,
+      copyOf: () => undefined,
       begin: () => mocks.current,
+      showAgain: () => {},
       show: (ticket, worktree) =>
         mocks.showPreview(worktree ?? folder, field, worktree && ticket, windowId === sender.id && sender)
     })

@@ -8,9 +8,10 @@ import type { WindowRegistry } from '@src/main/ports/window-registry'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
 import { createEnvironmentRuns, type RunParts } from '@src/main/workflow'
 import type { AbsolutePath } from '@src/shared/brands'
+import { windowOperations } from '@tests/support/window-operations'
 
 /** Was ein Test nennt; ohne `opener` ist offen, was ein Fenster zeigt. */
-export type RunsGiven = Omit<RunParts, 'opener' | 'closedEvent' | 'log' | 'registry'> &
+export type RunsGiven = Omit<RunParts, 'opener' | 'closedEvent' | 'registry'> &
   Partial<Pick<RunParts, 'opener' | 'closedEvent'>> & {
     registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   }
@@ -22,7 +23,7 @@ export function workflowRunServices(given: RunsGiven) {
   const opener = given.opener ?? {
     openEnvironments: () => given.registry.environmentPages().map(({ environment }) => environment.path)
   }
-  const runs = createEnvironmentRuns({ closedEvent: async () => false, ...given, opener, log })
+  const runs = createEnvironmentRuns({ closedEvent: async () => false, ...given, opener })
   const definitions: Pick<ServiceDefinitions<KernelServices>, 'workflowRuns'> = {
     workflowRuns: { fromOpening: true, create: runs.create }
   }
@@ -38,8 +39,11 @@ export function workflowRunServices(given: RunsGiven) {
     runs,
     services,
     /** Fragt den Dienst als CLI: ohne Fenster. */
-    ask: <Answer>(environment: AbsolutePath, run: (service: WorkflowRuns) => Answer | Promise<Answer>) =>
-      services.use('workflowRuns', { caller: { kind: 'external' }, environment }, async (service) => run(service)),
+    ask: <Answer>(
+      environment: AbsolutePath,
+      run: (service: WorkflowRuns) => Answer | Promise<Answer>,
+      caller: { kind: 'owner' | 'external' } = { kind: 'external' }
+    ) => services.use('workflowRuns', { caller, environment }, async (service) => run(service)),
     dispose() {
       runs.dispose()
       services.dispose()
@@ -49,10 +53,11 @@ export function workflowRunServices(given: RunsGiven) {
 
 /** Dazu die Routen der Fenster. */
 export function boundWorkflowRuns(router: AppRouter, given: RunsGiven) {
-  const { runs, services, dispose } = workflowRunServices(given)
-  const parts = { registry: given.registry, services: services as unknown as EnvironmentServices, log }
-  const routes = disposeAll([{ dispose }, routeWorkflowRuns(router, parts, runs.stack)], log)
-  return { reviewBusy: runs.reviewBusy, dispose: () => routes.dispose() }
+  const { runs, services: own, dispose } = workflowRunServices(given)
+  const services = own as unknown as EnvironmentServices
+  const operations = windowOperations(services, given.registry)
+  const routes = disposeAll([{ dispose }, routeWorkflowRuns(router, operations)], log)
+  return { reviewBusy: runs.reviewBusy, services, dispose: () => routes.dispose() }
 }
 
 /** Die Fenster einer Umgebung für den Laufmonitor: höchstens eines, das der Test bei jeder Frage nennt. */

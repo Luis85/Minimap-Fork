@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 81: Board schreiben: Konfiguration, Session-Vorlagen und Prüfverlauf
 
 **What to build:** Ein Aufrufer mit `control` speichert die Konfiguration des Boards, legt sie im Repository ab, schreibt und löscht Session-Vorlagen, legt die eingebauten Vorlagen an und schaltet das Führen des Prüfverlaufs, ohne Fenster.
@@ -53,3 +57,5 @@ Einträge (6): `workflow.setReviewHistory`, `workflow.saveConfig`, `workflow.sto
   - `board.save-config` ist an der Konfiguration selbst streng: Ein unbekanntes Feld ist `invalid-input`. Unbekannte Schlüssel, die schon in der Datei stehen, bleiben.
 - Frage: Den Stand der Konfiguration und der Vorlagen nennen nur Ströme (`board.watch-config`, `board.watch-templates`). Über die CLI genügt die erste Zeile (`| head -1`), MCP bietet aber keine Ströme an; ein Agent am MCP-Server kann diese Operationen darum nur mit der CLI sinnvoll nutzen. Empfehlung: zwei lesende Operationen `board.config` und `board.templates` mit Stufe `see` über denselben Quellen, in einem eigenen Ticket. Plan und Ticket nennen sie nicht, darum hier nicht gebaut.
 - Nicht geprüft: E2E, die laufende App, das Budget des Einstiegs (`npm run budget`), Windows und macOS. Rot blieben `git-panel-native` und `package-sources` (dieser Container hat kein `ssh-keygen` und Git 2.43). `quality:static` nennt weiter nur `useAgentSteeringStore.follow`, wie davor.
+- 2026-12-26, unabhängige Prüfung, ein Befund behoben: Der Stand der lokalen Konfiguration hing an der Sprache der App. Nach einem Sprachwechsel lehnte das Fenster das nächste Speichern ab, obwohl niemand etwas geändert hatte. Er kommt jetzt aus dem gespeicherten Eintrag.
+- 2026-12-26, beim Zusammenführen mit 77: Der Ort der Worktrees ist in `board.watch-config` ebenso verborgen wie der Ordner der Tickets, wenn er in Minimaps Datenordner liegt. Darum bleibt auch er beim Speichern stehen, und ins Repository kommt er nicht (`outside-scope`).

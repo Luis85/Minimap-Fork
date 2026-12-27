@@ -98,7 +98,8 @@ export const boardAddPointAsset = defineOperation({
   description:
     'Adds a file to the evidence at one point of a review, such as a screenshot or a log. "data" is its content in ' +
     `base64. The file goes to assets/ next to the ticket; the reply has its "id" and "src".${POINT} Also invalid: the ` +
-    'name of an image, but the content is none, or the file is too large. too-many-images: this point has 5 images ' +
+    'name of an image, but the content is none, or the file is over 10 MB. Outside of the window much less fits: about 90 KB ' +
+    'on a command line, about 5 MB through an MCP server. too-many-images: this point has 5 images ' +
     'already. write-failed: it could not be saved; nothing is left behind.',
   example: { ...examplePoint, name: 'log.txt', data: 'T0s=' }
 })
@@ -115,15 +116,17 @@ export const boardRemovePointAsset = defineOperation({
   example: { ...examplePoint, id: ID }
 })
 
+/** Nur der Mensch (E318): Sonst nähme ein Agent seine eigene Änderung an, und darauf verlässt sich die schnelle Abnahme. */
 export const boardChooseExtra = defineOperation({
   ...write,
   id: 'board.choose-extra',
+  callers: 'human',
   input: v.strictObject({ ...extraScope.entries, ...extraChoice.entries }),
   output: v.strictObject({}),
   reasons: { invalid: 'other', ...WRITE_FAILED },
   description:
     'Saves the decision about a changed file outside of the assignment of a ticket: accept, object, or clear to take ' +
-    'the decision back. Decide only what the human decided. It holds for one state: "worktree" and its "head" commit, ' +
+    'the decision back. It holds for one state: "worktree" and its "head" commit, ' +
     '"assignment", the hash of the original assignment from board.assignment, and "stamp", the hash of the patch. ' +
     'invalid: not a ticket of this board. write-failed: it could not be saved.',
   example: {
@@ -159,13 +162,15 @@ export const boardBeginAssignment = defineOperation({
   ...write,
   id: 'board.begin-assignment',
   input: v.strictObject({ ticket, revision: text(128) }),
-  output: v.strictObject({ recorded: v.boolean() }),
+  output: v.strictObject({ recorded: v.boolean(), because: v.optional(v.picklist(['not-needed', 'work-began'])) }),
   reasons: { ...COMMON_REASONS, ...WRITE_FAILED },
   description:
     'Records what a ticket asks for now, before work on it begins, so that the review can compare it later ' +
     '(board.assignment). "revision" is its revision from board.show. The first record stays. "recorded" is false if ' +
-    'none is needed: the ticket is not ready to be built, or work on it began before. not-found: no such ticket. ' +
-    'revision-changed: someone changed it; read the board again. write-failed: it could not be saved.',
+    'nothing was recorded, and "because" says why: not-needed (the ticket is not ready to be built) or work-began. Once a worktree of the ticket, ' +
+    'of its feature or of nobody has changes, only the human, in the Minimap window, can still record it. not-found: no such ticket. ' +
+    'revision-changed: someone changed it; read the board again. write-failed: it could not be saved, or Git could not ' +
+    'say whether work has begun.',
   example: { ticket: EXAMPLE, revision: '9f86d081884c7d65' }
 })
 

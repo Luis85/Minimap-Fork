@@ -332,6 +332,66 @@ describe('Freigeben', () => {
   })
 })
 
+describe('Zwei Umgebungen am selben Repository', () => {
+  const other = absolutePath('/projects/zweites')
+  const target = { repository, number: 12 }
+
+  /** Aus der zweiten Umgebung sieht jemand nach, und GitHub hat schon geantwortet; `go` lässt die Antwort ankommen. */
+  async function lookingFromOther(github: ReturnType<typeof fakeGitHubClaims>) {
+    const claims = rechner(github)
+    const remote = github.remote()
+    let go = (): void => undefined
+    const arrived = new Promise<void>((open) => (go = open))
+    let first = true
+    const both = createPullRequestClaims({
+      remote: async (path) => ({
+        value: {
+          ...remote,
+          async read(number, signal) {
+            const answer = await remote.read(number, signal)
+            if (path === other && first) {
+              first = false
+              await arrived
+            }
+            return answer
+          }
+        }
+      }),
+      machine: () => claims.world.machine,
+      readings: () => [],
+      limit: () => 50,
+      now: () => now
+    })
+    const early = both.look(other, target)
+    await expect.poll(() => first).toBe(false)
+    return { ...both, early, go }
+  }
+
+  it('wer nach dem Beanspruchen nachsieht, vergisst den eigenen Anspruch nicht', async () => {
+    const { port, read, early, go } = await lookingFromOther(fakeGitHubClaims())
+    expect(await port.take(root, 12, stackRank([], 0))).toBe(true)
+    const late = read(other, target)
+    go()
+    expect(await early).toEqual({ value: null })
+    expect(await late).toMatchObject({ value: { number: 12, own: true } })
+    expect(port.latest(root)?.claims).toMatchObject([{ number: 12, own: true }])
+  })
+
+  it('und nach dem Freigeben kommt der alte nicht zurück', async () => {
+    const github = fakeGitHubClaims()
+    github.claim(12, home)
+    const { port, read, release, early, go } = await lookingFromOther(github)
+    const shown = await read(root, target)
+    if (!('value' in shown) || !shown.value) throw new Error('kein Anspruch')
+    expect(await release(root, { ...target, tag: shown.value.tag })).toEqual({ value: null })
+    const late = read(other, target)
+    go()
+    expect(await early).toMatchObject({ value: { machine: 'Zuhause' } })
+    expect(await late).toEqual({ value: null })
+    expect(port.latest(root)?.claims).toEqual([])
+  })
+})
+
 describe('Aufräumen', () => {
   const mine = (at: number) => ({ machineId: 'id-1', machine: 'Büro', at })
 

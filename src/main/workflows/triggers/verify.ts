@@ -29,6 +29,8 @@ type Doubt = { paused: PauseReason } | Wait
 interface Verified {
   definition: WorkflowDefinition
   plan: EffectPlan
+  /** Sie und jede, die sie aufruft. */
+  all: readonly WorkflowDefinition[]
 }
 
 export interface Checks {
@@ -130,16 +132,20 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
   }
 
   /** Rechte und Anbieter; was eine Ablehnung bedeutet, entscheidet `verify`. */
-  async function permitted(row: Activation, definition: WorkflowDefinition): Promise<{ plan: EffectPlan } | Doubt> {
+  async function permitted(
+    row: Activation,
+    definition: WorkflowDefinition
+  ): Promise<Pick<Verified, 'plan' | 'all'> | Doubt> {
     const result = await checks.preview({ id: row.id, version: row.version, file: row.file })
     if ('reason' in result) return result.reason === 'changed' ? absent() : doubtOf(result.reason)
     const { plan, calls } = result
     if (plan.file !== row.file) return { paused: 'version' }
     if (!policy.readable()) return WAIT
     if (calls.some((item) => !item.granted)) return { paused: 'rights' }
-    if (!startsAlone(allOf(definition, calls), checks.unattended)) return { paused: 'unattended' }
+    const all = allOf(definition, calls)
+    if (!startsAlone(all, checks.unattended)) return { paused: 'unattended' }
     const agreed = plan.permissions.length && plan.permissions.every(({ key }) => row.keys.includes(key))
-    return agreed && policy.granted(plan) ? { plan } : { paused: 'rights' }
+    return agreed && policy.granted(plan) ? { plan, all } : { paused: 'rights' }
   }
 
   /** Ist die Umgebung zu, erteilt niemand ein Recht: Eine Ablehnung sagt dann nichts, ebenso, solange Anbieter geprüft werden. */
@@ -163,7 +169,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     if (!('plan' in allowed)) return early || checks.checking?.() || checks.owns?.() === false ? WAIT : allowed
     if (!valuesBefore(definition)) return { paused: 'event-inputs' }
     known.set(keyOf(row), definition)
-    return { definition, plan: allowed.plan }
+    return { definition, ...allowed }
   }
 
   return { verify, read, unconsented, outdated, acyclic, known: (row: Activation) => known.get(keyOf(row)) }

@@ -1,16 +1,23 @@
 /**
  * Eine fremde Release-Datei hält den Hauptprozess nicht an (releases/27): Lesen und Speichern sind bis
- * `MAX_RELEASE_BYTES` schnell fertig oder nennen einen Grund. Gemessen in Rechenzeit.
+ * `MAX_RELEASE_BYTES` schnell fertig oder nennen einen Grund. Gemessen in Rechenzeit, verglichen mit vielen kleinen
+ * Dateien: So gilt dieselbe Grenze auf jedem Rechner.
  */
 import { describe, expect, it } from 'vitest'
-import { Lexer } from 'yaml'
+import { Lexer, parseDocument } from 'yaml'
 import { MAX_RELEASE_BYTES, type ReleaseChange } from '@src/shared/releases/change'
 import { MAX_RELEASE_HEAD, MAX_RELEASE_TOKENS, readRelease } from '@src/shared/releases/read'
 import { changedRelease } from '@src/shared/releases/write'
 import { cpuTime } from '../cpu-time.testutil'
 
-/** So lange dürfen Lesen und Speichern je rechnen, in Millisekunden (Kriterium 2 des Tickets). */
-const ALLOWED = 500
+/**
+ * So oft so lange wie `manySmall` dürfen Lesen und Speichern je rechnen. Wächst die Zeit gleichmäßig mit der Datei,
+ * bleibt das Verhältnis klein: Gemessen ist höchstens das 7,4-Fache (205 zu 28 ms). Die halbe Sekunde aus Kriterium 2
+ * des Tickets war auf demselben Rechner das 18-Fache; auf einem langsamen Runner reichte sie nicht.
+ */
+const ALLOWED = 15
+/** Eine feste Zahl, nicht `MAX_RELEASE_TOKENS`: Mit einer höheren Grenze wüchse sonst auch, was erlaubt ist. */
+const SMALL_TOKENS = 30_000
 const fileName = '1.0.0.md'
 const file = (yaml: string, body = '\nZiel.\n'): string => `---\nversion: "1.0.0"\n${yaml}\n---\n${body}`
 
@@ -32,15 +39,33 @@ const save = (source: string, fields: ReleaseChange['fields'], releaseNotes?: st
 /** Die beste von drei Messungen: Neben anderen Testläufen rechnet der Thread langsamer. */
 const measured = (work: () => unknown): number => Math.min(...[1, 2, 3].map(() => cpuTime(work)))
 
+const tokensOf = (yaml: string): number => [...new Lexer().lex(yaml)].length
+
+const SMALL = `version: "1.0.0"
+name: "Eins"
+scope:
+  - ticket: a/01
+  - epic: x
+criteria:
+  - title: Eins
+    done: true
+`
+/** Das Maß: `SMALL_TOKENS` Zeichenfolgen, verteilt auf kleine Köpfe, nur mit `yaml` gelesen. */
+function manySmall(): void {
+  const files = Math.round(SMALL_TOKENS / tokensOf(SMALL))
+  for (let at = 0; at < files; at++) parseDocument(SMALL)
+}
+
 function expectFast(source: string): void {
-  expect(measured(() => readRelease(fileName, source))).toBeLessThan(ALLOWED)
-  expect(measured(() => save(source, RENAME))).toBeLessThan(ALLOWED)
-  expect(measured(() => save(source, EVERYTHING, '- Neu'))).toBeLessThan(ALLOWED)
+  // Je Datei neu gemessen: Nebenher laufende Tests bremsen beide Seiten.
+  const allowed = ALLOWED * measured(manySmall)
+  expect(measured(() => readRelease(fileName, source))).toBeLessThan(allowed)
+  expect(measured(() => save(source, RENAME))).toBeLessThan(allowed)
+  expect(measured(() => save(source, EVERYTHING, '- Neu'))).toBeLessThan(allowed)
 }
 
 const keys = (count: number): string => Array.from({ length: count }, (_, at) => `k${at}: 1`).join('\n')
 const filled = (unit: string, length: number): string => unit.repeat(Math.max(0, Math.floor(length / unit.length)))
-const tokensOf = (yaml: string): number => [...new Lexer().lex(yaml)].length
 /** `unit` so oft hintereinander, wie die Grenze erlaubt, mit etwas Platz für den Rest der Datei. */
 const upToTokens = (unit: string): string => {
   const start = unit.startsWith(' ') ? 'x:\n' : 'x: ['

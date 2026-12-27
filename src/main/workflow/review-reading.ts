@@ -52,21 +52,49 @@ export const createReviewReadings =
       const files = agentView(parts.files, viewer)
       const own = { ...parts, files }
 
-      const closed = (ticket: string) => ticketClosedFor(viewer, state, parts.files, environment, ticket)
+      /** Jede Frage beginnt hier und wartet den ersten Blick auf die Worktrees ab: Vorher gälte still die Fassung im Hauptordner. */
+      async function closed(ticket: string): Promise<boolean> {
+        await state.worktreesLooked?.(environment)
+        return ticketClosedFor(viewer, state, parts.files, environment, ticket)
+      }
 
-      /** Nur die Zeilen, deren Datei in `folder` für diesen Aufrufer offen ist. */
-      async function open<T extends { path: string }>(folder: string, rows: readonly T[]): Promise<T[]> {
-        const rule = parts.files.dataFolder
-        if (!rule || isOwner(viewer)) return [...rows]
-        const shut = await Promise.all(rows.map(({ path }) => rule.closed(join(folder, path), viewer)))
+      const rule = isOwner(viewer) ? undefined : parts.files.dataFolder
+      const shutFolder = async (folder: string | undefined): Promise<boolean> =>
+        folder !== undefined && (await rule?.closed(folder, viewer)) === true
+
+      /**
+       * Nur die Zeilen, deren Datei in `folder` für diesen Aufrufer offen ist. Es zählt auch ihr Ort im Hauptordner, gleich in
+       * welchem Worktree sie liegt, und bei einer Umbenennung beide Namen. Worktrees kennt das Board nur, wenn die Umgebung
+       * selbst der Hauptordner ist.
+       */
+      async function open<T extends { path: string; from?: string | null }>(
+        folder: string,
+        rows: readonly T[]
+      ): Promise<T[]> {
+        if (!rule) return [...rows]
+        const shutName = async (name: string) =>
+          (await shutFolder(join(folder, name))) || rule.closedInRepository(environment, name, viewer)
+        const shut = await Promise.all(
+          rows.map(async ({ path, from }) => (await shutName(path)) || (!!from && (await shutName(from))))
+        )
         return rows.filter((_, index) => !shut[index])
       }
 
+      async function codeSeen(code: ReturnSnapshot['code']): Promise<ReturnSnapshot['code']> {
+        if (!code || (await shutFolder(code.worktree))) return null
+        const { worktree, files: listed } = code
+        return {
+          ...code,
+          files: listed && (await open(worktree, listed)),
+          open: await open(worktree, code.open),
+          accepted: await open(worktree, code.accepted)
+        }
+      }
+
       async function seen(entry: ReturnSnapshot): Promise<ReturnSnapshot> {
-        const { code } = entry
-        if (!code) return entry
-        const listed = code.files && (await open(code.worktree, code.files))
-        return { ...entry, code: { ...code, files: listed, open: await open(code.worktree, code.open) } }
+        const { worktree, ...ticket } = entry.ticket
+        const named = worktree !== undefined && !(await shutFolder(worktree)) ? { worktree } : {}
+        return { ...entry, ticket: { ...ticket, ...named }, code: await codeSeen(entry.code) }
       }
 
       async function history(ticket: string, signal: AbortSignal) {

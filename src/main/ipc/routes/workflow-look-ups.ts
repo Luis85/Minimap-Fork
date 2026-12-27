@@ -4,6 +4,7 @@
  */
 import {
   WORKFLOW_FILE_FIELD,
+  WORKFLOW_FILE_REASONS,
   workflowsExportFile,
   workflowsInspect,
   workflowsList,
@@ -19,13 +20,19 @@ import { askOperation, askWithField } from './gate-answers'
 
 type SkillInput = Parameters<ReturnType<typeof askOperation<typeof workflowsSkillState>>>[0]
 
+type Said = LibraryProblem['reason'] | 'outside-scope' | keyof typeof WORKFLOW_FILE_REASONS
+const OWN_WORDS: Readonly<Partial<Record<Said, LibraryProblem['reason']>>> = {
+  'outside-scope': 'outside',
+  ...WORKFLOW_FILE_REASONS
+}
+
 /** Der Grund in den Worten der Bibliothek, mit dem Eintrag, den der Satz der Oberfläche nennt. */
 const problem = (
-  { reason, field }: { reason: LibraryProblem['reason'] | 'outside-scope'; field?: string | undefined },
+  { reason, field }: { reason: Said; field?: string | undefined },
   file: string,
   entry: string
 ): LibraryProblem => ({
-  reason: reason === 'outside-scope' ? 'outside' : reason,
+  reason: OWN_WORDS[reason] ?? (reason as LibraryProblem['reason']),
   entry: field === WORKFLOW_FILE_FIELD ? file : entry
 })
 

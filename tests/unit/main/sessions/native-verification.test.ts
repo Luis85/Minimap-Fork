@@ -1,7 +1,7 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { verifyPreview } from '@src/main/sessions/native-verification'
 import type { PreviewRequest, PreviewState, PreviewTool } from '@src/shared/sessions/native-preview'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'

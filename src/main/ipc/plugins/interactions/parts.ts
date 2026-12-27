@@ -12,12 +12,14 @@ import { interactionEventIdSchema, interactionIdSchema } from '../../../../share
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import type { AppFiles } from '../../../host'
 import {
+  createAwaitedAnswers,
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
   createInteractionPins,
   createLiveGrants,
   createNetworkGrants,
+  type AwaitedAnswers,
   type InteractionFrame,
   type InteractionPins,
   type LiveGrants,
@@ -40,6 +42,7 @@ import {
   type TemplateLibrary
 } from '../../../interaction-mcp'
 import type { LiveRun } from '../../../agent-api'
+import { createStateSource } from '../../../page/state-source'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
@@ -188,6 +191,8 @@ export function composeInteractions(
   const networkGrants = transport && createNetworkGrants(transport)
   // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
   const pins = createInteractionPins(profile.pins)
+  // Worauf Workflow-Läufe warten (workflow-board/94), nur im Speicher: Der Port der Läufe schreibt, der Rahmen liest.
+  const awaited = createAwaitedAnswers(createStateSource())
   /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
   function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
@@ -203,7 +208,8 @@ export function composeInteractions(
       changed,
       publication,
       live,
-      pins
+      pins,
+      awaited
     })
   }
   return {
@@ -217,6 +223,7 @@ export function composeInteractions(
     publication,
     live,
     pins,
+    awaited,
     components
   }
 }
@@ -240,6 +247,8 @@ interface FrameSources {
   live?: LiveGrants | undefined
   /** Die angehefteten Interaktionen (Ticket 23). */
   pins?: InteractionPins | undefined
+  /** Auf welche neuen Antworten Workflow-Läufe warten (workflow-board/94). */
+  awaited: AwaitedAnswers
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -266,7 +275,8 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, packages, copies, networkGrants, publication, live, pins } = sources
+  const { parts, controller, log, scopeOf, own, packages, copies, networkGrants, publication, live, pins, awaited } =
+    sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
@@ -295,6 +305,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(publication && { publication }),
       ...(live && { live }),
       ...(pins && { pinned: (id: string) => pins.has(id) }),
+      awaited,
       newInstance: () => fresh('g'),
       opened: track
     })

@@ -188,7 +188,10 @@ describe('scheitert das Schreiben mittendrin', () => {
         ...{ kind: 'failed', reason: 'no-space', entry, created: ['.scratch/alpha/issues/assets'] }
       })
       const sent = images.map(({ type, data }) => ({ type, data: base64(data) }))
-      expect(await byCli.cli('board.create-ticket', { ...BUG, images: sent })).toEqual({ reason: 'write-failed' })
+      expect(await byCli.cliRefusal('board.create-ticket', { ...BUG, images: sent })).toEqual({
+        reason: 'write-failed',
+        detail: { file: { reason: 'no-space', entry, left: ['.scratch/alpha/issues/assets'] } }
+      })
       expect(byWindow.contents()).toEqual(before)
       expect(byCli.contents()).toEqual(before)
     }

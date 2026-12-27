@@ -15,7 +15,8 @@
  *   Auf der Startseite hat er keine Umgebung (E217). `window` ist die Verbindung seines Fensters: Daran trennt ein Dienst,
  *   was er für zwei Fenster hält (workflow-board/84); über den Zugriff sagt sie nichts.
  * - `plugin`: eine Erweiterung (agenten-zugriff/48, E161): ein Nutzer-Plugin immer, eine Kern-Erweiterung nur für Arbeit
- *   ohne Anfrage. Sie hat keinen Halter; was sie rufen darf, nennt ihr Feld `calls`. Die Umgebung nennt jeder Aufruf
+ *   ohne Anfrage. `id` nennt die Instanz: `<id>`, aus einem Ordner `<id>.<scope>`, denn zwei Ordner können gleichnamige
+ *   Erweiterungen mit verschiedenen Rechten haben. Sie hat keinen Halter; was sie rufen darf, nennt ihr Feld `calls`. Die Umgebung nennt jeder Aufruf
  *   selbst, für das ganze Profil keine. Nur das Tor erzeugt sie (`forExtension` in `src/main/agent-api/gate.ts`).
  */
 import * as v from 'valibot'
@@ -50,7 +51,17 @@ export interface CallerRun {
   readonly runId: string
 }
 
+/** Die Kopplung gilt dem Profil. Nur das Tor bestimmt das Ziel aus der Kennung im einzelnen Aufruf. */
+export interface DeviceCaller {
+  kind: 'device'
+  id: string
+  control: boolean
+  start: boolean
+  environment?: AbsolutePath | undefined
+}
+
 export type Caller =
+  | DeviceCaller
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath; run?: CallerRun }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
   | { kind: 'owner'; environment?: AbsolutePath | undefined; window?: ConnectionId | undefined }
@@ -66,7 +77,7 @@ export type PluginCaller = Extract<Caller, { kind: 'plugin' }>
 export type CallerInEnvironment = Caller & { environment: AbsolutePath }
 
 /** Ein Aufrufer mit Halter im Register: ein Agent oder ein Client, erkannt an einem Token. */
-export type HeldCaller = Exclude<Caller, Owner | PluginCaller>
+export type HeldCaller = Extract<Caller, { kind: 'minimap-agent' | 'external' }>
 
 /**
  * Ist es der Nutzer an einem Fenster? Auch für Fragen, die weitere Arten kennen (`ports/data-folder.ts`). Der Vergleich

@@ -61,10 +61,27 @@ export const remote = {
   followUp: 'Send follow-up',
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
+  'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
+  'certificate-not-saved': 'Remote Control did not start: the certificate could not be recorded in the profile.',
+  certificateChange: {
+    ask: 'Accept it only if you know about the change: a certificate you provided or another Minimap profile on this computer.',
+    now: 'New certificate · SHA-256',
+    before: 'Previous certificate · SHA-256',
+    unknown: 'The previous certificate is not known.',
+    accept: 'Accept certificate and turn on'
+  },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
-  'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the device is paired again.',
+  'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  notice: {
+    unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
+    removed: (device: string): string => `Device ${device} is not valid: already removed.`,
+    right: (device: string): string => `A permission of device ${device} is not valid: not granted in Minimap.`,
+    unreadable: 'The device list cannot be read. No device is paired.',
+    'journal-unreadable': 'The journal of access grants cannot be read. No device is paired.',
+    'old-devices': 'Pair existing devices again once.'
+  },
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
@@ -79,6 +96,7 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
+  orderPending: 'Waiting for delivery.',
   inputRefused: {
     busy: 'Busy right now.',
     closed: 'Project not open.',

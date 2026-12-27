@@ -102,7 +102,14 @@ export function createReviewBoard(
 export function wireReviews(parts: Parts) {
   const { board, git, reviewProfile, nativeSessions, registry, events, log, reviewer } = parts
   const { worktrees } = git
+  const shownIn = (root: AbsolutePath) =>
+    registry.environmentPages().some(({ environment }) => environment.path === root)
   const service = createAutomaticReview({
+    async ticket(root, path) {
+      if (shownIn(root)) return undefined
+      const { tickets } = await board.read(root, (await workflowConfigOf(parts, root)).root)
+      return tickets.find((one) => one.path === path)
+    },
     reviewProfile,
     review: nativeSessions.review,
     cliVersion: cliVersionOf(nativeSessions),
@@ -132,12 +139,14 @@ export function wireReviews(parts: Parts) {
       })
     }
   })
-  const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {
-    if (snapshot.problem) return
+  const boardWatch = board.watch.onSnapshot((root, snapshot) => {
+    // Ein Review startet einen Agenten: nur, solange ein Fenster die Umgebung zeigt.
+    const shown = () => shownIn(root)
+    if (snapshot.problem || !shown()) return
     void board.state
       .serially('review:' + root, async () => {
         const config = await workflowConfigOf(parts, root)
-        if (config.root !== snapshot.root || registry.environmentOf(page)?.path !== root) return
+        if (config.root !== snapshot.root || !shown()) return
         // Das Warten auf ein Urteil darf neuere Ticketfassungen nicht zurückhalten.
         void service.observe(root, snapshot.tickets, config).catch((error) => log.error('Review beobachten', error))
       })

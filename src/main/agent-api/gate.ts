@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import type { Caller, CallerInEnvironment, HeldCaller, Owner } from '../../shared/agent-api/caller'
+import { hasHolder, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -58,23 +58,20 @@ import {
   type AgentCall,
   type AgentOperation,
   type AgentStream,
-  type OperationCatalog,
-  type OperationOf,
-  type ReasonOf
+  type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
-import { refusalFields, type RefusalDetail } from '../../shared/agent-api/refusal-detail'
+import { refusalFields } from '../../shared/agent-api/refusal-detail'
 import type { AbsolutePath } from '../../shared/brands'
 import { untilAborted } from '../../shared/util/until-aborted'
 import { inputBreach } from '../../shared/interactions/reasons'
-import { MCP_REPLY_MAX_BYTES, type McpImage } from '../../shared/mcp/tool-content'
+import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
-import { hasHolder } from '../../shared/agent-api/caller'
-import { denied, type AccessScope, type AskAccess } from './denied'
+import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
-import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement, type StreamSource } from './operation-stream'
+import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
 import {
   withoutLevel,
   type ExtensionOptions,
@@ -83,6 +80,16 @@ import {
   type OnwardOptions,
   type WithOnward
 } from './onward'
+import { deviceCatalog } from './device-views'
+import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
+import type {
+  AnyOperationHandler,
+  CallRefusal,
+  OperationHandler,
+  OperationHandlers,
+  OperationRequest
+} from './operation-handler'
+export type { AnyOperationHandler, OperationHandler, OperationHandlers, StreamHandler } from './operation-handler'
 import type { TokenHold } from './token-hold'
 
 /** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
@@ -94,74 +101,13 @@ export type RecognizedCaller = HeldCaller & { readonly hold?: TokenHold }
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
 export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
-/** Der Aufrufer, wie ein Handler ihn sieht: Ohne Umgebung kommt er nur zu einer Operation für das ganze Profil. */
-type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? Caller : CallerInEnvironment
-
-interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
-  caller: By
-  input: v.InferOutput<Input>
-  /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
-  signal: AbortSignal
-}
-
-/** Ein Grund, wahlweise mit der Einzelheit, was zu korrigieren ist (agenten-zugriff/30). */
-type Refusal<Reason extends string> = { reason: Reason; detail?: RefusalDetail }
-
-/** Das Ziel, wie es der Operation zusteht: ohne Umgebung nur für das ganze Profil. */
-type ScopeFor<Op extends AgentOperation> = AccessScope<CallerFor<Op>['environment']>
-
-/** Der Wert eines Handlers, vor der Prüfung nach dem Ausgabeschema. */
-type HandlerValue<Op extends AgentCall> = {
-  ok: true
-  value: v.InferInput<Op['output']>
-  /** Die kurze Textfassung neben dem Wert; ohne sie der Wert als JSON. */
-  text?: string
-  images?: readonly McpImage[]
-}
-
-/** Was ein Aufruf im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, antworten. */
-export interface OperationHandler<Op extends AgentCall = AgentCall> {
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
-  run(
-    request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
-  ): Promise<HandlerValue<Op> | Refusal<ReasonOf<Op>>>
-}
-
-/** Was ein Strom im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, seine Quelle öffnen. */
-export interface StreamHandler<Op extends AgentStream = AgentStream> {
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
-  /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
-  open(
-    request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
-  ): Promise<StreamSource<v.InferInput<Op['snapshot']>, v.InferInput<Op['change']>> | Refusal<ReasonOf<Op>>>
-}
-
-/** Der Handler einer Operation, gleich welcher Art; er nimmt den weitesten Fall, einen Aufrufer ohne Umgebung. */
-export type AnyOperationHandler =
-  | OperationHandler<AgentCall & { readonly wholeProfile: true }>
-  | StreamHandler<AgentStream & { readonly wholeProfile: true }>
-
-/** Je Operation des Katalogs der Handler ihrer Art; fehlt einer, scheitert das Übersetzen. */
-export type OperationHandlers<C extends OperationCatalog> = {
-  readonly [Id in Extract<C[number], AgentCall>['id']]: OperationHandler<Extract<OperationOf<C, Id>, AgentCall>>
-} & {
-  readonly [Id in Extract<C[number], AgentStream>['id']]: StreamHandler<Extract<OperationOf<C, Id>, AgentStream>>
-}
-
-/** Das Ziel einer Operation ohne Fenster: die Umgebung des Aufrufers. */
-export const callerScope = async <By extends Caller>({
-  caller
-}: {
-  caller: By
-}): Promise<AccessScope<By['environment']>> => ({
-  environment: caller.environment,
-  pageIncluded: true
-})
-
+import { callerScope } from './caller-scope'
+export { callerScope } from './caller-scope'
 /** Öffnet die Umgebung des erkannten Aufrufers, wenn sie es noch nicht ist; `false`: Es geht nicht. */
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
 interface GateParts<C extends OperationCatalog> {
+  devices?: DeviceRegister | undefined
   operations: C
   handlers: OperationHandlers<C>
   /**
@@ -185,6 +131,7 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
+  windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
@@ -194,8 +141,9 @@ interface GateCall<By = RecognizedCaller | NoCaller> {
 }
 
 /** Eine Ablehnung, bevor das Tor ihren Grund prüft. */
-type Refused = Refusal<string>
+type Refused = CallRefusal<string>
 
+const isDevice = (caller: Caller) => caller.kind === 'device'
 const isRefused = (answer: object): answer is Refused => 'reason' in answer
 
 const failed = { reason: 'operation-failed' } as const
@@ -210,6 +158,7 @@ const notNamed = { reason: 'no-access', detail: { rule: 'allowed_value', docs: '
 
 /** Wie ein Aufruf nach dem Eingang weitergeht. */
 interface Passage {
+  device?: DevicePass
   /** Bricht mit dem Token des Aufrufers ab. */
   ended?: AbortSignal | undefined
   /** Ein Weiterruf: Er fragt das Register nur ohne Wirkung. */
@@ -226,6 +175,7 @@ type AnyCall = GateCall<RecognizedCaller | NoCaller | Owner>
 function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
   if (callers === undefined) return undefined
   const known = 'kind' in caller ? caller : undefined
+  if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
   return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
 }
@@ -235,6 +185,15 @@ function explained(operation: AgentOperation, input: unknown, refused: Refused) 
   const { reason, detail } = refused
   const docs = operation.docsFor?.(input, { reason, ...(detail?.path !== undefined && { path: detail.path }) })
   return docs === undefined ? detail : { ...detail, docs }
+}
+
+/** Nur Gründe des Vertrags erreichen den Aufrufer, keine fremden Einzelheiten aus dem Handler. */
+function checkedReply<T extends object>(operation: AgentOperation, input: unknown, answer: T | Refused): T | Refused {
+  if (!isRefused(answer)) return answer
+  const { reason } = answer
+  if (!Object.hasOwn(operation.reasons, reason) && !(AGENT_API_REASONS as readonly string[]).includes(reason))
+    return failed
+  return refusalFields({ reason, detail: explained(operation, input, answer) })
 }
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
@@ -270,12 +229,12 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const kernel = parts.handlers as Readonly<Record<string, AnyOperationHandler | undefined>>
   const { contributed } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
+  const views = deviceCatalog(operations, kernel)
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
-  const handlerFor = (id: string, environment?: AbsolutePath): AnyOperationHandler | undefined =>
-    kernel[id] ?? contributed?.handlerFor(id, environment)
-
-  const known = (operation: AgentOperation, reason: string): boolean =>
-    Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
+  const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) => {
+    if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
+    return views.selectHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+  }
 
   /**
    * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
@@ -319,7 +278,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (kernel[id] || !contributed) return handle(signal)
     const gone = new AbortController()
     const watched = contributed.onChange(() => {
-      if (!handlerFor(id, caller.environment)) gone.abort()
+      if (!handlerFor(id, caller.environment, caller)) gone.abort()
     })
     try {
       const answer = await handle(AbortSignal.any([signal, gone.signal]))
@@ -341,7 +300,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const reason = denied(ask, operation, caller, await callerScope({ caller }))
       if (reason) return { reason }
     }
-    const handler = handlerFor(operation.id, caller.environment)
+    const handler = handlerFor(operation.id, caller.environment, caller)
     if (!handler) return off
     const scope = await handler.scope(request)
     if ('reason' in scope) return unreachable(operation, caller, scope, ask)
@@ -349,7 +308,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
     // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
     if (signal.aborted) return failed
-    const now = handlerFor(operation.id, caller.environment)
+    const now = handlerFor(operation.id, caller.environment, caller)
     return now ? { handler: now, scope } : off
   }
 
@@ -359,7 +318,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
    */
   function onwardOf({ id }: AgentOperation, caller: Caller, until: AbortSignal): WithOnward {
     const extension = kernel[id] ? undefined : contributed?.extensionOf?.(id)
-    if (extension === undefined) return {}
+    if (caller.kind === 'device' || extension === undefined) return {}
     const asCaller = (operation: string, input: unknown, options?: OnwardOptions): OnwardCall => ({
       ...{ operation, input, caller },
       calls: contributed?.callsOf?.(extension, caller.environment) ?? [],
@@ -376,6 +335,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if ('reason' in target) return target
     const { handler, scope } = target
     if (!('run' in handler)) return failed
+    const reason = passage.device?.recheck()
+    if (reason) return { reason }
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
@@ -396,17 +357,26 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { handler, scope } = target
     if (!('open' in handler)) return failed
     const { caller, signal } = request
+    const canControl = () => (caller.kind === 'device' ? caller.control : mayControl(peek, caller, scope))
     return openStream<Refused>({
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
-      snapshotBytes: hasHolder(caller) ? MCP_REPLY_MAX_BYTES : undefined,
-      open: (until) => handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope }),
-      watches: [onChange, ...(contributed ? [contributed.onChange] : [])],
+      snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
+      allowed: passage.device?.allowed,
+      open: (until) =>
+        handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
+      watches: [
+        onChange,
+        ...(passage.device ? [passage.device.watch] : []),
+        ...(contributed ? [contributed.onChange] : [])
+      ],
       verdict() {
+        const reason = passage.device?.recheck()
+        if (reason) return reason
         if (ended?.aborted) return revoked.reason
-        if (!handlerFor(operation.id, caller.environment)) return off.reason
+        if (!handlerFor(operation.id, caller.environment, caller)) return off.reason
         if (caller.kind === 'plugin' && !contributed?.callsOf?.(caller.id, caller.environment)) return off.reason
         return denied(peek, operation, caller, scope)
       }
@@ -417,9 +387,14 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   async function barredFor(operation: AgentOperation, caller: Caller): Promise<Refused | undefined> {
     const closed = closedTo(operation, caller)
     if (closed) return closed
-    if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
-    const opened = (await parts.environmentOpen?.(caller)) ?? true
+    if (caller.kind === 'device') return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
+    const opened = caller.environment !== undefined && ((await parts.environmentOpen?.(caller)) ?? true)
     return opened || operation.wholeProfile ? undefined : notOpen
+  }
+
+  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
+    if (caller.kind !== 'owner' || operation.id !== 'sessions.send' || !call.windowTurn) return {}
+    return { windowTurn: call.windowTurn }
   }
 
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
@@ -427,22 +402,29 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     operation: Op,
     { caller, input: given, signal }: Omit<OnwardCall, 'operation' | 'calls'>,
     passage: Passage,
-    go: Go<Op, Answer>
+    go: Go<Op, Answer>,
+    extra: Pick<OperationRequest, 'windowTurn'> = {}
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
-    if (!handlerFor(operation.id, caller.environment)) return off
+    if (!handlerFor(operation.id, caller.environment, caller)) return off
     const input = v.safeParse(operation.input, given)
     if (!input.success) {
       const { path, rule } = inputBreach(input.issues)
       const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
-    const answer = await go(operation, { caller, input: input.output, signal }, passage)
+    if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
+    const request = { caller, input: input.output, signal, device: passage.device, ...extra }
+    const answer = await go(operation, request, passage)
     if (passage.ended?.aborted) return revoked
-    if (!isRefused(answer)) return answer
-    if (!known(operation, answer.reason)) return failed
-    return refusalFields({ reason: answer.reason, detail: explained(operation, given, answer) })
+    // Bei einem Strom prüft openStream selbst und meldet die Quelle bei Ablehnung gleich ab.
+    if (operation.effect === 'read' && isCall(operation) && passage.device) {
+      if (!(await passage.device.allowed())) return foreign
+      const lost = passage.device.recheck()
+      if (lost) return { reason: lost }
+    }
+    return checkedReply(operation, given, answer)
   }
 
   /**
@@ -457,13 +439,15 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const operation = findOperation(operations, call.operation)
     if (!operation || !ofKind(operation)) return { reason: 'unknown-operation' }
     if ('reason' in call.caller) return { reason: call.caller.reason }
+    if (isDevice(call.caller)) return notYours
     const ended = endOf(call.caller)
     const asked = call.signal ?? new AbortController().signal
     const signal = ended ? AbortSignal.any([asked, ended]) : asked
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      return await passed(operation, { caller, input: call.input, signal }, { ended }, go)
+      const extra = composer(caller, operation, call)
+      return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed
     }
@@ -486,7 +470,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /**
-   * Eine Erweiterung ruft für sich selbst (Art `plugin`): die Arbeit einer Kern-Erweiterung ohne Anfrage und jedes
+   * Eine Erweiterung ruft für sich selbst (Art `plugin`), `id` nennt ihre Instanz (`OperationOffer.extension`): die Arbeit einer Kern-Erweiterung ohne Anfrage und jedes
    * Nutzer-Plugin. Die Umgebung nennt jeder Aufruf, `null` steht für das ganze Profil. Ist die Erweiterung für sie aus,
    * antwortet das Tor `extension-off`, ist sie nicht offen, `environment-not-open`; geht die Erweiterung währenddessen aus,
    * endet der Aufruf.
@@ -530,7 +514,9 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   function available(caller: Caller | NoCaller): OperationCatalog {
     const environment = 'reason' in caller ? undefined : caller.environment
     return operations.filter(
-      (operation) => !closedTo(operation, caller) && handlerFor(operation.id, environment) !== undefined
+      (operation) =>
+        (operation.callers === 'device' ? 'kind' in caller && caller.kind === 'owner' : !closedTo(operation, caller)) &&
+        handlerFor(operation.id, environment) !== undefined
     )
   }
 
@@ -549,6 +535,12 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   return {
+    forDevice: deviceEntrance(parts.devices, {
+      operations: views.operations,
+      call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
+      subscribe: (operation, request, device) =>
+        passed<AgentStream, AsyncIterable<StreamElement>>(operation, request, { device }, follow)
+    }),
     /** Der ganze Katalog, auch mit ausgeschalteten Erweiterungen. */
     operations,
     available,

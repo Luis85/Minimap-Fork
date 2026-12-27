@@ -168,6 +168,8 @@ async function writeFeatureFiles(
     const problem = await setExistingSpecEpic(files, environmentPath, spec, input.epic)
     if (problem) return problem
   }
+  // Sie bleibt, wie sie ist; `update` nennt ihren Stand dem, der ihn sich merkt (`board-features.ts`).
+  else await files.update(environmentPath, spec, (text) => text)
   const issues = childEntry(folder, 'issues')
   const folderMade = await files.makeFolder(environmentPath, issues)
   if (typeof folderMade === 'object') return fileProblem(folderMade.reason, issues)

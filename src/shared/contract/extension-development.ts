@@ -11,10 +11,13 @@ import { none, request } from './define'
 const path = v.pipe(v.string(), v.maxLength(4096))
 
 export const extensionDevelopment = {
-  /** Gewählter Ordner und ob dieses Fenster einen Ordner zeigt (dann gibt es „Neue Erweiterung…“). */
+  /**
+   * Gewählter Ordner und ob dieses Fenster einen Ordner zeigt (dann gibt es „Neue Erweiterung…“). `grantsUnreadable`: Das
+   * Register der Werkzeuge ist unlesbar, keine Session hat welche (E136, app-rahmen/143).
+   */
   state: request('extension-development.state', {
     in: none,
-    out: v.object({ folder: v.optional(path), here: v.boolean() }),
+    out: v.object({ folder: v.optional(path), here: v.boolean(), grantsUnreadable: v.optional(v.literal(true)) }),
     reads: true
   }),
   /** Öffnet den Ordnerdialog; die Wahl wird der Entwicklungsordner, wenn sie der Ordner einer Erweiterung ist. */

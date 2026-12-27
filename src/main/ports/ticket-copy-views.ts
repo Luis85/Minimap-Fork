@@ -10,10 +10,12 @@ import type { PaneId } from '../../shared/pane'
 interface TicketCopyField {
   /** Der Schalter „Seite mitsenden“ des Fensters; `false`, solange es noch nichts gemeldet hat. */
   readonly included: boolean
-  /** Zeigt das Feld schon die Kopie dieses Tickets aus einem Worktree? */
-  showsCopy(ticket: EntryPath): boolean
+  /** Der Worktree, aus dem das Feld schon die Kopie dieses Tickets zeigt; nicht für eine Datei, die jemand dort selbst öffnete. */
+  copyOf(ticket: EntryPath): AbsolutePath | undefined
   /** Beginnt eine Anfrage; die Funktion sagt nach dem Warten, ob das Feld inzwischen anderes meldete. */
   begin(): () => boolean
+  /** Liest neu, was das Feld zeigt; eine laufende Anfrage (`begin`) gilt weiter. */
+  showAgain(): void
   /** Zeigt ab jetzt das Ticket aus `worktree` und folgt ihm; ohne `worktree` zeigt es keine Kopie mehr. */
   show(ticket: EntryPath, worktree: AbsolutePath | undefined): void
 }

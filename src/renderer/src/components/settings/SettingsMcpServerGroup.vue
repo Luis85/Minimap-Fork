@@ -9,7 +9,7 @@
  * (`stdioSettings` im Store `plugin-slots`, Ticket 09; die Inbox ihre MCP-Konfiguration): Die Gruppe kennt keine.
  */
 import { computed, watch } from 'vue'
-import type { McpServerName } from '../../../../shared/mcp/endpoint'
+import { MCP_SERVER_NAMES, type McpServerName } from '../../../../shared/mcp/endpoint'
 import { api } from '../../app/api'
 import { useFollowers } from '../../composables/use-followers'
 import { serverRows } from '../../settings/mcp-server-rows'
@@ -40,11 +40,15 @@ watch(
 const switchKeys = { extensions: 'mcpServerExtensions', inbox: 'mcpServerInbox', minimap: 'mcpServerMinimap' } as const
 
 const servers = computed(() =>
-  serverRows(endpoint.monitor, {
-    extensions: settings.values.mcpServerExtensions,
-    inbox: settings.values.mcpServerInbox,
-    minimap: settings.values.mcpServerMinimap
-  })
+  serverRows(
+    endpoint.monitor,
+    {
+      extensions: settings.values.mcpServerExtensions,
+      inbox: settings.values.mcpServerInbox,
+      minimap: settings.values.mcpServerMinimap
+    },
+    MCP_SERVER_NAMES.filter((name) => settings.isUnreadable(switchKeys[name]))
+  )
 )
 
 function toggle(server: McpServerName, on: boolean): void {
@@ -57,8 +61,10 @@ function toggle(server: McpServerName, on: boolean): void {
     :endpoint="endpoint.state"
     :door="endpoint.door"
     :with-app="settings.values.mcpEndpointAutoStart"
+    :with-app-unreadable="settings.isUnreadable('mcpEndpointAutoStart')"
     :port="settings.values.mcpEndpointPort"
     :token="endpoint.token"
+    :token-unreadable="endpoint.tokenUnreadable"
     :windows="api.host.id === 'win32'"
     :servers="servers"
     :folder="folder"

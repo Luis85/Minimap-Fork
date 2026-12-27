@@ -1,16 +1,22 @@
 /** Eine geöffnete Session: ihr Stand, und was dieses Handy an sie schickt. Lebt so lange wie ihre Ansicht. */
 import { ref, shallowRef } from 'vue'
 import type { RemoteAction, RemoteRequest, RemoteView } from '../../../../shared/remote'
-import { readSession, sendAction, sendPrompt, type Delivery } from '../api/sessions'
+import { readSession, sendAction, type Delivery } from '../api/sessions'
 import { useConnection } from './use-connection'
 import { useHistory } from './use-history'
+import type { useOrders } from './use-orders'
 import { useLive } from './use-live'
 import { useNotifications } from './use-notifications'
 
 export type TerminalKey = Extract<RemoteAction, { decision: 'key' }>['key']
 
 /** `following`: Der Leser steht am Ende des Verlaufs. */
-export function useSession(id: string, gone: () => void, following: () => boolean) {
+export function useSession(
+  id: string,
+  gone: () => void,
+  following: () => boolean,
+  orders: ReturnType<typeof useOrders>
+) {
   const { send } = useConnection()
   const { report } = useNotifications()
   const view = shallowRef<RemoteView>()
@@ -54,7 +60,14 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     loadEarlier,
     busy,
     refused,
-    prompt: (text: string) => deliver((target) => sendPrompt(send, target, text)),
+    async prompt(text: string) {
+      if (busy.value || !view.value || orders.pending(id)) return false
+      refused.value = undefined
+      const result = await orders.submit({ id, sequence: view.value.sequence }, text)
+      if (result !== 'done') refused.value = result
+      await refresh()
+      return result === 'done'
+    },
     decide: (request: RemoteRequest, decision: 'approve' | 'deny') =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>

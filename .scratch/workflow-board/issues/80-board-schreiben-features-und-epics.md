@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 80: Board schreiben: Features und Epics
 
 **What to build:** Ein Aufrufer mit `control` legt Features an, ändert sie, ordnet sie Epics zu, stellt sie ein und verknüpft Sessions mit Features und Epics, ohne Fenster.
@@ -21,16 +25,22 @@ Einträge (7): `workflow.createFeature`, `workflow.editFeature`, `workflow.linkF
   - Beleg: test · `board-feature-parity.test.ts` (gleiche Dateien über Fenster und CLI je Operation, alte Antwortform) und `serve-core.board-features.test.ts` (Kern ohne Fenster) grün · e0fe42ca
 - [x] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
   - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
-- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Beleg: commit · Einordnung vor dem Bau: Kommentar im Ticket und Nachtrag in der Tabelle · 0f4316e2
+- [x] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
-- [ ] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
+  - Beleg: test · `serve-core.board-features.test.ts` grün: jede Operation wirkt ohne Fenster und nur im eigenen Ordner · e0fe42ca
+- [x] Jede Operation verlangt `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer; Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] Die Operation zu `workflow.editFeature` nimmt kein Feld `autopilot`: Die Autopilot-Marke setzt nur `workflow.setFeatureAutopilot` aus 86 (E124). Das Fenster setzt die Marke beim Bearbeiten eines Features darüber.
+  - Beleg: test · `board-feature-parity.test.ts` grün: unter „Steuern“ ändert die CLI nichts, jede Ablehnung mit Grund, Abbruch mitten im Schreiben · e0fe42ca
+- [x] Die Operation zu `workflow.editFeature` nimmt kein Feld `autopilot`: Die Autopilot-Marke setzt nur `workflow.setFeatureAutopilot` aus 86 (E124). Das Fenster setzt die Marke beim Bearbeiten eines Features darüber.
   - Prüfung: critical · Test: Schema ohne `autopilot`; Komponententest: „Feature bearbeiten“ setzt und entfernt die Marke weiter · manual
-- [ ] `workflow.createFeature` mit `startSession` legt nur das Ticket „Erstes Konzept“ an und startet keine Session. Der Wächter eines neu angelegten Basisordners gehört zur Umgebung, nicht zu einem Fenster.
+  - Beleg: test · `board-feature-parity.test.ts` „die Marken setzt nur der Mensch“ und `EditFeatureDialog.test.ts` grün · e0fe42ca
+- [x] `workflow.createFeature` mit `startSession` legt nur das Ticket „Erstes Konzept“ an und startet keine Session. Der Wächter eines neu angelegten Basisordners gehört zur Umgebung, nicht zu einem Fenster.
   - Prüfung: standard · Test ohne Fenster: Feature in einem neuen Basisordner, der Strom des Boards aus 71 meldet es · manual
-- [ ] `workflow.linkEpicSession` schreibt nur ins Profil (`epic-sessions.json`), nie ins Repository.
+  - Beleg: test · `serve-core.board-features.test.ts` grün: keine Operation startet eine Session; ein Feature in einem neuen Basisordner erscheint im Strom, ohne Fenster · e0fe42ca
+- [x] `workflow.linkEpicSession` schreibt nur ins Profil (`epic-sessions.json`), nie ins Repository.
   - Prüfung: standard · Test: kein geänderter Pfad im Projektordner · manual
+  - Beleg: test · `board-feature-parity.test.ts` „die Session eines Epics steht nur im Profil“ grün · e0fe42ca
 
 ## Comments
 
@@ -49,3 +59,4 @@ Einträge (7): `workflow.createFeature`, `workflow.editFeature`, `workflow.linkF
   - `board.show` nennt je Feature `revision`; sonst käme ein Aufrufer ohne Strom (MCP) nicht an den Stand, den Bearbeiten und Zuordnen verlangen.
   - Ob ein Epic in der Konfiguration steht, prüft keine Operation, wie das Fenster; die Beschreibungen sagen es.
 - Nicht geprüft: E2E, die laufende App, Windows und macOS. Rot blieben `git-panel-native` und `package-sources` (echtes Git, dieser Container hat 2.43). `quality:static` nennt weiter nur `useAgentSteeringStore.follow`, wie davor.
+- 2026-12-26, unabhängige Prüfung, zwei Befunde behoben: `board.create-feature` mit `complete` nennt jetzt auch dann den Stand der `spec.md`, wenn sie schon da war (vorher `''`, und das nächste Bearbeiten scheiterte). Dem zweiten Kriterium fehlte der Beleg.

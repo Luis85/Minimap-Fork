@@ -87,6 +87,7 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
       endPrompt: () => {}
     })
     sources.list.listedNow = async () => ({ location: 'background', status: 'free' })
+    sources.list.listedAfresh = (id) => sources.list.listedNow(id)
     rows.push(inTerminal('a'))
     const phone = await route(chat)
     const { id } = (await phone.rows()).find((row) => row.kind === 'terminal')!
@@ -103,6 +104,8 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     }
     expect(write).not.toHaveBeenCalled()
     windows.push(other)
+    if ('key' in action && action.key === 'interrupt')
+      sources.list.listedNow = async () => ({ location: 'background', status: 'running' })
     const again = await phone.read(id)
     expect(await phone.post('/action', { id, sequence: again.sequence, ...action })).toBe(204)
     expect(write).toHaveBeenCalledOnce()
@@ -110,6 +113,40 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
 })
 
 describe('die Liste', () => {
+  it.each(['environmentList', 'runningElsewhere'] as const)(
+    'ersetzt bei einem Ausfall von %s die Liste nicht und erhält die Kennung bis zum nächsten Abruf',
+    async (source) => {
+      const { chat, windows, other, sources, rows } = await computer()
+      rows.push(inTerminal('a', { location: 'terminal' }))
+      if (source === 'runningElsewhere') windows.splice(windows.indexOf(other), 1)
+      const phone = await route(chat)
+      const terminal = async () => (await phone.rows()).find((row) => row.kind === 'terminal')
+      const first = await terminal()
+      expect(first).toHaveProperty('title', 'a')
+      const down = vi.spyOn(sources.list, source).mockRejectedValue(new Error('Quelle ausgefallen'))
+      const reply = await phone.get('/sessions')
+      down.mockRestore()
+      expect.soft(reply).toEqual({ status: 503, data: '' })
+      expect(await terminal()).toHaveProperty('id', first!.id)
+    }
+  )
+
+  it('zeigt native Sessions auch bei ausgeschalteter CLI-Abfrage', async () => {
+    const { chat, sources } = await computer()
+    sources.list.environmentList = async () => ({ revision: 1, sessions: [], unavailable: true })
+    expect(await chat.list()).toMatchObject([{ kind: 'native' }])
+  })
+
+  it('zeigt bei einem nicht lesbaren Konto die gelieferten Sessions der übrigen Konten', async () => {
+    const { chat, sources } = await computer()
+    sources.list.environmentList = async (path) => ({
+      revision: 1,
+      sessions: path === '/other' ? [inTerminal('a')] : [],
+      unreadAccounts: ['Zweitkonto']
+    })
+    expect((await chat.list()).map((row) => row.kind)).toEqual(expect.arrayContaining(['native', 'terminal']))
+  })
+
   it('nennt Projekt, Ort, Grund und Alter, was wartet zuerst und dann die jüngste Aktivität, ohne Pfade', async () => {
     const { chat, windows, other, sources, rows, clock } = await computer()
     sources.recentEnvironments = () => [{ path: '/other', name: 'Laden' }]

@@ -7,7 +7,8 @@ import type * as v from 'valibot'
 import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type * as ops from '../../../shared/agent-api/operations/change-a-ticket'
 import type { ticketAt } from '../../../shared/agent-api/operations/work-with-the-board'
-import type { BoardTicketChange } from '../../../shared/workflow/model'
+import type { BoardTicketChange, Ticket } from '../../../shared/workflow/model'
+import { isOwner } from '../../../shared/agent-api/caller'
 import type { EnvironmentServices, KernelServices } from '../../ports/environment-services'
 import { callerScope, type OperationHandler } from '../gate'
 import { changedValue, onBoard, unchanged, type BoardRefusal } from './ticket-change'
@@ -21,10 +22,15 @@ type TicketAt = { [Field in keyof typeof ticketAt]: v.InferOutput<(typeof ticket
 const GONE = { gone: 'criterion-not-found' } as const
 
 export function boardChangeHandlers({ services }: BoardChangeHandlerParts) {
-  /** Ein Handler: `changeOf` macht aus der Eingabe die Änderung, `words` nennt ihre eigenen Ablehnungen. */
+  /**
+   * Ein Handler: `changeOf` macht aus der Eingabe die Änderung, `words` nennt ihre eigenen Ablehnungen. `forHuman`: An
+   * einem solchen Ticket darf nur der Mensch sie; für andere heißt es, wie `words` ein geschlossenes nennt. Es zählt der
+   * Stand, gegen den geschrieben wird.
+   */
   function change<Op extends AgentCall, Reason extends (keyof Op['reasons'] & string) | 'outside-scope' = never>(
     changeOf: (input: v.InferOutput<Op['input']>) => BoardTicketChange,
-    words: Readonly<Partial<Record<BoardRefusal, Reason>>> = {}
+    words: Readonly<Partial<Record<BoardRefusal, Reason>>> = {},
+    forHuman: (ticket: Ticket) => boolean = () => false
   ) {
     return {
       scope: callerScope,
@@ -33,7 +39,12 @@ export function boardChangeHandlers({ services }: BoardChangeHandlerParts) {
           const { ticket, revision } = input as TicketAt
           const found = await onBoard(tickets, environment, ticket)
           if (!found) return { reason: 'not-found' }
-          const result = await tickets.update(environment, found.path, revision, changeOf(input))
+          let declined = false
+          const result = await tickets.update(environment, found.path, revision, changeOf(input), (current) => {
+            declined = !isOwner(caller) && forHuman(current)
+            return !declined
+          })
+          if (declined) return unchanged({ kind: 'refused', reason: 'closed' }, words)
           if (result.kind !== 'saved') return unchanged(result, words)
           return changedValue(result.ticket, await tickets.config(environment), found.worktreesKnown)
         })
@@ -58,7 +69,9 @@ export function boardChangeHandlers({ services }: BoardChangeHandlerParts) {
     })),
     'board.resolve-ticket': change<typeof ops.boardResolveTicket, 'blockers-open' | 'criteria-open' | 'ticket-closed'>(
       () => ({ kind: 'resolve' }),
-      { blocked: 'blockers-open', criteria: 'criteria-open', closed: 'ticket-closed' }
+      { blocked: 'blockers-open', criteria: 'criteria-open', closed: 'ticket-closed' },
+      // `wontfix` nimmt nur der Mensch zurück: Geschlossen gälte es als erledigt und gäbe abhängige Tickets frei.
+      ({ status }) => status === 'wontfix'
     ),
     'board.reopen-ticket': change<typeof ops.boardReopenTicket>(() => ({ kind: 'reopen' })),
     'board.archive-ticket': change<typeof ops.boardArchiveTicket>(() => ({ kind: 'archive' })),

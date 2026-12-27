@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { workflow } from '@src/shared/contract/workflow'
+import { processLanguage, useLanguage } from '@src/shared/i18n/current'
 import type { WorkflowConfig } from '@src/shared/workflow/model'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { boardWriters } from '@tests/support/board-writers'
@@ -74,6 +75,22 @@ describe('Konfiguration', () => {
     expect(await readConfig(world)).toEqual(state)
   })
 
+  it('ein Sprachwechsel dazwischen ist keine Änderung, auch wenn noch nichts gespeichert ist', async () => {
+    const [world, before] = [await boardWriters(FILES), processLanguage()]
+    try {
+      useLanguage('de')
+      const { config, revision } = await readConfig(world)
+      useLanguage('en')
+      const wanted = { ...config, root: 'plan' }
+      expect(await world.ask(workflow.saveConfig, { config: wanted, hash: revision })).toMatchObject({ kind: 'saved' })
+      const saved = await readConfig(world)
+      useLanguage('de')
+      expect((await readConfig(world)).revision).toBe(saved.revision)
+    } finally {
+      useLanguage(before)
+    }
+  })
+
   it('zwei Schreiber desselben Stands zugleich, auch lokal: Einer gewinnt, der andere erfährt es', async () => {
     for (const files of [FILES, REPO]) {
       const world = await boardWriters(files)
@@ -134,7 +151,13 @@ describe('ein Ordner der Tickets in Minimaps Datenordner', () => {
     const closed = async (path: string, caller: { kind: string }) => caller.kind !== 'owner' && path.includes('geheim')
     const personal = async () => false
     const dataFolder = {
-      ...{ closed, closedInRepository: async () => false, closedUnder: async () => () => false },
+      ...{
+        closed,
+        closedInRepository: async () => false,
+        closedInRepositoryFolder: async () => () => false,
+        closedUnder: async () => () => false,
+        namedIn: async () => () => false
+      },
       ...{ personalWhiteboard: personal, view: <F extends object>(port: F) => port }
     }
     return { ...files, dataFolder }
@@ -149,6 +172,21 @@ describe('ein Ordner der Tickets in Minimaps Datenordner', () => {
     const input = { config: { ...seen.config, featureSession: false }, revision: seen.revision }
     expect(await world.cli('board.save-config', input)).toMatchObject({ source: 'local' })
     expect((await readConfig(world)).config).toMatchObject({ root: 'geheim', featureSession: false })
+    expect(await world.cli('board.store-config-in-repo', {})).toEqual({ reason: 'outside-scope' })
+    expect(world.text(FILE)).toBeUndefined()
+  })
+
+  it('gilt ebenso für den Ort der Worktrees', async () => {
+    const world = await boardWriters(FILES, { wrap: hiding })
+    const own = await readConfig(world)
+    const worktreeLocation = 'geheim'
+    await world.ask(workflow.saveConfig, { config: { ...own.config, worktreeLocation }, hash: own.revision })
+    expect((await readConfig(world)).config).toMatchObject({ worktreeLocation })
+    const seen = (await world.cli('board.watch-config', {})) as Read
+    expect(seen.config.worktreeLocation).toBe('')
+    const input = { config: { ...seen.config, featureSession: false }, revision: seen.revision }
+    expect(await world.cli('board.save-config', input)).toMatchObject({ source: 'local' })
+    expect((await readConfig(world)).config).toMatchObject({ worktreeLocation, featureSession: false })
     expect(await world.cli('board.store-config-in-repo', {})).toEqual({ reason: 'outside-scope' })
     expect(world.text(FILE)).toBeUndefined()
   })

@@ -92,13 +92,27 @@ function notCreated(reason: string, detail: RefusalDetail | undefined): CreateRe
   return { kind: 'invalid', reason: reason === 'write-failed' ? 'name' : 'root' }
 }
 
-/** Das Ticket, wie die Karte des Fensters es jetzt zeigt; `undefined`, wenn es fort ist. */
+/** So oft und mit diesem Abstand liest das Fenster ein Ticket nach, das gerade nicht lesbar ist. */
+const READ_ATTEMPTS = 5
+const READ_PAUSE_MS = 100
+
+/**
+ * Das Ticket, wie die Karte des Fensters es jetzt zeigt; `undefined`, wenn es fort ist. Ist die Datei nur gerade nicht
+ * lesbar (ein Virenscanner unter Windows), fragt es ein paar Mal nach: Sonst hieße eine gespeicherte Änderung nicht
+ * gespeichert.
+ */
 export function ticketInWindow(operations: AgentOperationParts) {
   const boardNow = windowSnapshot(operations, boardWatch)
   return async (path: string, sender: WindowConnection): Promise<Ticket | undefined> => {
     const feature = ticketLocation(path)?.feature
-    const board = feature === undefined ? undefined : await boardNow({ feature }, sender)
-    return board?.tickets.find((one) => one.path === path)
+    if (feature === undefined) return undefined
+    for (let attempt = 1; ; attempt++) {
+      const board = await boardNow({ feature }, sender)
+      const ticket = board?.tickets.find((one) => one.path === path)
+      const passing = board?.unreadable.some((one) => one === path)
+      if (ticket || !passing || attempt === READ_ATTEMPTS) return ticket
+      await new Promise((done) => setTimeout(done, READ_PAUSE_MS))
+    }
   }
 }
 

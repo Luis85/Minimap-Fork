@@ -28,6 +28,7 @@ export const mcpServer: McpServerMessages = {
     port: 'Port',
     portRange: 'Port between 1024 and 65535',
     token: 'Token',
+    tokenUnreadable: 'Unreadable. Until you renew it, no client gets through.',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Not copied',
@@ -107,7 +108,6 @@ export const mcpServer: McpServerMessages = {
       'folder-not-open': 'folder not open',
       'tool-failed': 'failed',
       'call-failed': 'failed',
-      'no-folder': 'no folder',
       blocked: 'folder blocked',
       outside: 'outside the folder',
       'no-template': 'template missing',
@@ -124,8 +124,6 @@ export const mcpServer: McpServerMessages = {
       invalid_input: 'invalid input',
       unsupported_version: 'version not supported',
       unauthorized: 'connection not approved',
-      revoked: 'approval revoked',
-      conflict: 'conflict',
       limit_reached: 'limit reached',
       uncertain: 'uncertain'
     }

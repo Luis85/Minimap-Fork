@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createPreviewFields } from '@src/main/app/preview-fields'
 import { createTicketCopyViews } from '@src/main/app/ticket-copy-views'
 import { createPreviewWatch } from '@src/main/explorer'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
@@ -52,8 +53,11 @@ function setup(level: GrantLevel = 'view') {
     log: { error: () => {} },
     tickets: { issueTicket: () => ({ reason: 'unavailable' }) } as never
   })
-  const copies = createTicketCopyViews({ views: windows.views, registry, previews: () => previews })
-  const parts = boardParts(environmentFiles, [], [view])
+  const copies = createTicketCopyViews(
+    createPreviewFields({ views: windows.views, registry, previews: () => previews })
+  )
+  const views = [view]
+  const parts = boardParts(environmentFiles, [], views)
   const services = servicesOf(boardServicesOver(parts), () => [environment, foreign])
   const access = {
     check: ({ required }: { required: GrantLevel }) =>
@@ -78,7 +82,7 @@ function setup(level: GrantLevel = 'view') {
     rmSync(root, { recursive: true, force: true })
   })
   return {
-    ...{ environment, tree, foreign, previews, openPath, route, put },
+    ...{ environment, tree, foreign, views, previews, openPath, route, put },
     /** Ein Fenster dieses Ordners, das seine Ansicht gemeldet hat; `shown`: was seine Vorschau zuletzt zeigte. */
     open(folder = environment) {
       const page = windows.open(++opened, folder, { focused: true })
@@ -133,6 +137,57 @@ it('das Fenster richtet sein Feld ein; danach erreicht es jeder mit „Ansicht�
   expect(await world.show(codex, { ticket: MAIN })).toEqual({ reason: 'not-visible' })
 })
 
+it('gilt inzwischen eine andere Fassung, bleibt das Feld für jeden anderen, wie es ist, und folgt seiner Datei weiter', async () => {
+  const world = setup()
+  const { page, shown } = world.open()
+  await world.route.call(workflow.showTicketCopy, { slot: 'p1', path: TICKET }, page)
+  await vi.waitFor(() => expect(textOf(shown.at(-1))).toBe('# Aus dem Baum\n'))
+  const [view] = world.views.splice(0)
+  for (const caller of [codex, ownAgent])
+    expect(await world.show(caller)).toMatchObject({ value: { outcome: 'main', worktree: null } })
+  world.put(world.foreign, TICKET, '# Anderer Baum\n')
+  world.views.push({ ...view!, path: world.foreign })
+  for (const caller of [codex, ownAgent]) expect(await world.show(caller)).toEqual({ reason: 'not-visible' })
+  expect(world.previews.shownIn(page, 'p1')).toMatchObject({ root: world.tree, entry: TICKET })
+  world.put(world.tree, TICKET, '# Geändert im Baum\n')
+  await vi.waitFor(() => expect(textOf(shown.at(-1))).toBe('# Geändert im Baum\n'), { timeout: 5_000 })
+  expect(shown.map(textOf)).not.toContain('# Anderer Baum\n')
+})
+
+it('ein fremder Aufruf verdrängt die Anfrage des Fensters nicht, gleich wer zuerst fragte', async () => {
+  const world = setup()
+  const { page, shown } = world.open()
+  const ask = () => world.route.call(workflow.showTicketCopy, { slot: 'p1', path: TICKET }, page)
+  await ask()
+  const [view] = world.views.splice(0)
+  for (const [folder, clientFirst] of [
+    [world.foreign, false],
+    [world.tree, true]
+  ] as const) {
+    world.put(folder, TICKET, `# Jetzt aus ${folder}\n`)
+    world.views.splice(0, 1, { ...view!, path: folder })
+    const asked = clientFirst ? [world.show(codex), ask()] : [ask(), world.show(codex)]
+    const byWindow = (await Promise.all(asked))[clientFirst ? 1 : 0]
+    expect(byWindow).toEqual({ kind: 'shown', worktree: folder })
+    expect(world.previews.shownIn(page, 'p1')).toMatchObject({ root: folder })
+    await vi.waitFor(() => expect(textOf(shown.at(-1))).toBe(`# Jetzt aus ${folder}\n`))
+  }
+  // Auch wenn er dieselbe Fassung neu liest, während das Fenster noch sucht.
+  const current = world.previews.begin(page, 'p1')
+  expect(await world.show(codex)).toMatchObject({ value: { outcome: 'shown' } })
+  expect(current()).toBe(true)
+})
+
+it('eine Datei, die der Nutzer selbst aus einem Worktree öffnete, ist keine Kopie des Tickets', async () => {
+  const world = setup()
+  const { page, shown } = world.open()
+  world.put(world.foreign, TICKET, '# Anderer Baum\n')
+  world.previews.showPreview(world.foreign, 'p1', TICKET, page)
+  await vi.waitFor(() => expect(textOf(shown.at(-1))).toBe('# Anderer Baum\n'))
+  for (const caller of [codex, ownAgent]) expect(await world.show(caller)).toEqual({ reason: 'not-visible' })
+  expect(world.previews.shownIn(page, 'p1')).toMatchObject({ root: world.foreign })
+})
+
 it('zeigt das Feld dieselbe Datei aus dem Hauptordner, etwa im Editor, tauscht kein anderer ihren Text', async () => {
   const world = setup()
   const { page, shown } = world.open()
@@ -158,7 +213,10 @@ it('eine lesende Operation nennt Worktree und Pfad, genau den, den das Fenster i
   })
   expect(await world.route.call(workflow.openTicketFile, { path: MAIN }, page)).toEqual({ kind: 'main' })
   expect(world.openPath).toHaveBeenCalledOnce()
-  for (const none of ['.scratch/a/issues/99-fehlt.md', '../fremd/.scratch/a/issues/01-a.md'])
+  world.put(world.environment, 'src/a.txt', 'kein Ticket')
+  world.put(world.environment, 'andere/a/issues/01-a.md', '# Nicht vom Board\n')
+  const others = ['src/a.txt', 'andere/a/issues/01-a.md']
+  for (const none of [...others, '.scratch/a/issues/99-fehlt.md', '../fremd/.scratch/a/issues/01-a.md'])
     expect(await world.copy(codex, none)).toEqual({ reason: 'not-found' })
 })
 

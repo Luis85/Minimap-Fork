@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 const { compose, exit } = vi.hoisted(() => ({ compose: vi.fn(), exit: vi.fn() }))
 vi.mock('@src/main/app/compose', () => ({ compose }))
 vi.mock('@src/main/app/host-parts', () => ({
-  hostParts: () => ({}),
+  hostParts: () => ({ platform: { id: 'linux' } }),
   hostShell: { info: () => ({ packaged: true }), exit, whenReady: async () => {} },
   prepareAutopilotProcess: () => {},
   prepareServeProcess: () => ({ onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} })
@@ -31,6 +31,8 @@ it('ecs ohne laufende App: der Grund des Tors auf stdout, Exitcode 5, kein Fenst
     return true
   }
   vi.spyOn(process.stdout, 'write').mockImplementation(write)
+  // Vorab geladen: Der ganze Katalog braucht unter Vitest Sekunden, und hier zählt nur, was der Einstieg tut.
+  await import('@src/main/app/minimap-cli')
   await import('@src/main/index')
   await vi.waitFor(() => expect(exit).toHaveBeenCalled())
   expect(exit).toHaveBeenCalledWith(5)

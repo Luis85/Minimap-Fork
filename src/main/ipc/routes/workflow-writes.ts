@@ -3,7 +3,11 @@
  * `write-the-workflows.ts` am Tor, in der Antwortform, die die Oberfläche kennt. Die Operation nennt nur den neuen Stand;
  * das Dokument dazu liest `workflows.open`. Hat es inzwischen jemand geändert, ist es `changed` wie bisher.
  */
-import { WORKFLOW_FILE_FIELD, workflowsOpen } from '../../../shared/agent-api/operations/read-the-workflows'
+import {
+  WORKFLOW_FILE_FIELD,
+  WORKFLOW_FILE_REASONS,
+  workflowsOpen
+} from '../../../shared/agent-api/operations/read-the-workflows'
 import {
   WORKFLOW_NEXT_FIELD,
   workflowsArchive,
@@ -52,6 +56,7 @@ type Ask<Input> = (
 const libraryReason = (reason: Reason | 'outside-scope'): LibraryProblem['reason'] => {
   if (reason === 'outside-scope') return 'outside'
   if (reason === 'library-unreadable') return 'conflict'
+  if (reason === 'no-permission' || reason === 'file-locked') return WORKFLOW_FILE_REASONS[reason]
   return reason === 'write-failed' ? 'failed' : reason
 }
 const nameOf = (entry: string) =>

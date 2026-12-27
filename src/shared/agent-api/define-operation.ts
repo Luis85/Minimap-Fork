@@ -18,7 +18,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.8'
+export const AGENT_API_VERSION = '1.10'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -51,6 +51,8 @@ export const AGENT_API_REASONS = [
   'environment-not-open',
   'api-version-mismatch',
   'reply-too-large',
+  'no-window',
+  'rate-limited',
   'too-many-streams',
   'operation-failed'
 ] as const
@@ -81,6 +83,8 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'environment-not-open': 'absent',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
+  'no-window': 'absent',
+  'rate-limited': 'other',
   'too-many-streams': 'other',
   'operation-failed': 'other'
 }
@@ -131,13 +135,14 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    */
   readonly publishedInput?: JsonObject | ((derived: JsonObject) => JsonObject)
   /**
-   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Beides zugleich geht nicht (E145).
+   * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Mehrere Einschränkungen zugleich gehen nicht (E145).
    * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
    *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
    * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
    *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
+   * - `device`: nur ein gekoppeltes Gerät am Gerätetor. Der Besitzer sieht die Operation im Katalog (agenten-zugriff/60).
    */
-  readonly callers?: 'own-runs' | 'human'
+  readonly callers?: 'own-runs' | 'human' | 'device'
   /**
    * `false`: Fehlt dem Aufrufer die Stufe, lehnt das Tor ab, ohne beim Nutzer anzufragen (E184). Nur für den Katalog
    * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
@@ -250,6 +255,16 @@ export const toolNameOf = (id: string): string => id.replace('.', '_')
  * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`
  * (`tests/unit/shared/agent-api/define-operation.test.ts`), nicht das Laden.
  */
+// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Snapshot extends AnySchema,
+  Change extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
+): AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
@@ -257,7 +272,6 @@ export function defineOperation<
   Change extends AnySchema,
   const Reason extends string
 >(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
-// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,

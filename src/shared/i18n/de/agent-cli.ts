@@ -23,12 +23,20 @@ export const agentCli = {
   },
   /** `minimap serve` (agenten-zugriff/32). */
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Dienst wird beendet (' + reason + ')' : 'Dienst wird beendet'),
+    logout: (reason: string) => 'Minimap hält das Abmelden auf – ' + reason,
+    logoutDetail: 'Beim Beenden wird laufende Arbeit unterbrochen. Ungespeicherte Änderungen gehen verloren.',
+    keep: 'Weiterarbeiten',
+    quit: 'Minimap beenden',
+    waiting: 'Erweiterungen aus den Nutzerdaten warten. Öffne Minimap und vertraue ihnen im Fenster.',
     help: 'Minimap ohne Fenster starten, Ende mit Strg+C',
     ready: 'Kern bereit',
     running: 'Kern läuft schon',
     busy: (reason: string) => `Kern läuft weiter: ${reason}. Noch einmal Strg+C beendet ihn trotzdem`,
     folder: 'Umgebung in diesem Ordner öffnen, mehrfach möglich',
-    foldersClosed: 'Ordner nicht geöffnet: „--folder“ gilt nur beim Start des Kerns',
+    /** Läuft der Kern schon, je Ordner eine Zeile; dahinter steht sein Pfad. */
+    folderOpen: 'Ordner schon offen',
+    folderClosed: 'Ordner nicht geöffnet, „--folder“ gilt nur beim Start des Kerns',
     /** Die Rückfrage zur Stufe im Terminal (agenten-zugriff/46). */
     question: {
       title: 'Zugriff erteilen?',
@@ -93,6 +101,7 @@ export const agentCli = {
     'out-failed': 'Bild nicht geschrieben',
     'app-not-running': 'Minimap läuft nicht, Start mit „minimap serve“',
     'app-not-found': 'Programm der App nicht gefunden',
+    'linux-root': 'Minimap unter Linux als gewöhnlicher Nutzer starten, nicht als root',
     'start-failed': 'Kern nicht gestartet',
     'start-timeout': 'Kern nicht rechtzeitig bereit',
     'core-ended': 'Kern unerwartet beendet',
@@ -101,7 +110,7 @@ export const agentCli = {
     'file-failed': 'Datei der lokalen Tür nicht geschrieben',
     'session-running': 'eine Session läuft',
     'program-running': 'in einem Terminal läuft ein Programm',
-    'work-running': 'eine Erweiterung arbeitet noch',
+    'work-running': 'eine Erweiterung oder ein Workflow arbeitet noch',
     'unsaved-changes': 'ungespeicherte Änderungen',
     'not-checked': 'nicht feststellbar, ob noch etwas läuft',
     'window-open': 'ein Fenster ist offen',
@@ -120,6 +129,8 @@ export const agentCli = {
     'ambiguous-name': 'mehrere Client-Tokens heißen so, --folder oder --client=<Kennung> ergänzen',
     'not-loaded': 'Client-Tokens nicht gelesen',
     'write-failed': 'nicht gespeichert',
+    /** Dieselben Wörter wie an der Rückfrage (`serve.question`). */
+    'not-recorded': 'Nichts erteilt, Journal der Erteilungen nicht beschreibbar',
     'revoke-not-saved': 'widerrufen, aber nicht gespeichert: nach einem Neustart gilt das Client-Token wieder'
   }
 }

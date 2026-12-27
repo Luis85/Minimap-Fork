@@ -21,7 +21,7 @@ import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
 import { withoutClosedLinks } from './agent-board'
 import type { Board } from './board'
-import { configRevision, localTemplates, rootSeenBy, workflowConfigOf, workflowState } from './follow'
+import { folderSeenBy, localTemplates, revisedConfig, workflowConfigOf } from './follow'
 import { sameWorkflow } from './same-workflow'
 import { readTemplateLists } from './templates'
 import { COLLECT_MS } from './watch'
@@ -30,7 +30,9 @@ import { COLLECT_MS } from './watch'
 const HOLD_MS = 1_000
 
 interface BoardReadParts {
-  board: Pick<Board, 'read' | 'reviewSince' | 'watch'>
+  board: Pick<Board, 'read' | 'reviewSince' | 'watch'> & {
+    state: Pick<Board['state'], 'worktreesKnown' | 'worktreesLooked'>
+  }
   boardConfig: BoardConfig
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
@@ -40,7 +42,7 @@ interface BoardFeedParts extends BoardReadParts {
   board: Pick<Board, 'read' | 'reviewSince' | 'watch' | 'state'>
   /** Wo die lokalen Vorlagen liegen. */
   appFiles: { file(...parts: string[]): AbsolutePath }
-  /** Die Fenster einer Umgebung, für `onSnapshot`. */
+  /** Die Fenster einer Umgebung: Solange eines liest, ruht der Leser ohne Fenster. */
   registry: Pick<WindowRegistry, 'environmentPages'>
   pathPlatform: PathPlatform
 }
@@ -52,6 +54,8 @@ interface BoardReader {
   listed: EnvironmentFiles
   connections?: (() => readonly Connection[]) | undefined
   feature?: string | undefined
+  /** Bekommt jeden neuen Stand, wenn er für keins liest. */
+  seen?: (snapshot: WorkflowSnapshot) => void
   /** Wie der Basisordner in der Antwort heißt. */
   rootSeen?: (root: string) => Promise<string>
 }
@@ -75,13 +79,63 @@ function onlyFeature(snapshot: WorkflowSnapshot, id: string): WorkflowSnapshot {
   }
 }
 
+/**
+ * Hält zurück, was gelesen wurde, bevor die Worktrees bekannt waren: Wer vergleicht (`ticket.*`, Auslöser, Prüfläufe), nähme
+ * sonst die Fassung im Hauptordner als Stand und die im Worktree als Änderung, bei jedem Öffnen (workflow-board/77).
+ * Scheitert der erste Blick, wartet es weiter: Sobald ein späterer gelingt, meldet der Wächter des Boards es, und das
+ * nächste Lesen gilt. `ended`: Der erste Blick ist vorbei, es lohnt, neu zu lesen; `known`: ob er gelang.
+ */
+function onceLooked(
+  { worktreesKnown, worktreesLooked }: Pick<Board['state'], 'worktreesKnown' | 'worktreesLooked'>,
+  environment: AbsolutePath,
+  tell: (snapshot: WorkflowSnapshot) => void
+) {
+  let settled = !worktreesLooked
+  const looked = () => (settled ||= worktreesKnown?.(environment) === true)
+  const early = new WeakSet<WorkflowSnapshot>()
+  let held: WorkflowSnapshot | undefined
+  return {
+    looked,
+    /** `known`: Waren die Worktrees schon bekannt, als dieses Lesen begann? */
+    read(snapshot: WorkflowSnapshot, known: boolean): void {
+      if (!known) early.add(snapshot)
+      // Ein gleicher Stand bleibt im Strom still; hier ist er der erste, der gilt.
+      else if (held && sameWorkflow(held, snapshot)) {
+        held = undefined
+        tell(snapshot)
+      }
+    },
+    seen(snapshot: WorkflowSnapshot): void {
+      held = early.has(snapshot) ? snapshot : undefined
+      if (!held) tell(snapshot)
+    },
+    wait(ended: (known: boolean) => void): void {
+      if (looked()) return
+      void worktreesLooked?.(environment)
+        .catch(() => undefined)
+        .then(() => ended(looked()))
+    }
+  }
+}
+
 function boardFeed(
   { board, boardConfig, log }: BoardReadParts,
   environment: AbsolutePath,
-  { files, listed, connections, feature, rootSeen = async (root) => root }: BoardReader
+  { files, listed, connections, feature, seen, rootSeen = async (root) => root }: BoardReader
 ): OwnedFeed<WorkflowSnapshot, BoardChange> {
   const speaker = connections && feature === undefined ? { connections } : undefined
+  const { state } = board
+  const tell = speaker ? (snapshot: WorkflowSnapshot) => board.watch.told(environment, speaker, snapshot) : seen
+  const told = tell && onceLooked(state, environment, tell)
   async function read(): Promise<WorkflowSnapshot> {
+    // Ein Fenster zeigt das Board sofort und berichtigt es; alle anderen warten, bis die Worktrees gelesen sind.
+    if (!connections) await state.worktreesLooked?.(environment)
+    const known = told?.looked() ?? true
+    const snapshot = await readNow()
+    told?.read(snapshot, known)
+    return snapshot
+  }
+  async function readNow(): Promise<WorkflowSnapshot> {
     const { root } = await workflowConfigOf({ boardConfig, files }, environment)
     try {
       const snapshot = await board.read(environment, root, listed)
@@ -111,19 +165,35 @@ function boardFeed(
         }),
         ...(speaker ? [board.watch.speaks(environment, speaker)] : [])
       ]
-      return { dispose: () => listening.forEach((one) => one.dispose()) }
+      let closed = false
+      told?.wait((known) => {
+        if (closed) return
+        if (!known)
+          log.error(`Worktrees von ${environment} unbekannt: Ereignisse und Auslöser des Boards warten`, undefined)
+        on.refresh()
+      })
+      return {
+        dispose() {
+          closed = true
+          listening.forEach((one) => one.dispose())
+        }
+      }
     },
-    ...(speaker && { seen: (snapshot) => board.watch.told(environment, speaker, snapshot) }),
+    ...(told && { seen: (snapshot) => told.seen(snapshot) }),
     collectMs: COLLECT_MS,
     holdMs: HOLD_MS,
     failed: (error) => log.error('Workflow melden', error)
   })
 }
 
-/** Folgt dem Board für eine Verbindung ohne Fenster (`minimap autopilot`), bis `dispose`. */
-export function followBoard(parts: BoardReadParts, environment: AbsolutePath, connection: Connection): Disposable {
-  const { files } = parts
-  const feed = boardFeed(parts, environment, { files, listed: files, connections: () => [connection] })
+/**
+ * Folgt dem Board einer Umgebung ohne Fenster, bis `dispose` (`minimap serve`, `minimap autopilot`): Jeder neue Stand geht
+ * an `board.watch.onSnapshot`, wie sonst der eines Fensters.
+ */
+export function followBoard(parts: BoardReadParts, environment: AbsolutePath): Disposable {
+  const { files, board } = parts
+  const seen = (snapshot: WorkflowSnapshot) => board.watch.observed(environment, snapshot)
+  const feed = boardFeed(parts, environment, { files, listed: files, seen })
   const listening = feed.subscribe(() => {})
   // Der erste Stand kommt nur, wenn ihn jemand holt; scheitert er, steht es schon im Protokoll.
   void feed.snapshot().catch(() => undefined)
@@ -132,18 +202,30 @@ export function followBoard(parts: BoardReadParts, environment: AbsolutePath, co
 
 const sameJson = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other)
 
+const pagesOf = (
+  { registry, pathPlatform }: Pick<BoardFeedParts, 'registry' | 'pathPlatform'>,
+  environment: AbsolutePath
+) =>
+  registry
+    .environmentPages()
+    .filter((shown) => samePath(shown.environment.path, environment, pathPlatform))
+    .map(({ page }) => page)
+
+/**
+ * Folgt dem Board einer offenen Umgebung, solange es kein Fenster liest (workflow-board/77): für Ereignisse, Prüfläufe und
+ * alle anderen, die über `board.watch.onSnapshot` folgen.
+ */
+export const followUnattended = (parts: BoardFeedParts, environment: AbsolutePath): Disposable =>
+  parts.board.watch.unattended(environment, () => followBoard(parts, environment))
+
 /** Ergibt den Dienst je Umgebung. */
 export const createBoardFeeds =
   (parts: BoardFeedParts) =>
   (environment: AbsolutePath): SharedService<BoardFeed> => {
-    const { board, boardConfig, log, registry, pathPlatform } = parts
+    const { board, boardConfig, log } = parts
     const worktrees = board.state.followWorktrees?.(environment)
     const feeds = createFeedSet()
-    const connections = () =>
-      registry
-        .environmentPages()
-        .filter((shown) => samePath(shown.environment.path, environment, pathPlatform))
-        .map(({ page }) => page)
+    const connections = () => pagesOf(parts, environment)
 
     /** Ein Stand, dessen Änderung der ganze neue Stand ist. */
     function whole<Value>(read: () => Promise<Value>, watch: (on: FeedTouch) => Disposable): Feed<Value> {
@@ -158,12 +240,12 @@ export const createBoardFeeds =
     function seenBy(viewer: ServiceViewer): BoardFeed {
       const files = agentView(parts.files, viewer)
       const listed = withoutClosedLinks(files, viewer)
-      const rootSeen = (root: string) => rootSeenBy(parts.files, viewer, environment, root)
+      const seen = (folder: string) => folderSeenBy(parts.files, viewer, environment, folder)
       return {
         board: (feature) =>
           feeds.own(
             boardFeed(parts, environment, {
-              ...{ files, listed, feature, rootSeen },
+              ...{ files, listed, feature, rootSeen: seen },
               ...(isOwner(viewer) && { connections })
             })
           ),
@@ -171,9 +253,10 @@ export const createBoardFeeds =
         config: () =>
           whole(
             async () => {
-              const state = await workflowState({ boardConfig, files }, environment)
-              const config = { ...state.config, root: await rootSeen(state.config.root) }
-              return { ...state, config, revision: configRevision({ files }, state) }
+              const state = await revisedConfig({ boardConfig, files }, environment)
+              const { root, worktreeLocation } = state.config
+              const shown = { root: await seen(root), worktreeLocation: await seen(worktreeLocation) }
+              return { ...state, config: { ...state.config, ...shown } }
             },
             (on) => board.watch.onConfig(environment, on.refresh)
           ),

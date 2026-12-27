@@ -8,12 +8,14 @@ import { coreHeld } from '../../quit'
 import { fromAppWindow } from '../../ipc/sender'
 import { anyGuest, guardEveryPage } from '../../page/page-guards'
 import { messageFailedNotice } from '../../page/window-notice'
+import { logoutWork } from '../logout-work'
 import { hostOf } from '../extension-host-parts'
 import { nativeHistoryGuard, nativePreview } from '../native-lifecycle'
 import { ownQuitDrain } from '../quit-drain'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
@@ -67,19 +69,25 @@ export function composeSurface(
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
   ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile, sandboxes.atQuit)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
+  let logout: ReturnType<typeof logoutWork> | undefined
   const quitting = appQuitFlow(
     { on, quit: shell.quit.bind(shell) },
     {
       ...{ quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions },
       ...{ sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps },
       openEnvironments: opener.openEnvironments,
-      ...(serve && { takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() }) })
+      ...(serve && {
+        withoutWindow: () => !windows.hasOpenWindow(),
+        systemQuiet: () => (!logout || windows.hasOpenWindow() ? undefined : logout.reason() === undefined),
+        takes: (quiet) => serve.quitAsked({ quiet, visible: windows.hasOpenWindow() })
+      })
     }
   )
   late.bind({ quitting })
   // Was den Kern aus `minimap serve` hält, für jeden Weg dieselbe Prüfung (E263).
   const held = coreHeld({
     ...{ sessions, terminals, nativeSessions, contributions, log, hasOpenWindow: windows.hasOpenWindow },
+    workflowJobs: window.workflowJobs,
     claude: { chosen: () => base.programs.chosen('claude') !== undefined, missing: platform.claudeMissing },
     claudeOn: core.preferences.active,
     environmentOpen: () => opener.openEnvironments().length > 0,
@@ -114,17 +122,38 @@ export function composeSurface(
     {
       ...{ lifecycle, own, failure, on, startReport, language, pty, menu: parts.menu },
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
+      bringSecrets: settings.bringSecrets,
       schemes: { files, previewTickets, images, userExtensions },
       ...(serve && {
-        served: () =>
-          void openServed(serve.folders).then(() =>
+        served: () => {
+          if (platform.id === 'darwin') {
+            logout = own(
+              logoutWork(held, core.sessionRegister, () =>
+                JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
+              )
+            )
+            const logoutStatus = logout
+            own(sessions.onStatusChecked(() => void logoutStatus.refresh()))
+            sessions.watchStatus()
+          }
+          if (platform.id !== 'darwin' && shell.watchSessionEnd)
+            own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
+          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) => {
+            void logout?.refresh()
             serve.ready({
               held,
+              waiting,
+              ...(platform.id === 'darwin' && {
+                confirmLogout: confirmLogout(base.sessionDialog, log),
+                logoutReason: () => logout?.reason()
+              }),
+              sessionEnd: quitting.sessionEnd,
               end: quitting.end,
               serverOn: settings.get('mcpServerMinimap'),
               requests: own(window.agentApi.accessRequests())
             })
-          ),
+          })
+        },
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {
           if (!serve.isReady()) return false

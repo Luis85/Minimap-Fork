@@ -69,6 +69,8 @@ export const readerMessages = {
     title: 'Lesedarstellung',
     font: 'Schrift',
     fonts: { sans: 'Sans · Inter', serif: 'Serif · Source Serif 4', mono: 'Mono · JetBrains Mono' },
+    /** Der feste Name der Einstellung, ohne den Wert. */
+    fontSize: 'Schriftgröße',
     size: (pixels: number) => `Größe · ${pixels} px`,
     width: 'Lesebreite',
     widths: { narrow: 'Schmal', normal: 'Normal', full: 'Volle Breite' },

@@ -36,6 +36,8 @@ export const mcpServer = {
     port: 'Port',
     portRange: 'Port zwischen 1024 und 65535',
     token: 'Token',
+    /** Die Datei des Tokens ist unlesbar oder ungültig (app-rahmen/143). */
+    tokenUnreadable: 'Nicht lesbar. Bis du ihn erneuerst, kommt kein Client durch.',
     copy: 'Kopieren',
     copied: 'Kopiert',
     copyFailed: 'Nicht kopiert',
@@ -145,7 +147,6 @@ export const mcpServer = {
       'folder-not-open': 'Ordner nicht offen',
       'tool-failed': 'fehlgeschlagen',
       'call-failed': 'fehlgeschlagen',
-      'no-folder': 'ohne Ordner',
       blocked: 'Ordner gesperrt',
       outside: 'außerhalb des Ordners',
       'no-template': 'Vorlage fehlt',
@@ -162,8 +163,6 @@ export const mcpServer = {
       invalid_input: 'Eingabe ungültig',
       unsupported_version: 'Version nicht unterstützt',
       unauthorized: 'Verbindung nicht freigegeben',
-      revoked: 'Freigabe zurückgenommen',
-      conflict: 'Konflikt',
       limit_reached: 'Grenze erreicht',
       uncertain: 'unsicher'
     } satisfies Record<Exclude<McpServerOutcome, keyof typeof agentReasons>, string>

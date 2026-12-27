@@ -57,3 +57,7 @@ Stand des Tors auf Pull Request #351 (`256db9c39`; bei der dritten Prüfung stan
   - **Fehlt die Stufe,** antwortet ein Weiterruf immer `no-access`, auch wenn sie abgelaufen ist oder beendet wurde (E210 wörtlich genommen).
   - **Eine nicht offene Umgebung** ist `environment-not-open`, nicht `outside-scope` wie in Vorschlag V4: So antwortet auch der Auflöser aus 54. Am Fenster heißt der Grund auf der Startseite weiter `no-environment`.
   - **Nicht gebaut:** Wörter der Vertrauensfrage für `calls` und die Liste der Dateioperationen (erweiterungen/74).
+- 2026-12-26 (Gegenprüfung, drei Befunde behoben):
+  - `view.capture` und die Handler des Zugriffs behandelten eine Erweiterung wie den Nutzer; jetzt gilt die Ausnahme nur für den Besitzer.
+  - Zwei gleichnamige Erweiterungen aus verschiedenen Orten teilten sich ihre Rechte. Der Aufrufer nennt jetzt die Instanz.
+  - Ohne Umgebung konnte auch eine abgeschaltete oder an einen Ordner gebundene Erweiterung rufen. Jetzt zählt auch dort, ob sie gilt (`appliesIn`).

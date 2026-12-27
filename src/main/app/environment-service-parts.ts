@@ -6,6 +6,7 @@ import { createEnvironmentServices } from '../environment'
 import type { AbsolutePath } from '../../shared/brands'
 import type { KernelServices, ServiceDefinitions, ServiceViewer, SharedService } from '../ports/environment-services'
 import { createProjectMaps, type ProjectMapParts } from '../project-map'
+import { createProjectKits, type ProjectKitParts } from '../setup'
 import {
   createAgentBoard,
   createBoardFeatures,
@@ -17,6 +18,7 @@ import {
   createReviewReadings,
   createReviewWriting,
   createTicketImages,
+  followUnattended,
   type BoardFeaturesParts,
   type BoardSettingsParts,
   type EnvironmentRuns,
@@ -33,6 +35,7 @@ import {
 
 interface ServiceSources {
   board: BoardFeaturesParts & BoardSettingsParts & Parameters<typeof createBoardFeeds>[0]
+  projectKit: ProjectKitParts
   projectMap: ProjectMapParts
   reviewReading: ReviewReadingParts
   requirementsImport: Parameters<typeof createRequirementsImports>[0]
@@ -53,6 +56,7 @@ const hasAgent: WorkflowAssistantParts['hasAgent'] = async (files, environment, 
 function kernelServices({
   assistant,
   board,
+  projectKit,
   projectMap,
   projectWrites,
   requirementsImport,
@@ -65,20 +69,35 @@ function kernelServices({
     const worktrees = board.board.state.followWorktrees?.(environment)
     return { for: seen, dispose: () => worktrees?.dispose() }
   }
+  const feeds = createBoardFeeds(board)
+  const readings = createReviewReadings(reviewReading)
+  const followed: ReturnType<typeof createBoardFeeds> = (environment) => {
+    const service = feeds(environment)
+    const following = followUnattended(board, environment)
+    return {
+      for: service.for,
+      dispose() {
+        following.dispose()
+        service.dispose?.()
+      }
+    }
+  }
   return {
     // Hält selbst nur die Worktrees: Gedächtnis und Warteschlange der Nummern gehören dem Board.
     board: { create: (environment) => withWorktrees(environment, createAgentBoard(board)) },
     // Hält ebenso nur die Worktrees; geschrieben wird in der Warteschlange des Boards.
     boardFeatures: { create: (environment) => withWorktrees(environment, createBoardFeatures(board, environment)) },
-    // Beobachtet nur, solange jemand zuhört, einmal für alle.
-    boardFeed: { create: createBoardFeeds(board) },
+    // Folgt dem Board, solange die Umgebung offen ist: Ereignisse und Prüfläufe brauchen es auch ohne Fenster.
+    boardFeed: { fromOpening: true, create: followed },
     // Hält nichts: Jede Frage liest neu.
     boardLookup: { create: createBoardLookups(board) },
     // Hält nichts; Konfiguration und Vorlagen schreiben je Umgebung nacheinander.
     boardSettings: { create: createBoardSettings(board) },
+    // Hält nur die Warteschlange der Klicks: Jeder Aufruf liest neu.
+    projectKit: { create: createProjectKits(projectKit) },
     projectMap: { create: createProjectMaps(projectMap) },
-    // Hält nichts; was gespeichert ist, steht im Profil.
-    reviewReading: { create: createReviewReadings(reviewReading) },
+    // Hält auch nur die Worktrees; was gespeichert ist, steht im Profil.
+    reviewReading: { create: (environment) => withWorktrees(environment, readings(environment).for) },
     // Hält wieder nur die Worktrees; geschrieben wird in der Warteschlange der Prüfung.
     reviewWriting: {
       create: (environment) =>

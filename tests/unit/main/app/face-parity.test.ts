@@ -1,15 +1,15 @@
 /**
  * Dieselbe Antwort über alle Zugänge der Agenten-API (studio-ecs/35): Tor, CLI `minimap` und der Server `minimap` über
- * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` verlangt je Operation des Kerns
+ * HTTP und stdio, mit echten Tokens, echtem Register und dem echten Katalog. `examples` (`face-examples.testutil.ts`) verlangt je Operation des Kerns
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { join } from 'node:path'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { createDataFolder } from '@src/main/data-folder'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
-import { sha256OfText } from '@src/main/adapters/node-hash'
-import { workflowDefaults } from '@src/main/workflow/config-store'
-import { configText } from '@src/shared/workflow/repo-config'
-import { serializeTemplate } from '@src/shared/workflow/templates'
 import {
   agentApiHandlers,
   createAccessRegister,
@@ -21,19 +21,12 @@ import {
 import { createEcsModel } from '@src/main/studio'
 import type { GrantLevel } from '@src/shared/agent-api/access'
 import { SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
-import {
-  AGENT_API_VERSION,
-  findOperation,
-  isCall,
-  traitsOf,
-  type AgentCall
-} from '@src/shared/agent-api/define-operation'
-import { KERNEL_OPERATIONS, type KernelOperations } from '@src/shared/agent-api/kernel-operations'
-import { absolutePath } from '@src/shared/brands'
-import { defaultImportFields } from '@src/shared/workflow/import/mapping'
-import { recordMarking } from '@src/shared/studio/marking-replay'
-import { DRAFT_QUESTION, draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
+import { AGENT_API_VERSION, findOperation, traitsOf } from '@src/shared/agent-api/define-operation'
+import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import { draftReply, fakeAssistant } from '@tests/fakes/assistant-runtime'
+import { withoutWorktrees } from '@tests/support/reviewed-ticket'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { kitService } from '@tests/fakes/project-kit'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { oneProposal } from '@tests/fakes/autopilot-proposals'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -41,25 +34,32 @@ import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
-import { FINISHED_FILES, prepareReviewWrites, reviewWriteExamples } from '@tests/support/review-write-examples'
-import { workflowProject } from '@tests/support/workflow-project'
+import { sessionReaders } from '@tests/fakes/session-readers'
+import { FINISHED_FILES, prepareReviewWrites } from '@tests/support/review-write-examples'
 import { sid } from '@tests/fakes/session-id'
 import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { allRefuse, FACES, facesOfOperation, facesOver, flagsOf, refused } from '@tests/support/agent-api-faces'
 import {
-  allRefuse,
-  FACES,
-  facesOfOperation,
-  facesOver,
-  flagsOf,
-  refused,
-  type Input
-} from '@tests/support/agent-api-faces'
-
-/** Nur Aufrufe; die Ströme prüft `board-streams.test.ts`. */
-type Id = Extract<KernelOperations[number], AgentCall>['id']
-const CALLS = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : []))
+  type Id,
+  CALLS,
+  U,
+  TICKET,
+  REVIEWED,
+  REQUIREMENTS,
+  WORKFLOWS,
+  PNG,
+  OPEN,
+  DONE,
+  CRITERIA,
+  CLOSABLE,
+  OWN_TEMPLATE,
+  probe,
+  model,
+  record,
+  examples,
+  begunRuns
+} from './face-examples.testutil'
 
 // Die Kennung eines Belegs und das Token einer Abnahme sind zufällig; für zwei gleiche Antworten sind sie hier fest.
 vi.mock('node:crypto', async (original) => ({
@@ -67,158 +67,13 @@ vi.mock('node:crypto', async (original) => ({
   randomUUID: () => '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f77'
 }))
 
-const U = absolutePath('/u')
-const TICKET = '.scratch/alpha/issues/01-a.md'
-/** Ein Ticket, dessen Prüfung gespeichert ist (workflow-board/79). */
-const REVIEWED = reviewedTicket('.scratch/beta/issues/07-geprueft.md', 'Geprüft')
-/** Ein Projekt mit einem Entwurf und seiner Fassung (workflow-board/73). */
-const WORKFLOWS = await workflowProject('Prüfen')
-const WORKFLOW = { file: WORKFLOWS.draft, revision: WORKFLOWS.revision }
-const VERSION = { file: WORKFLOWS.published, revision: WORKFLOWS.publishedRevision }
-const EMPTY = { id: 'neu', name: 'Neu', nodes: [], lanes: [], flows: [] }
-/** Genug eines PNG, damit der Leser es als Bild erkennt. */
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13])
-/** Ein Ticket mit Kriterien, das zweite lässt sich schließen (workflow-board/72). */
-const OPEN = '# 02: B\n\n**Status:** ready-for-agent\n\n## Abnahmekriterien\n\n- [ ] a\n'
-const DONE = OPEN.replace('[ ]', '[x]')
-const CHANGED = { ticket: TICKET, revision: sha256OfText('# A') }
-const CRITERIA = { ticket: '.scratch/alpha/issues/02-b.md', revision: sha256OfText(OPEN) }
-const CLOSABLE = { ticket: '.scratch/alpha/issues/03-c.md', revision: sha256OfText(DONE) }
-/** Die lokale Konfiguration und eine Vorlage des Projekts (workflow-board/81). */
-const CONFIG = workflowDefaults('de')
-const TEMPLATE = { name: 'Neu', description: '', entries: ['ticket'], defaults: [], prompt: 'Text' }
-const OWN_TEMPLATE = serializeTemplate({ ...TEMPLATE, name: 'Eigen', entries: ['ticket'] })
-const BUG = { actual: 'Leer', expected: 'Voll', steps: '' }
-const IMAGE = { type: 'image/png', data: Buffer.from(PNG).toString('base64') }
-/** Eine Quelle für den Import und ihre Zuordnung (workflow-board/84). */
-const SOURCE = '/u/docs/anforderungen'
-const REQUIREMENTS = { [`${SOURCE}/Suche.md`]: '---\ntype: Feature\n---\n\nFinden.\n' }
-const MAPPING = { fields: defaultImportFields, types: { Feature: { level: 'feature' } }, statuses: {} }
-const probe = { top: 95, second: null, keyed: true }
-const model = { id: 'studio:model' }
-/** Eine aufgezeichnete Entscheidung, wie das Studio sie ausgibt. */
-const recorded = recordMarking([95, 64, true], 30)
-const record = 'value' in recorded ? recorded.value : ''
-const examples: Record<Id, readonly [Input, ...Input[]]> = {
-  'view.windows': [{}],
-  'view.show': [{}, { window: 'window-1' }],
-  'view.capture': [{}],
-  'open.view': [{ view: 'grid' }, { view: 'board', feature: 'alpha' }],
-  'open.file': [{ file: 'README.md', line: 2 }],
-  'open.session': [{ session: sid('s1') }],
-  'open.ticket': [{ ticket: TICKET }],
-  'go.back': [{}],
-  'view.highlight': [{ file: 'README.md', line: 2 }, { ticket: TICKET }],
-  'ecs.list': [{}, { version: 1 }],
-  'ecs.inspect': [{}, { id: 'studio:candidate' }, model],
-  'ecs.edit': [{ expected: null, gap: 32 }],
-  'ecs.simulate': [probe, { ...probe, second: 64, keyed: false }],
-  'ecs.explain': [{ ...probe, second: 64 }],
-  'ecs.replay': [{ record }],
-  'autopilots.events': [{}],
-  'autopilots.list': [{}],
-  'autopilots.propose': [
-    { name: 'Prüfen', template: 'pruefen' },
-    { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
-  ],
-  'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
-  'core.status': [{}],
-  'catalog.list': [{}],
-  'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
-  'board.show': [{}, { feature: 'alpha' }],
-  // Ohne Feature (`null`) geht an der CLI nur als JSON, nicht als Flag; das prüft `board-create-parity.test.ts`.
-  'board.create-ticket': [
-    { feature: 'alpha', title: 'Zwei', type: 'task', description: 'Etwas.' },
-    { feature: 'alpha', title: 'Fehler', type: 'bug', description: 'Leer', bug: BUG, images: [IMAGE] }
-  ],
-  'board.move-ticket': [
-    { ticket: TICKET, revision: sha256OfText('# A'), column: 'build' },
-    { ticket: TICKET, revision: sha256OfText('# A'), status: 'ready-for-agent' }
-  ],
-  'board.check-root': [{ root: '.scratch' }, { root: 'fehlt' }],
-  'board.ticket-image': [{ ticket: TICKET, src: 'assets/01-a-1.png' }],
-  'board.plan-templates': [{ origin: 'repo' }],
-  'board.check-files': [{ paths: ['README.md', 'fehlt.md'] }],
-  'board.feature-plans': [{ feature: 'alpha' }],
-  'board.review-history': [{}],
-  'board.point-evidence': [{ ticket: TICKET }],
-  'board.point-asset': [{ ticket: REVIEWED.path, id: ASSET_ID }],
-  'board.extra-choices': [{ ticket: TICKET, worktree: '/tree', head: 'a', assignment: 'h' }],
-  'board.return-history': [{ ticket: TICKET }],
-  'board.recheck-files': [{ ticket: TICKET, id: '4b1d5f0e-3c1a-4d52-9d3e-0a6f2f6f9f10', head: 'a' }],
-  'board.independent-review': [{ ticket: TICKET }],
-  'board.runbook': [{ ticket: TICKET }],
-  'board.review-notes': [{ ticket: TICKET }],
-  'board.review-design': [{ ticket: TICKET }],
-  'board.assignment': [{ ticket: REVIEWED.path }],
-  'board.check-criterion': [{ ...CRITERIA, index: 0, label: 'a', checked: true }],
-  'board.remove-criterion': [{ ...CRITERIA, index: 0, label: 'a' }],
-  'board.plan-criterion': [{ ...CRITERIA, index: 0, label: 'a', plan: null }],
-  'board.add-criterion': [{ ...CRITERIA, label: 'Neu' }],
-  'board.resolve-ticket': [CLOSABLE],
-  'board.reopen-ticket': [{ ...CHANGED }],
-  'board.archive-ticket': [{ ...CHANGED }],
-  'board.restore-ticket': [{ ...CHANGED }],
-  'board.add-reference': [{ ...CHANGED, path: 'README.md' }],
-  'board.remove-reference': [{ ...CHANGED, path: 'README.md' }],
-  'board.link-session': [{ ...CHANGED, session: 's1' }],
-  'board.unlink-session': [{ ...CHANGED, sessions: ['s1'] }],
-  'board.set-status': [{ ...CHANGED, status: 'wontfix' }],
-  'board.create-feature': [{ feature: 'neu', title: 'Neu', description: 'Neu' }],
-  'board.edit-feature': [{ feature: 'alpha', revision: '', title: 'Alpha', description: 'Neu' }],
-  'board.assign-epic': [{ epic: 'welt', features: [{ feature: 'alpha', revision: '' }] }],
-  'board.sunset-feature': [{ feature: 'alpha' }],
-  'board.revive-feature': [{ feature: 'alpha' }],
-  'board.link-feature-session': [{ feature: 'alpha', session: 's1' }],
-  'board.unlink-feature-session': [{ feature: 'alpha', sessions: ['s1'] }],
-  'board.link-epic-session': [{ epic: 'welt', session: 's1' }],
-  'board.set-review-history': [{ enabled: true }],
-  'board.save-config': [
-    { config: { ...CONFIG, root: 'docs' }, revision: sha256OfText(configText(CONFIG, true, undefined)) }
-  ],
-  'board.store-config-in-repo': [{}],
-  'board.save-template': [{ id: 'neu', template: TEMPLATE }],
-  'board.delete-template': [{ id: 'eigen', revision: sha256OfText(OWN_TEMPLATE) }],
-  'board.seed-templates': [{}],
-  'board.save-local-template': [{ id: 'neu', template: TEMPLATE }],
-  'board.delete-local-template': [{ id: 'eigen', revision: 'a' }],
-  'board.seed-local-templates': [{}],
-  ...reviewWriteExamples(REVIEWED, U, CHANGED),
-  'board.open-import-source': [{ source: SOURCE }],
-  'board.survey-import': [{ source: SOURCE, fields: defaultImportFields }],
-  'board.preview-import': [{ source: SOURCE, mapping: MAPPING }],
-  'board.ticket-copy': [{ ticket: TICKET }],
-  'board.show-ticket-copy': [{ ticket: TICKET, slot: 'p1' }],
-  'workflows.list': [{}],
-  'workflows.open': [{ file: WORKFLOWS.draft }, { file: WORKFLOWS.published }],
-  'workflows.version': [{ id: WORKFLOWS.id, version: '1' }],
-  'workflows.inspect': [{ text: WORKFLOWS.xml }],
-  'workflows.export-file': [
-    { file: WORKFLOWS.draft, revision: WORKFLOWS.revision, personal: false, format: 'markdown' }
-  ],
-  'workflows.skill-state': [{ id: WORKFLOWS.id, version: '1' }],
-  'workflows.ask-assistant': [DRAFT_QUESTION],
-  'workflows.create': [{ file: 'Neu.bpmn', definition: EMPTY }],
-  'workflows.save': [{ ...WORKFLOW, definition: WORKFLOWS.definition }],
-  'workflows.copy': [{ ...WORKFLOW, next: 'Kopie.bpmn', id: 'kopie' }],
-  'workflows.rename': [{ ...WORKFLOW, next: 'Anders.bpmn' }],
-  'workflows.archive': [{ ...WORKFLOW, archived: true }],
-  'workflows.remove': [WORKFLOW],
-  'workflows.publish': [{ ...WORKFLOW, version: '2' }],
-  'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
-  'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
-  'access.journal': [{ limit: 5 }],
-  'access.grant': [{ holder: { kind: 'client', clientId: 'codex' }, level: 'control', duration: '1h' }],
-  'access.pre-grant': [{ holder: { kind: 'agent', agentId: 'minimap' }, level: 'control' }],
-  'client-tokens.create': [{ name: 'Zweites' }],
-  'client-tokens.revoke': [{ clientId: 'codex' }]
-}
 /** Ein Feld, das die Kopie jedes Tickets schon zeigt (workflow-board/83). */
-const shownCopy = { included: true, showsCopy: () => true, begin: () => () => true, show: () => {} }
+const shownCopy = { included: true, copyOf: () => U, begin: () => () => true, show: () => {}, showAgain: () => {} }
 const cases = CALLS.flatMap(({ id }) => examples[id].map((input) => [id, input] as const))
 /** Nur für den Menschen (agenten-zugriff/44): Über diese Zugänge antwortet sie nie mit einem Wert. */
 const forHumans = (id: Id): boolean => CALLS.some((operation) => operation.id === id && traitsOf(operation).humanOnly)
-const answered = cases.filter(([id]) => !forHumans(id))
+const forDevices = (id: Id) => findOperation(CALLS, id)?.callers === 'device'
+const answered = cases.filter(([id]) => !forHumans(id) && !forDevices(id))
 
 const ending: (() => unknown)[] = []
 // Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr.
@@ -259,21 +114,33 @@ async function setup() {
     ...REVIEWED.files,
     ...WORKFLOWS.files
   })
-  const board = boardParts(files)
+  const board = boardParts(files, [], [])
   REVIEWED.save(board.reviewProfile, U)
   const services = servicesOf(
-    boardServicesOver({
-      ...board,
-      assistant: fakeAssistant(draftReply()).runtime,
-      markdownSource: memoryMarkdownSource(REQUIREMENTS)
-    }),
+    {
+      ...boardServicesOver({
+        ...board,
+        review: withoutWorktrees(),
+        assistant: fakeAssistant(draftReply()).runtime,
+        markdownSource: memoryMarkdownSource(REQUIREMENTS)
+      }),
+      ...begunRuns(files),
+      projectKit: kitService(files)
+    },
     () => [U]
   )
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
+  const openFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
+    ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
+  })
+  const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
+      sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,
@@ -295,6 +162,7 @@ async function setup() {
     const created = await clients.create('Codex', U)
     if ('reason' in created) throw new Error(created.reason)
     const { clientId } = created.entry
+    readers.register.markWriter(sid('s1'), { fence: 1, writer: { fence: 1, by: 'client:' + clientId } })
     if (level) access.grant({ kind: 'client', clientId }, U, level)
     return { clientId, token: created.token, faces: await facesOf({ clientToken: created.token }) }
   }
@@ -338,9 +206,18 @@ describe('Parität über Tor, CLI, HTTP-MCP und stdio-MCP', () => {
 
   it.each(cases)('%s %j: ohne Zugriff überall sofort derselbe Grund, ohne ein Fenster', async (id, input) => {
     const app = await setup()
-    const quiet = findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
+    const quiet = forDevices(id) || findOperation(CALLS, id)?.asksForAccess === false ? 'no-access' : 'access-pending'
     await allRefuse((await app.client()).faces, id, input, forHumans(id) ? 'human-only' : quiet)
   })
+
+  it.each(cases.filter(([id]) => forDevices(id)))(
+    '%s bleibt auch mit Steuern einem Gerät vorbehalten',
+    async (id, input) => {
+      const app = await setup()
+      await allRefuse((await app.client('control')).faces, id, input, 'no-access')
+      expect(app.access.overview(U).requests).toEqual([])
+    }
+  )
 
   it.each(cases.filter(([id]) => forHumans(id)))(
     '%s %j: nur der Mensch, überall human-only mit jeder Stufe',

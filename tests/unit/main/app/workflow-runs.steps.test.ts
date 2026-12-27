@@ -63,7 +63,8 @@ it('Befehl, externer Aufruf und Git-Schritt laufen mit den Ausführern der App o
   const { invocationId, questionId = '' } = state.pending[0]!
   const { runId } = world.runs()[0]!
   const answer = { kind: 'answer', runId, sequence, invocationId, questionId, answer: 'confirm' } as const
-  ok(await world.app.ask(root, (runs) => runs.control(answer)))
+  // Die Freigabe gibt nur der Mensch (E317).
+  ok(await world.app.ask(root, (runs) => runs.control(answer), { kind: 'owner' }))
   await vi.waitFor(() => expect(world.last()?.state.status).toBe('completed'))
   expect(http.requests).toMatchObject([{ target }])
   expect(world.last()?.state.completed).toEqual(expect.arrayContaining(['befehl', 'aufruf', 'git']))

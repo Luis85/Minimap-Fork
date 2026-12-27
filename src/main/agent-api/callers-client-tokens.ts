@@ -24,6 +24,8 @@ import {
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ClientTokenFile, StoredClientToken } from '../ports/client-tokens'
+import type { Logger } from '../ports/logger'
+import { withCode } from '../ports/write-failure'
 import type { GrantJournal } from './grant-journal'
 
 /** Ein Client-Token, wie die Oberfläche es zeigt: ohne Hash, ohne Token, nur gekürzt. */
@@ -31,6 +33,8 @@ export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
 
 /** Warum Anlegen oder Widerrufen nicht ging; eine geschlossene Menge. */
 type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
+/** Anlegen scheitert auch am Journal der Erteilungen (`not-recorded`). */
+type CreateReason = ClientTokenReason | 'not-recorded'
 
 interface ClientTokenParts {
   file: ClientTokenFile
@@ -39,6 +43,8 @@ interface ClientTokenParts {
   /** Das Journal der Erteilungen; ohne wird nichts eingetragen. */
   journal?: Pick<GrantJournal, 'give' | 'take'> | undefined
   now: () => number
+  /** Warum die Datei sich nicht schreiben ließ, nur mit dem Fehlercode des Systems. */
+  log?: Pick<Logger, 'error'> | undefined
   /** 32 Zufallsbytes base64url für das Token; im Test fest. */
   random?: () => string
   /** Die Kennung eines neuen Clients; zufällig, nie aus dem Namen. */
@@ -60,6 +66,7 @@ export function createClientTokens(parts: ClientTokenParts) {
   const random = parts.random ?? (() => randomBytes(32).toString('base64url'))
   const newClientId = parts.newClientId ?? (() => randomBytes(12).toString('base64url'))
   let entries: StoredClientToken[] | undefined
+  let unreadable = false
   /** Widerrufen, aber noch in der Datei: Ihr Schreiben scheiterte. Das nächste gelungene nimmt sie mit. */
   const unsaved = new Map<ClientId, StoredClientToken>()
   /**
@@ -72,8 +79,12 @@ export function createClientTokens(parts: ClientTokenParts) {
     const written = writing.then(async () => {
       const gone = [...unsaved.keys()]
       const result = await parts.file.write([...(entries ?? []), ...(added ? [added] : [])])
-      if (!('reason' in result)) for (const clientId of gone) unsaved.delete(clientId)
-      if (added && !('reason' in result)) entries = [...(entries ?? []), added]
+      if ('reason' in result) {
+        parts.log?.error('agent-api.client-tokens', withCode('write-failed', result))
+        return { reason: 'write-failed' } as const
+      }
+      for (const clientId of gone) unsaved.delete(clientId)
+      if (added) entries = [...(entries ?? []), added]
       return result
     })
     writing = written
@@ -84,6 +95,7 @@ export function createClientTokens(parts: ClientTokenParts) {
     /** Liest die Liste einmal; eine unlesbare Datei lässt die Tokens ungültig, bis sie lesbar ist. */
     async load(): Promise<{ ok: true } | { reason: 'unreadable' }> {
       const read = await parts.file.read()
+      unreadable = 'reason' in read
       if ('reason' in read) return read
       entries = [...read]
       return { ok: true }
@@ -94,7 +106,7 @@ export function createClientTokens(parts: ClientTokenParts) {
       name: string,
       environment: AbsolutePath,
       way?: GrantWay
-    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: ClientTokenReason }> {
+    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: CreateReason }> {
       if (!entries) return { reason: 'not-loaded' }
       const checkedName = v.safeParse(clientTokenNameSchema, name)
       const clientId = v.safeParse(clientIdSchema, newClientId())
@@ -110,7 +122,7 @@ export function createClientTokens(parts: ClientTokenParts) {
         createdAt: parts.now()
       }
       const recorded = parts.journal?.give({ kind: 'token-created', ...about(stored, way), name: stored.name })
-      if (recorded && 'reason' in recorded) return { reason: 'write-failed' }
+      if (recorded && 'reason' in recorded) return recorded
       const written = await persist(stored)
       if ('reason' in written) {
         parts.journal?.take({ kind: 'token-revoked', ...about(stored, way) })
@@ -118,6 +130,9 @@ export function createClientTokens(parts: ClientTokenParts) {
       }
       return { token, entry: withoutHash(stored) }
     },
+
+    /** Die Liste ließ sich nicht lesen: Kein Token gilt, und `list` ist leer, ohne dass es keine gäbe (app-rahmen/143). */
+    unreadable: (): boolean => unreadable,
 
     /** Alle Tokens für die Oberfläche, ohne Hash. */
     list(): ClientTokenEntry[] {
@@ -163,7 +178,7 @@ type NamingWay<Change extends (...given: never[]) => unknown> = (
 ) => ReturnType<Change>
 
 /** Die Client-Tokens für die, die sie verwalten: Jeder nennt den Weg, wie bei `GrantingRegister` (agenten-zugriff/45). */
-export interface ManagedClientTokens extends Pick<ClientTokens, 'list' | 'unsavedRevocation'> {
+export interface ManagedClientTokens extends Pick<ClientTokens, 'list' | 'unreadable' | 'unsavedRevocation'> {
   create: NamingWay<ClientTokens['create']>
   revoke: NamingWay<ClientTokens['revoke']>
 }

@@ -29,6 +29,8 @@ interface Parts extends Pick<FactSources, 'sessionActivity'> {
   now: () => number
   /** Ob gerade eine Session starten kann: Das Fenster ist da, und die Anbieter sind geprüft. */
   usable: () => boolean
+  /** Ob die Umgebung gerade kein Fenster hat. */
+  windowless: () => boolean
   /** Ob sich über die Sessions etwas sagen lässt: Die Umgebung ist offen, und die Anbieter sind geprüft. */
   settled: () => boolean
   /** Holt nach, worauf der Lauf während des Halts nicht hören konnte. */
@@ -334,7 +336,10 @@ export function createHalts(parts: Parts) {
     if (!family.length) return { reason: 'missing' }
     if (!family.some((run) => haltOf(run))) return { reason: 'not-halted' }
     const waits = !byHand && now() < (patience.get(root)?.until ?? 0)
-    if (waits || !parts.usable()) return { reason: 'later' }
+    // Ein Fenster braucht nur, wer eine Session weckt; ohne eine löst ein Mensch oder Client den Halt auch so.
+    const asleep = family.some((run) => haltOf(run)?.sessions.length)
+    const able = byHand && !asleep ? parts.settled() : parts.usable()
+    if (waits || !able) return { reason: 'later' }
     await settleLeftovers(root)
     // Ob diese Session endete, ist noch offen: Geweckt wäre sie vielleicht doppelt.
     if (familyOf(root, all() ?? []).some((run) => haltOf(run)?.phase === 'ending')) return { reason: 'later' }
@@ -351,11 +356,14 @@ export function createHalts(parts: Parts) {
     return result
   }
 
-  /** Ob in der Familie des Laufs nichts mehr arbeitet: Sie wartet nur noch auf einen Menschen. */
+  /**
+   * Ob in der Familie des Laufs nichts mehr arbeitet: Sie wartet nur noch auf einen Menschen, auch darauf, dass er ein
+   * Fenster öffnet. Sonst hielte die Fastlane einer Umgebung ohne Fenster alle anderen für immer an.
+   */
   async function resting(runId: string): Promise<boolean> {
     const list = all()
     if (!list) return false
-    const world = { environment, now, sessionActivity: parts.sessionActivity }
+    const world = { environment, now, sessionActivity: parts.sessionActivity, windowless: parts.windowless() }
     return restingFamily(world, familyOf(runId, list).filter(goesOn), list)
   }
 

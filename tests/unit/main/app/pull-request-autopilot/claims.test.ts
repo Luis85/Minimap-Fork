@@ -1,4 +1,5 @@
 /** Mehrere Rechner am selben Repository (workflows/85, ADR 0052): Nur mit dem Anspruch auf GitHub startet ein Lauf. */
+import { startGranted } from '@tests/support/granted-runs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { fakeGitHubClaims } from '@tests/fakes/github-claims'
@@ -161,7 +162,7 @@ describe('Anspruch vor dem Start', () => {
     const github = fakeGitHubClaims()
     github.claim(2, home)
     const { app, input, runs } = await setUp({ github })
-    await app.monitor.start({ ...input, values: { ...input.values, 'start.pr': '2' } })
+    await startGranted(app.monitor, { ...input, values: { ...input.values, 'start.pr': '2' } })
     expect(runs()).toHaveLength(1)
     expect(github.writes()).toEqual([])
   })

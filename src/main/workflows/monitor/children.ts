@@ -18,6 +18,8 @@ interface Parts {
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
+  /** Der Aufrufer wartet nicht mehr im Speicher auf diesen Auftrag (`dispatch.ts`). */
+  detach: ReturnType<typeof createDispatch>['release']
   fields: typeof inputs
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun: (subject: RunSubject) => Promise<RunVerdict>
@@ -64,6 +66,8 @@ function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
 
 export function createChildCalls(parts: Parts) {
   const waiting = new Map<string, (result: WorkflowOutcome) => void>()
+  /** Je wartendem Aufruf, wie er das Warten dem Journal überlässt. */
+  const handover = new Map<string, () => void>()
   function observe(id: string) {
     const finish = waiting.get(id)
     const read = parts.runs.get(id)
@@ -122,7 +126,8 @@ export function createChildCalls(parts: Parts) {
     parts.accept(parts.runs.apply({ kind: 'cancel', runId, revision: point.state.revision }, point.sequence))
   }
 
-  const deadlines = new Set<string>()
+  /** Je aufgerufenem Lauf die Frist, auf die nach einem Neustart niemand sonst achtet, mit ihrer Aufhebung. */
+  const deadlines = new Map<string, () => void>()
   /** Eine gesetzte Frist zählt ab dem Aufruf, auch über den Neustart der App hinweg. */
   function rearm(child: WorkflowRun) {
     const call = deadlines.has(child.runId) || finalOutcome(child) ? undefined : awaited(child)
@@ -130,13 +135,13 @@ export function createChildCalls(parts: Parts) {
     const limit = call && action && serviceTiming(call, action.timeoutMs)?.timeoutMs
     const issued = call?.run.checkpoints.find((point) => point.issued.includes(call.address.invocationId))
     if (!limit || !issued) return
-    deadlines.add(child.runId)
     const parent = call.run
     const halted = (since: number) => {
       const read = parts.runs.get(parent.runId)
       return haltedFor('run' in read ? read.run : parent, since, Date.now())
     }
-    startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId))
+    const disarm = startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId))
+    deadlines.set(child.runId, disarm)
   }
 
   /** Beim Öffnen der Umgebung: Ergebnisse und Fristen der Aufrufe, auf die nach einem Neustart niemand wartet. */
@@ -149,6 +154,16 @@ export function createChildCalls(parts: Parts) {
       rearm(run)
     }
   }
+  /**
+   * Die Umgebung schließt: Keine Frist läuft weiter, und kein Aufruf wartet mehr im Speicher. Öffnet sie wieder, bringt
+   * `reattach` beides aus dem Journal zurück, wie nach einem Neustart der App.
+   */
+  function release() {
+    for (const disarm of deadlines.values()) disarm()
+    deadlines.clear()
+    for (const leave of [...handover.values()]) leave()
+  }
+
   async function invoke(input: WorkflowExecution): Promise<WorkflowOutcome> {
     const { run, node, signal } = input
     const target = workflowCall(node)
@@ -192,12 +207,17 @@ export function createChildCalls(parts: Parts) {
       function finish(result: WorkflowOutcome) {
         signal?.removeEventListener('abort', abort)
         waiting.delete(runId)
+        handover.delete(runId)
         resolve(result)
       }
       waiting.set(runId, finish)
+      handover.set(runId, () => {
+        parts.detach(input.command)
+        finish({ kind: 'unknown' })
+      })
       signal?.addEventListener('abort', abort, { once: true })
       parts.accept(start)
     })
   }
-  return { invoke, observe, reattach }
+  return { invoke, observe, reattach, release }
 }

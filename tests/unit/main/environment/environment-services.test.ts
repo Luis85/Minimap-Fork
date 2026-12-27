@@ -263,3 +263,42 @@ describe('mit dem Öffnen (`fromOpening`, workflow-board/77)', () => {
     expect(live).toEqual([A])
   })
 })
+
+describe('was an der offenen Umgebung hängt (`whileOpen`)', () => {
+  it('beginnt einmal je Umgebung, auch wenn sie noch einmal öffnet, und endet erst, wenn niemand sie offen hält', () => {
+    const open: AbsolutePath[] = []
+    const live: AbsolutePath[] = []
+    const whileOpen = vi.fn((environment: AbsolutePath) => {
+      live.push(environment)
+      return { dispose: () => void live.splice(live.indexOf(environment), 1) }
+    })
+    const log = { error: vi.fn() }
+    const resolver = createEnvironmentServices<Record<never, never>>({
+      services: {},
+      openEnvironments: () => open,
+      whileOpen,
+      extensionOn: () => false,
+      pathPlatform: 'posix',
+      log
+    })
+    whileOpen.mockImplementationOnce(() => {
+      throw new Error('Anlegen')
+    })
+    open.push(A)
+    resolver.environmentOpened()
+    expect(log.error).toHaveBeenCalledOnce()
+    resolver.environmentOpened()
+    resolver.environmentOpened()
+    expect(live).toEqual([A])
+    // Ein Fenster schließt, die Umgebung bleibt ohne Fenster offen.
+    resolver.environmentClosed()
+    expect(live).toEqual([A])
+    open.pop()
+    resolver.environmentClosed()
+    expect(live).toEqual([])
+    open.push(A)
+    resolver.environmentOpened()
+    resolver.dispose()
+    expect(live).toEqual([])
+  })
+})

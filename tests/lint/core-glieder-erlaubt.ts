@@ -28,7 +28,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'system',
       reason: 'Shell und Dialog des Systems (Ordner öffnen, Rückfragen); außerhalb der Gurte von Q6.'
     },
-    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter von Branch und Checkout.' },
+    {
+      member: 'scopes',
+      reason: 'Bereich je Verbindung (`scopeOf`) für Läufe, Fragen am Tor und den Wunsch nach dem nächsten Blick.'
+    },
     { member: 'platform', reason: 'Plattform der App für Pfade und Befehle; Innenleben des Kerns.' },
     {
       member: 'nativeSessions',
@@ -50,7 +53,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'setupAllowed',
       reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
     },
-    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
+    { member: 'previewFields', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
     {
       member: 'unattendedAccount',
       reason:
@@ -64,6 +67,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'prompts',
       reason:
         'Prompttexte des Commit-Vorschlags mit den Abweichungen des Nutzers (cli-aufrufe/15); Innenleben des Kerns.'
+    },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster ruft die Operationen `git.*` durch dasselbe Tor wie CLI und Agenten (git/08, E84); die API v1 kennt kein Fenster als Aufrufer.'
     }
   ],
   'system-monitor': [
@@ -92,7 +100,13 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'system', reason: 'Shell des Systems (Ordner öffnen); außerhalb der Gurte von Q6.' },
     { member: 'worktreeHolds', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' },
     { member: 'git', reason: 'Kennung des Checkouts für `worktrees.*` (architecture/127); der Port `Git` des Kerns.' },
-    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' }
+    { member: 'gitFiles', reason: 'Liste der Worktrees aus Git für `worktrees.*`; rohes Git schließt Q21 aus.' },
+    {
+      member: 'agentGate',
+      reason:
+        'Das Fenster ruft die lesenden Operationen `git.*` durch dasselbe Tor wie CLI und Agenten (git/12, E84); die API v1 kennt kein Fenster als Aufrufer.'
+    },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`): Mit dem Fenster endet seine Frage am Tor.' }
   ],
   // Die Erweiterungs-Entwicklung (erweiterungen/32): Entwicklermodus, Ausnahme von der Vertrauensfrage.
   'extension-development': [
@@ -412,6 +426,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'settings',
       reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
     },
+    { member: 'agentGate', reason: 'Das Tor für die Operationen des Fensters (git/14, E84); die API v1 hat keins.' },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ],
   // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.

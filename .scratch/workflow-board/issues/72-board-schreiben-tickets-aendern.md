@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 72: Board schreiben: Tickets ändern
 
 **What to build:** Ein Aufrufer mit `control` ändert ein Ticket ohne Fenster: Kriterien, Prüfpläne, Status, Referenzen, Archiv und die Verknüpfung mit Sessions, je Art der Änderung eine Operation.
@@ -61,3 +65,9 @@ Einträge (1): `workflow.update`. Einordnung je Eintrag: [Tabelle](../../archite
   - `BoardLookupParts` ist nicht mehr exportiert, und `contract/workflows.ts` steht nicht mehr in der Liste der Module ohne Kopfkommentar (Rest aus 73).
 - Frage: Bilder über die CLI. Die CLI nimmt die Eingabe nur als Argument, und Linux begrenzt eines auf 128 KiB, also ein Bild von etwa 95 KB; die Tür nimmt eine Zeile bis 8 MiB. Das Fenster schickt weiter fünf Bilder zu 10 MiB. Soll die CLI Dateien lesen (etwa `--images @bild.png`)? Das wäre eigener Code der CLI, darum hier nicht gebaut (E299). Empfehlung: ein eigenes Ticket in `agenten-zugriff`, das die Eingabe für alle Operationen aus einer Datei oder von stdin nimmt.
 - Nicht geprüft: E2E, die laufende App, das Budget des Einstiegs (`npm run budget`) und Windows oder macOS. `quality:static` nennt noch `useAgentSteeringStore.follow` als ungenutzt; das stand schon vor diesem Ticket so da. Rot blieben `git-panel-native`, `package-sources` und `events.real-git`: Tests mit echtem Git, dessen Code dieses Ticket nicht berührt; dieser Container hat Git 2.43.
+
+### 26. Dezember 2026: Unabhängige Prüfung, drei Befunde behoben
+
+- `board.resolve-ticket` schloss auch ein Ticket, das der Mensch abgelehnt hatte (`wontfix`). Es galt dann als erledigt und gab abhängige Tickets frei. Für alle außer dem Fenster antwortet es jetzt `ticket-closed`, gegen den Stand, der geschrieben würde. Test: `tests/unit/main/app/board-change-parity.test.ts`.
+- War die Datei nach dem Schreiben kurz nicht lesbar, meldete das Fenster die gespeicherte Änderung als nicht gespeichert. Jetzt liest es bis zu fünfmal nach. Test: ebenda.
+- Dass die CLI Datei und Grund eines Schreibfehlers bekommt, prüfte kein Test. Jetzt `tests/unit/main/app/board-create-parity.test.ts`.

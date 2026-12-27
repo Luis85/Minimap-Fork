@@ -250,6 +250,25 @@ Stand: 26. Dezember 2026 (workflow-board/71). Einordnung und Stufe jeder Zeile s
 
 Die Anfragen des Fensters mit einer Antwort behalten Kennung und Form und fragen dieselbe Operation am Tor.
 
+## Nachtrag: Umzug der Gruppe B2
+
+Stand: 26. Dezember 2026 (workflow-board/79). Einordnung und Stufe jeder Zeile stimmen am Dienst; die Tabelle oben bleibt, wie sie erhoben wurde. Alle Operationen sind lesend mit `see` und antworten mit einem Ergebnis. Liegt das Ticket in Minimaps Datenordner, liest es nur der Besitzer, sonst `outside-scope`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflow.pointEvidence` | `board.point-evidence` | – |
+| `workflow.pointAsset` | `board.point-asset` | Jede Datei der Belege, nicht nur ein Bild: Bytes in base64 im Wert, mit Medientyp. Das Fenster bekommt weiter Bytes. |
+| `workflow.extraChoices` | `board.extra-choices` | – |
+| `workflow.returnHistory` | `board.return-history` | Schließt eine nach einem Absturz liegengebliebene Rückgabe im Profil ab. |
+| `workflow.recheckFiles` | `board.recheck-files` | Wie `board.return-history`. |
+| `workflow.independentReview` | `board.independent-review` | – |
+| `workflow.runbook` | `board.runbook` | – |
+| `workflow.reviewNotes` | `board.review-notes` | – |
+| `workflow.reviewDesign` | `board.review-design` | – |
+| `workflow.assignment` | `board.assignment` | – |
+
+Die Einträge des Fensters behalten Kennung und Form und fragen dieselbe Operation am Tor.
+
 ## Nachtrag: Umzug der Gruppe B6 mit `workflows.skillState`
 
 Stand: 26. Dezember 2026 (workflow-board/73). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`, Antwortform Ergebnis. `workflows.skillState` kommt aus B8 hierher, denn dort bleiben nur Operationen für den Menschen.
@@ -277,7 +296,7 @@ Stand: 26. Dezember 2026 (workflow-board/72), vor dem Bau am Dienst gelesen. Ein
 | `removeCriterion` | `board.remove-criterion` | – |
 | `criterionPlan` | `board.plan-criterion` | – |
 | `addCriterion` | `board.add-criterion` | – |
-| `resolve` | `board.resolve-ticket` | Für alle Aufrufer (E159). |
+| `resolve` | `board.resolve-ticket` | Für alle Aufrufer (E159); ein Ticket mit `wontfix` schließt nur der Mensch. |
 | `reopen` | `board.reopen-ticket` | Der Prüfverlauf hält es fest, gleich wer es tat. |
 | `archive` | `board.archive-ticket` | – |
 | `restore` | `board.restore-ticket` | – |
@@ -293,6 +312,32 @@ Jede nimmt den gelesenen Stand als `revision` (im Fenster `hash`) und antwortet 
 | `workflow.createTicket` | `board.create-ticket` | Neu sind `feature: null`, `bug` und `images`. Ein Bild kommt als base64, weil eine Eingabe JSON ist. |
 
 Beide Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Gruppe B9 mit `workflow-runs.stack`
+
+Stand: 26. Dezember 2026 (workflow-board/88). Einordnung und Stufe jeder Zeile stimmen am Dienst: lesend mit `see`. `workflow-runs.stack` kam mit #333 und stand noch in keiner Zeile.
+
+| Eintrag | Operation | Antwortform | Was abweicht |
+| --- | --- | --- | --- |
+| `workflowRuns.list` | `workflows.watch-runs` | Strom | Eine Änderung nennt nur neue und geänderte Läufe. `run` engt auf einen Lauf ein, denn ein langes Journal passt nicht in eine Antwort. Ist es nicht lesbar, sagt es `problem` im Stand. |
+| `workflowRuns.triggers` | `workflows.watch-triggers` | Strom | `problem` ebenso. |
+| `workflowRuns.stack` mit `workflowRuns.stackChanged` | `workflows.watch-stack` | Strom | Das Fenster sieht alle offenen Ordner, jeder andere Aufrufer nur seinen. |
+| `workflowRuns.basis` | `workflows.run-basis` | Ergebnis | – |
+| `workflowRuns.agents` | `workflows.startable-agents` | Ergebnis | – |
+| `workflowRuns.preview` | `workflows.effect-plan` | Ergebnis | Der Grund nennt den aufgerufenen Workflow nicht, an dem es liegt; die Oberfläche zeigte ihn nie. |
+
+`workflowRuns.changed` bleibt für das Fenster: Es liest nach der Revision neu, mit dem Stand derselben Ströme.
+
+## Nachtrag: Umzug aus der Gruppe B10, nur der Mensch
+
+Stand: 26. Dezember 2026 (workflow-board/89). Einordnung und Stufe jeder Zeile stimmen am Dienst: nur Mensch, `control`, Wirkung `write`, Antwortform Ergebnis.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.revoke` | `workflows.revoke` | – |
+| `workflowRuns.saveSecret` | `workflows.save-secret` | – |
+| `workflowRuns.activate` | `workflows.activate` | Erteilt nichts mehr und antwortet ohne Erteilung `denied`. |
+| `keys` in `start`, `activate`, `testService`; `authorize` in `control` | `workflows.grant` (neu) | Drei Arten: `version` mit `calls`, `service-test`, `interceptor`. Bei `service-test` nennt die Antwort die Kennung, unter der der Probelauf startet. |
 
 ## Nachtrag: Umzug der Features und Epics (Gruppe B3)
 
@@ -325,6 +370,19 @@ Stand: 26. Dezember 2026 (workflow-board/81), vor dem Bau am Dienst gelesen (`sr
 
 `workflow.setIndependentReview` bleibt bei workflow-board/86 (E132). Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
 
+## Nachtrag: Umzug der Gruppe B10, starten und steuern
+
+Stand: 26. Dezember 2026 (workflow-board/90 und 91). Am Dienst bestätigt: Jede Zeile ist schreibend mit `control`, Antwortform Ergebnis. Den Stand danach zeigen die Ströme `workflows.watch-runs` und `workflows.watch-triggers`.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflowRuns.start` | `workflows.start` | War „offen“. Nimmt nur Kennung, Fassung, Datei und Eingaben; ohne Erteilung `denied`. |
+| `workflowRuns.repeat` | `workflows.repeat` | – |
+| `workflowRuns.testService` | `workflows.test-service` | War „nur Mensch“. Das Erteilen ist abgetrennt (E123); `confirmed: true` bleibt Pflicht, und den Lauf gibt es nur unter der Kennung aus `workflows.grant`. |
+| `workflowRuns.deactivate` | `workflows.deactivate` | – |
+| `workflowRuns.catchUp` | `workflows.catch-up` | – |
+| `workflowRuns.control` | `workflows.pause`, `workflows.resume`, `workflows.stop`, `workflows.cancel`, `workflows.restart`, `workflows.fork`, `workflows.compensate`, `workflows.answer`, `workflows.retry`, `workflows.reconcile`, `workflows.intercept` | War „offen“. Je Art eine (E116); `authorize` liegt bei `workflows.grant`. `workflows.answer` ruft nur der Mensch, und einen Schritt mit Freigabe meldet `workflows.reconcile` nur für ihn als erledigt (E317). |
+
 ## Nachtrag: Umzug der Gruppe B5 ohne Abnahme
 
 Stand: 26. Dezember 2026 (workflow-board/82), vor dem Bau am Dienst gelesen (`src/main/workflow/quick-accept.ts`, `review-bug.ts`, `point-evidence.ts`, `runbook.ts`, `review-notes.ts`, `assignment.ts`, `src/main/adapters/app-data/extra-choices.ts`). Schreibend mit `control`, Antwortform Ergebnis, stimmt für jede Zeile; kein Eintrag braucht ein Fenster. Eine Ausnahme: Von den Arten von `workflow.changeReviewNotes` lässt der Dienst einem Agenten schon immer nur `begin` und `correct`; alle anderen sind Sache des Menschen und bekommen `callers: 'human'`.
@@ -334,7 +392,7 @@ Stand: 26. Dezember 2026 (workflow-board/82), vor dem Bau am Dienst gelesen (`sr
 | `workflow.undoQuick` | `board.undo-quick-acceptance` | Das Token gilt für jeden Aufrufer, der es kennt, nicht mehr nur für den, der abnahm. |
 | `workflow.reportBug` | `board.report-bug` | Der Stand des Tickets heißt `ticketRevision`, weil `revision` hier den Stand des Prüfpunkts nennt. |
 | `workflow.changePointEvidence` | `board.write-point-text`, `board.add-point-asset`, `board.remove-point-asset` | Je Art eine Operation (E116). Eine Datei kommt als base64. |
-| `workflow.chooseExtra` | `board.choose-extra` | – |
+| `workflow.chooseExtra` | `board.choose-extra` | Nur der Mensch (E318): Sonst nähme ein Agent seine eigene Änderung an. |
 | `workflow.saveRunbook` | `board.save-runbook` | – |
 | `workflow.changeReviewNotes` | `board.begin-review-notes`, `board.correct-review-notes`; nur der Mensch: `board.add-review-note`, `board.edit-review-note`, `board.publish-review-note`, `board.withdraw-objection`, `board.remove-review-note`, `board.hand-off-review-notes`, `board.confirm-review-notes`, `board.reopen-confirmed-notes` | Je Art eine Operation (E116). Den Autor setzt der Dienst aus dem Aufrufer. Einen Entwurf zu entfernen löscht ihn endgültig, darum `destructive`. |
 | `workflow.beginAssignment` | `board.begin-assignment` | Die Antwort sagt, ob ein Auftrag festgehalten ist. |

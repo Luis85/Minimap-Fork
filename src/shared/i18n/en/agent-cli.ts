@@ -19,12 +19,19 @@ export const agentCli: Messages['agentCli'] = {
     help: 'Help'
   },
   serve: {
+    serviceEnding: (reason?: string) => (reason ? 'Stopping service (' + reason + ')' : 'Stopping service'),
+    logout: (reason: string) => 'Minimap is delaying sign-out – ' + reason,
+    logoutDetail: 'Quitting interrupts running work. Unsaved changes will be lost.',
+    keep: 'Keep working',
+    quit: 'Quit Minimap',
+    waiting: 'Extensions from user data are waiting. Open Minimap and trust them in the window.',
     help: 'Start Minimap without a window, end with Ctrl+C',
     ready: 'Core ready',
     running: 'Core already running',
     busy: (reason) => `Core keeps running: ${reason}. Ctrl+C again ends it anyway`,
     folder: 'Open the environment in this folder, can be repeated',
-    foldersClosed: 'Folders not opened: "--folder" only applies when the core starts',
+    folderOpen: 'Folder already open',
+    folderClosed: 'Folder not opened, "--folder" only applies when the core starts',
     question: {
       title: 'Grant access?',
       client: 'Client',
@@ -81,6 +88,7 @@ export const agentCli: Messages['agentCli'] = {
     'out-failed': 'image not written',
     'app-not-running': 'Minimap is not running, start it with "minimap serve"',
     'app-not-found': 'app program not found',
+    'linux-root': 'Start Minimap on Linux as a regular user, not as root',
     'start-failed': 'core not started',
     'start-timeout': 'core not ready in time',
     'core-ended': 'core ended unexpectedly',
@@ -89,7 +97,7 @@ export const agentCli: Messages['agentCli'] = {
     'file-failed': 'local door file not written',
     'session-running': 'a session is running',
     'program-running': 'a program is running in a terminal',
-    'work-running': 'an extension is still working',
+    'work-running': 'an extension or a workflow is still working',
     'unsaved-changes': 'unsaved changes',
     'not-checked': 'cannot tell whether something is still running',
     'window-open': 'a window is open',
@@ -108,6 +116,7 @@ export const agentCli: Messages['agentCli'] = {
     'ambiguous-name': 'several client tokens have this name, add --folder or --client=<id>',
     'not-loaded': 'client tokens not read',
     'write-failed': 'not saved',
+    'not-recorded': 'Nothing granted, journal of access grants cannot be written',
     'revoke-not-saved': 'revoked but not saved: after a restart the client token is valid again'
   }
 }

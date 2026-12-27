@@ -3,7 +3,7 @@
  * Erweiterung läuft (Q17). Es nennt id, Namen, Version, `minAppVersion`, die Einstiege `renderer` und `main` (fertig
  * gebaute ESM-Bündel, der Host übersetzt kein TypeScript), die Beiträge, `uses` (Q22), die angebotenen Fähigkeiten
  * des Kerns (`capabilities`, erweiterungen/26), die Einstellungen
- * (Q18) und die Texte (Q19: Englisch Pflicht, fehlt eine Sprache, gilt Englisch).
+ * (Q18, als Definitionen der Einstellungsschicht, `./manifest-settings.ts`, erweiterungen/52) und die Texte (Q19: Englisch Pflicht, fehlt eine Sprache, gilt Englisch).
  *
  * Gelesen wird es mit Valibot (`readManifest`); ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen,
  * die nicht passen, als Pfade (`settings.grenze.default`), nie einen Satz. Was der Lader daraus macht (Orte, Vorrang,
@@ -23,6 +23,9 @@ import { coreEventNames } from '../contract/events'
 import { isRecord } from '../util/as-object'
 import { CAPABILITY_SIDES, isCapabilityName, userMayOffer } from '../capabilities/names'
 import { overviewAreas } from '../key-catalog'
+import type { SettingDefinition } from '../setting-definitions/definition'
+import { settingSchema } from '../setting-definitions/schema'
+import { manifestKey, settingDefinition, settingIssues, settingTexts } from './manifest-settings'
 import { placeIssues, USER_SUBMENUS, validUserKeys } from './manifest-places'
 import { RIBBON_ICONS } from '../search-icon'
 import { CORE_PLUGIN_RIBBON_AREAS, CORE_RIBBON_AREAS } from '../core-ribbon-areas'
@@ -33,10 +36,7 @@ const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
 /** Ein Einstieg: relativ zum Ordner der Erweiterung, mit `/`, ohne `..`, ein ESM-Bündel. */
 const ENTRY = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[\w./-]{1,200}\.m?js$/
 
-/** Schlüssel einer Einstellung oder eines Textes: wie Bezeichner, mit `-` und `.`. */
-const KEY = /^[A-Za-z][\w.-]{0,63}$/
-
-const key = v.pipe(v.string(), v.regex(KEY))
+const key = manifestKey
 const version = v.pipe(v.string(), v.regex(SEMVER))
 const entry = v.pipe(v.string(), v.regex(ENTRY))
 const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
@@ -44,38 +44,6 @@ const label = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const messageKey = key
 
 const names = <S extends v.GenericSchema>(item: S) => v.pipe(v.array(item), v.maxLength(50))
-
-const scope = v.optional(v.picklist(['app', 'folder']), 'app')
-const common = { title: messageKey, scope }
-
-/**
- * Eine Einstellung als Daten (Q18): Art, Vorgabe und Grenzen. `scope`: `app` (für alle Ordner, in den Nutzerdaten)
- * oder `folder` (je Ordner unter `.minimap/extension-settings/`); schreiben tut nur der Kern.
- */
-const settingSpec = v.variant('type', [
-  v.object({ type: v.literal('boolean'), default: v.boolean(), ...common }),
-  v.object({
-    type: v.literal('number'),
-    default: v.number(),
-    min: v.optional(v.number()),
-    max: v.optional(v.number()),
-    ...common
-  }),
-  v.object({
-    type: v.literal('string'),
-    default: v.pipe(v.string(), v.maxLength(1000)),
-    maxLength: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(1000))),
-    ...common
-  }),
-  v.object({
-    type: v.literal('choice'),
-    default: v.string(),
-    options: v.pipe(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))), v.minLength(1), v.maxLength(50)),
-    ...common
-  })
-])
-
-export type SettingSpec = v.InferOutput<typeof settingSpec>
 
 /** Ein Feld der Nutzlast eines eigenen Ereignisses: eine Kennung oder ein Wort einer Auswahl (Q31). */
 const payloadField = v.variant('type', [
@@ -196,7 +164,8 @@ const manifestSchema = v.object({
    * (`crossIssues`).
    */
   capabilities: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []),
-  settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
+  /** Definitionen der Einstellungsschicht (erweiterungen/52); schreiben tut nur der Kern. */
+  settings: v.optional(v.pipe(v.record(key, settingDefinition), v.maxEntries(100)), {}),
   /** Eigene Ereignisse, je Name `<was-geschah>`; der volle Name ist `ext.<id>.<was-geschah>`. */
   events: v.optional(v.pipe(v.record(cliName, ownEventSpec), v.maxEntries(50)), {}),
   /**
@@ -236,11 +205,8 @@ function titlesOf(manifest: ExtensionManifest): (readonly [string, string])[] {
       title === undefined ? [] : [[`contributes.${kind}.${name}.title`, title] as const]
     )
   )
-  const settings = Object.entries(manifest.settings).map(
-    ([name, spec]) => [`settings.${name}.title`, spec.title] as const
-  )
   const events = Object.entries(manifest.events).map(([name, spec]) => [`events.${name}.title`, spec.title] as const)
-  return [...contributed, ...settings, ...events]
+  return [...contributed, ...settingTexts(manifest.settings), ...events]
 }
 
 /** Was das Schema allein nicht prüft: Bezüge zwischen den Feldern, als Pfade. */
@@ -248,8 +214,7 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   const issues = titlesOf(manifest)
     .filter(([, title]) => !(title in manifest.messages.en))
     .map(([path]) => path)
-  for (const [name, spec] of Object.entries(manifest.settings))
-    if (!v.is(settingSchemaOf(spec, { strict: true }), spec.default)) issues.push(`settings.${name}.default`)
+  issues.push(...settingIssues(manifest.id, manifest.settings))
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
   if (!manifest.capabilities.every((name) => offerable(manifest, name))) issues.push('capabilities')
   manifest.activation.events.forEach((name, index) => {
@@ -309,32 +274,13 @@ export function readManifest(json: unknown): ManifestRead {
   return parsed.success && issues.length === 0 ? { manifest: parsed.output } : { reason: 'invalid-manifest', issues }
 }
 
-/** Das Schema des Werts einer Einstellung, ohne Vorgabe. */
-function valueSchema(spec: SettingSpec): v.GenericSchema {
-  switch (spec.type) {
-    case 'boolean':
-      return v.boolean()
-    case 'number':
-      return v.pipe(
-        v.number(),
-        v.check(
-          (value) => (spec.min === undefined || value >= spec.min) && (spec.max === undefined || value <= spec.max)
-        )
-      )
-    case 'string':
-      return v.pipe(v.string(), v.maxLength(spec.maxLength ?? 1000))
-    case 'choice':
-      return v.picklist(spec.options)
-  }
-}
-
 /**
  * Das Valibot-Schema einer Einstellung aus dem Manifest: Ein fehlender oder falscher Wert gilt als Vorgabe (wie bei
- * den Einstellungen des Kerns). `strict`: ohne Rückfall, zum Prüfen.
+ * den Einstellungen des Kerns). Ein Geheimnis hat keine, sein Wert steht nie in den Einstellungen.
  */
-export function settingSchemaOf(spec: SettingSpec, { strict = false } = {}): v.GenericSchema<unknown, unknown> {
-  const schema = valueSchema(spec)
-  return strict ? schema : v.fallback(v.optional(schema, spec.default), spec.default)
+export function settingSchemaOf(one: SettingDefinition): v.GenericSchema<unknown, unknown> {
+  if (one.kind === 'secret') return v.unknown()
+  return v.fallback(v.optional(settingSchema(one) as v.GenericSchema, one.default), one.default)
 }
 
 /**

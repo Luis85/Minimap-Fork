@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { BoardTicketChange } from '@src/shared/workflow/model'
 import { sid } from '@tests/fakes/session-id'
 import { boardWriters } from '@tests/support/board-writers'
@@ -211,6 +212,45 @@ describe('wontfix entscheidet nur der Mensch', () => {
       ...{ kind: 'saved', ticket: { status: 'needs-info' } }
     })
   })
+})
+
+describe('wontfix gilt nicht als erledigt', () => {
+  it('schließen kann es nur das Fenster; für die CLI bleibt es, und was daran hängt, bleibt blockiert', async () => {
+    const world = await boardWriters({
+      ...FILES,
+      [DECLINED]: ticket('05', 'wontfix', '', '- [x] a\n'),
+      [BLOCKED]: ticket('06', 'ready-for-agent', 'blocked_by: ["05"]')
+    })
+    const input = { ticket: DECLINED, revision: world.revision(DECLINED) }
+    const before = world.contents()
+    expect(await world.cli('board.resolve-ticket', input)).toEqual({ reason: 'ticket-closed' })
+    expect(world.contents()).toEqual(before)
+    const { tickets } = (await world.cli('board.show', {})) as { tickets: { ticket: string; openBlockers: string[] }[] }
+    expect(tickets.find((one) => one.ticket === BLOCKED)?.openBlockers).toEqual(['05'])
+    expect(await world.update(DECLINED, input.revision, { kind: 'resolve' })).toMatchObject({
+      ...{ kind: 'saved', ticket: { status: 'resolved' } }
+    })
+  })
+})
+
+it('ist das Ticket nach dem Schreiben kurz nicht lesbar, meldet das Fenster es trotzdem als gespeichert', async () => {
+  let blocked = 0
+  const wrap = (files: EnvironmentFiles): EnvironmentFiles => ({
+    ...files,
+    update: (async (...input: Parameters<typeof files.update>) => {
+      const done = await files.update(...input)
+      blocked = 2
+      return done
+    }) as typeof files.update,
+    readText: async (environment, entry, ...rest) =>
+      entry === OPEN && blocked-- > 0 ? { reason: 'failed' } : files.readText(environment, entry, ...rest)
+  })
+  const world = await boardWriters(FILES, { wrap })
+  const change = { kind: 'addCriterion', label: 'neu', plan } as const
+  expect(await world.update(OPEN, world.revision(OPEN), change)).toMatchObject({
+    ...{ kind: 'saved', ticket: { path: OPEN } }
+  })
+  expect(world.text(OPEN)?.match(/- \[ \] neu/g)).toHaveLength(1)
 })
 
 it('das Wiederöffnen steht im Prüfverlauf, auch wenn die CLI es tat', async () => {

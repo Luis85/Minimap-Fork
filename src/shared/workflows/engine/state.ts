@@ -72,7 +72,9 @@ type Address = Pick<Pending, 'runId' | 'revision' | 'invocationId' | 'nodeId' | 
 export type EngineCommand = Address & ({ kind: 'execute' } | { kind: 'resume'; answer: string })
 export type TaskEvent = Correlation & { invocationId: number } & (
     | { kind: 'complete'; outputs?: EngineValues }
-    | { kind: 'fail' | 'reject' | 'unknown' | 'timeout' }
+    | { kind: 'fail' | 'unknown' | 'timeout' }
+    /** `settles`: Der Auftrag war ungeklärt, und das Journal belegt die Ablehnung; ohne es zählt nur ein laufender. */
+    | { kind: 'reject'; settles?: true }
     | { kind: 'ask'; questionId: string }
     | { kind: 'answer'; questionId: string; answer: string }
     | { kind: 'reconcile'; outcome: 'completed' | 'failed'; outputs?: EngineValues }

@@ -1,3 +1,4 @@
+import { sha256OfText } from '@src/main/adapters/node-hash'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { join } from 'node:path'
 import type * as v from 'valibot'
@@ -8,7 +9,6 @@ import { defaultConfig } from '@src/shared/workflow/config'
 import type { WorkflowConfigState } from '@src/shared/workflow/model'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import { saveWorkflowConfig, workflowDefaults } from '@src/main/workflow/config-store'
-import { configRevision } from '@src/main/workflow/follow'
 import { readTicketImage, ticketImageToOpen } from '@src/main/workflow/images'
 import { resolveRoot } from '@src/main/workflow/read'
 import { checkReference } from '@src/main/workflow/entries'
@@ -48,8 +48,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@src/main/explorer/entries', () => ({ resolveEntry: vi.fn() }))
 vi.mock('@src/main/workflow/config-store', () => ({
-  saveWorkflowConfig: vi.fn(),
-  storedWorkflowEntry: vi.fn(),
+  saveWorkflowConfig: vi.fn(() => ({})),
   workflowDefaults: vi.fn()
 }))
 vi.mock('@src/main/workflow/images', () => ({ readTicketImage: vi.fn(), ticketImageToOpen: vi.fn() }))
@@ -67,6 +66,7 @@ vi.mock('@src/main/workflow/write-sunset', () => ({ setFeatureSunset: vi.fn() })
 vi.mock('@src/main/workflow/write-ticket', () => ({ createTicket: vi.fn(), updateTicket: vi.fn() }))
 vi.mock('@src/main/workflow/repo-config', () => ({
   workflowConfigState: mocks.workflowConfigState,
+  workflowConfigWithEntry: async (...asked: unknown[]) => ({ state: await mocks.workflowConfigState(...asked) }),
   writeRepoConfig: mocks.writeRepoConfig
 }))
 vi.mock('@src/main/workflow/templates', () => ({
@@ -87,8 +87,8 @@ const board = {
   }
 }
 
-/** Der Stand, den das Speichern verlangt, und die Konfiguration, wie das Fenster sie damit bekommt (workflow-board/81). */
-const revisionOf = (read: WorkflowConfigState) => configRevision({ files: files as never }, read)
+/** Der Stand, den das Speichern verlangt (lokal steht hier nie ein Eintrag im Profil), und die Konfiguration, wie das Fenster sie damit bekommt (workflow-board/81). */
+const revisionOf = (read: WorkflowConfigState) => read.hash ?? sha256OfText('null')
 const shown = (read: WorkflowConfigState) => ({ ...read, revision: revisionOf(read) })
 
 let route: RouteHarness<Page>
@@ -143,6 +143,8 @@ beforeEach(() => {
 
 describe('Bilder und „Datei öffnen“ eines Tickets aus einem Worktree (worktree-management/12)', () => {
   const TICKET = '.scratch/board/issues/12-karte.md'
+
+  beforeEach(() => void mocks.workflowConfigState.mockResolvedValue(config('repo')))
 
   it('liest ein Bild aus dem Ordner der geltenden Fassung, sonst aus der Umgebung', async () => {
     vi.mocked(readTicketImage).mockResolvedValue({ kind: 'missing' })

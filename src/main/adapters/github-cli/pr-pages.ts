@@ -18,7 +18,13 @@ const note = v.object({
   original_line: v.nullish(v.number())
 })
 // Bei Bildern und zu großen Dateien lässt GitHub `patch` weg.
-const changed = v.object({ filename: v.string(), patch: v.nullish(v.string(), ''), additions: count, deletions: count })
+const changed = v.object({
+  filename: v.string(),
+  previous_filename: v.nullish(v.string()),
+  patch: v.nullish(v.string(), ''),
+  additions: count,
+  deletions: count
+})
 const commit = v.object({ sha, commit: v.object({ message: v.string() }) })
 const run = v.object({
   id,
@@ -115,11 +121,12 @@ function messageOf({ user, body, created_at, path, line, original_line }: v.Infe
   }
 }
 
-function fileOf({ filename, patch, additions, deletions }: v.InferOutput<typeof changed>): PrFile {
+function fileOf(file: v.InferOutput<typeof changed>): PrFile {
+  const { filename, previous_filename: from, patch, additions, deletions } = file
   const lines = patch ? patch.split('\n') : []
   const count = (sign: string) => lines.filter((line) => line.startsWith(sign)).length
   const complete = patch.startsWith('@@ ') && count('+') === additions && count('-') === deletions
-  return { path: filename, added: additions, removed: deletions, lines: lines.length, complete }
+  return { path: filename, ...(from && { from }), added: additions, removed: deletions, lines: lines.length, complete }
 }
 const sum = (files: PrFile[], key: 'added' | 'removed') => files.reduce((total, file) => total + file[key], 0)
 

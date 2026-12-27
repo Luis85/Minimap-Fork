@@ -16,6 +16,10 @@ import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowAssistantHandlers } from '@src/main/agent-api/workflows/assistant-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
 import { workflowWritingHandlers } from '@src/main/agent-api/workflows/writing-handlers'
+import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
+import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
+import { workflowStartHandlers } from '@src/main/agent-api/workflows/start-handlers'
+import { workflowSteerHandlers } from '@src/main/agent-api/workflows/steer-handlers'
 import type { AccessRegister } from '@src/main/agent-api'
 import type { AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import type { EnvironmentServices } from '@src/main/ports/environment-services'
@@ -25,10 +29,14 @@ import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as imports from '@src/shared/agent-api/operations/import-requirements'
+import * as rights from '@src/shared/agent-api/operations/decide-what-workflows-may-do'
 import * as lookUp from '@src/shared/agent-api/operations/look-something-up-on-the-board'
 import * as review from '@src/shared/agent-api/operations/read-the-review'
+import * as runs from '@src/shared/agent-api/operations/read-the-workflow-runs'
 import * as workflows from '@src/shared/agent-api/operations/read-the-workflows'
 import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
+import * as starts from '@src/shared/agent-api/operations/start-a-workflow'
+import * as steer from '@src/shared/agent-api/operations/steer-a-workflow-run'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
 import * as library from '@src/shared/agent-api/operations/write-the-workflows'
 import * as write from '@src/shared/agent-api/operations/write-the-review'
@@ -64,7 +72,15 @@ const operations = [
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
   ...[library.workflowsCreate, library.workflowsSave, library.workflowsCopy, library.workflowsRename],
   ...[library.workflowsArchive, library.workflowsRemove, library.workflowsPublish, library.workflowsRestore],
-  ...[library.workflowsImportDraft]
+  ...[library.workflowsImportDraft],
+  ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
+  ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
+  ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate],
+  ...[starts.workflowsStart, starts.workflowsRepeat, starts.workflowsTestService],
+  ...[starts.workflowsDeactivate, starts.workflowsCatchUp],
+  ...[steer.workflowsPause, steer.workflowsResume, steer.workflowsStop, steer.workflowsCancel],
+  ...[steer.workflowsRestart, steer.workflowsFork, steer.workflowsCompensate, steer.workflowsAnswer],
+  ...[steer.workflowsRetry, steer.workflowsReconcile, steer.workflowsIntercept]
 ] as const
 
 /** Das Tor über diesen Diensten; ohne Register hat jeder jede Stufe. */
@@ -92,7 +108,11 @@ export function gateOfBoard(
       ...ticketCopyHandlers({ services, ticketCopies }),
       ...workflowReadingHandlers({ services }),
       ...workflowAssistantHandlers({ services }),
-      ...workflowWritingHandlers({ services })
+      ...workflowWritingHandlers({ services }),
+      ...workflowRunHandlers({ services }),
+      ...workflowRightsHandlers({ services }),
+      ...workflowStartHandlers({ services }),
+      ...workflowSteerHandlers({ services })
     },
     access
   })

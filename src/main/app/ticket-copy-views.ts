@@ -1,37 +1,20 @@
-/** Setzt den Port `ports/ticket-copy-views.ts` auf die Vorschau je Fenster um (workflow-board/83). */
-import type { PreviewWatch } from '../explorer'
+/** Setzt den Port `ports/ticket-copy-views.ts` auf die Felder der Fenster um (workflow-board/83). */
+import type { PreviewFields } from '../ports/preview-fields'
 import type { TicketCopyViews } from '../ports/ticket-copy-views'
-import type { WindowRegistry } from '../ports/window-registry'
-import type { Views } from '../view'
 
-interface TicketCopyViewParts {
-  views: Pick<Views, 'windowFor' | 'snapshotOf'>
-  registry: Pick<WindowRegistry, 'environmentPages'>
-  /** Die Vorschau entsteht erst mit den Routen; bis dahin gibt es kein Feld. */
-  previews(): Pick<PreviewWatch, 'showPreview' | 'begin' | 'shownIn'> | undefined
-}
-
-export function createTicketCopyViews({ views, registry, previews }: TicketCopyViewParts): TicketCopyViews {
+export function createTicketCopyViews(fields: PreviewFields): TicketCopyViews {
   return {
-    field(environment, slot, windowId) {
-      const watch = previews()
-      const which = windowId === undefined ? views.windowFor(environment) : { window: { windowId } }
-      if ('reason' in which) return which
-      const { windowId: id } = which.window
-      // Aus dem Verzeichnis, nicht aus der gemeldeten Ansicht: Ein neues Fenster fragt, bevor es etwas gemeldet hat.
-      const found = registry.environmentPages().find(({ page }) => page.id === id)
-      if (!found || !watch) return { reason: 'no-window' }
-      if (found.environment.path !== environment) return { reason: 'outside-scope' }
-      const { page } = found
+    field(...at) {
+      const field = fields.field(...at)
+      if ('reason' in field) return field
       return {
-        included: views.snapshotOf(id)?.included ?? false,
-        showsCopy(ticket) {
-          const shown = watch.shownIn(page, slot)
-          return shown?.entry === ticket && shown.root !== environment
+        ...{ included: field.included, begin: field.begin, showAgain: field.showAgain },
+        copyOf(ticket) {
+          const shown = field.shown()
+          return shown?.ticketCopy && shown.entry === ticket ? shown.root : undefined
         },
-        begin: () => watch.begin(page, slot),
         show: (ticket, worktree) =>
-          watch.showPreview(worktree ?? environment, slot, worktree === undefined ? undefined : ticket, page)
+          field.show(worktree === undefined ? undefined : { root: worktree, entry: ticket, ticketCopy: true })
       }
     }
   }

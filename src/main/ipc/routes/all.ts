@@ -1,3 +1,4 @@
+import { createStateSource } from '../../page/state-source'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
  * Handler hat; dass jeder Bereich hier aufgerufen wird, prüft der Test `coverage.test.ts`. Was der Zusammenbau den
@@ -20,6 +21,7 @@ import { assistantsOf } from './assistants'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './board-look-ups'
+import { routeProjectKit } from './project-kit'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -32,7 +34,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from '../../remote-control'
+import { chatWorktrees } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -56,6 +58,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
+import { deviceAdminOf } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -100,7 +103,7 @@ export function routeAll(
   router: AppRouter,
   parts: RouteDependencies,
   traces: TracePorts,
-  gitMain: Parameters<typeof mainPlugins>[1]
+  sealedGit: Parameters<typeof mainPlugins>[1]
 ): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
@@ -163,7 +166,7 @@ export function routeAll(
   const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
     contributions,
     capabilities,
     operations: contributions?.operations,
@@ -184,7 +187,7 @@ export function routeAll(
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
-  parts.connectWorkflowRuns(runs.create)
+  parts.connectWorkflowRuns(runs)
   const reviewSources = reviewSourcesOf(parts, list)
   parts.connectReview?.(reviewSources)
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
@@ -193,6 +196,7 @@ export function routeAll(
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
+      routeProjectKit(router, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
@@ -234,7 +238,9 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          operations: { gate: parts.agentGate, registry, scopeOf },
           clock: { now: Date.now, wait: (ms) => delay(ms) },
+          screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
@@ -254,7 +260,12 @@ export function routeAll(
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
           log,
-          host: parts.remote
+          host: parts.remote,
+          dataFolder: files.dataFolder,
+          deviceGate: parts.deviceGate,
+          devices: parts.devices,
+          certificate: parts.remoteCertificate,
+          admin: deviceAdminOf(operations)
         },
         windowGlance({ gate: parts.agentGate, registry }),
         promptText,
@@ -291,7 +302,7 @@ export function routeAll(
       routeWorkflowAssistant(router, { ...assistants, operations }),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runs,
-      routeWorkflowRuns(router, parts, runs.stack),
+      routeWorkflowRuns(router, operations),
       routeWorkflows(router, files, operations, parts.projectWrites),
       routeWorkflowImport(router, { ...parts, operations }),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
@@ -326,7 +337,7 @@ export function routeAll(
         prompts: parts.prompts,
         skillWrites: parts.projectWrites
       }),
-      routeSettings(router, parts.settings),
+      routeSettings(router, parts.settings, registry),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, operations),
@@ -350,6 +361,7 @@ export function routeAll(
       }),
       routeShell(router, shellParts),
       routeSessions(router, {
+        operations: { gate: parts.agentGate, registry, scopeOf },
         ...sessions,
         checkout,
         nativeSessions: parts.nativeSessions,

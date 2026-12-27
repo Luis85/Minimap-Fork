@@ -14,9 +14,11 @@ import type {
 } from '@src/main/ports/environment-services'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
 import type { MarkdownSource } from '@src/main/ports/markdown-source'
+import type { ProjectKit } from '@src/main/ports/project-kit'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
 import type { RequirementsImport } from '@src/main/ports/requirements-import'
+import type { PathPlatform } from '@src/shared/path-containment'
 import type { ReviewReading } from '@src/main/ports/review-reading'
 import type { ReviewWriting } from '@src/main/ports/review-writing'
 import type { WorkflowReading } from '@src/main/ports/workflow-reading'
@@ -53,6 +55,7 @@ import { fakeFileWatcher } from './file-watcher'
 import { fakeGit } from './git'
 import { memoryImportPlanner } from './import-planner'
 import { memoryMarkdownSource } from './markdown-source'
+import { kitService } from './project-kit'
 import { workflowStores } from './workflow-profile'
 
 interface OpenWindow {
@@ -89,7 +92,7 @@ export function boardParts(
   }
   return {
     ...stores,
-    ...{ files, board, registry, log, pathPlatform: 'posix' as const },
+    ...{ files, board, registry, log, pathPlatform: 'posix' as PathPlatform },
     appFiles: { file: (...names: string[]) => absolutePath(['/profil', ...names].join('/')) }
   }
 }
@@ -166,12 +169,27 @@ const noWorkflowWriting: WorkflowWriting = {
   ...{ publish: unasked, restore: unasked, importDraft: unasked }
 }
 const noMap: ProjectMap = { map: refuse, plans: unasked }
+const noKit: ProjectKit = { status: unasked, preview: unasked, write: unasked, remove: unasked }
 /** Kein Test über diesem Auflöser fragt die Läufe. */
 export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
   for: () => ({
     ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
-    ...{ testService: unasked, revoke: unasked, saveSecret: unasked, triggers: unasked, activate: unasked },
-    ...{ deactivate: unasked, catchUp: unasked, agents: () => [], watch: () => ({ dispose: () => {} }) }
+    ...{
+      testService: unasked,
+      grant: unasked,
+      revoke: unasked,
+      saveSecret: unasked,
+      triggers: unasked,
+      activate: unasked
+    },
+    ...{
+      deactivate: unasked,
+      catchUp: unasked,
+      agents: () => [],
+      isOpen: () => true,
+      watch: () => ({ dispose: () => {} })
+    },
+    ...{ followRuns: refuse, followTriggers: refuse, followStack: refuse }
   })
 })
 
@@ -184,7 +202,8 @@ export type ServicesOfTest = Partial<ServiceDefinitions<KernelServices>>
 /** Der echte Auflöser über diesen Diensten; ohne `open` ist keine Umgebung offen, ein Dienst lebt dann so lange wie der Aufruf. */
 export const servicesOf = (
   given: ServicesOfTest,
-  open: () => readonly AbsolutePath[] = () => []
+  open: () => readonly AbsolutePath[] = () => [],
+  pathPlatform: PathPlatform = 'posix'
 ): EnvironmentServices & { environmentClosed(): void; dispose(): void } =>
   createEnvironmentServices<KernelServices>({
     services: {
@@ -193,6 +212,7 @@ export const servicesOf = (
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
       boardSettings: { create: () => ({ for: () => noSettings }) },
+      projectKit: { create: () => ({ for: () => noKit }) },
       projectMap: { create: () => ({ for: () => noMap }) },
       reviewReading: { create: () => ({ for: () => noReview }) },
       reviewWriting: { create: () => ({ for: () => noReviewWriting }) },
@@ -207,13 +227,13 @@ export const servicesOf = (
     },
     openEnvironments: open,
     extensionOn: () => false,
-    pathPlatform: 'posix',
+    pathPlatform,
     log: { error: () => {} }
   })
 
 /** Nur das Board, wie dieser Test es stellt. */
-export const servicesWith = (board: AgentBoard): EnvironmentServices =>
-  servicesOf({ board: { create: () => ({ for: board }) } })
+export const servicesWith = (board: AgentBoard, pathPlatform?: PathPlatform): EnvironmentServices =>
+  servicesOf({ board: { create: () => ({ for: board }) } }, undefined, pathPlatform)
 
 /** Die Dienste des Boards und die Workflows über diesen Teilen; die Projektkarte kennt darin nur Board, Ideen und Pläne. */
 export const boardServicesOver = (
@@ -288,7 +308,7 @@ export const mapParts = (
 
 /** Die Dienste je Umgebung über diesen Dateien. */
 export const servicesOver = (files: EnvironmentFiles): EnvironmentServices =>
-  servicesOf(boardServicesOver(boardParts(files)))
+  servicesOf({ ...boardServicesOver(boardParts(files)), projectKit: kitService(files) })
 
 const noBoard: AgentBoard = () => ({ read: unasked, config: unasked, create: unasked, update: unasked })
 

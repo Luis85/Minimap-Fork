@@ -28,14 +28,21 @@ const watched = { ...follow, callers: 'human' } as const
 const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
 const refused = { reason: 'human-only' }
 
+const DEVICE = '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60'
+const FINGERPRINT = 'AB:'.repeat(31) + 'AB'
 const holder = { kind: 'client', clientId: 'codex-1' }
 /** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
 const INPUTS: readonly unknown[] = [
   {},
   { name: 'Neu' },
   { clientId: 'codex-1' },
+  { device: DEVICE },
+  { fingerprint: FINGERPRINT },
+  { device: DEVICE, control: true, start: true },
   { holder, level: 'control' },
   { holder, level: 'control', duration: 'app' },
+  { action: 'write' },
+  { token: 'a'.repeat(64), replace: true },
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -127,11 +134,22 @@ describe('das Fenster', () => {
     const { access, gate, ran } = setup()
     const check = vi.spyOn(access, 'check')
     const inputs: Record<string, object> = {
+      'workflows.grant': { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } },
+      'workflows.revoke': { file: 'a.bpmn' },
+      'workflows.save-secret': { name: 'registry', value: 'geheim' },
+      'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
       'access.journal': {},
       'access.grant': { holder, level: 'see', duration: '1h' },
       'access.pre-grant': { holder, level: 'see' },
       'client-tokens.create': { name: 'Neu' },
-      'client-tokens.revoke': { clientId: 'codex-1' }
+      'client-tokens.revoke': { clientId: 'codex-1' },
+      'devices.set-rights': { device: DEVICE, control: true },
+      'devices.revoke': { device: DEVICE },
+      'devices.revoke-all': {},
+      'devices.accept-certificate': { fingerprint: FINGERPRINT },
+      'project-kit.preview': { action: 'write' },
+      'project-kit.write': { token: 'a'.repeat(64), replace: true },
+      'project-kit.remove': { token: 'a'.repeat(64), replace: true }
     }
     for (const { id } of HUMAN_ONLY) await gate.forWindow.answer({ operation: id, caller: owner, input: inputs[id] })
     await gate.forWindow.subscribe({ operation: watched.id, caller: owner, input: {} })
@@ -142,10 +160,20 @@ describe('das Fenster', () => {
   it('nennt nie eine Umgebung: Ein Feld dafür ist ungültig', async () => {
     const { gate, ran } = setup()
     for (const [operation, input] of [
+      ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
+      ['workflows.revoke', { file: 'a.bpmn' }],
+      ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
       ['access.grant', { holder, level: 'see', duration: '1h' }],
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
-      ['client-tokens.revoke', { clientId: 'codex-1' }]
+      ['client-tokens.revoke', { clientId: 'codex-1' }],
+      ['devices.set-rights', { device: DEVICE, control: true }],
+      ['devices.revoke', { device: DEVICE }],
+      ['devices.revoke-all', {}],
+      ['devices.accept-certificate', { fingerprint: FINGERPRINT }],
+      ['project-kit.preview', { action: 'write' }],
+      ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
+      ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]
     ] as const) {
       const answer = await gate.forWindow.answer({
         operation,

@@ -8,23 +8,25 @@ import { de } from '@src/shared/i18n/de'
 import { en } from '@src/shared/i18n/en'
 
 const operations = KERNEL_OPERATIONS.flatMap((one) => (one.useCase === 'write-the-review' && isCall(one) ? [one] : []))
-const AGENTS = [
+/** In der Reihenfolge des Katalogs. */
+const FIRST = [
   ...['undo-quick-acceptance', 'report-bug', 'write-point-text', 'add-point-asset', 'remove-point-asset'],
   ...['choose-extra', 'save-runbook', 'begin-assignment', 'begin-review-notes', 'correct-review-notes']
 ]
-const HUMAN = [
+const NOTES = [
   ...['add-review-note', 'edit-review-note', 'publish-review-note', 'withdraw-objection', 'remove-review-note'],
   ...['hand-off-review-notes', 'confirm-review-notes', 'reopen-confirmed-notes']
 ]
+const HUMAN = ['choose-extra', ...NOTES]
 
 it('hat genau diese Operationen; keine nimmt ein Ticket ab oder gibt es zurück (E124)', () => {
-  expect(operations.map(({ id }) => id)).toEqual([...AGENTS, ...HUMAN].map((verb) => `board.${verb}`))
+  expect(operations.map(({ id }) => id)).toEqual([...FIRST, ...NOTES].map((verb) => `board.${verb}`))
   const said = JSON.stringify(KERNEL_OPERATIONS.map(({ id }) => id))
   for (const verb of ['decide', 'quick-accept"', 'accept-ticket', 'return-ticket', 'adopt-review'])
     expect(said).not.toContain(`board.${verb}`)
 })
 
-it('alle verlangen „Steuern“; ein Agent beginnt und behebt Notizen, den Rest daran tut der Mensch', () => {
+it('alle verlangen „Steuern“; ein Agent beginnt und behebt Notizen, den Rest daran und die Zusatzänderungen (E318) entscheidet der Mensch', () => {
   for (const one of operations) {
     expect([one.access, one.effect]).toEqual(['control', 'write'])
     expect(traitsOf(one), one.id).toMatchObject({

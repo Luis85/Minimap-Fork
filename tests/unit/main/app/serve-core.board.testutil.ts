@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { onTestFinished, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { platform } from '@src/main/adapters/platform'
 import { createClientTokens } from '@src/main/agent-api'
 import type { AppParts } from '@src/main/app/app-parts'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
@@ -51,7 +52,7 @@ export async function serveFolders(
   const door = memoryAgentDoor()
   const app = serveCore(
     {
-      ...{ ...parts(), files: environmentFiles, agentDoorHost: () => door.host },
+      ...{ ...parts(platform.id), files: environmentFiles, agentDoorHost: () => door.host },
       clientTokenFile: () => clientTokenFile,
       ...over
     },

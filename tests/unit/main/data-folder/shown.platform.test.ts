@@ -2,12 +2,15 @@
  * `view.show` und `view.capture` neben Minimaps Datenordner (agenten-zugriff/65): Eine Fläche mit etwas daraus nennt nur
  * ihre Art, und ein Fenster damit gibt kein Bild, auch wenn es erst während der Aufnahme erscheint.
  */
+import { join } from 'node:path'
+import * as v from 'valibot'
+import { pathPlatform } from '@src/main/adapters/platform'
 import { afterEach, describe, expect, it } from 'vitest'
 import { accessFor, type AccessQuestion, type GrantLevel } from '@src/shared/agent-api/access'
 import { holderOf, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import type { ShownFiles, ViewSubject } from '@src/shared/agent-api/view'
-import { agentApiHandlers, createAgentApiGate } from '@src/main/agent-api'
+import { MAX_SHOWN_FILES, shownFilesSchema, type ShownFiles, type ViewSubject } from '@src/shared/agent-api/view'
+import { agentApiHandlers, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
 import { noServices } from '@tests/fakes/agent-board'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
@@ -42,10 +45,10 @@ interface Shown {
 }
 
 /** `root`: der Ordner des Boards; ohne lässt er sich nicht lesen. */
-async function setup(situation: Situation, shownOf: (entry: string) => Shown, root?: string) {
+async function setup(situation: Situation, shownOf: (entry: string, context: DataFolderWorld) => Shown, root?: string) {
   world = await dataFolderWorld(situation, { [FILE]: SECRET_TEXT }, { beside: { 'README.md': 'offen' } })
   const { environment, files } = world
-  const { subject, panes, answers = [CLEAR, CLEAR], level = 'control' } = shownOf(world.entry(FILE))
+  const { subject, panes, answers = [CLEAR, CLEAR], level = 'control' } = shownOf(world.entry(FILE), world)
   const windows = fakeViewWindows()
   windows.views.changed(windows.open(1, environment, { focused: true }), {
     ...{ subject, included: true },
@@ -68,8 +71,10 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
         until: 'app'
       })),
       now: 0,
-      platform: 'posix'
+      platform: pathPlatform
     })
+  const contributed = createContributedOperations([])
+  contributed.add({ extension: { id: 'probe', calls: ['view.show', 'view.capture'] }, handlers: {} })
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
@@ -92,13 +97,17 @@ async function setup(situation: Situation, shownOf: (entry: string) => Shown, ro
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
     }),
-    access: { check: allowed, peek: allowed }
+    access: { check: allowed, peek: allowed },
+    contributed,
+    isOpen: () => true
   })
   const answer = (operation: string, caller = callers[0]!) => gate.answer({ operation, caller, input: {} })
   /** Der Nutzer in seinem eigenen Fenster (agenten-zugriff/43), etwa für das Bild im Composer. */
   const inWindow = (operation: string) =>
     gate.forWindow.answer({ operation, caller: { kind: 'owner', environment }, input: {} })
-  return { answer, inWindow, callers, shots: glance.shots, asked }
+  /** Eine Erweiterung ruft für sich selbst (agenten-zugriff/48). */
+  const fromExtension = (operation: string) => gate.forExtension('probe').call(operation, {}, { environment })
+  return { answer, fromExtension, inWindow, callers, shots: glance.shots, asked }
 }
 
 /** Die Kennzeichen in Fläche, Feldern und Text; die Umgebung im Verweis auf das Fenster kennt der Aufrufer schon. */
@@ -196,6 +205,20 @@ describe('Das Board mit einem Feature aus dem Datenordner', () => {
   })
 })
 
+describe('Eine Erweiterung', () => {
+  it('sieht so wenig wie ein Agent, obwohl auch sie keinen Halter hat (agenten-zugriff/48)', async () => {
+    const { fromExtension, shots } = await setup('above', (entry) => ({ subject: { kind: 'file', entry } }))
+    const told = await fromExtension('view.show')
+    expect(told).toMatchObject({ ok: true, value: { subject: { kind: 'file' } } })
+    expect(secret(told)).toEqual([])
+    expect(await fromExtension('view.capture')).toEqual({ reason: 'private-files-shown' })
+    expect(shots).toEqual([])
+    await world?.dispose()
+    const open = await setup('above', () => ({ subject: OPEN }))
+    expect(await open.fromExtension('view.capture')).toMatchObject({ ok: true })
+  })
+})
+
 describe('view.capture', () => {
   const refused = { reason: 'private-files-shown' }
 
@@ -243,6 +266,63 @@ describe('view.capture', () => {
     await world?.dispose()
     const beside = await setup('beside', () => ({ subject: OPEN, answers: other }))
     expect(await beside.answer('view.capture')).toMatchObject({ ok: true })
+  })
+
+  it('prüft trotz freiem Arbeitsordner des Begleiters auch die Umgebung des Chats', async () => {
+    const { answer, shots } = await setup('above', (_, { root }) => ({
+      subject: OPEN,
+      answers: [{ entries: [], other: true, companionRoots: [join(root, 'anderswo')] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([])
+  })
+
+  it('prüft alle Arbeitsordner auch bei einem nur kurz erschienenen Begleiter', async () => {
+    const { answer, shots, asked } = await setup('beside', (_, { root, environment }) => ({
+      subject: OPEN,
+      answers: [CLEAR, { entries: [], other: true, companionRoots: [environment, root] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([1])
+    expect(asked).toEqual([false, true])
+  })
+
+  it('verweigert auch bei einem Verweis in den Datenordner nur die Aufnahme für den Agenten', async () => {
+    const { answer, inWindow, shots, asked } = await setup('beside', (_, { environment }) => ({
+      subject: OPEN,
+      answers: [{ entries: [], other: true, companionRoots: [join(environment, 'ordner')] }]
+    }))
+    expect(await answer('view.capture')).toEqual(refused)
+    expect(shots).toEqual([])
+    expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
+    expect(asked).toEqual([false])
+  })
+
+  it.each([{ roots: null }, { roots: [] }, { roots: [''] }, { roots: ['relativ'] }])(
+    'lehnt unklare Begleiterordner ab (%j)',
+    async ({ roots }) => {
+      const { answer, shots } = await setup('beside', () => ({
+        subject: OPEN,
+        answers: [{ entries: [], other: true, companionRoots: roots }]
+      }))
+      expect(await answer('view.capture')).toEqual(refused)
+      expect(shots).toEqual([])
+    }
+  )
+
+  it('erlaubt die Aufnahme mit einem Begleiter in einem anderen freien Arbeitsordner', async () => {
+    const { answer } = await setup('beside', (_, { root }) => {
+      const shown = { entries: [], other: true, companionRoots: [join(root, 'anderswo')] }
+      return { subject: OPEN, answers: [shown, shown] }
+    })
+    expect(await answer('view.capture')).toMatchObject({ ok: true })
+  })
+
+  it('begrenzt auch die Liste der Arbeitsordner am Eingang', () => {
+    const companionRoots = Array.from({ length: MAX_SHOWN_FILES }, (_, i) => String(i))
+    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots })).toBe(true)
+    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots: [...companionRoots, 'mehr'] })).toBe(false)
+    expect(v.is(shownFilesSchema, { ...CLEAR, companionRoots: null })).toBe(true)
   })
 
   it('antwortet das Fenster nicht, gibt es kein Bild', async () => {

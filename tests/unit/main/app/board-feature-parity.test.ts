@@ -324,6 +324,14 @@ describe('zugleich', () => {
     expect(tickets).toEqual(['.scratch/neu/issues/01-erstes-konzept.md'])
   })
 
+  it('Ergänzen lässt eine vorhandene spec.md stehen und nennt ihren Stand', async () => {
+    const world = await boardWriters(FILES)
+    const [before, revision] = [world.text(spec('lose')), world.revision(spec('lose'))]
+    const input = { feature: 'lose', ...texts, complete: true, firstTicket: false }
+    expect(await world.cli('board.create-feature', input)).toMatchObject({ revision })
+    expect(world.text(spec('lose'))).toBe(before)
+  })
+
   it('Verknüpfen und Zuordnen an derselben spec.md verlieren nichts', async () => {
     const world = await boardWriters(FILES)
     const sessions = ['a', 'b', 'c', 'd']

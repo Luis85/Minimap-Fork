@@ -24,9 +24,9 @@ import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 vi.mock('@src/shared/plugins/contracts', async (original) => {
-  const { corePluginsWithContract } = await original<typeof import('@src/shared/plugins/contracts')>()
+  const actual = await original<typeof import('@src/shared/plugins/contracts')>()
   const { operationProbe } = await import('@tests/support/operation-probe')
-  return { corePluginsWithContract: [...corePluginsWithContract, operationProbe] }
+  return { ...actual, corePluginsWithContract: [...actual.corePluginsWithContract, operationProbe] }
 })
 vi.mock('@src/shared/plugins', async (original) => {
   const { corePlugins } = await original<typeof import('@src/shared/plugins')>()

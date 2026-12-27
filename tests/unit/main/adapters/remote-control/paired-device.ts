@@ -4,8 +4,33 @@ import { request } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { listen } from '@src/main/adapters/remote-control'
-import { identity, pairing } from '@src/main/adapters/remote-control/identity'
-import type { RemoteChat, RemoteRights } from '@src/main/ports/remote-control'
+import { identity } from '@src/main/adapters/remote-control/identity'
+import { pairing } from '@src/main/adapters/remote-control/pairing'
+import type { RemoteChat } from '@src/main/ports/remote-control'
+import type { DeviceRights } from '@src/shared/agent-api/devices'
+import { deviceStock, pairOne } from '@tests/support/device-stock'
+
+type Stock = ReturnType<typeof deviceStock>
+const computers = new WeakMap<RemoteChat, { host: RemoteChat; stock: Stock }>()
+
+async function identify({ devices }: Stock, token: string, rights?: Partial<DeviceRights>) {
+  const device = devices.recognize(token)
+  if (!device) throw new Error('Das Testgerät wurde nicht gekoppelt.')
+  if (rights) {
+    const changed = await devices.setRights(device.id, rights)
+    if ('reason' in changed) throw new Error(changed.reason)
+  }
+  return device.id
+}
+
+/** Direkte Aufrufe am Testrechner kommen von einem eigenen Gerät. Über HTTPS koppelt sich ein weiteres. */
+export async function directDevice(host: RemoteChat, stock: Stock) {
+  const token = await pairOne(stock.devices)
+  await identify(stock, token, { control: true, start: true })
+  const chat = host.withToken(token)
+  computers.set(chat, { host, stock })
+  return chat
+}
 
 interface Reply {
   status: number | undefined
@@ -16,15 +41,21 @@ interface Reply {
 export async function pairedDevice(
   chat: RemoteChat,
   cleanups: (() => unknown)[],
-  rights?: Partial<RemoteRights>,
+  rights?: Partial<DeviceRights>,
   patienceMs?: number
 ) {
   const folder = await mkdtemp(join(tmpdir(), 'minimap-device-'))
   cleanups.push(() => rm(folder, { recursive: true, force: true }))
-  const devices = await pairing(folder, chat.id)
+  const computer = computers.get(chat)
+  const stock = computer?.stock ?? deviceStock()
+  const { devices } = stock
+  if (!computer) await devices.start()
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error()
-  const server = await listen(chat, keys, devices, { page: new Map(), patienceMs }, 0)
+  const host = computer?.host ?? chat
+  const invitation = pairing(devices, host.id)
+  if (devices.any()) invitation.invite()
+  const server = await listen(host, keys, invitation, { page: new Map(), patienceMs }, 0)
   if ('reason' in server) throw Error()
   cleanups.push(() => server.dispose())
   const { url } = server
@@ -50,13 +81,17 @@ export async function pairedDevice(
       })
     })
   const token = (await call('/pair', server.code)).data
-  const { id } = devices.devices()[0]!
-  if (rights) await devices.manage(id, rights)
+  const id = await identify(stock, token, rights)
   return {
+    id,
     folder,
     url,
+    server,
+    token,
+    stock,
     devices,
-    grant: (next: Partial<RemoteRights>) => devices.manage(id, next),
+    grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
+    send: (path: string, body: object) => send(path, token, body),
     call: (path: string, body?: object) => call(path, token, body),
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>

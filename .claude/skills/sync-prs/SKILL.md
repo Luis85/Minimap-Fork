@@ -60,6 +60,6 @@ Done when: every label of the list exists on GitHub as the list says, no retired
 
 ## 5. Report
 
-Show one table of the open PRs: id, number, title, stage, draft or ready, assignees (or "frei"), collaborators, checks (passing/failing/pending), review decision. Below it, the PRs not yet on GitHub, the PRs that closed or merged since the last sync, records that changed assignees or stage, the labels renamed, created or updated in step 4, and the rule conflicts; a PR without a stage gets one with `stage-pr`. Then ask with `AskUserQuestion` whether to commit the records on the current branch (`PRs synchronisiert`), or to leave them uncommitted. Don't push.
+Show one table of the open PRs: id, number, title, stage, draft or ready, assignees (or "frei"), collaborators, checks (passing/failing/pending), review decision. Below it, the PRs not yet on GitHub, the PRs that closed or merged since the last sync, records that changed assignees or stage, the labels renamed, created or updated in step 4, and the rule conflicts; a PR without a stage gets one with `stage-pr`. A package PR of a `factory` (title `Paket <nn>:`, base is that PR's head branch) goes below its PR; name its conflicts, but leave the changes to its worker or the Delivery Manager. Then ask with `AskUserQuestion` whether to commit the records on the current branch (`PRs synchronisiert`), or to leave them uncommitted. Don't push.
 
 Done when: the user has the table and has chosen whether to commit.

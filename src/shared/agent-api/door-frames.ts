@@ -7,7 +7,8 @@
  * - **Anfrage:** `{ apiVersion, operation, input, tokens: { agent?, client? }, folder? }`. Die Tokens kommen aus der
  *   Umgebung der CLI (`MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`); `folder` ist `--folder` oder der Arbeitsordner.
  *   Er ändert die Umgebung des Aufrufers nicht: Die kommt aus dem Token (Ticket 15).
- * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht (`./door-list.ts`).
+ * - **Liste:** `{ apiVersion, list, tokens }` fragt, welche Operationen der Aufrufer sieht, und für `minimap serve`,
+ *   welche Ordner offen sind (`./door-list.ts`).
  * - **Eigene Rahmen** (ADR 0059) stehen neben dem Katalog, gehen nicht durch das Tor und gibt es nur hier, nie über MCP
  *   oder HTTP. Ihr Schlüssel entscheidet: Passt der Rest nicht dazu, ist der Rahmen `invalid-input`, nie ein Aufruf.
  *   `{ apiVersion, stop: {} }` bittet einen Kern aus `minimap serve` um sein Ende (agenten-zugriff/33); die Antwort ist
@@ -62,7 +63,10 @@ type DoorRequest = v.InferOutput<typeof doorRequestSchema>
 
 /** Die Frage nach den Operationen des Aufrufers (`./door-list.ts`). */
 const doorListSchema = v.object({
-  list: v.object({ known: v.optional(v.pipe(v.array(v.string()), v.maxLength(1_000))) }),
+  list: v.object({
+    known: v.optional(v.pipe(v.array(v.string()), v.maxLength(1_000))),
+    folders: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(4_096))), v.maxLength(1_000)))
+  }),
   tokens: v.optional(v.object({ agent: token, client: token }), {})
 })
 

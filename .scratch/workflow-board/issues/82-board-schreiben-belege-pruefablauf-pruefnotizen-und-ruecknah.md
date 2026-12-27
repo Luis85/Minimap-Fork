@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 82: Board schreiben: Belege, Prüfablauf, Prüfnotizen und Rücknahme
 
 **What to build:** Ein Aufrufer mit `control` schreibt, was zur Prüfung eines Tickets gehört: Belege, Prüfablauf, Prüfnotizen, den Auftrag zum Beginn, Entscheidungen zu Änderungen außerhalb des Auftrags, ein Bug-Ticket aus der Prüfung und die Rücknahme einer schnellen Abnahme. Die Abnahme selbst gehört nicht dazu.
@@ -54,3 +58,15 @@ Einträge (7): `workflow.undoQuick`, `workflow.reportBug`, `workflow.changePoint
 - Frage: Dürfen Agenten eigene Prüfnotizen anlegen? Die Regel im Dienst ließ es schon vor diesem Ticket nicht zu, und eine Notiz speichert nicht, wer sie schrieb. Empfehlung: so lassen, bis eine Notiz ihren Autor trägt und die Oberfläche ihn zeigt; dann ein eigenes Ticket, das `board.add-review-note` für `control` öffnet.
 - Frage: Soll `board.choose-extra` dem Menschen vorbehalten sein? Nach Tabelle und Ticket genügt `control`. Damit könnte ein Agent seine eigene Änderung außerhalb des Auftrags annehmen, und genau diese Annahme prüft die schnelle Abnahme. Abnehmen kann weiter nur der Mensch. Empfehlung: `callers: 'human'`, wie bei den Prüfnotizen.
 - Nicht geprüft: E2E, die laufende App, `npm run budget`, `npm run quality:change`, Windows und macOS. Rot blieben `git-panel-native`, `package-sources` und `git/events.real-git` (Git dieses Containers) sowie `tests/lint/wege-in-den-auftrag.test.ts`: Seine Liste nennt noch `workflow-runs.ts` für Ereignisse, die seit dem Umzug des Monitors in `all.ts` geprüft werden. Dieses Ticket berührt beide Dateien nicht.
+- 2026-12-26, unabhängige Prüfung, ein Befund: Einen Beleg bis 10 MB nimmt `board.add-point-asset` nur vom Fenster. **Grenze:** Auf der Befehlszeile passen etwa 90 KB (ein Argument ist unter Linux auf 128 KiB begrenzt, unter Windows ist noch weniger Platz), über die Tür etwa 5 MB. Die Beschreibung nennt das jetzt. Dieselbe Grenze gilt für Bilder in 72; die Empfehlung dort (eigenes Ticket für große Eingaben) bleibt.
+- 2026-12-26, beim Zusammenführen: `board.choose-extra` weist wie das Lesen (79) auch eine Datei ab, deren Ort im Hauptordner in Minimaps Datenordner liegt.
+- 2026-12-26, **Entscheidung des Nutzers** zur Frage nach `board.choose-extra` (E318): Nur der Mensch entscheidet über geänderte Dateien außerhalb des Auftrags. Jeder andere bekommt `human-only`; lesen kann er die Entscheidungen weiter mit `board.extra-choices`.
+- 2026-12-26, Prüfung der Leitung (`b3f96214`), schwerer Befund behoben: E318 ließ sich mit `board.begin-assignment` umgehen. Ein Agent änderte `package.json`, schrieb den Pfad ins Ticket und hielt danach den Auftrag fest; die Datei galt als beauftragt.
+  - Für jeden außer dem Menschen hält die Operation nichts mehr fest, sobald die Arbeit begonnen hat, und antwortet `recorded: false`, wie schon bei einem bearbeiteten Altticket. Begonnen hat sie, wenn ein Worktree des Tickets oder seines Features committete oder offene Änderungen hat; ein nur geändertes Ticket zählt nicht. Kann Git es nicht sagen, kommt `write-failed`.
+  - Test mit dem Ablauf aus dem Bericht, je Aufrufer: `tests/unit/main/app/begin-assignment.test.ts`.
+  - **Grenzen:** Hat ein anderes Ticket des Features schon Änderungen im gemeinsamen Worktree, hält nur der Mensch fest. Wer mit „Steuern“ einen Pfad ins Ticket schreibt, **bevor** er etwas ändert, beauftragt ihn weiter: Den Text eines Tickets darf er ändern. Ebenso unerkannt bleiben Änderungen in einem Worktree, der weder Ticket noch Feature gehört.
+  - Die Warteschlange der Prüfung ist jetzt auch für Belege, Prüfablauf, Entscheidung und Auftrag getestet (`board-review-queue.test.ts`).
+  - Nach E318 und der Regel für Prüfnotizen gilt „Fenster und CLI gleich“ (erstes Kriterium) nicht für `board.choose-extra` und die acht Notizarten des Menschen: Dort bekommt die CLI `human-only`.
+- 2026-12-26, unabhängige Prüfung, Befunde behoben: Löste ein Agent zuerst die Session vom Ticket (`board.unlink-session`), zählte ihr Worktree nicht mehr, und er konnte den Auftrag doch festhalten. Jetzt zählen auch Worktrees, die niemandem gehören. Das Feature aus einem Branch gilt nach seinem Slug, und ein neuer, noch nicht angesehener Worktree ergibt `write-failed`. Tests: `work-begun.test.ts`, `begin-assignment.test.ts`.
+  - **Grenzen, ergänzt:** Offen bleibt der Worktree eines anderen Tickets oder Features, wenn keine Session dieses Tickets verknüpft ist. Umgekehrt hält nur der Mensch fest, solange irgendein Worktree ohne Besitzer Änderungen hat.
+- 2026-12-26: Bei `recorded: false` nennt `because` den Grund (`not-needed` oder `work-began`). **Grenze, ergänzt:** Wer seine Änderung vor dem Aufruf weglegt (`git stash`) und danach zurückholt, wird nicht erkannt.

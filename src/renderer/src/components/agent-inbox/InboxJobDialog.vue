@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
 import { computed, ref } from 'vue'
 import { type InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-inbox/jobs'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import InboxJobTarget from './InboxJobTarget.vue'
+import InboxDialogMessage from './InboxDialogMessage.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import InboxJobContinuation from './InboxJobContinuation.vue'
 
@@ -32,12 +34,14 @@ const choices = computed<Partial<Record<Choice, string>>>(() => {
   if (props.job.state !== 'failed') return action
   return { again, complete: action.complete, reassign: action.reassign }
 })
-const kind = ref<Choice>(props.job.state === 'failed' ? 'again' : 'complete')
+const drafts = useInboxActionDrafts()
+const draft = drafts.job(props.job.deliveryId)
+const kind = draft.choice(props.job.state === 'failed' ? 'again' : 'complete')
 const reassign = computed(() => !resolution.value && kind.value === 'reassign')
 const requiresConfirmation = computed(() => resolution.value || reassign.value)
 const confirmation = computed(() => (resolution.value ? words.value.confirmEnd : words.value.confirm))
-const target = ref('')
-const note = ref('')
+const target = draft.recipient('')
+const note = draft.note
 const confirmed = ref(false)
 const error = ref<Extract<JobResult, { reason: string }>['reason']>()
 const busy = ref(false)
@@ -59,6 +63,7 @@ const valid = computed(() => {
   if (pending.value) return true
   if (!note.value.trim()) return false
   if (resolution.value) return confirmed.value
+  if (!choices.value[kind.value]) return false
   return kind.value !== 'reassign' || (!!target.value && confirmed.value)
 })
 function jump() {
@@ -96,7 +101,10 @@ async function apply() {
   if ('reason' in result) {
     error.value = result.reason
     emit('refresh')
-  } else emit('changed', result.value)
+  } else {
+    draft.clear()
+    emit('changed', result.value)
+  }
 }
 </script>
 <template>
@@ -113,10 +121,12 @@ async function apply() {
     </header>
     <div class="body">
       <div>{{ from }} → {{ to }}</div>
-      <p>{{ message.body }}</p>
+      <div class="job-message">
+        <InboxDialogMessage :message="message" expanded @jump="emit('open', job.threadId, $event)" />
+      </div>
       <InboxJobContinuation :job="job" :message="message" @open="emit('open', job.threadId, $event)" />
       <p v-if="decisionLabel">{{ decisionLabel }}</p>
-      <button class="button quiet" data-origin @click="emit('open', job.threadId, job.messageId)">
+      <button class="button quiet" data-origin autofocus @click="emit('open', job.threadId, job.messageId)">
         {{ words.origin }}
       </button>
       <button v-if="replacement" class="button quiet" @click="jump">{{ words.next }}</button>
@@ -179,6 +189,11 @@ h1 {
   background: var(--base);
   border-block: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+.job-message {
+  margin-block: 12px;
+  max-height: min(40vh, 360px);
+  overflow: auto;
 }
 p {
   white-space: pre-wrap;

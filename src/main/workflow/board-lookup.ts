@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import { builtinTemplates } from '../../shared/workflow/builtin-templates'
+import { listedTicket } from '../../shared/workflow/board-folders'
 import { listedPath } from '../../shared/workflow/paths'
 import type { SessionTemplate, TemplateFileOrigin } from '../../shared/workflow/templates'
 import type { BoardLookup } from '../ports/board-lookup'
@@ -62,6 +63,8 @@ export const createBoardLookups =
           const { state } = parts.board
           const entry = listedPath(ticket)
           if (entry === undefined || entry !== ticket) return { reason: 'not-found' }
+          const { root } = await workflowConfigOf({ ...parts, files }, environment)
+          if (listedTicket(root, entry) === undefined) return { reason: 'not-found' }
           // Ohne den ersten Blick auf die Worktrees gälte immer der Hauptordner; nur diese Frage braucht sie.
           const worktrees = state.followWorktrees?.(environment)
           try {

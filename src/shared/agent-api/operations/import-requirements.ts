@@ -125,7 +125,7 @@ export const boardRunImport = defineOperation({
     ...progress,
     result: v.optional(v.strictObject({ ...written.entries, omitted: v.number() }))
   }),
-  reasons: { ...PLAN_REASONS, busy: 'conflict' },
+  reasons: { ...PLAN_REASONS, busy: 'other' },
   description:
     'Imports requirements: creates epics, features and tickets in the folder of the tickets. It only creates new files, ' +
     'never changes an existing one or the source, and leaves out what an earlier import created. First how many files it ' +

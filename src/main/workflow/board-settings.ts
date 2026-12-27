@@ -3,10 +3,11 @@
  * nichts; geschrieben wird über die Dateien, wie der Aufrufer sie sieht, in der Warteschlange des Boards. Danach erfährt
  * es jeder, der Konfiguration oder Vorlagen folgt.
  */
+import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import { normalizeConfig } from '../../shared/workflow/config'
-import type { RootProblem, WorkflowConfigState } from '../../shared/workflow/model'
+import type { RootProblem, WorkflowConfig } from '../../shared/workflow/model'
 import { LOCAL_TEMPLATES_FOLDER, REPO_TEMPLATES_PATH, type TemplateFileOrigin } from '../../shared/workflow/templates'
 import type { BoardSettings } from '../ports/board-settings'
 import { agentView } from '../ports/data-folder'
@@ -17,7 +18,7 @@ import { seedSet, templateStore } from './board-lookup'
 import { knownFolder, type BoardTicketsParts } from './board-tickets'
 import { workflowDefaults } from './config-store'
 import { checkReference } from './entries'
-import { configRevision, localTemplatesFolder, rootSeenBy, workflowConfigOf, type ConfigParts } from './follow'
+import { folderSeenBy, localTemplatesFolder, workflowConfigOf, type ConfigParts, type RevisedConfig } from './follow'
 import { resolveRoot } from './read'
 import { saveConfigState, storeConfigState } from './save-config'
 import { deleteTemplate, seedBuiltinTemplates, writeTemplate } from './templates'
@@ -56,12 +57,20 @@ export const createBoardSettings =
       const files = agentView(parts.files, viewer)
       const seen = { ...parts, files, templateFiles: parts.files }
       const environment = () => knownFolder(parts, named)
-      const saved = (state: WorkflowConfigState) => ({
-        ...{ kind: 'saved' as const, source: state.source, revision: configRevision(seen, state) }
-      })
-      /** Sieht dieser Aufrufer den Basisordner? Nicht, wenn der Besitzer ihn in Minimaps Datenordner gelegt hat. */
-      const sees = async (folder: AbsolutePath, root: string) =>
-        (await rootSeenBy(parts.files, viewer, folder, root)) === root
+      const saved = ({ source, revision }: RevisedConfig) => ({ kind: 'saved' as const, source, revision })
+      /** Sieht dieser Aufrufer den eingestellten Ordner? Nicht, wenn der Besitzer ihn in Minimaps Datenordner gelegt hat. */
+      const sees = async (environment: AbsolutePath, folder: string) =>
+        (await folderSeenBy(parts.files, viewer, environment, folder)) === folder
+      /** Wer einen eingestellten Ordner nicht sieht, las `''` und schickt es zurück: Der Ordner bleibt dann, wie er ist. */
+      async function kept(environment: AbsolutePath, input: WorkflowConfig): Promise<Partial<WorkflowConfig>> {
+        if (isOwner(viewer) || (input.root !== '' && input.worktreeLocation !== '')) return {}
+        const { root, worktreeLocation } = await workflowConfigOf(seen, environment)
+        const hidden = async (given: string, stored: string) => given === '' && !(await sees(environment, stored))
+        return {
+          ...((await hidden(input.root, root)) && { root }),
+          ...((await hidden(input.worktreeLocation, worktreeLocation)) && { worktreeLocation })
+        }
+      }
       /** Schreibt eine Vorlage nach der anderen und meldet, was `changed` als geschrieben erkennt. */
       function writing<Result>(
         origin: TemplateFileOrigin,
@@ -85,22 +94,17 @@ export const createBoardSettings =
           board.state.reviewHistory?.set(environment(), enabled) ?? { reason: 'unavailable' },
         async saveConfig(input, revision) {
           const folder = environment()
-          // Wer den Ordner nicht sieht, las `''` und schickt es zurück: Der Ordner bleibt dann, wie er ist.
-          const root = input.root === '' ? (await workflowConfigOf(seen, folder)).root : ''
-          const kept = root !== '' && !(await sees(folder, root))
-          const problem = kept ? undefined : await rootProblem(files, folder, input.root)
+          const unseen = await kept(folder, input)
+          const problem = 'root' in unseen ? undefined : await rootProblem(files, folder, input.root)
           if (problem) return { kind: 'invalid', problem }
-          const wanted = normalizeConfig(
-            { ...input, root: kept ? root : input.root },
-            workflowDefaults(processLanguage())
-          )
+          const wanted = normalizeConfig({ ...input, ...unseen }, workflowDefaults(processLanguage()))
           const result = await saveConfigState(seen, folder, wanted, revision)
           if (result.kind === 'saved') return saved(result.state)
           return result.kind === 'changed' ? { kind: 'changed' } : result
         },
         async storeConfigInRepo() {
           const folder = environment()
-          const result = await storeConfigState(seen, folder, (root) => sees(folder, root))
+          const result = await storeConfigState(seen, folder, (named) => sees(folder, named))
           return result.kind === 'saved' ? saved(result.state) : result
         },
         saveTemplate: (origin, id, template, revision) =>

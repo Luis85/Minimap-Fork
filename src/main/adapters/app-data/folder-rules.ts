@@ -47,6 +47,9 @@ const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions od
 
 export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
+  settingValues: GLOBAL,
+  /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
+  secrets: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
   cliCalls: GLOBAL,
@@ -69,6 +72,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
     fate: 'kept',
     because: 'nach Kennung der Inbox; `folder-data.ts` entfernt sie mit der Inbox'
   },
+  sessionRegister: trace([{ at: ['byEnvironment'] }, { at: ['links', APP_FILES.epicSessions] }]),
   nativeSessions: {
     fate: 'kept',
     because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
@@ -90,6 +94,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
 
   windowState: setting(),
   newSession: setting(),
+  folderSettings: setting(),
   workflow: setting(),
   layouts: setting(),
   rightSidebar: setting(),

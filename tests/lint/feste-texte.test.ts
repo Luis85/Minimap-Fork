@@ -20,7 +20,7 @@ import { sources as allSources } from './quellen'
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
   {
-    file: 'src/main/remote-control/session-start.ts',
+    file: 'src/main/device-sessions/session-start.ts',
     text: 'Meldung enthält den Auftrag',
     why: 'Steht nur im Protokoll, anstelle einer Meldung, die aus dem Auftrag zitiert'
   },
@@ -234,8 +234,6 @@ const allowed: { file: string; text: string; why: string }[] = [
     why: 'Log: Name des Vorgangs im Protokoll (erweiterungen/14)'
   },
   ...[
-    'Einstellungen einer Erweiterung lesen',
-    'Einstellung einer Erweiterung speichern',
     'Daten einer Erweiterung lesen',
     'Daten einer Erweiterung speichern'
   ].map((text) => ({
@@ -439,13 +437,14 @@ function findingsOf(file: string, text: string): string[] {
 }
 
 describe('Fester Text an der Oberfläche', () => {
+  // Einmal für beide Fälle: Die Suche über alle Quellen dauert Sekunden.
+  const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
+
   it('kommt nur aus dem Katalog', () => {
-    const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
     expect(findings.filter((finding) => !isAllowed(finding))).toEqual([])
   })
 
   it('jede Ausnahme wird noch gebraucht', () => {
-    const findings = sources.flatMap(({ file, text }) => findingsOf(file, text))
     const unused = allowed.filter((exception) => !findings.some((finding) => matches(finding, exception)))
     expect(unused).toEqual([])
   })

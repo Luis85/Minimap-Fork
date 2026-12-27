@@ -1,7 +1,7 @@
 /**
  * Speichert die Workflow-Konfiguration einer Umgebung (workflow-board/41): in
  * `.minimap/workflow.json`, wenn es die Datei gibt, sonst lokal, und immer nur über den
- * Stand, den der Aufrufer gelesen hat (`configRevision`). Danach erfährt jeder, der der Konfiguration
+ * Stand, den der Aufrufer gelesen hat (`revisedConfig`). Danach erfährt jeder, der der Konfiguration
  * folgt, den neuen Stand. Genutzt vom Dienst `boardSettings` (workflow-board/81) und vom
  * Import neuer Epics (workflow-board/60); beide warten in derselben Warteschlange.
  */
@@ -10,12 +10,19 @@ import { Failed } from '../../shared/failure'
 import type { FileProblem } from '../../shared/file-problem'
 import { processLanguage } from '../../shared/i18n/current'
 import { adoptsConfigPrompts } from '../../shared/workflow/builtin-templates'
-import { REPO_CONFIG_PATH, type WorkflowConfig, type WorkflowConfigState } from '../../shared/workflow/model'
+import { REPO_CONFIG_PATH, type WorkflowConfig } from '../../shared/workflow/model'
 import { mergeTemplates } from '../../shared/workflow/templates'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { saveWorkflowConfig, storedWorkflowEntry } from './config-store'
+import { saveWorkflowConfig } from './config-store'
 import { queueKey, type Board, type BoardState } from './board'
-import { configRevision, localTemplates, workflowState, type ConfigParts } from './follow'
+import {
+  entryRevision,
+  localTemplates,
+  revisedConfig,
+  revisedConfigWithEntry,
+  type ConfigParts,
+  type RevisedConfig
+} from './follow'
 import { writeRepoConfig } from './repo-config'
 import { readTemplateLists } from './templates'
 
@@ -37,21 +44,21 @@ type NotSaved = { kind: 'unsaved' }
  * neue Stand ist schon an die Fenster gegangen); `failed` mit Grund.
  */
 type SaveConfigOutcome =
-  | { kind: 'saved'; state: WorkflowConfigState }
-  | { kind: 'changed'; state: WorkflowConfigState }
+  | { kind: 'saved'; state: RevisedConfig }
+  | { kind: 'changed'; state: RevisedConfig }
   | NotSaved
   | ({ kind: 'failed' } & FileProblem)
 
 /** `exists`: Es gibt `.minimap/workflow.json` schon; `refused`: Der Weg dorthin führt hinaus. */
 type StoreConfigOutcome =
-  | { kind: 'saved'; state: WorkflowConfigState }
+  | { kind: 'saved'; state: RevisedConfig }
   | { kind: 'exists' | 'refused' }
   | NotSaved
   | ({ kind: 'failed' } & FileProblem)
 
 /**
- * Lesen, Vergleichen und Schreiben der Konfiguration einer Umgebung nacheinander: Die lokale prüft beim Schreiben selbst
- * keinen Stand.
+ * Lesen, Vergleichen und Schreiben der Konfiguration einer Umgebung nacheinander. Gegen einen anderen Prozess prüft das
+ * Schreiben den Stand noch einmal selbst, in der Datei wie im Profil.
  */
 const alone = <Result>(parts: SaveConfigParts, environmentPath: AbsolutePath, run: () => Promise<Result>) =>
   parts.board.state.serially(queueKey(environmentPath, REPO_CONFIG_PATH), run)
@@ -85,48 +92,52 @@ export const saveConfigState = (
   revision: string
 ): Promise<SaveConfigOutcome> =>
   alone(parts, environmentPath, async () => {
-    const before = await workflowState(parts, environmentPath)
-    if (configRevision(parts, before) !== revision) {
+    const before = await revisedConfig(parts, environmentPath)
+    if (before.revision !== revision) {
       parts.board.watch.configChanged(environmentPath)
       return { kind: 'changed', state: before }
     }
     if (before.source === 'repo') {
       const keeps = await keepsConfigPrompts(parts, environmentPath)
       const written = await writeRepoConfig(parts.files, environmentPath, wanted, before.hash ?? '', keeps)
-      const after = await workflowState(parts, environmentPath)
+      const after = await revisedConfig(parts, environmentPath)
       if (written.kind === 'failed') return written
       parts.board.watch.configChanged(environmentPath)
       return written.kind === 'saved' ? { kind: 'saved', state: after } : { kind: 'changed', state: after }
     }
-    const saved = inProfile(() => saveWorkflowConfig(parts.boardConfig, environmentPath, wanted, processLanguage()))
+    const holds = (entry: unknown) => entryRevision(parts.files, entry) === revision
+    const saved = inProfile(() =>
+      saveWorkflowConfig(parts.boardConfig, environmentPath, wanted, processLanguage(), holds)
+    )
     if ('kind' in saved) return saved
-    const after = await workflowState(parts, environmentPath)
+    const after = await revisedConfig(parts, environmentPath)
     // Alle Fenster dieser Umgebung lesen vom neuen Ordner.
     parts.board.watch.configChanged(environmentPath)
-    return { kind: 'saved', state: after }
+    return { kind: 'reason' in saved.value ? 'changed' : 'saved', state: after }
   })
 
 /**
  * „Im Repository speichern“: legt `.minimap/workflow.json` aus der lokalen Konfiguration an. Eine vorhandene bleibt.
- * `mayName`: Darf der Aufrufer den Ordner der Tickets kennen? Sonst nennte ihn die Datei.
+ * `mayName`: Darf der Aufrufer die eingestellten Ordner kennen? Sonst nennte sie die Datei.
  */
 export const storeConfigState = (
   parts: SaveConfigParts,
   environmentPath: AbsolutePath,
-  mayName: (root: string) => Promise<boolean>
+  mayName: (folder: string) => Promise<boolean>
 ): Promise<StoreConfigOutcome> =>
   alone(parts, environmentPath, async () => {
-    const before = await workflowState(parts, environmentPath)
+    // Konfiguration und mitgenommene Schlüssel aus einem Lesen: Sonst passten sie nicht zusammen, wenn jemand dazwischen speichert.
+    const { state: before, entry, unread } = await revisedConfigWithEntry(parts, environmentPath)
     if (before.source === 'repo') return { kind: 'exists' }
-    if (!(await mayName(before.config.root))) return { kind: 'refused' }
-    const carried = inProfile(() => storedWorkflowEntry(parts.boardConfig, environmentPath))
-    if ('kind' in carried) return carried
+    const { root, worktreeLocation } = before.config
+    if (!(await mayName(root)) || !(await mayName(worktreeLocation))) return { kind: 'refused' }
+    if (unread) return { kind: 'unsaved' }
     const keeps = await keepsConfigPrompts(parts, environmentPath)
     const written = await writeRepoConfig(
-      ...([parts.files, environmentPath, before.config, null, keeps, carried.value] as const)
+      ...([parts.files, environmentPath, before.config, null, keeps, entry] as const)
     )
     if (written.kind === 'refused' || written.kind === 'failed') return written
-    const after = await workflowState(parts, environmentPath)
+    const after = await revisedConfig(parts, environmentPath)
     parts.board.watch.configChanged(environmentPath)
     return written.kind === 'saved' ? { kind: 'saved', state: after } : { kind: 'exists' }
   })

@@ -1,7 +1,7 @@
 /**
  * Die Auslöser einer Umgebung: ein- und ausschalten, Vorkommnisse übernehmen und dem Start geben (`start-run.ts`).
  */
-import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
+import type { RunActivation, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
@@ -24,6 +24,7 @@ import { createStack } from './stack'
 import { createStarts, type StartParts } from './start-run'
 import { createTicketStarts } from './ticket-start'
 import { createActivations, type Activation } from './storage'
+import { createAwaitedReport, type AwaitingEnvironments } from './awaited-answers'
 import { createWaits } from './waits'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
@@ -41,8 +42,9 @@ const MOST_LATE = 500
 interface Parts extends Checks, StartParts {
   data: WorkflowProfile
   ready?: Promise<void> | undefined
-  approve: ReturnType<typeof createConsent>['approve']
+  lacking: ReturnType<typeof createConsent>['lacking']
   decisions: DecisionSource
+  awaiting?: AwaitingEnvironments | undefined
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
   hasPlace: ReturnType<typeof createDispatch>['hasPlace']
   events?: Pick<EventSink, 'publish'> | undefined
@@ -57,12 +59,24 @@ export function createTriggers(parts: Parts) {
   const claims = createPullClaims(parts)
   const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
+  const reportAwaited = createAwaitedReport(parts.decisions, environment, runs, parts.awaiting ?? new Set())
   const cursors = createCursors(storage)
   const stack = createStack(parts)
   const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, stack, pause })
 
+  /** Welche Register gerade unlesbar sind, wie `status` es zuletzt sagte; `undefined`, solange niemand fragte. */
+  let told: string | undefined
+  const unreadable = (state = storage.read()) => (!state ? 'triggers' : parts.policy.readable() ? '' : 'grants')
+  /** Ein Register wird unlesbar oder wieder lesbar, ohne dass jemand schreibt: Das Fenster liest dann neu (app-rahmen/143). */
+  function tellUnreadable() {
+    if (told === undefined || told === unreadable()) return
+    told = unreadable()
+    parts.changed('')
+  }
+
   function status() {
     const state = storage.identify()
+    told = unreadable(state)
     if (!state) return { reason: 'unavailable' } as const
     const entries = state.entries.map((row) => {
       const { file, id, version, status, reason, parallel, startsPerDay, existing, deferred, next, missed } = row
@@ -82,19 +96,23 @@ export function createTriggers(parts: Parts) {
         missed
       }
     })
-    return { actor: state.actor, entries }
+    return { actor: state.actor, entries, ...(told === 'grants' && { grantsUnreadable: true as const }) }
   }
 
-  async function approveActivation(input: RunStart, definition: WorkflowDefinition): Promise<Outcome> {
-    const { id, version, file } = input.plan
+  /** Die Rechte, mit denen die Aktivierung starten darf: nur, was ein Mensch erteilt hat (workflow-board/89). */
+  async function approved(
+    { id, version, file }: RunActivation['plan'],
+    definition: WorkflowDefinition
+  ): Promise<{ keys: string[] } | Failure> {
     const live = await parts.preview({ id, version, file })
     if ('reason' in live) return live
-    if (live.plan.file !== file) return { reason: 'changed' }
-    if (!live.plan.permissions.length) return { reason: 'denied' }
-    if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
-
-    if (!startsAlone(allOf(definition, live.calls), parts.unattended)) return { reason: 'unattended' }
-    return parts.approve(live.plan, live.calls, input)
+    const { plan, calls } = live
+    if (plan.file !== file) return { reason: 'changed' }
+    if (!plan.permissions.length) return { reason: 'denied' }
+    const lacks = parts.lacking(plan, calls)
+    if (lacks) return lacks
+    if (!startsAlone(allOf(definition, calls), parts.unattended)) return { reason: 'unattended' }
+    return { keys: plan.permissions.map(({ key }) => key) }
   }
 
   async function activate(input: RunActivation): Promise<Outcome> {
@@ -114,14 +132,14 @@ export function createTriggers(parts: Parts) {
     if ('reason' in all) return all
     const initial = await baseline(trigger, source, all.runs)
     if (!initial) return { reason: 'unavailable' }
-    const grant = await approveActivation(input, doc.definition)
-    if ('reason' in grant) return grant
+    const rights = await approved(input.plan, doc.definition)
+    if ('reason' in rights) return rights
     const row: Activation = {
       id,
       version,
       file,
       actor: state.actor,
-      keys: input.keys,
+      keys: rights.keys,
       environment,
       trigger,
       ...initial,
@@ -301,6 +319,7 @@ export function createTriggers(parts: Parts) {
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick() {
     if (parts.owns && !parts.owns()) return
+    tellUnreadable()
     active()
     await settleLate()
     if (!late.length) cursors.advance(source.now())
@@ -314,6 +333,7 @@ export function createTriggers(parts: Parts) {
     }
     await drain()
     await waits({ kind: 'tick' })
+    reportAwaited()
   }
 
   async function catchUp(input: CatchUp): Promise<Outcome> {
@@ -337,6 +357,8 @@ export function createTriggers(parts: Parts) {
   const woken = serially(wake)
   let listing = false
   return {
+    /** Sagt den Interaktionsseiten, auf welche neuen Antworten Läufe warten (workflow-board/94). */
+    reportAwaited,
     status,
     activate: serially(activate),
     deactivate: serially(deactivate),

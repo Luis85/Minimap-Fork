@@ -31,9 +31,9 @@ export const boardShowTicketCopy = defineOperation({
     'Shows the version of a ticket that counts, if it comes from a worktree, read-only in a pane of a Minimap window, ' +
     'and follows it from there. "ticket" is its path from board.show, "slot" the id of the pane, such as p1. It opens ' +
     'no pane: except for the window itself, the pane must show the copy of this ticket already. Outcome shown: "worktree" ' +
-    'is the folder it reads. Outcome main: the file of the main folder counts, the pane shows no copy any more. Outcome ' +
+    'is the folder it reads. Outcome main: the file of the main folder counts; asked by the window, the pane shows no copy any more, else it stays as it is. Outcome ' +
     'stale: the pane turned to something else meanwhile. Without a window id, the most recently focused window of your ' +
     'environment. no-window: there is none; board.ticket-copy names the file without one. not-visible: this pane does not ' +
-    'show the copy of this ticket. not-found: no such ticket.',
+    'show the copy of this ticket, or an older one from another worktree. not-found: no such ticket.',
   example: { ticket: '.scratch/checkout/issues/04-pay-by-invoice.md', slot: 'p1' }
 })
