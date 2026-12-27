@@ -22,7 +22,7 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
-import { withViews } from './devices/views'
+import { withViews } from './device-views'
 import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'

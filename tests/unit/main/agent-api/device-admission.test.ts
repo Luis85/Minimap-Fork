@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createAdmission } from '@src/main/agent-api/devices/admission'
+import { createAdmission } from '@src/main/agent-api/device-admission'
 import { absolutePath } from '@src/shared/brands'
 
 function setup() {

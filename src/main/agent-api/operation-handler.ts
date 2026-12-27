@@ -19,7 +19,7 @@ import type { StreamSource } from './operation-stream'
 type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? Caller : CallerInEnvironment
 
 export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
-  device?: import('./devices/entrance').DevicePass | undefined
+  device?: import('./device-entrance').DevicePass | undefined
   windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: v.InferOutput<Input>
@@ -45,7 +45,7 @@ type HandlerValue<Op extends AgentCall> = {
 /** Was ein Aufruf im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, antworten. */
 export interface OperationHandler<Op extends AgentCall = AgentCall> {
   /** Der Handler liefert eine pfadfreie Geräteansicht (E219). */
-  device?: true | import('./devices/views').DeviceView
+  device?: true | import('./device-views').DeviceView
   scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
   run(
     request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
@@ -54,7 +54,7 @@ export interface OperationHandler<Op extends AgentCall = AgentCall> {
 
 /** Was ein Strom im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, seine Quelle öffnen. */
 export interface StreamHandler<Op extends AgentStream = AgentStream> {
-  device?: true | import('./devices/views').DeviceView
+  device?: true | import('./device-views').DeviceView
   scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
   /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
   open(

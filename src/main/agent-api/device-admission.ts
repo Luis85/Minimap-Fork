@@ -2,16 +2,17 @@
  * Das Tor für gekoppelte Geräte (agenten-zugriff/49). Ein Token gilt im Profil.
  * Das Ziel kommt je Aufruf aus dem Bestand des Kerns, nie aus einem mitgeschickten Pfad.
  */
-import type { DeviceCaller } from '../../../shared/agent-api/caller'
-import type { AgentApiReason } from '../../../shared/agent-api/define-operation'
-import type { AbsolutePath } from '../../../shared/brands'
-import type { Disposable } from '../../ports/disposable'
-import type { PairedDevices } from '../../ports/remote-control'
+import type { DeviceCaller } from '../../shared/agent-api/caller'
+import type { AgentApiReason } from '../../shared/agent-api/define-operation'
+import type { AbsolutePath } from '../../shared/brands'
+import type { Disposable } from '../ports/disposable'
+import type { PairedDevices } from '../ports/remote-control'
 
 export interface DeviceTargets {
-  sessions?: Pick<import('../../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
-  projects?: () => import('../../../shared/remote').RemoteProject[]
-  terminal?: ReturnType<typeof import('./screen').terminalService>
+  sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
+  isTerminal?:(id:string)=>boolean
+  projects?: () => import('../../shared/remote').RemoteProject[]
+  terminal?: Readonly<Parameters<typeof import('./devices/screen').terminalService>>
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

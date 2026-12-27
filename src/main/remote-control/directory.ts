@@ -17,8 +17,8 @@ import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
-import { terminalService, type AgentApiGate } from '../agent-api'
 import { sessionClient } from './session-client'
+import type { AgentApiGate } from '../agent-api'
 import { terminalClient } from './terminal-client'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
@@ -33,7 +33,6 @@ export function directory(
   const reading = remoteReading(sessions, sources, remote)
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
-  const terminal = terminalService(sources, targetOf)
   function kind(id: string) {
     const row = targetOf(id)
     if (!row || !writable(row)) return
@@ -41,12 +40,14 @@ export function directory(
     if (sources.terminals.terminalOwner(row.session.id)) return 'screen'
     return undefined
   }
+  const terminal = [sources, targetOf] as const
   function withToken(token: string): RemoteChat {
     const connection = sources.deviceGate?.(token, {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       terminal,
+      isTerminal:id=>targetOf(id)?.session.kind==='terminal',
       projects: projects.list,
       sessions: backend
     })

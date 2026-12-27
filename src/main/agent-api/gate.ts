@@ -81,8 +81,8 @@ import {
   type OnwardOptions,
   type WithOnward
 } from './onward'
-import { deviceHandler } from './devices/views'
-import { deviceEntrance, type DevicePass, type DeviceRegister } from './devices/entrance'
+import { deviceHandler } from './device-views'
+import { deviceEntrance, type DevicePass, type DeviceRegister } from './device-entrance'
 import type {
   AnyOperationHandler,
   OperationHandler,

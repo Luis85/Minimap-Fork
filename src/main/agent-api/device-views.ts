@@ -1,6 +1,6 @@
 /** Eine Geräteansicht ändert nur den Vertrag für das gekoppelte Gerät. Kennung, Art und Zulassung bleiben am Tor. */
-import type { AgentOperation, OperationCatalog } from '../../../shared/agent-api/define-operation'
-import type { AnyOperationHandler, OperationHandlers } from '../operation-handler'
+import type { AgentOperation, OperationCatalog } from '../../shared/agent-api/define-operation'
+import type { AnyOperationHandler, OperationHandlers } from './operation-handler'
 
 export interface DeviceView {
   operation: AgentOperation

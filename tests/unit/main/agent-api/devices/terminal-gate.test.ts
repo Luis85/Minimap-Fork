@@ -1,7 +1,7 @@
 /** Das Gerät ruft direkt am Tor. Nur die Fenster, die Geräteliste und die PTY sind hier Ersatz. */
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
-import { createAgentApiGate, minimapMcpServer, terminalService, type AgentApiGate } from '@src/main/agent-api'
+import { createAgentApiGate, minimapMcpServer, type AgentApiGate } from '@src/main/agent-api'
 import { catalogHandlers } from '@src/main/agent-api/catalog/handlers'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { servedTools } from '@src/shared/agent-api/fixed-tools'
@@ -36,7 +36,7 @@ function setup(status: 'free' | 'running' = 'free') {
   })
   const listeners = new Set<() => void>()
   const listed = async () => ({ status, location: 'background' }) as const
-  const terminal = terminalService(
+  const terminal: NonNullable<Parameters<AgentApiGate['forDevice']>[1]['terminal']> = [
     {
       list: {
         onListed: () => ({ dispose: () => undefined }),
@@ -65,7 +65,7 @@ function setup(status: 'free' | 'running' = 'free') {
       }
     },
     () => ({ session, environment })
-  )
+  ]
   const granted = () => ({ ok: true, level: 'control' }) as const
   const onChange = () => ({ dispose: () => {} })
   const gate: AgentApiGate = createAgentApiGate({

@@ -2,7 +2,6 @@
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { deviceSessionHandlers, deviceSessionOperations } from '@src/main/agent-api/devices/session-views'
-import type { DeviceTerminal } from '@src/main/agent-api/devices/screen'
 import type { RemoteView } from '@src/shared/remote'
 import { U } from '@tests/support/agent-api-example'
 
@@ -65,9 +64,9 @@ function setup({ control, start }: (typeof rights)[number]) {
     handlers: deviceSessionHandlers,
     access: { check, peek: check, onChange: () => ({ dispose: vi.fn() }) }
   })
-  const terminal = vi.fn<() => DeviceTerminal | undefined>()
+  const terminal = vi.fn(() => false)
   const device = gate.forDevice('paired', {
-    terminal,
+    isTerminal:terminal,
     session: (id) => (id === 's' ? U : undefined),
     hasWindow: () => false,
     project: () => undefined,
@@ -174,7 +173,7 @@ it('gibt eine während des Lesens entzogene Freigabe nicht mit der Antwort herau
 
 it('weist eine Terminal-Session auch ohne verbundenen Bildschirm vor dem Abonnement ab', async () => {
   const { terminal, device, sessions, listeners } = setup({ control: true, start: true })
-  terminal.mockReturnValue({ read: vi.fn(), send: vi.fn(), act: vi.fn(), screen: vi.fn() })
+  terminal.mockReturnValue(true)
   expect(await device.subscribe('sessions.timeline', { session: 's' })).toEqual({ reason: 'unsupported' })
   expect(sessions.read).not.toHaveBeenCalled()
   expect(listeners.size).toBe(0)

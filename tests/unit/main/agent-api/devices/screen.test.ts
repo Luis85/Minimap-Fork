@@ -6,25 +6,31 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { deferred } from '@tests/support/deferred'
 
-function setup() {
+function setup(providerId = 'anderer') {
   const page = { ...fakePage(1), isClosed: () => false }
   const environment = { name: 'Repo', path: absolutePath('/repo') }
   const session: Session = {
     id: sid('s'),
     cwd: '/repo',
-    providerId: 'anderer',
+    providerId,
     model: 'm',
     archived: false,
     lastActivity: 1
   }
   const state = {
     revision: 0,
-    status: 'running' as 'running' | 'needs-you' | 'ended',
+    status: 'running' as 'running' | 'needs-you' | 'ended' | 'free',
+    location: 'background' as 'background' | 'terminal',
     text: 'alt',
     identity: 'eins',
     live: true
   }
-  const frame = () => ({ cursorRow: 0, cursorColumn: 1, rows: [{ text: state.text, solid: state.text }] })
+  const frame = () => {
+    if (providerId !== 'claude')
+      return { cursorRow: 0, cursorColumn: 1, rows: [{ text: state.text, solid: state.text }] }
+    const line = '─'.repeat(30)
+    return { cursorRow: 1, cursorColumn: 2, rows: [line, '❯ ', line].map((text) => ({ text, solid: text })) }
+  }
   const screen = vi.fn(async () => frame())
   const write = vi.fn(() => true)
   const permitted = vi.fn(() => true)
@@ -36,8 +42,8 @@ function setup() {
     {
       registry: { environmentPages: () => [{ page, environment }] },
       list: {
-        listedNow: async () => ({ status: state.status }),
-        listedAfresh: async () => ({ status: state.status }),
+        listedNow: async () => ({ status: state.status, location: state.location }),
+        listedAfresh: async () => ({ status: state.status, location: state.location }),
         sessionInEnvironment: async () => true,
         onListed(listener) {
           listed = () => listener(environment.path)
@@ -126,20 +132,23 @@ it('meldet Bild und Status mit neuer Fassung und endet ohne weitere PTY-Ausgabe'
   expect(listedOff).toHaveBeenCalledOnce()
 })
 
-it('schreibt nicht über das Ende der Session während der Bildschirmprüfung hinweg', async () => {
-  const { device, state, write, hold } = setup()
-  const phone = device()
-  const {
-    value: { sequence }
-  } = await phone.screen().snapshot()
-  const pause = hold()
-  const key = phone.act({ id: 'phone', decision: 'key', key: 'enter', sequence })
-  await pause.started
-  state.status = 'ended'
-  pause.release()
-  expect(await key).toEqual({ reason: 'changed' })
-  expect(write).not.toHaveBeenCalled()
-})
+it.each(['ended', 'needs-you'] as const)(
+  'verwirft Enter bei Wechsel auf %s während der Bildschirmprüfung',
+  async (status) => {
+    const { device, state, write, hold } = setup()
+    const phone = device()
+    const {
+      value: { sequence }
+    } = await phone.screen().snapshot()
+    const pause = hold()
+    const key = phone.act({ id: 'phone', decision: 'key', key: 'enter', sequence })
+    await pause.started
+    state.status = status
+    pause.release()
+    expect(await key).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
+  }
+)
 
 it('verwirft eine ausstehende Änderung nach der Abmeldung', async () => {
   const { device, hold, output, state } = setup()
@@ -159,3 +168,21 @@ it('verwirft eine ausstehende Änderung nach der Abmeldung', async () => {
   expect(report).not.toHaveBeenCalled()
   expect(fail).not.toHaveBeenCalled()
 })
+
+it.each([{ status: 'running' }, { location: 'terminal' }] as const)(
+  'verwirft den Auftrag, wenn die Eingabe während der Bildschirmprüfung nicht mehr frei ist (%j)',
+  async (change) => {
+    const { device, state, write, hold } = setup('claude')
+    state.status = 'free'
+    const phone = device()
+    const { value } = await phone.screen().snapshot()
+    expect(value.writable).toBe(true)
+    const pause = hold()
+    const send = phone.send('Weiter', value.sequence)
+    await pause.started
+    Object.assign(state, change)
+    pause.release()
+    expect(await send).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
+  }
+)

@@ -2,12 +2,26 @@
 import type { remoteInput, remoteScreen } from '../../../shared/agent-api/operations/remote-terminal'
 import { callerScope, type OperationHandler, type StreamHandler } from '../gate'
 
+import type { DevicePass } from '../device-entrance'
+import { terminalService } from './screen'
+
 export function remoteTerminalHandlers() {
+  const shares = new WeakMap<object, ReturnType<typeof terminalService>>()
+  function target(device: DevicePass | undefined, id: string, signal: AbortSignal) {
+    const ports = device?.targets.terminal
+    if (!ports) return
+    let access = shares.get(ports)
+    if (!access) {
+      access = terminalService(...ports)
+      shares.set(ports, access)
+    }
+    return access(id, () => !signal.aborted && !device.recheck())
+  }
   const screen: StreamHandler<typeof remoteScreen> = {
     device: true,
     scope: callerScope,
     async open({ device, input, signal }) {
-      const terminal = device?.targets.terminal?.(input.session, () => !signal.aborted && !device.recheck())
+      const terminal = target(device, input.session, signal)
       return terminal?.screen() ?? { reason: 'gone' }
     }
   }
@@ -16,7 +30,7 @@ export function remoteTerminalHandlers() {
     scope: callerScope,
     async run({ device, input, signal }) {
       const { session: id, sequence } = input
-      const terminal = device?.targets.terminal?.(id, () => !signal.aborted && !device.recheck())
+      const terminal = target(device, id, signal)
       if (!terminal) return { reason: 'gone' }
       const reply =
         input.kind === 'prompt'

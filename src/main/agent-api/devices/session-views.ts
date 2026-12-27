@@ -10,7 +10,7 @@ import {
 import { remoteHistory, remoteRows, remoteView, type RemoteView } from '../../../shared/remote'
 import { callerScope, type OperationHandlers } from '../gate'
 import type { StreamSource } from '../operation-stream'
-import type { DevicePass } from './entrance'
+import type { DevicePass } from '../device-entrance'
 
 const profile = { input: v.strictObject({}), wholeProfile: true } as const
 const before = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999))
@@ -125,7 +125,7 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
     ...atDevice,
     async open({ device, input, signal }) {
       if (!device?.targets.sessions) return { reason: 'unavailable' }
-      if (device.targets.terminal?.(input.session, () => !signal.aborted && !device.recheck()))
+      if (device.targets.isTerminal?.(input.session))
         return { reason: 'unsupported' }
       return changes(device, input.session, signal, () => viewOf(device, input.session))
     }
