@@ -1,12 +1,25 @@
 import { createHash } from 'node:crypto'
 import type { RemoteReceipt } from '../../../shared/remote'
-
 import type { CommandReceipt } from '../../ports/remote-control'
+
 function digest(text: string) {
   return createHash('sha256').update(text).digest('hex')
 }
 
-/** Je Profil, damit das Handy auch nach erneutem Einschalten vom Verfall erfährt. Nur Fingerabdrücke bleiben; offene Aufträge verdrängt auch ein volles Buch nicht. */
+async function deliver(entry: CommandReceipt, submit: (expired: () => void) => Promise<RemoteReceipt>) {
+  try {
+    const result = await submit(() => {
+      entry.result = 'expired'
+    })
+    entry.result ??= result
+  } catch {
+    entry.result ??= { reason: 'failed' }
+  }
+  return entry.result
+}
+
+/** Je Profil, damit das Handy auch nach erneutem Einschalten vom Verfall erfährt.
+ * Nur Fingerabdrücke bleiben. Offene Aufträge verdrängt auch ein volles Buch nicht. */
 export function commandReceipts(entries = new Map<string, CommandReceipt>()) {
   return (
     token: string,
@@ -30,13 +43,6 @@ export function commandReceipts(entries = new Map<string, CommandReceipt>()) {
     }
     const entry: CommandReceipt = { fingerprint }
     entries.set(key, entry)
-    return submit(() => {
-      entry.result = 'expired'
-    })
-      .catch((): RemoteReceipt => ({ reason: 'failed' }))
-      .then((result) => {
-        entry.result ??= result
-        return entry.result
-      })
+    return deliver(entry, submit)
   }
 }
