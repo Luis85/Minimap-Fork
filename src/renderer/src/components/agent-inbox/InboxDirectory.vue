@@ -7,10 +7,9 @@ import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxAccess } from '../../stores/inbox-access'
 import { isOpenWork } from '../../agent-inbox/agent-work'
-import { agentStatusText } from '../../agent-inbox/agent-why'
+import { agentStatusText, projectState, profileForm } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
-import type { AgentOverview } from '../../../../shared/contract/minimap-agents'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -81,24 +80,14 @@ function entry(agent: AgentProfile) {
     provider: temporary?.requested.provider ?? providerName(agent.provider, t.value)
   }
 }
-function projectState(agent: AgentOverview) {
-  const { project, status } = words.value.minimapAgent
-  if (agent.project === 'duplicate' || agent.project === 'profile-invalid')
-    return { state: agent.project, statusText: project[agent.project] }
-  return { state: agent.status, statusText: status[agent.status] }
-}
-function profileForm(item: AgentOverview) {
-  const { project } = item
-  if (project === 'file' || project === 'folder') return words.value.minimapAgent.project[project]
-  return undefined
-}
 // Nur ein vorhandenes, gültiges Profil hat weiterhin den Detaildialog der Inbox.
 const rows = computed(() => {
+  const labels = words.value.minimapAgent
   const projects = new Map(agents.agents.filter((agent) => agent.project).map((agent) => [agent.id, agent]))
   const profiles = new Set(store.snapshot.profiles.map((agent) => agent.id))
   const recipients = store.recipients.flatMap((agent) => {
     const project = projects.get(agent.id)
-    const form = project && profileForm(project)
+    const form = project && profileForm(project, labels)
     if (project && (!form || project.status === 'behavior-invalid' || !profiles.has(agent.id))) return []
     projects.delete(agent.id)
     const detail = entry(agent)
@@ -110,20 +99,19 @@ const rows = computed(() => {
         provider: detail.provider,
         activation: detail.mailbox ? words.value.mailbox : t.value.inbox.involvement[agent.activation],
         ...(project
-          ? projectState(project)
+          ? projectState(project, labels)
           : { state: detail.own?.status ?? detail.status, statusText: detail.statusText })
       }
     ]
   })
-  const { status } = words.value.minimapAgent
   const resting = [...projects.values()].map((item) => {
-    const current = projectState(item)
+    const current = projectState(item, labels)
     return {
       agent: { id: item.id, name: item.name, description: '@' + item.id, capabilities: [] },
       detail: undefined,
-      form: profileForm(item),
+      form: profileForm(item, labels),
       provider: undefined,
-      activation: current.state === 'inactive' ? undefined : status.inactive,
+      activation: current.state === 'inactive' ? undefined : labels.status.inactive,
       ...current
     }
   })
