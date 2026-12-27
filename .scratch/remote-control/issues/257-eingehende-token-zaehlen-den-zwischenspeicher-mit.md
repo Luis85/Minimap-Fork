@@ -59,7 +59,7 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - Prüfung: critical · Unit-Test je Anbieter
 - [ ] Enthält ein Chat ältere Aufträge ohne diese Werte, werden sie nachgetragen, oder das Blatt sagt, dass die Zahl unvollständig ist. Die alte, viel zu kleine Zahl steht nicht mehr ohne Hinweis da.
   - Prüfung: standard · Unit-Test
-- [ ] Gespeicherte Verläufe ohne die neuen Felder bleiben lesbar.
+- [x] Gespeicherte Verläufe ohne die neuen Felder bleiben lesbar.
   - Prüfung: critical · Unit-Test
 - [ ] Die Laufansicht am Rechner zeigt dieselben Zahlen, und ihre Preisschätzung rechnet jeden Teil mit seinem eigenen Preis.
   - Prüfung: standard · Unit-Test
@@ -72,3 +72,8 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
 - 27.12.2026, Projektleitung: angenommen, in zwei Schritten.
   - **Speichern, mit 251:** Das Ereignis `usage` bekommt eigene, optionale Felder für gelesene und geschriebene Token des Zwischenspeichers. Vorher prüfen, dass die vorige App-Fassung Verläufe mit den neuen Feldern noch liest: Nach einem gescheiterten Update läuft sie wieder (122).
   - **Anzeige, Preise und alte Aufträge, mit 254 und 255:** Bis dahin bleibt die Zeile, wie sie ist. Lassen sich alte Aufträge nicht sicher nachtragen, genügt der Hinweis „unvollständig“.
+- 27.12.2026, Umsetzung: **Speichern gebaut, mit 251.** Anzeige und Preise folgen mit 254 und 255.
+  - **Die Prüfung war nötig:** Alle Chats liegen in einer Datei, und das Ereignis `usage` lehnt jede unbekannte Angabe ab. Mit neuen Feldern direkt am Ereignis hätte die vorige Fassung nach einem gescheiterten Update keinen einzigen Chat mehr gelesen. Die Werte stehen darum in `meter.cached` (`read`, `written` und `long`, der Teil mit einer Stunde Haltbarkeit, weil er einen eigenen Preis hat). `meter` überliest Unbekanntes.
+  - **Belegt:** Der Code von Schritt B (`3b0d25355a`) liest ein Ereignis mit den neuen Werten und behält den Verbrauch; dasselbe Feld direkt am Ereignis lehnt er ab. Beides bleibt als Test (`usage-cache.test.ts`).
+  - **Meldet Claude nichts dazu,** fehlt die Angabe; sind die Werte unlesbar, gelten Ein- und Ausgabe trotzdem.
+  - **Gilt erst für Aufträge ab diesem Stand.** Ältere behalten nur die kleine Zahl.
