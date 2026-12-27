@@ -28,15 +28,19 @@ interface StateWord {
 
 type Pull = Pick<RemotePull, 'stage' | 'draft' | 'number' | 'ci' | 'blocked' | 'blockers' | 'damage'>
 
+/** Trotz dieser Angabe zur Akte ist ihr Inhalt gelesen. */
+const readable: readonly Pull['damage'][] = [undefined, 'unsavable', 'copies']
+
 /** Entwurf oder offen. Von einer Akte, die sich nicht lesen ließ, weiß der Rechner es nicht. */
 function publishedWord({ number, draft, damage }: Pull, words: PullRequestsMessages): StateWord[] {
   if (number !== undefined) return [{ text: draft ? words.draft : words.open }]
-  return damage && damage !== 'unsavable' ? [] : [{ text: words.unpublished }]
+  return readable.includes(damage) ? [{ text: words.unpublished }] : []
 }
 
 function damageWord({ damage }: Pull, { damage: words }: PullRequestsMessages): StateWord[] {
   if (!damage) return []
-  return [{ text: damage === 'newer-version' ? words.newer.short : words.short, bad: true }]
+  const { short } = { unsavable: words, unread: words, 'newer-version': words.newer, copies: words.copies }[damage]
+  return [{ text: short, bad: true }]
 }
 
 /** Schaden an der Akte, Stufe, Entwurf, CI und Blocker. Was der Rechner nicht weiß, fehlt. */

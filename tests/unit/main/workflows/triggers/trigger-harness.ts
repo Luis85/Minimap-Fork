@@ -1,3 +1,4 @@
+import { activateGranted } from '@tests/support/granted-runs'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 /**
  * Ein Laufmonitor mit Auslöser für die Tests der Auslöser (architecture/129): ein aufzeichnender Sink, dessen
@@ -175,7 +176,7 @@ export function harness(
   async function activate(target = monitor, parallel?: number) {
     const p = await plan()
     const keys = p.permissions.map((row) => row.key)
-    return target.triggers.activate({ plan: p, values: {}, keys, parallel })
+    return activateGranted(target, { plan: p, values: {}, keys, parallel })
   }
   /** Meldet ein Ereignis, ohne einen Monitor zu wecken: Die App war zu, oder kein Fenster zeigte die Umgebung. */
   function happen(name: CoreEventName, payload: Record<string, string>): CoreEvent {

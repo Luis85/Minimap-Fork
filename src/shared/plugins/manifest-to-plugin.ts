@@ -17,6 +17,7 @@
  * Ohne Node und Vue.
  */
 import * as v from 'valibot'
+import { EXTENSION_API_CALLS } from '../extension-api/base-calls'
 import { settingSchemaOf, type ExtensionManifest } from '../extension-api/manifest'
 import type { Language } from '../i18n'
 import type { CatalogPart, Plugin, PluginCatalog, PluginPage, SettingLabel } from './define'
@@ -161,6 +162,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     uses: manifest.uses,
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,
+    calls: [...EXTENSION_API_CALLS, ...manifest.calls],
     // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.
     intercepts: {
       ...(manifest.intercepts.run && { run: manifest.intercepts.run }),

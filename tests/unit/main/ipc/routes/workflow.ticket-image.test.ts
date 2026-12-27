@@ -14,6 +14,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { ticketImagesOver } from '@tests/fakes/agent-board'
 import { routeHarness } from '@tests/support/route-harness'
+import { windowOperations } from '@tests/support/window-operations'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { createSerially, type BoardState } from '@src/main/workflow/board'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
@@ -65,6 +66,7 @@ describe('Ticketbilder der geltenden Fassung (architecture/48)', () => {
     const registry = { environmentOf: () => ({ path: environment, name: 'Projekt' }) }
     const { scopeOf } = createConnectionScopes(() => undefined)
     const images = createImageResources({ files: environmentFiles, scopeOf, registry, rootsOf: () => [worktree.path] })
+    const services = ticketImagesOver(environmentFiles, state)
     const parts = {
       ...workflowStores(),
       // Die Route liest das Bild nicht mehr selbst: Nur der Dienst hat Dateien (workflow-board/74).
@@ -72,7 +74,8 @@ describe('Ticketbilder der geltenden Fassung (architecture/48)', () => {
       board: { state },
       registry,
       images,
-      services: ticketImagesOver(environmentFiles, state),
+      services,
+      operations: windowOperations(services, registry, scopeOf),
       scopeOf
     } as unknown as WorkflowParts
     const route = routeHarness<Page>((router) => routeWorkflow(router, parts))

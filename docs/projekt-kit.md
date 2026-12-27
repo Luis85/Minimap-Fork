@@ -2,15 +2,35 @@
 
 Wer ein Projekt klont, das mit Minimap geführt wird, kann Board, Tickets, Blocker und Pull Requests auch ohne Minimap abfragen: mit einer Datei, `.minimap/kit.mjs`, und Node ab Version 20. Das Kit liest nur. Es schreibt nichts, startet nichts und öffnet keine Verbindung. Entscheidung: [ADR 0055](adr/0055-projekt-kit-als-datei-im-projekt.md).
 
-## Kopieren
+## Einrichten, aktualisieren, entfernen
 
-Minimap schreibt die Datei noch nicht selbst ins Projekt. Bis dahin von Hand: die Vorlage [`packages/project-kit/kit.mjs.txt`](../packages/project-kit/kit.mjs.txt) aus diesem Repository in das Projekt kopieren und dabei umbenennen.
+In Minimap: „Datei“ → „Projekt einrichten …“, Abschnitt „Projekt-Kit“. Er steht auch da, wenn der Ordner schon eingerichtet ist. Jeder Knopf zeigt erst den Diff; geschrieben oder gelöscht wird mit der Antwort darin und nur, wenn die Datei noch so ist, wie der Diff sie zeigte. „Einrichten“ unten im Dialog schreibt das Kit nicht mit, und beim Öffnen oder Aktualisieren von Minimap ändert sich die Datei nie von selbst.
+
+| Zustand | Heißt | Knöpfe |
+| --- | --- | --- |
+| nicht eingerichtet | Es gibt keine Datei `.minimap/kit.mjs`. | Einrichten … |
+| aktuell | Sie gleicht der Vorlage dieses Minimap; Windows-Zeilenenden zählen nicht. | Entfernen … |
+| veraltet | Ein unverändertes Kit einer früheren Fassung oder eines früheren Baus. | Aktualisieren …, Entfernen … |
+| abweichend · von Hand geändert | Der Kopf ist da, der Text passt nicht zur Prüfsumme. | Ersetzen …, Entfernen … |
+| abweichend · neuer als dieses Minimap | Ein unverändertes Kit mit höherer Fassung, etwa von einem Kollegen. | Ersetzen …, Entfernen … |
+| abweichend · nicht von Minimap | Die erste Zeile ist nicht die eines Kits. Minimap löscht die Datei nicht. | Ersetzen … |
+| abweichend · Verweis oder nicht lesbar | `.minimap` oder die Datei ist ein Verweis, oder dort liegt keine lesbare Textdatei. Minimap fasst sie nicht an. | keine |
+
+Lässt der Ordner keine Einrichtung zu (Git fehlt oder ist zu alt, oder die Regeln des Ordners verbieten es), steht statt des Diffs „Nicht geändert: nicht erlaubt“ da.
+
+Ein Agent liest den Zustand mit `project-kit.status` (`minimap project-kit status`). Diff, Schreiben und Entfernen (`project-kit.preview`, `project-kit.write`, `project-kit.remove`) löst nur der Mensch im Fenster aus; jeder andere bekommt `human-only`.
+
+### Von Hand
+
+Ohne Minimap: die Vorlage [`packages/project-kit/kit.mjs.txt`](../packages/project-kit/kit.mjs.txt) aus diesem Repository in das Projekt kopieren und dabei umbenennen.
 
 ```sh
 cp <minimap-repository>/packages/project-kit/kit.mjs.txt <projekt>/.minimap/kit.mjs
 ```
 
-Der Ordner `.minimap/` muss dafür da sein. Eingecheckt hat das Kit jeder, der das Projekt klont. Eine neue Fassung kommt auf demselben Weg; `version` nennt die vorhandene.
+Der Ordner `.minimap/` muss dafür da sein. `version` nennt die vorhandene Fassung.
+
+Eingecheckt hat das Kit jeder, der das Projekt klont. Minimap checkt es nicht selbst ein.
 
 ## Benutzen
 
@@ -26,9 +46,26 @@ Exit-Code 0, 1 bei unlesbaren Dateien oder Lücken mit `spur … --streng`, 2 be
 
 **Nur GitHub:** Ist die Akte eines Pull Requests mit Azure DevOps gekoppelt (Fassung 4, [ADR 0058](adr/0058-pull-requests-ueber-eine-plattform.md)), liest das Kit sie noch nicht. `stand`, `blocker`, `prs` und `pr` nennen die Datei dann unter „Nicht lesbar“ mit „hat eine unbekannte Fassung“, zählen den Pull Request nicht mit und enden mit 1. Minimap selbst liest sie. Das Kit zieht mit geteilte-domaene/18 nach.
 
+## Die Formate der Projektdateien
+
+Das Kit liest dieselben Dateien wie Minimap, mit denselben Funktionen. Alle sind Text im Repository; wer sie von Hand oder mit einem Skript ändert, hält sich an die verlinkte Beschreibung.
+
+| Datei | Format | Befehle des Kits | Beschreibung |
+| --- | --- | --- | --- |
+| `.scratch/<bereich>/spec.md` | Markdown mit freiwilliger Frontmatter: Titel, Beschreibung und Status des Bereichs | `stand`, `board` | [Feature](agents/issue-tracker.md#feature-specmd) |
+| `.scratch/<bereich>/issues/<NN>-<name>.md` | Markdown: Titel `# NN: …`, Zeilen `**Status:**`, `**Type:**` und `**Blocked by:**`, Kriterien als `- [ ]`; Spalte und Sessions in der Frontmatter | `stand`, `board`, `tickets`, `ticket`, `blocker` | [Ticket](agents/issue-tracker.md#ticket-issuesnn-slugmd) |
+| `.scratch/<bereich>/specs/<plan>.md` | Markdown: Anforderungen `- **A1** · muss · …`, `## Gates` und `## Wirkung` | `spur` | [Wertstrom](wertstrom.md) |
+| `.minimap/workflow.json` | JSON: `version`, `root` (Ordner der Tickets, Vorgabe `.scratch`), `columns` (`id`, `title`, `color`), `mapping` (Status auf Spalte), `epics` und die Vorgaben für Sessions | `stand`, `board` | [Konfiguration des Boards](agents/issue-tracker.md#workflow-configuration-minimapworkflowjson) |
+| `.minimap/pull-requests/<id>.md` | Markdown mit YAML-Frontmatter: `schema_version` (2 oder 3 mit `github`, 4 mit `azure_devops`), `id`, `title`, `stage`, `branch`, `base`, `claim`, `blocked_by`; der Text ist die Beschreibung | `stand`, `prs`, `pr`, `blocker` | [Pull Requests](agents/pull-requests.md), [ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md) |
+| `.minimap/workflows/*.bpmn` | BPMN 2.0 (XML). `<name>.bpmn` ist ein Entwurf, `<SHA-256>.published.bpmn` eine veröffentlichte Fassung, die sich nicht mehr ändert | `workflows` | [Workflows](workflows.md) |
+| `.minimap/agents/<id>.md` | Markdown mit YAML-Frontmatter: `schema_version`, `id`, `name`, `description`, `provider`, `model`, `effort`, `activation`; der Text ist die Anweisung | `agenten` | [Agent-Inbox](agents/agent-inbox.md) |
+| `ENVIRONMENT.md` | Markdown mit YAML-Frontmatter: `version`, `name`, `docs`, `backlog`, `whiteboards`, `setup` | `umgebung`, `stand` | [ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md) |
+
+Was sich nicht lesen lässt, nennt das Kit unter „Nicht lesbar“ mit Datei und Grund. Welche Namen seiner Ausgabe fest sind, steht unter [Projekt-Kit](breaking-changes.md#projekt-kit).
+
 ## In einem fremden Klon ist die Datei fremder Code
 
-`.minimap/kit.mjs` in einem Projekt, das jemand anders geschrieben hat, ist ein Programm von dort, auch wenn es wie das Kit aussieht. `node` führt es mit allen Rechten des eigenen Benutzerkontos aus. Die Prüfsumme in der ersten Zeile steht in der Datei selbst und beweist nicht, dass sie von Minimap stammt. Wer sicher gehen will, vergleicht sie mit der Vorlage aus diesem Repository oder ersetzt sie dadurch:
+`.minimap/kit.mjs` in einem Projekt, das jemand anders geschrieben hat, ist ein Programm von dort, auch wenn es wie das Kit aussieht. `node` führt es mit allen Rechten des eigenen Benutzerkontos aus. Die Prüfsumme in der ersten Zeile steht in der Datei selbst und beweist nicht, dass sie von Minimap stammt. Auch „aktuell“, „veraltet“ und „von Hand geändert“ in Minimap sind kein Urteil über die Herkunft; nur bei „aktuell“ gleicht der Text der Vorlage. Wer sicher gehen will, vergleicht sie mit der Vorlage aus diesem Repository oder ersetzt sie dadurch:
 
 ```sh
 diff <minimap-repository>/packages/project-kit/kit.mjs.txt .minimap/kit.mjs

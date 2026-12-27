@@ -3,7 +3,6 @@
  * Fenster, in dieser Reihenfolge (`tests/unit/main/app/compose.test.ts`). Was nach „bereit“ neu dazukommt, steht
  * hier und nicht in `compose.ts`.
  */
-import { followWorkflow } from '../workflow'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { AppCommands } from '../ports/menu-host'
@@ -35,7 +34,6 @@ interface ReadyParts {
   pty: Pick<PtyPort, 'warmUp'>
   /** Meldet die Routen an (`request-routes.ts`). */
   routeRequests(): void
-  workflow: Parameters<typeof followWorkflow>[0]
   menu: AppParts['menu']
   /** Was das App-Menü braucht, außer der Hülle und dem, was der Erweiterungs-Host beiträgt. */
   menuParts: Omit<MenuParts, 'shell' | 'restartWithoutExtensions' | 'userCommands'>
@@ -75,8 +73,6 @@ export function startWhenReady(
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       ready.pty.warmUp()
       ready.routeRequests()
-      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
-      own(followWorkflow(ready.workflow))
       menuReady(
         own(
           ready.menu({

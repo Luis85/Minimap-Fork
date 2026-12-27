@@ -7,4 +7,8 @@ export interface RecordChange {
   /** Der bisherige Name, wenn die Akte dabei umbenannt wird. */
   from?: string
 }
-export declare function withRecordLock<T>(folder: string, step: (write: (change: RecordChange) => void) => T): T
+export declare function withRecordLock<T>(
+  folder: string,
+  step: (write: (change: RecordChange) => void) => T,
+  options?: { creates?: boolean }
+): T

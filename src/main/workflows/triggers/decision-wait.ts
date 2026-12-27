@@ -19,7 +19,6 @@ import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { waitSchema, type DecisionWait } from '../../../shared/workflows/triggers'
-import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { WorkflowExecutor } from '../executor'
 import type { createDispatch } from '../monitor/dispatch'
@@ -79,11 +78,31 @@ function markerOf(questionId: string | undefined): Marker | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
-/** Die Frage des Schritts: welche Interaktion, und bei fester ID die Freigabe, die beim Fragen schon galt. */
-async function askFor(port: WorkflowDecisions, environment: AbsolutePath, wait: DecisionWait, interactionId: string) {
-  // Nur bei fester ID: Eine Freigabe von vorher gehört einem früheren Lauf. Eine ID aus dem Lauf gehört ihm selbst.
-  const fixed = templateReferences(wait.interactionId)?.length === 0
-  const before = fixed ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
+/**
+ * Gehört die Interaktion diesem Lauf? Nur mit einer ID, die er selbst ermittelte. Eine feste kann ein früherer Lauf
+ * verbraucht haben; ein abgezweigter oder neu gestarteter (`repeated`) bringt die seines Ursprungs mit (E319), außer der
+ * Schritt, der sie ermittelt, lief in ihm noch einmal.
+ */
+function ownDecision(wait: DecisionWait, run: WorkflowRun, repeated: (run: WorkflowRun) => boolean): boolean {
+  const [name] = templateReferences(wait.interactionId) ?? []
+  if (name === undefined) return false
+  const from = name.split('.')[0]
+  const ran = run.checkpoints.some(
+    ({ kind, invocationId }, index) =>
+      kind === 'complete' &&
+      run.checkpoints[index - 1]?.state.pending.some((p) => p.invocationId === invocationId && p.nodeId === from)
+  )
+  return ran || !repeated(run)
+}
+
+/** Die Frage des Schritts: welche Interaktion, und die Freigabe, die beim Fragen schon galt, wenn sie nicht ihm gehört. */
+async function askFor(
+  port: WorkflowDecisions,
+  environment: AbsolutePath,
+  wait: DecisionWait,
+  { interactionId, own }: { interactionId: string; own: boolean }
+) {
+  const before = !own ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
   const spent = before?.kind === 'released' ? { spent: before.eventId } : {}
   return JSON.stringify({ decision: true, interactionId, ...spent })
 }
@@ -100,7 +119,10 @@ async function resumed(
   return (await verdictFor(port, environment, asked, wait)).kind === 'released'
 }
 
-export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
+export function decisionExecutor(
+  decisions: DecisionSource,
+  repeated: (run: WorkflowRun) => boolean = () => false
+): WorkflowExecutor {
   return {
     available: waitsForDecision,
     async execute({ node, run, command, questionId, environment }) {
@@ -113,7 +135,12 @@ export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
       }
       const interactionId = interactionIdOf(wait, run)
       if (!interactionId) return { value: { kind: 'fail' } }
-      return { value: { kind: 'ask', questionId: await askFor(port, environment, wait, interactionId) } }
+      return {
+        value: {
+          kind: 'ask',
+          questionId: await askFor(port, environment, wait, { interactionId, own: ownDecision(wait, run, repeated) })
+        }
+      }
     }
   }
 }
@@ -161,7 +188,6 @@ export async function resumeDecisions(
   run: WorkflowRun,
   runs: ReturnType<typeof createWorkflowRuns>,
   accept: ReturnType<typeof createDispatch>['accept'],
-  page: WindowConnection | undefined,
   owns: () => boolean
 ) {
   const port = decisions()
@@ -173,7 +199,7 @@ export async function resumeDecisions(
     const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
     if (!owns()) return
     if (verdict.kind === 'open') continue
-    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence), page)
+    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence))
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
     return
   }

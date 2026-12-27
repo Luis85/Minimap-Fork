@@ -33,6 +33,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
   let disposed = false
   const backlog: NativeEvent[] = []
   let loading = false
+  let missed = false
 
   function reset(value: Conversation) {
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
@@ -99,6 +100,10 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
       disconnected.value = true
     } finally {
       loading = false
+      if (missed) {
+        missed = false
+        void sync()
+      }
     }
   }
   const off = api.native.onUpdated(sessionId, (event) => {
@@ -112,7 +117,18 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     void sync(snapshot.value?.sequence)
   })
   const stopStatus = api.native.onResynced(sessionId, (state) => {
-    if (!disposed && state.sequence >= revision()) {
+    if (disposed) return
+    if ('reload' in state) {
+      observed()
+      if (loading) missed = true
+      else void sync()
+      return
+    }
+    if ('disconnected' in state) {
+      disconnected.value = true
+      return
+    }
+    if (state.sequence >= revision()) {
       observed()
       snapshot.value = state
     }

@@ -24,16 +24,21 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
   - Prüfung: standard · Test: ein Handler, zwei Wege, gleiche Zeitleiste · manual
 - [ ] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
   - Prüfung: standard · Test je Backend · manual
-- [ ] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · fremder Lauf und Abbruch · 3872b7debc
+- [x] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
   - Prüfung: standard · Test mit Abbruch und Wiederaufnahme · manual
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · Wiedergabe und Abbruchereignis · 3872b7debc
 - [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund. Fenster und gekoppelte Geräte gelten als derselbe Aufrufer (E168, E201): Zwischen ihnen antwortet `send` nie mit `session-busy`.
   - Prüfung: critical · Test je Fall · manual
-- [ ] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
+- [x] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
   - Prüfung: critical · Test: Senden mit veralteter Folgenummer · manual
-- [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
+  - Beleg: test · tests/unit/main/agent-api/session-turns.test.ts · stale und wrong-run · 3872b7debc
+- [x] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
-- [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
+  - Beleg: test · tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs · Start, send, timeline, Ende, null Fenster unter Linux · 911db3f15e
+- [x] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
   - Prüfung: review · ADR und `PRODUCT.md` im Diff; der Nutzer hat den Nachtrag angenommen · manual
+  - Beleg: review · E326, Zustimmung des Nutzers zum Nachtrag mit den Ergänzungen zu Freigaben und laufenden Terminals · Koordination vom 26.12., 23:01
 - [ ] Für jeden anderen Aufrufer als `owner` gehen die Verweise von `sessions.send` und `sessions.steer` durch die Regel zu Minimaps Datenordner (agenten-zugriff/65; E267, E278): Nennt einer eine Datei daraus, antwortet die Operation mit einem geschlossenen Grund, und nichts wird zugestellt oder vorgemerkt.
   - Prüfung: critical · Regeltest aus agenten-zugriff/65: je Operation eine Zeile mit Probe; Test: Zeitleiste und Vormerkung bleiben unverändert · manual
 
@@ -41,3 +46,7 @@ Aus der dritten Prüfung von Schritt 11 ([Bericht](../../architecture/research/e
 
 - 2026-12-25 (zweite Prüfung der Einordnung von #79): Letztes Kriterium neu. Heute setzt der Kern beim Senden den Inhalt einer Datei für ihren Verweis ein (`fileContent` in `src/main/sessions/native-context.ts`), während `PromptInput` den Inhalt schon mitbringt (`content` in `src/shared/prompts/input.ts`). Bleibt das Einlesen im Kern, läse ein Aufrufer über die Zeitleiste sonst ein persönliches Whiteboard.
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium auf die eine Regel umgestellt (E278). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es ist hier eigener Blocker, weil dieses Ticket nicht an agenten-zugriff/54 hängt.
+
+Teillieferung 6aa8d631b2, 12297f2cfa und c4014e5559. Der Composer sendet über das Tor, ebenso Nachsteuern und Unterbrechen. Der Entwurf mit Optionen und Bildschirmbezug bleibt beim Fenster. Die CLI sendet Text und Dateiverweise. Ein allgemeines PromptInput mit Bildinhalt ist noch offen. Nachtrag in ADR 0034 und PRODUCT.md, angenommen durch den Nutzer (E326). Die Datenordnerprobe prüft beide Operationen unter dem jeweiligen Schreiber. Die E2E-Probe ohne Fenster steht in tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs.
+
+Entschieden (E327). Native Aufträge von Minimap-Agenten und externen Clients verwenden bei `sessions.start` und `sessions.send` vorerst das Profil `read-only`. Das Modell folgt dem letzten Lauf, sofern es noch erlaubt ist. Für Kriterium 2 fehlt weiterhin der Nachweis je Backend.

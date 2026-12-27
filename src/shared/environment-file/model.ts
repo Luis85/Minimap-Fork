@@ -60,6 +60,7 @@ export const ENVIRONMENT_WRITE_REASONS = [
   'exists',
   'invalid-head',
   'invalid-fields',
+  'too-large',
   'refused',
   'failed'
 ] as const

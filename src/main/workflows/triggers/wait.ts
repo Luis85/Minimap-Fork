@@ -20,7 +20,6 @@ import type { TriggerSources } from './sources'
 import { waitsForDecision } from './decision-wait'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
-import type { WindowConnection } from '../../ports/connection'
 import { haltedFor } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { matchesEvent } from './events'
@@ -163,7 +162,6 @@ export async function resumeWaits(
   run: WorkflowRun,
   runs: ReturnType<typeof createWorkflowRuns>,
   accept: ReturnType<typeof createDispatch>['accept'],
-  page: WindowConnection | undefined,
   check: WaitCheck
 ) {
   const last = openPoint(run)
@@ -178,7 +176,7 @@ export async function resumeWaits(
         : await ready(sources, wait, id, check, key, sources.all ?? [run])
     if (!match || sources.owns?.() === false) continue
     if (typeof match !== 'boolean' && sources.accepts?.(match) === false) continue
-    accept(answer(runs, pending, question.id, last.sequence), page)
+    accept(answer(runs, pending, question.id, last.sequence))
     defer(sources, run, last.state.pending.slice(index + 1), check)
     return
   }

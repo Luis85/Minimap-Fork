@@ -1,13 +1,16 @@
 /**
  * Adapter „Leitung zur CLI“ (agenten-zugriff/32): stdin, stdout und die Signale des laufenden Prozesses. Unter Windows
  * hat das Programm der App nur stdin und stdout, wenn es mit Pipes startet; so startet es die CLI (`core-launcher.ts`).
+ * `process.stdin` taugt dort trotzdem nicht: Woher die Eingabe kommt, entscheidet `core-input.ts`.
  */
 import { CORE_LINE_MAX } from '../../shared/agent-api/core-events'
 import type { CoreChannel } from '../ports/core-channel'
+import type { PlatformId } from '../ports/host-platform'
 import { boundedLines } from './bounded-lines'
+import { cliInput } from './core-input'
 
-export function processCoreChannel(): CoreChannel {
-  const { stdin } = process
+export function processCoreChannel(system: PlatformId): CoreChannel {
+  const stdin = cliInput(system)
   stdin.setEncoding('utf8')
   // Ein Lesefehler beendet die Eingabe wie ihr Ende; `close` folgt auf beides.
   stdin.on('error', () => {})

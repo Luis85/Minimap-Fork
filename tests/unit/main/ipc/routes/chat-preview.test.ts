@@ -288,7 +288,8 @@ it('übergibt die Aufnahme über beide IPC-Verträge ausschließlich an das füh
   const { sessionId } = opened.value.snapshot
   await call(native.snapshot, sessionId, page)
   const grant = { sessionId, action: allow }
-  expect(await call(native.preview, grant, second)).toEqual({ reason: 'busy' })
+  // Das zweite Fenster hat den Chat nicht offen. Wer führt, steht erst mit der ersten Handlung fest (sessions/80).
+  expect(await call(native.preview, grant, second)).toEqual({ reason: 'permission-required' })
   expect(await call(native.preview, grant, page)).toHaveProperty('value.origin', source.origin)
   expect(await call(browser.openTab, { ...tab, chat: true, check: true, prototypeId: sessionId }, page)).toEqual({
     documentEpoch: 1

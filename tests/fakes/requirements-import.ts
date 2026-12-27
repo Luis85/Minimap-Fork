@@ -12,11 +12,11 @@ export type ImportParts = Parameters<typeof createRequirementsImports>[0]
 
 /** Der Import über diesen Dateien, ohne Fenster: die Quelle leer und im Speicher, der Planer im selben Prozess. */
 export function importParts(files: EnvironmentFiles, over: Partial<ImportParts> = {}): ImportParts {
-  const { board, boardConfig, registry } = boardParts(files)
+  const { board, boardConfig } = boardParts(files)
   return {
-    ...{ files, board, boardConfig, registry },
+    ...{ files, board, boardConfig },
     appFiles: { file: (...parts: string[]) => ['/profil', ...parts].join('/') as AbsolutePath },
-    log: { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
+    log: { error: () => {} },
     markdownSource: memoryMarkdownSource({}),
     importPlanner: memoryImportPlanner(),
     pathPlatform: pathPlatformFor(process.platform),

@@ -86,6 +86,7 @@ describe('ConfigSourceLine', () => {
     expect(wrapper.emitted('keep')).toHaveLength(1)
     await wrapper.setProps({ conflict: 'save' })
     expect(wrapper.get('.config-notice[role="alert"] strong').text()).toContain('wurde inzwischen geändert')
+    expect(wrapper.get('.config-notice[role="alert"] strong').text()).not.toContain('workflow.json')
     await wrapper.setProps({ conflict: undefined })
     expect(wrapper.find('.notice-actions').exists()).toBe(false)
     wrapper.unmount()

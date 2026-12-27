@@ -1,7 +1,7 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { createSessionOwnership } from '@src/main/providers'
 import type { NativeHappening } from '@src/shared/work-contexts/native-facts'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'

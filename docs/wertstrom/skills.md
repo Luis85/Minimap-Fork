@@ -1,6 +1,6 @@
 # Skills des Wertstroms
 
-53 Skills unter `.claude/skills/`: 37 kamen nicht aus dem Wertstrom, 16 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
+58 Skills unter `.claude/skills/`: 39 kamen nicht aus dem Wertstrom, 19 sind neu. Neue entstanden nur, wo kein vorhandener die Fähigkeit abdeckte.
 
 ## Vertrag
 
@@ -20,7 +20,10 @@ Jeder neue Skill trägt oben eine Tabelle „Contract“: Auslöser, Voraussetzu
 | `review-plan` | Unabhängig gegenlesen | Plan, Modus | Befunde | Gate |
 | `review-quality-attributes` | ISO 25010, Sicherheit, Leistung | Plan oder Commits | Urteil je Merkmal | Gate |
 | `trace-value` | Lücken in der Spur | Plan | Abdeckung, Lücken | Gate |
-| `factory` | Großes Vorhaben mit mehreren Cloud-Sitzungen: Der Art-Director verteilt und berichtet, je Fachbereich arbeitet ein Orchestrator, ohne dass einer auf den anderen wartet. Der Leitstand zeigt dem Nutzer Stand, Hindernisse und Entscheidungen und nimmt seine Antworten an. Nicht für einzelne Tickets | Plan, Pull Request oder Vorhaben | Commits, Belege, Leitstand, Gesamt-Review | `prepare-pr-review`, `pr-retro` |
+| `deliver-pr` | Delivery Manager für große und kritische Pull Requests: führt ihn und den Nutzer bis zum Merge nach `main`, klärt Abhängigkeiten, lässt Inkremente von Factory Workern bauen, hält die CI im Fluss | Pull Request | Weg nach `main`, Lieferakte, Merge auf das Ja des Nutzers | `pr-retro`, `evaluate-outcome` |
+| `factory` | Delivery Manager eines großen Vorhabens: schneidet Pakete, gibt Startprompts für Sitzungen auf anderen Maschinen und Abos aus, prüft und übernimmt Lieferungen, spricht allein mit dem Nutzer. Gesteuert über Dateien auf dem Koordinationsbranch. Nicht für einzelne Tickets | Pull Request | Pakete, Koordination, übernommener Stand | `factory-worker`, `final-check`, `prepare-pr-review` |
+| `factory-worker` | Nimmt ein Paket einer Factory, baut es auf eigenem Branch und liefert es an den Delivery Manager | Pull Request, wahlweise Paket | Commits, Paket-PR, Ergebnis in der Paketdatei | `factory` |
+| `support-users` | Support: hilft Nutzern, nimmt Feedback und Beschwerden auf, pflegt die FAQ, bereitet Nutzerprobleme auf | Meldung, Issue | Antwort, `feedback.md`, `docs/faq.md` | `manage-product`, `analyze-incident` |
 | `release-readiness` | Freigabe vorbereiten, Entwurf prüfen | Commit | Empfehlung, Notes | Mensch |
 | `monitor-release` | Signale nach dem Release | Version | Störung ja oder nein | `analyze-incident`, `evaluate-outcome` |
 | `analyze-incident` | Störung, Ursache, Nachbereitung | Meldung | Bug-Ticket | `implement-ticket` |
@@ -45,6 +48,7 @@ Ihre Dateien sind unverändert. Der Vertrag steht hier, soweit die Kette ihn bra
 | `product-review` | Nutzersicht und Politur | Feature | Korrekturen | vor den Prüfungen |
 | `final-check` | Aufbau einer fertigen Änderung prüfen: Abstraktionen, Schnittstellen, Doppeltes, Erweiterbarkeit | Pull Request, Branch oder Pfad | Befunde, gewählte gleich umgesetzt | vor `prepare-pr-review`; Fehler sucht `code-review`, Zusammenspiel `integration-review` |
 | `prepare-pr-review`, `prove-pr-done` | Übergabe, unabhängiger Beleg | Pull Request | CI, Urteil | Mensch mergt |
+| `manage-product`, `decision-brief` | Produktmanagement: Lage, Reihenfolge, Kanal zwischen Sessions, normale Features mit eigenem Team, eine Entscheidung vorbereiten | Lagebild, Feedback, Frage | Lagebericht, Reihenfolge, `docs/entscheidungen/` | Mensch entscheidet Ziele, Merge, Release |
 | `pr-retro` | Retro eines Pull Requests | Pull Request | `docs/retros/` | ein PR |
 | `foundation-review`, `design-system-audit` | Wiederkehrende Prüfung des Ganzen | Repo | Bericht, Tickets | laufend, keine Phase |
 | `start-pr`, `continue-pr`, `claim-pr`, `contribute-to-pr`, `release-pr`, `block-pr`, `stage-pr`, `ready-for-dev-pr`, `ready-for-feedback-pr`, `sync-prs`, `triage-prs`, `update-pr`, `pr-report` | Pull Request als Inkrement führen | Pull Request | Datensatz, Labels | neben jeder Phase |

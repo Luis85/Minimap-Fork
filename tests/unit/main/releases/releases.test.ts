@@ -1,10 +1,9 @@
 /** Release-Dateien im Hauptprozess (releases/03): Lesen, Beobachten, Anlegen und Schreiben über Fakes der Ports. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import type { ReleaseChange, ReleaseFolder } from '@src/shared/releases/change'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createStateSource } from '@src/main/page/state-source'
-import type { Connection } from '@src/main/ports/connection'
 import { createReleases } from '@src/main/releases'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { fakePage, type FakePage } from '@tests/fakes/connection'
@@ -33,7 +32,7 @@ function setUp(entries: Record<string, string | Uint8Array>, { ready = true } = 
   const files = memoryFiles(entries)
   const watcher = fakeFileWatcher({ ready })
   const log = { error: vi.fn() }
-  const boards = createStateSource<[AbsolutePath, Connection, { root: string }]>()
+  const boards = createStateSource<[root: string]>()
   const board = { root: '.scratch' }
   const releases = createReleases({
     files,
@@ -41,7 +40,7 @@ function setUp(entries: Record<string, string | Uint8Array>, { ready = true } = 
     log,
     scopeOf: scopes.scopeOf,
     rootOf: async () => board.root,
-    onBoard: boards.on
+    onRoot: (_environment, listener) => boards.on(listener)
   })
   const states = (): State[] => page.send.mock.calls.map(([, state]) => state as State)
   const text = (path: string): string | undefined => {
@@ -173,7 +172,7 @@ describe('Release-Dateien beobachten', () => {
     const parts = setUp({ [`${PLAN}/0.1.0.md`]: file('0.1.0'), 'docs/plan/releases/plan/0.9.0.md': file('0.9.0') })
     await parts.watched()
     parts.board.root = 'docs/plan'
-    parts.boards.emit(ROOT, page, { root: 'docs/plan' })
+    parts.boards.emit('docs/plan')
     await vi.waitFor(() => expect(parts.states()).toHaveLength(2), settle)
     expect(parts.states()[1]?.files.map(({ fileName }) => fileName)).toEqual(['0.9.0.md'])
     expect(parts.watcher.at(`${ROOT}/${PLAN}`)).toBeUndefined()

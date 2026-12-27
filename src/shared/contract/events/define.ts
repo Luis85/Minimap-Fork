@@ -57,7 +57,18 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
    * ein Merge oder eine abgegebene Review.
    */
   readonly standing?: (pull: PullStanding) => readonly Readonly<Record<string, string>>[]
+  /** Auch Aufrufer des Katalogs bekommen es, mit `events.subscribe` (`forCallers`); ohne nur Fenster und Erweiterungen. */
+  readonly forCallers?: true
 }
+
+/**
+ * Gibt Ereignisse für Aufrufer des Katalogs frei (agenten-zugriff/42): Agenten, fremde Clients und die CLI abonnieren sie
+ * mit `events.subscribe`, jeder nur für seinen Ordner. Voreingestellt ist zu. Nicht hinein gehört, was über andere
+ * Aufrufer spricht (`access.*`) oder den Rechner statt eines Ordners meint. Ein Ereignis ohne `environment` in der
+ * Nutzlast bekommt auch dann niemand.
+ */
+export const forCallers = <const Entries extends readonly CoreEventEntry[]>(entries: Entries): Entries =>
+  entries.map((entry) => ({ ...entry, forCallers: true as const })) as unknown as Entries
 
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export const CORE_EVENT_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/

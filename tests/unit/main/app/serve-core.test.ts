@@ -4,10 +4,11 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { AppParts } from '@src/main/app/app-parts'
+import * as extensionHost from '@src/main/app/extension-host-parts'
 import { serveCore } from '@src/main/app/serve-core'
 import { QUESTION_TIMEOUT_MS } from '@src/main/page/window-question'
 import { app as appContract } from '@src/shared/contract/app'
-import { readCoreEvent } from '@src/shared/agent-api/core-events'
+import { channel, serve } from './serve-core.testutil'
 import { doorStopRequest } from '@src/shared/agent-api/door-frames'
 import type { AgentDoorListener } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -18,39 +19,6 @@ import { join } from 'node:path'
 import { writeFileSync } from 'node:fs'
 
 useComposeFolder()
-
-function channel() {
-  const events: unknown[] = []
-  const on = {
-    line: (_line: string): void => {},
-    end: (): void => {},
-    signal: (_signal: 'stop' | 'hangup'): void => {}
-  }
-  return {
-    events,
-    on,
-    port: {
-      onLine: (listener: (line: string) => void) => void (on.line = listener),
-      onEnd: (listener: () => void) => void (on.end = listener),
-      onSignal: (listener: (signal: 'stop' | 'hangup') => void) => void (on.signal = listener),
-      say: (line: string) => void events.push(readCoreEvent(line))
-    }
-  }
-}
-
-function serve(over: Partial<AppParts> = {}, shell = fakeShell()) {
-  const cli = channel()
-  // Ohne Fenster ist keins offen; ein Test macht eins auf.
-  started.visible = false
-  const app = serveCore({ ...parts(), ...over }, shell.shell, cli.port)
-  /** Wie Electron nach `app.quit()`: erst fragen, dann abbauen. */
-  shell.spy.quit.mockImplementation(() => {
-    const event = { preventDefault: vi.fn() }
-    shell.emit('before-quit', event)
-    if (!event.preventDefault.mock.calls.length) shell.emit('will-quit', event)
-  })
-  return { ...cli, ...shell, app }
-}
 
 describe('Kern ohne Fenster', () => {
   it('nimmt die Einzelinstanz, meldet die Routen an, öffnet aber weder Fenster noch Tray', async () => {
@@ -63,6 +31,21 @@ describe('Kern ohne Fenster', () => {
     expect(tray.created).toBe(0)
     expect(registered().ipc).toBeGreaterThan(0)
     app.dispose()
+  })
+
+  it('gibt wartende Erweiterungen vom Host mit der Bereitschaft an die CLI weiter', async () => {
+    const original = extensionHost.hostOf
+    const hostOf = vi
+      .spyOn(extensionHost, 'hostOf')
+      .mockImplementation((...args) => ({ ...original(...args), waitingForTrust: async () => true }))
+    try {
+      const { app, events } = serve()
+      await settle()
+      expect(events).toEqual([{ event: 'ready', server: 'on', waiting: true }])
+      app.dispose()
+    } finally {
+      hostOf.mockRestore()
+    }
   })
 
   it('schreibt kein Protokoll auf stdout: Das gehört den Ereignissen', async () => {
@@ -146,8 +129,14 @@ describe('Kern ohne Fenster', () => {
 
   describe('mit ungespeicherten Änderungen', () => {
     /** Die Seite einer Umgebung hat Ungespeichertes; ihr Fenster ist offen oder liegt im Tray. */
-    async function working(visible: boolean, door = memoryAgentDoor(), shell = fakeShell(), tray = fakeAppTray()) {
-      const given = parts()
+    async function working(
+      visible: boolean,
+      door = memoryAgentDoor(),
+      shell = fakeShell(),
+      tray = fakeAppTray(),
+      system: 'linux' | 'win32' | 'darwin' = 'linux'
+    ) {
+      const given = parts(system)
       const page = {
         ...{ kind: 'window', id: 'seite', pageId: 1 },
         ...{ isClosed: () => false, isCrashed: () => false, isLoading: () => false },
@@ -175,7 +164,66 @@ describe('Kern ohne Fenster', () => {
       return { ...core, dialog: given.system.dialog }
     }
 
-    it.each(['before-quit', 'query-session-end'] as const)(
+    it('zwei Abmeldeversuche öffnen am Mac nur einen Hinweis', async () => {
+      const answer = deferred<number>()
+      const { emit, app, dialog } = await working(false, undefined, undefined, undefined, 'darwin')
+      vi.mocked(dialog.message).mockReturnValue(answer.promise)
+      emit('before-quit', { preventDefault: vi.fn() })
+      await settle()
+      emit('before-quit', { preventDefault: vi.fn() })
+      await settle()
+      expect(dialog.message).toHaveBeenCalledOnce()
+      answer.resolve(0)
+      await settle()
+      app.dispose()
+    })
+
+    it.each([0, 1])('macOS fragt vor dem Abmelden ohne Fenster, Wahl %i', async (choice) => {
+      const door = memoryAgentDoor()
+      const { app, emit, dialog, spy } = await working(false, door, undefined, undefined, 'darwin')
+      vi.mocked(dialog.message).mockResolvedValue(choice)
+      const event = { preventDefault: vi.fn() }
+      emit('before-quit', event)
+      expect(event.preventDefault).toHaveBeenCalledOnce()
+      await settle()
+      expect(dialog.message).toHaveBeenCalledWith(
+        null,
+        expect.objectContaining({ message: expect.stringContaining('ungespeicherte'), cancelId: 0 })
+      )
+      expect(spy.quit).toHaveBeenCalledTimes(choice)
+      expect(door.isOpen()).toBe(choice === 0)
+      app.dispose()
+    })
+    it.each([true, false])('Windows hält die Abmeldung nur mit offenem Fenster auf, sichtbar %s', async (visible) => {
+      const door = memoryAgentDoor()
+      const { emit, app } = await working(visible, door, undefined, undefined, 'win32')
+      const event = { preventDefault: vi.fn() }
+      emit('query-session-end', event)
+      expect(event.preventDefault).toHaveBeenCalledTimes(Number(visible))
+      emit('session-end')
+      await settle()
+      expect(door.isOpen()).toBe(false)
+      app.dispose()
+    })
+    it.each(['linux', 'win32', 'darwin'] as const)('Sitzungsende mit ungespeicherter Arbeit auf %s', async (system) => {
+      const shell = fakeShell()
+      const watch = vi.fn((_id: string, _end: (event?: { preventDefault(): void }) => void) => ({ dispose: vi.fn() }))
+      shell.shell.watchSessionEnd = watch
+      const door = memoryAgentDoor()
+      const { app, dialog } = await working(false, door, shell, undefined, system)
+      if (system === 'darwin') expect(watch).not.toHaveBeenCalled()
+      else {
+        expect(watch).toHaveBeenCalledWith(system, expect.any(Function))
+        const preventDefault = vi.fn()
+        watch.mock.calls[0]![1](system === 'linux' ? { preventDefault } : undefined)
+        expect(preventDefault).toHaveBeenCalledTimes(system === 'linux' ? 1 : 0)
+        await settle()
+        expect(door.isOpen()).toBe(false)
+        expect(dialog.message).not.toHaveBeenCalled()
+      }
+      app.dispose()
+    })
+    it.each(['before-quit'] as const)(
       'hält er ein fremdes Beenden an, jedes Mal, und öffnet keinen Dialog (%s)',
       async (name) => {
         const { app, emit, events, spy, dialog } = await working(false)

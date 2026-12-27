@@ -22,7 +22,10 @@ const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'his
 /** Ein anderer Stand auf der Plattform ist bei lokaler Arbeit normal und kein Fehler. */
 const problem = computed(() => {
   const remote = store.inspection?.remoteProblem
-  return store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  const found = store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+  // Das sagt schon `PrDamage`, mit Datei und Ordner.
+  const said = props.pr.damage && (found === 'damaged' || found === 'copies')
+  return said ? undefined : found
 })
 const prompt = ref('')
 const focusReview = ref<HTMLElement>()

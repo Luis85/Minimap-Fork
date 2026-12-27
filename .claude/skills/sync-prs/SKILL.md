@@ -26,9 +26,9 @@ node $S --migrate
 for n in <numbers>; do gh pr view $n --json "$(node $S --fields)" | node $S --sync || echo "failed $n"; done
 ```
 
-The script finds each PR's record by GitHub number, then by branch among records not yet linked (a PR started locally with `start-pr`), then by the id marker in the description; otherwise it writes a new one. Stage and collaborators follow `stage:<stage>` and `contributor:<login>`. Read `github.assignees` directly from GitHub. Unchanged assignees keep `since`, the worktree stays, `## Kommentare`, `## Übergaben` and `## Mitarbeit` stay, `## Kommentare auf GitHub` is mirrored anew.
+The script finds each PR's record by GitHub number, then by branch among records not yet linked (a PR started locally with `start-pr`; a locally merged one does not count), then by the id marker in the description; otherwise it writes a new one. Stage and collaborators follow `stage:<stage>` and `contributor:<login>`. Read `github.assignees` directly from GitHub. Unchanged assignees keep `since`, the worktree stays, `## Kommentare`, `## Übergaben` and `## Mitarbeit` stay, `## Kommentare auf GitHub` is mirrored anew.
 
-A file the script cannot read, or whose schema it does not know (4 belongs to Minimap, coupled with Azure DevOps), stays byte for byte as it is: stderr names it with the reason, and a call that means it fails instead of writing a second record. Report it; never rewrite, rename or delete it to get past the message. `--migrate` lifts the others and exits 1 when a damaged record is left; a file of a newer schema it only names, exit 0.
+A file the script cannot read, or whose schema it does not know (4 belongs to Minimap, coupled with Azure DevOps), stays byte for byte as it is: stderr names it with the reason, and a call that means it fails instead of writing a second record; for the branch of a damaged one not even `--new` writes one, and while a damaged one hides its branch, the sync writes no new record at all (it keeps updating the healthy ones) until the file is repaired. Report it; never rewrite, rename or delete it to get past the message. `--migrate` lifts the others and exits 1 when a damaged record is left; a file of a newer schema it only names, exit 0.
 
 Done when: every open PR has a record, and any PR that failed is named.
 
@@ -60,6 +60,6 @@ Done when: every label of the list exists on GitHub as the list says, no retired
 
 ## 5. Report
 
-Show one table of the open PRs: id, number, title, stage, draft or ready, assignees (or "frei"), collaborators, checks (passing/failing/pending), review decision. Below it, the PRs not yet on GitHub, the PRs that closed or merged since the last sync, records that changed assignees or stage, the labels renamed, created or updated in step 4, and the rule conflicts; a PR without a stage gets one with `stage-pr`. Then ask with `AskUserQuestion` whether to commit the records on the current branch (`PRs synchronisiert`), or to leave them uncommitted. Don't push.
+Show one table of the open PRs: id, number, title, stage, draft or ready, assignees (or "frei"), collaborators, checks (passing/failing/pending), review decision. Below it, the PRs not yet on GitHub, the PRs that closed or merged since the last sync, records that changed assignees or stage, the labels renamed, created or updated in step 4, and the rule conflicts; a PR without a stage gets one with `stage-pr`. A package PR of a `factory` (title `Paket <nn>:`, base is that PR's head branch) goes below its PR; name its conflicts, but leave the changes to its worker or the Delivery Manager. Then ask with `AskUserQuestion` whether to commit the records on the current branch (`PRs synchronisiert`), or to leave them uncommitted. Don't push.
 
 Done when: the user has the table and has chosen whether to commit.

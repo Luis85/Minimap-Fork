@@ -4,8 +4,8 @@
  * zurück. Erkannt wird ein Token synchron aus der Liste im Speicher, die `load` beim Start einmal liest; bis dahin
  * erkennt sie keines.
  *
- * Anlegen geht nur aus der Oberfläche oder mit `minimap token` am Terminal (`token-desk.ts`, ADR 0059), nie als Operation
- * der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher
+ * Anlegen und Widerrufen gehen nur aus der Oberfläche, als Operationen, die nur der Mensch auslöst (`client-tokens.*`,
+ * agenten-zugriff/44), oder mit `minimap token` am Terminal (`token-desk.ts`, ADR 0059). Ein Widerruf nimmt das Token sofort aus dem Speicher
  * und beendet jeden Zugriff des Clients (`endAllOf` des Registers), auch seine offenen Ströme (agenten-zugriff/38);
  * erst danach schreibt er die Liste.
  *
@@ -31,6 +31,8 @@ export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
 
 /** Warum Anlegen oder Widerrufen nicht ging; eine geschlossene Menge. */
 type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
+/** Anlegen scheitert auch am Journal der Erteilungen (`not-recorded`). */
+type CreateReason = ClientTokenReason | 'not-recorded'
 
 interface ClientTokenParts {
   file: ClientTokenFile
@@ -94,7 +96,7 @@ export function createClientTokens(parts: ClientTokenParts) {
       name: string,
       environment: AbsolutePath,
       way?: GrantWay
-    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: ClientTokenReason }> {
+    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: CreateReason }> {
       if (!entries) return { reason: 'not-loaded' }
       const checkedName = v.safeParse(clientTokenNameSchema, name)
       const clientId = v.safeParse(clientIdSchema, newClientId())
@@ -110,7 +112,7 @@ export function createClientTokens(parts: ClientTokenParts) {
         createdAt: parts.now()
       }
       const recorded = parts.journal?.give({ kind: 'token-created', ...about(stored, way), name: stored.name })
-      if (recorded && 'reason' in recorded) return { reason: 'write-failed' }
+      if (recorded && 'reason' in recorded) return recorded
       const written = await persist(stored)
       if ('reason' in written) {
         parts.journal?.take({ kind: 'token-revoked', ...about(stored, way) })

@@ -2,6 +2,7 @@
  * Umgebungen ohne Fenster im ganzen Zusammenbau (agenten-zugriff/47, E80): `minimap serve --folder` und der Ordner eines
  * Client-Tokens, gefragt mit der CLI über die Tür.
  */
+import { platform } from '@src/main/adapters/platform'
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -9,6 +10,7 @@ import { createClientTokens } from '@src/main/agent-api'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
 import { doorRequest, doorTokenRequest } from '@src/shared/agent-api/door-frames'
+import { doorFoldersRequest, doorListRequest } from '@src/shared/agent-api/door-list'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
@@ -36,9 +38,10 @@ async function served({ clients: named = [] as string[], folders = [] as string[
   const grants = memoryGrantJournalFile()
   const door = memoryAgentDoor()
   const said: string[] = []
+  const base = parts(platform.id)
   const app = serveCore(
     {
-      ...parts(),
+      ...base,
       agentDoorHost: () => door.host,
       clientTokenFile: () => clientTokenFile,
       grantJournalFile: () => grants,
@@ -69,7 +72,7 @@ async function served({ clients: named = [] as string[], folders = [] as string[
       ...(result?.environments && { open: result.environments })
     }
   }
-  return { app, ask, clients, door, grants, pathOf, said, tokens }
+  return { app, ask, clients, door, grants, pathOf, said, tokens, watcher: base.watcher }
 }
 
 describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
@@ -105,12 +108,48 @@ describe('Umgebungen ohne Fenster (agenten-zugriff/47)', () => {
     expect(await ask('a', 'board', 'show')).toMatchObject({ reason: 'board-unavailable' })
   })
 
+  it.each([[['a']], [[]]])(
+    'gelöscht nach dem Öffnen (--folder: %j): core.status nennt ihn nicht mehr, der Rest nennt den Grund (P2-1)',
+    async (folders) => {
+      const { ask, pathOf } = await served({ clients: ['a'], folders })
+      expect(await ask('a', 'core', 'status')).toMatchObject({ open: [pathOf('a')] })
+      rmSync(pathOf('a'), { recursive: true })
+      const closed = { ok: false, reason: 'environment-not-open', exitCode: 4 }
+      expect(await ask('a', 'view', 'windows')).toEqual(closed)
+      expect(await ask('a', 'board', 'show')).toEqual(closed)
+      expect(await ask('a', 'core', 'status')).toMatchObject({ ok: true, open: [] })
+      mkdirSync(pathOf('a'))
+      expect(await ask('a', 'core', 'status')).toMatchObject({ ok: true, open: [pathOf('a')] })
+    }
+  )
+
+  it('gelöscht nach dem Öffnen: Der Wächter der Umgebung endet, und mit dem Ordner beginnt er neu', async () => {
+    const { ask, pathOf, watcher } = await served({ clients: ['a'] })
+    await ask('a', 'core', 'status')
+    await vi.waitFor(() => expect(watcher.at(pathOf('a'))).toBeDefined())
+    rmSync(pathOf('a'), { recursive: true })
+    await ask('a', 'core', 'status')
+    expect(watcher.at(pathOf('a'))).toBeUndefined()
+    mkdirSync(pathOf('a'))
+    await ask('a', 'core', 'status')
+    await vi.waitFor(() => expect(watcher.at(pathOf('a'))).toBeDefined())
+  })
+
   it('--folder und Eingabe eines Aufrufs öffnen nichts; es zählt der Ordner aus dem Token', async () => {
     const { ask, pathOf } = await served({ clients: ['a', 'b'] })
     expect(await ask('a', 'core', 'status', '--folder', pathOf('b'))).toMatchObject({ open: [pathOf('a')] })
     rmSync(pathOf('b'), { recursive: true })
     // Wäre „b“ schon offen, gälte es hier weiter als offen.
     expect(await ask('b', 'core', 'status')).toMatchObject({ ok: true, open: [] })
+  })
+
+  it('ein zweites serve --folder hört, welche der genannten Ordner offen sind, sonst keinen (P2-2)', async () => {
+    const { door, pathOf, said } = await served({ folders: ['a', 'b'] })
+    await vi.waitFor(() => expect(said).toHaveLength(1))
+    const asked = await door.client.ask(doorFoldersRequest([pathOf('a'), pathOf('c')]))
+    expect(asked).toMatchObject({ reply: { ok: true, result: { open: [pathOf('a')] } } })
+    const plain = await door.client.ask(doorListRequest({}))
+    expect(JSON.stringify(plain)).not.toContain(run.folder)
   })
 
   it('ein widerrufenes Token öffnet nichts, und kein Ordner steht danach unter den zuletzt geöffneten', async () => {
@@ -146,7 +185,7 @@ describe('das Journal der Erteilungen ohne Fenster (agenten-zugriff/45)', () => 
   it('ein zweiter Start, der die Instanz nicht bekommt, öffnet das Journal nicht', () => {
     const grantJournalFile = vi.fn(() => memoryGrantJournalFile())
     const channel = { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} }
-    const app = serveCore({ ...parts(), grantJournalFile }, fakeShell({ single: false }).shell, channel)
+    const app = serveCore({ ...parts(platform.id), grantJournalFile }, fakeShell({ single: false }).shell, channel)
     onTestFinished(() => app.dispose())
     expect(grantJournalFile).not.toHaveBeenCalled()
   })

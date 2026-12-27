@@ -39,7 +39,7 @@ function setup(
   importPlanner = memoryImportPlanner()
 ) {
   const { appData } = memoryAppData()
-  const watch = { showWorkflow: vi.fn(), refreshWorkflow: vi.fn() }
+  const watch = { refresh: vi.fn(), configChanged: vi.fn() }
   const page = fakePage(1)
   let path: AbsolutePath = environment
   const board = { state: { readWorkflow: createWorkflowReader(), serially: createSerially() }, watch } as never
@@ -161,8 +161,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect(workflowConfig(jsonBoardConfig(s.appData), environment, 'de').epics.map(({ id }) => id)).toEqual(
       result.epics
     )
-    expect(s.watch.showWorkflow).toHaveBeenCalledWith(environment, '.scratch', s.page)
-    expect(s.watch.refreshWorkflow).toHaveBeenCalledWith(s.page)
+    expect(s.watch.refresh).toHaveBeenCalledWith(environment)
     expect(s.source.contents()).toEqual(before)
 
     // Ein zweiter Lauf derselben Quelle legt nichts an.

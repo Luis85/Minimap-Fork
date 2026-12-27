@@ -11,7 +11,7 @@ import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
 import type { CommitReview } from '../git/working-changes'
 import type { FolderSession } from '../git/main-folder-sessions'
-import { gitInstallation, gitRequirement } from '../git/git-requirement'
+import { gitRequirement } from '../git/git-requirement'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 import { requestId, sessionId, fullHash } from './values'
@@ -128,17 +128,21 @@ const suggestResult = schemaOf<CommitSuggestOutcome>()(
   ])
 )
 
-const folderSessions = schemaOf<FolderSession[]>()(
+export const folderSessions = schemaOf<FolderSession[]>()(
   v.array(v.object({ id: sessionId, title: v.nullable(v.string()), status: v.nullable(v.picklist(sessionStatuses)) }))
 )
+
+/** Was verworfen werden soll, und seine Prüfsumme; `null`, wenn es sich so nicht verwerfen lässt. */
+export const discardSelection = v.object({ tracked: paths, untracked: paths })
+export const discardProof = v.nullable(digest)
 
 /** Ein sichtbarer Lauf in diesem Fenster, nach der `requestId` seiner Anfrage `run`. */
 const runOf = v.object({ requestId })
 
 export const gitActions = {
   discardPreview: request('git-actions.discard-preview', {
-    in: v.object({ tracked: paths, untracked: paths }),
-    out: v.nullable(digest),
+    in: discardSelection,
+    out: discardProof,
     reads: true
   }),
   publishing: event('git-actions.publishing', v.object({ requestId, force: v.boolean() }), { role: 'command' }),
@@ -148,7 +152,7 @@ export const gitActions = {
     { role: 'command' }
   ),
   answer: message('git-actions.answer', { in: v.object({ requestId, confirmed: v.boolean() }) }),
-  installationChanged: event('git-actions.installation-changed', gitInstallation, { role: 'state' }),
+  /** Der Stand von `git.watch-requirement`, einmal gelesen; wer ihm folgt, abonniert den Strom (git/08). */
   requirement: request('git-actions.requirement', {
     in: v.object({ refresh: v.boolean() }),
     out: gitRequirement,
@@ -157,7 +161,7 @@ export const gitActions = {
   /**
    * Führt eine Aktion im Hauptordner aus und wartet auf ihr Ende. Höchstens
    * eine je Ordner zugleich (sonst `busy`); danach kommt der Zustand des
-   * Checkouts neu (`git.checkout`). Fetch, Pull und Push laufen sichtbar: ihre
+   * Checkouts neu (`git.watch-checkout`). Fetch, Pull und Push laufen sichtbar: ihre
    * Ausgabe kommt als `output`, eine Abfrage von Git als `prompt` (I6), beides
    * mit derselben `requestId`. Die Oberfläche zeigt die Sitzungsliste vorab.
    * Die Belegung prüft der Hauptprozess bei der Ausführung erneut (I4).
