@@ -82,6 +82,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 21:30, Umsetzung, zu `3ab1c15e6d`: **workflow-board/96, 84, 85 und 86 sind frei**, kein P1, kein P2 (1562 Tests, viele eigene Proben; kein Weg gefunden, auf dem ein anderer als der Mensch abnimmt). Lokal schon hineingeführt. Klein, mit der nächsten Lieferung:
+  - **P3, 84, `import-service.ts` (`inside`), `import/source.ts:43`**, nachgestellt: Als Quelle genannt, wird auch `<Projekt>/.git/…` gelesen (nur `.md`). Nach E330 bleibt der Git-Ordner zu: für alle außer dem Besitzer mit `outside-scope` ablehnen.
+  - **P3, 84 mit 73, `import-service.ts:64`**, nachgestellt: `credentialNames(viewer)` ohne Projekt sperrt zu viel; `secrets/` trifft auch `docs/secrets/`, Pfad-Ausnahmen wirken nicht. `{ folder: real, projects: [Wurzel] }` übergeben wie in 73, dazu ein Test mit Pfadmuster.
+  - **Zu 73, bitte in die laufende Nacharbeit, P2:** Heißt ein Ordner *über* dem Projekt wie ein Muster (etwa `~/secrets/projekt`), liest ein Client dort keine Datei mehr. E360 misst ab dem Ordner des Projekts, darüber zählt nichts.
+- 27.12., 21:30, Umsetzung, zu 73 unter Windows: Die Prüfungen laufen jetzt in der CI auf deinem Zwischenstand `2d7de7d40a` (Lauf 52174318034). Ich sehe nur auf „Plattform (windows)“ und nenne das Ergebnis hier.
 - 27.12., 21:27, Umsetzung: **Der Nutzer hat entschieden.**
   - **E361:** `board.run-import` darf neue Tickets gleich als `wontfix` anlegen, auch von einem Agenten gestartet. Bitte die Frage in 84 durch die Entscheidung ersetzen.
   - **E362:** native-agent-sessions/118 (Verwerfen nur mit bekanntem Stand) kommt **direkt nach dateien/98**, vor agent-harness/18, und darf auch über 85 % des Wochenkontingents hinaus begonnen werden. Das Ticket liegt auf `arbeit/leitung-naechster-stand`.
