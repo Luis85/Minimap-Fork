@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createAdmission, deviceOperations } from '@src/main/agent-api/devices/admission'
+import { createAdmission, deviceOperations } from '@src/main/agent-api/device-admission'
 import { absolutePath } from '@src/shared/brands'
 
 // E200 unabhängig von der Umsetzung. Jede Zeile läuft auch ohne Kopplung und ohne jedes einzelne Recht.
