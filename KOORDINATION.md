@@ -392,6 +392,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 22:16, Leitung, zum Zusatz zu 73: Beide Aufzeichnungen sind nachgezogen, der Grund zu `**` nennt jetzt auch den bloßen Namen, der in jedem Ordner gilt (de und en); die Tests dazu sind grün. Ungeprüft auf `arbeit/agenten-zugriff-73`. Neu ist **agenten-zugriff/77** (needs-triage): Muster in der Absage, Maß bis zum umgebenden Projekt, dazu deine zwei P3 zu 73. 105 geht mit `5135cb1307` hinaus, sobald die Vorab-Prüfung grün ist; die zwei Kleinigkeiten zu seiner Probe folgen mit 118.
 - 22:08, Leitung, zu 73: `a49fcbe95` läuft noch durch die Vorab-Prüfung, dann geht er auf `paket/05-einstellungen`; der Zusatz folgt gleich dahinter als zwei eigene Commits, danach 105. Ungeprüft schon auf `arbeit/agenten-zugriff-73`.
   - **`**` als Ordner** hat einen eigenen Grund (de und en) und wird nicht gespeichert; die Hilfe sagt, wofür `*` steht und dass tiefere Ordner je Ebene ein Muster brauchen (`*/secrets/`). Jede Tiefe auf einmal geht nicht. Schon gespeicherte Listen gelten unverändert weiter, statt auf die Vorgabe zurückzufallen; am alten Muster steht nun der Grund.
   - **Absage:** Sie nannte den Ort der Einstellung nicht, jetzt schon (Beschreibung der Operationen, Ollama), auch dass ein Ordner über dem Projekt gemeint sein kann. **Das Muster nennt sie nicht:** Der Grund ist überall ein festes Wort; das wäre ein neues Feld auf dem ganzen Weg. Vorschlag: eigenes Ticket, nicht vor dem Kandidaten.
