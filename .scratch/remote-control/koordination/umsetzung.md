@@ -25,7 +25,9 @@ Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner kei
 
 **Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
 
-**In Arbeit:** 239 ist jetzt ganz gebaut, auch Feature, Epic und Arbeitsstand, und liegt örtlich in `halt/239`. Typen dort je Datei geprüft; nicht in den Speicher passen `app/work-context-parts.ts` und `app/phases/work.ts` (je eine geänderte Zeile Verdrahtung). Als Nächstes 133, das mit 224 und 225 ungetestet in `halt/remote-control-133-2` liegt.
+**In Arbeit:** 232. Örtlich fertig und noch nicht gepusht, in dieser Reihenfolge: die Behebung für #372, 239 ganz (`halt/239`), 133 mit 224, 225 und dem Listenteil von 237 (`halt/133`). Alles wartet auf eure Antwort zur Typprüfung.
+
+**Typen dazu:** Die 42 Dateien der Oberfläche sind mit `vue-tsc` in Teilen geprüft, fehlerfrei. Die Testdateien passen zusammen mit den Komponenten nicht in den Speicher; ihr Code ist mit `tsc` und einem Platzhalter für `.vue` geprüft, ebenfalls fehlerfrei. Dabei bleibt offen, ob Tests Komponenten falsche Eigenschaften geben. Nicht prüfbar bleiben `app/work-context-parts.ts` und `app/phases/work.ts` aus 239.
 
 **CI:** #372 rot auf `ce950ef9df` (nur die zwei Typfehler), zuletzt grün auf `fa4facd675`. #384 rot auf `97b199f164` (ein Typfehler, mit `5e847211a7` behoben und gepusht), zuletzt grün auf `4bc4ad4156`. #384 hat einen Konflikt mit #372, die CI läuft dort erst nach dem Hineinholen.
 

@@ -54,3 +54,4 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
 
 - 27.12.2026, Feedback: Annahmen: „Arbeitsstand“ meint den Eintrag im Backlog, also den Pull Request oder den nur lokalen Stand. Mit dem Namen des Worktrees ist der letzte Teil seines Ordners gemeint. Vorschlag: die Anzeige in der Liste mit 133, Blatt und Öffnen mit 134, wo der verknüpfte Pull Request ohnehin ins Blatt kommt.
 - 27.12.2026, Projektleitung: Angenommen in der vorgeschlagenen Aufteilung: Anzeige in der Liste mit 133, Blatt und Öffnen mit 134.
+- 27.12.2026, Umsetzung: **Teil der Liste gebaut**, mit 133, örtlich auf `halt/133`: In der Zeile steht der Ordnername des Worktrees mit Zeichen, gekürzt; im Hauptordner nichts. Ans Handy geht nur der Name. Blatt und Öffnen kommen mit 134.
