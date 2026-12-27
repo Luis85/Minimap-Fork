@@ -115,8 +115,8 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     return reason && { reason }
   }
 
-  function readFolders(): StoredFolders {
-    const stored = data.read(APP_FILES.folderSettings)
+  function foldersAt(name: AppFile): StoredFolders {
+    const stored = data.read(name)
     if (!stored.ok) return { reason: stored.reason }
     const all = stored.value ?? {}
     const replaced = isReplaced(all)
@@ -154,7 +154,22 @@ function profileValues(data: Pick<AppData, 'read' | 'update'>, paths: PathPlatfo
     return reason && { reason }
   }
 
-  return { read, readFolders, write, move }
+  /** Unter der Sperre der Ordnerdatei. Bei einem zweiten Versuch bleibt die erste Kopie erhalten. */
+  function backUpFolders(): StoredFolders {
+    let failure: StoredFailure | undefined
+    const copy = (current: unknown) => {
+      if (!isRecord(current) || isReplaced(current)) failure = 'corrupt'
+      else {
+        const keep = (before: unknown) => (before === undefined ? current : undefined)
+        failure = writeFailure(data.update(APP_FILES.beforeAgentActivations, keep, { onCorrupt: 'preserve' }))
+      }
+      return undefined
+    }
+    const reason = writeFailure(data.update(APP_FILES.folderSettings, copy, { onCorrupt: 'preserve' })) ?? failure
+    return reason ? { reason } : foldersAt(APP_FILES.beforeAgentActivations)
+  }
+
+  return { read, readFolders: () => foldersAt(APP_FILES.folderSettings), write, move, backUpFolders }
 }
 
 /** Der Inhalt einer Datei im Projekt, oder warum sie nicht gilt. */
