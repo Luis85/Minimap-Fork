@@ -13,13 +13,19 @@ const NO_EDITS: PrEdits = {}
 export const usePrEditsStore = defineStore('pr-edits', () => {
   const environment = useEnvironmentStore()
   const edits = shallowRef<ReadonlyMap<string, PrEdits>>(new Map())
+  // Welche Wahl oder bestätigte Speicherung je Feld bereits gilt, auch wenn man in den Ordner zurückkehrt.
+  const confirmed = new Map<string, Partial<Record<PrField, number>>>()
+  let sequence = 0
   const key = (id: string) => JSON.stringify([environment.environment?.path, id])
 
   const editsOf = (id: string): PrEdits => edits.value.get(key(id)) ?? NO_EDITS
   function put(at: string, next: PrEdits): void {
     const all = new Map(edits.value)
     if (Object.keys(next).length) all.set(at, next)
-    else all.delete(at)
+    else {
+      all.delete(at)
+      confirmed.delete(at)
+    }
     edits.value = all
   }
 
@@ -33,8 +39,14 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
   const input = (pr: PullRequest, field: PrField, to: string): void =>
     set(pr.id, withInput(editsOf(pr.id), field, to, pr))
 
+  function decided(id: string, fields: readonly PrField[]) {
+    const saved = confirmed.get(key(id))
+    if (saved) for (const field of fields) saved[field] = ++sequence
+  }
+
   /** Die eigene Fassung behalten: Sie beruht ab jetzt auf der fremden, die der Nutzer gesehen hat. */
   function keep(id: string, field: PrField, seen: string): void {
+    decided(id, [field])
     const edit = editsOf(id)[field]
     if (edit) set(id, { ...editsOf(id), [field]: { ...edit, from: seen } })
   }
@@ -47,6 +59,7 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
 
   /** Verwirft die Eingaben dieser Felder und schließt ihr Formular; dann gilt dort die Akte. */
   function drop(id: string, fields: readonly PrField[]): void {
+    decided(id, fields)
     const kept = Object.entries(editsOf(id)).filter(([field]) => !fields.includes(field as PrField))
     set(id, Object.fromEntries(kept) as PrEdits)
   }
@@ -54,11 +67,17 @@ export const usePrEditsStore = defineStore('pr-edits', () => {
   /** Bindet die Antwort an diesen Ordner und dieses Öffnen. Abbrechen beendet die Bindung auch bei gleicher Akte. */
   function beginSave(id: string, fields: readonly PrField[], action: PrAction) {
     const at = key(id)
+    const request = ++sequence
+    const saved = confirmed.get(at) ?? {}
+    confirmed.set(at, saved)
     const before = editsOf(id)
     const sent: PrEdits = Object.fromEntries(fields.flatMap((field) => (before[field] ? [[field, before[field]]] : [])))
     return (): boolean => {
       const current = edits.value.get(at) ?? NO_EDITS
-      if (fields.some((field) => current[field]?.held !== sent[field]?.held)) return false
+      if (confirmed.get(at) !== saved) return false
+      if (fields.some((field) => current[field]?.held !== sent[field]?.held || (saved[field] ?? 0) >= request))
+        return false
+      for (const field of fields) saved[field] = request
       put(at, withoutSent(current, sent, action))
       return at === key(id)
     }

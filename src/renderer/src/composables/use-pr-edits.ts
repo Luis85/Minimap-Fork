@@ -31,8 +31,11 @@ export function usePrEdits(pr: () => PullRequest, change: (action: PrAction) => 
       await focusNextEdit(form)
       return false
     }
+    const here = requests.staysHere()
+    const opened = requests.selection
     const complete = store.beginSave(id, fields, action)
     if (!(await change(action)) || !complete()) return false
+    if (!here() || opened !== requests.selection) return false
     // Ein schon wieder anderer Stand braucht eine Wahl. Das Formular bleibt dafür offen.
     const now = requests.items.find((item) => item.id === id)
     return !!now && !fields.some((field) => conflictOf(store.editsOf(id), field, now))
