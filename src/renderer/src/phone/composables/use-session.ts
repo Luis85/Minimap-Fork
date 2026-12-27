@@ -133,7 +133,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     leaveOpen(message)
     const sent = await hand(message, lost)
     leaveOpen(unconfirmed(sent, message))
-    handing.value = false
+    // Erst nach dem Aufrufer, der Text und Anhänge wegräumt: Sonst ständen sie für einen Augenblick wieder da (278).
+    setTimeout(() => (handing.value = false))
     return sent
   }
 

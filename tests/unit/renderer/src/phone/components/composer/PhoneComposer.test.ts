@@ -125,3 +125,41 @@ it('ist in Ruhe eine Kapsel und zeigt den Fokus deutlich, wenn die Tab-Taste hin
   await view.get('textarea').trigger('pointerdown')
   expect(form.classes()).not.toContain('tabbed')
 })
+
+describe('Bewegung der Textzeile (278)', () => {
+  function moving(reduced = false) {
+    const finish = vi.fn()
+    const animate = vi.fn((_frames: Keyframe[], _timing: unknown) => ({ finish }) as unknown as Animation)
+    vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
+    const view = composer({ rests: true, modelValue: '' })
+    view.get<HTMLElement>('.editor').element.animate = animate as never
+    view.get<HTMLElement>('form').element.animate = vi.fn(() => ({ finish })) as never
+    return { view, finish, frames: () => animate.mock.calls.map(([frames]) => frames[0]) }
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('gleitet beim Öffnen und blendet den Platzhalter beim Schließen an seinem Platz ein', async () => {
+    const { view, finish, frames } = moving()
+    await view.get('textarea').trigger('focusin')
+    expect(frames()).toEqual([{ transform: expect.stringContaining('translate('), offset: 0 }])
+    await view.get('textarea').trigger('focusout')
+    // Feld und Zeile halten an, bevor die neue Höhe gemessen wird.
+    expect(finish).toHaveBeenCalledTimes(2)
+    expect(frames()[1]).toEqual({ opacity: 0, offset: 0 })
+  })
+
+  it('bewegt nichts, wenn nur der Wortlaut wechselt, und gleitet, wenn der Text zurückkommt', async () => {
+    const { view, frames } = moving()
+    await view.setProps({ placeholder: 'Nachricht nachreichen' })
+    expect(frames()).toEqual([])
+    await view.setProps({ modelValue: 'Weiter' })
+    expect(frames()[0]).toHaveProperty('transform')
+  })
+
+  it('blendet mit „Bewegung reduzieren“ nichts ein', async () => {
+    const { view, frames } = moving(true)
+    await view.get('textarea').trigger('focusin')
+    await view.get('textarea').trigger('focusout')
+    expect(frames()).toEqual([])
+  })
+})
