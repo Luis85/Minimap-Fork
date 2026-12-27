@@ -1,12 +1,12 @@
 /** Einen PR anlegen: Branch und Arbeitskopie reservieren oder eine freie übernehmen, zuordnen, Datensatz schreiben. */
 import type { AbsolutePath } from '../../shared/brands'
 import { isSafeRefName } from '../../shared/git/ref-name'
-import type { PrCreate, PrDamage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
+import type { PrCreate, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
 import { checkouts, persist, recordText } from './files'
 import { copyTickets } from './package-tickets'
 import type { createProjectLock } from './project-lock'
 import { newRecord } from './records'
-import { damagedFor } from './second-record'
+import { copiesFor, damagedFor } from './second-record'
 import { saveState } from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
@@ -75,19 +75,20 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
       return { value: found }
     return { reason: 'conflict' }
   }
-  /** Die beschädigte Akte zu diesem Branch (E298), auch wenn ihr Pull Request schon fertig wäre: Das sagt sie nicht sicher. */
-  async function damageOn(w: Workspace, branch: string): Promise<PrDamage | undefined> {
-    // Zwei Fassungen sind kein Schaden: Der Pull Request ist da, nur nicht speicherbar.
+  /** Ein Schaden hat Vorrang. Bei zwei offenen Fassungen ist jeder genannte Branch gesperrt (E298, M2-90). */
+  async function refusalOn(w: Workspace, branch: string): Promise<PrResult<never> | undefined> {
     const shown = w.view.items.find((p) => open(p) && p.branch === branch && p.damage && p.damage.kind !== 'copies')
-    return (await damagedFor(files, w.catalog, branch)) ?? shown?.damage
+    const damage = (await damagedFor(files, w.catalog, branch)) ?? shown?.damage
+    if (damage) return { reason: 'damaged', damage }
+    if (copiesFor(w.catalog, branch)) return { reason: 'copies' }
   }
   /**
    * Was es für den Branch schon gibt. Eine beschädigte Akte geht vor, auch wenn der Pull Request aus dem Abgleich bekannt
    * ist: Ein anderer Name hülfe ihr nicht.
    */
   async function presentFor(w: Workspace, input: PrCreate): Promise<PrResult<PullRequest> | undefined> {
-    const damage = await damageOn(w, input.branch)
-    if (damage) return { reason: 'damaged', damage }
+    const refusal = await refusalOn(w, input.branch)
+    if (refusal) return refusal
     const found = w.view.items.find((p) => open(p) && p.branch === input.branch)
     return found && duplicate(found, input)
   }
@@ -121,8 +122,8 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
    * belegen das nicht, dafür zählt die erste Revision des zugeordneten Arbeitsstands.
    */
   async function permits(w: Workspace, branch: string, operationId?: string): Promise<PrResult<true>> {
-    const damage = await damageOn(w, branch)
-    if (damage) return { reason: 'damaged', damage }
+    const refusal = await refusalOn(w, branch)
+    if (refusal) return refusal
     const matches = w.view.items.filter((p) => open(p) && p.branch === branch)
     if (!matches.length) return { value: true }
     const [found] = matches

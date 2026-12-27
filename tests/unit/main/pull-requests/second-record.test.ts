@@ -401,13 +401,13 @@ describe('mit mehreren Arbeitskopien', () => {
     expect(await create('zweig')).toMatchObject({ value: { branch: 'zweig' } })
   })
 
-  it('ist eine Akte in zwei Fassungen kein Schaden: Ihr Branch ist belegt (native-pull-requests/33)', async () => {
+  it('nennt die Anlage bei zwei Fassungen den Kopienkonflikt (native-pull-requests/33)', async () => {
     const { create, stored } = project({}, [
       [second, { [file]: record('branch: zweig') }],
       [third, { [file]: record('branch: zweig\nstage: design') }]
     ])
     const before = stored()
-    expect(await create('zweig')).toEqual({ reason: 'conflict' })
+    expect(await create('zweig')).toEqual({ reason: 'copies' })
     expect(stored()).toBe(before)
   })
 })
@@ -444,3 +444,38 @@ const template: PullRequest = {
   ...{ contextId: null, platform: null, merged: false, closed: false, blockers: [], tickets: [], favorite: false },
   ...{ notes: [], approval: null, local: false }
 }
+
+it.each(['eins', 'zwei'])('sperrt bei zwei Fassungen auch die Anlage für %s', async (branch) => {
+  const { service, create, stored, createWorktree, assign } = project({ [file]: record('branch: eins') }, [
+    [second, { [file]: record('branch: zwei') }, 'zwei']
+  ])
+  const before = stored()
+  expect(await service.list(root)).toMatchObject({ value: { invalid: 0, lockedBranches: ['eins', 'zwei'] } })
+  expect.soft(await service.permits(root, branch)).toEqual({ reason: 'copies' })
+  for (const reuse of [true, false]) {
+    const reply = await create(branch, { reuse })
+    expect.soft(v.parse(pullRequests.create.output, reply)).toEqual({ reason: 'copies' })
+  }
+  expect.soft(createWorktree).not.toHaveBeenCalled()
+  expect.soft(assign).not.toHaveBeenCalled()
+  expect(stored()).toBe(before)
+  expect(await create('frei')).toMatchObject({ value: { branch: 'frei' } })
+})
+
+it('sperrt die Anlage, bis der maßgebliche Ordner wieder lesbar ist', async () => {
+  const { parts, service, stored, create, createWorktree, assign } = project({ [file]: record('branch: fehlt') }, [
+    [second, {}, 'fehlt']
+  ])
+  const before = stored()
+  const visible = parts.git.nativeFolders.list
+  parts.git.nativeFolders.list = async () => ({ value: [{ path: root, key: root, busy: false }] })
+  expect(await service.list(root)).toMatchObject({ value: { invalid: 0, lockedBranches: ['fehlt'] } })
+  expect.soft(await service.permits(root, 'fehlt')).toEqual({ reason: 'copies' })
+  expect.soft(await create('fehlt')).toEqual({ reason: 'copies' })
+  expect(createWorktree).not.toHaveBeenCalled()
+  expect(assign).not.toHaveBeenCalled()
+  expect(stored()).toBe(before)
+  parts.git.nativeFolders.list = visible
+  expect(await create('fehlt')).toEqual({ reason: 'conflict' })
+  expect(stored()).toBe(before)
+})
