@@ -1,19 +1,15 @@
 /** Die Handyansicht von git/14 gehört zur laufenden Erweiterung und gilt nur in einem offenen Projekt. */
 import * as v from 'valibot'
 import { pullRequestsList, pullRequestsInspect } from '../../shared/plugins/pull-requests/operations'
-import { remotePullList, remotePullAnswer, remotePullSessions } from '../../shared/remote/pulls'
+import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { OperationHandlers, AnyOperationHandler } from './operation-handler'
 import type { DeviceView } from './device-views'
 import { callerScope } from './caller-scope'
 
 const project = v.pipe(v.string(), v.uuid())
-export const inspection = v.strictObject({
-  details: v.optional(remotePullAnswer),
-  sessions: v.optional(remotePullSessions)
-})
 const operations = [
   { ...pullRequestsList, input: v.strictObject({ project }), output: remotePullList },
-  { ...pullRequestsInspect, input: v.strictObject({ project, id: project }), output: inspection }
+  { ...pullRequestsInspect, input: v.strictObject({ project, id: project }), output: remoteInspection }
 ] as const
 const handlers: OperationHandlers<typeof operations> = {
   'pull-requests.list': {

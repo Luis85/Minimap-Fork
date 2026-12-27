@@ -223,7 +223,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
   const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) =>
-    deviceHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+    deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
 
   const known = (operation: AgentOperation, reason: string): boolean =>
     Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
