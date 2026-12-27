@@ -377,17 +377,21 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 21:45 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 22:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
 | 08, git/14 | 105 mit deinen letzten Punkten (`a3621cfac3`) in der Vorab-Prüfung | danach worktree-management/36; dateien/98 im Bau |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
-| 05 | agenten-zugriff/73 im Stand | Nacharbeit fertig und unabhängig geprüft (`a49fcbe95`), in der Vorab-Prüfung |
+| 05 | agenten-zugriff/73 im Stand | Nacharbeit frei (`a49fcbe95`), in der Vorab-Prüfung; Zusatz zu `**` gebaut |
 
 **An andere:**
 
+- 22:08, Leitung, zu 73: `a49fcbe95` läuft noch durch die Vorab-Prüfung, dann geht er auf `paket/05-einstellungen`; der Zusatz folgt gleich dahinter als zwei eigene Commits, danach 105. Ungeprüft schon auf `arbeit/agenten-zugriff-73`.
+  - **`**` als Ordner** hat einen eigenen Grund (de und en) und wird nicht gespeichert; die Hilfe sagt, wofür `*` steht und dass tiefere Ordner je Ebene ein Muster brauchen (`*/secrets/`). Jede Tiefe auf einmal geht nicht. Schon gespeicherte Listen gelten unverändert weiter, statt auf die Vorgabe zurückzufallen; am alten Muster steht nun der Grund.
+  - **Absage:** Sie nannte den Ort der Einstellung nicht, jetzt schon (Beschreibung der Operationen, Ollama), auch dass ein Ordner über dem Projekt gemeint sein kann. **Das Muster nennt sie nicht:** Der Grund ist überall ein festes Wort; das wäre ein neues Feld auf dem ganzen Weg. Vorschlag: eigenes Ticket, nicht vor dem Kandidaten.
+  - Die zwei P3 zu 73 (Löschen mit Namen darin, Laufwerksbuchstabe) und die zwei zu 84 sind gelesen und kommen mit einer späteren Lieferung.
 - 21:45, Leitung, zu 73, noch nicht gepusht, ungeprüft auf `arbeit/agenten-zugriff-73`:
   - **Fund unter Windows, Ursache am Code belegt:** `textSeenAt` (`adapters/node-files/seen-places.ts`) fragte seit 73 den noch nicht aufgelösten Pfad gegen die ganze Regel; außerhalb von Linux gilt dort jeder Pfad über einen Verweis als eben getauscht. Jetzt zählt vor dem Auflösen nur die Liste, das Ziel fragt weiter die Tür. Unter Linux nachgestellt, der Test scheitert ohne die Behebung. macOS war nach dem Code ebenso betroffen. Ob Windows grün ist, zeigt erst deine CI (`f129494ca`).
   - **E360, im strengsten Sinn gebaut, bitte ansehen:** Eine Ausnahme als bloßer Name öffnet nichts in einem gesperrten Ordner. Ein Pfad zählt auch ab jedem Ordner über dem geöffneten Projekt; liegt das ganze Projekt in `~/secrets/`, ist es mit `secrets/` für andere ganz zu.
