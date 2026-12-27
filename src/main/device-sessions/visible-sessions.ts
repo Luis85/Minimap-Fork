@@ -89,9 +89,10 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
 
     async function offerOpen(environment: OpenEnvironment) {
       if (!(await check(environment.path))) return
-      const other = await sources.list.environmentList(environment.path).catch(() => undefined)
+      // Eine bestätigte Teilliste gilt. Ein fehlgeschlagener Abruf darf keine Sessionkennungen verwerfen.
+      const other = await sources.list.environmentList(environment.path)
       if (!isOpen(environment.path)) return
-      const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
+      const own = [...sessions.overview.list(environment.path).sessions, ...other.sessions]
       for (const session of own) await offer({ environment, open: true, session })
     }
     const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
@@ -101,7 +102,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     }
     // Die Prüfung eines Pull Requests gilt nur für die gewählte offene Umgebung.
     if (only !== undefined) return found
-    const elsewhere = await sources.list.runningElsewhere().catch(() => [])
+    const elsewhere = await sources.list.runningElsewhere()
     for (const { project, session } of elsewhere) await offer({ environment: projectAt(project), open: false, session })
     for (const root of sessions.overview.roots()) {
       if (isOpen(root) || !(await check(root))) continue
