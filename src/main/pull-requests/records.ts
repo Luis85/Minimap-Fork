@@ -6,7 +6,16 @@ import { stringify } from 'yaml'
 import { githubOf, prReference, samePullRequest, type PrPlatform } from '../../shared/pr-platform'
 import { commitId, ticketList, type AzureBlock, type RecordContent } from '../../shared/pull-request-record'
 import type { PrAction, PrCreate, PullRequest } from '../../shared/pull-requests'
-import { bodyHeading, bodyText, withDescription } from '../../shared/record-body'
+import {
+  MIRROR,
+  bodyHeading,
+  bodyText,
+  changeSections,
+  mirrorStamps,
+  recordLayout,
+  withDescription
+} from '../../shared/record-body'
+import { protectQuotes } from '../../shared/record-legacy'
 import { asObject, isRecord } from '../../shared/util/as-object'
 
 export function newRecord(id: string, input: PrCreate): PullRequest {
@@ -247,7 +256,17 @@ function withTickets({ description, tickets }: PullRequest) {
 /** Bei reinen Änderungen am Kopf bleibt die Beschreibung einschließlich eigener Ergänzungen unverändert. */
 function bodyFor(item: PullRequest, original?: RecordContent) {
   if (original && item.description === original.body && same(item.tickets, original.item.tickets)) return original.text
-  return withDescription(original?.text ?? { description: '', rest: '' }, withTickets(item))
+  const previous = original?.text ?? { description: '', rest: '' }
+  const body = withDescription(previous, withTickets(item))
+  const pr = githubOf(item)
+  if (!pr || previous === body) return body
+  return changeSections(body, (local) => {
+    const before = recordLayout(local, previous)
+    if (!before.sections.some((section) => section.unresolvedMirror)) return local
+    const lines = local.split('\n')
+    protectQuotes(lines, before, recordLayout(local, body), MIRROR, { pr, stamps: mirrorStamps })
+    return lines.join('\n')
+  })
 }
 
 const stateWord = ({ merged, closed }: PullRequest): AzureBlock['state'] =>

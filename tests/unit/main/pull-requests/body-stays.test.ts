@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { parseRecord } from '@src/shared/pull-request-record'
-import { parseRecordFile } from '@scripts/lib/pr-record.mjs'
+import { parseRecordFile, syncedBody } from '@scripts/lib/pr-record.mjs'
+import { bodyText, readBody } from '@src/shared/record-body'
 import { bodyOf, countOf, describing, headings, ownSections } from '../../shared/record-headings.testutil'
 import { github, head, id, setup } from './unsavable.testutil'
 
@@ -406,3 +407,25 @@ describe('Ticketverweise im eigenen Text', () => {
     expect(edited.description).toContain(reason + '\n\n' + issue)
   })
 })
+
+it.each(['pull', 'form'] as const)(
+  'schützt ein Zitat vor dem nächsten Abgleich, wenn %s erst den Verweis definiert',
+  async (way) => {
+    const quote = '- 2026-12-22 · kim · Von Hand ergänzt ([Link](' + github.url + '#issuecomment-120))'
+    const excerpt =
+      '## Übergaben\n\nFür später aufheben\n\n## [Kommentare auf GitHub]\n\n' + quote + '\n\nEnde des Auszugs'
+    const description = 'Neu\n\n[Kommentare auf GitHub]: ' + github.url
+    const service = await open(excerpt)
+    await service[way](description)
+    const before = await service.body()
+    expect(before).toContain(quote)
+    const sync = (text: string) =>
+      bodyText(
+        syncedBody(readBody(text, undefined, id), { ...github, body: description, comments: [] }, (rest) => rest)
+      )
+    const after = sync(before)
+    expect(after).toContain(quote)
+    expect(after).toContain('Ende des Auszugs')
+    expect(sync(after)).toBe(after)
+  }
+)
