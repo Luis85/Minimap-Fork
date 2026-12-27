@@ -100,8 +100,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   const { drafts, draftOf, clearDraft } = useDrafts(kept.drafts)
   const start = useNewSession(
-    (row, linked) => {
-      forget(startPlace(start.form.value))
+    (row, linked, sentFrom) => {
+      for (const place of [startPlace(start.form.value), ...sentFrom]) forget(place)
       // Wer das Formular inzwischen verließ, findet die Session in der Liste.
       if (writing.value === start.form.value) go({ ...origin(), session: row })
       if (!linked) news.value = t.value.pulls.unlinked
@@ -312,11 +312,15 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       starts: {
         begin,
         start: start.start,
-        /** Ob irgendwo eine Session beginnt; `starting`: die des Formulars, das gerade zu sehen ist. */
-        busy: start.starting,
+        again: start.again,
+        /** Ob die Session des Formulars beginnt, das gerade zu sehen ist, und wie weit sie ist. */
         starting: startingHere,
+        progress: start.progress,
         problem: problemHere,
-        understood: () => (start.problem.value = undefined),
+        understood() {
+          start.problem.value = undefined
+          start.refused.value = undefined
+        },
         named,
         composing,
         written,

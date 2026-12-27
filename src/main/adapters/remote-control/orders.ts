@@ -105,8 +105,9 @@ async function begin<T extends object>(
   const request = 'request' in order.output ? order.output.request : undefined
   if (typeof request !== 'string') return settle(scope, done)
   const kept = scope.outcomes.keep(token, request, done, progress)
-  // Den ersten Schritt zeigt das Handy schon von selbst.
-  await settle(scope, kept, { progress: scope.outcomes.progressIn(token, request), seen: 'checking' })
+  const known = scope.outcomes.progressIn(token, request)
+  // Den ersten Schritt zeigt das Handy schon von selbst; ein wiederholter Auftrag wartet ab dem, der gerade läuft.
+  await settle(scope, kept, { progress: known, seen: known?.latest()?.running ?? 'checking' })
 }
 
 /** Angenommen, oder der Grund, warum nicht. */

@@ -41,6 +41,7 @@ function leave(id: string): void {
     @update:about="navigation.showAbout"
     @update:menu="navigation.showMenu"
     @understood="starts.understood"
+    @retry="starts.again"
     @archived="leave(session.id)"
     @map="navigation.openMap(session)"
     @open="navigation.openSession"

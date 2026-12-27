@@ -52,12 +52,12 @@ it(
       clock.mockRestore()
     })
     const fresh = () => start({ ...order, request: crypto.randomUUID(), model: 'unbekannt' })
-    for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed' })
+    for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed', step: 'checking' })
     expect(await fresh()).toEqual({ reason: 'busy' })
     // Auch mehr als hundert fertige Anfragen verdrängen die laufende Einrichtung nicht.
     for (let minute = 2; minute <= 18; minute++) {
       offset = minute * 61_000
-      for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed' })
+      for (let i = 0; i < 6; i++) expect(await fresh()).toEqual({ reason: 'changed', step: 'checking' })
     }
     expect((await call('/start', order)).status).toBe(202)
     setup.resolve()

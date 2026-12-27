@@ -16,6 +16,7 @@ import { remoteTarget } from './remote-target'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
+import { remoteStarting } from './remote-start'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -285,7 +286,7 @@ export const remote = {
   less: 'Less',
   unread: 'Options could not be read',
   retry: 'Try again',
-  starting: sessionStart.starting,
+  startSteps: remoteStarting,
   startProblem: {
     right: 'Device not enabled.',
     closed: 'Project not open.',
@@ -305,6 +306,8 @@ export const remote = {
     diverged: 'The worktree cannot be brought up to date with GitHub.',
     'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
+    slow: 'One step did not respond in time.',
+    occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
