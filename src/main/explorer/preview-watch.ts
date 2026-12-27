@@ -20,7 +20,7 @@ import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
 import { previewImages, readPreview, type PreviewRead } from './preview'
 import type { ImageResources } from '../page/image-resources'
-import { renamedMarkdown } from './renamed-markdown'
+import { renamedMarkdown, renameIdentity } from './renamed-markdown'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
 import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
@@ -44,6 +44,98 @@ export async function stateOf(
   return 'reason' in found ? found.reason : found.stamp
 }
 
+interface PreviewCheck {
+  state: string
+  stamp: number
+  identity?: string
+  writable?: boolean
+  recovered?: PreviewRead
+  search?: { movedTo: EntryPath | undefined }
+}
+
+const sameCheck = (a: PreviewCheck, b: PreviewCheck) =>
+  a.state === b.state && a.identity === b.identity && a.writable === b.writable
+const missing = (check: PreviewCheck) => check.identity === undefined && check.state === 'missing'
+const unreadable = (preview: PreviewRead) => preview.kind === 'unavailable' && preview.reason === 'unreadable'
+
+/**
+ * Auch ohne neuen Stempel kann eine Lesesperre enden. Beim normalen Nachsehen
+ * nach 500 ms, dann nach 1 s, 2 s usw. erneut lesen, später einmal je Minute.
+ * Bleibt der Fehler, ist das für den Zeitgeber keine Änderung.
+ */
+function retryLater(check: PreviewCheck, probe: () => Promise<Pick<PreviewCheck, 'recovered' | 'search'> | undefined>) {
+  let delay = CHECK_MS
+  let due = performance.now() + delay
+  return async (next: PreviewCheck): Promise<PreviewCheck | undefined> => {
+    if (!sameCheck(check, next)) return next
+    if (performance.now() < due) return undefined
+    const result = await probe()
+    if (result) return { ...next, ...result }
+    delay = Math.min(delay * 2, 60_000)
+    due = performance.now() + delay
+    return undefined
+  }
+}
+
+function retryRead(check: PreviewCheck, read: () => Promise<PreviewRead>) {
+  let confirmMissing = true
+  return retryLater(check, async () => {
+    const recovered = await read()
+    if (unreadable(recovered)) return undefined
+    // Der Stempel ist noch da, nur das Nachlesen findet nichts. Einmal bestätigen.
+    if (
+      confirmMissing &&
+      check.identity !== undefined &&
+      recovered.kind === 'unavailable' &&
+      recovered.reason === 'missing'
+    ) {
+      confirmMissing = false
+      return undefined
+    }
+    return { recovered }
+  })
+}
+
+/** Kennung und Fassung der zuletzt gelesenen Markdown-Datei. */
+interface LastText {
+  identity: string
+  hash: string
+}
+
+function nextText(previous: LastText | undefined, check: PreviewCheck, preview: PreviewRead) {
+  const { identity } = check
+  if (preview.kind === 'text') {
+    if (identity !== undefined) return { identity, hash: preview.hash }
+    return !preview.truncated && previous?.hash === preview.hash ? previous : undefined
+  }
+  if (identity !== undefined && identity !== previous?.identity) return undefined
+  if (preview.kind !== 'unavailable' || preview.reason === 'outside') return undefined
+  return missing(check) ? undefined : previous
+}
+
+async function checkedPreview(check: PreviewCheck, read: () => Promise<PreviewRead>): Promise<PreviewRead> {
+  // Fehlt der Pfad bereits, kann ein zweiter Zugriff gerade beim Löschen
+  // widersprechen. Die Wiederanlage bemerkt der nächste Blick.
+  if (check.search || missing(check)) return { kind: 'unavailable', reason: 'missing' }
+  if (!check.recovered) return read()
+  // Der Zeitgeber behält nur den Stand, keinen möglicherweise langen Text.
+  const preview = check.recovered
+  delete check.recovered
+  return preview
+}
+
+function toShow(
+  check: PreviewCheck,
+  preview: PreviewRead,
+  markdown: boolean,
+  movedTo?: EntryPath
+): PreviewRead | undefined {
+  // Ohne eindeutiges Ziel gilt das schon gemeldete Fehlen unverändert.
+  if (check.search && !movedTo) return undefined
+  if (preview.kind === 'text' && markdown && check.writable !== true) return { ...preview, readOnly: true }
+  return movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview
+}
+
 /**
  * Meldet den Inhalt und danach jede Änderung. Gibt eine Funktion zum Beenden
  * zurück. Nachgesehen wird mit `poll`: alle `checkMs`, und seltener, solange
@@ -57,46 +149,104 @@ export function watchPreview(
   log: Pick<Logger, 'error'>,
   checkMs = CHECK_MS
 ): () => void {
-  let previousIdentity: string | undefined
+  let previous: LastText | undefined
   let retryingRename = false
+  let retry: ReturnType<typeof retryLater> | undefined
   const markdown = isMarkdownName(entry)
-  const poller = poll<{ state: string; stamp: number; identity?: string; writable?: boolean }>({
-    // Vor dem Lesen: Was sich währenddessen ändert, fällt beim nächsten Mal auf.
-    // Während die App selbst schreibt, bliebe ein Lesen vielleicht halb.
+  const read = () => timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
+
+  // Nach ausgefallenem stat kann beim Nachsehen schon eine andere Datei am
+  // Pfad liegen. Eine neue Zuordnung nur nach einmaligem Textvergleich übernehmen.
+  async function identify(check: PreviewCheck, preview: PreviewRead, live: () => boolean) {
+    const known = nextText(previous, check, preview)
+    if (!markdown || check.identity !== undefined || preview.kind !== 'text' || preview.truncated) return known
+    const confirmed = await files.stat(environmentPath, entry)
+    if ('reason' in confirmed || !live()) return known
+    const identity = renameIdentity(confirmed)
+    if (known?.identity === identity) return known
+    const again = await read()
+    return again.kind === 'text' && !again.truncated && again.hash === preview.hash
+      ? { identity, hash: preview.hash }
+      : known
+  }
+
+  function accept(
+    check: PreviewCheck,
+    preview: PreviewRead,
+    identity: LastText | undefined,
+    search: (() => ReturnType<typeof renamedMarkdown>) | undefined,
+    result: PreviewCheck['search']
+  ) {
+    if (search && !result) {
+      retry = retryLater(check, async () => {
+        const found = await search()
+        return found && { search: found }
+      })
+    } else {
+      retry = unreadable(preview) ? retryRead(check, read) : undefined
+      if (!result?.movedTo) previous = identity
+    }
+    const update = toShow(check, preview, markdown, result?.movedTo)
+    if (update) show(update)
+  }
+
+  async function checkFile(stamp: number): Promise<PreviewCheck> {
+    const found = await files.stat(environmentPath, entry)
+    return 'reason' in found
+      ? { state: found.reason, stamp }
+      : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
+  }
+
+  // Auch bei neuem Stempel kann der Pfad während des Nachlesens den Besitzer wechseln.
+  // Nur eine bestätigte Kennung und Schreibfreigabe gehören zum gelesenen Text. Nach
+  // einem zweiten Wechsel warten wir auf den nächsten Blick.
+  async function afterBlock(next: PreviewCheck | undefined) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!markdown || next?.identity === undefined) return next
+      next.recovered ??= await read()
+      if (next.recovered.kind !== 'text') return next
+      const current = await checkFile(next.stamp)
+      if (sameCheck(next, current)) return next
+      next = current
+    }
+    return undefined
+  }
+
+  const poller = poll<PreviewCheck>({
+    // Ein eigenes Schreiben vor oder während des Lesens macht den Versuch ungültig.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
       if (busy) return undefined
-      const found = await files.stat(environmentPath, entry)
-      return 'reason' in found
-        ? { state: found.reason, stamp }
-        : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
+      const check = await checkFile(stamp)
+      return retry ? afterBlock(await retry(check)) : check
     },
-    same: (previous, next) => previous.state === next.state && previous.writable === next.writable,
-    async apply({ stamp, identity, writable }, live) {
-      const preview = await timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
-      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previousIdentity
-      // Bei einer Umbenennung zwischen stat und Lesen den Stand einmal neu prüfen.
-      // Bleibt die Datei unlesbar, muss der Zeitgeber wieder zur Ruhe kommen.
-      if (lost && identity === lost && !retryingRename) {
+    same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
+    async apply(check, live) {
+      const { stamp } = check
+      const preview = await checkedPreview(check, read)
+      const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previous
+      // Bei einer Umbenennung zwischen stat und Lesen oder einem misslungenen
+      // stat den Stand einmal neu prüfen, bevor die Dateikennung verbraucht ist.
+      if (lost && !check.search && !missing(check) && !retryingRename) {
         retryingRename = true
         return false
       }
       retryingRename = false
-      const movedTo = lost ? await renamedMarkdown(files, environmentPath, entry, lost) : undefined
-      // Hat die App dabei geschrieben, gilt dieses Lesen nicht. Der Stand
-      // ändert sich dann ohnehin: Beim nächsten Mal wird neu gelesen.
+      const search = lost ? () => renamedMarkdown(files, environmentPath, entry, lost.identity) : undefined
+      const result = check.search ?? (await search?.())
+      const identity = await identify(check, preview, live)
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
-      previousIdentity = preview.kind === 'text' ? identity : undefined
-      if (!live()) return true
-      if (preview.kind === 'text' && writable === false && markdown) show({ ...preview, readOnly: true })
-      else show(movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview)
+      if (live()) accept(check, preview, identity, search, result)
       return true
     },
     ms: checkMs,
     failed: (error) => log.error(`Vorschau von ${entry}`, error)
   })
-  return () => poller.close()
+  return () => {
+    retry = undefined
+    poller.close()
+  }
 }
 
 /**

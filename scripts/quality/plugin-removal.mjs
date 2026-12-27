@@ -1,5 +1,5 @@
 // Probe „Entfernen“ (erweiterungen/22): `npm run probe:remove -- <id>` nimmt die Kern-Erweiterung `<id>` in einer
-// Wegwerf-Kopie des letzten Commits heraus und lässt die drei Typprüfungen laufen (scripts/lib/plugin-removal-run.mjs).
+// Wegwerf-Kopie des letzten Commits heraus und lässt die Typprüfungen der drei Projekte laufen (scripts/lib/plugin-removal-run.mjs).
 // Exit 0, wenn keine fremde Datei bricht, sonst 1. `--list` gibt die IDs aus `corePlugins` ohne die festen als JSON-Array aus, ohne
 // Abhängigkeit (die Matrix des CI-Jobs „Probe Entfernen“, vor `npm ci`).
 import { readFileSync } from 'node:fs'

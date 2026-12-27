@@ -223,6 +223,8 @@ export interface EntryStat {
   modifiedAt?: number
   kind: Exclude<EntryKind, 'link'>
   identity: string
+  /** Ergänzt bei einer Umbenennung die Kennung, falls das Dateisystem sie nach dem Löschen wieder vergibt. */
+  generation?: string
   stamp: string
   executable: boolean
   writable: boolean
