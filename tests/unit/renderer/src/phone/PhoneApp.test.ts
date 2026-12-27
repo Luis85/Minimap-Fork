@@ -3,7 +3,7 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer, holdOrders } from './fake-computer'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, open, openPage, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 

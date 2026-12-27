@@ -7,8 +7,8 @@ import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   allowStarts,
   environment,
+  connectPhone,
   expectChats,
-  pairPhone,
   panel,
   shareComputer,
   useStartState
@@ -36,10 +36,9 @@ nordlicht(() => {
       })
 
       const { phone, closed } = await test.step('Koppeln und Recht geben: Nordlicht steht zur Wahl', async () => {
-        const paired = await pairPhone(share)
+        const paired = await connectPhone(share)
         await expect(panel()).toContainText('Gekoppelte Geräte')
         await allowStarts()
-        await byRole('button', 'Projekte', paired.page).click()
         const unopened = byRole('region', 'Nicht geöffnet', paired.page)
         await expect(byRole('button', projectRow, unopened)).toBeVisible()
         return { phone: paired, closed: unopened }

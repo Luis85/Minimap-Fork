@@ -7,7 +7,7 @@ import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } fr
 import { markGone } from '../mentions-store'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import { forgetBacklog } from '../pulls-store'
-import { home, type Route } from '../route'
+import { home, samePlace, type Route } from '../route'
 import type { Beside } from '../sessions/reorder'
 import type { ChatTree } from '../sessions/tree'
 import { startProblemText } from '../start/start-choice'
@@ -199,9 +199,11 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { toTab } = useProjectGate({
     ...{ route, opened, rows, projects, go },
     refuse() {
-      go(home())
-      // Gibt es nichts zu wählen, sagt das schon das Haus.
-      if (projects.open.value.length || projects.closed.value.length) news.value = t.value.projects.pickFirst
+      // Wer schon dort ist, behält den Weg nach vorn.
+      if (!samePlace(route.value, home())) go(home())
+      // Gibt es nichts zu wählen oder geht das gewählte gerade auf, sagt das schon das Haus.
+      const { open, closed, opening } = projects
+      if (!opening.value && open.value.length + closed.value.length) news.value = t.value.projects.pickFirst
     }
   })
   usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))

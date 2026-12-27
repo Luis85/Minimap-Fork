@@ -36,7 +36,7 @@ Hat der Rechner eine neuere Fassung der Seite, steht oben **Neue Fassung der Sei
 
 ## Projekt wählen
 
-Unten links unter **Projekte** wählst du, was dieses Gerät zeigt: Chats, Backlog, Inbox und Agenten dieses Projekts, und worin ein neuer Chat beginnt. **Alle Projekte** zeigt wieder alles. Die Wahl bleibt im Browser des Geräts, bis du dich abmeldest; die Filter über den Listen ändern dieselbe Wahl.
+Unten links unter **Projekte** wählst du, was dieses Gerät zeigt: Chats, Backlog, Inbox und Agenten dieses Projekts, und worin ein neuer Chat beginnt. Die Wahl bleibt im Browser des Geräts, bis du dich abmeldest: **Chats**, **Backlog** und **Inbox** öffnen nach einem Neustart gleich das zuletzt benutzte Projekt. Gibt es noch keines oder ist es am Rechner nicht mehr offen, bleibst du bei den Projekten und wählst zuerst eines. Wartet in einem anderen etwas auf dich, steht das an seiner Zeile.
 
 Unter **Nicht geöffnet** stehen die zuletzt geöffneten Projekte, für Geräte mit dem Recht **Sessions starten**. Wählst du eines, öffnet Minimap am Rechner sein Fenster, wie mit einem Klick auf seine Karte; andere Fenster bleiben offen. So genügt es, Remote Control auf der Startseite freizugeben. Neue Ordner nimmst du am Rechner auf.
 
