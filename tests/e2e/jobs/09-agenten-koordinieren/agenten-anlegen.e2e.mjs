@@ -72,8 +72,8 @@ nordlicht(({ openProject }) => {
         await expect(row('E2E Redaktion')).toContainText('manuell')
       })
 
-      await test.step('e2e-pruefer.md: neuer Name, dieselbe ID, manuell, schreibt an E2E Autor', async () => {
-        const text = await readFile(join(agentRoot, 'e2e-pruefer.md'), 'utf8')
+      await test.step('e2e-pruefer/profile.md: neuer Name, dieselbe ID, manuell, schreibt an E2E Autor', async () => {
+        const text = await readFile(join(agentRoot, 'e2e-pruefer', 'profile.md'), 'utf8')
         expect(
           ['id: e2e-pruefer', 'name: E2E Redaktion', 'activation: manual', 'agent:e2e-autor'].every((part) =>
             text.includes(part)

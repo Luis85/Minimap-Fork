@@ -62,6 +62,13 @@ export const inboxProfile = {
    * Die Oberfläche nennt den Anbieter, nie das Big-Brain (E253).
    */
   minimapAgent: {
+    project: {
+      label: 'Projektprofil',
+      file: 'Datei',
+      folder: 'Ordner',
+      duplicate: 'Doppelt',
+      'profile-invalid': 'Profil fehlerhaft'
+    },
     /** Wofür der mitgelieferte Agent da ist; sein Profil im Kern hat keinen Text (REL-8). */
     description: 'Beantwortet Fragen zu dem, was du gerade siehst.',
     connect: 'Claude Code anmelden',

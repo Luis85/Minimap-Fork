@@ -16,26 +16,35 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
   const agents = shallowRef<readonly AgentOverview[]>([])
   /** Sie als Empfänger; der mitgelieferte hat kein Profil im Projekt. */
   const profiles = computed((): AgentProfile[] =>
-    agents.value.flatMap(({ id, name }) => (id === shippedAgentProfile.id ? [{ ...shippedAgentProfile, name }] : []))
+    agents.value.flatMap(({ id, name, project }) =>
+      !project && id === shippedAgentProfile.id ? [{ ...shippedAgentProfile, name }] : []
+    )
   )
   const of = (id: string): AgentOverview | undefined => agents.value.find((agent) => agent.id === id)
 
+  let revision = 0
   const follow = followOnce(() => {
+    const initial = ++revision
     agents.value = []
     return [
       followValue(
         api.minimapAgents.onChanged,
         // Ohne Vorgabe antwortet der Ersatz der API im Test nichts.
         api.minimapAgents.list,
-        (value) => {
+        (value, event) => {
+          if (!event && revision !== initial) return
+          ++revision
           agents.value = value ?? []
         },
         {
           onError: () => {
-            agents.value = []
+            if (initial === revision) agents.value = []
           }
         }
-      )
+      ),
+      () => {
+        ++revision
+      }
     ]
   })
   /** Stoppt einen Gedanken; die Nachricht bleibt, und der neue Stand kommt über `changed`. */
@@ -47,8 +56,12 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
     })
   }
 
-  /** Lässt neu fragen, ob sie denken können; ein anderer Stand kommt über `changed`. */
-  const refresh = (): void => void Promise.resolve(api.minimapAgents.list()).catch(() => undefined)
+  /** Ein ruhendes Projektprofil löst keinen Takt aus. Ein neueres Ereignis hat Vorrang vor der Antwort. */
+  async function refresh(): Promise<void> {
+    const request = ++revision
+    const value = await Promise.resolve(api.minimapAgents.list()).catch(() => undefined)
+    if (request === revision && value) agents.value = value
+  }
 
   return { agents, profiles, of, follow, stop, refresh }
 })

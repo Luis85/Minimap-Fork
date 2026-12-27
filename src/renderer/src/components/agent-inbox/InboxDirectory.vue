@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import { useInboxStore } from '../../stores/inbox'
@@ -10,6 +10,7 @@ import { isOpenWork } from '../../agent-inbox/agent-work'
 import { agentStatusText } from '../../agent-inbox/agent-why'
 import { displayState, providerName } from '../../agent-inbox/profiles'
 import { isOpenDelivery } from '../../agent-inbox/delivery-state'
+import type { AgentOverview } from '../../../../shared/contract/minimap-agents'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
@@ -38,12 +39,21 @@ const provider = ref('')
 const sort = ref(1)
 const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
-const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
+const details = computed(() => rows.value.find((row) => row.agent.id === selected.value)?.detail)
 
 onMounted(() => {
   void access.load()
-  agents.refresh()
+  void agents.refresh()
 })
+// Änderungen an Chats allein erfordern kein erneutes Lesen der Projektagenten.
+watch(
+  () =>
+    JSON.stringify([
+      store.snapshot.profiles.map(({ id, name }) => [id, name]),
+      store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile')
+    ]),
+  () => void agents.refresh()
+)
 /** Wofür der mitgelieferte Agent da ist, sagt der Katalog, in der Sprache des Fensters und nur in der Anzeige (REL-8). */
 const described = (agent: AgentProfile): AgentProfile =>
   agent.id === SHIPPED_AGENT_ID ? { ...agent, description: words.value.minimapAgent.description } : agent
@@ -75,8 +85,55 @@ function entry(agent: AgentProfile) {
     provider: temporary?.requested.provider ?? providerName(agent.provider, t.value)
   }
 }
-const rows = computed(() => store.recipients.map(entry))
-const providers = computed(() => [...new Set(rows.value.map((row) => row.provider))])
+function projectState(agent: AgentOverview) {
+  const { project, status } = words.value.minimapAgent
+  if (agent.project === 'duplicate' || agent.project === 'profile-invalid')
+    return { state: agent.project, statusText: project[agent.project] }
+  return { state: agent.status, statusText: status[agent.status] }
+}
+function profileForm(item: AgentOverview) {
+  const { project } = item
+  if (project === 'file' || project === 'folder') return words.value.minimapAgent.project[project]
+  return undefined
+}
+// Nur ein vorhandenes, gültiges Profil hat weiterhin den Detaildialog der Inbox.
+const rows = computed(() => {
+  const projects = new Map(agents.agents.filter((agent) => agent.project).map((agent) => [agent.id, agent]))
+  const profiles = new Set(store.snapshot.profiles.map((agent) => agent.id))
+  const recipients = store.recipients.flatMap((agent) => {
+    const project = projects.get(agent.id)
+    const form = project && profileForm(project)
+    if (project && (!form || project.status === 'behavior-invalid' || !profiles.has(agent.id))) return []
+    projects.delete(agent.id)
+    const detail = entry(agent)
+    return [
+      {
+        agent: detail.agent,
+        form,
+        detail,
+        provider: detail.provider,
+        activation: detail.mailbox ? words.value.mailbox : t.value.inbox.involvement[agent.activation],
+        ...(project
+          ? projectState(project)
+          : { state: detail.own?.status ?? detail.status, statusText: detail.statusText })
+      }
+    ]
+  })
+  const { status } = words.value.minimapAgent
+  const resting = [...projects.values()].map((item) => {
+    const current = projectState(item)
+    return {
+      agent: { id: item.id, name: item.name, description: '@' + item.id, capabilities: [] },
+      detail: undefined,
+      form: profileForm(item),
+      provider: undefined,
+      activation: current.state === 'inactive' ? undefined : status.inactive,
+      ...current
+    }
+  })
+  return [...recipients, ...resting]
+})
+const providers = computed(() => [...new Set(rows.value.flatMap((row) => row.provider ?? []))])
 const visible = computed(() => {
   const q = query.value.trim().toLowerCase()
   return rows.value
@@ -140,15 +197,20 @@ function write() {
       <tbody>
         <tr v-for="row in visible" :key="row.agent.id">
           <td>
-            <button type="button" @click="selected = row.agent.id">
-              <InboxAgentMark :id="row.agent.id" :mailbox="row.mailbox" />{{ row.agent.name }}
+            <button v-if="row.detail" type="button" @click="selected = row.agent.id">
+              <InboxAgentMark :id="row.agent.id" :mailbox="row.detail.mailbox" />{{ row.agent.name }}
             </button>
+            <strong v-else>{{ row.agent.name }}</strong>
+            <small v-if="row.form">{{ words.minimapAgent.project.label }} · {{ row.form }}</small>
             <small>{{ row.agent.description }}</small>
-            <small v-if="row.temporary">{{ words.temporary }}</small>
+            <small v-if="row.detail?.temporary">{{ words.temporary }}</small>
           </td>
-          <td>{{ row.provider }}</td>
-          <td>{{ row.mailbox ? words.mailbox : t.inbox.involvement[row.agent.activation] }}</td>
-          <td><span class="state" :data-state="row.own?.status ?? row.status">{{ row.statusText }}</span></td>
+          <td>{{ row.provider ?? '—' }}</td>
+          <td>{{ row.activation ?? '—' }}</td>
+          <td>
+            <span class="state" :data-state="row.state">{{ row.statusText }}</span>
+            <small v-if="row.form && row.detail">{{ t.inbox.title }} · {{ row.detail.statusText }}</small>
+          </td>
         </tr>
       </tbody>
     </InboxDataTable>
@@ -208,6 +270,8 @@ input[type='search'] {
 .state[data-state='thinking'] {
   color: var(--blue);
 }
+.state[data-state='duplicate'],
+.state[data-state='profile-invalid'],
 .state[data-state='offline'],
 .state[data-state='brain-failed'],
 .state[data-state='delivery-failed'],
