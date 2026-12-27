@@ -12,6 +12,7 @@ import { isOwner } from '../../shared/agent-api/caller'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
+import { namedIn } from './named'
 import { viewOf } from './view'
 
 interface DataFolderParts {
@@ -116,9 +117,27 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
     return (entry) => isIn(plain(entry), dataEntry) && !isIn(plain(entry), sandboxEntry)
   }
 
+  async function namedUnder(roots: readonly string[], caller: PathCaller): Promise<(text: string) => boolean> {
+    if (isOwner(caller)) return () => false
+    const [data, sandbox, ...under] = await Promise.all([
+      dataPlace(),
+      sandboxPlace(),
+      ...[...new Set(roots)].map((root) => places.placeOf(root))
+    ])
+    // Wie `closed`: Steht der Datenordner nicht fest, ist jeder Pfad zu.
+    if (!data) return (text) => /[\\/]/.test(text)
+    const inside = (outer: RealPlace | undefined, inner: RealPlace | undefined): string[] => {
+      const entry = outer && inner && entryInside(outer.path, inner.path, platform)
+      return entry ? [entry] : []
+    }
+    const open = [sandbox, await ownFolder(caller, data)].flatMap((place) => inside(data, place))
+    return namedIn({ full: [folder, data.path], entries: under.flatMap((root) => inside(root, data)), open }, plain)
+  }
+
   const rule: DataFolder = {
     closed,
     closedUnder,
+    namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {
       const full = join(mainFolder, path)
       // Git führt auch den Verweis selbst, und sein Inhalt nennt das Ziel: Beides zählt.

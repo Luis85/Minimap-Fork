@@ -11,9 +11,10 @@ import type { WorkflowRead, WorkflowReport } from '../../shared/pr-actions'
 import type { PrInspection, PrReason, PrResult, PrSnapshot, PullRequest } from '../../shared/pull-requests'
 import { isOwner } from '../../shared/agent-api/caller'
 import { agentView, type PathCaller } from '../ports/data-folder'
+import type { PrStand } from '../ports/pull-request-git'
 import type { RepositoryView } from '../ports/repository-view'
 import { prChecks } from './checks'
-import type { FetchCall, Fetches } from './fetches'
+import { createFetches, type FetchCall, type Fetches } from './fetches'
 import { lockedBy } from './place'
 import { inspectionSeen, pullRequestSeen } from './seen-pull-request'
 import type { PrParts, Workspace } from './workspace'
@@ -74,6 +75,9 @@ type Asker = Pick<FetchCall, 'first' | 'signal'>
 /** `opened` liest den Stand des Projekts, mit einer Sicht nur, was für sie offen ist. */
 export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) {
   const remote = parts.ports.pullRequestGit
+  /** Eigene Plätze für Git: Der lokale Stand wartet nicht auf die Plattform und wird nie geteilt. */
+  const local = createFetches()
+  let asks = 0
 
   async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
     const compared = await remote.local?.(root, pr)
@@ -93,11 +97,35 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     return answer ?? { reason: 'unavailable' }
   }
 
-  /** Vergleich und Plattform, ganz: für jeden Aufrufer dasselbe. */
-  const compared = (root: AbsolutePath, pr: PullRequest, local: boolean, asker: Asker) =>
-    local
-      ? comparedLocally(root, pr)
-      : fetched(root, asker, ['inspect', pr], (signal) => remote.inspect(root, pr, signal))
+  /** Der lokale Stand im Augenblick der Frage; `undefined`, wenn `remote` keinen kennt. */
+  async function standFor(
+    root: AbsolutePath,
+    pr: PullRequest,
+    { first, signal }: Asker
+  ): Promise<PrResult<PrStand | undefined>> {
+    const { stand } = remote
+    if (!stand) return { value: undefined }
+    const answer = await local.run(root, { key: String(asks++), first, signal }, () => stand(root, pr))
+    if (signal.aborted) return cancelled
+    return answer ?? { reason: 'unavailable' }
+  }
+
+  /**
+   * Vergleich und Plattform, ganz: für jeden Aufrufer dasselbe. Einen laufenden Abruf teilt nur, wer denselben lokalen
+   * Stand vor sich hat; nach einem Commit beginnt ein neuer.
+   */
+  async function compared(
+    root: AbsolutePath,
+    pr: PullRequest,
+    onlyLocal: boolean,
+    asker: Asker
+  ): Promise<PrResult<PrInspection>> {
+    if (onlyLocal) return comparedLocally(root, pr)
+    const stand = await standFor(root, pr, asker)
+    if ('reason' in stand) return stand
+    const { value } = stand
+    return fetched(root, asker, ['inspect', pr, value?.key], (signal) => remote.inspect(root, pr, signal, value))
+  }
 
   /** Dazu die Prüfungen der Tickets aus `sources`; `pr`, wie der Aufrufer ihn sieht. */
   async function checked(

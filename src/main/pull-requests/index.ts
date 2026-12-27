@@ -398,7 +398,11 @@ export function createPullRequests(parts: PrParts) {
     fetchCommits: (root: AbsolutePath, id: string) =>
       using<true>(root, false, async (w) => {
         const hit = foundIn(w, id)
-        return 'reason' in hit ? hit : ((await remote.fetchCommits?.(root, hit.value)) ?? { reason: 'unsupported' })
+        if ('reason' in hit) return hit
+        const got = await remote.fetchCommits?.(root, hit.value)
+        // Ein Abruf, der ohne diese Commits begann, zeigt keinen Diff.
+        fetches.written(root)
+        return got ?? { reason: 'unsupported' }
       }),
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>

@@ -58,6 +58,11 @@ export interface DataFolder {
    * eine Suche, die ihre Funde ohne Warten meldet.
    */
   closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean>
+  /**
+   * Ob ein freier Text den gesperrten Ordner nennt, auch mit Leerzeichen im Pfad: als vollen Pfad oder ab einem Ordner
+   * aus `roots`. Einen Verweis mit anderem Namen erkennt nur die Frage nach dem einzelnen Pfad.
+   */
+  namedIn(roots: readonly string[], caller: PathCaller): Promise<(text: string) => boolean>
   /** Gehört `path` zu den persönlichen Whiteboards, samt Sicherungen? Gilt für jeden, auch den Besitzer. */
   personalWhiteboard(path: string): Promise<boolean>
   /** Der Port `files`, wie `caller` ihn sieht. */

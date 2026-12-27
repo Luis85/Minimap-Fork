@@ -6,7 +6,7 @@
 import type { PrDamage, PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { RepositoryView } from '../ports/repository-view'
 import { cutDiff } from './changed-files'
-import { anyShut, headedSeen, namedShut, namesIn, textSeen, type Shut } from './named-paths'
+import { headedSeen, namedShut, shutRow, textSeen, type Shut, type ShutRow } from './named-paths'
 import { noteSeen, type NoteRules } from './seen-note'
 
 async function openOf<T>(rows: readonly T[], shut: (row: T) => Promise<boolean>): Promise<T[]> {
@@ -14,26 +14,32 @@ async function openOf<T>(rows: readonly T[], shut: (row: T) => Promise<boolean>)
   return rows.filter((_, index) => !closed[index])
 }
 
+interface Rules extends NoteRules {
+  /** Ist ein Pfad zu, wie ihn der Datensatz nennt? */
+  named: Shut
+}
+
 /** Was für den Aufrufer zu ist: im Worktree des Pull Requests wie eine Datei dort, sonst als Eintrag der Umgebung. */
-async function rulesFor({ worktree }: Pick<PullRequest, 'worktree'>, view: RepositoryView): Promise<NoteRules> {
+async function rulesFor({ worktree }: Pick<PullRequest, 'worktree'>, view: RepositoryView): Promise<Rules> {
   const checkout = await view.at(worktree)
-  if (!checkout) return { named: async () => true, file: async () => true }
+  if (!checkout) return { named: async () => true, row: async () => true, file: async () => true }
   const file: Shut = (path) => checkout.shut(path)
-  return { named: namedShut(worktree === null ? view.shutEntry : file, view.shutFolder), file }
+  const named = namedShut(worktree === null ? view.shutEntry : file, view.shutFolder)
+  return { named, row: shutRow(named, await view.naming(worktree)), file }
 }
 
 /** Der Pull Request ohne gesperrte Ordner, Tickets und Dateien, auch in seinen Texten; `pr` selbst bleibt, wie er ist. */
 export async function pullRequestSeen(pr: PullRequest, view: RepositoryView): Promise<PullRequest> {
   if (view.whole) return pr
   const rules = await rulesFor(pr, view)
-  const { named } = rules
+  const { named, row } = rules
   const { scheduledTickets, damage, ...rest } = pr
   return {
     ...rest,
-    title: await textSeen(pr.title, named),
-    description: await textSeen(pr.description, named),
+    title: await textSeen(pr.title, row),
+    description: await textSeen(pr.description, row),
     worktree: pr.worktree !== null && (await view.shutFolder(pr.worktree)) ? null : pr.worktree,
-    blockers: await openOf(pr.blockers, (ref) => anyShut(namesIn(ref), named)),
+    blockers: await openOf(pr.blockers, row),
     tickets: await openOf(pr.tickets, named),
     notes: await Promise.all(pr.notes.map((note) => noteSeen(note, rules))),
     ...(scheduledTickets && { scheduledTickets: await openOf(scheduledTickets, named) }),
@@ -70,7 +76,7 @@ async function remarksSeen({ messages, comments, discussion }: PrInspection, shu
 }
 
 /** Die Texte ohne gesperrte Pfade; ein Commit oder Thread, dessen erste Zeile so etwas nennt, fehlt ganz. */
-async function wordsSeen(inspection: PrInspection, shut: Shut): Promise<PrInspection> {
+async function wordsSeen(inspection: PrInspection, shut: ShutRow): Promise<PrInspection> {
   const { description, discussion, messages, comments, commits } = inspection
   const seen = (text: string) => textSeen(text, shut)
   const headed = async <T>(rows: readonly T[], textOf: (row: T) => string, put: (row: T, text: string) => T) => {
@@ -110,8 +116,8 @@ export async function inspectionSeen(
   view: RepositoryView
 ): Promise<PrInspection> {
   if (view.whole) return inspection
-  const { named, file } = await rulesFor({ worktree }, view)
-  const worded = await wordsSeen(inspection, named)
+  const { row, file } = await rulesFor({ worktree }, view)
+  const worded = await wordsSeen(inspection, row)
   const checkout = await view.at(worktree)
   // Die Arbeitskopie ist hier offen (`createReading`); ohne sie bliebe nur der Kopf.
   if (!checkout) return { ...worded, diff: '', files: [], comments: [], messages: [] }

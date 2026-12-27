@@ -40,6 +40,11 @@ export interface RepositoryView {
   shutEntry(entry: string): Promise<boolean>
   /** Ist dieser Ordner zu, etwa der eines Worktrees? Voller Pfad. */
   shutFolder(folder: string): Promise<boolean>
+  /**
+   * Nennt ein freier Text Minimaps Datenordner, auch mit Leerzeichen im Pfad? Gefragt ab der Umgebung, dem Hauptordner
+   * und dem Worktree `folder`. Andere gesperrte Pfade erkennt nur `shut`.
+   */
+  naming(folder: string | null): Promise<(text: string) => boolean>
   /** Nur die Dateien, die offen sind, unter jedem ihrer Namen; in derselben Folge. */
   open: OpenRows
   /** Die Sicht auf den Worktree in `folder`, mit `null` auf den Hauptordner; `undefined`, wenn der Ordner zu ist. */
@@ -54,5 +59,6 @@ export const WHOLE_REPOSITORY: RepositoryView = {
   ...everything,
   shutEntry: never,
   shutFolder: never,
+  naming: async () => () => false,
   at: async () => everything
 }

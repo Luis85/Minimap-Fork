@@ -88,6 +88,30 @@ describe('das Fenster', () => {
     void ask('f', { first: true })
     expect(started).toEqual(['a', 'b', 'c', 'd', 'f'])
   })
+
+  it('auch wenn es viele geteilte verließ: Der nächste beginnt, und Agenten bekommen dadurch keinen Platz mehr', async () => {
+    const { ask, started, running, end } = world()
+    const queue = Array.from({ length: 12 }, (_, index) => `pr-${index}`)
+    for (const key of queue) void ask(key)
+    for (const key of queue.slice(4, 10)) {
+      const gone = new AbortController()
+      const left = ask(key, { first: true, signal: gone.signal })
+      expect(started.at(-1)).toBe(key)
+      gone.abort()
+      await left
+    }
+    const both = ['f1', 'f2'].map((key) => ask(key, { first: true }))
+    expect(started.at(-1)).toBe('f1')
+    end('f1')
+    await both[0]
+    await settled()
+    expect(started.at(-1)).toBe('f2')
+    end('f2')
+    end('pr-0')
+    await settled()
+    expect(running.size).toBe(8)
+    expect(started).not.toContain('pr-3')
+  })
 })
 
 describe('gleiche Abrufe', () => {
