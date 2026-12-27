@@ -1,5 +1,12 @@
 /** Q28, agent-harness/13: Nur im Prüfstand erteilt die Erweiterung ausdrücklich sessions.send. */
 import { expect, it, vi } from 'vitest'
+import * as v from 'valibot'
+import type { AppFiles } from '@src/main/host'
+import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
+import { Scope } from '@src/main/lifecycle'
+import { interactionRequestSchema } from '@src/shared/interactions/mcp'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { turnHandlers } from '@src/main/agent-api/sessions/turns'
 import { followDeliveries, type DeliveryGrant } from '@src/main/interaction-mcp'
@@ -102,11 +109,11 @@ it.each(['wartend', 'anderes Ereignis', 'neue Session', 'abgeschaltet', 'widerru
   expect(parts.onChange).not.toHaveBeenCalled()
 })
 
-it.each(['Neuzuordnung', 'Widerruf', 'Abschalten'])('bricht am Tor bei %s ab', async (why) => {
+it.each(['Neuzuordnung', 'Widerruf', 'Dispose'])('bricht am Tor bei %s ab', async (why) => {
   const { parts, job, call, send, off, life } = setup(sessionsSend.id)
   const stop = followDeliveries(parts)
   if (why === 'Widerruf') life.abort()
-  else if (why === 'Abschalten') stop()
+  else if (why === 'Dispose') stop()
   else {
     job.sessionId = sid('neu')
     parts.onChange.mock.calls[0]![0](U)
@@ -114,4 +121,78 @@ it.each(['Neuzuordnung', 'Widerruf', 'Abschalten'])('bricht am Tor bei %s ab', a
   expect(off).toHaveBeenCalledOnce()
   expect(await call.mock.results[0]!.value).toHaveProperty('reason')
   expect(send).not.toHaveBeenCalled()
+})
+
+/** Eine bereits angebotene, aber noch nicht bestätigte Antwort beim nächsten Start der Erweiterung. */
+async function pendingAnswer() {
+  const { grant, call, send } = setup(sessionsSend.id)
+  const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
+  const life = new Scope(log)
+  const profile = interactionProfileOf(memoryAppData().appData)
+  const platform = { platform: { id: 'linux' } } as const
+  let active = true
+  const parts = { profile, appFiles: {} as AppFiles, log, own: life.own, runs: () => [], globalDefault: () => active }
+  const first = composeInteractions(platform, parts)
+  const caller = { environmentId: U, principal: 'codex', sessionId: grant.sessionId, runId: 'run' }
+  const signal = new AbortController().signal
+  const question = {
+    id: 'layout',
+    options: [
+      { id: 'a', label: 'A' },
+      { id: 'b', label: 'B' }
+    ]
+  }
+  const content = { type: 'custom', package: 'fragen', question }
+  const create = v.parse(interactionRequestSchema, { tool: 'create_interaction', input: { requestKey: 'k', content } })
+  expect(await first.controller.call(caller, create, signal)).toHaveProperty('value')
+  const interactionId = Object.values(first.controller.book().interactions)[0]!.id
+  const answer = { eventId: grant.eventId, version: 1, kind: 'answer', payload: { layout: 'a' } }
+  expect(first.controller.submit(interactionId, answer)).toHaveProperty('value')
+  const wait = (afterSequence: number) =>
+    v.parse(interactionRequestSchema, {
+      tool: 'wait_for_response',
+      input: { interactionId, afterSequence, waitMs: 30000 }
+    })
+  expect(await first.controller.call(caller, wait(0), signal)).toMatchObject({ value: { cursor: 1 } })
+  first.controller.dispose()
+
+  const onDefaultChange = vi.fn((_listener: () => void) => vi.fn())
+  const { controller, settings } = composeInteractions(platform, {
+    ...parts,
+    deliveryGrant: { ...grant, interactionId },
+    onDefaultChange
+  })
+  expect(call).toHaveBeenCalledOnce()
+  const gateSignal = call.mock.calls[0]![2]!.signal!
+  const disableDefault = () => {
+    active = false
+    onDefaultChange.mock.calls[0]![0]()
+  }
+  return { controller, caller, wait, settings, life, gateSignal, disableDefault, call, send }
+}
+
+it.each(['Warten', 'Umgebung aus', 'Vorgabe aus'])('zieht den Hinweis am Tor sofort zurück bei %s', async (why) => {
+  const app = await pendingAnswer()
+  const waitLife = new AbortController()
+  try {
+    expect(app.gateSignal.aborted).toBe(false)
+    expect(app.settings.setChoice('/andere-umgebung', 'off')).toEqual({ ok: true })
+    expect(app.gateSignal.aborted).toBe(false)
+    if (why === 'Warten') {
+      const waiting = app.controller.call(app.caller, app.wait(1), waitLife.signal)
+      expect(app.controller.deliveries(U)[0]?.status).toBe('waiting')
+      expect(app.gateSignal.aborted).toBe(true)
+      waitLife.abort()
+      await waiting
+    } else if (why === 'Umgebung aus') {
+      expect(app.settings.setChoice(U, 'off')).toEqual({ ok: true })
+    } else app.disableDefault()
+    expect(app.gateSignal.aborted).toBe(true)
+    expect(await app.call.mock.results[0]!.value).toHaveProperty('reason')
+    expect(app.send).not.toHaveBeenCalled()
+    expect(app.controller.deliveries(U)[0]?.status).toBe('offered')
+  } finally {
+    waitLife.abort()
+    app.life.dispose()
+  }
 })

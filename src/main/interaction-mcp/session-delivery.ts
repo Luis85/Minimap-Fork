@@ -26,7 +26,7 @@ export interface SessionDelivery {
   grant?: DeliveryGrant | undefined
   enabled(environment: AbsolutePath): boolean
   deliveries(environment: string): readonly OutstandingDelivery[]
-  onChange(listener: (environment: string) => void): () => void
+  onChange(listener: (environment: string, waiting?: Target['interactionId']) => void): () => void
   log: Pick<Logger, 'error'>
 }
 
@@ -52,8 +52,10 @@ export function followSessionDelivery(parts: SessionDelivery): () => void {
   const lifetime = new AbortController()
   const signal = AbortSignal.any([grant.signal, lifetime.signal])
   const stop = () => lifetime.abort()
-  const off = parts.onChange((id) => {
-    if (id === environment && !current()) stop()
+  const off = parts.onChange((id, waiting) => {
+    // waiting wird vor dem Eintrag in die Warteliste angekündigt. deliveries kennt es erst danach.
+    if (id !== environment) return
+    if (waiting === undefined ? !current() : waiting === interactionId) stop()
   })
   signal.addEventListener('abort', off, { once: true })
   const send = async () => {

@@ -115,6 +115,7 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
+    onDefaultChange,
     deliveryGrant,
     library
   }: {
@@ -127,6 +128,7 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
+    onDefaultChange?: (listener: () => void) => () => void
     /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
     deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
@@ -151,7 +153,23 @@ export function composeInteractions(
     grant: deliveryGrant,
     enabled: settings.enabled,
     log,
-    onChange: (listener) => controller.onChange((interaction) => listener(interaction.owner.environmentId))
+    onChange(listener: (environment: string, waiting?: DeliveryGrant['interactionId']) => void) {
+      const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
+      const offWait = controller.onWait(({ kind, interaction }) => {
+        if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
+      })
+      const recheck = () => {
+        if (deliveryGrant) listener(deliveryGrant.environment)
+      }
+      const choice = profile.settings.onChange(recheck)
+      const offDefault = onDefaultChange?.(recheck)
+      return () => {
+        offChange()
+        offWait()
+        choice.dispose()
+        offDefault?.()
+      }
+    }
   })
   own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
