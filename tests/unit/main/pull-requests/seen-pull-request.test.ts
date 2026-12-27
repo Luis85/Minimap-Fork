@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { inspectionSeen, pullRequestSeen } from '@src/main/pull-requests/seen-pull-request'
 import type { RepositoryView } from '@src/main/ports/repository-view'
 import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
-import { BASE, HEAD, recorded } from '@tests/support/pull-request-operations'
+import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 
 const SHUT = 'daten/issues/01-geheim.md'
 const OPEN = '.scratch/export/issues/01-csv.md'
