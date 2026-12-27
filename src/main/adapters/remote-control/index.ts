@@ -213,7 +213,7 @@ async function start(input: unknown, scope: RequestScope) {
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) {
-    if (chat.withToken) await chat.starts.start(order.output, () => false)
+    await chat.refused(order.output)
     return finish(403)
   }
   const started = await soon(scope, chat.starts.start(order.output, authorized))
@@ -265,7 +265,7 @@ async function act(input: unknown, scope: RequestScope) {
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
   if (!authorized()) {
-    if (chat.withToken) await chat.act(action.output, () => false)
+    await chat.refused(action.output)
     return finish(403)
   }
   received(scope, await chat.act(action.output, authorized))

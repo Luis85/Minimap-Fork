@@ -40,6 +40,8 @@ export interface RemotePulls {
 }
 export interface RemoteChat {
   withToken(token: string): RemoteChat
+  /** Bereits vom Server abgewiesen. Das Tor protokolliert den Versuch ohne Ausführung. */
+  refused(input: RemoteStart | RemoteAction): Promise<void>
   id: string
   current(): boolean
   list(): Promise<RemoteRow[]>
