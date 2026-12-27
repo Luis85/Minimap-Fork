@@ -43,13 +43,13 @@ export const publishTarget = v.strictObject({ request: uuid, id: uuid, ...place 
 export const remotePublish = publishTarget
 export type RemotePublish = v.InferOutput<typeof remotePublish>
 
-export const pullNumber = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-export const remotePublished = v.union([v.object({ number: pullNumber }), refused])
+export const pullNumberSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+export const remotePublished = v.union([v.object({ number: pullNumberSchema }), refused])
 export type RemotePublished = v.InferOutput<typeof remotePublished>
 
 /** Wie es um den Pull Request einer Idee steht; `problem`: warum der letzte Versuch scheiterte. */
 export const remotePublication = v.object({
-  number: v.optional(pullNumber),
+  number: v.optional(pullNumberSchema),
   running: v.optional(v.literal(true)),
   problem: v.optional(v.picklist(publishReasons))
 })

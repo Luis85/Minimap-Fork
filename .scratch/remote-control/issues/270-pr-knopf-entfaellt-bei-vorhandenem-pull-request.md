@@ -39,3 +39,8 @@ Der Nutzer am 27.12.2026: „Wenn eine Session bereits einen PR hat wird der PR 
 
 - 27.12.2026, Feedback: Annahme: Ein weiterer Pull Request (FB-053) beginnt dann über einen Eintrag im Menü „⋯“; er kommt mit 249 und 250.
 - 27.12.2026, Projektleitung: Freigegeben, mit dem Push von 259. Der Stand mit 150 und 265 bis 267 ist schon gepusht und wird nicht aufgehalten.
+- 27.12.2026, Umsetzung: **gebaut**, die CI steht aus.
+  - Der Knopf erscheint erst, wenn der Rechner gesagt hat, dass es keinen offenen Pull Request gibt. Der Rechner antwortet dafür jetzt aus dem, was er lokal weiß, auch während der Agent arbeitet und auch für einen, den nur Git kennt.
+  - **Dabei behoben:** Der Rechner merkte sich einen vom Handy angelegten Pull Request bis zum Programmende. Nach dem Merge wäre der Knopf nicht zurückgekommen.
+  - Das Menü „⋯“ führt auch dann hin, wenn die Zeile des Chats ihn noch nicht nennt.
+  - Browser bei 390 und 320 px: In Ruhe, beim Schreiben, mehrzeilig und im Lauf steht nur „Senden“ oder „Unterbrechen“ da, an derselben Stelle. Am iPhone offen.

@@ -114,10 +114,12 @@ const dock = useTemplateRef('dock')
 const showsDraft = defineModel<boolean>('showsDraft', { default: false })
 const { publication, number, complete, publishes, pull, linked, readPulls, unpublishable, shownDraft, handable } =
   useIdeaDraft(() => props.session, { view, shows: showsDraft, locked })
+/** Auch einer, den die Zeile des Chats noch nicht nennt. */
+const known = computed(() => linked.value ?? dock.value?.work.found)
 const { archives, archiveChat, menuShown } = useChatMenu(props, menu, {
   archive,
   archived: () => emit('archived'),
-  leads: () => !!linked.value || tree.others !== undefined
+  leads: () => !!known.value || tree.others !== undefined
 })
 const { word, heading, question } = useSessionWords({ view, status, complete, request, answered })
 /** Steht noch keine Nachricht da, ist der nächste Schritt der Leiste der eigentliche. */
@@ -263,7 +265,7 @@ watch(showsDraft, async (shown) => {
         :status="status"
         :word="word"
         :view="view"
-        :pull="linked?.reference"
+        :pull="known?.reference"
         :problem="problem"
         :unlink="orders.unlink"
         :locked="locked"
@@ -280,7 +282,7 @@ watch(showsDraft, async (shown) => {
         :session="session"
         :status="status"
         :view="view"
-        :pull="linked && (linked.reference ?? '')"
+        :pull="known && (known.reference ?? '')"
         :branches="archives"
         :others="tree.others"
         :problem="problem"
@@ -289,7 +291,7 @@ watch(showsDraft, async (shown) => {
         :set-daily="orders.daily"
         :set-events="orders.events"
         :locked="locked"
-        @pull="linked && $emit('pull', linked.number, linked.known)"
+        @pull="known && $emit('pull', known.number, known.known)"
         @map="$emit('map')"
         @archive="archiveChat"
       />
@@ -315,7 +317,6 @@ watch(showsDraft, async (shown) => {
         :delivered="delivered"
         :tree="tree"
         :linked="linked"
-        @pull="(number, known) => $emit('pull', number, known)"
         :begin="begin"
         @spot="tree.spot = $event"
         @withdraw="withdraw"

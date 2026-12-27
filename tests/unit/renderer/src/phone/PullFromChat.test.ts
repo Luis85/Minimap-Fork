@@ -1,10 +1,11 @@
 /** „PR erstellen“ neben „Senden“ (remote-control/212): was vor der Bestätigung dasteht, wann es gesperrt ist, und Fehler. */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { remoteItems } from '@src/shared/remote'
 import type { RemoteWorkOrder, WorkReason } from '@src/shared/remote/work'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openMenu, pairedPage, settle, way } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const version = 'a'.repeat(64)
@@ -54,6 +55,19 @@ async function agree(page: VueWrapper): Promise<void> {
   await confirm(page).trigger('click')
   await settle()
 }
+/** Kein Knopf im Eingabefeld, in Ruhe und beim Schreiben; das Menü führt zu ihm. */
+async function onlyInMenu(page: VueWrapper, title: string): Promise<void> {
+  expect(pull(page).exists()).toBe(false)
+  const box = page.get('textarea')
+  const before = box.element.value
+  await box.trigger('focus')
+  await box.setValue('Weiter')
+  expect(pull(page).exists()).toBe(false)
+  expect(page.find('.dock [aria-label="Senden"]').exists()).toBe(true)
+  await box.setValue(before)
+  await openMenu(page)
+  expect(way(page, title)).toBeDefined()
+}
 const orders = () =>
   computer.sent.filter(({ path }) => path === '/publish-work').map(({ body }) => body as RemoteWorkOrder)
 
@@ -69,7 +83,7 @@ it('steht statt „Abzweigen“ neben „Senden“; abgezweigt wird an der Antwo
 })
 
 describe('Bestätigung', () => {
-  it('nennt Titel, Ziel und Dateien, legt erst danach an und führt dann zum Pull Request', async () => {
+  it('nennt Titel, Ziel und Dateien, legt erst danach an und lässt den Knopf dann weg', async () => {
     const page = await chat()
     await page.get('textarea').setValue('Noch nicht gesendet')
     await tap(page)
@@ -87,7 +101,7 @@ describe('Bestätigung', () => {
     expect(computer.sent.some(({ path }) => path === '/prompt')).toBe(false)
     expect(page.get('textarea').element.value).toBe('Noch nicht gesendet')
     expect(bar(page).exists()).toBe(false)
-    expect(pull(page).attributes('aria-label')).toBe('PR #12 öffnen')
+    await onlyInMenu(page, 'Pull Request #12')
   })
 
   it('sagt, wie viele Dateien nicht dastehen', async () => {
@@ -136,7 +150,7 @@ describe('Fehler', () => {
     const [first, second] = orders()
     expect(second!.version).toBe('b'.repeat(64))
     expect(second!.request).not.toBe(first!.request)
-    expect(pull(page).attributes('aria-label')).toBe('PR #12 öffnen')
+    await onlyInMenu(page, 'Pull Request #12')
   })
 
   it('fragt nach einer verlorenen Antwort mit derselben Kennung nach', async () => {
@@ -148,7 +162,7 @@ describe('Fehler', () => {
     computer.worked.splice(0, Infinity, { number: 12 })
     if (bar(page).exists()) await agree(page)
     expect(new Set(orders().map(({ request }) => request)).size).toBe(1)
-    expect(pull(page).attributes('aria-label')).toBe('PR #12 öffnen')
+    await onlyInMenu(page, 'Pull Request #12')
   })
 })
 
@@ -186,46 +200,70 @@ describe('Kein Knopf', () => {
   })
 })
 
-it('führt auch zu einem Pull Request, den bisher nur Git kennt, statt einen zweiten anzubieten', async () => {
-  const known = computer.addPull({ id: 'p', title: 'Export', project: 'minimap' })
-  computer.pullViews.set('p', 'pending')
-  const page = await chat({ pull: known })
-  expect(pull(page).attributes('aria-label')).toBe('Pull Request')
-  await pull(page).trigger('click')
-  await settle()
-  expect(page.get('.view h1').text()).toContain('Export')
-  expect(orders()).toEqual([])
+describe('Ein Chat mit offenem Pull Request', () => {
+  function known(number?: number) {
+    computer.pullViews.set('p', 'pending')
+    return computer.addPull({ id: 'p', title: 'Export-PR', project: 'minimap', ...(number && { number }) })
+  }
+
+  it.each([
+    ['mit Nummer', 7, 'Pull Request #7'],
+    ['den bisher nur Git kennt', undefined, 'Pull Request']
+  ])('hat keinen Knopf; das Menü öffnet ihn, %s', async (_name, number, title) => {
+    const page = await chat({ pull: known(number) })
+    await onlyInMenu(page, title)
+    await way(page, title)!.trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toContain('Export-PR')
+    expect(orders()).toEqual([])
+  })
+
+  it('auch solange nur der Rechner ihn nennt und die Zeile des Chats noch nicht', async () => {
+    computer.works.set(ID, { exists: true, number: 7, pull: known(7) })
+    const page = await chat()
+    await onlyInMenu(page, 'Pull Request #7')
+    await way(page, 'Pull Request #7')!.trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toContain('Export-PR')
+  })
+
+  it('zeigt den Knopf wieder, sobald er gemergt oder geschlossen ist', async () => {
+    const page = await chat({ pull: known(7) })
+    expect(pull(page).exists()).toBe(false)
+    delete computer.rows.find(({ id }) => id === ID)!.pull
+    computer.changed()
+    await settle()
+    expect(pull(page).attributes('aria-label')).toBe('PR erstellen')
+  })
+
+  it('führt aus dem Pull Request in den Chat zurück, aus dem man ihn öffnete, und umgekehrt', async () => {
+    computer.pullSessions.set('p', { sessions: [ID], worktree: true })
+    const page = await chat({ pull: known(7) })
+    const heading = () => page.get('.view h1').text()
+    const from = heading()
+    await openMenu(page, 'Pull Request #7')
+    expect(heading()).toContain('Export-PR')
+    await click(page, 'Zur Session')
+    expect(heading()).toBe(from)
+    await page.get('.view .back').trigger('click')
+    await settle()
+    expect(heading()).toContain('Export-PR')
+    await page.get('.view .back').trigger('click')
+    await settle()
+    expect(heading()).toBe(from)
+  })
 })
 
-it('führt zum Pull Request, den der Chat schon hat', async () => {
-  const known = computer.addPull({ id: 'p', number: 7, title: 'Export', project: 'minimap' })
-  computer.pullViews.set('p', 'pending')
-  const page = await chat({ pull: known })
-  expect(pull(page).attributes('aria-label')).toBe('PR #7 öffnen')
+it('steht erst da, wenn feststeht, dass es noch keinen gibt', async () => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (path.startsWith(remoteItems.work)) await held
+    return computer.fetch(path, init)
+  })
+  const page = await chat()
+  expect(pull(page).exists()).toBe(false)
+  release()
+  await settle()
   expect(pull(page).attributes('aria-disabled')).toBe('false')
-  await pull(page).trigger('click')
-  await settle()
-  expect(page.get('.view h1').text()).toContain('Export')
-  expect(page.find('.dock .pull').exists()).toBe(false)
-  expect(orders()).toEqual([])
-})
-
-it('kommt aus dem Pull Request in den Chat zurück, aus dem man ihn öffnete, und umgekehrt', async () => {
-  const known = computer.addPull({ id: 'p', number: 7, title: 'Export-PR', project: 'minimap' })
-  computer.pullViews.set('p', 'pending')
-  computer.pullSessions.set('p', { sessions: [ID], worktree: true })
-  const page = await chat({ pull: known })
-  const heading = () => page.get('.view h1').text()
-  const from = heading()
-  await pull(page).trigger('click')
-  await settle()
-  expect(heading()).toContain('Export-PR')
-  await click(page, 'Zur Session')
-  expect(heading()).toBe(from)
-  await page.get('.view .back').trigger('click')
-  await settle()
-  expect(heading()).toContain('Export-PR')
-  await page.get('.view .back').trigger('click')
-  await settle()
-  expect(heading()).toBe(from)
 })

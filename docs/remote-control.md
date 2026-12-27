@@ -125,7 +125,9 @@ Unten wechselst du zwischen **Projekte**, **Chats**, **Backlog**, **Inbox** und 
 
 Über den Chats stellst du ein, wonach sie gruppiert sind (Status, Projekt, Pull Request oder ohne Gruppen), wie sie sortiert sind (zuletzt aktiv, am längsten ruhig, nach Titel) und welches Projekt du siehst. Die Wahl bleibt im Browser des Geräts. Der Stern an einer Zeile macht das Gespräch mit seinen Zweigen zum Favoriten; Favoriten stehen ganz oben. Sie liegen am Rechner und gelten auf allen gekoppelten Geräten; setzen darf sie ein Gerät mit **Freigaben und Terminaleingaben erlauben**.
 
-**Abzweigen** beginnt aus einem Chat einen neuen, der das Gespräch bis dahin kennt; der Chat selbst bleibt, wie er ist. Das geht mit dem Knopf neben **Senden**, auch während der Agent arbeitet, und an jeder fertigen Antwort: Dann zweigt die nächste Nachricht dort ab, und das Kreuz über dem Eingabefeld führt zurück ans Ende. Ein Zweig arbeitet im selben Arbeitsordner und beginnt mit den Vorgaben des Geräts. **Alles erlauben** erbt er nicht.
+**Abzweigen** beginnt aus einem Chat einen neuen, der das Gespräch bis dahin kennt; der Chat selbst bleibt, wie er ist. Das geht an jeder fertigen Antwort: Dann zweigt die nächste Nachricht dort ab, und das Kreuz über dem Eingabefeld führt zurück ans Ende. Ein Zweig arbeitet im selben Arbeitsordner und beginnt mit den Vorgaben des Geräts. **Alles erlauben** erbt er nicht.
+
+**PR erstellen** neben **Senden** legt aus den Änderungen des Chats einen Draft-PR an. Hat der Chat schon einen offenen Pull Request, fehlt der Knopf; **⋯** führt zu ihm. Ist er gemergt oder geschlossen, steht der Knopf wieder da.
 
 Ein Gespräch mit seinen Zweigen ist in der Liste eine Zeile und öffnet den Chat, der dich am ehesten braucht. Im Verlauf stehen die Zweige an der Stelle, an der sie begannen; im Zweig führt **aus „…“** zurück.
 

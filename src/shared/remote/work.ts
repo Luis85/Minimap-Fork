@@ -3,7 +3,8 @@
  * es nicht ging. Wohin er ginge, sagt `RemoteTarget`, wie bei einer Idee.
  */
 import * as v from 'valibot'
-import { publishReasons, publishTarget, pullNumber } from './publish'
+import { publishReasons, publishTarget, pullNumberSchema } from './publish'
+import { remotePull } from './pulls'
 
 /**
  * Wie `PublishReason`, dazu `main`: Der Chat arbeitet im Hauptordner. `shared`: Im selben Worktree arbeitete ein Chat aus
@@ -28,13 +29,18 @@ const remoteWorkShown = v.object({
 })
 export type RemoteWorkShown = v.InferOutput<typeof remoteWorkShown>
 
-/** `number`: Es gibt ihn schon. */
-export const remoteWork = v.union([remoteWorkShown, v.object({ number: pullNumber }), refused])
+/** Es gibt schon einen offenen. `number` fehlt, solange ihn nur Git kennt, `pull`, solange die Liste ihn nicht führt. */
+const remoteWorkExists = v.object({
+  exists: v.literal(true),
+  number: v.optional(pullNumberSchema),
+  pull: v.optional(remotePull)
+})
+export const remoteWork = v.union([remoteWorkShown, remoteWorkExists, refused])
 export type RemoteWork = v.InferOutput<typeof remoteWork>
 
 /** Der Auftrag nennt, was das Handy zeigte. `request`: Derselbe Aufruf legt nie zweimal an. */
 export const remoteWorkOrder = v.strictObject({ ...publishTarget.entries, title, version })
 export type RemoteWorkOrder = v.InferOutput<typeof remoteWorkOrder>
 
-export const remoteWorkDone = v.union([v.object({ number: pullNumber }), refused])
+export const remoteWorkDone = v.union([v.object({ number: pullNumberSchema }), refused])
 export type RemoteWorkDone = v.InferOutput<typeof remoteWorkDone>
