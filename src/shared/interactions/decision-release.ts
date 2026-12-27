@@ -44,7 +44,7 @@ export type DecisionVerdict =
 const RESULTS: readonly InteractionEvent['kind'][] = ['answer', 'custom_answer', 'correction']
 
 /** Die Nutzlast des jüngsten Ergebnisses; `undefined` bei eigenem Text. */
-export function answerOf(event: InteractionEvent): Readonly<Record<string, unknown>> | undefined {
+function answerOf(event: InteractionEvent): Readonly<Record<string, unknown>> | undefined {
   if (event.kind === 'answer') return event.payload
   if (event.kind === 'correction' && 'answer' in event.payload) return event.payload.answer
   return undefined

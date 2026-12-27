@@ -241,26 +241,29 @@ export function createAutopilotDecisions(deps: Dependencies) {
     )
   }
 
-  /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt unter der Leihe seiner Session. */
+  /** Ein Schritt für einen gelisteten Lauf, unter der Leihe seiner Session. */
+  async function stepOf(root: AbsolutePath, listed: AutopilotDecisionRun, live: () => boolean) {
+    standing.delete(runKey(listed))
+    if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed)))
+      return void (await runs.update(root, listed, { phase: 'uncertain' }))
+    if (!OPEN_PHASES.includes(listed.phase)) return
+    if (listed.spent) awaiting.add(root)
+    // Der Stand zählt erst mit der Leihe: Ein anderes Fenster kann den Lauf inzwischen geändert haben.
+    const step = async (next: typeof advance) => {
+      const current = (await runs.list(root)).find((run) => sameRun(run, listed))
+      if (current && OPEN_PHASES.includes(current.phase)) await next(root, current, live)
+      return true
+    }
+    if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
+    // Der Grund steht fest: Es lief nichts, und ein weiterer Versuch ginge ebenso wenig.
+    if (hold.gaveUp(listed)?.failure) await step(giveUp)
+  }
+
+  /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt, danach die Meldung, worauf Läufe warten. */
   async function tick(root: AbsolutePath, live: () => boolean = () => true) {
     for (const listed of await runs.list(root)) {
       if (!live()) return
-      standing.delete(runKey(listed))
-      if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed))) {
-        await runs.update(root, listed, { phase: 'uncertain' })
-        continue
-      }
-      if (!OPEN_PHASES.includes(listed.phase)) continue
-      if (listed.spent) awaiting.add(root)
-      // Der Stand zählt erst mit der Leihe: Ein anderes Fenster kann den Lauf inzwischen geändert haben.
-      const step = async (next: typeof advance) => {
-        const current = (await runs.list(root)).find((run) => sameRun(run, listed))
-        if (current && OPEN_PHASES.includes(current.phase)) await next(root, current, live)
-        return true
-      }
-      if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
-      // Der Grund steht fest: Es lief nichts, und ein weiterer Versuch ginge ebenso wenig.
-      if (hold.gaveUp(listed)?.failure) await step(giveUp)
+      await stepOf(root, listed, live)
     }
     if (live()) await reportAwaited(root)
   }
