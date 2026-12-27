@@ -7,7 +7,7 @@ import { messagesFor } from '@src/shared/i18n'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { PrPlatform } from '@src/shared/pr-platform'
 import { readTicket } from '@src/shared/workflow/markdown'
-import type { PrInspection, PullRequest } from '@src/shared/pull-requests'
+import { onlyLocal, type PrInspection, type PullRequest } from '@src/shared/pull-requests'
 
 const input = { title: 'CSV', description: 'Export', branch: 'csv', base: 'main', tickets: [], contextId: 'a' }
 const platform: PrPlatform = {
@@ -93,7 +93,9 @@ describe('Einzelheiten', () => {
     ['offline', 'offline'],
     ['signed-out', 'signed-out'],
     ['stale', 'stale'],
-    ['copies', 'conflict'],
+    ['copies', 'copies'],
+    ['damaged', 'damaged'],
+    ['conflict', 'conflict'],
     ['unavailable', 'unavailable'],
     ['invalid', 'unavailable']
   ] as const)('behält bei „%s“ die lokalen Angaben und nennt den Grund', (reason, problem) => {
@@ -101,11 +103,15 @@ describe('Einzelheiten', () => {
     expect(shown).toMatchObject({ description: 'Export', branch: 'csv', base: 'main', author: 'kim', problem })
     expect(shown.files ?? shown.checks ?? shown.comments).toBeUndefined()
   })
-  it('zeigt den lokalen Diff auch dann, wenn GitHub fehlt', () => {
-    const shown = view({ diff: gitDiff('a.ts', patchOf(2)), remoteProblem: 'signed-out' })
-    expect(shown).toMatchObject({ problem: 'signed-out', files: { total: 1, added: 2, removed: 0 } })
-    expect(shown.checks).toBeUndefined()
-  })
+  it.each(['offline', 'signed-out', 'stale', 'differs'] as const)(
+    'behält beim lokalen Diff das Plattformproblem %s',
+    (reason) => {
+      const result = onlyLocal(reason, { ...inspection, diff: gitDiff('a.ts', patchOf(2)) })
+      const shown = viewOf(pull(), [], config, result)
+      expect(shown).toMatchObject({ problem: reason, files: { total: 1, added: 2, removed: 0 } })
+      expect(shown.checks).toBeUndefined()
+    }
+  )
   it('nennt Gründe, die nur Azure DevOps kennt, als nicht verfügbar', () => {
     expect(viewOf(pull(), [], config, { reason: 'not-connected' })).toMatchObject({ problem: 'unavailable' })
     expect(view({ remoteProblem: 'timeout' })).toMatchObject({ problem: 'unavailable' })

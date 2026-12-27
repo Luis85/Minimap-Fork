@@ -11,6 +11,9 @@ import { newRecord, writeRecord } from '@src/main/pull-requests/records'
 import { pullRequestSessions } from '@src/main/ipc/plugins/pull-requests/sessions'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { absolutePath } from '@src/shared/brands'
+import { checkedAnswer } from '@src/shared/capabilities/checked'
+import { pullRequestSessions as sessionsSpec } from '@src/shared/capabilities/pull-request-sessions'
+import { pullRequestView as viewSpec } from '@src/shared/capabilities/pull-request-view'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -20,8 +23,8 @@ import { startSwitched } from '@tests/support/switched-plugins'
 const root = absolutePath('/shop')
 const ticket = '.scratch/export/issues/04-csv.md'
 
-function setup() {
-  const pr = newRecord('pr-csv', {
+const csv = () =>
+  newRecord('pr-csv', {
     title: 'CSV-Export',
     description: 'Exportiert Listen.',
     branch: 'csv',
@@ -29,6 +32,9 @@ function setup() {
     tickets: [ticket],
     contextId: 'a'
   })
+
+function setup() {
+  const pr = csv()
   const without = { ...pr, id: 'pr-ohne', branch: 'ohne' }
   const done = { ...pr, id: 'pr-alt', branch: 'alt', merged: true }
   const git = fakeGit()
@@ -167,4 +173,72 @@ it('wartet mit der Verknüpfung, solange eine andere Aktion läuft, aber nicht e
   expect(await offer.link({ root, id: 'pr-csv', session: 's1' })).toEqual({ reason: 'busy' })
   expect(list).toHaveBeenCalledTimes(4)
   expect(wait.mock.calls).toEqual([[200], [600], [1500]])
+})
+
+const damage = { kind: 'syntax', file: '.minimap/pull-requests/pr-csv.md', folder: '/privat/zweite-kopie' } as const
+const localReasons = ['copies', 'damaged'] as const
+const selected = { root, id: 'pr-csv' }
+const session = { ...selected, session: 's1' }
+const current = () => ({ value: { items: [csv()], login: null, syncedAt: null, invalid: 0, revision: 1 } })
+
+it.each(localReasons)('place gibt den lokalen Grund ohne Datei und Ordner durch den Vertrag: %s', async (reason) => {
+  const place = vi.fn(async () => ({ reason, damage }))
+  const offer = pullRequestSessions({ place, change: vi.fn(), list: vi.fn() })
+  const answer = await offer.place(selected)
+  const log = { error: vi.fn() }
+  expect(answer).toEqual({ reason })
+  expect(checkedAnswer('place', sessionsSpec.main.methods.place, answer, log)).toEqual({ reason })
+  expect(log.error).not.toHaveBeenCalled()
+})
+
+it.each(localReasons)(
+  'link gibt den lokalen Grund ohne Datei und Ordner nach einem erneuten Versuch durch: %s',
+  async (reason) => {
+    const change = vi.fn<Parameters<typeof pullRequestSessions>[0]['change']>(async () => ({ reason, damage }))
+    change.mockResolvedValueOnce({ reason: 'stale' })
+    const wait = vi.fn(async () => undefined)
+    const list = vi.fn(async () => current())
+    const offer = pullRequestSessions({ list, change, place: vi.fn() }, wait)
+    const answer = await offer.link(session)
+    const log = { error: vi.fn() }
+    expect(answer).toEqual({ reason })
+    expect(checkedAnswer('link', sessionsSpec.main.methods.link, answer, log)).toEqual({ reason })
+    expect(log.error).not.toHaveBeenCalled()
+    expect(change).toHaveBeenCalledTimes(2)
+    expect(wait.mock.calls).toEqual([[200]])
+  }
+)
+
+it.each(localReasons)(
+  'view hält den lokalen Grund in den Einzelheiten und lässt Schadensdaten weg: %s',
+  async (reason) => {
+    const { view, remote } = setup()
+    const refused = { reason, damage }
+    remote.inspect.mockResolvedValue(refused)
+    const answer = await view()!.read(selected)
+    const log = { error: vi.fn() }
+    expect(answer).toMatchObject({
+      value: {
+        glance: { id: 'pr-csv', title: 'CSV-Export' },
+        view: { problem: reason, description: expect.stringContaining('Exportiert Listen.') }
+      }
+    })
+    expect(checkedAnswer('read', viewSpec.main.methods.read, answer, log)).toEqual(answer)
+    expect(log.error).not.toHaveBeenCalled()
+    expect(JSON.stringify(answer)).not.toContain(damage.file)
+    expect(JSON.stringify(answer)).not.toContain(damage.folder)
+  }
+)
+
+it.each([
+  ['missing', 'missing', 'missing'],
+  ['conflict', 'conflict', 'unavailable'],
+  ['invalid', 'unavailable', 'unavailable']
+] as const)('place und link behalten die bestehende Zuordnung für %s', async (reason, at, linked) => {
+  const refuse = vi.fn(async () => ({ reason, damage }))
+  const wait = vi.fn(async () => undefined)
+  const offer = pullRequestSessions({ list: vi.fn(async () => current()), change: refuse, place: refuse }, wait)
+  expect(await offer.place(selected)).toEqual({ reason: at })
+  expect(await offer.link(session)).toEqual({ reason: linked })
+  expect(wait).not.toHaveBeenCalled()
 })

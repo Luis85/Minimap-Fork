@@ -46,6 +46,8 @@ const problems = [
   'differs',
   'missing',
   'conflict',
+  'copies',
+  'damaged',
   'busy',
   'unsupported'
 ] as const
