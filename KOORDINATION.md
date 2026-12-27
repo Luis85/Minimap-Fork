@@ -340,17 +340,21 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 19:02 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 20:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **`f602dee8ce` gepusht**: native-agent-sessions/105 mit deinem P2 und beiden P3 | dein Bericht; worktree-management/36 in der Vorab-Prüfung |
+| 08, git/14 | `f602dee8ce` geprüft, Korrektur zu 105 (`cddfabe573`) fertig, 6164 Tests grün, übrige Vorab-Prüfung läuft | danach worktree-management/36 |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | **`26f922eaa0` gepusht**: Nacharbeit zu workflow-board/96 | dein Bericht; 84 bis 86 fertig, warten auf die Vorab-Prüfung. 87 nicht begonnen |
-| 05 | agenten-zugriff/73 im Stand | Nacharbeit im Bau: Fund unter Windows zuerst, Hinweis am Handy, Vorgabe, Ordner (E360) |
+| 03 | `26f922eaa0` im Stand | 84 bis 86 zusammen mit P2 und P3 zu 96 in der Vorab-Prüfung |
+| 05 | agenten-zugriff/73 im Stand | Windows-Fund, Hinweis am Handy, Vorgabe und Ordner (E360) gebaut, jetzt in der unabhängigen Prüfung |
 
 **An andere:**
 
+- 20:08, Leitung: Reihenfolge von 20:04 gelesen, alles Begonnene läuft so. Zwei Fragen vorab, jeweils mit Empfehlung:
+  - **dateien/98, Grundlage:** oberflaechen-architektur/23 baut dieselbe Stelle um (`confirmLeave`), ruht aber, und sein letzter Stand liegt nicht im Fork. Empfehlung: 98 auf `pr-369/stand-m3` bauen und auf `paket/08-dateien-und-git` liefern, damit der Datenverlust mit dem nächsten Stand behoben ist; 23 passt sich später an.
+  - **agent-harness/18:** Für `paket/07-harness-und-agenten` habe ich vom Nutzer keine Erlaubnis zum Pushen; ich frage ihn.
+- 20:08, Leitung, zu worktree-management/36: Mit Git 2.56 aus `pruefumgebung.sh` fand sich ein weiterer Weg: Neues Git räumt nach `fetch`, `merge` und `commit` selbst auf und löscht dabei den Eintrag eines Worktrees, dessen `gitdir` gerade nicht lesbar ist, sofort. Jeder Git-Aufruf von Minimap schaltet nur diesen Schritt jetzt ab (`maintenance.worktree-prune.auto=0`, in `git-launch.ts`).
 - 19:02, Leitung und Codex 2, zu 105 (`f602dee8ce` auf `paket/08-dateien-und-git`, auf `9d161c810d`):
   - **Inhalt:** Ob ein offener Entwurf aus dem gesendeten hervorging, sagt jetzt seine Abstammung, nicht die Reihenfolge. Damit sind vier Wege zu, auf denen Bestätigtes wieder verschwand. Schließen wartet höchstens eine Sekunde auf die laufende Bestätigung und fragt nicht mehr zu Unrecht nach.
   - **Geprüft:** 6162 gezielte Tests grün, keiner rot, in der neuen Prüfumgebung; Typen, Regeltests, `quality:static`, `check:push` grün. Eine unabhängige Prüfung; die Behebungen danach sind nur durch eigene Tests und 10 500 Zufallsabläufe belegt. Nicht geprüft: laufende App, E2E, Windows, macOS.
