@@ -13,7 +13,8 @@
  *
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
  * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
- * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`).
+ * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`). Was ein Lauf davor genutzt hat, bleibt
+ * gültig, auch wenn zur Frage noch eigener Text oder eine neue Fassung kam (`keepsUsed`).
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -98,16 +99,26 @@ async function askFor(
   return JSON.stringify({ ...question, ...(spent && { spent: eventId }) })
 }
 
+/** Der Prüfpunkt, der diesen Aufruf erteilte. */
+const issuingOf = (run: WorkflowRun, invocationId: number) =>
+  run.checkpoints.find((point) => point.issued.includes(invocationId))
+
+/** Die Frist nimmt einem Lauf nicht, was er schon genutzt hat (E332); eine Ablehnung durch den Menschen schon. */
+const keepsUsed = (verdict: DecisionVerdict, used: UsedAnswer | undefined) =>
+  used !== undefined && verdict.kind === 'refused' && verdict.cause === 'expired'
+
 /** Die Fortsetzung: nur mit Freigabe, die beim erneuten Lesen noch gilt. */
 async function resumed(
   port: WorkflowDecisions,
   environment: AbsolutePath,
   wait: DecisionWait,
-  asked: DecisionQuestion | undefined
+  asked: DecisionQuestion | undefined,
+  used: UsedAnswer | undefined
 ) {
   if (!asked) return false
-  // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
-  return (await verdictFor(port, environment, asked, wait)).kind === 'released'
+  // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur liegen.
+  const verdict = await verdictFor(port, environment, asked, wait)
+  return verdict.kind === 'released' || keepsUsed(verdict, used)
 }
 
 /** `journal` liest die Läufe der Umgebung: Aus ihnen folgt, welche Antwort schon genutzt ist. */
@@ -119,8 +130,9 @@ export function decisionExecutor(decisions: DecisionSource, journal: Runs['list'
       const port = decisions()
       if (!wait || !port) return { value: { kind: 'reject' } }
       if (command.kind === 'resume') {
-        const released =
-          command.answer === RELEASED && (await resumed(port, environment, wait, readDecisionQuestion(questionId)))
+        const used = issuingOf(run, command.invocationId)?.usedAnswer
+        const asked = readDecisionQuestion(questionId)
+        const released = command.answer === RELEASED && (await resumed(port, environment, wait, asked, used))
         return { value: { kind: released ? 'complete' : 'reject' } }
       }
       const interactionId = interactionIdOf(wait, run)
@@ -154,10 +166,7 @@ type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
 function gateOf(run: WorkflowRun, pending: Pending) {
   const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
   const waiting = pending.status === 'waiting'
-  const issuing =
-    pending.status === 'unknown'
-      ? run.checkpoints.find((point) => point.issued.includes(pending.invocationId))
-      : undefined
+  const issuing = pending.status === 'unknown' ? issuingOf(run, pending.invocationId) : undefined
   const asked = readDecisionQuestion(waiting ? pending.questionId : issuing?.questionId)
   if (!wait || !asked) return undefined
   const invocationId = waiting ? pending.invocationId : issuing?.invocationId
@@ -237,6 +246,8 @@ function overdue(
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
   if (verdict.kind === 'open') return undefined
+  if (keepsUsed(verdict, gate.used))
+    return runs.apply({ ...stepFor(pending), usedAnswer: gate.used }, run.checkpoints.length)
   if (verdict.kind === 'refused') return runs.apply(stepFor(pending, verdict.cause), run.checkpoints.length)
   if (verdict.eventId !== gate.asked.spent) return release(run, pending, gate, verdict, runs)
   return verdict.expired && overdue(run, pending, gate, verdict, runs)

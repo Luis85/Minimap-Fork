@@ -1,6 +1,7 @@
 // Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine wartet, gilt als abgelehnt, mit
 // der Frist als Grund (E332, workflow-board/94). Den Weg vom Fenster prüft tests/unit/main/app/workflow-release-again.test.ts.
 import { describe, expect, it, vi } from 'vitest'
+import type { FakeDecisions } from '@tests/fakes/workflow-decisions'
 import { chain, human, next, ok, setup, wait } from './decision-runs.testutil'
 
 const answer = { interactionId: 'release-1', eventId: 'e1' }
@@ -153,6 +154,71 @@ describe('Nach der Frist der Frage wartet kein Schritt mehr auf eine neue Antwor
     await world.ticks()
     await refusedByDeadline(world, runId)
     expect(world.ran).toEqual([])
+  })
+})
+
+describe('Was ein Lauf vor der Frist genutzt hat, bleibt gültig, auch wenn zur Frage danach noch etwas kam', () => {
+  /** An die erste Fassung gebunden (`wait.version`). */
+  const pinned = human('gate', { completion: 'result', wait: { ...wait, version: 1 } })
+  const later: [string, typeof pinned | undefined, (decisions: FakeDecisions) => void][] = [
+    ['eigener Text', undefined, (d) => d.custom('Danke')],
+    ['eine neue, unbeantwortete Fassung', undefined, (d) => d.revise()],
+    ['eine neue, beantwortete Fassung bei `wait.version`', pinned, (d) => (d.revise(), d.answer('yes'))]
+  ]
+  const world = (node: typeof pinned | undefined) => setup(node && [chain('def', [node, next])])
+
+  it.each(later)('%s: nach Absturz und Neustart geht der Lauf weiter', async (_name, node, comes) => {
+    const { decisions, ran, start, waits, crashAfterAnswer, step, completed, ticks, open, usedBy } = world(node)
+    const runId = await start()
+    await waits(runId)
+    decisions.answer('yes')
+    crashAfterAnswer(runId, answer)
+    comes(decisions)
+    decisions.expire()
+    const restarted = open()
+    expect(step(runId)?.status).toBe('unknown')
+    await ticks(restarted)
+    await completed(runId)
+    expect(ran.map((one) => one.runId)).toEqual([runId])
+    expect(new Set(usedBy(runId))).toEqual(new Set(['e1']))
+  })
+
+  it.each(later)('%s: auch zwischen der genutzten Antwort und der Fortsetzung', async (_name, node, comes) => {
+    const { decisions, ran, start, waits, completed, ticks, usedBy } = world(node)
+    const runId = await start()
+    await waits(runId)
+    decisions.answer('yes')
+    const { port } = decisions
+    let came = false
+    decisions.port = {
+      ...port,
+      async verdict(...args) {
+        // Steht die Antwort als genutzt im Journal, liest nur noch die Fortsetzung.
+        if (!came && usedBy(runId).length > 0) {
+          came = true
+          comes(decisions)
+          decisions.expire()
+        }
+        return port.verdict(...args)
+      }
+    }
+    await ticks()
+    await completed(runId)
+    expect(came).toBe(true)
+    expect(ran.map((one) => one.runId)).toEqual([runId])
+  })
+
+  it('eine Korrektur auf „Nicht freigeben“ von vor der Frist lehnt weiter ab', async () => {
+    const { decisions, ran, start, waits, crashAfterAnswer, last, ticks, open } = setup()
+    const runId = await start()
+    await waits(runId)
+    decisions.answer('yes')
+    crashAfterAnswer(runId, answer)
+    decisions.correct('no')
+    decisions.expire()
+    await ticks(open())
+    expect(last(runId)).toMatchObject({ kind: 'reconcile', outcome: 'failed' })
+    expect(ran).toEqual([])
   })
 })
 
