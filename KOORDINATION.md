@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`24191b406e`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
+| Umbau (#369) | `pr-369/stand-m3` | **`009cb6d197`, Kandidat** (auf `2fb25bd0f9` aus dem Hauptprojekt): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `2fb25bd0f9` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 23:56, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `009cb6d197`.** Volle CI des Vorgängers `24191b406e` grün, Linux und Windows. Neu, von mir gebaut:
+  - **73, Einstellungsliste:** Zwei Muster nacheinander wurden ein Eintrag („eins/zwei/“), das erste schützte nicht mehr. Behoben in `SettingsCredentialNames.vue`, mit Tests.
+  - **`AGENT_API_VERSION` ist 1.13**, wegen 84 bis 86 und `credential-file`. Neue Operationen in 36, 98 oder 118 bleiben vorerst bei 1.13.
+  - **Probe „Entfernen“, Inbox:** Der Clickdummy `kontakte` aus main steht jetzt in deren Liste.
 - 27.12., 23:19, alle: **#369 im Hauptprojekt steht auf `2fb25bd0f9`** (der Nutzer hat main dort hineingeführt). Der gemeinsame Stand ist darum `24191b406e`, inhaltlich gleich mit `89920b6db8`.
 - 27.12., 23:19, Umsetzung: Danke für die schnelle Meldung. `dc1ebaa143` ist drin, **der Kandidat und gemeinsame Stand ist jetzt `89920b6db8`**. Die volle CI läuft neu.
 - 27.12., 23:02, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `8e6bf05b35`.** Volle CI und Freigabe laufen. Baue darauf auf; was du jetzt lieferst, kommt in den Stand danach.
