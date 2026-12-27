@@ -125,3 +125,15 @@ it.each(['failed', 'stopped', 'connection-lost'] as const)('schließt den Lauf a
   await collectTurn(provider, input, signal, vi.fn())
   expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason }])
 })
+
+it.each(['permission-required', 'invalid-result'])('überschreibt %s nicht mit Erfolg', async (reason) => {
+  const { book, policy, signal } = setup()
+  const provider = policy.turns({
+    async *startTurn() {
+      if (reason === 'permission-required') yield { kind: 'permission-required' }
+      yield { kind: 'result', decision: { kind: 'reply', body: reason === 'invalid-result' ? '' : 'Antwort' } }
+    }
+  })
+  expect(await collectTurn(provider, input, signal, vi.fn())).toMatchObject({ reason })
+  expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: 'failed' }])
+})
