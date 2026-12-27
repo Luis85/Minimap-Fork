@@ -140,13 +140,13 @@ export const createProjectMaps =
         const shut = await Promise.all(rows.map((row) => rule.closed(folderOf(row), viewer)))
         return rows.filter((_, index) => !shut[index])
       }
-      async function read(days: number): Promise<MapData> {
+      async function read(days: number, follows: boolean): Promise<MapData> {
         const { list, nativeSessions, git, autopilot } = parts.sources()
         const prs = parts.pullRequestsOn()
         const config = await workflowConfigOf({ boardConfig, files }, root)
         // Keine Einzelabfragen je Session. PR-Liste und Kostenbuch werden nur lokal gelesen.
         const [snapshot, { ideas }, items] = await Promise.all([
-          board.read(root, config.root, listed),
+          board.read(root, config.root, listed, { follows }),
           readProjectIdeas(files, root, config.root),
           prs ? projectPullRequests(files, root, git).catch(() => []) : []
         ])
@@ -175,8 +175,15 @@ export const createProjectMaps =
       }
       return {
         map(days) {
+          // Das erste Lesen gilt vielleicht jemandem, der nur einmal fragt: Es liest das Board frisch.
+          let follows = false
+          const readNext = async () => {
+            const data = await read(days, follows)
+            follows = true
+            return data
+          }
           const feed = createFeed<MapData, MapData>({
-            ...{ read: () => read(days), watch, collectMs: COLLECT_MS },
+            ...{ read: readNext, watch, collectMs: COLLECT_MS },
             same: (one, other) => JSON.stringify(one) === JSON.stringify(other),
             change: (_previous, next) => next,
             failed: (error) => log.error('Projektkarte lesen', error)

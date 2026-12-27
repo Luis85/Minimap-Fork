@@ -198,7 +198,15 @@ export const prMessageSchema = v.object({
   place: v.exactOptional(v.string())
 })
 export type PrMessage = v.InferOutput<typeof prMessageSchema>
-const remoteProblems = v.picklist(['offline', 'unavailable', 'stale', 'differs', 'switched-off', ...prSourceReasons])
+const remoteProblems = v.picklist(['offline', 'unavailable', 'stale', 'switched-off', ...prSourceReasons])
+/** Was der Branch auf dem Rechner anders hat als bei der Plattform; gezeigt wird immer ihr Stand (remote-control/312). */
+export const prApartSchema = v.object({
+  /** Commits, die nur auf dem Rechner liegen. */
+  ahead: count,
+  /** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
+  rewritten: v.exactOptional(v.literal(true))
+})
+export type PrApart = v.InferOutput<typeof prApartSchema>
 export const prInspectionSchema = v.object({
   head: v.string(),
   base: v.string(),
@@ -229,15 +237,16 @@ export const prInspectionSchema = v.object({
   files: v.exactOptional(v.array(prFileSchema)),
   runs: v.exactOptional(v.array(prRunSchema)),
   messages: v.exactOptional(v.array(prMessageSchema)),
-  /** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+  apart: v.exactOptional(prApartSchema),
+  /** Warum nur der lokale Vergleich da ist. */
   remoteProblem: v.exactOptional(remoteProblems)
 })
 export type PrInspection = v.InferOutput<typeof prInspectionSchema>
-/** Fehlt die Plattform oder weicht sie ab, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
-export function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrResult<PrInspection> {
+/** Fehlt die Plattform, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
+export function onlyLocal(problem: PrReason, local?: PrInspection): PrResult<PrInspection> {
   if (local && problem !== 'cancelled')
     return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
-  return { reason: problem === 'differs' ? 'stale' : problem }
+  return { reason: problem }
 }
 
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))

@@ -2,6 +2,7 @@
 /** Der Inhalt eines Reiters am Pull Request. Was von der Plattform kommt, lädt für sich oder nennt, warum es fehlt. */
 import { computed } from 'vue'
 import type { RemotePull, RemotePullView } from '../../../../../shared/remote/pulls'
+import { usePrApart } from '../../../composables/use-pr-apart'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { missingParts } from '../../pulls/pull-words'
 import type { PullTab } from '../../route'
@@ -28,13 +29,21 @@ const absent = computed(() => missingParts(view.value).some((part) => part === p
 const reason = computed(() => {
   const { problem } = view.value
   const old = props.tab !== 'changes' && props.answer.agoMs !== undefined
-  // Ein anderer Commit bei der Plattform betrifft die Änderungen auch dann, wenn sie dastehen.
-  const other = props.tab === 'changes' && problem === 'differs'
-  return problem && (absent.value || old || other) ? t.value.pulls.problem[problem] : undefined
+  return problem && (absent.value || old) ? t.value.pulls.problem[problem] : undefined
 })
+/**
+ * Prüfungen und Diskussion gibt es nur bei der Plattform; dort weicht nichts ab. Ältere Fassungen nennen sie nicht: Dann
+ * ist es GitHub, wie bei der Nummer.
+ */
+const apart = usePrApart(() =>
+  props.tab === 'overview' || props.tab === 'changes'
+    ? { platform: props.row.platform ?? 'github', apart: view.value.apart }
+    : undefined
+)
 </script>
 
 <template>
+  <p v-if="apart" data-slot="apart" class="mt-3 mb-0 text-sm wrap-anywhere text-muted" role="status">{{ apart }}</p>
   <PullOverview
     v-if="tab === 'overview'"
     :view="view"
