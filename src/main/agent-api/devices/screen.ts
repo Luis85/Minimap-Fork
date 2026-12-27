@@ -96,6 +96,8 @@ export function terminalService(
           if (attached() !== original) throw new Error('gone')
           const value = await terminal.read()
           if (!value?.terminal || !active() || attached() !== original) throw new Error('gone')
+          // Auch wenn das Tippen gerade endet und kein Echo kommt, ein bedienbares Bild nachreichen.
+          if (!value.terminal.interactive) updates.get(session.id)?.schedule()
           return { seq: ++seq, value }
         }
         return {
@@ -116,7 +118,7 @@ export function terminalService(
                 while (dirty && !stopped) {
                   dirty = false
                   const result = await snapshot()
-                  if (!stopped && sent !== result.value.sequence) {
+                  if (!stopped && (!result.value.terminal?.interactive || sent !== result.value.sequence)) {
                     sent = result.value.sequence
                     report(result)
                   }
