@@ -297,7 +297,8 @@ it('beobachtet nach einem PTY-Wechsel die neue Ausgabe, obwohl der alte Strom no
   await vi.advanceTimersByTimeAsync(120)
   expect(report).toHaveBeenCalledTimes(2)
   second.dispose()
-  expect(outputOff).toHaveBeenCalledTimes(2)
+  // Zwei Ströme und die kurze Beobachtung während der letzten Pfadprüfung.
+  expect(outputOff).toHaveBeenCalledTimes(3)
   expect(listedOff).toHaveBeenCalledTimes(2)
 })
 

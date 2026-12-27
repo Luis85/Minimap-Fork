@@ -211,6 +211,15 @@ describe('Strg+C meint das Laufende, nicht einen Bildschirm', () => {
     }
   })
 
+  it('verwirft Enter bei identischem Bild nach einem Wechsel der Laufzeit', async () => {
+    const { access, state, write } = connected('running')
+    state.runningSince = 10
+    const { sequence } = (await access.read())!
+    state.runningSince = 20
+    expect(await press(access, 'enter', sequence)).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
+  })
+
   it('erkennt auch einen neuen Lauf nach einem beendeten', async () => {
     const { access, state } = connected('running')
     const { sequence } = (await access.read())!

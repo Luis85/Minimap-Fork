@@ -46,7 +46,7 @@ function bounded(paths: readonly string[], other: boolean, roots: (string | unde
   return {
     ...files,
     other: true,
-    companionRoots: known && known.length <= MAX_SHOWN_FILES && entries.length <= MAX_SHOWN_FILES ? known : null
+    companionRoots: known && known.length <= MAX_SHOWN_FILES ? known : null
   }
 }
 

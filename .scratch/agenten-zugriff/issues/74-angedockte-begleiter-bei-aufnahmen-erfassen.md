@@ -26,3 +26,7 @@ Nachtrag zu [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu
 - Fenster und Begleiter: `tests/unit/renderer/src/components/sessions/NativeWorkspace.test.ts` zeigt den Namen in allen drei Flächen, prüft zusätzlich einen abweichenden Antwortordner und das Ein- und Ausklappen.
 - Zeit zwischen den Fragen und mehrere Felder: `tests/unit/renderer/src/stores/shown-files.test.ts` prüft auch den unbekannten Ordner und die Tastaturzuständigkeit.
 - Tor: `tests/unit/main/data-folder/shown.platform.test.ts` prüft die Aufnahme für Besitzer und Agenten mit privaten und unbeteiligten Arbeitsordnern. Linux, synthetische Daten. Keine Sichtprüfung auf Windows oder macOS.
+
+## Grenzen
+
+Begleiter melden die Arbeitsordner und die bekannten Dateipfade. Sie erkennen keine Dateinamen in beliebigem Freitext, etwa in einem Skript, das über einen Verweis auf eine Datei im Datenordner zeigt. Auch jenseits der ersten 5.000 verschiedenen Einträge werden nur noch die Ordner geprüft. Die Prüfung eines Ordners erkennt keinen Verweis in einer ausgelassenen Zeile auf ein Ziel außerhalb des Ordners. Weitere Flächen verfolgt [75](75-aufnahmeflaechen-vollstaendig-melden.md).
