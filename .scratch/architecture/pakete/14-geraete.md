@@ -59,12 +59,16 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-- 49 · 3beb59cf84 · Gerätezugang, Rechte, Ziele und Begrenzung am Tor. Gegenprüfung ohne offene Befunde. Die Geräteansichten und der Anschluss der Handyseite folgen in 60, 53 und 61. E329 beantwortet die Profilfrage. Linux, kein Windows oder macOS.
+Alle fünf Tickets stehen nach unabhängiger Gegenprüfung in der Prüfspalte. Die Profilfrage ist mit E329 entschieden. Es gibt keine offene Entscheidung für den Nutzer.
 
-- 60 · b476d58f56 · Bildschirmstrom und Eingaben der Handyseite am Tor. Gegenprüfung führte zu erneuter Prüfung von Ort und Status vor dem Schreiben sowie geordneten Bildschirmabfragen. Fenstervertrag unverändert. Linux, kein Windows oder macOS.
+- 49 · `552259ed8d` · Gerätezugang, Rechte, Ziele und Begrenzung am Tor.
+- 60 · `3f42bcea34`, Nacharbeit `59656d6696` · Bildschirmstrom und Eingaben der Handyseite. Ort, Terminal, sichtbarer Auftrag und Status werden unmittelbar vor dem Schreiben geprüft. Zwei Läufe ohne beobachtbare Pause im selben CLI-Terminal sind nicht immer unterscheidbar (ADR 0054).
+- 53 · `066f484536`, Nacharbeit mit 61 · Lesezugriff auf offene Projekte. Die Geräteansicht entsteht aus den tatsächlich beigesteuerten Operationen. Mehrere Leser teilen sich den Abruf, der letzte Entzug bricht ihn ab. Ein vorgemerkter Abruf darf nach HTTP 202 weiterlaufen.
+- 61 · `e7bac1a33c` · Aufträge, Antworten, Starts und Terminaleingaben mit gemeinsamer Reservierung, erneuter Rechteprüfung und Entzug auch nach dem Vormerken. Maßgeblich ist die letzte Auswahl des Besitzers. Von alten Daten ist nur die letzte Ausführung bekannt.
+- 62 · `d1b43a1c1e` · Geräteprotokoll und letzte Aktivität im Fenster. Zurückgewiesene Schreibversuche und Verfall werden erfasst. Nach Schreibfehlern wird die letzte Aktivität erneut versucht. Fehlende Aktionszeilen werden gemeldet und nicht nachgeschrieben. Unbekannte Dateifassungen bleiben erhalten.
 
-- 53 · 77c0c6310a · Lesende Geräteansichten von Sessions und offenen Projekten. Git/14 verwendet die registrierten Namen `pull-requests.list` und `pull-requests.inspect`. Nach Gegenprüfung wird das Ordnerziel auch bei laufendem Strom neu geprüft. Linux, kein Windows oder macOS.
+### Prüfstand unter Linux
 
-- 61 · 3cbb1ff9bf · Aufträge, Antworten, Starts und Terminaleingaben am Tor. E329, gemeinsame Reservierung und Entzug auch nach dem Vormerken. Nach Gegenprüfung Tokenzugang verpflichtend, Prüfung des Arbeitsordners vor der Übergabe und vor der Bestätigung. Linux, kein Windows oder macOS.
-
-- 62 · 9679897538 · Geräteprotokoll und letzte Aktivität im Fenster. Zurückgewiesene Schreibversuche und Verfall werden erfasst. Nach Gegenprüfung werden Gerätebezug und Session vor einer Vormerkung gesichert, nach Dateifehlern erneut geprüft und neuere Generationen erhalten. Linux, kein Windows oder macOS.
+- 62 · 644 gezielte Tests, ein Windows-Fall übersprungen. 2.960 betroffene App-Tests und 1.434 Regeltests grün. Beide Handyabläufe im Electron-Test mit Beispieldaten nach der Zusammenführung grün.
+- Auf einem Zwischenstand lief `npm run check` bis zu den Tests (47.708 grün, 87 übersprungen, 11 rot). Die Regel am Fernsteuerungsport ist korrigiert. Nachlauf aller betroffenen Testdateien mit einem Worker und umask 0022 für den Kopiertest: 168 grün, fünf Überschreitungen in `backlog-file.limits.test.ts`. Die Zeitgrenze blieb unverändert. Kein grüner Gesamtlauf.
+- `--affected` auf dem Zwischenstand: 316 von 320 bestanden. Die vier Fälle zu Raster, Azure, Studio und Terminalende liefen einzeln grün. Für beendete Kindprozesse wurde ein Subreaper verwendet. Windows und macOS wurden hier nicht geprüft.
