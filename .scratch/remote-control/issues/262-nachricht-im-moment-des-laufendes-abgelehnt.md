@@ -41,15 +41,15 @@ Aus dem Code und den Zeiten abgeleitet, nicht in der App nachgestellt:
 
 ## Abnahmekriterien
 
-- [ ] Endet der Lauf zwischen Anzeige und Absenden, beginnt die Nachricht sofort als neuer Auftrag, ohne Fehlermeldung.
+- [x] Endet der Lauf zwischen Anzeige und Absenden, beginnt die Nachricht sofort als neuer Auftrag, ohne Fehlermeldung.
   - Prüfung: critical · Unit-Test
-- [ ] Beginnt in dieser Zeit ein Lauf, auch durch eine Weckung oder am Rechner, wartet die Nachricht auf sein Ende und geht dann von selbst ab.
+- [x] Beginnt in dieser Zeit ein Lauf, auch durch eine Weckung oder am Rechner, wartet die Nachricht auf sein Ende und geht dann von selbst ab.
   - Prüfung: critical · Unit-Test
-- [ ] Die Nachricht kommt genau einmal an, auch bei Doppeltipp, Verbindungsabriss und genau gleichzeitigem Laufende.
+- [x] Die Nachricht kommt genau einmal an, auch bei Doppeltipp, Verbindungsabriss und genau gleichzeitigem Laufende.
   - Prüfung: critical · Unit-Test
-- [ ] Stellt der Agent inzwischen eine Rückfrage, beantwortet die Nachricht sie nie versehentlich und erteilt keine Freigabe. Der Text bleibt im Eingabefeld oder wartet, und die Seite sagt, dass eine Frage offen ist.
+- [x] Stellt der Agent inzwischen eine Rückfrage, beantwortet die Nachricht sie nie versehentlich und erteilt keine Freigabe. Der Text bleibt im Eingabefeld oder wartet, und die Seite sagt, dass eine Frage offen ist.
   - Prüfung: critical · Unit-Test
-- [ ] Freigaben, Ablehnungen und Antworten auf Rückfragen bleiben an den gezeigten Stand gebunden wie heute.
+- [x] Freigaben, Ablehnungen und Antworten auf Rückfragen bleiben an den gezeigten Stand gebunden wie heute.
   - Prüfung: critical · Unit-Test
 - [ ] Ist das Gerät nicht mehr berechtigt oder der Chat weg, sagt die Meldung genau das. „Session geändert oder Zugriff verweigert“ steht nicht mehr für beides.
   - Prüfung: standard · Komponententest je Grund
@@ -67,3 +67,4 @@ Aus dem Code und den Zeiten abgeleitet, nicht in der App nachgestellt:
   - **Antworten und Freigaben** auf einen alten Stand lehnt der Rechner weiter ab.
   - **Meldungen:** „Inzwischen geändert“, „Diese Session gibt es am Rechner nicht mehr“ und „Dieses Gerät darf das nicht“ stehen jetzt getrennt.
   - **Belegt:** `message-moment.test.ts`, örtlich grün. Offen: am iPhone.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5 belegt. Offen: 6: Komponententest für „Dieses Gerät darf das nicht“. 7: iPhone.

@@ -3,7 +3,7 @@ import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { remoteShares } from '../../remote-control'
-import { offerToAgents, serveShare, shareSources, type RemoteSources } from '../../device-sessions'
+import { forgetMessages, offerToAgents, serveShare, shareSources, type RemoteSources } from '../../device-sessions'
 import type { DeviceAdminOf } from './paired-devices'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
@@ -54,6 +54,7 @@ export function routeNative(
   const commands = remote?.operations && nativeCommands(remote.operations)
   const sharing = remote && shareSources(sessions, remote, gate)
   const shares = remoteShares(sharing)
+  const forgetting = remote && forgetMessages(sessions, remote)
   offerToAgents(sessions, remote, gate)
   if (remote?.serving) remote.serving.offer(serveShare(remote.serving, sessions, remote, gate))
   if (remote?.autoStart) void shares.launch()
@@ -393,6 +394,7 @@ export function routeNative(
     dispose() {
       shares.dispose()
       sharing?.dispose()
+      forgetting?.dispose()
       tools.dispose()
       mail.dispose()
       nativeRoutes.dispose()

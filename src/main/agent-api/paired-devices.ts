@@ -401,6 +401,9 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     list: (): DeviceEntry[] =>
       active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
 
+    /** Ist dieses Gerät sicher nicht mehr gekoppelt? Lässt sich der Bestand nicht lesen, nein. */
+    isGone: (id: string): boolean => (ground === 'read' || !!cleared) && !active().some((device) => device.id === id),
+
     /**
      * Nennt der Bestand Geräte, auch solche, die nicht gelten? Lässt er oder das Journal sich nicht lesen, zählt das als Ja
      * (A28); so gilt ein Zertifikat ohne gemerkten Fingerabdruck nicht still als das erste (agenten-zugriff/63).

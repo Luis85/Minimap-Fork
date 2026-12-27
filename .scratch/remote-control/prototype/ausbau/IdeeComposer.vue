@@ -41,8 +41,6 @@ function submit(): void {
         <StartPlace
           :projects="projects"
           :project="project"
-          :fixed="false"
-          :in-pull="false"
           :worktree="false"
           :folder="undefined"
           @choose="project = $event"

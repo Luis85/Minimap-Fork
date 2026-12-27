@@ -32,10 +32,10 @@ export function useOpened({ route, rows, pulls, letters }: Listed) {
     if (tab === 'inbox') return inbox.value?.id
     return (tab === 'pulls' ? pull.value : session.value)?.id
   })
-  /** Das offene Formular: leer für eine neue Session oder Idee, sonst die Session, die es fortsetzt, oder sein Pull Request. */
+  /** Das offene Formular: leer für eine neue Session oder Idee, sonst die Session, die es fortsetzt. */
   const form = computed(() => {
     const { form: open, from } = route.value
-    return open && ((from && session.value?.id) ?? pull.value?.id ?? '')
+    return open && ((from && session.value?.id) ?? '')
   })
   /** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
   const detail = computed(
@@ -53,10 +53,5 @@ export function useOpened({ route, rows, pulls, letters }: Listed) {
     const { from } = route.value
     return from && session.value && { ...session.value, ...from }
   })
-  /** Der Pull Request, in dem der neue Chat beginnt. */
-  const inPull = computed(() => {
-    const { from, form: open } = route.value
-    return open && from && pull.value && !session.value ? { ...pull.value, ...from } : undefined
-  })
-  return { inPull, session, pull, inbox, selected, form, detail, writing, source }
+  return { session, pull, inbox, selected, form, detail, writing, source }
 }

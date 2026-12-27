@@ -18,6 +18,7 @@ import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
 import { remoteStarting } from './remote-start'
+import { remoteLapsed } from './remote-lapsed'
 import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { remoteMenu } from './remote-menu'
@@ -94,6 +95,7 @@ export const remote = {
   followUp: 'Send follow-up',
   afterwards: 'Draft for later',
   waiting: remoteWaiting,
+  lapsed: remoteLapsed,
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
@@ -265,6 +267,7 @@ export const remote = {
   },
   newSession: 'New session',
   newChat: 'New chat',
+  newChatIn: (project: string): string => `New chat in ${project}`,
   newIdea: 'New idea',
   /** Überschrift über den Vorgaben dieses Geräts. */
   newChats: 'New chats',
@@ -273,11 +276,12 @@ export const remote = {
   folders: {
     main: sessionStart.mainFolder,
     worktree: 'New worktree',
-    pull: 'Pull request worktree',
     idea: 'Idea with draft PR'
   },
   /** Im Arbeitsordner arbeitet schon jemand. */
   sharedFolder: (folder: string): string => `${folder} · shared`,
+  /** Steht vor dem Senden da, wenn der neue Chat dort begänne. */
+  crowded: 'Someone is already working in the main folder.',
   provider: 'Provider',
   providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
   noProvider: 'No provider enabled',
@@ -349,8 +353,6 @@ export const remote = {
     built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
     one: 'Pull request',
     sessions: 'Sessions',
-    enter: 'Go to session',
-    start: 'Start session',
     noWorktree: 'None',
     unlinked: 'Session started but not linked to the pull request.',
     empty: 'No pull requests in the open projects',
@@ -386,6 +388,8 @@ export const remote = {
     newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
     first: (shown: number, total: number): string => `First ${shown} of ${total}`,
     failedChecks: (count: number): string => (count === 1 ? '1 check failed' : `${count} checks failed`),
+    /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
+    suggestFix: 'Suggest a prompt',
     fixChecks: (names: string): string => `Fix the failed checks: ${names}`,
     noChecks: 'No checks',
     noComments: 'No comments',

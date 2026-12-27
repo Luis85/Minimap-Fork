@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { PrView } from '@src/shared/pull-request-view'
 import type { RemotePull } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, openTab, pairedPage, settle } from './phone-page'
 
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 const checks: NonNullable<PrView['checks']> = [
@@ -63,26 +63,59 @@ it('führt von der Übersicht zu den fehlgeschlagenen Prüfungen und schlägt vo
     'Build',
     'Lint'
   ])
-  await click(page, 'Session starten')
+  await click(page, 'Auftrag vorschlagen')
   const field = page.get('textarea')
   expect(field.element.value).toBe('Behebe die fehlgeschlagenen Prüfungen: Unit, E2E')
+  expect(computer.sent).toEqual([])
   await field.setValue('Nur Unit')
+  expect(button(page, 'Auftrag vorschlagen').attributes('disabled')).toBeDefined()
   await click(page, 'Zurück')
-  await click(page, 'Session starten')
+  await open(page)
   expect(page.get('textarea').element.value).toBe('Nur Unit')
 })
+
+it('legt ihn in den Chat dazu, überschreibt dort nichts und sendet nichts', async () => {
+  computer.add({ id: 's', title: 'Export', status: 'free' }, { status: 'free', writable: true })
+  const page = await openPull({}, ['s'])
+  await click(page, 'Prüfungen')
+  await click(page, 'Auftrag vorschlagen')
+  expect(page.get('.view h1').text()).toBe('Export')
+  const field = page.get('.view textarea')
+  expect(field.element).toHaveProperty('value', 'Behebe die fehlgeschlagenen Prüfungen: Unit, E2E')
+  await field.setValue('Nur Unit')
+  await click(page, 'Zurück')
+  await click(page, 'Auftrag vorschlagen')
+  expect(page.get('.view textarea').element).toHaveProperty('value', 'Nur Unit')
+  expect(computer.sent).toEqual([])
+})
+
+it.each(['Übersicht', 'Änderungen', 'Prüfungen', 'Diskussion'])(
+  'hat in „%s“ keinen großen Knopf in eine Session und keine leere Leiste',
+  async (tab) => {
+    computer.add({ id: 's', title: 'Export', status: 'free' })
+    const page = await openPull({ ready: true }, ['s'])
+    await click(page, tab)
+    const words = page.findAll('.view footer button, .view .dock button').map((item) => item.text())
+    expect(words).not.toContain('Zur Session')
+    expect(words).not.toContain('Session starten')
+    expect(words.includes('An Autopilot geben')).toBe(tab === 'Übersicht')
+    for (const dock of page.findAll('.view .dock')) expect(dock.element.children.length).toBeGreaterThan(0)
+  }
+)
 
 it('nimmt einen unveränderten Vorschlag zurück und legt ihn nie in ein Antwortfeld', async () => {
   computer.add({ id: 's', title: 'Antwort', status: 'needs-you' }, { status: 'needs-you', writable: true })
   const page = await openPull()
   await click(page, 'Prüfungen')
-  await click(page, 'Session starten')
+  await click(page, 'Auftrag vorschlagen')
   await click(page, 'Zurück')
   expect(sessionStorage.getItem('minimap-place')).not.toContain('Behebe')
   computer.pullSessions.set('p', { sessions: ['s'], worktree: true, startIn: PROJECT })
   computer.changed()
   await settle(16_000)
-  await click(page, 'Zur Session')
+  await open(page)
+  await page.get('.view [data-slot=row]').trigger('click')
+  await settle()
   expect(page.get('.view h1').text()).toBe('Antwort')
   expect(sessionStorage.getItem('minimap-place')).not.toContain('Behebe')
 })
@@ -93,7 +126,8 @@ it('fragt nicht noch einmal, solange eine Session die Antwort umsetzt', async ()
   const page = await openPull({ handover: 'question', question }, ['s'])
   expect(page.get('.request').text()).toContain('Welches Format?')
   expect(page.find('.request input, textarea').exists()).toBe(false)
-  await click(page, 'Zur Session')
+  await page.get('.view [data-slot=row]').trigger('click')
+  await settle()
   expect(page.get('.view h1').text()).toBe('Antwort')
 })
 
@@ -119,5 +153,6 @@ it('behält das gewählte Projekt zwischen Sessions und Backlog und beginnt dari
   await openTab(page, 'Backlog')
   expect(page.findAll('[data-slot=row-title]').map((item) => item.text())).toEqual(['Druck'])
   await openTab(page, 'Chats')
-  expect(page.get<HTMLSelectElement>('.dock select[aria-label="Projekt"]').element.value).toBe(other)
+  expect(page.find('.dock select[aria-label="Projekt"]').exists()).toBe(false)
+  expect(page.get('.dock textarea').attributes('placeholder')).toBe('Neuer Chat in shop')
 })

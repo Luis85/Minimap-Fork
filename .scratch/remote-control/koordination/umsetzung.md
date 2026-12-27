@@ -2,19 +2,68 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:52 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 22:28 Uhr.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Schritt 5 ist gepusht und grün, 157 ist gebaut (27.12.2026)
+## 288: gebaut, darf hinein (27.12.2026)
 
-**#372 steht auf `5396d8388c`, „Entwurf grün“.** Die App läuft noch auf `a1c8d6292c`; der Dienst holt den neuen Stand, sobald Ruhe ist.
+Der Umbau liegt örtlich auf `halt/372-288`, mit 88 Codezeilen mehr (1501 vorher, 1589 nachher). Vor seinem Push folgen die Bilder bei 390 und 320 px. E2E läuft hier nicht und kommt aus der CI. Nach 283 mit 307 melde ich, ob die Angaben wirklich nur in der Tabelle zu ändern waren.
 
-**Eine Zeile mehr als geprobt:** Die Typprüfung der CI wurde nach dem Push rot. Behoben mit einem Typ-Import in `tests/web/package-types.d.ts`. An der App ändert das nichts.
+## Paket gepusht, 156 und 275 fertig (27.12.2026)
 
-**Als Nächstes:** Läuft die App auf diesem Stand, pushe ich 296 Teil 1 allein. Danach das Paket aus 287, 284, 293 und 299.
+**Auf #372:** Das Paket aus 287, 284, 293 und 299 (`9ae1fc5d24`). Der zweite Versuch ist grün, und die App läuft darauf. Die belegten Kriterien der vier Tickets sind abgehakt.
+
+**Fertig, noch nicht gepusht**, in dieser Folge, jeder Push erst, wenn der vorige grün ist und in der App läuft:
+1. 306, 155 und 157
+2. 156
+3. 275. Es steht nicht in deiner neuen Liste, war aber schon begonnen, darum ist es zu Ende gebaut. Es gilt für Chats, die Minimap führt, nicht für Terminal-Sessions.
+
+Danach 288. Von den Tickets, die zum Ausbau gehen, habe ich keines begonnen.
+
+**Die 38 Tickets sind nachgezogen.** Jedes hat die belegten Kriterien abgehakt und einen Satz zu dem, was fehlt. Dreizehn stehen auf `stage: verify`: 149, 150, 225, 239, 247, 251, 258, 259, 264, 265, 267, 270 und 271. Bei den übrigen fehlen meist nur Tests, Messungen oder Bilder, sonst:
+- **257:** Die Laufansicht am Rechner zeigt bei alten Läufen keinen Hinweis „unvollständig“.
+- **133:** Die Stände der Tickets fehlen in der gemeinsamen Liste der Zeichen.
+- **231, 232:** Der Styleguide nennt noch die alte Fassung.
+- **134, 135:** Alte Stile stehen noch in `phone.css`.
+
+**Zwei Kriterien passen nicht mehr zu deinen Entscheidungen:** 134 nennt zwei Aktionen im Kopf, mit der Mindmap sind es drei (274). 137 schließt eigene Bausteine aus, die bleiben dürfen. Bitte anpassen.
+
+**Mein Vorschlag:** Die fehlenden Tests und Reste baue ich als eigenes kleines Paket nach 288. Soll es früher kommen, schreib es bitte.
+
+## 156: Vorbereitung eines Worktrees (27.12.2026)
+
+**Ein neuer Worktree ist in 0,1 s statt in 33 bis 39 s vorbereitet** und belegt 0,6 MB statt 1,4 GB. Vitest, der Bau der Handyseite und Electron laufen darin. Gemessen an einem eigenen Klon.
+
+**Nach deiner Entscheidung gebaut:** Minimap merkt sich je Projekt mehrere erlaubte Befehle, jeder wird einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Q34 ist ergänzt, `.minimap/worktree.json` schaltet es ein.
+
+**Die Zeile für den Nutzer, sobald es in der App ist:** Minimap fragt am Rechner beim ersten neuen Worktree. Zu erlauben ist genau:
+
+```
+node scripts/install/prepare-worktree.mjs
+```
+
+Bis er das am Rechner erlaubt hat, bricht ein Start mit neuem Worktree vom Handy mit dieser Frage ab.
+
+**So ist es sicher:** Verlinkt man den ganzen Ordner `node_modules`, leert `npm ci` im Worktree den Hauptordner. Das zeigt die Gegenprobe. Der Worktree bekommt darum einen eigenen Ordner mit einer Verknüpfung je Paket. `npm ci`, `install`, `uninstall`, `prune` und das Entfernen, auch erzwungen, lassen den Hauptordner unverändert; alles mit Test an einem Klon.
+
+**Anders als im Ticket:** Verglichen wird mit dem, was im Hauptordner installiert ist, nicht mit seiner Lockdatei. Dort ist gerade der Stand von #372 installiert, die Datei stammt aber von `main`. Worktrees von `main` installieren deshalb zurzeit weiter selbst.
+
+**Grenzen:** `npm rebuild` und Änderungen von Hand in einem Paket erreichen den Hauptordner. Installiert der Nutzer dort später andere Pakete, gilt das auch für verknüpfte Worktrees. Alte Worktrees mit `npm run worktree:add` bleiben, wie sie sind; dort gilt die Gefahr mit `npm ci` weiter.
+
+## 296 Teil 1 ist gepusht, 157 ist gebaut (27.12.2026)
+
+**296 Teil 1 ist auf #372** (`81b2c7b844`), allein wie verlangt. Schnellprüfung, Build und PTY sind grün, Unit-Tests und E2E laufen noch. Ist alles grün und läuft die App darauf, folgt das Paket aus 287, 284, 293 und 299.
 
 **Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, deine zwei Bitten sind gebaut:**
+- Zurücknehmen, Erneut senden und Kopieren stehen in einer Zeile, auch bei 320 px. Der Grund steht darüber.
+- Löscht der Nutzer den Chat oder entfernt er das Gerät, geht auch der Text, auch bei ausgeschaltetem Remote Control. Mit Test und in `docs/remote-control.md`. Archivieren löscht nichts, denn der Chat lässt sich zurückholen.
+
+**157, beim Nachprüfen selbst gefunden und behoben:**
+- Liefen App und Server zugleich, hätte die eine Freigabe die wartenden Nachrichten der anderen als verfallen gezeigt.
+- Hatte der Anbieter die Nachricht vorher schon abgelehnt, wäre „Erneut senden“ immer wieder an derselben Ablehnung gescheitert. Sie geht jetzt als neuer Auftrag, weiter genau einmal.
 
 **157, so verhält es sich:**
 - Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.
