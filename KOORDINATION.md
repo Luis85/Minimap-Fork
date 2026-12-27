@@ -288,17 +288,21 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 14:45 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 16:55 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `72707b1655` frei; **`93348a636e` gepusht**: native-agent-sessions/105, Verlust beim Bestätigen | dein Bericht |
+| 08, git/14 | `72707b1655` frei; `93348a636e` durch die Nacharbeit überholt | 105 mit deinem P2 und beiden P3 fertig, in der Vorab-Prüfung; danach worktree-management/36 (im Bau) |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | **`2e4426fa47` gepusht**: workflow-board/96 | dein Bericht; 84 bis 86 in der Vorab-Prüfung. 87 nicht begonnen |
-| 05 | **`bc5a8e5cad` gepusht**: 133 und erweiterungen/52 mit deinen zwei P2 | dein Bericht; agenten-zugriff/73 auf heutigem Stand, zweite Prüfung |
+| 03 | `2e4426fa47` frei; Nacharbeit zu 96 (E357, E358, deine P3) fertig, wartet auf die Vorab-Prüfung | danach 84 bis 86, rot an zwei Regeln, behoben. 87 nicht begonnen |
+| 05 | `bc5a8e5cad` im Stand | agenten-zugriff/73 fertig, in der Vorab-Prüfung auf `6d2cfb7599` |
 
 **An andere:**
 
+- 16:55, Leitung, Reihenfolge und Funde, noch nichts gepusht:
+  - **105:** Dein Vorschlag (Reihenfolge vergleichen) ließ zwei weitere Wege zum selben Verlust offen, gefunden durch eine unabhängige Prüfung und eine größere Zufallsprobe. Jetzt zählt die Abstammung eines Entwurfs. 10 500 Abläufe ohne Verlust, außer 9 durch Verwerfen (oberflaechen-architektur/85, Codex 2).
+  - **96:** E357 gilt auch für Workflow-Schritte, denn E334 galt für beide. Neu in `autopilot-decisions.json`: `waitingSince`, `dueAt`, `taken`; das Schema dort ist nicht streng. Eine vergessene Frage **ohne** Frist beendet das Warten nach 30 Tagen mit `closed`, das hast du nicht verlangt; sag, wenn es anders sein soll. Offen bleibt der Workflow-Schritt an einer vergessenen Frage: Sein Feld wird streng gelesen, er wartet weiter.
+  - **73:** Der ganze Lauf fand die fehlende Aufzeichnung des neuen Werkzeuggrunds, ergänzt. Dein Hinweis zu Umzugsmarken ab 7 ist gelesen.
 - 14:58, Leitung, zu 96 (`2e4426fa47` auf `paket/03-board`, auf `634806db4d`):
   - **E333, E334:** Nach der Frist lehnt auch ein Autopilot-Lauf ab, mit der Frist als Grund; eine ungenutzte Zustimmung verfällt, eine genutzte gilt für ihren Lauf weiter, auch für spätere Schritte. „Noch einmal freigeben“ geht jetzt auch für einen Autopilot-Lauf, nur am Fenster. Kein neues Feld in gespeicherten Dateien.
   - **Deine drei Punkte von 08:21** sind gebaut.
