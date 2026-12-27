@@ -98,8 +98,9 @@ export type OllamaChatPart =
  */
 export interface OllamaChatDone {
   doneReason: 'stop' | 'length'
-  promptTokens: number
-  outputTokens: number
+  /** Ein nicht gemeldeter Zähler unterscheidet sich von einer gemeldeten Null. */
+  promptTokens: number | undefined
+  outputTokens: number | undefined
 }
 
 export interface OllamaApi {

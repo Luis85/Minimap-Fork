@@ -1,6 +1,7 @@
 // Gesamtreview, Nutzerentscheidung 21.12.: Ollama meldet Denkschritte als Überlegung (`reasoning`) wie Claude und
 // Codex, mit leerem Text an Beginn und Ende (native-agent-sessions/56). Bricht die Antwort ab, bleibt sie offen.
 import { describe, expect, it } from 'vitest'
+import { readChatLine } from '@src/main/adapters/ollama/chat-wire'
 import { runLoop, type RunBody } from '@src/main/adapters/ollama/run'
 import type { OllamaApi, OllamaChatPart } from '@src/main/ports/ollama-api'
 import type { AbsolutePath } from '@src/shared/brands'
@@ -87,4 +88,24 @@ describe('Überlegung eines Ollama-Laufs', () => {
     expect(texts.at(-1)).toBe('')
     expect(shape(events).at(-1)).toBe('text-delta:4')
   })
+})
+
+it.each([{}, { prompt_eval_count: 5 }, { eval_count: 3 }])(
+  'meldet bei unvollständiger Messung %o weder Summe noch Kontextstand',
+  async (counts) => {
+    const line = readChatLine({ done: true, ...counts }, () => 'tool')
+    if (line.kind !== 'parts' || !line.done) throw Error('Kein Abschluss')
+    const { run, events } = setup([], { value: line.done })
+    expect(await run).toEqual({ kind: 'completed' })
+    expect(events).toEqual([{ kind: 'context-usage', usage: null }])
+  }
+)
+
+it('meldet einen tatsächlichen Nullverbrauch auch im nativen Lauf', async () => {
+  const { run, events } = setup([], { value: { doneReason: 'stop', promptTokens: 0, outputTokens: 0 } })
+  expect(await run).toEqual({ kind: 'completed' })
+  expect(events).toMatchObject([
+    { kind: 'context-usage', usage: { used: 0 } },
+    { kind: 'usage', inputTokens: 0, outputTokens: 0 }
+  ])
 })

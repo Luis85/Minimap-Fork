@@ -24,7 +24,7 @@ import { catalogueTexts, fillPlaceholders, type PromptTextOf } from '../../../sh
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ToolRegistry, ToolResult, TurnToolSource } from '../../ports/local-tools'
-import type { OllamaApi, OllamaCapability, OllamaMessage } from '../../ports/ollama-api'
+import type { OllamaApi, OllamaCapability, OllamaChatDone, OllamaMessage } from '../../ports/ollama-api'
 import { readableText, readDecision } from '../decision-text'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
@@ -134,17 +134,27 @@ const lastText = ({ messages }: OllamaContext) => messages.findLast(({ role }) =
 
 /** Der laufende Text eines Turns; je Antwort des Modells beginnt das Lesen neu. */
 function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>, budget: ResultBudget) {
+  let usage: Extract<TurnEvent, { kind: 'usage' }> | undefined
   let read = readableText()
   let used = 0
   return {
     observe(body: RunBody) {
       if (body.kind === 'text-delta') events.text(read(body.text))
       if (body.kind === 'usage')
-        events.emit({ kind: 'usage', inputTokens: body.inputTokens, outputTokens: body.outputTokens })
-      if (body.kind !== 'context-usage') return
-      read = readableText()
-      used = body.usage?.used ?? 0
+        usage = { kind: 'usage', inputTokens: body.inputTokens, outputTokens: body.outputTokens }
+      if (body.kind === 'context-usage') read = readableText()
+    },
+    contextMinimum(tokens: number) {
+      used = tokens
       budget.measured(used)
+    },
+    // Die erste Messung erst freigeben, wenn auch eine etwaige Nachfrage vollständig gezählt ist.
+    report(extra?: OllamaChatDone) {
+      if (!usage) return
+      if (!extra) return events.emit(usage)
+      if (extra.promptTokens === undefined || extra.outputTokens === undefined) return
+      events.emit(usage)
+      events.emit({ kind: 'usage', inputTokens: extra.promptTokens, outputTokens: extra.outputTokens })
     },
     used: () => used
   }
@@ -156,11 +166,14 @@ function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>, budget: ResultB
  */
 async function decide(
   setup: RunSetup,
-  events: Pick<TurnEvents, 'emit'>
+  report: (extra?: OllamaChatDone) => void
 ): Promise<{ decision: TurnDecision; used?: number } | Refused<TurnFailureReason>> {
   const { api, context, system, model, contextLength, signal } = setup
   const read = readDecision(lastText(context))
-  if (read) return { decision: read }
+  if (read) {
+    report()
+    return { decision: read }
+  }
   const ask: OllamaMessage = { role: 'user', content: setup.text('turn.decision') }
   let answer = ''
   const reply = await api.chat(
@@ -183,14 +196,14 @@ async function decide(
     return { reason: reply.reason === 'server-unreachable' ? 'unclear' : reasons[loopReason(reply.reason)] }
   }
   const { promptTokens, outputTokens, doneReason } = reply.value
-  events.emit({ kind: 'usage', inputTokens: promptTokens, outputTokens })
+  report(reply.value)
   const decision = readDecision(answer)
   if (!decision) {
     const full = doneReason === 'length' || windowFull(promptTokens, contextLength)
     return { reason: full ? 'too-large' : 'invalid-result' }
   }
   context.messages.push(ask, { role: 'assistant', content: answer })
-  return { decision, used: promptTokens + outputTokens }
+  return { decision, used: (promptTokens ?? 0) + (outputTokens ?? 0) }
 }
 
 export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
@@ -283,6 +296,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       cwd,
       context,
       save,
+      contextMinimum: text.contextMinimum,
       emit(body) {
         if (body.kind === 'tool') seen.called = true
         text.observe(body)
@@ -292,8 +306,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       steps: TURN_STEPS
     }
     const failed = await stopped(await runLoop(setup, prepared.text), input.session, seen)
-    if (failed) return failed
-    const decided = await decide(setup, events)
+    if (failed) {
+      text.report()
+      return failed
+    }
+    const decided = await decide(setup, text.report)
     if (signal.aborted) return failure('canceled')
     if ('reason' in decided) {
       if (decided.reason !== 'too-large') return failure(decided.reason)
