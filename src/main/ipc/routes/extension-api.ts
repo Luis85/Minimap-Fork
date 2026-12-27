@@ -87,8 +87,7 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
     sender.kind === 'window' ? (sender as WindowConnection) : registry.focusedPage()
   const settings = extensionSettingRoutes({
     ...parts.settings,
-    isOpen: (environment) => pageOf(environment) !== undefined,
-    isClosed
+    isOpen: (environment) => pageOf(environment) !== undefined
   })
 
   return router.area(extensionApi, {

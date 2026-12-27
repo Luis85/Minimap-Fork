@@ -9,7 +9,8 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { missingSetting, ownSettingKey } from '../../shared/extension-api/manifest-settings'
-import { storageOf, type SettingDefinition } from '../../shared/setting-definitions/definition'
+import type { SettingDefinition } from '../../shared/setting-definitions/definition'
+import type { PathCaller } from '../ports/data-folder'
 import type { SettingCaller } from '../ports/settings-store'
 import { createSettingsLayer } from './layer'
 
@@ -67,17 +68,16 @@ export function createExtensionSettings({
 
   return {
     /**
-     * Die geltenden Werte nach Geltung; je Ordner nur mit `folder`. `isClosed` lässt aus, was im Projektordner liegt. Von
-     * einem Geheimnis kommt nur, ob es gesetzt ist.
+     * Die geltenden Werte nach Geltung; je Ordner nur mit `folder`. Was im Projektordner liegt und `viewer` nicht
+     * offen steht, fehlt. Von einem Geheimnis kommt nur, ob es gesetzt ist.
      */
-    async read(instance: ExtensionInstance, folder: AbsolutePath | undefined, isClosed = false) {
+    async read(instance: ExtensionInstance, folder: AbsolutePath | undefined, viewer?: PathCaller) {
       const layer = layerOf(instance)
       const values = { app: {} as Record<string, unknown>, folder: {} as Record<string, unknown> }
       await Promise.all(
         Object.entries(instance.settings).map(async ([name, one]) => {
-          const isOpen = one.scope === 'app' || (folder !== undefined && !(isClosed && storageOf(one) === 'project'))
-          if (!isOpen) return
-          const found = await layer.get(ownSettingKey(instance.id, name), instance.root ?? folder)
+          if (one.scope === 'folder' && folder === undefined) return
+          const found = await layer.get(ownSettingKey(instance.id, name), instance.root ?? folder, viewer)
           if (!('reason' in found)) values[one.scope][name] = 'secret' in found ? found : found.value
         })
       )
@@ -88,13 +88,18 @@ export function createExtensionSettings({
     async set(
       instance: ExtensionInstance,
       { name, value, folder }: { name: string; value: unknown; folder?: AbsolutePath | undefined },
-      caller: SettingCaller
+      caller: SettingCaller,
+      viewer?: PathCaller
     ) {
       const { id, settings, root } = instance
       const one = Object.hasOwn(settings, name) ? settings[name] : undefined
       if (!one) return { reason: missingSetting(id, name) }
       if ((one.scope === 'folder') !== (folder !== undefined)) return { reason: 'invalid' } as const
-      const answer = await layerOf(instance).set(ownSettingKey(id, name), value, { caller, folder: root ?? folder })
+      const answer = await layerOf(instance).set(ownSettingKey(id, name), value, {
+        caller,
+        folder: root ?? folder,
+        viewer
+      })
       return 'reason' in answer ? answer : ({ saved: true } as const)
     }
   }

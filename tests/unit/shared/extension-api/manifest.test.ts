@@ -41,6 +41,7 @@ import ungueltigEinstellungGeheimnisImProjekt from '@fixtures/erweiterungen/mani
 import ungueltigEinstellungGeheimnisMitVorgabe from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-geheimnis-mit-vorgabe.json'
 import ungueltigEinstellungMuster from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-muster.json'
 import ungueltigEinstellungRechteImProjekt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-rechte-im-projekt.json'
+import ungueltigEinstellungRechteAeltereForm from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-rechte-aeltere-form.json'
 import ungueltigEinstellungArt from '@fixtures/erweiterungen/manifeste/ungueltig/einstellung-art.json'
 import ungueltigEinstiegAbsolut from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-absolut.json'
 import ungueltigEinstiegNachDraussen from '@fixtures/erweiterungen/manifeste/ungueltig/einstieg-nach-draussen.json'
@@ -88,6 +89,7 @@ const invalid: Record<string, unknown> = {
   'einstellung-geheimnis-mit-vorgabe.json': ungueltigEinstellungGeheimnisMitVorgabe,
   'einstellung-muster.json': ungueltigEinstellungMuster,
   'einstellung-rechte-im-projekt.json': ungueltigEinstellungRechteImProjekt,
+  'einstellung-rechte-aeltere-form.json': ungueltigEinstellungRechteAeltereForm,
   'einstellung-art.json': ungueltigEinstellungArt,
   'ereignis-freier-text.json': ungueltigEreignisFreierText,
   'ereignis-name.json': ungueltigEreignisName,
@@ -144,6 +146,7 @@ const failing: Record<string, string> = {
   'einstellung-geheimnis-im-projekt.json': 'settings.token.local',
   'einstellung-geheimnis-mit-vorgabe.json': 'settings.token.default',
   'einstellung-muster.json': 'settings.ort.pattern',
+  'einstellung-rechte-aeltere-form.json': 'settings.senden.rights',
   'einstellung-rechte-im-projekt.json': 'settings.senden.local',
   'nutzt-sich-selbst.json': 'uses',
   'bietet-dienst.json': 'provides',

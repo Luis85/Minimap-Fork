@@ -77,11 +77,11 @@ describe('Ablage der Erweiterung in den Nutzerdaten (erweiterungen/09, Q18)', ()
     expect(own.write(app, 'probe.grenze', 3)).toBeUndefined()
     expect(await onDisk('extension-data/probe/data.json')).toEqual({ version: 2, data: {} })
   })
-  it('legt getrennt ab, was nur der Besitzer setzt, und liest einen Wert ohne Rechte nie als einen mit', async () => {
+  it('legt getrennt ab, was nur der Besitzer setzt, und meldet einen Wert ohne Rechte als unlesbar, statt ihn als einen mit zu lesen', async () => {
     const plain = store()
     expect(plain.write(app, 'probe.senden', true)).toBeUndefined()
     const owned = store(['senden'])
-    expect(owned.read(app)).toEqual({ values: {} })
+    expect(owned.read(app)).toEqual({ values: {}, unreadable: ['probe.senden'] })
     expect(owned.write(app, 'probe.senden', false)).toBeUndefined()
     expect(owned.read(app)).toEqual({ values: { 'probe.senden': false } })
     expect(plain.read(app)).toEqual({ values: { 'probe.senden': true } })
@@ -104,10 +104,34 @@ describe('Ablage der Erweiterung in den Nutzerdaten (erweiterungen/09, Q18)', ()
   it('hält die Werte je Ordner einer Erweiterung aus einem Projekt von denen einer installierten fern', () => {
     const [installed, fromProject] = [store(['senden']), store(['senden'], true)]
     expect(fromProject.write(local, 'probe.senden', true)).toBeUndefined()
-    expect(installed.read(local)).toEqual({ values: { 'project/probe.senden': true } })
+    expect(installed.read(local)).toEqual({ values: {} })
     expect(installed.write(local, 'probe.senden', false)).toBeUndefined()
     expect(fromProject.read(local)).toEqual({ values: { 'probe.senden': true } })
     const folders = fromProject.readFolders()
     expect('folders' in folders && [...folders.folders]).toEqual([[local.folder, { values: { 'probe.senden': true } }]])
+  })
+
+  it.each([false, true])(
+    'trennt je Ordner nach dem Merkmal, wie für alle Ordner; aus einem Projekt: %s',
+    (fromProject) => {
+      const [plain, owned] = [store([], fromProject), store(['senden'], fromProject)]
+      expect(plain.write(local, 'probe.senden', true)).toBeUndefined()
+      const left = { values: {}, unreadable: ['probe.senden'] }
+      expect(owned.read(local)).toEqual(left)
+      const folders = owned.readFolders()
+      expect('folders' in folders && [...folders.folders]).toEqual([[local.folder, left]])
+      expect(owned.write(local, 'probe.senden', false)).toBeUndefined()
+      expect(owned.read(local)).toEqual({ values: { 'probe.senden': false } })
+      expect(plain.read(local)).toEqual({ values: { 'probe.senden': true } })
+    }
+  )
+
+  it('aus einem Projekt zählt auch, was für alle Ordner ohne Rechte dasteht: Mit Rechten gilt es nur noch je Ordner', async () => {
+    const [plain, owned] = [store([], true), store(['senden'], true)]
+    expect(owned.read(local)).toEqual({ values: {} })
+    expect(plain.write(app, 'probe.senden', false)).toBeUndefined()
+    expect(owned.read(local)).toEqual({ values: {}, unreadable: ['probe.senden'] })
+    await writeFile(join(folder, 'extension-data/probe/settings.json'), '{ kaputt')
+    expect(owned.read(local)).toEqual({ values: {}, replaced: true })
   })
 })

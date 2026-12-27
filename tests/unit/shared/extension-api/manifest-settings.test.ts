@@ -100,6 +100,25 @@ describe('Die Einstellungen eines Manifests', () => {
     )
   })
 
+  it.each([
+    ['local', { scope: 'folder', local: true }],
+    ['rights', { rights: true }],
+    ['strictest', { strictest: false }],
+    ['kind', { kind: 'secret' }]
+  ])('lehnt `%s` in der älteren Form ab, statt es still zu übergehen', (at, more) => {
+    const older = [
+      { type: 'boolean', default: true },
+      { type: 'number', default: 1 },
+      { type: 'string', default: '' },
+      { type: 'choice', default: 'a', options: ['a'] }
+    ]
+    for (const one of older) expect(issuesOf({ ...one, ...more })).toEqual([`settings.eine.${at}`])
+  })
+
+  it('duldet andere unbekannte Felder in der älteren Form wie bisher', () => {
+    expect(issuesOf({ type: 'boolean', default: true, hinweis: 'x' })).toEqual([])
+  })
+
   it('lehnt eine Bedingung auf ein Geheimnis ab', () => {
     const token = { kind: 'secret', scope: 'app', title: 'title' }
     const asking = { ...toggle, visible: { when: { key: 'probe.token', equals: 'abc' } } }

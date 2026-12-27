@@ -22,9 +22,18 @@ import { wholeRecord } from '../util/whole-record'
 export const manifestKey = v.pipe(v.string(), v.regex(/^[A-Za-z][\w.-]{0,63}$/))
 
 const word = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
-const common = { title: manifestKey, scope: v.optional(v.picklist(['app', 'folder']), 'app') }
+/**
+ * Merkmale, die nur eine Definition hat und die einen Wert schützen. Fielen sie still weg, läge er im Projektordner oder
+ * ließe sich vom Haupt-Teil setzen, obwohl das Manifest das Gegenteil sagt.
+ */
+const onlyDefined = v.optional(v.never())
+const common = {
+  title: manifestKey,
+  scope: v.optional(v.picklist(['app', 'folder']), 'app'),
+  ...{ kind: onlyDefined, local: onlyDefined, rights: onlyDefined, strictest: onlyDefined }
+}
 
-/** Die ältere Form einer Einstellung (Q18): Art, Vorgabe und Grenzen; unbekannte Felder fallen weg wie bisher. */
+/** Die ältere Form einer Einstellung (Q18): Art, Vorgabe und Grenzen; andere unbekannte Felder fallen weg wie bisher. */
 const olderSpec = v.variant('type', [
   v.object({ type: v.literal('boolean'), default: v.boolean(), ...common }),
   v.object({

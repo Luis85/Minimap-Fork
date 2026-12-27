@@ -3,12 +3,14 @@
  * nennt ihre Erweiterung selbst; was gilt, sagt der Kern. Im Fenster ist es die Instanz seines Ordners, aus dem
  * Erweiterungs-Host der Haupt-Teil, den der Kern ihm gab, mit dem Manifest von dort. Alles andere ist `not-allowed`.
  *
- * Das Fenster ist der Besitzer (E86): Nur von dort nimmt die Schicht Rechte und Geheimnisse an. Der Host ist `plugin`.
+ * Das Fenster ist der Besitzer (E86): Nur von dort nimmt die Schicht Rechte und Geheimnisse an. Der Host ist `plugin`,
+ * und den Projektordner sieht die Schicht für ihn mit seinen Augen (`MAIN_PART`): Minimaps Datenordner ist ihm zu.
  */
-import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath } from '../../../shared/brands'
 import { idOfInstance } from '../../../shared/extension-api/discover'
 import type { ExtensionManifest } from '../../../shared/extension-api/manifest'
 import type { Connection } from '../../ports/connection'
+import { MAIN_PART } from '../../ports/data-folder'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { ExtensionInstance, ExtensionSettings } from '../../settings'
 import type { ExtensionHost } from '../plugins/extension-host'
@@ -50,8 +52,6 @@ export interface ExtensionSettingsParts {
 
 interface Access extends ExtensionSettingsParts {
   isOpen(environment: AbsolutePath): boolean
-  /** Liegt der Eintrag für den Absender in Minimaps Datenordner? */
-  isClosed(sender: Connection, environment: AbsolutePath, entry: string): Promise<boolean>
 }
 
 interface Asked {
@@ -61,11 +61,10 @@ interface Asked {
 
 const notAllowed = { reason: 'not-allowed' } as const
 
-export function extensionSettingRoutes({ instanceOf, extensionSettings, isOpen, isClosed }: Access) {
+export function extensionSettingRoutes({ instanceOf, extensionSettings, isOpen }: Access) {
   /** Aus einem Projektordner erreicht eine Erweiterung nur diesen Ordner. */
   const reaches = ({ root }: ExtensionInstance, environment: AbsolutePath) => root === undefined || root === environment
-  const isFileClosed = (sender: Connection, environment: AbsolutePath, id: string) =>
-    isClosed(sender, environment, childEntry(ROOT_ENTRY, '.minimap', 'extension-settings', `${id}.json`) ?? '')
+  const viewerOf = (sender: Connection) => (isTrusted(sender) ? undefined : MAIN_PART)
 
   return {
     async read(
@@ -75,8 +74,7 @@ export function extensionSettingRoutes({ instanceOf, extensionSettings, isOpen, 
       const found = await instanceOf(sender, extension, key)
       if (!found) return notAllowed
       const folder = environment && isOpen(environment) && reaches(found, environment) ? environment : undefined
-      const isShut = folder !== undefined && (await isFileClosed(sender, folder, extension))
-      return extensionSettings.read(found, folder, isShut)
+      return extensionSettings.read(found, folder, viewerOf(sender))
     },
     async set(input: Asked & { key: string; value?: unknown; environment?: AbsolutePath }, sender: Connection) {
       const { extension, key: name, value, environment: folder } = input
@@ -85,10 +83,14 @@ export function extensionSettingRoutes({ instanceOf, extensionSettings, isOpen, 
       if (folder !== undefined) {
         if (!isOpen(folder)) return { reason: 'not-open' } as const
         if (!reaches(found, folder)) return notAllowed
-        if (await isFileClosed(sender, folder, extension)) return { reason: 'outside' } as const
       }
       const caller = isTrusted(sender) ? sender : ({ kind: 'plugin' } as const)
-      return extensionSettings.set(found, { name, value, folder }, caller as Parameters<ExtensionSettings['set']>[2])
+      return extensionSettings.set(
+        found,
+        { name, value, folder },
+        caller as Parameters<ExtensionSettings['set']>[2],
+        viewerOf(sender)
+      )
     }
   }
 }

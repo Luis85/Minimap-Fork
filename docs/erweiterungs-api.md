@@ -139,9 +139,9 @@ Eine Einstellung ist eine Definition der [Einstellungsschicht](howto/gespeichert
 
 - **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `group`, `page`, `list` und `secret`, höchstens vier ineinander. Die ältere Form mit `type` gilt weiter und wird beim Lesen zu einer Definition.
 - **Anders als im Kern:** `scope` ist Pflicht. `title`, `keywords`, `description` und die Titel von Feldern und Auswahlen sind Schlüssel aus `messages.en`. `visible` und `locked` fragen nur nach eigenen Einstellungen, mit vollem Namen (`<id>.<name>`), nie nach einem Geheimnis. `pattern` gibt es nicht: Der Ausdruck liefe im Hauptprozess, schon vor der Vertrauensfrage.
-- **Abgelehnt** wird das ganze Manifest mit der Stelle, etwa `settings.token.default`: ein Merkmal, das die Art nicht kennt, eine Vorgabe oder ein strengster Wert, der nicht passt, Rechte oder ein Geheimnis mit `scope: 'folder'` ohne `local: true`.
+- **Abgelehnt** wird das ganze Manifest mit der Stelle, etwa `settings.token.default`: ein Merkmal, das die Art nicht kennt, `kind`, `local`, `rights` oder `strictest` neben `type` (andere unbekannte Felder der älteren Form fallen weiter weg), eine Vorgabe oder ein strengster Wert, der nicht passt, Rechte oder ein Geheimnis mit `scope: 'folder'` ohne `local: true`.
 - **Namensraum:** Eine Erweiterung erreicht nur die Einstellungen ihres Manifests. Ein Name wie `core.mcpServerInbox` oder `andere.farbe`, den es dort nicht gibt, ist `not-allowed`, ein anderer unbekannter `unknown-setting`. Welche Erweiterung ruft und welches Manifest gilt, entscheidet der Kern, nicht die Anfrage.
-- **Rechte und Geheimnisse** (`rights`, `secret`) setzt nur der Besitzer: das Fenster samt dem Renderer-Teil (E86). Der Haupt-Teil bekommt `not-allowed`. `rights` macht eine Einstellung strenger und gibt der Erweiterung nichts. `set(key, null)` entfernt ein Geheimnis. Den Wert eines Geheimnisses liest auch die Erweiterung selbst nicht. Ohne Schlüsselbund ist Setzen `unavailable`.
+- **Rechte und Geheimnisse** (`rights`, `secret`) setzt nur der Besitzer: das Fenster samt dem Renderer-Teil (E86). Der Haupt-Teil bekommt `not-allowed`. `rights` macht eine Einstellung strenger und gibt der Erweiterung nichts. `set(key, null)` entfernt ein Geheimnis. Den Wert eines Geheimnisses liest auch die Erweiterung selbst nicht. Ohne Schlüsselbund ist Setzen `unavailable`. Bekommt eine vorhandene Einstellung erst in einer neuen Fassung `rights`, gilt ihr alter Wert nicht mehr, sondern `strictest`, bis der Besitzer neu wählt. Das gilt nicht für einen Wert, der im Projektordner lag: Den liest der Kern mit Rechten nie, es gilt die Vorgabe.
 - **Werte:** höchstens 100.000 Zeichen als JSON. Gruppen, Listen und `nullable` geben andere Typen als `SettingValue`; dafür nimmt `get` einen Typ: `api.settings.get<{ orte: string[] }>()`.
 - **Fenster:** Die Liste der Erweiterungen zeigt `toggle`, Texte, Zahlen, `choice`, Pfade und Farben. Geheimnisse, Gruppen, Listen und `nullable` bekommen ihr Bedienelement mit app-rahmen/121; bis dahin setzt sie der eigene Abschnitt (`settingsSection`).
 - **Ereignis:** Jede Änderung ist `setting.changed` mit `<id>.<name>` und dem Ordner, ohne Wert.
@@ -343,8 +343,8 @@ Eine Erweiterung aus `userData/extensions/` startet wie eine aus dem Ordner erst
 |---|---|---|
 | Einstellungen `scope: 'app'` | `userData/extension-data/<id>/settings.json`; mit Rechten und Geheimnisse darin unter `$owned` | Kern |
 | Einstellungen `scope: 'folder'` | `.minimap/extension-settings/<id>.json` im Ordner | Kern |
-| Einstellungen `scope: 'folder'` mit `local: true` | `userData/folder-settings.json` je Ordner als `<id>.<name>` | Kern |
-| Rechte und Geheimnisse einer Erweiterung aus einem Projekt | `userData/folder-settings.json` je Ordner als `project/<id>.<name>` | Kern |
+| Einstellungen `scope: 'folder'` mit `local: true` | `userData/folder-settings.json` je Ordner als `<id>.<name>`; mit Rechten und Geheimnisse als `owned/<id>.<name>` | Kern |
+| Dasselbe für eine Erweiterung aus einem Projekt, dazu ihre Rechte und Geheimnisse mit `scope: 'app'` | `userData/folder-settings.json` je Ordner mit `project/` vor `<id>`, also `project/<id>.<name>` und `owned/project/<id>.<name>` | Kern |
 | Wert eines Geheimnisses | Schlüsselbund des Systems; in den Dateien oben steht nur der Verweis | Kern |
 | Daten (`loadData`/`saveData`) | `userData/extension-data/<id>/data.json` | Kern |
 

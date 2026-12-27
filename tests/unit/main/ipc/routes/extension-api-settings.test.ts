@@ -13,6 +13,7 @@ import { asObject } from '@src/shared/util/as-object'
 import newer from '@fixtures/erweiterungen/manifeste/gueltig/mit-definitionen.json'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeConnection, fakePage } from '@tests/fakes/connection'
+import { MAIN_PART } from '@src/main/ports/data-folder'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memorySecretStore } from '@tests/fakes/secret-store'
 import { extensionSettingsOver } from '@tests/support/extension-settings'
@@ -60,8 +61,7 @@ function setup(
   const routes = extensionSettingRoutes({
     instanceOf,
     extensionSettings,
-    isOpen: () => true,
-    isClosed: async () => false
+    isOpen: () => true
   })
   return { ...{ routes, files, published, log, secrets, profile }, stored: profile.files }
 }
@@ -150,7 +150,7 @@ describe('Ablage', () => {
     })
     const project = [...files.contents()].map(([name, data]) => [name, JSON.parse(new TextDecoder().decode(data))])
     expect(project).toEqual([['.minimap/extension-settings/wetter.json', { ort: 'Bonn' }]])
-    expect(stored.get('folder-settings.json')).toEqual({ [root]: { 'wetter.takt': 30, 'wetter.teilen': false } })
+    expect(stored.get('folder-settings.json')).toEqual({ [root]: { 'wetter.takt': 30, 'owned/wetter.teilen': false } })
     expect(await routes.read({ ...ask, environment: root }, host)).toMatchObject({
       app: { anzeigen: false, senden: false },
       folder: { ort: 'Bonn', takt: 30, teilen: false }
@@ -185,6 +185,26 @@ describe('Ablage', () => {
     })
     expect(await routes.read(ask, host)).toMatchObject({ app: { anzeigen: true, senden: false } })
   })
+})
+
+it('was dem Haupt-Teil im Projektordner zu ist, fehlt oder ist `outside`, ohne eine Änderung zu melden', async () => {
+  const { routes, files, published, log } = setup()
+  const at = { ...ask, environment: root }
+  await routes.set({ ...at, key: 'ort', value: 'Bonn' }, window)
+  expect(await routes.read(at, window)).toMatchObject({ folder: { ort: 'Bonn' } })
+  published.length = 0
+  const shut = { reason: 'outside' } as const
+  files.dataFolder = {
+    view: (seen: object, caller: unknown) =>
+      caller === MAIN_PART ? { ...seen, readText: async () => shut, update: async () => shut } : seen
+  } as never
+  const read = await routes.read(at, host)
+  expect(read).toMatchObject({ folder: { takt: 15 } })
+  expect(read).not.toHaveProperty('folder.ort')
+  expect(await routes.set({ ...at, key: 'ort', value: 'Köln' }, host)).toEqual(shut)
+  expect(await routes.read(at, window)).toMatchObject({ folder: { ort: 'Bonn' } })
+  expect(published).toEqual([])
+  expect(log.error).not.toHaveBeenCalled()
 })
 
 describe('Rechte und Geheimnisse', () => {
@@ -267,10 +287,58 @@ describe('Ein fremdes Projekt mit derselben `id`', () => {
     expect(await routes.set({ ...ask, key: 'schluessel', value: SECRET }, window)).toEqual({ saved: true })
     expect([...stored.keys()]).toEqual(['folder-settings.json'])
     expect(Object.keys(asObject(asObject(stored.get('folder-settings.json'))[root]))).toEqual([
-      'project/wetter.schluessel'
+      'owned/project/wetter.schluessel'
     ])
     const read = await routes.read({ ...ask, instance: 'wetter.f1' }, host)
     expect(read).toMatchObject({ app: { schluessel: { secret: 'set' } } })
+  })
+})
+
+describe('Eine neue Fassung gibt einer Einstellung Rechte', () => {
+  const PLAIN = { kind: 'toggle', default: true, title: 'send' }
+  const RIGHTS = { rights: true, strictest: false }
+  const oneSetting = (senden: object) => manifestOf({ ...newer, settings: { senden } })
+  const read = { ...ask, environment: root }
+
+  it.each([
+    ['für alle Ordner, installiert', { scope: 'app' }, 'wetter'],
+    ['für alle Ordner, aus einem Projekt', { scope: 'app' }, 'wetter.f1'],
+    ['je Ordner, installiert', { scope: 'folder', local: true }, 'wetter'],
+    ['je Ordner, aus einem Projekt', { scope: 'folder', local: true }, 'wetter.f1']
+  ])('%s: der alte Wert gilt nicht, sondern der strengste, bis der Besitzer neu wählt', async (_name, place, key) => {
+    const profile = memoryAppData()
+    const at = { ...ask, instance: key, key: 'senden', ...(place.scope === 'folder' && { environment: root }) }
+    const before = setup([{ key, manifest: oneSetting({ ...PLAIN, ...place }) }], profile).routes
+    const manifest = oneSetting({ ...PLAIN, ...place, ...RIGHTS })
+    const after = setup([{ key, manifest }], profile)
+    const shown = async () => {
+      const values = await after.routes.read({ ...read, instance: key }, host)
+      return 'reason' in values ? values : { ...values.app, ...values.folder }
+    }
+    expect(await shown()).toEqual({ senden: true })
+    // Der Nutzer schaltete ab, oder der Haupt-Teil schaltete ein: Beides sagt hier nur, dass niemand mit Rechten wählte.
+    for (const value of [false, true]) {
+      expect(await before.set({ ...at, value }, value ? host : window)).toEqual({ saved: true })
+      expect(await shown()).toEqual({ senden: false })
+    }
+    expect(after.log.info).toHaveBeenCalledWith('setting-values.invalid', { keys: ['wetter.senden'] })
+    expect(await after.routes.set({ ...at, value: true }, window)).toEqual({ saved: true })
+    expect(await shown()).toEqual({ senden: true })
+  })
+
+  it('aus einem Text wird ein Geheimnis: Der Klartext von vorher geht nie heraus, und Setzen geht', async () => {
+    const profile = memoryAppData()
+    const secrets = memorySecretStore()
+    const text = oneSetting({ kind: 'text', scope: 'app', default: '', title: 'send' })
+    await setup([{ key: 'wetter', manifest: text }], profile, secrets).routes.set(
+      { ...ask, key: 'senden', value: SECRET },
+      host
+    )
+    const manifest = oneSetting({ kind: 'secret', scope: 'app', title: 'send' })
+    const { routes } = setup([{ key: 'wetter', manifest }], profile, secrets)
+    expect(await routes.read(ask, host)).toEqual({ app: { senden: { secret: 'unset', invalid: true } }, folder: {} })
+    expect(await routes.set({ ...ask, key: 'senden', value: 'neu' }, window)).toEqual({ saved: true })
+    expect(await routes.read(ask, host)).toEqual({ app: { senden: { secret: 'set' } }, folder: {} })
   })
 })
 

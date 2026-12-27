@@ -23,7 +23,7 @@ export const extensionSettingsOver = ({
   log = { error: () => {}, info: () => {} }
 }: {
   data?: Pick<AppData, 'read' | 'update'>
-  files?: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder'>
+  files?: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'dataFolder' | 'guarded'>
   secrets?: MemorySecretStore
   events?: SettingsEvents
   log?: Parameters<typeof createExtensionSettings>[0]['log']

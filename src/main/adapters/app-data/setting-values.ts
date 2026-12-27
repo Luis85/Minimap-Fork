@@ -7,8 +7,15 @@
  *   ihre Werte je Ordner schon speichern (`src/main/settings/extensions.ts`); in den Ordner schreibt nur der Kern
  *   (`shared/extension-api/guards.ts`).
  *
- * - Erweiterung, für alle Ordner: `extension-data/<id>/settings.json` im Profil unter `settings`, der Name ohne Besitzer
- *   (erweiterungen/52). Was nur der Besitzer setzt, steht darin getrennt unter `$owned`.
+ * Erweiterungen (erweiterungen/52, `extensionSettingValues`) haben für alle Ordner eine eigene Datei,
+ * `extension-data/<id>/settings.json` unter `settings`, der Name ohne Besitzer; was nur der Besitzer setzt (Rechte und
+ * Verweise auf Geheimnisse), steht darin getrennt unter `$owned`. In `folder-settings.json` steht vor einem solchen
+ * Schlüssel `owned/`, und `project/` vor dem Namensraum, wenn die Erweiterung aus einem Projektordner kommt: Sie kann
+ * heißen wie eine installierte, und keine der beiden soll die Werte der anderen lesen.
+ *
+ * Bekommt eine Einstellung erst in einer neuen Fassung Rechte, steht ihr alter Wert am Ort ohne Rechte. Ihn setzte
+ * vielleicht der Haupt-Teil, also gilt er nicht; vielleicht schaltete aber der Nutzer damit etwas ab, also zählt er auch
+ * nicht als nie gewählt. Er ist unlesbar (`unreadable`), und es gilt der strengste, bis der Besitzer neu wählt.
  *
  * Eigene Angaben neben den Werten beginnen mit `$` und sind darum nie ein Schlüssel.
  */
@@ -17,12 +24,14 @@ import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { settingKeyParts } from '../../../shared/setting-definitions/key'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import { agentView } from '../../ports/data-folder'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import type {
   MovedFolders,
   MovedValues,
   ProfilePlace,
   ProjectPlace,
+  ProjectRefusal,
   SettingValues,
   StoredFolders,
   StoredSettings
@@ -44,12 +53,6 @@ const VERSION = '$version'
 const PROJECT_VERSION = 1
 
 const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'extension-settings')
-
-/** Rechte und Verweise auf Geheimnisse einer Erweiterung, neben den Werten, die sie selbst setzen darf. */
-const OWNED = '$owned'
-
-/** Vor den Schlüsseln, die eine Erweiterung aus einem Projektordner im Profil hat; kein Schlüssel beginnt so. */
-const FROM_PROJECT = 'project/'
 
 const withoutMarks = (stored: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(stored).filter(([name]) => !name.startsWith('$')))
@@ -171,14 +174,23 @@ function parsed(text: string): { content: Record<string, unknown> } | { reason: 
 const CORRUPT: ReadonlySet<FileReason> = new Set(['not-text', 'too-large'])
 const storedReason = (reason: FileReason): StoredFailure => (CORRUPT.has(reason) ? 'corrupt' : 'io')
 
-function projectValues(files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder'>) {
+type ProjectFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'dataFolder' | 'guarded'>
+
+/** Der Besitzer erfährt `io`, jeder andere, dass der Ort für ihn nicht offen steht. */
+const projectReason = ({ viewer }: ProjectPlace, reason: FileReason): StoredFailure | ProjectRefusal =>
+  viewer && reason === 'outside' ? reason : storedReason(reason)
+
+function projectValues(given: ProjectFiles) {
+  /** Lösen, Fragen und Handeln in einem: Zwischen einer Frage davor und dem Zugriff ließe sich ein Verweis tauschen (M2-68). */
+  const filesFor = ({ viewer }: ProjectPlace) => (viewer ? agentView(given, viewer) : given)
   const entryOf = ({ owner }: ProjectPlace) => childEntry(FOLDER, `${owner}.json`)
 
-  async function readProject(place: ProjectPlace): Promise<StoredSettings> {
+  async function readProject(place: ProjectPlace): ReturnType<SettingValues['readProject']> {
     const entry = entryOf(place)
     if (!entry) return { reason: 'io' }
-    const read = await files.readText(place.folder, entry)
-    if ('reason' in read) return read.reason === 'missing' ? { values: {} } : { reason: storedReason(read.reason) }
+    const read = await filesFor(place).readText(place.folder, entry)
+    if ('reason' in read)
+      return read.reason === 'missing' ? { values: {} } : { reason: projectReason(place, read.reason) }
     const file = parsed(read.text)
     if ('reason' in file) return file
     const named = Object.entries(withoutMarks(file.content)).map(([name, value]) => [`${place.owner}.${name}`, value])
@@ -189,6 +201,7 @@ function projectValues(files: Pick<EnvironmentFiles, 'readText' | 'update' | 'ma
     const entry = entryOf(place)
     const name = settingKeyParts(key)?.name
     if (!entry || name === undefined) return { reason: 'io' } as const
+    const files = filesFor(place)
     let refused: StoredFailure | undefined
     const change = (text: string | undefined): string | undefined => {
       const file = text === undefined ? { content: {} } : parsed(text)
@@ -201,7 +214,7 @@ function projectValues(files: Pick<EnvironmentFiles, 'readText' | 'update' | 'ma
       await files.makeFolder(place.folder, FOLDER, { parents: true })
       written = await write()
     }
-    const reason = refused ?? ('reason' in written ? storedReason(written.reason) : undefined)
+    const reason = refused ?? ('reason' in written ? projectReason(place, written.reason) : undefined)
     return reason && { reason }
   }
 
@@ -210,11 +223,22 @@ function projectValues(files: Pick<EnvironmentFiles, 'readText' | 'update' | 'ma
 
 export function jsonSettingValues(
   data: Pick<AppData, 'read' | 'update'>,
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder'>,
+  files: ProjectFiles,
   paths: PathPlatform
 ): SettingValues {
   return { ...profileValues(data, paths), ...projectValues(files) }
 }
+
+/** Der Teil der Datei für alle Ordner, den nur der Besitzer setzt. */
+const OWNED = '$owned'
+
+/** Vor den Schlüsseln je Ordner, die nur der Besitzer setzt; kein Schlüssel beginnt so. */
+const OWNED_KEY = 'owned/'
+
+/** Vor den Schlüsseln je Ordner einer Erweiterung aus einem Projektordner; kein Schlüssel beginnt so. */
+const FROM_PROJECT = 'project/'
+
+type Values = Readonly<Record<string, unknown>>
 
 /** Wessen Werte: `isOwned` nennt die Schlüssel, die nur der Besitzer setzt, `fromProject` eine Erweiterung aus einem Projektordner. */
 interface ExtensionValueOwner {
@@ -223,13 +247,26 @@ interface ExtensionValueOwner {
   readonly fromProject: boolean
 }
 
+/** Beide Orte einer Ablage als eine; `plain` hält, was auch die Erweiterung selbst setzen durfte. */
+function joined(plain: Values, owned: Values, isOwned: ExtensionValueOwner['isOwned']) {
+  const values = Object.fromEntries([
+    ...Object.entries(plain).filter(([key]) => !isOwned(key)),
+    ...Object.entries(owned).filter(([key]) => isOwned(key))
+  ])
+  return withUnreadable({ values }, Object.keys(plain).filter(isOwned))
+}
+
+/** `stored`, in dem `keys` als unlesbar gelten, wo es selbst keinen Wert hat. */
+function withUnreadable<S extends Exclude<StoredSettings, { reason: unknown }>>(stored: S, keys: readonly string[]): S {
+  const missing = keys.filter((key) => !Object.hasOwn(stored.values, key))
+  return missing.length === 0 ? stored : { ...stored, unreadable: [...(stored.unreadable ?? []), ...missing] }
+}
+
 /** Die Datei einer Erweiterung für alle Ordner. Ihre Werte tragen darin nur den Namen aus dem Manifest. */
-function extensionProfileValues(data: Pick<AppData, 'read' | 'update'>, { id, isOwned }: ExtensionValueOwner) {
+function appValues(data: Pick<AppData, 'read' | 'update'>, { id, isOwned }: ExtensionValueOwner) {
   const file: AppFile = `extension-data/${id}/settings.json`
-  const full = (part: Record<string, unknown>, wanted: boolean) =>
-    Object.entries(part)
-      .map(([name, value]) => [`${id}.${name}`, value] as const)
-      .filter(([key]) => isOwned(key) === wanted)
+  const full = (part: Values): Values =>
+    Object.fromEntries(Object.entries(part).map(([name, value]) => [`${id}.${name}`, value]))
 
   function read(): StoredSettings {
     const stored = data.read(file)
@@ -239,9 +276,17 @@ function extensionProfileValues(data: Pick<AppData, 'read' | 'update'>, { id, is
     // Ein kaputter Teil gilt wie eine ersetzte Datei: Was dort fehlt, ist unlesbar, nicht nie gewählt.
     const isReplacedPart = isReplaced(part) || (owned !== undefined && !isRecord(owned))
     return {
-      values: Object.fromEntries([...full(withoutMarks(part), false), ...full(asObject(owned), true)]),
+      ...joined(full(withoutMarks(part)), full(asObject(owned)), isOwned),
       ...(isReplacedPart && { replaced: true as const })
     }
+  }
+
+  /** Die Schlüssel mit Rechten, zu denen hier ein Wert ohne Rechte steht; `unknown`, wenn die Datei es nicht sagt. */
+  function leftBehind(): readonly string[] | 'unknown' {
+    const stored = data.read(file)
+    if (!stored.ok) return 'unknown'
+    const part = ownPart(stored.value, 'settings')
+    return isReplaced(part) ? 'unknown' : Object.keys(full(withoutMarks(part))).filter(isOwned)
   }
 
   function write(key: string, value: unknown) {
@@ -257,18 +302,26 @@ function extensionProfileValues(data: Pick<AppData, 'read' | 'update'>, { id, is
     return reason && { reason }
   }
 
-  return { read, write }
+  return { read, leftBehind, write }
 }
 
-/** Die Werte je Ordner einer Erweiterung aus einem Projekt: im Profil unter eigenem Namen, die einer installierten sieht sie nicht. */
-function projectOwnValues(base: SettingValues): Pick<SettingValues, 'read' | 'readFolders' | 'write'> {
-  const own = (stored: StoredSettings): StoredSettings => {
-    if ('reason' in stored) return stored
-    const values = Object.entries(stored.values).flatMap(([key, value]) =>
-      key.startsWith(FROM_PROJECT) ? [[key.slice(FROM_PROJECT.length), value] as const] : []
+/** Die Werte je Ordner im Profil, jeder unter dem Schlüssel, der sagt, wer ihn setzt und woher die Erweiterung kommt. */
+function folderValues(
+  base: SettingValues,
+  { id, isOwned, fromProject }: ExtensionValueOwner
+): Pick<SettingValues, 'read' | 'readFolders' | 'write'> {
+  const origin = fromProject ? FROM_PROJECT : ''
+  const under = (values: Values, prefix: string): Values =>
+    Object.fromEntries(
+      Object.entries(values).flatMap(([key, value]) =>
+        key.startsWith(`${prefix}${id}.`) ? [[key.slice(prefix.length), value] as const] : []
+      )
     )
-    return { ...stored, values: Object.fromEntries(values) }
-  }
+  const own = (stored: StoredSettings): StoredSettings =>
+    'reason' in stored
+      ? stored
+      : { ...stored, ...joined(under(stored.values, origin), under(stored.values, `${OWNED_KEY}${origin}`), isOwned) }
+
   return {
     read: (place) => own(base.read(place)),
     readFolders() {
@@ -276,21 +329,24 @@ function projectOwnValues(base: SettingValues): Pick<SettingValues, 'read' | 're
       if ('reason' in all) return all
       return { ...all, folders: new Map([...all.folders].map(([folder, stored]) => [folder, own(stored)])) }
     },
-    write: (place, key, value) => base.write(place, `${FROM_PROJECT}${key}`, value)
+    write: (place, key, value) => base.write(place, `${isOwned(key) ? OWNED_KEY : ''}${origin}${key}`, value)
   }
 }
 
-/**
- * Die Ablagen einer Erweiterung (erweiterungen/52): für alle Ordner ihre eigene Datei, sonst die der Schicht (`base`).
- * Eine Erweiterung aus einem Projektordner kann heißen wie eine installierte. Darum liegt, was Rechte trägt oder auf ein
- * Geheimnis verweist, für beide getrennt, und einen Wert ohne Rechte liest niemand als einen mit.
- */
+/** Die Ablagen je Erweiterung; `base` sind die der Schicht. */
 export function extensionSettingValues(data: Pick<AppData, 'read' | 'update'>, base: SettingValues) {
   return (owner: ExtensionValueOwner): SettingValues => {
-    const app = extensionProfileValues(data, owner)
-    const local = owner.fromProject ? projectOwnValues(base) : base
+    const app = appValues(data, owner)
+    const local = folderValues(base, owner)
+
+    /** Mit Rechten gilt für eine Erweiterung aus einem Projekt auch `scope: 'app'` je Ordner; ihr alter Wert blieb in `app`. */
+    function withLeftBehind(stored: StoredSettings): StoredSettings {
+      if (!owner.fromProject || 'reason' in stored) return stored
+      const left = app.leftBehind()
+      return left === 'unknown' ? { ...stored, replaced: true } : withUnreadable(stored, left)
+    }
     return {
-      read: (place) => (place.storage === 'app' ? app.read() : local.read(place)),
+      read: (place) => (place.storage === 'app' ? app.read() : withLeftBehind(local.read(place))),
       write: (place, key, value) => (place.storage === 'app' ? app.write(key, value) : local.write(place, key, value)),
       readFolders: () => local.readFolders(),
       // Erweiterungen haben keine alten Schlüssel, die umziehen.
