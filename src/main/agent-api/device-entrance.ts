@@ -99,20 +99,39 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
           return routes.subscribe(operation, request, {
             ...pass,
             watch(changed) {
-              // Der gemeinsame Takt der Kopplungen erfasst auch einen ruhenden Strom.
-              let last = performance.now()
-              return pass.watch(() => {
-                changed()
-                const now = performance.now()
-                if (routes.journal && now - last >= 60_000 && !pass.recheck()) {
-                  last = now
-                  routes.journal.seen(pass.caller.id)
+              const watching = pass.watch(changed)
+              if (!journal) return watching
+              const stop = rememberStream(pass, journal, changed)
+              return {
+                dispose() {
+                  stop()
+                  watching.dispose()
                 }
-              })
+              }
             }
           })
         })
     }
+  }
+}
+
+/** Auch ein ruhender Strom zeigt, dass das Gerät noch verbunden ist.
+ * Das Journal begrenzt das Speichern über alle Ströme derselben Kopplung hinweg. */
+function rememberStream(pass: DevicePass, journal: DeviceJournal, changed: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function schedule() {
+    timer = setTimeout(() => {
+      if (pass.recheck()) return changed()
+      if (timer === undefined) return
+      journal.seen(pass.caller.id)
+      schedule()
+    }, 60_000)
+    timer.unref()
+  }
+  schedule()
+  return () => {
+    clearTimeout(timer)
+    timer = undefined
   }
 }
 

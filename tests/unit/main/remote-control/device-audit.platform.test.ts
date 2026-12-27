@@ -151,6 +151,7 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
   async (cause) => {
     const { deviceJournal, entries } = await profile()
     const { item, registry, draft, provider, ownership, sessionId, start } = await setup()
+    const steering = new WeakSet<typeof item>()
     const { devices } = deviceStock()
     await devices.start()
     const token = await pairOne(devices)
@@ -168,14 +169,15 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
       session: () => absolutePath('/a'),
       project: () => undefined,
       hasWindow: () => true,
-      writer: (_id, current, order) => nativeAccess(registry, item, current, catalogueTexts('de'), undefined, order)
+      writer: (_id, current, order) =>
+        nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, order)
     })
     provider.capabilities = async () => ({ value: startable })
     await startNative(item, draft, { current: () => true })
     if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
     const { runId } = item.snapshot
     const reserve = vi.spyOn(ownership, 'request')
-    const shown = await nativeAccess(registry, item, () => true, catalogueTexts('de')).read()
+    const shown = await nativeAccess(steering, registry, item, () => true, catalogueTexts('de')).read()
     const waiting = connection.call('sessions.send', { session, prompt: secret, sequence: shown!.sequence })
     await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
     if (cause === 'Gerät entfernt') await devices.revoke(id)
