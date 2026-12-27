@@ -88,11 +88,17 @@ export function privateFiles(dataFolder: DataFolder | undefined, caller: Caller,
     },
     /**
      * Zeigt das Fenster nach seiner Antwort etwas Gesperrtes? Eine Fläche, die es nur als `other` nennt, zählt, wo der
-     * Datenordner in der Umgebung liegt oder sie in ihm: Anderswo kann sie nichts daraus nennen.
+     * Datenordner in der Umgebung liegt oder sie in ihm. Ein Begleiter kann zusätzlich einen anderen Arbeitsordner
+     * zeigen. Ist einer davon unbekannt, bleibt die Aufnahme gesperrt.
      */
     async inWindow(environment: string, files: ShownFiles): Promise<boolean> {
-      if (!dataFolder) return false
-      if (files.other && (await dataFolder.closed(environment, caller, { tree: true }))) return true
+      const roots = files.companionRoots
+      if (!dataFolder) return roots !== undefined
+      if (roots === null || roots?.length === 0) return true
+      if ((files.other || roots) && (await dataFolder.closed(environment, caller, { tree: true }))) return true
+      for (const root of new Set(roots)) {
+        if (!isAbsolute(root) || (await dataFolder.closed(root, caller, { tree: true }))) return true
+      }
       return anyClosed(environment, files.entries)
     }
   }
