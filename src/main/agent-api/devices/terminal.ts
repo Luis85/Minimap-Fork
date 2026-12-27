@@ -90,6 +90,11 @@ export function terminalAccess(
       const listed = await list.listedNow(id)
       return { listed, status: listed?.status ?? session.status ?? 'running' }
     }
+    async function disconnected() {
+      tickets.delete(key)
+      const view = await readOnly(session, environment)
+      return allowed() ? view : undefined
+    }
     function read(): Promise<RemoteView | undefined> {
       return serial(id, async () => {
         if (!allowed() || !(await list.sessionInEnvironment(root, id))) return
@@ -105,11 +110,7 @@ export function terminalAccess(
             return
           }
           if (target?.stamp !== source()?.stamp) continue
-          if (!screen || !target) {
-            tickets.delete(key)
-            const view = await readOnly(session, environment)
-            return allowed() ? view : undefined
-          }
+          if (!screen || !target) return disconnected()
           const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
           return rendered(screen, target.stamp, writable, status)
         }
