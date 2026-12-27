@@ -16,8 +16,9 @@
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
  * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
  * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`), auch wenn eine Freigabe von vor der
- * Frist da ist, die er bis dahin nicht genutzt hat (E334, `overdue`). Was ein Lauf davor genutzt hat, bleibt gültig, auch
- * wenn zur Frage noch eigener Text oder eine neue Fassung kam.
+ * Frist da ist, die sein Lauf bis dahin nicht genutzt hat (E334, `overdue`). Was ein Lauf davor genutzt hat, bleibt gültig:
+ * für den Schritt, der sie nutzte, auch wenn zur Frage noch eigener Text oder eine neue Fassung kam; für seine weiteren
+ * Schritte zur selben Frage, solange sie deren jüngste Antwort ist.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -33,7 +34,7 @@ import type { WorkflowExecution, WorkflowExecutor } from '../executor'
 import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
 import type { Change } from '../runs/storage'
-import { usedElsewhere } from '../runs/used-answers'
+import { usedElsewhere, usedHere } from '../runs/used-answers'
 import { hasEnded, openPoint } from './open-point'
 
 const RELEASED = 'released'
@@ -232,11 +233,11 @@ function release(
 }
 
 /**
- * Die Frist ist um: Was der Lauf genutzt hat, bleibt gültig (E332), jeder andere Schritt ist abgelehnt, auch wenn eine
- * Freigabe von vor der Frist da ist (E334).
+ * Die Frist ist um: Was der Lauf genutzt hat, bleibt gültig (E332), auch für seine weiteren Schritte zur selben Frage.
+ * Jeder andere Schritt ist abgelehnt, auch wenn eine Freigabe von vor der Frist da ist (E334).
  */
 function overdue(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
-  if (verdict.kind === 'released' && usedUnnamed(run, pending, gate, verdict))
+  if (verdict.kind === 'released' && usedBefore(run, pending, gate, verdict))
     return release(run, pending, gate, verdict, runs)
   const step = gate.used ? { ...stepFor(pending), usedAnswer: gate.used } : stepFor(pending, 'expired')
   return runs.apply(step, run.checkpoints.length)
@@ -249,6 +250,17 @@ function overdue(run: WorkflowRun, pending: Pending, gate: Gate, verdict: Decisi
 function usedUnnamed(run: WorkflowRun, { questionId, invocationId }: Pending, { used }: Gate, { at }: Released) {
   const issuing = questionId ? undefined : issuingOf(run, invocationId)
   return !used && !!issuing && (at === undefined || at <= issuing.at)
+}
+
+/**
+ * Nutzte der Lauf diese Freigabe schon vor der Frist, an diesem Schritt oder an einem anderen (zwei Schritte
+ * hintereinander, parallele Zweige, eine Schleife)? Nennt die Frage des Schritts sie als verbraucht, zählt sie für ihn nicht.
+ */
+function usedBefore(run: WorkflowRun, pending: Pending, gate: Gate, verdict: Released) {
+  if (usedUnnamed(run, pending, gate, verdict)) return true
+  const { interactionId, spent } = gate.asked
+  const { eventId, at } = verdict
+  return spent !== eventId && usedHere(run, { interactionId, eventId }, at)
 }
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
