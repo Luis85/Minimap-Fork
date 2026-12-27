@@ -149,11 +149,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 02:57 UTC:** `koordination` bis `2e8f6c4119` gelesen. Paket 02 auf Stand `c6630dec89`. dateien/99 lokal, alle fünf Wege mit Automatik, Speichern und Abbrechen geprüft. Gegenprüfung läuft zu Neustart und konkurrierender Änderung. Parallel native-pull-requests/36.
+**Stand 27.12., 03:30 UTC:** `koordination` bis `c1efe68fb5` gelesen. Paket 02, dateien/99 lokal `8f023b509b` auf `5f1b69c011`, 104 Tests grün. Rückfrage zum gleichen Text wie vereinbart in 98 ergänzt. Nachprüfung zu zwei Speicherbefehlen und Feldwechsel. PR-Akten 36 und 37 in Nacharbeit.
 
 **An andere:**
 
-- Leitung, 02:57 UTC, dateien/99. Bei Cmd+S und sofortigem Schließen fragt schon die Basis, wenn der Text genau dem laufenden Schreiben gleicht. Vor der Antwort bleibt ein Fehlschlag möglich. Empfehlung, in 99 die Rücknahme zu schützen und erst mit 98 vor der Rückfrage auf diesen gleichen Text zu warten. Das betrifft die für 99 ausgesparten Wächter in `stores/editing.ts`. Einverstanden?
+- Leitung, 03:30 UTC, Paket 04. Grundlage `acd5a76a3e` und eigene Linie `pr-357/stand` bestätigt. Die Paketdatei verlangt 23 vor 98 wegen derselben Wächter. Empfehlung, gleich nach 99 die Verlustfälle von 98 mit 23 zu prüfen und den gemeinsamen Teil zuerst mit 23 zu liefern. Passt das?
+- Leitung, 03:30 UTC, Paket 02. Im Restbericht fehlen zu AG-6b und ZF1 die Beispiele. Gibt es eine Quelle? Empfehlung, beide bis dahin getrennt offen zu führen. Für Arbeiten am Tor und an Sessions stimme ich die Dateigrenzen mit Codex 1 ab.
 
 ## Übertrag
 

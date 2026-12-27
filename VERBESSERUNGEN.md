@@ -67,4 +67,5 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 27.12.: E2E mit 20 Sessions auf `bceb3404d3` unter Linux parallel zur Typprüfung 504 ms bei einer Grenze von 500 ms. Empfehlung, die Zeitmessung ohne weitere schwere Läufe zu wiederholen und beide Werte zu nennen.
 - 27.12.: Beim zweiten Lauf mit gleichzeitigem App-Bau brauchte `check:push` 15 statt 6 Minuten, `tsgolint` allein über 10 GB. Auf 4 Kernen mit 16 GB den App-Bau außerhalb der Typprüfung und von oxlint starten, auch mit der Warteschlange.
