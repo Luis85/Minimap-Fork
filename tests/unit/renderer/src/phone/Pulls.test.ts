@@ -86,7 +86,7 @@ describe('Liste', () => {
     expect(titles(page)).toEqual(['Neu', 'CSV-Export'])
     const [first, second] = page.findAll('[data-slot=row]').map((row) => row.text())
     expect(first).toMatch(/Neu.*vor 1 Min.*Blockiert durch #9/s)
-    expect(second).toMatch(/^CSV-Export\s*#12\s*Design$/)
+    expect(second).toMatch(/^CSV-Export\s*#12\s*Design\s*Prüfungen laufen$/)
     expect(page.get('[data-slot=sync]').text()).toBe('Abgeglichen vor 5 Min.')
     expect(computer.reads.filter((path) => path.startsWith('/pull/'))).toEqual([])
   })
