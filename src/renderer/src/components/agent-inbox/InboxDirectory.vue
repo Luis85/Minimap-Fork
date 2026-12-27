@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 import { useInboxStore } from '../../stores/inbox'
@@ -43,8 +43,17 @@ const details = computed(() => rows.value.find((row) => row.agent.id === selecte
 
 onMounted(() => {
   void access.load()
-  agents.refresh()
+  void agents.refresh()
 })
+// Änderungen an Chats allein erfordern kein erneutes Lesen der Projektagenten.
+watch(
+  () =>
+    JSON.stringify([
+      store.snapshot.profiles.map(({ id, name }) => [id, name]),
+      store.snapshot.diagnostics.filter(({ kind }) => kind === 'profile')
+    ]),
+  () => void agents.refresh()
+)
 /** Wofür der mitgelieferte Agent da ist, sagt der Katalog, in der Sprache des Fensters und nur in der Anzeige (REL-8). */
 const described = (agent: AgentProfile): AgentProfile =>
   agent.id === SHIPPED_AGENT_ID ? { ...agent, description: words.value.minimapAgent.description } : agent
@@ -82,19 +91,25 @@ function projectState(agent: AgentOverview) {
     return { state: agent.project, statusText: project[agent.project] }
   return { state: agent.status, statusText: status[agent.status] }
 }
-// Nur ein vorhandenes, gültiges Dateiprofil hat weiterhin den Detaildialog der Inbox.
+function profileForm(item: AgentOverview) {
+  const { project } = item
+  if (project === 'file' || project === 'folder') return words.value.minimapAgent.project[project]
+  return undefined
+}
+// Nur ein vorhandenes, gültiges Profil hat weiterhin den Detaildialog der Inbox.
 const rows = computed(() => {
   const projects = new Map(agents.agents.filter((agent) => agent.project).map((agent) => [agent.id, agent]))
   const profiles = new Set(store.snapshot.profiles.map((agent) => agent.id))
   const recipients = store.recipients.flatMap((agent) => {
     const project = projects.get(agent.id)
-    if (project && (project.project !== 'file' || !profiles.has(agent.id))) return []
+    const form = project && profileForm(project)
+    if (project && (!form || project.status === 'behavior-invalid' || !profiles.has(agent.id))) return []
     projects.delete(agent.id)
     const detail = entry(agent)
     return [
       {
         agent: detail.agent,
-        form: project && words.value.minimapAgent.project.file,
+        form,
         detail,
         provider: detail.provider,
         activation: detail.mailbox ? words.value.mailbox : t.value.inbox.involvement[agent.activation],
@@ -104,13 +119,13 @@ const rows = computed(() => {
       }
     ]
   })
-  const { project, status } = words.value.minimapAgent
+  const { status } = words.value.minimapAgent
   const resting = [...projects.values()].map((item) => {
     const current = projectState(item)
     return {
       agent: { id: item.id, name: item.name, description: '@' + item.id, capabilities: [] },
       detail: undefined,
-      form: item.project === 'file' || item.project === 'folder' ? project[item.project] : undefined,
+      form: profileForm(item),
       provider: undefined,
       activation: current.state === 'inactive' ? undefined : status.inactive,
       ...current

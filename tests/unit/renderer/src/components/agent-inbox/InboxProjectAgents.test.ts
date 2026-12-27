@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { minimapAgents, type AgentOverview } from '@src/shared/contract/minimap-agents'
@@ -65,4 +66,26 @@ it('lässt das Dateiprofil einmal bearbeitbar, sperrt eine doppelte Kennung auch
     .find((button) => button.text() === 'Bearbeiten')!
     .trigger('click')
   expect(wrapper.emitted('edit')).toEqual([['tester']])
+})
+
+it('liest nach dem Speichern den Ordner neu und behält bei später Antwort die neuere Diagnose', async () => {
+  const { wrapper, store } = await directory([])
+  const item: AgentOverview = { ...inactive, project: 'folder', id: 'tester', name: 'tester' }
+  fakeApi().answer(minimapAgents.list, () => [item])
+  store.snapshot = snapshot([message(1)])
+  await flushPromises()
+  await wrapper.get('input').setValue('tester')
+  expect(wrapper.get('tbody').text()).toContain('Ordner')
+  expect(wrapper.get('tbody button').text()).toContain('tester')
+  const later = deferred<AgentOverview[]>()
+  const asked = vi.fn(() => later.promise)
+  fakeApi().answer(minimapAgents.list, asked)
+  store.snapshot = { ...store.snapshot, profiles: [] }
+  await flushPromises()
+  expect(asked).toHaveBeenCalledOnce()
+  fakeApi().emit('minimapAgents.changed', [{ ...item, project: 'duplicate' }])
+  later.resolve([item])
+  await flushPromises()
+  expect(wrapper.get('tbody .state').text()).toBe('Doppelt')
+  expect(wrapper.find('tbody button').exists()).toBe(false)
 })
