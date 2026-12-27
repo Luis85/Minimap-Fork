@@ -8,13 +8,14 @@ import {
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
 import type { OperationRequest } from './operation-handler'
-import type { Onward } from './onward'
+import type { Onward, OnwardOptions } from './onward'
 import { createAdmission, type Admission } from './device-admission'
 import type { DeviceTargets } from '../ports/device-gate'
 
 export type DevicePass = Exclude<Admission, { reason: string }> & {
   targets: DeviceTargets
   current?: (() => boolean) | undefined
+  onProgress?: OnwardOptions['onProgress']
   expired?: (session: string) => void
 }
 
@@ -45,7 +46,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         return await go(
           operation,
           { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },
-          { ...pass, targets, current: options?.deviceCurrent }
+          { ...pass, targets, current: options?.deviceCurrent, onProgress: options?.onProgress }
         )
       } catch {
         return { reason: 'operation-failed' }

@@ -12,6 +12,7 @@ import { missingRef, type FindScope, remoteMention, remoteMentionRefs } from './
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { startRefusal } from './start-refusal'
+import { startStep } from './start-steps'
 import { sessionHistorySchema } from '../contract/session-history'
 import { linkRef } from '../sessions/chat-links'
 import { whereSchema } from '../contract/events/where'
@@ -138,7 +139,8 @@ export const remoteCommand = v.strictObject({
   files: remoteFiles,
   mentions: remoteMentionRefs
 })
-export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()) })
+/** `seen`: der Schritt eines Starts, den das Handy schon zeigt; beginnt der nächste, kommt die Antwort sofort. */
+export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()), seen: v.optional(startStep) })
 /** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
 export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))

@@ -8,6 +8,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeIdea } from '../../shared/prompts/idea'
 import type { RemoteProvider, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
 import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
+import type { StartProgress } from '../../shared/remote/start-steps'
 import { ideaArea, type NativeIdea } from '../../shared/sessions/native-idea'
 import { sameFolder } from '../../shared/path-containment'
 import { shortMemory } from '../../shared/util/short-memory'
@@ -142,7 +143,11 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
       return { ...first, value: composeIdea(first.value, idea.area, sources.promptText) }
     }
 
-  async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
+  async function start(
+    input: RemoteStart,
+    authorized: () => boolean,
+    report?: (progress: StartProgress) => void
+  ): Promise<RemoteStarted> {
     const environment = await projects.checked(input.project)
     if (!environment) return { reason: 'closed' }
     const { request, provider, model, effort, profile, folder, images, files } = input
@@ -181,7 +186,7 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
       link: pull?.link
     }
     const release = (pull ?? near)?.hold()
-    const started = await starter.begin(order, authorized).finally(() => release?.())
+    const started = await starter.begin(order, authorized, report).finally(() => release?.())
     if ('reason' in started) return started
     const row = await begun(environment, started.value)
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }

@@ -4,6 +4,7 @@
  * wurde, nimmt der nächste Start weiter, solange ihn niemand anfasste.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { StartPhase } from '../../shared/session-progress'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { GitWorktrees, PrepareAgain, WorktreeActivity } from '../ports/git-worktrees'
 import { provisionShown, type ChatWorktreeParts } from '../sessions'
@@ -49,7 +50,8 @@ export function chatWorktrees(
   async function resumed(
     root: AbsolutePath,
     key: string,
-    allowed: (folder: string) => boolean
+    allowed: (folder: string) => boolean,
+    { signal, phase }: Pick<Parameters<PrepareAgain['run']>[3], 'signal' | 'phase'>
   ): Promise<NewChatWorktree | undefined> {
     const kept = unfinished.get(key)
     if (!kept) return
@@ -57,7 +59,7 @@ export function chatWorktrees(
     if (!(await untouched(root, kept))) return
     const { path, branch } = kept
     const permitted = (folder: string) => folder === path && allowed(folder)
-    const answer = await prepareAgain.run(root, path, activity, { branch, permitted, phase: () => {} })
+    const answer = await prepareAgain.run(root, path, activity, { branch, permitted, phase, ...(signal && { signal }) })
     if (answer.ok || answer.reason === 'prepared') return { path, branch }
     if (answer.reason === 'missing' || answer.reason === 'unknown' || answer.reason === 'held') return
     unfinished.set(key, kept)
@@ -90,10 +92,13 @@ export function chatWorktrees(
   }
   return {
     available: async (root) => !!(await shown(root)),
-    async create(root, { providerId, owner, current, idea, pull }) {
+    async create(root, { providerId, owner, current, idea, pull, signal = new AbortController().signal, preparing }) {
+      const phase = (step: StartPhase) => {
+        if (step === 'setup') preparing?.()
+      }
       const key = slot(root, idea, pull)
       const allowed = (folder: string) => current() && !!parts.chatAllowed?.(root, folder, providerId)
-      const earlier = await resumed(root, key, allowed)
+      const earlier = await resumed(root, key, allowed, { signal, phase })
       if (earlier) return earlier
       const form = await shown(root, idea)
       if (!form) return { reason: 'worktree' }
@@ -106,8 +111,9 @@ export function chatWorktrees(
       const result = await provisionShown(parts, root, {
         ...orderOf(form, idea, pull),
         owner,
-        signal: new AbortController().signal,
-        permitted
+        signal,
+        permitted,
+        progress: phase
       })
       if (result.ok) return { path: result.path, branch }
       if ('worktree' in result && result.worktree) await keep(root, key, result.worktree, branch)

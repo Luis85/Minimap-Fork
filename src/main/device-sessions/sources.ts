@@ -75,6 +75,10 @@ export interface ChatWorktrees {
       current: () => boolean
       idea?: NativeIdea | undefined
       pull?: PullBranch
+      /** Bricht das Anlegen und die Befehle der Vorbereitung ab. */
+      signal?: AbortSignal
+      /** Die Befehle der Vorbereitung beginnen. */
+      preparing?: () => void
     }
   ): Promise<NewChatWorktree>
 }

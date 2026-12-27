@@ -43,9 +43,13 @@ interface PullSessionsParts {
 
 /** Der Ordner einer Session, die in einem Pull Request beginnt, und ihre Verknüpfung mit ihm. */
 export interface PullStart {
-  /** `checkout` legt für seinen Branch einen Worktree an, wenn es hier noch keinen gibt. */
+  /**
+   * `checkout` legt für seinen Branch einen Worktree an, wenn es hier noch keinen gibt; `fetching` erfährt, dass der
+   * Rechner den Branch von GitHub holt.
+   */
   find(
-    checkout: (pull: PullBranch) => Promise<NewChatWorktree>
+    checkout: (pull: PullBranch) => Promise<NewChatWorktree>,
+    fetching?: () => void
   ): Promise<{ value: string } | (RemoteStartRefusal & { worktree?: string | undefined })>
   /** Die erste Nachricht zu einer Antwort, nur solange der Autopilot noch genau diese Frage stellt. */
   message(answer: string): Promise<{ value: string } | RemoteStartRefusal>
@@ -288,7 +292,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
           late = handing.has(key)
           return count(starting, key)
         },
-        async find(checkout) {
+        async find(checkout, fetching = () => {}) {
           const refused = refusal()
           if (refused || !target) return refused ?? { reason: 'no-pull' }
           if (late) return { reason: 'handed' }
@@ -300,8 +304,13 @@ export function pullSessionAccess(parts: PullSessionsParts) {
             return { reason: gone ? 'no-pull' : 'worktree' }
           }
           const { worktree } = place.value
-          if (worktree === null) return checkedOut(root, place, checkout, branch !== undefined)
-          return (branch !== undefined && (await bringUp(root, worktree, branch))) || { value: worktree }
+          if (worktree === null) {
+            if (fetchable(place)) fetching()
+            return checkedOut(root, place, checkout, branch !== undefined)
+          }
+          if (branch === undefined) return { value: worktree }
+          fetching()
+          return (await bringUp(root, worktree, branch)) ?? { value: worktree }
         },
         async link(session) {
           const linked = target && (await source()?.link({ root: target.root, id: target.pull, session }))

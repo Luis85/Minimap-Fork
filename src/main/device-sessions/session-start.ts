@@ -7,6 +7,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote/start-refusal'
+import { firstSteps, type StartProgress } from '../../shared/remote/start-steps'
 import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
 import { attachmentsOf } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -23,6 +24,7 @@ import type { Mentioned } from './mentions'
 import type { PullStart } from './pull-sessions'
 import type { ChatWorktrees, NativeItem } from './sources'
 import type { remoteProviders } from './offer'
+import { startWatch, type StartWatch } from './start-watch'
 
 /**
  * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar
@@ -133,15 +135,24 @@ export function sessionStarter({
 
   async function placeFor(
     { root, place }: SessionStart,
-    start: { providerId: string; owner: Connection; current: () => boolean }
+    given: { providerId: string; owner: Connection; current: () => boolean },
+    watch: StartWatch
   ): Promise<Opened | RemoteStartRefusal> {
     if (place.kind === 'main') return { key: undefined }
+    const start = { ...given, signal: watch.signal, preparing: () => watch.enter('preparing') }
     if (place.kind === 'existing') {
-      const found = await place.find((pull) => worktrees.create(root, { ...start, pull }))
+      const found = await place.find(
+        (pull) => {
+          watch.enter('folder')
+          return worktrees.create(root, { ...start, pull })
+        },
+        () => watch.enter('fetching')
+      )
       if ('reason' in found) return found
       const key = await keyOf(root, found.value)
       return key ? { key } : { reason: 'worktree' }
     }
+    watch.enter('folder')
     const created = await worktrees.create(root, { ...start, idea: place.idea })
     const left = created.branch === undefined ? {} : { worktree: created.branch }
     if ('reason' in created) return { reason: created.reason, ...left }
@@ -173,8 +184,10 @@ export function sessionStarter({
     { value: prompt, origins = [], items }: FirstMessage & { items: MinimapItem[] },
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
-    valid: () => boolean
+    valid: () => boolean,
+    watch: StartWatch
   ) {
+    watch.enter('agent')
     const { root, request, place, model, effort, profile, images, files } = input
     if (!(await allowed(root)) || !valid()) return { reason: 'closed' as const }
     const opened = await sessions.open(root, key, instance)
@@ -214,15 +227,19 @@ export function sessionStarter({
       return item.entry.conversation.history.some((turn) => turn.commandId === request) ? undefined : refusal
     })
     // Ungewiss: Der Auftrag kann angekommen sein. Der Chat bleibt und zeigt es selbst.
-    if (!sent || 'value' in sent || sent.reason === 'unclear') return { value: sessionId }
+    const sure = !watch.signal.aborted || !alreadyStarted(root, request)
+    if (!sent || 'value' in sent || sent.reason === 'unclear' || !sure) return { value: sessionId }
     return drop(sent.reason === 'failed' ? sent.reason : refusalOf(sent.reason))
   }
 
-  async function run(input: SessionStart, authorized: () => boolean): Promise<Started> {
+  async function run(input: SessionStart, authorized: () => boolean, watch: StartWatch): Promise<Started> {
+    watch.enter('checking')
     const { root } = input
     const stopped = (): RemoteStartRefusal | undefined => {
       if (!ownerOf(root)) return { reason: 'closed' }
-      return authorized() ? undefined : { reason: 'right' }
+      if (!authorized()) return { reason: 'right' }
+      // Was schon beim Agenten ist, läuft weiter.
+      return watch.signal.aborted && !alreadyStarted(root, input.request) ? { reason: 'slow' } : undefined
     }
     const owner = ownerOf(root)
     const before = stopped()
@@ -242,7 +259,7 @@ export function sessionStarter({
     const mentioned = await input.mentions?.()
     if (mentioned && 'reason' in mentioned) return mentioned
     const first = { ...text, items: mentioned?.value.items ?? [] }
-    return launchAt(input, first, provider.instance, owner, stopped)
+    return launchAt(input, first, provider.instance, owner, stopped, watch)
   }
 
   /** Nach der Wahl des Anbieters den Arbeitsordner bestimmen und auch bei einem Fehler den neuen Branch nennen. */
@@ -251,18 +268,25 @@ export function sessionStarter({
     first: FirstMessage & { items: MinimapItem[] },
     instance: NativeSnapshot['providerId'],
     owner: Connection,
-    stopped: () => RemoteStartRefusal | undefined
+    stopped: () => RemoteStartRefusal | undefined,
+    watch: StartWatch
   ): Promise<Started> {
     const valid = () => !stopped()
-    const place = await placeFor(input, { providerId: instance, owner, current: valid })
+    const place = await placeFor(input, { providerId: instance, owner, current: valid }, watch)
     if ('reason' in place) return { ...place, ...stopped() }
     const result =
       stopped() ??
-      (await launch(input, first, instance, place.key, valid).catch((error: unknown): Started =>
+      (await launch(input, first, instance, place.key, valid, watch).catch((error: unknown): Started =>
         failed(error, first.value)
       ))
     if ('value' in result) return result
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
+  }
+
+  /** Ein Schritt antwortete nicht. Kam der Auftrag schon beim Agenten an, bleibt der Chat und zeigt, wie es weitergeht. */
+  function unanswered({ root, request }: SessionStart): Started {
+    const value = alreadyStarted(root, request)
+    return value ? { value } : { reason: 'slow' }
   }
 
   async function linked({ link }: SessionStart, started: Started): Promise<Started> {
@@ -278,10 +302,17 @@ export function sessionStarter({
   return {
     known: (request: string, root: AbsolutePath) => requests.get(request)?.root === root,
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
-    begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
+    begin(
+      input: SessionStart,
+      authorized: () => boolean,
+      report?: (progress: StartProgress) => void
+    ): Promise<Started> {
       const running = requests.get(input.request)
       if (running) return running.root === input.root ? running.started : Promise.resolve({ reason: 'changed' })
-      const started = run(input, authorized)
+      const watch = startWatch(firstSteps(input.place.kind === 'new-worktree'), report)
+      const started = watch
+        .outcome(run(input, authorized, watch))
+        .then((result): Started => result ?? unanswered(input))
         .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
         .finally(() => {
