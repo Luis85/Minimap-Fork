@@ -142,7 +142,7 @@ export function nativeAccess(
     // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
     const result = await startNative(item, input, {
       gate,
-      inheritProfile: true,
+      profileSource: 'device',
       current: valid,
       permission: valid,
       checkReferences: pathsAllowed

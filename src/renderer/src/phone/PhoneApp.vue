@@ -2,6 +2,7 @@
 /** Remote Control auf dem Handy: oben die Reiter, darunter links bzw. zuerst der gewählte, daneben oder darüber das Geöffnete. */
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
+import { useOrders } from './composables/use-orders'
 import { useNewSession } from './composables/use-new-session'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
@@ -49,6 +50,7 @@ const news = ref<string>()
 /** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
+const orders = useOrders()
 const drafts = reactive(new Map<string, string>())
 const draftOf = (id: string): string => drafts.get(id) ?? ''
 /** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
@@ -131,6 +133,7 @@ watch(paired, (now) => {
   go({ tab: 'sessions' })
   rows.value = undefined
   pulls.reset()
+  orders.reset()
   drafts.clear()
   start.reset()
 })
@@ -186,6 +189,7 @@ watch(paired, (now) => {
           :session="session"
           :draft="draftOf(session.id)"
           :delivered="clearDraft"
+          :orders="orders"
           @update:draft="drafts.set(session.id, $event)"
           @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"

@@ -59,8 +59,14 @@ function delivered(answer: Answer): Delivery {
 }
 
 /** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
-export async function sendPrompt(send: Send, target: { id: string; sequence: number }, prompt: string) {
-  return delivered(await send(remotePaths.prompt, { ...target, prompt }))
+export async function sendPrompt(
+  send: Send,
+  target: { id: string; sequence: number },
+  prompt: string,
+  commandId: string = crypto.randomUUID()
+) {
+  const answer = await send(remotePaths.prompt, { ...target, prompt, commandId })
+  return 'status' in answer && answer.status === 202 ? ('waiting' as const) : delivered(answer)
 }
 
 export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {

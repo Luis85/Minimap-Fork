@@ -12,7 +12,7 @@ type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
 interface NativeStartOptions {
   by?: string
   /** Ein Folgeauftrag vom Gerät übernimmt das Profil ohne selbst eines zu wählen. */
-  inheritProfile?: boolean
+  profileSource?: 'device' | 'preserve'
   checkReferences?: () => Promise<boolean>
   /** Der Grundkontext der Arbeitsstände; ohne geht der Auftrag, wie er ist. */
   gate?: ContextGate | undefined
@@ -35,7 +35,7 @@ export async function startNative(
     glanceOf,
     attended = !input.after,
     by = 'interactive',
-    inheritProfile = false,
+    profileSource,
     checkReferences
   }: NativeStartOptions
 ) {
@@ -65,7 +65,7 @@ export async function startNative(
       handover,
       glanceOf?.(prepared.draft),
       by,
-      inheritProfile
+      profileSource
     )
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply

@@ -27,9 +27,11 @@ export function commandReceipts() {
     }
     const entry: Receipt = { fingerprint }
     entries.set(key, entry)
-    return submit().catch((): RemoteReceipt => ({ reason: 'failed' })).then((result) => {
-      entry.result = result
-      return result
-    })
+    return submit()
+      .catch((): RemoteReceipt => ({ reason: 'failed' }))
+      .then((result) => {
+        entry.result = result
+        return result
+      })
   }
 }

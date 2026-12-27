@@ -51,7 +51,10 @@ const CONTENT_SECURITY_POLICY =
 const PATIENCE_MS = 6000
 
 /** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>({ patienceMs }: Pick<RequestScope, 'patienceMs'>, work: Promise<T>): Promise<{ value: T } | undefined> {
+async function soon<T>(
+  { patienceMs }: Pick<RequestScope, 'patienceMs'>,
+  work: Promise<T>
+): Promise<{ value: T } | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => resolve(undefined), patienceMs)
@@ -281,9 +284,8 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   const send = () => chat.send(id, prompt, sequence, allowed)
   if (!commandId) return received(scope, await send())
   const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], send)
-  const receipt = work instanceof Promise
-    ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value
-    : work
+  const receipt =
+    work instanceof Promise ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value : work
   if (!allowed()) return finish(401)
   if (!receipt) return finish(202)
   received(scope, receipt)

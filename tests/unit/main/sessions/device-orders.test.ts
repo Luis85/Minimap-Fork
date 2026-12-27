@@ -296,15 +296,32 @@ it('sichert bei einem älteren Stand die bisherige Wahl vor dem ersten fremden A
   expect(start.mock.calls[2]![0].config.profile).toBe('approval')
 })
 
-it.each(['read-only','workspace','full'] as const)('prüft nach der Reservierung erneut die Rechnerwahl %s', async profile => {
- const {phone, begin, finish, item, start, ownership, draft} = await chat()
- await begin('approval')
- const reserve = vi.spyOn(ownership, 'request')
- const waiting = phone.send('Danach',(await phone.read())!.sequence)
- await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
- item.entry.ownerOptions = {...draft.options, profile}
- finish()
- expect(await waiting).toEqual({value:true})
- expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
- expect(item.entry.ownerOptions?.profile).toBe(profile)
+it.each(['read-only', 'workspace', 'full'] as const)(
+  'prüft nach der Reservierung erneut die Rechnerwahl %s',
+  async (profile) => {
+    const { phone, begin, finish, item, start, ownership, draft } = await chat()
+    await begin('approval')
+    const reserve = vi.spyOn(ownership, 'request')
+    const waiting = phone.send('Danach', (await phone.read())!.sequence)
+    await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+    item.entry.ownerOptions = { ...draft.options, profile }
+    finish()
+    expect(await waiting).toEqual({ value: true })
+    expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
+    expect(item.entry.ownerOptions?.profile).toBe(profile)
+  }
+)
+
+it('behält beim Agentenauftrag trotz Rechnerwahl approval den Lesemodus', async () => {
+  const { begin, finish, item, draft, start } = await chat()
+  await begin('approval')
+  finish()
+  const result = await startNative(
+    item,
+    { ...draft, options: { ...draft.options, profile: 'read-only' } },
+    { current: () => true, by: 'agent:test', profileSource: 'preserve' }
+  )
+  expect(result).toHaveProperty('value')
+  expect(start.mock.calls[1]![0].config.profile).toBe('read-only')
+  expect(item.entry.ownerOptions?.profile).toBe('approval')
 })
