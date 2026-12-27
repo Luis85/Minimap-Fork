@@ -173,6 +173,17 @@ body {
 .surface > .touch-none {
   min-height: 160px;
 }
+/* Auf der Karte bleiben Lesen und Öffnen auch bei großer Schrift außerhalb der verschiebbaren Fläche. */
+.surface > .dock.map-actions {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 8px 12px 12px;
+}
+.surface:has(> .map-actions) {
+  scroll-padding-bottom: 64px;
+}
 .surface > :is(.grid, .approval) {
   flex-shrink: 0;
 }
@@ -460,8 +471,37 @@ button,
     max-height: none;
     overflow: visible;
   }
+  /* Baumgröße und Filter erhalten eigene Zeilen. Der gewählte Zettel bleibt oberhalb der Aktionen lesbar. */
+  #phone header.map-top {
+    display: grid;
+    grid-template-columns: auto minmax(3rem, 1fr) auto auto;
+    padding-block: 4px;
+  }
+  #phone header.map-top > div {
+    display: contents;
+  }
+  #phone header.map-top h1 + div {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: center;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    margin-top: 0;
+  }
+  #phone header.map-top > button[aria-pressed] {
+    padding: 3px 4px;
+    line-height: 1.12;
+  }
   #phone .surface > .touch-none {
-    height: min(60dvh, 480px);
+    height: clamp(216px, 40dvh, 360px);
+  }
+  #phone .surface > .map-actions button {
+    flex-basis: 100%;
+    justify-content: center;
+    line-height: 1.2;
+    padding-block: 6px;
+  }
+  #phone .surface:has(> .map-actions) {
+    scroll-padding-bottom: 5rem;
   }
   #phone .surface > .screen-body {
     min-height: 48px;

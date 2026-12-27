@@ -78,7 +78,7 @@ Das [Design-System](design-system.md#was-aus-dem-bestand-kommt) unterscheidet di
 | --- | ---: | ---: | --- |
 | Vue-Dateien im betrachteten Bereich | 45 | 45 | Die Durchsicht erforderte keine weitere Komponente. |
 | Unterschiedliche Nuxt-UI-Komponenten | 16 | 16 | UTimeline übernimmt auch die Einrichtung. |
-| `ScreenDock` aus #386 | 1 | 13 | Bestätigungen, PR-Übersicht, Archiv, Agent, Watcher und Feedback verwenden denselben Rand. |
+| `ScreenDock` aus #386 | 1 | 14 | Bestätigungen, PR-Übersicht, Karte, Archiv, Agent, Watcher und Feedback verwenden denselben Rand. |
 | `RowButton` | 27 | 30 | Letzte Stelle, Zweig und Station im Pfad. |
 | UButton | 169 | 174 | Navigation, Übernahmen und Aktionen. |
 | Direkt geschriebene `button`-Elemente | 11 | 6 | Sie bleiben in Zeile, Leiste, Anhangmenü und verschiebbarer Karte. |

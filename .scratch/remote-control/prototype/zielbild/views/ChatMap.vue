@@ -5,6 +5,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import type { Chat, Pull } from '../data'
+import ScreenDock from '../../../../../src/renderer/src/phone/components/frame/ScreenDock.vue'
 import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import StateWord from '../parts/StateWord.vue'
@@ -308,7 +309,7 @@ function merge() {
 </script>
 
 <template>
-  <ScreenTop title="Karte">
+  <ScreenTop title="Karte" class="map-top">
     {{ subtitle }}
     <template #end>
       <UButton
@@ -496,23 +497,25 @@ function merge() {
     </BottomSheet>
     <UButton color="neutral" variant="ghost" @click="s.mapPick = undefined">Abbrechen</UButton>
   </div>
-  <div v-else-if="selected" class="grid gap-2 border-t border-default p-3">
-    <div aria-live="polite" role="region" aria-label="Gewählte Station" tabindex="0" class="map-preview max-h-24 overflow-y-auto">
-      <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-        {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' + numberOf(selected) }}
-        <StateWord :word="stateOf(selected)" quiet />
+  <template v-else-if="selected">
+    <div class="grid border-t border-default px-3 pt-3">
+      <div aria-live="polite" role="region" aria-label="Gewählte Station" tabindex="0" class="map-preview max-h-24 overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          {{ isPull(selected) ? 'PR ' + pullName(selected) : 'Chat' + numberOf(selected) }}
+          <StateWord :word="stateOf(selected)" quiet />
+        </div>
+        <b class="text-highlighted wrap-anywhere">{{ selected.title }}</b>
+        <p v-if="selected.gist !== selected.title" class="text-sm wrap-anywhere">{{ selected.gist }}</p>
+        <p v-if="connections.length" class="text-sm text-muted">
+          {{ connections.length === 1 ? '1 weitere Quelle' : connections.length + ' weitere Quellen' }} im Pfad
+        </p>
       </div>
-      <b class="text-highlighted wrap-anywhere">{{ selected.title }}</b>
-      <p v-if="selected.gist !== selected.title" class="text-sm wrap-anywhere">{{ selected.gist }}</p>
-      <p v-if="connections.length" class="text-sm text-muted">
-        {{ connections.length === 1 ? '1 weitere Quelle' : connections.length + ' weitere Quellen' }} im Pfad
-      </p>
     </div>
-    <div class="flex flex-wrap gap-1.5">
+    <ScreenDock class="map-actions bg-default">
       <UButton class="flex-1 px-2" @click="open(selected)">{{
         archived(selected) ? 'Verlauf lesen' : linkedChat(selected) ? 'Chat öffnen' : 'PR öffnen'
       }}</UButton>
       <UButton color="neutral" variant="outline" icon="i-lucide-route" @click="go('C6', selected.id)">Pfad lesen</UButton>
-    </div>
-  </div>
+    </ScreenDock>
+  </template>
 </template>

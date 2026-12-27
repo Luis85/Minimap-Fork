@@ -314,6 +314,18 @@ export async function checkProduct({
   assert.equal(await archived.count(), 80)
   assert.equal(await map.locator('svg.absolute > path').count(), 100, '99 Zweige und der PR')
   await measure('100 Gespräche · 80 archiviert')
+  const read = await button('Verlauf lesen').boundingBox()
+  const path = await button('Pfad lesen').boundingBox()
+  const nav = await role('navigation', 'Bereiche').boundingBox()
+  for (const action of [read, path])
+    assert.ok(action.y >= 0 && action.y + action.height <= nav.y + 0.5, 'Die Aktionen bleiben über der Leiste erreichbar')
+  const card = await origin.boundingBox()
+  const viewport = await map.boundingBox()
+  assert.ok(
+    card.y >= viewport.y && card.y + card.height <= Math.min(viewport.y + viewport.height, read.y, path.y) + 0.5,
+    'Der gewählte Zettel ist vollständig sichtbar'
+  )
+  assert.ok(card.x >= viewport.x && card.x + card.width <= viewport.x + viewport.width + 0.5)
   const location = () => map.locator('button[aria-pressed="true"]').evaluate((node) => [node.offsetLeft, node.offsetTop])
   await text('100 Chats · 80 im Archiv')
   const before = await location()
