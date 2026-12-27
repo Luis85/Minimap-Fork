@@ -455,6 +455,8 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E337 | Das Protokoll der Geräte ist auf etwa 20 MB begrenzt: Darüber fallen die ältesten Einträge weg (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E207 |
 | E338 | Das Fenster zeigt je Gerät neben „zuletzt gesehen“ auch die letzten Handlungen mit Zeit, Session und Ergebnis als Wort, auch abgewiesene und verfallene (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E337 |
 | E339 | Lässt sich das Protokoll der Geräte nicht schreiben, laufen Handlungen der Geräte weiter, und das Fenster sagt deutlich, dass gerade nichts protokolliert wird (agenten-zugriff/62). | Nutzer, 27.12. (im Chat der Leitung, „ja“) | ergänzt E337 |
+| E340 | Fragt eine Session den Nutzer, während er eine andere Session desselben Projekts ansieht, zeigt Minimap die Frage dort als Karte, mit Absender und „Später“, höchstens eine zugleich und ohne den Fokus zu nehmen. Er antwortet direkt, die Antwort geht an die fragende Session; der Agent der angesehenen Session bekommt davon nichts. Die Frage steht daneben in der Inbox. Sieht er keine Session an, bleibt es wie bisher (agent-driven-interactions/85). | Nutzer, 27.12. (im Chat der Leitung) | neben E50: Dort antwortet der Agent, hier der Nutzer |
+| E341 | Minimap unterstützt eine Hauptsession, die mehrere weitere Sessions orchestriert. Agenten dürfen auch an die Session schreiben, die der Nutzer gerade ansieht. Freigabe, Grenzen und Umgang mit Terminal-Sessions klärt sessions/97. | Nutzer, 27.12. (im Chat der Leitung) | ergänzt E30, E50, E90 |
 
 ## Schichten
 
