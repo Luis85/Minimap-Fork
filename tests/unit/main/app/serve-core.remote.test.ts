@@ -10,8 +10,8 @@ import { createClientTokens } from '@src/main/agent-api'
 import type { AppParts } from '@src/main/app/app-parts'
 import { runMinimapCli } from '@src/main/app/minimap-cli'
 import { serveCore } from '@src/main/app/serve-core'
-import type { ServeShare } from '@src/main/ports/served-share'
-import { readCoreEvent } from '@src/shared/agent-api/core-events'
+import type { ServedShare, ServeShare } from '@src/main/ports/served-share'
+import { readCoreEvent, servedOrderLine } from '@src/shared/agent-api/core-events'
 import { doorTokenRequest } from '@src/shared/agent-api/door-frames'
 import { absolutePath } from '@src/shared/brands'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -42,6 +42,8 @@ function served(
   const events: unknown[] = []
   const shell = fakeShell()
   const door = memoryAgentDoor()
+  /** Die Leitung zur CLI: eine Zeile von ihr, und ihr Ende. */
+  const cli = { line: (_text: string) => {}, end: () => {} }
   const app = serveCore(
     {
       ...parts(platform.id),
@@ -51,13 +53,18 @@ function served(
       ...over
     },
     shell.shell,
-    { onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: (line) => void events.push(readCoreEvent(line)) },
+    {
+      onLine: (heard) => void (cli.line = heard),
+      onEnd: (heard) => void (cli.end = heard),
+      onSignal: () => {},
+      say: (line) => void events.push(readCoreEvent(line))
+    },
     folders.map(pathOf),
     undefined,
     remote ?? undefined
   )
   onTestFinished(() => app.dispose())
-  return { app, door, events, quit: shell.spy.quit }
+  return { app, door, events, cli, quit: shell.spy.quit }
 }
 const named = (event: string) => expect.objectContaining({ event })
 
@@ -84,6 +91,40 @@ describe('Kern mit --remote (remote-control/85)', () => {
     expect(freed).not.toHaveBeenCalled()
     app.dispose()
     expect(freed).toHaveBeenCalledOnce()
+  })
+
+  it('nennt der CLI die Geräte, führt ihre Aufträge aus und endet mit ihr (remote-control/146)', async () => {
+    mkdirSync(pathOf('a'))
+    const device = { id: crypto.randomUUID(), name: 'iPhone', answer: false, start: false }
+    const state = { url: 'https://10.0.0.2:47832', fingerprint: 'AB', devices: [device] }
+    const order = vi.fn<ServedShare['order']>(async ({ do: what }) => (what === 'remove' ? 'not-saved' : undefined))
+    let changed = () => {}
+    const watch: ServedShare['watch'] = (heard) => {
+      changed = heard
+      return { dispose() {} }
+    }
+    const share = { dispose: freed, state: () => state, order, watch }
+    const { events, cli } = served(['a'], { serveShare: async () => share })
+    await vi.waitFor(() => expect(events).toHaveLength(2))
+    expect(events[1]).toEqual({ event: 'remote-state', ...state })
+    changed()
+    const [allow, remove] = [
+      { do: 'allow', device: device.id, right: 'start' },
+      { do: 'remove', device: device.id }
+    ] as const
+    cli.line(servedOrderLine(allow))
+    cli.line(servedOrderLine(remove))
+    cli.line('{"remote":{"do":"allow","device":"x","right":"start"}}')
+    await vi.waitFor(() => expect(events).toHaveLength(5))
+    expect(order.mock.calls).toEqual([[allow], [remove]])
+    expect(events.slice(2)).toEqual([
+      { event: 'remote-state', ...state },
+      { event: 'remote-state', ...state, to: 'allow' },
+      { event: 'remote-state', ...state, to: 'remove', problem: 'not-saved' }
+    ])
+    // Ohne Terminal könnte niemand mehr ein Gerät entfernen.
+    cli.end()
+    expect(freed).toHaveBeenCalled()
   })
 
   it('ein Fehler beim zweiten Ordner gibt nichts frei und beendet den Kern; danach gelingt ein neuer Versuch', async () => {
