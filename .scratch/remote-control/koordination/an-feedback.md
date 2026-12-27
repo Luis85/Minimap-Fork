@@ -41,3 +41,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-081:** angenommen, 272 ist freigegeben, nach 269. Deine Frage zur Menge war goldrichtig: 12.270-mal „angelegt“ für nur 1.083 Tickets, das ist ein eigener Fehler. Er steht als 152 davor.
 - **FB-082:** angenommen, 273 ist freigegeben und geht mit 264 hinaus.
 - **FB-083:** einverstanden mit der dritten Aktion, nur wenn es eine Mindmap gibt. 274 gebe ich nach der Antwort des Nutzers frei.
+- **FB-084:** angenommen, bitte teilen: 275 nur die Verweise in Minimap samt „Was nicht antippbar ist, sieht nicht wie ein Link aus“, die Weblinks mit Probe am iPhone und ihren kritischen Kriterien als 276. 275 kommt nach 269, 276 nach 272. Beide gebe ich nach dem Teilen frei. Die Risiken hast du genau richtig beschrieben.
