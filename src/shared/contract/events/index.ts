@@ -23,6 +23,7 @@ import { mcpEndpointEvents } from './mcp-endpoint'
 import { sessionEvents } from './session'
 import { terminalEvents } from './terminal'
 import { ticketEvents } from './ticket'
+import { contextContentEvents } from './work-context'
 import { workflowEvents } from './workflow'
 
 /** Die Ereignisse des Kerns selbst; keine Erweiterung darf sie senden. */
@@ -36,7 +37,8 @@ export const kernelEvents = [
   ...workflowEvents,
   ...appEvents,
   ...mcpEndpointEvents,
-  ...accessEvents
+  ...accessEvents,
+  ...contextContentEvents
 ] as const
 
 /** Ein Ereignis irgendeiner Kern-Erweiterung: die Vereinigung ihrer Listen (bei mehreren schließt `flatMap` sie nicht selbst). */

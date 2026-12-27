@@ -59,6 +59,8 @@ export const ORIGINS: Record<CoreEventName, Origin> = {
   'epic.completed': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.review-changed': ['core', 'src/main/app/wire-reviews.ts'],
+  'work-context.changed': ['core', 'src/main/app/work-context-events.ts'],
+  'work-context.access-revoked': ['core', 'src/main/app/work-context-events.ts'],
   'environment.opened': ['core', 'src/main/windows/windows.ts'],
   'environment.closed': ['core', 'src/main/windows/windows.ts'],
   'terminal.ended': ['core', 'src/main/terminal/terminals.ts'],

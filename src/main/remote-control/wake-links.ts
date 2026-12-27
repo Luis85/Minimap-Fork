@@ -28,7 +28,8 @@ const OF_KIND: Partial<Record<LinkKind, readonly string[]>> = {
   worktree: ['git.branch-changed', REMOVED],
   feature: ['ticket.created', 'ticket.moved', 'feature.completed'],
   epic: ['ticket.created', 'ticket.moved', 'epic.completed'],
-  ticket: ['ticket.moved', 'ticket.review-changed', 'ticket.changed']
+  ticket: ['ticket.moved', 'ticket.review-changed', 'ticket.changed'],
+  'work-context': ['work-context.changed', 'work-context.access-revoked']
 }
 
 /** Eine Verknüpfung und wie Ereignisse ihr Ziel nennen (`LinkTarget.at`). */
@@ -57,6 +58,7 @@ function whereOf({ kind, id, at }: LinkNow): WhereData | undefined {
   if (kind === 'branch') return { branch: id }
   if (kind === 'feature') return { feature: id }
   if (kind === 'epic') return { epic: id }
+  if (kind === 'work-context') return { context: id }
   if (at === undefined) return undefined
   return kind === 'worktree' ? { checkout: at } : { ticket: at }
 }

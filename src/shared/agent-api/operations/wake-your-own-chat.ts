@@ -66,8 +66,9 @@ export const chatSubscribe = defineOperation({
     'chat_links, now and later, or one link. A pull request then wakes for checks, a first failed check, reviews, ' +
     'comments by people with write access, conflicts, merge and close; a branch for new commits; a ticket when it moves, changes ' +
     'or its review does; a worktree when its branch changes or it is removed; a feature or epic when a ticket in ' +
-    'it is added or moves and when all are done; work contexts do not ' +
-    'wake yet. "only" narrows it to some of these events; a subscription to one link goes before "all" for that ' +
+    'it is added or moves and when all are done; a work ' +
+    'context when others change its content or access to it is withdrawn. ' +
+    '"only" narrows it to some of these events; a subscription to one link goes before "all" for that ' +
     'link. Removing a link ends its events at once, a merged or closed pull request, a deleted branch and a removed worktree after their last message. Linking ' +
     'alone never wakes. autopilots_events lists the events with the fields "where" can filter by, for example ' +
     'the checks of one pull request. New commits need a filter with a whole value, never a prefix: ' +

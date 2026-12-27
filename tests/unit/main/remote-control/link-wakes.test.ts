@@ -268,3 +268,22 @@ it.each([
   await pass()
   expect(prompts()).toHaveLength(1)
 })
+
+it('Arbeitsstand: weckt bei fremden Änderungen und einem Entzug, nie bei eigenen', async () => {
+  const context = '7d0f3c52-9a41-4b6e-8c1d-52e6f0a9b314'
+  const { subscribed, publish, finish, pass, prompts, links, session } = await linkedChat()
+  links.state.targets = [{ kind: 'work-context', id: context, title: 'Geheimer Titel', sessions: [session] }]
+  links.marks.save(session, [])
+  await subscribed({ links: 'all' })
+  await finish()
+  publish('work-context.changed', { environment, context, sessionId: session })
+  publish('work-context.changed', { environment, context: crypto.randomUUID() })
+  await pass()
+  expect(prompts()).toEqual([])
+  publish('work-context.changed', { environment, context })
+  publish('work-context.access-revoked', { environment, context })
+  await pass()
+  expect(prompts()).toHaveLength(1)
+  expect(prompts()[0]).toContain('work-context.access-revoked')
+  expect(prompts()[0]).not.toContain('Geheimer Titel')
+})

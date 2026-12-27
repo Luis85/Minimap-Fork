@@ -150,6 +150,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}>, CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}>, CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
 export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
@@ -423,6 +430,13 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}> | CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }>)[];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */

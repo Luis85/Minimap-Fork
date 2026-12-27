@@ -63,6 +63,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Grants des Prüftabs je Umgebung für die Routen des Studios; ein Zustand der Freigaben, nur im Hauptprozess.',
   'src/main/studio/assignment-changes.ts':
     'Zuordnung Prototyp → Session je Umgebung, die Studio und Designsysteme teilen (N14); ein Zustand.',
+  'src/main/work-contexts/changes.ts':
+    'Ursprung von `work-context.*`; der Zusammenbau macht daraus Ereignisse des Kerns',
   'src/main/work-contexts/work-contexts.ts':
     'Bestätigte Transaktionen der Arbeitsstände an ihre Ansichten (announceSettled), ein Zustand je Stand.',
   'src/main/work-contexts/events.ts':

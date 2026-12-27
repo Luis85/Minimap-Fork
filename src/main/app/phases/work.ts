@@ -30,7 +30,7 @@ export function composeWorkPhase(
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.
-  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files })
+  const workContexts = workContextStorage({ own, parts, appFiles, gitFiles, files, events })
   const protectRemoval = createRemovalProtection(
     { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
     () => late.get('git')
