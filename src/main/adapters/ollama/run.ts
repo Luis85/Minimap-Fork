@@ -22,6 +22,8 @@ import type {
   OllamaTool,
   OllamaToolCall
 } from '../../ports/ollama-api'
+import type { NativeRunInput } from '../../ports/native-agent-provider'
+import { protectedTools, redactor } from './protection'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
@@ -83,6 +85,7 @@ export interface RunSetup {
   signal: AbortSignal
   /** So viele Werkzeugaufrufe statt `STEP_LIMIT`; ein Agenten-Turn hat dazu seine Frist. */
   steps?: number | undefined
+  harness?: NativeRunInput['harness']
 }
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -222,13 +225,14 @@ interface Progress {
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
- * die nächste Nachricht vollständig. Ergibt, ob die Schrittgrenze Aufrufe übersprang. */
+ * die nächste Nachricht vollständig. Bei expliziter Grenze endet der Lauf schon am letzten erlaubten Aufruf. */
 async function callTools(setup: RunSetup, progress: Progress, calls: readonly OllamaToolCall[]) {
+  const limit = Math.min(setup.steps ?? STEP_LIMIT, setup.harness?.steps ?? Infinity)
   let skipped = false
   for (const call of calls) {
     let answer: Awaited<ReturnType<typeof callTool>>
     if (setup.signal.aborted) answer = { text: setup.text('ollama.result.interrupted') }
-    else if (progress.steps >= (setup.steps ?? STEP_LIMIT) || !setup.registry) {
+    else if (progress.steps >= limit || !setup.registry) {
       skipped = true
       answer = { text: setup.text('ollama.result.step-limit') }
     } else {
@@ -244,7 +248,7 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
       ...(images && { images: images.map(({ data }) => data) })
     })
   }
-  return skipped
+  return skipped || (setup.harness?.steps !== undefined && progress.steps >= limit)
 }
 
 /**
@@ -324,7 +328,7 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
 /** Ein Lauf ab der Nachricht `prompt`; endet nie mit einer Ausnahme. Der Kontext ist danach gespeichert. */
 export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> {
   const listing = setup.registry && setup.model.tools ? setup.registry.list() : []
-  const tools = offeredTools(listing, setup.readOnly)
+  const tools = protectedTools(offeredTools(listing, setup.readOnly), redactor(setup.harness))
   const progress: Progress = {
     tools,
     offered: new Set(tools.map((tool) => tool.name)),

@@ -29,6 +29,7 @@ import { readableText, readDecision } from '../decision-text'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
+import { protectOllama } from './protection'
 import { systemPrompt } from './prompt'
 import { resultBudget, type ResultBudget } from './result-budget'
 import { loopReason, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
@@ -75,6 +76,7 @@ const NOTE_CHARS = 300
 const THINKS: readonly string[] = ['high', 'xhigh', 'max']
 
 interface Prepared {
+  protection: ReturnType<typeof protectOllama>
   input: TurnInput
   model: string
   capabilities: readonly OllamaCapability[]
@@ -221,7 +223,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     return { reason: read.reason === 'storage' ? 'failed' : 'session-not-found' }
   }
 
-  async function prepare(candidate: TurnInput, signal: AbortSignal): Promise<Prepared | Refused<TurnFailureReason>> {
+  async function prepare(
+    candidate: TurnInput,
+    signal: AbortSignal,
+    harness: RunSetup['harness']
+  ): Promise<Prepared | Refused<TurnFailureReason>> {
     const read = v.safeParse(turnInputSchema, candidate)
     if (!read.success) return { reason: 'invalid-input' }
     const input = read.output
@@ -241,7 +247,16 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if (!capabilities.includes('completion') || !capabilities.includes('tools'))
       return { reason: 'model-without-tools' }
     const writes = tools.includes('write')
-    return { input, model: input.model, capabilities, thinksAlways, text: composed.value, writes, context }
+    return {
+      protection: protectOllama(api, harness),
+      input,
+      model: input.model,
+      capabilities,
+      thinksAlways,
+      text: composed.value,
+      writes,
+      context
+    }
   }
 
   /** Hält den Verlauf fest und startet die Werkzeuge; `session-bound` erst, wenn der Verlauf auf der Platte liegt. */
@@ -255,7 +270,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const save = () => {
       // Eine Session der Version 2 setzt niemand fort.
       if (managedMcp) return Promise.resolve(true)
-      return store.write(session.id, { ...context, messages: withoutImages(context.messages), origin })
+      return store.write(session.id, {
+        model: context.model,
+        messages: withoutImages(prepared.protection.messages(context.messages)),
+        origin
+      })
     }
     context.model = model.name
     if (!(await save())) return failure('failed')
@@ -285,7 +304,8 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
     const text = readableRuns(events, budget)
     const setup: RunSetup = {
-      api,
+      api: prepared.protection.api,
+      harness: prepared.protection.harness,
       registry: watched,
       readOnly: !writes,
       model,
@@ -361,7 +381,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
   }
 
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, harness) {
       const id = candidate.session?.id
       if (busy.has(id)) {
         yield failure('session-busy')
@@ -369,7 +389,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       }
       busy.add(id)
       try {
-        const prepared = await prepare(candidate, signal)
+        const prepared = await prepare(candidate, signal, harness)
         if (signal.aborted || 'reason' in prepared) {
           yield failure(!signal.aborted && 'reason' in prepared ? prepared.reason : 'canceled')
           return

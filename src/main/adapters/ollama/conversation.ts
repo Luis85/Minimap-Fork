@@ -13,12 +13,13 @@ import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/nativ
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
-import type { MailToolHandler, NativeReply } from '../../ports/native-agent-provider'
+import type { MailToolHandler, NativeReply, NativeRunInput } from '../../ports/native-agent-provider'
 import type { ToolRegistry, ToolRun } from '../../ports/local-tools'
 import type { OllamaApi } from '../../ports/ollama-api'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
+import { protectOllama, redactor } from './protection'
 import { systemPrompt } from './prompt'
 import { runLoop, type RunBody } from './run'
 import { offeredTools } from './tool-events'
@@ -67,8 +68,13 @@ async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<Ollama
  * Die Nachricht des Nutzers über den Kodierer `ollama`: Bezüge als JSON-Zeilen vor dem Auftrag. Bilder und Skills
  * (`unsupported-part`) kann die Schleife nicht; ein Bezug ohne Inhalt, der einen braucht, ist ungültig.
  */
-function userText(input: NativeStart): NativeReply<string> {
-  const references = wireReferences(input.references, input.contents)
+function userText(input: NativeRunInput): NativeReply<string> {
+  const redact = redactor(input.harness)
+  // Vor der JSON-Kodierung, damit auch Anführungszeichen und Zeilenwechsel im Muster erfasst werden.
+  const references = wireReferences(input.references, input.contents).map((item) => {
+    const text = item['text']
+    return redact && typeof text === 'string' ? { ...item, text: redact(text) } : item
+  })
   const encoded = ollamaUserText({ text: input.prompt, references: [], images: [], skills: [] }, references)
   if ('reason' in encoded) return { reason: encoded.reason === 'unsupported-part' ? 'unsupported' : 'invalid-input' }
   return lacksContent(input.references, input.contents) ? { reason: 'invalid-input' } : { value: encoded.text }
@@ -135,7 +141,7 @@ export function ollamaConversation(
    * Beginnt den Lauf; `false`, wenn die Session schloss, während Register oder Systemprompt warteten: Dann folgt kein
    * Ereignis mehr nach `closed`, und das Ende der Session hat ihre Server schon geschlossen.
    */
-  async function begin(input: NativeStart, model: OllamaModel, text: string): Promise<boolean> {
+  async function begin(input: NativeRunInput, model: OllamaModel, text: string): Promise<boolean> {
     const readOnly = !offeredApprovals(input.config.profile)?.includes('required')
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
     if (closed) return false
@@ -146,8 +152,9 @@ export function ollamaConversation(
       deps.promptText ?? catalogueTexts('en')
     )
     if (closed) return false
-    prompt = system
-    context.system = system
+    const protection = protectOllama(deps.api, input.harness)
+    prompt = input.harness?.redact?.(system) ?? system
+    context.system = prompt
     const run: Active = {
       runId: input.runId,
       controller: new AbortController(),
@@ -161,17 +168,21 @@ export function ollamaConversation(
     send({ kind: 'started', config: { ...input.config, abilities } }, run.runId)
     run.done = runLoop(
       {
-        api: deps.api,
+        api: protection.api,
+        harness: input.harness,
         registry,
         readOnly,
         model,
         think: input.config.effort === 'high',
         contextLength: deps.contextLength(model.name),
-        system,
+        system: prompt,
         text: deps.promptText ?? catalogueTexts('en'),
         cwd: input.config.cwd,
         context,
-        save: () => deps.store.write(threadId, context),
+        save: () => {
+          context.messages = protection.messages(context.messages)
+          return deps.store.write(threadId, context)
+        },
         emit: (body) => send(body, run.runId),
         ask: (request) =>
           new Promise<Decision>((settle) => {
@@ -191,14 +202,16 @@ export function ollamaConversation(
     return true
   }
 
-  function blocked(input: NativeStart): NativeReason | undefined {
+  function blocked(input: NativeRunInput): NativeReason | undefined {
+    const steps = input.harness?.steps
+    if (steps !== undefined && (!Number.isSafeInteger(steps) || steps <= 0)) return 'step-limit'
     if (closed) return 'connection-lost'
     if (active || starting) return 'busy'
     if (input.sessionId !== sessionId) return 'wrong-session'
     if (input.config.cwd !== cwd) return 'missing-folder'
   }
 
-  async function start(input: NativeStart): Promise<NativeReply<true>> {
+  async function start(input: NativeRunInput): Promise<NativeReply<true>> {
     const reason = blocked(input)
     if (reason) return { reason }
     const text = userText(input)
