@@ -213,6 +213,19 @@ export function createEditModel(options: EditModelOptions) {
     return options.save(options.path, text, hash, true)
   }
 
+  /**
+   * Auch zwei passende Meldungen können beide von einem anderen Schreiber stammen, während der eigene Auftrag
+   * noch wartet. Den neueren Entwurf bestätigt erst das Nachlesen nach der Antwort (`use-preview-feed`).
+   */
+  function unconfirmedDraft(update: FilePreview | undefined): boolean {
+    return (
+      base.value?.text === writing.value &&
+      draft.value !== writing.value &&
+      isEditable(update) &&
+      toLf(update.text) === draft.value
+    )
+  }
+
   function finishSaving(): void {
     const current = base.value
     const update = deferred ? latest.value : undefined
@@ -230,10 +243,11 @@ export function createEditModel(options: EditModelOptions) {
     if ((update || conflict) && current && draft.value === current.text && draft.value !== writing.value) {
       base.value = { hash: current.hash, text: undefined }
     }
+    const verify = unconfirmedDraft(update)
     writing.value = undefined
     deferred = false
     sawWritten = false
-    if (update) acceptState(update)
+    if (update && !verify) acceptState(update)
   }
 
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {

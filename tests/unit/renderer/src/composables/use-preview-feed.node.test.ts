@@ -281,9 +281,15 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
   })
 })
 
-it.each(['x', 'EINS'])(
-  'prüft den alten Lesestand nach der Schreibantwort erneut, auf der Platte steht %s',
-  async (disk) => {
+it.each([
+  { disk: 'x', other: false, late: false },
+  { disk: 'EINS', other: false, late: false },
+  { disk: 'x', other: true, late: false },
+  { disk: 'EINS', other: true, late: false },
+  { disk: 'EINS', other: true, late: true }
+])(
+  'prüft nach der Schreibantwort die Datei ($disk), fremdes EINS: $other, späte Rücknahme: $late',
+  async ({ disk, other, late }) => {
     const { feed, services, send } = setup()
     const write = deferred<{ ok: boolean; hash: string }>()
     services.edits.savePreview.mockReturnValueOnce(write.promise)
@@ -293,8 +299,10 @@ it.each(['x', 'EINS'])(
     feed.session.input('EINS')
     const saved = feed.session.saveNow()
     await Promise.resolve()
-    feed.session.input('x')
+    if (!late) feed.session.input('x')
+    if (other) receive('EINS')
     receive('x')
+    if (late) feed.session.input('x')
     expect(services.preview.show).toHaveBeenCalledOnce()
     // Dasselbe Ereignis kann von vor dem Ersetzen oder von einer späteren fremden Änderung stammen.
     services.preview.show.mockImplementationOnce(() => receive(disk))
