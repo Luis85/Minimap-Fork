@@ -28,7 +28,7 @@ export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchem
 }
 
 /** Ein Grund, wahlweise mit der Einzelheit, was zu korrigieren ist (agenten-zugriff/30). */
-export type Refusal<Reason extends string> = { reason: Reason; detail?: RefusalDetail }
+export type CallRefusal<Reason extends string> = { reason: Reason; detail?: RefusalDetail }
 
 /** Das Ziel, wie es der Operation zusteht: ohne Umgebung nur für das ganze Profil. */
 type ScopeFor<Op extends AgentOperation> = AccessScope<CallerFor<Op>['environment']>
@@ -46,21 +46,21 @@ type HandlerValue<Op extends AgentCall> = {
 export interface OperationHandler<Op extends AgentCall = AgentCall> {
   /** Der Handler liefert eine pfadfreie Geräteansicht (E219). */
   device?: true | import('./device-views').DeviceView
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
+  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | CallRefusal<ReasonOf<Op>>>
   run(
     request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
-  ): Promise<HandlerValue<Op> | Refusal<ReasonOf<Op>>>
+  ): Promise<HandlerValue<Op> | CallRefusal<ReasonOf<Op>>>
 }
 
 /** Was ein Strom im Hauptprozess tut: sein Ziel bestimmen, dann, nur mit Zugriff, seine Quelle öffnen. */
 export interface StreamHandler<Op extends AgentStream = AgentStream> {
   device?: true | import('./device-views').DeviceView
-  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
+  scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | CallRefusal<ReasonOf<Op>>>
   /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
   open(
     request: OperationRequest<Op['input'], CallerFor<Op>> &
       WithOnward & { scope: ScopeFor<Op>; canControl?: () => boolean }
-  ): Promise<StreamSource<v.InferInput<Op['snapshot']>, v.InferInput<Op['change']>> | Refusal<ReasonOf<Op>>>
+  ): Promise<StreamSource<v.InferInput<Op['snapshot']>, v.InferInput<Op['change']>> | CallRefusal<ReasonOf<Op>>>
 }
 
 /** Der Handler einer Operation, gleich welcher Art; er nimmt den weitesten Fall, einen Aufrufer ohne Umgebung. */

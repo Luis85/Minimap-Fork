@@ -1,8 +1,8 @@
 /**
  * Was ein Aufrufer in einem Repository sehen darf (git/08, agenten-zugriff/65, E278). Der Besitzer sieht alles. Für jeden
  * anderen fehlt, was in Minimaps Datenordner liegt, auch in einem früheren Stand, am Ort im Hauptordner und unter dem
- * alten Namen einer Umbenennung, dazu alles außerhalb seiner Umgebung: Ist sie nur ein Unterordner des Repositorys, gilt
- * seine Stufe nicht für den Rest.
+ * alten Namen einer Umbenennung, dazu die Git-Ordner selbst, gleich wie sie heißen, und alles außerhalb seiner Umgebung:
+ * Ist sie nur ein Unterordner des Repositorys, gilt seine Stufe nicht für den Rest.
  */
 import { isOwner } from '../../shared/agent-api/caller'
 import { gitCommonDirOf, locateGit, mainFolderOf } from '../../shared/git/git-location'
@@ -10,32 +10,35 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import type { DataFolder, PathCaller } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
-import { WHOLE_REPOSITORY, type CheckoutView, type NamedFile, type RepositoryView } from '../ports/repository-view'
+import {
+  WHOLE_REPOSITORY,
+  type CheckoutView,
+  type NamedFile,
+  type OpenRows,
+  type RepositoryView
+} from '../ports/repository-view'
+import { closedPaths } from './closed-paths'
+import { createGitFolders } from './git-folders'
 
-/** So viele Dateien prüft die Sicht zugleich; ein Verzeichnisbaum nennt Zehntausende. */
-const AT_ONCE = 64
+/** Die Pfade aus einer Liste, die zu sind. */
+type ShutAmong = (paths: readonly string[]) => Promise<ReadonlySet<string>>
 
-/** Lässt die Dateien weg, von denen ein Name zu ist. */
-async function openOf<T extends NamedFile>(files: readonly T[], shut: RepositoryView['shut']): Promise<T[]> {
-  const left: T[] = []
-  for (let at = 0; at < files.length; at += AT_ONCE) {
-    const batch = files.slice(at, at + AT_ONCE)
-    const closed = await Promise.all(
-      batch.map(async ({ path, from }) => (await shut(path)) || (!!from && (await shut(from))))
-    )
-    left.push(...batch.filter((_, index) => !closed[index]))
-  }
-  return left
+const namesOf = ({ path, from }: NamedFile): string[] => (from ? [path, from] : [path])
+
+/** Die Dateien, von denen kein Name zu ist. */
+async function openOf<T extends NamedFile>(files: readonly T[], shutAmong: ShutAmong): Promise<T[]> {
+  const shut = await shutAmong(files.flatMap(namesOf))
+  return files.filter((file) => !namesOf(file).some((name) => shut.has(name)))
 }
 
 /** Die Zeilen, deren Diff nichts Gesperrtes zeigen kann: Git nimmt einen Pfad auch als den Ordner, der er einmal war. */
-async function patchableOf<T extends NamedFile>(files: readonly T[], shut: RepositoryView['shut']): Promise<T[]> {
-  const open = await openOf(files, shut)
+async function patchableOf<T extends NamedFile>(files: readonly T[], shutAmong: ShutAmong): Promise<T[]> {
+  const open = await openOf(files, shutAmong)
   const kept = new Set<NamedFile>(open)
-  const closed = files.filter((file) => !kept.has(file)).flatMap(({ path, from }) => (from ? [path, from] : [path]))
-  if (!closed.length) return open
-  const above = (name: string) => closed.some((one) => one.startsWith(`${name}/`))
-  return open.filter(({ path, from }) => !above(path) && !(from && above(from)))
+  const above = new Set<string>()
+  for (const name of files.filter((file) => !kept.has(file)).flatMap(namesOf))
+    for (let at = name.indexOf('/'); at >= 0; at = name.indexOf('/', at + 1)) above.add(name.slice(0, at))
+  return above.size ? open.filter((file) => !namesOf(file).some((name) => above.has(name))) : open
 }
 
 interface ViewSources {
@@ -52,14 +55,15 @@ async function placesOf(
   environment: string,
   { files, platform }: ViewSources,
   shutFolder: RepositoryView['shutFolder']
-): Promise<{ top: string; places: string[] } | undefined> {
+): Promise<{ top: string; places: string[]; gitFolders: (string | undefined)[] } | undefined> {
   const paths = pathRulesFor(platform)
   const found = await locateGit(environment, files, paths).catch(() => undefined)
-  if (!found) return { top: environment, places: [environment] }
+  if (!found) return { top: environment, places: [environment], gitFolders: [] }
   const common = await gitCommonDirOf(found, files, paths)
   for (const folder of [found.gitDir, common]) if (folder !== undefined && (await shutFolder(folder))) return undefined
   const main = mainFolderOf(found, common, paths)
-  return main === undefined ? undefined : { top: found.folder, places: [...new Set([found.folder, main])] }
+  if (main === undefined) return undefined
+  return { top: found.folder, places: [...new Set([found.folder, main])], gitFolders: [found.gitDir, common] }
 }
 
 /**
@@ -79,22 +83,40 @@ export async function repositoryView(
   const located = await placesOf(environment, sources, shutFolder)
   if (!located) return undefined
   const { top, places } = located
-  async function shut(path: string): Promise<boolean> {
-    if (!containsPath(environment, paths.join(top, path), sources.platform)) return true
-    return shutAt(places, path)
+  const gitFolders = await createGitFolders(located.gitFolders, sources)
+  /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
+  function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
+    async function shut(path: string): Promise<boolean> {
+      if (barred(path)) return true
+      for (const folder of folders) if (await rule?.closedInRepository(folder, path, viewer)) return true
+      return false
+    }
+    async function shutAmong(paths: readonly string[]): Promise<ReadonlySet<string>> {
+      const shutNow = new Set(paths.filter(barred))
+      const left = paths.filter((path) => !shutNow.has(path))
+      const closed = rule ? await closedPaths(left, folders, rule, viewer) : []
+      return new Set([...shutNow, ...closed])
+    }
+    return { shut, shutAmong }
   }
-  /** Ist die Datei an einem dieser Orte zu? */
-  async function shutAt(folders: readonly string[], path: string): Promise<boolean> {
-    for (const folder of folders) if (await rule?.closedInRepository(folder, path, viewer)) return true
-    return false
-  }
+  const inGitFolder = await gitFolders.under(top)
+  const main = seenAt(
+    places,
+    (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
+  )
+  const closed = await gitFolders.closedIn(environment)
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
-    if (folder !== null && (await shutFolder(folder))) return undefined
+    if (folder === null) return { shut: main.shut, open: (files) => patchableOf(files, main.shutAmong), closed }
+    if (await shutFolder(folder)) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
-    const inside = folder === null ? shut : (path: string): Promise<boolean> => shutAt([folder, ...places], path)
-    return { shut: inside, open: (files) => patchableOf(files, inside) }
+    const tree = seenAt([folder, ...places], await gitFolders.under(folder))
+    const open: OpenRows = (files) => patchableOf(files, tree.shutAmong)
+    return { shut: tree.shut, open, closed: await gitFolders.closedIn(folder) }
   }
   const shutEntry = (entry: string): Promise<boolean> =>
-    shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
-  return { whole: false, shut, shutEntry, shutFolder, open: (files) => openOf(files, shut), at }
+    main.shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
+  const open: OpenRows = (files) => openOf(files, main.shutAmong)
+  const naming: RepositoryView['naming'] = async (folder) =>
+    (await rule?.namedIn([environment, ...places, ...(folder === null ? [] : [folder])], viewer)) ?? (() => false)
+  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, at, closed }
 }

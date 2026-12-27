@@ -19,7 +19,7 @@ function askVia(gh: GitHubCall): GitHubAsk {
 
 /** Jeder Aufruf eines Abrufs endet mit ihm; nach dem Abbruch beginnt keiner mehr. */
 function until(gh: GitHubCall, signal: AbortSignal | undefined): GitHubCall {
-  return signal ? async (args) => (signal.aborted ? undefined : gh(args, signal)) : gh
+  return signal ? async (args, _own, failed) => (signal.aborted ? undefined : gh(args, signal, failed)) : gh
 }
 
 /** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */

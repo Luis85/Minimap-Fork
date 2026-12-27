@@ -24,6 +24,7 @@ import type { CheckoutLease } from '../ports/native-folders'
 import type { PrWrite } from '../ports/pull-request-git'
 import { createCreation } from './create'
 import { fastlaneAt, setFastlane } from './fastlane'
+import { createFetches } from './fetches'
 import { LINK_ROOM, persist, recordText, scan } from './files'
 import { recordMerges } from './merged-records'
 import type { RepositoryView } from '../ports/repository-view'
@@ -52,6 +53,7 @@ export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
 export type { PrParts } from './workspace'
 export { createReads } from './reads'
+export { createFetches } from './fetches'
 export type { ReadingReason } from './reading'
 export { sourcePlatform } from './source-platform'
 export { linkSession } from './place'
@@ -125,6 +127,7 @@ export function createPullRequests(parts: PrParts) {
   const { files, git, workContexts, prProfile } = parts
   const lock = createProjectLock()
   const remote = parts.ports.pullRequestGit
+  const { fetches = createFetches() } = parts
 
   /** Der gemerkte Stand eines Projekts; eine laufende Änderung behält ihren, sonst ginge sie verloren. */
   const stateOf = (project: string) => ({
@@ -340,6 +343,12 @@ export function createPullRequests(parts: PrParts) {
     }
   })
 
+  /** Was vor diesem Schreiben zu lesen begann, gilt für niemanden mehr, der danach fragt. */
+  function written(root: AbsolutePath, project: string): void {
+    synchronize.written(project)
+    fetches.written(root)
+  }
+
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return sortOpen(w, action.ids)
@@ -364,12 +373,12 @@ export function createPullRequests(parts: PrParts) {
       return checksBeforeResend(action) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
-      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind)) synchronize.written(w.project)
+      if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind)) written(w.root, w.project)
     }
   }
 
   const { create, damageOn } = createCreation(parts)
-  const reading = createReading(parts, (root, work, view) => using(root, false, work, view))
+  const reading = createReading(parts, (root, work, view) => using(root, false, work, view), fetches)
   const whole = reading.whole
 
   return {
@@ -389,7 +398,11 @@ export function createPullRequests(parts: PrParts) {
     fetchCommits: (root: AbsolutePath, id: string) =>
       using<true>(root, false, async (w) => {
         const hit = foundIn(w, id)
-        return 'reason' in hit ? hit : ((await remote.fetchCommits?.(root, hit.value)) ?? { reason: 'unsupported' })
+        if ('reason' in hit) return hit
+        const got = await remote.fetchCommits?.(root, hit.value)
+        // Ein Abruf, der ohne diese Commits begann, zeigt keinen Diff.
+        fetches.written(root)
+        return got ?? { reason: 'unsupported' }
       }),
     place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
@@ -404,7 +417,7 @@ export function createPullRequests(parts: PrParts) {
         const store = 'value' in bound ? stateOf(bound.value) : undefined
         const refused = await fastlaneAt({ files, remote }, root, target, store)
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
-        if (!refused && 'value' in bound) synchronize.written(bound.value)
+        if (!refused && 'value' in bound) written(root, bound.value)
         return refused ? { reason: refused } : { value: null }
       }),
     /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */

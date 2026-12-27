@@ -1,7 +1,7 @@
 /** Der Aufruf verlässt das Tor nur als Operation, Kopplung, Sessionkennung und Ergebniswort. */
 import * as v from 'valibot'
 import { DEVICE_OPERATIONS, type DeviceJournal } from '../ports/device-journal'
-import type { DeviceTargets } from './device-admission'
+import type { DeviceTargets } from '../ports/device-gate'
 
 const session = v.pipe(v.string(), v.uuid())
 const target = v.object({ session })

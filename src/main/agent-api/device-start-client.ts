@@ -4,9 +4,9 @@ import { deviceConnections, deviceProjects } from '../../shared/agent-api/operat
 import { remoteOffer, remoteStarted } from '../../shared/remote'
 import { notOffered } from '../../shared/remote/offer'
 import type { RemoteStarts } from '../ports/remote-control'
-import type { AgentApiGate } from './gate'
+import type { DeviceConnection } from '../ports/device-gate'
 
-export function startClient(gate: ReturnType<AgentApiGate['forDevice']> | undefined): RemoteStarts {
+export function startClient(gate: DeviceConnection | undefined): RemoteStarts {
   async function read<S extends v.GenericSchema>(
     operation: string,
     input: object,

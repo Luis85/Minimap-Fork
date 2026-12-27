@@ -11,7 +11,8 @@ import type { DeviceJournal } from '../ports/device-journal'
 import { deviceAudit } from './device-audit'
 import type { OperationRequest } from './operation-handler'
 import type { Onward } from './onward'
-import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
+import { createAdmission, type Admission } from './device-admission'
+import type { DeviceTargets } from '../ports/device-gate'
 
 export type DevicePass = Exclude<Admission, { reason: string }> & {
   targets: DeviceTargets

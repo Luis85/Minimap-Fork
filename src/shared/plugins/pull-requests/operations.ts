@@ -35,6 +35,7 @@ const ID = '"id" comes from pull-requests.list. '
 const RECORD_WORDS =
   'missing: no such pull request, or its branch is gone. damaged, copies: its record needs repair by the human first. ' +
   'unavailable: it could not be read. '
+const LIMIT_WORDS = 'rate-limit: GitHub takes no more requests for now; wait before you ask again. '
 const ACCOUNT_WORDS = 'offline, signed-out: GitHub cannot be reached, or nobody is signed in. '
 /** Was für den Aufrufer zu ist, fehlt ohne Hinweis. */
 const SHUT = 'outside-scope: the folder is only for the human. '
@@ -102,6 +103,7 @@ const target = {
 const runReasons = {
   ...onePullRequest,
   ...account,
+  'rate-limit': 'other',
   unsupported: 'other',
   forbidden: 'other',
   stale: 'conflict'
@@ -110,7 +112,7 @@ const TARGET =
   `${ID}"head" is the commit you mean, from pull-requests.inspect; without it the one of the last sync. "login" is ` +
   'the GitHub account you expect, if it matters. unsupported: not a pull request on GitHub; Minimap reads no CI runs ' +
   'elsewhere. forbidden: origin is another repository, or another account is signed in. stale: "head" is no longer ' +
-  `the commit of the pull request. ${RECORD_WORDS}${ACCOUNT_WORDS}${SHUT}`
+  `the commit of the pull request. ${RECORD_WORDS}${ACCOUNT_WORDS}${LIMIT_WORDS}${SHUT}`
 
 export const pullRequestsWorkflowRuns = defineOperation({
   ...read,
@@ -153,8 +155,8 @@ export const pullRequestsClaim = defineOperation({
   description:
     'Which computer has claimed a pull request on GitHub for its autopilots, read from GitHub now; "claim" is null if ' +
     'none has. "repository" and "number" are those of the pull request in pull-requests.list. "own": this computer. ' +
-    'no-repository: origin is not this repository on GitHub. rate-limit: GitHub takes no more requests for now. ' +
-    `forbidden, unavailable: no access, or no readable answer. ${ACCOUNT_WORDS}`,
+    'no-repository: origin is not this repository on GitHub. ' +
+    `forbidden, unavailable: no access, or no readable answer. ${ACCOUNT_WORDS}${LIMIT_WORDS}${SHUT}`,
   example: { repository: 'acme/shop', number: 12 }
 })
 

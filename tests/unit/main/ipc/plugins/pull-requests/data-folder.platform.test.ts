@@ -25,6 +25,7 @@ import {
   type Situation
 } from '@tests/files/data-folder-world'
 import { codex, owner, ownAgent } from '@tests/support/agent-api-example'
+import { firstOf } from '@tests/support/stream-reader'
 import {
   BASE,
   gateOfPullRequests,
@@ -167,6 +168,20 @@ const ROWS: Record<string, Row> = {
     operation: 'pull-requests.list',
     more: (path) => ({ blockers: [path, `wartet auf ${path}`] })
   },
+  'pull-requests.list#title': { operation: 'pull-requests.list', more: (path) => ({ title: `${path} umbauen` }) },
+  'pull-requests.inspect#commit': {
+    inspected: (path) => ({ commits: [`1234abcd ${path}`, `1234abcd Text\n\nsiehe ${path}`] })
+  },
+  'pull-requests.inspect#comment-text': {
+    inspected: (path) => ({
+      messages: [{ author: 'Ada', body: `siehe ${path}` }],
+      comments: [`Ada · siehe ${path}`],
+      discussion: {
+        ...{ repository: 'a/b', number: 1, login: 'Ada', head: HEAD, description: '' },
+        threads: [{ id: 1, title: `#1 · Ada · siehe ${path}` }]
+      }
+    })
+  },
   'pull-requests.list#ticket': { operation: 'pull-requests.list', tickets: (path) => [path] },
   'pull-requests.inspect#check': { tickets: (path) => [path] },
   'pull-requests.inspect#diff': { inspected: (path) => ({ diff: gitDiff(path) }) },
@@ -199,6 +214,18 @@ const ROWS: Record<string, Row> = {
 const NO_FILES = ['workflow-runs', 'workflow-logs', 'claim', 'watch-state', 'watch-claims'].map(
   (name) => `pull-requests.${name}`
 )
+const ON_GITHUB: PullRequest['platform'] = {
+  ...{
+    kind: 'github',
+    repository: 'acme/shop',
+    number: 7,
+    url: '',
+    draft: false,
+    head: HEAD,
+    labels: [],
+    author: 'Ada'
+  }
+}
 
 const worlds: DataFolderWorld[] = []
 afterEach(async () => {
@@ -237,16 +264,93 @@ it('Gegenprobe: ohne die Regel ist dieselbe Frage undicht', LIMIT, async () => {
   ])
 })
 
-it.each(NO_FILES)('%s öffnet für einen gesperrten Ordner keine Datei und fragt niemanden', LIMIT, async (operation) => {
-  if (!operation.includes('workflow-')) return
-  const world = await dataFolderWorld('inside', recorded('pr-probe').file)
+/** Zählt jeden Zugriff auf eine Datei, auch durch die Sicht eines Aufrufers; die Regel des Datenordners zählt nicht. */
+function counted<Files extends object>(files: Files, read: string[]): Files {
+  return new Proxy(files, {
+    get(target, key, receiver) {
+      const part: unknown = Reflect.get(target, key, receiver)
+      if (typeof part !== 'function' || key === 'dataFolder') return part
+      if (key === 'guarded') return (...rule: unknown[]) => counted(part.apply(target, rule) as object, read)
+      return (...input: unknown[]) => {
+        read.push(String(key))
+        return part.apply(target, input)
+      }
+    }
+  })
+}
+
+/** Ein Ordner mit einem Pull Request; `open`: Minimaps Datenordner liegt woanders, sonst liegt der Ordner darin. */
+async function folderAt(open: boolean) {
+  const files = { '.git/HEAD': 'ref: refs/heads/main\n', ...recorded('pr-probe', { platform: ON_GITHUB }).file }
+  const world = await dataFolderWorld('inside', files, { open })
   worlds.push(world)
-  const workflows = vi.fn<NonNullable<PullRequestGit['workflows']>>()
-  const gate = gateIn(world, { [BRANCH]: world.environment }, { workflows })
-  const input = { id: 'pr-probe', ...(operation.endsWith('logs') && { run: 1, attempt: 1 }) }
-  const caller = { ...codex, environment: world.environment }
-  expect(await gate.answer({ operation, caller, input })).toEqual({ reason: 'outside-scope' })
-  expect(workflows).not.toHaveBeenCalled()
+  const { environment } = world
+  const read: string[] = []
+  const asked = vi.fn()
+  const workflows: PullRequestGit['workflows'] = async (_root, { op }) => {
+    asked()
+    return {
+      value: op === 'list' ? { kind: 'runs', runs: [], more: false } : { kind: 'logs', text: '', truncated: false }
+    }
+  }
+  const look = async () => {
+    asked()
+    return { value: null }
+  }
+  const gate = gateOfPullRequests({
+    files: counted(world.files, read),
+    git: {
+      worktrees: { [BRANCH]: environment },
+      view: (folder, viewer) =>
+        repositoryView(
+          folder,
+          { files: agentView(counted(world.gitFiles, read), viewer), platform: pathPlatform },
+          viewer
+        )
+    },
+    remote: { workflows },
+    claims: { look },
+    stands: [{ environment, repository: 'acme/shop', claims: [], fastlane: ['acme/shop#7'] }]
+  })
+  return { gate, caller: { ...codex, environment }, read, asked }
+}
+
+const ASKED: Record<string, object> = {
+  'pull-requests.workflow-runs': { id: 'pr-probe' },
+  'pull-requests.workflow-logs': { id: 'pr-probe', run: 1, attempt: 1 },
+  'pull-requests.claim': { repository: 'acme/shop', number: 7 }
+}
+describe('in einem gesperrten Ordner', () => {
+  it.each(Object.entries(ASKED))(
+    '%s ist outside-scope, öffnet keine Datei und fragt niemanden',
+    LIMIT,
+    async (operation, input) => {
+      const shut = await folderAt(false)
+      expect(await shut.gate.answer({ operation, caller: shut.caller, input })).toEqual({ reason: 'outside-scope' })
+      expect(shut.read).toEqual([])
+      expect(shut.asked).not.toHaveBeenCalled()
+      // Gegenprobe: Derselbe Ordner außerhalb des Datenordners antwortet und fragt die Plattform.
+      const open = await folderAt(true)
+      expect(await open.gate.answer({ operation, caller: open.caller, input })).toHaveProperty('value')
+      expect(open.read).not.toEqual([])
+      expect(open.asked).toHaveBeenCalledOnce()
+    }
+  )
+
+  it.each([
+    ['pull-requests.watch-state', { on: true }],
+    ['pull-requests.watch-claims', { stands: [{ repository: 'acme/shop', own: true, fastlane: ['acme/shop#7'] }] }]
+  ])(
+    '%s zeigt nur, was Minimap schon weiß, öffnet keine Datei und fragt niemanden',
+    LIMIT,
+    async (operation, snapshot) => {
+      const { gate, caller, read, asked } = await folderAt(false)
+      const first = await firstOf((signal) => gate.subscribe({ operation, caller, input: {}, signal }))
+      expect(first).toMatchObject({ snapshot })
+      expect(read).toEqual([])
+      expect(asked).not.toHaveBeenCalled()
+    }
+  )
 })
 
 describe('in einem Worktree zählt auch der Ort im Hauptordner', () => {
@@ -290,6 +394,46 @@ describe('in einem Worktree zählt auch der Ort im Hauptordner', () => {
     expect(await ask(owner, operation, input)).toContain(SECRET_NAME)
   })
 })
+
+it.each(['Agent', 'Besitzer'])(
+  'fragen Agent und Besitzer zugleich dasselbe, holt es ein Abruf, und nur dem Agenten fehlt das Gesperrte; zuerst: %s',
+  LIMIT,
+  async (first) => {
+    const world = await dataFolderWorld(
+      'above',
+      { [FILE]: TICKET },
+      { beside: { '.git/HEAD': 'x', ...recorded('pr-probe').file } }
+    )
+    worlds.push(world)
+    const { environment } = world
+    const secret = `${DATA_NAME}/${FILE}`
+    let go = (): void => undefined
+    const waiting = new Promise<void>((open) => (go = open))
+    const inspect = vi.fn(async () => {
+      await waiting
+      return { value: { ...empty, diff: gitDiff(secret) + gitDiff('offen.md') } }
+    })
+    const gate = gateIn(world, { [BRANCH]: environment }, { inspect })
+    const call = { operation: 'pull-requests.inspect', input: { id: 'pr-probe' } }
+    const asks = {
+      Agent: () => gate.answer({ ...call, caller: { ...codex, environment } }),
+      Besitzer: () => gate.forWindow.answer({ ...call, caller: { ...owner, environment } } as never)
+    }
+    const order = first === 'Agent' ? (['Agent', 'Besitzer'] as const) : (['Besitzer', 'Agent'] as const)
+    const answers: Partial<Record<keyof typeof asks, Promise<unknown>>> = {}
+    answers[order[0]] = asks[order[0]]()
+    await expect.poll(() => inspect.mock.calls.length).toBe(1)
+    answers[order[1]] = asks[order[1]]()
+    // Lang genug, dass der zweite wartet, statt nach dem Ende neu zu fragen.
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    go()
+    expect(JSON.stringify(await answers.Besitzer)).toContain(SECRET_TEXT)
+    const seen = JSON.stringify(await answers.Agent)
+    expect(seen).toContain('offen.md')
+    expect(seen).not.toContain(SECRET_NAME)
+    expect(inspect).toHaveBeenCalledOnce()
+  }
+)
 
 it('eine Arbeitskopie im Datenordner bleibt für einen Agenten ohne Namen und ihr Pull Request zu', LIMIT, async () => {
   const world = await dataFolderWorld('above', {}, { beside: { '.git/HEAD': 'x', ...recorded('pr-probe').file } })
