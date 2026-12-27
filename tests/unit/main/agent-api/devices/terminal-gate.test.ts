@@ -311,3 +311,43 @@ it('sendet kein Enter, wenn sich der Arbeitsordner nach dem Einfügen auf den Da
   expect(state.pathOpen).toBe(false)
   expect(write.mock.calls).toEqual([['\x1b[200~Test\x1b[201~']])
 })
+
+it.each([
+  { input: { kind: 'key', key: 'enter' }, afterPaste: false },
+  { input: { kind: 'text', text: 'Antwort' }, afterPaste: false },
+  { input: { kind: 'prompt', prompt: 'Test' }, afterPaste: false },
+  { input: { kind: 'prompt', prompt: 'Test' }, afterPaste: true }
+] as const)(
+  'prüft den Arbeitsordner auch bei einem Verweiswechsel während des letzten Bildes (%j)',
+  async ({ input, afterPaste }) => {
+    const { device, screen, write, state, listeners } = setup()
+    const caller = device('control')
+    const { stream, first } = await openScreen(caller)
+    await stream.return?.()
+    const frame = screen.getMockImplementation()!
+    const reading = deferred<void>()
+    const resume = deferred<void>()
+    // Vor jeder Übergabe kommt zuerst das Ausgangsbild (bzw. das Echo), dann
+    // nach der Statusprüfung das letzte Bild unmittelbar vor dem Schreiben.
+    let seen = false
+    screen.mockImplementation(async () => {
+      const result = await frame()
+      if (write.mock.calls.length > 0 === afterPaste) {
+        if (seen) {
+          reading.resolve()
+          await resume.promise
+        }
+        seen = true
+      }
+      return result
+    })
+    const waiting = caller.call(typing.operation, { session: 's', sequence: first.sequence, ...input })
+    await reading.promise
+    state.pathOpen = false
+    resume.resolve()
+    const reply = await waiting
+    expect(write.mock.calls).toEqual(afterPaste ? [['\x1b[200~Test\x1b[201~']] : [])
+    expect(reply).toHaveProperty('reason')
+    expect(listeners.size).toBe(0)
+  }
+)
