@@ -75,7 +75,14 @@ export function directory(
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
     const target = session && { environment, open: true, session }
     // Auch ein wiederholter Start kann auf einen inzwischen gesperrten Worktree zeigen.
-    if (!target || !(await remote.allowed(target)) || !writable(target)) return
+    if (
+      !target ||
+      target.session.archived ||
+      target.session.worktreeRemoved ||
+      !(await remote.allowedLocation(target)) ||
+      !writable(target)
+    )
+      return
     return rowOf(idOf(target), target, now())
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
