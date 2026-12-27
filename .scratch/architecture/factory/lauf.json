@@ -549,7 +549,7 @@
     {
       "id": "paket-05-schicht",
       "title": "Paket 05, zweiter Teil: Einstellungen umziehen",
-      "benefit": "22 Einstellungen und die Geheimnisse liegen in der neuen, geschützten Schicht.",
+      "benefit": "22 Einstellungen liegen in der neuen, geschützten Schicht, der Schlüsselbund für Geheimnisse ist angebunden.",
       "tickets": [
         "app-rahmen/120",
         "app-rahmen/123",
@@ -4672,7 +4672,7 @@
             "id": "einstellungen",
             "title": "Einstellungen",
             "target": "Eine geprüfte Schicht mit einem Format für alle.",
-            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, Geheimnisse liegen im Schlüsselbund. Einstellungen mit Rechten sind gebaut und in der Prüfung.",
+            "actual": "Eine sichere Schicht zum Lesen und Schreiben steht, 22 Einstellungen laufen darüber, der Schlüsselbund für Geheimnisse ist angebunden. Einstellungen mit Rechten sind gebaut und in der Prüfung.",
             "tickets": [
               "app-rahmen/117..124",
               "app-rahmen/133..143",
