@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 251: Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab
 
 **What to build:** Sobald der Agent seinen Lauf beendet, geht die älteste wartende Nachricht vom Handy von selbst ab, auch nach einer Ablehnung, einer Unterbrechung oder einem Fehler. „Jetzt senden“ braucht es nur noch, wenn Minimap wirklich nicht senden kann oder darf.
@@ -40,19 +44,19 @@ Der Nutzer am 27.12.2026: „Nachrichten die onhold sind sollen automatisch gese
 
 ## Abnahmekriterien
 
-- [ ] Endet ein Lauf nach abgelehnter oder offen gebliebener Freigabe, durch Unterbrechen oder mit einem Fehler, geht die älteste wartende Nachricht ohne Zutun ab, auch bei geschlossener Handyseite. Die übrigen folgen in ihrer Reihenfolge, jede nach dem Ende des vorigen Laufs.
+- [x] Endet ein Lauf nach abgelehnter oder offen gebliebener Freigabe, durch Unterbrechen oder mit einem Fehler, geht die älteste wartende Nachricht ohne Zutun ab, auch bei geschlossener Handyseite. Die übrigen folgen in ihrer Reihenfolge, jede nach dem Ende des vorigen Laufs.
   - Prüfung: critical · Unit-Test je Ende
-- [ ] Eine abgelehnte Freigabe bleibt abgelehnt. Die nächste Nachricht beginnt mit denselben Rechten wie bisher und erst, wenn der Lauf wirklich zu Ende ist.
+- [x] Eine abgelehnte Freigabe bleibt abgelehnt. Die nächste Nachricht beginnt mit denselben Rechten wie bisher und erst, wenn der Lauf wirklich zu Ende ist.
   - Prüfung: critical · Unit-Test
-- [ ] Scheitert nach einem Fehler auch der Lauf der nächsten Nachricht, halten die übrigen an und nennen den Grund. Es gibt keine Kette scheiternder Läufe.
+- [x] Scheitert nach einem Fehler auch der Lauf der nächsten Nachricht, halten die übrigen an und nennen den Grund. Es gibt keine Kette scheiternder Läufe.
   - Prüfung: critical · Unit-Test
-- [ ] Ist offen, ob eine Nachricht ankam, oder fehlt ein angehängter Eintrag, geht sie weiterhin nicht von selbst ab.
+- [x] Ist offen, ob eine Nachricht ankam, oder fehlt ein angehängter Eintrag, geht sie weiterhin nicht von selbst ab.
   - Prüfung: critical · Unit-Test
-- [ ] Kommt ein anderer Lauf dazwischen, etwa durch eine Weckung oder vom Rechner, geht die Nachricht nach diesem ab.
+- [x] Kommt ein anderer Lauf dazwischen, etwa durch eine Weckung oder vom Rechner, geht die Nachricht nach diesem ab.
   - Prüfung: critical · Unit-Test
-- [ ] Konnte der Chat sie nicht annehmen, geht sie von selbst ab, sobald er es wieder kann. Nach dem Ende der Freigabe des Handys geht nichts mehr ab.
+- [x] Konnte der Chat sie nicht annehmen, geht sie von selbst ab, sobald er es wieder kann. Nach dem Ende der Freigabe des Handys geht nichts mehr ab.
   - Prüfung: critical · Unit-Test
-- [ ] Jede Nachricht geht genau einmal ab, auch wenn der Nutzer im selben Moment „Jetzt senden“ oder „Zurücknehmen“ tippt.
+- [x] Jede Nachricht geht genau einmal ab, auch wenn der Nutzer im selben Moment „Jetzt senden“ oder „Zurücknehmen“ tippt.
   - Prüfung: critical · Unit-Test
 - [ ] Während des Laufs steht an der Nachricht „Wartet“ und nicht „Pausiert“, die Session zeigt „Arbeitet“ (245), und „Zurücknehmen“ geht bis zum Absenden.
   - Prüfung: standard · Komponententest · Nutzer
@@ -70,3 +74,4 @@ Der Nutzer am 27.12.2026: „Nachrichten die onhold sind sollen automatisch gese
   - „Unterbrechen“ fragt nur nach, solange eine Nachricht wartet, die danach abginge. Sonst gilt der Tipp sofort wie bisher.
   - Die Gründe „Freigabe abgelehnt“, „Freigabe offen“ und „unterbrochen“ gibt es nicht mehr.
   - Offen: am iPhone.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5, 6, 7 belegt. Offen: 8, 9: Nutzer.

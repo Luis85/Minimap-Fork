@@ -9,8 +9,9 @@ export const stateWord = ({ idea, status }: RemoteRow, words: RemoteText): strin
   idea?.complete && status === 'free' ? words.idea.complete : sessionStatusWord(status)
 
 export function waitingText(row: RemoteRow, words: RemoteText): string | undefined {
-  const { asks, idea, waits } = row
+  const { asks, idea, waits, lapsed } = row
   if (asks) return asks.kind === 'question' ? asks.subject : words.asks(words[asks.kind], asks.subject)
+  if (lapsed) return words.lapsed.count(lapsed)
   if (waits) return words.waiting.count(waits)
   if (idea?.question) return idea.question
   const word = waitingWord(row)

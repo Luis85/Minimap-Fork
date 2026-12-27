@@ -4,7 +4,7 @@
  * Ende eines Laufs löst die nächste aus, auch eine Unterbrechung oder ein Fehler (remote-control/251). Sie halten an, wenn
  * zwei Läufe nacheinander scheitern, wenn offen ist, ob die erste ankam, oder wenn einer ihrer Einträge fehlt; dann
  * entscheidet der Nutzer. Nimmt der Chat sie gerade nicht an, geht sie ab, sobald er es wieder kann. Sie enden mit der
- * Freigabe: Danach gilt kein Zugang mehr, für den sie gingen.
+ * Freigabe: Danach gilt kein Zugang mehr, für den sie gingen, und sie verfallen (`lapsed-messages.ts`).
  */
 import { randomUUID } from 'node:crypto'
 import type { RemotePause, RemoteReceipt, RemoteRow, RemoteView } from '../../shared/remote'
@@ -12,8 +12,11 @@ import type { RemoteAttached } from '../../shared/remote/images'
 import { mentionKey, type RemoteMention } from '../../shared/remote/mentions'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { Disposable } from '../ports/disposable'
+import type { HeldMessage } from '../ports/held-messages'
 import type { Mentioned } from './mentions'
+import type { LapsedMessages } from './lapsed-messages'
 import type { NativeItem } from './sources'
+import { hasBegun, turnOf } from './turns'
 
 type RunId = Extract<NativeSnapshot, { phase: 'active' }>['runId']
 /** Diese Einträge, die mitgehen sollten, gibt es nicht mehr. */
@@ -32,6 +35,8 @@ interface Message {
   /** Die angehängten Einträge mit ihren Titeln. */
   named?: readonly RemoteMention[] | undefined
   start: StartWaiting
+  /** Das Gerät, das sie schickte. */
+  device?: string | undefined
   /** Das Gerät, dem sie gehört; ohne gehört sie allen (die App mit Fenster). */
   sender: string | undefined
   /** Sie geht nicht mehr ab, weil ihr Gerät oder die Freigabe weg ist (E234, E336). */
@@ -78,10 +83,6 @@ const AGAIN_MS = 15_000
 const DECLINED_MS = 60_000
 const LONGEST_MS = 15 * 60_000
 
-const turnOf = (item: NativeItem, id: string) =>
-  item.entry.conversation.history.find(({ commandId }) => commandId === id)
-const arrived = (item: NativeItem, id: string): boolean =>
-  !!turnOf(item, id)?.events.some(({ kind }) => kind === 'started')
 /** Ob schon der Lauf davor scheiterte: Dann beginnt nichts mehr von selbst, sonst reihte sich Fehler an Fehler. */
 const failedTwice = (item: NativeItem): boolean => {
   const last = item.entry.conversation.history.slice(-2)
@@ -89,9 +90,17 @@ const failedTwice = (item: NativeItem): boolean => {
 }
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
-export type WaitingMessages = ReturnType<typeof waitingMessages>
+/** Was davon einen Neustart überlebt. */
+const heldOf = ({ id, request, text, attached, named, device }: Waiting, unclear: boolean): HeldMessage => ({
+  ...{ id, request, text, attached, device },
+  ...(named?.length && { mentions: [...named] }),
+  ...(attached?.images && { images: attached.images.length }),
+  ...(attached?.files && { files: attached.files.map(({ name }) => name) }),
+  ...(unclear && { unclear: true as const })
+})
 
-export function waitingMessages() {
+/** `held` merkt sich jede, bis sie abging oder zurückgenommen ist. */
+export function waitingMessages(held: Pick<LapsedMessages, 'hold' | 'update' | 'release' | 'expire'>) {
   const queues = new Map<NativeItem, Queue>()
   /** Was schon in der Warteschlange stand: Noch einmal geschickt, geht es nicht doppelt ab. */
   const taken = new WeakMap<NativeItem, Set<string>>()
@@ -104,7 +113,8 @@ export function waitingMessages() {
     queues.delete(item)
   }
   function shift(item: NativeItem, queue: Queue): void {
-    queue.messages.shift()
+    const gone = queue.messages.shift()
+    if (gone) held.release(item, gone.request)
     queue.unclear = false
     if (!queue.messages.length) drop(item, queue)
   }
@@ -146,7 +156,7 @@ export function waitingMessages() {
     const [first] = queue.messages
     if (!first || queue.sending) return
     // War sie doch angekommen, geht sie nicht noch einmal; sonst ist es ein neuer Auftrag.
-    if (arrived(item, first.id)) shift(item, queue)
+    if (hasBegun(item, first.id)) shift(item, queue)
     else if (first.tried) first.id = randomUUID()
     if (queues.get(item) !== queue) return
     clearTimeout(queue.retry)
@@ -162,8 +172,12 @@ export function waitingMessages() {
     const [first] = queue.messages
     if (!first || queue.sending) return
     queue.sending = true
+    // Stürzt die App jetzt ab, ist danach offen, ob sie ankam.
+    held.update(item, heldOf(first, true))
     const outcome = await deliver(item, first, alone)
     queue.sending = false
+    if (outcome === 'sent') held.release(item, first.request)
+    else held.update(item, heldOf(first, outcome === 'unclear'))
     // Inzwischen endete die Freigabe.
     if (queues.get(item) !== queue) return
     const missing = typeof outcome === 'object' ? outcome.missing : []
@@ -249,7 +263,9 @@ export function waitingMessages() {
       if (known.has(request)) return { value: true }
       if ((queues.get(item)?.messages.length ?? 0) >= MOST) return { reason: 'unsuited' }
       const queue = open(item)
-      queue.messages.push({ ...message, request, id: request })
+      const added = { ...message, request, id: request }
+      queue.messages.push(added)
+      held.hold(item, heldOf(added, false))
       taken.set(item, known.add(request))
       if (!queue.unclear && (queue.paused || queue.after === undefined)) resume(item, queue)
       changed()
@@ -262,7 +278,10 @@ export function waitingMessages() {
       const { request } = queue.messages[at]!
       const answered = at === 0 && (queue.unclear || queue.paused === 'missing' || queue.paused === 'blocked')
       if (at === 0) shift(item, queue)
-      else queue.messages.splice(at, 1)
+      else {
+        queue.messages.splice(at, 1)
+        held.release(item, request)
+      }
       // Der Text steht wieder im Eingabefeld und darf unverändert noch einmal kommen.
       taken.get(item)?.delete(request)
       // Nur sie hielt die übrigen auf.
@@ -273,7 +292,10 @@ export function waitingMessages() {
     /** Die Freigabe endete: Nichts geht mehr ab. */
     dispose: (): void =>
       queues.forEach((queue, item) => {
-        for (const { expired } of queue.messages) expired?.()
+        for (const { request, expired } of queue.messages) {
+          held.expire(item, request)
+          expired?.()
+        }
         drop(item, queue)
       }),
     /** Setzt pausierte fort, wenn die erste diesem Gerät gehört; die übrigen gehen danach der Reihe nach. */

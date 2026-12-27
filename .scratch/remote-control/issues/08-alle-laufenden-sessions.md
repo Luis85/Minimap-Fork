@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 08: Alle laufenden Sessions auf dem Handy
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 1
 
@@ -41,3 +42,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 1
 
 - Gebaut in Welle 2 (774db7d2b, 726978f24, 2499e4f1a, 9df6089fb), Prüfung am Ende. Grenze: Eine Claude-Session im Terminal vor ihrer ersten Nachricht fehlt weiter, wie in der App.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847).
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

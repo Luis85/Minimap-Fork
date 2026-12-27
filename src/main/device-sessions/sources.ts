@@ -23,6 +23,7 @@ import type { DeviceGate } from '../ports/device-gate'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HandedPulls } from '../ports/handed-pulls'
+import type { HeldMessages } from '../ports/held-messages'
 import type { IdeaPublish } from '../ports/idea-publish'
 import type { Logger } from '../ports/logger'
 import type { MentionPlaces } from '../ports/mention-places'
@@ -133,6 +134,8 @@ export interface RemoteSources {
   favorites: SessionFavorites
   groups: ChatGroups
   order: ChatOrder
+  /** Die wartenden Nachrichten, auch nach dem Ende der Freigabe (157). */
+  heldMessages: HeldMessages
   phoneKey: PhoneKey
   /** Welche Chats Minimap bei einer Änderung weckt (124), und der Wächter für ihre Dateien. */
   wakes: ChatWakes

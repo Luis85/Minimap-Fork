@@ -14,8 +14,12 @@ const props = defineProps<{
   /** Ob ein Anbieter zur Wahl steht. */
   chosen: boolean
   failed: boolean
+  /** Der neue Chat begänne neben jemandem im Hauptordner. */
+  crowded?: boolean
+  /** Der Weg zur Projektauswahl gehört dazu. */
+  homeless?: boolean
 }>()
-defineEmits<{ retry: [] }>()
+defineEmits<{ retry: []; projects: [] }>()
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
@@ -32,6 +36,10 @@ const missing = computed(() =>
 <template>
   <p v-if="hint" class="state" role="status">{{ hint }}</p>
   <p v-for="line in missing" :key="line" class="state">{{ line }}</p>
+  <p v-if="crowded" class="state">{{ t.crowded }}</p>
+  <UButton v-if="homeless" color="neutral" variant="outline" @click="$emit('projects')">{{
+    t.projects.choose
+  }}</UButton>
   <UButton v-if="failed" color="neutral" variant="outline" :disabled="!online" @click="$emit('retry')">{{
     t.retry
   }}</UButton>

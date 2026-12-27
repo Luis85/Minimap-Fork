@@ -1,6 +1,6 @@
 /** Von jeder Seite aus in eine laufende Session schreiben (remote-control/269). */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
-import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { remotePaths, type RemoteView } from '@src/shared/remote'
 import { fakeComputer, holdOrders } from './fake-computer'

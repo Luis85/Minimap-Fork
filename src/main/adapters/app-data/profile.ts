@@ -29,6 +29,7 @@ import { jsonPhoneKey } from './phone-key'
 import { jsonBoardSessions } from './board-sessions'
 import { jsonChatLinks } from './chat-links'
 import { jsonChatWakes } from './chat-wakes'
+import { jsonHeldMessages } from './held-messages'
 import { jsonSessionFavorites } from './session-favorites'
 import { jsonChatGroups } from './chat-groups'
 import { jsonChatOrder } from './chat-order'
@@ -83,6 +84,7 @@ export function jsonProfile(
     sessionFavorites: jsonSessionFavorites(data),
     chatGroups: jsonChatGroups(data),
     chatOrder: jsonChatOrder(data),
+    heldMessages: jsonHeldMessages(data),
     phoneKey: jsonPhoneKey(data),
     chatWakes: jsonChatWakes(data),
     chatLinks: jsonChatLinks(data),

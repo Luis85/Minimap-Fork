@@ -2,6 +2,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { noticeOf } from '@src/renderer/src/phone/notice'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { fakeComputer } from './fake-computer'
 import { button, click, narrow, openPage, openTab, pairedPage, settle, stubResize } from './phone-page'
 
@@ -167,6 +168,7 @@ it('kehrt zur Liste zurück, wenn es die Unterhaltung nicht mehr gibt, und öffn
   computer.inbox.list.rows.splice(0)
   computer.changed()
   await settle(15_000)
+  await settle(SURE_MS)
   expect(page.find('.view').exists()).toBe(false)
   expect(page.text()).toContain('Diese Unterhaltung ist nicht mehr verfügbar.')
 })
