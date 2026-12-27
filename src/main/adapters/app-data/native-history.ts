@@ -61,6 +61,10 @@ function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): N
   return { reason: failure === 'io' ? 'storage' : failure }
 }
 
+/** Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht. */
+const withoutOwners = (entries: readonly NativeEntry[]): StoredEntry[] =>
+  entries.map(({ ownerOptions: _own, ...entry }) => entry)
+
 /** Die Verläufe in ihrer Datei und, was seit deren letzter Fassung dazukam, in einer kleinen daneben (`native-history-tail.ts`). */
 export function jsonNativeHistory(
   data: Pick<AppData, 'read' | 'update'>,
@@ -78,7 +82,12 @@ export function jsonNativeHistory(
     const end = data.read(APP_FILES.nativeSessionsTail)
     const joined = end.ok ? withTail(read.value, end.value) : { reason: end.reason }
     const whole = joined && 'value' in joined ? decodeNative(joined.value) : joined
-    if (whole && 'value' in whole) return whole
+    if (whole && 'value' in whole) {
+      // Nach einem Abbruch steht so gleich wieder alles in der großen Datei, auch für eine ältere App. Scheitert das,
+      // gelten beide Dateien weiter wie zuvor.
+      saveAll(withoutOwners(whole.value))
+      return whole
+    }
     // Die große Datei gilt weiter; ohne diese Zeile wüsste niemand, warum die letzten Minuten fehlen.
     if (whole) log?.error('native-history.tail-ignored', whole.reason)
     return decodeNative(read.value)
@@ -105,8 +114,7 @@ export function jsonNativeHistory(
     replace(entries, changed) {
       const kept = owners.save(entries)
       if ('reason' in kept) return kept
-      // Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht.
-      const rows = entries.map(({ ownerOptions: _own, ...entry }) => entry)
+      const rows = withoutOwners(entries)
       const end =
         changed &&
         tail.of(

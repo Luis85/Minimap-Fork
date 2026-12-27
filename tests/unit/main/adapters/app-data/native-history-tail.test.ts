@@ -14,8 +14,9 @@ function setup(entries: NativeEntry[]) {
   expect(history.replace(entries)).toEqual({ value: true })
   update.mockClear()
   const written = () => update.mock.calls.map(([file]) => file).filter((file) => file !== APP_FILES.nativeOwnerOptions)
+  // Nur lesen: In der App gibt es nie zwei Register über denselben Dateien.
   const loaded = () => {
-    const read = jsonNativeHistory(data).load()
+    const read = jsonNativeHistory({ ...data, update: () => ({ ok: false, reason: 'io' }) }).load()
     if ('reason' in read) throw Error(read.reason)
     return read.value
   }
@@ -83,6 +84,16 @@ function restart(data: ReturnType<typeof nativeAppData>) {
   if ('reason' in read) throw Error(read.reason)
   return { history, entries: read.value, logged: error.mock.calls }
 }
+
+it('schreibt nach einem Abbruch schon beim Laden wieder alles in die große Datei', () => {
+  const entries = [chat(0, 2)]
+  const { data, history } = setup(entries)
+  answer(entries[0]!, 'neu')
+  history.replace(entries, new Set(entries))
+  expect(restart(data).logged).toEqual([])
+  expect(data.read(APP_FILES.nativeSessions)).toEqual({ ok: true, value: { format: 1, entries } })
+  expect(data.read(APP_FILES.nativeSessionsTail)).toEqual({ ok: true, value: { format: 1, base: '', entries: [] } })
+})
 
 // Kritisch (remote-control/313): harter Abbruch, dann eine ältere App ohne Wissen vom Ende, dann wieder die neue.
 it.each<[string, (entries: NativeEntry[]) => unknown]>([
