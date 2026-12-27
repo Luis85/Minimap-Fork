@@ -146,12 +146,13 @@ it('fasst hundert Überschreitungen der Grenze zu einer einzigen Zeile zusammen'
   expect(saved.at(-1)).toEqual(row(id, 'sessions.send', session, 'rate-limited'))
 })
 
-it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
+it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen', 'Freigabe ausgeschaltet'])(
   '%s: meldet das Ergebnis des vorgemerkten Auftrags genau einmal',
   async (cause) => {
     const { deviceJournal, entries } = await profile()
     const { item, registry, draft, provider, ownership, sessionId, start } = await setup()
     const steering = new WeakSet<typeof item>()
+    const sharing = new AbortController()
     const { devices } = deviceStock()
     await devices.start()
     const token = await pairOne(devices)
@@ -170,7 +171,10 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
       project: () => undefined,
       hasWindow: () => true,
       writer: (_id, current, order) =>
-        nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, order)
+        nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, {
+          ...order,
+          stopped: sharing.signal
+        })
     })
     provider.capabilities = async () => ({ value: startable })
     await startNative(item, draft, { current: () => true })
@@ -182,7 +186,11 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
     await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
     if (cause === 'Gerät entfernt') await devices.revoke(id)
     else if (cause === 'alle Token widerrufen') await devices.revokeAll()
-    else await devices.setRights(id, { control: false })
+    else if (cause === 'Freigabe ausgeschaltet') {
+      sharing.abort()
+      expect(await entries(id, token)).toEqual([row(id, 'sessions.send', session, 'expired')])
+      expect(item.snapshot.phase).toBe('active')
+    } else await devices.setRights(id, { control: false })
     provider.report(sessionId, { kind: 'completed', runId })
     if (cause === 'Zusatzrechte entzogen') {
       expect(await waiting).toHaveProperty('ok', true)
@@ -190,7 +198,7 @@ it.each(['Gerät entfernt', 'alle Token widerrufen', 'Zusatzrechte entzogen'])(
       expect(await entries(id, token)).toEqual([row(id, 'sessions.send', session)])
       return
     }
-    expect(await waiting).toEqual({ reason: 'access-revoked' })
+    expect(await waiting).toEqual({ reason: cause === 'Freigabe ausgeschaltet' ? 'not-found' : 'access-revoked' })
     expect(start).toHaveBeenCalledOnce()
     expect(await entries(id, token)).toEqual([row(id, 'sessions.send', session, 'expired')])
   }
