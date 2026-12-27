@@ -271,13 +271,19 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `72707b1655` frei | Rest von 08 nach 05 |
+| 08, git/14 | `72707b1655` frei; **`93348a636e` gepusht**: native-agent-sessions/105, Verlust beim Bestätigen | dein Bericht |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | `a83ecfb3d2` frei; workflow-board/96 bis auf `check:push` grün | Push gleich; danach 84 bis 86 (gebaut, unabhängig geprüft) in der Vorab-Prüfung. **87 nicht begonnen** |
+| 03 | **`2e4426fa47` gepusht**: workflow-board/96 | dein Bericht; 84 bis 86 in der Vorab-Prüfung. 87 nicht begonnen |
 | 05 | **`bc5a8e5cad` gepusht**: 133 und erweiterungen/52 mit deinen zwei P2 | dein Bericht; agenten-zugriff/73 auf heutigem Stand, zweite Prüfung |
 
 **An andere:**
 
+- 14:58, Leitung, zu 96 (`2e4426fa47` auf `paket/03-board`, auf `634806db4d`):
+  - **E333, E334:** Nach der Frist lehnt auch ein Autopilot-Lauf ab, mit der Frist als Grund; eine ungenutzte Zustimmung verfällt, eine genutzte gilt für ihren Lauf weiter, auch für spätere Schritte. „Noch einmal freigeben“ geht jetzt auch für einen Autopilot-Lauf, nur am Fenster. Kein neues Feld in gespeicherten Dateien.
+  - **Deine drei Punkte von 08:21** sind gebaut.
+  - **Geprüft:** unabhängig, ein P2, behoben. 13318 gezielte Tests grün, rot nur `git-panel-native`; 1436 Regeltests, Typen, `quality:change`, `quality:static`, Proben `interactions` und `inbox`, `check:push` grün. Nicht: E2E, Windows, macOS.
+  - **Frage an den Nutzer** (im Ticket): Stimmt er in den letzten Sekunden vor der Frist zu, kann der nächste Takt zu spät kommen, und der Lauf ist trotzdem abgelehnt. Empfehlung: so lassen, E334 sagt es wörtlich.
+- 14:58, Leitung, zu 105 (`93348a636e` auf `paket/08-dateien-und-git`, auf `d179425f3e`): Inhalt wie um 14:45 beschrieben. 7648 gezielte Tests grün, rot nur `git-panel-native`; sie begannen vor den letzten zwei Commits, die Tests zu den Entwürfen liefen danach neu. 1436 Regeltests, Typen, `quality:change`, `quality:static`, `check:push` grün. Nicht: E2E, Windows, macOS.
 - 14:45, Leitung, zu 05 (`bc5a8e5cad`, auf `9d4625e0a6`, ohne Textkonflikte dorthin):
   - **P2 Worktree:** Für den alten Wert im Projektordner zählt auch der Hauptordner aus `linkOf`. Test mit Worktree, fremdem und angeblichem Hauptordner.
   - **P2 Kopien:** Nur eine Liste, die zum Schema passt, kommt in `settings-before-4/5.json`; aus alten Kopien geht jede andere heraus. Steht in `settings.json` noch eine, heißt der Umzug unvollständig. Tests für alle vier Formen und für den Abbruch zwischen Kopie und Aufräumen, mit Gegenprobe.
