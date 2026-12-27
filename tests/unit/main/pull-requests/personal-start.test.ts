@@ -10,6 +10,7 @@ const branch = 'workspaces/Luisa'
 const directory = '.minimap/pull-requests'
 const file = directory + '/pr-alt.md'
 type Personal = Awaited<ReturnType<typeof repo>>
+type LatePhase = 'makeFolder' | 'projectId'
 let folder: string
 
 beforeEach(async () => {
@@ -145,7 +146,8 @@ async function beforeFirstRecord(
   p: Personal,
   path: Awaited<ReturnType<typeof linked>>,
   change: () => void | Promise<void>,
-  restore: () => void | Promise<void>
+  restore: () => void | Promise<void>,
+  phase: LatePhase = 'makeFolder'
 ) {
   const { files, prProfile, workContexts } = p.parts
   const other = row('fremd', false)
@@ -153,25 +155,36 @@ async function beforeFirstRecord(
   await writeFile(join(path, file), other)
   const profile = prProfile.records.read()
   const original = files.makeFolder
+  const projectId = workContexts.projectId
   const write = vi.spyOn(files, 'writeText')
+  const create = vi.spyOn(files, 'createExclusive')
   let calls = 0
   let changed = false
+  const intervene = async () => {
+    await change()
+    changed = true
+  }
   files.makeFolder = async (...args) => {
     const result = await original(...args)
-    if (args[0] === path && args[1] === directory && ++calls === 2) {
-      await change()
-      changed = true
-    }
+    if (args[0] === path && args[1] === directory && ++calls === 2 && phase === 'makeFolder') await intervene()
     return result
+  }
+  if (phase === 'projectId') {
+    workContexts.projectId = async (...args) => {
+      if (calls === 2 && !changed) await intervene()
+      return projectId(...args)
+    }
   }
   const refused = await p.ensure()
   expect(changed).toBe(true)
   expect(await readFile(join(path, file), 'utf8')).toBe(other)
   expect(await readdir(join(path, directory))).toEqual(['pr-alt.md'])
   expect(write).not.toHaveBeenCalled()
+  expect(create).not.toHaveBeenCalled()
   expect(prProfile.records.read()).toEqual(profile)
   expect(refused).toHaveProperty('reason')
 
+  workContexts.projectId = projectId
   await restore()
   files.makeFolder = original
   const started = ok(await p.ensure()).pr
@@ -199,7 +212,7 @@ it('M2-88 hält die Akte nach spätem Entzug des Projekts ungeschrieben', async 
   )
 })
 
-it('M2-88 schreibt nach echtem Branchwechsel beim Anlegen des Aktenverzeichnisses keine Akte', async () => {
+async function changeBranchBeforeRecord(phase: LatePhase) {
   const p = await repo(folder)
   const path = await linked(p)
   await beforeFirstRecord(
@@ -211,11 +224,12 @@ it('M2-88 schreibt nach echtem Branchwechsel beim Anlegen des Aktenverzeichnisse
     },
     async () => {
       await p.run(path, 'switch', branch)
-    }
+    },
+    phase
   )
-})
+}
 
-it('M2-88 schreibt bei einer zweiten späten Arbeitskopie des persönlichen Branches keine Akte', async () => {
+async function addSecondCheckoutBeforeRecord(phase: LatePhase) {
   const p = await repo(folder)
   const path = await linked(p)
   const other = absolutePath(join(folder, 'Andere Kopie'))
@@ -229,6 +243,19 @@ it('M2-88 schreibt bei einer zweiten späten Arbeitskopie des persönlichen Bran
     },
     async () => {
       await p.run(other, 'switch', '--detach')
-    }
+    },
+    phase
   )
-})
+}
+
+it('M2-88 schreibt nach echtem Branchwechsel beim Anlegen des Aktenverzeichnisses keine Akte', () =>
+  changeBranchBeforeRecord('makeFolder'))
+
+it('M2-88 schreibt nach echtem Branchwechsel während der ersten Projektabfrage nach makeFolder keine Akte', () =>
+  changeBranchBeforeRecord('projectId'))
+
+it('M2-88 schreibt bei einer zweiten späten Arbeitskopie des persönlichen Branches keine Akte', () =>
+  addSecondCheckoutBeforeRecord('makeFolder'))
+
+it('M2-88 schreibt bei einer zweiten Arbeitskopie während der ersten Projektabfrage nach makeFolder keine Akte', () =>
+  addSecondCheckoutBeforeRecord('projectId'))
