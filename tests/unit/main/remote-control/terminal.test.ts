@@ -263,6 +263,18 @@ describe('Ein Schreiber für Fenster und Geräte', () => {
     expect(state.typing).toBe(false)
   })
 
+  it('fügt nichts ein, wenn nach der Prüfung der leeren Eingabe eine Frage erscheint', async () => {
+    const { access, state, write, checking } = connected()
+    const { sequence } = (await access.read())!
+    checking
+      .mockImplementationOnce(() => {})
+      .mockImplementationOnce(() => {
+        state.value = 'Freigeben? [j/N]'
+      })
+    expect(await access.send('Weiter', sequence)).toEqual({ reason: 'changed' })
+    expect(write).not.toHaveBeenCalled()
+  })
+
   it('bestätigt keinen Dialog, der während der Statusprüfung nach dem Einfügen erscheint', async () => {
     const { access, state, write, checking, pasted } = connected()
     const { sequence } = (await access.read())!
