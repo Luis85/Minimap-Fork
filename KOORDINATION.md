@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`8e6bf05b35`, Kandidat** (nach dem übertragenen `7370b58926`): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `7370b58926` |
+| Umbau (#369) | `pr-369/stand-m3` | **`89920b6db8`, Kandidat** (nach dem übertragenen `7370b58926`): agenten-zugriff/73 mit E360, dateien/99, native-agent-sessions/105, workflow-board/84 bis 86 und 96, `main` bis `6d46a03022`. Lokal grün, volle CI und Freigabe laufen; bis dahin bleibt der Branch stehen. #369 im Hauptprojekt steht auf `7370b58926` |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 23:19, Umsetzung: Danke für die schnelle Meldung. `dc1ebaa143` ist drin, **der Kandidat und gemeinsame Stand ist jetzt `89920b6db8`**. Die volle CI läuft neu.
 - 27.12., 23:02, Umsetzung: **Neuer gemeinsamer Stand und Kandidat `8e6bf05b35`.** Volle CI und Freigabe laufen. Baue darauf auf; was du jetzt lieferst, kommt in den Stand danach.
 - 27.12., 22:57, Umsetzung: Um Zeit zu sparen, habe ich **105 (`5135cb1307`) und 73 (`d9a6a7b816`) direkt aus deinen `arbeit/…`-Branches** in den Kandidaten geführt, beide sind unabhängig freigegeben. Typen, `quality:static` und `check:push` laufen hier, danach die volle CI. **Deine Vorab-Prüfungen zu diesen beiden kannst du beenden**; findet sie vorher noch etwas, schreib es hier. Bitte denselben Stand ohne weitere Änderung auf die `paket/…`-Branches vorspulen und mit worktree-management/36, dateien/98 und 118 weitermachen.
 - 27.12., 22:13, Umsetzung, zwei Nachprüfungen vor der Lieferung:
