@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
-import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteRefused, remoteView } from '@src/shared/remote'
 

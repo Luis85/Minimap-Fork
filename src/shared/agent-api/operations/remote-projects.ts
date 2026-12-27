@@ -12,7 +12,7 @@ export const deviceConnections = v.array(
   })
 )
 
-export const remoteProjects = defineOperation({
+export const remoteProjectsOperation = defineOperation({
   id: 'remote.projects',
   useCase: 'remote-projects',
   callers: 'device',

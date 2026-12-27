@@ -7,7 +7,7 @@ import {
   sessionsInterrupt,
   sessionsTimeline
 } from '../../shared/agent-api/operations/native-turns'
-import { remoteProjects } from '../../shared/agent-api/operations/remote-projects'
+import { remoteProjectsOperation as remoteProjects } from '../../shared/agent-api/operations/remote-projects'
 
 export const probeOperations = [
   sessionsGet,

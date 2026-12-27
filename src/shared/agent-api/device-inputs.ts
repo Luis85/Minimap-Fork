@@ -64,7 +64,7 @@ export const deviceInputs = Object.freeze({
   'providers.capabilities': inProject
 })
 
-export type DeviceOperationId = keyof typeof deviceInputs
+type DeviceOperationId = keyof typeof deviceInputs
 
 export function deviceInput(id: string): v.GenericSchema | undefined {
   return Object.hasOwn(deviceInputs, id) ? deviceInputs[id as DeviceOperationId] : undefined

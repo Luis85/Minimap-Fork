@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
-import { remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { codex, owner, ownAgent, U } from '@tests/support/agent-api-example'
 
 function setup() {
