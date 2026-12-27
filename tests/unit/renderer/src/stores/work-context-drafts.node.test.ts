@@ -68,10 +68,52 @@ describe('Entwürfe zu Arbeitsständen (M15, Ticket 50)', () => {
     }))
     const done = await drafts.commit(id)
     const calls = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call)
-    expect(calls[1]).toEqual(first)
+    // Der Sicherungsstand gehört nicht zum Vorgang: Er darf seither dazugekommen sein.
+    const { draftSaved: _saved, ...retried } = calls[1]!
+    expect(retried).toEqual(first)
     expect(calls[2]).toMatchObject({ base: 2, changes: [{ ...edit('c'), base: 2 }] })
     expect(done).toMatchObject({ revision: 3 })
     expect(drafts.drafts[id]).toBeUndefined()
+  })
+  it('nennt beim Bestätigen den gesicherten Stand, auch wenn das Sichern noch läuft', async () => {
+    const drafts = useWorkContextDraftsStore()
+    let finish = () => {}
+    api.answer(
+      contract.workContexts.saveDraft,
+      ({ draft }) => new Promise((resolve) => (finish = () => resolve({ value: { ...draft, saved: 7 } })))
+    )
+    api.answer(contract.workContexts.update, () => ({ value: { ...context, revision: 2 } }))
+    drafts.change(id, 1, edit('b'))
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    const done = drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.workContexts.update).not.toHaveBeenCalled()
+    finish()
+    expect(await done).toMatchObject({ revision: 2 })
+    expect(api.workContexts.update).toHaveBeenCalledWith(expect.objectContaining({ draftSaved: 7 }))
+  })
+  it('nimmt beim Abgleich keine Zeile mit, in der schon Späteres steht, und sichert den Rest darüber', async () => {
+    const drafts = useWorkContextDraftsStore()
+    let saved = 0
+    api.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: ++saved } }))
+    api.answer(contract.workContexts.update, () => ({ reason: 'storage' }))
+    drafts.change(id, 1, edit('b'))
+    await drafts.commit(id)
+    drafts.change(id, 1, edit('c'))
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    const later = saved
+    // Der Abgleich gelingt, die Bestätigung des Rests nicht: Dann ist die Zeile die einzige Sicherung von „c“.
+    let calls = 0
+    api.answer(contract.workContexts.update, () =>
+      calls++ === 0 ? { value: { ...context, revision: 2 } } : { reason: 'storage' }
+    )
+    await drafts.commit(id)
+    await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
+    const [, retried] = vi.mocked(api.workContexts.update).mock.calls.map(([call]) => call)
+    expect(retried).toMatchObject({ changes: [edit('b')] })
+    expect(retried).not.toHaveProperty('draftSaved')
+    const last = vi.mocked(api.workContexts.saveDraft).mock.lastCall![0].draft
+    expect(last).toMatchObject({ known: later, changes: [{ ...edit('c'), base: 2 }] })
   })
   it('behält den Entwurf bei endgültiger Ablehnung', async () => {
     const drafts = useWorkContextDraftsStore()

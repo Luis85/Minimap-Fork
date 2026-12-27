@@ -32,3 +32,9 @@ Einträge (7): `workContexts.create`, `workContexts.update`, `workContexts.saveD
   - Prüfung: critical · Test mit Daten alter Form unter `fixtures/` · manual
 
 ## Comments
+
+- 2026-12-27, vorab behoben (Fund von Codex 2, von der Leitung als erster Punkt von Paket 10 zugeordnet): **Verlust beim Bestätigen.** Bestätigte ein Fenster seinen Entwurf, entfiel die gesicherte Zeile auch dann, wenn ein zweites Fenster sie inzwischen neu gesichert hatte; die Wiederholung nach verlorener Antwort löschte sie ebenso.
+  - `work-contexts.update` nennt jetzt mit `draftSaved` den Sicherungsstand, den die Änderung bestätigt. Der Bestand löscht nur diese Fassung, ohne `draftSaved` keine. Der Stand zählt nicht zum Inhalt des Vorgangs: Eine Wiederholung bleibt dieselbe, auch wenn das Fenster dazwischen noch einmal sicherte. Kein neuer Schritt am Schema.
+  - Das Fenster wartet vor dem Bestätigen auf sein laufendes Sichern, höchstens drei Sekunden. Steht in seiner Zeile schon Späteres als das, was es abgleicht, nennt es keinen Stand; der Rest sichert dann über sie.
+  - Tests: `tests/unit/main/adapters/sqlite/work-context-drafts.test.ts` (zwei Fenster, Wiederholung, ohne Stand), `work-context-revisions.test.ts`, `tests/unit/renderer/src/stores/work-context-drafts.node.test.ts`.
+  - **Grenzen:** Bestätigt ein Fenster ohne Antwort auf sein Sichern, oder nimmt der Nutzer nach einem unklaren Ausgang seine spätere Änderung zurück, kann ein erledigter Entwurf in der Liste der gesicherten stehen bleiben; verloren geht nichts. Verwerfen und Wiederanlage in derselben Millisekunde löst oberflaechen-architektur/85 (Codex 2).
