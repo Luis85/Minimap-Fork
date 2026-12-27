@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 259: Am Handy ist nur hervorgehoben, was etwas bedeutet
 
 **What to build:** Remote Control kommt ohne Hover- und Druckzustände aus. Eine feste, kurze Liste sagt, was hervorgehoben sein darf, etwa ein offenes Menü, und eine Prüfung hält sie ein.
@@ -30,11 +34,11 @@ Der Nutzer am 27.12.2026: „Ich möchte im Remote Control keine active states o
   - Prüfung: standard · Test im Browser mit Berührung · Nutzer
 - [ ] Hervorgehoben bleiben nur Zustände mit Bedeutung: offenes Menü oder Blatt am auslösenden Knopf, gewählter Reiter, gewählter Filter, gewählter Eintrag, gesperrt. Die Liste steht in den Gestaltungsregeln der Handyseite.
   - Prüfung: review · Bilder bei 390 px, hell und dunkel · Nutzer
-- [ ] Ein Tipp hat trotzdem sofort eine sichtbare Folge: Die Ansicht wechselt, oder am Ziel steht, dass es lädt oder sendet.
+- [x] Ein Tipp hat trotzdem sofort eine sichtbare Folge: Die Ansicht wechselt, oder am Ziel steht, dass es lädt oder sendet.
   - Prüfung: standard · Komponententest für Senden, Freigeben und Öffnen
-- [ ] Wer eine Tastatur anschließt und mit Tab wandert, sieht an Knöpfen und Feldern weiter, wo er ist.
+- [x] Wer eine Tastatur anschließt und mit Tab wandert, sieht an Knöpfen und Feldern weiter, wo er ist.
   - Prüfung: critical · Test im Browser mit Tastatur
-- [ ] Eine Prüfung verhindert, dass neue Hover- oder Druckzustände in die Handyseite kommen.
+- [x] Eine Prüfung verhindert, dass neue Hover- oder Druckzustände in die Handyseite kommen.
   - Prüfung: standard · Lint-Regel oder Test über die Stile
 
 ## Comments
@@ -48,3 +52,4 @@ Der Nutzer am 27.12.2026: „Ich möchte im Remote Control keine active states o
   - **Regel:** „The Still Phone Rule“ in `DESIGN.md`, geprüft von `tests/lint/handyseite-ohne-zeigerzustand.test.ts` und am fertigen Bündel in `phone-bundle.test.ts`.
   - **Sofortige Folge:** `TapAnswers.test.ts` für Senden, Freigeben und Öffnen.
   - „Hell und dunkel“ gibt es nicht: Die Handyseite kennt nur das dunkle Design.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4, 5 belegt. Offen: 1, 2: iPhone.

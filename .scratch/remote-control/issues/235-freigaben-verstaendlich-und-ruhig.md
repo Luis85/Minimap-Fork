@@ -30,21 +30,21 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau sieht der Nutzer am Handy mindestens zwei Entwürfe, je mit Befehl, Dateiänderung, Werkzeug, Zweig, Abo und langem Inhalt, und wählt.
+- [x] Vor dem Bau sieht der Nutzer am Handy mindestens zwei Entwürfe, je mit Befehl, Dateiänderung, Werkzeug, Zweig, Abo und langem Inhalt, und wählt.
   - Prüfung: review · Clickdummy · Nutzer
-- [ ] Jede Art von Freigabe beginnt mit einem Satz in der Sprache der App, etwa „Diesen Chat wecken, wenn die Prüfungen von #369 fertig sind?“. JSON und interne Namen stehen nie an erster Stelle.
+- [x] Jede Art von Freigabe beginnt mit einem Satz in der Sprache der App, etwa „Diesen Chat wecken, wenn die Prüfungen von #369 fertig sind?“. JSON und interne Namen stehen nie an erster Stelle.
   - Prüfung: standard · Unit-Test je Art
-- [ ] Das Genaue bleibt vollständig erreichbar: Ein Befehl und eine Dateiänderung stehen ganz da und sind vor dem Erlauben zu sehen, nicht nur hinter einem Tipp.
+- [x] Das Genaue bleibt vollständig erreichbar: Ein Befehl und eine Dateiänderung stehen ganz da und sind vor dem Erlauben zu sehen, nicht nur hinter einem Tipp.
   - Prüfung: critical · Komponententest
 - [ ] Texte vom Agenten oder von außen sind als solche zu erkennen und können den Satz von Minimap nicht nachahmen.
   - Prüfung: critical · Unit- und Komponententest
-- [ ] Der Knopf nennt, wie lange die Erlaubnis gilt. Der weitergehende Weg ist nie der auffälligere, und „Lauf anhalten“ steht getrennt von dem, was mehr erlaubt.
+- [x] Der Knopf nennt, wie lange die Erlaubnis gilt. Der weitergehende Weg ist nie der auffälligere, und „Lauf anhalten“ steht getrennt von dem, was mehr erlaubt.
   - Prüfung: critical · Komponententest
 - [ ] Frage und Knöpfe sind auch bei langem Inhalt als ein Vorgang zu erkennen; die Knöpfe bleiben erreichbar, ohne zu rollen.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
-- [ ] Der wartende Werkzeugaufruf steht nicht zusätzlich als eigene Zeile über der Freigabe.
+- [x] Der wartende Werkzeugaufruf steht nicht zusätzlich als eigene Zeile über der Freigabe.
   - Prüfung: standard · Komponententest
-- [ ] Der Schutz vor versehentlichen Tippern, der ruhige Rand bei mehreren Freigaben (56) und die Rückfrage vor „Alles erlauben“ bleiben.
+- [x] Der Schutz vor versehentlichen Tippern, der ruhige Rand bei mehreren Freigaben (56) und die Rückfrage vor „Alles erlauben“ bleiben.
   - Prüfung: critical · vorhandene Tests
 
 ## Comments
@@ -62,3 +62,4 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
   - Der Rechner nennt dem Handy jetzt den wartenden Aufruf (`waits`), das Handy lässt ihn im Verlauf weg.
   - Rückfragen mit Auswahl bleiben als Karte im Verlauf, mit dem Eingabefeld für eine eigene Antwort, nur ruhiger gestaltet.
   - Angesehen in Chromium bei 390, 320 und 844 px mit sieben Beispielen: Alle Antworten sind sichtbar und mindestens 44 px hoch. Bei 320 px und quer bleibt neben einem langen Kasten vom Verlauf fast nichts übrig. Am iPhone nicht geprüft.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 5, 7, 8 belegt. Offen: 4: Test, dass Text des Agenten am Handy als solcher gekennzeichnet ist. 6: Nutzer.
