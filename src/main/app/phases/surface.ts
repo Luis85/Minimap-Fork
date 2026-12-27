@@ -16,6 +16,7 @@ import { reportUpdate } from '../app-stand'
 import { appQuitFlow } from '../quit-parts'
 import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
+import { startServed } from '../serve-start'
 import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
 import { quitsWhenAllClosed } from '../window-lifecycle'
@@ -96,14 +97,6 @@ export function composeSurface(
         scopeOf
       )
   })
-  /** Die Ordner aus `minimap serve --folder` (E80). Die CLI hat sie geprüft; verschwindet einer seither, bleibt er zu. */
-  const openServed = (folders: readonly string[]) =>
-    Promise.all(
-      folders.map(async (folder) => {
-        const opened = await opener.openWithoutWindow(folder)
-        if ('reason' in opened) log.error('serve.folder', opened.reason)
-      })
-    )
   const surroundings = serve && windowSurroundings(shell, () => own(tray.start()))
 
   // Ein zweiter Start der App holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens. Ein `minimap
@@ -136,10 +129,14 @@ export function composeSurface(
         served: () => {
           if (platform.id !== 'darwin' && shell.watchSessionEnd)
             own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
-          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) =>
+          void Promise.all([
+            startServed({ serve, opener, share: parts.serveShare, own, log }),
+            hosted.waitingForTrust()
+          ]).then(([notShared, waiting]) =>
             serve.ready({
               held,
               waiting,
+              notShared,
               ...(platform.id === 'darwin' && { confirmLogout: confirmLogout(base.sessionDialog, log) }),
               sessionEnd: quitting.sessionEnd,
               end: quitting.end,
@@ -157,7 +154,19 @@ export function composeSurface(
       }),
       routeRequests: () =>
         routeRequests({
-          ...{ parts, base, core, window, work, router, preview, hosted, appMenu, aroundUpdate },
+          ...{
+            parts,
+            base,
+            core,
+            window,
+            work,
+            router,
+            preview,
+            hosted,
+            appMenu,
+            aroundUpdate,
+            sharesAtStart: !serve?.remote
+          },
           agentBranches: (chatBranches) => late.bind({ chatBranches }),
           agentWakes: (chatWakes) => late.bind({ chatWakes }),
           askForPages: (chatPages) => late.bind({ chatPages }),

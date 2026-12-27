@@ -108,6 +108,8 @@ export interface RouteDependencies
   ideaPublish?: import('../../ports/idea-publish').IdeaPublish | undefined
   workPublish?: import('../../ports/work-publish').WorkPublish | undefined
   handedPulls?: import('../../ports/handed-pulls').HandedPulls | undefined
+  /** Darf die Freigabe mit der App beginnen (`remoteControlAutoStart`)? Nicht mit `serve --remote` (remote-control/85). */
+  sharesAtStart: boolean
   /** Was Remote Control mit dem stillen Update abspricht (remote-control/121). */
   aroundUpdate?:
     | Pick<import('../../remote-control').RemoteSources, 'shared' | 'projectsOpened' | 'updateNews'>

@@ -302,6 +302,8 @@ export interface AppParts {
   env?: EnvReading
   /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
   updateRequest?: import('../ports/app-update').UpdateRequest | undefined
+  /** Die Freigabe zu `minimap serve --remote`; bis remote-control/88 gibt es sie nur in Tests. */
+  serveShare?: import('../ports/served-share').ServeShare | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }

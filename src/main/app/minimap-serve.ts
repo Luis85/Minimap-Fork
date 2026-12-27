@@ -15,6 +15,9 @@
  * Bittet ein Aufrufer um eine Stufe, fragt der Befehl den Menschen im Terminal (`serve-questions.ts`, agenten-zugriff/46),
  * aber nur an einem interaktiven; sonst bleibt die Anfrage offen.
  *
+ * `--remote` gibt genau diese Ordner frei (remote-control/85). Läuft der Kern schon, bekommt er die Auswahl nicht, und der
+ * Befehl endet mit `core-running`: Eine Freigabe entsteht nur mit dem Start.
+ *
  * Scheitert der Start, nennt sie einen Grund aus einer geschlossenen Menge (`ServeReason` in
  * `shared/agent-api/own-commands.ts`): `app-not-found` mit Exitcode 4, alles andere mit 1.
  */
@@ -29,11 +32,12 @@ import { cliOutput, type CliOutput } from '../../shared/agent-api/cli-face'
 import { refusedReply } from '../../shared/agent-api/door-frames'
 import { doorListRequest } from '../../shared/agent-api/door-list'
 import type { AgentDoorClosedReason } from '../../shared/agent-api/door-state'
+import type { RemoteServeReason } from '../../shared/agent-api/own-commands'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 import type { CoreEnd, CoreLauncher, CoreProcess } from '../ports/core-launcher'
 import type { TerminalInput } from '../ports/terminal-input'
 import { ownRefusal, shown, type Words } from './own-command'
-import { folderArguments, openableFolders, openFolders } from './serve-folders'
+import { openableFolders, openFolders, serveArguments, type ServeChoice } from './serve-folders'
 import { createServeQuestions } from './serve-questions'
 
 export interface ServeParts {
@@ -73,7 +77,7 @@ interface Watched {
   ready: boolean
   /** Der Nutzer hat ihn um sein Ende gebeten. */
   stopping: boolean
-  failed?: 'start-timeout' | AgentDoorClosedReason
+  failed?: 'start-timeout' | AgentDoorClosedReason | RemoteServeReason
   questions?: ReturnType<typeof createServeQuestions>
 }
 
@@ -91,7 +95,7 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     watched.stopping = false
     const reason = words.reasons[event.reason] ?? event.reason
     say.error(`${words.serve.busy(event.cause ? `${reason} (${words.causes[event.cause]})` : reason)}\n`)
-  } else if (event?.event === 'closed') watched.failed = event.reason
+  } else if (event?.event === 'closed' || event?.event === 'remote-closed') watched.failed = event.reason
   else if (event) watched.questions?.heard(event)
 }
 
@@ -146,10 +150,10 @@ async function coreComes(door: AgentDoorClient): Promise<boolean> {
 }
 
 /** Ein Start des Kerns bis zu dessen Ende; `held`: Ein anderer Kern hält die Instanz, dieser startete darum nicht. */
-async function serveOnce(parts: ServeParts, words: Words, folders: readonly string[]): Promise<CliOutput | 'held'> {
+async function serveOnce(parts: ServeParts, words: Words, choice: ServeChoice): Promise<CliOutput | 'held'> {
   const watched: Watched = { ready: false, stopping: false }
   const onLine = (line: string) => heard(readCoreEvent(line), watched, parts.say, words)
-  const args = folderArguments(folders)
+  const args = serveArguments(choice)
   if (parts.service) args.push(SERVICE_ARGUMENT)
   const core = await parts.launcher.launch(onLine, args)
   if ('reason' in core) return ownRefusal(core.reason, words)
@@ -189,7 +193,7 @@ async function alreadyRuns(door: AgentDoorClient, folders: readonly string[], wo
 export async function runServe(
   parts: ServeParts,
   words: Words,
-  given: { folders: readonly string[]; cwd: string }
+  given: ServeChoice & { cwd: string }
 ): Promise<CliOutput> {
   if (parts.linuxRoot) return ownRefusal('linux-root', words)
   const checked = await openableFolders(given.folders, given.cwd)
@@ -198,10 +202,10 @@ export async function runServe(
   const until = performance.now() + (parts.readyWithinMs ?? READY_WITHIN_MS)
   let comes = await coreRuns(parts.door)
   while (!comes) {
-    const served = await serveOnce(parts, words, folders)
+    const served = await serveOnce(parts, words, { folders, remote: given.remote })
     if (served !== 'held') return served
     comes = await coreComes(parts.door)
     if (!comes && performance.now() > until) return ownRefusal('start-failed', words)
   }
-  return alreadyRuns(parts.door, folders, words)
+  return given.remote ? ownRefusal('core-running', words) : alreadyRuns(parts.door, folders, words)
 }

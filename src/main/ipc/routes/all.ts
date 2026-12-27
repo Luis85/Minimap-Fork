@@ -33,7 +33,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from '../../remote-control'
+import { chatWorktrees, openToAgents } from '../../remote-control'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -164,7 +164,7 @@ export function routeAll(
   // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
   const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
-  const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
+  const since = (cursor: EventId | undefined, keep: (event: CoreEvent) => boolean | Promise<boolean> = () => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
@@ -243,7 +243,7 @@ export function routeAll(
         {
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
-          autoStart: settings.get('remoteControlAutoStart'),
+          autoStart: parts.sharesAtStart && settings.get('remoteControlAutoStart'),
           ...parts.aroundUpdate,
           agentBranches: parts.agentBranches,
           agentWakes: parts.agentWakes,
@@ -266,7 +266,10 @@ export function routeAll(
           order: parts.chatOrder,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,
-          events: feed && { ...feed, accepts: (name) => pluginEvents.refusal(name) === undefined },
+          events: feed && {
+            ...openToAgents(feed, closedEvent),
+            accepts: (name) => pluginEvents.refusal(name) === undefined
+          },
           watcher,
           start: {
             account: parts.unattendedAccount.of,

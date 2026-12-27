@@ -71,13 +71,24 @@ export type TokenRefusal =
   | 'not-recorded'
   | 'revoke-not-saved'
 
-/** Warum `minimap serve` keinen Kern hat. */
+/**
+ * Warum der Kern aus `minimap serve --remote` nichts freigibt und endet (remote-control/85):
+ * - `folder-not-found`: Einer der gewählten Ordner ließ sich nicht öffnen.
+ * - `remote-unavailable`: Dieses Programm kann Remote Control noch nicht am Terminal freigeben.
+ * - `remote-failed`: Die Freigabe begann nicht, etwa weil ihre Adresse belegt ist.
+ */
+export const REMOTE_SERVE_REASONS = ['folder-not-found', 'remote-unavailable', 'remote-failed'] as const
+export type RemoteServeReason = (typeof REMOTE_SERVE_REASONS)[number]
+
+/** Warum `minimap serve` keinen Kern hat; `core-running`: Es läuft schon einer, und `--remote` gilt nur beim Start. */
 type ServeReason =
   | 'linux-root'
   | 'app-not-found'
   | 'start-failed'
   | 'start-timeout'
   | 'core-ended'
+  | 'core-running'
+  | RemoteServeReason
   | AgentDoorClosedReason
 
 /** `ambiguous-name`: Mehrere Client-Tokens heißen so. */

@@ -12,7 +12,7 @@
 import * as v from 'valibot'
 import { ACCESS_DURATIONS, GRANT_LEVELS } from './access'
 import { AGENT_DOOR_CLOSED_REASONS } from './door-state'
-import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES } from './own-commands'
+import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES, REMOTE_SERVE_REASONS } from './own-commands'
 
 /** Die Kennung einer offenen Anfrage; der Kern vergibt jede nur einmal. */
 const request = v.pipe(v.number(), v.integer(), v.minValue(1))
@@ -27,6 +27,8 @@ const coreEventSchema = v.variant('event', [
   v.object({ event: v.literal('service-ending'), reason: v.optional(v.picklist(CORE_HELD_REASONS)) }),
   /** Die Tür ging nicht auf; der Kern endet. */
   v.object({ event: v.literal('closed'), reason: v.picklist(AGENT_DOOR_CLOSED_REASONS) }),
+  /** `--remote`: Es gibt keine Freigabe; der Kern endet (remote-control/85). */
+  v.object({ event: v.literal('remote-closed'), reason: v.picklist(REMOTE_SERVE_REASONS) }),
   /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. `cause`: woran es bei `not-checked` liegt, wenn das feststeht. */
   v.object({
     event: v.literal('busy'),

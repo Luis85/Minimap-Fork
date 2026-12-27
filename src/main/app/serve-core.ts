@@ -15,6 +15,9 @@
  * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
  *   (E263), und sieht dafür regelmäßig nach.
  *
+ * Mit `--remote` ist er erst bereit, wenn auch die Freigabe steht; ohne sie nennt er den Grund und endet
+ * (`serve-start.ts`, remote-control/85).
+ *
  * Offene Anfragen auf eine Stufe nennt er der CLI ab „bereit“, und nur eine Zeile von ihr beantwortet sie
  * (agenten-zugriff/46); ohne CLI bleiben sie offen, für das Fenster.
  *
@@ -42,7 +45,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
-import { foldersFrom } from './serve-folders'
+import { foldersFrom, remoteFrom, type RemoteChoice } from './serve-folders'
 import { compose } from './compose'
 import type { RunningCore } from './serve-run'
 
@@ -78,7 +81,7 @@ export function serveProgram(
   args: readonly string[]
 ) {
   const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
-  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined)
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remoteFrom(args))
 }
 
 export function serveCore(
@@ -86,9 +89,11 @@ export function serveCore(
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
   folders: readonly string[] = [],
-  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>
+  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>,
+  remote?: RemoteChoice
 ): Disposable {
   let door: AgentDoorState = { state: 'opening' }
+  const doorOpen = Promise.withResolvers<boolean>()
   let core: RunningCore | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
   let early: 'asked' | 'forced' | undefined
@@ -218,11 +223,15 @@ export function serveCore(
     if (!running || announced) return
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
+    else if (running.notShared) say({ event: 'remote-closed', reason: running.notShared })
     else opened(running)
     if (serviceStopping) return void finishService(running)
     if (early === 'forced') return end(running)
+    // Ohne Freigabe hat der Kern noch nichts begonnen: Es genügt, was ohne Warten feststeht. Der Status fremder Sessions
+    // hielte ihn sonst offen, obwohl der Befehl schon gescheitert ist.
+    if (running.notShared && !running.held.now()) return end(running)
     if (early) void ask()
-    if (door.state === 'closed') leaving = true
+    if (door.state === 'closed' || running.notShared) leaving = true
     if (leaving) void leaveWhenFree(running)
   }
 
@@ -251,6 +260,7 @@ export function serveCore(
   })
   const app = compose(parts, shell, {
     folders,
+    remote: remote && { ...remote, doorOpen: doorOpen.promise },
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
@@ -277,6 +287,7 @@ export function serveCore(
     isReady: () => announced,
     doorChanged(state) {
       door = state
+      if (state.state !== 'opening') doorOpen.resolve(state.state === 'open')
       settle()
     },
     ready(running) {

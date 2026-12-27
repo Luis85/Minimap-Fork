@@ -1,6 +1,11 @@
 /** Was der Zusammenbau dem Kern ohne Fenster (`serve-core.ts`) meldet (agenten-zugriff/32, 33). */
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
-import type { CoreHeldReason, NotCheckedCause, StopRefusal } from '../../shared/agent-api/own-commands'
+import type {
+  CoreHeldReason,
+  NotCheckedCause,
+  RemoteServeReason,
+  StopRefusal
+} from '../../shared/agent-api/own-commands'
 import type { AccessRequests } from '../agent-api'
 import type { CoreHeld } from '../quit'
 
@@ -15,6 +20,8 @@ export interface RunningCore {
   /** Das System beendet den Dienst auch über eine offene Rückfrage hinweg. */
   sessionEnd(): void
   waiting?: boolean
+  /** Mit `--remote`: warum es keine Freigabe gibt. Der Kern meldet sich dann nie bereit und endet. */
+  notShared?: RemoteServeReason | undefined
   /** Nur am Mac. Ohne ausdrückliche Zustimmung bleibt der Kern offen. */
   confirmLogout?(reason: CoreHeldReason): Promise<boolean>
   /** Die offenen Anfragen auf eine Stufe, für die Rückfrage im Terminal (agenten-zugriff/46). */
@@ -32,6 +39,12 @@ type StopAnswer = { ok: true } | { reason: StopRefusal; cause?: NotCheckedCause 
 export interface ServeRun {
   /** Die Ordner aus `--folder` (agenten-zugriff/47); offen, bevor er „bereit“ ist. */
   folders: readonly string[]
+  /**
+   * `--remote` (remote-control/85): Die Ordner sind zugleich die Auswahl der Freigabe. `doorOpen`: ob die lokale Tür
+   * aufging, sobald das feststeht. Das Einschalten mit der App (`remoteControlAutoStart`) ruht in diesem Lauf, denn es
+   * gäbe jedes offene Projekt frei; die Einstellung bleibt.
+   */
+  remote?: { pair: boolean; doorOpen: Promise<boolean> } | undefined
   /**
    * Die App soll enden, aber nicht über `RunningCore.end`: Electrons Umgang mit einem Signal, das System, das letzte
    * Fenster. `true`: Der Kern übernimmt es, nichts endet jetzt und nur am Mac kann ein Hinweis folgen.
