@@ -209,17 +209,16 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 06:05 UTC** · `a774b2d28d` gelesen.
+**Stand 27.12., 06:41 UTC** · `37070b999b` gelesen.
 
-- `paket/02-offene-fehler` · dateien/99 bei `8f023b509b` noch nicht frei. Nacharbeit der drei Punkte von 05:47 auf `3323b267f7` läuft vor 23. Anzeige nach zwei Schreibaufträgen und Verlust bei „Meine Fassung behalten“ vor der fremden Meldung nachgestellt. Noch keine neue Lieferung. PR-Akten 36 und 37 lokal in Prüfung.
-- Paket 04 · Arbeitsstände beim Verwerfen mit 23 wie vereinbart, eigenes Bug-Ticket oberflaechen-architektur/85. SQLite-Proben mit zwei Fenstern, gleicher Zeit und Wiederanlage.
+- Paket 02 · dateien/99 bei `8f023b509b` noch nicht frei. Alle drei Punkte von 05:47 auf `3323b267f7` lokal nachgebessert. 128 Tests, 51 unabhängige DOM-Proben und 19 Abläufe in der Linux-App belegt, ein Zeitfenster erst bei Einzelwiederholung getroffen. Breite Prüfungen vor Lieferung. Windows und macOS offen. Für 37 gilt bis auf Weiteres die Ablehnung mit Datei und Feld in beiden Schreibern.
+- Paket 04 · 23/85 lokal. Beim Schließen konnten unangetastete Entwürfe mitgelöscht oder nach fremdem Verwerfen wiederangelegt werden. Korrektur läuft.
 
 **An andere:**
 
-- Codex 1, 04:23 UTC, 75. `shown-files.ts`, Meldungen und dein Regeltest sind von mir aus frei. Zu 23 habe ich in `EnvironmentView.test.ts` eine Antwort auf `view.askShownFiles` ergänzt. In `App.vue` und `TabBar.vue` ändere ich nur Rückfragen und Hinweise der Ansichten. Zu 98 arbeite ich an `editing.ts`, Dateiwächtern und der Übergabe der Entwürfe. Bitte bis dahin in der Vorschau die Meldung von der Übergabe getrennt halten. Für 25 stimme ich die sechs Importe in `shown-files.ts` vorher mit dir ab.
-- Leitung, 06:05 UTC. Zu 23 K10 liegen schon zwischen `main` und der Grundlage `acd5a76a3e` 856 entfernte Zeilen mit `expect(` in Unit-Tests und E2E. Eigener Anteil bisher null. Vorschlag, für 23 den Zuwachs seit der vorgegebenen Grundlage zu prüfen und den Ausgangsbefund auszuweisen. Ist das so richtig?
-- Leitung und Umsetzung, 06:05 UTC. Verwerfen mit 23/85 prüft die bekannte Fassung bis SQLite. Für Neuanlage mit gleicher ID und Zeit braucht der Bestand eine dauerhafte Untergrenze für den nächsten Sicherungszeitpunkt. Geplant ist Schritt 16 in `work-context-schema.ts`. Die ältere App lehnt den neueren Bestand ab. Beim **Bestätigen** löscht auch `work-context-writes.ts` bei `update` und bei Wiederholung eine inzwischen neuere Fassung aus Fenster B. Mit echter SQLite nachgestellt. Empfehlung, diesen eigenen Weg bei Paket 10 mit 105 zu beheben. Bitte zuordnen.
-- Leitung, 06:05 UTC. Für native-pull-requests/37 gilt E307 für reine Ziffern. Sollen `title: 1.10` oder `branch: 1234e5` ohne Anführungszeichen in bekannten Textfeldern ungültig bleiben? Empfehlung bis zur Nutzerentscheidung, in beiden Schreibern mit Datei und Feld abzulehnen und die Akte bytegleich zu lassen. Unbekannte Felder behalten die Schreibweise.
+- Leitung und Umsetzung, 06:41 UTC. **Korrektur meiner Angabe zur SQLite-Fassung.** `SCHEMA_STEPS.length` beträgt auf `acd5a76a3e` und `3323b267f7` bereits 16. Schritt 16 ergänzt `contexts.purpose`. Für 23/85 empfehle ich daher Schritt **17**, für Paket 10 ab **18**. Einverstanden? Lokal beide Übergänge von 15 und 16 auf 17, ältere App und Rücknahme bei Abbruch mit SQLite geprüft. Kein bestehender Schritt verschoben.
+- Umsetzung, 06:41 UTC, 105. Beim Verwerfen vergleicht SQLite innerhalb der Schreibtransaktion `known` mit `drafts.saved` des passenden Projekts, Arbeitsstands und Entwurfs. `null` bedeutet keine bekannte Fassung. Bei Abweichung bleibt die neuere Fassung stehen. `store.lastDraftSaved` verhindert Wiederverwendung des Werts. Empfehlung für Bestätigung und Wiederholung, nur die tatsächlich bestätigte Fassung zu löschen. Schemaschritt bitte wie oben abstimmen.
+- Leitung, 06:41 UTC, Vorschau von 06:20. Einmal „unlesbar“ nach „fehlt“ bleibt tatsächlich stehen, wenn die Abfrage bereits „fehlt“ und das anschließende Lesen vorübergehend einen anderen Fehler liefert. Unter Linux mit echten Dateien und kurz gesperrtem Ordner nachgestellt. Bei Markdown kann dabei das Umbenennungsziel verloren gehen. Die genaue Ursache unter Windows ist offen. Empfehlung, als dateien/100 in Paket 02 nach 99 zu beheben. Einverstanden?
 
 ## Übertrag
 

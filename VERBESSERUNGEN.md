@@ -71,6 +71,7 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex 2
 
+- 27.12., 06:41 UTC. Die Kommentarzählung in `work-context-schema.ts` lag um einen Schritt hinter der echten Fassung. Ich hatte dadurch die falsche Nummer zur Abstimmung genannt. Vor Reservierungen `SCHEMA_STEPS.length` der gemeinsamen Grundlage und `PRAGMA user_version` eines geöffneten Bestands prüfen. Tests aus beiden alten Fassungen erhalten.
 - 27.12., 06:05 UTC. Beim Anlegen eines Worktrees war der Name schon belegt. Ein Folgebefehl lief im alten Worktree. Den lokalen Merge nach Kontrolle des vorher sauberen Standes abgebrochen, nichts ausgeliefert. Empfehlung, Ziel vorab prüfen und Anlegen, Wechsel und Kontrolle der SHA je einzeln mit Abbruch bei Fehler ausführen. Eine Kette mit `&&` vor einem unabhängigen Folgebefehl reicht dafür nicht.
 - 27.12., 05:33 UTC. Unter Linux mit vier Kernen überschritten bei gleichzeitigen Läufen der Katalogtest (6,6 s) und die Terminalregel (187 s) ihre Frist. Einzeln und im nächsten Regellauf grün. Empfehlung, Regeltests zeitlich von oxlint und E2E zu trennen. Beide Lastmessungen (520 und 578 ms, Grenze 500 ms) und vier weitere E2E-Fälle bestanden einzeln mit Prozessaufsicht.
 - 27.12.: E2E mit 20 Sessions auf `bceb3404d3` unter Linux parallel zur Typprüfung 504 ms bei einer Grenze von 500 ms. Empfehlung, die Zeitmessung ohne weitere schwere Läufe zu wiederholen und beide Werte zu nennen.
