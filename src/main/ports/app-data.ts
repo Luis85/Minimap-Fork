@@ -133,6 +133,8 @@ export type AppFile =
   /** Das Kostenbuch einer Umgebung (kosten/05): eine Datei je Umgebung, damit ein großer Ordner nicht alle anderen neu schreibt. */
   | `cost-book-${string}.json`
   | ExtensionFile
+  /** `settings.json` vor dem Schritt eines Umzugs in die Einstellungsschicht (app-rahmen/120). */
+  | `settings-before-${number}.json`
 /** Einstellungen und Daten einer Erweiterung, in ihrem eigenen Ordner (erweiterungen/09, Q18). */
 type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/${string}/data.json`
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`

@@ -168,6 +168,7 @@ flowchart LR
 - Der Kern prüft jeden Wert bei jedem Schreiben und Lesen und meldet jede Änderung als `setting.changed` (Plan Zielarchitektur, A14; prüft: `tests/unit/main/settings/layer.test.ts`).
 - Mehrere Prozesse dürfen die Werte im Profil schreiben: Ihre Dateien stehen in `SHARED_FILES` (`src/main/ports/app-data.ts`) und sind vom Lesen bis zum Schreiben gesperrt. Werte, die Rechte tragen, liest die Schicht immer frisch (app-rahmen/118; prüft: `tests/unit/main/settings/layer.two-processes.test.ts` und `layer.test.ts`).
 - Was Rechte trägt, schreibt nur der Besitzer, liegt immer im Profil und gilt unlesbar mit seinem strengsten Wert (Nutzer, 24.12.2026; prüft: `tests/unit/main/settings/rights.test.ts` und `tests/unit/shared/setting-definitions/rights.test.ts`).
+- Alte Schlüssel kommen nur über den Umzug in die Schicht, Schritt für Schritt je einmal, und nie über einen vorhandenen Wert ([E325](../.scratch/architecture/specs/zielarchitektur.md); `src/main/settings/moves.ts`; prüft: `tests/unit/main/settings/moves.test.ts`). Bis die Fenster die Schicht selbst lesen, behält `createSettings` für sie die alten Namen (`src/main/settings/layered-store.ts`).
 - Eine Einstellung hat genau eine Ablage ([ADR 0038](adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md); prüft: niemand).
 
 **Sessions**
@@ -209,7 +210,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
-| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen, noch ohne Schlüssel und nicht im Zusammenbau; die Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 und 118 gebaut; app-rahmen/119 bis 123, 133 bis 140 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 22 Schlüsseln des Kerns; die übrigen Schlüssel in `settings.json` und die Einstellungen der Nutzer-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120 gebaut; app-rahmen/121 bis 123, 133 bis 140 |
 
 ### Offen
 

@@ -1,7 +1,7 @@
 /**
  * Das eine Format für Definitionen von Einstellungen (app-rahmen/117, E10, E82): reine Daten, die Fenster, CLI, MCP und
  * ein Manifest gleich lesen. Aus der Definition entstehen Typ (`DefinedValue`) und Schema (`./schema.ts`) des Werts,
- * nicht umgekehrt. Noch steht hier kein Schlüssel aus `src/shared/settings.ts`; sie ziehen ab app-rahmen/120 um.
+ * nicht umgekehrt. Die Schlüssel aus `src/shared/settings.ts` ziehen seit app-rahmen/120 Gruppe für Gruppe um.
  *
  * Titel, Suchwörter und Beschreibung sind Schlüssel eines Textes: im Kern einer aus `src/shared/i18n/` (das prüft
  * `defineSettings` in `./core.ts` im Typ), in einem Manifest einer aus dem eigenen Katalog.

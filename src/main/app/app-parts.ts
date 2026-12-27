@@ -176,6 +176,13 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
+  /** Die Einstellungsschicht über demselben Ordner (app-rahmen/120). */
+  settingsLayer(
+    file: AppFiles['file'],
+    log: Logger,
+    paths: PathPlatform,
+    events: import('../settings').SettingsEvents
+  ): import('../settings').CoreSettingsLayer
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */

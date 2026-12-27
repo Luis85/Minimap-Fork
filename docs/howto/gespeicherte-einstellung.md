@@ -1,14 +1,14 @@
 # Gespeicherte Einstellung
 
-Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Der einzige Schreiber der Datei ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
+Einstellungen der App liegen in `userData/settings.json`, ein Schlüssel je Einstellung; 22 ohne Rechte liegen seit app-rahmen/120 in der Einstellungsschicht ([unten](#definition-für-die-einstellungsschicht)), für Fenster und Fachmodule unter demselben Namen. Welche es gibt, mit Schema und Vorgabe, sagt eine Liste: `SETTINGS` in `src/shared/settings.ts` (app-rahmen/50). Daraus entstehen der Typ, das Lesen mit Vorgaben, der Vertrag (`src/shared/contract/settings.ts`: `all`, `set`, `changed`) und die Vorgaben der Fake-API. Die einzige Tür dorthin ist `createSettings` in `src/main/settings/settings.ts`; die Oberfläche hält einen Spiegel im Store `src/renderer/src/stores/settings.ts`. Die Oberfläche merkt sich nichts selbst (kein `localStorage`, `tests/lint/speicher-der-oberflaeche.test.ts`).
 
 Gelesen wird nach dem Muster aus 2.12: Ein Wert, der nicht zum Schema passt, gilt als Vorgabe und steht im Protokoll (`settings.invalid` mit dem Schlüssel); aus Listen und Objekten je Ordner fallen nur die fremden Einträge. Schlüssel sind stabil: Wer einen umbenennt, bricht gespeicherte Dateien ([breaking-changes.md](../breaking-changes.md)).
 
-Beispiele: `workflowLayout` (Board oder Liste, nur die Oberfläche), `sidebarCollapsed` (Oberfläche und Häkchen im Menü), `language` (nur Hauptprozess).
+Beispiele: `workflowLayout` (Board oder Liste, nur die Oberfläche), `sidebarCollapsed` (Oberfläche und Häkchen im Menü), `language` (nur Hauptprozess, in der Schicht).
 
 Gehört die Einstellung zu einer Kern-Erweiterung, steht ihr Schema in deren Daten (`settings` in `definePlugin`) statt in `SETTINGS`; der Schlüssel bleibt derselbe: Rezept [Neue Kern-Erweiterung](neue-kern-erweiterung.md) (erweiterungen/03).
 
-Künftig führt die Einstellungsschicht alle Einstellungen aus Definitionen ([unten](#definition-für-die-einstellungsschicht)). Sie steht, hat aber noch keinen Schlüssel: Bis app-rahmen/120 gilt für eine neue Einstellung der Weg hier.
+Künftig führt die Einstellungsschicht alle Einstellungen aus Definitionen ([unten](#definition-für-die-einstellungsschicht)). Eine neue Einstellung des Kerns für alle Ordner und ohne Rechte bekommt zusätzlich zum Weg hier eine Definition und einen [Schritt des Umzugs](#umzug-alter-schlüssel); der verbindet ihren Namen mit dem in der Schicht. Alles andere geht vorerst nur den Weg hier, bis das Ticket seiner Gruppe es umzieht (app-rahmen/133 bis 140).
 
 ## Dateien in dieser Reihenfolge
 
@@ -58,9 +58,22 @@ Die Schicht `createSettingsLayer` (`src/main/settings/layer.ts`, app-rahmen/118)
 
 - `get(key, folder?)` gibt den geltenden Wert mit Herkunft (`stored`, `default`, `strictest`) oder einen Grund; `current(key)` gibt ihn dem Kern ohne Warten, für alles, was im Profil liegt.
 - `set(key, value, { caller, folder })` antwortet mit dem Wert oder `unknown-key`, `invalid`, `not-allowed`, `failed`.
+- `assign(key, value)` setzt ohne Warten, nur für den Kern und nur ohne Rechte; darüber schreibt `createSettings`.
 - Jede Änderung ist das Ereignis `setting.changed` im [Ereigniskatalog](../ereignisse.md), ohne Wert; `watch(listener)` hört es im Hauptprozess. Las hier jemand zuvor etwas anderes, als die Datei beim `set` sagt (sie war nicht lesbar oder ein anderer schrieb sie), kommt es auch beim Setzen des gespeicherten Werts und wenn das Schreiben scheitert.
 - Liest die Schicht eine Ablage neu, meldet sie jeden Schlüssel darin, den sie zuletzt anders herausgab, je einmal. Werte mit Rechten, je Ordner und im Projekt liest sie bei jedem `get` und `current` neu, `set` immer. Nur Werte für alle Ordner ohne Rechte gelten aus dem Speicher, bis etwas neu liest. Von selbst beobachtet sie die Dateien nicht.
 - Schreiben zwei Prozesse zugleich ins Profil, wartet der zweite bis zu 2,5 s auf die Sperre und bekommt sonst `failed`.
+
+### Umzug alter Schlüssel
+
+`MOVES` in `src/main/settings/moves.ts` (app-rahmen/120) nennt Schritte, je Gruppe von Schlüsseln einen: `{ version, keys: { <alter Schlüssel>: 'core.<name>' } }`. Jeder läuft einmal je Profil, beim Start vor dem ersten Lesen, und unabhängig von den übrigen. Die Schicht schreibt ihn mit `move`, nie mit `set` (E325): nur fehlende Werte, nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Scheitert er, gelten die alten Werte weiter, und der nächste Start versucht es wieder.
+
+Ein weiterer Schritt:
+
+1. Die Definitionen in `core.ts`, mit denselben Grenzen und derselben Vorgabe wie in `SETTINGS`; der Eintrag dort bleibt für den Vertrag der Fenster. Beide vergleicht `tests/unit/shared/setting-definitions/core.test.ts`: die Schlüssel dort ergänzen.
+2. Der Schritt am Ende von `MOVES`, mit der nächsten Fassung. Einen ausgelieferten nie ändern: Wo er lief, liefe er nicht noch einmal.
+3. Ein Eintrag in [breaking-changes.md](../breaking-changes.md). Die alte Datei bleibt liegen, mit einer Kopie `settings-before-<fassung>.json`; eine ältere App sieht dort die Werte von vor dem Umzug.
+
+`MOVES` kennt nur Quellen in `settings.json` und Ziele für alle Ordner. Werte je Ordner, aus anderen Dateien oder mit eigener Umrechnung brauchen eine Erweiterung des Umzugs (app-rahmen/133 bis 140). Was umzieht und Rechte trägt, setzt `createSettings` nicht: `assign` antwortet dort mit `not-allowed`.
 
 ### Einstellung, die Rechte trägt
 

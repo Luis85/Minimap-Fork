@@ -13,7 +13,9 @@
  * sofort gilt; die übrigen Werte für alle Ordner bleiben gemerkt, bis hier etwas neu liest. Ist die Datei dann gerade
  * nicht lesbar, gelten sie weiter, auch nach einem `set`.
  *
- * Die Schlüssel aus `src/shared/settings.ts` führt weiter `./settings.ts`; sie ziehen ab app-rahmen/120 um.
+ * Die Schlüssel aus `src/shared/settings.ts` ziehen seit app-rahmen/120 Schritt für Schritt um (`./moves.ts`). Alte
+ * Werte bringt nur `move` herein, nie `set` (E325). Steht ein Schritt noch nicht in der Datei, gelten die alten Werte
+ * trotzdem, solange dort nichts anderes steht.
  */
 import * as v from 'valibot'
 import { isOwner, type Caller } from '../../shared/agent-api/caller'
@@ -35,7 +37,8 @@ import { createSerially } from '../../shared/util/serially'
 import type { LocalEvents } from '../page/local-events'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
-import type { ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../ports/setting-values'
+import type { StoredFailure } from '../ports/stored-content'
+import type { MovedValues, ProfilePlace, ProjectPlace, SettingValues, StoredSettings } from '../ports/setting-values'
 
 /** Warum ein Wert nicht gesetzt ist; geändert ist dann nichts. */
 type SettingRefusal = 'unknown-key' | 'invalid' | 'not-allowed' | 'failed'
@@ -53,6 +56,9 @@ interface SettingChanged {
   /** Nur bei Geltung `folder`. */
   readonly folder?: AbsolutePath
 }
+
+/** Der Sink zum Melden, die Abonnenten im Hauptprozess zum Hören. */
+export type SettingsEvents = Pick<EventSink, 'publish'> & Pick<LocalEvents, 'on'>
 
 type Plain = Exclude<SettingDefinition, { kind: 'secret' }>
 
@@ -130,19 +136,27 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 }: {
   definitions: D
   store: SettingValues
-  /** Der Sink zum Melden, die Abonnenten im Hauptprozess zum Hören. */
-  events: Pick<EventSink, 'publish'> & Pick<LocalEvents, 'on'>
+  events: SettingsEvents
   log: Pick<Logger, 'error' | 'info'>
 }) {
   const serially = createSerially()
   const delivered = createDelivered()
   /** Die Werte für alle Ordner, wie zuletzt gelesen; gilt nur für Einstellungen ohne Rechte. */
   let app: StoredSettings | undefined
+  /** Alte Werte eines Schritts des Umzugs, der sich nicht schreiben ließ. */
+  let carried: Readonly<Record<string, unknown>> = {}
   /** Seit `app` wurde hier geschrieben: Das nächste Lesen holt die Datei neu. */
   let isStale = false
 
   const definitionOf = (key: string): SettingDefinition | undefined =>
     Object.hasOwn(definitions, key) ? (definitions as SettingDefinitions)[key as keyof SettingDefinitions] : undefined
+
+  /** Die Ablage im Profil, wo ein Wert fehlt, mit dem alten: Ersetzt sie eine kaputte, ist sein Fehlen kein Fehlen. */
+  function readProfile(profile: ProfilePlace): StoredSettings {
+    const stored = store.read(profile)
+    if (profile.storage !== 'app' || 'reason' in stored || stored.replaced) return stored
+    return { ...stored, values: { ...carried, ...stored.values } }
+  }
 
   /** Der geltende Wert. Ein unlesbarer oder ungültiger kommt ins Protokoll, bis er herausging; ein ungültiger nur mit seinem Schlüssel. */
   function readingOf(key: string, place: Place, definition: Plain, stored: StoredSettings): SettingReading {
@@ -187,7 +201,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
 
   /** Liest die Ablage im Profil neu und meldet, was abweicht. */
   function reload(profile: ProfilePlace): StoredSettings {
-    const stored = store.read(profile)
+    const stored = readProfile(profile)
     // Gerade nicht lesbar merkt sich niemand, und was ohne Rechte schon gemerkt ist, gilt so lange weiter.
     const isKept = profile.storage === 'app' && isBusy(stored) && app !== undefined
     if (profile.storage === 'app' && !isBusy(stored)) {
@@ -239,7 +253,7 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
   /** Vergleicht immer mit der Datei, nie mit dem gemerkten Stand, und liest danach für die übrigen Werte neu. */
   function setInProfile(profile: ProfilePlace, key: string, definition: Plain, value: unknown) {
     const place = { profile }
-    const stored = store.read(profile)
+    const stored = readProfile(profile)
     const inFile = readingOf(key, place, definition, stored)
     // Was bisher galt, ist nicht immer, was in der Datei steht: Nur daran misst sich, ob sich etwas ändert.
     const before = readSetting(definition, storedIn(heldOver(profile, definition, stored), key))
@@ -257,6 +271,14 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
     const answer = settle(key, place, before, value, saved?.reason)
     await reloadProject(project)
     return answer
+  }
+
+  /** Was `definition` von `value` annimmt, oder warum `caller` ihn nicht setzen darf. */
+  function admitted(definition: SettingDefinition | undefined, value: unknown, caller: SettingWriter['caller']) {
+    if (!definition) return { reason: 'unknown-key' } as const
+    if (definition.rights && !isOwner(caller)) return { reason: 'not-allowed' } as const
+    const accepted = acceptedValue(definition, value)
+    return accepted ? { ...accepted, definition } : ({ reason: 'invalid' } as const)
   }
 
   return {
@@ -296,16 +318,46 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
       value: unknown,
       { caller, folder }: SettingWriter
     ): Promise<{ readonly value: unknown } | { readonly reason: SettingRefusal }> {
-      const definition = definitionOf(key)
-      if (!definition) return { reason: 'unknown-key' }
-      if (definition.rights && !isOwner(caller)) return { reason: 'not-allowed' }
-      const accepted = acceptedValue(definition, value)
+      const accepted = admitted(definitionOf(key), value, caller)
+      if ('reason' in accepted) return accepted
+      const { definition } = accepted
       const place = placeOf(key, definition, folder)
-      if (!accepted || !place) return { reason: 'invalid' }
+      if (!place) return { reason: 'invalid' }
       if (definition.kind === 'secret') return { reason: 'failed' }
       if ('profile' in place) return setInProfile(place.profile, key, definition, accepted.value)
       const { project } = place
       return serially(project.folder, () => setInProject(project, key, definition, accepted.value))
+    },
+
+    /** Wie `set` ohne Warten, für den Kern selbst: eine Einstellung für alle Ordner; ohne Rechte, denn die setzt er nie. */
+    assign<K extends AppKey<D> & string>(
+      key: K,
+      value: unknown
+    ): { readonly value: unknown } | { readonly reason: SettingRefusal } {
+      const accepted = admitted(definitionOf(key), value, { kind: 'core' })
+      if ('reason' in accepted) return accepted
+      return setInProfile({ storage: 'app' }, key, accepted.definition as Plain, accepted.value)
+    },
+
+    /** Steht der Schritt `version` des Umzugs schon in der Datei? */
+    hasMoved(version: number): boolean {
+      const stored = store.read({ storage: 'app' })
+      return 'values' in stored && stored.moved?.includes(version) === true
+    },
+
+    /**
+     * Der eine Weg, auf dem alte Werte hereinkommen (app-rahmen/120, E325), auch solche mit Rechten: Er schreibt je
+     * Schlüssel nur, wenn der neue Wert fehlt, und nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Die
+     * Werte kommen, wie sie waren, auch ungültige; geprüft werden sie beim Lesen wie jeder gespeicherte. `backUp` sichert
+     * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem.
+     */
+    move(step: MovedValues, backUp: () => { readonly reason: StoredFailure } | undefined): void {
+      const refused = backUp() ?? store.move(step)
+      if (refused && refused.reason !== 'moved') {
+        log.error('setting-values.move', refused.reason)
+        carried = { ...carried, ...step.values }
+      }
+      reload({ storage: 'app' })
     },
 
     /** Hört jede Änderung im Hauptprozess, über das Ereignis des Katalogs. Gibt das Abmelden zurück. */

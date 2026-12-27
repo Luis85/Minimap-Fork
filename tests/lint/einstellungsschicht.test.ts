@@ -8,7 +8,7 @@ import { sources } from './quellen'
 const ADAPTER = 'src/main/adapters/app-data/setting-values.ts'
 
 const NAMES =
-  /APP_FILES\.(?:settingValues|folderSettings)\b|setting-values\.json|folder-settings\.json|\$version|\$replaced/
+  /APP_FILES\.(?:settingValues|folderSettings)\b|setting-values\.json|folder-settings\.json|\$version|\$replaced|\$moved/
 const IMPORT = /from '[^']*adapters\/app-data\/setting-values'|from '\.\/setting-values'/
 
 const PORT = /from '[^']*ports\/setting-values'/
