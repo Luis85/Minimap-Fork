@@ -19,6 +19,7 @@ export interface DeviceTargets {
 export type Admission =
   | {
       caller: DeviceCaller
+      paired(): boolean
       reserve(): boolean
       recheck(): AgentApiReason | undefined
       watch(changed: () => void): Disposable
@@ -137,6 +138,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     if (resolve && !environment) return { reason: 'outside-scope' }
     if (rule.window && environment && !targets.hasWindow(environment)) return { reason: 'no-window' }
     return {
+      paired: () => devices.recognize(token)?.id === id,
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,

@@ -23,7 +23,7 @@ function setup(status: 'free' | 'running' = 'free') {
   const page = fakePage(1)
   const environment = { name: 'Repo', path: U }
   const session = { id: sid('s'), cwd: U, archived: false, lastActivity: 1 }
-  const state = { allowed: true, control: true, draft: '', output: 'eins' }
+  const state = { allowed: true, paired: true, control: true, draft: '', output: 'eins' }
   const line = '─'.repeat(30)
   const screen = vi.fn(async () => ({
     rows: [state.output, line, '❯ ' + state.draft, line].map((text) => ({ text, solid: text })),
@@ -77,7 +77,9 @@ function setup(status: 'free' | 'running' = 'free') {
     access: { check: granted, peek: granted, onChange },
     devices: {
       recognize: (id) =>
-        id === 'unknown' ? undefined : { id, control: state.control && id === 'control', start: id === 'start' },
+        id === 'unknown' || !state.paired
+          ? undefined
+          : { id, control: state.control && id === 'control', start: id === 'start' },
       onChange: () => () => {}
     },
     contributed: {
@@ -206,6 +208,29 @@ it('tippt einen gekoppelten Auftrag auch nach Verlust der Zusatzrechte zu Ende',
     await stream.return?.()
   }
 })
+
+it.each([
+  { paired: true, written: true },
+  { paired: false, written: true },
+  { paired: true, written: false }
+])(
+  'bestätigt nach Entzug der Zusatzrechte nur zugestellte Tasten bei bestehender Kopplung (%j)',
+  async ({ paired, written }) => {
+    const { device, state, write } = setup()
+    const caller = device('control')
+    const { stream, first } = await openScreen(caller)
+    await stream.return?.()
+    write.mockImplementationOnce(() => {
+      state.control = false
+      state.paired = paired
+      return written
+    })
+    const input = { session: 's', sequence: first.sequence, kind: 'key', key: 'enter' }
+    const answer = await caller.call(typing.operation, input)
+    expect(answer).toMatchObject(paired && written ? { ok: true } : { reason: 'access-revoked' })
+    expect(write.mock.calls).toEqual([['\r']])
+  }
+)
 
 it('prüft den Auftrag ohne die HTTPS-Route vor dem Schreiben', async () => {
   const { device, write } = setup()
