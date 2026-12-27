@@ -159,6 +159,20 @@ describe('Bestätigung', () => {
     expect(await certificate.check(own(OTHER))).toEqual({ ok: true })
   })
 
+  it('lässt eine Frage stehen, die erst während des Schreibens dazukam', async () => {
+    const { certificate, known } = await profile(OLD, 1)
+    await certificate.check(own(NEW))
+    const write = known.write.bind(known)
+    known.write = async (...content) => {
+      known.write = write
+      const written = await write(...content)
+      expect(await certificate.check(own(OTHER))).toEqual(changed)
+      return written
+    }
+    expect(await certificate.accept(NEW)).toEqual({ ok: true })
+    expect(certificate.waiting()).toMatchObject({ fingerprint: OTHER })
+  })
+
   it('gilt nicht, wenn sie sich nicht festhalten lässt, und lässt sich wiederholen', async () => {
     const { certificate, entries, known } = await profile(OLD)
     await certificate.check(own(NEW))
