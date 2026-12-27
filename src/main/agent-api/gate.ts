@@ -232,7 +232,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
   const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) => {
     if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
-    return views.handlerFor(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+    return views.selectHandler(id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
   }
 
   /**
