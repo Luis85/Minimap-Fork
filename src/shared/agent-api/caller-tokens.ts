@@ -41,11 +41,14 @@ export function clientTokenOf(random: string): string {
   return CLIENT_PREFIX + random
 }
 
-/**
- * Der Agent, als der eine Session gilt, die Minimap startet, solange es keine eigenen Minimap-Agenten gibt
- * (agents-actors-and-personas): eine Kennung für alle Sessions, damit ein erteilter Zugriff in allen gilt.
- */
+/** Nur Sessions ohne Agent teilen diese Kennung (E89). */
 export const SESSION_AGENT_ID = v.parse(agentIdSchema, 'minimap')
+
+/** Ein Profil aus dem Projekt darf niemals die Erteilungen gewöhnlicher Sessions übernehmen. */
+export const profileAgentId = v.pipe(
+  agentIdSchema,
+  v.check((id) => id !== SESSION_AGENT_ID)
+)
 
 /** Wie ein Token auf dem Bildschirm steht: Vorsilbe und vier Zeichen, nie mehr. */
 export function shortToken(token: string): string {

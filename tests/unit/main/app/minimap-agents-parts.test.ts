@@ -38,7 +38,8 @@ import { agentIdSchema, type HeldCaller } from '@src/shared/agent-api/caller'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import type { SessionServerCommand } from '@src/shared/agent-api/session-server'
 import type { ProviderAuthStatus } from '@src/shared/agent-provider'
-import { SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
+import { AGENT_TOKEN_VARIABLE, profileAgentId, SESSION_AGENT_ID } from '@src/shared/agent-api/caller-tokens'
+import { SHIPPED_AGENT_NAME, SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -184,7 +185,7 @@ function setup({
 
 describe('Minimap-Agenten im Zusammenbau', () => {
   it('denkt mit Claude Code: nur lesend, mit dem Server `minimap` und einem Token des Agenten für die Dauer des Turns', async () => {
-    const { contributions, replies, seen, tokens } = setup()
+    const { contributions, replies, seen, tokens, presented } = setup()
     const opened = contributions.windowOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]).toMatchObject({ chat: 'c1', message, text: 'Das Board.' })
@@ -199,6 +200,7 @@ describe('Minimap-Agenten im Zusammenbau', () => {
     const [own] = await contributions.ownSessions()
     expect(own).toBe(turn!.args[turn!.args.indexOf('--session-id') + 1])
     expect(contributions.runningWork()).toEqual([])
+    expect(tokens.ended(presented[0]!)).toBe(true)
     opened.dispose()
     tokens.dispose()
   })
@@ -343,6 +345,41 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable('not-permitted'))
     await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
+  })
+
+  it('trennt zwei Profilkennungen und die gewöhnliche Session im selben Ordner (E89)', async () => {
+    const { gate, access, show } = door()
+    show()
+    const tokens = createSessionTokens()
+    const parts = { sessions: tokens, clients: { recognize: () => undefined } }
+    function issue(id?: string) {
+      const variables = sessionVariables(tokens, () => root, id ? v.parse(profileAgentId, id) : undefined)
+      const issued = variables({ cwd: root, sessionId: sid(id ?? 'chat') })
+      const agentToken = issued?.variables[AGENT_TOKEN_VARIABLE]
+      if (!agentToken) throw new Error('Kein Token')
+      const caller = callerOfTokens(parts, { agentToken }, 'mcp:probe')
+      if ('reason' in caller) throw new Error(caller.reason)
+      expect(caller).toMatchObject({ agentId: id ?? 'minimap', environment: root })
+      return caller
+    }
+    const chat = issue()
+    const assistant = issue(SHIPPED_AGENT_ID)
+    const reviewer = issue('reviewer')
+    const brain = minimapAgentCaller(agentId, root)
+    expect([SHIPPED_AGENT_ID, SHIPPED_AGENT_NAME]).toEqual(['assistant', 'Minimap'])
+    expect(v.is(profileAgentId, 'minimap')).toBe(false)
+    const capture = (caller: typeof chat | HeldCaller) => gate.answer({ operation: 'view.capture', caller, input: {} })
+    access.grant({ kind: 'agent', agentId: SESSION_AGENT_ID }, root, 'see')
+    await expect(capture(chat)).resolves.toMatchObject({ ok: true })
+    for (const other of [assistant, reviewer, brain])
+      await expect(capture(other)).resolves.toMatchObject({ reason: 'access-pending' })
+    access.grant({ kind: 'agent', agentId }, root, 'see')
+    for (const own of [assistant, brain]) await expect(capture(own)).resolves.toMatchObject({ ok: true })
+    await expect(capture(reviewer)).resolves.toMatchObject({ reason: 'access-pending' })
+    access.revoke({ kind: 'agent', agentId }, root)
+    await expect(capture(assistant)).resolves.toEqual({ reason: 'access-revoked' })
+    await expect(capture(chat)).resolves.toMatchObject({ ok: true })
+    tokens.dispose()
   })
 
   it('teilt eine Freigabe mit zwei Sessions des Agenten; der Widerruf endet sie überall', async () => {

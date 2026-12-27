@@ -43,6 +43,7 @@ function setup(platform: 'linux' | 'win32' = 'linux') {
   const files = memoryFiles({
     '.minimap/agents/reviewer.md': readFileSync('fixtures/agents/project/reviewer.md', 'utf8'),
     '.minimap/agents/helper/profile.md': profile,
+    '.minimap/agents/minimap/profile.md': profile.replace('id: helper', 'id: minimap'),
     '.minimap/agents/twice.md': profile.replace('id: helper', 'id: twice'),
     '.minimap/agents/twice/profile.md': profile.replace('id: helper', 'id: twice'),
     '.minimap/agents/Kein Profil.md': 'kein Profil',

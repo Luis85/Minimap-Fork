@@ -5,8 +5,8 @@
  *
  * Ein widerrufenes Client-Token beendet jeden Zugriff seines Clients (`access.endAllOf`). Endet das Token einer
  * Session (die Session endet oder wechselt), endet kein Zugriff: Das Token gilt nicht mehr (`access-revoked`,
- * agenten-zugriff/11), und alle Sessions teilen bisher denselben Agenten (`SESSION_AGENT_ID`), sein Ende beendete
- * sonst die Zugriffe aller.
+ * agenten-zugriff/11), die Erteilung gehört dem Agenten in der Umgebung und gilt auch in seinen
+ * anderen Sessions (E89).
  *
  * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
  * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session;

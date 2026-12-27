@@ -9,7 +9,8 @@
  */
 import { projectAgents } from '../agents'
 import type { AccessLevel } from '../../shared/agent-api/access'
-import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
+import { profileAgentId } from '../../shared/agent-api/caller-tokens'
+import { holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
 import type { GrantWay } from '../../shared/agent-api/grant-journal'
 import { storedLevels, withoutGains } from '../../shared/agent-api/stored-access'
 import type { AbsolutePath } from '../../shared/brands'
@@ -142,7 +143,7 @@ function preGrantWriter(settings: AccessSources['settings'], write: AccessWriter
 async function agentsIn(files: AccessSources['files'], environment: AbsolutePath): Promise<AgentId[]> {
   const profiles = await projectAgents(files, environment)
   return profiles.flatMap((row) => {
-    const id = v.safeParse(agentIdSchema, row.id)
+    const id = v.safeParse(profileAgentId, row.id)
     return 'definition' in row && id.success ? [id.output] : []
   })
 }

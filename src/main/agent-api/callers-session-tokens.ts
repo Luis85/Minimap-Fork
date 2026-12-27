@@ -159,8 +159,8 @@ export type SessionTokens = ReturnType<typeof createSessionTokens>
 
 /**
  * Was die Starter der Sessions fragen (`withSessionTokens`, `withPrintSessionTokens` in `mcp-endpoint`): zum Ordner
- * des Starts die Umgebung (`environmentOf`, `environmentOfRun`); ohne sie kein Token. Jede Session, die Minimap
- * startet, gilt als der Agent `agentId`, bis es eigene Minimap-Agenten gibt (`SESSION_AGENT_ID`). Mit `provider` ist
+ * des Starts die Umgebung (`environmentOf`, `environmentOfRun`); ohne sie kein Token. Der Lauf eines Agenten trägt dessen
+ * Profilkennung, eine Session ohne Agent trägt `SESSION_AGENT_ID` (E89). Mit `provider` ist
  * das Token auf diesen Lauf und seinen Ordner beschränkt, mit `lasting` dauerhaft (`createSessionTokens`).
  */
 export function sessionVariables(

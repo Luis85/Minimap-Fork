@@ -11,7 +11,8 @@
  *   Erweiterung: Beenden fragt nach ihnen, und die Liste der Sessions zeigt sie nicht.
  */
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
-import { agentIdSchema, type AgentId } from '../../shared/agent-api/caller'
+import { profileAgentId } from '../../shared/agent-api/caller-tokens'
+import type { AgentId } from '../../shared/agent-api/caller'
 import { shippedAgent } from '../../shared/agents/shipped'
 import type { SessionServerCommand } from '../../shared/agent-api/session-server'
 import * as v from 'valibot'
@@ -70,7 +71,7 @@ const humanMessage = v.object({ environment: absolutePathSchema, from: v.literal
 function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
   return {
     async read(id, environment, operation) {
-      const agent = v.safeParse(agentIdSchema, id)
+      const agent = v.safeParse(profileAgentId, id)
       if (!agent.success) return { reason: 'no-caller' }
       const answer = await gate.answer({ operation, caller: minimapAgentCaller(agent.output, environment), input: {} })
       return 'reason' in answer ? answer : { text: answer.text ?? JSON.stringify(answer.value) }
@@ -145,7 +146,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       },
       access({ cwd, sessionId, agentId }) {
         const server = sources.server()
-        const agent = v.safeParse(agentIdSchema, agentId)
+        const agent = v.safeParse(profileAgentId, agentId)
         if (!server || !agent.success) return undefined
         const issued = sources.tokenOfAgent(agent.output)({ cwd, sessionId })
         return issued && { server, variables: issued.variables, end: () => issued.end() }
