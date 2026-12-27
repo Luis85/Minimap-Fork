@@ -121,18 +121,23 @@ export function fileDeviceJournal(
     return tail
   }
 
-  async function append(entry: Entry) {
+  async function append(entry: Entry, retry = true): Promise<void> {
+    // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
+    if (last) {
+      const current = last
+      const names = await readdir(folder).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return []
+        throw error
+      })
+      const newer = names.some((name) => Number(FILE.exec(name)?.[1]) > current.number)
+      const file = current.number && !newer ? await lstat(current.path).catch(() => undefined) : undefined
+      if (!file?.isFile() || file.size !== current.bytes || file.mtimeMs !== current.modified) last = undefined
+    }
+    const tail = await load()
     if (entry.result === 'rate-limited') {
-      await load()
       const previous = limited.get(entry.device)
       if (previous !== undefined && entry.at - previous < MINUTE) return
     }
-    // Ein anderer Build kann die Datei inzwischen fortgeschrieben oder ersetzt haben (A28).
-    if (last && last.bytes < maxBytes) {
-      const file = await lstat(last.path).catch(() => undefined)
-      if (!file?.isFile() || file.size !== last.bytes || file.mtimeMs !== last.modified) last = undefined
-    }
-    const tail = await load()
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
     if (bytes > maxBytes) throw new RangeError()
@@ -142,7 +147,12 @@ export function fileDeviceJournal(
     await mkdir(folder, { recursive: true, mode: 0o700 })
     // Nach einem abgebrochenen Schreiben vor der nächsten Zeile das Ende erneut prüfen.
     last = undefined
-    await appendFile(path, line, { flag: rotate ? 'ax' : 'a', mode: 0o600, flush: true })
+    try {
+      await appendFile(path, line, { flag: rotate ? 'ax' : 'a', mode: 0o600, flush: true })
+    } catch (error) {
+      if (rotate && retry && (error as NodeJS.ErrnoException).code === 'EEXIST') return append(entry, false)
+      throw error
+    }
     last = { number, path, bytes: (rotate ? 0 : tail.bytes) + bytes, modified: (await lstat(path)).mtimeMs }
     remember(entry)
   }

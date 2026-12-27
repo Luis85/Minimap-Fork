@@ -177,3 +177,21 @@ it('versucht nach einem Lesefehler der Besuchsdatei die nächste Sichtung erneut
   expect(await journal.read(id)).toEqual({ seen: 20 })
   expect(await open().read(id)).toEqual({ seen: 20 })
 })
+
+it.each([220, 4096])(
+  'hängt nach einem Wechsel der Generation durch einen anderen Build nur vorne an (%i)',
+  async (limit) => {
+    const { id, open, path, text } = await setup()
+    const journal = open(limit)
+    journal.record(id, 'sessions.answer', undefined, 'ok')
+    await journal.read(id)
+    const first = await text()
+    const other = '{"v":2}\n'
+    await writeFile(path(2), other)
+    journal.record(id, 'sessions.send', undefined, 'ok')
+    await journal.read(id)
+    expect(await text()).toBe(first)
+    expect(await text(2)).toBe(other)
+    expect(await text(3)).toContain('sessions.send')
+  }
+)
