@@ -76,12 +76,18 @@ export const remoteItems = {
   draft: '/draft/',
   /** Ein Ticket, das ein Bericht nennt, wie `pageTicketPath` es schreibt. */
   pageTicket: '/page-ticket/',
+  /** Ein gesendetes Bild, wie `imagePath` es schreibt (`./images`). */
+  image: '/image/',
   /** Womit ein Chat verknüpft ist, zum Lesen, wie `linkedPath` es schreibt (`./about`). */
   linked: '/linked/'
 } as const
 
 /** Was im Verlauf der Session `id` vor dem Eintrag `before` steht. */
 export const historyPath = (id: string, before: number): string => `${remoteItems.history}${id}/${before}`
+
+/** Das Bild `index` (ab 0) an der Nachricht, mit der der Auftrag `turn` begann. */
+export const imagePath = (id: string, turn: string, index: number): string =>
+  `${remoteItems.image}${id}/${turn}/${index}`
 
 /** Die Kennung hinter `item`, wenn die Adresse dazu gehört. */
 export const idIn = (item: string, url: string): string | undefined =>
@@ -351,6 +357,8 @@ export const remoteHistory = v.object({
   own: v.optional(v.number()),
   /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */
   pages: v.optional(v.array(v.object({ at: v.number(), page: remotePageRow }))),
+  /** Nachrichten, deren Bilder der Rechner noch zeigen kann (remote-control/227): der Eintrag und sein Auftrag. */
+  pictures: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
   /** Am Ende des Verlaufs: die Kennungen der letzten Aufträge, die darin stehen (remote-control/207). */
   arrived: v.optional(v.array(v.string()))
 })

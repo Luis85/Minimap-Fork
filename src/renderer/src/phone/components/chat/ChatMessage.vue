@@ -4,6 +4,7 @@ import { FileText, Image } from '@lucide/vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import CopyAnswer from './CopyAnswer.vue'
 import MessageText from './MessageText.vue'
+import SentImage from './SentImage.vue'
 
 defineProps<{
   text: string
@@ -20,6 +21,10 @@ defineProps<{
   waits?: boolean
   /** So viele Bilder trägt deine Nachricht. */
   images?: number | undefined
+  /** Der Chat und der Auftrag, unter denen der Rechner sie zeigen kann. */
+  sent?: { session: string; turn: string } | undefined
+  /** Die Bilder selbst, solange die Nachricht unterwegs ist. */
+  previews?: readonly string[] | undefined
   /** Die Namen ihrer Dateien. */
   files?: readonly string[] | undefined
 }>()
@@ -38,7 +43,18 @@ const t = useRemoteText()
       <MessageText :text="text" :grows="grows" />
     </div>
     <p v-else class="text">{{ text }}</p>
-    <span v-if="images" class="quiet images"
+    <div v-if="sent && images" class="pictures">
+      <SentImage
+        v-for="nth in images"
+        :key="nth"
+        :session="sent.session"
+        :picture="{ turn: sent.turn, index: nth - 1, count: images }"
+      />
+    </div>
+    <div v-else-if="previews?.length" class="pictures" role="img" :aria-label="t.images.attached(previews.length)">
+      <img v-for="(preview, nth) in previews" :key="nth" :src="preview" alt="" />
+    </div>
+    <span v-else-if="images" class="quiet images"
       ><Image :size="14" aria-hidden="true" />{{ t.images.attached(images) }}</span
     >
     <span v-for="name in files" :key="name" class="quiet images"
@@ -101,6 +117,23 @@ const t = useRemoteText()
   color: var(--muted);
   background: transparent;
   border: 1px dashed var(--field-line);
+}
+
+/* Eine Vorschau unterwegs ist so groß wie die spätere (`SentImage.vue`). */
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.pictures > img {
+  box-sizing: border-box;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
 }
 
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */

@@ -15,6 +15,7 @@ import {
   type RemoteView
 } from '@src/shared/remote'
 import type { RemoteAbout, RemoteLinked } from '@src/shared/remote/about'
+import type { RemoteImage } from '@src/shared/remote/images'
 import type { RemoteGroup, RemoteGroupOrder } from '@src/shared/remote/groups'
 import { movedBeside } from '@src/renderer/src/phone/sessions/reorder'
 import type { RemoteTarget, RemotePublished } from '@src/shared/remote/publish'
@@ -46,7 +47,7 @@ export function fakeComputer() {
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge, das Eigene eines Zweigs und die Berichte je Session, mit Stellen im ganzen Verlauf. */
-  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages'>>()
+  const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages' | 'pictures'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
   /** Die Einträge des Aufrufs, auf dessen Freigabe ein Chat wartet. */
@@ -55,6 +56,8 @@ export function fakeComputer() {
   const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
   /** Texte des Verknüpften, je Session, Art und Kennung wie in der Adresse. */
   const linked = new Map<string, RemoteLinked>()
+  /** Gesendete Bilder, je Session, Auftrag und Nummer wie in der Adresse. */
+  const pictures = new Map<string, RemoteImage>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -248,11 +251,12 @@ export function fakeComputer() {
     if (!all) return undefined
     const end = before ?? all.length
     const from = Math.max(0, end - PAGE)
-    const { turns, own, pages: cards } = marks.get(id) ?? {}
+    const { turns, own, pages: cards, pictures: sentIn } = marks.get(id) ?? {}
     return {
       from,
       entries: all.slice(from, end),
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
+      ...(sentIn && { pictures: sentIn.filter(({ at }) => at >= from && at < end) }),
       ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
       ...(own !== undefined && own >= from && own < end && { own }),
       ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) }),
@@ -301,6 +305,8 @@ export function fakeComputer() {
     if (sheet !== undefined) return found(abouts.get(sheet)?.known, 404)
     const connected = idIn(remoteItems.linked, path)
     if (connected !== undefined) return found(linked.get(connected), 404)
+    const picture = idIn(remoteItems.image, path)
+    if (picture !== undefined) return found(pictures.get(picture), 404)
     const fresh = idIn(remoteItems.about, path)
     if (fresh !== undefined) return found(abouts.get(fresh)?.fresh, 404)
     const chat = idIn(remoteItems.chat, path)
@@ -334,6 +340,7 @@ export function fakeComputer() {
     histories,
     abouts,
     linked,
+    pictures,
     marks,
     arrived,
     waits,

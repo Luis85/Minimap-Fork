@@ -48,6 +48,15 @@ export interface Route {
   ticket?: string
   /** Über `session` das Ticket, Feature oder Epic, das sie verknüpft hat (remote-control/238). */
   link?: LinkRef
+  /** Über `session` ein gesendetes Bild (remote-control/227). */
+  picture?: Picture
+}
+
+/** Das `index`-te (ab 0) von `count` Bildern an der Nachricht, mit der der Auftrag `turn` begann. */
+export interface Picture {
+  turn: string
+  index: number
+  count: number
 }
 
 /** Ein Agent und die Kennung seines Projekts. */
@@ -82,7 +91,8 @@ export const depthOf = (route: Route): number =>
     route.pages,
     route.page,
     route.ticket,
-    route.link
+    route.link,
+    route.picture
   ].filter(Boolean).length
 
 /** Ob über den Listen etwas offen ist. */
@@ -104,7 +114,8 @@ export function samePlace(one: Route, other: Route): boolean {
       route.pages,
       route.page?.id,
       route.ticket,
-      route.link && [route.link.kind, route.link.id]
+      route.link && [route.link.kind, route.link.id],
+      route.picture && [route.picture.turn, route.picture.index]
     ])
   return key(one) === key(other)
 }

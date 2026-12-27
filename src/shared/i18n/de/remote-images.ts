@@ -9,6 +9,10 @@ export const remoteImages = {
   one: (at: number): string => `Bild ${at}`,
   remove: (at: number): string => `Bild ${at} entfernen`,
   attached: (count: number): string => (count === 1 ? '1 Bild' : `${count} Bilder`),
+  /** Ein gesendetes Bild an seiner Nachricht (remote-control/227). */
+  nth: (at: number, of: number): string => (of === 1 ? 'Bild' : `Bild ${at} von ${of}`),
+  open: (at: number, of: number): string => (of === 1 ? 'Bild öffnen' : `Bild ${at} von ${of}, öffnen`),
+  gone: 'Bild nicht mehr da',
   ask: 'Was soll damit geschehen?',
   reading: 'Anhang wird vorbereitet',
   waits: 'Senden geht erst nach dem laufenden Auftrag.',

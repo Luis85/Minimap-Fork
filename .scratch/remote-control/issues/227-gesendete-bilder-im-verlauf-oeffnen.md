@@ -46,3 +46,9 @@ Der Nutzer am 26.12.2026: „Was noch fehlt ist, wenn ich ein Bild schicke möch
 
 - 26.12.2026, Feedback: Annahme: Es geht um die eigenen Bilder. Sie werden am besten aus dem vorhandenen Protokoll gelesen, nicht ein zweites Mal gespeichert. Textdateien (52) bleiben, wie sie sind.
 - 26.12.2026, Projektleitung: Angenommen, zusammen mit 134, weil dort die Nachrichten im Verlauf neu entstehen.
+- 27.12.2026, Umsetzung: Örtlich gebaut auf `halt/134`, noch nicht gepusht, darum ist kein Kriterium angehakt.
+  - **Weg:** Der Verlauf nennt je Nachricht nur Stelle und Auftrag (`pictures`). Das Handy holt jedes Bild einzeln mit Chat, Auftrag und Nummer (`/image/…`). Der Rechner sucht den Auftrag im Verlauf dieses Chats oder in dem, was der Zweig geerbt hat, und liest das Bild aus dem Protokoll von Claude Code, im Ordner des jeweiligen Kontos. Gespeichert wird nichts zusätzlich, weder am Rechner noch im Browser.
+  - **Gleiche Nachrichten** (gleicher Text, gleiche Bildnamen) zählt er vom Ende. Fehlt im Protokoll eine davon, zeigt er keine dieser Gruppe, statt ein falsches Bild.
+  - **Grenzen:** Codex, Ollama und Gemini zeigen weiter nur die Zahl; ob sie Bilder aufheben, ist nicht untersucht. Bilder, die am Rechner angehängt wurden, erscheinen, wenn sie höchstens so groß sind wie eines vom Handy, sonst steht dort „Bild nicht mehr da“. Eine wartende Nachricht zeigt weiter die Zahl. Was nach einer Verdichtung im Protokoll bleibt, ist nicht am echten Protokoll geprüft.
+  - **Geprüft:** Unit- und Komponententests, darunter fremder Chat, falsche Kennung und Pfad. Im Browser mit 390 und 320 px: Kacheln 88 × 88 px, Höhe des Verlaufs vor und nach dem Laden gleich, geladen wird nur Sichtbares, zwei Finger vergrößern nur das Bild und nicht die Seite, „Zurück“ führt an dieselbe Stelle und auf dieselbe Kachel.
+  - **Offen:** iPhone, Vorleser, ein echter Chat mit Bildern.

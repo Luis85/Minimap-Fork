@@ -10,6 +10,8 @@ import TerminalScreen from './TerminalScreen.vue'
 defineProps<{
   /** Fehlt, bis die Session geladen ist. */
   view: RemoteView | undefined
+  /** Die Kennung der Session. */
+  session: string
   /** Der Rechner antwortete, aber nicht mit einem Stand. */
   failed: boolean
   history: RemoteHistory | undefined
@@ -43,6 +45,7 @@ defineEmits<{
   <ChatHistory
     v-else
     :view="view"
+    :session="session"
     :history="history"
     :loading="loading"
     :provider="provider"

@@ -298,6 +298,11 @@ export function directory(
       // Trennen oder Ausblenden gilt auch, während gelesen wird.
       return current() && targetOf(id) ? shown : undefined
     },
+    async image(id, turn, index) {
+      const target = targetOf(id)
+      const shown = target && current() ? await reading.image(target, turn, index) : undefined
+      return current() && targetOf(id) ? shown : undefined
+    },
     projects: projectSwitcher({ sources, remote, projects, current }),
     groups: groups.access,
     update: () => sources.updateNews?.() ?? {},

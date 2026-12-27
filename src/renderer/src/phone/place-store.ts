@@ -32,7 +32,8 @@ const place = v.object({
         pages: v.exactOptional(v.literal(true)),
         page: v.exactOptional(remotePageRow),
         ticket: v.exactOptional(v.string()),
-        link: v.exactOptional(v.object(linkRef))
+        link: v.exactOptional(v.object(linkRef)),
+        picture: v.exactOptional(v.object({ turn: v.string(), index: v.number(), count: v.number() }))
       })
     ),
     []

@@ -54,7 +54,8 @@ Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs 
 
 Im Chat, in einer neuen Session und in einer neuen Idee nimmt das Eingabefeld zusammen bis zu fünf Bilder und Dateien an. Das Plus links darin öffnet **Einfügen** (aus der Zwischenablage; das iPhone fragt dabei noch einmal nach), **Foto** und **Datei**. Wo der Browser es anbietet, geht auch das gewöhnliche Einfügen im Text. Bilder und Dateien stehen über dem Text und lassen sich einzeln entfernen; bis zum Senden bleiben sie beim jeweiligen Chat, bis die Seite neu geladen wird.
 
-- Das Handy verkleinert jedes Bild auf höchstens 2.000 Pixel Kantenlänge und schickt es ohne Ort und Kameradaten. Minimap gibt es an den Agenten weiter und speichert es nicht; der Verlauf nennt nur, wie viele Bilder eine Nachricht hatte.
+- Das Handy verkleinert jedes Bild auf höchstens 2.000 Pixel Kantenlänge und schickt es ohne Ort und Kameradaten. Minimap gibt es an den Agenten weiter und speichert es nicht.
+- In Chats mit Claude steht jedes gesendete Bild als Vorschau an seiner Nachricht, auf jedem gekoppelten Handy; ein Tipp öffnet es groß, zwei Finger vergrößern es. Der Rechner liest es dafür aus dem Protokoll, das Claude Code selbst führt; das Handy behält es nicht. Gibt es das Protokoll nicht mehr, steht dort **Bild nicht mehr da**. Bei anderen Anbietern nennt der Verlauf nur, wie viele Bilder es waren.
 - Dateien gehen nur als Text: UTF-8, höchstens 200.000 Zeichen. Eine unbekannte Endung bekommt `.txt` dahinter; PDF und Office-Dateien lehnt das Handy ab. Der Verlauf nennt ihren Namen.
 - Zu einem Anhang gehört ein Text. Während eines laufenden Auftrags wartet eine Nachricht mit Anhang, bis er fertig ist.
 - Liest das gewählte Modell keine Bilder, steht das da; die Nachricht geht dann erst ohne sie hinaus. Antworten auf Rückfragen eines laufenden Auftrags und Terminals nehmen nur Text.

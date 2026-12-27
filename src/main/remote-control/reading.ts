@@ -7,7 +7,9 @@ import type { RemoteHistory, RemoteView } from '../../shared/remote'
 import type { HistoryEntry, Session } from '../../shared/session'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { historyInEnvironment, type NativeSessions } from '../sessions'
+import type { RemoteImage } from '../../shared/remote/images'
 import { treePage } from './branches'
+import { chatImage } from './chat-images'
 import { historyPage } from '../../shared/remote/history-page'
 import { steadyHistory } from './history'
 import type { GoesOn } from './resting'
@@ -132,5 +134,11 @@ export function remoteReading(
     return history && historyPage(history, before)
   }
 
-  return { read, earlier }
+  /** Ein Bild aus einem nativen Chat, auch wenn sein Projekt zu ist. */
+  async function image(target: RemoteTarget, turn: string, index: number): Promise<RemoteImage | undefined> {
+    const item = target.session.kind === 'native' ? chatOf(target) : undefined
+    return item && chatImage(sessions, item, turn, index)
+  }
+
+  return { read, earlier, image }
 }

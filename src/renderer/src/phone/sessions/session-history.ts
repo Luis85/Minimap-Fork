@@ -33,6 +33,10 @@ export function withLatest(held: RemoteHistory, latest: RemoteHistory): RemoteHi
       held.turns?.filter(({ at }) => at <= latest.from),
       latest.turns
     ),
+    pictures: joined(
+      held.pictures?.filter(({ at }) => at < latest.from),
+      latest.pictures
+    ),
     pages: joined(
       held.pages?.filter(({ at }) => at <= latest.from),
       latest.pages
@@ -48,6 +52,7 @@ export function withEarlier(held: RemoteHistory, page: RemoteHistory): RemoteHis
     from: page.from,
     entries: [...page.entries, ...held.entries],
     turns: joined(page.turns, held.turns),
+    pictures: joined(page.pictures, held.pictures),
     pages: joined(page.pages, held.pages)
   }
 }

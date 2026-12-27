@@ -15,6 +15,7 @@ import { openRequests } from '../../shared/sessions/native-session'
 import { nativeName } from '../../shared/sessions/native-name'
 import { inheritedTalks, knownTalks, type KnownTalk, type NativeSessions } from '../sessions'
 import { arrivedIn } from './arrivals'
+import { showsImages } from './chat-images'
 import type { FirstMessage } from './session-start'
 import type { NativeItem } from './sources'
 import type { RemoteTarget } from './visible-sessions'
@@ -45,17 +46,24 @@ const saidIn = ({ entry, turns }: KnownTalk, text: PromptTextOf): HistoryEntry[]
   chatHistory({ entry: { cwd: entry.cwd, conversation: { history: turns } } }, text)
 
 /** Eine Seite des Verlaufs, bei einem Zweig mit dem geerbten Teil davor. */
-export function treePage(sessions: Find, item: NativeItem, text: PromptTextOf, before?: number): RemoteHistory {
+export function treePage(
+  sessions: Find & Pick<NativeSessions, 'providerFor'>,
+  item: NativeItem,
+  text: PromptTextOf,
+  before?: number
+): RemoteHistory {
   const { entry } = item
   const inherited = inheritedTalks(entryIn(sessions, entry.environment), entry)
   const own: KnownTalk = { entry, turns: entry.conversation.history }
   const done = new Set(finished(item))
   const entries: HistoryEntry[] = []
   const turns: { at: number; turn: string }[] = []
+  const pictures: { at: number; turn: string }[] = []
   let begins = 0
   for (const talk of [...inherited, own]) {
     if (talk === own) begins = entries.length
     for (const turn of talk.turns) {
+      if (showsImages(sessions, talk, turn)) pictures.push({ at: entries.length, turn: turn.commandId })
       entries.push(...saidIn({ entry: talk.entry, turns: [turn] }, text))
       if (talk !== own || done.has(turn)) turns.push({ at: entries.length, turn: turn.commandId })
     }
@@ -63,6 +71,7 @@ export function treePage(sessions: Find, item: NativeItem, text: PromptTextOf, b
   const page = historyPage(entries, before)
   const end = page.from + page.entries.length
   const ends = turns.filter(({ at }) => at > page.from && at <= end)
+  const seen = pictures.filter(({ at }) => at >= page.from && at < end)
   const [request] = openRequests(item.snapshot)
   const asked = new Set(request && waitingCall({ entry }, request, text))
   const waits = entries.flatMap((one, at) => (asked.has(one) && at >= page.from && at < end ? [at] : []))
@@ -70,6 +79,7 @@ export function treePage(sessions: Find, item: NativeItem, text: PromptTextOf, b
     ...page,
     ...(waits.length && { waits }),
     ...(ends.length && { turns: ends }),
+    ...(seen.length && { pictures: seen }),
     ...(begins && { own: begins }),
     ...(before === undefined && { arrived: arrivedIn(item) })
   }

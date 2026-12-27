@@ -32,6 +32,8 @@ import PageCard from './PageCard.vue'
 
 const props = defineProps<{
   view: RemoteView
+  /** Die Kennung des Chats. */
+  session: string
   /** Fehlt, solange der Rechner keinen Verlauf lesen konnte. */
   history: RemoteHistory | undefined
   loading: boolean
@@ -99,6 +101,10 @@ const cards = computed(() =>
     props.history?.pages
   )
 )
+/** Der Auftrag, unter dem der Rechner die Bilder einer Nachricht zeigen kann. */
+const pictured = computed(
+  () => new Map(props.history?.pictures?.map(({ at, turn }) => [at, { session: props.session, turn }]))
+)
 /** Vor dieser Zeile beginnt das Eigene; ohne bekannte Stelle steht der Ursprung ganz oben. */
 const begins = computed(
   () => props.history?.own ?? (props.history?.from === 0 && props.tree.origins.length > 0 ? 0 : -1)
@@ -142,6 +148,7 @@ const afterwards = computed(() => {
         v-else-if="row.entry.role === 'user'"
         :text="row.entry.text"
         :images="row.entry.images"
+        :sent="pictured.get(row.key)"
         :files="row.entry.files"
       />
       <ChatMessage
@@ -172,6 +179,7 @@ const afterwards = computed(() => {
       v-if="joins"
       :text="joins.text"
       :images="joins.images.length"
+      :previews="joins.images"
       :files="joins.files.map(({ name }) => name)"
       pending
     />

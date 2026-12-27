@@ -188,6 +188,7 @@ watch(showsDraft, async (shown) => {
       >
         <SessionContent
           :view="view"
+          :session="session.id"
           :history="history"
           :loading="loading"
           :provider="session.provider"
@@ -284,6 +285,7 @@ watch(showsDraft, async (shown) => {
         @close="about = false"
         @archive="archiveChat"
       />
+      <slot />
       <SessionDock
         ref="dock"
         v-model="draft"

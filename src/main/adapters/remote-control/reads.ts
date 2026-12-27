@@ -130,6 +130,13 @@ async function readEarlier(rest: string, scope: RequestScope) {
   reply(scope, await scope.chat.earlier(id, Number(before)))
 }
 
+/** `rest`: Session, Auftrag und Nummer, wie `imagePath` sie schreibt. */
+async function readImage(rest: string, scope: RequestScope) {
+  const [, id, turn, index] = rest.match(/^([0-9a-f-]{36})\/([\w-]{1,100})\/(\d)$/) ?? []
+  if (!id || !turn || !index) return scope.finish(400)
+  return readSlowly(scope, scope.chat.image(id, turn, Number(index)))
+}
+
 /** `rest`: Seite und Ticket, wie `pageTicketPath` sie schreibt. */
 async function readTicket(rest: string, scope: RequestScope) {
   const [, page, ticket] = rest.match(/^([\w-]{1,100})\/([a-z0-9][a-z0-9-]*\/\d{1,5})$/) ?? []
@@ -179,7 +186,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     agent,
     page,
     pageTicket,
-    linked
+    linked,
+    image
   } = remoteItems
   const topic = idIn(events, url)
   if (topic !== undefined) return changes(response, topic, scope)
@@ -209,6 +217,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (named !== undefined) return readTicket(named, scope)
   const connected = idIn(linked, url)
   if (connected !== undefined) return readLinked(connected, scope)
+  const sent = idIn(image, url)
+  if (sent !== undefined) return readImage(sent, scope)
   const atOnce = idIn(pullAtOnce, url)
   if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)

@@ -1,7 +1,7 @@
 /**
  * Was an einer Nachricht vom Handy hängt: Bilder (remote-control/51) verkleinert die Seite und schickt sie als
  * `data:`-Adresse, Textdateien (52) mit ihrem Inhalt. Der Rechner reicht beide wie angehängte Dateien weiter. Im
- * Verlauf bleiben nur die Anzahl der Bilder und die Namen der Dateien.
+ * Verlauf stehen nur die Anzahl der Bilder und die Namen der Dateien; ein Bild holt das Handy einzeln (227).
  */
 import * as v from 'valibot'
 import { attachmentName, imageFile, officeFile } from '../sessions/native-context'
@@ -17,13 +17,12 @@ export const ATTACHED_BODY_BYTES = MAX_IMAGES * IMAGE_CHARS + 65_536
 
 const DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
 
-export const remoteImages = v.optional(
-  v.pipe(
-    v.array(v.pipe(v.string(), v.maxLength(IMAGE_CHARS), v.regex(DATA_URL))),
-    v.minLength(1),
-    v.maxLength(MAX_IMAGES)
-  )
-)
+const picture = v.pipe(v.string(), v.maxLength(IMAGE_CHARS), v.regex(DATA_URL))
+/** Ein gesendetes Bild, wie das Handy es bekommt (remote-control/227). */
+export const remoteImage = v.object({ url: picture })
+export type RemoteImage = v.InferOutput<typeof remoteImage>
+
+export const remoteImages = v.optional(v.pipe(v.array(picture), v.minLength(1), v.maxLength(MAX_IMAGES)))
 type RemoteImages = v.InferOutput<typeof remoteImages>
 
 /** Nur Text: Bilder gehen verkleinert, und was erst umgewandelt werden müsste, nimmt der Agent hier nicht. */
