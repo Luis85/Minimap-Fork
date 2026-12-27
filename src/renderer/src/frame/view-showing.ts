@@ -33,6 +33,7 @@ function isData(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return typeof value !== 'function' && typeof value !== 'symbol'
   if (Object.getOwnPropertySymbols(value).some((key) => Object.prototype.propertyIsEnumerable.call(value, key)))
     return false
+  if (value instanceof Date || value instanceof URL || value instanceof Set || value instanceof Map) return true
   const proto: unknown = Object.getPrototypeOf(value)
   return Array.isArray(value) || !proto || Object.getPrototypeOf(proto) === null
 }
@@ -41,17 +42,13 @@ function isData(value: unknown): boolean {
  * Stellt die Angaben als Daten dar, bevor JSON ein eigenes `toJSON` rufen kann. Ein Feld namens „set“
  * ist kein Set. Nur die Feldnamen ordnen, die Folge einer Liste bleibt maßgeblich.
  */
-function writtenObject(value: object, visit: (item: unknown) => unknown, loosely: boolean): unknown {
+function writtenObject(value: object, visit: (item: unknown) => unknown): unknown {
   if (value instanceof Date) return { date: Date.prototype.getTime.call(value) }
   if (value instanceof URL) return { url: URL.prototype.toString.call(value) }
   if (value instanceof Set) return { set: Array.from(value, visit) }
   if (value instanceof Map) return { map: Array.from(value, ([key, item]) => [visit(key), visit(item)]) }
   if (Array.isArray(value))
     return Array.from({ length: value.length }, (_, i) => (Object.hasOwn(value, i) ? visit(value[i]) : { hole: true }))
-  if (!isData(value)) {
-    if (loosely) return { noData: typeof value }
-    throw new TypeError('view-params-not-data')
-  }
   const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   return { record: entries.map(([name, item]) => [name, visit(item)]) }
 }
@@ -63,15 +60,15 @@ function written(data: unknown, loosely = false): string {
     if (value === undefined) return { undefined: true }
     if (Object.is(value, -0)) return { number: '-0' }
     if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
-    if (typeof value !== 'object' || value === null) {
-      if (isData(value)) return value
+    if (!isData(value)) {
       if (loosely) return { noData: typeof value }
       throw new TypeError('view-params-not-data')
     }
+    if (typeof value !== 'object' || value === null) return value
     if (path.has(value)) throw new TypeError('view-params-cycle')
     path.add(value)
     try {
-      return writtenObject(value, visit, loosely)
+      return writtenObject(value, visit)
     } finally {
       path.delete(value)
     }

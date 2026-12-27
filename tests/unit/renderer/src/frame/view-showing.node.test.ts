@@ -313,3 +313,21 @@ it('verwirft Angaben mit einem Symbol als Feldnamen, statt das Feld still auszul
   })
   expect(failureKey('probe.a', params)).not.toBe(failureKey('probe.a', { filter: {} }))
 })
+
+it.each([
+  ['Array', []],
+  ['Menge', new Set()],
+  ['Zuordnung', new Map()],
+  ['Datum', new Date(0)],
+  ['URL', new URL('https://example.org')]
+] as const)('verwirft ein Symbolfeld am Wert %s vor dem Vergleich', (_, value) => {
+  const views = register(view('a', { params: v.unknown() }))
+  const params = { filter: value }
+  const original = failureKey('probe.a', params)
+  Object.assign(value, { [Symbol('nur hier')]: 'heute' })
+  expect(readView(views, 'probe.a', params)).toMatchObject({
+    reason: 'invalid-params',
+    error: expect.any(TypeError)
+  })
+  expect(failureKey('probe.a', params)).not.toBe(original)
+})
