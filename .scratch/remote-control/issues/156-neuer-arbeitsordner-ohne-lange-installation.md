@@ -35,3 +35,5 @@ Ein kleines Skript im Projekt ersetzt den Befehl `npm ci`: Ist `package-lock.jso
 
 - 27.12.2026, Projektleitung: Wartet auf die Antwort des Nutzers: eine gemeinsame Installation, wenn sie passt? Der Preis: Was ein Agent dort von Hand ändert, träfe alle verknüpften Worktrees; darum die beiden kritischen Kriterien.
 - 27.12.2026, Entscheidung des Nutzers: Ja, gemeinsame Installation, wenn sie passt. Freigegeben, nach dem Paket aus 287, 284, 293 und 299.
+- 27.12.2026, Umsetzung: Gebaut auf `halt/372-306` (`6e60cd9945`), noch nicht gepusht und nicht eingeschaltet: Minimap merkt sich je Projekt nur eine erlaubte Befehlsliste, Worktrees von `main` und von #372 brauchen aber verschiedene. Frage dazu in `umsetzung.md`. Gemessen 0,1 s. Verglichen wird mit dem installierten Stand des Hauptordners, nicht mit seiner Lockdatei. 21 Tests mit echtem git und npm an einem Klon.
+- 27.12.2026, Entscheidung des Nutzers: Minimap merkt sich je Projekt mehrere erlaubte Befehle. Jeder wird einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle.

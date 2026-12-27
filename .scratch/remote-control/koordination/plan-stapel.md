@@ -1,0 +1,59 @@
+# Plan für den Stapel von Remote Control
+
+Schreibt nur die Session „Projektleitung“. **Stand:** 27.12.2026, 21:55 Uhr. **Vom Nutzer angenommen**, samt zweiter Bau-Session „Ausbau“.
+
+## Auftrag des Nutzers (27.12.2026)
+
+Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem App-Rahmen (#357) aufbauen. Die Sitemap (#386) kommt als Letztes und nimmt alles auf, was bis dahin gebaut und gelernt ist. Auf Feedback wird weiter so schnell reagiert wie bisher.
+
+## Befund
+
+- #383, #385, #387, #388, #389, #390 und #386 enthalten nur Entwürfe, Clickdummys und PR-Einträge, keinen Code der App. Alle außer #383 haben gegen #372 genau einen Konflikt: `.scratch/remote-control/spec.md`.
+- 25 freigegebene Wünsche warten in #372, dazu die schon gebauten (296, 287, 284, 293, 299, 306, 155, 157, 156). Zwölf davon gehören inhaltlich zu einem der Entwürfe.
+
+## Zwei Spuren
+
+**Schnelle Spur, direkt in #372:** Fehler und Wünsche, die in einen Push passen. Von dort kommen sie von selbst in die App.
+
+**Ausbau, immer genau eine Etappe:** Sie entsteht im eigenen Pull Request auf dem Stand von #372 und geht dann in #372 auf, wie #384. Größere Wünsche ordnet die Projektleitung der passenden Etappe zu. Neue Stände von #372 holt die Etappe nach jedem Push der schnellen Spur, spätestens täglich.
+
+Schwere Läufe macht die CI; am Rechner läuft immer nur einer, auch bei zwei Bau-Sessions.
+
+## Schnelle Spur
+
+Schon gebaut: 296 · 287, 284, 293, 299 · 306, 155, 157 · 156. Danach: 288, 283 mit 307, 308, 310, 285, 291 mit 252, 294, 292, 276, 295, 256.
+
+## Etappen
+
+| Nr. | Pull Request | Kern | Wünsche, die mitkommen |
+| --- | --- | --- | --- |
+| 1 | #385 Chatbaum | Chats und Pull Requests in einem Baum, Liste und Karte; vom Pull Request abzweigen | 286, 281, 248, 309, 249, 250 |
+| 2 | #383 Watcher | Ein Ereignis startet eine Session mit Agent und Prompt, am Handy eingerichtet | 272, 298, 311, 253; 290 prüfen |
+| 3 | #387 Backlog | Epics, Features, Tickets und Planung am Handy, ohne Anbieter | 279, 280, Ergebnis der Session „Backlog-Konzept“ |
+| 4 | #390 User Feedback | Aus einem eigenen Chat ein Issue für Minimap anlegen | 240 |
+| 5 | #388 Inbox über Git, #389 Sessions im Projekt | Mit anderen teilen; braucht zuerst Entscheidungen zu Datenschutz und Rücknahme | keine |
+| 6 | #386 Sitemap | Zielbild auf den gebauten Stand bringen, Abweichungen entscheiden, Handyseite angleichen | was bis dahin offen ist |
+
+**Neue Folge der Pull Requests:** #372 ← #385 ← #383 ← #387 ← #390 ← #388 ← #389 ← #386. Einmal umhängen; danach frischt nur die Etappe auf, die gebaut wird.
+
+**Ausbau des Servers** (Dienst, fehlende Funktionen, 300 bis 305) bleibt nach Etappe 2 einzuplanen.
+
+## Jede Etappe
+
+1. Abgleich: Was aus dem Entwurf gibt es schon, was hat das Feedback überholt? Ergebnis: kurzer Umfang, Tickets, offene Entscheidungen.
+2. Der Nutzer probiert einen Clickdummy am iPhone und entscheidet.
+3. Bau in kleinen Tickets, CI grün, Probe mit einer Kopie des Profils, wenn sich Gespeichertes ändert.
+4. Aufgehen in #372 mit Ja des Nutzers.
+5. Das Gelernte in eine Liste für #386.
+
+## Wer macht was
+
+| Session | Aufgabe | Schreibt in |
+| --- | --- | --- |
+| Projektleitung | Plan, Freigaben, Fragen an den Nutzer | `projektleitung.md`, `plan-stapel.md`, `an-feedback.md` |
+| Umsetzung | schnelle Spur, einziger Schreiber in #372 | `umsetzung.md` |
+| Ausbau | die laufende Etappe, einziger Schreiber in deren Pull Request, sobald die Integration ihn übergeben hat | `ausbau.md` |
+| Integration Manager | Pull Requests umhängen und auffrischen, Etappen in #372 aufgehen lassen | `integration.md` |
+| Feedback | Wünsche und Fehler aufnehmen | `feedback.md` |
+
+**Ein schwerer Lauf zur Zeit:** Vitest über mehr als ein paar Dateien, vue-tsc, Builds und E2E laufen am Rechner nur unter der gemeinsamen Sperre `flock ~/.cache/minimap-schwerer-lauf.lock <befehl>`. Das gilt für Umsetzung, Ausbau und Integration.
