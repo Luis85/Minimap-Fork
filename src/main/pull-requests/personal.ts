@@ -19,7 +19,12 @@ interface Scope {
   key: string
   project: string
 }
-const binding = v.object({ username: v.string(), contextId: v.string(), id: v.string(), version: v.string() })
+const binding = v.object({
+  username: v.string(),
+  contextId: v.string(),
+  id: v.string(),
+  version: v.nullable(v.string())
+})
 type Binding = v.InferOutput<typeof binding>
 const unavailable = { reason: 'unavailable' } as const
 const conflict = { reason: 'conflict' } as const
@@ -72,11 +77,12 @@ async function provision(
     reuse: true
   })
   if ('reason' in created) return created
-  const id = created.value.id
-  const original = await version(parts, path, id)
-  if (!original) return unavailable
+  const { id } = created.value
+  // Eine spätere Lesung belegt nur, dass die Akte da ist. Ohne Schreibbeleg aus
+  // einer früher abgebrochenen Anlage darf Git für sie keine Ausnahme machen.
+  if (!(await version(parts, path, id))) return unavailable
   if (!(await make.current())) return { reason: 'stale' }
-  const value = { username, contextId, id, version: original }
+  const value = { username, contextId, ...created.value }
   const saved = parts.prProfile.records.change((previous) =>
     previous?.[key] ? undefined : { ...previous, [key]: value }
   )

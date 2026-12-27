@@ -15,7 +15,7 @@ export interface PersonalCreation {
   current(): Promise<boolean>
   permits(branch: string, operationId: string, planned?: readonly PlannedRecord[]): Promise<PrResult<true>>
   reserve(branch: string, operationId: string, path: AbsolutePath): Promise<PrResult<true>>
-  create(input: PrCreate): Promise<PrResult<PullRequest>>
+  create(input: PrCreate): Promise<PrResult<{ id: string; version: string | null }>>
 }
 type Read = (root: AbsolutePath, project: string) => Promise<PrResult<Workspace>>
 
@@ -142,7 +142,18 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
     item.worktree = path
     const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
     if (copy) return { reason: copy }
-    const stored = await persist(files, path, item, undefined, held && (() => beforeRecord(w, held)))
+    const stored = await persist(
+      files,
+      path,
+      item,
+      undefined,
+      held && {
+        beforeWrite: () => beforeRecord(w, held),
+        published(version) {
+          w.state.initialDraft = { id: item.id, contextId, branch, version }
+        }
+      }
+    )
     if ('value' in stored) {
       delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
@@ -214,7 +225,16 @@ export function createCreation(parts: PrParts, lock: ReturnType<typeof createPro
           held = { branch, path, lease: claimed.value }
           return { value: true }
         }),
-      create: (input) => onCurrent((w) => create(w, input, held))
+      create: (input) =>
+        onCurrent(async (w) => {
+          if (!held || held.branch !== input.branch) return { reason: 'stale' }
+          const result = await create(w, input, held)
+          if ('reason' in result) return result
+          const { id } = result.value
+          const first = w.state.initialDraft
+          const same = first?.id === id && first.contextId === input.contextId && first.branch === input.branch
+          return { value: { id, version: same ? first.version : null } }
+        })
     }
     const run = async () => {
       try {

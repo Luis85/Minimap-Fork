@@ -408,8 +408,12 @@ export async function persist(
   root: AbsolutePath,
   item: PullRequest,
   original?: Source,
-  beforeWrite?: () => Promise<'busy' | 'stale' | undefined>
+  personal?: {
+    beforeWrite(): Promise<'busy' | 'stale' | undefined>
+    published(version: string): void
+  }
 ): Promise<PrResult<PullRequest>> {
+  const beforeWrite = personal?.beforeWrite
   if (original?.item.damage?.kind === 'copies') return { reason: 'copies' }
   const path = original?.path ?? childEntry(directory, item.id + '.md')
   const next = recordText(item, original)
@@ -435,6 +439,7 @@ export async function persist(
       : await files.writeText(root, path, next.text, original ? { version: original.version } : 'absent')
   if (denied) return { reason: denied }
   if ('reason' in result) return failure(result.reason)
+  personal?.published(result.version)
   return { value: item }
 }
 

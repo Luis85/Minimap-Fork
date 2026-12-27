@@ -18,6 +18,11 @@ const storedFields = v.object({
     ),
     {}
   ),
+  // Die Datei entsteht vor der persönlichen Bindung. Beim Wiederanlauf zählt nur die
+  // damals veröffentlichte Fassung, auch wenn seitdem jemand in die Akte geschrieben hat.
+  initialDraft: v.optional(
+    v.object({ id: v.string(), contextId: v.string(), branch: v.string(), version: v.string() })
+  ),
   pending: v.optional(v.record(v.string(), v.string()), {}),
   integrated: v.optional(v.array(v.string()), []),
   syncedAt: v.nullable(v.number()),
