@@ -16,7 +16,7 @@ interface TerminalSources {
   list: Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'terminalOwner' | 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'> &
     Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
-  permitted(root: string, cwd: string, model?: string): boolean
+  permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean
 }
 
 const keys = {
@@ -32,7 +32,7 @@ const keys = {
 }
 const frame = (screen: TerminalScreen) => JSON.stringify([screen.cursorRow, screen.cursorColumn, screen.rows])
 /**
- * Was das Gerät zuletzt sah. `source` und `running`: das Terminal und ob die Session darin arbeitet; `since`: die erste Nummer, seit der
+ * Was das Gerät zuletzt sah. `source` und `status`: das Terminal und der Zustand der Session; `since`: die erste Nummer, seit der
  * beides gilt. Strg+C meint den Lauf, alles andere genau diesen Bildschirm.
  */
 interface Ticket {
@@ -40,7 +40,7 @@ interface Ticket {
   sequence: number
   frame: string
   writable: boolean
-  running: boolean
+  status: RemoteView['status']
   since: number
 }
 const running = (status: RemoteView['status']) => status === 'running' || status === 'needs-you'
@@ -54,12 +54,24 @@ export function terminalAccess(
 ) {
   let sequence = 0
   const tickets = new Map<string, Ticket>()
+  // Eine verspätete Antwort darf keinen neueren Stand ersetzen. Auch die Prüfung vor einer
+  // Eingabe liest über dieselbe Folge. Die Schreibreservierung selbst wartet nie.
+  const reading = new Map<string, Promise<void>>()
+  function serial<T>(id: string, work: () => Promise<T>): Promise<T> {
+    const result = (reading.get(id) ?? Promise.resolve()).then(work)
+    function clear() {
+      if (reading.get(id) === done) reading.delete(id)
+    }
+    const done = result.then(clear, clear)
+    reading.set(id, done)
+    return result
+  }
   return (session: Session, environment: OpenEnvironment, live: () => boolean) => {
     const { id } = session
     const reader = promptReaderOf(session.providerId)
     const root = environment.path
     const key = JSON.stringify([root, id])
-    const allowed = () => live() && permitted(root, session.cwd, session.model)
+    const allowed = () => live() && permitted(root, session.cwd, session.model, session.account ?? session.providerId)
     const source = () => {
       const owner = terminals.terminalOwner(id)
       if (!owner || owner.isClosed() || terminals.isChanging(id) || !allowed()) return
@@ -73,24 +85,31 @@ export function terminalAccess(
       const listed = await list.listedNow(id)
       return { listed, status: listed?.status ?? session.status ?? 'running' }
     }
-    async function read(): Promise<RemoteView | undefined> {
-      if (!(await list.sessionInEnvironment(root, id)) || !allowed()) return
-      const { listed, status } = await statusOf()
-      if (status === 'ended') {
-        tickets.delete(key)
+    function read(): Promise<RemoteView | undefined> {
+      return serial(id, async () => {
+        if (!allowed() || !(await list.sessionInEnvironment(root, id))) return
+        // Ein Tastendruck kann zwischen der Frage an das Fenster und dem Bild liegen.
+        // Dann gilt erst die nächste Antwort, auch wenn das Echo noch aussteht.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const target = source()
+          const screen = await target?.connection.screen()
+          const { listed, status } = await statusOf()
+          if (!allowed()) return
+          if (status === 'ended') {
+            tickets.delete(key)
+            return
+          }
+          if (target?.stamp !== source()?.stamp) continue
+          if (!screen || !target) {
+            tickets.delete(key)
+            const view = await readOnly(session, environment)
+            return allowed() ? view : undefined
+          }
+          const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
+          return rendered(screen, target.stamp, writable, status)
+        }
         return
-      }
-      const target = source()
-      const screen = await target?.connection.screen()
-      if (!allowed() || target?.stamp !== source()?.stamp) return
-      if (!screen || !target) {
-        tickets.delete(key)
-        const view = await readOnly(session, environment)
-        // Das Lesen dauert: Inzwischen kann die Freigabe enden oder das Projekt zugehen.
-        return allowed() ? view : undefined
-      }
-      const writable = !!reader?.isFree(listed) && reader.showsEmptyPrompt(screen, listed.name)
-      return rendered(screen, target.stamp, writable, status)
+      })
     }
     function rendered(
       screen: TerminalScreen,
@@ -100,16 +119,18 @@ export function terminalAccess(
     ): RemoteView {
       const signature = frame(screen)
       const previous = tickets.get(key)
-      const sameRun = previous?.source === stamp && previous.running === running(status)
+      const sameRun = previous?.source === stamp && running(previous.status) === running(status)
       const version =
-        sameRun && previous.frame === signature && previous.writable === writable ? previous.sequence : ++sequence
+        sameRun && previous.status === status && previous.frame === signature && previous.writable === writable
+          ? previous.sequence
+          : ++sequence
       const since = sameRun ? previous.since : version
       tickets.set(key, {
         source: stamp,
         sequence: version,
         frame: signature,
         writable,
-        running: running(status),
+        status,
         since
       })
       return {
@@ -128,12 +149,14 @@ export function terminalAccess(
     /** Schreibt Strg+C, solange im selben Terminal derselbe Lauf arbeitet, auch wenn der Bildschirm weiterlief. */
     async function interrupt(version: number): Promise<RemoteReceipt> {
       const shown = tickets.get(key)
-      if (!shown?.running || version < shown.since || version > shown.sequence) return { reason: 'changed' }
+      if (!shown || !running(shown.status) || version < shown.since || version > shown.sequence)
+        return { reason: 'changed' }
       return exclusively(shown, async () => {
-        const { status } = await statusOf()
+        const { listed } = await statusOf()
         const target = source()
         if (
-          !running(status) ||
+          !listed?.status ||
+          !running(listed.status) ||
           tickets.get(key)?.since !== shown.since ||
           target?.stamp !== shown.source ||
           !reserved()
@@ -163,6 +186,14 @@ export function terminalAccess(
         const target = source()
         if (!target || target.stamp !== ticket.source) return { reason: 'changed' }
         const { connection, stampOf } = target
+        const checkScreen = () => serial(id, async () => (current() ? connection.screen() : undefined))
+        const verifyTarget = async () => {
+          if (!(await list.sessionInEnvironment(root, id))) return false
+          const { status } = await statusOf()
+          if (status !== 'ended') return true
+          tickets.delete(key)
+          return false
+        }
         const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
         let stamp = ticket.source
         let started = false
@@ -178,8 +209,8 @@ export function terminalAccess(
           return true
         }
         if ('keys' in input) {
-          const screen = await connection.screen()
-          if (!screen || !shown(screen) || !current()) return { reason: 'changed' }
+          const screen = await checkScreen()
+          if (!screen || !shown(screen) || !(await verifyTarget()) || !current()) return { reason: 'changed' }
           return written(write(input.keys))
         }
         if (!reader || !ticket.writable) return { reason: 'unsuited' }
@@ -189,8 +220,8 @@ export function terminalAccess(
             shown,
             current,
             stillAllowed: async () => current(),
-            verifyTarget: () => list.sessionInEnvironment(root, id),
-            connection: () => ({ screen: () => connection.screen(), write }),
+            verifyTarget,
+            connection: () => ({ screen: checkScreen, write }),
             listed: () => list.listedAfresh(id)
           },
           input.prompt
