@@ -169,7 +169,6 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
       if (!pageOf(root)) return { reason: 'closed' }
       return authorized() ? undefined : { reason: 'right' }
     }
-    const valid = () => !stopped()
     const page = pageOf(root)
     const before = stopped()
     if (before || !page) return before ?? { reason: 'closed' }
@@ -185,13 +184,24 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
     const halted = stopped()
     if (halted) return halted
     if ('reason' in text) return text
-    const place = await placeFor(input, { providerId: provider.instance, page, current: valid })
-    if ('reason' in place) return stopped() ? { ...place, ...stopped() } : place
+    return launchAt(input, text.value, provider.instance, page, stopped)
+  }
+
+  /** Nach der Wahl des Anbieters den Arbeitsordner bestimmen und auch bei einem Fehler den neuen Branch nennen. */
+  async function launchAt(
+    input: SessionStart,
+    prompt: string,
+    instance: NativeSnapshot['providerId'],
+    page: WindowConnection,
+    stopped: () => RemoteStartRefusal | undefined
+  ): Promise<Started> {
+    const valid = () => !stopped()
+    const place = await placeFor(input, { providerId: instance, page, current: valid })
+    if ('reason' in place) return { ...place, ...stopped() }
     const result =
       stopped() ??
-      // Auch nach einem Fehler nennt das Ergebnis den Worktree, der schon steht.
-      (await launch(input, text.value, provider.instance, place.key, valid).catch((error: unknown): Started =>
-        failed(error, text.value)
+      (await launch(input, prompt, instance, place.key, valid).catch((error: unknown): Started =>
+        failed(error, prompt)
       ))
     if ('value' in result) return result
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
