@@ -34,6 +34,7 @@ const runSchema = v.object({
   waitingSince: orUndefined(v.number()),
   dueAt: orUndefined(v.number()),
   spent: v.optional(v.array(text(200))),
+  taken: orUndefined(v.array(text(200))),
   released: v.optional(v.object({ eventId: text(200), version: v.number() })),
   refused: v.optional(text(200))
 })
@@ -49,14 +50,14 @@ function spentBy(runs: readonly AutopilotDecisionRun[], interactionId: string): 
   return [...new Set(ids)]
 }
 
-const withSpent = (run: AutopilotDecisionRun, eventId: string): AutopilotDecisionRun => ({
+const withTaken = (run: AutopilotDecisionRun, eventId: string): AutopilotDecisionRun => ({
   ...run,
-  spent: [...new Set([...(run.spent ?? []), eventId])]
+  taken: [...new Set([...(run.taken ?? []), eventId])]
 })
 
 /**
  * Eine Freigabe gilt nur für einen Lauf (E358), auch wenn mehrere schon warteten, als sie kam: Der erste nimmt sie, für jeden
- * anderen offenen ist sie damit verbraucht. Kommt einer zu spät, bleibt er, wie er war, und wartet auf eine neue.
+ * anderen wartenden ist sie damit vergeben. Einen, der gerade fortsetzt, ändert sie nicht: Sein Ausgang fände ihn sonst nicht. Kommt einer zu spät, bleibt er, wie er war, und wartet auf eine neue.
  */
 function claimed(runs: AutopilotDecisionRun[], index: number, before: AutopilotDecisionRun) {
   const { interactionId, phase, released } = runs[index]!
@@ -65,9 +66,13 @@ function claimed(runs: AutopilotDecisionRun[], index: number, before: AutopilotD
   const isUsed = others.some((run) => run.released?.eventId === released.eventId)
   // `delivered` stellt nur fest, dass der Agent die Antwort schon hat.
   if (isUsed && phase === 'resuming')
-    return { runs: runs.with(index, withSpent(before, released.eventId)), result: false }
-  const open = new Set(others.filter((run) => !finishedDecision(run) && run.released?.eventId !== released.eventId))
-  return { runs: runs.map((run) => (open.has(run) ? withSpent(run, released.eventId) : run)), result: true }
+    return { runs: runs.with(index, withTaken(before, released.eventId)), result: false }
+  const open = new Set(
+    others.filter(
+      (run) => !finishedDecision(run) && run.phase !== 'resuming' && run.released?.eventId !== released.eventId
+    )
+  )
+  return { runs: runs.map((run) => (open.has(run) ? withTaken(run, released.eventId) : run)), result: true }
 }
 
 export function createAutopilotDecisionStore(

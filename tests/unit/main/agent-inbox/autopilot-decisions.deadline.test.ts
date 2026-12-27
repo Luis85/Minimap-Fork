@@ -2,6 +2,7 @@
 // Lauf, der sie genutzt hat oder schon auf sie wartete (E333, E334, E357, workflow-board/96). Den Weg vom Fenster prüft
 // tests/unit/main/app/autopilot-release-again.test.ts.
 import { describe, expect, it, vi } from 'vitest'
+import { RETENTION_MS } from '@src/main/ports/interaction-store'
 import {
   bystander,
   decisionRun,
@@ -205,12 +206,35 @@ describe('Vergaß der Speicher die Frage, endet das Warten mit der gemerkten Fri
     expect(world.sessions.resume).not.toHaveBeenCalled()
   })
 
-  it('ist der Speicher nur nicht zu lesen oder kennt der Lauf keine Frist, wartet er weiter', async () => {
-    const unread = await forgotten('waiting', 9_000)
-    unread.book('release-1').readable = false
-    const unbound = await forgotten('waiting')
-    for (const world of [unread, unbound]) {
-      world.clock.now = 9_000_000
+  it.each(['active', 'waiting'] as const)(
+    '%s: ohne Frist endet er, wenn sie niemand mehr beantworten kann',
+    async (phase) => {
+      const world = await forgotten(phase)
+      const since = runOf(world, first).waitingSince!
+      world.clock.now = since + RETENTION_MS
+      await world.make().tick(root)
+      expect(world.phase(first)).toBe(phase)
+      world.clock.now += 1
+      await world.make().tick(root)
+      expect(runOf(world, first)).toMatchObject({ phase: 'refused', refused: 'closed' })
+    }
+  )
+
+  it('hatte der Lauf die Freigabe schon genutzt und wurde geweckt, geht er mit ihr weiter', async () => {
+    const world = await forgotten('waiting', 9_000)
+    const run = runOf(world, first)
+    await world.store.update(root, run, { phase: 'active', released: { eventId: 'e1', version: 1 } })
+    world.clock.now = 9_000
+    world.free(first)
+    await untilWaiting(world.make(), 4)
+    expect(world.phase(first)).toBe('resumed')
+  })
+
+  it('ist der Speicher nur nicht zu lesen, wartet er weiter', async () => {
+    for (const dueAt of [9_000, undefined]) {
+      const world = await forgotten('waiting', dueAt)
+      world.book('release-1').readable = false
+      world.clock.now = 2 * RETENTION_MS
       await world.make().tick(root)
       expect(world.phase(first)).toBe('waiting')
     }
@@ -261,11 +285,41 @@ describe('Eine Freigabe gilt nur für einen Lauf (E358)', () => {
     expect(world.book('release-1').awaited()).toContainEqual({ interactionId: 'release-1', eventId: 'e1' })
   })
 
+  it('bekommt der Agent des anderen dieselbe Antwort selbst, endet sein Lauf als zugestellt', async () => {
+    const world = setup()
+    const service = world.make()
+    for (const id of [first, second]) await service.wait(root, requestOf(id, 'release-1'))
+    world.free(first)
+    await untilWaiting(service, 3)
+    world.clock.now += 10
+    world.book('release-1').answer('yes')
+    await service.tick(root)
+    expect([world.phase(first), world.phase(second)]).toEqual(['resumed', 'active'])
+    await service.answered(root, second, 'release-1')
+    expect(runOf(world, second)).toMatchObject({ phase: 'delivered', released: { eventId: 'e1' } })
+  })
+
+  it('eine neue Antwort für einen anderen stört einen Lauf nicht, der gerade fortsetzt', async () => {
+    const world = await bothWaiting()
+    let started = () => {}
+    vi.mocked(world.sessions.resume).mockImplementationOnce(
+      () => new Promise((resolve) => (started = () => resolve({ value: true })))
+    )
+    const running = world.make().tick(root)
+    await vi.waitFor(() => expect(world.sessions.resume).toHaveBeenCalled())
+    world.book('release-1').correct('yes')
+    const other = runOf(world, second)
+    await world.store.update(root, other, { phase: 'resuming', released: { eventId: 'e2', version: 1 } })
+    started()
+    await running
+    expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e1' } })
+  })
+
   it('eine andere Frage bleibt unberührt', async () => {
     const world = await bothWaiting()
     await world.make().wait(root, requestOf(bystander, 'release-2'))
     await world.make().tick(root)
-    expect(runOf(world, bystander).spent).toBeUndefined()
+    expect(runOf(world, bystander).taken).toBeUndefined()
   })
 })
 
@@ -286,6 +340,21 @@ describe('Eine genutzte Freigabe gilt für ihren Lauf weiter', () => {
     await world.make().tick(root)
     expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e1', version: 1 } })
     expect(world.sessions.resume).toHaveBeenCalledTimes(2)
+  })
+
+  it('korrigierte der Mensch sie vor der Frist, zählt die neuere, auf die der Lauf wartete', async () => {
+    const world = setup()
+    await world.make().wait(root, requestOf(first, 'release-1'))
+    world.free(first)
+    await untilWaiting(world.make())
+    vi.mocked(world.sessions.resume).mockResolvedValueOnce({ reason: 'not-sent' })
+    world.clock.now += 10
+    world.book('release-1').answer('yes')
+    await world.make().tick(root)
+    world.book('release-1').correct('yes')
+    world.book('release-1').expire()
+    await world.make().tick(root)
+    expect(runOf(world, first)).toMatchObject({ phase: 'resumed', released: { eventId: 'e2' } })
   })
 
   it('auch wenn vor der Frist noch eine neue Fassung kam', async () => {
