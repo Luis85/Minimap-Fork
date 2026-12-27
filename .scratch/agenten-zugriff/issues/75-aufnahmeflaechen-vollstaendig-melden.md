@@ -12,9 +12,16 @@ Blockiert Kriterium 13 von [65](65-minimaps-datenordner-bleibt-fuer-alle-ausser-
 
 ## Abnahmekriterien
 
-- [ ] A1 und A2. Die Dateiauswahl mit @, die Vorschau beim Überfahren eines Links und die Liste „Verweise“ sind erfasst, auch wenn sie nur zwischen den beiden Fragen der Aufnahme erscheinen.
-- [ ] A3. Die Antwort nennt die Umgebung. Ein Wechsel während der Aufnahme oder eine abweichende Umgebung verhindert die Ausgabe des Bildes.
-- [ ] A4. Auch bei einer Datei im Hauptbereich sind alle Seitenbereiche berücksichtigt.
-- [ ] A6. Namen und Miniaturen von Anhängen im Chat sind erfasst. Die Grenze bei frei erzeugter Ausgabe im eigenen Terminal ist dokumentiert.
-- [ ] A7 und A8. Jeder Feldinhalt ist ausdrücklich behandelt. Unbekannte Flächen, Seitenbereiche, Menüs, Popover, Vorschaukarten und Hinweise melden von selbst `other`. Ein Regeltest erzwingt die vollständige Behandlung und die geschlossene Liste der Ausnahmen.
-- [ ] Tests mit synthetischen Daten belegen für jede betroffene Fläche den Schutz, den unbeteiligten Fall und die unveränderte Aufnahme durch den Besitzer. Die Sichtprüfung verwendet ausschließlich Testdaten.
+- [x] A1 und A2. Die Dateiauswahl mit @, die Vorschau beim Überfahren eines Links und die Liste „Verweise“ sind erfasst, auch wenn sie nur zwischen den beiden Fragen der Aufnahme erscheinen.
+- [x] A3. Die Antwort nennt die Umgebung. Ein Wechsel während der Aufnahme oder eine abweichende Umgebung verhindert die Ausgabe des Bildes.
+- [x] A4. Auch bei einer Datei im Hauptbereich sind alle Seitenbereiche berücksichtigt.
+- [x] A6. Namen und Miniaturen von Anhängen im Chat sind erfasst. Die Grenze bei frei erzeugter Ausgabe im eigenen Terminal ist dokumentiert.
+- [x] A7 und A8. Jeder Feldinhalt ist ausdrücklich behandelt. Unbekannte Flächen, Seitenbereiche, Menüs, Popover, Vorschaukarten und Hinweise melden von selbst `other`. Ein Regeltest erzwingt die vollständige Behandlung und die geschlossene Liste der Ausnahmen.
+- [x] Tests mit synthetischen Daten belegen für jede betroffene Fläche den Schutz, den unbeteiligten Fall und die unveränderte Aufnahme durch den Besitzer. Die Sichtprüfung verwendet ausschließlich Testdaten.
+
+## Prüfung
+
+- A1, A2, A6. Die DOM-Tests `NativeReferences`, `MarkdownView.links` und `ShownSurfaces` prüfen Dateivorschläge, Linkziele, Verweise, Anhänge mit und ohne Originalpfad sowie Hinweise mit synthetischen Daten. Das Fenster meldet jede eingeblendete Fläche als `other` und bekannte Pfade zusätzlich. Passt ein externer Anhang nicht mehr in die Antwort, ist die Aufnahme gesperrt.
+- A3. `shown.platform` und `shown-files` prüfen beide Antworten, auch einen Wechsel mit sofortiger Rückkehr, den eigenen Zugriff des Besitzers und den unbeteiligten Ordner. Der Hauptprozess gibt bei abweichender oder fehlender Umgebung kein Bild heraus.
+- A4, A7, A8. `stores/shown-files` prüft Seitenleisten neben einer offenen Datei, Menü, Hinweis und Popover während der ersten Frage. Der Regeltest `aufnahmen` prüft Feldarten, Listen der Ausnahmen, Meldungen und Gegenbeispiele.
+- Grenzen wie bei 74. Aus frei erzeugter Ausgabe im eigenen Terminal kann die Anwendung keine Quelldatei ermitteln. Bereits versandte und eingefügte Bilder ohne Originalpfad kennt sie nur als weitere Fläche. Persönliche Whiteboards bleiben bei whiteboards/12. Linux mit Testdaten. Keine manuelle Sichtprüfung auf Windows oder macOS.

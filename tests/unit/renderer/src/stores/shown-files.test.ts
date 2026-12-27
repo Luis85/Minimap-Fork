@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_SHOWN_FILES } from '@src/shared/agent-api/view'
+import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
+import { useDrawerStore } from '@src/renderer/src/stores/drawer'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
@@ -142,4 +145,64 @@ describe('Welche Dateien das Fenster zeigt', () => {
   it('eine zweite Frage ohne die erste ist nicht belegt', async () => {
     expect((await ask(true, 7)).other).toBe(true)
   })
+})
+
+it.each(['workspace', 'workflows', 'features', 'explorer'])('beachtet neben einer Datei auch %s', async (area) => {
+  await open('C:/repo/a.md')
+  expect(useSidebarStore().setArea('C:/repo', area)).toBe(true)
+  expect((await ask(false)).other).toBe(!['features', 'explorer'].includes(area))
+})
+
+it('erfasst auch eine nur kurz geöffnete rechte Leiste, ein Menü und einen Hinweis', async () => {
+  await open('C:/repo/a.md')
+  const drawer = useDrawerStore()
+  const menus = useOverlaysStore()
+  const notices = useNoticesStore()
+  const actions = [
+    () => {
+      drawer.toggleRight()
+      drawer.toggleRight()
+    },
+    () => menus.close(menus.open('menu')),
+    () => {
+      notices.showNotice('Test')
+      notices.closeKind('window')
+    }
+  ]
+  for (const action of actions) {
+    expect((await ask(false)).other).toBe(false)
+    action()
+    expect(useShownFilesStore().shown.other).toBe(false)
+    expect((await ask(true)).other).toBe(true)
+  }
+})
+
+it('behält native Popover schon während der ersten Frage', async () => {
+  const panel = document.createElement('div')
+  panel.setAttribute('popover', 'auto')
+  document.body.append(panel)
+  try {
+    const first = ask(false)
+    panel.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState: 'open' }))
+    panel.remove()
+    expect((await first).other).toBe(true)
+    expect((await ask(true)).other).toBe(true)
+    expect((await ask(false, 2)).other).toBe(false)
+  } finally {
+    panel.remove()
+  }
+})
+
+it('sperrt bei einem nicht mehr erfassbaren externen Anhang auch nach dem Schließen', async () => {
+  const close = useShownFilesStore().showCompanion(
+    'C:/repo',
+    Array.from({ length: MAX_SHOWN_FILES }, (_, i) => 'C:/repo/' + i)
+  )
+  expect((await ask(false)).companionRoots).toEqual(['C:/repo'])
+  close()
+  const { surfaces } = useShownSurfacesStore()
+  const key = Symbol()
+  surfaces.set(key, { paths: ['D:/privat/bild.png'] })
+  surfaces.delete(key)
+  expect((await ask(true)).companionRoots).toBeNull()
 })

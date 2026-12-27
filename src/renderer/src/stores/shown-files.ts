@@ -35,17 +35,28 @@ const KEEP_MS = 30_000
 const PAINT_MS = 200
 
 const NONE: ShownFiles = { entries: [], other: false }
-function together(a: ShownFiles, b: ShownFiles): ShownFiles {
+function together(a: ShownFiles, b: ShownFiles, required: readonly string[]): ShownFiles {
   const roots =
     a.companionRoots === null || b.companionRoots === null
       ? null
       : [...(a.companionRoots ?? []), ...(b.companionRoots ?? [])]
-  return bounded([...a.entries, ...b.entries], a.other || b.other, roots)
+  return bounded([...a.entries, ...b.entries], a.other || b.other, roots, required)
 }
 
-function bounded(paths: readonly string[], other: boolean, roots: (string | undefined)[] | null): ShownFiles {
+function bounded(
+  paths: readonly string[],
+  other: boolean,
+  roots: (string | undefined)[] | null,
+  required: readonly string[]
+): ShownFiles {
   const entries = [...new Set(paths)]
   const files = { entries: entries.slice(0, MAX_SHOWN_FILES), other: other || entries.length > MAX_SHOWN_FILES }
+  // Externe Anhänge haben keinen gemeinsamen Arbeitsordner. Bereits gesammelte Einträge kommen
+  // zuerst. Passt ein neuer Anhang nicht mehr hinein, genügen die bekannten Wurzeln nicht.
+  if (entries.length > MAX_SHOWN_FILES && required.length) {
+    const kept = new Set(files.entries)
+    if (required.some((path) => !kept.has(path))) return { ...files, companionRoots: null }
+  }
   if (roots?.length === 0) return files
   const known = roots?.every((root): root is string => root !== undefined) ? [...new Set(roots)] : null
   return {
@@ -129,10 +140,11 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
     }
   }
 
+  const surfacePaths = () => [...surfaces.values()].flatMap((surface) => surface.paths ?? [])
   const shown = computed<ShownFiles>(() => {
     const contents = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).map(filesOf))
     const tabs = contents.flatMap((paths) => paths ?? [])
-    const extra = [...surfaces.values()].flatMap((surface) => surface.paths ?? [])
+    const extra = surfacePaths()
     const rows = area.value === 'explorer' ? explorer.rows.map(({ path }) => path) : []
     // Ein Feature hat einen Namen, auch wenn es kein Ticket hat.
     const backlog = boardShown.value ? [...board.features, ...board.tickets].map(({ path }) => path) : []
@@ -147,7 +159,8 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
         surfaces.size > 0 ||
         releases.value ||
         !COUNTED.includes(view.view.kind),
-      panels.map((panel) => panel.root)
+      panels.map((panel) => panel.root),
+      extra
     )
   })
 
@@ -156,7 +169,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   watch(
     shown,
     (now) => {
-      for (const [id, seen] of captures) captures.set(id, together(seen, now))
+      for (const [id, seen] of captures) captures.set(id, together(seen, now, surfacePaths()))
     },
     { flush: 'sync' }
   )
@@ -171,16 +184,15 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
       const seen = captures.get(capture)
       captures.delete(capture)
       return seen
-        ? { ...together(seen, shown.value), environment: environmentPath() }
+        ? { ...together(seen, shown.value, surfacePaths()), environment: environmentPath() }
         : { ...NONE, other: true, environment: null }
     }
     // Was der Stand vor dem nächsten Bild war, steht vielleicht noch im Fenster.
     captures.set(capture, shown.value)
     setTimeout(() => captures.delete(capture), KEEP_MS)
     await painted()
-    if (!captures.has(capture)) return { ...NONE, other: true, environment: null }
-    captures.set(capture, shown.value)
-    return { ...shown.value, environment: environmentPath() }
+    const seen = captures.get(capture)
+    return seen ? { ...seen, environment: environmentPath() } : { ...NONE, other: true, environment: null }
   }
 
   const follow = followOnce(() => [
