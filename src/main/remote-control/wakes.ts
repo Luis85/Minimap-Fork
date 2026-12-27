@@ -11,19 +11,22 @@
 import { randomUUID } from 'node:crypto'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import type { WokenBy } from '../../shared/sessions/woken-by'
-import type { ChatWake, ChatWakes, DailyWake, EventWakes, FileWake } from '../ports/chat-wakes'
+import type { ChatWake, ChatWakes, DailyWake, EventWakes, FileWake, SubscribedTo } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
 import { listens } from './resting'
 import type { NativeItem, RemoteSources } from './sources'
 import type { StartWaiting } from './waiting-messages'
 import { followEvents } from './wake-events'
 import { followFile, markOf, withinProject } from './wake-file'
+import { hearsLinks, relinked, type LinksRead } from './wake-links'
 import { dayOver, eventsHalt, fileHalt, MOST, MOST_A_DAY, nextAt } from './wake-limits'
 import { newsText } from './wake-line'
 import { alarm, nextDaily, ripened } from './wake-time'
 
 /** So lange muss Ruhe sein: Mehrere Änderungen kurz nacheinander ergeben eine Nachricht. */
 export const QUIET_MS = 2_000
+/** So oft sieht es nach, womit der Chat verknüpft ist: Was jemand am Rechner verknüpft, meldet niemand. */
+export const LINKS_MS = 60_000
 
 type Order = Extract<RemoteAction, { decision: 'wake' }>
 type DailyOrder = Extract<RemoteAction, { decision: 'daily' }>
@@ -40,6 +43,9 @@ interface WakeParts {
   waits(item: NativeItem): boolean
   /** Ob die Freigabe noch läuft. */
   current(): boolean
+  /** Womit der Chat verknüpft ist (239); nichts, wenn es nicht zu lesen ist. */
+  linksOf(item: NativeItem): Promise<LinksRead | undefined>
+  onLinked(listener: (session: string) => void): Disposable
 }
 
 interface Followed extends Disposable {
@@ -55,6 +61,14 @@ interface Due {
   content?: string | undefined
   news?: EventWakes['news'] | undefined
   daily?: boolean | undefined
+}
+
+/** Worauf ein Abo hört, für Agent und Handy; bei Verknüpfungen auch, welche es gerade sind. */
+export function shownTarget(to: SubscribedTo) {
+  if ('file' in to) return { file: to.file }
+  if ('event' in to) return { event: to.event, ...(to.where && { where: to.where }) }
+  const hears = to.heard.map(({ kind, id }) => ({ kind, id }))
+  return { links: to.links, ...(to.only && { only: to.only }), hears }
 }
 
 const targetsOf = ({ file, events }: ChatWake): string =>
@@ -92,11 +106,13 @@ function settled({ file, daily, events }: ChatWake, id: string, arrived: boolean
   }
 }
 
-export function chatWakes({ store, sources, find, starter, waits, current }: WakeParts) {
+export function chatWakes({ store, sources, find, starter, waits, current, linksOf, onLinked }: WakeParts) {
   const { now } = sources.clock
   const followed = new Map<string, Followed>()
   const listeners = new Set<() => void>()
   const changed = (): void => listeners.forEach((listener) => listener())
+  const accepts = (event: string): boolean => !!sources.events?.accepts(event)
+  const linked = onLinked((session) => followed.get(session)?.look())
 
   function follow(session: string, item: NativeItem, begun: ChatWake): Followed {
     const { environment } = item.entry
@@ -124,6 +140,20 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
       },
       look
     })
+    let relinking = Promise.resolve()
+    /** Gleicht die Abos mit den Verknüpfungen ab, nacheinander: Ein älteres Lesen überholt kein jüngeres. */
+    function relink(): Promise<void> {
+      relinking = relinking.then(async () => {
+        if (disposed || !hearsLinks(store.of(session)?.events)) return
+        const read = await linksOf(item)
+        const wake = store.of(session)
+        if (disposed || !read || !wake?.events) return
+        const next = relinked(wake.events, read, { accepts, now: now() })
+        if (next !== wake.events && store.save(session, { ...wake, events: next })) changed()
+      })
+      return relinking
+    }
+    const linking = setInterval(() => void run(relink), LINKS_MS)
     /** Diesen Inhalt schrieb der Chat selbst: Er gilt als gemeldet. */
     async function keepOwn(): Promise<void> {
       const { file } = store.of(session) ?? {}
@@ -154,6 +184,7 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
       const { file } = store.of(session) ?? {}
       const content = file && (await markOf(sources.files, environment, file.file))
       await events.readFiles()
+      await relink()
       if (!disposed) ripen()
       const wake = store.of(session)
       if (disposed || !wake) return
@@ -222,6 +253,7 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
       dispose() {
         disposed = true
         clearTimeout(timer)
+        clearInterval(linking)
         later.dispose()
         watch?.dispose()
         events.dispose()
@@ -276,6 +308,8 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
 
   return {
     store,
+    linksOf,
+    accepts,
     sync,
     onChanged(listener: () => void): Disposable {
       listeners.add(listener)
@@ -336,7 +370,7 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
             allowed: events.allowed,
             items: items.map(({ id, to, once, until }) => ({
               ...{ id, once, until },
-              ...('file' in to ? { file: to.file } : { event: to.event, where: to.where })
+              ...shownTarget(to)
             })),
             ...(events.again && { again: events.again }),
             ...(held && { halted: held })
@@ -345,6 +379,7 @@ export function chatWakes({ store, sources, find, starter, waits, current }: Wak
       }
     },
     dispose(): void {
+      linked.dispose()
       followed.forEach((one) => one.dispose())
       followed.clear()
     }

@@ -33,9 +33,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }>, CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -46,6 +50,12 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}>, CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}>, CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }>, CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"environment.closed", {
@@ -140,6 +150,13 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}>, CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}>, CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
 export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
@@ -160,9 +177,13 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"ticket.created", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
 }> | CoreEventEntry<"ticket.moved", {
+    feature?: (string & v.Brand<"FeatureId">) | undefined;
+    epic?: (string & v.Brand<"EpicId">) | undefined;
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
@@ -173,6 +194,12 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"feature.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    feature: string & v.Brand<"FeatureId">;
+}> | CoreEventEntry<"epic.completed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    epic: string & v.Brand<"EpicId">;
 }> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {
@@ -267,6 +294,13 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
         clientId: string & v.Brand<"ClientId">;
     };
     environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"work-context.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
+    sessionId?: (string & v.Brand<"SessionId">) | undefined;
+}> | CoreEventEntry<"work-context.access-revoked", {
+    environment: string & v.Brand<"AbsolutePath">;
+    context: string & v.Brand<"WorkContextId">;
 }> | CoreEventEntry<"git.branch-changed", {
     from: string & v.Brand<"BranchName">;
     to: string & v.Brand<"BranchName">;

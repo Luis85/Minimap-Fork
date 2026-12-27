@@ -67,3 +67,14 @@ it('beschreibt ein Abo in einer Zeile', () => {
   )
   expect(eventLine({ file: 'a.md' }, 'en')).toBe('File changed · a.md')
 })
+
+it('nennt ein Abo auf Verknüpfungen mit seinen Zielen und seiner Auswahl', () => {
+  const pull = { kind: 'pull-request' as const, id: '372' }
+  const branch = { kind: 'branch' as const, id: 'feature/x' }
+  expect(eventLine({ links: 'all', hears: [pull, branch] }, 'de')).toBe(
+    'Alle Verknüpfungen · Pull Request #372 · Branch feature/x'
+  )
+  expect(eventLine({ links: pull, only: ['pull-requests.merged'], hears: [pull] }, 'en')).toBe(
+    'Pull request #372 · Merged'
+  )
+})

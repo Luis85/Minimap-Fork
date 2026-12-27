@@ -250,7 +250,9 @@ export function routeAll(
           askForPages: parts.askForPages,
           linkOwnChat: parts.linkOwnChat,
           links: {
-            places: linkPlaces(parts, () => parts.capabilities?.get('pull-request-sessions')),
+            places: linkPlaces({ ...parts, pathPlatform: pathPlatformFor(platform.id) }, () =>
+              parts.capabilities?.get('pull-request-sessions')
+            ),
             marks: parts.chatLinks,
             serially: createSerially()
           },

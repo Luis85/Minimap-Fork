@@ -47,28 +47,29 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
 
 - [ ] Ein Agent verknüpft seine Session mit jedem Ziel der jeweiligen Stufe über dessen Kennung, sieht alle Verknüpfungen in einer Liste und löst jede einzeln.
   - Prüfung: standard · Unit-Test je Art
-- [ ] Das Werkzeug wirkt nur auf den eigenen Chat. Eine andere Session ist nicht wählbar.
+- [x] Das Werkzeug wirkt nur auf den eigenen Chat. Eine andere Session ist nicht wählbar.
   - Prüfung: critical · Unit-Test
 - [ ] Eine Session kann an mehreren Zielen verschiedener Art hängen. Wo heute nur eines erlaubt ist (Ticket oder Feature, Schreibziel), erfährt der Agent, was ersetzt würde, und ersetzt nur ausdrücklich.
   - Prüfung: critical · Unit-Test
-- [ ] Was der Mensch verknüpft hat, löst oder ersetzt ein Agent nicht ohne Rückfrage.
+- [x] Was der Mensch verknüpft hat, löst oder ersetzt ein Agent nicht ohne Rückfrage.
   - Prüfung: critical · Unit-Test
 - [ ] Verknüpfen gibt keine neuen Rechte: weder auf Dateien noch auf einen Arbeitsstand oder ein anderes Repository. Ein Chat, der nur lesen darf, schreibt dabei keine Datei des Projekts.
   - Prüfung: critical · Unit-Test
-- [ ] Ein unbekanntes, fremdes oder nicht offenes Ziel wird mit Grund abgelehnt, ohne zu verraten, ob es außerhalb der eigenen Projekte existiert.
+- [x] Ein unbekanntes, fremdes oder nicht offenes Ziel wird mit Grund abgelehnt, ohne zu verraten, ob es außerhalb der eigenen Projekte existiert.
   - Prüfung: critical · Unit-Test
-- [ ] Derselbe Aufruf zweimal ergibt eine Verknüpfung. Eine gleichzeitige Änderung derselben Datei geht nicht verloren.
+- [x] Derselbe Aufruf zweimal ergibt eine Verknüpfung. Eine gleichzeitige Änderung derselben Datei geht nicht verloren.
   - Prüfung: critical · Unit-Test
 - [ ] Verknüpfungen überstehen Neustart und Fortsetzen der Session unter neuer ID. Ist das Ziel gelöscht, umbenannt oder gemergt, steht das dabei, statt dass die Verknüpfung still verschwindet.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Der Mensch sieht am Handy in „Mehr zum Chat“ alle Verknüpfungen, erkennt, welche der Agent gesetzt hat, öffnet sie mit einem Tipp und kann jede lösen.
+- [x] Der Mensch sieht am Handy in „Mehr zum Chat“ alle Verknüpfungen, erkennt, welche der Agent gesetzt hat, öffnet sie mit einem Tipp und kann jede lösen.
   - Prüfung: standard · E2E bei 390 und 320 px
 - [ ] Verknüpfungen auf dem Rechner, etwa Pfade und Kennungen der Sessions, kommen nicht neu ins Repository.
   - Prüfung: critical · Unit-Test
-- [ ] Eine Verknüpfung durch den Agenten verschiebt kein Ticket in eine andere Spalte und startet keinen Autopiloten.
+- [x] Eine Verknüpfung durch den Agenten verschiebt kein Ticket in eine andere Spalte und startet keinen Autopiloten.
   - Prüfung: critical · Unit-Test
 
 ## Comments
 
 - 27.12.2026, Feedback: Annahmen: Der Agent darf seine eigene Session ohne Rückfrage verknüpfen, wie beim Umbenennen (127). „Arbeitsstand“ steht im Zitat neben „prs“; gemeint sein kann der Work Context aus dem Glossar oder ein nur lokaler Pull Request. Das Ticket deckt beides ab. „Repos“ meint Projekte, die in Minimap offen sind, keine beliebigen Adressen. Die Einteilung in Stufen ist ein Vorschlag.
 - 27.12.2026, Projektleitung: Angenommen für Stufe 1 und 2, nach dem Rest von 236. Die Kernfunktion entsteht hier. #385 und #389 regeln nur, wie Verknüpfungen in Liste und Projekt aussehen, und bauen auf derselben Ablage auf. Vor dem Bau beide Entwürfe lesen und Abweichungen melden. Stufe 3 erst bei Bedarf.
+- 27.12.2026, Umsetzung: **Stufe 1 fertig**, `Entwurf grün` auf `fa4facd675`. Angehakt ist, was von Stufe 2 unabhängig belegt ist (`chat-links.test.ts`, `link-places.test.ts`, `ChatLinks.test.ts`, E2E `verknuepfung-oeffnen-und-loesen` bei 390 und 320 px). Die übrigen Kriterien nennen auch Branch, Worktree oder Arbeitsstand; für Stufe 1 sind sie durch dieselben Tests gedeckt, angehakt werden sie mit Stufe 2. Die ist örtlich gebaut und geht nach einem grünen #384 auf den Pull Request. Das Ticket bleibt bis dahin im Bau.

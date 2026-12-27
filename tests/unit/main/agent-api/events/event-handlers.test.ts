@@ -65,7 +65,8 @@ it('gibt frei, was der Katalog freigibt: nichts über andere Aufrufer oder den R
     'interactions',
     'mcp-endpoint',
     'system-monitor',
-    'terminal'
+    'terminal',
+    'work-context'
   ])
 })
 

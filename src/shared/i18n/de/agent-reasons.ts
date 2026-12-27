@@ -66,6 +66,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'not-allowed': 'vom Menschen entzogen',
   'one-at-a-time': 'Verknüpfen und Lösen nicht in einem Aufruf',
   'no-file': 'keine Textdatei im Projekt',
+  'not-linked': 'mit diesem Ziel ist der Chat nicht verknüpft',
+  'nothing-to-hear': 'diese Verknüpfung hat keine Ereignisse',
   'needs-branch': 'der Filter muss einen Branch nennen',
   'needs-branch-or-checkout': 'der Filter muss einen Branch oder eine Arbeitskopie nennen',
   'needs-number-or-branch': 'der Filter muss eine Nummer oder einen Branch nennen',

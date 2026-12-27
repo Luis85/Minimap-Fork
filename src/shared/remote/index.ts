@@ -3,7 +3,6 @@
  * (`src/main/adapters/remote-control`), die Seite (`src/renderer/src/phone/api`) und ihr nachgestellter Rechner in den
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
-import { linkRef } from '../sessions/chat-links'
 import { MAX_ORIGINS } from '../sessions/native-branch'
 import * as v from 'valibot'
 import { remoteDraft } from './draft'
@@ -12,6 +11,7 @@ import { remoteFiles, remoteImages } from './images'
 import { remotePublication } from './publish'
 import { remotePull } from './pulls'
 import { sessionHistorySchema } from '../contract/session-history'
+import { linkRef } from '../sessions/chat-links'
 import { whereSchema } from '../contract/events/where'
 import { MAX_NAME } from '../contract/values'
 import { sessionStatuses } from '../session'
@@ -428,6 +428,10 @@ export const remoteView = v.object({
           event: v.optional(v.string()),
           where: v.optional(whereSchema),
           file: v.optional(v.string()),
+          /** Ein Abo auf eine Verknüpfung oder alle (239); `hears` sind die Ziele, die es gerade hört. */
+          links: v.optional(v.union([v.literal('all'), v.object(linkRef)])),
+          only: v.optional(v.array(v.string())),
+          hears: v.optional(v.array(v.object(linkRef))),
           once: v.boolean(),
           until: v.number()
         })

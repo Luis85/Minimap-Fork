@@ -2,7 +2,7 @@
 /** Womit der Chat verknüpft ist (remote-control/238): öffnen, was es noch gibt, und jede Verknüpfung lösen. */
 import { X } from '@lucide/vue'
 import { computed, useTemplateRef } from 'vue'
-import { linkKey, type ChatLink } from '../../../../../shared/sessions/chat-links'
+import { linkKey, linkName, type ChatLink } from '../../../../../shared/sessions/chat-links'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
 
@@ -26,7 +26,7 @@ const rows = computed(() =>
     return {
       link,
       key: linkKey(link),
-      name: `${words.kinds[kind]} ${pull && isNumber(id) ? `#${id}` : id}`,
+      name: linkName(words.kinds[kind], link, title),
       title,
       notes: [state && words.states[state], was && words.was(was), by === 'agent' && words.byAgent]
         .filter(Boolean)

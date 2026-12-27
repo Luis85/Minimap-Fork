@@ -1,7 +1,7 @@
-/** Die Ablagen der Verknüpfungen eines Chats (remote-control/238), zusammengesetzt aus Board, Epics und Pull Requests. */
+/** Die Ablagen der Verknüpfungen eines Chats (remote-control/238), zusammengesetzt aus Board, Epics, Pull Requests, Git und Arbeitsständen. */
 import type { AbsolutePath } from '../../../shared/brands'
 import type { ImplOf } from '../../../shared/capabilities'
-import type { LinkKind, LinkRef } from '../../../shared/sessions/chat-links'
+import { onlyMarked, type LinkKind, type LinkRef } from '../../../shared/sessions/chat-links'
 import type { LinkPlaces, LinkTarget } from '../../ports/chat-links'
 import { agentView } from '../../ports/data-folder'
 import {
@@ -13,26 +13,33 @@ import {
   type BoardFeaturesParts,
   type SessionLinkChange
 } from '../../workflow'
+import { contextPlaces, type ContextPlaceParts } from './link-places-contexts'
+import { gitPlaces, type BranchPull, type GitPlaceParts } from './link-places-git'
 import type { WorkflowParts } from './workflow'
 
-export type PlaceParts = Pick<WorkflowParts, 'board' | 'boardConfig' | 'files'> &
-  Pick<BoardFeaturesParts, 'costProfile'>
+export type PlaceParts = Pick<WorkflowParts, 'board' | 'boardConfig' | 'files' | 'pathPlatform'> &
+  Pick<BoardFeaturesParts, 'costProfile'> &
+  GitPlaceParts &
+  ContextPlaceParts
 type PullLinks = Pick<ImplOf<'pull-request-sessions', 'main'>, 'known' | 'link' | 'unlink'>
 
 /** Agent und Handy sehen den Datenordner der App nicht: Ein Ziel darin gibt es für sie nicht (agenten-zugriff/65). */
 export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined): LinkPlaces {
   const parts = { ...all, files: agentView(all.files) }
   const { epics } = parts.costProfile
+  const git = gitPlaces(parts, parts.pathPlatform)
+  const contexts = contextPlaces(parts)
 
-  async function pullTargets(root: AbsolutePath): Promise<LinkTarget[] | undefined> {
+  type Pull = BranchPull & { sessions: string[] }
+  async function knownPulls(root: AbsolutePath): Promise<Pull[] | undefined> {
     const known = await pulls()?.known({ root })
-    if (!known || 'reason' in known) return undefined
-    return known.value.map(({ id, number, title, state, sessions }) => ({
-      ...{ kind: 'pull-request' as const, id: number === undefined ? id : String(number), title },
-      ...(state !== 'open' && { state }),
-      sessions
-    }))
+    return known && 'value' in known ? known.value : undefined
   }
+  const pullTarget = ({ id, number, title, state, sessions }: Pull): LinkTarget => ({
+    ...{ kind: 'pull-request' as const, id: number === undefined ? id : String(number), title },
+    ...(state !== 'open' && { state }),
+    sessions
+  })
   async function change(root: AbsolutePath, target: LinkRef, change: SessionLinkChange): Promise<boolean> {
     if (target.kind === 'epic')
       return (
@@ -56,32 +63,51 @@ export function linkPlaces(all: PlaceParts, pulls: () => PullLinks | undefined):
     return 'value' in outcome
   }
   return {
-    async targets(root) {
+    async targets(root, chat, human) {
       const config = await workflowConfigOf(parts, root)
-      const [board, pulled] = await Promise.all([parts.board.read(root, config.root, parts.files), pullTargets(root)])
+      const pulled = await knownPulls(root)
+      const [board, local, states] = await Promise.all([
+        parts.board.read(root, config.root, parts.files),
+        git.targets(root, pulled ?? []),
+        contexts.targets(root, chat, human)
+      ])
       const linked = epics.of(root)
       const unread: LinkKind[] = [
         // Ohne den Ordner der Tickets ist nichts darüber bekannt, was dort steht.
         ...(board.problem ? (['ticket', 'feature'] as const) : []),
-        ...(pulled ? [] : (['pull-request'] as const))
+        ...(pulled ? [] : (['pull-request'] as const)),
+        ...local.unread,
+        ...(states ? [] : (['work-context'] as const))
       ]
       return {
         targets: [
           ...boardTargets(board),
           ...config.epics.map(({ id, title }) => ({ kind: 'epic' as const, id, title, sessions: linked[id] ?? [] })),
-          ...(pulled ?? [])
+          ...(pulled ?? []).map(pullTarget),
+          ...local.targets,
+          ...(states ?? [])
         ],
         unread
       }
     },
     async sourceOf(root, target) {
+      if (target.kind === 'work-context') return contexts.sourceOf(root, target.id)
+      if (onlyMarked(target.kind)) return git.sourceOf(root, target, (await knownPulls(root)) ?? [])
       const write = await boardWriteOf(parts, root)
       if (target.kind !== 'epic')
         return boardSource(write, await parts.board.read(root, write.config.root, parts.files), target)
       const epic = write.config.epics.find(({ id }) => id === target.id)
       return epic && { title: epic.title, text: epic.description }
     },
-    link: (root, target, session) => change(root, target, { link: session }),
-    unlink: (root, target, sessions) => change(root, target, { unlink: sessions })
+    async link(root, target, chat) {
+      if (onlyMarked(target.kind)) return true
+      if (target.kind === 'work-context') return contexts.link(root, target.id, chat)
+      return change(root, target, { link: chat.sessionId })
+    },
+    async unlink(root, target, sessions) {
+      if (onlyMarked(target.kind)) return true
+      if (target.kind === 'work-context') return contexts.unlink(root, target.id, sessions)
+      return change(root, target, { unlink: sessions })
+    }
   }
 }

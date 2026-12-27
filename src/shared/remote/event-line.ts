@@ -6,10 +6,14 @@ import type { Language } from '../i18n'
 import { eventNameTexts } from '../i18n/event-names'
 import { remoteText } from '../i18n/remote'
 import { branchOf } from '../workflows/required-filter'
+import { linkName, type LinkRef } from '../sessions/chat-links'
 import type { WokenBy } from '../sessions/woken-by'
 import type { RemoteView } from './index'
 
-type Subscribed = Pick<NonNullable<RemoteView['events']>['items'][number], 'event' | 'where' | 'file'>
+type Subscribed = Pick<
+  NonNullable<RemoteView['events']>['items'][number],
+  'event' | 'where' | 'file' | 'links' | 'only' | 'hears'
+>
 
 /** Ein Wert vom Agenten steht in einer Zeile und kann seine Anführungszeichen nicht selbst schließen. */
 const plain = (value: string): string => value.replace(/[\s\p{Cc}\u2028\u2029]+/gu, ' ').replace(/["„“”]/g, "'")
@@ -28,9 +32,36 @@ function filtersOf({ event = '', where = {} }: Subscribed, language: Language): 
   })
 }
 
+const linkOf = (link: LinkRef, language: Language): string =>
+  linkName(remoteText(language).linked.kinds[link.kind], link)
+
+/** Die Frage vor einem Abo auf Verknüpfungen (239): je Ziel eine Zeile mit allem, was wecken wird. */
+export function linksQuestion(
+  links: 'all' | LinkRef,
+  heard: readonly (LinkRef & { events: readonly { event: string }[] })[],
+  language: Language
+): string {
+  const { ask } = remoteText(language).wake
+  const rows = heard.map((link) => {
+    const labels = new Set(link.events.map(({ event }) => nameOf(event, language).label))
+    return `${plain(linkOf(link, language))}: ${[...labels].join(', ')}`
+  })
+  return [links === 'all' ? ask.allLinks : ask.oneLink, ...rows].join('\n')
+}
+
 /** Ein Abo in einer Zeile. */
 export function eventLine(item: Subscribed, language: Language): string {
   if (item.file !== undefined) return `${remoteText(language).wake.fileChanged} · ${item.file}`
+  if (item.links !== undefined) {
+    const { links, only = [], hears = [] } = item
+    const { wake } = remoteText(language)
+    const named = (links === 'all' ? hears : [links]).map((link) => linkOf(link, language))
+    return [
+      ...(links === 'all' ? [wake.allLinks] : []),
+      ...named,
+      ...only.map((one) => nameOf(one, language).label)
+    ].join(' · ')
+  }
   const { group, label } = nameOf(item.event ?? '', language)
   return [group, label, ...filtersOf(item, language)].filter(Boolean).join(' · ')
 }

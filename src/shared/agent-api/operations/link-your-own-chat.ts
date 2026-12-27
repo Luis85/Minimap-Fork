@@ -36,9 +36,11 @@ export const chatLinks = defineOperation({
     'Links the chat you are running in to what you work on, so the human finds the way from this chat to the work and ' +
     'back. It always means your own chat. Without input it lists the links. "link" adds one, "unlink" removes one, ' +
     'not both at once. "kind" and "id": ticket "<area>/<number>" such as "remote-control/238", feature "<area>", epic ' +
-    '"<id>", pull-request "<number>". A chat has one ticket or feature: if it already has another one, nothing ' +
+    '"<id>", pull-request "<number>", branch "<name>", worktree "<path from the project>", work-context "<id>", only ' +
+    'one you may read. A chat has one ticket or feature and one work context: if it already has another one, nothing ' +
     'changes and "wouldReplace" names it; repeat the call with "replace": true to replace it. Links by the human ' +
-    '("by": "human") are only removed or replaced after the human said yes in this chat. A link gives no rights and ' +
+    '("by": "human") are only removed or replaced after the human said yes in this chat, and so is linking a work ' +
+    'context this chat reads as a source. A link gives no rights and ' +
     'moves nothing on the board. "state": done, merged, closed, or gone when the target no longer exists or, for a ' +
     'pull request, is no longer known here; "was" is ' +
     'its former id. not-found: no such target in this project. one-at-a-time: link and unlink in one call. read-only: ' +

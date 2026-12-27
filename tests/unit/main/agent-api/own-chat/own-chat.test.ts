@@ -281,7 +281,7 @@ describe('chat.links', () => {
     expect(links).toHaveBeenCalledExactlyOnceWith({ environment: root, session: own, link })
     for (const input of [
       { link, session: 'fremd' },
-      { link: { kind: 'branch', id: 'x' } },
+      { link: { kind: 'commit', id: 'x' } },
       { link: { kind: 'epic', id: ' ' } }
     ])
       expect(await ask(callerIn(own), input, 'chat.links')).toMatchObject({ reason: 'invalid-input' })

@@ -18,6 +18,7 @@ export const remoteWake = {
   events: 'Wecken durch den Agenten',
   none: 'Keine',
   fileChanged: 'Datei geändert',
+  allLinks: 'Alle Verknüpfungen',
   /** Im Verlauf, wo der Chat geweckt wurde (remote-control/233). */
   received: 'Ereignis empfangen',
   receivedMany: (count: number) => `${count} Ereignisse empfangen`,
@@ -28,6 +29,8 @@ export const remoteWake = {
     chat: (when: string) => `Diesen Chat wecken, ${when}?`,
     on: (what: string) => `Diesen Chat wecken bei „${what}“?`,
     branch: (branch: string) => `wenn der Branch „${branch}“ neue Commits bekommt`,
+    allLinks: 'Diesen Chat bei Neuem zu allen Verknüpfungen wecken, auch zu späteren?',
+    oneLink: 'Diesen Chat bei Neuem zu dieser Verknüpfung wecken?',
     file: (file: string) => `Diesen Chat wecken, wenn sich „${file}“ ändert?`,
     again: (time: string, reason: string) => `Diesen Chat ${time} wecken?\n„${reason}“`,
     when: {

@@ -59,6 +59,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'not-allowed': 'taken back by the human',
   'one-at-a-time': 'link and unlink not in one call',
   'no-file': 'no text file in the project',
+  'not-linked': 'the chat has no such link',
+  'nothing-to-hear': 'this link has no events',
   'needs-branch': 'the filter must name a branch',
   'needs-branch-or-checkout': 'the filter must name a branch or a working copy',
   'needs-number-or-branch': 'the filter must name a number or a branch',

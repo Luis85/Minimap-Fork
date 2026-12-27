@@ -67,3 +67,12 @@ Der Nutzer am 27.12.2026: Agenten sollen „auf relevante ereignisse ihrer verkn
 
 - 27.12.2026, Feedback: Annahmen: Verknüpfungen wecken erst nach einem Abo, nicht von selbst. Welche Ereignisse „relevant“ sind, hat der Nutzer nicht genannt; die Tabelle ist ein Vorschlag. Pull Request und Branch zuerst, dann Ticket und Worktree, dann die neuen Ereignisse für Feature, Epic und Arbeitsstand.
 - 27.12.2026, Projektleitung: Angenommen, nach 238, zuerst Pull Request und Branch, dann Ticket und Worktree. Feature, Epic und Arbeitsstand danach als eigener Push.
+- 27.12.2026, Umsetzung: **Pull Request und Branch gebaut**, örtlich auf `halt/239`, noch nicht gepusht (Vorgabe: erst #384 grün).
+  - Der Weg ist `chat_subscribe` mit `links`: `"all"` oder eine Verknüpfung, dazu `only` für eine Auswahl. Ein eigenes Abo auf eine Verknüpfung geht „alle“ vor, sonst wäre seine Auswahl wirkungslos.
+  - Gelöstes weckt nie: Vor jeder Weckung liest Minimap die Verknüpfungen neu und verwirft auch, was schon wartete. Was jemand am Rechner verknüpft, meldet kein Ereignis; „alle“ nimmt es innerhalb einer Minute auf.
+  - Verschwindet nach dem Merge der Branch, ist das keine eigene Meldung.
+  - Verknüpfen lässt sich nur im eigenen Projekt. Ereignisse eines anderen Projekts kommen nicht an; die Rückfrage dafür gibt es also nicht.
+  - **Verbrauch:** nicht neu gemessen. Es sind dieselben Abfragen wie in 236, nur für gehörte Ziele (Test in `events.test.ts`). Die Messung an GitHub steht noch aus.
+  - **Ticket und Worktree** sind ebenso gebaut. Ein Ticket weckt bei Spaltenwechsel, Änderung und Review, ein Worktree bei Branchwechsel und Entfernen.
+  - **Abweichung vom Vorschlag:** Einen Konflikt in einem verknüpften Worktree kann heute nichts melden. Der Katalog kennt den Zustand nur für den Hauptordner; für Worktrees bräuchte es dort ein `git status` je Worktree bei jedem Blick. Nicht gebaut, bitte entscheiden.
+  - Feature, Epic und Arbeitsstand sind gebaut und kommen als eigener Push. Neue Ereignisse: `feature.completed`, `epic.completed`, `work-context.changed`, `work-context.access-revoked`; `ticket.created` und `ticket.moved` nennen Feature und Epic. Titel und Inhalte stehen in keinem davon. Ein bloßer Vorschlag eines Agenten weckt nicht, erst seine Annahme. Als Entzug zählt auch ein Abschnitt, den der Nutzer privat stellt; das Aufräumen nach einer beendeten Session zählt nicht. Grenze: Eine Änderung zählt für die Chats des Ordners, in dem sie geschah, nicht für Chats in einer anderen Arbeitskopie desselben Projekts.

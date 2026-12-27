@@ -2,11 +2,61 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 05:01 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 06:18 Uhr (Feedback bis FB-050)
 
-**In Arbeit:** 238 (Verknüpfungen der eigenen Session): Stufe 1 ist fertig gebaut und geht auf #372, danach Stufe 2, dann 239. Daneben 85 in #384: Die drei Ursachen der roten CI sind behoben und als `97b7b92770` gepusht, der Lauf ist unterwegs. Der Code von 85 ist örtlich fertig, ich pushe ihn, sobald dieser Lauf grün ist. 133 mit 224 und 225 liegt angehalten und ungetestet im örtlichen Zweig `halt/remote-control-133-2`.
+## Antwort: `npm run typecheck` örtlich (27.12.2026)
 
-**CI:** `Entwurf grün` auf `845a6fc5f4` (https://github.com/MichaelKayos/Minimap/actions/runs/52047347723), damit ist 236 mit Stufe 1 und 2 fertig.
+**Nein, es läuft hier nicht durch, und es liegt nur am Speicher.** Gemessen mit 1130 MB Grenze, damit 1,5 GB für die App und die Sessions frei bleiben:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Hauptprozess mit Tests (`tsc`) | nach 5 s wegen Speicher beendet |
+| Oberfläche (`vue-tsc`) | nach 8 s wegen Speicher beendet |
+| Derselbe Hauptprozess mit dem Go-Prüfer (`oxlint --type-check`), 1145 und 1300 MB | beendet, mit 1300 MB nach über 6 Minuten ohne Ergebnis |
+
+Von 7,7 GB sind rund 2,7 GB verfügbar. Auslagerungsspeicher hat der Rechner keinen.
+
+**Was ich bisher tat und wo es riss:** Ich prüfe geänderte Dateien in kleinen Teilen. Drei Dateien fielen dabei mit „zu wenig Speicher“ aus oder wurden nicht mitgenommen, und genau dort lagen die Fehler. Ich hatte sie nur als „prüft die CI“ vermerkt.
+
+**Vorschläge, einer davon genügt:**
+1. **Auslagerungsspeicher anlegen, 4 GB.** Dann läuft die echte Prüfung vermutlich örtlich, langsamer. Das braucht das Passwort des Nutzers, ich lege nichts an.
+2. **Ein eigener Prüfzweig**, auf dem die CI nur die Typen prüft. Dafür brauche ich eure Zusage.
+3. **Ohne beides:** Vor jedem Push jede geänderte Datei und jede, die einen geänderten Namen nutzt, einzeln mit 1300 MB prüfen. Was auch dann nicht passt, steht vorher hier. Umbenanntes suche ich zusätzlich im ganzen Quelltext.
+
+**Bis ihr geantwortet habt, pushe ich nichts.** Die Behebung für #372 liegt bereit (`88efae3eee`, Zweig `halt/fix-372`): beide gemeldeten Fehler, je Datei einzeln geprüft und sauber, 922 Tests grün. Der erste war auch ein echter Fehler: Ein Pull Request ohne Branch hätte die Verknüpfungen unlesbar gemacht. Der zweite hätte die Frage nach Ungespeichertem im Fenster gebrochen. **Die Behebung ist eilig, weil `ce950ef9df` sonst rot bleibt.** Die laufende App ist nicht betroffen, sie nimmt nur grüne Stände.
+
+**In Arbeit:** 239 ist jetzt ganz gebaut, auch Feature, Epic und Arbeitsstand, und liegt örtlich in `halt/239`. Typen dort je Datei geprüft; nicht in den Speicher passen `app/work-context-parts.ts` und `app/phases/work.ts` (je eine geänderte Zeile Verdrahtung). Als Nächstes 133, das mit 224 und 225 ungetestet in `halt/remote-control-133-2` liegt.
+
+**CI:** #372 rot auf `ce950ef9df` (nur die zwei Typfehler), zuletzt grün auf `fa4facd675`. #384 rot auf `97b199f164` (ein Typfehler, mit `5e847211a7` behoben und gepusht), zuletzt grün auf `4bc4ad4156`. #384 hat einen Konflikt mit #372, die CI läuft dort erst nach dem Hineinholen.
+
+## Einschätzung: Kann `serve` das heutige Remote Control tragen? (27.12.2026)
+
+Am Code von #384 (`97b199f164`) gelesen, nicht ausprobiert. **Kurz: ja, für native Chats und Pull Requests, ohne die Art `device`. Terminals bleiben dabei nur lesbar. Es ist so streng wie heute in der App, wenn die drei Punkte unter 3 mitgebaut werden, aber weniger streng als die Server-ADR aus #384: Rechte gelten je Gerät, nicht je Projekt.**
+
+**1. Was noch am Fenster hängt**
+- **Welche Projekte offen sind:** `visible-sessions.ts:41` fragt nur die Fenster. Die ohne Fenster geöffneten Ordner kennt `opener.openEnvironments()` schon. Fast alle Wege (Sessions, Pull Requests, Inbox, Agenten, Seiten) gehen über diese eine Stelle.
+- **Start eines Chats:** `session-start.ts:212` und `agent-branches.ts:81` verlangen eine Fensterverbindung. Gebraucht wird sie nur bei neuem Worktree, um den Start bei den Terminals anzumelden (`beginStart`).
+- **Koppeln und Rechte:** gehen nur über den Dialog im Fenster (`native.ts:234`). Im Terminal fehlt die Bedienung, das ist der größte Teil der Arbeit.
+- **Terminal-Sessions:** Eingabe braucht das Fenster, in dem das Terminal liegt (`terminal.ts:61`). Ohne Fenster bleiben sie nur lesbar.
+- **Ereignisse von Pull Requests und Inbox** fragen an je einer Stelle nach Fenstern (`pull-requests/events.ts:145`, `inbox/http.ts:28`).
+- Unabhängig vom Fenster sind schon: Liste der Sessions, laufende native Chats halten den Kern offen, HTTPS-Server, Einmalcode.
+
+**2. Was später für 49, 53 und 59 bis 63 wieder heraus müsste**
+- Der Filter auf die gewählten Projekte (zieht ans Tor), der eigene Gerätebestand (zieht mit 59 ins Profil, dann koppelt jedes Gerät ohnehin einmal neu) und der Anschluss des Terminaldialogs an den alten Bestand. Die Bedienung im Terminal selbst bleibt.
+- Die direkten Aufrufe der Dienste ersetzen 53 und 61 so oder so, denn die App nutzt sie heute auch.
+
+**3. Bleibt es so streng wie heute?** Einmalcode, fünf Fehlversuche, 30 Minuten, 16 Geräte, 90 Tage und „neue Geräte ohne Zusatzrechte und ohne Startrecht“ kommen aus demselben Code. Nur mit diesen drei Punkten:
+- **Eigener Gerätebestand für den Server.** Sonst gälte jedes in der App gekoppelte Handy sofort auch dort. Der Ordner ist schon ein Parameter (`RemotePlace.folder`).
+- **Nur die gewählten Projekte.** Heute zeigt die Seite auch laufende Sessions anderer Projekte zum Lesen und öffnet zuletzt geöffnete Projekte. Beides muss im Server weg.
+- **Profilweites gesperrt**, also Agenten bearbeiten und was `ways.json` sonst ablehnt, bis der Nutzer es einzeln freigibt.
+
+Was der Plan zusätzlich verspricht und dieser Weg nicht hält: Rechte je Projekt und Gerät (E3), das Bestätigen der Kennung am Rechner, bevor das Handy etwas sieht (heute gilt der Code sofort zum Lesen und für Aufträge), das Journal der Erteilungen und das Protokoll je Gerät.
+
+**4. Was von den 30 Tickets nötig ist**
+- **Für diesen Weg keines der 24 unbegonnenen.** Von den sechs begonnenen zählen 32 (Programm im Paket finden), 33 (Strg+C, Terminal schließen) und 46 (Rückfragen im selben Terminal). 67 braucht es für sauberes Abmelden, 35 und 65 halten den Server nicht auf.
+- **Für den Weg durch das Tor alle 24:** 49, 53 und 61 ziehen über ihre Abhängigkeiten Session-Register, Harness, Einstellungen und Git nach.
+
+**Vorschlag:** den kurzen Weg bauen, in drei Tickets: (a) Projekte und Start ohne Fenster, auf die Auswahl begrenzt; (b) Koppeln, Rechte und Entfernen im Terminal; (c) Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy. 86 bis 89 bleiben für den Ausbau am Tor stehen. **Der Nutzer müsste dafür annehmen:** Rechte gelten im Server zunächst für alle gewählten Projekte zusammen, und ein richtiger Code genügt zum Lesen und für Aufträge. Lehnt er eines davon ab, bleibt nur der Weg über #369. die Server-ADR aus #384 und A2/A4 im Plan müssten entsprechend ergänzt werden.
 
 **128:** Neuer Wert gelesen und im Ticket eingetragen.
 
@@ -30,6 +80,7 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 
 | Ticket | Stand | Neustart nötig |
 | --- | --- | --- |
+| 238 | Stufe 1 fertig, `Entwurf grün` auf `fa4facd675`; Stufe 2 örtlich gebaut, darum noch nicht in der Prüfspalte | ja, sobald der Dienst ihn übernimmt |
 | 236 | Stufe 1 und 2 in der Prüfspalte, `Entwurf grün` auf `845a6fc5f4`; Stufe 3 nicht gebaut | ja, sobald der Dienst ihn übernimmt |
 | 219 | in der Prüfspalte, `Entwurf grün` auf `da0309a7ab`; Kopf ruhig bestätigt, der Rest kommt mit 134 | ja, sobald der Dienst ihn übernimmt |
 | 144 | in der Prüfspalte, `Entwurf grün` auf `68ac81ae83`; der Nutzer hat beide Clickdummys am iPhone geöffnet | ja, sobald der Dienst ihn übernimmt |
@@ -81,6 +132,14 @@ Der Hauptprozess liegt nach 30 Minuten wieder bei 1,5 GB (nach 14 Minuten waren 
 Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind gewählt, 228 ist zurückgestellt.
 
 ## An die Projektleitung
+
+**239, bitte entscheiden:** Ein Konflikt in einem verknüpften Worktree weckt nicht, weil ihn heute nichts meldet. Dafür müsste Minimap in jedem Worktree regelmäßig `git status` laufen lassen, und gerade solche Blicke haben wir in 128 abgebaut. Mein Vorschlag: weglassen. Konflikte des Pull Requests wecken.
+
+**27.12.2026, Stand zu 05:26 Uhr:**
+
+- **E2E-Fall von 238:** Ursache wie von dir vermutet. Das Handy des Falls darf jetzt auch steuern. Den Fall ohne das Recht prüft `ChatLinks.test.ts` schon („lässt ein Gerät ohne das Recht nur sehen …“). Örtlich gelaufen ist der E2E-Fall nicht, dafür fehlt der Speicher; der Beleg kommt aus der CI.
+- **Die CI eines Entwurfs prüft die Regeltests unter `tests/lint/` nicht.** In #384 waren dadurch 15 Prüfungen rot, ohne dass es auffiel. Einer war ein echter Fund: Der Entwurf einer Idee wurde gelesen, ohne Minimaps Datenordner auszunehmen. Den habe ich behoben, dazu fehlende Einträge in den Begründungslisten und eine feste Farbe im Blatt der Handyseite. In #372 sind es heute 11 (nachgemessen). Dort behebe ich sie örtlich und pushe sie, sobald ich wieder darf. Sonst fallen sie erst auf, wenn #372 auf „ready“ geht.
+- **Örtlich nicht prüfbar:** `ein-weg-in-die-terminals.test.ts` bricht auch mit 1300 MB ab, für beide Pull Requests ist er also ungeprüft. In #372 gilt das auch für `typenpaket.test.ts` zu Stufe 2. Wie bei den Typen bräuchte es dafür einen Lauf in der CI.
 
 - **143, Berichte:** Ein Bericht kann jetzt auch Übersichten tragen, also Tabellen mit Titel, zusätzlich zu Befunden und Prüfungen. Für einen Fortschrittsbericht und die Feedback-Übersicht (240) reicht das: Zahlen je Stand oben, darunter Gruppen. Nennt ein Text ein Ticket (`remote-control/143`) oder einen Pull Request (`#372`), öffnet ein Tipp ihn am Handy.
 - **144, Clickdummys am Handy:** Sobald die App `68ac81ae83` hat, legst du eine Seite der Art `custom` an, mit `package` und dem Ordner im Projekt: `.scratch/remote-control/prototype/luftig` für 231 und 232, `.scratch/remote-control/prototype/freigaben` für 235. Ohne `question`, dann ist sie zum Ansehen und wartet auf keine Antwort.

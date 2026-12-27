@@ -24,7 +24,9 @@ const ROLES: Readonly<Record<string, Role>> = {
   ColumnId: 'word',
   CommitCount: 'word',
   CommitHash: 'word',
+  EpicId: 'word',
   ExtensionId: 'word',
+  FeatureId: 'word',
   InboxMessageId: 'word',
   InterceptorId: 'word',
   LabelName: 'word',
@@ -34,6 +36,7 @@ const ROLES: Readonly<Record<string, Role>> = {
   RunId: 'word',
   SessionId: 'word',
   TerminalId: 'word',
+  WorkContextId: 'word',
   WorkflowId: 'word',
   WorkflowTaskId: 'word'
 }
