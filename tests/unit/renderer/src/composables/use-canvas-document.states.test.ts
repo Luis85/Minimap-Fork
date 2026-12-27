@@ -277,6 +277,34 @@ describe('Dokument einer Canvas', () => {
       expect(canvas.notice.value).toBeUndefined()
     })
 
+    it('K8 lässt die Rückholung nach Schreibfehler und fremdem Ersatz erreichbar', async () => {
+      const { canvas, results, written } = setup(doc(node('a')))
+      canvas.apply(patch('a', { text: 'mein' }))
+      results.push({ kind: 'failed', reason: 'locked', entry: 'a.canvas' })
+      expect(await canvas.flush()).toBe(false)
+      expect(canvas.notice.value?.kind).toBe('saveFailed')
+      canvas.receive(state(doc(node('a', { text: 'fremd' })), 'h2'))
+      expect(canvas.dirty.value).toBe(false)
+      expect(canvas.notice.value?.kind).toBe('overwritten')
+      canvas.restoreOverwritten()
+      expect(await canvas.flush()).toBe(true)
+      expect(find(written(1), 'a')?.text).toBe('mein')
+      expect(canvas.notice.value).toBeUndefined()
+    })
+
+    it('K8 lässt die Rückholung weitere Karten und Verbindungen mit derselben ID unverändert speichern', async () => {
+      const { canvas, written } = setup(doc(node('a'), node('b')))
+      canvas.apply(patch('a', { text: 'mein' }))
+      const first = node('a', { text: 'fremd' })
+      const later = [node('b', { text: 'B1' }), node('a', { text: 'A2' }), node('b', { text: 'B2' })]
+      const edges = ['K1', 'K2'].map((label) => ({ id: 'kante', fromNode: 'a', toNode: 'b', label }))
+      canvas.receive(state({ nodes: [first, ...later], edges }, 'h2'))
+      expect(canvas.notice.value?.kind).toBe('overwritten')
+      canvas.restoreOverwritten()
+      expect(await canvas.flush()).toBe(true)
+      expect(written(0)).toEqual({ nodes: [{ ...first, text: 'mein' }, ...later], edges })
+    })
+
     it('tut nichts ohne diesen Hinweis', () => {
       const { canvas } = setup(doc(node('a')))
       canvas.restoreOverwritten()

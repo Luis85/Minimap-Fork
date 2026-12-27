@@ -149,6 +149,8 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
   function refresh(): void {
     const out = outgoing()
     dirty.value = !!base && !!out && out !== base.doc && textOf(out, base.layout) !== base.written
+    // Nach dem Zusammenführen kann nur noch die Rückholung offen sein. Es gibt dann keinen Schreibversuch zu wiederholen.
+    if (!dirty.value && problem.value?.kind === 'saveFailed') problem.value = undefined
   }
 
   function setMine(next: CanvasDoc): void {

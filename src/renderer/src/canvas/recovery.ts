@@ -27,16 +27,20 @@ function copyEntries<T extends { id: string; [name: string]: unknown }>(
   conflicts: MergeConflict[],
   retain: boolean
 ): T[] {
-  const result = new Map(into.map((item) => [item.id, item]))
-  const source = new Map(mine.map((item) => [item.id, item]))
-  for (const { id, fields } of conflicts) {
-    const own = source.get(id)
-    if (!own) continue
-    const to = result.get(id)
-    if (to) result.set(id, copyFields(to, own, fields))
-    else if (retain) result.set(id, own)
+  // Wie beim Zusammenführen zählt nur das erste Vorkommen einer ID. Alle weiteren bleiben an ihrem Platz.
+  const result = into.slice()
+  const positions = new Map<string, number>()
+  for (const [i, entry] of into.entries()) if (!positions.has(entry.id)) positions.set(entry.id, i)
+  const pending = new Map(conflicts.map(({ id, fields }) => [id, fields]))
+  for (const own of mine) {
+    const fields = pending.get(own.id)
+    if (!fields) continue
+    pending.delete(own.id)
+    const index = positions.get(own.id)
+    if (index !== undefined) result[index] = copyFields(result[index]!, own, fields)
+    else if (retain) result.push(own)
   }
-  return [...result.values()]
+  return result
 }
 
 function restore(into: CanvasDoc, { mine, conflicts }: Recovery, retain: boolean): CanvasDoc {
