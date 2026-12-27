@@ -24,11 +24,16 @@ Beide kommen aus einem einzigen Lesen des Profils, nachdem feststeht, dass die D
 
 ## Abnahmekriterien
 
-- [ ] Speichert jemand während des Lesens, trägt die gelesene Konfiguration ihre eigene Fassung.
+- [x] Speichert jemand während des Lesens, trägt die gelesene Konfiguration ihre eigene Fassung.
   - Prüfung: critical · Test mit einem Speichern genau zwischen den beiden Schritten, rot ohne die Behebung · manual
-- [ ] Das gilt auch, wenn ein anderer Prozess das Profil zwischen zwei Blicken ändert.
+  - Beleg: `tests/unit/main/workflow/revised-config.test.ts` „speichert jemand, während die Datei im Projekt gelesen wird“ (3e6d17a89), rot ohne die Behebung
+- [x] Das gilt auch, wenn ein anderer Prozess das Profil zwischen zwei Blicken ändert.
   - Prüfung: critical · Test mit einem Schreiber nach jedem einzelnen Lesen des Profils, rot ohne die Behebung · manual
-- [ ] Der vorhandene Test des Stroms bleibt unverändert und besteht wiederholt.
+  - Beleg: `tests/unit/main/workflow/revised-config.test.ts` „speichert ein anderer Prozess zwischen zwei Blicken ins Profil“ (3e6d17a89), rot ohne die Behebung
+- [x] Der vorhandene Test des Stroms bleibt unverändert und besteht wiederholt.
   - Prüfung: standard · `serve-core.board-settings.test.ts` mehrmals, auch unter Last · manual
+  - Beleg: `tests/unit/main/app/serve-core.board-settings.test.ts` unverändert (3e6d17a89), sechsmal grün; mit einer zufälligen Verzögerung vor dem Lesen der Datei zwölfmal grün, ohne die Behebung mit einer Verzögerung an derselben Stelle einmal in acht Läufen rot wie in der CI
 
 ## Comments
+
+- 2026-12-27: Gebaut in 3e6d17a89. Der Port `BoardConfig.read` nennt zur Konfiguration den Eintrag, aus dem sie entstand; `revisedConfig` bildet die Fassung daraus. Unter Linux geprüft, nicht unter Windows und macOS; nicht unabhängig gegengelesen.
