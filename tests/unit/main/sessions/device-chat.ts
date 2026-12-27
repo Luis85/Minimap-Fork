@@ -8,8 +8,8 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { NativeProfile } from '@src/shared/sessions/native-values'
 import { setup } from './native-session-setup'
 
-/** `isCredential`: ob eine Datei Zugangsdaten enthält (agenten-zugriff/73); ohne Angabe keine. */
-export async function chat(isCredential = async (_path: string) => false) {
+/** `isCredential`: ob eine Datei Zugangsdaten enthält (agenten-zugriff/73); ohne Angabe keine. `control`: „Zusatzrechte“. */
+export async function chat({ isCredential = async (_path: string) => false, control = false } = {}) {
   const parts = await setup()
   const { item, registry, provider, draft, sessionId } = parts
   provider.capabilities = async () => ({
@@ -55,7 +55,7 @@ export async function chat(isCredential = async (_path: string) => false) {
   }
   const gate = createAgentApiGate({
     devices: {
-      recognize: (id) => (access.paired ? { id, control: false, start: false } : undefined),
+      recognize: (id) => (access.paired ? { id, control, start: false } : undefined),
       onChange: () => () => {}
     },
     operations: deviceWriteOperations,
