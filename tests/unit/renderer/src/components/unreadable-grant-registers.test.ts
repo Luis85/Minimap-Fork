@@ -1,13 +1,12 @@
 /**
  * Ist ein Register von Erteilungen unlesbar, gilt nichts als erteilt, und das Fenster sagt das mit einem Wort statt mit
- * einer leeren Liste (E136, app-rahmen/143): je Register aus `tests/unit/main/app/grant-registers/registers.ts` ein Fall.
+ * einer leeren Liste (E136, app-rahmen/143): je Register aus `tests/unit/main/app/grant-registers/registers.ts` ein Fall. Die
+ * Fälle der Erweiterungen Inbox und Erweiterungs-Entwicklung stehen bei deren Tests.
  */
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import ClientTokenSettings from '@src/renderer/src/components/agent-access/ClientTokenSettings.vue'
-import InboxCommunicationSettings from '@src/renderer/src/components/agent-inbox/InboxCommunicationSettings.vue'
-import ExtensionDevelopmentSection from '@src/renderer/src/components/extensions/ExtensionDevelopmentSection.vue'
 import NativeAutomations from '@src/renderer/src/components/sessions/NativeAutomations.vue'
 import SettingsMcpServerGroup from '@src/renderer/src/components/settings/SettingsMcpServerGroup.vue'
 import RunHistory from '@src/renderer/src/components/workflows/monitor/RunHistory.vue'
@@ -111,28 +110,6 @@ describe('Ein unlesbares Register steht im Fenster als Wort', () => {
     expect(wrapper.get('[role=alert]').text()).toBe('Geplante Prüfungen nicht lesbar. Keine läuft.')
     expect(wrapper.text()).not.toContain(empty)
     expect(wrapper.get('.new').attributes('disabled')).toBeDefined()
-    wrapper.unmount()
-  })
-
-  it('Werkzeuge der Erweiterungen', async () => {
-    const api = createFakeApi()
-    api.answer(contract.extensionDevelopment.state, () => ({ here: true, grantsUnreadable: true }))
-    const { wrapper } = mountWithApp(ExtensionDevelopmentSection, { api })
-    await flushPromises()
-    expect(wrapper.get('[role=status]').text()).toBe(
-      'Freigaben der Werkzeuge nicht lesbar. Keine Session darf sie benutzen.'
-    )
-    wrapper.unmount()
-  })
-
-  it('Zugriffe der Inbox', async () => {
-    const list = vi.fn().mockResolvedValue({ reason: 'unavailable' })
-    const { wrapper } = mountWithApp(InboxCommunicationSettings, { api: { inboxAccess: { list } } })
-    await flushPromises()
-    expect(wrapper.findAll('[role=alert]').map((alert) => alert.text())).toContain(
-      'Freigaben konnten nicht geladen oder geändert werden.'
-    )
-    expect(wrapper.find('[data-decision]').exists()).toBe(false)
     wrapper.unmount()
   })
 

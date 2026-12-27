@@ -123,6 +123,10 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
       const entry = entries(environment).get(id)
       return entry ? { ...copy(entry.restored), losses: [] } : { reason: 'missing' }
     },
+    answeredAt: (environment, id, eventId) =>
+      entries(environment)
+        .get(id)
+        ?.jobs.find((job) => job.eventId === eventId)?.storedAt,
     versions(environment, id) {
       const entry = entries(environment).get(id)
       return entry ? copy(entry.versions) : { reason: 'missing' }

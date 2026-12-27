@@ -29,6 +29,14 @@ async function resolve(run: GitCall, env: string, branch: string, space = 'refs/
   return value && oid.test(value) ? value : undefined
 }
 
+/** Die Spitzen von Branch und Ziel, lokal und wie zuletzt geholt oder gepusht; `''`, wenn es keine gibt. */
+export async function tipsOf(run: GitCall, env: string, { branch, base }: PullRequest): Promise<string> {
+  const names = [branch, base].filter((name) => name !== null && isSafeRefName(name))
+  if (names.length === 0) return ''
+  const refs = names.flatMap((name) => ['refs/heads/' + name, 'refs/remotes/origin/' + name])
+  return (await run(env, ['for-each-ref', '--format=%(refname) %(objectname)', ...refs])) ?? ''
+}
+
 // Die Arbeitskopien stammen ausschließlich aus der bestätigten Git-Familie, nie aus dem Record.
 async function tree(run: GitCall, env: string, branch: string) {
   const list = await run(env, ['worktree', 'list', '--porcelain'])

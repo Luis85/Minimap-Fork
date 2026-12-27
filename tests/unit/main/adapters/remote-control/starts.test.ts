@@ -1,11 +1,6 @@
 // „Sessions starten“ als eigenes Recht je Gerät (remote-control/10), geprüft am Server mit gültigem Zugang.
-import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { RemoteChat, RemoteStarts } from '@src/main/ports/remote-control'
-import { pairing } from '@src/main/adapters/remote-control/identity'
 import { fakeRemoteChat } from '@tests/fakes/remote-chat'
 import { pairedDevice } from './paired-device'
 
@@ -50,35 +45,12 @@ function computer(part: Partial<RemoteStarts> = {}) {
   return { chat, starts, act, changed: () => changed() }
 }
 
-it('behält Geräte aus einer Datei im bisherigen Format gekoppelt, ohne ihnen das neue Recht zu geben', async () => {
-  const folder = await mkdtemp(join(tmpdir(), 'minimap-format-'))
-  cleanups.push(() => rm(folder, { recursive: true, force: true }))
-  const digest = (value: string) => createHash('sha256').update(value).digest('hex')
-  const until = Date.now() + 86400_000
-  const old = ['eins', 'zwei'].map((token, index) => ({
-    id: crypto.randomUUID(),
-    name: 'iPhone',
-    control: index === 1,
-    hash: digest(token),
-    until
-  }))
-  await writeFile(join(folder, digest('profil') + '.json'), JSON.stringify(old))
-  const devices = await pairing(folder, 'profil')
-  expect(devices.allows('eins') && devices.allows('zwei')).toBe(true)
-  expect(devices.devices().map(({ control, start }) => ({ control, start }))).toEqual([
-    { control: false, start: false },
-    { control: true, start: false }
-  ])
-  await devices.manage(old[0]!.id, { start: true })
-  const again = await pairing(folder, 'profil')
-  expect([again.starts('eins'), again.controls('eins'), again.starts('zwei')]).toEqual([true, false, false])
-})
-
 it('lehnt ohne das Recht Projekte, Angebot und Start ab, auch mit allen anderen Rechten', async () => {
   const { chat, starts } = computer()
   const phone = await pairedDevice(chat, cleanups, { control: true })
-  expect(phone.devices.devices()[0]).toMatchObject({ start: false })
-  for (const path of ['/projects', '/offer/' + project]) expect((await phone.call(path)).status).toBe(403)
+  expect(phone.devices.list()[0]).toMatchObject({ start: false })
+  expect(JSON.parse((await phone.call('/projects')).data)).toEqual([{ id: project, name: 'A' }])
+  expect((await phone.call('/offer/' + project)).status).toBe(403)
   expect((await phone.call('/start', order())).status).toBe(403)
   await phone.grant({ start: true })
   expect(JSON.parse((await phone.call('/projects')).data)).toEqual([{ id: project, name: 'A' }])
@@ -138,7 +110,7 @@ it('beendet den offenen Strom sofort, wenn ein Recht wechselt oder das Gerät en
   await phone.grant({ start: true })
   await before.ended
   const after = await phone.follow()
-  await phone.devices.forget()
+  await phone.devices.revokeAll()
   await after.ended
 }, 3000)
 

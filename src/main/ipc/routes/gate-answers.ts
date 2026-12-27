@@ -17,13 +17,15 @@ type OwnReason<Op extends AgentCall> = [keyof Op['reasons'] & string] extends [n
   ? never
   : { reason: keyof Op['reasons'] & string }
 
+/** `until` bricht den einen Aufruf ab, solange das Fenster offen bleibt. */
 export function askOperation<Op extends AgentCall>(parts: AgentOperationParts, operation: Op) {
   const ask = askGate(parts, operationRequest(operation))
   return async (
     input: v.InferOutput<Op['input']>,
-    sender: WindowConnection
+    sender: WindowConnection,
+    until?: AbortSignal
   ): Promise<v.InferOutput<Op['output']> | OwnReason<Op>> => {
-    const answer = await ask(input, sender)
+    const answer = await ask(input, sender, until)
     if (!('reason' in answer)) return answer.value
     if (Object.hasOwn(operation.reasons, answer.reason)) return { reason: answer.reason } as OwnReason<Op>
     throw new Failed('unexpected', answer.reason)

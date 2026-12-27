@@ -52,7 +52,7 @@ import {
 import { worktreeFileToOpen } from './worktree-details'
 import { createWorktreeReads } from './worktree-reads'
 import { cleanUpPreview, removeEntries, removeEntriesPreview } from './worktree-cleanup'
-import type { OpenRows } from './repository-view'
+import type { OpenRows } from '../ports/repository-view'
 import { createWorktreeRemoval } from './worktree-removal'
 import { followReflog } from './worktree-triggers'
 

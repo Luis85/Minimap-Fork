@@ -6,6 +6,7 @@
  */
 import type { ClientId } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
+import type { WriteFailure } from './write-failure'
 
 /** Ein Client-Token, wie es gespeichert steht. */
 export interface StoredClientToken {
@@ -28,5 +29,5 @@ export interface ClientTokenFile {
    */
   read(): Promise<readonly StoredClientToken[] | { reason: 'unreadable' }>
   /** Ersetzt die ganze Liste. */
-  write(entries: readonly StoredClientToken[]): Promise<{ ok: true } | { reason: 'write-failed' }>
+  write(entries: readonly StoredClientToken[]): Promise<{ ok: true } | WriteFailure>
 }

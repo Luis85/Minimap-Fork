@@ -1,7 +1,7 @@
 import type { Messages } from '../../../shared/i18n'
 import type { MonitoredRun } from '../../../shared/contract/workflow-runs'
 import { haltOf } from '../../../shared/workflows/halt'
-import type { WorkflowCheckpoint, WorkflowRun } from '../../../shared/workflows/journal'
+import { refusedByDeadline, type WorkflowCheckpoint, type WorkflowRun } from '../../../shared/workflows/journal'
 import type { Intervention } from '../../../shared/workflows/intercept'
 import type { EngineState } from '../../../shared/workflows/engine'
 import type { WorkflowUsage } from '../../../shared/workflows/effects'
@@ -19,12 +19,13 @@ export function activity(run: WorkflowRun, entry: WorkflowCheckpoint, labels: La
   const previous = run.checkpoints[entry.sequence - 2]
   const id = previous?.state.pending.find((p) => p.invocationId === entry.invocationId)?.nodeId
   const reason = entry.blockedBy ? labels.monitor.errors[entry.blockedBy] : ''
+  const deadline = refusedByDeadline(run, entry) && labels.monitor.deadlinePassed
   const result = entry.outcome ? labels.canvas.simulation.states[entry.outcome] : ''
   const decision = entry.decision && labels.decision[entry.decision]
   const steps = (entry.interventions ?? []).map((one) => intervention(run, one, labels))
   const target = entry.targetId && taskName(run, entry.targetId)
   const facts = [decision, target, entry.evidence, ...decisionValues(run, entry, id)]
-  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), ...facts, result, reason, ...steps]
+  return [labels.monitor.kinds[entry.kind], id && taskName(run, id), ...facts, result, reason, deadline, ...steps]
     .filter(Boolean)
     .join(' · ')
 }

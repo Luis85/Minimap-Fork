@@ -6,6 +6,7 @@
  */
 import { computed, inject, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
+import { useShownChanges } from './use-shown-changes'
 import type { NativeChangeSet } from '../../../shared/sessions/native-changes'
 import type { NativeFolderFacts } from '../../../shared/sessions/native-folder-facts'
 import { entryInside, pathPlatformFor } from '../../../shared/path-containment'
@@ -110,6 +111,7 @@ export function useNativeEnvironment(props: Inputs) {
   }
   // Verborgen (`v-show`) liest der Reiter nichts: Beim Zurückkommen lädt er ohnehin alles neu.
   const shown = () => props.active !== false
+  useShownChanges(() => (shown() ? changes.value : undefined))
   onMounted(() => {
     if (shown()) void load()
   })

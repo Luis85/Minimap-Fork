@@ -2,17 +2,14 @@
  * Die drei Regeln je Register von Erteilungen (E136, app-rahmen/143), über echten Dateien: Es liegt nur im Profil, nur der
  * Besitzer erteilt, und unlesbar heißt nichts erteilt. Welche Register es gibt, steht in `registers.ts`.
  */
-import { existsSync, mkdirSync, mkdtempSync, copyFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { existsSync } from 'node:fs'
 import * as v from 'valibot'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { callerScope, createAccessRegister, createAgentApiGate, createContributedOperations } from '@src/main/agent-api'
 import { holderOf } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { traitsOf, type AgentOperation } from '@src/shared/agent-api/define-operation'
 import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
-import { absolutePath } from '@src/shared/brands'
 import { CLIENT_KINDS } from '@src/shared/contract/define'
 import type { Connection } from '@src/main/ports/connection'
 import { coreSettings } from '@src/shared/setting-definitions/core'
@@ -21,23 +18,17 @@ import { fakeConnection, fakePage } from '@tests/fakes/connection'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { routeHarness } from '@tests/support/route-harness'
-import { GRANT_REGISTERS, registersNamedIn, type GrantRegisterName } from './registers'
+import {
+  CHECKED_IN_EXTENSION,
+  GRANT_REGISTERS,
+  registersNamedIn,
+  type CoreRegisterName,
+  type GrantRegisterName
+} from './registers'
+import { describeRegister } from './rules.testutil'
 import { WORLDS } from './worlds'
 
-// Jeder Fall schreibt auf die Platte; unter Last dauert das mehrere Sekunden.
-vi.setConfig({ testTimeout: 20_000 })
-
 const NAMES = Object.keys(GRANT_REGISTERS) as GrantRegisterName[]
-let root = ''
-const folder = (name: string) => {
-  const path = join(root, name)
-  mkdirSync(path, { recursive: true })
-  return path
-}
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'grant-registers-'))
-})
-afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 it('die Liste nennt die sieben Register mit Datei und Eigentümer', () => {
   expect(Object.values(GRANT_REGISTERS).map(({ file }) => file.replace(/-[0-9a-f-]{36}/, '-<id>'))).toEqual([
@@ -50,43 +41,10 @@ it('die Liste nennt die sieben Register mit Datei und Eigentümer', () => {
     'mcp-endpoint/token'
   ])
   for (const { owner } of Object.values(GRANT_REGISTERS)) expect(existsSync(owner), owner).toBe(true)
+  for (const file of Object.values(CHECKED_IN_EXTENSION)) expect(existsSync(file), file).toBe(true)
 })
 
-describe.each(NAMES)('%s', (name) => {
-  const { file } = GRANT_REGISTERS[name]
-
-  it('liegt nur im Profil: Eine gleichnamige Datei im Projekt bleibt ohne Wirkung', async () => {
-    const [profile, empty, project] = [folder('profil'), folder('leer'), folder('projekt')]
-    const world = WORLDS[name](absolutePath(project))
-    await world.grant(profile)
-    expect(existsSync(join(profile, file))).toBe(true)
-    for (const place of ['', '.minimap', '.scratch']) {
-      const copy = join(project, place, file)
-      mkdirSync(dirname(copy), { recursive: true })
-      copyFileSync(join(profile, file), copy)
-    }
-    expect(await world.takesEffect(empty)).toBe(false)
-    expect(await world.takesEffect(profile)).toBe(true)
-  })
-
-  it.each<[string, (path: string) => void]>([
-    ['kein JSON', (path) => writeFileSync(path, '{')],
-    ['leer', (path) => writeFileSync(path, '')],
-    [
-      'JSON in falscher Form',
-      (path) =>
-        writeFileSync(path, JSON.stringify({ version: 1, format: 1, projects: 3, entries: 3, jobs: 3, grants: 3 }))
-    ],
-    ['neuere Fassung', (path) => writeFileSync(path, JSON.stringify({ version: 99 }))],
-    ['nicht lesbar', (path) => (rmSync(path), mkdirSync(path))]
-  ])('unlesbar heißt nichts erteilt: %s', async (_damage, damage) => {
-    const profile = folder('profil')
-    const world = WORLDS[name](absolutePath(folder('projekt')))
-    await world.grant(profile)
-    damage(join(profile, file))
-    expect(await world.takesEffect(profile)).toBe(false)
-  })
-})
+for (const [name, worldOf] of Object.entries(WORLDS)) describeRegister(name as CoreRegisterName, worldOf)
 
 /** Das Tor über einer Operation: Agent und Client haben „Steuern“, die Erweiterung nennt sie unter `calls`. */
 function gateOver(operation: AgentOperation) {

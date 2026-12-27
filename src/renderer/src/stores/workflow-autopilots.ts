@@ -7,8 +7,9 @@ import { defineStore } from 'pinia'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { DiscardReason } from '../../../shared/contract/autopilot-proposals'
 import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
-import type { PrWatchState } from '../../../shared/pull-request-watch'
+import type { PrWatchState, PrWatchStream } from '../../../shared/pull-request-watch'
 import { api } from '../app/api'
+import { followStream } from '../app/follow-stream'
 import { followOnce } from '../composables/use-followers'
 import { requestClient } from '../pull-requests/client'
 import type { AutopilotForm } from '../../../shared/workflows/autopilots/form'
@@ -68,14 +69,16 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
       return step({ ...autopilot, activation: state.entries.find((row) => row.id === id) })
     }, autopilot.id)
 
-  const readWatch = async () => {
-    const reply = await requestClient(api).watchState()
-    return 'value' in reply ? reply.value : UNREAD
-  }
   const follow = followOnce(() => [
-    followValue(requestClient(api).onWatchChanged, readWatch, (state) => (watched.value = state), {
-      onError: () => (watched.value = UNREAD)
-    }),
+    followStream<PrWatchStream>(
+      'pull-requests.watch-state',
+      {},
+      {
+        snapshot: (state) => (watched.value = state),
+        change: (state) => (watched.value = state),
+        failed: () => (watched.value = UNREAD)
+      }
+    ),
     followValue(api.autopilotProposals.onChanged, api.autopilotProposals.list, (list) => (proposals.value = list))
   ])
 

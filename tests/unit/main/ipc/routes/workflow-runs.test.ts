@@ -312,7 +312,10 @@ it('gibt dem Monitor die Entscheidungen aus dem Behälter der Beiträge; ohne si
   const without = await bind('decision')
   expect(await without.call(workflowRuns.preview, without.source, without.sender)).toEqual({ reason: 'unavailable' })
   bound?.dispose()
-  const decisions: WorkflowDecisions = { verdict: vi.fn(async () => ({ kind: 'open', cause: 'pending' }) as const) }
+  const decisions: WorkflowDecisions = {
+    verdict: vi.fn(async () => ({ kind: 'open', cause: 'pending' }) as const),
+    awaited: vi.fn()
+  }
   const given = await bind('decision', decisions)
   const { plan } = checked(await given.call(workflowRuns.preview, given.source, given.sender))
   checked(await given.begin({ plan, keys: plan.permissions.map((p) => p.key), values: {} }, given.sender))
