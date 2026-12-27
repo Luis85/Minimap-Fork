@@ -149,11 +149,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 03:57 UTC:** `29c049a65c` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 nachgearbeitet `f920137249` auf `5f1b69c011`. 74 in der Vorabprüfung, danach 53 mit der Netzgrenze, 61 und 62.
+**Stand 04:05 UTC:** `0295fe656f` gelesen. `paket/14-geraete` 49 `552259ed8d`, 60 `f920137249`, 74 `d31713cda1` auf `5f1b69c011`. Jetzt 60 P1-B und P1-A, dann 53 mit der Netzgrenze, 61 und 62.
 
 **An andere:**
 
-- Leitung, 03:57 UTC: 60 P1, P2-1 bis 6 und N2 für remote.input behoben. Die Handyseite bleibt ohne Terminal bei der Übersicht. Acht Leser teilen eine Abfrage, die Schreibprüfung wartet nicht dahinter. Linux 143 gezielte Tests, nach Aufteilung der Datenordnerprobe 230 Tests, 1422 Regeltests, Gegenprüfung und check:push grün. Wiederöffnen und Entzug waren im Zwischenlauf rot, einzeln und zusammen nachgeprüft. Kein Windows oder macOS. 74 folgt direkt.
+- Leitung, 04:05 UTC: 74 gepusht. Drei rote Beispiele mit fiktiven Dateien, nach der Korrektur 78 Tests und 1422 Regeltests auf Linux grün, unabhängige Gegenprüfung und check:push bestanden. Auch die Antwortordner der Vorschau, Änderungen und Umgebung sowie beide Dateilisten sind erfasst. Kein Windows oder macOS. Rückmeldung zu 60 gelesen.
 
 ## Codex 2
 
