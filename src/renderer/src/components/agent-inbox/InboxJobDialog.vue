@@ -5,6 +5,7 @@ import { type InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { JobAction, JobSummary, JobResult } from '../../../../shared/agent-inbox/jobs'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
+import { jobTargets } from '../../agent-inbox/job-targets'
 import InboxJobTarget from './InboxJobTarget.vue'
 import InboxDialogMessage from './InboxDialogMessage.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
@@ -63,7 +64,10 @@ const valid = computed(() => {
   if (!note.value.trim()) return false
   if (resolution.value) return confirmed.value
   if (!choices.value[kind.value]) return false
-  return kind.value !== 'reassign' || (!!target.value && confirmed.value)
+  if (!reassign.value) return true
+  return (
+    confirmed.value && jobTargets(props.message, store.profiles).some((agent) => 'agent:' + agent.id === target.value)
+  )
 })
 function jump() {
   const decision = props.job.decision

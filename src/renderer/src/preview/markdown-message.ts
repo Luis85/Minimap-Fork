@@ -49,22 +49,22 @@ function prefix(source: string, limit: number) {
 }
 
 /** Ein kurzer Auszug für Zitate und die Zusammenfassung einer Übergabe, ohne HTML oder Linkziele. */
-export function messageExcerpt(source: string, imageLabel: string): string {
+export function messageExcerpt(source: string, imageLabel: string, limit = 90): string {
   const start = prefix(source, 256)
   const text = markdown
     .parse(start, {})
     .map((token) => (token.type === 'inline' ? inlineText(token, imageLabel) : token.content))
     .join(' ')
-  return prefix((text.trim() || start).replace(/\s+/g, ' ').trim(), 90)
+  return prefix((text.trim() || start).replace(/\s+/g, ' ').trim(), limit)
 }
 
 // Beim Wechsel der Auswahl bleiben die Zeilen gleich. Den Auszug nur für geänderte Inhalte neu lesen.
-export function listExcerpts() {
+export function listExcerpts(limit = 90) {
   const cache = new WeakMap<object, { body: string; label: string; text: string }>()
   return (key: object, body: string, label: string) => {
     const last = cache.get(key)
     if (last?.body === body && last.label === label) return last.text
-    const text = messageExcerpt(body, label)
+    const text = messageExcerpt(body, label, limit)
     cache.set(key, { body, label, text })
     return text
   }

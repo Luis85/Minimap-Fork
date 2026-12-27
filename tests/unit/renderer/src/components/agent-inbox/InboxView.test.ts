@@ -350,3 +350,14 @@ describe('Inbox lesen', () => {
     expect(wrapper.get('.message-head').text()).toContain('Question')
   })
 })
+
+it('markiert auch einen Markdown-Treffer hinter Zeichen 90 des Suchauszugs', async () => {
+  const { wrapper, api } = await show(example)
+  const excerpt = 'Vorspann '.repeat(15) + '**Treffer** im Text'
+  vi.mocked(api.inbox.search).mockResolvedValue([{ threadId, messageId, excerpt }])
+  await wrapper.get<HTMLInputElement>('.search').setValue('treffer')
+  await flushPromises()
+  expect(wrapper.get('.chat-item mark').text()).toBe('Treffer')
+  const snippet = wrapper.get('.chat-item .snippet').text()
+  expect(snippet).toMatch(/^…[^*]{0,12}Treffer im Text$/)
+})

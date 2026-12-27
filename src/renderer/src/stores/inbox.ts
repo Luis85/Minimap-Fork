@@ -13,6 +13,7 @@ import { inbox } from '../../../shared/contract/inbox'
 import { inboxRequest, inboxWriteRefusals } from '../agent-inbox/ipc'
 import { followValue } from '../../../shared/contract/follow-value'
 import { useInboxDeferrals } from './inbox-deferrals'
+import { useInboxActionDrafts } from './inbox-action-drafts'
 import { useInboxQuestionFailures } from './inbox-question-failures'
 import { useInboxAgents } from './inbox-agents'
 import { useInboxAccess } from './inbox-access'
@@ -28,6 +29,7 @@ export const useInboxStore = defineStore('inbox', () => {
   const unavailable = shallowRef(false)
   const memory = useInboxViewStore()
   const reminders = useInboxDeferrals()
+  const drafts = useInboxActionDrafts()
   const questionFailures = useInboxQuestionFailures()
   const profiles = computed(() => snapshot.value.profiles)
   const access = useInboxAccess()
@@ -75,6 +77,7 @@ export const useInboxStore = defineStore('inbox', () => {
         api.inbox.onChanged,
         api.inbox.list,
         (value) => {
+          drafts.pruneQuestions(value.threads)
           snapshot.value = value
           unavailable.value = false
           loaded.value = true

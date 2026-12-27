@@ -30,6 +30,8 @@ const search = defineModel<string>('search', { required: true })
 const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
 const excerpt = listExcerpts()
+// Erst im ganzen Auszug des Suchindex suchen, dann den sichtbaren Ausschnitt wählen.
+const searchExcerpt = listExcerpts(256)
 const memory = useInboxViewStore()
 const lookup = useInboxSearch()
 const terms = computed(() => queryTerms(search.value))
@@ -93,7 +95,10 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
-      excerpt: highlight(terms.value, row.excerpt && excerpt(row, row.excerpt, t.value.files.writing.actions.image)),
+      excerpt: highlight(
+        terms.value,
+        row.excerpt && searchExcerpt(row, row.excerpt, t.value.files.writing.actions.image)
+      ),
       snippet: memory.preferences.compact ? undefined : snippet(row),
       group: search.value.trim() ? undefined : row.group,
       facts: factsFor(row)

@@ -145,6 +145,7 @@ export function messagePreview(body: string) {
     .trim()
 }
 
+const segments = new Intl.Segmenter()
 export function highlight(terms: readonly { value: string }[], text?: string) {
   if (!text) return
   const lower = text.toLowerCase()
@@ -152,5 +153,8 @@ export function highlight(terms: readonly { value: string }[], text?: string) {
   if (!term) return { before: text, match: '', after: '' }
   const start = lower.indexOf(term.value)
   const end = start + term.value.length
-  return { before: text.slice(0, start), match: text.slice(start, end), after: text.slice(end) }
+  // Auch bei schmaler Liste steht der Treffer vorn. Emoji am linken Rand bleiben ganz.
+  const left = start > 12 ? (segments.segment(text).containing(start - 12)?.index ?? 0) : 0
+  const before = (left ? '…' : '') + text.slice(left, start)
+  return { before, match: text.slice(start, end), after: text.slice(end) }
 }

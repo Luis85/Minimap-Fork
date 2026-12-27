@@ -1,3 +1,4 @@
+import { useInboxActionDrafts } from '@src/renderer/src/stores/inbox-action-drafts'
 import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
@@ -117,4 +118,32 @@ it('springt aus den Gründen und dem Dialog direkt zur Nachricht', async () => {
   await flushPromises()
   expect(wrapper.find('.question-action-dialog').exists()).toBe(false)
   expect(focus).toHaveBeenCalledTimes(2)
+})
+
+it('räumt nach einer externen Antwort nur die Entwürfe der erledigten Frage auf', async () => {
+  const { first, second, api, pinia } = await show()
+  const drafts = useInboxActionDrafts(pinia)
+  const firstAnswer = drafts.question(first.id, 'answer')
+  firstAnswer.note.value = 'Entwurf'
+  const advice = drafts.question(first.id, 'advice')
+  advice.note.value = 'Meinung'
+  const other = drafts.question(second.id, 'answer')
+  other.note.value = 'Noch offen'
+  const job = drafts.job(first.id)
+  job.note.value = 'Auftrag'
+  api.emit('inbox.changed', { ...snapshot([]), revision: 2 })
+  await flushPromises()
+  expect(firstAnswer.note.value).toBe('Entwurf')
+  const answer = message(7, {
+    kind: 'response',
+    to: [first.from],
+    replyTo: first.id,
+    correlationId: first.correlationId
+  })
+  api.emit('inbox.changed', { ...snapshot([first, second, answer]), revision: 3 })
+  await flushPromises()
+  expect(firstAnswer.note.value).toBe('')
+  expect(advice.note.value).toBe('')
+  expect(other.note.value).toBe('Noch offen')
+  expect(job.note.value).toBe('Auftrag')
 })

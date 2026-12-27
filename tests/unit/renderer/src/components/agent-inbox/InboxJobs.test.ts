@@ -210,3 +210,25 @@ it('hält die Entscheidung und Notiz über einen Dateiverweis hinweg im Fenster'
   expect(back.get('dialog textarea').element).toHaveProperty('value', 'Noch offen')
   back.unmount()
 })
+
+it('sperrt Anwenden, wenn das gewählte Ziel während des Neuzuweisens wegfällt', async () => {
+  const { wrapper, pinia, change } = show()
+  const store = useInboxStore(pinia)
+  const { profiles } = snapshot([])
+  store.snapshot = { ...store.snapshot, profiles }
+  await flushPromises()
+  await wrapper.get('tbody button').trigger('click')
+  await wrapper.get('dialog select').setValue('reassign')
+  await wrapper.findAll('dialog select')[1]!.setValue('agent:tester')
+  await wrapper.get('dialog textarea').setValue('Bitte prüfen')
+  await wrapper.get('dialog input[type=checkbox]').setValue(true)
+  expect(wrapper.get('[data-apply]').attributes('disabled')).toBeUndefined()
+  store.snapshot = { ...store.snapshot, profiles: profiles.filter((agent) => agent.id !== 'tester') }
+  await flushPromises()
+  expect(wrapper.get('[data-apply]').attributes('disabled')).toBeDefined()
+  await wrapper.get('[data-apply]').trigger('click')
+  expect(change).not.toHaveBeenCalled()
+  await wrapper.findAll('dialog select')[1]!.setValue('agent:pruefer')
+  expect(wrapper.get('[data-apply]').attributes('disabled')).toBeUndefined()
+  wrapper.unmount()
+})

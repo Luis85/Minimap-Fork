@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, shallowReactive } from 'vue'
 import type { JobAction } from '../../../shared/agent-inbox/jobs'
-import type { QuestionAction } from '../../../shared/agent-inbox/questions'
+import type { InboxSnapshot } from '../../../shared/agent-inbox/model'
+import { openQuestions, type QuestionAction } from '../../../shared/agent-inbox/questions'
 
 type Choice = Exclude<JobAction['kind'], 'resolve'> | 'again'
 type Draft = { note: string; option: number | undefined; recipient: string; inform: boolean; choice: Choice }
@@ -35,9 +36,24 @@ export const useInboxActionDrafts = defineStore('inbox-action-drafts', () => {
     else for (const action of ['answer', 'dismiss', 'advice', 'forward']) values.delete(action + ':' + id)
   }
 
+  // Auch eine Antwort in einem anderen Fenster erledigt die Frage. Fehlt der Chat im
+  // aktuellen Stand, etwa bei einem Lesefehler, ist damit noch keine Frage erledigt.
+  function pruneQuestions(threads: InboxSnapshot['threads']) {
+    if (!values.size) return
+    const ids = new Set<string>()
+    for (const key of values.keys()) if (!key.startsWith('job:')) ids.add(key.slice(key.indexOf(':') + 1))
+    if (!ids.size) return
+    for (const { messages } of threads) {
+      const known = messages.filter((message) => ids.has(message.id))
+      if (!known.length) continue
+      const open = new Set(openQuestions(messages).map((question) => question.id))
+      for (const { id } of known) if (!open.has(id)) accepted(id, 'answer')
+    }
+  }
+
   function job(id: string) {
     const key = 'job:' + id
     return { ...fields(key), clear: () => values.delete(key) }
   }
-  return { values, question, accepted, job }
+  return { values, question, accepted, pruneQuestions, job }
 })
