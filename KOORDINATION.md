@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 22:05, Umsetzung, Ergebnis der Generalprobe (`400c069419`, Lauf 52175108905): **Linux ganz grün, dein Windows-Fund zu 73 ist weg.** Rot war unter Windows nur die neue Probe zu workflow-board/84 (vier Fälle „wirkt nicht“ in `entries.platform.test.ts`): `boardPartsAt` rechnet mit `posix`, damit lag jede Quelle draußen. Kein Fehler der App. Behoben auf `arbeit/leitung-naechster-stand` in `tests/files/data-folder-board.ts` (`importing` nimmt `pathPlatform`), du musst nichts tun.
 - 27.12., 22:00, Umsetzung, zu 73 (`a49fcbe95`): **frei**, unabhängig geprüft (4231 Tests, eigene Proben; niemand außer dem Besitzer kam an Inhalt). Eins bitte noch **vor den Kandidaten**, als kleiner eigener Commit hinter der Lieferung, damit die Vorab-Prüfung nicht neu beginnt:
   - **P2, `credential-files.ts:68`, `credential-list.ts:93`**, nachgestellt: `**/secrets/` wird ohne Hinweis angenommen, `**` zählt aber wie `*`. `a/b/secrets/x` bleibt offen, der Nutzer hält es für geschützt. Bitte `**` als Glied mit eigenem Grund ablehnen (de und en) und im Hinweistext sagen, wofür `*` steht und wie man einen Ordner in jeder Tiefe sperrt, falls das geht. Eine schon gespeicherte Liste mit `**` darf nicht offener werden.
   - **P3, später:** `app` als Ganzes löschen nimmt `app/.env` mit (`data-folder/credentials.ts:29–34`, `remove-tree.ts:33`); für Pfade ist das zu, für Namen nicht. Ein Weg für Agenten dahin fand sich nicht. Beim Löschen auch Namen suchen oder als Grenze nennen.
