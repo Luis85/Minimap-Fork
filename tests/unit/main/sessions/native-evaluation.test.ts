@@ -263,7 +263,7 @@ it('trägt den Abbruch eines Einzelturns erst nach dem nachgewiesenen Prozessend
   const events = recordingEvents()
   const open = (dead: boolean) =>
     createSessionRegister(
-      { ...file, turnProcess: { pid: 21, exited: () => dead } },
+      { ...file, turnProcess: { pid: dead ? 22 : 21, startedAt: 100, exited: () => dead } },
       { error: vi.fn() },
       Date.now,
       events
