@@ -92,6 +92,22 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     expect(files.read(neighbor)).toEqual({ ok: true, value: value(neighbor) })
   })
 
+  it.each([1, 2])('prüft tiefe Freigaben bei %i Lesefehlern nach und meldet verbleibende Lücken', async (errors) => {
+    const { data, keep } = stores()
+    const files = jsonAgentActivations(data, platform)
+    const target = absolutePath(join(kept, 'ein', 'Unterordner'))
+    const name = activationFile(target, platform)
+    const agent = { id: 'alice', revision: 'a'.repeat(64), level: 'see' }
+    files.update(target, () => ({ format: 1, folder: files.key(target), agents: [agent] }))
+    const read = data.read.bind(data)
+    let failures = errors
+    vi.spyOn(data, 'read').mockImplementation((file) =>
+      file === name && failures-- > 0 ? { ok: false, reason: 'io' } : read(file)
+    )
+    expect(await keep()).toEqual({ failed: errors === 1 ? [] : [name] })
+    if (errors === 1) expect(files.read(target)).toMatchObject({ value: { agents: [{ ...agent, suspended: true }] } })
+  })
+
   it('nimmt keinen falschen Pfad als Auftrag zur Änderung einer anderen Datei', async () => {
     const { data, keep } = stores()
     const files = jsonAgentActivations(data, platform)

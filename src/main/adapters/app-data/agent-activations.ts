@@ -20,7 +20,10 @@ function validPath(path: unknown, platform: PathPlatform): path is string {
 function activationPath(data: Pick<AppData, 'read'>, name: string, platform: PathPlatform) {
   const match = /^agent-activations-([0-9a-f]{64})\.json$/.exec(name)
   if (!match) return
-  const read = data.read(`agent-activations-${match[1]}.json`)
+  const file = `agent-activations-${match[1]}.json` as const
+  const first = data.read(file)
+  const read = !first.ok && first.reason === 'io' ? data.read(file) : first
+  if (!read.ok && read.reason === 'io') return null
   if (!read.ok || !read.value) return
   const { path, folder, format } = read.value
   if (format !== 1 || folder !== match[1] || !validPath(path, platform)) return
@@ -30,12 +33,14 @@ function activationPath(data: Pick<AppData, 'read'>, name: string, platform: Pat
 /** Auch separat geöffnete tiefe Unterordner haben möglicherweise nur diese eine Spur im Profil. */
 export async function activationPaths(data: Pick<AppData, 'read'>, profile: AbsolutePath, platform: PathPlatform) {
   const paths: string[] = []
+  const failed: string[] = []
   for (const entry of await readdir(profile, { withFileTypes: true })) {
     if (!entry.isFile()) continue
     const path = activationPath(data, entry.name, platform)
-    if (path !== undefined) paths.push(path)
+    if (path === null) failed.push(entry.name)
+    else if (path !== undefined) paths.push(path)
   }
-  return paths
+  return { paths, failed }
 }
 
 /** Ein Umzug ersetzt keine Erteilung am Ziel (ADR 0048). Die Nutzerwahl bleibt erhalten, bis sie für das

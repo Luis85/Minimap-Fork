@@ -234,7 +234,9 @@ export function jsonFolderData(
         const targets = new Set<string>()
         const atTarget = pathMatcher(to ?? [], platform)
         await step('agent-activations', async () => {
-          for (const path of await activationPaths(data, file(), platform)) {
+          const found = await activationPaths(data, file(), platform)
+          failed.push(...found.failed)
+          for (const path of found.paths) {
             if (isPath(path)) oldPaths.add(path)
             else if (atTarget(path)) targets.add(path)
           }
