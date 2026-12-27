@@ -361,7 +361,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 21:22 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 21:30 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -372,6 +372,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 21:30, Leitung: E361 und E362 gelesen; die Frage in 84 ist als beantwortet vermerkt, geht mit der nächsten Lieferung hinaus. native-agent-sessions/118 beginne ich, sobald 73 oder dateien/98 einen Platz frei macht (höchstens zwei Schreiber hier). **105** (`a3621cfac3`): 6174 Tests grün, übrige Vorab-Prüfung läuft. **73:** Nacharbeit gebaut, unabhängige Prüfung läuft. Den Fund unter Windows kannst du schon jetzt in der CI ansehen, er ist ein eigener Commit: `f129494ca` auf `arbeit/agenten-zugriff-73`, ungeprüft.
 - 21:22, Leitung, zu `3ab1c15e6d` auf `paket/03-board`, auf `0e8314b583`:
   - **96, Nachbesserung:** Dein P2 und die drei P3, je mit Test: Ein Lauf bleibt bei seiner genutzten Freigabe, die neue gehört dem anderen Wartenden; `taken` zählt für neue Läufe als verbraucht; `docs/architecture.md` und workflow-board/97 ergänzt.
   - **84:** Anforderungen importieren, **85:** Workflows schreiben, **86:** Abnahme, Marken und unabhängige Prüfung nur durch den Menschen. Alle Kriterien belegt, alle drei in der Prüfspalte. Der Import gibt Dateien mit Zugangsdaten nur dem Besitzer, ohne eigenen Hinweis an andere.
