@@ -72,3 +72,9 @@ Alle fünf Tickets stehen nach unabhängiger Gegenprüfung in der Prüfspalte. D
 - 62 · 644 gezielte Tests, ein Windows-Fall übersprungen. 2.960 betroffene App-Tests und 1.434 Regeltests grün. Beide Handyabläufe im Electron-Test mit Beispieldaten nach der Zusammenführung grün.
 - Auf einem Zwischenstand lief `npm run check` bis zu den Tests (47.708 grün, 87 übersprungen, 11 rot). Die Regel am Fernsteuerungsport ist korrigiert. Nachlauf aller betroffenen Testdateien mit einem Worker und umask 0022 für den Kopiertest: 168 grün, fünf Überschreitungen in `backlog-file.limits.test.ts`. Einzeln ohne andere Prüfungen 55 grün, zwei über 500 ms (590 und 596 ms). Die Zeitgrenze blieb unverändert. Kein grüner Gesamtlauf.
 - `--affected` auf dem Zwischenstand: 316 von 320 bestanden. Die vier Fälle zu Raster, Azure, Studio und Terminalende liefen einzeln grün. Für beendete Kindprozesse wurde ein Subreaper verwendet. Windows und macOS wurden hier nicht geprüft.
+
+### Nacharbeit zu 61 und 62
+
+- 61 · `849c7a4e6f` · Die Handyseite fragt mit derselben Auftragskennung und ursprünglichen Fassung nach. Der HTTPS-Test trennt die Verbindung nach der Reservierung. Eine Wiederholung ergibt genau eine Übergabe. Die Quittungen gelten pro Freigabe und Gerät. Der Server hält bis zu 512 Einträge im Speicher und verdrängt nur abgeschlossene Aufträge. Ein Neuladen der Seite verwirft den Entwurf und seine Kennung.
+- E329 · Bei Übergabe zählt die aktuelle Wahl am Rechner. Der Lesemodus fremder Agenten bleibt bestehen. Laufende Starts bleiben auch nach hundert weiteren Ergebnissen bekannt. Ein gesperrtes Projekt verhindert die Anzeige der anderen nicht. Die Ergebnisse der Slash-Proben stehen im Ticket 61.
+- E336 · `4ab23de538` · Beim Ausschalten verfallen die Vormerkungen beider Testgeräte auch nach sofortigem Wiedereinschalten. Der aktive Lauf endet regulär. Das Protokoll enthält den Verfall bereits vor Laufende und danach weiterhin genau einmal.
