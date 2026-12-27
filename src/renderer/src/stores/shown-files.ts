@@ -173,11 +173,15 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   })
 
   /** Je Aufnahme, was seit ihrer ersten Frage zu sehen war. */
-  const captures = new Map<number, ShownFiles>()
+  const captures = shallowReactive(new Map<number, { seen: ShownFiles }>())
+  // Ohne Aufnahme darf das Einblenden jeder Chatzeile nicht den ganzen Verlauf erneut lesen.
+  // Nur die Menge der Aufnahmen ist reaktiv, nicht das Fortschreiben der gesammelten Pfade.
   watch(
-    shown,
+    () => (captures.size ? shown.value : undefined),
     (now) => {
-      for (const [id, seen] of captures) captures.set(id, together(seen, now, surfacePaths()))
+      if (!now) return
+      const required = surfacePaths()
+      for (const capture of captures.values()) capture.seen = together(capture.seen, now, required)
     },
     { flush: 'sync' }
   )
@@ -190,17 +194,17 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFilesAnswer> {
     popovers.refresh()
     if (last) {
-      const seen = captures.get(capture)
+      const seen = captures.get(capture)?.seen
       captures.delete(capture)
       return seen
         ? { ...together(seen, shown.value, surfacePaths()), environment: environmentPath() }
         : { ...NONE, other: true, environment: null }
     }
     // Was der Stand vor dem nächsten Bild war, steht vielleicht noch im Fenster.
-    captures.set(capture, shown.value)
+    captures.set(capture, { seen: shown.value })
     setTimeout(() => captures.delete(capture), KEEP_MS)
     await painted()
-    const seen = captures.get(capture)
+    const seen = captures.get(capture)?.seen
     return seen ? { ...seen, environment: environmentPath() } : { ...NONE, other: true, environment: null }
   }
 
