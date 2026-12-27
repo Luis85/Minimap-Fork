@@ -1,5 +1,6 @@
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
@@ -217,6 +218,8 @@ export const remote = {
   branchOff: 'Abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
   tree: remoteTree,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'Weitere Möglichkeiten',

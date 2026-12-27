@@ -124,5 +124,5 @@ it('geht vom Eingabefeld auf die Anfrage, die es ersetzt (remote-control/17)', a
   computer.views.set('a', { ...open, sequence: 2, status: 'needs-you', requests: [request as never] })
   computer.changed()
   await settle(5_000)
-  expect(document.activeElement).toBe(page.get('.request').element)
+  expect(document.activeElement).toBe(page.get('.approval').element)
 })

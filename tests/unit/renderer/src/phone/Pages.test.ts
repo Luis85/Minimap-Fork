@@ -270,6 +270,6 @@ it('zeigt die Bitte eines Chats um Berichte und schickt das Ja', async () => {
   await open(page)
   await settle(1_000)
   expect(page.text()).toContain(subject)
-  await click(page, 'Erlauben')
+  await click(page, 'Für dieses Projekt erlauben')
   expect(computer.actions()).toMatchObject([{ decision: 'approve', requestId: 'q' }])
 })

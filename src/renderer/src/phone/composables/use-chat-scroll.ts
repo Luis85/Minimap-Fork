@@ -1,6 +1,6 @@
 /**
  * Wohin der Verlauf rollt: Wer unten liest, folgt dem Ende; wer weiter oben liest, bleibt dort und erfährt nur, dass unten
- * etwas ist (remote-control/28). Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will. Nur hier
+ * etwas ist (remote-control/28). Eine neue Frage liest man von oben; eine Freigabe steht nicht im Verlauf, sondern am unteren Rand. Nur hier
  * entscheidet sich das, wodurch der Inhalt auch wächst (remote-control/218); solange ein Finger rollt, gar nicht.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, type Ref } from 'vue'
@@ -166,7 +166,7 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     if (document.activeElement === document.body)
       ((follows && card.value?.$el) || scroller.value)?.focus({ preventScroll: true })
     if (!follows) hold()
-    else if (key) toRequest()
+    else if (key && card.value) toRequest()
     else toEnd()
   })
 

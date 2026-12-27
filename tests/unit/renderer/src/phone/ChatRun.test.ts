@@ -224,7 +224,7 @@ describe('Lauf', () => {
     const page = await pairedPage()
     await open(page)
     await settle(GUARD_MS)
-    await page.get('select[aria-label="Weitere Möglichkeiten"]').setValue('interrupt')
+    await click(page, 'Lauf anhalten')
     await settle()
     expect(computer.actions()).toMatchObject([{ decision: 'interrupt', runId: 'r' }])
   })

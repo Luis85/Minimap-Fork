@@ -6,11 +6,12 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { composeBranch } from '../../shared/prompts/handover'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { RemoteOrigin, RemoteHistory, RemoteStartRefusal } from '../../shared/remote'
-import { chatHistory } from '../../shared/remote/chat-history'
+import { chatHistory, waitingCall } from '../../shared/remote/chat-history'
 import { gistOfText } from '../../shared/remote/gist'
 import { historyPage } from '../../shared/remote/history-page'
 import type { HistoryEntry } from '../../shared/session'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
+import { openRequests } from '../../shared/sessions/native-session'
 import { nativeName } from '../../shared/sessions/native-name'
 import { inheritedTalks, knownTalks, type KnownTalk, type NativeSessions } from '../sessions'
 import { arrivedIn } from './arrivals'
@@ -62,8 +63,12 @@ export function treePage(sessions: Find, item: NativeItem, text: PromptTextOf, b
   const page = historyPage(entries, before)
   const end = page.from + page.entries.length
   const ends = turns.filter(({ at }) => at > page.from && at <= end)
+  const [request] = openRequests(item.snapshot)
+  const asked = new Set(request && waitingCall({ entry }, request, text))
+  const waits = entries.flatMap((one, at) => (asked.has(one) && at >= page.from && at < end ? [at] : []))
   return {
     ...page,
+    ...(waits.length && { waits }),
     ...(ends.length && { turns: ends }),
     ...(begins && { own: begins }),
     ...(before === undefined && { arrived: arrivedIn(item) })

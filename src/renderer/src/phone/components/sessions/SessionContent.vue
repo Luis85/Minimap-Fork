@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Was es in einer Session zu lesen gibt: den Bildschirm ihres Terminals oder den Verlauf. */
-import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
+import type { RemoteHistory, RemoteQueued, RemoteRequest, RemoteRow, RemoteView } from '../../../../../shared/remote'
 import type { Message } from '../../api/sessions'
 import type { ChatPlace, Spot } from '../../composables/use-branches'
 import ChatHistory from '../chat/ChatHistory.vue'
@@ -16,8 +16,8 @@ defineProps<{
   /** Älteres ist unterwegs. */
   loading: boolean
   provider: RemoteRow['provider']
-  /** Eine Anfrage steht darunter. */
-  asked: boolean
+  /** Die offene Anfrage. */
+  asked: RemoteRequest | undefined
   /** Die eigene Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
   /** Sie steht im Verlauf, ihr Auftrag hat aber noch nicht begonnen. */

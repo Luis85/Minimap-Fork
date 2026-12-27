@@ -1,5 +1,6 @@
 import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteChats } from './remote-chats'
 import { remoteGroups } from './remote-groups'
@@ -207,6 +208,8 @@ export const remote = {
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
   branchHere: 'Branch off from this answer',
   tree: remoteTree,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
   work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',

@@ -5,7 +5,7 @@
  * Der Rechner schickt nur das Ende; Älteres kommt auf Antippen davor.
  */
 import { computed } from 'vue'
-import type { RemoteHistory, RemoteRow, RemoteView, RemoteQueued } from '../../../../../shared/remote'
+import type { RemoteHistory, RemoteRow, RemoteRequest, RemoteView, RemoteQueued } from '../../../../../shared/remote'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
 import WaitingCard from '../../../components/sessions/WaitingCard.vue'
 import { useMessages } from '../../../composables/use-i18n'
@@ -33,8 +33,8 @@ const props = defineProps<{
   history: RemoteHistory | undefined
   loading: boolean
   provider: string
-  /** Eine Anfrage steht schon als Karte darunter, mit Knöpfen am unteren Rand. */
-  asked: boolean
+  /** Die offene Anfrage; eine Frage steht als Karte darunter, eine Freigabe am unteren Rand. */
+  asked: RemoteRequest | undefined
   /** Deine Nachricht, solange sie unterwegs ist. */
   sending: Message | undefined
   /** Sie steht schon im Verlauf, aber der Rechner hat ihren Auftrag noch nicht als begonnen gemeldet. */
@@ -63,13 +63,18 @@ const running = computed(() => props.view.status === 'running')
 const queued = computed(() => (props.view.queues ? props.sending : undefined))
 const joins = computed(() => (queued.value ? undefined : props.sending))
 const works = computed(() => running.value || props.awaited)
-const rows = computed(() =>
-  chatRows(
-    besideRequest(entries.value, request.value),
-    props.history?.from,
-    running.value || props.asked || !!request.value
+const rows = computed(() => {
+  const { from, waits = [] } = props.history ?? {}
+  const beside = besideRequest(entries.value, request.value)
+  const open = running.value || !!props.asked || !!request.value
+  // Worauf die Freigabe wartet, steht schon an ihr.
+  const asked = new Set(props.asked && waits.map((at) => entries.value[at - (from ?? 0)]))
+  return chatRows(
+    beside.filter((entry) => !asked.has(entry)),
+    from,
+    open
   )
-)
+})
 /** Die Nachricht, an der der Agent gerade schreibt: die letzte Zeile, solange er arbeitet. */
 const growing = computed(() => (running.value ? rows.value.at(-1)?.key : undefined))
 /** Die Antwort, unter der die Daumen stehen: die neueste, solange keine eigene Nachricht auf sie folgt. */

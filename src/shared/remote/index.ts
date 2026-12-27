@@ -345,6 +345,8 @@ export const remoteHistory = v.object({
   entries: sessionHistorySchema,
   /** Wo in diesem Ausschnitt fertige Aufträge enden: `at` zählt wie `from`. Hier lässt sich abzweigen. */
   turns: v.optional(v.array(v.object({ at: v.number(), turn: v.string() }))),
+  /** Die Einträge des Aufrufs, auf dessen Freigabe der Chat gerade wartet; sie zählen wie `from` (remote-control/235). */
+  waits: v.optional(v.array(v.number())),
   /** Bei einem Zweig: Bis hierher ist der Verlauf der seines Vorgängers, ab hier sein eigener. */
   own: v.optional(v.number()),
   /** Berichte und Fragen, die sein Agent angelegt hat (remote-control/143): Die Karte steht nach dem Eintrag `at`. */

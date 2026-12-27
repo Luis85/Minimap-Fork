@@ -49,6 +49,8 @@ export function fakeComputer() {
   const marks = new Map<string, Pick<RemoteHistory, 'turns' | 'own' | 'pages'>>()
   /** Die Kennungen der Aufträge, die im Verlauf einer Session stehen. */
   const arrived = new Map<string, string[]>()
+  /** Die Einträge des Aufrufs, auf dessen Freigabe ein Chat wartet. */
+  const waits = new Map<string, number[]>()
   /** Angaben zu einem Chat: was er schon weiß, und was er nach dem Lesen weiß (`fresh`; ohne ihn 404). */
   const abouts = new Map<string, { known: RemoteAbout; fresh?: RemoteAbout }>()
   /** Texte des Verknüpften, je Session, Art und Kennung wie in der Adresse. */
@@ -253,7 +255,8 @@ export function fakeComputer() {
       ...(turns && { turns: turns.filter(({ at }) => at > from && at <= end) }),
       ...(cards && { pages: cards.filter(({ at }) => at > from && at <= end) }),
       ...(own !== undefined && own >= from && own < end && { own }),
-      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) })
+      ...(before === undefined && arrived.has(id) && { arrived: arrived.get(id) }),
+      ...(waits.has(id) && { waits: waits.get(id) })
     }
   }
   /** Was das Handy nur mit dem passenden Recht erfährt. */
@@ -333,6 +336,7 @@ export function fakeComputer() {
     linked,
     marks,
     arrived,
+    waits,
     sent,
     state,
     inbox,

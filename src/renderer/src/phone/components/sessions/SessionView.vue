@@ -193,7 +193,7 @@ watch(showsDraft, async (shown) => {
           :history="history"
           :loading="loading"
           :provider="session.provider"
-          :asked="!!request"
+          :asked="request"
           :sending="sending"
           :awaited="awaited"
           :failed="failed"
@@ -208,14 +208,14 @@ watch(showsDraft, async (shown) => {
           @spot="tree.spot = $event"
         />
         <RequestCard
-          v-if="request"
+          v-if="request?.kind === 'question'"
           ref="card"
           :key="requestKey"
           v-model="choice"
           :request="request"
           :heading="heading"
         />
-        <button v-else-if="complete" type="button" class="button show" @click="showsDraft = true">
+        <button v-else-if="complete && !request" type="button" class="button show" @click="showsDraft = true">
           {{ t.idea.show }}
         </button>
       </ScreenContent>

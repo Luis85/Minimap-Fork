@@ -45,12 +45,18 @@ function toolEntry({ action, exploration, target, refusal }: Tool, cwd: string):
 /** Die Worte des Nutzers in einer ersten Nachricht, ohne was Minimap dahinter schrieb. */
 const taskOf = (prompt: string, text: PromptTextOf): string => ideaTask(handoverTask(prompt, text), text)
 
+/** Ein Aufruf und seine Einträge, je Datei einer. */
+interface Call extends Pick<Tool, 'action' | 'status'> {
+  entries: HistoryEntry[]
+  targets: Set<string | undefined>
+}
+
 /** Ein Auftrag mit allem, was darauf folgte: nachgereichte Nachrichten, Antworten und Werkzeuge. */
 function turnRows(
   { prompt, events, woken, references = [] }: Turn,
   cwd: string,
   promptText: PromptTextOf
-): HistoryEntry[] {
+): { rows: HistoryEntry[]; calls: ReadonlyMap<string, Call> } {
   /** Ein Aufruf kann mehrere Dateien nennen: Er steht als Gruppe an der Stelle, an der er begann. */
   const rows: (HistoryEntry | HistoryEntry[])[] = []
   function say(role: 'user' | 'assistant', text: string): void {
@@ -70,12 +76,12 @@ function turnRows(
     ...(images && { images }),
     ...(files.length && { files })
   })
-  const calls = new Map<string, { status: Tool['status']; entries: HistoryEntry[]; targets: Set<string | undefined> }>()
+  const calls = new Map<string, Call>()
   function use(tool: Tool): void {
-    const { actionId, status, target } = tool
+    const { actionId, action, status, target } = tool
     let call = calls.get(actionId)
     if (!call) {
-      call = { status, entries: [], targets: new Set() }
+      call = { action, status, entries: [], targets: new Set() }
       calls.set(actionId, call)
       rows.push(call.entries)
     }
@@ -94,24 +100,43 @@ function turnRows(
     if (event.kind === 'steered') say('user', event.text)
     if (event.kind === 'tool') use(event.tool)
   }
-  return rows.flat()
+  return { rows: rows.flat(), calls }
 }
 
 /**
  * Was aus einem Auftrag schon wurde: Ein laufender Chat liest das Handy mehrmals je Sekunde, seine früheren Aufträge
  * ändern sich dabei nicht. `texts`: die Texte der Sprache, in der es dasteht.
  */
-const known = new WeakMap<Turn, { events: number; texts: Messages; rows: HistoryEntry[] }>()
+const known = new WeakMap<Turn, { events: number; texts: Messages; said: ReturnType<typeof turnRows> }>()
+
+function turnSaid(turn: Turn, cwd: string, promptText: PromptTextOf): ReturnType<typeof turnRows> {
+  const texts = messages()
+  const events = turn.events.length
+  const before = known.get(turn)
+  if (before?.events === events && before.texts === texts) return before.said
+  const said = turnRows(turn, cwd, promptText)
+  known.set(turn, { events, texts, said })
+  return said
+}
 
 /** Aufträge, nachgereichte Nachrichten, Antworten und Werkzeuge. */
 export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryEntry[] {
-  const texts = messages()
-  return entry.conversation.history.flatMap((turn) => {
-    const events = turn.events.length
-    const before = known.get(turn)
-    if (before?.events === events && before.texts === texts) return before.rows
-    const rows = turnRows(turn, entry.cwd, promptText)
-    known.set(turn, { events, texts, rows })
-    return rows
-  })
+  return entry.conversation.history.flatMap((turn) => turnSaid(turn, entry.cwd, promptText).rows)
+}
+
+/**
+ * Die Einträge des Aufrufs, auf dessen Freigabe der Chat wartet (remote-control/235); dieselben Objekte wie im Verlauf. Fragt
+ * Minimap selbst, kennt die Anfrage den Aufruf nicht: Dann ist es der letzte eigene, der noch läuft.
+ */
+export function waitingCall(
+  { entry }: Item,
+  { kind, actionId }: { kind: string; actionId: string },
+  promptText: PromptTextOf
+): readonly HistoryEntry[] {
+  const turn = entry.conversation.history.at(-1)
+  if (!turn) return []
+  const { calls } = turnSaid(turn, entry.cwd, promptText)
+  const asked = calls.get(actionId)
+  if (asked || ['command', 'file', 'tool', 'question'].includes(kind)) return asked?.entries ?? []
+  return [...calls.values()].findLast(({ action, status }) => action === 'other' && status === 'running')?.entries ?? []
 }
