@@ -19,20 +19,56 @@ const delegates = new Set([
   'LinkQuestionDialog'
 ])
 
+/** Unbekannte Bedingungen können beide Zweige erreichen. Literale dagegen entscheiden schon beim Lesen. */
+function truth(node: ts.Expression): boolean | undefined {
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) return truth(node.expression)
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+    const inner = truth(node.operand)
+    return inner === undefined ? undefined : !inner
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword || ts.isObjectLiteralExpression(node)) return true
+  if (node.kind === ts.SyntaxKind.FalseKeyword || node.kind === ts.SyntaxKind.NullKeyword) return false
+  if (ts.isIdentifier(node) && node.text === 'undefined') return false
+  if (ts.isNumericLiteral(node)) return !!Number(node.text)
+  if (ts.isStringLiteral(node)) return !!node.text
+}
+
 function possible(expression: ts.Expression): boolean {
   if (ts.isParenthesizedExpression(expression)) return possible(expression.expression)
-  if (ts.isConditionalExpression(expression)) return possible(expression.whenTrue) || possible(expression.whenFalse)
+  if (ts.isConditionalExpression(expression)) {
+    const condition = truth(expression.condition)
+    if (condition !== undefined) return possible(condition ? expression.whenTrue : expression.whenFalse)
+    return possible(expression.whenTrue) || possible(expression.whenFalse)
+  }
   if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
-    return possible(expression.right)
+    return truth(expression.left) !== false && possible(expression.right)
   if (ts.isCallExpression(expression))
     return ['shownReferences', 'shownRequest', 'shownNativePaths'].includes(expression.expression.getText())
   return ts.isObjectLiteralExpression(expression)
 }
 
-/** Nur der Rückgabewert des Lesers zählt, nicht ein Objekt in einer inneren Funktion. */
-function reports(node: ts.Node): boolean {
-  if (ts.isReturnStatement(node)) return !!node.expression && possible(node.expression)
-  return !ts.isFunctionLike(node) && !!ts.forEachChild(node, (child) => reports(child) || undefined)
+type Flow = 'surface' | 'empty' | 'next'
+
+/** Eine mögliche Meldung genügt. Nach einem sicheren Ende zählt kein weiteres return. */
+function branch(node: ts.IfStatement): Flow {
+  const condition = truth(node.expression)
+  const yes = condition === false ? 'empty' : flow(node.thenStatement)
+  const no = condition === true ? 'empty' : node.elseStatement ? flow(node.elseStatement) : 'next'
+  if (yes === 'surface' || no === 'surface') return 'surface'
+  return yes === 'next' || no === 'next' ? 'next' : 'empty'
+}
+
+function flow(node: ts.Statement): Flow {
+  if (ts.isReturnStatement(node)) return node.expression && possible(node.expression) ? 'surface' : 'empty'
+  if (ts.isThrowStatement(node)) return 'empty'
+  if (ts.isIfStatement(node)) return branch(node)
+  if (ts.isBlock(node)) {
+    for (const statement of node.statements) {
+      const result = flow(statement)
+      if (result !== 'next') return result
+    }
+  }
+  return 'next'
 }
 
 export function reportsSurface(call: ts.CallExpression) {
@@ -44,7 +80,7 @@ export function reportsSurface(call: ts.CallExpression) {
     return false
   const read = call.arguments[0]
   if (!read || !(ts.isArrowFunction(read) || ts.isFunctionExpression(read))) return false
-  return ts.isBlock(read.body) ? reports(read.body) : possible(read.body)
+  return ts.isBlock(read.body) ? flow(read.body) === 'surface' : possible(read.body)
 }
 
 function inlineStatus(value: string) {
@@ -69,15 +105,41 @@ function roleOf(node: Element) {
 
 const fixed = /\bposition['"]?\s*:\s*['"]?fixed\b/i
 
+/** Gebundene Stile können aus dem Script oder von außen kommen. Unbekannt bedeutet prüfpflichtig. */
+function mayBeFixed(prop: Element['props'][number]) {
+  if (prop.type === 7 && prop.name === 'bind' && (!prop.arg || prop.arg.loc.source === 'style')) return true
+  return fixed.test(prop.loc.source)
+}
+
 function surface(node: Element, fixedStyle: boolean) {
   const tag = node.tag.toLowerCase()
   if (tag === 'dialog') return 'dialog'
-  if (tag === 'aside' && (fixedStyle || node.props.some((prop) => fixed.test(prop.loc.source)))) return 'aside'
+  if (tag === 'aside' && (fixedStyle || node.props.some(mayBeFixed))) return 'aside'
   if (tag === 'teleport') {
     const children = node.children.filter((child) => child.type !== 3)
     if (!children.length || children.some((child) => child.type !== 1 || !delegates.has(child.tag))) return 'Teleport'
   }
   return roleOf(node)
+}
+
+/** Nur unmittelbar im Setup ausgewertete Ausdrücke zählen. Auch das owner-Feld von useWindowKey
+ * wird sofort ausgewertet, anders als Zweige einer Bedingung oder der Inhalt eines Rückrufs. */
+function countLayer(node: ts.Node): number {
+  if (ts.isCallExpression(node)) {
+    if (layers.has(node.expression.getText()) || reportsSurface(node)) return 1
+    if (node.expression.getText() !== 'useWindowKey') return 0
+    const options = node.arguments[1]
+    if (!options || !ts.isObjectLiteralExpression(options)) return 0
+    const owner = options.properties.find((prop) => prop.name?.getText() === 'owner')
+    return owner && ts.isPropertyAssignment(owner) ? countLayer(owner.initializer) : 0
+  }
+  if (ts.isExpressionStatement(node)) return countLayer(node.expression)
+  if (ts.isVariableStatement(node))
+    return node.declarationList.declarations.reduce(
+      (sum, item) => sum + (item.initializer ? countLayer(item.initializer) : 0),
+      0
+    )
+  return 0
 }
 
 /** Eine Meldung schützt eine Fläche samt Inhalt. Geschwister außerhalb brauchen eine eigene Meldung. */
@@ -86,13 +148,7 @@ export function unreported(path: string, text: string) {
   const { descriptor, errors } = parse(text, { filename: path })
   if (errors.length) throw new Error(`${path}: ${String(errors[0])}`)
   const setup = ts.createSourceFile('probe.ts', descriptor.scriptSetup?.content ?? '', ts.ScriptTarget.Latest, true)
-  let count = 0
-  function countLayer(node: ts.Node) {
-    if (ts.isFunctionLike(node)) return
-    if (ts.isCallExpression(node) && (layers.has(node.expression.getText()) || reportsSurface(node))) count++
-    ts.forEachChild(node, countLayer)
-  }
-  countLayer(setup)
+  const count = setup.statements.reduce((sum, statement) => sum + countLayer(statement), 0)
   const fixedStyle = descriptor.styles.some((style) => fixed.test(style.content))
   const findings: string[] = []
   let delegated = false

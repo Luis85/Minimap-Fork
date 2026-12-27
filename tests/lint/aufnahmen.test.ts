@@ -276,6 +276,13 @@ it.each([
   '() => { const inner = () => { return {} }; return undefined }',
   '() => { return undefined }',
   '() => visible ? undefined : undefined',
+  '() => false ? {} : undefined',
+  '() => true ? undefined : {}',
+  '() => false && {}',
+  '() => { return undefined; return {} }',
+  '() => { if (false) return {}; return undefined }',
+  '() => { if (visible) return; else return undefined; return {} }',
+  '() => { throw new Error(); return {} }',
   '() => {}'
 ])('zählt eine leere Meldung %s nicht', (read) => {
   expect(
@@ -294,4 +301,25 @@ it('zählt auch getrennte Flächen innerhalb eines Teleports', () => {
   const component =
     '<script setup>useOverlay("menu")</script><template><Teleport to="body"><div role="menu" /><aside style="position:fixed" /></Teleport></template>'
   expect(unreported('Neu.vue', component)).toEqual(['Neu.vue (aside)'])
+})
+
+it.each([
+  'if (false) useOverlay()',
+  'false && useOverlay()',
+  'const x = false ? useButtonMenu() : null',
+  'if (open) usePopupMenu()'
+])('zählt eine nicht sicher ausgeführte Anmeldung nicht: %s', (js) => {
+  expect(unreported('Neu.vue', '<script setup>' + js + '</script><template><dialog /></template>')).toEqual([
+    'Neu.vue (dialog)'
+  ])
+})
+
+it('erkennt im Script definierte feste Seitenflächen und unbekannte Stile von außen', () => {
+  const setup = "<script setup>const fixedStyle = { position: 'fixed' }</script>"
+  expect(unreported('Neu.vue', setup + '<template><aside :style="fixedStyle" /></template>')).toEqual([
+    'Neu.vue (aside)'
+  ])
+  expect(unreported('Neu.vue', '<template><aside v-bind:style="props.style" /></template>')).toEqual([
+    'Neu.vue (aside)'
+  ])
 })
