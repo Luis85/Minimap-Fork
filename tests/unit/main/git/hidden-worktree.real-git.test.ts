@@ -2,8 +2,10 @@
  * Ein Worktree, den Git verschweigt, gilt nicht als fort (worktree-management/36): Jede Stelle, die aus dem Fehlen in der
  * Liste etwas löscht oder merkt, lässt es bleiben; ist der Eintrag wieder lesbar, geht alles weiter.
  */
+import { execFile } from 'node:child_process'
 import { rm, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
 import { createHalfCreated, discardIncomplete } from '@src/main/git/incomplete-worktree'
 import { createWorktree } from '@src/main/git/new-worktree'
@@ -67,6 +69,20 @@ describe('Die Pflege, die Git selbst anstößt', () => {
     await show()
     expect(await cli.listWorktrees(repo)).toMatchObject({ stdout: expect.stringContaining(path) })
     expect(await branches()).toContain('test')
+  })
+
+  it('gilt nur für diesen Aufruf: Die Konfiguration bleibt, und ein Git ohne diese Pflege übergeht die Angabe', async () => {
+    const { repo, git, env } = await hiddenWorktreeRepo()
+    const key = 'maintenance.worktree-prune.auto'
+    // Der Aufruf sieht sie als Angabe von außen; in keiner Datei steht sie.
+    expect(await git('config', '--show-origin', '--get', key)).toMatch(/^command line:\s+0\s*$/)
+    expect(await git('config', '--local', '--list')).not.toContain('maintenance')
+    // Älteres Git kennt sie so wenig wie jedes Git diese: kein Fehler und keine Warnung.
+    const unknown = Object.fromEntries(
+      Object.entries(env).map(([name, value]) => [name, value === key ? key + 'x' : value])
+    )
+    const run = promisify(execFile)('git', ['status', '--porcelain'], { cwd: repo, env: unknown })
+    expect(await run).toEqual({ stdout: '', stderr: '' })
   })
 })
 
