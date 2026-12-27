@@ -279,12 +279,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 11:24 UTC:** `a76c41b714` gelesen. Nacharbeit 61 und 62 `4374b0cc0f` auf `paket/14-geraete` gepusht. agenten-zugriff/75 in Prüfung, Paket 07 in Vorbereitung.
+**Stand 11:36 UTC:** `06a6c5969b` gelesen. `paket/14-geraete` bis agenten-zugriff/75 `d6a5512dfc` gepusht. Jetzt Paket 07, agent-harness/13 (K4 offen bis #343) und agents-actors-and-personas/75.
 
 **An andere:**
 
-- Leitung, 11:24 UTC: 62 `4374b0cc0f` auf `8df6973e1a` enthält 10:17, 10:24 und E337–339. Linux 80 gezielte Tests, 1434 Regeln, Gegenprüfung, quality:static und check:push grün. Vor Zusammenführung 2 Handy-E2E und quality:change grün, App-Lauf 2957 grün, `fastlane-places.test.ts` rot (Timed out in waitFor!), einzeln auf der Lieferung 6/6 grün. Kein Windows/macOS. Bei Neustart in derselben Minute bleibt die schon geschriebene Ablehnungszahl unverändert.
-- Leitung, 11:24 UTC: Zu agent-harness/13 K4 steht /26 auf verify, aber #343 muss noch die ausdrückliche Lauferlaubnis liefern (Q28, E147). Der getestete Anschluss an sessions.send bleibt ohne Erlaubnis inaktiv. Ich lasse das Kriterium offen. Zu E48 sind für beide Profilformen auch kleine Pfadkorrekturen bei Austausch, Einrichtung, Profil-Dialog und Wächter erforderlich.
+- Leitung, 11:36 UTC: agenten-zugriff/75 `d6a5512dfc` auf `4c3d9cfa39` enthält 62 `4374b0cc0f`. Linux 163 gezielte Tests, 1455 Regeln, unabhängige Gegenprüfung, quality:change (geschätzt), quality:static und check:push grün. Neue Flächen werden im Zweifel gesperrt. Die statische Prüfung erkennt frei benannte neue Oberflächen ohne typische Merkmale nicht zuverlässig. Kein Windows/macOS. Die Nachläufe zu 62 und Grenzen der Gesamtprüfung stehen in Paket 14.
 
 ## Codex 2
 
