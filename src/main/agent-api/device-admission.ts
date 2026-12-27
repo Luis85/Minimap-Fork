@@ -9,7 +9,7 @@ import type { Disposable } from '../ports/disposable'
 import type { PairedDevices } from '../ports/remote-control'
 
 export interface DeviceTargets {
-  pulls?: Pick<ReturnType<typeof import('../device-sessions/pull-backend').createPullBackend>, 'list' | 'inspect'>
+  pulls?: Pick<import('../ports/device-pulls').DevicePulls, 'list' | 'inspect'>
   sessions?: Pick<import('../ports/remote-control').RemoteChat, 'list' | 'read' | 'earlier' | 'watch'>
   isTerminal?: (id: string) => boolean
   projects?: () =>
