@@ -1,4 +1,5 @@
 /** Vom Ende eines Turns (`readTurn`) zum einen Ausgang, den die Zustellung kennt, samt dem neuen Anlauf. */
+import { harnessTurn } from '../ports/harness-turn'
 import type { DeliveryReason } from '../../shared/agent-inbox/delivery'
 import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
 import type { SessionId } from '../../shared/brands'
@@ -18,7 +19,7 @@ export async function collectTurn(
   onText: (chunk: string) => void,
   onSessionBound?: (sessionId: SessionId) => void
 ): Promise<TurnOutcome> {
-  const read = await readTurn(() => turns.startTurn(input, signal), input.session, {
+  const read = await readTurn(() => harnessTurn(turns, input, signal), input.session, {
     // Nach dem Abbruch zeigt niemand mehr Text.
     onText: (chunk) => {
       if (!signal.aborted) onText(chunk)

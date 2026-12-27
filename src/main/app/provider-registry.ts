@@ -1,3 +1,4 @@
+import { singleRun } from '../sessions'
 import { sessionServersOf, type SessionServerEndpoint } from './session-servers'
 import type { SessionBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
@@ -122,7 +123,7 @@ export function automaticTurns(
     },
     turnsFor(id: string) {
       const turns = providers.resolve(id)?.turns
-      return turns && policy.turns(turns, id)
+      return turns && policy.turns(turns, id, 'autopilot')
     }
   }
 }
@@ -246,7 +247,8 @@ export function composeProviders(
     preferences.enabled,
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
-    profile.accountChoice
+    profile.accountChoice,
+    (source, provider, cwd) => singleRun(sessionRegister, source, provider, cwd)
   )
   return {
     preferences,
