@@ -85,12 +85,22 @@ it('nennt in einem Satz, was fehlt, und lässt stehen, was da ist', async () => 
   expect(panel()).toContain('Bitte prüfen')
 })
 
-it('sagt bei den Änderungen, dass die Plattform einen anderen Commit hat, und zeigt dessen Prüfungen nicht', async () => {
-  const { page, panel } = await openPull({ problem: 'differs' })
+it.each([
+  [{ ahead: 1 }, 'Auf dem Rechner liegt 1 Commit, der noch nicht auf GitHub ist'],
+  [{ ahead: 2 }, 'Auf dem Rechner liegen 2 Commits, die noch nicht auf GitHub sind'],
+  [
+    { ahead: 0, rewritten: true as const },
+    'Der Branch wurde auf GitHub umgeschrieben, auf dem Rechner liegt noch der alte Stand'
+  ]
+])('zeigt den Stand von GitHub und sagt ruhig, was der Rechner anders hat (%o)', async (apart, sentence) => {
+  const { page, panel } = await openPull({ checks, comments, apart })
+  expect(page.get('[data-slot=apart]').text()).toBe(sentence)
   await click(page, 'Änderungen')
-  expect(panel()).toMatch(/Auf der Plattform steht ein anderer Stand.*src\/export\.ts/s)
+  expect(panel()).toMatch(/^Auf dem Rechner|^Der Branch/)
+  expect(panel()).toContain('src/export.ts')
+  expect(panel()).not.toContain('Erneut versuchen')
   await click(page, 'Prüfungen')
-  expect(panel()).toMatch(/^Auf der Plattform steht ein anderer Stand/)
+  expect(panel()).toMatch(/^(?!.*GitHub).*Lint/s)
 })
 
 it('zeigt beim erneuten Öffnen den letzten Stand mit seinem Alter, bis der neue da ist', async () => {

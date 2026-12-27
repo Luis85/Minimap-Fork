@@ -18,6 +18,7 @@ import type { Connection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
 import { BoardFolders, changedOn, type BoardFolderParts, type BoardTouch } from './board-folders'
 import { repoTemplatesFolder, watchTemplateFolder } from './templates'
+import type { FolderMark } from './worktree-copies'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
 export const COLLECT_MS = 120
@@ -151,8 +152,10 @@ function watchEnvironment(
     live: () => config.live() || root.live() || board.live() || templates.live(),
     refresh(): void {
       if (root.live()) void checkRoot()
+      folders?.forgetMarks()
       board.emit('touched')
     },
+    markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
     worktreesChanged(): void {
       folders?.followWorktrees()
       board.emit('touched')
@@ -222,6 +225,8 @@ export function createBoardWatch(parts: BoardWatchParts) {
 
     /** Die aktiven Worktrees der Umgebung haben sich geändert (worktree-management/12). */
     worktreesChanged: (environment: string): void => environments.get(environment)?.worktreesChanged(),
+    /** Der Stand des Basisordners in einem Worktree, solange jemand dem Board folgt (`worktree-copies.ts`). */
+    markOf: (environment: string, worktree: string): FolderMark => environments.get(environment)?.markOf(worktree),
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
     refresh: (environment: AbsolutePath): void => environments.get(environment)?.refresh(),
     /** Dasselbe für die Umgebung, die diese Verbindung zeigt. */
