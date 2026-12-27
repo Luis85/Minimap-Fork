@@ -142,8 +142,7 @@ it('nennt eine verknüpfte Datei mit Zugangsdaten nur, auch als Ziel eines Verwe
   const source = (path: string, text: string | null = 'TOKEN=GEHEIM') => ({ path, hash: 'h', text })
   const linked = { ...original, sources: [source('.env'), source('verweis'), source('plan.md', 'Plan')] }
   const listed = {
-    credentials: (path: string) => path === '.env',
-    sourceCredentials: async (path: string) => path === 'verweis'
+    sourceCredentials: async (path: string) => path === '.env' || path === 'verweis'
   }
   const result = await reviewMaterial(root, item, linked, { ...trees(), ...listed })
   expect(result?.brief).not.toContain('GEHEIM')

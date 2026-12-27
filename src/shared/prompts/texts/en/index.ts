@@ -175,7 +175,7 @@ With a finding, or if you could not check something important: write everything 
   'ollama.result.reason.no-space': 'The disk is full.',
   'ollama.result.reason.read-only': 'The file or disk is read-only.',
   'ollama.result.reason.credential-file':
-    'The file contains credentials and stays closed to you. Ask the user if you need something from it.',
+    'The file is on the list “Files with credentials” (Settings, General) by its name or folder and stays closed to you. Ask the user if you need something from it.',
   'ollama.result.reason.failed': 'The tool failed.',
   'ollama.result.reason.unknown-tool': 'There is no tool with this name.',
   'ollama.result.reason.invalid-input': 'The arguments do not match the tool parameters.',

@@ -106,9 +106,8 @@ it('fragt nach dem Datenordner am Hauptordner des Repositorys, auch aus einem Un
 })
 
 it('fragt zu den verknüpften Dateien des Auftrags die Liste der Zugangsdaten von jetzt (agenten-zugriff/73)', async () => {
-  const credentials = vi.fn(async (path: string) => path.endsWith('verweis'))
-  const credentialNames = () => (path: string) => path === 'secrets.yaml'
-  const { own, assignments, worktrees } = setup({ dataFolder: { ...noCredentials, credentials, credentialNames, closedInRepository: async () => false } }) // prettier-ignore
+  const credentials = vi.fn(async (path: string) => /(verweis|secrets\.yaml)$/.test(path))
+  const { own, assignments, worktrees } = setup({ dataFolder: { ...noCredentials, credentials, closedInRepository: async () => false } }) // prettier-ignore
   const sources = ['secrets.yaml', 'verweis'].map((path) => ({ path, hash: 'h', text: 'GEHEIM' }))
   assignments.read.mockReturnValue({ criteria: ['Kriterium'], sources })
   const files = [{ added: 1, deleted: 0, change: 'modified', from: null, path: 'a.ts' }]

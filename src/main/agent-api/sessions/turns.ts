@@ -93,7 +93,8 @@ export function turnHandlers(parts?: SessionReaders) {
       )
         return denied
       // Wer sie mitschickt, bekäme ihren Inhalt in der Antwort des Empfängers (agenten-zugriff/73).
-      if (await files.dataFolder.credentials(full, caller)) return { reason: CREDENTIAL_FILE } as const
+      if (await files.dataFolder.credentials(full, caller, { projects: [cwd, caller.environment] }))
+        return { reason: CREDENTIAL_FILE } as const
     }
     return undefined
   }

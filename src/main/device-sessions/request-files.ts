@@ -10,19 +10,21 @@ type Request = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
 interface RequestFiles {
   /** Die Namen ohne Inhalt, je Datei eine Zeile. */
   names: string
-  /** Alle betroffenen Pfade, auch der alte einer Umbenennung; `undefined`, wenn sie nicht feststehen. */
-  paths: string[] | undefined
+  /** Je Datei ihr Name dazu und ihre Pfade, auch der alte einer Umbenennung; `undefined`, wenn sie nicht feststehen. */
+  files: { name: string; paths: string[] }[] | undefined
 }
 
 /** `undefined`, wenn die Anfrage keine Datei betrifft. */
 export function requestFiles({ kind, subject, change, files }: Request): RequestFiles | undefined {
-  if (files?.length)
-    return {
-      names: files.map(({ path, previous }) => (previous ? `${previous} → ${path}` : path)).join('\n'),
-      paths: files.flatMap(({ path, previous }) => (previous ? [path, previous] : [path]))
-    }
+  if (files?.length) {
+    const named = files.map(({ path, previous }) =>
+      previous ? { name: `${previous} → ${path}`, paths: [path, previous] } : { name: path, paths: [path] }
+    )
+    return { names: named.map(({ name }) => name).join('\n'), files: named }
+  }
   if (kind !== 'file' && !change) return undefined
-  if (change || !(/[\r\n]/.test(subject) || subject.includes(' → '))) return { names: subject, paths: [subject] }
+  if (change || !(/[\r\n]/.test(subject) || subject.includes(' → ')))
+    return { names: subject, files: [{ name: subject, paths: [subject] }] }
   // Die erste Zeile ist immer ein Name.
-  return { names: subject.split(/[\r\n]/, 1)[0]!, paths: undefined }
+  return { names: subject.split(/[\r\n]/, 1)[0]!, files: undefined }
 }

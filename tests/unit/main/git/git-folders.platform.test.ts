@@ -73,11 +73,8 @@ const throughWatchedDoor = (files: Files): Files => ({
   ...files,
   guarded: (closed): Files => ({
     ...files,
-    async readTextInside(root, path, maxBytes) {
-      const target = join(root, path)
-      const place = await realpath(dirname(target)).catch(() => undefined)
-      return place && textSeenAt(watchedDoor(closed), join(place, basename(target)), maxBytes)
-    },
+    // Wie der echte Port den Pfad, wie er dasteht: Aufgelöst wird erst in `textSeenAt`.
+    readTextInside: (root, path, maxBytes) => textSeenAt(watchedDoor(closed), join(root, path), maxBytes),
     guarded: (also) =>
       throughWatchedDoor(files).guarded!(async (...asked) => (await closed(...asked)) || also(...asked))
   })
@@ -137,6 +134,17 @@ describe.each(readers)('%s', (name, read, door) => {
         /GEHEIM|refs\/heads|"ok":true/
       )
     expect(JSON.stringify(await read(repo, door(files), 'src/config'))).toContain('offen')
+  })
+
+  it('liest eine gewöhnliche Datei hinter einem Verweis auf einen Ordner, aber keine mit Zugangsdaten', async () => {
+    const { repo, files } = await project({
+      ...{ '.git': 'gitdir: ./.bare\n', ...gitFolder('.bare') },
+      ...{ 'ziel/tief/text.txt': 'offen\n', 'ziel/tief/.env': SECRET }
+    })
+    await linkTo(join(repo, 'ziel'), join(repo, 'verweis'))
+    for (const path of ['verweis/tief/text.txt', 'ziel/tief/text.txt'])
+      expect(JSON.stringify(await read(repo, door(files), path)), path).toContain('offen')
+    expect(JSON.stringify(await read(repo, door(files), 'verweis/tief/.env')) ?? '').not.toContain(SECRET)
   })
 
   it.each(SWAPS.filter(([, from]) => (name !== WATCHED && pathPlatform === 'posix') || from !== 'fremd'))(
