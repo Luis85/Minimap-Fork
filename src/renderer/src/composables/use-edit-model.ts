@@ -232,16 +232,21 @@ export function createEditModel(options: EditModelOptions) {
     if ((conflict || (update && !same)) && current && draft.value === current.text && draft.value !== written) {
       base.value = { hash: current.hash, text: undefined }
     }
-    // Die Datei hat gerade diesen Stand abgewiesen. „Meine Fassung behalten“ darf vor der ersten
-    // fremden Meldung die alte Grundlage nicht erneut als bekannten Plattenstand übernehmen.
-    if (conflict && isEditable(latest.value) && latest.value.hash === current?.hash) latest.value = undefined
     writing.value = undefined
     deferred = undefined
-    if (!update || (conflict && same)) return
-    if (confirmed && !same) {
+    const matchesDraft = isEditable(update) && toLf(update.text) === draft.value
+    // Nach einer Ablehnung belegt weder die Meldung vor dem Auftrag noch ein währenddessen
+    // gemeldeter gleicher Text die Fassung auf der Platte. Auch „Meine Fassung behalten“ muss
+    // dann bis zur neuen Meldung von einem unbekannten Stand ausgehen.
+    if (conflict && (!update || same || matchesDraft)) {
+      latest.value = undefined
+      return
+    }
+    if (!update) return
+    if (!same && (confirmed || matchesDraft)) {
       // Bei einem weiteren Entwurf auf den möglichen Konflikt hinweisen. Weder der bestätigte Text
       // noch die neue Eingabe darf durch die unbestätigte Meldung ersetzt werden.
-      if (dirty.value && isEditable(update) && toLf(update.text) !== draft.value) notice.value = 'changed'
+      if (dirty.value && isEditable(update) && !matchesDraft) notice.value = 'changed'
       return
     }
     acceptState(update)

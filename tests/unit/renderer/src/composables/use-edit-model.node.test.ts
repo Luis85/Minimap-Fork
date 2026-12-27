@@ -442,6 +442,39 @@ describe('Speichern', () => {
     expect(model.dirty.value).toBe(false)
   })
 
+  it.each(['vorher', 'danach', 'angestellt', 'alte Meldung'])(
+    'erhält bei zwei Aufträgen die behaltene Rücknahme bis zur ersten fremden Meldung (%s)',
+    async (when) => {
+      const first = deferred<FileSaveResult>()
+      const second = deferred<FileSaveResult>()
+      const { model, confirmOverwrite, saveFile } = setup(() => second.promise)
+      saveFile.mockReturnValueOnce(first.promise)
+      confirmOverwrite.mockResolvedValue(false)
+      model.accept(text('x', 'h1'))
+      model.draft.value = 'EINS'
+      const saved = model.save()
+      await Promise.resolve()
+      if (when !== 'danach') model.draft.value = 'x'
+      if (when === 'alte Meldung') model.accept(text('x', 'h1'))
+      const queued = when === 'angestellt' ? model.save() : undefined
+      first.resolve({ ok: true, hash: 'h2' })
+      expect(await saved).toBe(true)
+      if (when === 'danach') model.draft.value = 'x'
+      const saving = queued ?? model.save()
+      await vi.waitFor(() => expect(saveFile).toHaveBeenCalledTimes(2))
+      expect(saveFile).toHaveBeenLastCalledWith('a.txt', 'x', 'h2', false)
+      second.resolve({ ok: false, reason: 'changed', message: 'Konflikt' })
+      expect(await saving).toBe(false)
+      expect(model.notice.value).toBe('changed')
+      model.keep()
+      expect(model.dirty.value).toBe(true)
+      model.accept(text('FREMD', 'h3'))
+      expect(model.draft.value).toBe('x')
+      expect(model.dirty.value).toBe(true)
+      expect(model.notice.value).toBe('changed')
+    }
+  )
+
   it('behält beim gescheiterten Zusammenführen die Rücknahme vor einem weiteren fremden Stand', async () => {
     const write = deferred<FileSaveResult>()
     const { model } = setup(() => write.promise)
