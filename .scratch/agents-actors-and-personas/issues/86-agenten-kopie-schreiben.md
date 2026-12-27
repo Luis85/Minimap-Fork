@@ -1,16 +1,16 @@
-# 70: Agenten-Dateien auf Klick schreiben, aktualisieren und entfernen
+# 86: Agenten-Dateien auf Klick schreiben, aktualisieren und entfernen
 
 **What to build:** Der Hauptprozess zeigt je Agent und Ziel den Zustand und den Diff und schreibt, aktualisiert oder entfernt erst nach Bestätigung, gegen den gelesenen Stand.
 
 **Type:** task
 
-**Blocked by:** 69
+**Blocked by:** 85
 
 **Status:** ready-for-agent
 
 Plan: [Agenten nach außen](../specs/agenten-nach-aussen.md) · G1, G2, G6, G8, G9, G13 · Muster `src/main/ipc/routes/mcp-project.ts` (`files.update` mit `expect`)
 
-[Spec](../specs/agenten-nach-aussen.md) · [ADR 0041](../../../docs/adr/0041-eigene-agenten-dateien-fuer-minimap-agenten.md)
+[Spec](../specs/agenten-nach-aussen.md) · [ADR 0064](../../../docs/adr/0064-eigene-agenten-dateien-fuer-minimap-agenten.md)
 
 ## Abnahmekriterien
 
@@ -32,3 +32,5 @@ Plan: [Agenten nach außen](../specs/agenten-nach-aussen.md) · G1, G2, G6, G8, 
 ## Comments
 
 20.12.2026 · Grilling G1 bis G15 angenommen. Übergabe an den Autopilot.
+
+27.12.2026 · Nummer war 70; dort inzwischen anders vergeben. Beim Übernehmen des Plans ins Backlog umnummeriert.

@@ -1,4 +1,4 @@
-# 15: „Neues Ticket …“ im Release mit Beschreibung
+# 29: „Neues Ticket …“ im Release mit Beschreibung
 
 **What to build:** „Neues Ticket …“ auf einer Bahn nimmt wie der Dialog des Boards eine Beschreibung auf, bei einem Fehler auch „Was passiert“, „Was passieren sollte“ und die Schritte.
 
@@ -28,3 +28,5 @@ Der Dialog `NewReleaseTicketDialog.vue` fragt heute Titel, Typ (`NewTicketType.v
 ## Comments
 
 - 2026-12-25 · Angelegt nach dem Merge von PR 284. Der Typ lässt sich im Dialog schon wählen; am Code geprüft.
+
+27.12.2026 · Nummer war 15; dort inzwischen anders vergeben. Beim Übernehmen des Plans ins Backlog umnummeriert.

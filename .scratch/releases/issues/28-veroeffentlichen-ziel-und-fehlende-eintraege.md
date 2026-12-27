@@ -1,4 +1,4 @@
-# 14: „Veröffentlichen …“: Ziel und fehlende Einträge
+# 28: „Veröffentlichen …“: Ziel und fehlende Einträge
 
 **What to build:** „Veröffentlichen …“ wählt als Ziel für offene Tickets das nächsthöhere offene Release vor und nennt Einträge des Umfangs, die es nicht mehr gibt.
 
@@ -26,3 +26,5 @@ Heute ist das erste andere offene Release vorgewählt (`targetOf` in `PublishRel
 ## Comments
 
 - 2026-12-25 · Angelegt nach dem Merge von PR 284 aus den dort genannten Grenzen.
+
+27.12.2026 · Nummer war 14; dort inzwischen anders vergeben. Beim Übernehmen des Plans ins Backlog umnummeriert.

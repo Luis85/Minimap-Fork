@@ -1,4 +1,4 @@
-# 69: Agentenprofil in die Formate der Werkzeuge abbilden
+# 85: Agentenprofil in die Formate der Werkzeuge abbilden
 
 **What to build:** Eine reine Funktion macht aus einem Profil unter `.minimap/agents/` die Dateien für Claude Code, Codex und Gemini CLI, mit Marker und Prüfsumme, und bestimmt aus einer vorhandenen Datei ihren Zustand.
 
@@ -8,7 +8,7 @@
 
 Plan: [Agenten nach außen](../specs/agenten-nach-aussen.md) · G4, G6, G7, G10, G14, G15, Abbildung · Einstieg `src/shared/agent-profiles/model.ts`, neu `src/shared/agent-profiles/export/`
 
-[Spec](../specs/agenten-nach-aussen.md) · [ADR 0041](../../../docs/adr/0041-eigene-agenten-dateien-fuer-minimap-agenten.md)
+[Spec](../specs/agenten-nach-aussen.md) · [ADR 0064](../../../docs/adr/0064-eigene-agenten-dateien-fuer-minimap-agenten.md)
 
 ## Abnahmekriterien
 
@@ -28,3 +28,5 @@ Plan: [Agenten nach außen](../specs/agenten-nach-aussen.md) · G4, G6, G7, G10,
 ## Comments
 
 20.12.2026 · Grilling G1 bis G15 angenommen. Übergabe an den Autopilot.
+
+27.12.2026 · Nummer war 69; dort inzwischen anders vergeben. Beim Übernehmen des Plans ins Backlog umnummeriert.

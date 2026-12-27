@@ -1,4 +1,4 @@
-# 108: `check:fast` mit einem Ref nur aus Ziffern startet keine Tests
+# 112: `check:fast` mit einem Ref nur aus Ziffern startet keine Tests
 
 **What to build:** `npm run check:fast -- <ref>` endet grün, ohne einen Test zu starten, wenn das Commit-Kürzel nur aus Ziffern besteht.
 
@@ -36,3 +36,5 @@ Ein Kürzel nur aus Ziffern startet dieselben Tests wie der volle Hash. Ein Ref,
 ## Comments
 
 - 2026-12-25 · Gefunden beim Bau von PR 284 (Releases); der Lauf mit dem vollen Hash steht dort im Ticket.
+
+27.12.2026 · Nummer war 108; dort inzwischen anders vergeben. Beim Übernehmen des Plans ins Backlog umnummeriert.
