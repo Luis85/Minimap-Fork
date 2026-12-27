@@ -16,7 +16,7 @@ import { SHIPPED_AGENT_ID } from '../../../../shared/agent-profiles/shipped-agen
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
-import InboxAgentMark from './InboxAgentMark.vue'
+import InboxDirectoryRow from './InboxDirectoryRow.vue'
 import InboxAgentDetail from './InboxAgentDetail.vue'
 
 const emit = defineEmits<{
@@ -191,23 +191,7 @@ function write() {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in visible" :key="row.agent.id">
-          <td>
-            <button v-if="row.detail" type="button" @click="selected = row.agent.id">
-              <InboxAgentMark :id="row.agent.id" :mailbox="row.detail.mailbox" />{{ row.agent.name }}
-            </button>
-            <strong v-else>{{ row.agent.name }}</strong>
-            <small v-if="row.form">{{ words.minimapAgent.project.label }} · {{ row.form }}</small>
-            <small>{{ row.agent.description }}</small>
-            <small v-if="row.detail?.temporary">{{ words.temporary }}</small>
-          </td>
-          <td>{{ row.provider ?? '—' }}</td>
-          <td>{{ row.activation ?? '—' }}</td>
-          <td>
-            <span class="state" :data-state="row.state">{{ row.statusText }}</span>
-            <small v-if="row.form && row.detail">{{ t.inbox.title }} · {{ row.detail.statusText }}</small>
-          </td>
-        </tr>
+        <InboxDirectoryRow v-for="row in visible" :key="row.agent.id" :row="row" @select="selected = row.agent.id" />
       </tbody>
     </InboxDataTable>
     <p v-if="!visible.length">{{ t.inbox.noMatches }}</p>
@@ -248,33 +232,6 @@ input[type='search'] {
     padding-inline: 7px;
     font-size: inherit;
   }
-}
-.state {
-  color: var(--muted);
-  font-weight: 600;
-}
-.state::before {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  content: '';
-  margin-right: 5px;
-  border-radius: var(--radius-round);
-  background: currentColor;
-}
-.state[data-state='busy'],
-.state[data-state='thinking'] {
-  color: var(--blue);
-}
-.state[data-state='duplicate'],
-.state[data-state='profile-invalid'],
-.state[data-state='offline'],
-.state[data-state='brain-failed'],
-.state[data-state='delivery-failed'],
-.state[data-state='behavior-invalid'],
-.state[data-state='halted'],
-.state[data-state='journal-unavailable'] {
-  color: var(--red);
 }
 @container inbox (max-width:560px) {
   .agent-directory {
