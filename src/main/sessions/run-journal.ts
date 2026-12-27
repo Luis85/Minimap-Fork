@@ -5,7 +5,7 @@ import type { SessionId } from '../../shared/brands'
 import { evaluation, type Evaluation } from '../../shared/harness/evaluation'
 export type { Evaluation } from '../../shared/harness/evaluation'
 import type { SessionRecord } from '../../shared/sessions/session-record'
-import { asObject } from '../../shared/util/as-object'
+import { asObject, isRecord } from '../../shared/util/as-object'
 import { logLimit } from '../../shared/harness/turns'
 
 function history(value: unknown): Evaluation[] {
@@ -64,6 +64,15 @@ export function runJournal(schedule: () => void) {
     }
     return entries
   }
+  /** Nur die angefragte Umgebung und Session prüfen. Eine fremde defekte Liste sperrt keine anderen Sessions. */
+  function read(saved: unknown, row: SessionRecord, recover: boolean) {
+    if (saved !== undefined && !isRecord(saved)) return
+    const group = asObject(saved)[row.place.environment]
+    if (group !== undefined && !isRecord(group)) return
+    const items = asObject(group)[row.id]
+    if (items !== undefined && !v.is(v.array(evaluation), items)) return
+    return rows(group, row, recover)
+  }
   function merge(
     saved: unknown,
     groups: Record<string, SessionRecord[]>,
@@ -85,5 +94,5 @@ export function runJournal(schedule: () => void) {
     pending.clear()
     forgotten.clear()
   }
-  return { rows, note, merge, forget, clear, dirty: () => pending.size > 0 || forgotten.size > 0 }
+  return { read, note, merge, forget, clear, dirty: () => pending.size > 0 || forgotten.size > 0 }
 }

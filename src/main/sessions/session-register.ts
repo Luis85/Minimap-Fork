@@ -20,32 +20,8 @@ import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
+import type { Change, Start } from './session-registration'
 
-type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
-  handle?: SessionId
-  provider: string
-  account?: string | undefined
-  terminalId?: string | undefined
-  title?: string | undefined
-  createdAt?: number | undefined
-  origin?: SessionRecord['origin'] | undefined
-}
-type Change = Partial<
-  Pick<
-    SessionRecord,
-    | 'title'
-    | 'activity'
-    | 'lifecycle'
-    | 'reason'
-    | 'writer'
-    | 'fence'
-    | 'observers'
-    | 'backend'
-    | 'origin'
-    | 'place'
-    | 'holder'
-  >
->
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
@@ -395,7 +371,7 @@ export function createSessionRegister(
     const saved = file.read()
     if (!saved.ok || (saved.value !== undefined && saved.value['format'] !== FORMAT)) return undefined
     const previous = saved.value?.['runJournal']
-    return journal.rows(asObject(previous)[row.place.environment], row, recover)
+    return journal.read(previous, row, recover)
   }
   function evaluate(id: SessionId, item: Evaluation) {
     const row = get(id)

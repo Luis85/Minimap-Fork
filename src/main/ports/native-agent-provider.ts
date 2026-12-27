@@ -24,6 +24,8 @@ export type SkillCatalog = NativeReply<string[]> & {
 }
 export type NativeRunInput = NativeStart & {
   harness?: { steps?: number | undefined; redact?(text: string): string } | undefined
+  /** Zahlen für die Auswertung, auch wenn sie für das vollständige Verbrauchsereignis nicht ausreichen. */
+  measured?(value: ReviewMeasurement): void
 }
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
@@ -44,7 +46,7 @@ export type MailToolHandler = (input: {
   action: MailToolAction
 }) => Promise<NativeReply<string>>
 
-/** Aus dem isolierten Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
+/** Aus dem Prozess kommen nur bestätigte Zahlen und das Erreichen der Zeitgrenze. */
 export interface ReviewMeasurement {
   inputTokens?: number
   outputTokens?: number
@@ -91,6 +93,7 @@ export interface NativeAgentProvider {
    */
   ready?(sessionId: SessionId): Promise<NativeReply<NativeSnapshot['threadId']>>
   readonly supportsStepLimit?: boolean
+  readonly supportsMeasurements?: boolean
   start(input: NativeRunInput): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement

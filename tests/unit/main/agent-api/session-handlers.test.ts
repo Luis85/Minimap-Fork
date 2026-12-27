@@ -25,9 +25,10 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 import { codex, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
-function setup(hidden = new Set<ReturnType<typeof sid>>()) {
+function setup(hidden = new Set<ReturnType<typeof sid>>(), unreadable = false) {
   const { appData } = memoryAppData()
   const file = storedFile(appData, APP_FILES.sessionRegister)
+  if (unreadable) vi.spyOn(file, 'read').mockReturnValueOnce({ ok: false, reason: 'io' })
   const register = createSessionRegister(file, { error: vi.fn() })
   const history = vi.fn<SessionReaders['history']>().mockResolvedValue([])
   const readHidden = vi.fn(async () => hidden)
@@ -350,5 +351,11 @@ it('unterscheidet ein unlesbares oder neueres Journal von einer leeren Auswertun
   expect(await read()).toMatchObject({ reason: 'unavailable' })
   access.mockReturnValueOnce({ ok: true, value: { format: 99 } })
   expect(await read()).toMatchObject({ reason: 'unavailable' })
+  for (const runJournal of ['kaputt', { [U]: null }, { [U]: { [session]: [{}] } }]) {
+    access.mockReturnValueOnce({ ok: true, value: { format: 1, runJournal } })
+    expect(await read()).toMatchObject({ reason: 'unavailable' })
+  }
   expect(await read()).toMatchObject({ value: { runs: [], more: false } })
+  const blocked = setup(undefined, true)
+  expect(await blocked.call('sessions.evaluations', { session })).toMatchObject({ reason: 'unavailable' })
 })

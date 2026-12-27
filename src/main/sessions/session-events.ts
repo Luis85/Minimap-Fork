@@ -12,7 +12,7 @@
  * Die Nutzlast trägt nur Kennungen und Wörter aus geschlossenen Mengen: `kind`, `provider`, wo bekannt
  * `environment`, bei Subsessions `parent`.
  */
-import { nativeEvaluation } from './native-evaluation'
+import { nativeEvaluation, type Observations } from './native-evaluation'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { PayloadOf } from '../../shared/contract/events'
@@ -27,6 +27,7 @@ import type { SessionStatus } from '../../shared/session'
 import type { EventSink } from '../ports/event-sink'
 import { environmentOfCwd, type EnvironmentFolders } from './session-list'
 import type { SessionRegister } from './session-register'
+import type { ReviewMeasurement } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 
 const known = (value: number | null): 'known' | 'unknown' => (value == null ? 'unknown' : 'known')
@@ -80,11 +81,12 @@ type NativeOrigin = Pick<NativeEntry, 'conversation' | 'environment' | 'parentLi
   Partial<Pick<NativeEntry, 'cwd' | 'title' | 'lastActivity'>>
 
 interface NativeWatch {
+  measured?(runId: string, value: ReviewMeasurement): void
   /**
    * Der Stand hat sich geändert (`advance` oder `refresh`): meldet einen neu abgeschlossenen Lauf und danach, wenn
    * `nativeStatus` jetzt ein anderer ist, den Status.
    */
-  changed(): void
+  changed(observed?: Observations): void
   /** Eine neu geöffnete Session meldet ihren ersten Status, auch ohne Wechsel. */
   announce(): void
 }
@@ -127,6 +129,9 @@ export function createSessionEvents({
     let last: SessionStatus = nativeStatus(current())
     let run = current().lastRun?.runId
     let silent = from === 'announce'
+    // Nur vollständige Zählerpaare passen ins gespeicherte usage-Ereignis. Teilwerte gehören
+    // ausschließlich zum aktuellen Lauf und gehen unmittelbar in dessen Auswertung ein.
+    let measurement: ReviewMeasurement | undefined
     function record(status: SessionStatus) {
       const snapshot = current()
       const row = sessionRegister?.start({
@@ -153,7 +158,7 @@ export function createSessionEvents({
     }
     if (!silent) record(last)
     // Zwei gleiche Werte nacheinander melden nichts; `interrupting` und `reconnecting` zählen wie in `nativeStatus`.
-    function report(always: boolean) {
+    function report(always: boolean, observed?: Observations) {
       const state = current()
       const now = nativeStatus(state)
       const origin = { sessionId: state.sessionId, kind: 'native', provider: state.providerId } as const
@@ -161,7 +166,8 @@ export function createSessionEvents({
       const { lastRun } = state
       if (lastRun && lastRun.runId !== run) {
         const event = entry.conversation.history.at(-1)?.events.at(-1)
-        const result = event && nativeEvaluation(entry, event)
+        const result = event && nativeEvaluation(entry, event, measurement, observed)
+        measurement = undefined
         const row = sessionRegister?.get(state.sessionId)
         if (row && result?.runId === lastRun.runId) sessionRegister?.evaluate(row.id, result)
         finished({ ...origin, environment: entry.environment, result: lastRun.result.kind })
@@ -175,7 +181,11 @@ export function createSessionEvents({
       status({ ...origin, status: now, environment: entry.environment, ...(parent !== undefined && { parent }) })
     }
     return {
-      changed: () => silent || report(false),
+      measured(runId, value) {
+        const state = current()
+        if (state.phase === 'active' && state.runId === runId) measurement = value
+      },
+      changed: (observed) => silent || report(false, observed),
       announce() {
         silent = false
         report(true)

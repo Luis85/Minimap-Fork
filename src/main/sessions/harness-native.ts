@@ -21,20 +21,15 @@ export function expiredEvent(event: NativeEvent): NativeEvent {
   }
 }
 
-const observed = new WeakMap<object, { run: string; actions: Set<Intervention> }>()
-
-export function interventionsOf(entry: object, run: string): Intervention[] {
-  const state = observed.get(entry)
-  return state?.run === run ? [...state.actions] : []
-}
-
 export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, rules?: RulesFor) {
+  let observed: { run: string; actions: Set<Intervention> } | undefined
+  const actionsFor = (run: string) => (observed?.run === run ? [...observed.actions] : [])
   const read = () => rulesFor(rules, entry.environment, entry.cwd)
   const allowed = provider.supportsStepLimit ? (['steps', 'time'] as const) : (['time'] as const)
   function text(value: string) {
     const checked = beforePrompt(read(), allowed, { prompt: value })
     if ('reason' in checked) return checked
-    if (checked.prompt !== value) observed.get(entry)?.actions.add('redacted')
+    if (checked.prompt !== value) observed?.actions.add('redacted')
     return { value: checked.prompt }
   }
   function prepare(input: NativeRunInput) {
@@ -42,7 +37,7 @@ export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, r
     const checked = beforePrompt(policy, allowed, input)
     if ('reason' in checked) return checked
     const actions = new Set(checked.interventions)
-    observed.set(entry, { run: input.runId, actions })
+    observed = { run: input.runId, actions }
     const mask = (value: string) => {
       const copy = redact(value, policy.patterns)
       if (value !== copy) actions.add('redacted')
@@ -67,5 +62,5 @@ export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, r
     }
     return { value, timeMs }
   }
-  return { prepare, text, time: () => read().limits.timeMs }
+  return { prepare, text, actionsFor, time: () => read().limits.timeMs }
 }

@@ -1,9 +1,9 @@
 /** Auswertung eines bestätigten Laufs nach dem Eintrag im Verlauf (agent-harness/15). */
-import { interventionsOf } from './harness-native'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import type { NativeEntry } from './native-store'
 
 import type { Evaluation } from './run-journal'
+import type { ReviewMeasurement } from '../ports/native-agent-provider'
 
 function outcome(
   entry: Pick<NativeEntry, 'conversation'>,
@@ -40,13 +40,20 @@ function duration(turn: NativeEntry['conversation']['history'][number] | undefin
   return at != null && start != null && at >= start ? at - start : null
 }
 
-export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event: NativeEvent): Evaluation | undefined {
+export type Observations = { actions: Evaluation['interventions']; timedOut: boolean }
+
+export function nativeEvaluation(
+  entry: Pick<NativeEntry, 'conversation'>,
+  event: NativeEvent,
+  measurement?: ReviewMeasurement,
+  observed?: Observations
+): Evaluation | undefined {
   const end = outcome(entry, event)
   if (!end) return
   const turn = entry.conversation.history.at(-1)
   const durationMs = duration(turn, event)
-  const interventions: Evaluation['interventions'] = interventionsOf(entry, end.runId)
-  let usage: Extract<NativeEvent, { kind: 'usage' }> | undefined
+  const interventions = [...(observed?.actions ?? [])]
+  let usage: ReviewMeasurement | Extract<NativeEvent, { kind: 'usage' }> | undefined = measurement
   for (const item of turn?.events ?? []) {
     if (!('runId' in item) || item.runId !== end.runId) continue
     if (item.kind === 'usage') usage = item
@@ -59,6 +66,6 @@ export function nativeEvaluation(entry: Pick<NativeEntry, 'conversation'>, event
     outputTokens: usage?.outputTokens ?? null,
     costUSD: usage?.costUSD ?? null,
     interventions,
-    limits: limits(event)
+    limits: observed?.timedOut ? ['time'] : limits(event)
   }
 }

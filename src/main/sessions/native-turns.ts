@@ -4,7 +4,7 @@ import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
 import { isUnattended, runId } from '../../shared/sessions/native-values'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
-import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply, ReviewMeasurement } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
@@ -44,6 +44,7 @@ function deliveryDraft(
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
   guard: ReturnType<typeof import('./harness-native').nativeGuard>
+  measured: ((runId: string, value: ReviewMeasurement) => void) | undefined
   harness: HarnessRuntime
   provider: NativeAgentProvider
   writer: ReturnType<typeof nativeWriter>
@@ -67,6 +68,7 @@ interface Parts extends ReturnType<typeof conversationAccess> {
 
 /** Vor und nach dem Warten prüfen: Ein anderer Turn kann den Auftrag bereits erledigt haben. */
 export function nativeTurns({
+  measured,
   entry,
   harness,
   guard: protection,
@@ -201,6 +203,10 @@ export function nativeTurns({
     expectRun(expected)
     const sent = recordPrompt(history, draft)
     const checked = protection.prepare({
+      ...(provider.supportsMeasurements &&
+        measured && {
+          measured: (value: ReviewMeasurement) => measured(expected, value)
+        }),
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },

@@ -45,7 +45,7 @@ export function createNativeConversation(
 ) {
   const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
-  const { subscribe, replay, refresh } = events
+  const { subscribe, replay, refresh, measured } = events
   const inspection = createReview(entry.cwd, contextFiles)
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
   for (const turn of entry.conversation.history) for (const event of turn.events) inspection.note(event)
@@ -112,7 +112,11 @@ export function createNativeConversation(
     if (!transient) entry.lastActivity = Date.now()
     save(transient, entry)
     if (!transient) changed(entry.environment)
-    events.publish(event)
+    const completed = next.phase !== 'active' && next.lastRun?.runId
+    events.publish(
+      event,
+      completed ? { actions: guard.actionsFor(completed), timedOut: harness.timedOut(completed) } : undefined
+    )
     answers.follow(next)
     observe?.(entry, event)
     if (compacted) observe?.(entry, compacted)
@@ -182,7 +186,7 @@ export function createNativeConversation(
     if (event.kind === 'started' && event.runId !== expected) return
     if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
     if (state.phase === 'active' && state.control === 'reconnecting') return
-    if ('runId' in event && harness.timedOut(event.runId)) event = expiredEvent(event)
+    if ('runId' in event && event.runId && harness.timedOut(event.runId)) event = expiredEvent(event)
     const next = applyNativeEvent(state, event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
@@ -211,7 +215,6 @@ export function createNativeConversation(
     events.reset()
     return true
   }
-
   function release() {
     finished?.()
     finished = undefined
@@ -286,6 +289,7 @@ export function createNativeConversation(
   }
 
   const start = nativeTurns({
+    measured,
     harness,
     guard,
     entry,

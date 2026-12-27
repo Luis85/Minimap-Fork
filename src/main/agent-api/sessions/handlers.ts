@@ -28,6 +28,7 @@ export interface SessionReaders {
   hidden?(): Promise<ReadonlySet<SessionId>>
   commands?: SessionCommands
   register: {
+    writable?: boolean
     evaluations?(row: SessionRecord): import('../../../shared/harness/evaluation').Evaluation[] | undefined
     get(id: SessionId): SessionRecord | undefined
     snapshot(): { seq: number; records: SessionRecord[] }
@@ -234,7 +235,7 @@ export function sessionHandlers(parts?: SessionReaders) {
   const evaluations: OperationHandler<typeof sessionsEvaluations> = {
     scope: callerScope,
     async run({ caller, input }) {
-      if (!parts?.register.evaluations) return unavailable
+      if (!parts?.register.evaluations || parts.register.writable === false) return unavailable
       const row = parts.register.get(input.session)
       if (!row || row.place.environment !== caller.environment) return missing
       const runs = parts.register.evaluations(row)
