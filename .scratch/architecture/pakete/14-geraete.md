@@ -59,4 +59,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-Noch nichts gebaut.
+- 49 · 3beb59cf84 · Gerätezugang, Rechte, Ziele und Begrenzung am Tor. Gegenprüfung ohne offene Befunde. Die Geräteansichten und der Anschluss der Handyseite folgen in 60, 53 und 61. E329 beantwortet die Profilfrage. Linux, kein Windows oder macOS.
