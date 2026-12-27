@@ -26,6 +26,7 @@ export const interactionsPlugin = definePlugin({
     'links-changed': { summary: 'A manual link of an interaction page with a feature or ticket changed.' },
     'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }
   }),
+  capabilities: ['agent-pages'],
   catalog: catalogType<typeof interactionsMessages>(),
   // Die Operationen dazu stehen in `./operations.ts` und kommen erst in `./contract.ts` dazu.
   reasonWords: (m) => m.interactionReasons,

@@ -2,11 +2,11 @@
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer, holdOrders } from './fake-computer'
+import { SURE_MS } from '@src/renderer/src/phone/composables/use-session'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
+import { button, click, open, openPage, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
-const request = { requestId: 'q', actionId: 'a', runId: 'r' }
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -25,25 +25,32 @@ describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
     const page = await openPage('123456')
-    await openTab(page, 'Chats')
+    await open(page)
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
 
   it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
     const page = await openPage()
-    await page.get('input').setValue('65432')
-    await page.get('form').trigger('submit')
-    await settle()
+    const digits = () => page.findAll<HTMLInputElement>('[aria-label="Zugangscode"] input[aria-label]')
+    const paste = async (text: string) => {
+      const event = new Event('paste', { cancelable: true })
+      Object.assign(event, { clipboardData: { getData: () => text } })
+      digits()[0]!.element.dispatchEvent(event)
+      await settle()
+    }
+    await paste('65432')
     expect(page.find('[role="alert"]').exists()).toBe(false)
-    await page.get('input').setValue('654321')
-    await settle()
+    await paste('654321')
     expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
-    await page.get('input').setValue('123 456')
-    await settle()
-    expect(page.find('form').exists()).toBe(false)
-    await openTab(page, 'Chats')
-    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(digits().map(({ element }) => element.value)).toEqual(Array(6).fill(''))
+    expect(document.activeElement).toBe(digits()[0]!.element)
+    expect(digits()[1]!.attributes('aria-label')).toBe('Ziffer 2 von 6')
+    // Wer den Code am Rechner abliest, tippt vielleicht die Lücke mit.
+    await paste('123 456')
+    expect(digits()).toHaveLength(0)
+    await open(page)
+    expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
@@ -74,20 +81,20 @@ describe('Koppeln', () => {
     computer.state.token = 'anderer'
     computer.changed()
     await settle()
-    expect(page.find('input#code').exists()).toBe(true)
+    expect(page.find('[aria-label="Zugangscode"] input').exists()).toBe(true)
     expect(page.text()).not.toContain('Suchindex')
   })
 })
 
 describe('Sessionliste', () => {
-  it('gruppiert nach Status und zählt am Reiter, wer dich braucht', async () => {
+  it('zeigt eine Liste mit dem Status je Zeile und zählt am Reiter, wer dich braucht', async () => {
     computer.add({ id: 'a', title: 'Frei' })
-    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
+    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
-    expect(page.findAll('h2').map((row) => row.text())).toEqual(['Braucht dich · 1', 'Frei · 1'])
+    expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.get('.row-meta').text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
@@ -95,29 +102,20 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', status: 'needs-you', place: 'external', waitingFor, quietMs: 5 * 60_000 })
     computer.add({ id: 'b', place: 'chat' })
     const page = await pairedPage()
-    const [first, second] = page.findAll('.row-button')
-    expect(first!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
-    expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[data-slot=row-asks]').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(first!.get('[data-slot=row-meta]').text()).toMatch(/vor 5 Min.*Im Terminal/)
     expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
   })
 
-  it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session mehr hat', async () => {
-    computer.add({ id: 'a', title: 'Eins' })
+  it('nennt in der Zeile den Worktree, im Hauptordner nichts (remote-control/237)', async () => {
+    computer.add({ id: 'a', worktree: 'csv-export' })
+    computer.add({ id: 'b' })
     const page = await pairedPage()
-    expect(page.find('select').exists()).toBe(false)
-    computer.add({ id: 'b', title: 'Zwei', project: 'shop' })
-    computer.add({ id: 'c', title: 'Drei', project: 'wiki' })
-    computer.changed()
-    await settle()
-    expect(page.findAll('option').map((row) => row.text())).toEqual(['Alle Projekte', 'minimap', 'shop', 'wiki'])
-    await page.get('select').setValue('shop')
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
-    computer.rows.splice(1, 1)
-    computer.changed()
-    await settle()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
-    expect(page.get('select').element.value).toBe('')
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[aria-label="Worktree"]').element.parentElement?.textContent).toBe('csv-export')
+    expect(second!.find('[aria-label="Worktree"]').exists()).toBe(false)
   })
 
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
@@ -171,7 +169,7 @@ describe('Chat', () => {
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
+    expect(page.get('[role="alert"]').text()).toBe('Inzwischen geändert. Aktuellen Stand prüfen.')
     await page.get('.back').trigger('click')
     await open(page)
     expect(page.get('textarea').element.value).toBe('Weiter')
@@ -179,6 +177,7 @@ describe('Chat', () => {
 
   it.each([
     ['busy', 'Gerade belegt.'],
+    ['gone', 'Diese Session gibt es am Rechner nicht mehr.'],
     ['closed', 'Projekt nicht geöffnet.'],
     ['unsuited', 'Das nimmt die Session gerade nicht an.'],
     ['command', 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'],
@@ -254,106 +253,33 @@ describe('Chat', () => {
     const page = await pairedPage()
     computer.views.clear()
     await open(page)
+    await settle(SURE_MS)
     expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
     expect(page.find('.view').exists()).toBe(false)
   })
-})
 
-describe('Freigaben und Rückfragen', () => {
-  const change = { operation: 'edit', preview: '- alt\n+ neu' } as const
-  const file = { ...request, kind: 'file', subject: '/p/quota.ts', canApprove: true, change } as const
-
-  /** Der Pfeil neben „Einmal erlauben“. */
-  const more = (page: Awaited<ReturnType<typeof pairedPage>>) =>
-    page.get<HTMLSelectElement>('select[aria-label="Weitere Möglichkeiten"]')
-
-  it('erteilt eine Freigabe mit einem Tipper, aber nicht in dem Augenblick, in dem sie erscheint', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { sequence: 3, requests: [file] })
+  it('bleibt mit Entwurf im Chat, wenn der neu gestartete Rechner ihn noch nicht kennt (154)', async () => {
+    computer.add({ id: ID }, { writable: true })
     const page = await pairedPage()
     await open(page)
-    expect(page.get('.request').text()).toContain('/p/quota.ts')
-    expect(page.get('.removed').text()).toContain('alt')
-    await click(page, 'Einmal erlauben')
-    expect(computer.sent).toEqual([])
-    await settle(GUARD_MS)
-    await click(page, 'Einmal erlauben')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 3, ...request, decision: 'approve' }])
-  })
-
-  it('erlaubt einen Befehl für die Session, wenn der Rechner es anbietet', async () => {
-    computer.state.control = true
-    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [command] })
-    const page = await pairedPage()
-    await open(page)
-    await settle(GUARD_MS)
-    await more(page).setValue('session')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'approve-session' }])
-  })
-
-  it('erlaubt alles aus der Anfrage, erst nach einer Rückfrage', async () => {
-    computer.state.control = true
-    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [command], allowsAll: false })
-    const page = await pairedPage()
-    await open(page)
-    await settle(GUARD_MS)
-    await more(page).setValue('all')
-    expect(page.text()).toContain('Alles Weitere in diesem Chat erlauben?')
-    expect(computer.actions()).toEqual([])
-    await settle(GUARD_MS)
-    await click(page, 'Alles erlauben')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'allow-all', on: true }])
-  })
-
-  it('zeigt „Alles erlauben“ am Eingabefeld und nimmt es dort zurück', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'free' }, { writable: true, allowsAll: true })
-    const page = await pairedPage()
-    await open(page)
-    const access = page.get<HTMLSelectElement>('select[aria-label="Berechtigungen"]')
-    expect(access.element.value).toBe('all')
-    await access.setValue('ask')
-    expect(computer.actions().at(-1)).toMatchObject({ decision: 'allow-all', on: false })
-  })
-
-  it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.text()).not.toContain('Einmal erlauben')
-    expect(page.find('select[aria-label="Weitere Möglichkeiten"]').exists()).toBe(false)
-    await settle(GUARD_MS)
-    await click(page, 'Ablehnen')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])
-  })
-
-  it.each([
-    ['mit Auswahl', ['Relativ', 'Absolut']],
-    ['mit eigenem Text', undefined]
-  ])('beantwortet eine Frage %s', async (_name, choices) => {
-    computer.state.control = true
-    const question = { ...request, kind: 'question', subject: 'Wie?', canApprove: false } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...question, ...(choices && { choices }) }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
-    if (choices) await page.get('input[value="Absolut"]').setValue()
-    else await page.get('.dock textarea').setValue('Absolut')
-    await settle(GUARD_MS)
-    await click(page, 'Antworten')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'reply', text: 'Absolut' }])
-  })
-
-  it('zeigt ohne das Recht keine Anfrage, sondern den Weg zu den Rechten', async () => {
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [file] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.find('.request').exists()).toBe(false)
-    await click(page, 'Rechte ansehen')
-    expect(page.get('.scroll').text()).toMatch(/Freigaben und Terminaleingaben\s*Aus/)
+    await page.get('textarea').setValue('Nicht verlieren')
+    const view = computer.views.get(ID)!
+    computer.views.delete(ID)
+    // Mehrere Meldungen kurz nacheinander bestätigen nichts.
+    for (let nth = 0; nth < 3; nth++) {
+      computer.changed()
+      await settle()
+    }
+    expect(page.text()).not.toContain('nicht mehr verfügbar')
+    computer.views.set(ID, view)
+    await settle(SURE_MS)
+    expect(page.find('.view').exists()).toBe(true)
+    expect(page.get('textarea').element.value).toBe('Nicht verlieren')
+    // Ein späterer Ausfall beginnt von vorn.
+    computer.views.delete(ID)
+    computer.changed()
+    await settle()
+    expect(page.find('.view').exists()).toBe(true)
   })
 })
 
@@ -452,13 +378,13 @@ describe('Verbindung', () => {
     computer.changed()
     await settle()
     // Ein kurzes Funkloch lässt die Seite nicht springen.
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     await settle(4_000)
-    expect(page.get('.offline').text()).toMatch(/^Verbindung verloren · Stand \d/)
+    expect(page.get('[data-slot=offline]').text()).toMatch(/^Verbindung verloren\s*Stand \d/)
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     computer.state.online = true
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
@@ -466,8 +392,9 @@ describe('Verbindung', () => {
     computer.state.control = true
     const page = await pairedPage()
     await click(page, 'Einstellungen')
-    expect(page.get('dl').text()).toContain('Verbunden')
-    expect(page.findAll('li').map((row) => row.text())).toEqual([
+    expect(page.findAll('[data-slot=fact]').map((row) => row.text())).toEqual([
+      `Rechner${location.host}`,
+      'VerbindungVerbunden',
       'Kennunga7f31c',
       'LesenErlaubt',
       'Aufträge sendenErlaubt',
@@ -489,4 +416,15 @@ describe('Verbindung', () => {
     await settle()
     expect(page.text()).not.toContain('Installieren')
   })
+})
+
+it('zeigt unter dem Titel keine Linie, im Reiter und im Chat', async () => {
+  computer.add({ id: ID, title: 'Suchindex' })
+  const page = await pairedPage()
+  const lines = () =>
+    page.findAll('header').flatMap((header) => header.classes().filter((name) => /^border/.test(name)))
+  expect(page.findAll('header').length).toBeGreaterThan(0)
+  expect(lines()).toEqual([])
+  await open(page)
+  expect(lines()).toEqual([])
 })

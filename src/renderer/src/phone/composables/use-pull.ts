@@ -1,7 +1,10 @@
-/** Die Einzelheiten eines geöffneten Pull Requests. Lebt so lange wie seine Ansicht; wer sie verlässt, bricht das Laden ab. */
+/**
+ * Die Einzelheiten eines geöffneten Pull Requests: erst, was der Rechner sofort hat, dann der volle Stand. Lebt so lange
+ * wie seine Ansicht; wer sie verlässt, bricht das Laden ab.
+ */
 import { onScopeDispose, ref, shallowRef } from 'vue'
 import type { RemotePullView } from '../../../../shared/remote/pulls'
-import { readPull } from '../api/pulls'
+import { readPull, readPullAtOnce } from '../api/pulls'
 import { useConnection } from './use-connection'
 import { useReturn } from './use-return'
 
@@ -13,18 +16,25 @@ export function usePull(id: string, gone: () => void) {
   const failed = ref(false)
   const left = new AbortController()
 
-  async function load(): Promise<void> {
+  /** Übernimmt eine Antwort; `true`, wenn damit nichts mehr aussteht. */
+  async function take(ask: typeof readPull): Promise<boolean> {
+    const read = await ask(send, id, left.signal)
+    if (left.signal.aborted) return true
+    if ('row' in read) answer.value = read
+    failed.value = 'reason' in read && ask === readPull
+    const isGone = 'reason' in read && read.reason === 'gone'
+    if (isGone) gone()
+    return isGone || ('row' in read && !read.pending)
+  }
+  async function reading(work: () => Promise<unknown>): Promise<void> {
     if (loading.value) return
     loading.value = true
-    const read = await readPull(send, id, left.signal)
-    if (left.signal.aborted) return
-    loading.value = false
-    if ('row' in read) answer.value = read
-    failed.value = 'reason' in read
-    if ('reason' in read && read.reason === 'gone') gone()
+    await work()
+    if (!left.signal.aborted) loading.value = false
   }
+  const load = (): Promise<void> => reading(() => take(readPull))
 
-  void load()
+  void reading(async () => (await take(readPullAtOnce)) || take(readPull))
   useReturn(() => void load())
   onScopeDispose(() => left.abort())
   return { answer, loading, failed, load }

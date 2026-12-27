@@ -3,12 +3,22 @@
 // Zertifikat, Kopplung und Handyseite sind echt (tests/e2e/build/remote-host.ts).
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { projectName } from '../../fixtures/fixtures.mjs'
 import { byRole, e2eRoot, expect, restartApp, test } from '../../support/harness.mjs'
 import { openPhone } from '../../support/phone.mjs'
 
 const profile = join(e2eRoot, 'profile')
-/** Zertifikat und Kopplungen der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
-export const pairings = join(e2eRoot, 'remote-control')
+/** Zertifikat und Schlüssel der Test-App; die des Nutzers liegen in seinem Heimverzeichnis. */
+const certificates = join(e2eRoot, 'remote-control')
+
+/** Was die Fälle im Profil hinterlassen. */
+const leftovers = [
+  'konten-native-sessions.json',
+  'konten-layouts.json',
+  'session-accounts.json',
+  'open-projects.json',
+  'remote-ids.json'
+]
 
 /** Der Haken „Beim Start von Minimap aktivieren“ gälte sonst auch für die folgenden Fälle. */
 async function forgetAutoStart() {
@@ -22,14 +32,20 @@ export function useStartState() {
   test.afterEach(async () => {
     await restartApp({
       whileClosed: async () => {
-        for (const name of ['konten-native-sessions.json', 'konten-layouts.json', 'session-accounts.json'])
-          await rm(join(profile, name), { force: true })
-        await rm(pairings, { recursive: true, force: true })
+        for (const name of leftovers) await rm(join(profile, name), { force: true })
+        // Der Fingerabdruck geht mit dem Zertifikat: Allein fragte der nächste Start nach dem Wechsel (agenten-zugriff/63).
+        for (const name of ['devices.json', 'remote-certificate.json'])
+          await rm(join(profile, 'agent-api', name), { force: true })
+        await rm(certificates, { recursive: true, force: true })
         await forgetAutoStart()
       }
     })
   })
 }
+
+/** Die gekoppelten Geräte im Profil der Test-App (agenten-zugriff/59). */
+export const storedDevices = async () =>
+  JSON.parse(await readFile(join(profile, 'agent-api', 'devices.json'), 'utf8')).devices
 
 export const environment = { env: { MINIMAP_E2E_KONTEN: '1' } }
 
@@ -52,15 +68,37 @@ export async function shareComputer() {
 }
 
 /**
- * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Chats.
+ * Die Seite zeigt die Chats. Ihre Überschrift nennt das Projekt; wo man ist, sagt der Reiter.
+ * @param {import('@playwright/test').Page} page
+ */
+export const expectChats = (page) =>
+  expect(page.getByRole('navigation').getByRole('button', { name: /^Chats/ })).toHaveAttribute('aria-current', 'page')
+
+/**
+ * Öffnet die Adresse auf dem Handy und koppelt es mit dem Code; die Seite beginnt bei den Projekten.
  * @param {{ url: string, code: string }} share
  */
-export async function pairPhone({ url, code }) {
+export async function connectPhone({ url, code }) {
   const phone = await openPhone(url)
-  await phone.page.getByLabel('Zugangscode').fill(code)
-  await expect(byRole('heading', 'Chats', phone.page)).toBeVisible()
+  await phone.page.getByLabel('Zugangscode').getByRole('textbox').first().pressSequentially(code)
+  await expect(byRole('heading', 'Projekt wählen', phone.page)).toBeVisible()
+  return phone
+}
+
+/**
+ * Koppelt das Handy und wählt darauf das offene Projekt: Es zeigt dessen Chats.
+ * @param {{ url: string, code: string }} share
+ */
+export async function pairPhone(share) {
+  const phone = await connectPhone(share)
+  // An der Zeile steht noch, ob darin etwas auf dich wartet.
+  const opened = byRole('region', 'Geöffnet', phone.page)
+  await byRole('button', new RegExp(`^${projectName}`), opened).click()
+  await expectChats(phone.page)
   return phone
 }
 
 /** Erlaubt dem einen gekoppelten Gerät am Rechner, Sessions zu starten. */
 export const allowStarts = () => byRole('checkbox', 'Sessions starten erlauben', panel()).click()
+/** Erlaubt ihm auch zu steuern: umbenennen, wecken, Verknüpfungen lösen. */
+export const allowControl = () => byRole('checkbox', 'Freigaben und Terminaleingaben erlauben', panel()).click()

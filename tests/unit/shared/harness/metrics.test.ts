@@ -17,7 +17,7 @@ const turn: Turn = {
     { ...tool, at: 20, state: 'completed' },
     { ...tool, at: 25, kind: 'permission', state: 'deny', duration: 2 }
   ],
-  meter: { calls: [{ model: 'demo', at: 1, duration: 9 }], models: [] }
+  meter: { calls: [{ model: 'demo', at: 1, duration: 9 }], models: [], cached: { read: 0, written: 0 } }
 }
 it('zählt parallele Zeiten nur einmal und unterscheidet Freigabe und Wiederholung', () => {
   expect(
@@ -40,6 +40,14 @@ it('verwechselt fehlende Werte nicht mit null und trennt Ein- und Ausgabe', () =
   const money = pricesFor(turn, table)!
   expect(money.total).toBeGreaterThan(0)
   expect(money.total).toBeCloseTo(money.input + money.output)
+  // Jeder Teil der Eingabe hat seinen Preis: gelesen, für fünf Minuten und für eine Stunde geschrieben, neu.
+  const { prices: price } = BUILT_IN_PRICES[0]!
+  const parts = { ...turn.meter!, cached: { read: 1000, written: 300, long: 100 } }
+  const mixed = pricesFor({ ...turn, inputTokens: 1310, meter: parts }, table)!
+  const { input, cacheRead, cacheWrite5m, cacheWrite1h } = price
+  expect(mixed.input).toBeCloseTo((10 * input + 1000 * cacheRead + 200 * cacheWrite5m + 100 * cacheWrite1h) / 1e6, 12)
+  // Ältere Läufe kennen den Zwischenspeicher nicht: Lieber keine Schätzung als eine viel zu kleine.
+  expect(pricesFor({ ...turn, meter: { calls: [], models: [] } }, table)).toBeUndefined()
   expect(pricesFor({ ...turn, provider: 'other' }, table)).toBeUndefined()
   expect(pricesFor({ ...turn, model: 'other' }, table)).toBeUndefined()
   expect(

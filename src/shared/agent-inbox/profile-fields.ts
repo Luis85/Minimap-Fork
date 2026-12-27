@@ -1,13 +1,13 @@
 /** Ein Agentenprofil als Felder zum Bearbeiten, für den Rechner und das Handy (remote-control/81). */
 import type { AgentProfile, ProfileProvider } from '../agent-profiles/model'
-import { modelAliases, models } from '../new-session'
+import { models } from '../new-session'
 import { inboxCapabilities, inboxProfileEfforts, inboxProfileModels, type InboxProfileFields } from './profile-edit'
 
-/** Das Modell aus der Auswahl für Claude Code; ein unbekanntes gilt als Standard. */
+/** Das Modell aus der Auswahl für Claude Code; eine feste Fassung gehört zu ihrer Familie, ein unbekanntes gilt als Standard. */
 export function modelChoice(value: string | undefined): (typeof inboxProfileModels)[number] {
   return (
     inboxProfileModels.find((model) => model === value) ??
-    models.find((model) => modelAliases[model].model === value) ??
+    models.find((model) => value?.startsWith(`claude-${model}-`)) ??
     'default'
   )
 }

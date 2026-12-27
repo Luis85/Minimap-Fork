@@ -1,7 +1,4 @@
-/*
- * Der Composer der App und der Handyseite (`phone/components/composer/PhoneComposer.vue`). `--composer-target`: das Maß der Knöpfe,
- * auf dem Handy fingerbreit.
- */
+/* Der Composer der App; das Eingabefeld der Handyseite hat eigene Stile (`phone/components/composer/PhoneComposer.vue`). */
 form {
   --input-gap: 12px;
   padding: var(--input-gap) 11px 8px;
@@ -85,9 +82,9 @@ form :deep(.mail-recipients .button:last-child) {
   color: var(--composer-label);
   font-size: var(--text-s);
   padding: 0 5px;
-  height: var(--composer-target, 26px);
-  min-height: var(--composer-target, 26px);
-  min-width: var(--composer-target, 26px);
+  height: 26px;
+  min-height: 26px;
+  min-width: 26px;
   flex: none;
   gap: 4px;
 }
@@ -103,7 +100,7 @@ form :deep(.mail-recipients .button:last-child) {
 }
 /* Mit `.button`, damit die Schrift auf der Füllung vor der allgemeinen Farbe der Leiste gilt. */
 .actions .button.send {
-  width: var(--composer-target, 26px);
+  width: 26px;
   border-radius: var(--radius-round);
   color: var(--on-primary);
 }

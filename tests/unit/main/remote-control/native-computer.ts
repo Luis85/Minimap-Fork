@@ -1,26 +1,60 @@
+import { createContributedOperations } from '@src/main/agent-api/contributed-operations'
+import { createStateSource } from '@src/main/page/state-source'
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
+import { pullView } from '@src/main/agent-api/device-pulls'
+import { withViews } from '@src/main/agent-api/device-views'
+import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
+import { turnHandlers } from '@src/main/agent-api/sessions/turns'
+import { sessionsGet, sessionsList, sessionsRead, sessionsWatch } from '@src/shared/agent-api/operations/read-sessions'
+import { sessionCommands } from '@src/main/agent-api/sessions/commands'
+import { preflightHandlers } from '@src/main/agent-api/sessions/preflight'
+import { sessionsStart } from '@src/shared/agent-api/operations/manage-sessions'
+import { providersConnection, providersCapabilities } from '@src/shared/agent-api/operations/native-preflight'
+import {
+  sessionsSend,
+  sessionsTimeline,
+  sessionsSteer,
+  sessionsInterrupt,
+  sessionsAnswer
+} from '@src/shared/agent-api/operations/native-turns'
+import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
+import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
+import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
+import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
+import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
+import { createAgentApiGate } from '@src/main/agent-api'
+import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
+import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
-import type { RemoteSources } from '@src/main/remote-control'
-import { createNativeSessions } from '@src/main/sessions'
+import type { DeviceAdmin } from '@src/main/remote-control'
+import { eitherStock, type RemoteSources, type ServedPairing } from '@src/main/device-sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryMentions } from '@tests/fakes/mention-places'
+import { memoryLinks } from '@tests/fakes/chat-links'
 import { fakeClock } from '@tests/fakes/clock'
 import { fakePage } from '@tests/fakes/connection'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { deviceStock } from '@tests/support/device-stock'
 
 export function page(id: number) {
   return { ...fakePage(id), isClosed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
 }
 
 export interface NativeComputer {
+  deviceJournal?: import('@src/main/ports/device-journal').DeviceJournal
   mode?: 'wait' | 'complete' | 'question'
   data?: ReturnType<typeof nativeAppData>
   allows?: Parameters<typeof createNativeSessions>[4]
@@ -30,6 +64,10 @@ export interface NativeComputer {
   inventory?: InventoryReader | undefined
   index?: NativeIndex | undefined
   folderFacts?: FolderFactsReader | undefined
+  /** Die gekoppelten Geräte, sonst im Speicher. */
+  stock?: ReturnType<typeof deviceStock>
+  /** Dazu die von `minimap serve --remote`. */
+  served?: ServedPairing
 }
 
 /** `/root` ist in den Fenstern `a` und `b` offen, `/other` in `other`. */
@@ -40,6 +78,8 @@ export function nativeComputer({
   folders = fakeNativeFolders(),
   files,
   provider = fakeNativeProvider(mode),
+  stock = deviceStock(),
+  served,
   ...reads
 }: NativeComputer = {}) {
   const [a, b, other] = [page(1), page(2), page(3)] as const
@@ -62,10 +102,87 @@ export function nativeComputer({
     { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
   )
   const windows = [a, b, other]
-  const sources: RemoteSources = {
+  const favorites = new Set<string>()
+  const operations = [
+    remoteScreen,
+    remoteInput,
+    remoteProjects,
+    sessionsList,
+    sessionsWatch,
+    sessionsGet,
+    sessionsRead,
+    sessionsTimeline,
+    sessionsSend,
+    sessionsSteer,
+    sessionsInterrupt,
+    sessionsAnswer,
+    sessionsStart,
+    providersConnection,
+    providersCapabilities
+  ] as const
+  const handlers = withViews<typeof operations, typeof deviceOperations>(
+    {
+      ...remoteTerminalHandlers(),
+      ...projectHandlers(),
+      ...sessionHandlers(),
+      ...turnHandlers(),
+      ...sessionCommands(),
+      ...preflightHandlers()
+    },
+    deviceOperations,
+    deviceViews,
+    pullView
+  )
+  const gate = createAgentApiGate({
+    deviceJournal: reads.deviceJournal,
+    devices: eitherStock(stock.devices, served?.devices)!,
+    operations,
+    contributed: {
+      extensionOf: () => 'pull-requests',
+      operations: createContributedOperations().operations.filter(({ id }) => id.startsWith('pull-requests.')),
+      instructionsFor: () => [],
+      onChange: () => ({ dispose() {} }),
+      handlerFor: () =>
+        sources.pulls()
+          ? {
+              scope: async ({ caller }) => ({ environment: caller.environment, pageIncluded: true }),
+              run: async () => {
+                throw Error('Das Handy sieht niemals die vollständige Ansicht des Fensters.')
+              }
+            }
+          : undefined
+    },
+    handlers,
+    access: {
+      peek: () => {
+        throw new Error('Kein Halter')
+      },
+      onChange: () => ({ dispose: () => undefined }),
+      check: () => {
+        throw new Error('Das Gerät fragt das Register der Erweiterungen nie.')
+      }
+    }
+  })
+  const deviceGate = vi.fn(gate.forDevice)
+  const sources: RemoteSources & { admin: () => DeviceAdmin } = {
+    screenChanges: createStateSource<[]>,
+    devices: stock.devices,
+    deviceGate,
+    certificate: stock.certificate,
+    admin: () => stock.admin,
     clock,
+    phoneKey: { read: () => 'schluessel' },
+    wakes: jsonChatWakes(memoryAppData().appData),
+    watcher: fakeFileWatcher(),
+    favorites: {
+      has: (session) => favorites.has(session),
+      mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
+    },
+    groups: jsonChatGroups(memoryAppData().appData),
+    order: jsonChatOrder(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',
+    ownerOf: (root) => windows.find((page) => registry.environmentOf(page)?.path === root),
     recentEnvironments: () => [],
     openProject: async () => {},
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
@@ -82,6 +199,9 @@ export function nativeComputer({
     pullHandover: () => undefined,
     inboxChats: () => undefined,
     agentProfiles: () => undefined,
+    agentPages: () => undefined,
+    links: memoryLinks(),
+    mentions: memoryMentions().places,
     list: {
       onListed: () => ({ dispose: () => {} }),
       keepWatching: () => ({ dispose: () => {} }),
@@ -103,5 +223,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate }
 }

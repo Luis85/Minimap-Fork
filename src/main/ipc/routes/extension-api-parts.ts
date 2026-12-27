@@ -1,20 +1,20 @@
 /**
- * Baut aus dem Zusammenbau, was die Routen der API v1 brauchen (erweiterungen/09): Tickets lesen wie die Karten
- * (`board.read`), schreiben über `writeTicket` (`updateTicket`, mit dem Worktree der geltenden Fassung), danach den
- * Stand den Fenstern der Umgebung melden; Vorlagen aus Repository und lokalem Ordner zusammengeführt; Git lesen mit
- * `checkout.state` des Ports `Git` (architecture/132, 134).
+ * Baut aus dem Zusammenbau, was die Routen der API v1 brauchen (erweiterungen/09): Tickets lesen und schreiben über
+ * denselben Dienst wie die Fenster (`createBoardTickets`, workflow-board/67); Vorlagen aus Repository und lokalem Ordner
+ * zusammengeführt; Git lesen mit `checkout.state` des Ports `Git` (architecture/132, 134).
  */
-import type { AbsolutePath } from '../../../shared/brands'
-import { processLanguage } from '../../../shared/i18n/current'
+import { pathPlatformFor } from '../../../shared/path-containment'
 import { mergeTemplates } from '../../../shared/workflow/templates'
-import { localTemplates, readTemplateLists, updateTicket, workflowConfigOf, type Board } from '../../workflow'
+import { createBoardTickets, localTemplates, readTemplateLists, type Board } from '../../workflow'
 import type { RouteDependencies } from './all'
 import type { ExtensionApiParts } from './extension-api'
+import { extensionInstances } from './extension-api-settings'
 
 type Parts = Pick<
   RouteDependencies,
   | 'registry'
   | 'files'
+  | 'platform'
   | 'list'
   | 'board'
   | 'commands'
@@ -23,15 +23,17 @@ type Parts = Pick<
   | 'appFiles'
   | 'log'
   | 'contributions'
+  | 'userExtensions'
+  | 'extensionHost'
 > & { git: Pick<RouteDependencies['git'], 'checkout'> } & {
   nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'>
-} & {
+} & { settings: Pick<RouteDependencies['settings'], 'extensions'> } & {
   board: Pick<Board, 'read' | 'state' | 'watch'>
 }
 
 export function extensionApiParts(parts: Parts): ExtensionApiParts {
-  const { board, files, extensionProfile, registry } = parts
-  const config = (environment: AbsolutePath) => workflowConfigOf({ boardConfig: parts.boardConfig, files }, environment)
+  const { files, extensionProfile, registry } = parts
+  const tickets = createBoardTickets({ ...parts, pathPlatform: pathPlatformFor(parts.platform.id) })
   return {
     registry,
     files,
@@ -41,20 +43,8 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
       ownSessions: async () => (await parts.contributions?.ownSessions()) ?? new Set()
     },
     tickets: {
-      read: async (environment) => (await board.read(environment, (await config(environment)).root)).tickets,
-      async write(environment, path, hash, change) {
-        const write = {
-          state: board.state,
-          files,
-          environmentPath: environment,
-          config: await config(environment),
-          language: processLanguage()
-        }
-        const result = await updateTicket(write, path, hash, change)
-        for (const open of registry.environmentPages())
-          if (open.environment.path === environment) board.watch.refreshWorkflow(open.page)
-        return result
-      }
+      read: async (environment) => (await tickets.read(environment)).snapshot.tickets,
+      write: tickets.update
     },
     templates: async (environment) => {
       const lists = await readTemplateLists(files, environment, localTemplates(parts))
@@ -63,6 +53,7 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
     git: { state: (environment, checkout) => parts.git.checkout.state(environment, checkout) },
     commands: parts.commands,
     extensionProfile,
+    settings: { instanceOf: extensionInstances(parts), extensionSettings: parts.settings.extensions },
     log: parts.log
   }
 }

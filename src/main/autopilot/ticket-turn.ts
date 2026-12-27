@@ -1,3 +1,4 @@
+import { harnessTurn } from '../ports/harness-turn'
 import { efforts } from '../../shared/agent-provider'
 import { randomUUID } from 'node:crypto'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
@@ -9,7 +10,7 @@ import type { AgentTurns } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
 
 export interface TicketTurns {
-  turnsFor?(instanceId: string): AgentTurns | undefined
+  turnsFor?(instanceId: string, environment: AbsolutePath): AgentTurns | undefined
   turnSignal?: AbortSignal
   reserveTurn?(id: SessionId): Disposable | undefined
 }
@@ -34,15 +35,17 @@ export async function ticketTurn(
   cwd: AbsolutePath,
   ticket: string,
   input: StartInput,
-  permitted: () => Promise<boolean>
+  permitted: () => Promise<boolean>,
+  environment = cwd
 ): Promise<TicketTurnOutcome> {
   const agentId = input.providerId
-  const turns = agentId && deps.turnsFor?.(agentId)
+  const turns = agentId && deps.turnsFor?.(agentId, environment)
   if (!turns || !input.prompt || !(await permitted())) return failedTurn
   const runId = randomUUID()
   const abort = new AbortController()
   const signal = deps.turnSignal ? AbortSignal.any([abort.signal, deps.turnSignal]) : abort.signal
-  const events = turns.startTurn(
+  const events = harnessTurn(
+    turns,
     {
       agentId,
       threadId: ticket,

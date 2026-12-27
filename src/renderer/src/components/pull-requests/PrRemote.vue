@@ -8,10 +8,13 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import type { PrRemote } from '../../../../shared/pr-remote'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrPlatform } from '../../composables/use-pr-platform'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
 const platform = usePrPlatform(() => props.pr)
@@ -86,7 +89,7 @@ async function confirm() {
   const request = preview.value
   const id = props.pr.id
   if (!request || busy.value) return
-  const sent = await store.change({ kind: 'remote', id, request: { ...request } })
+  const sent = await change({ kind: 'remote', id, request: { ...request } })
   if (!sent || props.pr.id !== id) return
   if (request.op === 'comment' && draft.value === request.body && reply.value === request.reply) {
     draft.value = ''
@@ -100,14 +103,10 @@ async function confirm() {
   <section>
     <h2>{{ m.heading(name) }}</h2>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <PrRemotePreview
-      v-if="preview"
-      :pr="pr"
-      :preview="preview"
-      :busy="busy"
-      @cancel="preview = undefined"
-      @confirm="confirm"
-    />
+    <template v-if="preview">
+      <PrRemotePreview :pr="pr" :preview="preview" :busy="busy" @cancel="preview = undefined" @confirm="confirm" />
+      <PrProblem :reason="problem" />
+    </template>
     <template v-else-if="pr.platform">
       <p>{{ pr.platform.repository }} {{ prReference(pr.platform) }}</p>
       <button v-if="pr.local" class="button" :disabled="busy" @click="prepare('unpair')">{{ m.unpair }}</button>

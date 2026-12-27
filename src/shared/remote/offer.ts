@@ -4,7 +4,7 @@ import type { RemoteAttached } from './images'
 import type { RemoteProvider } from './index'
 
 /** Was ein Start wählt; geprüft gegen das Angebot. */
-export interface RemoteChoice extends RemoteAttached {
+export interface RemoteChoice extends Omit<RemoteAttached, 'mentions'> {
   model: string
   effort: string | null
   profile: RemoteProvider['profiles'][number]

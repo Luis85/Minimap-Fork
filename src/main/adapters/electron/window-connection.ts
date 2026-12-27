@@ -19,7 +19,7 @@ export interface PageContents extends NodeJS.EventEmitter {
   send(channel: string, ...args: unknown[]): void
   isDestroyed(): boolean
   isCrashed(): boolean
-  isLoading(): boolean
+  isLoadingMainFrame(): boolean
   getURL(): string
   setWindowOpenHandler(handler: () => { action: 'deny' }): void
   reload(): void
@@ -50,7 +50,8 @@ function wrap(contents: PageContents): ElectronPage {
     send: (channel, value) => contents.send(channel, value),
     isClosed: () => contents.isDestroyed(),
     isCrashed: () => contents.isCrashed(),
-    isLoading: () => contents.isLoading(),
+    // Nicht `isLoading()`: Das ist auch wahr, während nur ein Unterrahmen lädt, etwa eine hängende HTML-Vorschau.
+    isLoading: () => contents.isLoadingMainFrame(),
     get mainFrame() {
       return contents.mainFrame
     },

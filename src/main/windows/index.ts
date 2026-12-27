@@ -3,5 +3,6 @@ export { createLayoutStore, missingFiles, missingPaths, type LayoutStore, type L
 export type { RightSidebarStore } from '../ports/window-profile'
 export type { WorkspaceLibraryStore } from '../ports/window-profile'
 export { createLeave, type Leave } from './leave'
+export { createPageReload, type PageReload } from './reload-pages'
 export { LINKS_PER_WINDOW, UI_ERRORS_PER_WINDOW, openOutside } from './window-guards'
 export { createWindows, type AppWindows, type WindowParts } from './windows'

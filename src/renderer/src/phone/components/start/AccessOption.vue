@@ -7,7 +7,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import ComposerChoice from '../composer/ComposerChoice.vue'
 import type { StartChoice } from '../../start/start-choice'
 
-const props = defineProps<{ provider: RemoteProvider; choice: StartChoice; compact?: boolean; arrow?: boolean }>()
+const props = defineProps<{ provider: RemoteProvider; choice: StartChoice; compact?: boolean; field?: boolean }>()
 const emit = defineEmits<{ pick: [profile: StartChoice['profile']] }>()
 const messages = useMessages()
 const words = computed(() => ({
@@ -29,7 +29,7 @@ function pick(value: string): void {
     :value="choice.profile"
     :shown="words[choice.profile]"
     :compact="compact"
-    :arrow="arrow"
+    :field="field"
     @pick="pick"
   >
     <template #icon><ShieldCheck aria-hidden="true" /></template>

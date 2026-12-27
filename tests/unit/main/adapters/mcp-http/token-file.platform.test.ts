@@ -1,5 +1,5 @@
 /** Die Datei mit dem Token des MCP-Endpunkts (mcp-server/03, Q9): in den Nutzerdaten, Rechte 0600 unter macOS und Linux. */
-import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -21,6 +21,13 @@ mcpTokenFileConformance('nodeMcpTokenFile', () => nodeMcpTokenFile(join(root, 'm
 describe('Token-Datei', () => {
   it('liest ohne Datei nichts', async () => {
     expect(await nodeMcpTokenFile(join(root, 'mcp-endpoint', 'token')).read()).toBeUndefined()
+  })
+
+  it('unterscheidet eine Datei, die sich nicht lesen lässt, von einer, die fehlt', async () => {
+    // Ein Ordner an ihrer Stelle: Das scheitert auf jedem System und auch mit allen Rechten.
+    const file = join(root, 'token')
+    await mkdir(file)
+    expect(await nodeMcpTokenFile(file).read()).toEqual({ reason: 'unreadable' })
   })
 
   it('schreibt den Token, legt den Ordner an und liest ihn wieder', async () => {
@@ -57,6 +64,9 @@ describe('Token-Datei', () => {
   it('meldet einen Fehler beim Schreiben als write-failed', async () => {
     const blocker = join(root, 'datei')
     await writeFile(blocker, '')
-    expect(await nodeMcpTokenFile(join(blocker, 'token')).write('mm_drei')).toEqual({ reason: 'write-failed' })
+    expect(await nodeMcpTokenFile(join(blocker, 'token')).write('mm_drei')).toEqual({
+      reason: 'write-failed',
+      code: expect.stringMatching(/^E[A-Z]+$/)
+    })
   })
 })

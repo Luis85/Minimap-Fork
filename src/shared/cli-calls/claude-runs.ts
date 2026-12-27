@@ -317,6 +317,8 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
   // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
   path('claude.commit-suggestion', 'run', 'stdin-text', ofSession, [
     flag('-p', { ...protocol('print'), help: '--print' }),
+    // Der Vorschlag darf nicht als Transkript in der Session-Liste auftauchen (agent-harness/14).
+    flag('--no-session-persistence', protocol('no-session-persistence')),
     allowlist,
     configFolder
   ])

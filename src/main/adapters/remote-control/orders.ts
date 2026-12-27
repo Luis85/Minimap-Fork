@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import * as v from 'valibot'
 import {
+  NOT_SERVED,
   remoteAction,
   remoteCommand,
   remoteOutcome,
@@ -12,14 +13,18 @@ import {
   type RemoteReceipt
 } from '../../../shared/remote'
 import { remoteAgentOrder } from '../../../shared/remote/agents'
+import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
+import { remotePageOrder } from '../../../shared/remote/pages'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
+import type { StartStep } from '../../../shared/remote/start-steps'
+import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteHandover } from '../../../shared/remote/pulls'
-import { withoutRequest } from './device-rights'
-import type { Outcome } from './outcomes'
+import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
+import { servedDecision, servedStart } from './served-ways'
 
 /** Größer als ein Text sind nur Nachrichten, die Bilder und Dateien tragen können. */
 const BODY_BYTES = 32_768
@@ -51,11 +56,21 @@ async function syncPulls(scope: RequestScope) {
   reply(scope, done?.value)
 }
 
-/** Wie ein Auftrag ausging; 202, solange er noch läuft. */
-async function settle(scope: RequestScope, work: Promise<Outcome>) {
-  const done = await soon(scope, work)
+interface Shown {
+  progress?: OrderProgress | undefined
+  /** Der Schritt, den das Handy schon zeigt; ohne ihn wartet die Antwort nicht auf den nächsten. */
+  seen?: StartStep | undefined
+}
+
+/** Wie ein Auftrag ausging; 202, solange er noch läuft, mit dem Schritt, wenn es einen gibt. */
+async function settle(scope: RequestScope, work: Promise<Outcome>, shown: Shown = {}) {
+  const { progress, seen } = shown
+  const done = await soon(scope, progress && seen ? Promise.race([work, progress.past(seen)]) : work)
   if (!scope.allowed()) return scope.finish(401)
-  if (!done) return scope.finish(202)
+  if (!done?.value) {
+    const latest = progress?.latest()
+    return latest ? scope.finish(202, JSON.stringify(latest), 'application/json') : scope.finish(202)
+  }
   const { status, data } = done.value
   scope.finish(status, data, data === undefined ? undefined : 'application/json')
 }
@@ -64,8 +79,10 @@ async function settle(scope: RequestScope, work: Promise<Outcome>) {
 async function askOutcome(input: unknown, scope: RequestScope) {
   const asked = v.safeParse(remoteOutcome, input)
   if (!asked.success) return scope.finish(400)
-  const work = scope.outcomes.find(scope.token, asked.output.request)
-  return work ? settle(scope, work) : scope.finish(404)
+  const { request, seen } = asked.output
+  const work = scope.outcomes.find(scope.token, request)
+  if (!work) return scope.finish(404)
+  return settle(scope, work, { progress: scope.outcomes.progressIn(scope.token, request), seen })
 }
 
 /** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
@@ -73,16 +90,24 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean) => Promise<object>
+  work: (order: T, authorized: () => boolean, report: OrderProgress['report']) => Promise<object>
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
-  const done = work(order.output, authorized).then((value) => ({ status: 200, data: JSON.stringify(value) }))
+  const progress = progressOf()
+  const done = work(order.output, authorized, progress.report).then((value) => ({
+    status: 200,
+    data: JSON.stringify(value)
+  }))
   const request = 'request' in order.output ? order.output.request : undefined
-  await settle(scope, typeof request !== 'string' ? done : scope.outcomes.keep(token, request, done))
+  if (typeof request !== 'string') return settle(scope, done)
+  const kept = scope.outcomes.keep(token, request, done, progress)
+  const known = scope.outcomes.progressIn(token, request)
+  // Den ersten Schritt zeigt das Handy schon von selbst; ein wiederholter Auftrag wartet ab dem, der gerade läuft.
+  await settle(scope, kept, { progress: known, seen: known?.latest()?.running ?? 'checking' })
 }
 
 /** Angenommen, oder der Grund, warum nicht. */
@@ -102,9 +127,31 @@ async function act(input: unknown, scope: RequestScope) {
   const action = v.safeParse(remoteAction, input)
   if (!action.success) return finish(400)
   const { decision } = action.output
+  if (scope.served && !servedDecision(decision)) return finish(404, NOT_SERVED, 'application/json')
   const authorized = () => allowed() && mayAct(decision, scope)
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(action.output)
+    return finish(403)
+  }
   received(scope, await chat.act(action.output, authorized))
+}
+
+/** Eigene Gruppen; wie bei einem Favoriten ändert sich an den Sessions nichts. */
+function orderGroups(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remoteGroupOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, scope.chat.groups.order(order.output, authorized))
+}
+
+/** Ob die Chats eines Projekts Berichte anlegen dürfen: eine Freigabe, wie sie sonst im Chat erteilt wird. */
+async function allowPages(input: unknown, scope: RequestScope) {
+  const order = v.safeParse(remotePageOrder, input)
+  if (!order.success) return scope.finish(400)
+  const authorized = () => scope.allowed() && scope.devices.controls(scope.token)
+  if (!authorized()) return scope.finish(403)
+  reply(scope, await scope.chat.pages.allow(order.output, authorized))
 }
 
 export async function post(request: IncomingMessage, scope: RequestScope) {
@@ -113,24 +160,36 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
   const mayStart = () => scope.devices.starts(scope.token)
   const mayChangeAgents = () => mayStart() && scope.devices.controls(scope.token)
-  if (request.url === remotePaths.start && !mayStart()) return finish(403)
+  if (request.url === remotePaths.start && !mayStart()) {
+    await chat.refused('start')
+    return finish(403)
+  }
   if (request.url === remotePaths.agents && !mayChangeAgents()) return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
+  if (request.url === remotePaths.groups) return orderGroups(input, scope)
+  if (request.url === remotePaths.pages) return allowPages(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, async (order, authorized) => {
+    return begin(remoteStart, input, scope, async (order, authorized, report) => {
       if (!attachesFew(order)) return { reason: 'changed' }
-      const approves = () => order.profile !== 'allow-all' || scope.devices.controls(scope.token)
-      const started = await chat.starts.start(order, () => authorized() && approves())
-      return 'row' in started && !scope.devices.controls(scope.token)
-        ? { ...started, row: withoutRequest(started.row) }
-        : started
+      const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
+      let step: StartStep | undefined
+      const value = await chat.starts.start(
+        order,
+        () => authorized() && approves(),
+        (progress) => {
+          step = progress.running
+          report(progress)
+        }
+      )
+      return 'reason' in value && step ? { ...value, step } : value
     })
   if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
   if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
+  if (request.url === remotePaths.publishWork) return begin(remoteWorkOrder, input, scope, chat.works.publish)
   if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
   if (request.url === remotePaths.inbox) return begin(remoteInboxOrder, input, scope, chat.inbox.act)
   // Bestimmt, was künftige Läufe dürfen: Das braucht beide Rechte.
@@ -146,11 +205,10 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
   const { chat, allowed, finish, token, outcomes: kept } = scope
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success || !attachesFew(parsed.output)) return finish(400)
-  const { id, prompt, sequence, images, files, request = randomUUID() } = parsed.output
-  const mayStart = () => scope.devices.starts(scope.token)
-  const attached = images || files ? { images, files } : undefined
+  const { id, prompt, sequence, images, files, mentions, request = randomUUID() } = parsed.output
+  const attached = images || files || mentions ? { images, files, mentions } : undefined
   const deliver = async (): Promise<Outcome> => {
-    const receipt = await chat.send(id, prompt, sequence, allowed, mayStart, attached)
+    const receipt = await chat.send(id, prompt, sequence, allowed, attached, request)
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))

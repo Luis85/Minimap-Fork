@@ -269,7 +269,7 @@ function quote(text: string) {
               @interrupt="interrupt"
               @context="showContext"
             /> </template
-          ><NativeQueue v-else-if="!observing" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
+          ><NativeQueue v-else-if="!observing" :cwd="cwd" :session-id="sessionId" :snapshot="snapshot" :busy="busy" />
         </div>
       </footer>
       <ProfileHistory

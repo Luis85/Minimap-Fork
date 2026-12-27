@@ -1,7 +1,10 @@
 import { createPinia, getActivePinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
-import { defineComponent, h, onMounted, onUnmounted } from 'vue'
+import { defineComponent, effectScope, h, onMounted, onUnmounted } from 'vue'
+import { useNow } from '@src/renderer/src/composables/use-now'
 import { mountWithApp } from '@tests/unit/mount'
+import { clockHeld } from '@tests/unit/shared-clock'
+import { renderHtml } from './src/components/render.testutil'
 
 // Nachläufer (infrastructure/27): Ein Fall, dessen Frist abläuft, läuft im Worker weiter, und ohne Isolation teilen sich
 // die Dateien eines Workers Pinia und Fenster. Hängt er erst nach dem Aufräumen seiner Datei eine Komponente ein oder
@@ -35,5 +38,22 @@ describe('setup-dom: was eine frühere Datei hinterlässt', () => {
     keydown()
     expect(listening).toBe(1)
     expect(getActivePinia()).toBeUndefined()
+  })
+
+  it('erkennt, ob noch jemand die gemeinsame Uhr hält', async () => {
+    expect(await clockHeld()).toBe(false)
+    const scope = effectScope()
+    scope.run(() => useNow())
+    expect(await clockHeld()).toBe(true)
+    scope.stop()
+    expect(await clockHeld()).toBe(false)
+  })
+
+  // `UnreadAccounts` ließ so vier Nutzer stehen; danach sah `ReleaseRisks` das echte Datum statt des 24.12.2026.
+  it('`renderHtml` gibt die gemeinsame Uhr wieder frei', async () => {
+    const Inner = defineComponent({ setup: () => (useNow(), () => h('p')) })
+    const Outer = defineComponent({ setup: () => (useNow(), () => h('div', [h(Inner), h(Inner)])) })
+    await renderHtml(Outer, {})
+    expect(await clockHeld()).toBe(false)
   })
 })

@@ -48,6 +48,7 @@ async function arrange(test: ReturnType<typeof setup>) {
   const { call, open, a, sessions } = test
   const { sessionId, options } = await open()
   await call(native.snapshot, sessionId, a)
+  await call(native.resume, sessionId, a)
   const source = sessions.find(absolutePath('/root'), sessionId)
   if ('reason' in source) throw Error(source.reason)
   const launch = {

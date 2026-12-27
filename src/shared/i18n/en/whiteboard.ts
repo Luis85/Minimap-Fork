@@ -23,6 +23,10 @@ export const whiteboard: WhiteboardMessages = {
   saveTitle: 'Save whiteboard',
   name: 'Name',
   question: 'Save whiteboard?',
+  reloadQuestion: {
+    message: 'Drawings on the app are not saved.',
+    detail: 'They are lost when the window reloads.'
+  },
   close: 'Close whiteboard',
   reasons: {
     exists: 'This name already exists.',

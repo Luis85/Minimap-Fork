@@ -24,12 +24,14 @@ const binding = { sessionId, providerId, accountId, threadId }
 // (ollama-integration/10); `subject` nennt Werkzeug und Eingabe, `tool` den Namen für eine Erlaubnis je Werkzeug (11).
 // `serverEntry`: bei einem fremden MCP-Werkzeug der Fingerabdruck seines Servereintrags, an dem die Erlaubnis hängt
 // (G35).
+// `branch`: Minimap fragt selbst, ob der Agent mit der Aufgabe in `subject` einen Zweig beginnen darf (`native-asks.ts`).
+// `events`: ebenso, ob er diesen Chat von Ereignissen wecken lassen darf; `subject` ist das erste.
 // `automatic`: Minimap beantwortet sie gerade selbst, etwa bei „Alles erlauben“; dem Nutzer stellt sie sich nicht.
 // `files`: die Dateien einer Änderung relativ zum Arbeitsordner; fehlt, wenn der Anbieter sie nicht sicher nennt.
-const request = v.strictObject({
+export const nativeRequest = v.strictObject({
   requestId,
   actionId,
-  kind: v.picklist(['question', 'command', 'file', 'tool']),
+  kind: v.picklist(['question', 'command', 'file', 'tool', 'branch', 'events', 'pages', 'links']),
   subject: requestSubject,
   tool: v.optional(identifier),
   serverEntry: v.optional(identifier),
@@ -59,7 +61,7 @@ const active = {
   config,
   runId,
   pending: v.pipe(
-    v.array(request),
+    v.array(nativeRequest),
     v.check((items) => new Set(items.map((item) => item.requestId)).size === items.length)
   )
 }
@@ -107,7 +109,8 @@ export const nativeEvent = v.variant('kind', [
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
   reasoning,
-  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
+  // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen. `costUSD` und `meter.models`
+  // stehen hier, wie der Anbieter sie zählt; auswerten nur über `native-cost.ts`.
   v.strictObject({
     ...runEvent,
     kind: v.literal('usage'),
@@ -119,7 +122,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),
-  v.strictObject({ ...runEvent, kind: v.literal('requested'), request }),
+  v.strictObject({ ...runEvent, kind: v.literal('requested'), request: nativeRequest }),
   v.strictObject({
     ...runEvent,
     kind: v.literal('resolved'),

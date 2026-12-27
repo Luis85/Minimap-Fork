@@ -49,6 +49,18 @@ const channels = contractEntries.filter(
  * Tatsache nicht kennt) und dem Grund. Dieselbe Liste steht in docs/ereignisse.md („Paare mit Grund“).
  */
 const PAIRS: Record<string, readonly [event: CoreEventName | 'none', reason: string]> = {
+  'app.command-requested': [
+    'none',
+    'Befehl aus dem Menü an das eine Fenster, das ihn ausführt; app.updated meldet nur eine neue Fassung der App.'
+  ],
+  'app.user-command-requested': [
+    'none',
+    'Befehl einer Nutzer-Erweiterung aus dem App-Menü an das eine Fenster, in dem gewählt wurde; keine Tatsache.'
+  ],
+  'app.leave-requested': [
+    'none',
+    'Frage an die Oberfläche, ob sie gehen darf, mit der Kennung der Antwort; keine Tatsache.'
+  ],
   'terminal.exit': [
     'terminal.ended',
     'Das Ende des Stroms eines Terminals mit Code, an die Fläche, die es zeigt (Flusskontrolle, ADR 0026); terminal.ended ist die Tatsache für alle.'

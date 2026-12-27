@@ -11,7 +11,7 @@ import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { OllamaProbe } from '../ports/ollama-api'
 import type { LocalToolSources } from '../ports/local-tools'
-import type { Settings } from '../settings'
+import type { OpenedSettings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -65,6 +65,9 @@ import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
+import type { CertificateFile } from '../ports/certificate-file'
+import type { DeviceFile } from '../ports/devices'
+import type { GrantJournalFile } from '../ports/grant-journal'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -75,6 +78,8 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
 export interface ClaudeTurnParts {
+  /** Die Dateien des Projekts für seine Skills; sie kennen Minimaps Datenordner (agenten-zugriff/65). */
+  files?: EnvironmentFiles | undefined
   /**
    * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` über stdin, agenten-zugriff/27)
    * bekommen (agenten-zugriff/15).
@@ -91,6 +96,8 @@ export interface ClaudeTurnParts {
   account?: AccountPlace | undefined
   /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
   programs?: CallPrograms | undefined
+  /** Warum der Ausgang eines Laufs offen blieb (remote-control/223). */
+  log?: Pick<Logger, 'warn'> | undefined
 }
 
 export interface AppParts {
@@ -147,6 +154,8 @@ export interface AppParts {
   /** Das Kontingent eines weiteren Kontos von Claude (mehrere-konten/09), im Ordner des Kontos gelesen. */
   furtherQuota?: (id: string, calls: CliCalls) => import('../ports/account-quota').AccountQuota
   files: EnvironmentFiles
+  /** Wohin ein Pfad führt, für die Regel des Datenordners (agenten-zugriff/65). */
+  realPlaces: import('../ports/real-places').RealPlaces
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
   watchInventory?: WatchInventory
@@ -173,6 +182,13 @@ export interface AppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
+  /** Die Einstellungsschicht über demselben Ordner (app-rahmen/120). */
+  settingsLayer(
+    file: AppFiles['file'],
+    log: Logger,
+    paths: PathPlatform,
+    events: import('../settings').SettingsEvents
+  ): import('../settings').ProfileSettingsBase
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
@@ -183,18 +199,41 @@ export interface AppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
+  grantJournalFile(appFiles: AppFiles): GrantJournalFile
+  /** Der Bestand der gekoppelten Geräte von Remote Control im Profil (agenten-zugriff/59). */
+  deviceJournal(appFiles: AppFiles, log: Pick<Logger, 'warn'>): import('../ports/device-journal').DeviceJournal
+  deviceFile(appFiles: AppFiles): DeviceFile
+  /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
+  certificateFile(appFiles: AppFiles): CertificateFile
+  /** Die eigenen Dateien der Kopplung zu `minimap serve --remote`, im Ordner seines Servers (remote-control/147). */
+  servedPairing?(appFiles: AppFiles): import('../device-sessions').ServedPairingFiles
   /** Das Geheimnis dieses Rechners für die Namen der Journale der Minimap-Agenten (agents-actors-and-personas/71). */
   agentJournalKey(appFiles: AppFiles): McpTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
-  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  agentDoorHost(appFiles: AppFiles, system: PlatformId, windowless?: boolean): AgentDoorHost
+  /** Lässt Starts mit demselben Profil einzeln durch `run`, während sie die Einzelinstanz anfordern. */
+  startTurn?<Result>(userData: string, run: () => Result): Result
+  /** Nur unter Linux: was ein Start der App über den Kern erfährt, der ihr Profil schon hält (`second-start.ts`). */
+  runningCore?: {
+    /** Kann er Fenster öffnen? `undefined`: Seine Tür ist noch zu. Synchron, denn Electron öffnet gleich die Anzeige. */
+    windows(userData: string): 'any' | 'none' | undefined
+    /** Antwortet die Anzeige dieses Starts? Ohne beendet Electron ihn, sobald es sie öffnet. */
+    seesDisplay(): boolean
+    /** Sagt es dem Nutzer am Bildschirm, erst nach „bereit“. */
+    tell(message: string, detail: string): void
+  }
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
   windowCapture: WindowCapture
   /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */
   agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
+    /** Der Server zu `minimap serve --remote`, mit eigenem Port; `folder`: sein Zertifikat und seine Geräte (remote-control/147). */
+    servedRemote?(folder: string): import('../ports/remote-control').RemoteControl
     /** Der Draft-PR einer Idee vom Handy (remote-control/22). */
     ideaPublish?: import('../ports/idea-publish').IdeaPublish | undefined
+    workPublish?: import('../ports/work-publish').WorkPublish | undefined
     index?: NativeIndex
     inventory?: InventoryReader
     /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */
@@ -263,7 +302,7 @@ export interface AppParts {
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
-    settings?: () => Pick<Settings, 'get'>,
+    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>,
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
@@ -279,6 +318,10 @@ export interface AppParts {
   exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
+  /** Das Update, das der Dienst beim Entwickeln vormerkt (remote-control/121); ohne ihn fehlt es. */
+  updateRequest?: import('../ports/app-update').UpdateRequest | undefined
+  /** Die Freigabe zu `minimap serve --remote`, nur in Tests; sonst entsteht sie mit den Routen. */
+  serveShare?: import('../ports/served-share').ServeShare | undefined
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }

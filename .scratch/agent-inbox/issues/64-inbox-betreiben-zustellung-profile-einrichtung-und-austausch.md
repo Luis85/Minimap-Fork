@@ -30,7 +30,7 @@ Einträge (9): `inbox.diagnose`, `inbox.migrate`, `inbox.saveProfile`, `inbox.co
   - Prüfung: critical · Test je Aktion und Stufe; Test mit fehlendem und mit veraltetem Token · manual
 - [ ] `inboxExchange.run` wird fünf Operationen (E125): `templates` liest ab `see`; Export (`markdown`, `folder`), `import` und `activate` schreiben mit `control`; `share` schreibt ins Profil und trägt das Merkmal „nur der Mensch“.
   - Prüfung: critical · Test je Operation und je Art von Aufrufer; `share` mit `control` wird abgewiesen · manual
-- [ ] `inbox.controlDelivery` (`run`, `retry`, `stop`, `cancel`) und `inbox.manageChain` werden je Aktion eine Operation (E116). `run` und `retry` antworten mit einem Ergebnis; den Fortgang meldet der Strom der Zustellungen aus 62.
+- [ ] `inbox.controlDelivery` (`run`, `retry`, `stop`, `cancel`) und `inbox.manageChain` werden je Aktion eine Operation (E116). `run` und `retry` antworten mit einem Ergebnis; den Fortgang meldet der Strom der Zustellungen aus 70.
   - Prüfung: standard · Test je Aktion mit dem Fake-Anbieter; Element im Strom · manual
 
 ## Comments

@@ -32,6 +32,7 @@ import {
 } from '../../../shared/interactions/versions'
 import {
   settledLongAgo,
+  type SessionLives,
   type DeliveryJob,
   type Loss,
   type PendingDelivery,
@@ -182,14 +183,19 @@ function historyOf(
 }
 
 /** Die gültigen Einträge einer Umgebung (nur ein eigener Schlüssel); was nicht passt, steht danach in `quarantine`. */
-export function readEnvironment(document: StoreDocument, environment: string, at: number): EnvironmentState {
+export function readEnvironment(
+  document: StoreDocument,
+  environment: string,
+  at: number,
+  lives: SessionLives
+): EnvironmentState {
   const raw = Object.hasOwn(document.environments, environment) ? document.environments[environment] : undefined
-  const state = readEntry(raw, at)
+  const state = readEntry(raw, at, lives)
   if (document.stray === undefined) return state
   return { ...state, quarantine: [...state.quarantine, { kind: 'file', key: '', at, data: document.stray }] }
 }
 
-function readEntry(raw: unknown, at: number): EnvironmentState {
+function readEntry(raw: unknown, at: number, lives: SessionLives): EnvironmentState {
   const entry = isRecord(raw) ? raw : {}
   const kept = v.safeParse(listSchema, entry['quarantine'])
   const quarantine: Quarantined[] = kept.success
@@ -206,7 +212,7 @@ function readEntry(raw: unknown, at: number): EnvironmentState {
     quarantine.push(...lost)
     // Eine längst erledigte Interaktion fehlt beim Lesen und damit im nächsten Schreiben.
     const latest = record?.revisions.at(-1)
-    if (record && latest && !settledLongAgo(latest, record.outbox, at)) records.set(key, record)
+    if (record && latest && !settledLongAgo(latest, record.outbox, at, lives)) records.set(key, record)
   }
   return { records, quarantine }
 }

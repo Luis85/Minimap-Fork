@@ -7,8 +7,7 @@ import { lstat, open, readdir, stat, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { decodeText } from '../../../shared/text-shape'
 import { openNoFollow } from './no-follow'
-import { linkTarget } from './resolve'
-import type { EntryKind, FolderEntry } from '../../ports/environment-files'
+import type { EntryKind, FolderEntry, PathLinkTarget } from '../../ports/environment-files'
 
 /**
  * Was beim Lesen herauskommt. `bytes`: höchstens so viele, wie verlangt;
@@ -32,6 +31,8 @@ interface ReadOptions {
    * Verweis, könnte er nach außen führen. Nur für Dateien außerhalb der Umgebung.
    */
   follow?: boolean | undefined
+  /** Prüft den Griff, bevor etwas gelesen wird (`door.ts`); wirft es, ist die Datei `unreadable`. */
+  opened?: ((file: FileHandle) => Promise<void>) | undefined
 }
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
@@ -63,6 +64,7 @@ export async function readBytesAt(target: string, maxBytes: number, options: Rea
   let file: FileHandle | undefined
   try {
     file = await (options.follow ? open(target, flags) : openNoFollow(target, flags))
+    await options.opened?.(file)
     const stats = await file.stat()
     if (stats.isDirectory()) return { kind: 'folder' }
     // Aus einer Pipe oder einem Gerät liest die App nicht.
@@ -82,7 +84,7 @@ export async function readBytesAt(target: string, maxBytes: number, options: Rea
 export async function readTextAt(
   target: string,
   maxBytes: number,
-  options: Pick<ReadOptions, 'follow'> = {}
+  options: Pick<ReadOptions, 'follow' | 'opened'> = {}
 ): Promise<string | undefined> {
   const read = await readBytesAt(target, maxBytes, options)
   return read.kind === 'bytes' ? decodeText(read.data) : undefined
@@ -93,6 +95,9 @@ export function kindOf(entry: { isFile(): boolean; isDirectory(): boolean; isSym
   if (entry.isDirectory()) return 'folder'
   return entry.isFile() ? 'file' : 'other'
 }
+
+/** Was an einem aufgelösten Pfad liegt. */
+export const kindOfPath = async (path: string): Promise<EntryKind> => kindOf(await lstat(path))
 
 /** So viele Verweise eines Ordners prüft die App gleichzeitig. */
 const PARALLEL_LINKS = 32
@@ -117,20 +122,23 @@ async function stampOf(path: string, now: number): Promise<string | undefined> {
   return [dev, ino, mode, size, mtimeNs, ctimeNs].join(':')
 }
 
-/** Die Einträge von `folder`; mit `environment` steht bei jedem Verweis, wohin er zeigt, mit `stamps` bei jeder Datei ihr Stempel. */
+/** Die Einträge von `folder`; mit `link` steht bei jedem Verweis, wohin er zeigt, mit `stamps` bei jeder Datei ihr Stempel. */
 export async function readDir(
   folder: string,
-  options: { environment?: string | undefined; stamps?: boolean | undefined } = {}
+  options: {
+    link?: ((path: string) => Promise<PathLinkTarget>) | undefined
+    stamps?: boolean | undefined
+  } = {}
 ): Promise<FolderEntry[]> {
   const found = await readdir(folder, { withFileTypes: true })
   const entries: FolderEntry[] = found.map((entry) => ({ name: entry.name, kind: kindOf(entry) }))
-  const { environment, stamps } = options
+  const { link: linkOf, stamps } = options
   if (stamps) await stampFiles(folder, entries)
-  if (environment === undefined) return entries
+  if (!linkOf) return entries
   const links = entries.filter(({ kind }) => kind === 'link')
   for (let next = 0; next < links.length; next += PARALLEL_LINKS) {
     const batch = links.slice(next, next + PARALLEL_LINKS)
-    const targets = await Promise.all(batch.map(({ name }) => linkTarget(environment, join(folder, name))))
+    const targets = await Promise.all(batch.map(({ name }) => linkOf(join(folder, name))))
     batch.forEach((link, index) => {
       link.link = targets[index]
     })

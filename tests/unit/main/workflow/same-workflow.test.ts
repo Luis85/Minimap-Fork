@@ -24,4 +24,10 @@ describe('Gleicher Stand des Boards', () => {
   it('ist ein anderer, wenn ein Ticket mit Worktree im Hauptordner geschlossen wird (always-on-agents Q50)', () => {
     expect(sameWorkflow(board, { ...board, doneInMain: ['.scratch/f/issues/02-t.md'] })).toBe(false)
   })
+
+  it('ist ein anderer, wenn das Board Tickets weglässt (BOARD67-5)', () => {
+    const cut = { ...board, truncated: { features: false, ticketsOf: ['f'] } }
+    expect(sameWorkflow(board, cut)).toBe(false)
+    expect(sameWorkflow(cut, { ...cut })).toBe(true)
+  })
 })

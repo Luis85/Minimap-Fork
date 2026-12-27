@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { computed, ref } from 'vue'
 import { active } from '../../pull-requests/list'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 /** Die Liste der Plattform kürzt; die Details bringen den vollen Text. */
@@ -23,7 +26,7 @@ function edit() {
 }
 async function save() {
   if (
-    await store.change({
+    await change({
       kind: 'edit',
       id: props.pr.id,
       title: title.value.trim(),
@@ -52,6 +55,7 @@ async function save() {
     <label>{{ m.tickets }}<textarea rows="3" v-model="tickets" /></label>
     <button class="button primary" :disabled="busy || !title.trim()">{{ m.save }}</button>
     <button type="button" class="button" @click="editing = false">{{ m.cancel }}</button>
+    <PrProblem :reason="problem" />
   </form>
   <p v-else class="description">{{ description || '–' }}</p>
 </template>

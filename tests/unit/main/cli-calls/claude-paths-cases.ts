@@ -9,6 +9,8 @@ import { claudeProvider } from '@src/main/adapters/claude-provider'
 import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
+import { commitTurns } from '@src/main/sessions'
+import { targets } from '@src/shared/provider-settings'
 import { createCommitSuggest } from '@src/main/git/commit-suggest'
 import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
@@ -91,6 +93,12 @@ export const claudeCase = {
     probeClaude(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal()),
   quota: (platform: Platform, safeMode = false) =>
     claudeQuota(cliCallsOn(platform, safeMode ? safeStored : undefined), signal()),
-  commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'calls'>) =>
-    createCommitSuggest({ ...parts, calls: () => cliCallsOn(platform) }).suggest(absolutePath('/repo'), 1, 1)
+  commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'commitTurns'>) =>
+    createCommitSuggest({
+      ...parts,
+      commitTurns: commitTurns(undefined, cliCallsOn(platform), {
+        of: () => targets.background.instanceId,
+        stopIn: () => undefined
+      })
+    }).suggest(absolutePath('/repo'), 1, 1)
 }

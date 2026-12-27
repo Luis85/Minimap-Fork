@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownRequest } from '../../sessions/shown-native-paths'
 import { computed, ref, watch, useId, useTemplateRef } from 'vue'
 import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
-import { grantFor } from '../../../../shared/sessions/native-grants'
+import { grantFor, lastingAsk } from '../../../../shared/sessions/native-grants'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
@@ -24,6 +26,10 @@ const sent = ref(false)
 const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
+// Der Zweig arbeitet in einem eigenen Ordner; seine Aufgabe ist Text, kein Code (remote-control/211).
+const branch = computed(() => request.value?.kind === 'branch')
+// Das Abonnieren gilt für den ganzen Chat (remote-control/138), Berichte für alle Chats des Projekts (143).
+const lasting = computed(() => !!request.value && lastingAsk(request.value.kind))
 const command = computed(() => request.value?.kind === 'command')
 // Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
 const toolCall = computed(() => {
@@ -36,10 +42,12 @@ const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : 
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
+useShownSurface(() => request.value && shownRequest(folder.value, request.value, active.value?.providerId))
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined
-  if (active.value?.config.profile === 'approval') return { decision: 'approve' as const, disabled: locked.value }
+  if (active.value?.config.profile === 'approval' || branch.value || lasting.value)
+    return { decision: 'approve' as const, disabled: locked.value }
   return undefined
 })
 // „Für diese Session erlauben“ nur neben „Einmal erlauben“ und nur, wo die Anfrage eine Erlaubnis kennt (G3).
@@ -49,13 +57,14 @@ const grant = computed(() =>
 )
 /** Was mehr erlaubt als diese eine Aktion, im Menü am Pfeil. */
 const wider = computed<MenuItem[]>(() => {
-  if (primary.value?.decision !== 'approve') return []
+  if (primary.value?.decision !== 'approve' || lasting.value) return []
   const { session, all } = t.value.nativeDecision
   const once = { id: 'approve-session', label: session, run: () => void decide('approve-session') }
   return [...(grant.value ? [once] : []), { id: 'allow-all', label: all, run: () => void allowAll() }]
 })
 const warning = computed(() => {
   const labels = t.value.nativeOptions
+  if (lasting.value) return ''
   if (command.value) return grant.value ? `${labels.shellWarning} ${labels.commandScope}` : labels.shellWarning
   if (grant.value?.kind === 'tool') return labels.toolScope(grant.value.name)
   return grant.value ? labels.sessionScope : labels.single
@@ -146,10 +155,10 @@ function rejected(decision: string, reason: NativeReason) {
     :aria-label="t.nativeDecision[request.kind]"
   >
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
-    <div class="folder">{{ folder }}</div>
+    <div v-if="!branch && !lasting" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
-    <pre tabindex="0">{{ subject }}</pre>
+    <pre :class="{ task: branch || lasting }" tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -170,7 +179,11 @@ function rejected(decision: string, reason: NativeReason) {
           :disabled="primary.disabled"
           @click="decide(primary.decision)"
         >
-          {{ t.nativeDecision[primary.decision] }}
+          {{
+            lasting
+              ? t.nativeDecision[request.kind === 'events' ? 'session' : 'allow']
+              : t.nativeDecision[primary.decision]
+          }}
         </button>
         <MenuArrow
           v-if="wider.length"
@@ -215,6 +228,9 @@ pre {
   margin: 0;
   max-height: 12em;
   overflow: auto;
+}
+pre.task {
+  font: inherit;
 }
 .actions {
   display: flex;

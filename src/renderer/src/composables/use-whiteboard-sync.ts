@@ -40,8 +40,8 @@ export function useWhiteboardSync({ scope, path, canvas, files, sendWatched, lea
   function start(): void {
     unsubscribe.push(
       guards.guardPage(() => (leave.hasUnsaved() ? leave.confirmLeave() : undefined), leave.hasUnsaved),
-      // Auch Fenster schließen und App beenden fragen das Board.
-      editing.addLeaveCheck(() => leave.confirmLeave()),
+      // Auch Fenster schließen und App beenden fragen das Board; ob etwas verloren ginge, sagt es ohne Frage.
+      editing.addLeaveCheck(() => leave.confirmLeave(), leave.hasUnsaved),
       api.whiteboardLibrary.onUpdate((update) => {
         if (update.scope !== scope || update.path !== path) return
         canvas.receive(update.state)

@@ -47,5 +47,8 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
     })
   }
 
-  return { agents, profiles, of, follow, stop }
+  /** Lässt neu fragen, ob sie denken können; ein anderer Stand kommt über `changed`. */
+  const refresh = (): void => void Promise.resolve(api.minimapAgents.list()).catch(() => undefined)
+
+  return { agents, profiles, of, follow, stop, refresh }
 })

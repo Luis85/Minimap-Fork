@@ -6,12 +6,13 @@
  */
 import type { ClickdummyData } from '@clickdummy/kit'
 import { entryPath } from '@src/shared/brands'
-import { contract } from '@src/shared/contract'
 import { messagesFor } from '@src/shared/i18n'
+import { boardChange } from '@src/shared/workflow/board-change'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Feature, Ticket, WorkflowConfigState, WorkflowEpic, WorkflowSnapshot } from '@src/shared/workflow/model'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from '@src/shared/workflow/prompt'
 import { sid } from '@tests/fakes/session-id'
+import { fakeStreams } from '@tests/support/fake-streams'
 import workflowText from '../../../../.minimap/workflow.json?raw'
 import repoText from './repo.json?raw'
 
@@ -153,7 +154,8 @@ export function loadData(): Dataset {
 }
 
 let live: Sample | undefined
-let revision = 1000
+/** Der zuletzt gemeldete Stand. */
+let shown: WorkflowSnapshot | undefined
 let base: WorkflowConfigState | undefined
 let current: Dataset | undefined
 
@@ -166,17 +168,16 @@ export function install(sample: Sample, data: Dataset, source: 'repo' | 'local',
   base = { config: { ...config, epics: current.epics }, source, ...(source === 'repo' ? { hash: 'h0' } : {}) }
   const state = base
   const dataset = current
-  sample.answer(contract.workflow.config, () => state)
-  sample.answer(contract.workflow.show, () => {
-    setTimeout(() => sample.emit(contract.workflow.snapshot, snapshotOf(dataset.features)), 0)
-  })
+  const streams = fakeStreams(sample)
+  streams.stream('board.watch-config', () => state)
+  streams.stream('board.watch', () => (shown = snapshotOf(dataset.features)))
 }
 
 /** Der Datensatz, mit dem `install` antwortet. */
 export const dataset = (): Dataset => current ?? repoData(false)
 
-function snapshotOf(features: readonly Feature[]): WorkflowSnapshot & { revision: number } {
-  return { root: '.scratch', features: [...features], tickets: dataset().tickets, unreadable: [], revision: ++revision }
+function snapshotOf(features: readonly Feature[]): WorkflowSnapshot {
+  return { root: '.scratch', features: [...features], tickets: dataset().tickets, unreadable: [] }
 }
 
 /**
@@ -186,6 +187,9 @@ function snapshotOf(features: readonly Feature[]): WorkflowSnapshot & { revision
 export function publish(features: readonly Feature[], epicOrder: readonly string[]): void {
   if (!live || !base) return
   const epics = epicOrder.flatMap((id) => base!.config.epics.filter((epic) => epic.id === id))
-  live.emit(contract.workflow.configChanged, { ...base, config: { ...base.config, epics } })
-  live.emit(contract.workflow.snapshot, snapshotOf(features))
+  const streams = fakeStreams(live)
+  streams.change('board.watch-config', { ...base, config: { ...base.config, epics } })
+  const next = snapshotOf(features)
+  streams.change('board.watch', boardChange(shown ?? next, next))
+  shown = next
 }

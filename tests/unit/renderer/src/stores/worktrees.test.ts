@@ -22,19 +22,22 @@ describe('Worktrees der Umgebung im Speicher der Oberfläche (worktree-managemen
     const store = useWorktreesStore()
     store.follow()
     store.follow()
-    expect(api.git.watchWorktrees).toHaveBeenCalledTimes(1)
+    expect(api.streams.open('git.watch-worktrees')).toHaveLength(1)
     expect(store.worktrees).toEqual([])
 
-    api.emit('git.worktrees', [
-      {
-        path: '/repo.worktrees/a',
-        branch: 'minimap/a',
-        base: 'main',
-        owner: { kind: 'feature', feature: 'a' },
-        state: null,
-        since: 0
-      }
-    ])
+    api.streams.change('git.watch-worktrees', {
+      support: 'git',
+      worktrees: [
+        {
+          path: '/repo.worktrees/a',
+          branch: 'minimap/a',
+          base: 'main',
+          owner: { kind: 'feature', feature: 'a' },
+          state: null,
+          since: 0
+        }
+      ]
+    })
     expect(store.worktrees.map(({ path }) => path)).toEqual(['/repo.worktrees/a'])
   })
 })
@@ -60,8 +63,7 @@ describe('Schalter, Vorauswahl und Rückfrage an den Einstiegen (worktree-manage
   function ready(worktrees: (typeof own)[] = []) {
     const store = useWorktreesStore()
     store.follow()
-    api.emit('git.worktreeSupport', 'git')
-    api.emit('git.worktrees', worktrees)
+    api.streams.change('git.watch-worktrees', { support: 'git', worktrees: worktrees })
     return store
   }
 

@@ -135,7 +135,7 @@ function archive(): void {
         <WorktreeSwitch :subject="{ ticket: ticket.path, feature: ticket.feature }" :disabled="startDisabled" />
         <TemplateSplitButton
           :entry="entry"
-          :subject="() => workflowTemplates.ticketSubject(ticket)"
+          :subject="async () => (await workflowTemplates.forSession(ticket)).subject"
           arrow-class="button primary"
           :disabled="startDisabled"
           :context="t.workflow.templates.picker.forTicket(`#${ticket.number}`, ticket.title)"

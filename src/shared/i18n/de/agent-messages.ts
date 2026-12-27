@@ -1,12 +1,36 @@
 import type { JobAction } from '../../agent-inbox/jobs'
-import type { AgentFault } from '../../contract/minimap-agents'
+import type { AgentFault, BrainStop } from '../../contract/minimap-agents'
 import { shownView } from '../shown-view'
 import { callRefusals } from './call-refusals'
 import { sessionDialogs } from './sessionDialogs'
 import { sidebar } from './sidebar'
 
-/** Ohne Anmeldung antwortet nur die Vorlage; sie nennt den Anbieter und den Weg, nie das Big-Brain (E253). */
-const offer = 'Für Antworten Claude Code anmelden: Einstellungen › Anbieter › Konten.'
+/** Warum Claude Code hier nicht antwortet, wenn eine Anmeldung nichts ändert (AGENT-30). */
+const brainStops = {
+  'provider-off': 'Anbieter deaktiviert',
+  'account-missing': callRefusals['account-missing'],
+  'account-off': callRefusals['account-off'],
+  'project-unknown': callRefusals['project-unknown'],
+  'not-permitted': 'Eine Regel des Ordners erlaubt es nicht',
+  'git-unusable': 'Git fehlt oder ist zu alt',
+  unavailable: 'Anbieter antwortet nicht'
+} satisfies Record<Exclude<BrainStop, 'signed-out'>, string>
+
+/** Wo der Nutzer den Grund aufhebt; ohne Eintrag hilft keine Einstellung. */
+const brainWays: Partial<Record<BrainStop, string>> = {
+  'provider-off': 'Einstellungen › Anbieter › Vorgaben',
+  'not-permitted': 'Einstellungen › Anbieter › Vorgaben › Regeln',
+  'account-missing': 'Einstellungen › Anbieter › Konten',
+  'account-off': 'Einstellungen › Anbieter › Konten'
+}
+
+/** Ohne Claude Code antwortet nur die Vorlage; sie nennt Grund und Weg, nie das Big-Brain (E253). */
+function unavailable(stop?: BrainStop): string {
+  if (!stop) return 'Claude Code war gerade nicht verfügbar.'
+  if (stop === 'signed-out') return 'Für Antworten Claude Code anmelden: Einstellungen › Anbieter › Konten.'
+  const way = brainWays[stop]
+  return `Claude Code ist in diesem Projekt nicht verfügbar: ${brainStops[stop]}.${way ? ` Ändern: ${way}.` : ''}`
+}
 
 /**
  * Überschrift und Seitennamen der Antwort an den Nutzer. Die Seiten der Erweiterungen stehen hier als Text, denn der
@@ -65,8 +89,10 @@ export const agentMessages = {
   /** Was der mitgelieferte Agent ohne Modell schreibt, und warum ein Gedanke scheiterte (agents-actors-and-personas/71). */
   shipped: {
     replies: {
-      viewAndOffer: (view: string) => `${shownView(view, shownWords)}\n\n${offer}`,
-      offer,
+      /** `stop`: warum ohne Modell; ohne steht nur die Ansicht da. */
+      viewAndOffer: (view: string, stop?: BrainStop) =>
+        [shownView(view, shownWords), ...(stop ? [unavailable(stop)] : [])].join('\n\n'),
+      unavailable,
       thoughtFailed: (reason: string) => `Kein Ergebnis: ${reason}.`
     },
     /** Beim Beenden der App, neben laufenden Sessions. */
@@ -89,6 +115,7 @@ export const agentMessages = {
       failed: 'Turn gescheitert',
       unclear: 'Ausgang unklar',
       interrupted: 'Durch Neustart unterbrochen',
+      'folder-missing': 'Ordner der Nachricht fehlt',
       'chat-archived': 'Chat archiviert',
       'chat-missing': 'Chat fehlt',
       'answer-unconfirmed': 'Nicht bestätigt'

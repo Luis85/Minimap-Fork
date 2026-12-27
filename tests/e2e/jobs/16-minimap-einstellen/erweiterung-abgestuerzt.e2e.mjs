@@ -12,6 +12,7 @@ import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/h
 import { host } from '../../support/driver.mjs'
 import { expectMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { trustUserExtensions } from '../../support/user-extension-trust.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
 const probe = fileURLToPath(new URL('../../../../fixtures/erweiterungen/absturz-probe', import.meta.url))
@@ -47,6 +48,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await test.step('Nordlicht öffnen, die Probe kommt dazu', async () => {
         await openProject()
         await cp(probe, join(userExtensions, 'absturz-probe'), { recursive: true })
+        await trustUserExtensions()
         await openExtensions()
       })
 

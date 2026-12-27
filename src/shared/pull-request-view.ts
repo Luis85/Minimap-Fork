@@ -37,6 +37,11 @@ export const prGlance = v.object({
   question: v.exactOptional(v.string()),
   /** Er lässt sich dem Autopiloten übergeben (`mayHandOver`). */
   ready: v.exactOptional(v.literal(true)),
+  /**
+   * Warum sich an seiner Akte nichts speichern lässt: `unsavable` sonst lesbar, `unread` als Ganzes nicht, bei
+   * `newer-version` ist sie in Ordnung und Minimap zu alt, bei `copies` offen, welche von zwei Fassungen gilt. Datei und Ordner nennt nur der Rechner.
+   */
+  damage: v.exactOptional(v.picklist(['unsavable', 'unread', 'newer-version', 'copies'])),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>
@@ -93,6 +98,8 @@ export const prView = v.object({
     total: count
   }),
   problem: v.exactOptional(v.picklist(problems)),
+  /** Der Commit, den Änderungen und Prüfungen zeigen; fehlt, wenn sich beides nicht lesen ließ. */
+  head: v.exactOptional(v.string()),
   /** `more`: Es sind mindestens so viele. */
   commits: v.exactOptional(v.object({ count, more: v.boolean() })),
   /** Fehlt, wenn sich kein Diff lesen ließ. `total`, `added` und `removed` zählen auch, was in `items` fehlt. */

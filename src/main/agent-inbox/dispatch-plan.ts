@@ -122,10 +122,11 @@ function recipient(profiles: AgentProfile[], message: Source, target: string, ac
 }
 
 // Das gemeinsame Journal quittiert einen beendeten Lauf ohne Ergebnis als
-// fehlgeschlagen. Den bestätigten Stopp kennt nur der einleitende Desktop.
+// fehlgeschlagen. Den bestätigten Stopp kennt nur der einleitende Desktop,
+// auch solange die Quittung noch aussteht.
 function confirmedStop(claim: InboxClaimRow, old?: DeliveryRecord) {
   return (
-    claim.state === 'failed' &&
+    (claim.state === 'failed' || claim.state === 'running') &&
     claim.via === 'automatic' &&
     !!claim.claimId &&
     old?.runId === claim.claimId &&

@@ -12,10 +12,12 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { Broadcast } from '../page/publish'
 import type { ClaudeCli } from '../ports/claude-cli'
+import type { EventSink } from '../ports/event-sink'
 import type { AppParts } from './app-parts'
 import type { NativeSessions, Sessions } from '../sessions'
 import { createMcpAccess, createWorkContexts } from '../work-contexts'
 import type { createLifecycle } from './lifecycle'
+import { publishContextChanges } from './work-context-events'
 
 interface WorkContextSources {
   own: ReturnType<typeof createLifecycle>['own']
@@ -32,10 +34,12 @@ interface WorkContextSources {
 }
 
 export function workContextStorage(
-  sources: Pick<WorkContextSources, 'own' | 'parts' | 'appFiles' | 'gitFiles' | 'files'>
+  sources: Pick<WorkContextSources, 'own' | 'parts' | 'appFiles' | 'gitFiles' | 'files'> & {
+    events: Pick<EventSink, 'publish'>
+  }
 ) {
-  const { own, parts, appFiles } = sources
-  return own(
+  const { own, parts, appFiles, events } = sources
+  const contexts = own(
     createWorkContexts(parts.workContexts(appFiles.file), sources.gitFiles, Date.now, sources.files, [
       // Profil, Nutzerdaten und Protokolle: Pfade darin verlassen den Bestand nie (Ticket 67.2).
       homedir(),
@@ -43,6 +47,8 @@ export function workContextStorage(
       appFiles.logFolder()
     ])
   )
+  own(publishContextChanges(contexts, events))
+  return contexts
 }
 export function workContextParts(
   sources: Omit<WorkContextSources, 'gitFiles' | 'files'> & { workContexts: ReturnType<typeof workContextStorage> }

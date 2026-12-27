@@ -329,8 +329,7 @@ it('beendet den Lauf nach fremden, abgeschnittenen oder unerwarteten Daten ohne 
     line(init) + line({ type: 'result' }),
     '{}\n',
     '{',
-    'a'.repeat(530000),
-    line(init) + line({ ...result, result: 'x'.repeat(270000) })
+    'a'.repeat(530000)
   ]) {
     const emit = vi.fn()
     const output = readOutput(request.sessionId, emit, vi.fn())

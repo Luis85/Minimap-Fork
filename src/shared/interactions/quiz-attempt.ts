@@ -12,6 +12,7 @@
  *   Neubewertungen gegen spätere Fassungen. Alles optional ohne Vorgabe, damit ältere Stände gleich bleiben.
  */
 import * as v from 'valibot'
+import { keptRecord } from '../util/whole-record'
 import { counterSchema, localIdSchema } from './ids'
 import { MAX_EXTENSIONS } from './quiz-time'
 
@@ -22,7 +23,7 @@ export const MAX_ATTEMPTS = 50
 
 const ids = v.pipe(v.array(localIdSchema), v.maxLength(MAX_ITEMS))
 const answers = v.pipe(
-  v.record(localIdSchema, v.unknown()),
+  keptRecord(localIdSchema, v.unknown()),
   v.check((value) => Object.keys(value).length <= MAX_ITEMS)
 )
 const points = v.pipe(v.number(), v.safeInteger(), v.minValue(0))

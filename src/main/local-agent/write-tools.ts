@@ -7,6 +7,7 @@
 import { toJsonSchema } from '@valibot/to-json-schema'
 import * as v from 'valibot'
 import { folderWriteDescriptions, folderWriteFileInput, ownToolInputs } from '../../shared/local-agent/tools'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { EDIT_MAX_BYTES, ownTool, readEntry, said } from './own-tool'
 import { entryIn, parentEntry } from './paths'
@@ -62,7 +63,8 @@ const folderWriteFileSchema = toJsonSchema(folderWriteFileInput, { errorMode: 'i
  * das Schreiben im Ordner schon erlaubt. Geschützte Einträge (`isProtectedEntry`) bleiben zu (`protected`),
  * auch in den Ordnern `hooks` aus `core.hooksPath`.
  */
-export function folderWriteTools(files: EnvironmentFiles, hooks: readonly string[] = []): LocalTool[] {
+export function folderWriteTools(given: EnvironmentFiles, hooks: readonly string[] = []): LocalTool[] {
+  const files = agentView(given)
   const straight = (name: 'edit_file' | 'write_file', tool: LocalTool): LocalTool => ({
     ...tool,
     source: 'own',

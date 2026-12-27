@@ -1,0 +1,12 @@
+/** Sitzungen und Arbeitsordner des Kerns für gekoppelte Geräte: was ein Handy sieht und was der Rechner von ihm annimmt. */
+export type { AskForPages } from './agent-pages'
+export type { LinkOwnChat } from './chat-links'
+export { offerToAgents } from './agent-ways'
+export { serveShare } from './serve-share'
+export { createServedPairing, eitherStock, type ServedPairing, type ServedPairingFiles } from './served-pairing'
+export { shareSources } from './share-sources'
+export { startOwner } from './start-owner'
+export type { AgentBranches, RemoteSources } from './sources'
+export { openToAgents } from './wake-feed'
+export type { AgentWakes } from './wake-subscribe'
+export { chatWorktrees } from './worktrees'

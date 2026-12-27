@@ -63,6 +63,9 @@ describe('Datei der Client-Tokens', () => {
   it('meldet einen Fehler beim Schreiben als write-failed', async () => {
     const blocker = join(root, 'datei')
     await writeFile(blocker, '')
-    expect(await nodeClientTokenFile(join(blocker, 'clients.json')).write([])).toEqual({ reason: 'write-failed' })
+    expect(await nodeClientTokenFile(join(blocker, 'clients.json')).write([])).toEqual({
+      reason: 'write-failed',
+      code: expect.stringMatching(/^E[A-Z]+$/)
+    })
   })
 })

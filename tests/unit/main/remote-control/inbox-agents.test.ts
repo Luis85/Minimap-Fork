@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ImplOf } from '@src/shared/capabilities'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
 import { absolutePath } from '@src/shared/brands'
-import { remoteAgents } from '@src/main/remote-control/agents'
-import { remoteInbox } from '@src/main/remote-control/inbox'
+import { remoteAgents } from '@src/main/device-sessions/agents'
+import { remoteInbox } from '@src/main/device-sessions/inbox'
 import { fakeClock } from '@tests/fakes/clock'
 
 type Chats = ImplOf<'inbox-chats', 'main'>

@@ -141,3 +141,15 @@ export interface FrozenSnapshots {
     version: number
   ): Promise<ReadonlyMap<EntryPath, Uint8Array> | Refused<'missing' | 'too-large' | 'failed'>>
 }
+
+/** Einzelne Dateien eines eingefrorenen Stands (remote-control/144), ebenso nie aus dem Arbeitsordner. */
+export interface FrozenFiles {
+  /** Ob es den Stand dieser Fassung gibt. */
+  has(interactionId: string, version: number): Promise<boolean>
+  read(
+    interactionId: string,
+    version: number,
+    entry: EntryPath,
+    limit: number
+  ): Promise<Uint8Array | Refused<'missing' | 'too-large'>>
+}

@@ -9,31 +9,36 @@ import type { GitWorktrees } from '../../ports/git'
 import type { Disposable } from '../../ports/disposable'
 import type { ShellHost } from '../../ports/host-shell'
 import type { WindowRegistry } from '../../ports/window-registry'
+import {
+  gitCleanUpPreview,
+  gitRemoveEntriesPreview,
+  gitWorktreeCommit
+} from '../../../shared/contract/worktree-operations'
+import {
+  REMOVE_ENTRIES_READ_REASONS,
+  WORKTREE_COMMIT_READ_REASONS,
+  WORKTREE_FOUND_REASONS
+} from '../../../shared/git/worktree-reasons'
 import type { AppRouter } from '../sender'
+import type { AgentOperationParts } from './agent-operations'
+import { askInWords } from './gate-answers'
 
 /** Was die Anfragen der Verwaltung brauchen. */
 export interface WorktreeManagementParts {
-  worktrees: Pick<
-    GitWorktrees,
-    | 'rootsOf'
-    | 'commitContent'
-    | 'cleanUpPreview'
-    | 'cleanUp'
-    | 'removeWorktree'
-    | 'deleteKeptBranch'
-    | 'removeEntriesPreview'
-    | 'removeEntries'
-  >
+  worktrees: Pick<GitWorktrees, 'rootsOf' | 'cleanUp' | 'removeWorktree' | 'deleteKeptBranch' | 'removeEntries'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   shell: Pick<ShellHost, 'openPath'>
+  /** Womit das Fenster die lesenden Operationen `git.*` am Tor fragt (git/12). */
+  operations: AgentOperationParts
   /** Was einen Worktree hält, mit einer laufenden Vorbereitung (`worktreeHolds`, worktree-management/18, 20). */
   held: Parameters<GitWorktrees['cleanUp']>[2] & Parameters<GitWorktrees['removeWorktree']>[2]
 }
 
 export function routeWorktrees(
   router: AppRouter,
-  { worktrees, registry, shell, held }: WorktreeManagementParts
+  { worktrees, registry, shell, held, operations }: WorktreeManagementParts
 ): Disposable {
+  const removeEntriesPreview = askInWords(operations, gitRemoveEntriesPreview, REMOVE_ENTRIES_READ_REASONS, 'unknown')
   return router.area(area, {
     // Nur der Hauptordner und die Worktrees, die das Fenster kennt: kein beliebiger Pfad aus der Seite.
     openFolder: async ({ path }, sender) => {
@@ -42,14 +47,8 @@ export function routeWorktrees(
         return { ok: false, reason: 'unknown' }
       return (await shell.openPath(path)) === null ? { ok: true } : { ok: false, reason: 'failed' }
     },
-    worktreeCommit: async ({ worktree, hash }, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.commitContent(environment.path, worktree, hash) : { ok: false, reason: 'unknown' }
-    },
-    cleanUpPreview: async ({ path }, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.cleanUpPreview(environment.path, path) : { ok: false, reason: 'unknown' }
-    },
+    worktreeCommit: askInWords(operations, gitWorktreeCommit, WORKTREE_COMMIT_READ_REASONS, 'unknown'),
+    cleanUpPreview: askInWords(operations, gitCleanUpPreview, WORKTREE_FOUND_REASONS, 'unknown'),
     cleanUp: async ({ path, end }, sender) => {
       const environment = registry.environmentOf(sender)
       if (!environment) return { ok: false, reason: 'unknown' }
@@ -64,10 +63,7 @@ export function routeWorktrees(
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.deleteKeptBranch(environment.path, branch) : { ok: false, reason: 'unknown' }
     },
-    removeEntriesPreview: async (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      return environment ? worktrees.removeEntriesPreview(environment.path) : { ok: false, reason: 'unknown' }
-    },
+    removeEntriesPreview: (_input, sender) => removeEntriesPreview({}, sender),
     removeEntries: async ({ paths }, sender) => {
       const environment = registry.environmentOf(sender)
       return environment ? worktrees.removeEntries(environment.path, paths) : { ok: false, reason: 'unknown' }

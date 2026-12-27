@@ -11,10 +11,10 @@ const returnKey: InjectionKey<Ref<string | undefined>> = Symbol('returnRow')
 /** Statt einer Zeile: der Knopf, der das Formular öffnete. */
 export const createRow = 'create'
 
-/** Ob der Fokus frei ist oder nur auf einer Überschrift wartet: Wer schon woanders ist, bleibt dort. */
+/** Ob der Fokus frei ist oder nur auf einer Überschrift wartet, auch der eines Blatts: Wer schon woanders ist, bleibt dort. */
 function isWaiting(): boolean {
   const { activeElement: active } = document
-  return !active || active === document.body || active.tagName === 'H1'
+  return !active || active === document.body || active.matches('h1, dialog h2')
 }
 
 /** Für `PhoneApp.vue`; die Rückgabe gehört hinter jeden Wechsel. `row`: die Kennung der Zeile, von der man kam. */
@@ -28,6 +28,9 @@ export function useViewFocus(panes: Readonly<Ref<HTMLElement | null>>): (row?: s
     panes.value?.querySelector<HTMLElement>('.view h1, :not(.detail) > .master h1')?.focus()
   }
 }
+
+/** Die Zeile, zu der es gerade zurückgeht: Eine gekürzte Liste zeigt sie dann. */
+export const useReturnRow = (): string | undefined => inject(returnKey, undefined)?.value
 
 /** Für eine Zeile, die eine Ansicht öffnet. Sie darf auch erst nach dem Wechsel erscheinen. */
 export function useRowFocus(row: Readonly<Ref<HTMLElement | null>>, id: () => string): void {

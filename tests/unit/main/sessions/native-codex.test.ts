@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createSessionOwnership } from '@src/main/providers'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
-import { createNativeSessions } from '@src/main/sessions'
+import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { open, config, bound, setup } from '../adapters/codex/test-server'
 it('führt Text und bestätigtes Ende im selben Eintrag des nativen Registers', async () => {
   const { provider, latest } = setup()
@@ -102,8 +102,8 @@ describe('ein leerer Codex-Chat vor seiner ersten Nachricht (cli-aufrufe/58)', (
     expect(calls(latest().sent)).toEqual(['thread/resume', 'thread/start', 'turn/start'])
     expect(latest().sent.at(-1)?.['params']).toMatchObject({ threadId: 'neu' })
     // Die Belegung folgt dem neuen Thread, der alte ist frei.
-    expect(ownership.reserve(open.sessionId, alias('neu'))).toBeUndefined()
-    expect(ownership.reserve(open.sessionId, alias('thread'))).toBeDefined()
+    expect(ownership.reserve(open.sessionId, 'test', alias('neu'))).toBeUndefined()
+    expect(ownership.reserve(open.sessionId, 'test', alias('thread'))).toBeDefined()
     // Gespeichert ist der neue: Der nächste Neustart setzt ihn fort.
     latest().send('turn/completed', { threadId: 'neu', turn: { id: 'turn', status: 'completed' } })
     expect(await item.close()).toEqual({ value: true })
@@ -150,8 +150,8 @@ describe('ein leerer Codex-Chat vor seiner ersten Nachricht (cli-aufrufe/58)', (
       )
       expect(calls(latest().sent)).toEqual(['thread/resume', 'thread/start', 'turn/start'])
       expect(turns(allSent())).toMatchObject([{ params: { threadId: 'neu' } }])
-      expect(ownership.reserve(open.sessionId, alias('neu'))).toBeUndefined()
-      expect(ownership.reserve(open.sessionId, alias('thread'))).toBeDefined()
+      expect(ownership.reserve(open.sessionId, 'test', alias('neu'))).toBeUndefined()
+      expect(ownership.reserve(open.sessionId, 'test', alias('thread'))).toBeDefined()
       latest().send('turn/completed', { threadId: 'neu', turn: { id: 'turn', status: 'completed' } })
       expect(await item.close()).toEqual({ value: true })
       runtime.noRollout = false

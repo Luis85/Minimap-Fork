@@ -7,6 +7,10 @@
  * Das Gerüst bringt das Typenpaket als Kopie unter `vendor/extension-api/` mit (`./vendor.ts`, erweiterungen/13): Es
  * kommt aus dem Ordner über der Vorlage (`packages/extension-api/`), damit `npm install` ohne Registry geht.
  *
+ * Gelesen und geschrieben wird am festgehaltenen Ort (`pinned`, agenten-zugriff/65, M2-68): Der Ordner ist schon
+ * aufgelöst und geprüft; tauscht jemand danach einen Verweis hinein, führt nichts mehr hinaus. Der Bau selbst ist ein
+ * eigener Prozess und geht über Pfade.
+ *
  * Bauen startet `vite build` aus `node_modules` des Ordners mit `node` aus `PATH`, dem Node, das der Nutzer für
  * `npm install` ohnehin braucht; fehlt vite, sagt das Werkzeug `dependencies-missing` und installiert nichts, fehlt
  * Node, `node-missing`. Nie mit dem Programm der App als Node (Spec-Review P1-9): Das Paket schaltet die Fuse
@@ -14,14 +18,25 @@
  * `vite.config.ts` im Ordner; danach prüft das Werkzeug, dass die Bündel des Manifests im Ordner liegen.
  */
 import { spawn } from 'node:child_process'
-import { mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { basename, dirname, join, relative, sep } from 'node:path'
+import { absolutePath, entryPath, type AbsolutePath } from '../../../shared/brands'
 import { MANIFEST_FILE, readManifest, type ExtensionManifest } from '../../../shared/extension-api/manifest'
+import type { FileReason } from '../../../shared/file-problem'
 import type { ExtensionToolAnswer } from '../../../shared/extension-tools/tools'
 import { isRecord } from '../../../shared/util/as-object'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { environmentFiles } from '../node-files/text-files'
 import { inside, writeTarget } from './folder'
 import { vendoredPackage } from './vendor'
+
+/** Der Datei-Port, der keinem Tausch folgt. Ob der Ordner überhaupt offen ist, fragte `extensionFolder`. */
+const pinned = environmentFiles.guarded!(async () => false)
+const MANIFEST_ENTRY = entryPath(MANIFEST_FILE)
+const MANIFEST_REASONS: Partial<Record<FileReason, 'outside' | 'not-json'>> = {
+  outside: 'outside',
+  'not-text': 'not-json'
+}
 
 /** Ordner der Vorlage, die das Gerüst nicht übernimmt. */
 const SKIPPED = new Set(['node_modules', 'dist'])
@@ -90,6 +105,31 @@ async function scaffoldTexts(
   return texts
 }
 
+/** Legt den Ordner der Erweiterung an, wenn er noch fehlt. */
+async function madeFolder(folder: string): Promise<boolean> {
+  let above = folder
+  while (dirname(above) !== above && !(await stat(above).catch(() => undefined))) above = dirname(above)
+  if (above === folder) return true
+  const missing = relative(above, folder).split(sep)
+  const made = await pinned.makeFolder(absolutePath(above), entryPath(...missing), { parents: true })
+  return typeof made === 'string'
+}
+
+/** Schreibt eine neue Datei des Gerüsts samt ihren Ordnern. */
+async function written(root: AbsolutePath, file: string, text: string): Promise<boolean> {
+  const parent = dirname(file)
+  const made = parent === '.' || (await pinned.makeFolder(root, entryPath(parent), { parents: true }))
+  if (typeof made === 'object') return false
+  return 'version' in (await pinned.createExclusive(root, entryPath(file), text))
+}
+
+/** Schreibt alle Dateien des Gerüsts; beim ersten Fehler hört es auf. */
+async function filled(folder: string, files: readonly string[], texts: ReadonlyMap<string, string>): Promise<boolean> {
+  if (!(await madeFolder(folder))) return false
+  for (const file of files) if (!(await written(absolutePath(folder), file, texts.get(file) ?? ''))) return false
+  return true
+}
+
 /** Legt das Gerüst aus der Vorlage im Ordner an; ist schon ein Manifest da, `exists`. */
 export async function scaffold(
   folder: string,
@@ -99,23 +139,19 @@ export async function scaffold(
   const files = template ? await templateFiles(template) : undefined
   const vendored = template ? await vendoredPackage(dirname(template)) : undefined
   if (!template || !files?.includes(MANIFEST_FILE) || !vendored) return refused('no-template')
-  if (await stat(join(folder, MANIFEST_FILE)).catch(() => undefined)) return refused('exists')
+  const manifest = await pinned.kind(absolutePath(folder), MANIFEST_ENTRY)
+  if (typeof manifest === 'string') return refused('exists')
   const id = basename(folder)
   const copies = new Map(vendored.map(({ file, text }) => [file, text]))
   const all = [...files, ...copies.keys()]
-  const targets = []
   for (const file of all) {
     const target = await writeTarget(folder, file)
     if ('reason' in target) return refused(target.reason, { file })
-    targets.push({ file, path: target.path })
   }
   try {
     const texts = await scaffoldTexts(template, files, copies, { id, name: name ?? id })
     if ('reason' in texts) return refused(texts.reason, { file: texts.file })
-    for (const { file, path } of targets) {
-      await mkdir(dirname(path), { recursive: true })
-      await writeFile(path, texts.get(file) ?? '', { flag: 'wx' })
-    }
+    if (!(await filled(folder, all, texts))) return refused('failed')
   } catch {
     return refused('failed')
   }
@@ -124,8 +160,9 @@ export async function scaffold(
 
 /** Liest und prüft `extension.json`; die Kennung muss der Name des Ordners sein. */
 export async function manifestIn(folder: string): Promise<{ manifest: ExtensionManifest } | ExtensionToolAnswer> {
-  const text = await readFile(join(folder, MANIFEST_FILE), 'utf8').catch(() => undefined)
-  if (text === undefined) return refused('missing')
+  const found = await pinned.readText(absolutePath(folder), MANIFEST_ENTRY)
+  if ('reason' in found) return refused(MANIFEST_REASONS[found.reason] ?? 'missing')
+  const { text } = found
   let json: unknown
   try {
     json = JSON.parse(text)

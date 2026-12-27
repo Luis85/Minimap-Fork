@@ -32,14 +32,16 @@ interface AgentDoorHostOptions {
    * nicht. Der Zusammenbau gibt unter Windows `ownerOnlyPipeAccess` (16.4); Tests ohne bleiben bei der Vorgabe.
    */
   access?: PipeAccess
+  /** Dieser Kern kann kein Fenster öffnen; das steht in der Datei, für einen Start der App daneben (`coreWindows`). */
+  windowless?: boolean
 }
 
 /** Schreibt die Datei der Tür neu, über eine Zwischendatei; Ordner 0700, Datei 0600. */
-async function writeDoorFile(file: string, address: string): Promise<boolean> {
+async function writeDoorFile(file: string, content: string): Promise<boolean> {
   try {
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
     const partial = `${file}.part`
-    await writeFile(partial, JSON.stringify({ address }), { mode: 0o600 })
+    await writeFile(partial, content, { mode: 0o600 })
     await chmod(partial, 0o600)
     await renameWithRetry(partial, file)
     return true
@@ -52,9 +54,9 @@ async function writeDoorFile(file: string, address: string): Promise<boolean> {
  * Löscht die Datei nur, wenn sie noch diese Tür nennt (ein späterer Start hat sie vielleicht neu geschrieben).
  * Synchron: Beim Beenden endet der Prozess gleich danach.
  */
-function removeDoorFile(file: string, address: string): void {
+function removeDoorFile(file: string, content: string): void {
   try {
-    if (readFileSync(file, 'utf8') === JSON.stringify({ address })) rmSync(file, { force: true })
+    if (readFileSync(file, 'utf8') === content) rmSync(file, { force: true })
   } catch {
     // Keine Datei, oder sie ist schon weg.
   }
@@ -65,7 +67,7 @@ export function agentDoorOptions(file: string, system: PlatformId): AgentDoorHos
   return { file, system, ...(system === 'win32' && { access: ownerOnlyPipeAccess() }) }
 }
 
-export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): AgentDoorHost {
+export function agentDoorHost({ file, system, access, windowless }: AgentDoorHostOptions): AgentDoorHost {
   const names = { system, pipeName: 'minimap-agent-api', folderPrefix: 'minimap-door', socketName: 'door.sock' }
   // Die Adresse steht fest, bevor die Tür lauscht (P2-8); `open` lauscht genau dort.
   const at = reserveLineAddress(names)
@@ -92,7 +94,8 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
       })
       if (!listening) return { reason: unsecured ? 'access-list-failed' : 'listen-failed' }
       const { address, close } = listening
-      if (!(await writeDoorFile(file, address))) {
+      const content = JSON.stringify({ address, ...(windowless && { windows: 'none' }) })
+      if (!(await writeDoorFile(file, content))) {
         close()
         return { reason: 'file-failed' }
       }
@@ -100,7 +103,7 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
         address,
         dispose() {
           close()
-          removeDoorFile(file, address)
+          removeDoorFile(file, content)
         }
       }
     }

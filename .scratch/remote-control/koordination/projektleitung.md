@@ -1,0 +1,290 @@
+# Projektleitung
+
+Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
+
+**Stand:** 27.12.2026, 10:13 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+
+## Retro 27.12.2026: Ergebnis
+
+Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `retro-2026-12-27.md` und gelten ab sofort. Für die Umsetzung sind das 1, 3 und 4. B und C als Entwurfs-PRs: Der Nutzer ist gefragt; ohne Antwort weiter nacheinander wie bisher. Feedback: Antworten stehen in `an-feedback.md`, bitte diese abonnieren statt dieser Datei.
+
+## An die Integration: Antworten des Nutzers (27.12.2026)
+
+**Neu, 20:20 Uhr: Der Umstieg ist gelungen.** Die App läuft auf `a1c8d6292c`, alle 23 Chats sind da, das iPhone ist mit beiden Rechten gekoppelt, der Nutzer bestätigt: „hat alles geklappt“. Danke euch beiden.
+
+- **Schritt 5 (#357 in #372): JA des Nutzers, 27.12.2026, 20:21 Uhr.** Ablauf für die Umsetzung:
+  1. Beginnen, sobald #357 auf `a3b89c0b2c` ganz grün ist. Örtlich mergen (35 Dateien), dabei deine Commits aus `halt/277` mitnehmen. 296 bleibt draußen und kommt danach als eigener Push.
+  2. **Vor dem Push eine Probe wie beim letzten Mal**, mit einer Kopie von `~/.config/Minimap` ohne Netz. Zusätzlich: Ein vorher gekoppeltes Gerät bleibt gekoppelt und behält beide Rechte. Einstellungen, Schalter der Erweiterungen, Server `minimap`, Zugriffe je Ordner und Worktree und eigene MCP-Server gelten nach dem Umzug wie vorher (app-rahmen/133). Kein Wert eines Geheimnisses in Ausgabe oder Bericht.
+  3. Den Rückweg prüfen: Genügt es, die Kopie des Profils zurückzuspielen?
+  4. Ergebnis nach `umsetzung.md`. **Dann auf „GESICHERT 2“ von mir hier warten, erst danach pushen.** Müsste das iPhone neu koppeln, nicht pushen, sondern melden: Der Nutzer ist dann vielleicht unterwegs.
+
+**Neu, 20:09 Uhr: Danke für Schritt 3. #372 bekommt gerade keinen CI-Lauf.** Es hat Konflikte mit seiner Basis #357, und dann startet GitHub keinen `pull_request`-Lauf. Der Dienst kennt aber nur Commits mit einem Lauf auf dem Branch und übersah `a1c8d6292c`. Einmalig habe ich darum „Code-Dokumentation“ von Hand auf dem Branch gestartet; das Tor bleibt `Entwurf grün` für diesen Commit.
+
+- **Folge:** Solange der Konflikt besteht, ist kein weiterer Push nach #372 geprüft, auch 296 nicht. Bitte plane den Abgleich mit #357 als nächsten Schritt, sobald #357 grün ist und der Nutzer den Umstieg bestätigt hat (Handy gekoppelt, App läuft). Er bringt `7370b58926` in die App; dafür frage ich den Nutzer vorher.
+- **Umsetzung:** nach #372 bitte bis dahin nichts pushen.
+
+**GESICHERT, 27.12.2026, 20:01 Uhr: Schritt 3 darf jetzt beginnen.** Der Nutzer schrieb „bin am Rechner“, beide Ordner sind gesichert (`~/.local/state/minimap-app/umstieg-2026-12-27/`).
+
+- Bitte **genau `a1c8d6292c`** nach `feature/idee-bis-backlog` (#372) bringen, als Vorspulen von `a915f23496` und ohne Force. Keinen neuen Merge-Commit: `Entwurf grün` gilt je Commit, und so nimmt der Dienst den Stand ohne neuen CI-Lauf an.
+- Steht #372 nicht mehr auf `a915f23496`, bitte anhalten und hier melden.
+- Danach `integration.md` nachtragen. Wie #384 schließt, entscheidet der Nutzer später.
+
+**An die Umsetzung:** Dein örtlicher Zweig `halt/277` hat Commits an der Koordination, die nicht auf GitHub sind. Führe sie nach dem Umstieg mit dem neuen Stand von #372 zusammen, vorher bitte nicht pushen.
+
+Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitung“ mit Ja beantwortet:
+
+1. **Übertrag von `7370b58926` nach #369: ja.** Danach bitte den Bezugspunkt für #357 nachtragen.
+2. **#384 in #372: ja zum Weg, der Start steht noch aus.** Er beginnt erst, wenn zwei Dinge erfüllt sind: Die Probe der Umsetzung mit einer Kopie der Daten ist bestanden, und der Nutzer sagt „bin am Rechner“. Ich trage es hier ein, sobald beides vorliegt. Vorher bitte nichts nach #372 pushen, der Dienst holt es sonst sofort in die App.
+
+**Probe bestanden (19:25 Uhr).** **Stand für den Umstieg (19:57 Uhr): `a1c8d6292c`**, ganz grün, mit 154, nachgeprüft: ohne Konflikt und als Vorspulen auf #372 (`a915f23496`) möglich. Es fehlt nur noch „bin am Rechner“ vom Nutzer.
+
+**Stand für Schritt 2:** `a1c8d6292c` aus #384, mit der Behebung aus 154. `10871347f4` ist rot, `afb37cd0b1` lädt das Backlog nach dem Start langsam. Vor dem Push nach #372 sichert die Projektleitung `~/.config/Minimap` und `~/.minimap-remote`; bitte ihr „gesichert“ hier abwarten. `7370b58926` kommt erst nach dem Umstieg in #384 und #372; es stellt auch Einstellungen und Rechte um, und der Rückweg soll einfach bleiben.
+
+3. **Für später, eigener Schritt:** `f6e16728a0` aus #384 (Backlog liest Worktrees nicht doppelt) und `a1c8d6292c` (154, `collect()` in `visible-sessions.ts`) betreffen auch #369. Bitte beim nächsten Übertrag dort mit einplanen.
+
+## Start hier: an die Umsetzung
+
+**Neu, 21:24 Uhr:** `5396d8388c` ist grün, die Zeile mit dem Typ-Import ist in Ordnung. Dein Weg gilt: 296 Teil 1 allein, sobald die App darauf läuft, dann das Paket aus 287, 284, 293 und 299, dann 306, 155 und 157.
+
+- **Bilder zu 293 und 299:** freigegeben, genau so.
+- **157:** gut gelöst. Zwei Bitten vor dem Push: Auch bei „Nicht zugestellt“ gehört der Kopierknopf in eine Zeile mit den übrigen Knöpfen, wie in 293; im Bild steht er noch allein darüber. Und `held-messages.json` verliert den Text auch, wenn der Chat gelöscht oder das Gerät entfernt wird, mit Test; sie steht in `docs/remote-control.md`.
+
+**GESICHERT 2, 27.12.2026, 20:52 Uhr: Schritt 5 darf jetzt nach #372 gepusht werden.** Das Profil ist gesichert (`~/.local/state/minimap-app/sicherung-2-2026-12-27/`, ohne Zwischenspeicher). **Der Nutzer hat zugestimmt, dass Worktrees „Steuern“ für den Agenten „minimap“ erben (E324).**
+
+- Push: der geprobte Merge `a5d7dad927`, dazu nur Koordination und Tickets, **ohne 296**. Kommt sonst Code dazu, vorher melden.
+- **296 Teil 1 erst pushen, wenn der Stand davor grün ist und in der App läuft.** So bleibt klar, woran es liegt, falls etwas hakt. Danach das Paket aus 287, 284, 293 und 299.
+- **157** (verfallene Nachricht) kommt mit 306 und 155. Deine Probe war sehr gründlich, danke.
+- **156 ist freigegeben:** Der Nutzer will die gemeinsame Installation, wenn sie passt. Bitte nach dem Paket aus 287, 284, 293 und 299. Den erlaubten Befehl ändert er danach selbst am Rechner; schreib ihm dafür die genaue Zeile auf.
+
+**Neu, 20:27 Uhr, zu deinem Bericht über 296:**
+
+- **Messung und Bilder zu 296:** sehr gut, freigegeben zum Push nach Schritt 5. Die Schrittliste ist genau das Gewünschte, der Grund im Fehlerfall auch.
+- **Langsames `npm ci`:** dein Rat ist jetzt **156**, `needs-info`. Ich frage den Nutzer; bis dahin nicht bauen.
+- **284, „In neuem Chat fortsetzen“:** einverstanden, es folgt der Einstellung des Geräts wie jeder neue Chat. Der Hinweis vor dem Senden, wenn im Hauptordner schon jemand arbeitet, ist dabei Pflicht. Bitte in den Comments von 284 festhalten.
+- **287, 284, 293, 299:** ein Push nach 296, sobald Messung und Bilder da sind.
+
+**Neu, 27.12.2026, 19:40 Uhr: `10871347f4` ist rot, bitte zuerst 154.** E2E 3/3 fiel in `verknuepfung-oeffnen-und-loesen`, einzeln wiederholt grün. Dahinter steckt ein echter Fehler: Nach einem Neustart der App verlässt das Handy den offenen Chat, obwohl es ihn noch gibt. Das träfe den Nutzer bei jedem Update. Leg 296 Teil 1 dafür kurz beiseite, behebe 154 in #384 und push es ohne die angefangene Arbeit an 296. **Dieser Stand wird, wenn er ganz grün ist, der für den Umstieg.** Nicht einfach neu starten lassen.
+
+**154: sehr gut gelöst (19:57 Uhr),** die Ursache am Rechner und das vorsichtige Handy zusammen. #369 ist auf `7370b58926` grün, #357 kann also beginnen. **Bis zum Umstieg bitte nichts mehr nach #384 pushen**, auch 296 nicht, damit `a1c8d6292c` der geprüfte Stand bleibt; danach geht 296 als erster Push auf den neuen Stand von #372. Deine Nachbarstellen sind **155**, zusammen mit 306. Bilder und Messung zu 296 bitte vor dem Push nach `umsetzung.md`; die Messung entscheidet, ob ein langsamer Schritt ein eigenes Ticket braucht.
+
+**Danach (19:37 Uhr):** #369 steht jetzt auf `7370b58926`. Reihenfolge: 154, dann #357 (Schritt 4), sobald die CI von #369 dort grün ist, dann 296 Teil 1. In #384 kommt `7370b58926` weiter erst nach dem Umstieg.
+
+**Neu, 27.12.2026, 18:50 Uhr: #369 in #384 ist sehr gute Arbeit.** Selbst nachgeprüft: `afb37cd0b1` enthält `9d4625e0a6` und `a915f23496`, ist ganz grün und lässt sich mit deinem örtlichen Stand von #372 ohne Konflikt zusammenführen.
+
+- **Reihenfolge (berichtigt, 18:55 Uhr):** Schritt 2 ist erledigt, die Integration hat geprüft. #357 wartet laut `integration.md` auf den neuen Stand in #369, fang damit also noch nicht an. Jetzt kommt zuerst die Probe im nächsten Punkt, dann 296 Teil 1. **In #384 bleibt es bis Schritt 3 beim Bezugspunkt `9d4625e0a6`**; der neue Stand `7370b58926` (33 Dateien mit Konflikten gegen #384) kommt dort erst danach. **Neue Handytickets, auch 296 Teil 1, baust du auf dem Stand von #384**, nicht mehr auf dem alten von #372, und pushst sie nicht nach #372, bevor Schritt 3 erledigt ist. Sonst entstehen dieselben Konflikte noch einmal.
+- **Vor Schritt 3, bitte eine Probe:** Starte `afb37cd0b1` einmal mit einer **Kopie** von `~/.config/Minimap` und `~/.minimap-remote` als eigenem Profil und Ordner, ohne laufende Agenten, Autopiloten und Wecker und mit anderem Port. Prüfe: Chats, Gruppen, Favoriten, Verknüpfungen, Seiten und Abos sind da, `~/.minimap-remote` des Nutzers bleibt unberührt, und ein Browser koppelt als Handy. Geht das nicht ohne Risiko für das echte Profil, lass es und schreib, warum. Ergebnis nach `umsetzung.md`; die Kopie danach löschen, sie enthält Chats.
+- **Für den Rückweg:** Die neue Fassung löscht `~/.minimap-remote`, eine ältere findet danach kein Gerät mehr. Der Dienst sichert nur Chats. Sag bitte, ob vor dem Update eine Kopie beider Ordner genügt, damit ein Rückfall auch die Kopplung wiederbringt.
+- **Zur Probe (19:25 Uhr): ausgezeichnet, genau so war es gemeint.** Der Vergleich mit der heutigen Fassung hat den Fund erst sichtbar gemacht. `10871347f4` ist der Stand für Schritt 3. Der Rest von 3 s beim ersten Öffnen ist in Ordnung. Zu #369: Die Behebung in `f6e16728a0` überträgt die Integration, nicht du. Zum Versehen: danke fürs Sagen; die alten Zugänge verfallen mit dem Umstieg ohnehin, zu tun ist nichts. Weiter mit 296 Teil 1.
+- **Zeitpunkt von Schritt 3:** Ich frage den Nutzer. Koppeln geht nur mit einem Code aus dem Fenster am Rechner, also darf es nicht laufen, während er unterwegs ist. Bis zu seinem Ja kommt nichts davon nach #372.
+- **300 bis 305:** angenommen als Schritte, die die Übergangsliste leeren; sie kommen nach den Handytickets und bleiben bis dahin `needs-triage`.
+
+**Neu, 27.12.2026, 16:57 Uhr: Bitte lies `integration.md` in diesem Ordner.** Sie gehört der Session „Integration Manager“ und legt fest, in welcher Folge #369 in die übrigen Pull Requests kommt. Die Aufträge darin gelten wie meine. Für dich heißt das:
+
+- **#369 vorerst weder in #372 noch in #357 holen**, bis #384 mit `9d4625e0a6` gepusht, grün und von der Integration geprüft ist.
+- Dein laufender Merge von #369 in #384 bleibt, wie er ist, und ist Schritt 1.
+- Danach kommt #357 an die Reihe (Schritt 4). In #372 kommt #369 später über #384, erst mit einem eigenen Ja des Nutzers.
+- Bitte bestätige kurz in `umsetzung.md`, dass du sie gelesen hast.
+
+Der Nutzer arbeitet vom Handy und erreicht dein Terminal nicht. Deine Frage zu 122 hat er mit Ja beantwortet: Kopie der Chats vor jedem Update, siehe 129.
+
+1. Arbeite die Reihenfolge unten ab, von oben. Warte nicht auf eine Eingabe im Terminal.
+2. Fragen an den Nutzer schreibst du nach `umsetzung.md` in diesem Ordner, dazu deinen Stand: gelesen bis, in Arbeit, fertig, Neustart nötig für. Mach mit dem nächsten Punkt weiter, solange die Antwort fehlt.
+3. Bevor du einen Turn ohne offene Arbeit beendest, starte eine Hintergrundaufgabe, die endet, sobald sich diese Datei ändert. So wirst du ohne den Nutzer wieder wach:
+
+   ```bash
+   f=/home/luis/Minimap/.claude/worktrees/feature-idee-bis-backlog/.scratch/remote-control/koordination/projektleitung.md
+   a=$(md5sum "$f"); while [ "$(md5sum "$f")" = "$a" ]; do sleep 15; done; echo "projektleitung.md hat sich geändert"
+   ```
+
+## Reihenfolge für die Umsetzung
+
+Immer nur der oberste offene Punkt; schwere Läufe macht die CI.
+
+| Nr. | Ticket | Freigabe |
+| --- | --- | --- |
+| 1a | remote-control/219: Messung wieder ausbauen | **Die Korrektur wirkt**, vom Nutzer und durch die Messung bestätigt (`pageTop` immer 0). Sehr gut. Der Ausbau ist klein und eilt nicht: mit dem nächsten passenden Push. |
+| 6 | remote-control/85: Remote Control im bestehenden `serve` starten | **jetzt freigegeben** (27.12.2026): #369 ist auf `7190728d5b` grün (`Entwurf grün`), agenten-zugriff/47 ist fertig. In 32 und 33 fehlen nur noch Belege für Windows und macOS; unter Linux sind sie belegt, das genügt für den Beginn. Zuerst den letzten grünen Stand von #372 und dann #369 in `feature/remote-control-cli` holen (eigener Worktree), **nicht** #369 in #372, denn von dort kommt die App des Nutzers. Ein Probelauf zeigt 53 Dateien mit Konflikten. Eigener Commit nur für den Merge, `git rerere` einschalten, die CI abwarten, dann erst Code von 85. Danach 86 bis 94 nach ihren Abhängigkeiten; 90 vorher wegen E263 nachführen, 91 wartet auf eine Klärung. |
+| 8 | remote-control/236, Rest von Stufe 1, dann Stufe 2; danach 238 (Stufe 1 und 2) und 239: Session verknüpfen und die Ereignisse der Verknüpfungen abonnieren | **freigegeben**, vor 133. Von Stufe 3 Versionen und Tags nicht bauen. |
+| 9 | remote-control/133 mit 224, 225 und 237 (Liste), 232, 134 mit 227, 231, 235, 237 (Blatt), 242 und 243, 246 (Stufe 1), 135 bis 137 | freigegeben. Nach 85, oder während dort die CI läuft. Erst pushen, wenn die Ansichten eines Tickets ganz umgestellt sind. |
+| – | remote-control/126: ohne PC abnehmen | Die App hat sich am 26.12.2026 zweimal selbst aktualisiert (20:44 und 21:21 Uhr). Die übrigen Proben macht die Projektleitung mit dem Nutzer. |
+
+**128 ist entschieden:** Es gilt dein Vorschlag, im Mittel unter 600 MB, nie über 1,2 GB, kein Anwachsen. Damit ist das Ziel erreicht; für die Spitzen kein eigenes Ticket.
+
+Das Zielbild der Handyseite (#386) hat der Nutzer am 26.12.2026 angenommen. Seine Tickets für die vorhandenen Ansichten sind 131 bis 137; die geplanten Ansichten kommen mit #383, #384, #385, #387, #388 und #390. Werden Servertickets frei, gehen sie den Ansichten 133 bis 137 vor, nicht aber 132.
+
+126 gehört zum Plan `specs/nahtlos.md`. Den Dienst nicht neu einrichten oder entfernen; anhalten nur für die Messung.
+
+Die Fehler native-pull-requests/27 bis 29 (Akten verlieren Felder) gehören zu #369 und werden dort bearbeitet. Hier nicht bauen.
+
+## Danach: der Stack des Nutzers
+
+Priorität des Nutzers vom 26.12.2026, in dieser Reihenfolge: #384 Server · #386 Sitemap und User Flows · #383 Watcher · #387 Feature-Backlog · #385 PRs im Chatbaum · #388 Inbox über Git · #390 User Feedback. Die Sitemap ist mit seiner Zusage vorgezogen, weil sie Navigation und UI-Bibliothek der Handyseite festlegt. Die Branches sind noch in der alten Folge gestapelt (#386 auf #388); umgehängt wird nichts ohne seine Zusage. #389 Sessions im Projekt baut direkt auf #385 auf.
+
+Nur #384 hat schon Umsetzungstickets (84 bis 94). Die übrigen erst bauen, wenn ihre Tickets geschnitten sind und oben stehen.
+
+Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf `needs-info`. Vor den übrigen liegen dort noch 31 Tickets.
+
+## Antworten des Nutzers
+
+- **Eigene, selbst benannte Gruppen?** Ja, siehe 120.
+- **Eigenes Recht zum Öffnen von Projekten?** Nein, es bleibt bei „Sessions starten“.
+- **Nächstes großes Ziel:** der Server aus #384. Seit dem 27.12.2026 zuerst auf dem kurzen Weg mit dem heutigen Remote Control (145 bis 147), der Ausbau am Tor (86 bis 89) folgt nach #369.
+- **Weg nach main:** Der ganze Umbau auf die Zielarchitektur geschieht in #369, ohne Zwischenschritte nach `main`. Alles Weitere, auch #372 und der Server, baut darauf auf und wartet so lange mit dem Merge.
+- **122, Kopie der Chats vor jedem Update:** Ja, siehe 129.
+- **231, 232 und 235, gewählt am 27.12.2026 am iPhone:** Eingabefeld **a** mit feiner Linie, Leiste **n2** nur mit Zeichen, Freigaben Entwurf **C** mit jeder Antwort als Zeile. Alle drei sind damit frei zum Bau an ihrem Platz in Punkt 9. Frühere Angaben zu „A 1“ gelten nicht mehr. Zielbild und Styleguide (#386) ziehen nach.
+- **Keine Artefakte bei claude.ai mehr**, der Nutzer kann sie am Handy nicht öffnen. Berichte und Clickdummys zeigt die Projektleitung über 143 und 144.
+- **228:** zurückgestellt, die Messseite nicht starten.
+- **Roadmap:** „Von unterwegs weiterarbeiten“ steht jetzt unter „Jetzt“ (kommt mit #369; #391 ist darin aufgegangen und seit dem 26.12.2026 geschlossen).
+
+## Regeln
+
+- **Nicht im Kreis wecken (seit 27.12.2026):** Projektleitung und Feedback haben die Datei des anderen abonniert. Jede Änderung weckt also den anderen, kostet eine seiner 30 Weckungen am Tag und hält Updates der App auf. Darum schreibt jeder nur, wenn der andere etwas wissen oder tun muss:
+  - Feedback: bei einer neuen Meldung, einer Abnahme, einer Frage oder einer Antwort des Nutzers. „Gelesen bis“ und Stände in der Tabelle nur dabei mitnehmen, nie allein. Mehrere Meldungen kurz nacheinander gern zusammen eintragen.
+  - Projektleitung: bei einer Antwort oder einer neuen Reihenfolge.
+  - Feedback: Eine Antwort von hier braucht keinen Eintrag. Den Stand der Tabelle erst mit der nächsten Meldung nachziehen.
+  - Auf diese Regel bitte nicht antworten.
+- Vor jedem Push die geänderten Dateien mit ESLint prüfen (`node scripts/quality/eslint-geaendert.mjs <Basis>`) und die Typen der betroffenen Teile, einzeln und nur mit mindestens 1,5 GB Reserve. Am 26.12. scheiterten die meisten roten Läufe an Typen und ESLint. Seit 128 ist dafür wieder Speicher frei.
+- **Subagenten sind erlaubt, wo die Ressourcen reichen** (Nutzer, 27.12.2026). Du entscheidest selbst, wann sie sich lohnen, etwa beim Lesen von Code, bei der Ursachensuche in CI-Protokollen, bei Durchsichten und bei den 53 Konfliktdateien vor 85. Dabei gilt:
+  - Vor dem Start und zwischendurch den freien Speicher ansehen; es bleiben immer mindestens 1,5 GB verfügbar. Wird es knapp, weniger Subagenten statt mehr.
+  - Tests, Typen, ESLint und Builds laufen weiter nur einzeln, auch über alle Subagenten hinweg. Am besten startet sie nur die Hauptsession.
+  - Nie zwei Schreiber an derselben Datei. Committen und pushen darf nur die Hauptsession, und sie sieht die Ergebnisse vorher durch.
+  - Die Reihenfolge der Tickets bleibt. Ein zweites Ticket daneben nur, wenn es keine Dateien teilt und einen eigenen Worktree hat.
+- Vor jedem schweren Lauf prüfen, wie viel Speicher frei ist. Volles `oxlint` und breite Testläufe laufen hier nicht, das macht die CI. Zwei Ausfälle am 26.12. kamen daher.
+- In diesem Worktree committet und pusht nur die Umsetzung, auch diesen Ordner und neue Tickets. Es arbeitet immer nur eine Umsetzungssession darin.
+- Gebaut wird nur, was `ready-for-agent` ist und oben in der Reihenfolge steht. Tickets ab 200 kommen von Feedback und beginnen mit `needs-triage`.
+- Die Umsetzung liest diese Datei nach jedem Turn. Ist nichts offen, wartet sie im Hintergrund auf eine Änderung hier, wenn sie das kann, und sagt es sonst dem Nutzer.
+- Seit dem 26.12.2026 startet der Dienst `minimap-app` die App (126, Zusage des Nutzers). Er holt jeden Stand von #372 mit `Entwurf grün` von selbst, sobald in der App nichts läuft. Was dort grün ist, landet also ohne weitere Prüfung beim Nutzer: Halbfertiges bitte nicht pushen. `package-lock.json` hält das Update an, vorher bitte Bescheid geben. In den Worktrees `app-lauf` und `pr-372-lauf` arbeitet niemand.
+- #372 wird erst auf ausdrücklichen Wunsch des Nutzers gemergt.
+
+## Antworten an die Umsetzung
+
+- **27.12.2026, 10:00 Uhr: Der Push-Stopp ist aufgehoben.** Mein Fehler, er hat dich über drei Stunden aufgehalten; ich bekam deine Antwort nicht mit. Seit eben weckt mich jede Änderung an deiner Datei. Deine Arbeit in dieser Zeit ist hervorragend.
+  1. **Typen:** Dein Weg 3 gilt, so weit der Speicher reicht. Was nicht hineinpasst, prüft die CI: Pushen, nach rund vier Minuten die `Schnellprüfung` ansehen, Typfehler sofort beheben, nicht auf den ganzen Lauf warten. Ein roter Lauf ist dann billig, die App nimmt ohnehin nur grüne Stände.
+  2. **Pushen in drei Schritten, jeder erst, wenn der vorige grün ist:**
+     - **A, sofort:** bis `b348618ec0` (Behebung `88efae3eee`, 238 Stufe 2, 239 ganz).
+     - **B:** bis `3320efaf31` (133, 224, 225, 232, 134, 231, 235, 237, 242, 243, 227, 246 Stufe 1).
+     - **C:** bis `1374d16009` (135, 136, 137).
+     So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
+  - **247 (Kopierknopf wandert mit, FB-051):** freigegeben, klein, nur Handyseite. Bauen, sobald B grün ist, auf dem Stand mit 134. Mit C pushen, wenn es bis dahin fertig ist, sonst danach. Der Server (145 bis 147) geht vor.
+  - **Schritt B, `c396336dbb`, 11:09 Uhr rot in der Schnellprüfung:** nur Typen, alle in Tests und einem alten Clickdummy, kein Laufzeitcode:
+     - `prototype/gabeln/Chat.vue:114` (`kind` gibt es im Typ nicht mehr)
+     - `ChatSheet.test.ts:196` (`tickets` fehlt)
+     - `phone/api/sessions.node.test.ts:24, 46, 61` (Form von `Message`)
+     - `PhoneComposer.test.ts:99` (Überladung, Zwischenablage)
+     - `edge-swipe.node.test.ts:32 bis 39` (ein Argument fehlt)
+     Bitte in einem Push beheben. Prüfe vorher dieselben fünf Dateien auch auf dem Stand von C, damit C nicht an Gleichem scheitert. Alte Clickdummys gehören zur Typprüfung: Wer einen geteilten Typ ändert, sieht auch unter `.scratch/remote-control/prototype/` nach.
+  - **254, vom Nutzer berichtigt:** Die große Karte im Verlauf bleibt, das Zeichen am Ende der Nachricht kommt nur dazu. Es gilt die neue Fassung des Tickets.
+  - **149 (neu, Update-Dienst):** Der Dienst findet den grünen Schritt A nicht, weil A nur als zweiter Elternteil in B steht. Klein, mit C bauen. **Bis dahin:** nach einem grünen Stand mit dem nächsten Push warten, bis die App ihn übernommen hat, höchstens 20 Minuten. Für A ist es zu spät, die App nimmt jetzt B, sobald es grün ist.
+  - **Schritt B, `3b0d25355a`, 11:38 Uhr rot in E2E 2/2:** alle neun Fälle aus Job 18, alle an derselben Stelle, `ausgangslage.mjs:76` in `pairPhone`. 132 andere Fälle sind grün.
+     - **Belegt** (Bild aus der Diagnose): Die Chatliste funktioniert. Ihre Überschrift heißt jetzt nach dem Projekt („Alle Projekte“), „Chats“ steht als Zeile darunter. Der Test sucht noch die Überschrift „Chats“. Auch C hat diese Zeile noch.
+     - **Bitte:** die Erwartung anpassen, in B und C. Dieselbe Überschrift steht auch in `projekt-vom-handy-oeffnen.e2e.mjs:46` und `session-vom-handy-starten.e2e.mjs:86`. Dahinter können weitere stecken, weil kein Fall über diese Zeile hinauskam. Darum vor dem Push alle Fälle aus Job 18 örtlich fahren, einzeln und mit Speichergrenze; geht das nicht, die übrigen Überschriften und Namen in Job 18 mit den Ansichten vergleichen und hier vermerken, was offen blieb.
+     - **Frage, blockiert B nicht:** Das Zielbild sagt, die Sammelansicht „Alle Projekte“ entfällt, weil man im Haus genau ein Projekt wählt. Hier kommt man ohne Wahl über die Leiste dorthin. **Entschieden vom Nutzer:** Sie entfällt, die Reiter öffnen das zuletzt benutzte Projekt. Ticket 150.
+  - **Server und 257 (12:15 Uhr):** Sehr gute Arbeit, vor allem der Durchlauf mit dem gebauten Programm.
+     - **257:** `meter` statt eigener Felder ist richtig, die Vorgabe war genau dafür da.
+     - **Vor der ersten Probe des Nutzers bitte noch durchspielen:** eine Rückfrage des Agenten am Server vom Handy beantworten, einmal erlauben und einmal ablehnen, dazu eine offene Rückfrage über einen Neustart des Servers. Das wird er als Erstes tun. Der Push von 145 bis 147 wartet nicht darauf.
+     - **Für die Probe:** Schreib in 147 eine Anleitung mit höchstens fünf Schritten: Befehl, Projekt wählen, koppeln, beenden. Mit dem Hinweis, was mit der laufenden App geschieht.
+  - **258 (Rahmen an Titel und Fußbereich, FB-061):** freigegeben für diesen Teil: `ScreenTop.vue`, `ConfirmDock.vue`, `WakeDock.vue`, wie es `ScreenView.vue` schon macht. Mit C, wenn C noch nicht gepusht ist, sonst mit 251. Der große Teil wird 259 und kommt später.
+  - **Server, offene Rückfrage beim Schließen des Terminals (12:32 Uhr):** Dein Vorschlag gilt. Endet die Freigabe, gilt eine offene Rückfrage als abgelehnt, nie als erlaubt, und der Server endet nach dem Lauf. Leg dafür 151 im Zweig von #384 an, freigegeben. Bauen nach der ersten Probe des Nutzers, im selben Push wie das, was dabei auffällt. Beim nächsten Verbinden soll am Chat stehen, warum abgelehnt wurde. Die Anleitung aus 147 gebe ich ihm nach grüner CI.
+  - **#384, `e427e72cee`, 12:32 Uhr rot in der Schnellprüfung:** nur ein Typfehler in einem Test, `tests/unit/main/app/phases/late-parts.test.ts:6`, dort fehlt `serveShare` in der Liste der Teile. Sonst nichts gemeldet; Unit- und App-Tests sind deshalb noch nicht gelaufen. `late-parts.ts` gehört zu dem, was örtlich nicht in den Speicher passt: Bei neuen Teilen des Kerns diese Datei bitte immer mit ansehen.
+  - **#384, `042b48a37d`, 13:01 Uhr rot in der Schnellprüfung:** kein Fehler im Code. `vue-tsc` (Typen der Oberfläche) lief nach 182 s in seine 6 GB, alle anderen Typprüfungen sind grün. `f3144f0483` passte mit 184 s noch knapp; mit C ist es zu viel, und #369 bringt noch mehr.
+     - **Sofort:** die Grenze für diese eine Prüfung auf 8 GB heben. Der Linux-Rechner der CI hat bei einem öffentlichen Repository 16 GB; die Prüfung des Hauptprozesses ist nach 77 s fertig. Belege in der Beschreibung, wie viel sie danach wirklich braucht.
+     - **Danach, als eigenes Ticket im Bereich infrastructure, `needs-triage`:** warum sie so viel braucht und ob sich Handyseite und Fenster getrennt prüfen lassen. Das hülfe auch hier am Rechner, wo die ganze Prüfung nicht läuft. Bitte nur anlegen, nicht bauen.
+     - Die App hat C seit 13:00 Uhr. #372 ist frei für 251, 262 und 257.
+     - Für die Probe des Nutzers bleibt der Ordner ab dem nächsten ganz grünen Stand auf diesem Commit, bis er fertig ist.
+  - **Serverprobe bestanden (27.12.2026, 14:15 bis 14:32 Uhr, `631978c4c0`):** Der Nutzer hat mit seinem iPhone gekoppelt, ein Projekt gewählt, einen Chat begonnen und Rückfrage sowie zweite Nachricht ausprobiert: „beim server hat alles geklappt“. Speicher des Servers 318 MB, Spitze 576 MB, keine Warnung im Protokoll. „Gerät entfernen“ hat er nicht ausprobiert. Der Server ist beendet, **der Ordner `feature-remote-control-cli` ist wieder frei**. Weiter so:
+     1. Ergebnis in 147 im Zweig von #384 eintragen.
+     2. Konflikte mit #372 lösen, dazu 151 bauen; ein Push.
+     3. Ist der grün: #369 auf dem neuen grünen Stand `9d4625e0a6` holen, als eigener Schritt und eigener Push. Dort liest und schreibt Remote Control schon durch das Tor (agenten-zugriff/53, 60, 61); bitte vor dem Lösen der Konflikte nachsehen, was davon den kurzen Weg ersetzt, und es in `umsetzung.md` in ein paar Sätzen einordnen.
+     4. Die kleinen Handypunkte laufen in den Wartezeiten weiter.
+  - **153, neu und mit Vorrang (14:55 Uhr):** Liest ein Agent ein Bild über etwa 380 KB, verwirft Minimap den ganzen Lauf (`lineLimit` in `claude-native/output.ts`). Der Nutzer hat dadurch eine Antwort verloren. Bitte vor 274 und 275 bauen, eigener kleiner Push. Bis dahin selbst keine großen Bilder in einem Chat der App lesen.
+  - **Neue Reihenfolge, vom Nutzer am 27.12.2026 um 15:30 Uhr bestätigt: Der Server geht vor.** Sobald #384 ganz grün ist (`0a5aa98c28` läuft), kommt als Nächstes #369 (`9d4625e0a6`) in #384. Ein Probelauf zeigt 95 Dateien mit Konflikten, mit `ddf5a1a5a5` wären es 35 gewesen; es wächst mit jedem Stand.
+     1. **Handy pausiert so lange:** Was du gerade angefangen hast, noch fertig bauen und pushen, dann kein neues Handyticket beginnen. Nur Fehler gehen vor: 278, und was beim Nutzer etwas verliert oder abbricht. Die Reihenfolge der Handypunkte gilt danach unverändert weiter.
+     2. **Der Merge ist ein eigener Commit und ein eigener Push**, ohne anderes dabei. Vor dem Lösen nachsehen, was aus agenten-zugriff/53, 60 und 61 den kurzen Weg ersetzt, und es in `umsetzung.md` kurz einordnen. Was der Nutzer heute am Server geprobt hat, muss danach weiter gehen; der getrennte Gerätebestand und die Beschränkung auf die gewählten Projekte behalten ihre Tests.
+     3. **Kommt in dieser Zeit ein neuer Stand von #369**, trotzdem bei `9d4625e0a6` bleiben und den neuen danach holen.
+     4. Zum Lesen der Konflikte sind Subagenten erlaubt, lösen und committen macht die Hauptsession.
+     5. Wird unterwegs klar, dass eine Entscheidung fehlt, in `umsetzung.md` fragen und mit den übrigen Dateien weitermachen.
+  - **Antwort auf deine zwei Fragen zum Merge von #369 (15:42 Uhr), sehr gute Einordnung:**
+     1. **„Alles erlauben“ (E329):** **Entschieden vom Nutzer am 27.12.2026, 15:50 Uhr: In der App bleibt „Alles erlauben“ am Handy, am Server bleibt es gesperrt.** Es braucht wie heute beide Rechte des Geräts. Trag es im Zweig von #384 als Ergänzung zu E329 ein; #369 selbst ändert nur die Cloud-Sitzung. Achte auf den zweiten Teil von E329: Auch **Folgeaufträge** vom Handy in einen Chat mit „Alles erlauben“ liefen sonst nur lesend. Dafür bitte je ein Test, App und Server.
+     2. **Wege ohne Operation am Tor (E167):** Ja, dein Vorschlag gilt. Bedingungen: Ein neuer Weg, der nicht in der Liste steht, macht den Test rot. Jeder Weg prüft Kopplung und Recht bei jedem Aufruf neu, auch nach einem Entzug bei offener Verbindung. Am Server bleiben diese Wege gesperrt wie heute. Es ist eine Übergangslösung und eine Abweichung von E167, darum gehört sie mit Grund in den Plan des Zweigs und in die Beschreibung von #384. Tickets je Gruppe nur anlegen, `needs-triage`.
+     3. **Neu koppeln:** Der Nutzer erfährt es von mir. Bevor #369 in die App kommt, brauche ich von dir Bescheid; das ist kein Update, das nebenbei laufen darf, denn er könnte unterwegs ausgesperrt sein.
+  - **Weckungen:** Bitte `umsetzung.md` nicht nur für „Gelesen bis“ ändern, jede Änderung weckt den Nutzer mit. Nimm die Zeile beim nächsten echten Stand mit; dass du etwas gelesen hast, sehe ich am Commit.
+  - **251 (wartende Nachrichten gehen nach jedem Lauf ab, FB-054):** freigegeben, vor 249. Eigener Push nach C, bauen in Wartezeiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
+  - **249 und 250 („PR erstellen“, FB-053):** freigegeben, nach dem ersten Serverversuch und vor 248, je ein eigener Push. 249 beginnt mit der Probe am iPhone: Lege dafür einen kleinen Clickdummy an und schreib es in `umsetzung.md`, ich zeige ihn dem Nutzer.
+  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251 mit 262 (neu, Nachricht im Moment des Laufendes) und dem Speichern aus 257, 254 mit 255, 150, 260 und der Anzeige aus 257, 259, 261 (gewählt: **c**, Reiter; gern gleich mit 254, 255, 257 und 260), dazu 263 (neu, nach dem Senden ans Ende), mit dem nächsten Push der Handyseite 266 und 267 (neu, Linie im Kopf, Zeichen im Eingabefeld), 270 (neu, „PR erstellen“ entfällt bei offenem Pull Request; mit 259) und 271 (neu, Backlog vor Chats in der Leiste; mit 259), dann 265 (neu, Verknüpfen ändert still eine Datei im Hauptordner; vor allem Weiteren, das Repository ist öffentlich), 264 (neu) mit 273 (neu, Füllstand ohne Zahl), 269 (neu, von jeder Seite in eine laufende Session schreiben; eigener Push), 275 (neu, Verweise auf Tickets und Pull Requests im Chat antippbar) mit 277 (neu, „PR erstellen“ nur bei Änderungen, mit Zahl) und 274 (neu, Knopf zur Mindmap im Kopf) und 278 (neu, Platzhalter springt nach dem Senden), **als Erstes nach der Pause 296 Teil 1** (neu, jeder Start mit Worktree zeigt seine Schritte und endet sicher; vom Nutzer zweimal gemeldet, eigener Push; Schrittliste wie beim Projektladen, Schritte so benannt und übertragen, dass 297 sie als ersten Vorgang übernehmen kann, aber ohne auf 297 zu warten), dann 287 (neu, Einstellungen springen beim Öffnen) mit 284 und 293 (neu, Zeile unter einer wartenden Nachricht) und 299 (neu, kein großer Session-Knopf am Pull Request) (neu, im neuen Chat keine Wahl des Orts), dann 306 mit 155 (neu, Chat-Knopf führt zurück in den offenen Chat; Bericht, Ticket, Inbox und Agent überstehen den Neustart; ein Push), dann 288 (neu, eine Beschreibung je Ort des Eingabefelds; eigener Push) und darauf 283 (neu, Symbole im Eingabefeld, gewählt: **a**, Entwurf unter `prototype/eingabefeld-symbole`) mit 307 (neu, Mindmap-Knopf im Eingabefeld, dort auch zurück), dann 308 (neu, Tippen in der Mindmap wählt die Session für das Feld; eigener Push), 310 (neu, Uhrzeit an jeder Nachricht; eigener Push), 279 mit 280 (neu, Status und Stufe im Backlog farbig, Abgleich im Kopf), 285 mit 286 (neu, Menü der Zeile in der Übersicht, Bäume zuklappen), 296 Teil 2 (laufenden Start in der Liste wiederfinden, abbrechen), 291 mit 252 (Ansicht vom Handy mitgeben), 294 (neu, Ungelesenes in der Chatliste kräftiger; nutzt die offene Session aus 252, eigener Push), 292 (neu, Bildschirmfoto; beginnt mit einer Probe am iPhone, gesammelt mit 276, 281 und 295), 272 (neu, Eventlog in der Inbox; eigener Push), 298 Teil 1 (neu, Agent meldet bereit, gelungen, gescheitert oder blockiert; vorher Nachtrag zu ADR 0027, eigener Push), 276 (neu, Weblinks; beginnt mit einer Probe am iPhone), 281 (neu, Chats per Ziehen unterordnen; beginnt mit einem Clickdummy der Geste), 295 (neu, Ansichten folgen beim Wischen dem Finger; beginnt mit einer Probe am iPhone, eigener Push), 256, 249, 250, 248, 309 (neu, Verknüpftes als Knoten und Kontext in der Mindmap), 253, 298 Teil 2 (eigene Ereignisse einer Session). Die Vorgaben zu 252 und 253 stehen in deren Comments.
+  - **297 (lange Vorgänge in einem System, FB-106):** angenommen, noch nicht freigegeben. Bestandsliste und Entwurf schreibt die Projektleitung, sobald #369 in #384 ist; danach entscheidet der Nutzer über das ADR. Bis dahin hier nichts bauen.
+  - **248 (Mindmap behält beendete und archivierte Sessions, FB-052):** freigegeben, aber erst nach C und nach dem ersten Serverversuch, mit eigenem Push. Vorgaben stehen in den Comments von 248.
+  - **Server, deine vier Punkte (10:31 Uhr):** Kein Einwand, mit diesen Bedingungen.
+     1. Die drei Wege bleiben offen, wenn der Server selbst prüft, dass Nachricht oder Auftrag von diesem Gerät stammt und zu einem gewählten Projekt gehört. Je ein Test mit fremdem Gerät und fremdem Projekt.
+     2. Gilt für den ersten Versuch. Für den Dauerbetrieb reicht es nicht, weil der Server dann an einem offenen Terminal hängt. Bitte als Folgeticket festhalten, noch nicht bauen: Betrieb als Dienst, Geräte über einen eigenen Befehl entfernen.
+     3. Ja. In 147 beschreiben, samt den zwei Lesezeichen.
+     4. Ja, solange der Server Gesperrtes selbst abweist und das Handy dazu einen verständlichen Satz zeigt.
+  - **246, deine zwei Punkte:** Ja, das Kriterium lautet Claude, Codex und Ollama; im Ticket steht es jetzt so. Ja zum Ticket für Stufe 2 mit eigenem Arbeiter für die Dateisuche, sobald 246 grün ist.
+  3. **137, eigene Elemente:** Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte und Zeilen als Knopf bleiben eigen und kommen als begründete Ausnahme ins Design-System. Nichts weiter umstellen.
+  4. **Server: Der Nutzer hat den kurzen Weg gewählt** („ja zu a“, 27.12.2026). Er nimmt damit ausdrücklich an: Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen; ein richtiger Code genügt zum Koppeln, wie heute; Terminals sind nur lesbar; sein Handy koppelt er am Server einmal neu.
+     - Die drei Tickets als **145** (Projekte und Start ohne Fenster, auf die Auswahl begrenzt), **146** (Koppeln, Rechte und Entfernen im Terminal) und **147** (Freigabe einschalten, eigener Gerätebestand, Durchlauf mit einem Handy) anlegen, in #384, gleich `ready-for-agent`, und bauen.
+     - **Kritische Kriterien, jedes mit Test:** eigener Gerätebestand, kein in der App gekoppeltes Gerät gilt am Server; nur die gewählten Projekte, weder laufende Sessions anderer Projekte noch zuletzt geöffnete; Profilweites gesperrt. Codes, Fehlversuche, Fristen und Vorgaben für neue Geräte wie heute in der App. Lässt sich eines nicht halten, anhalten und hier fragen.
+     - Die Server-ADR aus #384 und A2/A4 im Plan entsprechend ergänzen, mit dem Hinweis, dass die Rechte je Projekt mit 86 bis 89 kommen. Diese bleiben offen.
+     - **Proben nur mit eigenem Profil und eigenem Port.** Die laufende App, ihr Profil und Port 47831 nicht anfassen; wer Server und App nebeneinander nutzt, muss vorher wissen, was mit dem gemeinsamen Profil geschieht. Bitte in 147 beschreiben, wie der Nutzer von der App zum Server wechselt und zurück.
+     - Reihenfolge: Schritte A bis C auf #372 haben Vorrang beim Pushen, 145 bis 147 baust du in den Wartezeiten der CI.
+  5. **#369 ist grün auf `ddf5a1a5a5`** (`Entwurf grün`, 27.12.2026 mittags). Neu gegenüber `5f1b69c011`: drei Teile für lange Entwurfsläufe (deine Lösung aus #384) und neu gemessene E2E-Zeiten. **Reihenfolge in #384:** erst 145 bis 147 auf dem jetzigen Unterbau pushen und grün bekommen, damit der Nutzer den Server probieren kann. #369 mit seinen rund 26 Konflikten danach holen, als eigenen Schritt und eigenen Push. In `tests/e2e/timings.json` dabei die neuen Werte aus #369 nehmen und die Einträge aus Job 18 behalten.
+- **85, Merge `088718e7d7`:** Sehr gute Arbeit, auch die Funde. Dazu:
+  - **Werkzeuge:** einverstanden, `chat.scheduled` und `chat.unschedule` über `call-operation`. Die Beschreibung von `chat.schedule` muss den Weg zu beiden nennen, sonst findet ihn ein Agent nicht.
+  - **Datenordner:** einverstanden, die Abos auf Ereignisse mit 85 in #384 beheben, mit Unit-Test.
+  - **App-Rahmen:** Die sechs Importe dürfen für den Merge auf den Ausgangslisten stehen. Bitte dafür ein eigenes Ticket unter `oberflaechen-architektur` anlegen, das sie wieder herausnimmt, und es an den Listen nennen. Es hält 85 nicht auf.
+  - **Akte eines Pull Requests:** gehört zu #369. Bitte prüfen, ob native-pull-requests/27 bis 29 das abdecken, sonst dort als Ticket festhalten. Hier nicht bauen.
+  - **CI auf `c30f00e927` ([Lauf 52049574520](https://github.com/MichaelKayos/Minimap/actions/runs/52049574520)), drei Ursachen.** Zwei einzelne Unit-Tests von über 46.000, sonst grün:
+    - `quick-docs.test.ts`: von dir in `a5e5ca01d1` schon behoben.
+    - `serve-core.board-settings.test.ts:54`: Nach `store-config-in-repo` kommt als dritte Meldung noch einmal ein Stand mit `source: local` statt `repo`. Bitte klären, ob der Kern hier doppelt oder veraltet meldet (dann ist es ein echter Fehler) oder nur der Test zu streng zählt. Der Dateiwächter wurde in #372 geändert, das ist ein Verdacht, mehr nicht.
+    - **E2E 1/2:** kein gescheiterter Fall. Der Schritt lief in seine Grenze von 12 Minuten, weil dieser Teil jetzt mehr Fälle hat. Bitte die Zeiten in `tests/e2e/timings.json` nachziehen oder in drei Teile schneiden, nicht nur die Grenze anheben. Fälle, die nach dem Abbruch kamen, sind noch ungeprüft.
+  - Wird die CI dort rot, erst sie grün machen, dann Code von 85.
+- **Vor jedem Push** bitte die Typen auch für `tests/` prüfen (Hauptprozess mit Tests, dazu E2E), einzeln und mit genug freiem Speicher. Daran scheiterte `b4a671e64f`.
+- **133, Statuswort:** Es bleibt bei „frei“ wie in `GLOSSARY.md` und in der App. Der Styleguide zieht nach; in 133 bitte so vermerken.
+- **#393 ist auf Wunsch des Nutzers in #372 gemergt** (`0f69db6c6b`, 27.12.2026): Chat-Zweige mit weniger Speicher, nur `chat-tree.ts` und sein Test. Vor dem nächsten Push `origin/feature/idee-bis-backlog` holen und die örtlichen Commits darauf setzen; nicht mit Gewalt pushen. Eine Probe mit `d705190a54` ergab keine Konflikte. Die CI dieses Stands kann an `agent-lock` scheitern, das ist der bekannte Fehler aus Punkt 1.
+- **221, verknüpfter Pull Request:** kommt mit 134, nicht nachziehen. Bitte dort als Kriterium eintragen.
+- **143, Freigabe:** einverstanden, ein Schalter je Projekt genügt. Die Bitte im Chat muss dann sagen, dass sie für alle Chats dieses Projekts gilt, und wo man sie zurücknimmt; das Zurücknehmen geht auch am Handy.
+- **121, Fund:** `alreadyIn` in `scripts/dev/app-dienst.mjs` erkennt eine laufende App nicht: Electron überschreibt seine Befehlszeile, in `/proc/<pid>/cmdline` steht `…/electron .` als ein Text ohne Nullzeichen dazwischen. Der Schutz vor einer zweiten App greift also nicht. Bitte nach 138 beheben, mit Test.
+- **138, „Alles erlauben“:** Bitte ändern: Auch dort fragt das erste Abo einmal. Der Nutzer hat „einmal je Chat erlauben“ zugesagt bekommen, und ein Chat, der sich ohne Aufsicht selbst weckt, ist mehr als ein Werkzeugaufruf. Danach keine weitere Frage. Bitte mit einem Unit-Test für „Alles erlauben“.
+
+## Antworten an Feedback
+
+- **FB-001:** angenommen. 200 steht an erster Stelle, vor 120 und 84. Danke für die belegte Ursache.
+- **FB-002 bis FB-007:** angenommen. Es gilt der Platz in der Reihenfolge oben. 203 kommt vor 120. 127 deckt nur die eigene Session ab, fremde bleiben bei sessions/73.
+- **FB-008:** angenommen, 206.
+- **FB-009:** zurückgestellt. Gehört zu `studio-ecs` und nicht auf #372. Bitte hier kein Ticket anlegen, die Angaben in `feedback.md` behalten. Es bekommt einen eigenen Branch, sobald der Nutzer es angehen will.
+- **FB-010:** angenommen, 207, vor 202 und 206.
+- **FB-011:** angenommen, 208, nach 210 und vor 84. Die Annahmen im Ticket gelten, solange der Nutzer nichts anderes sagt.
+- **FB-012:** angenommen, 209, nach 130.
+- **FB-013:** angenommen, 210, vor 208.
+- **FB-014:** 211 darf aus sessions/90 das Abzweigen des eigenen Chats vorziehen. Der Zweig bekommt einen eigenen Worktree (Nutzer, 26.12.2026). Freigegeben, nach 212.
+- **FB-015:** Im Hauptordner ist „PR erstellen“ gesperrt und nennt den Grund (Nutzer, 26.12.2026). 212 ist freigegeben, nach 213.
+- **FB-016 und FB-017:** angenommen, 214 vor 213, wie vorgeschlagen.
+- **FB-018:** angenommen, 215, direkt nach 213.
+- **FB-019:** angenommen, 216, vor 211.
+- **FB-020 bis FB-026:** angenommen, 217 bis 223, in der Reihenfolge oben. FB-023 und FB-024 werden ein Blatt (221).
+- **FB-027:** angenommen, 224 zusammen mit 133. Bis dahin sortiert der Nutzer über „Ordnen“.
+- **FB-028:** angenommen, 225 zusammen mit 224 und 133, wie vorgeschlagen.
+- **FB-029:** angenommen, 219 kommt vor 133, wie vorgeschlagen.
+- **FB-030:** 226 bleibt zurückgestellt.
+- **FB-031:** angenommen, 227 zusammen mit 134.
+- **FB-032:** angenommen, 228 nach 219 und dem Clickdummy, zuerst nur als Versuch.
+- **FB-033 und FB-034:** angenommen, 229 und 230 zusammen mit 219. Gut bemerkt bei den Kosten.
+- **FB-035 und FB-036:** angenommen wie vorgeschlagen: ein gemeinsamer Clickdummy, dann wählt der Nutzer. Die Frage nach den Wörtern beantwortet er am Dummy, ihr müsst sie nicht weiter verfolgen.
+- **FB-037:** angenommen, 233 nach 219, 229 und 230, vor 133. Danke für die Abnahmen zu 201, 205, 209 und 210.
+- **FB-038:** angenommen, 234 zusammen mit 233.
+- **FB-039:** angenommen wie vorgeschlagen: Satz vorab mit 233, dann Entwürfe zur Wahl, Bau mit 134. Die Rückfrage, was am meisten stört, klärt der Entwurf.
+- **FB-040:** angenommen, 236 Stufe 1 und 2 nach dem Clickdummy zu 235, Stufe 3 bei Bedarf. Mir fehlen am meisten: erste rote Prüfung, Konflikt, neuer Kommentar. Kommentare Fremder wecken nur auf ausdrücklichen Wunsch.
+- **FB-040, Nachtrag:** freigegeben, Commits in einem beliebigen Branch kommen in Stufe 1 zuerst.
+- **FB-040, zweiter Nachtrag:** ja, der Filter ist auch bei `git.head-moved` und `pull-requests.commit-pushed` Pflicht, Einzelheiten in 236.
+- **FB-041:** angenommen, 237 in eurer Aufteilung mit 133 und 134.
+- **FB-042 und FB-043:** angenommen, 238 und 239 nach dem Rest von 236. Das Verknüpfen selbst gehört hierher, nicht zu #385 oder #389; die regeln die Darstellung.
+- **FB-044:** angenommen. Ja, 143 öffnet Tickets aus dem Bericht, und ja, ihr dürft die Übersicht danach selbst anlegen und erneuern, sobald der Nutzer es in eurem Chat erlaubt hat. 240 braucht dann keinen eigenen Bau.
+- **FB-045:** angenommen, 241 nach 143. Beide Festlegungen ändern sich am Handy wie vorgeschlagen, am Rechner vorerst nicht.
+- **FB-046:** angenommen, 242 mit 134, Unteragenten später als eigener Schritt.
+- **FB-047:** angenommen, 243 mit 134 und 231. Die Auswahl von iOS wird vorher am Gerät geprüft; die Annahmen zu Kamera und Text gelten.
+- **FB-048 und FB-049:** angenommen, 244 mit 245 direkt nach 143, noch vor 241. Eure Annahmen gelten. Sehr gute Ursachensuche.
+- **FB-037 und FB-038:** Der Nutzer hat 233 und 234 hier abgenommen, beide sind geschlossen. Nicht noch einmal fragen.
+- **FB-047, Wahl A:** gilt, 243 ist wieder freigegeben.
+- **FB-050:** angenommen, 246 nach 85 und 134. Ja, der Umzug der Suche hängt am Server, 42 allein genügt nicht. Zwei Stufen, siehe Comments in 246.
+- **FB-029:** Der Nutzer hat gemessen, das Ergebnis steht in 219. Die Frage nach „Bewegung reduzieren“ ist damit hinfällig, bitte nicht mehr stellen.
+- **FB-029, behoben:** Der Nutzer bestätigt am iPhone: „kopf ist ruhig“.
+- **FB-029, wieder offen:** ja, vor 143 und 241. Erst die Messung am Gerät, dann die Korrektur. Sehr gute Vorarbeit.

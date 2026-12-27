@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/user-feedback"
-base: "feature/remote-sitemap"
+base: "feature/remote-backlog"
 worktree: ".claude/worktrees/feature-user-feedback"
 created_at: "2026-12-26T14:33:20.727Z"
 updated_at: "2026-12-26T14:48:08.125Z"

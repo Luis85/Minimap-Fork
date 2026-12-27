@@ -1,5 +1,6 @@
 import { hasCredentials } from '../../../shared/util/credentials'
 import { caller, inheritedEnd, interruptChildren } from './family'
+import { claimsUsed } from './used-answers'
 import * as v from 'valibot'
 import { isRecord } from '../../../shared/util/as-object'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -57,6 +58,8 @@ function admit(
   const source = run.source
   if (expected === 0 && source?.kind === 'restart' && local.some((item) => restartedFrom(item, source)))
     return { reason: 'duplicate' }
+  // Zwei Läufe warteten auf dieselbe Antwort, und der andere war schneller (E322).
+  if (claimsUsed(run, local)) return { reason: 'conflict' }
   if (!allowed(run, local)) return { reason: 'invalidTransition' }
   const interrupted = interruptChildren(run, local)
   return interrupted ? { interrupted } : { reason: 'invalidState' }

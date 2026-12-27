@@ -10,7 +10,7 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/watcher"
-base: "feature/remote-control-cli"
+base: "feature/remote-pr-stack"
 worktree: "../../Users/LuisMendez/.codex/worktrees/784c/Minimap"
 created_at: "2026-12-26T11:35:08.823Z"
 updated_at: "2026-12-26T11:39:35.269Z"

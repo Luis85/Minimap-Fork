@@ -1,0 +1,340 @@
+/**
+ * Pull Requests auf dem Handy (remote-control/12): die der offenen Projekte, jeder einmal, auch wenn mehrere
+ * Arbeitskopien seines Projekts offen sind. Der Kern kennt keinen Anbieter, nur die Fähigkeiten `pull-request-view` und
+ * `pull-request-handover`. Aus Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
+ */
+import type { phoneNames } from './phone-ids'
+import type { AbsolutePath } from '../../shared/brands'
+import { branchRow, pullDetails, pullRow } from '../../shared/remote/pull-rows'
+import type { PrGlance } from '../../shared/pull-request-view'
+import type { HandoverMove, HandoverRefusal } from '../../shared/pull-request-handover'
+import { pullNeedsYou, type RemoteHanded, type RemotePull, type RemotePullList } from '../../shared/remote/pulls'
+import { shortMemory } from '../../shared/util/short-memory'
+import { pullViews } from './pull-views'
+import type { RemotePulls } from '../ports/remote-control'
+import type { OpenEnvironment } from '../ports/window-registry'
+import type { PullHandover, PullViews } from './sources'
+import type { remoteSessions } from './visible-sessions'
+
+type Listed = Awaited<ReturnType<PullViews['list']>>
+type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
+
+interface PullsParts {
+  source: () => PullViews | undefined
+  handover: () => PullHandover | undefined
+  /** Bringt den Entwurf der Idee dahinter auf GitHub auf den letzten Stand, oder nennt, was dem im Weg ist. */
+  renewed: (target: PullTarget) => Promise<HandoverRefusal | undefined>
+  /** Lässt den Autopiloten daran, wenn hier niemand mehr arbeitet (`pull-sessions.ts`). */
+  handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
+  /** Ob dort gerade eine Session arbeitet. */
+  worked: (target: Pick<PullTarget, 'root' | 'pull'>) => Promise<boolean>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
+  /** Ob die Freigabe noch läuft. */
+  current: () => boolean
+  nameOf: ReturnType<typeof phoneNames>
+  now: () => number
+}
+
+export interface PullTarget {
+  root: AbsolutePath
+  project: string
+  /** Die Kennung des Pull Requests auf dem Rechner. */
+  pull: string
+  number?: number | undefined
+}
+
+/** Eine Arbeitskopie: ihr Projekt und was das Handy aus ihr kennt; `past`: was ihre Liste nicht mehr führt. */
+interface Copy {
+  repo: string
+  listed: Map<string, PullTarget>
+  past: Map<string, PullTarget>
+  /** Ihre letzte Liste ließ sich nicht lesen. */
+  unread?: boolean
+}
+
+/** Was von einem Pull Request bekannt ist, den die Liste nicht führt. */
+interface PastPull extends Pick<PrGlance, 'id' | 'title'> {
+  number?: number | undefined
+  platform?: PrGlance['platform'] | undefined
+}
+
+const unavailable = { reason: 'unavailable' } as const
+const nothing = (): RemotePullList => ({ rows: [], branches: [], projects: [] })
+/** Für Leser, die niemand abbricht. */
+const lasting = () => new AbortController().signal
+
+const LIST_FRESH_MS = 5_000
+/** So oft sieht der Rechner nach, solange das Handy das Backlog nicht zeigt; wie für die Autopiloten (ADR 0050). */
+const GLANCE_MS = 5 * 60_000
+
+export function remotePulls(parts: PullsParts) {
+  const { source, handover, renewed, handToAutopilot, worked, remote, current, nameOf, now } = parts
+  const ids = new Map<string, string>()
+  const copies = new Map<AbsolutePath, Copy>()
+  const readAfresh = () => ({
+    lists: shortMemory<Listed>(() => LIST_FRESH_MS, now),
+    views: pullViews(now)
+  })
+  let memory = readAfresh()
+  /** Wann zuletzt jemand Neues holen ließ. */
+  let refreshedAt = -Infinity
+  /** Der Abgleich, den gerade jemand verlangt; wer auch fragt, wartet auf denselben. */
+  let syncing: Promise<object> | undefined
+  /** Übergaben, die gerade laufen: Wer erneut fragt, wartet auf dieselbe. */
+  const handing = new Map<string, Promise<RemoteHanded>>()
+
+  function copyOf(root: AbsolutePath, repo: string): Copy {
+    const known = copies.get(root)
+    if (known?.repo === repo) return known
+    const copy: Copy = { repo, listed: new Map(), past: new Map() }
+    copies.set(root, copy)
+    return copy
+  }
+
+  /** Die Zeile eines Pull Requests, unter der Kennung, die er in jeder Arbeitskopie seines Projekts hat. */
+  function rowOf(repo: string, { path, name }: OpenEnvironment, glance: PrGlance, known: Copy['listed']): RemotePull {
+    const { id: pull, number } = glance
+    const identity = JSON.stringify([repo, pull])
+    const id = ids.get(identity) ?? nameOf('pull', identity)
+    ids.set(identity, id)
+    known.set(id, { root: path, project: name, pull, number })
+    return pullRow(id, name, glance, now())
+  }
+
+  /**
+   * Was das Handy unter dieser Kennung sah, solange die Freigabe läuft und das Projekt offen ist. Eine Arbeitskopie nimmt
+   * nur Kennungen an, die sie selbst nannte.
+   */
+  function targetOf(id: string, root?: AbsolutePath): PullTarget | undefined {
+    if (!current()) return
+    const at = (path: AbsolutePath) => copies.get(path)?.listed.get(id) ?? copies.get(path)?.past.get(id)
+    if (root) return remote.isOpen(root) ? at(root) : undefined
+    for (const { path } of remote.openProjects()) {
+      const known = at(path)
+      if (known) return known
+    }
+    return
+  }
+
+  /** Holt im Hintergrund Neues vom Git-Server und von GitHub; die nächste Liste nennt es. Ein Fehlschlag steht dann dort als Grund. */
+  function refresh(roots = remote.openProjects().map(({ path }) => path)): void {
+    if (!current()) return
+    refreshedAt = now()
+    for (const root of roots)
+      void source()
+        ?.refresh({ root })
+        .catch(() => unavailable)
+  }
+
+  /** Gleicht jetzt ab und wartet darauf; danach ist die Liste neu gelesen. Was scheiterte, nennt sie selbst. */
+  async function syncNow(): Promise<object> {
+    const offer = source()
+    if (!offer || !current()) return {}
+    const roots = remote.openProjects().map(({ path }) => path)
+    await Promise.all(roots.map((root) => offer.refresh({ root, now: true }).catch(() => unavailable)))
+    memory = readAfresh()
+    return {}
+  }
+
+  const readList = (offer: PullViews, root: AbsolutePath): Promise<Listed> =>
+    memory.lists(root, () => offer.list({ root }).catch(() => unavailable))
+
+  /** Die Zeilen der Pull Requests in `root`, nach der Kennung auf dem Rechner. */
+  async function rowsIn({ path, name }: OpenEnvironment): Promise<Map<string, RemotePull>> {
+    const offer = source()
+    const listed = offer && (await readList(offer, path))
+    if (!listed || 'reason' in listed) return new Map()
+    const { project, items } = listed.value
+    const { listed: known } = copyOf(path, project)
+    return new Map(items.map((glance) => [glance.id, rowOf(project, { path, name }, glance, known)]))
+  }
+
+  /** Die Zeile eines gemergten oder geschlossenen, den die Liste nicht mehr führt; mit ihr lässt er sich weiter öffnen. */
+  async function pastIn(
+    { path, name }: OpenEnvironment,
+    { id, number, title, platform }: PastPull
+  ): Promise<RemotePull | undefined> {
+    const offer = source()
+    const listed = offer && (await readList(offer, path))
+    if (!listed || 'reason' in listed) return undefined
+    const unmarked = { stage: null, draft: false, review: false, blocked: false, blockers: [] }
+    const named = { id, title, ...(number !== undefined && { number }), ...(platform && { platform }) }
+    const { project } = listed.value
+    return rowOf(project, { path, name }, { ...named, ...unmarked }, copyOf(path, project).past)
+  }
+
+  /** Die Pull Requests in `root`, an denen der Autopilot nach dem Stand auf dem Rechner arbeitet oder gleich arbeitet. */
+  async function handedIn(root: AbsolutePath): Promise<string[]> {
+    const offer = source()
+    const listed = offer && (await readList(offer, root))
+    if (!listed || 'reason' in listed) return []
+    return listed.value.items
+      .filter(({ handover: state }) => state === 'queued' || state === 'running')
+      .map(({ id }) => id)
+  }
+
+  /** Wie alt der Abgleich eines Projekts ist und was ihm im Weg steht. */
+  function projectRow(
+    name: string,
+    { syncedAt, problem, git }: Extract<Listed, { value: unknown }>['value']
+  ): ProjectRow {
+    return {
+      name,
+      ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }),
+      ...(problem && { problem }),
+      ...(git?.at !== undefined && { fetchedMs: Math.max(0, now() - git.at) }),
+      ...(git?.failed && { fetchFailed: true as const })
+    }
+  }
+
+  /** Die Liste einer Arbeitskopie. */
+  async function listAt(path: AbsolutePath, name: string): Promise<RemotePullList> {
+    const offer = source()
+    if (!offer || !current() || !remote.isOpen(path)) return nothing()
+    const listed = await readList(offer, path)
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
+    if ('reason' in listed) {
+      const known = copies.get(path)
+      if (known) known.unread = true
+      return { ...nothing(), projects: [{ name, problem: listed.reason }] }
+    }
+    const { project, items, branches = [] } = listed.value
+    const known: Copy['listed'] = new Map()
+    const rows = items.map((glance) => rowOf(project, { path, name }, glance, known))
+    Object.assign(copyOf(path, project), { listed: known, unread: false })
+    return {
+      rows: await Promise.all(rows.map((row) => marked(row, known.get(row.id)))),
+      branches: branches.map((branch) => branchRow(name, branch, now())),
+      projects: [projectRow(name, listed.value)]
+    }
+  }
+
+  /** Mehrere Arbeitskopien desselben Projekts ergeben auf dem Handy nur einen Eintrag, auch wenn ihre Listen leer sind. */
+  function combine(lists: readonly { root: AbsolutePath; value: RemotePullList }[]): RemotePullList {
+    const seen = new Set<string>()
+    const result = nothing()
+    for (const { root, value } of lists) {
+      if (!current() || !remote.isOpen(root) || !value.projects.length) continue
+      const copy = copies.get(root)
+      const repo = copy?.unread ? undefined : copy?.repo
+      if (repo !== undefined) {
+        if (seen.has(repo)) continue
+        seen.add(repo)
+      }
+      result.rows.push(...value.rows)
+      result.branches.push(...value.branches)
+      result.projects.push(...value.projects)
+    }
+    return result
+  }
+
+  async function list(): Promise<RemotePullList> {
+    const lists = remote.openProjects().map(async ({ path, name }) => ({ root: path, value: await listAt(path, name) }))
+    return combine(await Promise.all(lists))
+  }
+
+  /** Nur bei roter CI zählt, ob schon jemand daran arbeitet; nur dann wird danach gefragt. */
+  async function marked(row: RemotePull, at: PullTarget | undefined): Promise<RemotePull> {
+    const target = pullNeedsYou(row) && row.handover === undefined ? at : undefined
+    return target && (await worked(target).catch(() => false)) ? { ...row, worked: true } : row
+  }
+
+  /**
+   * Fragt `work` mit dem Pull Request. Kommt nichts, kann die Arbeitskopie, an der er hing, inzwischen zu sein: Hat das
+   * Projekt noch eine andere offene, dort noch einmal.
+   */
+  async function at<T>(id: string, work: (target: PullTarget) => Promise<T | undefined>): Promise<T | undefined> {
+    const before = targetOf(id)
+    const found = before && (await work(before))
+    if (found || ![...ids.values()].includes(id)) return found
+    await list()
+    const now = targetOf(id)
+    return now && now.root !== before?.root ? work(now) : undefined
+  }
+
+  async function readAt(
+    id: string,
+    target: PullTarget,
+    signal: AbortSignal,
+    part: 'full' | 'atOnce' = 'full'
+  ): ReturnType<RemotePulls['read']> {
+    const offer = source()
+    const known = () => targetOf(id, target.root)?.pull === target.pull
+    if (!offer || !known()) return
+    const answer = await memory.views[part](offer, target, signal)
+    if (!answer || signal.aborted || !known() || !source()) return
+    if ('value' in answer) {
+      const { value, at: since, pending } = answer
+      const details = pullDetails(pullRow(id, target.project, value.glance, now()), value.view, now())
+      return {
+        ...details,
+        ...(since !== undefined && { agoMs: Math.max(0, now() - since) }),
+        ...(pending && { pending })
+      }
+    }
+    const { reason } = answer
+    return reason === 'missing' ? undefined : { reason }
+  }
+
+  async function handAt(id: string, move: HandoverMove, authorized: () => boolean): Promise<RemoteHanded> {
+    const target = targetOf(id)
+    if (!target || !authorized()) return { reason: 'missing' }
+    if (move === 'take-back') return order(target, move, authorized)
+    const waits = move === 'give' ? await renewed(target) : undefined
+    return waits ? { reason: waits } : handToAutopilot(target, () => order(target, move, authorized))
+  }
+
+  async function order(
+    { root, pull }: PullTarget,
+    move: HandoverMove,
+    authorized: () => boolean
+  ): Promise<RemoteHanded> {
+    if (!authorized()) return { reason: 'missing' }
+    const done = await handover()
+      ?.hand({ root, id: pull, move })
+      .catch(() => ({ reason: 'uncertain' }) as const)
+    memory = readAfresh()
+    if (done && 'value' in done) return {}
+    return { reason: !done || done.reason === 'unavailable' ? 'github' : done.reason }
+  }
+
+  return {
+    handedIn,
+    hand({ pull, move }: Parameters<RemotePulls['hand']>[0], authorized: () => boolean): Promise<RemoteHanded> {
+      const key = pull + move
+      const running = handing.get(key)
+      if (running) return running
+      const work = handAt(pull, move, authorized).finally(() => handing.delete(key))
+      handing.set(key, work)
+      return work
+    },
+    rowsIn,
+    pastIn,
+    targetOf,
+    at,
+    /** Zeigt jemand die Liste, holt der Rechner für sie Neues. */
+    listAt(root: AbsolutePath, name: string) {
+      refresh([root])
+      return listAt(root, name)
+    },
+    readAt,
+    combine,
+    available: () => current() && !!source(),
+    sync: () => (syncing ??= syncNow().finally(() => (syncing = undefined))),
+    /** Fragt nur, wer die Liste gerade zeigt; daran hängt der Abgleich. */
+    list() {
+      refresh()
+      return list()
+    },
+    async waiting(): ReturnType<RemotePulls['waiting']> {
+      if (now() - refreshedAt >= GLANCE_MS) refresh()
+      const { rows } = await list()
+      const asks = rows.filter(pullNeedsYou)
+      const idsOf = (question: boolean) =>
+        asks.filter(({ handover: state }) => (state === 'question') === question).map(({ id }) => id)
+      return { pulls: idsOf(true), red: idsOf(false) }
+    },
+    read: (id: string) => at(id, (target) => readAt(id, target, lasting())),
+    readAtOnce: (id: string) => at(id, (target) => readAt(id, target, lasting(), 'atOnce'))
+  }
+}

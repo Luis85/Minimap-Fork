@@ -1,11 +1,34 @@
+import { remoteAbout } from './remote-about'
 import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
+import { remoteMentions } from './remote-mentions'
+import { remoteChats } from './remote-chats'
+import { remoteActivity } from './remote-activity'
+import { remoteEnding } from './remote-ending'
+import { remoteGroups } from './remote-groups'
+import { remoteLinks } from './remote-links'
+import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
+import { remoteRefused } from './remote-refused'
 import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
+import { remoteTarget } from './remote-target'
+import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
+import { remoteVerdict } from './remote-verdict'
+import { remoteStarting } from './remote-start'
+import { remoteWaiting } from './remote-waiting'
+import { remoteWake } from './remote-wake'
+import { remoteMenu } from './remote-menu'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Tool',
+  branch: 'Start a branch',
+  events: 'Let this chat wake itself',
+  pages: 'Publish reports',
+  links: 'Change a link',
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
@@ -14,7 +37,6 @@ export const remote = {
   installHelp:
     'Open the browser menu and choose Install or Add to Home Screen. Some browsers require a trusted certificate. Pair again if the installed app uses separate storage.',
   install: 'Install',
-  stale: 'The session changed or access was denied. Check the latest state.',
   keyWarning: 'Send this key to the running terminal?',
   keys: 'Keyboard',
   interrupt: 'Ctrl+C',
@@ -40,6 +62,7 @@ export const remote = {
   unknown: 'Firewall status unknown.',
   blocked: 'Windows reports an inbound block for this app. Your phone may not connect.',
   checked: 'HTTPS works on this PC. Phone access still needs a check.',
+  ...remoteActivity,
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
@@ -70,26 +93,39 @@ export const remote = {
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
   afterwards: 'Draft for later',
-  waiting: {
-    title: 'Waiting messages',
-    queued: 'Waiting',
-    paused: 'Paused',
-    withdraw: 'Take back',
-    goOn: 'Continue'
-  },
+  waiting: remoteWaiting,
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
+  'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
+  'certificate-not-saved': 'Remote Control did not start: the certificate could not be recorded in the profile.',
+  certificateChange: {
+    ask: 'Accept it only if you know about the change: a certificate you provided or another Minimap profile on this computer.',
+    now: 'New certificate · SHA-256',
+    before: 'Previous certificate · SHA-256',
+    unknown: 'The previous certificate is not known.',
+    accept: 'Accept certificate and turn on'
+  },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
-  'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
+  'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  notice: {
+    unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
+    removed: (device: string): string => `Device ${device} is not valid: already removed.`,
+    right: (device: string): string => `A permission of device ${device} is not valid: not granted in Minimap.`,
+    unreadable: 'The device list cannot be read. No device is paired.',
+    'journal-unreadable': 'The journal of access grants cannot be read. No device is paired.',
+    'old-devices': 'Pair existing devices again once.'
+  },
   unbuilt: 'The phone page is missing from this installation. Please reinstall Minimap.',
   loadingHelp: 'Page keeps loading?',
   firewall:
     'Check that both devices use the same Wi-Fi and that the PC firewall allows this app to receive TCP connections on port 47831 from your local network.',
   unavailable: 'Remote Control is unavailable.',
+  pairTitle: 'Connect to your computer',
   code: 'Access code',
-  connect: 'Connect',
+  /** Zum Vorlesen; die Klammern füllt das Eingabefeld selbst. */
+  codeDigit: 'Digit {index} of {length}',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
@@ -97,34 +133,23 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
-  inputRefused: {
-    busy: 'Busy right now.',
-    closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.',
-    command: 'This session reads the first character as a command. Start the prompt with a word.',
-    handed: 'Autopilot is working on it.'
-  },
+  inputRefused: remoteRefused,
   working: 'Working',
   sending: 'Sending',
   images: remoteImages,
+  mentions: remoteMentions,
   /** Projekte wählen und am Rechner öffnen (remote-control/83). */
   projects: remoteProjects,
+  save: 'Save',
+  rename: 'Rename',
+  chatName: 'Chat name',
+  chats: remoteChats,
+  groups: remoteGroups,
   /** Unten kam etwas dazu, während man weiter oben liest. */
   newBelow: 'New message',
   copyAnswer: 'Copy answer',
-  /** Wie der letzte Auftrag endete, wenn nicht mit einer Antwort. */
-  ending: {
-    failed: 'Task failed',
-    interrupted: 'Task interrupted',
-    unknown: 'Outcome unknown',
-    reason: {
-      'rate-limited': 'Limit reached',
-      'signed-out': 'Signed out',
-      'step-limit': 'Step limit reached',
-      'context-full': 'Context full',
-      'server-crashed': 'Ollama crashed'
-    }
-  },
+  copyText: 'Copy text',
+  ending: remoteEnding,
   you: 'You',
   agent: 'Agent',
   empty: 'Waiting for the first message',
@@ -133,6 +158,7 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
+  notServed: 'On a server, this cannot be done from the phone.',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -146,7 +172,6 @@ export const remote = {
   },
   project: 'Project',
   all: 'All',
-  allProjects: 'All projects',
   elsewhere: (count: number): string => (count === 1 ? '1 more needs you' : `${count} more need you`),
   asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
   toRequest: 'View request',
@@ -157,20 +182,24 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
+  tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
   inbox: remoteInbox,
   agents: remoteAgents,
-  context: { used: (used: string, limit: string): string => `Context: ${used} of ${limit} tokens` },
+  about: remoteAbout,
+  menu: remoteMenu,
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
-  state: 'State',
-  app: 'App',
   version: 'Version',
+  update: remoteUpdateText,
+  verdict: remoteVerdict,
+  wake: remoteWake,
+  reports: remotePages,
+  linked: remoteLinks,
   signOut: 'Sign out',
   confirmSignOut: 'Sign this device out?',
+  thisDevice: 'This device',
   marker: 'ID',
-  rights: 'Permissions of this device',
   allowed: 'Allowed',
   off: 'Off',
   right: {
@@ -181,29 +210,12 @@ export const remote = {
   },
   branchOff: 'Branch off',
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
-  branchSend: 'Send and branch off',
   branchHere: 'Branch off from this answer',
-  tree: {
-    map: 'Mind map',
-    open: (count: number): string =>
-      count === 0 ? 'Mind map' : `Mind map, ${count === 1 ? '1 branch' : `${count} branches`}`,
-    branches: (count: number): string => (count === 1 ? '1 branch' : `${count} branches`),
-    chats: (count: number): string => (count === 1 ? '1 chat' : `${count} chats`),
-    from: (title: string): string => `from “${title}”`,
-    merged: (count: number): string => `From ${count} branches`,
-    at: (text: string): string => `after “${text}”`,
-    atEnd: 'Continue at the end',
-    thought: 'Thought',
-    after: (title: string): string => `After “${title}”`,
-    merge: 'Merge',
-    pick: 'Tap branches',
-    most: (count: number): string => `At most ${count} branches`,
-    task: 'What should come of it?',
-    concept: (count: number): string => (count < 2 ? 'Concept' : `Concept from ${count}`),
-    conceptOf: (title: string): string => `Concept: ${title}`,
-    archive: (branches: number): string =>
-      branches === 0 ? 'Archive' : branches === 1 ? 'Archive with 1 branch' : `Archive with ${branches} branches`
-  },
+  tree: remoteTree,
+  target: remoteTarget,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
+  work: remoteWork,
   /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
   otherWays: 'More options',
   interruptRun: 'Interrupt',
@@ -276,7 +288,7 @@ export const remote = {
   less: 'Less',
   unread: 'Options could not be read',
   retry: 'Try again',
-  starting: sessionStart.starting,
+  startSteps: remoteStarting,
   startProblem: {
     right: 'Device not enabled.',
     closed: 'Project not open.',
@@ -294,7 +306,10 @@ export const remote = {
     'no-worktree': 'Pull request without a worktree.',
     handed: 'Autopilot has moved on.',
     diverged: 'The worktree cannot be brought up to date with GitHub.',
+    'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
+    slow: 'One step did not respond in time.',
+    occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
@@ -376,6 +391,8 @@ export const remote = {
     noComments: 'No comments',
     noDiff: 'No diff available',
     notRead: 'Nothing read from the platform',
+    without: (parts: string[], reason: string): string =>
+      parts.length ? `Without ${new Intl.ListFormat('en').format(parts)}: ${reason}` : reason,
     problem: {
       limited: 'GitHub limit reached',
       offline: 'Platform not reachable',

@@ -6,7 +6,7 @@
 import type { EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import { after, catchUp, matchesEvent, occurrence, type Update } from './events'
+import { after, catchUpActivation, matchesEvent, occurrence, type Update } from './events'
 import type { TriggerSources } from './sources'
 import type { Activation, createActivations } from './storage'
 
@@ -85,7 +85,7 @@ async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[
 
 /** Was beim Öffnen aufzuholen ist: ein Ereignis aus dem Journal, bei jeder anderen Art der Vergleich mit dem Stempel. */
 export const caughtUp = (row: Activation, source: TriggerSources, all: WorkflowRun[]) =>
-  row.trigger.kind === 'event' ? replay(row, source, all) : catchUp(row, source, all)
+  row.trigger.kind === 'event' ? replay(row, source, all) : catchUpActivation(row, source, all)
 
 /** Höchstens so oft schreibt der Cursor ohne Treffer; das Journal hält Ereignisse Tage, nicht Stunden. */
 const HOUR = 60 * 60_000

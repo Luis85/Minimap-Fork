@@ -12,6 +12,14 @@ export const GIT_BAR_REASONS = ['unknown', 'missing', 'no-repo', 'git'] as const
 
 export type GitBarReason = (typeof GIT_BAR_REASONS)[number]
 
+/** Derselbe Grund als Grund einer Operation der Agenten-API (git/08). */
+export const GIT_READ_REASONS = {
+  unknown: 'not-found',
+  missing: 'git-missing',
+  'no-repo': 'no-repository',
+  git: 'git-failed'
+} as const satisfies Readonly<Record<GitBarReason, string>>
+
 /** Woher ein Diff im Arbeitsordner kommt: vorgemerkt, geändert oder eine neue Datei. */
 export const WORKING_DIFF_KINDS = ['staged', 'unstaged', 'untracked'] as const
 

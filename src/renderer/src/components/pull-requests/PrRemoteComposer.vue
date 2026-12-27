@@ -4,7 +4,9 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { usePrDraft } from '../../composables/use-pr-draft'
+import { usePrChange } from '../../composables/use-pr-change'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrProblem from './PrProblem.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import PrAgentOptions from './PrAgentOptions.vue'
@@ -15,11 +17,13 @@ const messages = usePrMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const environment = useEnvironmentStore()
 const store = usePullRequestsStore()
+const { problem, change } = usePrChange()
 const drafts = usePrDraftsStore()
 const contexts = useWorkContextsStore()
 const context = ref('')
 const created = ref('')
 const saving = ref(false)
+const busy = computed(() => saving.value || store.saving)
 const attachDiff = ref(false)
 const inspection = computed(() => (store.id === props.pr.id ? store.inspection : undefined))
 const root = computed(() => environment.environment?.path)
@@ -28,19 +32,23 @@ const disabled = computed(() => !allowed.value || !draft.value.prompt.trim())
 watch(inspection, () => {
   attachDiff.value = false
 })
-async function assign() {
-  if (saving.value) return
+/** Der gewählte Arbeitsstand, sonst ein neuer, je Pull Request einmal. */
+async function target() {
+  if (context.value || created.value) return context.value || created.value
   saving.value = true
   try {
-    if (!context.value && !created.value) {
-      const row = await contexts.add(props.pr.title.slice(0, 200), [], 'feature')
-      if (!row) return
-      created.value = row.id
-    }
-    await store.change({ kind: 'assign', id: props.pr.id, contextId: context.value || created.value })
+    const row = await contexts.add(props.pr.title.slice(0, 200), [], 'feature')
+    if (row) created.value = row.id
+    return row?.id
   } finally {
     saving.value = false
   }
+}
+async function assign() {
+  if (busy.value) return
+  const from = document.activeElement
+  const contextId = await target()
+  if (contextId) await change({ kind: 'assign', id: props.pr.id, contextId }, from)
 }
 async function send() {
   const checked = inspection.value
@@ -57,10 +65,11 @@ async function send() {
   <section>
     <h3>{{ words.remoteReview }}</h3>
     <div v-if="!pr.contextId" class="pr-row">
-      <PrDraftContext v-model="context" :locked="saving" />
-      <button type="button" class="button" :disabled="saving" @click="assign">
+      <PrDraftContext v-model="context" :locked="busy" />
+      <button type="button" class="button" :disabled="busy" @click="assign">
         {{ messages.pullRequests.assign }}
       </button>
+      <PrProblem :reason="problem" />
     </div>
     <form v-else @submit.prevent="send">
       <fieldset :disabled="draft.busy">

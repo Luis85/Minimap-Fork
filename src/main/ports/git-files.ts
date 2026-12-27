@@ -4,9 +4,16 @@
  * die Dateien gibt der Zusammenbau (Adapter `adapters/node-files/git-files.ts`).
  */
 import type { GitFacts } from '../../shared/git/git-location'
+import type { KnowsDataFolder } from './data-folder'
+
+/**
+ * Was unter einem Pfad liegt. `missing`: Dort ist sicher nichts. `unknown`: Es ließ sich nicht feststellen, etwa ohne Recht
+ * oder hinter einem Verweis ins Leere; wer davon abhängig etwas freigibt, sperrt dann.
+ */
+export type SureKind = 'directory' | 'file' | 'other' | 'missing' | 'unknown'
 
 /** Der Zugriff auf die Dateien außerhalb der App. */
-export interface GitFiles extends GitFacts {
+export interface GitFiles extends GitFacts, KnowsDataFolder {
   replaceConflict?(
     root: string,
     path: string,
@@ -28,6 +35,8 @@ export interface GitFiles extends GitFacts {
   /** Physische Zuordnung für schreibende Git-Aktionen, beim Dateiadapter immer vorhanden. */
   realPath?: WorktreeFiles['realPath']
   directoryId?: WorktreeFiles['directoryId']
+  /** Wie `kind`, trennt aber „gibt es nicht“ von „nicht feststellbar“; beim Dateiadapter immer vorhanden. */
+  sureKind?(path: string): Promise<SureKind>
   /** Änderungszeit einer Datei in Millisekunden (z. B. `FETCH_HEAD`, I7); nichts, wenn sie fehlt. */
   mtime?(path: string): Promise<number | undefined>
   /** Eine Textdatei bis `maxBytes`, ohne Verknüpfung am Ende (git/06, git-integration/08). */
@@ -41,7 +50,7 @@ export interface GitFiles extends GitFacts {
  * Pfad eines Ordners, ohne Verknüpfungen, damit der Ordner des Fensters und der
  * Hauptordner, den Git nennt, vergleichbar sind.
  */
-export interface WorktreeFiles extends Pick<GitFacts, 'kind'> {
+export interface WorktreeFiles extends Pick<GitFacts, 'kind'>, KnowsDataFolder {
   detachModules?(path: string): Promise<boolean>
   /** Liest die vollständige neue Datei im Worktree, ohne Verweisen nach außen zu folgen. */
   readReviewFile?(
@@ -86,7 +95,7 @@ export type PlainCopy = 'copied' | 'skipped' | 'failed'
  * Dateien des Projekts lesen, die sie steuern, und ignorierte Dateien aus dem
  * Hauptordner in den Worktree kopieren. Verknüpfungen folgt sie nie.
  */
-export interface PreparationFiles {
+export interface PreparationFiles extends KnowsDataFolder {
   /** Eine kleine Textdatei des Projekts (bis 256 KB); nichts, wenn sie fehlt, größer oder kein Text ist. */
   readConfig(file: string): Promise<string | undefined>
   /** Alle Dateien unter `folder`, relativ mit `/`, ohne Verknüpfungen; nichts, wenn der Ordner nicht lesbar ist. */
@@ -95,6 +104,7 @@ export interface PreparationFiles {
    * Kopiert eine einfache Datei; legt Ordner an, ersetzt nichts und folgt keiner
    * Verknüpfung. Mit `root` (dem Worktree) wird auch ein Ziel übersprungen, das
    * über eine Verknüpfung aus ihm hinausführt.
+   * Über `agentView`: übersprungen wird auch, was in Minimaps Datenordner liegt oder nicht mehr da ist.
    */
   copyPlainFile(from: string, to: string, root?: string): Promise<PlainCopy>
 }
