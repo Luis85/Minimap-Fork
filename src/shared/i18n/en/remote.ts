@@ -36,6 +36,7 @@ export const remote = {
   lastAction: 'Last successful action',
   recentActions: 'Recent actions',
   activitySession: 'Session',
+  multipleActivitySessions: 'Multiple sessions',
   noActivitySession: 'No session',
   activityCount: (count: number) => `${count} times`,
   activityResult: { ok: 'Completed', expired: 'Expired', denied: 'Rejected', failed: 'Failed' },
@@ -114,7 +115,7 @@ export const remote = {
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
-  orderExpired: 'Order expired. Remote Control was turned off.',
+  orderExpired: 'The queued request expired.',
   orderPending: 'Waiting for delivery.',
   inputRefused: {
     busy: 'Busy right now.',

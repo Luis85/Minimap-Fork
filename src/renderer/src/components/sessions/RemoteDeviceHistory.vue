@@ -30,7 +30,7 @@ function resultOf(result: string) {
         <time :datetime="new Date(action.at).toISOString()">{{ precise.format(action.at) }}</time>
         <span v-if="action.count"> · {{ t.activityCount(action.count) }}</span>
         <div v-if="action.session">{{ t.activitySession }} <code>{{ action.session }}</code></div>
-        <div v-else>{{ t.noActivitySession }}</div>
+        <div v-else>{{ action.multipleSessions ? t.multipleActivitySessions : t.noActivitySession }}</div>
       </li>
     </ol>
   </details>

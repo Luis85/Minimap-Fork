@@ -104,7 +104,7 @@ it('vergisst beim Entkoppeln den offenen Auftrag auch während einer Netzstörun
 })
 
 it.each([
-  [410, 'Auftrag verfallen. Die Fernsteuerung wurde ausgeschaltet.'],
+  [410, 'Der vorgemerkte Auftrag ist verfallen.'],
   [404, 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.']
 ] as const)(
   'zeigt nach dem Wiederverbinden die Meldung zu %i auch nach dem Wechsel zur Liste',

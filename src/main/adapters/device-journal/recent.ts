@@ -3,8 +3,15 @@ import { DEVICE_HISTORY_LIMIT, type DeviceAction } from '../../../shared/agent-a
 type Row = DeviceAction & { device: string }
 
 /** Weder aus einer späteren Dateifassung noch aus der Kopplung selbst kommen weitere Felder ins Fenster. */
-function shown({ at, operation, result, session, count }: Row): DeviceAction {
-  return { at, operation, result, session, ...(count !== undefined && { count }) }
+function shown({ at, operation, result, session, count, multipleSessions }: Row): DeviceAction {
+  return {
+    at,
+    operation,
+    result,
+    session,
+    ...(count !== undefined && { count }),
+    ...(multipleSessions && { multipleSessions })
+  }
 }
 function newest(rows: DeviceAction[]) {
   return rows.sort((a, b) => b.at - a.at).slice(0, DEVICE_HISTORY_LIMIT)

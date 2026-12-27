@@ -47,6 +47,7 @@ export const deviceAction = v.strictObject({
   operation: v.picklist(DEVICE_OPERATIONS),
   session: v.nullable(v.pipe(v.string(), v.uuid())),
   result: v.pipe(v.string(), v.regex(/^[a-z][a-z0-9-]{0,79}$/)),
+  multipleSessions: v.optional(v.literal(true)),
   count: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2)))
 })
 export type DeviceAction = v.InferOutput<typeof deviceAction>

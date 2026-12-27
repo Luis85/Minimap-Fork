@@ -88,9 +88,12 @@ it('fasst nur gleiche Ablehnungen je Gerät, Operation und Ergebnis zusammen und
     { device: id, operation: 'sessions.steer', session, result: 'rate-limited', count: 100 },
     { device: id, operation: 'sessions.send', result: 'rate-limited' },
     { device: other, operation: 'sessions.steer', result: 'rate-limited' },
-    { device: id, operation: 'sessions.steer', result: 'no-access', session: null, count: 2 }
+    { device: id, operation: 'sessions.steer', result: 'no-access', session: null, count: 2, multipleSessions: true }
   ])
   const next = open()
+  expect((await next.read(id)).actions).toContainEqual(
+    expect.objectContaining({ multipleSessions: true, session: null, count: 2 })
+  )
   next.record(id, 'sessions.steer', session, 'rate-limited')
   await next.save?.()
   expect((await text()).trim().split('\n')).toHaveLength(5)
@@ -350,6 +353,10 @@ it('zeigt den Schreibausfall auch bei gleichzeitigem Lesefehler', async () => {
   const journal = open()
   journal.record(id, 'sessions.send', undefined, 'ok')
   expect(await journal.read(id)).toEqual({ unavailable: true })
+  await rm(folder)
+  await mkdir(folder)
+  expect(await journal.read(id)).toEqual({})
+  expect(await readdir(folder)).toEqual([])
 })
 
 it('lässt Mehrfachlinks und abweichend geschriebene Nummern auch beim Anhängen unangetastet', async () => {
@@ -366,4 +373,19 @@ it('lässt Mehrfachlinks und abweichend geschriebene Nummern auch beim Anhängen
   expect(await text()).toBe(first)
   expect(await readFile(wrong, 'utf8')).toBe(first)
   expect(await text(2)).toContain('sessions.answer')
+})
+
+it('holt nach einem Schreibausfall nur die tatsächliche Sichtung ohne neue Handlung nach', async () => {
+  const { id, open } = await setup()
+  const journal = open()
+  const spy = vi.spyOn(privateFiles, 'writePrivateFile').mockResolvedValue({ reason: 'write-failed', code: 'ENOSPC' })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 10, unavailable: true })
+  expect(await journal.read(id)).toEqual({ seen: 10, unavailable: true })
+  spy.mockRestore()
+  expect(await journal.read(id)).toEqual({ seen: 10 })
+  expect(await open().read(id)).toEqual({ seen: 10 })
 })

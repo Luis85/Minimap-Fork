@@ -14,6 +14,7 @@ import { DEVICE_OPERATIONS, type DeviceJournal } from '../../ports/device-journa
 import type { Logger } from '../../ports/logger'
 import { textOf } from '../app-data/kept-file'
 import { systemCode, writePrivateFile } from '../private-file'
+import { writable } from './writable'
 import { recentActions } from './recent'
 import { generation, pruneGenerations } from './generations'
 import { MINUTE, refusals } from './refusals'
@@ -40,6 +41,7 @@ const action = v.strictObject({
   operation,
   session: v.nullable(sessionId),
   result: outcome,
+  multipleSessions: v.optional(v.literal(true)),
   count: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2)))
 })
 type Entry = v.InferOutput<typeof action>
@@ -69,6 +71,8 @@ export function fileDeviceJournal(
   const acted = new Map<string, number>()
   const failed = new Set<string>()
   let warned = false
+  let probeActions = false
+  const reported = new Set<string>()
   const groups = refusals<Entry>((entry) => {
     void enqueue(() => append(entry), 'actions')
   })
@@ -78,10 +82,14 @@ export function fileDeviceJournal(
     const result = pending.then(work)
     pending = result.then(
       () => {
-        if (target) failed.delete(target)
+        if (target) {
+          failed.delete(target)
+          reported.delete(target)
+        }
       },
       (error: unknown) => {
         if (target) failed.add(target)
+        if (target === 'actions') probeActions = !(error instanceof RangeError)
         if (warned) return
         warned = true
         // Nur der Systemcode: Die Meldung könnte Pfade oder Teile einer Eingabe enthalten.
@@ -204,6 +212,38 @@ export function fileDeviceJournal(
     if (rotate && (await pruneGenerations(folder, valid)).length) last = undefined
   }
 
+  async function saveVisit(id: string, state: Visit, at: number) {
+    const result = await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at }))
+    if ('reason' in result) throw Object.assign(new Error(), { code: result.code })
+    state.saved = at
+  }
+
+  async function retryVisit(id: string) {
+    if (!reported.has(id)) {
+      reported.add(id)
+      return
+    }
+    const seen = visits.get(id)?.seen
+    const visit = await lastVisit(id, true)
+    if (visit.blocked) return
+    if (seen !== undefined && (visit.saved === undefined || seen - visit.saved >= MINUTE)) {
+      visit.seen = seen
+      await saveVisit(id, visit, seen)
+    }
+    failed.delete(id)
+    reported.delete(id)
+  }
+
+  async function unavailable(id: string) {
+    if (failed.has('actions') && probeActions) {
+      const tail = await load()
+      const target = tail.bytes < maxBytes ? tail.path : undefined
+      if (await writable(folder, target)) failed.delete('actions')
+    }
+    if (failed.has(id)) await retryVisit(id).catch(() => undefined)
+    return failed.has(id) || failed.has('actions')
+  }
+
   return {
     seen(id) {
       const at = now()
@@ -215,9 +255,7 @@ export function fileDeviceJournal(
         const state = await lastVisit(id, due)
         state.seen = Math.max(at, state.seen ?? 0)
         if (state.blocked || (state.saved !== undefined && at - state.saved < MINUTE)) return
-        const result = await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at }))
-        if ('reason' in result) throw Object.assign(new Error(), { code: result.code })
-        state.saved = at
+        await saveVisit(id, state, at)
       }, id)
     },
     record(device, name, session, result) {
@@ -239,13 +277,14 @@ export function fileDeviceJournal(
       if (!v.is(deviceIdSchema, id)) return {}
       const answer: Awaited<ReturnType<DeviceJournal['read']>> = {}
       await enqueue(async () => {
-        if (failed.has(id) || failed.has('actions')) answer.unavailable = true
         try {
+          if (await unavailable(id)) answer.unavailable = true
           const { seen } = await lastVisit(id)
           if (seen !== undefined) answer.seen = seen
           await load()
         } catch (error) {
-          if (!answer.unavailable) throw error
+          if (!failed.has(id) && !failed.has('actions')) throw error
+          answer.unavailable = true
         }
         const actions = recent.forDevice(id, groups.pending(id))
         if (actions.length) answer.actions = actions

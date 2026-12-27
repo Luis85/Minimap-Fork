@@ -140,7 +140,7 @@ it('zeigt den Verlauf je Gerät aufklappbar, mit Zeitpunkt, Session, Ergebnis un
     { operation: 'sessions.start', result: 'rate-limited', session: null, count: 3 },
     { operation: 'remote.input', result: 'ok', session },
     { operation: 'sessions.steer', result: 'operation-failed', session },
-    { operation: 'sessions.answer', result: 'ok', session },
+    { operation: 'sessions.answer', result: 'no-access', session: null, count: 2, multipleSessions: true },
     { operation: 'sessions.interrupt', result: 'ok', session }
   ].map((action, index) => ({ ...action, at: at.getTime() - index * 1000 }))
   const deviceActivity = vi.fn().mockImplementation(async ({ id }: { id: string }) => ({
@@ -187,11 +187,14 @@ it('zeigt den Verlauf je Gerät aufklappbar, mit Zeitpunkt, Session, Ergebnis un
   expect(rows[1]!.text()).toContain('3-mal')
   expect(rows[2]!.text()).toContain('Ausgeführt')
   expect(rows[3]!.text()).toContain('Fehlgeschlagen')
+  expect(rows[3]!.text()).toContain(session)
+  expect(rows[4]!.text()).toContain('Mehrere Sessions')
   setLanguage('en')
   await flushPromises()
   expect(details.element.open).toBe(true)
   expect(summary.text()).toContain('Recent actions')
   expect(rows[0]!.text()).toContain('Expired')
   expect(rows[1]!.text()).toContain('3 times')
+  expect(rows[4]!.text()).toContain('Multiple sessions')
   expect(wrapper.get('[role="alert"]').text()).toContain('You can still send prompts')
 })

@@ -36,6 +36,7 @@ export const remote = {
   lastAction: 'Letzte erfolgreiche Aktion',
   recentActions: 'Letzte Aktionen',
   activitySession: 'Session',
+  multipleActivitySessions: 'Mehrere Sessions',
   noActivitySession: 'Ohne Session',
   activityCount: (count: number) => `${count}-mal`,
   activityResult: { ok: 'Ausgeführt', expired: 'Verfallen', denied: 'Abgewiesen', failed: 'Fehlgeschlagen' },
@@ -118,7 +119,7 @@ export const remote = {
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
-  orderExpired: 'Auftrag verfallen. Die Fernsteuerung wurde ausgeschaltet.',
+  orderExpired: 'Der vorgemerkte Auftrag ist verfallen.',
   orderPending: 'Auftrag wartet auf Zustellung.',
   inputRefused: {
     busy: 'Gerade belegt.',
