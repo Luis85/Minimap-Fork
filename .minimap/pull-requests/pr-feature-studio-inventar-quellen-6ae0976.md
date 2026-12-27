@@ -10,22 +10,22 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/studio-inventar-quellen"
-base: "main"
+base: "feature/app-rahmen-als-huelle"
 worktree: null
 created_at: "2026-12-23T00:02:36.333Z"
-updated_at: "2026-12-25T18:00:59.821Z"
+updated_at: "2026-12-27T11:38:12.859Z"
 github:
   number: 331
   url: "https://github.com/MichaelKayos/Minimap/pull/331"
   node_id: "PR_kwDOWAAyNc8AAAABZQNCmg"
-  state: "open"
+  state: "closed"
   draft: true
   author: "Luis85"
   assignees: []
   labels:
     - "stage:in-development"
   milestone: null
-  head_sha: "7879678e45cda6c119e8f4b0884caa77fbc27ae6"
+  head_sha: "2672c95d8d520087647754eacd8faca4aa6dc44c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -36,23 +36,23 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 11
+    passing: 2
     failing: 0
     pending: 0
-    skipped: 14
+    skipped: 21
     failing_names: []
-  additions: 153
+  additions: 157
   deletions: 1
   changed_files: 5
-  commits: 2
-  comments: 0
+  commits: 3
+  comments: 1
   closing_issues: []
   created_at: "2026-12-23T00:03:36Z"
-  updated_at: "2026-12-25T18:00:58Z"
-  closed_at: null
+  updated_at: "2026-12-27T11:37:52Z"
+  closed_at: "2026-12-27T11:37:52Z"
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-25T18:00:59.821Z"
+  synced_at: "2026-12-27T11:38:12.859Z"
 ---
 
 # Studio – von der Laufzeit zur geprüften Quelle
@@ -94,3 +94,7 @@ Der Entwurf umfasst die Auswahl und Prüfung von Quellen. Projektweite Rekonstru
 ### 2026-12-25 · Luis85
 
 Freigegeben. Der Arbeitsstand ist gepusht (`7879678e4`), Stufe `in-development`; lokal liegt nichts mehr. Wer weitermacht, beginnt mit `claim-pr` und arbeitet zuerst `main` ein.
+
+## Kommentare auf GitHub
+
+- 2026-12-27 · Luis85 · Übernommen in #394 (Minimap Studio) mit allen Commits. Dort geht die Arbeit weiter. Der Branch bleibt bestehen. ([Link](https://github.com/MichaelKayos/Minimap/pull/331#issuecomment-8119384549))

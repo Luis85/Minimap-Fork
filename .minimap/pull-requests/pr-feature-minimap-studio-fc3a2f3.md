@@ -13,7 +13,7 @@ branch: "feature/minimap-studio"
 base: "main"
 worktree: ".claude/worktrees/feature-minimap-studio"
 created_at: "2026-12-27T11:20:21.510Z"
-updated_at: "2026-12-27T11:23:15.862Z"
+updated_at: "2026-12-27T11:38:10.973Z"
 github:
   number: 394
   url: "https://github.com/MichaelKayos/Minimap/pull/394"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:design"
   milestone: null
-  head_sha: "59482ae38e603ef0976a74de3758b40560ed6c9e"
+  head_sha: "82b5302a949094588c7c1b7ffc4cb530c70c3300"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 7
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 1
+    skipped: 17
     failing_names: []
-  additions: 3217
+  additions: 3259
   deletions: 6
   changed_files: 29
-  commits: 10
+  commits: 11
   comments: 0
   closing_issues: []
   created_at: "2026-12-27T11:23:12Z"
-  updated_at: "2026-12-27T11:23:15Z"
+  updated_at: "2026-12-27T11:38:10Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-27T11:23:15.862Z"
+  synced_at: "2026-12-27T11:38:10.973Z"
 ---
 
 # Minimap Studio: Epic an einem Platz entwerfen, spezifizieren und schneiden
@@ -73,7 +73,7 @@ github:
 
 ## Tickets
 
-153 Tickets in sechs Bereichen: 66 in Prüfung, 10 erledigt, 77 noch nicht gebaut. Aufstellung und Schnittvorschlag stehen in `.scratch/design-studio/specs/minimap-studio.md`.
+153 Tickets in sechs Bereichen: 66 in Prüfung, 10 erledigt, 77 noch nicht gebaut. 24 davon sind Agenten-Tickets und werden getrennt organisiert. Aufstellung und Schnittvorschlag stehen in `.scratch/design-studio/specs/minimap-studio.md`.
 
 - `.scratch/studio-methoden/issues/01-grilling-studio-methoden.md` · aus #163 übernommen, wartet auf Triage
 - `.scratch/studio-methoden/issues/02-clickdummy-deliverable-durchstich.md` · aus #163 übernommen, wartet auf Triage
@@ -86,8 +86,8 @@ github:
 
 ## Offen
 
-- Der Schnitt in elf Teile ist ein Vorschlag. Reihenfolge, Umfang der ersten Fassung und Grenze zu den Agenten sind zu entscheiden.
-- #163 und #331 sind übernommen, aber noch offen.
+- Der Schnitt in elf Teile ist ein Vorschlag. Entschieden ist: zuerst die 66 gebauten Tickets abnehmen, die Agenten-Themen verlassen das Epic.
+- Die Agenten-Tickets liegen bis zur Trennung noch im gemeinsamen Feature mit Research und Personas.
 - Weitere Studio-Tickets liegen in #369 und #372 und sind hier nur verwiesen.
 
 ## Änderungen
