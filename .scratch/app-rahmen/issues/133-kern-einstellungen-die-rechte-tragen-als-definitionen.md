@@ -20,12 +20,14 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
   - Prüfung: critical · Regeltest aus 119 mit diesen neun auf der Liste · manual
   - Beleg: test · `tests/unit/shared/setting-definitions/core-rights.test.ts` (Merkmal, strengster Wert und Grenzen je Schlüssel) und `rights.test.ts` gegen `rights-list.ts`, bestanden · 824eaeb6d
   - Beleg: test · `unreadable-after-move.test.ts`: „ein widerrufener Zugriff gilt auch dann nicht wieder, wenn die kaputte Datei neu entsteht“, „ein entfernter Server startet nicht wieder …“, bestanden · 0472df59b
+  - Beleg: test · `access-parts.test.ts`: „Beenden“ und „Alle beenden“ beim einzigen Halter nach dem Neustart; `stale-window.test.ts`: gesperrte `settings.json`, bestanden · 227d73869
 - [x] `markdownImageAccess`, `agentApiAccess` und `ollamaFolderMcpServers` haben Geltung `folder` mit „lokal“.
   - Prüfung: critical · Test: Eine Datei im Projekt mit einem dieser Schlüssel bleibt ohne Wirkung · manual
   - Beleg: test · `tests/unit/main/settings/rights-move.test.ts`: „eine Datei im Projekt mit einem der Schlüssel je Ordner bleibt ohne Wirkung“; `core-rights.test.ts`: Geltung und „lokal“ je Schlüssel, bestanden · 824eaeb6d
 - [x] `mcpServerExtensions`, `mcpServerInbox` und `mcpServerMinimap` behalten für neue Profile die Vorgabe `true`; ist ihr Wert unlesbar, gilt `false`, und das Fenster zeigt „Server aus“ als Wort (E133).
   - Prüfung: critical · Test je Schalter mit beschädigtem Wert; Komponententest für das Wort · manual
   - Beleg: test · `tests/unit/main/settings/rights-move.test.ts`: „Vorgabe an, beschädigt aus, und das Fenster erfährt es“ je Schalter, dazu eine unlesbare und eine ersetzte `settings.json`, bestanden · 824eaeb6d
+  - Beleg: test · `rights-move.test.ts`: „scheitert das Ersetzen einer kaputten settings.json …“, bestanden · 227d73869
   - Beleg: test · `tests/unit/renderer/src/components/settings/unreadable-rights.test.ts`: „steht als ‚Server aus‘ da“ je Schalter, deutsch und englisch, bestanden · 824eaeb6d
 - [x] Ist `pluginSwitches` unlesbar, ist jede Nutzer-Erweiterung aus; eine Kern-Erweiterung gilt nach ihrem `defaultSwitch` (E133).
   - Prüfung: critical · Test mit beschädigtem Wert und je einer Erweiterung beider Arten · manual
@@ -34,14 +36,17 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
   - Prüfung: critical · Test mit einem Profil alter Form: kein Klartext nach dem Umzug · manual
   - Beleg: test · `tests/unit/main/settings/server-lists.test.ts`: „lässt keinen Klartext zurück, auch nicht in den Kopien, und jeder Server startet wie vorher“, „nennt weder Fenster noch Ereignis noch Protokoll einen Wert“, „ohne Schlüsselbund … läuft alles weiter wie bisher“, bestanden · 824eaeb6d
   - Beleg: test · `server-scope.test.ts`: Verschieben ohne Schlüsselbund und mit gescheitertem Schreiben, bestanden · 0472df59b
+  - Beleg: test · `server-lists-partial.test.ts`: Umzug nur zum Teil, zwei Schreibweisen eines Ordners; `ProviderOllamaServers.test.ts`: zweiter Versuch nach halbem Verschieben, bestanden · 227d73869
 - [x] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
   - Beleg: test · `tests/unit/main/settings/rights-move.test.ts` mit `fixtures/app-settings/settings-rights-before-move.json`: „behält jeden Wert …“, „zieht einmal um …“, „macht nichts weiter, wenn der Umzug halb oder ganz scheitert …“; `server-lists.test.ts` für die MCP-Server, bestanden · 824eaeb6d
+  - Beleg: test · `server-lists-partial.test.ts` und `stale-window.test.ts`: kein Wert geht verloren, wenn ein Teil nicht ankommt oder eine Datei gesperrt ist, bestanden · 227d73869
 - [x] Ein Worktree ohne eigenen Eintrag erbt den Wert seines Hauptordners (E324). Beide Seiten müssen die Zugehörigkeit nennen: die `.git`-Datei des Worktrees und der Git-Ordner des Hauptordners. Lässt sie sich nicht feststellen oder ist der Hauptordner unlesbar, gilt der strengste Wert. Ein eigener Eintrag lockert keinen Wert, der einengt.
   - Prüfung: critical · Test mit einem Worktree ohne und mit eigenem Eintrag; Test: ein fremder Ordner, der sich mit eigener `.git`-Datei als Worktree ausgibt, erbt nichts; Test mit unlesbarem Hauptordner · manual
   - Beleg: test · `tests/unit/main/settings/worktree-values.test.ts`: ohne und mit eigenem Eintrag, fremder Ordner mit eigener `.git`-Datei, Hauptordner unlesbar und fehlend; `tests/unit/main/adapters/node-files/project-places.platform.test.ts`: „Zugehörigkeit von beiden Seiten“, bestanden · 824eaeb6d
   - Beleg: test · `tests/unit/main/app/access-parts.test.ts`: „Ein Worktree erbt den Zugriff seines Hauptordners“ (Register, Journal, Widerruf), bestanden · 824eaeb6d
   - Beleg: test · `unreadable-after-move.test.ts`: „erlaubt nichts, auch nicht mit eigenem Eintrag“, bestanden · 0472df59b
+  - Beleg: test · `stale-window.test.ts`: „Ein Worktree, in dem gerade nichts gilt“, bestanden · 227d73869
 
 ## Comments
 
@@ -70,3 +75,15 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
 - Geändert: War `settings.json` vor dem Umzug kaputt, galten eigene MCP-Server je Ordner danach nie; jetzt gilt eine neu gewählte Liste.
 - Grenzen: Ließ sich die neue Ablage schon vor dem Umzug nicht lesen, gelten die alten Werte ebenfalls nicht, denn das lässt sich nicht unterscheiden. Solange eine Liste der MCP-Server unlesbar bleibt, bleiben Werte entfernter Server im Schlüsselbund, nach einem Neustart für immer. Tauschen zwei Listen in einem Speichern je einen Server, was das Formular nicht anbietet, kann einer bei einem Schreibfehler fehlen; sein Wert bleibt bis zum Beenden.
 - Gelaufen für die Befunde: `npm run typecheck`, `quality:change` gegen f577ce7d7 ohne neuen Befund (CRAP geschätzt), ESLint und oxlint über die geänderten Dateien, neun Regeltests, auf 0472df59b die Tests unter `tests/unit/main/settings` und `access-parts.test.ts`; davor die unter `tests/unit/main/{app,ipc,agent-api,mcp-endpoint,local-agent,adapters/app-data}`, rot nur drei bekannte Fälle dieses Containers. Nicht geprüft: echter Schlüsselbund, laufende App, E2E, Bau, CI, Windows und macOS.
+- 2026-12-27, Befunde der zweiten unabhängigen Prüfung: Alle neun stimmten (zwei nennen dieselbe Stelle) und sind in 227d73869 behoben. 28 Tests scheitern ohne die Behebung, die meisten in `stale-window.test.ts` und `server-lists-partial.test.ts`.
+  1. Endet in einem Worktree der letzte Zugriff, bleibt sein Eintrag leer stehen, auch bei „Alle beenden“.
+  2. Ist `settings.json` gesperrt, solange die Server noch dort liegen, gilt der zuletzt gelesene Stand; ohne einen steht die Liste als unlesbar da. Speichern antwortet `failed`. Eine Liste, die schon in der neuen Ablage steht, geht vor der alten.
+  3. Kommt beim Umzug nur ein Teil der Verweise an, verlassen nur die übrigen den Schlüsselbund, und nur ihr Klartext bleibt liegen. Zwei Schreibweisen eines Ordners werden vorher eine; bei gleichem Namen gilt der erste Server.
+  4. Eine kaputte `settings.json` bleibt liegen, bis die neue sie ersetzt.
+  5. Das Fenster nennt Worktrees, in denen nichts gilt. Was es zuletzt nicht zeigte, bleibt beim Speichern stehen, bei Servern wie bei Bildregeln.
+  6. Unter Windows heißt ein Ordner für die Leser so, wie er jetzt auf der Platte steht.
+  7. Nach einem halben Verschieben gelingt der zweite Versuch aus demselben Formular; ein anderer Server dieses Namens bleibt „schon vergeben“.
+- Dabei an Nachbarstellen behoben: Ließ sich „Beenden“ nicht speichern, erbte ein Worktree im selben Lauf die übrigen Halter des Hauptordners. War `folder-settings.json` beim Start gesperrt, leerte die nächste Wahl nach einem gescheiterten Speichern alle anderen Ordner. War `settings.json` beim Start gesperrt, verdrängte eine Wahl die alten Bildregeln und Zugriffe dieses Ordners; jetzt zieht der Rest nach, sobald es geht, und bis dahin nimmt Minimap keine Wahl an, die Rechte trägt.
+- Zwei Erwartungen geändert (`access-parts.test.ts`, `agent-api-wiring.test.ts`): Nach dem Ende des letzten Zugriffs steht der Ordner leer da, statt zu fehlen. So hielt ihn die Schicht schon, sobald das Speichern gelang.
+- Grenzen: Steht die Zugehörigkeit nicht fest und hat der Ordner keinen eigenen Eintrag, nennt das Fenster ihn nicht. War `folder-settings.json` beim Start gesperrt und scheiterte in diesem Lauf ein Speichern, kann die nächste vorab erteilte Stufe die übrigen Halter desselben Ordners verdrängen, auch ein „Aus“. Bricht der Nutzer nach einem halben Verschieben ab, steht der Server in beiden Listen.
+- Gelaufen: auf 227d73869 die Tests unter `tests/unit/main/settings`, `tests/unit/renderer/src/{components/,}settings`, `access-*.test.ts` und `agent-api-wiring.test.ts`; kurz davor die unter `tests/unit/main/{app,ipc,agent-api,mcp-endpoint,local-agent,menu,adapters/app-data}` und `tests/unit/shared/{agent-api,setting-definitions}`, rot nur drei bekannte Fälle dieses Containers. `quality:change` gegen 339a9377b ohne sicheren neuen Befund, ESLint und oxlint über die geänderten Dateien, drei Regeltests. Von `npm run typecheck` bestanden drei Teile; `vue-tsc` bricht ohne Zwischenstand am Heap von 6 GB ab, ebenso auf 339a9377b, und besteht mit 10 GB (gemessen 6,7 GB). Die Grenze steht in `scripts/lib/parallel-steps.mjs` und ist hier nicht geändert. Nicht geprüft: echter Schlüsselbund, laufende App, E2E, Bau, CI, Windows und macOS.
