@@ -1,15 +1,10 @@
 /** Eine Freigabe teilt die Fassungen unter ihren Geräten. Nur der Strom liest den Bildschirm. */
-import type { RemoteView } from '../../../shared/remote'
-import type { Session } from '../../../shared/session'
-import type { OpenEnvironment } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
-import type { Terminals } from '../../terminal'
-import type { StreamSource } from '../operation-stream'
+import type { DeviceTerminal } from '../ports/device-terminal'
+import type { Session } from '../../shared/session'
+import type { OpenEnvironment } from '../ports/window-registry'
+import type { Sessions } from '../sessions'
+import type { Terminals } from '../terminal'
 import { terminalAccess } from './terminal'
-
-type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
-  screen(): StreamSource<RemoteView, RemoteView>
-}
 
 export function terminalService(
   sources: Parameters<typeof terminalAccess>[0] & {
@@ -17,13 +12,9 @@ export function terminalService(
     list: Pick<Sessions, 'onListed'>
   },
   target: (id: string) => { session: Session; environment: OpenEnvironment } | undefined
-) {
+): DeviceTerminal {
   const access = terminalAccess(sources, async () => undefined)
-  return (
-    id: string,
-    current: () => boolean,
-    allowed: () => Promise<boolean> = async () => true
-  ): DeviceTerminal | undefined => {
+  return (id, current, allowed) => {
     const row = target(id)
     if (!row || row.session.kind === 'native') return
     const { session, environment } = row
@@ -44,7 +35,8 @@ export function terminalService(
     }
     const terminal = access(session, environment, active, allowed)
     return {
-      ...terminal,
+      send: terminal.send,
+      act: terminal.act,
       screen() {
         let seq = 0
         let sent: number | undefined
