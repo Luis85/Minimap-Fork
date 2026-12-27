@@ -167,19 +167,21 @@ export function createSessionRegister(
         byEnvironment: next.byEnvironment
       }
     })
-    if (saved.ok) {
-      for (const id of dirty) stored.add(id)
-      journal.clear()
-      dirty.clear()
-      interrupted.clear()
-      compact = false
-      for (const row of removed) {
-        const local = records.get(row.id)
-        if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
-      }
-      oldest = retentionFloor(records.values())
-      if (events) for (const [row, result] of recovered) publishEvaluation(events, row, result)
-    } else log.error('sessions.register', saved.reason)
+    if (saved.ok) committed(removed, recovered)
+    else log.error('sessions.register', saved.reason)
+  }
+  function committed(removed: SessionRecord[], recovered: Map<SessionRecord, Evaluation>) {
+    for (const id of dirty) stored.add(id)
+    journal.clear()
+    dirty.clear()
+    interrupted.clear()
+    compact = false
+    for (const row of removed) {
+      const local = records.get(row.id)
+      if (local?.lifecycle === 'ended' && !local.writer && !local.observers.length) evict(local)
+    }
+    oldest = retentionFloor(records.values())
+    if (events) for (const [row, result] of recovered) publishEvaluation(events, row, result)
   }
   function publish(value: SessionRecord, persist: boolean) {
     const row = { ...(file.decorate?.(value) ?? value), updatedAt: now(), seq: ++seq }
