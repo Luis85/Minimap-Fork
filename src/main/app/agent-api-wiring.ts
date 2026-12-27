@@ -46,6 +46,8 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import type { AutopilotProposals } from '../ports/autopilot-proposals'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
+import type { Disposable } from '../ports/disposable'
+import type { Shutdown } from './lifecycle'
 import type { EnvironmentOpener } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { ClientTokenFile } from '../ports/client-tokens'
@@ -200,6 +202,9 @@ export function composeAgentApiWiring(
     createDevices({ file: api.deviceFile, journal, now, log: api.log, changes: createStateSource() })
   // Nach dem Abgleich der Stufen: Er liest das Journal zuerst.
   void devices?.start()
+  // Letzte Gelegenheit für einen Entzug, der sich bisher nicht speichern ließ; ohne einen geschieht nichts.
+  if (devices)
+    sources.own<Shutdown & Disposable>({ name: 'devices.save', shutdown: () => devices.save(), dispose() {} })
   // Der Abschnitt „Journal“ der Fenster liest neu.
   devices?.onChange(() => composed.refresh())
   const remoteCertificate =

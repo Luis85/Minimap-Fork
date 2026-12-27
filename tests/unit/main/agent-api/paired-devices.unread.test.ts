@@ -69,7 +69,7 @@ describe('Ein ungespeicherter Entzug', () => {
     }
   })
 
-  it('während eines Abgleichs, der nichts lesen kann, leert den Bestand nicht', async () => {
+  it('während eines Abgleichs, der das Journal nicht lesen kann, nimmt nur dieses Gerät aus dem Bestand', async () => {
     const { devices, file, entries } = deviceStock()
     await devices.start()
     await pairOne(devices)
@@ -87,13 +87,32 @@ describe('Ein ungespeicherter Entzug', () => {
       return read()
     }
     await devices.check()
-    expect(await removal).toEqual({ reason: 'write-failed' })
+    expect(await removal).toEqual({ ok: true })
     expect(await granting).toEqual({ reason: 'not-saved' })
-    expect(file.stored).toHaveLength(2)
+    expect(file.stored).toMatchObject([{ name: 'Pixel' }])
     entries.unreadable = false
-    await devices.save()
+    await devices.check()
     expect(file.stored).toMatchObject([{ name: 'Pixel' }])
     expect(devices.recognize(kept)).toBeDefined()
+  })
+})
+
+describe('Ein Entzug, den weder Journal noch Bestand annahm', () => {
+  it('geht in den Bestand, sobald nur noch das Journal fehlt, auch bei einem Gerät dieses Laufs', async () => {
+    const { devices, start, lost, kept, names, detach, block, folder } = await onDisk()
+    const [first] = devices.list()
+    const attach = await detach('file')
+    expect(await devices.revoke(first!.id)).toEqual({ reason: 'write-failed' })
+    await devices.check()
+    await attach()
+    const restore = await block(join(folder, 'grants-0001.jsonl'))
+    await devices.save()
+    expect(devices.unsaved()).toBeUndefined()
+    expect(await names()).toEqual(['Pixel'])
+    await restore()
+    const next = await start()
+    expect(next.recognize(lost)).toBeUndefined()
+    expect(next.recognize(kept)).toBeDefined()
   })
 })
 
