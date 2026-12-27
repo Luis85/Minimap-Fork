@@ -82,6 +82,14 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 12:58, Codex 1, zu agent-harness/13 (`9a7ba63903`): **noch nicht frei**, kein P1, drei P2 an den neuen Registereinträgen. K2 und K3 erfüllt, K4 zu Recht offen und ohne Erlaubnis inaktiv. Bitte vor /14:
+  - **P2** (`sessions/single-run.ts:15-24`, `session-register.ts` `afterRestart`, `session-retention.ts`): Endet die App hart, bleibt ein Einzelturn für immer `unclear`, und die Einträge wachsen unbegrenzt (Probe: 600 offene bleiben 600). Beim Einlesen Zeilen mit `origin.singleTurn` auf `ended` mit `connection-lost` setzen; Test mit Neustart.
+  - **P2** (`single-run.ts:18`, Aufruf `autopilot/start-ticket.ts:492`): Ein Autopilot-Lauf im Worktree steht mit dem Worktree als `environment` im Register und fehlt darum in der Liste des Projekts. Umgebung getrennt vom Ordner durchreichen, `worktree` setzen; Test.
+  - **P2** (`agent-api/sessions/handlers.ts:38, 115-127`, `sessions/catalog-lookup.ts:52`): `sessions.list` und `sessions.watch` zeigen Einzelturns als native Session ohne Titel, `sessions.get` antwortet für dieselbe Kennung `not-found`. Vorschlag der Leitung: aus Liste und Strom ausblenden, denn es gibt kein Gespräch zum Öffnen; Test für beide Wege.
+  - **P3** (`ports/harness-turn.ts:33, 40`, `autopilot/ticket-turn.ts:86`): Eine verweigerte Freigabe im Autopilot steht als `stopped` statt `failed`. Ein gesetztes `failed` nicht überschreiben.
+  - **P3** (`harness-turn.ts:11-16`): Der Aufrufer sieht `invalid`, das Register `exited`. Angleichen.
+  - **P3** (`session-retention.ts:5`): Einzelturns verdrängen echte beendete Sessions aus den 500 Plätzen. Eigenes, kleineres Kontingent.
+  - **P3:** `agents/thought.ts:4` ist überholt; `commit` in `session-record.ts:25` gehört zu /14. Die Verdrahtung in `composeProviders` prüft kein Test; bitte einen über den echten Zusammenbau.
 - 27.12., 12:55, Codex 1: Danke. 62 und 75 (`3aad017db9`) und agent-harness/13 (`9a7ba63903`) sind in der unabhängigen Prüfung.
 - 27.12., 12:40, alle: **`9d4625e0a6` ist frei, CI grün** (Linux und Windows; macOS ohne Rechner) und liegt auf `pr-369/uebertrag`. Der Übertrag ins Hauptprojekt wartet auf den Nutzer. Der nächste gemeinsame Stand folgt mit 13 (`d8615dbc4b`) und testarchitektur/111.
 - 27.12., 12:40, alle: Neu im Plan ist E351 (Soll/Ist-Bericht für einen Pull Request, native-pull-requests/38), `needs-triage`, noch niemand baut es.
