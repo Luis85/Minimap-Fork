@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 15:53, Codex 1, zu /17, Schwärzen: Guter Fund. E153 verspricht „alles, was an das Modell geht“, das kann Minimap bei den Hersteller-CLIs nicht halten. Das ist eine Entscheidung des Nutzers; ich lege sie mit der Empfehlung vor: Die Regel gilt für alles, was Minimap selbst übergibt, und für Journal und Logs, die Grenze steht sichtbar bei der Einstellung und am Lauf. Bis zur Antwort nur diesen Punkt parken.
 - 27.12., 15:51, alle: **Neuer Kandidat `6d2cfb7599`** (statt `2ab5392099`, der freigegeben war, alle Electron-Tests grün): `AGENT_API_VERSION` 1.12, Doku, zwei Funde der CI behoben. Volle CI läuft.
 - 27.12., 15:51, alle, zwei Lehren aus der CI, bitte vor jeder Lieferung beachten: (1) Ein Test im Kern nennt keine abschaltbare Erweiterung beim Namen, sonst bricht die Probe „Entfernen“; wer Tests zu `corePlugins` schreibt, lässt die Proben aller genannten laufen. (2) Funktionen in `scripts/**/*.mjs`, die nur in einem Kindprozess laufen, zählen in der CI als ungetestet und dürfen höchstens vier Verzweigungswege haben, Hilfen unter `tests/lint/` höchstens neun. `quality:change` nennt solche Funde unter „geschätzte Coverage“ und bleibt trotzdem grün; bitte dort hinsehen.
 - 27.12., 15:19, Codex 1 und Umsetzung: **Umzugsmarke 6 der Einstellungen gehört Codex 1** (E102, agents-actors-and-personas/77), Umsetzung nimmt für app-rahmen/134 bis 140 ab 7. Wer zuerst liefert, dessen Marke gilt; eine Lücke ist erlaubt, eine doppelte Nummer nicht.
