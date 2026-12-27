@@ -21,7 +21,7 @@ import { remotesFromConfig, type GitSyncInfo } from '../../shared/git/remotes'
 import { historyLogOf, isMerge, type History, type HistoryCommit, type LineCommit } from '../../shared/git/history'
 import { stashFilesOf, stashListOf, type Stash, type StashFiles } from '../../shared/git/stashes'
 import { workingStateOf, type WorkingState } from '../../shared/git/working-changes'
-import { changedFilesOf } from '../../shared/git/worktree-details'
+import { changedFilesOf, uncommittedOf } from '../../shared/git/worktree-details'
 import { commitCountOf } from '../../shared/git/worktree-output'
 import type { GitBarCli } from '../ports/git-cli'
 import { inCheckout, outside, reasonOf, viewOf, type Answer, type GitBarSources } from './git-bar-sources'
@@ -29,7 +29,7 @@ import { workingText } from './git-inspect'
 import { displayedPush, firstPublication } from './panel-push'
 import { commitReviewOf, stagedStamp } from './commit-review'
 import { pathRulesFor } from '../platform'
-import type { RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
 
 /** So viele Merges liest die Leiste gleichzeitig nach. */
 const PARALLEL_MERGES = 4
@@ -180,25 +180,44 @@ async function untrackedPatch(top: string, file: string, sources: GitBarSources)
   return text === undefined ? { ok: false, reason: 'unknown' } : { ok: true, ...cappedPatch(addedFilePatch(text)) }
 }
 
+type PatchRefusal = Answer<never> | undefined
+
 /**
- * Warum ein anderer als der Besitzer diesen Diff nicht bekommt; `undefined`, wenn doch. Es muss genau eine geänderte Datei
- * sein, mit ihrem alten Namen oder ohne: Einen Ordner nähme Git ebenso und zeigte alles darin.
+ * Eine neue Datei liest Minimap selbst, ohne Git zu fragen; darum muss `git status` sie als neu nennen, sonst käme auch
+ * eine ignorierte oder unveränderte heraus.
  */
-async function patchRefusal(top: string, target: GitDiffTarget, sources: GitBarSources) {
-  const view = viewOf(sources)
-  if (view.whole) return undefined
-  const { path, from } = target
-  if ((await view.shut(path)) || (from !== null && (await view.shut(from)))) return outside
-  if (target.kind === 'untracked') return undefined
+async function untrackedRefusal(top: string, path: string, { cli }: GitBarSources): Promise<PatchRefusal> {
+  const run = await cli.status(top, 'removal')
+  const listed = 'reason' in run || run.exitCode !== 0 ? undefined : uncommittedOf(run.stdout)?.files
+  if (!listed) return { ok: false, reason: reasonOf(run) }
+  const isNew = listed.some((file) => file.change === 'untracked' && file.path === path)
+  return isNew ? undefined : { ok: false, reason: 'unknown' }
+}
+
+/** Ein Pfad, den Git kennt, muss genau eine geänderte Datei sein, mit ihrem alten Namen oder ohne. */
+async function trackedRefusal(top: string, target: GitDiffTarget, sources: GitBarSources): Promise<PatchRefusal> {
   const { cli } = sources
+  const { path, from } = target
   const run = await (target.kind === 'commit' || target.kind === 'stash'
     ? cli.commitFiles(top, target.hash)
     : cli.workingFiles(top, target.kind === 'staged'))
   const changes = changedFilesOf(run)
-  if (!changes) return { ok: false, reason: reasonOf(run) } as const
+  if (!changes) return { ok: false, reason: reasonOf(run) }
   const row = changes.find((file) => file.path === path && (from === null || file.from === from))
-  if (!row) return { ok: false, reason: 'unknown' } as const
-  return (await coversOnlyOpen(changes, row, view)) ? undefined : outside
+  if (!row) return { ok: false, reason: 'unknown' }
+  return (await coversOnlyOpen(changes, row, viewOf(sources))) ? undefined : outside
+}
+
+/**
+ * Warum ein anderer als der Besitzer diesen Diff nicht bekommt; `undefined`, wenn doch. Es zählt nur eine einzelne
+ * geänderte Datei: Einen Ordner nähme Git ebenso und zeigte alles darin.
+ */
+async function patchRefusal(top: string, target: GitDiffTarget, sources: GitBarSources): Promise<PatchRefusal> {
+  const view = viewOf(sources)
+  if (view.whole) return undefined
+  const { path, from } = target
+  if ((await view.shut(path)) || (from !== null && (await view.shut(from)))) return outside
+  return target.kind === 'untracked' ? untrackedRefusal(top, path, sources) : trackedRefusal(top, target, sources)
 }
 
 /** Der Diff einer Datei: aus einem Commit, vorgemerkt, geändert oder neu im Arbeitsordner. */

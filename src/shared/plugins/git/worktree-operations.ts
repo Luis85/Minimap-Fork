@@ -80,11 +80,12 @@ export const gitWatchWorktrees = defineOperation({
   input: nothingAsked,
   snapshot: watchedWorktrees,
   change: watchedWorktrees,
-  reasons: { 'git-failed': 'other' },
+  reasons: {},
   description:
     'The linked worktrees of the environment, then again whenever one changes: folder, branch, the branch it started ' +
     'from, the ticket or feature it belongs to, and its state (clean, dirty, ahead, merged, missing). "support" is ' +
-    `none if the folder is not the main folder of a repository with commits, silent while Git has not answered yet. ${FAILED}${SHUT}`
+    'none if the folder is not the main folder of a repository with commits, ' +
+    `silent while Git does not answer: the list is empty then, and Minimap asks again. ${SHUT}`
 }) satisfies GitWorktreesStream
 
 export const gitWorktreeDetails = defineOperation({

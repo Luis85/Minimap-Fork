@@ -67,6 +67,12 @@ Teillieferung, Stand 26. Dezember 2026: die Tickets zum Lesen von Git, auf die d
 
 **Gebaut, unabhängig geprüft, in der Prüfspalte:** git/8 (Arbeitsstand, Verlauf, Diffs, Stashes, Branches), git/12 (Ströme für Branch, Checkout und Worktrees, Einzelheiten), git/13 (Datei eines Worktrees in der Vorschau).
 
+**Gebaut, unabhängig geprüft, Befunde behoben, ein Kriterium offen:** git/14 (Pull Requests lesen). Offen ist das Kriterium zu E288: Seine Prüfung zählt Aufrufe der Fähigkeit, belegt sind null Aufrufe am Dienst. Frage mit Empfehlung im Ticket.
+
+**Vom Nutzer entschieden (E328):** ein vierter Eintrag in `core-glieder-erlaubt.ts`, `agentGate` für `pull-requests`, aus demselben Grund wie in E323.
+
+**Nach der Prüfung behoben:** `git.diff` gibt anderen als dem Besitzer als neu nur, was `git status` neu nennt, und nie etwas aus dem Git-Ordner; `git.watch-worktrees` beginnt mit `silent`, wenn Git nicht antwortet. Die Operationen aus 14 nehmen keinen Pfad entgegen.
+
 **Vom Nutzer entschieden (E323):** `tests/lint/core-glieder-erlaubt.ts` ist um drei Einträge länger, `agentGate` für `git` und `worktrees`, `scopes` für `worktrees`: So fragen die Fenster dieser Erweiterungen durch das Tor. Dazu ersetzt bei `git` das engere Glied `previewFields` das bisherige `previews`.
 
 **Fragen, je mit Empfehlung im Ticket:** Umgebung als Unterordner und Worktree eines nackten Repositorys (8), lesende Operationen bei abgeschalteter Erweiterung `worktrees` (12), Datei in einem neuen Feld öffnen (13).

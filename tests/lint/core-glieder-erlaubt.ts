@@ -426,6 +426,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'settings',
       reason: 'Abstand der Abfragen mit `onSet` (workflows/86); `api.settings` meldet keine Änderung.'
     },
+    { member: 'agentGate', reason: 'Das Tor für die Operationen des Fensters (git/14, E84); die API v1 hat keins.' },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
   ],
   // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.

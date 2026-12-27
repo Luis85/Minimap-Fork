@@ -204,7 +204,7 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
     ['mit leerem Diff', { ...file, patch: '' }],
     ['mit abgeschnittenem Diff', { ...file, additions: 3 }]
   ])('eine Datei %s verdeckt die übrigen Angaben nicht und steht als unvollständig da', async (_name, broken) => {
-    const second = { ...file, filename: 'zweite' }
+    const second = { ...file, filename: 'zweite', previous_filename: 'früher' }
     const { git, pr } = await setup((path) => {
       if (path === root + '/pulls/1') return { ...entry(1), changed_files: 2, additions: 1 + broken.additions }
       return path.includes('/files') ? [broken, second] : undefined
@@ -217,7 +217,7 @@ describe('Vollständiger Prüfstand vor Freigabe und Merge', () => {
       comments: ['Kim · Feedback'],
       files: [
         { path: broken.filename, added: broken.additions, complete: false },
-        { path: 'zweite', added: 1, removed: 0, lines: 2, complete: true }
+        { path: 'zweite', from: 'früher', added: 1, removed: 0, lines: 2, complete: true }
       ]
     })
     expect(answer.value.diff).toContain('zweite\n' + file.patch)

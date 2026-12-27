@@ -175,6 +175,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /** Eine Datei aus GitHub in der Folge von `diff`: dort erst ihr Pfad, dann `lines` Zeilen Patch. */
 const prFileSchema = v.object({
   path: v.string(),
+  /** Der frühere Name einer umbenannten Datei. */
+  from: v.exactOptional(v.string()),
   added: count,
   removed: count,
   lines: count,

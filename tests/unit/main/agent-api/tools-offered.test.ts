@@ -211,7 +211,12 @@ const WITHOUT_TOOL = [
   'git.setup-approval',
   'git.clean-up-preview',
   'git.remove-entries-preview',
-  'git.show-worktree-file'
+  'git.show-worktree-file',
+  'pull-requests.list',
+  'pull-requests.inspect',
+  'pull-requests.workflow-runs',
+  'pull-requests.workflow-logs',
+  'pull-requests.claim'
 ]
 
 const ownRun: Caller = {

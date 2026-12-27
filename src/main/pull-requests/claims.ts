@@ -203,9 +203,13 @@ export function createPullRequestClaims({ remote, machine, readings, limit, chan
     changed?.()
   }
 
-  /** Der Anspruch eines Pull Requests, frisch gelesen für seine Ansicht. */
-  async function read(root: AbsolutePath, { repository, number }: ClaimTarget): Promise<ClaimReply<PullClaim | null>> {
-    const reply = await at(root, repository, (store) => store.read(number))
+  /** Der Anspruch eines Pull Requests, frisch gelesen für seine Ansicht; `signal` beendet auch das Lesen bei GitHub. */
+  async function read(
+    root: AbsolutePath,
+    { repository, number }: ClaimTarget,
+    signal?: AbortSignal
+  ): Promise<ClaimReply<PullClaim | null>> {
+    const reply = await at(root, repository, (store) => store.read(number, signal))
     if ('reason' in reply) return reply
     return { value: remember(root, number, reply.value) ?? null }
   }

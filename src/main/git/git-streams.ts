@@ -13,7 +13,8 @@ import type { Disposable } from '../ports/disposable'
 import type { GitFiles } from '../ports/git-files'
 import { checkoutSeenBy, type CheckoutLook } from './checkout-watch'
 import type { FollowEnvironment } from './environment-watch'
-import { repositoryView, type RepositoryView } from './repository-view'
+import type { RepositoryView } from '../ports/repository-view'
+import { repositoryView } from './repository-view'
 import type { Worktrees } from './worktree-watch'
 
 interface GitStreamParts {
@@ -21,7 +22,7 @@ interface GitStreamParts {
   platform: PathPlatform
   branches: { follow: FollowEnvironment<string | null> }
   checkouts: { followLooks: FollowEnvironment<CheckoutLook | null> }
-  worktrees: Pick<Worktrees, 'follow' | 'looked' | 'hasViews'>
+  worktrees: Pick<Worktrees, 'follow' | 'looked'>
 }
 
 interface WatchedWorktrees {
@@ -108,10 +109,6 @@ export function createGitStreams(parts: GitStreamParts) {
     if (signal.aborted) held.dispose()
     else signal.addEventListener('abort', () => held.dispose(), { once: true })
     await parts.worktrees.looked(environment)
-    if (!parts.worktrees.hasViews(environment)) {
-      held.dispose()
-      return { reason: 'git-failed' } as const
-    }
     const isOpen = async (one: WorktreeView): Promise<WorktreeView[]> =>
       (await view.shutFolder(one.path)) ? [] : [one]
     return feeds.own(

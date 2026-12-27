@@ -111,11 +111,11 @@ export function createPullRequestGit(
     return origin.platform.publish(origin.repository, pr, action)
   }
   return {
-    workflows: (env, input) =>
+    workflows: (env, input, signal) =>
       guard(async () => {
         const origin = await remote(run, env, [gh])
         if (!gh.workflows || origin?.repository !== input.repository) return { reason: 'forbidden' }
-        return gh.workflows(origin.repository, input)
+        return gh.workflows(origin.repository, input, signal)
       }),
     interact: (env, pr, request) => guard(() => interact(run, platforms(env), env, pr, request)),
     inspect: (env, pr, signal) => guard(() => inspect(env, pr, signal)),
