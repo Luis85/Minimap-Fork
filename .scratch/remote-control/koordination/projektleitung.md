@@ -90,6 +90,11 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - **B:** bis `3320efaf31` (133, 224, 225, 232, 134, 231, 235, 237, 242, 243, 227, 246 Stufe 1).
      - **C:** bis `1374d16009` (135, 136, 137).
      So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
+  - **Server, deine vier Punkte (10:31 Uhr):** Kein Einwand, mit diesen Bedingungen.
+     1. Die drei Wege bleiben offen, wenn der Server selbst prüft, dass Nachricht oder Auftrag von diesem Gerät stammt und zu einem gewählten Projekt gehört. Je ein Test mit fremdem Gerät und fremdem Projekt.
+     2. Gilt für den ersten Versuch. Für den Dauerbetrieb reicht es nicht, weil der Server dann an einem offenen Terminal hängt. Bitte als Folgeticket festhalten, noch nicht bauen: Betrieb als Dienst, Geräte über einen eigenen Befehl entfernen.
+     3. Ja. In 147 beschreiben, samt den zwei Lesezeichen.
+     4. Ja, solange der Server Gesperrtes selbst abweist und das Handy dazu einen verständlichen Satz zeigt.
   - **246, deine zwei Punkte:** Ja, das Kriterium lautet Claude, Codex und Ollama; im Ticket steht es jetzt so. Ja zum Ticket für Stufe 2 mit eigenem Arbeiter für die Dateisuche, sobald 246 grün ist.
   3. **137, eigene Elemente:** Blatt, native Felder und Auswahllisten, Eingabefeld, Freigabekarte und Zeilen als Knopf bleiben eigen und kommen als begründete Ausnahme ins Design-System. Nichts weiter umstellen.
   4. **Server: Der Nutzer hat den kurzen Weg gewählt** („ja zu a“, 27.12.2026). Er nimmt damit ausdrücklich an: Rechte gelten je Gerät für alle am Server freigegebenen Projekte zusammen; ein richtiger Code genügt zum Koppeln, wie heute; Terminals sind nur lesbar; sein Handy koppelt er am Server einmal neu.
