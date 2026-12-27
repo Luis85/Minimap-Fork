@@ -51,7 +51,6 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
-  'go-on': []
   judge: [text: string]
 }>()
 const t = useRemoteText()
@@ -170,7 +169,6 @@ const afterwards = computed(() => {
       :sending="queued"
       :locked="locked"
       @withdraw="$emit('withdraw', $event)"
-      @go-on="$emit('go-on')"
     />
   </div>
 </template>

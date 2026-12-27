@@ -361,3 +361,32 @@ it('beendet einzelne oder alle Abos, am Handy wie durch den Agenten', async () =
   expect(await view()).toEqual({ allowed: true, items: [] })
   expect(agent.unsubscribe(mine)).toEqual({ value: { ended: 0 } })
 })
+
+describe('mit einer wartenden Nachricht des Nutzers (remote-control/244)', () => {
+  it('geht erst nach ihr ab und lässt sie nicht hängen', async () => {
+    const { subscribed, publish, send, finish, prompts } = await wokenChat()
+    await subscribed(on372)
+    expect(await send('Von mir')).toEqual({ value: true })
+    publish(checks, passed)
+    await finish()
+    expect(prompts()).toEqual(['Von mir'])
+    await finish()
+    expect(prompts()).toHaveLength(2)
+    expect(prompts()[1]).toContain('Minimap weckt dich')
+  })
+
+  it('weckt nicht an einer festhängenden vorbei, und die geht mit der nächsten Nachricht ab', async () => {
+    const { subscribed, publish, send, report, pass, finish, prompts } = await wokenChat()
+    await subscribed(on372)
+    await send('Eins')
+    report({ kind: 'interrupted' })
+    await pass()
+    publish(checks, passed)
+    await pass()
+    expect(prompts()).toEqual([])
+    await send('Zwei')
+    await pass()
+    await finish()
+    expect(prompts()).toEqual(['Eins', 'Zwei'])
+  })
+})

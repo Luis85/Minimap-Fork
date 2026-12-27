@@ -23,7 +23,7 @@ import { remoteFavorites } from './favorites'
 import { groupAccess } from './groups'
 import { remoteOrder } from './order'
 import { imageModels } from './image-models'
-import { goesOn } from './resting'
+import { goesOn, type GoesOn } from './resting'
 import { nativeAccess } from './native-chat'
 import { phoneNames, projectIds, sessionIds } from './phone-ids'
 import { pullLinks } from './pull-links'
@@ -50,14 +50,16 @@ export function directory(
   gate?: ContextGate
 ): RemoteChat & Disposable & { wakes: Wakes } {
   const { now } = sources.clock
-  const remote = remoteSessions(sessions, sources)
-  const reading = remoteReading(sessions, sources, remote)
+  const waiting = waitingMessages()
+  /** Auch ein beendeter Chat, für den noch eine Nachricht wartet, bleibt stehen, bis der Nutzer über sie entscheidet. */
+  const stays: GoesOn = (item) => waiting.has(item) || goesOn(item, sources.wakes)
+  const remote = remoteSessions(sessions, sources, stays)
+  const reading = remoteReading(sessions, sources, remote, stays)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
   const nameOf = phoneNames(sources.phoneKey.read())
   const { idOf, knownId, targetOf, keepOnly } = sessionIds(nameOf)
   const projects = projectIds(remote, current, nameOf)
   const readsImages = imageModels(sources.clock)
-  const waiting = waitingMessages()
   const arrivals = remoteArrivals()
   sources.shared?.(() => (current() ? { messageWaits: waiting.any } : undefined))
   const sessionOf = (id: string) => targetOf(id)?.session
@@ -74,11 +76,13 @@ export function directory(
     const row = { ...rowOf(idOf(target), target, now()), ...favorite, ...(group !== undefined && { group }) }
     if (target.session.kind !== 'native') return row
     const projectId = target.open ? projects.idOf(target.environment.path) : undefined
+    const item = target.open ? chatAt(target) : undefined
+    const waits = item && { ...waiting.countOf(item), status: waiting.statusOf(item, row.status) }
     const origins = (target.origins ?? []).flatMap(({ sessionId, turn }) => {
       const session = knownId({ ...target.session, id: sessionId })
       return session === undefined ? [] : [{ session, ...(turn !== undefined && { turn }) }]
     })
-    return { ...row, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
+    return { ...row, ...waits, ...(projectId !== undefined && { projectId }), ...(origins.length && { origins }) }
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
@@ -134,7 +138,7 @@ export function directory(
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
     // Ein Chat im Gesprächsbaum und der einer Idee gehen auch nach ihrem Ende weiter, etwa nach einem Neustart der App.
-    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !goesOn(item, sources.wakes)
+    const over = (item: NativeItem) => item.snapshot.phase === 'ended' && !stays(item)
     if ('reason' in found || over(found.value)) return { reason: 'gone' } as const
     return nativeAccess(
       sessions,
@@ -151,6 +155,7 @@ export function directory(
         arrivals,
         waiting,
         wakes,
+        goesOn: stays,
         held: () => pullSessions.isHeld(target),
         authorized: () => current() && authorized()
       },
@@ -341,7 +346,7 @@ export function directory(
       }
       const native = sessions.overview.onChanged(changed)
       const other = sources.list.onListed(changed)
-      const parts = [native, other, ...[favorites, groups, order].map((own) => own.onChanged(changed))]
+      const parts = [native, other, ...[favorites, groups, order, waiting].map((own) => own.onChanged(changed))]
       return { dispose: () => parts.forEach((part) => part.dispose()) }
     },
     async act(input, authorized) {

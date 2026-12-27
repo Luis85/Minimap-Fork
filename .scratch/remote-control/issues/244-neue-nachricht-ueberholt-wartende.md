@@ -61,3 +61,11 @@ Aus dem Code abgeleitet, nicht in der App nachgestellt:
 
 - 27.12.2026, Feedback: Annahme: Eine neue Nachricht heißt „weiter“. Wer das nicht will, nimmt die wartende zurück. Das folgt dem heutigen Verhalten im laufenden Auftrag.
 - 27.12.2026, Projektleitung: Angenommen, zusammen mit 245 direkt nach 143 und vor 241: Eine Nachricht des Nutzers darf nicht liegen bleiben, und eine vergessene hält womöglich die Updates auf. Die Annahme gilt: Eine neue Nachricht heißt „weiter“, die älteste geht zuerst.
+- 27.12.2026, Umsetzung: Gebaut.
+  - **Reihenfolge:** Wartet schon etwas, stellt sich jede neue Nachricht dahinter an. Eine angehaltene Warteschlange geht damit weiter, die älteste zuerst.
+  - **Offener Ausgang:** Über dem Eingabefeld steht „Offen, ob deine Nachricht ankam.“ mit „Zurücknehmen“ und „Noch einmal senden“. Danach gehen auch die übrigen weiter.
+  - **Dabei gefunden und behoben:** Blieb offen, ob ein Auftrag ankam, verschwand ein gewöhnlicher Chat vom Handy, samt allem, was darin noch wartete. Er bleibt jetzt stehen.
+  - **Genau einmal:** Der Rechner merkt sich, was schon in der Warteschlange stand. Dieselbe Nachricht noch einmal geschickt, geht nicht doppelt ab.
+  - **Grund:** steht zwischen Verlauf und Eingabefeld, nicht im Verlauf. Im Browser bei 390 und 320 px gemessen: Er bleibt beim Rollen und beim Wachsen des Verlaufs an derselben Stelle. Einen eigenen E2E-Fall gibt es dafür nicht.
+  - **Läuft der Auftrag noch**, heißt der Knopf „Nach dem Auftrag senden“ statt „Jetzt senden“.
+  - **Weiter offen:** Warum die Nachricht des Nutzers angehalten wurde, ist nicht belegt. Künftig nennt die Seite den Grund.

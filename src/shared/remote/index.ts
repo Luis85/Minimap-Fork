@@ -284,6 +284,8 @@ export const remoteRow = v.object({
   ),
   /** Die Anfrage, die gerade offen ist, in einer Zeile; nur für Geräte, die sie beantworten dürfen. */
   asks: v.optional(v.object({ kind: requestKind, subject: v.string() })),
+  /** So viele Nachrichten vom Handy warten noch; bei `needs-you` hängen sie fest (remote-control/245). */
+  waits: v.optional(v.number()),
   /** Ein Favorit; er steht in der Übersicht oben. */
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
@@ -368,6 +370,13 @@ const remoteContext = v.object({
 })
 export type RemoteContext = v.InferOutput<typeof remoteContext>
 
+/**
+ * Warum wartende Nachrichten pausieren (remote-control/244): Im Lauf davor lehnte jemand eine Freigabe ab oder ließ sie
+ * offen, er wurde unterbrochen oder scheiterte, oder der Chat nahm die Nachricht nicht an.
+ */
+const remotePause = v.picklist(['denied', 'unanswered', 'interrupted', 'failed', 'blocked'])
+export type RemotePause = v.InferOutput<typeof remotePause>
+
 /** Nachrichten, die auf das Ende des Laufs warten (remote-control/64). `unclear`: Ob die erste ankam, ist offen. */
 const remoteWaiting = v.object({
   messages: v.array(
@@ -379,6 +388,7 @@ const remoteWaiting = v.object({
     })
   ),
   paused: v.optional(v.literal(true)),
+  why: v.optional(remotePause),
   unclear: v.optional(v.literal(true))
 })
 export type RemoteQueued = v.InferOutput<typeof remoteWaiting>

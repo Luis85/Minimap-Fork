@@ -139,7 +139,7 @@ describe('Lauf', () => {
     const waiting = page.get('section[aria-label="Wartende Nachrichten"]')
     expect(waiting.text()).toContain('Danach')
     expect(waiting.text()).toContain('Wartet')
-    expect(waiting.text()).not.toContain('Fortsetzen')
+    expect(() => button(page, 'Jetzt senden')).toThrow()
     expect(page.get('textarea').element.value).toBe('')
     await page.get('textarea').setValue('Neu')
     computer.views.set(ID, { sequence: 1, ...run })
@@ -149,16 +149,65 @@ describe('Lauf', () => {
     expect(page.find('section[aria-label="Wartende Nachrichten"]').exists()).toBe(false)
   })
 
-  it('setzt pausierte Nachrichten fort und warnt, wenn offen ist, ob eine ankam', async () => {
-    const waiting = { messages: [{ id: 'm', text: 'Danach' }], paused: true, unclear: true } as const
-    computer.add({ id: ID }, { writable: true, waiting: { ...waiting, messages: [...waiting.messages] } })
+  // remote-control/244
+  const paused = (fields: object) => ({ messages: [{ id: 'm', text: 'Danach' }], paused: true as const, ...fields })
+
+  it.each([
+    ['denied', 'Angehalten, weil du eine Freigabe abgelehnt hast.'],
+    ['unanswered', 'Angehalten, weil eine Freigabe offen blieb.'],
+    ['interrupted', 'Angehalten, weil der Auftrag davor unterbrochen wurde.'],
+    ['failed', 'Angehalten, weil der Auftrag davor scheiterte.'],
+    ['blocked', 'Angehalten, weil der Chat sie nicht annahm.']
+  ] as const)(
+    'sagt über dem Eingabefeld, warum Nachrichten festhängen (%s), und schickt sie weiter',
+    async (why, said) => {
+      computer.add({ id: ID, status: 'needs-you' }, { status: 'needs-you', writable: true, waiting: paused({ why }) })
+      const page = await pairedPage()
+      await open(page)
+      expect(page.get('section[aria-label="Wartende Nachrichten"]').text()).toContain('Pausiert')
+      expect(page.get('.paused').text()).toContain(said)
+      // Außerhalb des Verlaufs: Es bleibt stehen, wenn man darin rollt.
+      expect(page.find('.log .paused').exists()).toBe(false)
+      expect(page.get('textarea').attributes('disabled')).toBeUndefined()
+      await click(page, 'Jetzt senden')
+      expect(computer.actions()).toMatchObject([{ decision: 'go-on' }])
+    }
+  )
+
+  it('verspricht im Lauf nicht, dass sie sofort gehen', async () => {
+    const waiting = paused({ why: 'denied' })
+    computer.add({ id: ID, status: 'running' }, { status: 'running', queues: true, runId: 'r', waiting })
     const page = await pairedPage()
     await open(page)
-    const shown = page.get('section[aria-label="Wartende Nachrichten"]')
-    expect(shown.text()).toContain('Pausiert')
-    expect(shown.get('.bad').text()).toContain('Versand unbestätigt')
-    await click(page, 'Fortsetzen')
-    expect(computer.actions()).toMatchObject([{ decision: 'go-on' }])
+    expect(button(page, 'Nach dem Auftrag senden').attributes('disabled')).toBeUndefined()
+  })
+
+  it('fragt bei offenem Ausgang, ob die Nachricht noch einmal gehen soll oder zurück ins Feld', async () => {
+    const waiting = paused({ why: 'blocked', unclear: true })
+    computer.add({ id: ID, status: 'needs-you' }, { status: 'needs-you', writable: true, waiting })
+    const page = await pairedPage()
+    await open(page)
+    const bar = page.get('.paused')
+    expect(bar.text()).toContain('Offen, ob deine Nachricht ankam.')
+    const [back, again] = bar.findAll('button')
+    expect(again!.text()).toBe('Noch einmal senden')
+    await again!.trigger('click')
+    await settle()
+    await back!.trigger('click')
+    await settle()
+    expect(computer.actions()).toMatchObject([{ decision: 'go-on' }, { decision: 'withdraw', message: 'm' }])
+    expect(page.get('textarea').element.value).toBe('Danach')
+  })
+
+  // remote-control/245
+  it('nennt in der Übersicht, wie viele Nachrichten warten, ohne ihren Text', async () => {
+    computer.add({ id: ID, status: 'needs-you', waits: 1 }, { waiting: paused({ why: 'denied' }) })
+    computer.add({ id: 'zwei', status: 'running', waits: 2 })
+    const page = await pairedPage()
+    const rows = page.findAll('.row-button').map((row) => row.text())
+    expect(rows[0]).toContain('1 Nachricht wartet')
+    expect(rows[1]).toContain('2 Nachrichten warten')
+    expect(page.text()).not.toContain('Danach')
   })
 
   it('hält den Lauf auch an, während er auf eine Freigabe wartet', async () => {

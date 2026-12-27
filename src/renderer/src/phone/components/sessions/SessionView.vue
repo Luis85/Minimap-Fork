@@ -31,6 +31,7 @@ import { takesVerdict } from '../../sessions/session-dock'
 import DraftSwitch from './DraftSwitch.vue'
 import DraftView from './DraftView.vue'
 import NextSession from './NextSession.vue'
+import PausedBar from './PausedBar.vue'
 import RequestCard from '../chat/RequestCard.vue'
 import SessionContent from './SessionContent.vue'
 import SessionHeader from './SessionHeader.vue'
@@ -202,7 +203,6 @@ watch(showsDraft, async (shown) => {
           :judges="fresh && !request && !!view && takesVerdict(session.kind, view)"
           @judge="orders.judge"
           @withdraw="withdraw"
-          @go-on="orders.goOn"
           @earlier="loadEarlier"
           @open="$emit('open', $event)"
           @spot="tree.spot = $event"
@@ -253,6 +253,14 @@ watch(showsDraft, async (shown) => {
         :main="unwritten"
         :changed="readPulls"
         @device="$emit('device')"
+      />
+      <PausedBar
+        v-if="view?.waiting?.paused"
+        :waiting="view.waiting"
+        :running="status === 'running'"
+        :locked="locked"
+        @withdraw="withdraw"
+        @go-on="orders.goOn"
       />
       <NextSession v-if="upcoming" :row="upcoming" @open="$emit('next', upcoming)" />
       <ChatSheet

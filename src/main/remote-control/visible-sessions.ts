@@ -2,7 +2,7 @@
  * Welche Sessions das Handy sieht (remote-control/08): jede laufende dieses Rechners, die der offenen Projekte und,
  * nur lesbar, die der übrigen. Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
  */
-import { goesOn } from './resting'
+import type { GoesOn } from './resting'
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath } from '../../shared/path-containment'
@@ -37,7 +37,7 @@ export interface RemoteTarget {
   origins?: NativeOrigin[]
 }
 
-export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {
+export function remoteSessions(sessions: NativeSessions, sources: RemoteSources, goesOn: GoesOn) {
   const pages = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
   const isOpen = (path: string): boolean => pages().some(({ environment }) => environment.path === path)
   /** Die offenen Projekte, jedes einmal, nach dem Namen. */
@@ -66,7 +66,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     const shown: Session = resting ? { ...session, status: 'free', location: 'app' } : session
     const gist = gistOf(found.value, sources.promptText)
     const chat = { environment, open, origins: originsOf(entry), ...(gist && { gist }), ...asks }
-    if (!entry.idea) return { ...chat, session: goesOn(found.value, sources.wakes) ? shown : session }
+    if (!entry.idea) return { ...chat, session: goesOn(found.value) ? shown : session }
     return { ...chat, session: shown, idea: asked ? { question: lineOf(asked.subject) } : {} }
   }
 

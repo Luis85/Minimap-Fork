@@ -14,7 +14,7 @@ import type { ContextGate } from '../work-contexts'
 import type { remoteArrivals } from './arrivals'
 import { treePage } from './branches'
 import { ideaDraft } from './idea-draft'
-import { goesOn } from './resting'
+import type { GoesOn } from './resting'
 import { optionsFor } from './run-options'
 import { startWaiting } from './waiting-start'
 import type { WaitingMessages } from './waiting-messages'
@@ -51,7 +51,7 @@ export function nativeAccess(
     arrivals,
     waiting,
     wakes,
-    wakes: { store },
+    goesOn,
     held,
     authorized
   }: Pick<RemoteSources, 'promptText' | 'files'> & {
@@ -60,6 +60,7 @@ export function nativeAccess(
     arrivals: ReturnType<typeof remoteArrivals>
     waiting: WaitingMessages
     wakes: Wakes
+    goesOn: GoesOn
     /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
     held: () => Promise<boolean>
     /** Das Gerät ist noch gekoppelt und die Freigabe an. */
@@ -68,11 +69,12 @@ export function nativeAccess(
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
-  const resting = () => item.snapshot.phase === 'ended' && goesOn(item, store)
+  const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
   const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
   /** Ein Auftrag läuft, und niemand hat schon sein Ende verlangt. */
   const working = () => status() === 'running' && item.snapshot.phase === 'active' && !item.snapshot.control
   const steers = () => !!sessions.providerFor(item.snapshot.providerId)?.steer
+  /** Was man am Chat tun kann, richtet sich nach dem Lauf, nicht nach dem gezeigten Status. */
   const writable = () => status() === 'free' || (working() && steers())
   /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
   const queues = () => working() && !steers()
@@ -96,7 +98,7 @@ export function nativeAccess(
         sequence: before,
         ...runningState(item.snapshot),
         ...(draft && { draft, publication: publisher.stateOf(item) }),
-        status: status(),
+        status: waiting.statusOf(item, status()),
         history: arrivals.on(item, treePage(sessions, item, promptText)),
         ...(ending && { ending }),
         ...(runMs !== undefined && { runMs }),
@@ -153,11 +155,13 @@ export function nativeAccess(
       const state = item.snapshot
       if (!current()) return { reason: 'gone' }
       // Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da.
-      if (arrivals.has(item, request)) return { value: true }
-      if (messageVersion(item) !== sequence) return { reason: 'changed' }
-      if (queues()) {
-        if (!(await optionsFor(item, sessions))) return { reason: 'unsuited' }
-        if (!current() || messageVersion(item) !== sequence || !queues()) return { reason: 'changed' }
+      if (arrivals.has(item, request) || waiting.took(item, request)) return { value: true }
+      // Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist.
+      const behind = waiting.has(item)
+      if (!behind && messageVersion(item) !== sequence) return { reason: 'changed' }
+      if (behind || queues()) {
+        if ((resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
+        if (!current()) return { reason: 'changed' }
         const start = startWaiting(item, {
           sessions,
           prompt,
@@ -169,7 +173,7 @@ export function nativeAccess(
           gate,
           promptText
         })
-        return waiting.add(item, { id: request, text: prompt, attached, start })
+        return waiting.add(item, { request, text: prompt, attached, start })
       }
       // In einen laufenden Auftrag lässt sich nur Text nachreichen.
       if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))

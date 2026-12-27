@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Deine Nachrichten, die am Rechner auf das Ende des Laufs warten, unter dem, was gerade geschieht (remote-control/64).
- * Eine, die noch unterwegs ist, steht gleich an ihrem späteren Platz (remote-control/217).
+ * Hängen sie fest, sagt `PausedBar.vue`, warum. Eine, die noch unterwegs ist, steht gleich an ihrem späteren Platz (remote-control/217).
  */
 import { computed } from 'vue'
 import type { RemoteQueued } from '../../../../../shared/remote'
@@ -10,7 +10,7 @@ import type { Message } from '../../api/sessions'
 import ChatMessage from './ChatMessage.vue'
 
 const props = defineProps<{ waiting: RemoteQueued | undefined; sending: Message | undefined; locked: boolean }>()
-defineEmits<{ withdraw: [message: RemoteQueued['messages'][number]]; 'go-on': [] }>()
+defineEmits<{ withdraw: [message: RemoteQueued['messages'][number]] }>()
 const t = useRemoteText()
 const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t.value.waiting.queued))
 </script>
@@ -37,10 +37,6 @@ const state = computed(() => (props.waiting?.paused ? t.value.waiting.paused : t
         <span class="quiet">{{ t.sending }}</span>
       </div>
     </div>
-    <p v-if="waiting?.unclear" class="bad" role="status">{{ t.refused }}</p>
-    <button v-if="waiting?.paused" type="button" class="button go-on" :disabled="locked" @click="$emit('go-on')">
-      {{ t.waiting.goOn }}
-    </button>
   </section>
 </template>
 
@@ -71,15 +67,5 @@ section {
 
 .state .button {
   padding: 0 8px;
-}
-
-.bad {
-  margin: 14px 0 0;
-  font-size: var(--text-m);
-}
-
-.go-on {
-  justify-self: end;
-  margin-top: 14px;
 }
 </style>

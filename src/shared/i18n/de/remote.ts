@@ -10,6 +10,7 @@ import { remoteUpdateText } from './remote-update'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
+import { remoteWaiting } from './remote-waiting'
 import { remoteWake } from './remote-wake'
 import { sessionStart } from './session-start'
 
@@ -85,14 +86,7 @@ export const remote = {
   followUp: 'Nachricht nachreichen',
   /** Im Lauf geht nichts ab; der Text bleibt im Feld. */
   afterwards: 'Entwurf für danach',
-  /** Nachrichten, die am Rechner auf das Ende des Laufs warten. */
-  waiting: {
-    title: 'Wartende Nachrichten',
-    queued: 'Wartet',
-    paused: 'Pausiert',
-    withdraw: 'Zurücknehmen',
-    goOn: 'Fortsetzen'
-  },
+  waiting: remoteWaiting,
   instructions: 'Im selben WLAN scannen. Jeder Code koppelt ein Gerät.',
   certificate: 'HTTPS konnte nicht eingerichtet werden. Bitte ~/.minimap-remote prüfen.',
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',

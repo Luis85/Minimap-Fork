@@ -41,3 +41,4 @@ Der Nutzer am 27.12.2026: „wenn ich eine neuen nachricht schreibe während der
 
 - 27.12.2026, Feedback: Annahme: „running“ gilt, solange es von selbst weitergeht. Bei einer pausierten Nachricht wäre „Arbeitet“ falsch, weil nichts mehr geschieht; dort schlage ich „Braucht dich“ vor.
 - 27.12.2026, Projektleitung: Angenommen, zusammen mit 244. „Braucht dich“ bei einer festhängenden Nachricht gilt wie vorgeschlagen.
+- 27.12.2026, Umsetzung: Gebaut mit 244. Der gezeigte Status kommt aus Lauf und Warteschlange, was sich am Chat tun lässt, weiter nur aus dem Lauf. Der Status der App am Rechner bleibt, wie er ist; Mitteilungen gibt es dort und am Handy nur für „braucht dich“, keine für „fertig“.

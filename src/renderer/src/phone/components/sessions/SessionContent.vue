@@ -33,7 +33,6 @@ defineEmits<{
   open: [row: RemoteRow]
   spot: [spot: Spot]
   withdraw: [message: RemoteQueued['messages'][number]]
-  'go-on': []
   judge: [text: string]
 }>()
 </script>
@@ -55,7 +54,6 @@ defineEmits<{
     :judges="judges"
     @judge="$emit('judge', $event)"
     @withdraw="$emit('withdraw', $event)"
-    @go-on="$emit('go-on')"
     @earlier="$emit('earlier')"
     @open="$emit('open', $event)"
     @spot="$emit('spot', $event)"
