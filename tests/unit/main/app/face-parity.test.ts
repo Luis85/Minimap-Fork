@@ -5,6 +5,10 @@
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { join } from 'node:path'
+import { realPlaces } from '@src/main/adapters/node-files/real-places'
+import { pathPlatform } from '@src/main/adapters/platform'
+import { createDataFolder } from '@src/main/data-folder'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import {
   agentApiHandlers,
@@ -119,11 +123,16 @@ async function setup() {
   )
   ending.push(() => services.dispose())
   await prepareReviewWrites(REVIEWED, board.reviewProfile, services, U)
+  const openFolder = createDataFolder({
+    ...{ places: realPlaces, platform: pathPlatform, personalFiles: [] },
+    ...{ folder: import.meta.dirname, sandboxes: join(import.meta.dirname, 'Sandboxes') }
+  })
   const readers = sessionReaders(U)
   const gate: AgentApiGate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
-      sessionReaders: readers,
+      // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
+      sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,
       ecsModel: () => ecsModel,

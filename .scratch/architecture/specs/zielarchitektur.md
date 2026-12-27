@@ -443,6 +443,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E325 | `settings.set` weist für Einstellungen mit Rechten auch den Kern ab. Es gibt zwei benannte Wege: den Umzug, der nur schreibt, wenn der neue Wert fehlt, und in app-rahmen/140 eine Methode nur für die Werte aus E213 und E233, gebunden an deren Handler (app-rahmen/119). | Nutzer, 26.12. (im Chat der Leitung, „ja“) | präzisiert E213 und E233 |
 | E326 | Dem Nachtrag zu ADR `0034` ist zugestimmt: Mit `control` schreibt ein Aufrufer in native Sessions seiner Umgebung, nie in ein laufendes Terminal. Ein externer Client mit `control` beantwortet Freigaben, `minimap-agent` nie. `PRODUCT.md` sagt dasselbe (agent-harness/11, 12). | Nutzer, 26.12. (im Chat der Leitung, „ja“) | bestätigt E75, E92 und E99 |
 | E327 | Native Aufträge von `minimap-agent` und externen Clients laufen vorerst nur mit dem Profil `read-only`, bei `sessions.start` und `sessions.send`. Schreibende Aufträge brauchen später einen eigenen Schalter; für Geräte folgt eine eigene Regel mit agenten-zugriff/49 (agent-harness/11, sessions/73). | Nutzer, 26.12. (im Chat der Leitung, „ja“) | ergänzt E326 |
+| E328 | Jede Kern-Erweiterung darf `agentGate` nutzen, damit ihre Fenster durch das Tor fragen. Der Eintrag in `tests/lint/core-glieder-erlaubt.ts` bleibt je Erweiterung einzeln und begründet; für jedes andere Glied fragt die Leitung weiter. | Nutzer, 27.12. (im Chat der Leitung) | erweitert E323 |
 
 ## Schichten
 
