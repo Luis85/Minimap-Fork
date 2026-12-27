@@ -391,12 +391,13 @@ export function createSessionRegister(
   }
   function evaluations(row: SessionRecord, recover = true) {
     const saved = file.read()
-    const previous = saved.ok && saved.value?.['format'] === FORMAT ? saved.value['runJournal'] : undefined
+    if (!saved.ok || (saved.value !== undefined && saved.value['format'] !== FORMAT)) return undefined
+    const previous = saved.value?.['runJournal']
     return journal.rows(asObject(previous)[row.place.environment], row, recover)
   }
   function evaluate(id: SessionId, item: Evaluation) {
     const row = get(id)
-    if (!row || !v.is(evaluation, item) || evaluations(row, false).some((entry) => entry.runId === item.runId)) return
+    if (!row || !v.is(evaluation, item) || evaluations(row, false)?.some((entry) => entry.runId === item.runId)) return
     if (journal.note(row.id, item) && events) publishEvaluation(events, row, item)
   }
   function subscribe(listener: (row: SessionRecord) => void) {

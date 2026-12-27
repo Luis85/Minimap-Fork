@@ -28,7 +28,7 @@ export interface SessionReaders {
   hidden?(): Promise<ReadonlySet<SessionId>>
   commands?: SessionCommands
   register: {
-    evaluations?(row: SessionRecord): import('../../../shared/harness/evaluation').Evaluation[]
+    evaluations?(row: SessionRecord): import('../../../shared/harness/evaluation').Evaluation[] | undefined
     get(id: SessionId): SessionRecord | undefined
     snapshot(): { seq: number; records: SessionRecord[] }
     subscribe(listener: (row: SessionRecord) => void): Disposable
@@ -238,6 +238,7 @@ export function sessionHandlers(parts?: SessionReaders) {
       const row = parts.register.get(input.session)
       if (!row || row.place.environment !== caller.environment) return missing
       const runs = parts.register.evaluations(row)
+      if (!runs) return unavailable
       return { ok: true, value: { runs: runs.slice(-input.limit), more: runs.length > input.limit } }
     }
   }
