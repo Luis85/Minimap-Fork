@@ -30,7 +30,7 @@ export function harnessTurn(
     let reason: SessionEndReason = 'connection-lost'
     try {
       for await (const event of turns.startTurn(input, signal)) {
-        reason = resultOf(event, input.session, reason)
+        reason = signal.aborted ? 'stopped' : resultOf(event, input.session, reason)
         yield event
       }
     } catch (error) {

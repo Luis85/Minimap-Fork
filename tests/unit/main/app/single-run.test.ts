@@ -137,3 +137,28 @@ it.each(['permission-required', 'invalid-result'])('überschreibt %s nicht mit E
   expect(await collectTurn(provider, input, signal, vi.fn())).toMatchObject({ reason })
   expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: 'failed' }])
 })
+
+it('wertet eine nach dem Abbruch eintreffende Antwort nicht als Erfolg', async () => {
+  const { book, policy, signal, abort } = setup()
+  const provider = policy.turns(
+    {
+      async *startTurn(request) {
+        yield { kind: 'session-bound', sessionId: request.session.id }
+        abort.abort()
+        yield { kind: 'result', decision }
+      }
+    },
+    account,
+    'assistant'
+  )
+  expect(
+    await readOnlyReply(
+      { provider: { turns: provider }, lease: (_id, work) => work() },
+      cwd,
+      'studio',
+      input.prompt,
+      signal
+    )
+  ).toEqual({ reason: 'cancelled' })
+  expect(book.snapshot().records).toMatchObject([{ lifecycle: 'ended', reason: 'stopped' }])
+})
