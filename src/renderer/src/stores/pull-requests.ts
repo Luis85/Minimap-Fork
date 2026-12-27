@@ -55,6 +55,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     id,
     () => {
       selection.value++
+      fetching.value = false
       refusal = atHead
       changeDamage.value = undefined
     },
@@ -276,16 +277,18 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     const target = id.value
     if (!target || fetching.value) return
     const here = staysHere()
+    const opened = selection.value
+    const current = () => here() && opened === selection.value
     fetching.value = true
     try {
       const reply = await requestClient(api).fetchCommits({ id: target })
-      if (!here() || id.value !== target) return
+      if (!current()) return
       if ('reason' in reply) inspectionProblem.value = reply.reason
       else void inspect()
     } catch {
-      if (here() && id.value === target) inspectionProblem.value = 'unavailable'
+      if (current()) inspectionProblem.value = 'unavailable'
     } finally {
-      if (here()) fetching.value = false
+      if (current()) fetching.value = false
     }
   }
   function open(next: string) {
