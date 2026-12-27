@@ -265,3 +265,84 @@ it('fügt einen neuen Verweis auch vor die bisherige Auswahl ein, ohne den Stand
     tickets: [other, ticket]
   })
 })
+
+describe('Die Auswahl im bearbeiteten Ticketabschnitt', () => {
+  const b = '.scratch/a/issues/02-neu.md'
+  const c = '.scratch/a/issues/03-neu.md'
+  const row = (path: string) => '- `' + path + '`'
+  const note = '\n  - Prüfung offen bei CSV'
+  const annotated = row(ticket) + note
+  const both = annotated + '\n' + row(b)
+  const list = 'Vorwort\n\n## Tickets\n\n'
+
+  it.each([
+    { name: 'anhängen', selected: [ticket, b, c], expected: both + '\n' + row(c) },
+    { name: 'umordnen', selected: [b, ticket], expected: row(b) + '\n' + annotated },
+    { name: 'dazwischen', selected: [ticket, c, b], expected: annotated + '\n' + row(c) + '\n' + row(b) }
+  ])('lässt beim Ändern den Unterpunkt am richtigen Ticket ($name)', async ({ selected, expected }) => {
+    const { pull, form, shown, body } = await open()
+    await pull(list + both)
+    await form(list + both, selected)
+    expect((await shown()).item).toMatchObject({ description: list + expected, tickets: selected })
+    await form(list + expected, selected)
+    expect((await shown()).item.description).toBe(list + expected)
+    expect(await body()).toContain(own)
+  })
+
+  it('bewahrt beim Abwählen den Bezug zum eingerückten Vermerk', async () => {
+    const { pull, form, shown } = await open()
+    const original = list + row(b) + '\n' + annotated
+    await pull(original)
+    await form(original, [b])
+    expect((await shown()).item).toMatchObject({
+      description: original.replace(ticket, '01-csv.md'),
+      tickets: [b]
+    })
+  })
+
+  it.each(['    ', '~~~md\n'])('lässt ein Beispiel stehen und wertet es nicht als Auswahl (%s)', async (before) => {
+    const { pull, form, shown } = await open()
+    const example = '\n\nBeispiel\n\n' + before + row(c)
+    await pull(list + row(ticket) + example)
+    expect((await shown()).item.tickets).toEqual([ticket])
+    await form(list + row(ticket) + example, [b])
+    expect((await shown()).item).toMatchObject({ tickets: [b], description: list + row(b) + example })
+  })
+
+  it('fügt einen neuen Abschnitt vor einem bis zum Ende offenen Beispiel ein', async () => {
+    const { pull, form, shown } = await open()
+    const example = '~~~md\n## Tickets\n\n' + row(c)
+    const original = 'Vorwort\n\n' + example
+    await pull(original)
+    expect((await shown()).item.tickets).toEqual([])
+    await form(original, [ticket])
+    expect((await shown()).item).toMatchObject({
+      tickets: [ticket],
+      description: list + row(ticket) + '\n\n' + example
+    })
+  })
+
+  it('ordnet zwei Verweise um, ohne die Aussage des eigenen Satzes zu ändern', async () => {
+    const { pull, form, shown, now } = await open()
+    const sentence = '`' + ticket + '` hängt von `' + b + '` ab.'
+    await pull(list + sentence)
+    await form(list + sentence, [b, ticket])
+    const first = (await shown()).item
+    expect(first.tickets).toEqual([b, ticket])
+    expect(countOf(first.description, sentence)).toBe(1)
+    await form(first.description, [b, ticket])
+    expect((await shown()).item.description).toBe(first.description)
+    expect(parseRecordFile((await now())!)?.description).toBe(first.description)
+  })
+})
+
+it('lässt beim Abwählen das Ziel eines erklärenden Markdown-Links erreichbar', async () => {
+  const { pull, form, shown } = await open()
+  const original = '## Tickets\n\n- [CSV](' + ticket + ') · Prüfung der Spalten noch offen'
+  await pull(original)
+  expect((await shown()).item.tickets).toEqual([ticket])
+  await form(original, [])
+  const { item } = await shown()
+  expect(item.tickets).toEqual([])
+  expect(item.description).toBe(original.replace(ticket, '<' + ticket + '>'))
+})

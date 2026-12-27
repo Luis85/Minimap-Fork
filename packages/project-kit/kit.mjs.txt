@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7d0038bd28f9f89e085dfee08c7074cdf9759e8bc3b0ac70b9b6267df2382bdb
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 43ecee9a9d018cab48efe4084c8b255d7abd26424505efd8625bc86ea5544601
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10430,7 +10430,7 @@ function isControlCharacter(char) {
 }
 const withoutControls = (text) => !Array.from(text).some(isControlCharacter);
 const line = pipe(number$1(), safeInteger(), minValue(1));
-const reference$1 = strictObject({
+const reference$2 = strictObject({
 	path: pipe(string(), nonEmpty(), maxLength(1024), check(withoutControls)),
 	/** Zeilen `from` bis `to`, ab 1; ohne Ausschnitt die ganze Datei. */
 	excerpt: optional(pipe(strictObject({
@@ -10449,7 +10449,7 @@ const skill = strictObject({
 });
 const promptInput = strictObject({
 	text: string(),
-	references: array(reference$1),
+	references: array(reference$2),
 	images: array(image),
 	skills: array(skill)
 });
@@ -11385,13 +11385,13 @@ function githubOf({ platform }) {
 	return platform?.kind === "github" ? platform : void 0;
 }
 
-const reference = pipe(string(), trim(), nonEmpty(), maxLength(512), regex(/^[^\r\n\0]+$/));
+const reference$1 = pipe(string(), trim(), nonEmpty(), maxLength(512), regex(/^[^\r\n\0]+$/));
 const prDependencySchema = union([object({
 	op: literal("retarget"),
-	base: reference
+	base: reference$1
 }), object({
 	op: literal("blockers"),
-	refs: pipe(array(reference), maxLength(200))
+	refs: pipe(array(reference$1), maxLength(200))
 })]);
 
 /** Eine Zeile je Workflow-Verweis im Ticket. Die Auswertung erteilt keine Freigabe. */
@@ -11856,32 +11856,67 @@ const prActionSchema = union([
 const MIRROR = "## Kommentare auf GitHub";
 /** Steht unter der Beschreibung, wenn es darunter noch nichts gibt. */
 const EMPTY_REST = "## Kommentare";
+/** Am Listenanfang zählt der Einzug bis zum Inhalt des Eintrags, auch bei verschachtelten Listen. */
+function listContent(line, at, indents) {
+	while (at < indents.at(-1) + 4) {
+		const marker = /^(?:[-+*]|\d{1,9}[.)])(?: {1,4}(?=[^ ]|$)| )/.exec(line.slice(at));
+		if (!marker) break;
+		at += marker[0].length;
+		indents.push(at);
+	}
+	return at;
+}
 /**
-* Nur geschlossene Codeblöcke verdecken Aktenzeilen. Ein offener Block aus der Beschreibung darf
-* die eigenen Abschnitte darunter nicht verschlucken. Die unsichtbaren Zeichen behalten ihre Position.
+* Ein eingerücktes Beispiel kann keinen Absatz unterbrechen. Ein Zaun in einer Liste endet spätestens
+* beim Ausrücken. Ein sonst offener Zaun darf die eigenen Abschnitte darunter nicht verschlucken.
+* Beim Maskieren bleiben alle Zeilen- und Zeichenpositionen erhalten.
 */
 function outsideCode(text) {
-	const parts = [];
-	let from = 0;
+	const lines = text.split("\n");
+	const indents = [0];
 	let open;
-	for (const match of text.matchAll(/(?<![^\n]) {0,3}(`{3,}|~{3,})([^\n]*)/g)) {
+	let paragraph = false;
+	function hide(start, end) {
+		for (let i = start; i < end; i++) lines[i] = " ".repeat(lines[i].length);
+		paragraph = false;
+		open = void 0;
+	}
+	for (const [row, line] of lines.entries()) {
+		const expanded = line.split("	").reduce((s, part) => s + " ".repeat(4 - s.length % 4) + part);
+		let at = expanded.search(/[^ ]/);
+		if (at < 0) {
+			paragraph = false;
+			continue;
+		}
+		if (open && at < open.indent) hide(open.row, row);
+		while (at < indents.at(-1)) indents.pop();
+		if (!open) at = listContent(expanded, at, indents);
+		const indent = indents.at(-1);
+		if (at >= indent + 4) {
+			if (!open && !paragraph) hide(row, row + 1);
+			continue;
+		}
+		const content = expanded.slice(at);
+		const match = /^(`{3,}|~{3,})([^\n]*)$/.exec(content);
+		if (!match) {
+			paragraph = !/^#{1,6}(?: |$)/.test(content);
+			continue;
+		}
 		const fence = match[1];
 		const info = match[2];
 		if (!open) {
 			if (fence[0] !== "`" || !info.includes("`")) open = {
-				index: match.index,
-				fence
+				row,
+				fence,
+				indent
 			};
-		} else if (fence.startsWith(open.fence) && /^[ \t]*$/.test(info)) {
-			const end = match.index + match[0].length;
-			parts.push(text.slice(from, open.index), text.slice(open.index, end).replace(/[^\n]+/g, (s) => " ".repeat(s.length)));
-			from = end;
-			open = void 0;
-		}
+		} else if (fence.startsWith(open.fence) && /^ *$/.test(info)) hide(open.row, row + 1);
 	}
+	const openFrom = open && lines.slice(0, open.row).reduce((sum, line) => sum + line.length + 1, 0);
 	return {
-		visible: parts.length ? parts.join("") + text.slice(from) : text,
-		open: open !== void 0
+		visible: lines.join("\n"),
+		lines,
+		openFrom
 	};
 }
 const ATX = /^( {0,3}(#{1,2})(?:\s+|$))([^\n]*)$/u;
@@ -11909,10 +11944,13 @@ function headingAt(lines, at) {
 		rows: 2
 	};
 }
-/** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser. */
+const reference = (label) => label.trim().replace(/\s+/gu, " ").toLowerCase();
+/** Die Abschnitte der Akte mit Zeilennummern für das Skript und Textpositionen für den gemeinsamen Leser.
+* `openFrom` ist der Zeilenanfang eines nicht geschlossenen Codebeispiels. */
 function recordLayout(text) {
-	const { visible, open } = outsideCode(text);
-	const lines = visible.split("\n");
+	const { visible, lines, openFrom } = outsideCode(text);
+	const definitions = visible.matchAll(/(?<![^\n]) {0,3}\[([^[\]\n]+)\]:[ \t]*\S/g);
+	const references = new Set(Array.from(definitions, (match) => reference(match[1])));
 	const sections = [];
 	let title;
 	let next = 0;
@@ -11937,7 +11975,7 @@ function recordLayout(text) {
 			};
 			continue;
 		}
-		const normalized = "## " + name.normalize("NFC").replace(/[*_`~]/g, "").trim().replace(/\s+/gu, " ");
+		const normalized = "## " + name.normalize("NFC").replace(/\[([^[\]]+)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\])/g, "$1").replace(/\[([^[\]]+)\]/g, (original, label) => references.has(reference(label)) ? label : original).replace(/[*_`~]/g, "").trim().replace(/\s+/gu, " ");
 		const previous = sections.at(-1);
 		if (previous) previous.end = start;
 		sections.push({
@@ -11955,7 +11993,8 @@ function recordLayout(text) {
 		title,
 		sections,
 		own,
-		open
+		open: openFrom !== void 0,
+		openFrom
 	};
 }
 const BEGIN = /(?<![^\n])<!-- minimap: Beschreibung (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) (\d+-[0-9a-f]{8}) -->(?![^\n])/;
@@ -12257,11 +12296,14 @@ function assignments(meta) {
 }
 /** Pfade und Zeilen der Ticketliste. Die Grenzen sind dieselben wie für die lokalen Abschnitte, auch bei Codebeispielen. */
 function ticketList(body) {
-	const { lines, sections } = recordLayout(body.replaceAll("\r\n", "\n"));
-	const section = sections.find(({ name }) => name === "## Tickets");
+	const text = body.replaceAll("\r\n", "\n");
+	const { lines, sections, openFrom } = recordLayout(text);
+	const before = openFrom === void 0 ? lines.length : text.slice(0, openFrom).split("\n").length - 1;
+	const section = sections.find(({ name, content }) => name === "## Tickets" && content <= before);
+	const end = Math.min(before, section?.end ?? before);
 	const rows = /* @__PURE__ */ new Map();
 	const paths = /* @__PURE__ */ new Set();
-	if (section) for (let i = section.content; i < section.end; i++) {
+	if (section) for (let i = section.content; i < end; i++) {
 		const entries = lines[i].matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/g);
 		for (const match of entries) {
 			const path = match[1];
@@ -12277,7 +12319,8 @@ function ticketList(body) {
 	return {
 		paths: [...paths],
 		rows,
-		start: section?.content
+		start: section?.content,
+		end
 	};
 }
 /** Die Ticketpfade unter `## Tickets` einer Beschreibung, jeder einmal. */

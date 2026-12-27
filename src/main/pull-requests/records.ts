@@ -34,53 +34,105 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
 
 const ticketRow = (path: string) => '- `' + path + '`'
 
+interface TicketBlock {
+  paths: string[]
+  text: string
+}
+
+type TicketList = ReturnType<typeof ticketList>
+
+/** Ein eingerückter Prüfvermerk gehört zum Listeneintrag davor, auch über eine Leerzeile hinweg. */
+function afterItem(lines: string[], at: number, { rows, end }: TicketList): number {
+  const marker = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+/.exec(lines[at]!)
+  let after = at + 1
+  if (!marker) return after
+  for (let i = after; i < end && !rows.has(i); i++) {
+    const next = lines[i]!
+    if (!next.trim()) continue
+    if (next.search(/\S/) <= marker[1]!.length) break
+    after = i + 1
+  }
+  return after
+}
+
+/** Eine abgewählte reine Ticketzeile entfällt. Bei eigener Erklärung bleibt der Dateiname zur Zuordnung stehen. */
+function selectedBlock(lines: string[], entries: { path: string; at: number }[], selected: Set<string>): TicketBlock {
+  let text = lines[0]!
+  for (const { path, at } of entries.toReversed()) {
+    if (selected.has(path)) continue
+    const before = text.slice(0, at)
+    const after = text.slice(at + path.length)
+    // Ein Linkziel darf durch die Abwahl nicht kaputtgehen. Der geklammerte Markdown-Verweis
+    // bleibt erreichbar, zählt aber wie andere geklammerte Ziele nicht zur Liste der freien Pfade.
+    if (before.endsWith('](') && /^[)\s]/.test(after)) {
+      text = before + '<' + path + '>' + after
+      continue
+    }
+    const simple = lines.length === 1 && /^\s*(?:[-*+]\s+)?`?$/.test(before) && /^`?\s*$/.test(after)
+    text = simple ? '' : before + path.slice(path.lastIndexOf('/') + 1) + after
+  }
+  const paths = entries.map(({ path }) => path).filter((path) => selected.has(path))
+  return { paths, text: [text, ...lines.slice(1)].join('\n') }
+}
+
 /**
- * Eine abgewählte reine Ticketzeile entfällt. Steht der Pfad dagegen in einem eigenen Satz oder bei
- * einem Prüfvermerk, bleibt der Dateiname zur Zuordnung stehen. Er zählt allein nicht als Auswahl.
+ * Jeder Verweis zählt beim ersten Vorkommen. Legt ein Satz eine andere Reihenfolge fest, stellen wir nur
+ * den nötigen Anfang der Auswahl voran. Die Aussage „A hängt von B ab“ darf sich beim Ordnen nicht umkehren.
  */
-function unselected(line: string, path: string, at: number) {
-  const before = line.slice(0, at)
-  const after = line.slice(at + path.length)
-  if (/^\s*(?:[-*+]\s+)?`?$/.test(before) && /^`?\s*$/.test(after)) return ''
-  return before + path.slice(path.lastIndexOf('/') + 1) + after
+function inOrder(blocks: TicketBlock[], tickets: string[]): string[] {
+  const byPath = new Map<string, TicketBlock[]>()
+  for (const block of blocks) {
+    for (const path of block.paths) if (!byPath.has(path)) byPath.set(path, [])
+    byPath.get(block.paths[0]!)!.push(block)
+  }
+  const ordered = tickets.flatMap((path) => byPath.get(path) ?? [{ paths: [path], text: ticketRow(path) }])
+  const actual = [...new Set(ordered.flatMap(({ paths }) => paths))]
+  const position = new Map(actual.map((path, i) => [path, i]))
+  let prefix = 0
+  for (let i = 1; i < tickets.length; i++) {
+    if (position.get(tickets[i - 1]!)! > position.get(tickets[i]!)!) prefix = i
+  }
+  const first = new Set(tickets.slice(0, prefix).map(ticketRow))
+  return [...first, ...ordered.map(({ text }) => text).filter((text) => !first.has(text))]
 }
 
 /** Nur die Auswahl ändern. Andere Absätze, Beispiele und die Überschrift bleiben stehen. */
 function withTickets({ description, tickets }: PullRequest) {
-  const { paths, rows, start } = ticketList(description)
-  if (same(tickets, paths)) return description
-  if (start === undefined)
-    return [description.trimEnd(), '## Tickets', tickets.map(ticketRow).join('\n')].filter(Boolean).join('\n\n')
-
+  const list = ticketList(description)
+  if (same(tickets, list.paths)) return description
   const lines = description.replaceAll('\r\n', '\n').split('\n')
+  if (list.start === undefined) {
+    const before = lines.slice(0, list.end).join('\n').trimEnd()
+    const after = lines.slice(list.end).join('\n')
+    return [before, '## Tickets', tickets.map(ticketRow).join('\n'), after].filter(Boolean).join('\n\n')
+  }
+
   const selected = new Set(tickets)
-  const retained = new Map<string, string[]>()
-  const kept: string[] = []
-  let insert
-  for (const [index, original] of lines.entries()) {
-    const entries = rows.get(index)
+  const blocks: TicketBlock[] = []
+  const places: string[][] = []
+  const kept: (string | string[])[] = []
+  for (let i = 0; i < lines.length;) {
+    const entries = list.rows.get(i)
     if (!entries) {
-      kept.push(original)
+      kept.push(lines[i++]!)
       continue
     }
-    insert ??= kept.length
-    let line = original
-    let first
-    for (const { path, at } of entries.toReversed()) {
-      if (!selected.has(path)) line = unselected(line, path, at)
-      else {
-        first = path
-        if (!retained.has(path)) retained.set(path, [])
-      }
-    }
-    // Ein Satz kann mehrere gewählte Tickets nennen. Er gehört nur einmal in die neue Liste.
-    if (first) retained.get(first)!.push(line)
-    else if (line) kept.push(line)
+    const after = afterItem(lines, i, list)
+    const block = selectedBlock(lines.slice(i, after), entries, selected)
+    i = after
+    if (block.paths.length) blocks.push(block)
+    if (block.paths.length || !block.text) {
+      // Andere Absätze bleiben zwischen den Einträgen. Weitere Tickets folgen am letzten Platz.
+      const place: string[] = []
+      places.push(place)
+      kept.push(place)
+    } else kept.push(block.text)
   }
-  const next = tickets.flatMap((path) => retained.get(path) ?? [ticketRow(path)])
-  if (insert === undefined) kept.splice(start, 0, '', ...next)
-  else kept.splice(insert, 0, ...next)
-  return kept.join('\n')
+  const next = inOrder(blocks, tickets)
+  const last = places.at(-1)
+  if (last) next.forEach((text, i) => (places[i] ?? last).push(text))
+  else if (next.length) kept.splice(list.start, 0, ['', ...next])
+  return kept.flat().join('\n')
 }
 
 /** Bei reinen Änderungen am Kopf bleibt die Beschreibung einschließlich eigener Ergänzungen unverändert. */
