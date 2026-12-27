@@ -103,7 +103,7 @@ it('Studio und Commit übergeben bei nicht einhaltbarer Kostengrenze nichts', as
   const start = vi.fn()
   const review = vi.fn()
   const studio = isolatedAssistants(book, () => ({ review }))('claude')
-  const commit = commitTurns(book, { pipes: true, start }, accounts, () => true)(root)
+  const commit = commitTurns(book, { pipes: true, start }, accounts, () => undefined)(root)
   if (typeof commit !== 'function') throw new Error('Commit-Turn fehlt')
   expect(await commit(cwd, input.prompt, signal)).toEqual({ ok: false, reason: 'cost-limit' })
   expect(await studio?.run(root, isolated, (body) => ({ body }))).toEqual({ reason: 'cost-limit' })
