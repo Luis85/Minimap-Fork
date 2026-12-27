@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
 import { useInboxLink } from '../../composables/use-inbox-references'
 import { computed, ref } from 'vue'
 import { type InboxMessage } from '../../../../shared/agent-inbox/model'
@@ -38,12 +39,13 @@ const choices = computed<Partial<Record<Choice, string>>>(() => {
   if (props.job.state !== 'failed') return action
   return { again, complete: action.complete, reassign: action.reassign }
 })
-const kind = ref<Choice>(props.job.state === 'failed' ? 'again' : 'complete')
+const draft = useInboxActionDrafts().job(props.job.deliveryId)
+const kind = draft.choice(props.job.state === 'failed' ? 'again' : 'complete')
 const reassign = computed(() => !resolution.value && kind.value === 'reassign')
 const requiresConfirmation = computed(() => resolution.value || reassign.value)
 const confirmation = computed(() => (resolution.value ? words.value.confirmEnd : words.value.confirm))
-const target = ref('')
-const note = ref('')
+const target = draft.recipient('')
+const note = draft.note
 const confirmed = ref(false)
 const error = ref<Extract<JobResult, { reason: string }>['reason']>()
 const busy = ref(false)
@@ -65,6 +67,7 @@ const valid = computed(() => {
   if (pending.value) return true
   if (!note.value.trim()) return false
   if (resolution.value) return confirmed.value
+  if (!choices.value[kind.value]) return false
   return kind.value !== 'reassign' || (!!target.value && confirmed.value)
 })
 function jump() {
@@ -102,7 +105,10 @@ async function apply() {
   if ('reason' in result) {
     error.value = result.reason
     emit('refresh')
-  } else emit('changed', result.value)
+  } else {
+    draft.clear()
+    emit('changed', result.value)
+  }
 }
 </script>
 <template>

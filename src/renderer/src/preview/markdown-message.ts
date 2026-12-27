@@ -31,6 +31,7 @@ function inlineText(token: Token, imageLabel?: string): string {
     (token.children ?? [])
       .map((child) => {
         if (child.type === 'softbreak' || child.type === 'hardbreak') return ' '
+        if (child.type === 'text' && imageLabel) return child.content.replace(/<img\s+[^>]*(?:>|$)/gi, imageLabel)
         if (child.type === 'image') return child.content.trim() || imageLabel
         if (child.markup === '__') return child.markup
         return child.content
@@ -39,14 +40,34 @@ function inlineText(token: Token, imageLabel?: string): string {
   )
 }
 
+const graphemes = new Intl.Segmenter()
+function prefix(source: string, limit: number) {
+  if (source.length <= limit) return source
+  // Auch zusammengesetzte Emoji bleiben ganz. Den Rest langer Nachrichten nie segmentieren.
+  const next = graphemes.segment(source.slice(0, limit + 32)).containing(limit)
+  return source.slice(0, next?.index ?? limit)
+}
+
 /** Ein kurzer Auszug für Zitate und die Zusammenfassung einer Übergabe, ohne HTML oder Linkziele. */
 export function messageExcerpt(source: string, imageLabel: string): string {
-  const start = source.slice(0, 256)
+  const start = prefix(source, 256)
   const text = markdown
     .parse(start, {})
     .map((token) => (token.type === 'inline' ? inlineText(token, imageLabel) : token.content))
     .join(' ')
-  return (text.trim() || start).replace(/\s+/g, ' ').trim().slice(0, 90)
+  return prefix((text.trim() || start).replace(/\s+/g, ' ').trim(), 90)
+}
+
+// Beim Wechsel der Auswahl bleiben die Zeilen gleich. Den Auszug nur für geänderte Inhalte neu lesen.
+export function listExcerpts() {
+  const cache = new WeakMap<object, { body: string; label: string; text: string }>()
+  return (key: object, body: string, label: string) => {
+    const last = cache.get(key)
+    if (last?.body === body && last.label === label) return last.text
+    const text = messageExcerpt(body, label)
+    cache.set(key, { body, label, text })
+    return text
+  }
 }
 
 /** Nur Überschriften auf erster Dokumentebene zählen, nie Zitate oder Codeblöcke. */

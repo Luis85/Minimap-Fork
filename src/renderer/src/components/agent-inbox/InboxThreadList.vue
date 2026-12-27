@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { listExcerpts } from '../../preview/markdown-message'
 import InboxListTitle from './InboxListTitle.vue'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
 import { useInboxSearch } from '../../stores/inbox-deferrals'
@@ -10,7 +11,7 @@ import { useInboxAgents } from '../../stores/inbox-agents'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxThreadFacts from './InboxThreadFacts.vue'
 import { useInboxViewStore } from '../../stores/inbox-view'
-import { agentStatesByThread, messagePreview, highlight, type ListRow } from '../../agent-inbox/lists'
+import { agentStatesByThread, highlight, type ListRow } from '../../agent-inbox/lists'
 import InboxFilters from './InboxFilters.vue'
 import { nameOf, shortTime, type InboxFilter, type InboxRow } from '../../agent-inbox/threads'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -28,6 +29,7 @@ const filter = defineModel<InboxFilter>('filter', { required: true })
 const search = defineModel<string>('search', { required: true })
 const emit = defineEmits<{ select: [row: ListRow] }>()
 const t = useMessages()
+const excerpt = listExcerpts()
 const memory = useInboxViewStore()
 const lookup = useInboxSearch()
 const terms = computed(() => queryTerms(search.value))
@@ -69,7 +71,7 @@ function snippet(row: InboxRow) {
   if (!row.latest) return undefined
   return {
     sender: nameOf(row.latest.from, props.profiles, t.value.inbox.owner),
-    body: messagePreview(row.latest.body)
+    body: excerpt(row.latest, row.latest.body, t.value.files.writing.actions.image)
   }
 }
 
@@ -91,7 +93,7 @@ const items = computed(() =>
       selected: row.key === props.selectedId ? ('true' as const) : undefined,
       timestamp,
       time: time(timestamp),
-      excerpt: highlight(terms.value, row.excerpt && messagePreview(row.excerpt)),
+      excerpt: highlight(terms.value, row.excerpt && excerpt(row, row.excerpt, t.value.files.writing.actions.image)),
       snippet: memory.preferences.compact ? undefined : snippet(row),
       group: search.value.trim() ? undefined : row.group,
       facts: factsFor(row)

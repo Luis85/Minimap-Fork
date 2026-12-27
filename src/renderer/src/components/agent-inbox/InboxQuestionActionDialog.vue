@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useInboxActionDrafts } from '../../stores/inbox-action-drafts'
 import { useInboxLink } from '../../composables/use-inbox-references'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import type { QuestionAction } from '../../../../shared/agent-inbox/questions'
@@ -18,14 +19,22 @@ const props = defineProps<{
   busy: boolean
   failed: boolean
 }>()
-const emit = defineEmits<{ close: []; send: [action: QuestionAction['action']] }>()
+const emit = defineEmits<{ close: []; jump: [id: string]; send: [action: QuestionAction['action']] }>()
 const t = useMessages()
-const { follow, linkFailed } = useInboxLink(() => props.question.references)
+const { follow, linkFailed } = useInboxLink(() => props.question.references, {
+  threadId: () => props.question.threadId,
+  to(id) {
+    emit('close')
+    emit('jump', id)
+  }
+})
 const words = computed(() => t.value.inbox.questions)
-const recipient = ref(props.recipients[0] ?? '')
-const note = ref('')
-const inform = ref(true)
-const ready = computed(() => !props.busy && (props.kind !== 'dismiss' ? !!recipient.value : !!note.value.trim()))
+const draft = useInboxActionDrafts().question(props.question.id, props.kind)
+const recipient = draft.recipient(props.recipients[0] ?? '')
+const { note, inform } = draft
+const ready = computed(
+  () => !props.busy && (props.kind !== 'dismiss' ? props.recipients.includes(recipient.value) : !!note.value.trim())
+)
 
 function submit(): void {
   if (!ready.value) return
