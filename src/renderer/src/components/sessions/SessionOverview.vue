@@ -116,7 +116,13 @@ const newSessionWorktree = computed(() => newSessionWorktreeOf(worktreeShown.val
 // Wird der gezeigte Worktree aufgeräumt oder taugt Git nicht mehr, bleibt das ganze Raster.
 // Hinter einem Overlay wartet das, bis die Ansicht wieder zu sehen ist.
 watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.hidden], ([now, path, hidden]) => {
-  if (!hidden && path && worktrees.support !== undefined && !now.some((one) => one.path === path)) {
+  if (
+    !hidden &&
+    path &&
+    worktrees.support !== undefined &&
+    worktrees.support !== 'silent' &&
+    !now.some((one) => one.path === path)
+  ) {
     void mainView.navigate({ type: 'grid' })
   }
 })

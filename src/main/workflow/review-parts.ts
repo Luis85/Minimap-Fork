@@ -9,14 +9,15 @@ import type { Board } from './board'
 import type { ReviewThreadsMain } from './review-threads'
 
 /** Die Lesungen aus dem Worktree eines Tickets: Ansicht aus `worktrees`, Diff und Text aus `review` des Ports `Git`. */
-export type ReviewTrees = Pick<GitWorktrees, 'details' | 'viewsOf'> & {
+export type ReviewTrees = Pick<GitWorktrees, 'details' | 'viewsOf' | 'linkedFolders'> & {
   reviewDiff: GitReview['diff']
   reviewText: GitReview['text']
 }
 
 /** Die Lesungen eines Tickets aus dem Port `Git` (architecture/134). */
 export function reviewTreesOf({ worktrees, review }: Pick<Git, 'worktrees' | 'review'>): ReviewTrees {
-  return { details: worktrees.details, viewsOf: worktrees.viewsOf, reviewDiff: review.diff, reviewText: review.text }
+  const { details, viewsOf, linkedFolders } = worktrees
+  return { details, viewsOf, linkedFolders, reviewDiff: review.diff, reviewText: review.text }
 }
 export interface ReturnSources {
   git?: Pick<GitWorkflow, 'changedFiles' | 'isMerged'>

@@ -11,6 +11,7 @@ const names: Record<keyof LateParts, true> = {
   runtimes: true,
   git: true,
   sessions: true,
+  sessionCommands: true,
   nativeSessions: true,
   actions: true,
   costs: true,

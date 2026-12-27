@@ -32,7 +32,7 @@ import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive, type Change } from '../runs/storage'
 import { createWorkflowRuns, runTrigger } from '../runs'
-import { rootOf } from '../runs/family'
+import { lineageOf, repeats, rootOf } from '../runs/family'
 import { createDispatch } from './dispatch'
 import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
@@ -57,7 +57,9 @@ export function createRunMonitor(given: MonitorParts) {
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
   const facts = createFactsWait(parts, () => source.now())
-  const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors.map(facts.guard)]
+  /** Gefragt erst, wenn ein Schritt läuft; `runs` entsteht danach. */
+  const repeated = (run: WorkflowRun) => repeats(run, lineage)
+  const executors = [decisionExecutor(decisions, repeated), waitExecutor(source), ...parts.executors.map(facts.guard)]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
   const runs = createWorkflowRuns(data, environment, {
@@ -65,6 +67,7 @@ export function createRunMonitor(given: MonitorParts) {
     containsSecret: secrets.contains,
     events: parts.events
   })
+  const lineage = lineageOf(runs)
   const policy = createWorkflowPolicy({
     ...parts,
     runs,
@@ -237,12 +240,8 @@ export function createRunMonitor(given: MonitorParts) {
     if (manualRelease(input, runs)) return { reason: 'denied' }
     const current = runs.get(input.runId)
     if (!approves && 'reason' in current) return current
-    const runOf = (runId: string) => {
-      const found = runs.get(runId)
-      return 'run' in found ? found.run : undefined
-    }
     const run = 'run' in current ? current.run : undefined
-    if (!approves && run && onlyTheHuman(input, run, runOf)) return { reason: 'denied' }
+    if (!approves && run && onlyTheHuman(input, run, lineage)) return { reason: 'denied' }
     return claimedControl(parts.claimTicket, input.kind, run, () => applyControl(input))
   }
 

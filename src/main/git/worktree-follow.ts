@@ -117,7 +117,14 @@ export function createWorktreeFollowing({ platform, start, rootsNow, rootsChange
       },
       roots: (paths) => setRoots(environmentPath, owner, paths),
       unchanged: () => unchanged(environmentPath),
-      looked: () => settle()
+      looked() {
+        // Ein Blick ohne Ergebnis: Wer zeigt, erfährt es; für Board und Auslöser bleiben die Worktrees unbekannt.
+        if (!owner.last) {
+          owner.last = { worktrees: [], support: 'silent' }
+          for (const follower of [...owner.followers]) follower.seen([], 'silent')
+        }
+        settle()
+      }
     })
     owner.watch = {
       now: watch.now,

@@ -45,7 +45,15 @@ export async function startNative(
     const handover = () => {
       handedOver = true
     }
-    reply = await item.start(prepared.draft, alive, attended, permission, handover, glanceOf?.(prepared.draft))
+    reply = await item.start(
+      prepared.draft,
+      alive,
+      attended,
+      permission,
+      handover,
+      glanceOf?.(prepared.draft),
+      'interactive'
+    )
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply
   } finally {

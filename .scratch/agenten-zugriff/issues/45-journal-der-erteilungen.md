@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 45: Journal der Erteilungen
@@ -20,18 +20,24 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
 
 ## Abnahmekriterien
 
-- [ ] Jeder Weg schreibt einen Eintrag mit Zeit, Halter, Ordner, Stufe und Weg: die Karte im Fenster, die Einstellungen (`agentApiAccess`), `minimap token create --level see` und die Rückfrage am Terminal.
+- [x] Jeder Weg schreibt einen Eintrag mit Zeit, Halter, Ordner, Stufe und Weg: die Karte im Fenster, die Einstellungen (`agentApiAccess`), `minimap token create --level see` und die Rückfrage am Terminal.
   - Prüfung: critical · Test je Weg · manual
-- [ ] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt. Der Abgleich liest auch die gedrehten Dateien des Journals; sonst gälte eine ehrliche Erteilung nach dem Drehen als fremd. Ausnahme: Beim allerersten Start mit dem Journal trägt Minimap vorhandene Freigaben einmalig als „vor dem Journal erteilt“ ein (E304).
+  - Beleg: test · tests/unit/main/app/grant-journal.test.ts, tests/unit/main/app/serve-core.requests.test.ts grün · a082d41061
+- [x] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt. Der Abgleich liest auch die gedrehten Dateien des Journals; sonst gälte eine ehrliche Erteilung nach dem Drehen als fremd. Ausnahme: Beim allerersten Start mit dem Journal trägt Minimap vorhandene Freigaben einmalig als „vor dem Journal erteilt“ ein (E304).
   - Prüfung: review · Test mit einer von Hand geänderten Datei; Test des ersten und des zweiten Starts mit vorhandenen Freigaben · manual
-- [ ] Das Fenster zeigt das Journal unter Einstellungen, MCP-Server, unter den Client-Tokens als Liste „Journal“, nur für diesen Ordner. Je Eintrag steht dort zum Beispiel „Codex: „Sehen“ erteilt“, darunter Zeit, Weg und Dauer; „Außerhalb von Minimap geändert“ steht fett (E303).
+  - Beleg: test · tests/unit/main/agent-api/grant-journal.test.ts, tests/unit/main/app/grant-journal.test.ts, tests/unit/renderer/src/agent-access/journal-view.node.test.ts grün · a082d41061
+- [x] Das Fenster zeigt das Journal unter Einstellungen, MCP-Server, unter den Client-Tokens als Liste „Journal“, nur für diesen Ordner. Je Eintrag steht dort zum Beispiel „Codex: „Sehen“ erteilt“, darunter Zeit, Weg und Dauer; „Außerhalb von Minimap geändert“ steht fett (E303).
   - Prüfung: standard · Komponententest der Liste; Sichtprüfung in der laufenden App · manual
-- [ ] Lässt sich das Journal nicht schreiben, lehnt Minimap eine neue Freigabe ab; Beenden und Zurücknehmen gehen trotzdem (E305).
+  - Beleg: test · tests/unit/renderer/src/components/agent-access/AccessJournal.test.ts, tests/unit/renderer/src/agent-access/journal-view.node.test.ts grün · a082d41061
+- [x] Lässt sich das Journal nicht schreiben, lehnt Minimap eine neue Freigabe ab; Beenden und Zurücknehmen gehen trotzdem (E305).
   - Prüfung: critical · Test je Weg mit einem Journal, das sich nicht schreiben lässt · manual
-- [ ] Das Journal wird nur angehängt, hat eine Grenze für seine Größe und wandert nur vorwärts (A28).
+  - Beleg: test · tests/unit/main/app/grant-journal.test.ts, tests/unit/main/app/grant-journal.unsaved.test.ts grün · a082d41061
+- [x] Das Journal wird nur angehängt, hat eine Grenze für seine Größe und wandert nur vorwärts (A28).
   - Prüfung: standard · Test: Drehen der Datei bei der Grenze, alte Datei bleibt · manual
-- [ ] Das Lesen des Journals ist eine Operation mit dem Merkmal „nur der Mensch“.
+  - Beleg: test · tests/unit/main/adapters/grant-journal/journal.platform.test.ts, tests/unit/main/adapters/grant-journal/full-disk.platform.test.ts grün · a082d41061
+- [x] Das Lesen des Journals ist eine Operation mit dem Merkmal „nur der Mensch“.
   - Prüfung: standard · Unit-Test am Eintrag; die Abweisung am Tor prüft 44, das nach diesem Ticket läuft · manual
+  - Beleg: test · tests/unit/main/agent-api/access/handlers.test.ts, tests/unit/main/app/face-parity.test.ts grün · a082d41061
 
 ## Comments
 
@@ -88,3 +94,7 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
   - **Folgerung, nicht eigens gefragt:** Der gebaute Leitsatz passt zu E305; dass auch eine Verlängerung ohne Zeile nicht gilt, geht auf ihn zurück.
   - **Am Code gelesen, noch zu tun oder zu klären:** Das Fenster schreibt „galt schon vor dem Journal“ (`before-journal` in `src/shared/i18n/de/agent-access.ts`), E304 sagt „vor dem Journal erteilt“. Fett steht auch „vorgefunden, eine neuere Fassung schrieb das Journal“ (`after-newer`), was E303 nicht nennt.
   - **Grenze:** Fehlt das Journal ganz, etwa weil jemand es gelöscht hat, gilt der nächste Start wieder als erster. E304 sagt dazu nichts.
+- 2026-12-26 (Belege nachgetragen, P2-4 und P2-6 der Freigabeprüfung behoben): Alle sechs Kriterien sind belegt, die Testdateien stehen je Kriterium darüber. Das Ticket geht in die Prüfspalte.
+  - **P2-6:** Fett steht nur noch „außerhalb von Minimap geändert“ (E303); „vorgefunden, eine neuere Fassung schrieb das Journal“ steht jetzt normal da. `before-journal` heißt „vor dem Journal erteilt“ (E304), auf Englisch „granted before the journal“. Der Punkt „noch zu tun oder zu klären“ im Eintrag darüber ist damit erledigt.
+  - **P2-4:** Lässt sich das Journal nicht schreiben, antworten `minimap token create` und `grant` mit `not-recorded` statt `write-failed`, mit den Wörtern der Rückfrage im Terminal. Das Fenster der Client-Tokens sagt beim Anlegen weiter „Nicht gespeichert“.
+  - **Nicht geprüft:** Lokal nur Linux; die geänderte Anzeige nur im Test, nicht in der laufenden App. Noch kein CI-Lauf dieses Stands.

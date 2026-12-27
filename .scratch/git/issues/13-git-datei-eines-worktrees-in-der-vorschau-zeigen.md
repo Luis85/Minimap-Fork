@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 13: Git: Datei eines Worktrees in der Vorschau zeigen
 
 **What to build:** Ein Aufrufer zeigt eine Datei eines Worktrees in der Vorschau eines Fensters.

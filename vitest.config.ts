@@ -94,6 +94,7 @@ const ioSuites = [
   'sandbox/delete.platform',
   'sandbox/remainders',
   'sandbox/sandboxes',
+  'settings/layer.two-processes',
   'setup/setup',
   'studio/handoff-results',
   'work-contexts/work-contexts',

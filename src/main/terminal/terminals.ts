@@ -65,7 +65,7 @@ interface ResumeRun {
 
 /** Was die Terminals von außen brauchen. Kommt aus dem Zusammenbau (app/compose.ts). */
 interface TerminalParts extends PtyParts {
-  ownership?: SessionOwnership
+  ownership: SessionOwnership
   /** Der Bereich eines Fensters: Was es hält, endet mit ihm (`page/connection-scope.ts`). */
   scopeOf: ScopeOf
   /**
@@ -270,6 +270,8 @@ export function createTerminals({
     const end = (session?: StartedJob & { directCommand?: DirectCommand }): void => {
       openStarts.end(start)
       if (session?.attachId) work.noteStarted(session.attachId)
+      if (session && !session.direct)
+        ptyParts.sessionStarted?.(session.id, environment, session.launch?.cwd ?? environment)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
       if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })

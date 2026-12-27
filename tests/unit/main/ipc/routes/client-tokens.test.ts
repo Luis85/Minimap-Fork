@@ -105,6 +105,12 @@ describe('Route der Client-Tokens', () => {
     expect(await without.route.call(contract.create, { name: 'Codex' }, here)).toEqual({ reason: 'not-loaded' })
   })
 
+  it('lässt sich das Journal nicht schreiben, heißt es am Fenster „Nicht gespeichert“ (agenten-zugriff/45)', async () => {
+    const create: Tokens['create'] = async () => ({ reason: 'not-recorded' })
+    const { route, page } = await setup({ tokens: { create, list: () => [], revoke: vi.fn() } })
+    expect(await route.call(contract.create, { name: 'Codex' }, page(1, HERE))).toEqual({ reason: 'write-failed' })
+  })
+
   it('scheitert das Anlegen mit einem Fehler, steht der Klartext weder in der Antwort noch im Protokoll (agenten-zugriff/44)', async () => {
     const token = clientTokenOf('A'.repeat(43))
     const broken = (create: Tokens['create']) => setup({ tokens: { create, list: () => [], revoke: vi.fn() } })

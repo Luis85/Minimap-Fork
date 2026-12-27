@@ -34,5 +34,9 @@ Entschieden mit E233 (ergänzt E214): Die Rolle der Inbox setzt nur der Handler 
   - Prüfung: critical · Test: `settings.set` auf den Schlüssel wird für `owner` abgewiesen; Test: Ordner wählen, der Wert steht in der Schicht · manual
 - [ ] Die Rolle der Inbox ist über `settings.set` für keinen Aufrufer schreibbar, auch nicht für `owner`: Sie setzt nur der Handler von `inbox.reviewRoles`, mit dem Stand, den der Kern für Kennung und Token der Entscheidung rechnet (E233). Vertrauen der Inbox und der Schalter der Interaktionen bleiben Einstellungen, die Rechte tragen und die der Besitzer über `settings.set` schreibt (E214).
   - Prüfung: critical · Test: `settings.set` auf die Rolle wird für `owner` abgewiesen; Test: Eine Rolle bestätigen schreibt den Stand, den der Kern rechnet, in die Schicht; Test: `settings.set` auf Vertrauen und Schalter gelingt dem Besitzer und wird für `plugin` abgewiesen · manual
+- [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
+  - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments
+
+- 2026-12-26, **Entscheidung des Nutzers** (E325): Für den Entwicklungsordner (E213) und die Rolle der Inbox (E233) bekommt die Schicht hier eine eigene, benannte Methode, je an ihren Handler gebunden. `set` weist diese zwei Schlüssel auch für `owner` ab.

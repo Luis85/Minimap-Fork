@@ -9,7 +9,7 @@ import type { WorktreeOwner } from '@src/shared/git/worktrees'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
 import { boardWriters } from '@tests/support/board-writers'
 import { reviewSources } from '@tests/support/reviewed-ticket'
-import { FRESH, REVIEWED_FILES } from '@tests/support/reviewed-world'
+import { DONE, FRESH, REVIEWED_FILES } from '@tests/support/reviewed-world'
 import { gateOfBoard } from '@tests/support/window-operations'
 
 const TREE = '/tree'
@@ -19,10 +19,18 @@ type Details = { ok: boolean; files?: object[] | null; uncommitted?: object[] | 
 const CLEAN: Details = { ok: true, files: [], uncommitted: [] }
 
 /** Eine Welt, in der `TREE` dem Besitzer `owner` gehört und diese Änderungen hat; `known`: Git nannte die Worktrees. */
-async function setup(details: Details, { owner = OWN, state = null as object | null, known = true } = {}) {
+async function setup(
+  details: Details,
+  { owner = OWN, state = null as object | null, known = true, listed = [TREE] } = {}
+) {
   const tree = { path: TREE, owner, branch: 'x', base: 'main', state, since: 1, changed: [], committed: [] }
   const { returnSources, ...rest } = reviewSources()
-  const trees = { ...returnSources!.trees, viewsOf: () => [tree], details: async () => details }
+  const trees = {
+    ...returnSources!.trees,
+    viewsOf: () => [tree],
+    linkedFolders: async () => listed,
+    details: async () => details
+  }
   const review = { ...rest, returnSources: { ...returnSources!, trees } } as unknown as ReviewSources
   const world = await boardWriters(REVIEWED_FILES, { review, ...(known && { worktrees: [] }) })
   const gate = gateOfBoard(world.services)
@@ -52,7 +60,7 @@ it('ein Agent ändert package.json, schreibt den Pfad ins Ticket, und nur der Me
   const criterion = { ticket: FRESH, revision: world.revision(FRESH), label: 'Ändert `package.json`' }
   expect(await world.cli('board.add-criterion', criterion)).not.toHaveProperty('reason')
   expect(world.text(FRESH)).toContain('package.json')
-  expect(await others()).toEqual(three({ recorded: false }))
+  expect(await others()).toEqual(three({ recorded: false, because: 'work-began' }))
   expect(await original()).toBeNull()
   expect(await human()).toBe(true)
   expect(await original()).toMatchObject({ path: FRESH })
@@ -62,10 +70,12 @@ it('ein Agent ändert package.json, schreibt den Pfad ins Ticket, und nur der Me
 
 it.each([
   ['committete Änderungen', { ...CLEAN, files: [file('src/a.ts')] }, {}],
-  ['Änderungen im Worktree des Features', { ...CLEAN, uncommitted: [file('a')] }, { kind: 'feature', feature: 'beta' }]
+  ['Änderungen im Worktree des Features', { ...CLEAN, uncommitted: [file('a')] }, { kind: 'feature', feature: 'beta' }],
+  // So bleibt es auch, wenn ein Agent die Session vorher vom Ticket löst.
+  ['Änderungen in einem Worktree, der niemandem gehört,', { ...CLEAN, uncommitted: [file('a')] }, { kind: 'none' }]
 ])('%s zählen ebenso', async (_name, details, owner) => {
   const { others, original } = await setup(details, 'kind' in owner ? { owner: owner as WorktreeOwner } : {})
-  expect(await others()).toEqual(three({ recorded: false }))
+  expect(await others()).toEqual(three({ recorded: false, because: 'work-began' }))
   expect(await original()).toBeNull()
 })
 
@@ -87,10 +97,20 @@ it.each([
 it.each([
   ['die Worktrees sind unbekannt', CLEAN, false],
   ['der Worktree ist nicht lesbar', { ok: false }, true],
-  ['die Basis ist unbekannt', { ...CLEAN, files: null }, true]
-])('%s: Dann scheitert es für jeden anderen, und nichts ist festgehalten', async (_name, details, known) => {
-  const { others, human, original } = await setup(details, { known })
-  expect(await others()).toEqual(three({ reason: 'write-failed' }))
-  expect(await original()).toBeNull()
-  expect(await human()).toBe(true)
+  ['die Basis ist unbekannt', { ...CLEAN, files: null }, true],
+  ['ein Worktree ist neu und noch nicht angesehen', CLEAN, true, [TREE, '/tree-neu']]
+])(
+  '%s: Dann scheitert es für jeden anderen, und nichts ist festgehalten',
+  async (_name, details, known, listed?: string[]) => {
+    const { others, human, original } = await setup(details, { known, ...(listed && { listed }) })
+    expect(await others()).toEqual(three({ reason: 'write-failed' }))
+    expect(await original()).toBeNull()
+    expect(await human()).toBe(true)
+  }
+)
+
+it('braucht das Ticket keinen, sagt die Antwort auch das', async () => {
+  const { world } = await setup(CLEAN)
+  const input = { ticket: DONE, revision: world.revision(DONE) }
+  expect(await world.cli('board.begin-assignment', input)).toEqual({ recorded: false, because: 'not-needed' })
 })

@@ -36,11 +36,12 @@ const text = (body: string) => `# 01: A\n\n**Type:** task\n\n**Status:** ready-f
 const SLOW = { timeout: 20_000, interval: 100 }
 
 it.each([
-  ['', 0],
-  [' und gescheitertem erstem Blick auf die Worktrees', 1]
+  ['', undefined],
+  [' und gescheitertem erstem Blick auf die Worktrees', 'listing'],
+  [' und Git, das erst nicht antwortet,', 'version']
 ])(
   'mit abweichendem Worktree%s startet erst die nächste echte Änderung einen Lauf',
-  async (_name, failures) => {
+  async (_name, failure) => {
     const { repo, cli, git } = await realGitRepo()
     const worktree = `${repo}.worktrees/bau`
     const folder = absolutePath(repo)
@@ -58,12 +59,16 @@ it.each([
 
     // Dieselbe Fassung von Git wie in den anderen Tests ohne Fenster: Minimap verlangt eine neuere als manche CI hat.
     let failing = 0
+    let silent = 0
     const listWorktrees: typeof cli.listWorktrees = async (...given) =>
       failing-- > 0 ? ({ exitCode: 128, stdout: '', stderr: 'timeout' } as never) : cli.listWorktrees(...given)
     const gitCli = {
       ...cli,
       listWorktrees,
-      version: async () => ({ exitCode: 0, stdout: 'git version 2.55.0', stderr: '' })
+      version: async () => {
+        if (silent-- > 0) return { reason: 'timeout' }
+        return { exitCode: 0, stdout: 'git version 2.55.0', stderr: '' }
+      }
     }
     const given = {
       ...parts(platform.id),
@@ -89,13 +94,14 @@ it.each([
     ok(await ask(activate))
 
     await app.dispose()
-    failing = failures
+    if (failure === 'listing') failing = 1
+    if (failure === 'version') silent = 1
     app = start()
     await settled()
-    expect(failing).toBeLessThanOrEqual(0)
+    expect([failing, silent].every((left) => left <= 0)).toBe(true)
     expect(await count()).toBe(0)
     // Nach einem gescheiterten Blick vergleicht es erst ab dem nächsten, fünf Sekunden später.
-    if (failures > 0) await new Promise((done) => setTimeout(done, 5_000))
+    if (failure) await new Promise((done) => setTimeout(done, 5_000))
     expect(await count()).toBe(0)
     // Der Auslöser lebt: Eine echte Änderung im Worktree startet genau einen Lauf.
     writeFileSync(join(worktree, TICKET), text('geändert'))

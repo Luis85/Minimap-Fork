@@ -58,6 +58,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
@@ -198,6 +199,7 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,
@@ -241,6 +243,8 @@ export function composeAgentApiWiring(
           ...{ clients: clientTokens, loaded, register: composed.access, folderOf },
           serverOn: () => minimapServer.on()
         }),
+        openAmong: (folders) =>
+          folders.filter((folder) => api.core.openEnvironments().some((open) => sameFolder(open, folder, platform))),
         onFailed: (reason) => api.log.error('agent-api.door', reason),
         // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
         onStateChanged: (state) => {
