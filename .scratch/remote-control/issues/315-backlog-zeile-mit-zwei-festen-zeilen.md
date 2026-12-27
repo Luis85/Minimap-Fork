@@ -52,3 +52,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Offen bis 317: der übergeordnete Pull Request in gefilterten Listen.
 - 27.12.2026, Feedback: Die Zeile bleibt, wie sie ist. Neu sind nur Wörter in der dritten Zeile, etwa „Prüfung fehlgeschlagen“ (323).
 - 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: der übergeordnete Eintrag in gefilterten Listen (kommt mit 317) und ein englisches Bild bei 320 px.
+- 28.12.2026, Feedback: Der Nutzer möchte den Stand der Prüfungen als farbiges Zeichen in jeder Zeile sehen (FB-119). Das ergänzt 328; der übrige Aufbau der Zeile bleibt.

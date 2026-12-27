@@ -69,7 +69,8 @@ Man sieht schnell, was als Nächstes zu tun ist, und hält die eigenen Pull Requ
 
 - [ ] Immer: Symbol des Status, Titel in genau einer Zeile, sonst gekürzt (Nutzer, 27.12.2026), darunter Nummer, Stufe als Badge und letzte Aktivität; in „Nach Aufbau“ statt der Aktivität das Ziel (K10).
 - [ ] Dritte Zeile mit höchstens einer Angabe: braucht dich mit Grund, sonst blockiert durch, sonst Autopilot oder Session arbeitet, sonst wartet auf Autopilot.
-- [ ] Ticketzahl, sonstige CI, Git-Basis und Wortlaut der Frage stehen nur im geöffneten Pull Request.
+- [ ] Der Stand der Prüfungen steht als farbiges Zeichen in der zweiten Zeile, wenn er bekannt ist (Nutzer, 28.12.2026; 328).
+- [ ] Ticketzahl, Einzelheiten zu den Prüfungen, Git-Basis und Wortlaut der Frage stehen nur im geöffneten Pull Request.
 - [ ] In einer gefilterten Liste ohne Baum nennt ein Kind klein seinen übergeordneten Pull Request.
 - [ ] Bei 320 px bleibt der Titel auch auf der tiefsten Ebene lesbar; im eigenen Baum wächst der Einzug ab der fünften Ebene nicht weiter.
 
