@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { terminalService } from '@src/main/agent-api/devices/screen'
+import { terminalService } from '@src/main/device-sessions/screen'
 import { absolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import { fakePage } from '@tests/fakes/connection'
@@ -67,7 +67,12 @@ function setup(providerId = 'anderer') {
     },
     () => ({ session, environment })
   )
-  const device = () => service('phone', () => state.live)!
+  const device = () =>
+    service(
+      'phone',
+      () => state.live,
+      async () => true
+    )!
   function hold() {
     const started = deferred<void>()
     const release = deferred<void>()

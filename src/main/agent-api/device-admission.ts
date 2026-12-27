@@ -17,7 +17,7 @@ export interface DeviceTargets {
     | import('../../shared/remote').RemoteProject[]
     | Promise<import('../../shared/remote').RemoteProject[]>
   allowed?: (type: 'session' | 'project', id: string) => Promise<boolean>
-  terminal?: Readonly<Parameters<typeof import('./devices/screen').terminalService>>
+  terminal?: import('../ports/device-terminal').DeviceTerminal
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean

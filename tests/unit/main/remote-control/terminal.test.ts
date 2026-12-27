@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { terminalAccess } from '@src/main/agent-api/devices/terminal'
+import { terminalAccess } from '@src/main/device-sessions/terminal'
 import { nativeComputer, page } from './native-computer'
 
 /** Ein Anbieter nur aus Daten, dessen Sessions anders als bei Claude Code als *Terminal* in der Liste stehen. */
