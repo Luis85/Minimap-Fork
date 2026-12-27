@@ -1,4 +1,6 @@
 import { ref } from 'vue'
+import * as v from 'valibot'
+import { inboxIdSchema } from '../../../shared/agent-inbox/model'
 import { documentLink } from '../preview/document-link'
 import { relativePath } from '../../../shared/workflow/paths'
 import { referenceLabel, type InboxReference } from '../agent-inbox/threads'
@@ -37,13 +39,15 @@ export function useInboxReferences() {
   return { label, open }
 }
 
-/** `src/x.ts:12`, wie Agenten eine Zeile nennen, in der Form, die `documentLink` liest. */
-const withLine = (target: string) => target.replace(/^([^#]+?):(\d+)(?::\d+)?$/, '$1#L$2')
+/** `src/x.ts:12` oder `src/x.ts:4-8`, wie Agenten eine Zeile nennen, in der Form, die `documentLink` liest. */
+const withLine = (target: string) => target.replace(/^([^#]+?):(\d+(?:-\d+)?)(?::\d+)?$/, '$1#L$2')
 
-/** Die Nachricht, auf die ein Pfad im Chatordner zeigt. Darunter liegen auch Artefakte (`artifacts/plan.md`), die keine sind. */
+/** Die Nachricht, auf die ein Pfad im Chatordner zeigt. Daneben liegen `thread.md` und Artefakte, die keine sind. */
 function messageIn(path: string, threadId: string): string | undefined {
   const prefix = '.minimap/chats/' + threadId + '/'
-  return path.startsWith(prefix) ? /^([^/]+)\.md$/.exec(path.slice(prefix.length))?.[1] : undefined
+  if (!path.startsWith(prefix) || !path.endsWith('.md')) return undefined
+  const id = path.slice(prefix.length, -3)
+  return v.is(inboxIdSchema, id) ? id : undefined
 }
 
 /** Lokale Verweise der Inbox. Weblinks mit href behandelt die Markdown-Ansicht. */
