@@ -1,0 +1,105 @@
+/** „Dateien mit Zugangsdaten“ in den Einstellungen (agenten-zugriff/73, E331): pflegen, prüfen, wiederherstellen. */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import SettingsCredentialFiles from '@src/renderer/src/components/settings/SettingsCredentialFiles.vue'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { contract } from '@src/shared/contract'
+import { CREDENTIAL_FILES, credentialFilesDefault, type CredentialFiles } from '@src/shared/credential-files'
+import { settingDefaults } from '@src/shared/settings'
+
+let mounted: { unmount(): void } | undefined
+afterEach(() => mounted?.unmount())
+
+async function shown(credentialFiles: CredentialFiles = credentialFilesDefault(), isUnreadable = false) {
+  const api = createFakeApi()
+  api.answer(contract.settings.all, () => ({ ...settingDefaults(), credentialFiles }) as never)
+  api.answer(contract.settings.standing, () => ({
+    unreadable: isUnreadable ? [{ key: 'credentialFiles' as const }] : [],
+    secrets: { moved: true as const }
+  }))
+  const { wrapper } = mountWithApp(SettingsCredentialFiles, { api, language: 'de' })
+  mounted = wrapper
+  useSettingsStore().follow()
+  await flushPromises()
+  const values = (list: string) =>
+    wrapper.findAll<HTMLInputElement>(`input[name^="credential-${list}-"]`).map(({ element }) => element.value)
+  const field = (list: string, index: number) =>
+    wrapper.get<HTMLInputElement>(`input[name="credential-${list}-${index}"]`)
+  const stored = () => useSettingsStore().values.credentialFiles
+  const restore = () => wrapper.get<HTMLButtonElement>('h2 button')
+  return { wrapper, api, values, field, stored, restore, state: () => wrapper.get('h2 .state').text() }
+}
+
+it('zeigt die Vorgabe und dass sie gilt; je Liste ein leeres Feld für Neues', async () => {
+  const { values, state, restore, wrapper } = await shown()
+  expect(values('patterns')).toEqual([...CREDENTIAL_FILES.patterns, ''])
+  expect(values('exceptions')).toEqual([...CREDENTIAL_FILES.exceptions, ''])
+  expect(state()).toBe('Vorgabe')
+  expect(restore().element.disabled).toBe(true)
+  expect(wrapper.find('.credential-preset').exists()).toBe(false)
+})
+
+it('ergänzt, ändert und entfernt je Liste, sofort gespeichert; die andere bleibt', async () => {
+  const { field, stored, state, wrapper, values } = await shown({ patterns: ['.env', '*.pem'], exceptions: ['a.pem'] })
+  await field('patterns', 2).setValue(' *.geheim ')
+  await field('patterns', 2).trigger('change')
+  expect(stored()).toEqual({ patterns: ['.env', '*.pem', '*.geheim'], exceptions: ['a.pem'] })
+  expect(values('patterns')).toEqual(['.env', '*.pem', '*.geheim', ''])
+  await field('patterns', 1).setValue('*.kdbx')
+  await field('patterns', 1).trigger('change')
+  await wrapper.get('button[aria-label=".env entfernen"]').trigger('click')
+  expect(stored().patterns).toEqual(['*.kdbx', '*.geheim'])
+  await field('exceptions', 1).setValue('b.kdbx')
+  await field('exceptions', 1).trigger('change')
+  expect(stored()).toEqual({ patterns: ['*.kdbx', '*.geheim'], exceptions: ['a.pem', 'b.kdbx'] })
+  expect(state()).toBe('Angepasst')
+})
+
+it.each([
+  ['config/.env', 'Nur ein Dateiname, ohne Ordner'],
+  ['*', 'Trifft jede Datei'],
+  ['.env:x', 'Kein Doppelpunkt'],
+  ['a.', 'Kein Leerzeichen am Rand, kein Punkt am Ende'],
+  ['.env', 'Steht schon in der Liste']
+])('%s nennt seinen Grund und wird nicht gespeichert', async (pattern, word) => {
+  const { field, stored, wrapper, api } = await shown()
+  const index = CREDENTIAL_FILES.patterns.length
+  await field('patterns', index).setValue(pattern)
+  await field('patterns', index).trigger('change')
+  expect(api.settings.set).not.toHaveBeenCalled()
+  expect(stored()).toEqual(credentialFilesDefault())
+  expect(field('patterns', index).element.value).toBe(pattern)
+  expect(field('patterns', index).attributes('aria-invalid')).toBe('true')
+  expect(wrapper.get('.credential-name .state.error').text()).toBe(word)
+})
+
+it('ein geleertes Muster bleibt gespeichert und sagt, dass etwas fehlt', async () => {
+  const { field, stored, wrapper } = await shown()
+  await field('patterns', 0).setValue('')
+  await field('patterns', 0).trigger('change')
+  expect(stored()).toEqual(credentialFilesDefault())
+  expect(wrapper.get('.credential-name .state.error').text()).toBe('Fehlt')
+})
+
+describe('Vorgabe wiederherstellen', () => {
+  it('steht neben der Abweichung und setzt beide Listen mit einem Klick zurück', async () => {
+    const { stored, restore, state, wrapper } = await shown({ patterns: ['x'], exceptions: [] })
+    expect(wrapper.findAll('.credential-preset').map((one) => one.text())).toEqual([
+      `Vorgabe: ${CREDENTIAL_FILES.patterns.join(', ')}`,
+      `Vorgabe: ${CREDENTIAL_FILES.exceptions.join(', ')}`
+    ])
+    await restore().trigger('click')
+    expect(stored()).toEqual(credentialFilesDefault())
+    expect(state()).toBe('Vorgabe')
+  })
+
+  it('ist die Liste unlesbar, steht das als Wort da, und der Klick speichert sie neu', async () => {
+    const { wrapper, restore, api } = await shown(credentialFilesDefault(), true)
+    expect(wrapper.get('.state.error[role=status]').text()).toBe('Nicht lesbar · Vorgabe gilt')
+    expect(restore().element.disabled).toBe(false)
+    await restore().trigger('click')
+    expect(api.settings.set).toHaveBeenCalledWith({ key: 'credentialFiles', value: credentialFilesDefault() })
+  })
+})

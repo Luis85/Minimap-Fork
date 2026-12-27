@@ -4,6 +4,8 @@ import { bypasses } from './harness-grenze'
 
 const probe = 'src/main/studio/probe.ts'
 it.each([
+  'const provider = sessions.providerFor(id); provider.start(input)',
+  "import type { NativeAgentProvider as P } from '../ports/native-agent-provider'; function ask(model: P) { model.start(input) }",
   'const model = x as NativeAgentProvider; model.start(input)',
   'function ask({ engine: model }: { engine: NativeAgentProvider }) { model.start(input) }',
   'function ask(x: unknown) { (x as NativeAgentProvider).start(input) }',
@@ -53,6 +55,14 @@ it.each([
   expect(bypasses(file, code)).toEqual([])
 })
 
-it('jeder Modelllauf im Hauptprozess nutzt den Harness (agent-harness/18)', { timeout: 30000 }, () => {
-  expect(sources.flatMap(({ file, text }) => bypasses(file, text))).toEqual([])
-})
+// Gleich große Gruppen halten die Laufzeit je Gegenprobe auch auf kleinen Rechnern kurz.
+const main = sources.filter(({ file }) => file.startsWith('src/main/'))
+const parts = 8
+it.each(Array.from({ length: parts }, (_, index) => index))(
+  'jeder Modelllauf im Hauptprozess nutzt den Harness (agent-harness/18), Teil %i',
+  { timeout: 30000 },
+  (part) => {
+    const files = main.filter((_, index) => index % parts === part)
+    expect(files.flatMap(({ file, text }) => bypasses(file, text))).toEqual([])
+  }
+)

@@ -15,7 +15,7 @@ import type { ReturnSnapshot } from '../../shared/workflow/return-history'
 import type { ReviewNotes } from '../../shared/workflow/review-notes'
 import type { RunbookStep } from '../../shared/workflow/runbook'
 
-type Closed = Refused<'outside-scope'>
+type Closed = Refused<'outside-scope' | 'credential-file'>
 
 /** Gilt die Frage nach einem `await` noch? Bricht `signal` ab, liest der Dienst nicht weiter. */
 interface Asked {

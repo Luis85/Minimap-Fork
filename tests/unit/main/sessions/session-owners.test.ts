@@ -1,5 +1,6 @@
 /** ADR 0059: App und Autopilot teilen das Profil. Nur der Tod des zuständigen Prozesses beendet dessen Turn. */
 import { expect, it, vi } from 'vitest'
+import { startTick } from '@src/main/adapters/turn-process'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -17,12 +18,18 @@ function setup() {
   const { appData } = memoryAppData()
   const file = storedFile(appData, APP_FILES.sessionRegister)
   const dead = new Set<number>()
-  function open(pid: number) {
-    const turnProcess = { pid, exited: (owner: number) => dead.has(owner) }
+  const starts = new Map<number, string>()
+  function open(pid: number, startedAt = 100) {
+    const turnProcess = {
+      pid,
+      startedAt,
+      startOf: (owner: number) => starts.get(owner),
+      exited: (owner: number) => dead.has(owner)
+    }
     const shared = { ...file, turnProcess }
     return createSessionRegister(shared, { error: vi.fn() }, () => 1_000)
   }
-  return { open, dead }
+  return { open, dead, starts, file }
 }
 
 function start(book: ReturnType<typeof createSessionRegister>) {
@@ -125,4 +132,64 @@ it('erkennt im Profil den noch laufenden Prozess und wertet eine fehlende Kennun
   file.update((data) => (data && typeof data === 'object' ? { ...data, turnOwners: {} } : undefined))
   expect(open().get(id)).toMatchObject(live)
   expect(log.error).not.toHaveBeenCalled()
+})
+
+it('unterscheidet ein zweites Register im selben Prozess von einem Neustart mit derselben PID', () => {
+  const { open } = setup()
+  const owner = open(app, 100)
+  const id = start(owner)
+  owner.shutdown()
+  expect(open(app, 100).get(id)).toMatchObject(live)
+  const restarted = open(app, 200)
+  expect(restarted.get(id)).toMatchObject(lost)
+  restarted.shutdown()
+  expect(open(autopilot).get(id)).toMatchObject(lost)
+})
+
+it('erkennt die Neuvergabe einer fremden PID auch nach einem fremden Schreibvorgang', () => {
+  const { open, starts } = setup()
+  starts.set(autopilot, 'boot:100')
+  const owner = open(autopilot)
+  const id = start(owner)
+  owner.shutdown()
+  const other = open(app)
+  expect(other.get(id)).toMatchObject(live)
+  starts.set(autopilot, 'boot:200')
+  other.change(id, { title: 'Neuer Titel' })
+  other.shutdown()
+  expect(open(303).get(id)).toMatchObject({ ...lost, title: 'Neuer Titel' })
+})
+
+it('behält eine fremde Sitzung bei fehlender Auskunft und schreibt ihre Startzeit nicht um', () => {
+  const { open, starts } = setup()
+  starts.set(autopilot, 'boot:100')
+  const owner = open(autopilot)
+  const id = start(owner)
+  owner.shutdown()
+  starts.delete(autopilot)
+  const other = open(app)
+  expect(other.get(id)).toMatchObject(live)
+  start(other)
+  other.shutdown()
+  starts.set(autopilot, 'neu:100')
+  expect(open(303).get(id)).toMatchObject(lost)
+})
+
+it('wertet eine alte PID ohne Startzeit nur für die eigene Kennung als Neustart', () => {
+  const { open, file } = setup()
+  const owner = open(app)
+  const id = start(owner)
+  owner.shutdown()
+  file.update((data) =>
+    data && typeof data === 'object' ? { ...data, turnOwners: { [root]: { [id]: app } } } : undefined
+  )
+  expect(open(autopilot).get(id)).toMatchObject(live)
+  expect(open(app).get(id)).toMatchObject(lost)
+})
+
+it('liest den Starttick hinter einem mehrteiligen Prozessnamen mit Klammern', () => {
+  const fields = Array.from({ length: 18 }, (_, i) => i + 4)
+  expect(startTick(`42 (Name ) mit Klammer) S ${fields.join(' ')} 12345 6789`)).toBe('12345')
+  expect(startTick('42 (kurz) S 1 2')).toBeUndefined()
+  expect(startTick(`42 (Name) S ${fields.join(' ')} ? 6789`)).toBeUndefined()
 })

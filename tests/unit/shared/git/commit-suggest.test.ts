@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_MESSAGE_CHARS } from '@src/shared/git/action-args'
 import { buildCommitSuggestPrompt, cleanSuggestedMessage, MAX_SUGGEST_DIFF_CHARS } from '@src/shared/git/commit-suggest'
+import { gitCommitSuggest as de } from '@src/shared/i18n/de/git-commit-suggest'
+import { gitCommitSuggest as en } from '@src/shared/i18n/en/git-commit-suggest'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 
 describe('commit-suggest (git-integration/07)', () => {
+  it('unterscheidet in beiden Sprachen ein zu altes Programm, Anbieter, Konto, Git und Ordnerregeln', () => {
+    expect(de.reasons['program-incompatible']).toContain('Claude Code ist zu alt für Vorschläge')
+    expect(en.reasons['program-incompatible']).toContain('Claude Code is too old for suggestions')
+    for (const { reasons } of [de, en]) {
+      const stops = [reasons['account-off'], reasons['provider-off'], reasons['git-unusable'], reasons['not-permitted']]
+      expect(new Set(stops).size).toBe(stops.length)
+    }
+  })
+
   describe('buildCommitSuggestPrompt', () => {
     const texts = catalogueTexts('en')
 

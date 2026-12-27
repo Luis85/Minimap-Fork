@@ -19,7 +19,7 @@
 import { constants, existsSync, type BigIntStats } from 'node:fs'
 import { lstat, open, readlink, realpath, type FileHandle } from 'node:fs/promises'
 import { basename, dirname } from 'node:path'
-import type { ClosedAt } from '../../ports/data-folder'
+import type { Closed, ClosedAt } from '../../ports/data-folder'
 import type { Refused } from '../../ports/environment-files'
 import { platform } from '../platform'
 import { held, heldEntry } from './held-path'
@@ -27,6 +27,16 @@ import { realPlaces } from './real-places'
 import { marked } from './write'
 
 export const outside: Refused<'outside'> = { reason: 'outside' }
+
+/** Warum die Tür zu ist: Der Ort ist gesperrt, oder die Datei enthält Zugangsdaten (agenten-zugriff/73). */
+export type DoorRefusal = Refused<'outside' | 'credential-file'>
+const credentialFile: Refused<'credential-file'> = { reason: 'credential-file' }
+
+/** Der Grund zu einer Antwort der Regel; `undefined`, wenn offen ist. */
+const refusalOf = (closed: Closed | undefined): DoorRefusal | undefined => {
+  if (!closed) return undefined
+  return closed === 'credential-file' ? credentialFile : outside
+}
 
 /** Prüft den Griff einer eben geöffneten Datei, bevor jemand aus ihr liest; wirft, wenn sie nicht die geprüfte ist. */
 export type Opened = (file: FileHandle) => Promise<void>
@@ -36,6 +46,12 @@ interface NearOptions {
   tree?: boolean
   /** Die Handlung ändert etwas: Die App merkt sich das Schreiben am wirklichen Pfad (`marked`). */
   writes?: boolean
+  /**
+   * Zählt der Inhalt? Ohne Angabe bei jedem Lesen und Schreiben: Wer eine Datei mit Zugangsdaten umbenennen oder
+   * überschreiben darf, liest sie danach. `false` nur für Ordner und für `.worktreeinclude`, wo die Datei ihren Namen
+   * behält und niemand ihren Inhalt bekommt.
+   */
+  content?: boolean
 }
 
 /**
@@ -44,11 +60,15 @@ interface NearOptions {
  */
 export interface Door {
   /** Liest eine Datei; der Schritt ruft `opened` mit ihrem Griff, bevor er liest. */
-  read<T>(target: string, step: (path: string, opened: Opened) => Promise<T>): Promise<T | Refused<'outside'>>
+  read<T>(
+    target: string,
+    step: (path: string, opened: Opened) => Promise<T>,
+    options?: Pick<NearOptions, 'content'>
+  ): Promise<T | DoorRefusal>
   /** Sieht das Ziel selbst an, eine Datei oder einen Ordner samt Namen darin. */
-  look<T>(target: string, step: (path: string) => Promise<T>): Promise<T | Refused<'outside'>>
+  look<T>(target: string, step: (path: string) => Promise<T>): Promise<T | DoorRefusal>
   /** Handelt am Eintrag in seinem Ordner, ob es ihn gibt oder nicht; einem Verweis dort folgt der Schritt nicht. */
-  near<T>(target: string, step: (path: string) => Promise<T>, options?: NearOptions): Promise<T | Refused<'outside'>>
+  near<T>(target: string, step: (path: string) => Promise<T>, options?: NearOptions): Promise<T | DoorRefusal>
   /** Die Regel; ohne eine ist alles offen. Allein nur für Antworten ohne Zugriff (es fehlt, es zeigt ins Leere). */
   closed?: ClosedAt
 }
@@ -63,6 +83,8 @@ export const openDoor: Door = {
 }
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
+
+const askedFor = ({ tree = false, writes = false, content = writes }: NearOptions) => ({ follow: false, tree, content })
 
 const changing = <T>(target: string, run: () => Promise<T>, { writes }: NearOptions): Promise<T> =>
   writes ? marked(target, run) : run()
@@ -82,7 +104,7 @@ async function holding<T>(path: string, flags: number, run: (file: FileHandle) =
 
 export function heldDoor(closed: ClosedAt): Door {
   /** Der Ordner des Ziels, offen und an seinem Ort; der Schritt bekommt den Pfad des Eintrags darin. */
-  async function inFolder<T>(target: string, step: (path: string) => Promise<T>): Promise<T | Refused<'outside'>> {
+  async function inFolder<T>(target: string, step: (path: string) => Promise<T>): Promise<T | DoorRefusal> {
     const folder = dirname(target)
     try {
       return await holding(folder, constants.O_DIRECTORY, async (file) =>
@@ -96,8 +118,8 @@ export function heldDoor(closed: ClosedAt): Door {
   }
   const near: Door['near'] = (target, step, options = {}) =>
     inFolder(target, async (path) => {
-      if (await closed(path, { follow: false, tree: options.tree ?? false })) return outside
-      return changing(target, () => step(path), options)
+      const refused = refusalOf(await closed(path, askedFor(options)))
+      return refused ?? changing(target, () => step(path), options)
     })
   /** Hält das Ziel selbst offen. Ein Ordner kann seit der Frage nach ihm getauscht sein, darum fragt er für sich. */
   const itself = <T>(path: string, step: (path: string) => Promise<T>) =>
@@ -111,7 +133,7 @@ export function heldDoor(closed: ClosedAt): Door {
   return {
     closed,
     near,
-    read: (target, step) => near(target, (path) => step(path, unchecked)),
+    read: (target, step, { content = true } = {}) => near(target, (path) => step(path, unchecked), { content }),
     look: (target, step) =>
       dirname(target) === target ? itself(target, step) : inFolder(target, (path) => itself(path, step))
   }
@@ -141,18 +163,18 @@ async function chainOf(target: string): Promise<Chain | undefined> {
 }
 
 export function watchedDoor(closed: ClosedAt): Door {
-  /** Die Kette, wenn der Ort offen ist. */
-  async function allowed(target: string, tree = false): Promise<Chain | undefined> {
+  /** Die Kette, wenn der Ort offen ist, sonst der Grund. */
+  async function allowed(target: string, options: NearOptions = {}): Promise<Chain | DoorRefusal> {
     const chain = await chainOf(target)
-    return chain && !(await closed(target, { follow: false, tree })) ? chain : undefined
+    return (chain ? refusalOf(await closed(target, askedFor(options))) : outside) ?? (chain as Chain)
   }
   async function between<T>(
     target: string,
     step: (path: string) => Promise<T>,
     { same, ...options }: NearOptions & { same: (before: Chain, after: Chain) => boolean }
-  ): Promise<T | Refused<'outside'>> {
-    const before = await allowed(target, options.tree)
-    if (!before) return outside
+  ): Promise<T | DoorRefusal> {
+    const before = await allowed(target, options)
+    if ('reason' in before) return before
     const result = await changing(target, () => step(target), options)
     const after = await chainOf(target)
     return after && same(before, after) ? result : outside
@@ -163,21 +185,22 @@ export function watchedDoor(closed: ClosedAt): Door {
     closed,
     near: (target, step, options = {}) => between(target, step, { ...options, same: sameFolders }),
     look: (target, step) => between(target, step, { same: sameEntry }),
-    async read(target, step) {
-      let swapped = false
+    async read(target, step, { content = true } = {}) {
+      let refused: DoorRefusal | undefined
       const checked: Opened = async (file) => {
         // Erst der Griff, dann die Fragen: Er muss die Datei halten, die an dem geprüften Pfad liegt.
         const own = idOf(await file.stat({ bigint: true }))
-        const before = await allowed(target)
+        const before = await allowed(target, { content })
         const after = await chainOf(target)
-        swapped = !before || !after || before.own !== own || !sameEntry(before, after)
-        if (swapped) throw new Error('swapped')
+        if ('reason' in before) refused = before
+        else if (!after || before.own !== own || !sameEntry(before, after)) refused = outside
+        if (refused) throw new Error('refused')
       }
       try {
         const result = await step(target, checked)
-        return swapped ? outside : result
+        return refused ?? result
       } catch (error) {
-        if (swapped) return outside
+        if (refused) return refused
         throw error
       }
     }
@@ -197,4 +220,11 @@ export const namedPlace = async (door: Door, path: string): Promise<string> => (
 
 /** Ob ein Ort zu ist, zu dem es keinen Zugriff gibt; ohne Regel ist er offen. */
 export const isClosed = async (door: Door, ...asked: Parameters<ClosedAt>): Promise<boolean> =>
-  (await door.closed?.(...asked)) === true
+  !!(await door.closed?.(...asked))
+
+/**
+ * Warum es zum Eintrag `path`, wie der Aufrufer ihn nennt, keinen Inhalt gibt. Vor dem Auflösen gefragt, denn die Tür
+ * kennt nur das Ziel: Ein Verweis `.env` auf eine Datei mit anderem Namen ist auch zu.
+ */
+export const contentRefusal = async (door: Door, path: string): Promise<DoorRefusal | undefined> =>
+  refusalOf(await door.closed?.(path, { content: true }))
