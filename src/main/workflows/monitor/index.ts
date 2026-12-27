@@ -110,6 +110,7 @@ export function createRunMonitor(given: MonitorParts) {
     settled: lifetime.settled,
     changed: (id) => {
       children.observe(id)
+      triggers.reportAwaited()
       parts.changed(id)
     }
   })

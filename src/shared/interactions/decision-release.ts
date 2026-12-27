@@ -24,18 +24,28 @@ export type DecisionRelease =
   | { anyAnswer: true; version?: number }
 
 export type DecisionVerdict =
-  | { kind: 'released'; eventId: InteractionEventId; version: number }
+  | {
+      kind: 'released'
+      eventId: InteractionEventId
+      version: number
+      /** Wann die Antwort gespeichert wurde, in ms; fehlt, wenn der Port es nicht weiß. */
+      at?: number
+    }
   | { kind: 'refused'; cause: 'declined' | 'expired' | 'closed' | 'other_choice' | 'not_decision' }
   | { kind: 'open'; cause: 'missing' | 'pending' | 'custom_answer' | 'other_version' | 'spent' }
 
 const RESULTS: readonly InteractionEvent['kind'][] = ['answer', 'custom_answer', 'correction']
 
 /** Die Nutzlast des jüngsten Ergebnisses; `undefined` bei eigenem Text. */
-function answerOf(event: InteractionEvent): Readonly<Record<string, unknown>> | undefined {
+export function answerOf(event: InteractionEvent): Readonly<Record<string, unknown>> | undefined {
   if (event.kind === 'answer') return event.payload
   if (event.kind === 'correction' && 'answer' in event.payload) return event.payload.answer
   return undefined
 }
+
+/** Das jüngste Ergebnis der Frage, gleich zu welcher Fassung. */
+export const latestResult = (interaction: Interaction): InteractionEvent | undefined =>
+  interaction.events.findLast((event) => RESULTS.includes(event.kind))
 
 type Refused = Extract<DecisionVerdict, { kind: 'refused' }>['cause']
 
@@ -58,7 +68,7 @@ export function decisionVerdict(
   if (ended) return { kind: 'refused', cause: ended }
   if (release.version !== undefined && release.version !== interaction.version)
     return { kind: 'open', cause: 'other_version' }
-  const result = interaction.events.findLast((event) => RESULTS.includes(event.kind))
+  const result = latestResult(interaction)
   if (!result || result.version !== interaction.version) return { kind: 'open', cause: 'pending' }
   if ('anyAnswer' in release) return { kind: 'released', eventId: result.eventId, version: result.version }
   const payload = answerOf(result)

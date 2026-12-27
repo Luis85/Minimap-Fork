@@ -54,7 +54,8 @@ export function sectionOf(item: FrameItem): DecisionSection {
   const live = item.state === 'published' || shownInFrame(item) || item.pendingDelivery !== undefined
   if (!isDecision(item) && live) return 'learn'
   // Auch eine Antwort oder Korrektur, deren Zustellung aussteht, bleibt unter „Offen“, bis der Agent sie bestätigt.
-  if (shownInFrame(item) || item.pendingDelivery !== undefined) return 'open'
+  // Ebenso eine beantwortete, auf deren neue Antwort ein Workflow-Lauf wartet (workflow-board/94).
+  if (shownInFrame(item) || item.pendingDelivery !== undefined || item.releaseAgain) return 'open'
   return item.state === 'published' ? 'info' : 'done'
 }
 

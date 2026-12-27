@@ -107,7 +107,10 @@ describe('Lokale Workflow-Entscheidung', () => {
   })
   it.each([
     [undefined, 'Wartet auf die Antwort zur Entscheidung „release-1“.'],
-    ['e1', 'Wartet auf eine neue oder korrigierte Antwort zur Entscheidung „release-1“.']
+    [
+      'e1',
+      'Wartet auf eine neue Antwort zur Entscheidung „release-1“. Die bisherige gilt nicht für diesen Lauf; unter „Entscheidungen“ lässt sie sich noch einmal freigeben.'
+    ]
   ])('sagt am Entscheidungsschritt, worauf der Lauf wartet (verbraucht: %s)', (spent, text) => {
     const { run } = question()
     const point = run.checkpoints[0]!

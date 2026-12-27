@@ -24,6 +24,7 @@ import { createStack } from './stack'
 import { createStarts, type StartParts } from './start-run'
 import { createTicketStarts } from './ticket-start'
 import { createActivations, type Activation } from './storage'
+import { createAwaitedReport } from './awaited-answers'
 import { createWaits } from './waits'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
@@ -57,6 +58,7 @@ export function createTriggers(parts: Parts) {
   const claims = createPullClaims(parts)
   const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
+  const reportAwaited = createAwaitedReport(parts.decisions, environment, runs)
   const cursors = createCursors(storage)
   const stack = createStack(parts)
   const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, stack, pause })
@@ -318,6 +320,7 @@ export function createTriggers(parts: Parts) {
     }
     await drain()
     await waits({ kind: 'tick' })
+    reportAwaited()
   }
 
   async function catchUp(input: CatchUp): Promise<Outcome> {
@@ -341,6 +344,8 @@ export function createTriggers(parts: Parts) {
   const woken = serially(wake)
   let listing = false
   return {
+    /** Sagt den Interaktionsseiten, auf welche neuen Antworten Läufe warten (workflow-board/94). */
+    reportAwaited,
     status,
     activate: serially(activate),
     deactivate: serially(deactivate),

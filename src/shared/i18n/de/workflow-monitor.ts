@@ -107,7 +107,7 @@ export const workflowMonitor = {
   /** Ein Schritt wartet auf eine benannte Entscheidung; die Antwort eines anderen Laufs zählt nicht (E322). */
   awaitsAnswer: (decision: string) => `Wartet auf die Antwort zur Entscheidung „${decision}“.`,
   awaitsNewAnswer: (decision: string) =>
-    `Wartet auf eine neue oder korrigierte Antwort zur Entscheidung „${decision}“. Die bisherige gilt nicht für diesen Lauf.`,
+    `Wartet auf eine neue Antwort zur Entscheidung „${decision}“. Die bisherige gilt nicht für diesen Lauf; unter „Entscheidungen“ lässt sie sich noch einmal freigeben.`,
   unknown: 'Ungeklärt',
   kinds: {
     intercepted: 'Eingriff',

@@ -32,7 +32,7 @@ function uses(run: WorkflowRun, answer: UsedAnswer, since: number): boolean {
 
 /**
  * Hat ein anderer Lauf als `runId` diese Antwort genutzt? Eine ungenannte zählt für jede Antwort, außer ihr Lauf nutzte sie
- * vor `since`: Dann ist die Antwort, um die es geht, neuer.
+ * vor `since`: Dann ist die Antwort, um die es geht, sicher neuer. `since` ist, wann sie gespeichert wurde, soweit bekannt.
  */
 export function usedElsewhere(runId: string, answer: UsedAnswer, all: readonly WorkflowRun[], since = 0): boolean {
   return all.some((run) => run.runId !== runId && uses(run, answer, since))

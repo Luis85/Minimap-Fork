@@ -10,8 +10,11 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInteractionsStore } from '../../stores/interactions'
 import InteractionDropped from './InteractionDropped.vue'
 import InteractionFrameOptions from './InteractionFrameOptions.vue'
+import InteractionReleaseAgain from './InteractionReleaseAgain.vue'
 
 const props = defineProps<{ item: FrameItem; disabled?: boolean }>()
+/** Nach einer Aktion, deren Knopf verschwindet: Der Rahmen setzt den Fokus. */
+defineEmits<{ settled: [] }>()
 
 const t = useMessages()
 const store = useInteractionsStore()
@@ -23,6 +26,8 @@ const count = computed(() => (props.item.state === 'pending' ? (props.item.reche
   <InteractionFrameOptions :item="item" :disabled="disabled" />
   <!-- Was die Seite unter einem nicht erlaubten Feldnamen meldete (Ticket 83), steht vor der Vorschau. -->
   <InteractionDropped :item="item" />
+  <!-- Ein Workflow-Lauf wartet auf eine neue Antwort (workflow-board/94). -->
+  <InteractionReleaseAgain :item="item" :disabled="disabled" @settled="$emit('settled')" />
   <div v-if="count > 0" class="recheck" data-test="recheck">
     <span class="recheck-word" role="status">{{ t.interactions.versions.recheck(count) }}</span>
     <button

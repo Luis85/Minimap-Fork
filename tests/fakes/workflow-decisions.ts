@@ -8,7 +8,7 @@
  * auf das Ablaufdatum), `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
-import { createWorkflowDecisions } from '@src/main/interaction-frame'
+import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
 import { handOver } from '@src/shared/interactions/handover'
 import { interactionEventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
@@ -19,12 +19,15 @@ import {
   readCreateRequest,
   type Interaction
 } from '@src/shared/interactions/interaction'
+import type { AwaitedAnswer } from '@src/shared/interactions/release-again'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { sid } from './session-id'
 
 export interface FakeDecisions {
   port: WorkflowDecisions
   calls: number
+  /** Worauf Läufe zuletzt warteten, wie sie es dem Port meldeten. */
+  awaited(): readonly AwaitedAnswer[]
   answer(optionId: string): void
   correct(optionId: string): void
   custom(text: string): void
@@ -37,7 +40,10 @@ export interface FakeDecisions {
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 
-export function createFakeDecisions(environmentId: string, id = 'release-1'): FakeDecisions {
+/** `answeredAt`: Wann eine Antwort gespeichert wird, nach der Uhr der Läufe; ohne weiß der Port es nicht. */
+export function createFakeDecisions(environmentId: string, id = 'release-1', answeredAt?: () => number): FakeDecisions {
+  const times = new Map<string, number>()
+  const awaited = createAwaitedAnswers()
   let clock = T0
   let events = 0
   const request = readCreateRequest({
@@ -61,14 +67,17 @@ export function createFakeDecisions(environmentId: string, id = 'release-1'): Fa
     const result = submitResponse(interaction, raw, clock)
     if ('reason' in result) throw new Error('Antwort abgewiesen: ' + result.reason)
     interaction = result.interaction
+    if (answeredAt) times.set(raw.eventId, answeredAt())
   }
   const fake: FakeDecisions = {
     port: {
       verdict: async (...args) => {
         fake.calls++
         return decisions.verdict(...args)
-      }
+      },
+      awaited: (...args) => decisions.awaited(...args)
     },
+    awaited: () => awaited.of(environmentId),
     calls: 0,
     answer: (optionId) => submit('answer', { optionId }),
     correct(optionId) {
@@ -96,6 +105,11 @@ export function createFakeDecisions(environmentId: string, id = 'release-1'): Fa
     },
     current: () => interaction
   }
-  const decisions = createWorkflowDecisions({ interactionsOf: () => [interaction], now: () => clock })
+  const decisions = createWorkflowDecisions({
+    interactionsOf: () => [interaction],
+    answeredAt: (_interaction, eventId) => times.get(eventId),
+    awaited,
+    now: () => clock
+  })
   return fake
 }

@@ -88,10 +88,10 @@ async function askFor(
   const question = { decision: true, interactionId }
   const verdict = await port.verdict(environment, interactionId, releaseOf(wait))
   if (verdict.kind !== 'released') return JSON.stringify(question)
-  const { eventId } = verdict
+  const { eventId, at } = verdict
   const all = journal()
   const fixed = !templateReferences(wait.interactionId)?.length
-  const spent = fixed || 'reason' in all || usedElsewhere(run.runId, { interactionId, eventId }, all.runs)
+  const spent = fixed || 'reason' in all || usedElsewhere(run.runId, { interactionId, eventId }, all.runs, at)
   return JSON.stringify({ ...question, ...(spent && { spent: eventId }) })
 }
 
@@ -164,6 +164,8 @@ function gateOf(run: WorkflowRun, pending: Pending) {
 }
 type Gate = NonNullable<ReturnType<typeof gateOf>>
 
+type Released = Extract<DecisionVerdict, { kind: 'released' }>
+
 /** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. */
 function stepFor(pending: Pending, released: boolean) {
   const { runId, revision, invocationId, questionId } = pending
@@ -180,13 +182,19 @@ function stepFor(pending: Pending, released: boolean) {
  * einem Lauf an. Hat ein anderer sie schon genutzt, fragt der Schritt neu und wartet auf die nächste (E322); eine
  * ungewisse Fortsetzung bleibt dann ungewiss. Was dieser Lauf schon genutzt hat, bleibt seines, auch nach einem Neustart.
  */
-function release(run: WorkflowRun, pending: Pending, gate: Gate, eventId: string, runs: Runs): Change | undefined {
+function release(
+  run: WorkflowRun,
+  pending: Pending,
+  gate: Gate,
+  { eventId, at = 0 }: Released,
+  runs: Runs
+): Change | undefined {
   const sequence = run.checkpoints.length
   const usedAnswer: UsedAnswer = gate.used ?? { interactionId: gate.asked.interactionId, eventId }
   if (!gate.used) {
     const all = runs.list()
     if ('reason' in all) return undefined
-    if (usedElsewhere(run.runId, usedAnswer, all.runs, gate.since)) {
+    if (usedElsewhere(run.runId, usedAnswer, all.runs, Math.max(gate.since ?? 0, at))) {
       const question = JSON.stringify({ ...gate.asked, spent: eventId })
       return pending.questionId ? runs.askAgain(run.runId, sequence, pending.invocationId, question) : undefined
     }
@@ -196,7 +204,7 @@ function release(run: WorkflowRun, pending: Pending, gate: Gate, eventId: string
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
   if (verdict.kind === 'open') return undefined
-  if (verdict.kind === 'released') return release(run, pending, gate, verdict.eventId, runs)
+  if (verdict.kind === 'released') return release(run, pending, gate, verdict, runs)
   return runs.apply(stepFor(pending, false), run.checkpoints.length)
 }
 

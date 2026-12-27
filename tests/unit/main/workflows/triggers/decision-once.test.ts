@@ -1,141 +1,9 @@
 // Welche Antwort einer Entscheidung ein Lauf genutzt hat, steht im Laufjournal, bevor der Schritt dahinter läuft: Von
-// mehreren Läufen nutzt sie genau einer (E322, workflow-board/94). Ablauf: start → gate → next → end, die ID kommt aus dem
-// Startwert. Die Wege abzweigen, neu starten und neuer Start je Aufrufer prüft tests/unit/main/app/workflow-release-once.test.ts.
+// mehreren Läufen nutzt sie genau einer (E322, workflow-board/94). Die Wege abzweigen, neu starten und neuer Start je
+// Aufrufer prüft tests/unit/main/app/workflow-release-once.test.ts, ältere Journale ./decision-journals.test.ts.
 import { describe, expect, it, vi } from 'vitest'
-import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import type { WorkflowProfile } from '@src/main/ports/workflow-profile'
-import {
-  createRunMonitor,
-  createServiceExecutor,
-  createWorkflowRuns,
-  type WorkflowExecution,
-  type WorkflowExecutor
-} from '@src/main/workflows'
-import { absolutePath } from '@src/shared/brands'
-import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
-import { memoryAppData } from '@tests/fakes/app-data'
-import { memoryFiles } from '@tests/fakes/memory-files'
-import { fakeSetupShell } from '@tests/fakes/setup-shell'
-import { freeTickets } from '@tests/fakes/ticket-claims'
-import { createFakeDecisions } from '@tests/fakes/workflow-decisions'
-import { emptyListing } from '@tests/fakes/workflow-library'
-import { startGranted } from '@tests/support/granted-runs'
-
-const environment = absolutePath('/projekt')
-const box = { x: 1, y: 1, width: 20, height: 30 }
-const human = (id: string, settings: Record<string, unknown>): WorkflowNode => ({ ...box, id, kind: 'human', settings })
-const wait = { kind: 'decision', interactionId: '{{start.id}}', approve: ['yes'] }
-const gate = human('gate', { completion: 'result', wait })
-const next = human('next', { completion: 'confirmation' })
-
-function chain(id: string, steps: WorkflowNode[]): WorkflowDefinition {
-  const nodes: WorkflowNode[] = [{ ...box, id: 'start', kind: 'start' }, ...steps, { ...box, id: 'end', kind: 'end' }]
-  const flows = nodes.slice(1).map((node, at) => ({ id: `f${at}`, sourceId: nodes[at]!.id, targetId: node.id }))
-  const settings = { startFields: [{ name: 'id', type: 'string' }] }
-  return { id, version: '1', name: id, lanes: [], nodes, flows, settings }
-}
-
-function ok<T extends object>(result: T): Exclude<T, { reason: string }>
-function ok(result: object) {
-  if ('reason' in result) throw new Error(String(result.reason))
-  return result
-}
-
-function setup(definitions: WorkflowDefinition[] = [chain('def', [gate, next])]) {
-  const { appData } = memoryAppData()
-  const data = jsonWorkflows(appData)
-  const decisions = createFakeDecisions(environment)
-  /** Je Ausführung des Schritts hinter der Freigabe der Lauf, und was dann schon im Journal stand. */
-  const ran: { runId: string; used: string[] }[] = []
-  /** Ob die Umgebung den Workflows gerade etwas erlaubt. */
-  const trust = { allowed: true }
-  let clock = 1000
-  const tick = () => (clock += 1000)
-  const usedBy = (runId: string) =>
-    runs()
-      .find((run) => run.runId === runId)!
-      .checkpoints.flatMap(({ usedAnswer }) => (usedAnswer ? [usedAnswer.eventId] : []))
-  const actor: WorkflowExecutor = {
-    available: ({ kind }) => kind === 'human',
-    execute: async ({ run }: WorkflowExecution) => {
-      ran.push({ runId: run.runId, used: usedBy(run.runId) })
-      return { value: { kind: 'complete' } }
-    }
-  }
-  const service = createServiceExecutor({
-    files: memoryFiles({}),
-    shell: fakeSetupShell(),
-    workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
-  })
-  /** Jeder Aufruf steht für einen Start der App oder ein zweites Fenster auf denselben Daten. */
-  const open = (profile: WorkflowProfile = data) =>
-    createRunMonitor({
-      claimTicket: freeTickets,
-      data: profile,
-      environment,
-      library: {
-        list: emptyListing,
-        version: async ({ id }) => {
-          const definition = definitions.find((one) => one.id === id)!
-          return { file: id, definition, revision: 'eins', metadata: { targetNamespace: 'test' } }
-        }
-      },
-      executors: [actor, service],
-      authority: () => ({ allowed: trust.allowed, level: 'full', connected: true }),
-      changed: vi.fn(),
-      triggers: { now: () => clock, read: async () => undefined },
-      decisions: () => decisions.port
-    })
-  const monitor = open()
-  const journal = createWorkflowRuns(data, environment, { now: () => clock })
-  const runs = () => ok(journal.list()).runs
-  const last = (runId: string) =>
-    runs()
-      .find((run) => run.runId === runId)
-      ?.checkpoints.at(-1)
-  const status = (runId: string) => last(runId)?.state.status
-  const step = (runId: string) => last(runId)?.state.pending.find(({ nodeId }) => nodeId === 'gate')
-  async function start(id = definitions[0]!.id) {
-    const { plan, calls } = ok(await monitor.preview({ id, version: '1' }))
-    const keysOf = (one: typeof plan) => one.permissions.map(({ key }) => key)
-    const granted = calls.map((item) => ({ plan: item.plan, keys: keysOf(item.plan) }))
-    const values = { 'start.id': 'release-1' }
-    const { runId } = ok(await startGranted(monitor, { plan, keys: keysOf(plan), calls: granted, values }))
-    return runId
-  }
-  const waits = async (runId: string) => {
-    await vi.waitFor(() => expect(step(runId)?.status).toBe('waiting'))
-    tick()
-  }
-  const completed = (runId: string) => vi.waitFor(() => expect(status(runId)).toBe('completed'))
-  /** Mehrere Takte, jeder zu seiner Zeit. */
-  async function ticks(from = monitor) {
-    for (let i = 0; i < 3; i++) {
-      tick()
-      await from.tick()
-    }
-  }
-  /** Die Antwort steht im Journal, die Fortsetzung lief nie: ein Absturz direkt nach dem Schreiben. */
-  function crashAfterAnswer(
-    runId: string,
-    usedAnswer?: { interactionId: string; eventId: string },
-    text: 'released' | 'refused' = 'released'
-  ) {
-    const { revision, invocationId, questionId = '' } = step(runId)!
-    const answer = { kind: 'answer', runId, revision, invocationId, questionId, answer: text } as const
-    ok(journal.apply({ ...answer, ...(usedAnswer && { usedAnswer }) }, last(runId)!.sequence))
-  }
-  /** Die Freigabe, wie sie vor workflow-board/94 im Journal stand: ohne die genutzte Antwort. */
-  function passUnnamed(runId: string) {
-    crashAfterAnswer(runId)
-    const { revision, invocationId } = step(runId)!
-    ok(journal.apply({ kind: 'complete', runId, revision, invocationId }, last(runId)!.sequence))
-  }
-  return {
-    ...{ data, decisions, ran, trust, monitor, open, journal, runs, last, status, step, usedBy },
-    ...{ start, waits, completed, ticks, crashAfterAnswer, passUnnamed }
-  }
-}
+import type { WorkflowNode } from '@src/shared/workflows/model'
+import { box, chain, gate, human, next, ok, setup, wait } from './decision-runs.testutil'
 
 describe('Eine Freigabe gilt nur für einen Lauf', () => {
   it('von zwei wartenden Läufen nutzt eine Antwort genau einer, auch über zwei Fenster zugleich', async () => {
@@ -260,6 +128,7 @@ describe('Eine Freigabe gilt nur für einen Lauf', () => {
     const reading = () => (broken ? ({ reason: 'corrupt' } as const) : data.runs.read())
     const port = decisions.port
     decisions.port = {
+      ...port,
       async verdict(...args) {
         broken = true
         return port.verdict(...args)
@@ -270,93 +139,78 @@ describe('Eine Freigabe gilt nur für einen Lauf', () => {
     expect(step(runId)?.status).toBe('waiting')
     expect(ran).toEqual([])
   })
-})
 
-describe('Journale von vor workflow-board/94 nennen die genutzte Antwort nicht', () => {
-  /** Zwei Läufe warteten schon; der erste nutzte die Antwort, das alte Journal sagt nicht welche. */
-  async function old() {
-    const world = setup()
-    const [first, second] = [await world.start(), await world.start()]
-    for (const runId of [first, second]) await world.waits(runId)
-    world.decisions.answer('yes')
-    world.passUnnamed(first)
-    return { ...world, first, second }
-  }
-
-  it('unklar heißt genutzt: Der wartende Lauf fragt neu und geht mit der nächsten Antwort weiter', async () => {
-    const { decisions, ran, second, status, step, ticks } = await old()
-    await ticks()
-    expect(step(second)).toMatchObject({ status: 'waiting', questionId: expect.stringContaining('"spent":"e1"') })
-    expect(ran).toEqual([])
-    decisions.correct('yes')
-    await ticks()
-    expect(status(second)).toBe('completed')
-    expect(ran.map(({ runId }) => runId)).toEqual([second])
-  })
-
-  it('auch ein neuer Lauf nimmt sie nicht, aber die nächste', async () => {
-    const { decisions, ran, second, start, waits, ticks, step, completed } = await old()
-    const third = await start()
-    await waits(third)
-    expect(step(third)?.questionId).toContain('"spent":"e1"')
-    await ticks()
-    expect(ran).toEqual([])
-    decisions.correct('yes')
-    await ticks()
-    // Der ältere wartende Lauf ist zuerst dran, die übernächste gilt dem dritten.
-    expect(step(third)?.status).toBe('waiting')
-    decisions.correct('yes')
-    await ticks()
-    await completed(third)
-    expect(ran.map(({ runId }) => runId)).toEqual([second, third])
-  })
-
-  it('eine Antwort, die den Schritt belegt nicht freigab, bleibt für einen anderen Lauf offen', async () => {
-    const { decisions, monitor, start, waits, step, ticks, completed } = setup()
-    const first = await start()
-    await waits(first)
-    decisions.answer('no')
-    await monitor.tick()
-    await vi.waitFor(() => expect(step(first)?.status).toBe('rejected'))
-    const second = await start()
-    await waits(second)
-    decisions.correct('yes')
-    await ticks()
-    await completed(second)
-  })
-
-  it.each([
-    ['die Fortsetzung verweigert war', 'blocked'],
-    ['sie ungewiss blieb und dann als gescheitert gemeldet wurde', 'unknown']
-  ])('auch wenn %s, bleibt die Antwort für einen anderen Lauf offen', async (_, how) => {
-    const { decisions, journal, start, waits, step, last, crashAfterAnswer, ticks, completed } = setup()
-    const first = await start()
-    await waits(first)
-    crashAfterAnswer(first, undefined, 'refused')
-    const { revision, invocationId } = step(first)!
-    const address = { runId: first, revision, invocationId }
-    const sequence = () => last(first)!.sequence
-    if (how === 'blocked') ok(journal.hold(first, sequence(), invocationId, 'denied'))
-    else {
-      ok(journal.apply({ ...address, kind: 'unknown' }, sequence()))
-      ok(journal.apply({ ...address, kind: 'reconcile', outcome: 'failed' }, sequence()))
+  it('über mehrere Stufen braucht jeder aufgerufene Lauf seine eigene Antwort, auch der unterste', async () => {
+    const call = (id: string): WorkflowNode => ({
+      ...{ ...box, id: 'aufruf', kind: 'call', calledWorkflowId: id, calledVersion: '1' },
+      settings: {
+        ...{ calledFile: id, completion: 'result' },
+        inputs: [{ name: 'id', type: 'string', binding: 'start.id' }]
+      }
+    })
+    const definitions = [chain('eltern', [gate, call('kind')]), chain('kind', [gate, call('enkel')])]
+    const world = setup([...definitions, chain('enkel', [gate, next])])
+    const { decisions, ran, runs, start, waits, ticks, step, status } = world
+    const runOf = (id: string) => runs().find((run) => run.definition.id === id)?.runId ?? ''
+    const parent = await start()
+    await waits(parent)
+    decisions.answer('yes')
+    for (const [id, spent] of [
+      ['kind', 'e1'],
+      ['enkel', 'e2']
+    ] as const) {
+      await ticks()
+      await waits(runOf(id))
+      await ticks()
+      expect(step(runOf(id))).toMatchObject({ status: 'waiting', questionId: expect.stringContaining(`"${spent}"`) })
+      expect(ran).toEqual([])
+      expect(decisions.awaited()).toEqual([{ interactionId: 'release-1', eventId: spent }])
+      decisions.correct('yes')
     }
-    decisions.answer('yes')
-    const second = await start()
-    await waits(second)
-    expect(step(second)?.questionId).not.toContain('spent')
     await ticks()
-    await completed(second)
+    await vi.waitFor(() => expect(status(parent)).toBe('completed'))
+    expect(ran.map(({ runId }) => runId)).toEqual([runOf('enkel')])
+    const used = ['eltern', 'kind', 'enkel'].map((id) => new Set(world.usedBy(runOf(id))))
+    expect(used).toEqual([new Set(['e1']), new Set(['e2']), new Set(['e3'])])
+    expect(decisions.awaited()).toEqual([])
   })
 
-  it('stürzte die App nach der Antwort ab, behält der Lauf sie, wenn kein anderer sie genutzt haben kann', async () => {
-    const { open, decisions, start, waits, crashAfterAnswer, completed, ticks, usedBy } = setup()
-    const runId = await start()
-    await waits(runId)
+  it('auch an eine Fassung gebunden (`wait.version`) zählt eine genutzte Antwort kein zweites Mal', async () => {
+    const pinned = human('gate', { completion: 'result', wait: { ...wait, version: 1 } })
+    const { decisions, ran, start, waits, ticks, step } = setup([chain('def', [pinned, next])])
+    const both = [await start(), await start()]
+    for (const runId of both) await waits(runId)
     decisions.answer('yes')
-    crashAfterAnswer(runId)
-    await ticks(open())
-    await completed(runId)
-    expect(usedBy(runId)).toEqual(['e1'])
+    await ticks()
+    const late = await start()
+    await waits(late)
+    await ticks()
+    expect(ran).toHaveLength(1)
+    const other = both.find((runId) => runId !== ran[0]!.runId)!
+    for (const runId of [other, late])
+      expect(step(runId)).toMatchObject({ status: 'waiting', questionId: expect.stringContaining('"spent":"e1"') })
+    decisions.correct('yes')
+    await ticks()
+    expect(ran).toHaveLength(2)
+  })
+
+  it('meldet, worauf Läufe warten, erst wenn einer wartet, und räumt es auf, wenn er stoppt oder pausiert', async () => {
+    const { monitor, decisions, start, waits, ticks, last } = setup()
+    const awaited = vi.spyOn(decisions.port, 'awaited')
+    const both = [await start(), await start()]
+    for (const runId of both) await waits(runId)
+    await ticks()
+    // Noch nie beantwortet: Dann antwortet der Mensch wie immer.
+    expect(awaited).not.toHaveBeenCalled()
+    decisions.answer('yes')
+    await ticks()
+    expect(decisions.awaited()).toEqual([{ interactionId: 'release-1', eventId: 'e1' }])
+    const other = both.find((runId) => last(runId)?.state.status !== 'completed')!
+    ok(await monitor.control({ kind: 'pause', runId: other, sequence: last(other)!.sequence }))
+    expect(decisions.awaited()).toEqual([])
+    ok(await monitor.control({ kind: 'resume', runId: other, sequence: last(other)!.sequence }))
+    expect(decisions.awaited()).toHaveLength(1)
+    ok(await monitor.control({ kind: 'stop', runId: other, sequence: last(other)!.sequence }))
+    expect(decisions.awaited()).toEqual([])
   })
 })

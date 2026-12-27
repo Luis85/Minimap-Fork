@@ -17,7 +17,8 @@ const decisionQuestion = v.pipe(
     interactionId: id,
     /**
      * Die Antwort, die für diesen Lauf nicht zählt: Bei fester ID galt sie schon, als der Schritt zu warten begann, oder
-     * ein anderer Lauf hat sie genutzt (E322). Der Schritt wartet dann auf eine neue oder korrigierte.
+     * ein anderer Lauf hat sie genutzt (E322). Der Schritt wartet dann auf eine neue; der Mensch
+     * gibt sie auch an der beantworteten Frage („Noch einmal freigeben“).
      */
     spent: v.optional(id)
   })
