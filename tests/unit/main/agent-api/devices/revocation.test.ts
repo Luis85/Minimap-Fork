@@ -54,6 +54,7 @@ it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kenn
     (name) => `pull-requests.${name}` as const
   )
   let extension = 'pull-requests'
+  let replace = false
   const run = vi.fn(async () => ({ ok: true, value: { said: 'sichtbar' } }) as const)
   const gate = createAgentApiGate({
     devices,
@@ -63,7 +64,14 @@ it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kenn
     contributed: {
       operations: names.map((id) => ({ ...echo, id })),
       extensionOf: () => extension,
-      handlerFor: () => ({ device: true, scope: callerScope, run }),
+      handlerFor: () => ({
+        device: true,
+        scope: async (request) => {
+          if (replace) extension = 'fremd'
+          return callerScope(request)
+        },
+        run
+      }),
       onChange: () => ({ dispose() {} }),
       instructionsFor: () => []
     }
@@ -79,7 +87,8 @@ it('erreicht die aktive Kern-Erweiterung nur über ihre beiden zugelassenen Kenn
     if (id === 'pull-requests.list' || id === 'pull-requests.inspect') expect(result).toHaveProperty('ok', true)
     else expect(result).toEqual({ reason: 'no-access' })
   }
-  extension = 'fremd'
+  replace = true
+  expect(await phone.call('pull-requests.list', { project })).toEqual({ reason: 'extension-off' })
   expect(await phone.call('pull-requests.list', { project })).toEqual({ reason: 'no-access' })
   expect(run).toHaveBeenCalledTimes(2)
 })

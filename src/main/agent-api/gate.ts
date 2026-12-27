@@ -221,8 +221,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   const { contributed } = parts
   const operations: OperationCatalog = [...parts.operations, ...(contributed?.operations ?? [])]
   /** Der Handler für diese Umgebung; ohne ist die Erweiterung der Operation aus. */
-  const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) =>
-    deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+  const handlerFor = (id: string, environment?: AbsolutePath, caller?: Caller) => {
+    if (caller?.kind === 'device' && !kernel[id] && contributed?.extensionOf?.(id) !== 'pull-requests') return
+    return deviceHandler(kernel, id, kernel[id] ?? contributed?.handlerFor(id, environment), caller?.kind === 'device')
+  }
 
   const known = (operation: AgentOperation, reason: string): boolean =>
     Object.hasOwn(operation.reasons, reason) || (AGENT_API_REASONS as readonly string[]).includes(reason)
@@ -269,7 +271,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     if (kernel[id] || !contributed) return handle(signal)
     const gone = new AbortController()
     const watched = contributed.onChange(() => {
-      if (!handlerFor(id, caller.environment)) gone.abort()
+      if (!handlerFor(id, caller.environment, caller)) gone.abort()
     })
     try {
       const answer = await handle(AbortSignal.any([signal, gone.signal]))
@@ -378,7 +380,6 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const closed = closedTo(operation, caller)
     if (closed) return closed
     if (caller.kind === 'device') {
-      if (!kernel[operation.id] && contributed?.extensionOf?.(operation.id) !== 'pull-requests') return notYours
       return handlerFor(operation.id, caller.environment, caller) ? undefined : notYours
     }
     if (caller.environment === undefined) return operation.wholeProfile ? undefined : notOpen
