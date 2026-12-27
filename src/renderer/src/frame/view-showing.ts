@@ -36,37 +36,52 @@ function isData(value: unknown): boolean {
 }
 
 /**
- * Schreibt für den Schlüssel auch, was JSON still wegließe oder gleich schriebe: `Set` und `Map` mit ihrem Inhalt und
- * Zahlen wie `Infinity`. Wirft bei allem, was keine Daten sind (Funktionen, Klassen ohne `toJSON`).
+ * Stellt die Angaben als Daten dar, bevor JSON ein eigenes `toJSON` rufen kann. Ein Feld namens „set“
+ * ist kein Set. Nur die Feldnamen ordnen, die Folge einer Liste bleibt maßgeblich.
  */
-function written(this: object, key: string, value: unknown): unknown {
-  // JSON ruft toJSON vor diesem Ersetzer auf. Das Datenfeld liefert den ursprünglichen Typ, ohne einen
-  // Getter ein zweites Mal auszuführen. Ein fehlender Arrayeintrag ist keine Angabe mit Wert undefined.
-  const field = Object.getOwnPropertyDescriptor(this, key)
-  if (Array.isArray(this) && !field) return { hole: true }
-  if (field?.value instanceof Date) return { date: value }
-  if (field?.value instanceof URL) return { url: value }
-  return writtenValue(value)
+function writtenObject(value: object, visit: (item: unknown) => unknown, loosely: boolean): unknown {
+  if (value instanceof Date) return { date: Date.prototype.getTime.call(value) }
+  if (value instanceof URL) return { url: URL.prototype.toString.call(value) }
+  if (value instanceof Set) return { set: Array.from(value, visit) }
+  if (value instanceof Map) return { map: Array.from(value, ([key, item]) => [visit(key), visit(item)]) }
+  if (Array.isArray(value))
+    return Array.from({ length: value.length }, (_, i) => (Object.hasOwn(value, i) ? visit(value[i]) : { hole: true }))
+  if (!isData(value)) {
+    if (loosely) return { noData: typeof value }
+    throw new TypeError('view-params-not-data')
+  }
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return { record: entries.map(([name, item]) => [name, visit(item)]) }
 }
 
-function writtenValue(value: unknown): unknown {
-  if (value instanceof Set) return { set: [...value] }
-  if (value instanceof Map) return { map: [...value] }
-  if (Object.is(value, -0)) return { number: '-0' }
-  if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
-  if (!isData(value)) throw new TypeError('view-params-not-data')
-  if (value === undefined) return { undefined: true }
-  // Ein Feld namens „set“ ist kein Set. Nur die Feldnamen ordnen, die Folge einer Liste bleibt maßgeblich.
-  if (typeof value === 'object' && value !== null && !Array.isArray(value))
-    return { record: Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) }
-  return value
+/** Für einen Ausfall bekommen Funktionen und eigene Klassen einen Platzhalter. Kreise bleiben ungültig. */
+function written(data: unknown, loosely = false): string {
+  const path = new Set<object>()
+  function visit(value: unknown): unknown {
+    if (value === undefined) return { undefined: true }
+    if (Object.is(value, -0)) return { number: '-0' }
+    if (typeof value === 'number' && !Number.isFinite(value)) return { number: String(value) }
+    if (typeof value !== 'object' || value === null) {
+      if (isData(value)) return value
+      if (loosely) return { noData: typeof value }
+      throw new TypeError('view-params-not-data')
+    }
+    if (path.has(value)) throw new TypeError('view-params-cycle')
+    path.add(value)
+    try {
+      return writtenObject(value, visit, loosely)
+    } finally {
+      path.delete(value)
+    }
+  }
+  return JSON.stringify(visit(data))
 }
 
 /**
  * Der Schlüssel, an dem Angaben überall verglichen werden: ob ein Platz etwas anderes zeigt, ob zwei Plätze denselben
  * Inhalt haben (`identityOf`) und ob ein Wechsel ihn verlässt (`sameHeld`). Wirft, wenn sie keine Daten sind.
  */
-export const dataKey = (data: unknown): string => JSON.stringify(data, written)
+export const dataKey = (data: unknown): string => written(data)
 
 /**
  * Die Ansicht zu Typ-ID und Angaben. Angaben sind Daten, auch als `Set` oder `Map`: Was sich nicht schreiben lässt
@@ -93,15 +108,6 @@ export function readView(register: ViewRegister, type: string, params: unknown =
 export const sameRead = (before: ReadView | NotShown | undefined, now: ReadView | NotShown): ReadView | NotShown =>
   before && 'view' in before && 'view' in now && before.view === now.view && before.key === now.key ? before : now
 
-/** Wie `written`, nur mit einem Platzhalter für alles, was keine Daten sind. */
-function writtenLoosely(this: object, key: string, value: unknown): unknown {
-  try {
-    return written.call(this, key, value)
-  } catch {
-    return { noData: typeof value }
-  }
-}
-
 /**
  * Wie `dataKey` für Angaben, die noch kein Schema geprüft hat; wirft nie. Daran erkennt ein Platz, dass ein anderer
  * Inhalt ausfällt, auch wenn darin eine Funktion oder Klasse steht. Nur
@@ -109,7 +115,7 @@ function writtenLoosely(this: object, key: string, value: unknown): unknown {
  */
 export function failureKey(type: string, params: unknown): string {
   try {
-    return JSON.stringify([type, params], writtenLoosely)
+    return written([type, params], true)
   } catch {
     return type
   }
@@ -122,10 +128,11 @@ export function failureKey(type: string, params: unknown): string {
 export function typeOfNamed(
   register: ViewRegister,
   name: string,
-  params: unknown
+  params: unknown,
+  scope?: 'running'
 ): { readonly type: string } | NotShown {
   try {
-    return register.typeOf(name, params)
+    return register.typeOf(name, params, scope)
   } catch (error) {
     return { reason: 'invalid-params', error }
   }
@@ -140,7 +147,7 @@ export function readNamed(register: ViewRegister, name: string, params: unknown)
 /** Warum ein Inhalt dich braucht (`attention` aus `describe`), leer für nein; ein Wurf ist kein Grund. */
 export function attentionOfNamed(register: ViewRegister, name: string, params: unknown): string {
   try {
-    const named = register.typeOf(name, params, 'running')
+    const named = typeOfNamed(register, name, params, 'running')
     if (!('type' in named)) return ''
     const read = readView(register, named.type, params)
     return 'view' in read ? (read.view.describe?.(read.params).attention ?? '') : ''
@@ -162,7 +169,7 @@ export function titleOfView(view: RegisteredView, params: unknown, m: Messages):
 
 /** Der Titel einer Seite, die das Register unter diesem gemerkten Namen kennt; sonst `undefined`. */
 export function titleOfNamed(register: ViewRegister, name: string, m: Messages): string | undefined {
-  const named = typeOfNamed(register, name, {})
+  const named = typeOfNamed(register, name, {}, 'running')
   const view = 'type' in named ? register.get(named.type) : undefined
   if (!view) return undefined
   const read = readView(register, view.type)

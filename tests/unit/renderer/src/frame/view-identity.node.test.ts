@@ -67,6 +67,16 @@ describe('Verschiedene Inhalte am selben Platz', () => {
     ['Zahl', Infinity, { number: 'Infinity' }],
     ['leerer Wert', [undefined], [null]],
     ['Datum', new Date(0), new Date(0).toISOString()],
+    [
+      'Datum aus einem Getter',
+      Object.defineProperty([null], '0', { get: () => new Date(0) }),
+      [new Date(0).toISOString()]
+    ],
+    [
+      'Datum mit eigenem toJSON',
+      Object.assign(new Date(0), { toJSON: () => 'gleich' }),
+      Object.assign(new Date(1), { toJSON: () => 'gleich' })
+    ],
     ['Adresse', new URL('https://example.org'), 'https://example.org/'],
     ['Minusnull', -0, 0],
     ['Lücke', Array<unknown>(1), [undefined]],

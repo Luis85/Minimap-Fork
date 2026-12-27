@@ -228,3 +228,77 @@ it('ruft für den Hinweis einer abgeschalteten Ansicht weder Schema noch Auswahl
   expect(attentionOfNamed(views, one.type, {})).toBe('Offen')
   expect(calls).toContain('Beschreibung')
 })
+
+it('liest jedes Feld der Angaben einmal und vergleicht den Wert vor toJSON', () => {
+  const calls: string[] = []
+  const one = new Date(1)
+  const data = Object.defineProperty([null], '0', {
+    get() {
+      calls.push('Wert')
+      return Object.assign(new Date(1), {
+        toJSON() {
+          calls.push('toJSON')
+          return 'anders'
+        }
+      })
+    }
+  })
+  const views = register(view('a', { params: v.unknown() }))
+  const first = readView(views, 'probe.a', data)
+  expect(calls).toEqual(['Wert'])
+  expect(sameRead(first, readView(views, 'probe.a', [one]))).toBe(first)
+})
+
+it('erkennt einen Kreis, aber keinen in zwei Verweisen auf dieselben Angaben', () => {
+  const views = register(view('a', { params: v.unknown() }))
+  const shared = { first: new Date(7) }
+  const both = readView(views, 'probe.a', [shared, shared])
+  expect(both).toHaveProperty('key')
+  expect(sameRead(both, readView(views, 'probe.a', [shared, { ...shared }]))).toBe(both)
+  const cycle = new Set<unknown>()
+  cycle.add(cycle)
+  expect(readView(views, 'probe.a', cycle)).toMatchObject({ reason: 'invalid-params', error: expect.any(Error) })
+  expect(failureKey('probe.a', cycle)).toBe('probe.a')
+})
+
+it.each(['Titel', 'Hinweis'])(
+  'holt keinen %s von der abgeschalteten Ansicht oder einer anderen mit gleichem Namen',
+  (kind) => {
+    const calls: string[] = []
+    let active = true
+    const part = (id: string) => {
+      const params = v.pipe(
+        v.object({}),
+        v.transform((value) => {
+          calls.push(id + ' Schema')
+          return value
+        })
+      )
+      const one = view(
+        id,
+        { name: 'archive', params },
+        {
+          takes() {
+            calls.push(id + ' Auswahl')
+            return true
+          },
+          describe() {
+            calls.push(id + ' Beschreibung')
+            return { title: id, attention: id + ' offen' }
+          }
+        }
+      )
+      return { id, views: [{ ...one, plugin: id }] }
+    }
+    const views = registerViews([part('erste'), part('zweite')], (id) => active || id === 'zweite')
+    const ask = () => (kind === 'Titel' ? titleOfNamed(views, 'archive', m) : attentionOfNamed(views, 'archive', {}))
+    expect(ask()).toBe(kind === 'Titel' ? 'erste' : 'erste offen')
+    active = false
+    expect(typeOfNamed(views, 'archive', {})).toEqual({ type: 'probe.erste' })
+    calls.length = 0
+    expect(ask()).toBe(kind === 'Titel' ? undefined : '')
+    expect(calls).toEqual([])
+    active = true
+    expect(ask()).toBe(kind === 'Titel' ? 'erste' : 'erste offen')
+  }
+)

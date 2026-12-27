@@ -37,7 +37,7 @@ export interface ViewRegister {
   /**
    * Der Typ zu gemerktem Namen und Angaben. Ohne `takes` gilt der Name allein; ob die Angaben gültig sind, prüft dann,
    * wer die Ansicht zeigt; ebenso bei `files`, dort zählt nur `path`. Wirft ein `takes`, geht der Fehler an den
-   * Aufrufer. Für Hinweise gilt `running`: schon vor der Auswahl nur laufende Erweiterungen fragen.
+   * Aufrufer. Für Tabtitel und Hinweise gilt `running`: keinen Code abgeschalteter Erweiterungen rufen.
    */
   typeOf(name: string, params: unknown, scope?: 'running'): ViewTypeRead
   /** Die Erweiterungen (`id`), deren Ansichten nicht eingetragen sind, mit Grund. */
@@ -115,10 +115,15 @@ export function registerViews(
     get: (type) => registered.find((view) => view.type === type),
     typeOf(name, params, scope) {
       const named = registered.filter((view) => nameOf(view) === name)
-      const found =
-        named.find((view) => showsFile(view, params) && runs(view.plugin) && takes(view, params)) ??
-        named.find((view) => !hasFiles(view) && (scope !== 'running' || runs(view.plugin)) && takes(view, params))
-      if (found) return { type: found.type }
+      const file = named.find((view) => showsFile(view, params) && runs(view.plugin) && takes(view, params))
+      if (file) return { type: file.type }
+      for (const view of named) {
+        if (hasFiles(view)) continue
+        // Anders als bei Dateien behält eine abgeschaltete Ansicht den Namen. Ohne ihr `takes`
+        // wissen wir nicht, ob die nächste ihn verwenden darf. Dann gibt es am Tab keine Auskunft.
+        if (scope === 'running' && !runs(view.plugin)) break
+        if (takes(view, params)) return { type: view.type }
+      }
       return { reason: named.length ? 'invalid-params' : 'unknown-type' }
     },
     failed,
