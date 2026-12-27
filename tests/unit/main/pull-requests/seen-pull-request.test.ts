@@ -14,6 +14,7 @@ const view: RepositoryView = {
   ...checkout,
   shutEntry: shut,
   shutFolder: async (folder) => folder.startsWith('/projekt/daten'),
+  naming: async () => () => false,
   at: async () => checkout
 }
 const seen = (more: Partial<PullRequest>) => pullRequestSeen(recorded('pr', more).pr, view)
@@ -68,6 +69,7 @@ describe('Notizen', () => {
     ['Auswahl ab der Mitte des Namens', '+++ b/sr · 4\nc/x.ts\n@@ -1 +1 @@\n+neu'],
     ['Mitte des Namens nach einem Strich', '+++ b/mein · 4\n-geheim.md\n@@ -1 +1 @@\n+neu'],
     ['Auswahl aus dem Kopf der nächsten Datei', '+++ b/src/csv.ts · 7\n b/daten/x.md'],
+    ['Zeile mit einem Pfad aus einem Diff', '+++ b/src/csv.ts · 5\n+a/daten/x.md'],
     ['Auswahl bis in die nächste Datei', '+++ b/src/csv.ts · 5\n+neu\ndiff --git a/x b/x\n--- a/x\n+++ b/x']
   ])('lässt es weg, wenn die Datei zu oder unklar ist: %s', async (_name, excerpt) => {
     const found = await note({ excerpt })

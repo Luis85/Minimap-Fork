@@ -33,6 +33,7 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Beleg: test · `serve-core.pull-requests.test.ts` grün: alle sieben Operationen in zwei Ordnern ohne Fenster, der Pull Request des anderen ist `missing`; `plugins/pull-requests/stack.test.ts` grün: Ein Agent im einen Ordner sieht keine Ansprüche des anderen · faa1714a
   - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` grün: Probe in jeder Lage zu Minimaps Datenordner, auch am Ort im Hauptordner und unter dem alten Namen · faa1714a
   - Beleg: test · `plugins/pull-requests/data-folder.platform.test.ts` und `pull-requests/seen-pull-request.test.ts` grün: auch Notizen, Beschreibungen und Blocker nennen nichts aus dem Datenordner · 48485292
+  - Beleg: test · `plugins/pull-requests/data-folder-spaces.platform.test.ts` und `data-folder/named.test.ts` grün: auch ein Datenordner mit Leerzeichen im Pfad fehlt in jedem Text · cb7e1417
 - [x] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
   - Beleg: test · `pull-request-parity.test.ts` grün: ohne Stufe und mit „Ansicht“ `access-pending`, und `gh` wird nicht gerufen; das Protokoll kommt ohne Token an · faa1714a
@@ -103,3 +104,10 @@ Ein gekoppeltes Gerät ruft von den Operationen dieses Tickets nur `pullRequests
   - Das Protokoll eines CI-Laufs wird nicht nach Pfaden durchsucht, nur nach Geheimnissen.
   - Ist ein Titel ganz weggelassen, bleibt er leer; `id` und `branch` nennen den Pull Request weiter.
 - 2026-12-27 (nicht geprüft): E2E, Build, die laufende App, echte Aufrufe an GitHub und Azure DevOps, macOS und Windows. Die Typprüfung aller Teile ist grün.
+- 2026-12-27 (zweite Nachprüfung): Alle drei Befunde stimmten und sind behoben, je mit einem Test, der ohne die Behebung scheitert.
+  - **Datenordner mit Leerzeichen im Pfad (P2):** Zusätzlich zur Suche nach Pfaden prüft `DataFolder.namedIn` jede Zeile auf den Datenordner selbst: als vollen Pfad und ab Umgebung, oberstem Ordner, Hauptordner und Worktree, auch mit `%20`, `\ `, umgekehrten Schrägstrichen, `a/` und `file=`. Das gilt für Titel, Beschreibungen, Blocker, Commits, Kommentare, Threads, Notizen, ihre Antworten und Zitate. Test: `plugins/pull-requests/data-folder-spaces.platform.test.ts`, mit dem Pfad wie auf macOS und mit `daten`.
+  - **Geteilter Abruf (P2):** Jede Frage liest den lokalen Stand vorher selbst (`PullRequestGit.stand`: Branchspitzen, auch die von `origin`, lokale Änderungen, Adresse von `origin`) und teilt nur einen Abruf mit demselben. Nachbarstelle: Nach „Commits holen“ (`fetchCommits`) teilt niemand mehr einen Abruf von davor. Test: `pull-requests/shared-reading.test.ts`, am echten Git `pr-git.test.ts`.
+  - **Platz für das Fenster (P3):** Ein Abruf des Menschen hat immer einen Platz, gleich wie viele Agentenabrufe laufen. Mehrere seiner eigenen warten weiter aufeinander, sobald alle vier Plätze belegt sind. Test: `pull-requests/fetches.test.ts`.
+  - **Nicht geändert:** `workflow-runs`, `workflow-logs` und `claim` hängen an Repository und Nummer, nicht am lokalen Stand; dort bleibt der Schlüssel.
+  - **Grenzen:** Ein Verweis in den Datenordner, dessen eigener Name Leerzeichen hat, wird in einem Text nicht erkannt, ebenso `~/…`, wenn der Benutzerordner nicht die Umgebung ist. Ein Nachbarordner, dessen Name mit dem des Datenordners und einem Leerzeichen beginnt (`Minimap Alt`), fehlt mit. Die Grenze von oben zu Pfaden mit `\` gilt für den Datenordner selbst nicht mehr.
+  - **Nicht geprüft:** E2E, Build, die laufende App, macOS und Windows; `pull-requests/service.test.ts` ist in diesem Container weiter rot.

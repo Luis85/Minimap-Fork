@@ -155,7 +155,8 @@ describe('ein Ordner der Tickets in Minimaps Datenordner', () => {
         closed,
         closedInRepository: async () => false,
         closedInRepositoryFolder: async () => () => false,
-        closedUnder: async () => () => false
+        closedUnder: async () => () => false,
+        namedIn: async () => () => false
       },
       ...{ personalWhiteboard: personal, view: <F extends object>(port: F) => port }
     }

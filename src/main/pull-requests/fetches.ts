@@ -1,7 +1,7 @@
 /**
  * Abrufe bei der Plattform für alle Aufrufer einer Umgebung (git/14): Nur wenige laufen zugleich, und wer dasselbe fragt,
- * wartet auf denselben Abruf. Das Fenster wartet nie hinter Agenten: Sein Abruf kommt vor ihren, und einen Platz halten sie
- * frei. Fragt es, worauf schon ein Agent wartet, rückt dieser Abruf mit vor.
+ * wartet auf denselben Abruf. Das Fenster wartet nie hinter Agenten: Sein Abruf kommt vor ihren, und ein Platz ist
+ * immer für ihn da, gleich wie viele von ihnen laufen. Fragt es, worauf schon ein Agent wartet, rückt dieser Abruf mit vor.
  *
  * Geteilt wird, was die Plattform sagt. Was ein Aufrufer davon sehen darf, lässt erst danach jeder für sich weg.
  */
@@ -52,12 +52,12 @@ export function createFetches() {
   const lines = new Map<string, Line>()
 
   /**
-   * Der nächste wartende Abruf, für den ein Platz frei ist. Halten andere alle Plätze, weil der Mensch einen geteilten
-   * Abruf verließ, bekommt er einen zusätzlichen.
+   * Der nächste wartende Abruf, für den ein Platz frei ist. Verließ der Mensch geteilte Abrufe, können andere auch mehr
+   * als alle Plätze halten; dann bekommt er einen zusätzlichen.
    */
   function next({ open, running }: Line): Fetch | undefined {
     const others = [...running].filter((fetch) => !isFirst(fetch)).length
-    const room = others === AT_ONCE ? AT_ONCE + 1 : AT_ONCE
+    const room = Math.max(AT_ONCE, others + 1)
     if (running.size >= room) return undefined
     const waiting = [...open.values()].filter((fetch) => !running.has(fetch))
     return waiting.find(isFirst) ?? (others < AT_ONCE_FOR_OTHERS ? waiting[0] : undefined)

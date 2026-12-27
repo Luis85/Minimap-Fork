@@ -116,5 +116,7 @@ export async function repositoryView(
   const shutEntry = (entry: string): Promise<boolean> =>
     main.shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
   const open: OpenRows = (files) => openOf(files, main.shutAmong)
-  return { whole: false, shut: main.shut, shutEntry, shutFolder, open, at, closed }
+  const naming: RepositoryView['naming'] = async (folder) =>
+    (await rule?.namedIn([environment, ...places, ...(folder === null ? [] : [folder])], viewer)) ?? (() => false)
+  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, at, closed }
 }
