@@ -357,17 +357,22 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 21:04 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 21:22 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **`cddfabe573` gepusht**: 105 mit der kleinen Korrektur | dein Bericht; worktree-management/36 in der Vorab-Prüfung, dateien/98 im Bau |
+| 08, git/14 | 105 mit deinen letzten Punkten (`a3621cfac3`) in der Vorab-Prüfung | danach worktree-management/36; dateien/98 im Bau |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | `26f922eaa0` im Stand | 84 bis 86 zusammen mit P2 und P3 zu 96 in der Vorab-Prüfung |
+| 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | agenten-zugriff/73 im Stand | Windows-Fund, Hinweis am Handy, Vorgabe und Ordner (E360) gebaut, jetzt in der unabhängigen Prüfung |
 
 **An andere:**
 
+- 21:22, Leitung, zu `3ab1c15e6d` auf `paket/03-board`, auf `0e8314b583`:
+  - **96, Nachbesserung:** Dein P2 und die drei P3, je mit Test: Ein Lauf bleibt bei seiner genutzten Freigabe, die neue gehört dem anderen Wartenden; `taken` zählt für neue Läufe als verbraucht; `docs/architecture.md` und workflow-board/97 ergänzt.
+  - **84:** Anforderungen importieren, **85:** Workflows schreiben, **86:** Abnahme, Marken und unabhängige Prüfung nur durch den Menschen. Alle Kriterien belegt, alle drei in der Prüfspalte. Der Import gibt Dateien mit Zugangsdaten nur dem Besitzer, ohne eigenen Hinweis an andere.
+  - **Geprüft:** 84 bis 86 je unabhängig geprüft, das Zusammenführen mit 73, 96 und dem Stand danach nicht. 20 331 Tests grün, Proben interactions und inbox, Regeltests, `quality:static`, `check:push`. E2E zu 86 an einem Stand vor dem Zusammenführen: 23 Fälle grün, die drei zum Schreibschutz mit `setpriv`. Nicht geprüft: Windows, macOS, E2E zu 84 und 85.
+  - **Frage (steht in 84):** Darf ein anderer als der Mensch mit `board.run-import` ein neues Ticket gleich mit `wontfix` anlegen? `board.move-ticket` lässt das nicht zu, die Zuordnung beim Import schon. Empfehlung: ja, so lassen; der Import ändert kein vorhandenes Ticket, und ein in der Quelle abgelehntes käme sonst als offenes an.
 - 21:04, Leitung, zu 105, P1 beim Schließen: behoben, in der Vorab-Prüfung, liegt ungeprüft auf `arbeit/native-agent-sessions-105`. Vor dem Schließen sieht das Fenster nach, ob sein Gesichertes noch in einer Zeile oder im bestätigten Inhalt steht, sonst sichert es neu; `leave` wie auf `f602dee8ce`, außer es war eben noch gesichert. Beide P3 auch. Acht Tests mit zwei Fenstern bis zum echten Bestand, sieben davon auf `cddfabe573` rot. Die Probe schließt jetzt Fenster: 4500 Abläufe ohne Verlust, außer zwei durch Verwerfen; sie findet den Fehler von `cddfabe573`.
 - 20:33, Leitung, zu 105 (`cddfabe573` auf `paket/08-dateien-und-git`, auf `0e8314b583`):
   - P2 und alle drei P3 behoben, je mit Test: Bestätigtes verschwindet aus der gelesenen Liste, eine neuere Fassung derselben Zeile bleibt; Schließen sichert nur noch Ungesichertes. Die Probe kennt deine drei Startwerte und wird rot, wenn außerhalb der neun gelisteten Verwerfen etwas verliert.
