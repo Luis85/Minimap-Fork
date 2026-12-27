@@ -20,8 +20,11 @@ Heute gilt eine alte Entscheidung noch einmal, wenn ein Lauf dieselbe Kennung er
 - [x] Derselbe Lauf behält seine Entscheidung, auch nach einem Neustart der App.
   - Prüfung: critical · Test mit Neustart nach der Antwort und vor dem Schritt dahinter · manual
   - Beleg: test · tests/unit/main/workflows/triggers/decision-once.test.ts: Neustart nach der Antwort und vor dem Schritt dahinter, während ein zweiter Lauf wartet · 38b7f127da
-- [ ] Der wartende Lauf hängt nicht fest: Eine neue oder korrigierte Antwort gibt ihn frei, und seine Anzeige sagt, worauf er wartet.
+- [x] Der wartende Lauf hängt nicht fest: Eine neue oder korrigierte Antwort gibt ihn frei, und seine Anzeige sagt, worauf er wartet.
   - Prüfung: standard · Test am Monitor; Sichtprüfung in der laufenden App · manual
+  - Beleg: test · tests/unit/main/app/workflow-release-again.test.ts: von der Route des Fensters bis zum freigegebenen Lauf, echtes Buch der Fragen; tests/unit/main/workflows/triggers/decision-once.test.ts am Monitor · 5f3bd28813
+  - Beleg: screenshot · ![Der Lauf sagt, worauf er wartet](assets/94-lauf-wartet.png) · 5f3bd28813
+  - Beleg: screenshot · ![Noch einmal freigeben an der beantworteten Frage](assets/94-noch-einmal-freigeben.png) · 5f3bd28813
 - [x] Zwei Läufe, die gleichzeitig auf dieselbe Entscheidung warten, nutzen sie nicht beide.
   - Prüfung: critical · Test mit zwei wartenden Läufen und einer Antwort · manual
   - Beleg: test · tests/unit/main/workflows/triggers/decision-once.test.ts: zwei Läufe, zwei Monitore zugleich, eine Antwort; dazu die Ablage mit zwei Schreibern desselben Stands · 38b7f127da
