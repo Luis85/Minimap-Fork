@@ -21,7 +21,7 @@ import { isAtEnd } from '../sessions/reading'
 const frame = useTemplateRef('frame')
 const panes = computed(() => frame.value?.panes ?? null)
 const { phone, wide, detail, locked, banner, notice, waiting, wayBack, wayForward, reading } = providePhone(panes)
-const { route, go } = phone.navigation
+const { route, toTab } = phone.navigation
 const { list, detail: open } = useViews(phone)
 const { device } = useConnection()
 const back = provideWayBack()
@@ -50,7 +50,7 @@ const pull = useEdgeSwipe(panes, { left: () => back() ?? wayBack(), right: wayFo
     </template>
     <template #over><SwipeHint v-if="pull" :pull="pull" /></template>
     <template #navigation>
-      <TabBar :tab="route.tab" :waiting="waiting" :offered="device" @select="go({ tab: $event })" />
+      <TabBar :tab="route.tab" :waiting="waiting" :offered="device" @select="toTab" />
     </template>
   </PhoneFrame>
 </template>

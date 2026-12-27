@@ -3,10 +3,10 @@
 import UEmpty from '@nuxt/ui/components/Empty.vue'
 import { FileText } from '@lucide/vue'
 import { computed } from 'vue'
+import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
 import { usePageList } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
-import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -20,7 +20,7 @@ const t = useRemoteText()
 const { online, device } = useConnection()
 const { navigation } = usePhone()
 const { list, failed, refresh, saving, problem, allow } = usePageList()
-const { chosen } = useProjectFilter(() => (list.value?.projects ?? []).map(({ name }) => name))
+const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
 const rows = computed(() =>
   (list.value?.rows ?? []).filter(
     ({ purpose, project }) => purpose === 'report' && (!chosen.value || project === chosen.value)

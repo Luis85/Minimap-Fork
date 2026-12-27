@@ -174,7 +174,6 @@ export const remote = {
   },
   project: 'Project',
   all: 'All',
-  allProjects: 'All projects',
   elsewhere: (count: number): string => (count === 1 ? '1 more needs you' : `${count} more need you`),
   asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
   toRequest: 'View request',

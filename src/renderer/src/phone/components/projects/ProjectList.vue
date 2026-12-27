@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Der Anfang der Seite (remote-control/208): in welchem Projekt es weitergeht. Ein geschlossenes öffnet der Rechner. */
-import { FileText, Folder, FolderOpen, Layers } from '@lucide/vue'
+import { FileText, Folder, FolderOpen } from '@lucide/vue'
 import { computed } from 'vue'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
@@ -65,15 +65,6 @@ async function pick(id: string): Promise<void> {
             :opening="opening === id"
             :problem="problem?.id === id ? problem.reason : undefined"
             @pick="pick(id)"
-          />
-          <ProjectRow
-            :name="t.allProjects"
-            :icon="Layers"
-            :chosen="!chosen"
-            :waiting="waiting.length"
-            :calm="t.projects.mixed"
-            :disabled="!!opening"
-            @pick="pick('')"
           />
         </ul>
       </section>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import { remotePaths } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, openPage, openTab, pairedPage, settle } from './phone-page'
+import { click, narrow, openPage, openTab, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 let page: VueWrapper
@@ -12,7 +12,7 @@ beforeEach(() => {
   localStorage.clear()
   narrow()
   computer = fakeComputer()
-  computer.state.start = true
+  Object.assign(computer.state, { start: true, implied: false })
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {
@@ -61,7 +61,7 @@ it('beginnt mit der Projektauswahl, nennt das zuletzt gewählte und zeigt danach
   computer.add({ id: 'Titelzeile', project: 'minimap' })
   page = await fresh()
   expect(tab()).toBe('Projekte')
-  expect(names()).toEqual(['minimap', 'shop', 'Alle Projekte'])
+  expect(names()).toEqual(['minimap', 'shop'])
   await pick('shop')
   expect(tab()).toBe('Chats')
   expect(page.get('.master header').text()).toContain('shop')
@@ -75,7 +75,7 @@ it('beginnt mit der Projektauswahl, nennt das zuletzt gewählte und zeigt danach
   expect(tab()).toBe('Projekte')
   expect(chosen()).toEqual(['shop'])
   expect(project('shop').text()).toContain('zuletzt gewählt')
-  await pick('Alle Projekte')
+  await pick('minimap')
   expect(page.text()).toContain('Titelzeile')
   expect(computer.open).not.toHaveBeenCalled()
 })
@@ -86,7 +86,6 @@ it('nennt an jedem offenen Projekt, wie viele Chats dich brauchen', async () => 
   computer.add({ id: 'b', status: 'needs-you' })
   computer.add({ id: 'c', project: 'shop', status: 'running' })
   page = await fresh()
-  expect(project('Alle Projekte').text()).toContain('2 brauchen dich')
   expect(project('minimap').text()).toContain('2 brauchen dich')
   expect(project('shop').text()).toBe('shopnichts wartet')
 })
@@ -94,8 +93,9 @@ it('nennt an jedem offenen Projekt, wie viele Chats dich brauchen', async () => 
 it('führt mit dem Haus aus jedem Reiter dorthin, und angefangene Texte bleiben', async () => {
   computer.projects.push(minimap)
   computer.offers.set(minimap.id, offer)
-  page = await pairedPage()
+  page = await fresh()
   expect(page.findAll('nav.tabs button')[0]!.text()).toBe('Projekte')
+  await pick('minimap')
   await page.get('textarea').setValue('Angefangen')
   for (const from of ['Einstellungen', 'Chats']) {
     await openTab(page, from)
@@ -109,7 +109,7 @@ it('führt mit dem Haus aus jedem Reiter dorthin, und angefangene Texte bleiben'
   expect(page.find('.master .scroll [aria-label="Projekt"]').exists()).toBe(false)
 })
 
-it('gilt auch in Inbox, Backlog und Agenten; gefiltert wird nur unter „Alle Projekte“', async () => {
+it('gilt auch in Inbox, Backlog und Agenten', async () => {
   Object.assign(computer.state, { inbox: true, pulls: true, control: true })
   for (const { id, name } of [minimap, shop]) {
     computer.projects.push({ id, name })
@@ -131,26 +131,13 @@ it('gilt auch in Inbox, Backlog und Agenten; gefiltert wird nur unter „Alle Pr
   await openTab(page, 'Einstellungen')
   await click(page, 'Agenten')
   expect(page.findAll('.view h2').map((heading) => heading.text())).toEqual(['shop'])
-  await openTab(page, 'Projekte')
-  await pick('Alle Projekte')
-  await page.get('.master .chips [aria-label="Projekt"]').setValue('shop')
-  for (const [list, title] of Object.entries(lists)) {
-    await openTab(page, list)
-    expect(page.text()).not.toContain(`${title} minimap`)
-    expect(page.get<HTMLSelectElement>('.master .chips [aria-label="Projekt"]').element.value).toBe('shop')
-  }
-  // Der Filter ist keine Wahl: Die Agenten zeigt er nicht an, also grenzt er sie nicht ein.
-  await openTab(page, 'Einstellungen')
-  await click(page, 'Agenten')
-  expect(page.findAll('.view h2').map((heading) => heading.text())).toEqual(['minimap', 'shop'])
 })
 
 it('öffnet am Rechner ein geschlossenes Projekt und lässt darin beginnen', async () => {
   computer.closed.push(shop)
   computer.offers.set(shop.id, offer)
-  page = await pairedPage()
+  page = await fresh()
   expect(page.text()).toContain('Kein Projekt geöffnet')
-  await click(page, 'Projekt wählen')
   expect(page.get('section[aria-labelledby] h2').text()).toBe('Nicht geöffnet')
   expect(names()).toEqual(['shop'])
   await pick('shop')
@@ -165,12 +152,13 @@ it('nennt an der Zeile, warum ein Projekt zu bleibt, behält die Wahl und versuc
   computer.projects.push(minimap)
   computer.closed.push(shop)
   computer.open.mockReturnValueOnce({ reason: 'failed' }).mockReturnValueOnce('lost')
+  localStorage.setItem('minimap-project', 'minimap')
   page = await fresh()
   for (const reason of ['Nicht geöffnet. Am Rechner prüfen.', 'Keine Antwort vom Rechner.']) {
     await pick('shop')
     expect(page.get('section[aria-labelledby] [role="alert"]').text()).toBe(reason)
     expect(tab()).toBe('Projekte')
-    expect(chosen()).toEqual(['Alle Projekte'])
+    expect(chosen()).toEqual(['minimap'])
   }
   await pick('shop')
   expect(tab()).toBe('Chats')
@@ -216,15 +204,20 @@ it('wechselt erst mit der neuen Liste in ein geöffnetes Projekt', async () => {
 
 it('macht einen offenen Chat bedienbar, sobald sein Projekt aufgeht, und nennt bis dahin das Öffnen', async () => {
   const gate = await reopening(remotePaths.switcher)
-  await openTab(page, 'Chats')
+  // Zuerst ist es offen; es schließt, während man darin liest.
+  computer.projects.push(...computer.closed.splice(0))
+  await settle(30_000)
+  await pick('shop')
   await page.findAll('.master [data-slot=row]')[0]!.trigger('click')
   await settle()
   expect(page.text()).toContain('Nur lesen')
+  computer.closed.push(...computer.projects.splice(0))
+  await settle(30_000)
   await openTab(page, 'Projekte')
   await project('shop').trigger('click')
-  await openTab(page, 'Chats')
-  await page.findAll('.master [data-slot=row]')[0]!.trigger('click')
-  await settle()
+  history.back()
+  await vi.waitFor(() => settle(10))
+  await settle(50)
   expect(page.text()).toContain('Wird am Rechner geöffnet …')
   expect(page.text()).not.toContain('Nur lesen')
   gate.release()
@@ -251,10 +244,10 @@ it('hält Laden, Fehler und kein Projekt auseinander und lässt Gezeigtes stehen
   expect(page.get('.master').text()).toContain('Kein Projekt geöffnet')
   computer.projects.push(minimap)
   await settle(30_000)
-  expect(names()).toEqual(['minimap', 'Alle Projekte'])
+  expect(names()).toEqual(['minimap'])
   computer.state.online = false
   await settle(30_000)
-  expect(names()).toEqual(['minimap', 'Alle Projekte'])
+  expect(names()).toEqual(['minimap'])
   page.unmount()
   page = await fresh()
   expect(page.get('.master').text()).toContain('Nicht geladen')
@@ -265,7 +258,7 @@ it('bietet geschlossene Projekte ohne das Recht zu starten nicht an und vergisst
   computer.projects.push(minimap)
   computer.closed.push(shop)
   page = await fresh()
-  expect(names()).toEqual(['minimap', 'Alle Projekte'])
+  expect(names()).toEqual(['minimap'])
   await pick('minimap')
   expect(localStorage.getItem('minimap-project')).toBe('minimap')
   await openTab(page, 'Einstellungen')

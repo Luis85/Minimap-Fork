@@ -15,7 +15,7 @@ beforeEach(() => {
   computer.state.start = true
   computer.add({ id: 'a', title: 'Anfang', quietMs: 5 })
   computer.add({ id: 'b', title: 'Zweig', quietMs: 5, origins: [{ session: 'a' }] })
-  computer.add({ id: 'c', title: 'Anderer', quietMs: 9, project: 'webapp' })
+  computer.add({ id: 'c', title: 'Anderer', quietMs: 9 })
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {

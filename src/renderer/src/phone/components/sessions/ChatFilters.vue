@@ -1,22 +1,19 @@
 <script setup lang="ts">
-/** Über der Übersicht der Chats: wonach sie gruppiert und sortiert und welches Projekt sie zeigt. */
+/** Über der Übersicht der Chats: wonach sie gruppiert und sortiert. */
 import UButton from '@nuxt/ui/components/Button.vue'
 import { ArrowDownUp, Check, GripVertical, Plus, Rows3 } from '@lucide/vue'
 import { computed } from 'vue'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { chatGroupings, chatSorts, groupSpot, type ChatOrder } from '../../sessions/session-groups'
 import FilterChip from '../ui/FilterChip.vue'
-import ProjectFilter from '../ui/ProjectFilter.vue'
 
 defineProps<{
-  projects: string[]
   /** Eigene Gruppen lassen sich hier anlegen. */
   grouping: boolean
   /** Es gibt etwas umzustellen. */
   movable: boolean
 }>()
 defineEmits<{ create: [] }>()
-const project = defineModel<string>('project', { required: true })
 const order = defineModel<ChatOrder>('order', { required: true })
 const ordering = defineModel<boolean>('ordering', { required: true })
 const t = useRemoteText()
@@ -67,6 +64,5 @@ const change = (part: Partial<ChatOrder>): void => void (order.value = { ...orde
     >
       <template #icon><ArrowDownUp :size="16" aria-hidden="true" /></template>
     </FilterChip>
-    <ProjectFilter v-model="project" :projects="projects" />
   </div>
 </template>

@@ -16,6 +16,7 @@ beforeEach(() => {
   computer = fakeComputer()
   Object.assign(computer.state, { start: true, control: true, inbox: true, pulls: true })
   computer.projects.push(minimap, shop)
+  localStorage.setItem('minimap-project', 'shop')
   vi.stubGlobal('fetch', computer.fetch)
 })
 afterEach(() => {

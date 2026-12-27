@@ -24,7 +24,7 @@ describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
     const page = await openPage('123456')
-    await openTab(page, 'Chats')
+    await open(page)
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
@@ -48,7 +48,7 @@ describe('Koppeln', () => {
     // Wer den Code am Rechner abliest, tippt vielleicht die Lücke mit.
     await paste('123 456')
     expect(digits()).toHaveLength(0)
-    await openTab(page, 'Chats')
+    await open(page)
     expect(page.text()).toContain('Erlaube am Rechner „Sessions starten“')
   })
 
@@ -88,13 +88,12 @@ describe('Koppeln', () => {
 describe('Sessionliste', () => {
   it('zeigt eine Liste mit dem Status je Zeile und zählt am Reiter, wer dich braucht', async () => {
     computer.add({ id: 'a', title: 'Frei' })
-    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
+    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you' })
     const page = await pairedPage()
     expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
     expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
     expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.findAll('[data-slot=row-meta]')[1]!.text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {

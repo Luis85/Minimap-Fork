@@ -77,7 +77,9 @@ export function fakeComputer() {
     refuse: undefined as RemoteInputRefusal | undefined,
     missing: undefined as RemoteMentionRef[] | undefined,
     /** Was er zum letzten Update der App sagt. */
-    update: {} as RemoteUpdate
+    update: {} as RemoteUpdate,
+    /** Offen sind auch „minimap“ und jedes Projekt mit einem offenen Chat; sonst nur, was in `projects` steht. */
+    implied: true
   }
   const inbox = fakeInbox()
   const pages = fakePages()
@@ -90,8 +92,17 @@ export function fakeComputer() {
     projects.push(...closed.splice(at, 1))
     return {}
   })
+  /** Offen, ohne dass der Test es eigens nennt. */
+  const implied = (): RemoteProject[] => {
+    const named = new Set([...projects, ...closed].map(({ name }) => name))
+    const used = rows.filter((row) => !row.closed).map(({ project }) => project)
+    return [...new Set(['minimap', ...used])]
+      .filter((name) => !named.has(name))
+      .map((name) => ({ id: `offen ${name}`, name }))
+  }
   const known = (): RemoteKnownProject[] => [
     ...projects,
+    ...(state.implied ? implied() : []),
     ...(state.start ? closed : []).map((project) => ({ ...project, closed: true as const }))
   ]
   function openProject(order: RemoteProjectOpen): Response {

@@ -100,7 +100,7 @@ describe('Neue Idee', () => {
 it('steht bei den Chats, mit ihrer Frage', async () => {
   computer.add({ id: 'b', title: 'Export', status: 'needs-you', idea: { question: 'Welches Format?' } })
   const page = await start()
-  expect(page.get('[data-slot=row]').text()).toMatch(/^Export.*minimap.*Welches Format\?/)
+  expect(page.get('[data-slot=row]').text()).toMatch(/^Export.*Welches Format\?/)
 })
 
 describe('Gespräch', () => {

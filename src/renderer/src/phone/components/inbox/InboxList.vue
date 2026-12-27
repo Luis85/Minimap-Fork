@@ -3,30 +3,29 @@
 import UButton from '@nuxt/ui/components/Button.vue'
 import { Archive, Inbox } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { useChosenProject } from '../../composables/use-chosen-project'
 import { usePhone } from '../../composables/use-phone'
-import { useProjectFilter } from '../../composables/use-project-filter'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { inboxGroups, needsYou } from '../../inbox/inbox-list'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../ui/FilterChip.vue'
-import ProjectFilter from '../ui/ProjectFilter.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import InboxRow from './InboxRow.vue'
 
-const { navigation, opened, inbox } = usePhone()
+const { navigation, opened, inbox, project } = usePhone()
 const { list, failed } = inbox
 const { selected } = opened
 const t = useRemoteText()
-const { chosen, project, names } = useProjectFilter(() => [...new Set(list.value?.projects.map(({ name }) => name))])
-const own = computed(() => (list.value?.rows ?? []).filter((row) => !project.value || row.project === project.value))
+const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
+const own = computed(() => (list.value?.rows ?? []).filter((row) => row.project === project.value))
 /** Was in anderen Projekten auf dich wartet; die Zahl am Reiter zählt es mit. */
 const elsewhere = computed(
-  () => (list.value?.rows ?? []).filter((row) => project.value && row.project !== project.value && needsYou(row)).length
+  () => (list.value?.rows ?? []).filter((row) => row.project !== project.value && needsYou(row)).length
 )
 const hasArchive = computed(() => own.value.some(({ archived }) => archived))
 const shelf = ref<'open' | 'archive'>('open')
@@ -42,9 +41,7 @@ const words = computed(() => ({
   chats: t.value.inbox.chats,
   archived: t.value.inbox.archive
 }))
-const projects = computed(() =>
-  (list.value?.projects ?? []).filter(({ name }) => !project.value || name === project.value)
-)
+const projects = computed(() => (list.value?.projects ?? []).filter(({ name }) => name === project.value))
 const unread = computed(() => projects.value.filter(({ contacts }) => !contacts))
 const reachable = computed(() => projects.value.some(({ contacts }) => contacts?.length))
 </script>
@@ -52,13 +49,12 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
 <template>
   <ScreenView>
     <template #header>
-      <ScreenTop :title="chosen || t.allProjects" root>
-        <span>{{ t.tabs.inbox }}</span>
+      <ScreenTop :title="chosen || t.tabs.inbox" root>
+        <span v-if="chosen">{{ t.tabs.inbox }}</span>
         <span v-if="elsewhere" class="truncate font-semibold text-warning">{{ t.elsewhere(elsewhere) }}</span>
       </ScreenTop>
-      <div v-if="names.length > 1 || hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
+      <div v-if="hasArchive" class="chips" role="group" :aria-label="t.pulls.filter.name">
         <FilterChip
-          v-if="hasArchive"
           :label="t.inbox.archive"
           :value="archive ? 'archive' : 'open'"
           :options="shelves"
@@ -67,14 +63,13 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
         >
           <template #icon><Archive :size="16" aria-hidden="true" /></template>
         </FilterChip>
-        <ProjectFilter v-model="project" :projects="names" />
       </div>
     </template>
     <ScreenContent>
       <LoadingState v-if="!list" :failed="failed" @retry="inbox.refresh" />
       <template v-else>
-        <p v-for="{ id, name } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
-          {{ names.length > 1 ? `${name}: ${t.inbox.unread}` : t.inbox.unread }}
+        <p v-for="{ id } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
+          {{ t.inbox.unread }}
         </p>
         <section v-for="group in groups" :key="group.kind" class="-mx-2">
           <GroupTitle :class="{ 'text-warning': group.kind === 'needsYou' }"
@@ -85,7 +80,6 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
               <InboxRow
                 :row="row"
                 :aria-current="row.id === selected || undefined"
-                :named="names.length > 1 && !project"
                 @click="navigation.openInbox(row)"
               />
             </li>

@@ -59,11 +59,15 @@ export async function openTab(page: VueWrapper, name: string): Promise<void> {
     ?.trigger('click')
   await settle()
 }
-/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats; `openPage` lädt neu. */
+/**
+ * In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`), bei den Chats des zuletzt
+ * benutzten Projekts, ohne Angabe „minimap“; `openPage` lädt neu.
+ */
 export async function pairedPage(token = 'zugang'): Promise<VueWrapper> {
   sessionStorage.clear()
   history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
+  if (!localStorage.getItem('minimap-project')) localStorage.setItem('minimap-project', 'minimap')
   const page = await openPage()
   await openTab(page, 'Chats')
   return page

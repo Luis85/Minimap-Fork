@@ -180,7 +180,6 @@ export const remote = {
   },
   project: 'Projekt',
   all: 'Alle',
-  allProjects: 'Alle Projekte',
   /** Was der Projektfilter gerade ausblendet. */
   elsewhere: (count: number): string => (count === 1 ? '1 weitere braucht dich' : `${count} weitere brauchen dich`),
   /** Eine Anfrage in der Zeile ihrer Session. */

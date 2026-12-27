@@ -21,6 +21,7 @@ import { useInstall } from './use-install'
 import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
+import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
 import { usePageTitle } from './use-page-title'
@@ -158,7 +159,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const { composing, named, problemHere, startingHere, written } = useSheet({
     rows,
     opened,
-    filter: projects.shown,
+    project: projects.name,
     start
   })
   /** Über dem Geöffneten; auf dem Handy ist die Liste dann verdeckt. */
@@ -195,6 +196,14 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     go(to)
     news.value = text
   }
+  const { toTab } = useProjectGate({
+    ...{ route, opened, rows, projects, go },
+    refuse() {
+      go(home())
+      // Gibt es nichts zu wählen, sagt das schon das Haus.
+      if (projects.open.value.length || projects.closed.value.length) news.value = t.value.projects.pickFirst
+    }
+  })
   usePageTitle(() => (locked.value ? undefined : t.value.tabs[route.value.tab]))
   // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
   watch(
@@ -245,6 +254,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       navigation: {
         route,
         go,
+        toTab,
         lost,
         origin,
         show,
@@ -276,7 +286,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       },
       opened,
       /** Das gewählte Projekt, dasselbe für Chats, Inbox, Backlog und Agenten, und was zur Wahl steht. */
-      project: projects.shown,
+      project: projects.name,
       projects,
       /** Womit es am Haus weitergeht. */
       last: { place: last, resume },
