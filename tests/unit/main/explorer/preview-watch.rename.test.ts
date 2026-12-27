@@ -8,6 +8,8 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 const root = absolutePath('/projekt')
 const path = entryPath('alt.md')
 const target = entryPath('neu.md')
+const other = entryPath('Ersatz.md')
+const replacement = { kind: 'file', identity: other, stamp: 'g0', writable: true, executable: false } as const
 const failed = { reason: 'failed' } as const
 const missing = { kind: 'unavailable', reason: 'missing' } as const
 const moved = { ...missing, movedTo: target }
@@ -18,10 +20,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-async function watch() {
+async function watch(generation?: string) {
   vi.useFakeTimers()
   const disk = memoryFiles({ [path]: 'Text' })
   const stat = vi.fn(disk.stat)
+  if (generation !== undefined) stat.mockResolvedValueOnce({ ...replacement, identity: path, generation })
   const list = vi.fn(disk.list)
   const readBytes = vi.fn(disk.readBytes)
   const writing = vi.fn(() => ({ busy: false, stamp: 0 }))
@@ -31,15 +34,16 @@ async function watch() {
   })
   await vi.advanceTimersByTimeAsync(0)
   expect(shown[0]).toMatchObject({ text: 'Text' })
-  async function rename() {
+  async function rename(generation?: string) {
     await disk.remove(root, path)
     await disk.createExclusive(root, target, new TextEncoder().encode('Text'))
     stat.mockImplementation(async (...args) => {
       const found = await disk.stat(...args)
-      return args[1] === target && !('reason' in found) ? { ...found, identity: path } : found
+      if (args[1] !== target || 'reason' in found) return found
+      return { ...found, identity: path, ...(generation === undefined ? {} : { generation }) }
     })
   }
-  return { shown, stat, list, readBytes, writing, rename }
+  return { shown, stat, list, readBytes, writing, rename, disk }
 }
 
 it.each(['Liste', 'Ziel'])('prüft nach einer Sperre die Umbenennung erneut (%s)', async (step) => {
@@ -141,4 +145,70 @@ it('sendet nach Abmeldung beim erneuten Auflisten nichts mehr', async () => {
   await vi.advanceTimersByTimeAsync(120_000)
   expect(list).toHaveBeenCalledTimes(2)
   expect(shown.slice(1)).toEqual([missing])
+})
+
+it('verwirft eine wiederverwendete Kennung mit anderer Generation', async () => {
+  const { shown, rename } = await watch('eins')
+  await rename('zwei')
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.at(-1)).toEqual(missing)
+})
+
+it('erkennt den Generationswechsel am selben Pfad trotz gleichen Stempels', async () => {
+  const { shown, stat, readBytes, rename } = await watch('eins')
+  stat.mockResolvedValueOnce({ ...replacement, identity: path, generation: 'zwei' })
+  readBytes.mockResolvedValueOnce(bytes('Neuer Text'))
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.at(-1)).toMatchObject({ text: 'Neuer Text' })
+  await rename('zwei')
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.at(-1)).toEqual(moved)
+})
+
+function bytes(text: string) {
+  const data = new TextEncoder().encode(text)
+  return { data, size: data.length }
+}
+
+it.each([
+  { mode: 'bekannter Text', text: 'Text', check: bytes('Fremd'), expected: moved },
+  { mode: 'neuer Text', text: 'Neu', check: bytes('Fremd'), expected: missing },
+  { mode: 'Lesefehler', text: 'Text', check: failed, expected: moved }
+])('ordnet beim Austausch vor dem zweiten stat keine fremde Datei zu ($mode)', async ({ text, check, expected }) => {
+  const { shown, stat, readBytes, rename, disk } = await watch()
+  stat.mockResolvedValueOnce(failed).mockResolvedValueOnce(replacement)
+  readBytes.mockResolvedValueOnce(bytes(text)).mockResolvedValueOnce(check)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(shown.at(-1)).toMatchObject({ text, readOnly: true })
+  await rename()
+  await disk.createExclusive(root, other, bytes('Fremd').data)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown.at(-1)).toEqual(expected)
+  expect(readBytes).toHaveBeenCalledTimes(3)
+})
+
+it.each(['Abmeldung', 'Schreiben'])('verwirft die Nachprüfung bei %s', async (mode) => {
+  const { shown, stat, readBytes, writing } = await watch()
+  stat.mockResolvedValueOnce(failed).mockResolvedValueOnce(replacement)
+  readBytes.mockResolvedValueOnce(bytes('Überholt')).mockImplementationOnce(async () => {
+    if (mode === 'Abmeldung') close?.()
+    else writing.mockReturnValue({ busy: false, stamp: 1 })
+    return bytes('Überholt')
+  })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(shown).toHaveLength(1)
+  expect(readBytes).toHaveBeenCalledTimes(3)
+})
+
+it('behält eine bestätigte neue Eingabe bei anhaltendem stat-Fehler ohne Dauerlesen', async () => {
+  const { shown, stat, readBytes, rename, disk } = await watch()
+  stat.mockResolvedValue(failed).mockResolvedValueOnce(failed).mockResolvedValueOnce(replacement)
+  readBytes.mockResolvedValueOnce(bytes('Neu')).mockResolvedValueOnce(bytes('Neu'))
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(shown.slice(1)).toEqual([expect.objectContaining({ text: 'Neu', readOnly: true })])
+  expect(readBytes).toHaveBeenCalledTimes(3)
+  await rename()
+  await disk.createExclusive(root, other, bytes('Neu').data)
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(shown.at(-1)).toEqual({ ...missing, movedTo: other })
 })

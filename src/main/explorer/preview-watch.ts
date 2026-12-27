@@ -20,7 +20,7 @@ import type { PaneId } from '../../shared/pane'
 import { timeOperation } from '../../shared/util/timing'
 import { previewImages, readPreview, type PreviewRead } from './preview'
 import type { ImageResources } from '../page/image-resources'
-import { renamedMarkdown } from './renamed-markdown'
+import { renamedMarkdown, renameIdentity } from './renamed-markdown'
 import type { PreviewTickets, TicketTarget } from './preview-tickets'
 import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
@@ -53,7 +53,8 @@ interface PreviewCheck {
   search?: { movedTo: EntryPath | undefined }
 }
 
-const sameCheck = (a: PreviewCheck, b: PreviewCheck) => a.state === b.state && a.writable === b.writable
+const sameCheck = (a: PreviewCheck, b: PreviewCheck) =>
+  a.state === b.state && a.identity === b.identity && a.writable === b.writable
 const missing = (check: PreviewCheck) => check.identity === undefined && check.state === 'missing'
 const unreadable = (preview: PreviewRead) => preview.kind === 'unavailable' && preview.reason === 'unreadable'
 
@@ -154,14 +155,19 @@ export function watchPreview(
   const markdown = isMarkdownName(entry)
   const read = () => timeOperation('explorer.preview', () => readPreview(files, environmentPath, entry))
 
-  // Bei ausgefallenem stat kann selbst derselbe Text zu einer neuen Datei
-  // gehören. Die Kennung nachprüfen, die Schreibfreigabe erst beim nächsten Blick.
-  async function identify(check: PreviewCheck, preview: PreviewRead) {
-    if (markdown && preview.kind === 'text' && check.identity === undefined) {
-      const confirmed = await files.stat(environmentPath, entry)
-      if (!('reason' in confirmed)) return { identity: confirmed.identity, hash: preview.hash }
-    }
-    return nextText(previous, check, preview)
+  // Nach ausgefallenem stat kann beim Nachsehen schon eine andere Datei am
+  // Pfad liegen. Eine neue Zuordnung nur nach einmaligem Textvergleich übernehmen.
+  async function identify(check: PreviewCheck, preview: PreviewRead, live: () => boolean) {
+    const known = nextText(previous, check, preview)
+    if (!markdown || check.identity !== undefined || preview.kind !== 'text' || preview.truncated) return known
+    const confirmed = await files.stat(environmentPath, entry)
+    if ('reason' in confirmed || !live()) return known
+    const identity = renameIdentity(confirmed)
+    if (known?.identity === identity) return known
+    const again = await read()
+    return again.kind === 'text' && !again.truncated && again.hash === preview.hash
+      ? { identity, hash: preview.hash }
+      : known
   }
 
   function accept(
@@ -193,7 +199,7 @@ export function watchPreview(
       const next =
         'reason' in found
           ? { state: found.reason, stamp }
-          : { state: found.stamp, stamp, identity: found.identity, writable: found.writable }
+          : { state: found.stamp, stamp, identity: renameIdentity(found), writable: found.writable }
       return retry ? retry(next) : next
     },
     same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
@@ -210,7 +216,7 @@ export function watchPreview(
       retryingRename = false
       const search = lost ? () => renamedMarkdown(files, environmentPath, entry, lost.identity) : undefined
       const result = check.search ?? (await search?.())
-      const identity = await identify(check, preview)
+      const identity = await identify(check, preview, live)
       const writing = files.writing(environmentPath)
       if (writing.busy || writing.stamp !== stamp) return false
       if (live()) accept(check, preview, identity, search, result)
