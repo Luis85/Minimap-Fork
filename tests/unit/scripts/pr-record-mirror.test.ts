@@ -392,3 +392,35 @@ it.each(['ersetzen', 'leeren'])('kann nach Entfall der Definition in der Beschre
     expect(readBody(cleared, undefined, target.id)).toMatchObject({ description: 'Weiter', rest: own })
   }
 })
+
+it.each(['ohne Definition', 'mit neuer Definition'])(
+  'behält Klartext in der alten Linkform unter einer Klammerüberschrift %s',
+  (mode) => {
+    const own =
+      '## [Kommentare auf GitHub]\n\n- 2026-12-22 · kim · Von Hand ergänzt ([Link](' +
+      target.url +
+      '#issuecomment-120))'
+    const original = origin + '\n\n' + own
+    const text = mode === 'ohne Definition' ? 'Neu' : 'Neu\n\n[Kommentare auf GitHub]: ' + target.url
+    for (const comments of [[], ['Abgleich']]) {
+      const first = sync(original, comments, target, text)
+      expect(first).toContain(own)
+      expect(sync(first, comments, target, text)).toBe(first)
+      expect(sync(first, [], target, 'Ende')).toContain(own)
+    }
+  }
+)
+
+it('erneuert alte Kommentarzeilen auch beim Wegfall ihrer Verweisdefinition', () => {
+  const prior = 'Text\n\n[Kommentare auf GitHub]: ' + target.url
+  const heading = '## [Kommentare auf GitHub]\n\nNotiz'
+  const original =
+    prior + '\n\n' + heading + '\n\n- 2026-12-22 · kim · Vorher ([Link](' + target.url + '#issuecomment-120))'
+  const first = sync(original, ['Nachher'], target, 'Neu')
+  expect(first).toContain(heading)
+  expect(first).not.toContain('Vorher')
+  expect(readBody(sync(first, [], target, 'Neu'), undefined, target.id)).toMatchObject({
+    description: 'Neu',
+    rest: heading
+  })
+})
