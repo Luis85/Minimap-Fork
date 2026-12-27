@@ -38,10 +38,11 @@ it('Die Paketprobe stellt der gekoppelten Seite einen Testchat samt Änderungen 
 
 it('Ohne Kopplung, bei Trennung und nach Widerruf bleibt der Testchat gesperrt', async () => {
   const { chat, phone, devices, id, received } = await probe()
-  expect(await chat.list()).toEqual([])
+  await expect(chat.list()).rejects.toThrow('unavailable')
   expect(await chat.withToken('fremd').read(id)).toBeUndefined()
   expect(await phone.send(id, 'Abgebrochen', 0, () => false)).toEqual({ reason: 'gone' })
   await devices.revokeAll()
+  await expect(phone.list()).rejects.toThrow('unavailable')
   expect(await phone.read(id)).toBeUndefined()
   expect(await phone.send(id, 'Zu spät', 0)).toEqual({ reason: 'gone' })
   expect(received()).toBe(false)
