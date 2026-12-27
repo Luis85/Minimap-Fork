@@ -65,19 +65,32 @@ function imported(node: ts.Node) {
   if (ts.isCallExpression(node) && ['import', 'require'].includes(node.expression.getText())) return node.arguments[0]
 }
 
+function unwrap(node: ts.Node): ts.Node {
+  while (
+    ts.isParenthesizedExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node)
+  )
+    node = node.expression
+  return node
+}
+
+/** Ein dynamischer Schlüssel an einem Modellport darf keinen Methodenaufruf verbergen. */
+function keyOf(node: ts.Node) {
+  const key = unwrap(node)
+  return ts.isStringLiteralLike(key) ? key.text : undefined
+}
+
 function member(node: ts.Node) {
-  if (ts.isPropertyAccessExpression(node)) return { name: node.name.text, owner: node.expression.getText() }
-  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression))
-    return { name: node.argumentExpression.text, owner: node.expression.getText() }
+  if (ts.isPropertyAccessExpression(node)) return { name: node.name.text, owner: node.expression }
+  if (ts.isElementAccessExpression(node)) return { name: keyOf(node.argumentExpression), owner: node.expression }
   if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
     const source = node.parent.parent
     const name = node.propertyName ?? node.name
-    if (ts.isIdentifier(name) || ts.isStringLiteral(name))
-      return {
-        name: name.text,
-        owner:
-          ts.isVariableDeclaration(source) && source.initializer ? source.initializer.getText() : node.parent.getText()
-      }
+    const owner = ts.isVariableDeclaration(source) && source.initializer ? source.initializer : node.parent
+    if (ts.isComputedPropertyName(name)) return { name: keyOf(name.expression), owner }
+    if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return { name: name.text, owner }
   }
 }
 
@@ -99,6 +112,10 @@ function cliAllowed(file: string, method: string, path: string | undefined) {
   if (file === 'sessions/harness-commit.ts') return method === 'start' && path === 'claude.commit-suggestion'
   // Nur Status und Version. Der Startdienst und die Kontobindung reichen bereits gewählte Wege weiter.
   if (path === 'claude.sessions' && method === 'run') return true
+  return cliAdapter(file, method, path)
+}
+
+function cliAdapter(file: string, method: string, path: string | undefined) {
   if (file === 'adapters/claude-account/index.ts' && !path) return true
   if (file === 'adapters/claude-cli/index.ts' && method === 'run' && !path) return true
   // Die unteren Enden der Implementierungen für native Sessions und Einzelturns.
@@ -122,19 +139,34 @@ function nativeAllowed(file: string, method: string, node: ts.Node) {
 
 const ports = ['CliCalls', 'NativeAgentProvider', 'OllamaApi']
 
-function ownerPort(typed: Map<string, string>, owner: string) {
-  const name = owner.split('.').at(-1)?.replace(/!$/, '') ?? ''
+function namedPort(typed: Map<string, string>, name: string | undefined) {
+  if (!name) return
   if (typed.has(name)) return typed.get(name)
   if (['calls', 'cliCalls', 'claudeCalls'].includes(name)) return 'CliCalls'
   if (['native', 'backend'].includes(name)) return 'NativeAgentProvider'
 }
 
+/** Die Auswahl eines Kontos ändert den Port nicht. Auch der Rückfall aufs erste Konto läuft darüber. */
+function ownerPort(typed: Map<string, string>, owner: ts.Node): string | undefined {
+  const value = unwrap(owner)
+  if (ts.isIdentifier(value) || ts.isObjectBindingPattern(value)) return namedPort(typed, value.getText())
+  if (
+    ts.isBinaryExpression(value) &&
+    [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(value.operatorToken.kind)
+  )
+    return ownerPort(typed, value.left) ?? ownerPort(typed, value.right)
+  if (ts.isConditionalExpression(value)) return ownerPort(typed, value.whenTrue) ?? ownerPort(typed, value.whenFalse)
+  if (ts.isCallExpression(value)) {
+    const method = member(unwrap(value.expression))
+    if (method?.name === 'forAccount' && ownerPort(typed, method.owner) === 'CliCalls') return 'CliCalls'
+    return
+  }
+  return namedPort(typed, member(value)?.name)
+}
+
 function inferredPort(typed: Map<string, string>, node: ts.Node) {
   if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isIdentifier(node.name)) return
-  const value = node.initializer
-  if (ts.isIdentifier(value)) return ownerPort(typed, value.text)
-  const field = member(value)
-  if (field) return ownerPort(typed, field.name)
+  return ownerPort(typed, node.initializer)
 }
 
 /** Lokale Typnamen, Parameter und Felder, auch hinter Pick, einer Umbenennung oder einem Alias. */
@@ -170,21 +202,47 @@ function receivers(source: ts.SourceFile) {
   return typed
 }
 
+// Die Anmeldeauswahl im IPC ist auf genau diese drei Methoden des nativen Ports beschränkt.
+function loginKey(type: ts.TypeNode): boolean {
+  if (ts.isUnionTypeNode(type)) return type.types.every(loginKey)
+  return (
+    ts.isLiteralTypeNode(type) &&
+    ts.isStringLiteral(type.literal) &&
+    ['signIn', 'signOut', 'cancelSignIn'].includes(type.literal.text)
+  )
+}
+
+function loginSelection(node: ts.Node) {
+  if (!ts.isElementAccessExpression(node) || !ts.isIdentifier(node.argumentExpression)) return false
+  const key = node.argumentExpression.text
+  const owner = ts.findAncestor(node, ts.isFunctionLike)
+  return owner?.parameters.some(
+    (parameter) => parameter.name.getText() === key && parameter.type && loginKey(parameter.type)
+  )
+}
+
 function access(file: string, typed: Map<string, string>, node: ts.Node) {
   const part = member(node)
   if (!part) return
   const { owner, name } = part
   if (name === 'startTurn') {
     // Die gleichnamige Startsperre der App verwendet userData und startet kein Modell.
-    if (file === 'app/app-entry.ts' && owner === 'parts') return
+    if (file === 'app/app-entry.ts' && owner.getText() === 'parts') return
     return file === 'ports/harness-turn.ts' ? undefined : 'AgentTurns.startTurn'
   }
   const port = ownerPort(typed, owner)
-  if (name === 'chat' && (port === 'OllamaApi' || invoked(node))) {
-    if (!['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts'].includes(file)) return 'OllamaApi.chat'
+  if (name === undefined) {
+    if (port === 'NativeAgentProvider' && loginSelection(node)) return
+    return port && port + '[…]'
   }
+  if (name === 'chat') return chatAccess(file, port, node)
   if (!['start', 'review', 'prepare', 'run'].includes(name)) return
   return launch(file, port, node, name)
+}
+
+function chatAccess(file: string, port: string | undefined, node: ts.Node) {
+  if (port !== 'OllamaApi' && !invoked(node)) return
+  if (!['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts'].includes(file)) return 'OllamaApi.chat'
 }
 
 function invoked(node: ts.Node) {
