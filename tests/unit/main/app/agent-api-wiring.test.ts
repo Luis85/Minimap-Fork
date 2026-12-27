@@ -64,7 +64,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow) {
       boardRoot: async () => '.scratch',
       feed: undefined,
       core: windowlessCore(),
-      log: { error: vi.fn() },
+      log: { error: vi.fn(), warn: vi.fn() },
       ...(openWithoutWindow && { openWithoutWindow }),
       door: headless ? undefined : { host: door.host, userData: '/daten' }
     }

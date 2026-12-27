@@ -204,11 +204,13 @@ Terminal-Session; Rufender ist ein Gerät über `remote.input`:
 - Widerruf und Entzug gewinnen immer über eine ältere Zeile (E207): Ein widerrufenes Gerät und ein entzogenes Recht gelten nicht, auch wenn der Bestand sie wieder nennt.
 - Die Frist ist beim Lesen auf 90 Tage ab der Kopplung begrenzt. Der Abgleich liest auch die gedrehten Dateien des Journals.
 - **Umzug (E187).** Nach dem Umzug ins Profil wird jedes Gerät einmal neu gekoppelt; alte Einträge werden nicht ins Journal übernommen.
+- **Gebaut** mit agenten-zugriff/59: Bestand in `userData/agent-api/devices.json`, geändert nur über `devices.*` am Tor. Hat eine neuere Fassung ins Journal geschrieben, zählen nur die Zeilen dahinter, denn ihre Widerrufe kennt diese nicht.
 
 *Protokoll und Zertifikat (E188).*
 
 - Handlungen eines Geräts mit Wirkung stehen in einem eigenen Protokoll, nie ihr Inhalt.
 - Wechselt das Zertifikat von Remote Control, ohne dass Minimap es erneuert hat, startet der Server erst nach der Bestätigung des Besitzers. Fehlt der gespeicherte Fingerabdruck, während der Bestand Geräte nennt, gilt das ebenso (A28).
+- **Gebaut** mit agenten-zugriff/63: Fingerabdruck in `userData/agent-api/remote-certificate.json`, bestätigt nur über `devices.accept-certificate` am Tor. Als selbst erneuert zählt nur, was genau das bekannte Zertifikat ersetzt; ein gelöschtes oder vorher ausgetauschtes fragt ebenso.
 
 *Grenzwerte des Servers im LAN* bleiben, wie sie sind: dieselben Zahlen wie oben, dazu 5 s für den TLS-Handschlag, fünf Fehlversuche je Einladung und 90 Tage je Kopplung (ADR `0053`). Der Server zählt seine 64 Verbindungen vor der Anmeldung; agenten-zugriff/58, Kriterium 5, begrenzt sie je Absender auf 8 (E224).
 

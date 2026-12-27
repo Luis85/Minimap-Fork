@@ -18,6 +18,7 @@ import type { EventsSinceQuery } from '../../shared/extension-tools/events-since
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
 import type { McpImage, McpToolAnnotations } from '../../shared/mcp/tool-content'
 import type { PathPlatform } from '../../shared/path-containment'
+import type { WriteFailure } from './write-failure'
 
 /** Was die Prüfung einer Anfrage braucht, roh aus den Kopfzeilen. */
 export interface McpHttpRequest {
@@ -159,5 +160,5 @@ export interface McpTokenFile {
    * gerade nicht lesen (Rechte, Sperre, zu viele offene Dateien); wer sie dann ersetzt, verliert ihren Inhalt.
    */
   read(): Promise<string | undefined | { reason: 'unreadable' }>
-  write(token: string): Promise<{ ok: true } | { reason: 'write-failed' }>
+  write(token: string): Promise<{ ok: true } | WriteFailure>
 }

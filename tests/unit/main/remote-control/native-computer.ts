@@ -6,7 +6,7 @@ import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
-import type { RemoteSources } from '@src/main/remote-control'
+import type { DeviceAdmin, RemoteSources } from '@src/main/remote-control'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -15,6 +15,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { deviceStock } from '@tests/support/device-stock'
 
 export function page(id: number) {
   return { ...fakePage(id), isClosed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
@@ -29,6 +30,8 @@ export interface NativeComputer {
   inventory?: InventoryReader | undefined
   index?: NativeIndex | undefined
   folderFacts?: FolderFactsReader | undefined
+  /** Die gekoppelten Geräte, sonst im Speicher. */
+  stock?: ReturnType<typeof deviceStock>
 }
 
 /** `/root` ist in den Fenstern `a` und `b` offen, `/other` in `other`. */
@@ -38,6 +41,7 @@ export function nativeComputer({
   allows,
   folders = fakeNativeFolders(),
   provider = fakeNativeProvider(mode),
+  stock = deviceStock(),
   ...reads
 }: NativeComputer = {}) {
   const [a, b, other] = [page(1), page(2), page(3)] as const
@@ -60,7 +64,10 @@ export function nativeComputer({
     { index: reads.index, readInventory: reads.inventory, readFolderFacts: reads.folderFacts }
   )
   const windows = [a, b, other]
-  const sources: RemoteSources = {
+  const sources: RemoteSources & { admin: () => DeviceAdmin } = {
+    devices: stock.devices,
+    certificate: stock.certificate,
+    admin: () => stock.admin,
     clock,
     profile: 'test',
     pathPlatform: 'posix',
@@ -96,5 +103,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock }
 }

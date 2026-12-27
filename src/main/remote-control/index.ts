@@ -3,5 +3,5 @@
  * annimmt. Den Weg dorthin baut `src/main/adapters/remote-control`, die Form der Daten steht in `src/shared/remote`.
  */
 export { remoteShares } from './shares'
-export type { RemoteSources } from './sources'
+export type { DeviceAdmin, RemoteCertificateStock, RemoteDeviceStock, RemoteSources } from './sources'
 export { chatWorktrees } from './worktrees'

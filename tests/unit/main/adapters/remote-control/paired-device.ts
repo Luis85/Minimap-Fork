@@ -4,8 +4,11 @@ import { request } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { listen } from '@src/main/adapters/remote-control'
-import { identity, pairing } from '@src/main/adapters/remote-control/identity'
-import type { RemoteChat, RemoteRights } from '@src/main/ports/remote-control'
+import { identity } from '@src/main/adapters/remote-control/identity'
+import { pairing } from '@src/main/adapters/remote-control/pairing'
+import type { RemoteChat } from '@src/main/ports/remote-control'
+import type { DeviceRights } from '@src/shared/agent-api/devices'
+import { deviceStock } from '@tests/support/device-stock'
 
 interface Reply {
   status: number | undefined
@@ -16,15 +19,17 @@ interface Reply {
 export async function pairedDevice(
   chat: RemoteChat,
   cleanups: (() => unknown)[],
-  rights?: Partial<RemoteRights>,
+  rights?: Partial<DeviceRights>,
   patienceMs?: number
 ) {
   const folder = await mkdtemp(join(tmpdir(), 'minimap-device-'))
   cleanups.push(() => rm(folder, { recursive: true, force: true }))
-  const devices = await pairing(folder, chat.id)
+  const stock = deviceStock()
+  const { devices } = stock
+  await devices.start()
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error()
-  const server = await listen(chat, keys, devices, { page: new Map(), patienceMs }, 0)
+  const server = await listen(chat, keys, pairing(devices, chat.id), { page: new Map(), patienceMs }, 0)
   if ('reason' in server) throw Error()
   cleanups.push(() => server.dispose())
   const { url } = server
@@ -50,13 +55,16 @@ export async function pairedDevice(
       })
     })
   const token = (await call('/pair', server.code)).data
-  const { id } = devices.devices()[0]!
-  if (rights) await devices.manage(id, rights)
+  const { id } = devices.list()[0]!
+  if (rights) await devices.setRights(id, rights)
   return {
     folder,
     url,
+    server,
+    token,
+    stock,
     devices,
-    grant: (next: Partial<RemoteRights>) => devices.manage(id, next),
+    grant: (next: Partial<DeviceRights>) => devices.setRights(id, next),
     call: (path: string, body?: object) => call(path, token, body),
     /** Der offene Strom der Änderungen: seine Kopfzeilen und sein Ende. */
     follow: () =>

@@ -8,9 +8,8 @@ afterEach(() => setLanguage('de'))
 it('vergibt „Sessions starten“ getrennt vom Recht für Freigaben', async () => {
   const id = crypto.randomUUID()
   const phone = { id, name: 'iPhone', until: 0, control: true, start: false }
-  const details = { devices: [phone], fingerprint: '', custom: false, firewall: 'unknown', checked: true } as const
   const wrapper = mount(RemoteDevices, {
-    props: { details: { ...details, devices: [phone] }, pending: false, inviting: false }
+    props: { stock: { devices: [phone] }, pending: false, sharing: true }
   })
   const start = wrapper.findAll('label').find((label) => label.text() === 'Sessions starten erlauben')!
   expect(start.get('input').element.checked).toBe(false)
@@ -20,23 +19,23 @@ it('vergibt „Sessions starten“ getrennt vom Recht für Freigaben', async () 
 
 it('zeigt ein Recht erst als gegeben, wenn der Rechner es meldet', async () => {
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until: 0, control: false, start: false }
-  const details = { devices: [phone], fingerprint: '', custom: false, firewall: 'unknown' as const, checked: true }
-  const wrapper = mount(RemoteDevices, { props: { details, pending: false, inviting: false } })
+  const stock = { devices: [phone] }
+  const wrapper = mount(RemoteDevices, { props: { stock, pending: false, sharing: true } })
   const control = wrapper.get<HTMLInputElement>('.device input')
   await control.setValue(true)
   expect(wrapper.emitted('change')).toEqual([[{ device: phone.id, control: true }]])
   expect(control.element.checked).toBe(false)
-  await wrapper.setProps({ details: { ...details, devices: [{ ...phone, control: true }] } })
+  await wrapper.setProps({ stock: { devices: [{ ...phone, control: true }] } })
   expect(control.element.checked).toBe(true)
 })
 
 it('nennt das Ablaufdatum in der Sprache der App', () => {
   const until = new Date(2027, 2, 25, 12).getTime()
   const phone = { id: crypto.randomUUID(), name: 'iPhone', until, control: false, start: false }
-  const details = { devices: [phone], fingerprint: '', custom: false, firewall: 'unknown' as const, checked: true }
+  const stock = { devices: [phone] }
   const expiry = (language: 'de' | 'en') => {
     setLanguage(language)
-    return mount(RemoteDevices, { props: { details, pending: false, inviting: false } })
+    return mount(RemoteDevices, { props: { stock, pending: false, sharing: true } })
       .get('.device small')
       .text()
   }
