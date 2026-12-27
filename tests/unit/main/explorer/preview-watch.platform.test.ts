@@ -105,6 +105,40 @@ describe('watchPreview', () => {
     expect(seen.slice(1)).toEqual([{ kind: 'unavailable', reason: 'missing', movedTo: 'neu.md' }])
   })
 
+  it.each([
+    { when: 'Lesen', start: 1, failures: 0, blockRead: true },
+    { when: 'stat', start: 1, failures: 1, blockRead: false },
+    { when: 'beides', start: 1, failures: 1, blockRead: true },
+    { when: 'zweimal stat', start: 1, failures: 2, blockRead: false },
+    { when: 'nach erster Meldung', start: 2, failures: 1, blockRead: true }
+  ])(
+    'behält das Umbenennungsziel bei vorübergehend gesperrtem Zugriff ($when)',
+    async ({ start, failures, blockRead }) => {
+      const source = entryPath('alt.md')
+      await writeFile(join(environment, source), 'Text')
+      const readBytes = vi.fn(environmentFiles.readBytes)
+      let checks = 0
+      let missingChecks = 0
+      const files = {
+        ...environmentFiles,
+        readBytes,
+        async stat(...args: Parameters<typeof environmentFiles.stat>) {
+          if (args[1] !== source || !seen.length) return environmentFiles.stat(...args)
+          checks++
+          if (checks === 1) await replace(join(environment, source), join(environment, 'neu.md'))
+          if (checks === start && blockRead) readBytes.mockResolvedValueOnce({ reason: 'failed' })
+          if (checks >= start && checks < start + failures) return { reason: 'failed' } as const
+          const found = await environmentFiles.stat(...args)
+          if ('reason' in found && found.reason === 'missing') missingChecks++
+          return found
+        }
+      }
+      close = watchPreview(files, environment, source, (value) => seen.push(value), log, 20)
+      await vi.waitFor(() => expect(missingChecks).toBeGreaterThan(3))
+      expect(seen.at(-1)).toEqual({ kind: 'unavailable', reason: 'missing', movedTo: 'neu.md' })
+    }
+  )
+
   it('erkennt genau einen umbenannten Markdown-Nachbarn anhand der Dateikennung', async () => {
     await writeFile(join(environment, 'alt.md'), 'Inhalt')
     await writeFile(join(environment, 'gleich.md'), 'Inhalt')
