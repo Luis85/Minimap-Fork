@@ -10,7 +10,8 @@ import { agentProfileSchema, type AgentProfile } from './model'
 
 export const profileMetadataDir = childEntry(ROOT_ENTRY, '.minimap')
 export const agentProfileDir = childEntry(profileMetadataDir, 'agents')
-export const agentProfileFile = (id: string) => childEntry(agentProfileDir, `${id}.md`)
+export const agentProfileFile = (id: string, folder = false) =>
+  folder ? childEntry(agentProfileDir, id, 'profile.md') : childEntry(agentProfileDir, `${id}.md`)
 
 const profileReason = v.picklist([...FILE_REASONS, 'invalid-fields'])
 /** Abgelehnt beim Öffnen oder Schreiben eines Profils. */
@@ -19,7 +20,17 @@ export type ProfileRefusal = Refused<v.InferOutput<typeof profileReason>>
 
 const version = v.pipe(v.string(), v.nonEmpty(), v.maxLength(160))
 /** Geöffnet mit Version; `profile` fehlt, wenn die Datei kein gültiges Profil mit dieser ID ist. */
-export type ProfileOpenResult = { ok: true; version: string; profile?: AgentProfile | undefined } | ProfileRefusal
+export type ProfileOpenResult =
+  | { ok: true; version: string; folder?: true | undefined; profile?: AgentProfile | undefined }
+  | ProfileRefusal
 export const profileOpenResultSchema = schemaOf<ProfileOpenResult>()(
-  v.union([v.object({ ok: v.literal(true), version, profile: v.optional(agentProfileSchema) }), profileRefusalSchema])
+  v.union([
+    v.object({
+      ok: v.literal(true),
+      version,
+      folder: v.optional(v.literal(true)),
+      profile: v.optional(agentProfileSchema)
+    }),
+    profileRefusalSchema
+  ])
 )

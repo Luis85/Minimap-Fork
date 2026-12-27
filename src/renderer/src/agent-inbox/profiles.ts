@@ -111,7 +111,8 @@ export function profileProblem(reason: InboxDiagnostic['reason'], texts: Profile
 }
 
 export function invalidProfileName(entry: string): string {
-  return entry.slice(entry.lastIndexOf('/') + 1).replace(/\.md$/, '')
+  const folder = /^\.minimap\/agents\/([^/]+)\/profile\.md$/.exec(entry)
+  return folder?.[1] ?? entry.slice(entry.lastIndexOf('/') + 1).replace(/\.md$/, '')
 }
 
 export function repairableProfile(diagnostic: InboxDiagnostic): string | undefined {

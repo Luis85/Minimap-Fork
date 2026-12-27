@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import type { InboxGrant } from '../../../../shared/agent-inbox/access'
 import { inboxProfileId } from '../../../../shared/agent-inbox/profile-edit'
 import { agentProfileDir, agentProfileFile } from '../../../../shared/agent-profiles/files'
@@ -27,6 +27,7 @@ const templatesStore = useWorkflowTemplatesStore()
 const openFile = useOpenFile()
 const form = useTemplateRef('form')
 const memory = useInboxViewStore()
+const openedFolder = ref(false)
 
 async function focusName(): Promise<void> {
   await nextTick()
@@ -35,7 +36,11 @@ async function focusName(): Promise<void> {
 const editor = useInboxProfileEditor(
   { initial: props.initial, editId: props.editId, grant: props.grant },
   {
-    open: (profileId) => inbox.openProfile(profileId),
+    async open(profileId) {
+      const loaded = await inbox.openProfile(profileId)
+      if ('ok' in loaded) openedFolder.value = !!loaded.folder
+      return loaded
+    },
     preview: (command) => inbox.previewProfile(command),
     save: (command) => inbox.saveProfile(command),
     marks: () => memory.preferences.marks,
@@ -76,8 +81,9 @@ const submitLabel = computed(() =>
   prep.value ? t.value.inboxProfile.continue : review.value ? t.value.inboxProfile.allow : t.value.inboxProfile.save
 )
 
+const profilePath = computed(() => agentProfileFile(shownId.value, !id.value || openedFolder.value))
 function editFile(): void {
-  const path = id.value && agentProfileFile(id.value)
+  const path = id.value && profilePath.value
   if (!path) return
   emit('close')
   void openFile(path)
@@ -102,7 +108,7 @@ function editFile(): void {
           <p v-if="dialog.kind === 'list'" class="subtitle">
             {{ t.inboxProfile.countIn(total) }} <span class="path">{{ agentProfileDir }}/</span>
           </p>
-          <p v-else-if="!prep" class="subtitle path">{{ agentProfileFile(shownId) }}</p>
+          <p v-else-if="!prep" class="subtitle path">{{ profilePath }}</p>
         </div>
         <button
           class="button quiet close"

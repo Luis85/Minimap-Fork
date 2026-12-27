@@ -102,6 +102,7 @@ export async function readAgentProfile(
   const read = await files.readText(root, location.entry, limits)
   if ('reason' in read) return read
   const profile = profileWithId(read.text, id)
-  if (location.folder && profile?.schemaVersion !== 2) return { ok: true, version: read.version }
+  if (location.folder)
+    return { ok: true, version: read.version, folder: true, ...(profile?.schemaVersion === 2 ? { profile } : {}) }
   return { ok: true, version: read.version, ...(profile ? { profile } : {}) }
 }

@@ -43,7 +43,7 @@ describe('Agentenprofile im Kern', () => {
     await writeFile(join(root, '.minimap', 'agents', 'reviewer.md'), reviewer)
     const read = await readAgentProfile(environmentFiles, root, 'reviewer')
     expect(read).toMatchObject({ ok: true, profile: { id: 'reviewer', name: 'Prüfung', activation: 'addressed' } })
-    expect(v.is(profileOpenResultSchema, read)).toBe(true)
+    expect(v.parse(profileOpenResultSchema, read)).not.toHaveProperty('folder')
   })
 
   it('ohne passendes Profil: geöffnet ohne `profile`; fehlt die Datei oder ist die ID ungültig, ein Grund', async () => {
@@ -75,8 +75,15 @@ describe('Agentenprofile im Kern', () => {
     const read = () => readAgentProfile(environmentFiles, root, 'assistant')
     expect(await read()).toEqual({ reason: 'missing' })
     await writeFile(join(own, 'profile.md'), 'defekt')
-    expect(await read()).toMatchObject({ ok: true })
+    expect(v.parse(profileOpenResultSchema, await read())).toMatchObject({ ok: true, folder: true })
     expect(await read()).not.toHaveProperty('profile')
+    await writeFile(
+      join(own, 'profile.md'),
+      reviewer
+        .replace('id: reviewer', 'id: assistant')
+        .replace('schema_version: 1', 'schema_version: 2\nprovider: claude-code')
+    )
+    expect(v.parse(profileOpenResultSchema, await read())).toMatchObject({ folder: true, profile: { id: 'assistant' } })
     await writeFile(join(agents, 'assistant.md'), reviewer.replace('id: reviewer', 'id: assistant'))
     expect(await read()).toEqual({ reason: 'invalid-fields' })
   })

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
 import type { AgentProfile } from '@src/shared/agent-profiles/model'
 import InboxProfileDialogs from '@src/renderer/src/components/agent-inbox/InboxProfileDialogs.vue'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -44,7 +45,7 @@ function show(initial: 'list' | 'new', overrides = {}, attach = false) {
   })
   mounted = wrapper
   useInboxStore(pinia).snapshot = snapshot
-  return { wrapper, api }
+  return { wrapper, api, pinia }
 }
 
 afterEach(() => {
@@ -66,6 +67,7 @@ describe('Agentenprofile in der Inbox', () => {
     await wrapper.get('[name=agent-provider]').setValue('mailbox')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.find('[name=inbox-activation]').exists()).toBe(false)
+    expect(wrapper.get('.subtitle.path').text()).toBe('.minimap/agents/bau/profile.md')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.inbox.saveProfile).toHaveBeenCalledWith({
@@ -163,4 +165,36 @@ it('fragt beim Speichern mit `full` an Ort und Stelle nach und schreibt erst nac
   expect(api.inbox.saveProfile).toHaveBeenCalledWith(
     expect.objectContaining({ fields: expect.objectContaining({ capabilityProfile: 'full' }) })
   )
+})
+
+it.each([
+  [false, '.minimap/agents/tester.md'],
+  [true, '.minimap/agents/tester/profile.md']
+] as const)('zeigt und öffnet die vom Leser gemeldete Profilform (Ordner %s)', async (folder, path) => {
+  const { wrapper, pinia } = show('list', {
+    openProfile: vi.fn().mockResolvedValue({ ok: true, profile, version: 'v', ...(folder && { folder }) })
+  })
+  const open = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(true)
+  await flushPromises()
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.subtitle.path').text()).toBe(path)
+  await wrapper.get('footer .left').trigger('click')
+  expect(open).toHaveBeenCalledWith(path, undefined)
+})
+
+it('öffnet die fehlerhafte Profildatei über die Kennung ihres Ordners', async () => {
+  const { wrapper, pinia, api } = show('list', {
+    openProfile: vi.fn().mockResolvedValue({ ok: true, version: 'v', folder: true })
+  })
+  useInboxStore(pinia).snapshot = {
+    ...snapshot,
+    profiles: [],
+    diagnostics: [{ entry: '.minimap/agents/plan/profile.md', kind: 'profile', reason: 'invalid-fields' }]
+  }
+  await flushPromises()
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  expect(api.inbox.openProfile).toHaveBeenCalledWith({ id: 'plan' })
+  expect(wrapper.get('.subtitle.path').text()).toBe('.minimap/agents/plan/profile.md')
 })
