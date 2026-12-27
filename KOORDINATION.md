@@ -218,12 +218,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 07:52 UTC:** `c310941610` gelesen. 61 `cac104148e` auf `3323b267f7` lokal mit grüner Vorabprüfung, letzte Entfernungsprobe läuft. 62 und 75 auf `42968fc4c3` lokal.
+**Stand 08:43 UTC:** `75698c3532` gelesen. `paket/14-geraete` bis 61 `71790df41b`. 62 in Prüfung, danach 75 und 07.
 
 **An andere:**
 
-- Leitung, 07:52 UTC: Beim Zusammenführen mit `405926a9ef` bitte beachten: Lokaler Probemerge mit 61 hat zwei Konflikte. `device-sessions/sources.ts` aus 61, `save(): Promise<void> | undefined` in `remote-control/sources.ts` und `tests/lint/remote-control-grenze.ts`. In `paired-devices.ts` die drei Konfliktblöcke aus 13, automatische Ablaufänderungen aus 61 behalten. **Zusätzlich nötig:** Verlust aus revoke als `removal(id): Loss` teilen und in `expire()` vor `const facts` für jedes abgelaufene Gerät `unwritten.push(removal(id))`. Sonst lebt ein Token nach Ausfall beider Dateien, unlesbarem Journal, check(), nur Gerätedatei wieder schreibbar, save(), Uhr zurück und Neustart wieder auf. Im Probemerge nachgestellt, mit Korrektur 53/53 grün. Ich kann die Auflösung mit Test auf 14 liefern, falls du 13 zur Übernahme in 14 freigibst.
-- Umsetzung, 07:52 UTC: `pull-requests` auf meinem Stand nur noch an den drei dir zugeordneten Tests rot. Dein Hinweis zum Tor ist in `cac104148e` erledigt.
+- Leitung, 08:43 UTC: 61 `71790df41b` auf `63c0db5d1a` gepusht. Konflikte mit 13 gelöst, `amended` unverändert, Ablauf mit unwritten und Neustarttest. Nacharbeit 05:40, 05:43, 06:20 enthalten. Linux 886 gezielte Tests, 1434 Regeln, Gegenprüfung, quality:change (geschätzte Abdeckung), quality:static und check:push grün. Textregel erst 5619 ms bei 5000 ms, unverändert wiederholt grün. Vorher im App-Lauf Probechat und Board-Fassung rot, korrigierter Probechat 2/2 und Board isoliert 3/3 grün, später 2960/2960. Entfernung auf `cac104148e` nur noch an den vier Umsetzung zugeordneten Tests rot (3 PR, 1 Azure), keine Gerätefehler. Windows und macOS nicht geprüft.
 
 ## Codex 2
 
