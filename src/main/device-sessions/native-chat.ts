@@ -80,7 +80,6 @@ export function nativeAccess(
   const available = () => current() && (!order || order.valid())
   async function steer(
     prompt: string,
-    sequence: number,
     runId: Parameters<typeof item.steer>[0]['runId']
   ): Promise<RemoteReceipt | undefined> {
     const { sessionId } = item.snapshot
@@ -89,16 +88,19 @@ export function nativeAccess(
       const answer = await item.steer({ sessionId, runId, text: prompt })
       // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
       if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
-      if (!available()) return { reason: 'gone' }
-      if (messageVersion(item) !== sequence) return { reason: 'changed' }
     } finally {
       steering.delete(item)
     }
   }
 
-  async function submit(prompt: string, sequence: number, steerOnly: boolean): Promise<RemoteReceipt> {
-    if (!current()) return { reason: 'gone' }
+  function stale(sequence: number): RemoteReceipt | undefined {
+    if (!available()) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
+  }
+
+  async function submit(prompt: string, sequence: number, steerOnly: boolean): Promise<RemoteReceipt> {
+    const before = stale(sequence)
+    if (before) return before
     const options = await optionsFor(item, sessions)
     if (!(await pathsAllowed()) || !available()) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
@@ -109,8 +111,10 @@ export function nativeAccess(
     const { sessionId } = state
     if (steerOnly && !canSteer()) return { reason: 'unsuited' }
     if (state.phase === 'active' && canSteer()) {
-      const result = await steer(prompt, sequence, state.runId)
+      const result = await steer(prompt, state.runId)
       if (result) return result
+      const changed = stale(sequence)
+      if (changed) return changed
     }
     return deliver(prompt, sequence, sessionId, options, state.phase === 'active')
   }
