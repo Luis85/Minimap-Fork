@@ -7,7 +7,7 @@ import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { pullRequestOperations } from '@src/shared/plugins/pull-requests/operations'
 import { codex } from '@tests/support/agent-api-example'
-import { BASE, HEAD, recorded } from '@tests/support/pull-request-operations'
+import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 import { RUN } from '@tests/support/pull-request-world'
 import { root, setUp } from './plugin-harness'
 

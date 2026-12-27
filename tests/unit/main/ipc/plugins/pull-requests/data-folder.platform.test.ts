@@ -26,13 +26,8 @@ import {
 } from '@tests/files/data-folder-world'
 import { codex, owner, ownAgent } from '@tests/support/agent-api-example'
 import { firstOf } from '@tests/support/stream-reader'
-import {
-  BASE,
-  gateOfPullRequests,
-  HEAD,
-  recorded,
-  type GivenPullRequests
-} from '@tests/support/pull-request-operations'
+import { gateOfPullRequests, type GivenPullRequests } from '@tests/support/pull-request-operations'
+import { BASE, HEAD, recorded } from '@tests/support/pull-request-records'
 
 const LIMIT = { timeout: 60_000 }
 const FILE = `ablage/issues/${SECRET_NAME}.md`

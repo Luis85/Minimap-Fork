@@ -24,6 +24,9 @@ describe('ein Ordner mit Leerzeichen im Pfad', () => {
     `cat ${ENTRY.replace(' ', '\\ ')}/geheim.json`,
     `library/application support/minimap/geheim.json`,
     `${ENTRY}/Sandboxes/../geheim.json`,
+    `Library/./Application Support/././Minimap//./geheim.json`,
+    `Library/%2e/Application%20Support/Minimap/geheim.json`,
+    `Library\\.\\Application Support\\Minimap\\geheim.json`,
     `${ENTRY}/Sandboxes-alt/x`,
     `${ENTRY}/Sandboxes/a und ${ENTRY}/geheim.json`
   ])('steht in: %s', (text) => {
@@ -37,6 +40,8 @@ describe('ein Ordner mit Leerzeichen im Pfad', () => {
     `Meine${ENTRY}/x.json`,
     'Minimap speichert unter Application Support',
     `${ENTRY}/Sandboxes/eins/src/a.ts`,
+    `${ENTRY}/./Sandboxes/eins/src/a.ts`,
+    'Library/.Application Support/Minimap/x.json',
     'src/csv.ts 100% fertig %zz'
   ])('steht nicht in: %s', (text) => {
     expect(mac(text)).toBe(false)
@@ -68,6 +73,7 @@ it('ein Name ohne Leerzeichen zählt nur als Beginn eines Pfads, nicht als Wort 
 
 it('lange Zeilen bleiben schnell', () => {
   const started = performance.now()
-  for (const part of [`${ENTRY}/Sandboxes/`, '../', 'a/', 'Library/Application ', '%20']) mac(part.repeat(50_000))
+  for (const part of [`${ENTRY}/Sandboxes/`, '../', './', '/.', 'a/', 'Library/Application ', '%20'])
+    mac(part.repeat(50_000))
   expect(performance.now() - started).toBeLessThan(3_000)
 })
