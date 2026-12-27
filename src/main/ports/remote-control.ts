@@ -55,7 +55,14 @@ export interface RemoteChat {
   read(id: string): Promise<RemoteView | undefined>
   /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
   earlier(id: string, before: number): Promise<RemoteHistory | undefined>
-  send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<RemoteReceipt>
+  /** Nur der Server erhält die Ablaufmeldung eines vorgemerkten Chat-Auftrags (E336). */
+  send(
+    id: string,
+    prompt: string,
+    sequence: number,
+    authorized?: () => boolean,
+    expired?: () => void
+  ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
   starts: RemoteStarts
   pulls: RemotePulls

@@ -56,6 +56,13 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
       if (id && id !== opening) journal?.seen(id)
       opening = undefined
       const audit = deviceAudit(journal, id, operation, targets)
+      // Lenken kann auf einen vorgemerkten Folgeauftrag zurückfallen. Die Quittung
+      // muss auch ohne Geräteprotokoll schon beim Ausschalten der Freigabe ankommen.
+      const queued = operation === 'sessions.send' || operation === 'sessions.steer'
+      function expired() {
+        audit?.expired()
+        options?.deviceExpired?.()
+      }
       async function invoke() {
         try {
           const input: unknown = structuredClone(given)
@@ -74,7 +81,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               ...pass,
               targets,
               current: options?.deviceCurrent,
-              ...(audit && { expired: audit.expired })
+              ...(queued && { expired })
             }
           )
         } catch {

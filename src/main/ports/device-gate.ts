@@ -36,7 +36,7 @@ export interface DeviceConnection {
   call(
     operation: string,
     input: unknown,
-    options?: { deviceCurrent?: (() => boolean) | undefined }
+    options?: { deviceCurrent?: (() => boolean) | undefined; deviceExpired?: () => void }
   ): Promise<AgentApiAnswer>
   subscribe(
     operation: string,
