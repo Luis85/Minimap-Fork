@@ -2,11 +2,11 @@
  * Das Tor für gekoppelte Geräte (agenten-zugriff/49). Ein Token gilt im Profil.
  * Das Ziel kommt je Aufruf aus dem Bestand des Kerns, nie aus einem mitgeschickten Pfad.
  */
-import type { DeviceCaller } from '../../../shared/agent-api/caller'
-import type { AgentApiReason } from '../../../shared/agent-api/define-operation'
-import type { AbsolutePath } from '../../../shared/brands'
-import type { Disposable } from '../../ports/disposable'
-import type { PairedDevices } from '../../ports/remote-control'
+import type { DeviceCaller } from '../../shared/agent-api/caller'
+import type { AgentApiReason } from '../../shared/agent-api/define-operation'
+import type { AbsolutePath } from '../../shared/brands'
+import type { Disposable } from '../ports/disposable'
+import type { PairedDevices } from '../ports/remote-control'
 
 export interface DeviceTargets {
   session(id: string): AbsolutePath | undefined

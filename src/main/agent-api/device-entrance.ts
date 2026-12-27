@@ -6,11 +6,11 @@ import {
   type AgentCall,
   type AgentStream,
   type OperationCatalog
-} from '../../../shared/agent-api/define-operation'
-import type { OperationRequest } from '../operation-handler'
-import type { PairedDevices } from '../../ports/remote-control'
-import type { Onward } from '../onward'
-import { createAdmission, type Admission, type DeviceTargets } from './admission'
+} from '../../shared/agent-api/define-operation'
+import type { OperationRequest } from './operation-handler'
+import type { PairedDevices } from '../ports/remote-control'
+import type { Onward } from './onward'
+import { createAdmission, type Admission, type DeviceTargets } from './device-admission'
 
 export type DevicePass = Exclude<Admission, { reason: string }>
 
