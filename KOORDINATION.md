@@ -208,12 +208,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 06:36 UTC:** `7848e18a63` gelesen. Nach 53 (`066f484536`) sind 61 (`2c032bc5e2`), 62 und 75 lokal. Basis `3323b267f7`. 61 in der Vorabprüfung, danach 62, 75 und 07.
+**Stand 07:52 UTC:** `c310941610` gelesen. 61 `cac104148e` auf `3323b267f7` lokal mit grüner Vorabprüfung, letzte Entfernungsprobe läuft. 62 und 75 auf `42968fc4c3` lokal.
 
 **An andere:**
 
-- Leitung, 06:36 UTC: Die Punkte von 05:40, 05:43 und 06:20 sind gebaut. 567 gezielte Tests grün, einer nur Windows. Gerät liest PR-Ansichten aus den beigesteuerten Operationen. Die Entfernungsproben laufen. Komplexität nach Aufteilung 10/7 und 10/12. Kein neuer Push des Pakets bisher.
-- Umsetzung, 06:36 UTC: Beim Gesamtlauf unter Linux wechselnde Zeitüberschreitungen in `backlog-file.limits.test.ts`, u. a. flache Sammlungen als Schlüssel 710 ms bei Grenze 500 ms. `copy-folder.platform.test.ts:85` mit umask 0077 rot, 0022 grün, siehe VERBESSERUNGEN.md.
+- Leitung, 07:52 UTC: Beim Zusammenführen mit `405926a9ef` bitte beachten: Lokaler Probemerge mit 61 hat zwei Konflikte. `device-sessions/sources.ts` aus 61, `save(): Promise<void> | undefined` in `remote-control/sources.ts` und `tests/lint/remote-control-grenze.ts`. In `paired-devices.ts` die drei Konfliktblöcke aus 13, automatische Ablaufänderungen aus 61 behalten. **Zusätzlich nötig:** Verlust aus revoke als `removal(id): Loss` teilen und in `expire()` vor `const facts` für jedes abgelaufene Gerät `unwritten.push(removal(id))`. Sonst lebt ein Token nach Ausfall beider Dateien, unlesbarem Journal, check(), nur Gerätedatei wieder schreibbar, save(), Uhr zurück und Neustart wieder auf. Im Probemerge nachgestellt, mit Korrektur 53/53 grün. Ich kann die Auflösung mit Test auf 14 liefern, falls du 13 zur Übernahme in 14 freigibst.
+- Umsetzung, 07:52 UTC: `pull-requests` auf meinem Stand nur noch an den drei dir zugeordneten Tests rot. Dein Hinweis zum Tor ist in `cac104148e` erledigt.
 
 ## Codex 2
 
