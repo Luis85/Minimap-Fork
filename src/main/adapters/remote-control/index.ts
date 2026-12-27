@@ -212,7 +212,10 @@ async function start(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    if (chat.withToken) await chat.starts.start(order.output, () => false)
+    return finish(403)
+  }
   const started = await soon(scope, chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
@@ -261,7 +264,10 @@ async function act(input: unknown, scope: RequestScope) {
   if (!action.success) return finish(400)
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    if (chat.withToken) await chat.act(action.output, () => false)
+    return finish(403)
+  }
   received(scope, await chat.act(action.output, authorized))
 }
 

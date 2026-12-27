@@ -7,7 +7,7 @@ type Connection = ReturnType<AgentApiGate['forDevice']>
 
 export function terminalClient(gate: Connection | undefined, id: string, authorized: () => boolean) {
   async function input(fields: object): Promise<RemoteReceipt> {
-    if (!gate || !authorized()) return { reason: 'gone' }
+    if (!gate) return { reason: 'gone' }
     const result = await gate.call('remote.input', { session: id, ...fields }, { deviceCurrent: authorized })
     if (!('reason' in result)) return { value: true }
     if (result.reason === 'no-window') return { reason: 'closed' }

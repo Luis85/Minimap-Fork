@@ -66,6 +66,7 @@ interface AgentApiWiring {
   /** Das Journal der Erteilungen für `access.journal` (agenten-zugriff/45). */
   grants?: AgentApiHandlerParts['grants']
   /** Erteilen und die Client-Tokens, was nur der Mensch am Fenster auslöst (agenten-zugriff/44). */
+  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   paired?: Pick<import('../ports/remote-control').PairedDevices, 'recognize' | 'onChange'> | undefined
   deciding?: Pick<AgentApiHandlerParts, 'granting' | 'clientTokens' | 'devices' | 'remoteCertificate'>
 }
@@ -178,6 +179,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
   // Ausdrücklich getypt: `catalog` fragt das Tor, zu dem es gehört.
   const gate: AgentApiGate = createAgentApiGate({
     devices: parts.paired,
+    deviceJournal: parts.deviceJournal,
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
       sessionReaders: parts.sessionReaders && {
@@ -196,6 +198,7 @@ export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } &
       ticketCopies: parts.ticketCopies,
       boardRoot: parts.boardRoot,
       grants: parts.grants,
+      deviceJournal: parts.deviceJournal,
       catalog: { available: (caller) => gate.available(caller) },
       ...parts.deciding,
       ...parts.show

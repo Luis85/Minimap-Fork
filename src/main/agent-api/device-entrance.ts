@@ -7,6 +7,8 @@ import {
   type AgentStream,
   type OperationCatalog
 } from '../../shared/agent-api/define-operation'
+import type { DeviceJournal } from '../ports/device-journal'
+import { deviceAudit } from './device-audit'
 import type { OperationRequest } from './operation-handler'
 import type { PairedDevices } from '../ports/remote-control'
 import type { Onward } from './onward'
@@ -19,6 +21,7 @@ export type DevicePass = Exclude<Admission, { reason: string }> & {
 }
 
 interface Routes {
+  journal?: DeviceJournal | undefined
   operations: OperationCatalog
   call(operation: AgentCall, request: OperationRequest, pass: DevicePass): ReturnType<Onward['call']>
   subscribe(operation: AgentStream, request: OperationRequest, pass: DevicePass): ReturnType<Onward['subscribe']>
@@ -33,23 +36,50 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
       args: Parameters<Onward['call']>,
       go: (operation: string, request: OperationRequest, pass: DevicePass) => Promise<T>
     ) {
-      try {
-        const [operation, given, options] = args
-        const input: unknown = structuredClone(given)
-        const pass = admit?.(token, targets, operation, input)
-        if (!pass) return { reason: 'no-caller' }
-        if ('reason' in pass) return pass
-        if (!(await pass.allowed())) return { reason: 'outside-scope' }
-        const revoked = pass.recheck()
-        if (revoked) return { reason: revoked }
-        return await go(
-          operation,
-          { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },
-          { ...pass, targets, current: options?.deviceCurrent }
-        )
-      } catch {
-        return { reason: 'operation-failed' }
+      const [operation, given, options] = args
+      const audit = deviceAudit(routes.journal, devices?.recognize(token)?.id, operation, targets)
+      let input: unknown
+      async function invoke() {
+        try {
+          input = structuredClone(given)
+          const pass = admit?.(token, targets, operation, input)
+          if (!pass) return { reason: 'no-caller' }
+          if ('reason' in pass) return pass
+          if (options?.deviceCurrent && !options.deviceCurrent()) return { reason: 'access-revoked' }
+          if (!(await pass.allowed())) return { reason: 'outside-scope' }
+          const revoked = pass.recheck()
+          if (revoked) return { reason: revoked }
+          return await go(
+            operation,
+            { caller: pass.caller, input, signal: options?.signal ?? new AbortController().signal },
+            {
+              ...pass,
+              targets,
+              current: options?.deviceCurrent,
+              ...(audit && { expired: audit.expired }),
+              watch(changed) {
+                const listener = pass.watch(changed)
+                const timer =
+                  routes.journal &&
+                  setInterval(() => {
+                    if (!pass.recheck()) routes.journal?.seen(pass.caller.id)
+                  }, 60000)
+                return {
+                  dispose() {
+                    clearInterval(timer)
+                    listener.dispose()
+                  }
+                }
+              }
+            }
+          )
+        } catch {
+          return { reason: 'operation-failed' }
+        }
       }
+      const answer = await invoke()
+      audit?.finish(input, answer)
+      return answer
     }
     return {
       call: (...args) =>

@@ -108,6 +108,7 @@ export { callerScope } from './caller-scope'
 export type OpensEnvironment = (caller: Caller) => Promise<boolean>
 
 interface GateParts<C extends OperationCatalog> {
+  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   devices?: DeviceRegister | undefined
   operations: C
   handlers: OperationHandlers<C>
@@ -530,6 +531,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   return {
     forDevice: deviceEntrance(parts.devices, {
+      journal: parts.deviceJournal,
       operations: deviceCatalog(operations, kernel),
       call: (operation, request, device) => passed<AgentCall, AgentApiAnswer>(operation, request, { device }, run),
       subscribe: (operation, request, device) =>

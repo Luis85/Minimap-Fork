@@ -191,6 +191,7 @@ export interface AppParts {
   /** Die Dateien des Journals der Erteilungen unter den Nutzerdaten (agenten-zugriff/45). */
   grantJournalFile(appFiles: AppFiles): GrantJournalFile
   /** Der Bestand der gekoppelten Geräte von Remote Control im Profil (agenten-zugriff/59). */
+  deviceJournal(appFiles: AppFiles, log: Pick<Logger, 'warn'>): import('../ports/device-journal').DeviceJournal
   deviceFile(appFiles: AppFiles): DeviceFile
   /** Der Fingerabdruck des Zertifikats, mit dem Remote Control zuletzt lief (agenten-zugriff/63). */
   certificateFile(appFiles: AppFiles): CertificateFile

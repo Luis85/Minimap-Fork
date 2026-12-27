@@ -36,7 +36,7 @@ export function startClient(gate: ReturnType<AgentApiGate['forDevice']> | undefi
       return { worktree, providers }
     },
     async start(input, authorized) {
-      if (!gate || !authorized()) return { reason: 'right' }
+      if (!gate) return { reason: 'right' }
       const reply = await gate.call('sessions.start', { ...input, kind: 'native' }, { deviceCurrent: authorized })
       if ('reason' in reply) {
         switch (reply.reason) {

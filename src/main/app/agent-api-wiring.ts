@@ -78,6 +78,7 @@ interface AgentApiSources {
    */
   grantJournalFile?: GrantJournalFile | undefined
   /** Der Bestand der gekoppelten Geräte (agenten-zugriff/59); er gilt nur mit dem Journal, darum ohne Fenster keiner. */
+  deviceJournal?: import('../ports/device-journal').DeviceJournal | undefined
   deviceFile?: DeviceFile | undefined
   /** Der Fingerabdruck des bekannten Zertifikats von Remote Control (agenten-zugriff/63); ebenso. */
   certificateFile?: CertificateFile | undefined
@@ -250,6 +251,7 @@ export function composeAgentApiWiring(
       boardRoot: api.boardRoot,
       grants: journal,
       paired: devices,
+      deviceJournal: api.deviceJournal,
       deciding: {
         granting: { grant: composed.agentAccess.window.grant, preGrant: composed.access.preGrant },
         clientTokens: { tokens: clientTokens, platform },

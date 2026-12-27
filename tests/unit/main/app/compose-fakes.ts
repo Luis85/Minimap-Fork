@@ -338,6 +338,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
     clientTokenFile: () => memoryClientTokenFile(),
     grantJournalFile: () => memoryGrantJournalFile(),
+    deviceJournal: () => ({ seen() {}, record() {}, read: async () => ({}) }),
     deviceFile: () => memoryDeviceFile(),
     certificateFile: () => memoryCertificateFile(),
     agentDoorHost: () => memoryAgentDoor().host,
