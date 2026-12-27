@@ -48,7 +48,7 @@
  * `operation-failed`.
  */
 import * as v from 'valibot'
-import type { Caller, HeldCaller, Owner } from '../../shared/agent-api/caller'
+import { isOwner, type Caller, type HeldCaller, type Owner } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
@@ -69,7 +69,6 @@ import { MCP_REPLY_MAX_BYTES } from '../../shared/mcp/tool-content'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
-import { isOwner } from '../../shared/agent-api/caller'
 import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement } from './operation-stream'
@@ -358,6 +357,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: isOwner(caller) ? undefined : MCP_REPLY_MAX_BYTES,
+      allowed: passage.device?.allowed,
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [
@@ -412,15 +412,15 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
     if (passage.device && !passage.device.reserve()) return { reason: 'rate-limited' }
-    const answer = await go(
-      operation,
-      { caller, input: input.output, signal, device: passage.device, ...extra },
-      passage
-    )
+    const request = { caller, input: input.output, signal, device: passage.device, ...extra }
+    const answer = await go(operation, request, passage)
     if (passage.ended?.aborted) return revoked
-    if (operation.effect === 'read' && passage.device && !(await passage.device.allowed())) return foreign
-    const lost = operation.effect === 'read' && passage.device?.recheck()
-    if (lost) return { reason: lost }
+    // Bei einem Strom prüft openStream selbst und meldet die Quelle bei Ablehnung gleich ab.
+    if (operation.effect === 'read' && isCall(operation) && passage.device) {
+      if (!(await passage.device.allowed())) return foreign
+      const lost = passage.device.recheck()
+      if (lost) return { reason: lost }
+    }
     if (!isRefused(answer)) return answer
     if (!known(operation, answer.reason)) return failed
     return refusalFields({ reason: answer.reason, detail: explained(operation, given, answer) })
