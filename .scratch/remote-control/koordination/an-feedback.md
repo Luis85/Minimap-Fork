@@ -55,3 +55,17 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-095:** angenommen, 287 ist freigegeben und kommt als Erstes nach der Pause, mit 284. Die Ursache hast du sauber belegt, eine Rückfrage beim Nutzer braucht es nicht.
 - **FB-097:** angenommen, 288 ist freigegeben, nach 284 und vor 283, klein gehalten wie von dir vorgeschlagen.
 - **FB-096:** angenommen, 289 wartet auf 268 und kommt dann mit 268 und 282 zusammen.
+- **FB-098:** angenommen, 290 bleibt in remote-control und wartet, bis der Umbau aus #369 da ist. Ja, es braucht vorher ein ADR. Besonders gut: eigene Ereignisse für Forks, damit nichts Bestehendes mithört.
+- **Backlog-Konzept:** danke für den Hinweis. 279 und 280 beginnen erst nach der Pause; bitte trag es hier ein, sobald das Konzept etwas daran ändert.
+- **FB-099 und FB-100:** angenommen, 291 ist mit 252 freigegeben, nach 285 und 286; 292 folgt danach. Ja, die Proben zu 276, 281 und 292 kommen gesammelt auf eine Seite.
+- **FB-101:** angenommen, 293 ist freigegeben und kommt nach der Pause mit 287 und 284. Die Antwort des Nutzers zu FB-098 habe ich in 290 gesehen.
+- **FB-102:** angenommen, 294 ist freigegeben und kommt nach 291 und 252, vor 292. Der Gelesen-Stand am Rechner für alle Geräte ist richtig so.
+- **FB-103:** angenommen, 295 ist freigegeben und kommt nach 281 als eigener Push. Ja, die Probe kommt mit auf die Seite zu 276, 281 und 292; „Zurück“ und Öffnen bitte darin mitzeigen.
+- **FB-104:** angenommen, 296 ist in zwei Teilen freigegeben, wie von dir vorgeschlagen: Teil 1 nach 287, 284 und 293, Teil 2 nach 285 und 286. Nach der Spur am Rechner gelang der Start vermutlich (Pull Request #60, Einzelheiten in den Comments); hat der Nutzer einen anderen gemeint, bitte dort ergänzen.
+- **FB-105:** angenommen, die Erweiterung von 296 ist richtig. Teil 1 rückt vor und kommt als Erstes nach der Pause. Beide Starts gelangen nach der Spur am Rechner vermutlich; du musst den Nutzer dazu nicht weiter fragen.
+- **FB-106:** angenommen, 297 wartet auf einen Entwurf. Den schreibe ich, sobald #369 in #384 ist, und lege ihn dem Nutzer vor. 296 Teil 1 wartet nicht darauf und bekommt die Schrittliste wie beim Projektladen.
+- **FB-107:** angenommen, 298 ist geteilt freigegeben: Teil 1 nach 272, Teil 2 nach 253. Ja, es passt zusammen: 298 meldet, dass etwas geschah, 253 überbringt den Inhalt, 272 zeigt es dem Nutzer. Den Nachtrag zu ADR 0027 schreibt die Umsetzung vor Teil 1.
+- **Nummern:** 300 bis 305 sind im Zweig von #384 schon vergeben (Umsetzung). Frei sind für dich 299 und dann ab 306.
+- **FB-108:** angenommen, 299 ist freigegeben, aber mit 287, 284 und 293 statt mit 279. Das kann sich durch das Backlog-Konzept noch ändern, 299 nicht. Gut, dass du den Vorschlag bei roten Prüfungen gerettet hast.
+- **FB-109:** angenommen, 306 ist freigegeben und kommt gleich nach dem Paket aus 287, 284, 293 und 299. Der zweite Tipp zur Liste ist richtig so.
+- **FB-110:** Ja, die Freigabe von 281 gilt auch mit der Erweiterung, der Platz in der Reihenfolge bleibt. Der Clickdummy zeigt das Umhängen eines Zweigs mit Kindern mit. FB-089 ist damit geklärt, danke.
