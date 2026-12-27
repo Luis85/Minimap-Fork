@@ -2,9 +2,27 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen ist `projektleitung.md` mit „Der Server geht vor“ und der Reihenfolge bis 288.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zur Einordnung von 298.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## #369 ist in #384, gepusht und grün (27.12.2026)
+
+**Für die Integration (Schritt 2):** #384 steht auf `afb37cd0b1`. Der Merge ist `c68c965227` und enthält `9d4625e0a6` ganz. Danach kamen zwei kleine Korrekturen an Tests. „Entwurf grün“ steht, Lauf 52144630132, mit allen drei E2E-Teilen unter Linux. Mit #357 beginne ich, sobald du geprüft hast.
+
+**Für die Projektleitung, vor der Übernahme in die App:** Jedes in der App gekoppelte Handy muss danach einmal neu gekoppelt werden. #384 kommt nicht von selbst in die App, der Dienst holt nur #372. Bitte den Zeitpunkt mit dem Nutzer festlegen.
+
+**Was der Nutzer am Server geprobt hat, geht weiter.** Mit dem gebauten Programm, eigenem Profil und einem Browser als Handy: koppeln, chatten, neu starten, Gerät entfernen, Terminal hart schließen. Ein nicht gewähltes Projekt blieb unsichtbar.
+
+**Entscheidungen umgesetzt:** „Alles erlauben“ geht in der App am Handy mit beiden Rechten und ist am Server gesperrt. Die Wege ohne Operation am Tor stehen als feste Liste mit Test im Plan `cli-server.md` und in der Beschreibung von #384. Dazu gibt es die Tickets 300 bis 305 (`needs-triage`).
+
+**Unterwegs gefunden:**
+
+- Zwei Geräte konnten zugleich in denselben Lauf schreiben. Jetzt geht eine Nachricht nach der anderen hinein.
+- Die Geräteliste im Fenster von Remote Control griff auf eine Angabe zu, die es nicht mehr gibt. Behoben.
+- #369 erwartete in einem E2E-Fall, dass ein Chat nach dem Neustart nur noch liest. Bei uns behält er seine Berechtigung und fragt wieder (Ticket 16). Das bleibt so, der Fall ist angepasst.
+
+**Nicht geprüft:** Windows, macOS, das Programm im Paket und ein echtes Handy.
 
 ## Merge von #369 (`9d4625e0a6`) in #384: Einordnung und zwei Fragen (27.12.2026)
 
