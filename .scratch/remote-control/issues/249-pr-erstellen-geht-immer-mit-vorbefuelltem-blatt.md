@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Meldung: FB-053 · Verwandt: 212 (heutiger Knopf, wird hier geändert), 22 (Draft-PR einer Idee), 237 (Worktree einer Session), 238 (Verknüpfungen), 134 (Chat nach dem Zielbild)
+Meldung: FB-053 · Verwandt: 212 (heutiger Knopf, wird hier geändert), 22 (Draft-PR einer Idee), 237 (Worktree einer Session), 238 (Verknüpfungen), 250 (neuer Branch aus gewählten Dateien), 134 (Chat nach dem Zielbild)
 
 Plan: [Nahtlos weiterarbeiten](../specs/nahtlos.md)
 
@@ -31,15 +31,14 @@ Der Nutzer am 27.12.2026: „wenn ich auf den create PR button clicke soll es im
 
 ## Vorschlag
 
-- **Stufe 1:** Das Blatt öffnet immer, ist vorbefüllt und bearbeitbar. Angelegt wird dort, wo es heute schon geht.
-- **Stufe 2:** Neuer Branch aus gewählten Dateien. Damit gehen auch Hauptordner, geteilter Worktree, ältere Commits und ein weiterer Pull Request.
+Das Blatt öffnet immer, ist vorbefüllt und bearbeitbar. Angelegt wird dort, wo es heute schon geht. Der neue Branch aus gewählten Dateien, für Hauptordner, geteilten Worktree, ältere Commits und einen weiteren Pull Request, ist 250.
 
 | Feld | Vorbefüllt aus | Änderbar |
 | --- | --- | --- |
 | Titel | Name des Chats | ja |
 | Beschreibung | Kernaussage des Chats, Commits, verknüpftes Ticket, Vorlage des Projekts | ja |
-| Dateien | Änderungen dieses Chats, soweit bekannt | Auswahl (Stufe 2) |
-| Branch | Branch des Chats, sonst ein neuer Name aus dem Titel | bei neuem Branch |
+| Dateien | Änderungen dieses Chats, soweit bekannt | Auswahl mit 250 |
+| Branch | Branch des Chats, sonst ein neuer Name aus dem Titel | mit 250 |
 | Basis | Hauptbranch | ja |
 | Repository, „öffentlich“ oder „privat“ | `origin` | nein |
 
@@ -50,7 +49,7 @@ Vor dem Bau:
 - [ ] Probe am iPhone des Nutzers: In einem Blatt mit Titel und mehrzeiliger Beschreibung bleibt bei offener Tastatur das Feld mit der Schreibmarke sichtbar, und Kopf und Blatt springen nicht.
   - Prüfung: review · am iPhone · Nutzer
 
-Stufe 1:
+Blatt:
 
 - [ ] Der Knopf ist nie ohne Wirkung: Ein Tipp öffnet das Blatt, auch im Hauptordner, bei schon vorhandenem Pull Request, ohne Änderungen und während der Agent arbeitet. Ohne das Recht „Sessions starten“ fehlt er wie heute.
   - Prüfung: standard · Komponententest je Fall
@@ -65,21 +64,9 @@ Stufe 1:
 - [ ] Geht das Anlegen gerade nicht, nennt das Blatt den Grund und den nächsten Schritt. Arbeitet der Agent noch, lässt sich alles ausfüllen und nach dem Lauf anlegen.
   - Prüfung: standard · Komponententest je Grund
 
-Stufe 2:
-
-- [ ] Aus dem Hauptordner, einem geteilten Worktree und einem Branch mit älteren Commits entsteht ein Pull Request auf einem neuen Branch, der genau die gewählten Änderungen enthält. Dateien, Vormerkungen und Branch des Ordners, in dem der Chat arbeitet, sind danach unverändert.
-  - Prüfung: critical · Test mit echtem Git je Fall
-- [ ] Änderungen, die nicht sicher von diesem Chat stammen, sind als solche gekennzeichnet und nicht vorausgewählt.
-  - Prüfung: critical · Unit-Test
-- [ ] Bei schon vorhandenem Pull Request legt das Blatt einen weiteren auf einem neuen Branch an. Vorausgewählt sind nur Änderungen, die der vorhandene nicht enthält. Bauen sie auf ihm auf, ist er als Basis wählbar.
-  - Prüfung: critical · Test mit echtem Git und falschem GitHub
-- [ ] Doppeltes Antippen oder eine verlorene Antwort erzeugt genau einen Pull Request. Scheitert ein Schritt, geht keine Änderung verloren, und ein neuer Versuch ist möglich.
-  - Prüfung: critical · Test am Hauptprozess
-- [ ] Verlangt das Projekt Git-Hooks oder Signaturen, umgeht Minimap sie weiterhin nicht und sagt, wie es am Rechner geht.
-  - Prüfung: critical · Unit-Test
-
 ## Comments
 
 - 27.12.2026, Feedback: Annahmen: „Modal“ ist am Handy ein Blatt von unten wie „Mehr zum Chat“. Der Pull Request bleibt ein Draft wie in 212. Ideen behalten ihren eigenen Weg (22).
-- 27.12.2026, Feedback: Offen, beim Nutzer angefragt: GitHub nimmt keinen Pull Request ohne Unterschied zur Basis an. Bis zur Antwort gilt: Ohne Änderungen öffnet das Blatt und nennt den Grund, legt aber nichts an. Die Alternative wäre ein leerer erster Commit, um einen Pull Request schon vor der Arbeit zu öffnen.
+- 27.12.2026, Feedback: Stufe 2 steht auf Bitte der Projektleitung in 250, samt der offenen Frage zum Pull Request ohne Änderungen. Hier gilt: Ohne Änderungen öffnet das Blatt, nennt den Grund und legt nichts an.
 - 27.12.2026, Projektleitung: angenommen, der Nutzer löst damit die Sperre aus 212 ab. Der Schnitt passt, Stufe 2 wird ein eigenes Ticket (schreibt Feedback): Sie baut Git-Verhalten am Rechner und wird getrennt geprüft. Reihenfolge: Stufe 1 nach Schritt C und dem ersten Serverversuch, vor 248. Vorher die Probe am iPhone. `needs-triage` bleibt, bis Stufe 2 herausgelöst ist. Vorgabe: Das Blatt so bauen, dass #385 (Pull Request aus dem Chatbaum) dasselbe nutzt; keinen zweiten Weg zum Anlegen.
+- 27.12.2026, Projektleitung: freigegeben. Zuerst die Probe am iPhone, erst danach bauen.

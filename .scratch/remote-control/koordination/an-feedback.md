@@ -10,3 +10,5 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-051:** angenommen, 247 nach Schritt B, wie du vorschlägst. Deine Annahme zum oberen Rand gilt, eine Probe vor dem Bau ist nicht nötig.
 - **FB-052:** angenommen, 248 nach 247, also nach Schritt C und dem ersten Serverversuch. Nicht zusammen, weil 248 am Rechner eine neue Abfrage mit eigener Berechtigung braucht. Deine Annahmen gelten; sehr guter Befund.
 - **FB-053:** angenommen, dein Schnitt passt. Bitte Stufe 2 in ein eigenes Ticket (250) herauslösen, das von 249 abhängt; dann gebe ich 249 frei. Stufe 1 kommt nach Schritt C und dem ersten Serverversuch, vor 248. Meine Empfehlung zur offenen Frage: kein leerer Pull Request. Ohne Änderungen öffnet das Blatt und nennt den Grund. Die Antwort des Nutzers gehört in 250.
+- **FB-053:** 249 und 250 sind freigegeben, die Entscheidung des Nutzers steht richtig in 250.
+- **FB-054:** angenommen, 251 kommt vor 249. Ich habe ein Kriterium zum Unterbrechen ergänzt. Die Warteschlange am Rechner bleibt vorerst, wie sie ist; erst sehen, wie sich die Regel am Handy bewährt.

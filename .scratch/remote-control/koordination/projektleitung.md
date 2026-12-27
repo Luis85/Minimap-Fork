@@ -91,7 +91,9 @@ Von den Servertickets hängen nur 84 und 91 nicht am Umbau in #369; 91 steht auf
      - **C:** bis `1374d16009` (135, 136, 137).
      So sieht der Nutzer die neue Oberfläche nacheinander, und ein Fehler lässt sich zuordnen. Wartest du, prüfe schon den nächsten Schritt.
   - **247 (Kopierknopf wandert mit, FB-051):** freigegeben, klein, nur Handyseite. Bauen, sobald B grün ist, auf dem Stand mit 134. Mit C pushen, wenn es bis dahin fertig ist, sonst danach. Der Server (145 bis 147) geht vor.
-  - **249 (Blatt für „PR erstellen“, FB-053):** Stufe 1 angenommen, nach C und dem ersten Serverversuch, vor 248. Noch nicht beginnen: Feedback löst Stufe 2 in ein eigenes Ticket, danach gebe ich frei. Die Probe am iPhone kommt vor dem Bau.
+  - **251 (wartende Nachrichten gehen nach jedem Lauf ab, FB-054):** freigegeben, vor 249. Eigener Push nach C, bauen in Wartezeiten. Alle kritischen Kriterien brauchen ihren Test vor dem Push.
+  - **249 und 250 („PR erstellen“, FB-053):** freigegeben, nach dem ersten Serverversuch und vor 248, je ein eigener Push. 249 beginnt mit der Probe am iPhone: Lege dafür einen kleinen Clickdummy an und schreib es in `umsetzung.md`, ich zeige ihn dem Nutzer.
+  - **Reihenfolge danach also:** B, C (mit 247, wenn fertig), Server 145 bis 147, 251, 249, 250, 248.
   - **248 (Mindmap behält beendete und archivierte Sessions, FB-052):** freigegeben, aber erst nach C und nach dem ersten Serverversuch, mit eigenem Push. Vorgaben stehen in den Comments von 248.
   - **Server, deine vier Punkte (10:31 Uhr):** Kein Einwand, mit diesen Bedingungen.
      1. Die drei Wege bleiben offen, wenn der Server selbst prüft, dass Nachricht oder Auftrag von diesem Gerät stammt und zu einem gewählten Projekt gehört. Je ein Test mit fremdem Gerät und fremdem Projekt.

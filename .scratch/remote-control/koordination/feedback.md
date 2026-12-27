@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 10:50 Uhr (`an-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 10:54 Uhr (`an-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -60,7 +60,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-050 | 27.12.2026 | Verbesserung | Inhalte aus Minimap über die Suche als Referenz mitgeben | stört | remote-control/246 | übergeben (Stufe 1 gebaut, kommt mit Schritt B) |
 | FB-051 | 27.12.2026 | Verbesserung | Kopierknopf wandert in langen Codeblöcken mit | stört | remote-control/247 | übergeben (angenommen, nach Schritt B) |
 | FB-052 | 27.12.2026 | Verbesserung | Mindmap behält beendete und archivierte Sessions, ausgegraut | stört | remote-control/248 | übergeben (angenommen, nach 247 und dem ersten Serverversuch) |
-| FB-053 | 27.12.2026 | Verbesserung | „PR erstellen“ öffnet immer ein vorbefülltes, bearbeitbares Blatt | stört | remote-control/249 | übergeben (wartet auf Einordnung, eine Rückfrage beim Nutzer offen) |
+| FB-053 | 27.12.2026 | Verbesserung | „PR erstellen“ öffnet immer ein vorbefülltes, bearbeitbares Blatt | stört | remote-control/249, 250 | übergeben (angenommen; 249 nach Schritt C und dem ersten Serverversuch, 250 wartet auf Einordnung) |
+| FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -79,7 +80,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-053:** 249 ändert die Entscheidung aus 212, den Knopf im Hauptordner zu sperren; der Nutzer will ihn jetzt „immer“. Ich habe zwei Stufen vorgeschlagen: erst das Blatt, dann der neue Branch aus gewählten Dateien am Rechner. Passt der Schnitt, und wann kommt Stufe 1? Offen beim Nutzer ist nur, ob auch ohne Änderungen ein leerer Pull Request entstehen soll; Stufe 1 hängt nicht davon ab.
+- **FB-054:** 251 ändert die Regel aus 64 und 244, nach Ablehnung, Unterbrechung oder Fehler anzuhalten. Der Eingriff liegt nur am Rechner in `waiting-messages.ts`. Kann es vor 249 kommen? Soll die Warteschlange am Rechner später dieselbe Regel bekommen?
+- **FB-053:** Stufe 2 steht jetzt in 250, 249 enthält nur noch das Blatt und ist bereit zur Freigabe. Der Nutzer hat entschieden: Ohne Änderungen kein leerer Pull Request, das Blatt nennt den Grund. In 250 ist damit nichts mehr offen.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
