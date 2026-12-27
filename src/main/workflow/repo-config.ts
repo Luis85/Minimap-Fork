@@ -47,18 +47,21 @@ export async function workflowConfigState(
   return (await workflowConfigWithEntry(data, files, environmentPath, language)).state
 }
 
-/** Dazu der lokale Eintrag, aus dem sie entstand: Wer daraus eine Fassung bildet, darf ihn nicht getrennt lesen. */
+/**
+ * Dazu der lokale Eintrag, aus dem sie entstand: Wer daraus eine Fassung bildet oder ihn ins Repository mitnimmt, darf ihn
+ * nicht getrennt lesen. `unread`: Das Profil ließ sich nicht lesen, es gilt nur die Vorgabe.
+ */
 export async function workflowConfigWithEntry(
   data: BoardConfig,
   files: EnvironmentFiles,
   environmentPath: AbsolutePath,
   language: Language
-): Promise<{ state: WorkflowConfigState; entry?: unknown }> {
+): Promise<{ state: WorkflowConfigState; entry?: unknown; unread?: true }> {
   const repo = await readRepoConfig(files, environmentPath, language)
   if (repo.kind === 'ok') return { state: { config: repo.config, source: 'repo', hash: repo.hash } }
-  const { config, entry } = workflowConfig(data, environmentPath, language)
+  const { config, ...stored } = workflowConfig(data, environmentPath, language)
   const problem = repo.kind === 'problem' ? { problem: repo.problem } : undefined
-  return { state: { config, source: 'local', ...problem }, entry }
+  return { state: { config, source: 'local', ...problem }, ...stored }
 }
 
 type RepoWriteResult =

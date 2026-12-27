@@ -7,11 +7,11 @@ import { boardShow } from '@src/shared/agent-api/operations/work-with-the-board'
 import { failureOf } from '@src/shared/failure'
 import { fakePage } from '@tests/fakes/connection'
 
-function world() {
+function world(reason: string = 'extension-off') {
   const scopes = createConnectionScopes(() => {})
   const page = fakePage(7)
-  let answer!: (reason: 'extension-off') => void
-  const answered = new Promise<{ reason: string }>((resolve) => (answer = (reason) => resolve({ reason })))
+  let off!: () => void
+  const answered = new Promise<{ reason: string }>((resolve) => (off = () => resolve({ reason })))
   const parts = {
     gate: { answer: () => answered },
     registry: { environmentOf: () => undefined },
@@ -21,7 +21,7 @@ function world() {
     () => 'beantwortet',
     (error: unknown) => failureOf(error).kind
   )
-  return { scopes, page, asked, off: () => answer('extension-off') }
+  return { scopes, page, asked, off }
 }
 
 describe('Die Erweiterung geht aus, während ein Fenster fragt', () => {
@@ -42,4 +42,16 @@ describe('Die Erweiterung geht aus, während ein Fenster fragt', () => {
     off()
     expect(await asked).toBe('gone')
   })
+})
+
+describe('Scheitert etwas, während das Fenster geht', () => {
+  it.each(['operation-failed', 'write-failed', 'access-revoked'])(
+    'bleibt „%s“ ein Fehler im Protokoll',
+    async (reason) => {
+      const { scopes, page, asked, off } = world(reason)
+      scopes.endScopeOf(page)
+      off()
+      expect(await asked).toBe('unexpected')
+    }
+  )
 })
