@@ -261,6 +261,17 @@ describe('Daten zu verschwindenden Ordnern', () => {
     }
   )
 
+  it('entfernt die Freigabe einer separat geöffneten Umgebung tief in der Sandbox', async () => {
+    const { data, folders } = stores()
+    const root = absolutePath(join(temp, 'Sandbox'))
+    const nested = absolutePath(join(root, 'eins', 'zwei'))
+    const records = jsonAgentActivations(data, platform)
+    expect(records.update(nested, () => ({ format: 1, folder: records.key(nested), agents: [] }))).toEqual({ ok: true })
+    const forget = await folders.plan([root])
+    expect(await forget()).toEqual({ failed: [] })
+    expect(records.read(nested)).toEqual({ ok: true, value: undefined })
+  })
+
   it('erhält die Sicherung vor E102 beim Löschen bytegenau', async () => {
     const { data, folders } = stores()
     const root = absolutePath(join(temp, 'sandbox-abc234'))

@@ -7,7 +7,7 @@ Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erk
 - der Ordner der Sandbox und `<Sandbox>.worktrees` daneben, samt allem darin. Verknüpfungen und Junctions verschwinden selbst, ihr Ziel behält alles.
 - Minimaps eigene Daten zu diesen Pfaden im Benutzerdatenordner. Welche Datei wo einen Ordner nennt und was mit seinen Einträgen geschieht, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; Dateien, deren Name ein Hash des Pfads ist, in `folder-data.ts` daneben.
 
-Minimap entfernt auch die lokalen Agentenfreigaben (`agent-activations-<Hash>.json`) der Sandbox und ihrer Worktrees. Sie zählen nicht als ungespeicherte Texte.
+Minimap entfernt auch die lokalen Agentenfreigaben (`agent-activations-<Hash>.json`) der Sandbox und ihrer Worktrees. Sie zählen nicht als ungespeicherte Texte. Für separat geöffnete Unterordner speichert Minimap den Ordnerpfad nur im lokalen Profil. Beim Aufräumen vergleicht es den Pfad mit dem Hash im Dateinamen und in der Datei. Es durchsucht dafür keine Projektverzeichnisse rekursiv. Alte Freigaben ohne Pfadangabe ruhen bis zur erneuten Bestätigung.
 
 Ein Worktree an einem anderen Ort bleibt liegen. Er verliert sein Repository.
 

@@ -12,7 +12,7 @@ import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { writeFailure } from '../../ports/stored-content'
 import { sha256OfText } from '../node-hash'
-import { activationFile, suspendAtTarget } from './agent-activations'
+import { activationFile, activationPaths, suspendAtTarget } from './agent-activations'
 import { costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
 import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher, type Place } from './folder-match'
@@ -230,11 +230,22 @@ export function jsonFolderData(
           )
           if (left > 0) throw new Error(`${name}: occupied (${left})`)
         }
-        for (const path of paths) {
+        const oldPaths = new Set(paths)
+        const targets = new Set<string>()
+        const atTarget = pathMatcher(to ?? [], platform)
+        await step('agent-activations', async () => {
+          for (const path of await activationPaths(data, file(), platform)) {
+            if (isPath(path)) oldPaths.add(path)
+            else if (atTarget(path)) targets.add(path)
+          }
+        })
+        for (const path of oldPaths) {
           const old = activationFile(path, platform)
           await step(old, () => rm(file(old), { force: true }))
           const target = carrier?.path(path)
-          if (target === undefined) continue
+          if (target !== undefined) targets.add(target)
+        }
+        for (const target of targets) {
           const next = activationFile(target, platform)
           await step(next, () => change(next, (current) => suspendAtTarget(current, target, platform)))
         }

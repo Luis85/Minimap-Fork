@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { jsonAgentActivations } from '@src/main/adapters/app-data/agent-activations'
+import { activationFile, jsonAgentActivations } from '@src/main/adapters/app-data/agent-activations'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { readMarkdownDraft, writeMarkdownDraft } from '@src/main/adapters/app-data/markdown-drafts'
@@ -72,6 +72,40 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     }
     expect(files.read(neighbor)).toEqual({ ok: true, value: value(neighbor) })
     expect(contentIn(data, f.beforeAgentActivations)).toEqual(before)
+  })
+
+  it('findet nur im Profil bekannte Unterordner an beiden Orten ohne eine Spur im Projekt', async () => {
+    const { data, keep } = stores()
+    const files = jsonAgentActivations(data, platform)
+    const source = absolutePath(join(box, 'eins', 'zwei'))
+    const target = absolutePath(join(kept, 'anderer', 'ast'))
+    const neighbor = absolutePath(join(kept + '5', 'anderer', 'ast'))
+    const agent = { id: 'alice', revision: 'a'.repeat(64), level: 'see' }
+    const value = (root: AbsolutePath) => ({ format: 1, folder: files.key(root), agents: [agent] })
+    for (const root of [source, target, neighbor]) expect(files.update(root, () => value(root))).toEqual({ ok: true })
+    expect(await keep()).toEqual({ failed: [] })
+    expect(files.read(source)).toEqual({ ok: true, value: undefined })
+    expect(files.read(target)).toEqual({
+      ok: true,
+      value: { ...value(target), agents: [{ ...agent, suspended: true }] }
+    })
+    expect(files.read(neighbor)).toEqual({ ok: true, value: value(neighbor) })
+  })
+
+  it('nimmt keinen falschen Pfad als Auftrag zur Änderung einer anderen Datei', async () => {
+    const { data, keep } = stores()
+    const files = jsonAgentActivations(data, platform)
+    const impostor = absolutePath(join(temp, 'Nachbar'))
+    const path = absolutePath(join(box, 'ein', 'Unterordner'))
+    const forged = { format: 1, folder: files.key(impostor), path, agents: [] }
+    const name = activationFile(impostor, platform)
+    data.update(name, () => forged)
+    const other = activationFile(path, platform)
+    const unrecognized = { ...forged, format: 2, folder: files.key(path) }
+    data.update(other, () => unrecognized)
+    expect(await keep()).toEqual({ failed: [] })
+    expect(contentIn(data, name)).toEqual(forged)
+    expect(contentIn(data, other)).toEqual(unrecognized)
   })
 
   it('überträgt keine Freigabe und lässt ein fremdes Format am Ziel unverändert', async () => {
