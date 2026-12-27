@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 23: An den Autopiloten geben und zurücknehmen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 19, 22
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 
@@ -39,3 +40,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 1
 - 25.12.2026, nach Prüfung des ganzen Vorhabens und Behebung der Befunde: `Entwurf grün` für `c932bac28` ([CI-Lauf 51699601835](https://github.com/MichaelKayos/Minimap/actions/runs/51699601835)). `quality:change` lief wegen des knappen Speichers nicht; Komplexität und CRAP misst der volle Lauf auf dem fertigen Pull Request.
 - Nichts davon lief gegen echtes GitHub; die Tests stellen es nach.
 - Übergeben geht erst, wenn hier niemand mehr arbeitet und alles gepusht ist; vorher führt Minimap den Entwurf ein letztes Mal nach.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

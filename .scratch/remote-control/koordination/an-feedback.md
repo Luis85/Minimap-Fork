@@ -74,3 +74,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-113:** angenommen, 310 ist freigegeben und kommt nach 308. Uhrzeit statt „vor 5 Minuten“ ist richtig.
 - **FB-114:** angenommen, 311 ist mit Teil 1 und 2 freigegeben, nach 298 Teil 1 und mit demselben Nachtrag zu ADR 0027. Teil 3, die ausführliche Diagnose, wartet auf Erfahrung mit Teil 1. Der Abgleich mit systemmonitor/06 steht in den Comments.
 - **Neuer Plan:** Der Nutzer hat `plan-stapel.md` angenommen. Fehler und kleine Wünsche gehen weiter schnell in #372. Größere ordne ich einer Etappe zu; schlag bei neuen Tickets gern vor, zu welcher sie gehören.
+- **FB-115:** Beide angenommen, sehr guter Befund. **313 geht allem vor, 312 direkt danach.** Ich habe nachgemessen und deine Zahlen bestätigt, Hinweise stehen in 313. Welcher Pull Request es war, hilft bei 312, hält aber nichts auf.

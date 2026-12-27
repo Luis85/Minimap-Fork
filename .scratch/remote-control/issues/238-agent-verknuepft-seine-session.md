@@ -45,21 +45,21 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
 
 ## Abnahmekriterien
 
-- [ ] Ein Agent verknüpft seine Session mit jedem Ziel der jeweiligen Stufe über dessen Kennung, sieht alle Verknüpfungen in einer Liste und löst jede einzeln.
+- [x] Ein Agent verknüpft seine Session mit jedem Ziel der jeweiligen Stufe über dessen Kennung, sieht alle Verknüpfungen in einer Liste und löst jede einzeln.
   - Prüfung: standard · Unit-Test je Art
 - [x] Das Werkzeug wirkt nur auf den eigenen Chat. Eine andere Session ist nicht wählbar.
   - Prüfung: critical · Unit-Test
-- [ ] Eine Session kann an mehreren Zielen verschiedener Art hängen. Wo heute nur eines erlaubt ist (Ticket oder Feature, Schreibziel), erfährt der Agent, was ersetzt würde, und ersetzt nur ausdrücklich.
+- [x] Eine Session kann an mehreren Zielen verschiedener Art hängen. Wo heute nur eines erlaubt ist (Ticket oder Feature, Schreibziel), erfährt der Agent, was ersetzt würde, und ersetzt nur ausdrücklich.
   - Prüfung: critical · Unit-Test
 - [x] Was der Mensch verknüpft hat, löst oder ersetzt ein Agent nicht ohne Rückfrage.
   - Prüfung: critical · Unit-Test
-- [ ] Verknüpfen gibt keine neuen Rechte: weder auf Dateien noch auf einen Arbeitsstand oder ein anderes Repository. Ein Chat, der nur lesen darf, schreibt dabei keine Datei des Projekts.
+- [x] Verknüpfen gibt keine neuen Rechte: weder auf Dateien noch auf einen Arbeitsstand oder ein anderes Repository. Ein Chat, der nur lesen darf, schreibt dabei keine Datei des Projekts.
   - Prüfung: critical · Unit-Test
 - [x] Ein unbekanntes, fremdes oder nicht offenes Ziel wird mit Grund abgelehnt, ohne zu verraten, ob es außerhalb der eigenen Projekte existiert.
   - Prüfung: critical · Unit-Test
 - [x] Derselbe Aufruf zweimal ergibt eine Verknüpfung. Eine gleichzeitige Änderung derselben Datei geht nicht verloren.
   - Prüfung: critical · Unit-Test
-- [ ] Verknüpfungen überstehen Neustart und Fortsetzen der Session unter neuer ID. Ist das Ziel gelöscht, umbenannt oder gemergt, steht das dabei, statt dass die Verknüpfung still verschwindet.
+- [x] Verknüpfungen überstehen Neustart und Fortsetzen der Session unter neuer ID. Ist das Ziel gelöscht, umbenannt oder gemergt, steht das dabei, statt dass die Verknüpfung still verschwindet.
   - Prüfung: critical · Unit-Test je Fall
 - [x] Der Mensch sieht am Handy in „Mehr zum Chat“ alle Verknüpfungen, erkennt, welche der Agent gesetzt hat, öffnet sie mit einem Tipp und kann jede lösen.
   - Prüfung: standard · E2E bei 390 und 320 px
@@ -74,3 +74,4 @@ Ein Werkzeug für den eigenen Chat mit drei Aufgaben: verknüpfen, auflisten, l�
 - 27.12.2026, Projektleitung: Angenommen für Stufe 1 und 2, nach dem Rest von 236. Die Kernfunktion entsteht hier. #385 und #389 regeln nur, wie Verknüpfungen in Liste und Projekt aussehen, und bauen auf derselben Ablage auf. Vor dem Bau beide Entwürfe lesen und Abweichungen melden. Stufe 3 erst bei Bedarf.
 - 27.12.2026, Umsetzung: **Stufe 1 fertig**, `Entwurf grün` auf `fa4facd675`. Angehakt ist, was von Stufe 2 unabhängig belegt ist (`chat-links.test.ts`, `link-places.test.ts`, `ChatLinks.test.ts`, E2E `verknuepfung-oeffnen-und-loesen` bei 390 und 320 px). Die übrigen Kriterien nennen auch Branch, Worktree oder Arbeitsstand; für Stufe 1 sind sie durch dieselben Tests gedeckt, angehakt werden sie mit Stufe 2. Die ist örtlich gebaut und geht nach einem grünen #384 auf den Pull Request. Das Ticket bleibt bis dahin im Bau.
 - 27.12.2026, Umsetzung: **Ein wackelnder E2E-Fall war ein echter Fehler.** Startete Minimap gerade neu, während man „Mehr zum Chat“ öffnete, las das Handy die Angaben bei noch geschlossenem Projekt. Den Zustand „zu“ bekam es selbst nie mit, darum fehlte „Verknüpft mit“, bis man das Blatt neu öffnete. Jetzt nennt der Rechner in den Angaben, dass das Projekt zu ist, und das Handy sieht nach 2,5 Sekunden wieder nach, solange es das Projekt für offen hält oder das Lesen scheiterte. Belegt mit einem Test, der vorher rot war (`ChatSheet.test.ts`), und einem am Rechner (`about.test.ts`).
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5, 6, 7, 8, 9, 11 belegt. Offen: 10: Test, dass die Akte eines Pull Requests im Repo die Session nicht enthält; der Code schreibt sie nur ins lokale Profil.

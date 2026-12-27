@@ -38,15 +38,15 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
 
 - [ ] „⋯“ ist im Chat immer sichtbar, ohne zu rollen, und öffnet das Menü mit einem Tipp. Bei 320 px bleibt der Titel lesbar.
   - Prüfung: review · Bilder bei 390 und 320 px · Nutzer
-- [ ] Alle heutigen Aktionen des Blatts stehen im Menü, mit denselben Rechten und Rückfragen. In „Mehr zum Chat“ gibt es am Ende keine Knöpfe mehr.
+- [x] Alle heutigen Aktionen des Blatts stehen im Menü, mit denselben Rechten und Rückfragen. In „Mehr zum Chat“ gibt es am Ende keine Knöpfe mehr.
   - Prüfung: standard · Komponententest je Aktion
-- [ ] Das ganze Menü passt ohne Rollen auf das iPhone des Nutzers, auch mit offener Tastatur bleibt jeder Eintrag erreichbar. Jeder Eintrag ist mindestens 44 px hoch.
+- [x] Das ganze Menü passt ohne Rollen auf das iPhone des Nutzers, auch mit offener Tastatur bleibt jeder Eintrag erreichbar. Jeder Eintrag ist mindestens 44 px hoch.
   - Prüfung: standard · Test im Browser bei 390 × 844 und 320 px
-- [ ] Archivieren steht abgesetzt und fragt weiter nach. Geht etwas gerade nicht, steht der Grund am Eintrag.
+- [x] Archivieren steht abgesetzt und fragt weiter nach. Geht etwas gerade nicht, steht der Grund am Eintrag.
   - Prüfung: critical · Komponententest
 - [ ] Tipp daneben, „Zurück“ und Wischen schließen das Menü. Entwurf und Leseposition bleiben, wie sie sind.
   - Prüfung: standard · Komponententest
-- [ ] Umbenennen und Wecken öffnen direkt ihr Feld; Abbrechen führt in den Chat zurück und nicht in „Mehr zum Chat“.
+- [x] Umbenennen und Wecken öffnen direkt ihr Feld; Abbrechen führt in den Chat zurück und nicht in „Mehr zum Chat“.
   - Prüfung: standard · Komponententest
 - [ ] Mit Vorleser und Tastatur bedienbar; solange das Menü offen ist, ist „⋯“ hervorgehoben (259).
   - Prüfung: standard · Komponententest
@@ -60,3 +60,4 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
   - Geht etwas gerade nicht, steht der Grund am Eintrag: keine Verbindung, belegt, der Agent arbeitet noch, eine Frage ist offen.
   - Lässt sich mit einem Chat nichts tun, fehlt „⋯“, etwa ohne das Recht dazu.
   - **Im Browser gemessen:** Das Menü ist 403 px hoch und rollt weder bei 390 × 844 noch bei 320 × 568. Alle Einträge sind mindestens 44 px hoch. Mit offener Tastatur ist es nur im Browser, nicht am iPhone geprüft.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3, 4, 6 belegt. Offen: 5: Test für Wischen und Leseposition. 7: Test für Hervorhebung und Tastatur. 1: Nutzer.

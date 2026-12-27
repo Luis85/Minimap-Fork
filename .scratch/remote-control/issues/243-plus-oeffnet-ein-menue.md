@@ -31,11 +31,11 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
 
 - [ ] Das Plus öffnet ein Menü am Knopf mit genau zwei Einträgen, jeweils Zeichen und Wort: „Einfügen“ und „Foto oder Datei“. Mit 246 kommt „Aus Minimap“ dazu. Das Eingabefeld wächst nicht, und weder Verlauf noch Kopf bewegen sich.
   - Prüfung: critical · Test im Browser, der die Lage misst, dazu am iPhone · Nutzer
-- [ ] Die heutige Reihe mit Knöpfen im Eingabefeld entfällt. Kein Weg steht an zwei Stellen von Minimap.
+- [x] Die heutige Reihe mit Knöpfen im Eingabefeld entfällt. Kein Weg steht an zwei Stellen von Minimap.
   - Prüfung: standard · Komponententest
 - [ ] „Foto oder Datei“ öffnet am iPhone das Menü von iOS mit Mediathek, Kamera und Dateien, jedes einmal. Alle Bilder und Textdateien, die Minimap heute annimmt, sind wählbar. Unter Android und am Rechner geht die übliche Auswahl des Systems auf.
   - Prüfung: standard · Unit-Test · am iPhone · manual
-- [ ] „Einfügen“ übernimmt, was in der Zwischenablage liegt: ein Bild als Anhang, Text an der Schreibmarke. Kann der Browser das nicht, fehlt der Eintrag. Ein Nein zur Rückfrage von iOS ist kein Fehler.
+- [x] „Einfügen“ übernimmt, was in der Zwischenablage liegt: ein Bild als Anhang, Text an der Schreibmarke. Kann der Browser das nicht, fehlt der Eintrag. Ein Nein zur Rückfrage von iOS ist kein Fehler.
   - Prüfung: standard · Unit-Test je Fall
 - [ ] Ein Tipp daneben, „Zurück“, Esc und die Wahl schließen das Menü. Angefangener Text, Schreibmarke und Tastatur bleiben, wie sie waren.
   - Prüfung: critical · Komponententest
@@ -55,3 +55,4 @@ Der Nutzer am 27.12.2026: „der plus button im composer soll nur ein menu öffn
 - 27.12.2026, Projektleitung: Bis zur Wahl des Nutzers zwischen A und B auf `needs-info`. Meine Empfehlung ist A.
 - 27.12.2026, Feedback: **Der Nutzer hat A gewählt.** Titelsatz und Kriterien sind angepasst; die beiden Kriterien zu „Datei“ und „Foto“ sind zu einem geworden. Der dritte Eintrag „Aus Minimap“ kommt mit 246, das Menü soll dafür Platz haben.
 - 27.12.2026, Umsetzung: Örtlich gebaut, noch nicht gepusht, die CI ist nicht gelaufen; Kriterien hake ich danach an. Das Plus öffnet ein Menü mit „Einfügen“ und „Foto oder Datei“, die Reihe im Feld ist weg. In Chromium bewegt das Menü weder Kopf noch Verlauf noch Feld, liegt ganz im Bild und schließt mit Tipp daneben und Esc; der Fokus bleibt im Text. Das Menü von iOS und die Rückfrage beim Einfügen sind am iPhone nicht geprüft.
+- 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 4 belegt. Offen: 5: Test für „Zurück“. 6: Tests für ein Modell ohne Bilder und volle Anhänge. 7: E2E. 1, 3: iPhone; seit 246 hat das Menü einen dritten Eintrag.

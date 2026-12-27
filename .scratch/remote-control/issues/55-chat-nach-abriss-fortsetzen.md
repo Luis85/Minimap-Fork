@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 55: Ein Chat geht nach einem Abriss weiter
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 57
 
@@ -32,3 +33,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidung 57
 - Befund vom 25.12.2026: Beide Abrisse (20:03 und 22:19 Uhr) kamen 24 bis 28 Sekunden nach der letzten Anfrage an das Modell. Vermutlich schrieb der Agent da einen Befehl über 4096 Zeichen; das Transkript bricht vorher ab. Belegt ist im Code: Einen solchen Befehl las `activities.ts` nicht, und der Leser beendete darauf den Prozess.
 - Danach vergaß der Claude-Adapter die Session, bevor die Reservierung sein Ende abfragte. Die Antwort „kenne ich nicht“ ließ sie bis zum Ende der App stehen: „besetzt“. Nach einem Neustart lehnte er das Fortsetzen wegen des unbekannten Ausgangs ab.
 - 26.12.2026: Gebaut, `Entwurf grün` für `b27efff720` ([Lauf 51862974244](https://github.com/MichaelKayos/Minimap/actions/runs/51862974244)).
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.
