@@ -146,7 +146,7 @@ export function nativeAccess(
     // Ab Übergabe an den Anbieter bleibt der Lauf vom Ausschalten unberührt.
     const detach = () => stopped?.removeEventListener('abort', expire)
     if (stopped?.aborted) expire()
-    else stopped?.addEventListener('abort', expire, {once:true})
+    else stopped?.addEventListener('abort', expire, { once: true })
     // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
     const result = await startNative(item, input, {
       gate,

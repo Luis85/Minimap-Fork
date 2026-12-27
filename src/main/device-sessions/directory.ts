@@ -156,7 +156,7 @@ export function directory(
       },
       sources.promptText,
       gate,
-      order && stopped ? {...order, stopped} : order,
+      order && stopped ? { ...order, stopped } : order,
       async () =>
         (await remote.allowed(target)) &&
         found.value.entry.environment === environment.path &&
