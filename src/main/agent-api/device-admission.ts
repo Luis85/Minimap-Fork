@@ -16,7 +16,7 @@ export type Admission =
       paired(): boolean
       allowed(): Promise<boolean>
       reserve(): boolean
-      recheck(): AgentApiReason | undefined
+      recheck(phase?: 'delivery'): AgentApiReason | undefined
       watch(changed: () => void): Disposable
     }
   | { reason: AgentApiReason }
@@ -195,11 +195,14 @@ export function createAdmission(
       reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
-      recheck() {
+      recheck(phase) {
         try {
           // Ein Zugewinn erweitert eine laufende Ansicht nicht. Entzug beendet sie sofort.
           const current = devices.recognize(token)
           if (!current || current.id !== id || !permits(current)) return 'access-revoked'
+          // Eine angenommene Vormerkung bleibt an die Session gebunden, auch ohne
+          // offenes Fenster. Die Kopplung und ihr Recht gelten bis zur Zustellung.
+          if (phase === 'delivery') return
           if (resolve?.() !== environment) return 'outside-scope'
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined

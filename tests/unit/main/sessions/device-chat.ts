@@ -52,7 +52,10 @@ export async function chat() {
     provider.report(sessionId, { kind: 'completed', runId: item.snapshot.runId })
   }
   const gate = createAgentApiGate({
-    devices: { recognize: (id) => ({ id, control: false, start: false }), onChange: () => () => {} },
+    devices: {
+      recognize: (id) => (access.paired ? { id, control: false, start: false } : undefined),
+      onChange: () => () => {}
+    },
     operations: deviceWriteOperations,
     handlers: deviceWriteHandlers,
     access: { check: vi.fn() }
@@ -60,7 +63,7 @@ export async function chat() {
   const connection = gate.forDevice('eins', {
     session: () => absolutePath('/a'),
     project: () => undefined,
-    hasWindow: () => true,
+    hasWindow: () => access.open,
     writer: (_id, current, order) =>
       nativeAccess(steering, registry, item, current, catalogueTexts('de'), undefined, order)
   })

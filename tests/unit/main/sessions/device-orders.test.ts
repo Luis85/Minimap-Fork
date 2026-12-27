@@ -131,6 +131,25 @@ it('merkt bei fehlendem Lenken auch nach Schließen des Fensters vor und liefert
   expect(expired).not.toHaveBeenCalled()
 })
 
+it.each([false, true])(
+  'prüft bei Zustellung ohne Fenster die Kopplung auch ohne Meldung (gültig: %s)',
+  async (paired) => {
+    const { connection, phone, access, begin, finish, ownership, start } = await chat()
+    await begin()
+    const reserve = vi.spyOn(ownership, 'request')
+    const sequence = (await phone.read())!.sequence
+    const pending = connection.call('sessions.send', { session: 's', sequence, prompt: 'Danach' })
+    await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+    access.open = false
+    access.paired = paired
+    finish()
+    const result = await pending
+    if (paired) expect(result).toHaveProperty('ok', true)
+    else expect(result).toHaveProperty('reason')
+    expect(start.mock.calls.map(([input]) => input.prompt)).toEqual(paired ? ['Test', 'Danach'] : ['Test'])
+  }
+)
+
 it('verwirft nach dem Widerruf nur den vorgemerkten Auftrag und gibt die Reservierung frei', async () => {
   const { phone, begin, finish, access, start, expired, ownership, item, draft } = await chat()
   await begin()
