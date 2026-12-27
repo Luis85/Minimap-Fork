@@ -206,3 +206,17 @@ it('sperrt bei einem nicht mehr erfassbaren externen Anhang auch nach dem Schlie
   surfaces.delete(key)
   expect((await ask(true)).companionRoots).toBeNull()
 })
+
+it.each([
+  ['Dateiauswahl', 'C:/repo/auswahl.md'],
+  ['Linkvorschau', 'D:/verweis/ziel.md'],
+  ['Verweise', 'C:/repo/quelle.md']
+])('behält den Pfad der Fläche %s nur für die laufende Aufnahme', async (_, path) => {
+  const { surfaces } = useShownSurfacesStore()
+  expect((await ask(false)).other).toBe(false)
+  const key = Symbol()
+  surfaces.set(key, { paths: [path] })
+  surfaces.delete(key)
+  expect(await ask(true)).toMatchObject({ entries: [path], other: true })
+  expect(await ask(false, 2)).toMatchObject({ entries: [], other: false })
+})
