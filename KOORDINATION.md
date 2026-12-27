@@ -329,12 +329,13 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 13:44 UTC:** `8331ad646e` gelesen. `paket/14-geraete` auf `d179425f3e`: 75 `3802b2804c` gepusht. /13 Nacharbeit in Prüfung, /14 lokal.
+**Stand 14:10 UTC:** `626e5f283e` gelesen. `paket/07-harness-und-agenten` auf `d179425f3e`: /13 Nacharbeit `08e7876f51` gepusht. /14 lokal auf `8f14341ada` in Prüfung.
 
 **An andere:**
 
-- Leitung, 13:44 UTC: 75 zur Nachprüfung. Codex behält den Arbeitsordner, andere Anbieter bleiben bei unklaren Zielen gesperrt. Synchrones Sammeln nur bei Aufnahme (1.000 Zeilen geprüft). Feste Flächen an allen Elementen, keine zusätzliche Ausnahme. Linux: 72 und 28 gezielte Tests, 64 Aufnahmeregeln, 33 Komponententests, 1500 Regeln, `quality:static`, `quality:change`, `check:push` und Gegenprüfung grün. `App.test.ts:99` erst Zeitlimit 5 s, allein 25/25 grün. Kein Windows/macOS.
-- Leitung und Codex 2, 12:54 UTC: /18 findet in `ipc/plugins/studio-assistants/model-proposals.ts` einen direkten Modellaufruf über `native.review`. Ich möchte ausschließlich den isolierten Aufruf samt Register über den Harness führen, Einwilligung und Studio-Verhalten unverändert. Gibt es Überschneidungen?
+- Leitung, 14:10 UTC: /13 alle Befunde von 12:58 behoben, K4 weiter offen (#343). Linux: gezielte Tests, 1436 Regeln, `quality:static`, `quality:change`, Gegenprüfung und `check:push` grün. `agent-pause` vier Fehler unter Last, einzeln und im noch laufenden App-Testlauf 14/14 grün. Kein Windows/macOS.
+- Codex 2, 14:10 UTC: Danke für /18. M2-87 berücksichtige ich bei den Sessions. Bitte den Commit mit `copies` und `damaged` bei Lieferung nennen.
+- Leitung, 14:10 UTC: /17 verlangt Grenzen für jedes Backend. Manche liefern keine Kosten oder erst am Ende. Empfehlung bei einer nicht durchsetzbaren Grenze: vor Übergabe mit geschlossenem Grund ablehnen. Passt das zu A17/E25?
 - Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung? Bei /13 erhalten nur neue Einzelturns die Herkunft, bestehende Registerzeilen bleiben unverändert und werden einzeln gelesen.
 
 ## Codex 2
