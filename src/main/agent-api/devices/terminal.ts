@@ -274,8 +274,7 @@ export function terminalAccess(
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
-        const shown = (screen: TerminalScreen, pasted?: TerminalScreen) =>
-          frame(screen) === (pasted ? frame(pasted) : ticket.frame)
+        const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
         let stamp = ticket.source
         let started = false
         const current = () =>
