@@ -30,6 +30,8 @@ export interface EditGuard {
 export interface HeldDraft {
   draft: string
   base: { text: string | undefined; hash: string | null }
+  /** Der Schreibfehler zu genau diesem Entwurf. Die Rückkehr in den Tab ist keine neue Eingabe. */
+  failure?: string
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
   pending?: { text: string; done: Promise<WriteReceipt> }
 }

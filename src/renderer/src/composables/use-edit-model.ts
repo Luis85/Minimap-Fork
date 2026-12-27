@@ -85,8 +85,16 @@ export function createEditModel(options: EditModelOptions) {
   const dirty = computed(
     () => !!base.value && (draft.value !== base.value.text || (saving.value && draft.value !== writing.value))
   )
-  /** Die Automatik wiederholt den laufenden Auftrag nicht, auch nach einem Wechsel des Feldes. */
-  const readyForAutoSave = () => dirty.value && !notice.value && draft.value !== writing.value
+  // Bei mehreren Aufträgen kann das frühere Feld noch den ersten Text als laufend melden.
+  // Erst die Antwort zeigt, welcher Text fehlgeschlagen ist und auf die nächste Eingabe wartet.
+  let failedInput: string | undefined
+  const paused = () => !!notice.value || (!!failure.value && failedInput === draft.value)
+  const readyForAutoSave = () => dirty.value && !paused()
+
+  function input(text: string): void {
+    failedInput = undefined
+    draft.value = text
+  }
 
   /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
   const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
@@ -178,6 +186,7 @@ export function createEditModel(options: EditModelOptions) {
     const wanted = notice.value
     notice.value = undefined
     if (!wanted) return
+    failedInput = undefined
     // Während des Nachlesens kann die letzte Meldung noch aus einem früheren Auftrag stammen.
     if (isEditable(latest.value) && !needsRead()) {
       base.value = { text: toLf(latest.value.text), hash: latest.value.hash }
@@ -224,6 +233,7 @@ export function createEditModel(options: EditModelOptions) {
   }
 
   function finishSaving(written: string, confirmed: boolean): void {
+    failedInput = failure.value ? written : undefined
     const current = base.value
     const update = deferred
     const conflict = notice.value === 'changed'
@@ -273,7 +283,7 @@ export function createEditModel(options: EditModelOptions) {
     const current = base.value
     if (!current || !needsSave.value) return true
     // Ein früherer Auftrag kann den Konflikt erst nach Ablauf der Frist gemeldet haben.
-    if (silent && notice.value) return false
+    if (silent && paused()) return false
     const text = merge?.text ?? draft.value
     let confirmed = false
     writing.value = text
@@ -314,6 +324,7 @@ export function createEditModel(options: EditModelOptions) {
   function snapshot(): HeldDraft | undefined {
     if (!base.value) return undefined
     const held: HeldDraft = { draft: draft.value, base: base.value }
+    if (failure.value && failedInput === held.draft) held.failure = failure.value
     if (writing.value !== undefined) {
       held.pending = { text: writing.value, done: chain.then(() => receipt) }
     }
@@ -324,6 +335,8 @@ export function createEditModel(options: EditModelOptions) {
   function restore(held: HeldDraft): void {
     base.value = held.base
     draft.value = held.draft
+    failure.value = held.failure ?? ''
+    failedInput = held.failure ? held.draft : undefined
     if (!held.pending) return
     writing.value = held.pending.text
     chain = held.pending.done.then((saved) => {
@@ -343,6 +356,7 @@ export function createEditModel(options: EditModelOptions) {
 
   return {
     editing,
+    input,
     readyForAutoSave,
     dirty,
     draft,

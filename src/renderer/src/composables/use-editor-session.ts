@@ -83,7 +83,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     saveNow,
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
-      model.draft.value = text
+      model.input(text)
       schedule()
     },
     /** „Neu laden“. */
