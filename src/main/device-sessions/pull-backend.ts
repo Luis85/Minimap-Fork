@@ -1,19 +1,15 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
-import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
+import type { RemotePullList } from '../../shared/remote/pulls'
+import type { DevicePulls } from '../ports/device-pulls'
 import type { openProjectIds } from './phone-ids'
 import type { remotePulls } from './pulls'
 import type { pullSessionAccess } from './pull-sessions'
-
-interface Inspection {
-  details?: RemotePullAnswer
-  sessions?: RemotePullSessions
-}
 
 export function createPullBackend(
   pulls: ReturnType<typeof remotePulls>,
   pullSessions: ReturnType<typeof pullSessionAccess>,
   projects: ReturnType<typeof openProjectIds>
-) {
+): DevicePulls {
   function project(id: string) {
     const target = pulls.targetOf(id)
     return target && projects.idOf(target.root)
@@ -26,7 +22,7 @@ export function createPullBackend(
     return (await projects.checked(project)) ? value : { rows: [], projects: [] }
   }
 
-  async function inspect(project: string, id: string): Promise<Inspection | undefined> {
+  async function inspect(project: string, id: string) {
     const root = await projects.checked(project)
     if (!root || !pulls.available()) return
     const target = pulls.targetOf(id, root.path)
