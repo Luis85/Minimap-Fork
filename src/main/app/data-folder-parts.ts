@@ -4,6 +4,7 @@
  * über `agentView` (`ports/data-folder.ts`).
  */
 import { pathPlatformFor } from '../../shared/path-containment'
+import type { CredentialFiles } from '../../shared/credential-files'
 import type { AbsolutePath } from '../../shared/brands'
 import { sandboxRoot } from '../../shared/sandbox/root'
 import { createDataFolder } from '../data-folder'
@@ -24,13 +25,22 @@ export const dataFolderPlaces = (appFiles: UserDataFolder, platform: SystemOf) =
   sandboxes: sandboxRoot(appFiles, platform.defaultProfileDirs(), pathPlatformFor(platform.id))
 })
 
-export const dataFolderOf = (appFiles: UserDataFolder, platform: SystemOf, places: RealPlaces): DataFolder =>
+/**
+ * `credentialFiles`: die Liste, wie die Einstellungen der laufenden App sie halten. Dazu gehört eine Wahl, die sich noch
+ * nicht speichern ließ. Ein Prozess ohne Einstellungsschicht liest sie aus der Datei.
+ */
+export const dataFolderOf = (
+  appFiles: UserDataFolder,
+  platform: SystemOf,
+  places: RealPlaces,
+  credentialFiles: () => CredentialFiles = credentialFilesAt(appFiles.file)
+): DataFolder =>
   createDataFolder({
     places,
     platform: pathPlatformFor(platform.id),
     ...dataFolderPlaces(appFiles, platform),
     personalFiles,
-    credentialFiles: credentialFilesAt(appFiles.file)
+    credentialFiles
   })
 
 /**
@@ -45,8 +55,12 @@ interface PartsWithFiles {
 }
 
 /** Die Teile der App, deren Dateien den Datenordner kennen. */
-export function withDataFolder<P extends PartsWithFiles>(parts: P, appFiles: UserDataFolder): P {
-  const dataFolder = dataFolderOf(appFiles, parts.platform, parts.realPlaces)
+export function withDataFolder<P extends PartsWithFiles>(
+  parts: P,
+  appFiles: UserDataFolder,
+  credentialFiles: () => CredentialFiles
+): P {
+  const dataFolder = dataFolderOf(appFiles, parts.platform, parts.realPlaces, credentialFiles)
   return {
     ...parts,
     files: { ...parts.files, dataFolder },

@@ -171,7 +171,7 @@ export function nativeAccess(
    * `undefined`. Dann bekommt das Gerät keinen Inhalt und gibt die Änderung nicht frei: Das wäre blind.
    */
   async function withheld(request: Pending): Promise<string | undefined> {
-    const files = requestFiles(request, item.entry.conversation.history.at(-1)?.events ?? [])
+    const files = requestFiles(request)
     if (!files) return undefined
     if (!files.paths) return files.names
     return (await Promise.all(files.paths.map(isCredential))).includes(true) ? files.names : undefined

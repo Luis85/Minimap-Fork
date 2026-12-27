@@ -3,9 +3,11 @@ import { CREDENTIAL_FILE } from '../../shared/credential-files'
 import { isFullHash } from '../../shared/git/history'
 import type { ReviewDiff, ReviewDiffRequest } from '../../shared/git/review-diff'
 import type { Ticket } from '../../shared/workflow/model'
-import type { Assignment } from '../../shared/workflow/assignment'
+import { withoutSources, type Assignment } from '../../shared/workflow/assignment'
 import { independentMaterialBudget } from '../../shared/workflow/independent-review'
+import { coveredBy } from '../git/covered-files'
 import type { GitReview } from '../ports/git'
+import type { NamedFile } from '../ports/repository-view'
 import type { AbsolutePath } from '../../shared/brands'
 import type { CommittedFile, UncommittedFile } from '../../shared/git/worktree-details'
 
@@ -23,6 +25,8 @@ type Trees = {
    * sich auf `mainFolder`, nicht auf die Umgebung; ohne ihn lässt sich die Frage nicht beantworten.
    */
   closed?: (path: string, mainFolder: string | undefined) => Promise<boolean>
+  /** Dieselbe Frage für eine im Ticket verknüpfte Datei, auch am Ziel eines Verweises. */
+  sourceCredentials?: (path: string) => Promise<boolean>
   /** Enthält die Datei Zugangsdaten (agenten-zugriff/73)? Das Material nennt sie dann nur, als ungeprüft. */
   credentials?: (path: string) => boolean
 }
@@ -34,12 +38,14 @@ type Trees = {
  */
 export async function reviewMaterial(root: AbsolutePath, item: Ticket, original: Assignment | null, trees: Trees) {
   const path = item.worktree
-  if (!path || !original || !original.criteria.length || original.sources.some((s) => s.text === null)) return
+  if (!path || !original?.criteria.length) return
+  const { assignment, withheld } = await openAssignment(original, trees)
+  if (assignment.sources.some((s) => s.text === null && !withheld.includes(s.path))) return
   const { details, diff, mainFolder } = await trees.reviewRead(root, path)
   if (!details.ok || !details.head || !isFullHash(details.head)) return
   const head = details.head
   const { closed, credentials } = trees
-  const room = independentMaterialBudget - JSON.stringify({ original, head, changes: [] }).length
+  const room = independentMaterialBudget - JSON.stringify({ original: assignment, head, changes: [] }).length
   const changes = await changesOf(
     path,
     details,
@@ -49,11 +55,21 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
     credentials
   )
   if (!changes?.length) return
-  const brief = JSON.stringify({ original, head, changes })
+  const brief = JSON.stringify({ original: assignment, head, changes })
   if (brief.length > independentMaterialBudget) return
-  const revision = createHash('sha256').update(JSON.stringify({ original, changes })).digest('hex')
+  const revision = createHash('sha256')
+    .update(JSON.stringify({ original: assignment, changes }))
+    .digest('hex')
   const binary = changes.flatMap((change) => ('binary' in change || 'withheld' in change ? [change.path] : []))
-  return { brief, head, revision, binary }
+  return { brief, head, revision, binary: [...new Set([...withheld, ...binary])] }
+}
+
+/** Der Auftrag ohne den Inhalt von Dateien mit Zugangsdaten; `withheld` nennt sie. */
+async function openAssignment(original: Assignment, { credentials, sourceCredentials }: Trees) {
+  const paths = original.sources.map(({ path }) => path)
+  const listed = await Promise.all(paths.map(async (path) => credentials?.(path) || sourceCredentials?.(path)))
+  const withheld = paths.filter((_path, index) => listed[index])
+  return { assignment: withoutSources(original, withheld), withheld }
 }
 
 /** Die Reihenfolge geht ins Kennzeichen ein. Bei Umbenennungen beide Namen prüfen. */
@@ -87,6 +103,12 @@ function changeOf<B extends object>(base: B, patch: ReviewDiff) {
   return patch.binary ? { ...base, binary: true } : { ...base, hunks: patch.hunks }
 }
 
+/**
+ * Alle Namen, deren Inhalt der Diff von `entry` zeigt. Ersetzte die Datei einen Ordner, gehört dazu, was darin lag.
+ */
+const namesShown = (list: readonly NamedFile[], entry: NamedFile): string[] =>
+  [entry, ...coveredBy(list, entry)].flatMap(({ path, from }) => (from ? [path, from] : [path]))
+
 type Listing = Extract<Read['details'], { ok: true }>
 
 /** Binäre Dateien stehen ohne Inhalt in der Liste; die Review nennt sie als ungeprüft. */
@@ -100,11 +122,12 @@ async function changesOf(
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return
+  const shows = { committed: files, open: uncommitted }
   const changes = []
   let remaining = room
   for (const { source, entry } of await openFiles(reviewFiles(files, uncommitted), closed)) {
     const base = { source, path: entry.path, from: entry.from, change: entry.change }
-    const change = [entry.path, entry.from].some((name) => name && credentials(name))
+    const change = namesShown(shows[source], entry).some(credentials)
       ? { ...base, withheld: CREDENTIAL_FILE }
       : changeOf(base, await diff({ path, source, file: entry.path }))
     if (!change) return

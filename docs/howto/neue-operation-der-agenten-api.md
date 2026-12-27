@@ -70,6 +70,7 @@ Dieselbe Stelle sperrt den Inhalt von Dateien wie `.env` oder `id_rsa`; welche d
 2. Kommt der Inhalt nicht über diesen Port, frag `files.dataFolder.credentials(path, caller)`; es zählen der genannte Name und das Ziel eines Verweises. Für viele Dateien und frühere Stände gibt `credentialNames(caller)` eine Frage nach dem Namen.
 3. Bei Git nimm `credentials(dateien)` aus `RepositoryView` oder `CheckoutView` und für einen Diff `credentialRefusal` (`src/main/git/covered-files.ts`): Es zählen auch der alte Name einer Umbenennung und ein Ordner, der jetzt eine Datei ist.
 4. Ein Text mit mehreren Dateien lässt nur den Inhalt der gesperrten weg und nennt sie (`withoutCredentials` in `src/shared/git/diff-parts.ts`, `cutDiff`).
+5. Was Minimap früher festhielt, prüfst du beim Herausgeben noch einmal gegen die Liste von jetzt, etwa den Auftrag eines Tickets (`assignmentSeen` in `src/main/workflow/review-reading.ts`): Die Liste kann sich seitdem geändert haben.
 
 Eine eigene Zeile im Test braucht es nicht: Die gemeinsame Probe läuft für jeden Eintrag ein weiteres Mal, und die abgelegten Dateien stehen dann in der Liste. Gibt ein Eintrag nur Nachrichten oder Namen heraus, sagt er `noContent`; der Test führt diese Ausnahmen wörtlich.
 

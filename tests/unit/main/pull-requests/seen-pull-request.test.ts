@@ -124,7 +124,9 @@ describe('Notizen', () => {
 
   it.each([
     ['eine Zeile', '+++ b/src/csv.ts · 5\n+neu'],
-    ['über zwei Abschnitte', '+++ b/src/csv.ts · 4\n@@ -1 +1 @@\n-alt\n+neu\n@@ -9 +9 @@\n mitte'],
+    ['über zwei Abschnitte', '--- a/src/csv.ts\n+++ b/src/csv.ts · 4\n@@ -1 +1 @@\n-alt\n+neu\n@@ -9 +9 @@\n mitte'],
+    ['neue Datei', '--- /dev/null\n+++ b/src/csv.ts · 5\n+neu'],
+    ['umbenannte Datei, beide Namen offen', '--- a/src/alt.ts\n+++ b/src/csv.ts · 5\n-alt\n+neu'],
     ['ein Name in Anführungszeichen', '+++ "b/src/\\303\\234bung.ts" · 5\n+neu']
   ])('behält das Zitat aus einer offenen Datei: %s', async (_name, excerpt) => {
     expect(await note({ excerpt })).toMatchObject({ excerpt })
@@ -132,6 +134,11 @@ describe('Notizen', () => {
 
   it.each([
     ['gesperrte Datei', '+++ b/daten/x.md · 5\n+neu'],
+    ['alter Name in der Liste der Zugangsdaten', '--- a/.env\n+++ b/config/app.txt · 9\n-TOKEN=GEHEIM'],
+    ['alter Name gesperrt', '--- a/daten/x.md\n+++ b/src/csv.ts · 9\n+neu'],
+    ['älteres Zitat mit entfernter Zeile, vielleicht umbenannt', '+++ b/config/app.txt · 9\n-TOKEN=GEHEIM'],
+    ['älteres Zitat mit unveränderter Zeile', '+++ b/config/app.txt · 9\n TOKEN=GEHEIM'],
+    ['älteres Zitat mit einer Zeile hinter dem Abschnitt', '+++ b/config/app.txt · 9\n@@ -1 +1 @@ TOKEN=GEHEIM\n+neu'],
     ['gesperrte Datei in Anführungszeichen', '+++ "b/daten/\\303\\234.md" · 5\n+neu'],
     ['ohne Datei, wie bei einer Liste von GitHub', ' · 5\n+neu'],
     ['gelöschte Datei', '+++ /dev/null · 5\n-alt'],

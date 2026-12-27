@@ -3,7 +3,7 @@
  * Datei über dem zitierten Diff (`PrExcerpt.vue`), in `text` das Ticket des geprüften Kriteriums und die Stelle
  * (`PrFinding.vue`). Die Notiz selbst bleibt, denn Antworten zählen nach ihrer Folge.
  */
-import { unquoted } from '../../shared/git/quoted-path'
+import { quotedLines } from '../../shared/pull-request-excerpt'
 import type { PullRequest } from '../../shared/pull-requests'
 import { textSeen, type Shut, type ShutRow } from './named-paths'
 
@@ -18,13 +18,6 @@ export interface NoteRules {
   credential: (path: string) => boolean
 }
 
-/** Die Datei aus der ersten Zeile `+++ b/<pfad> · <zeile>`; bei einer Liste von GitHub steht dort keine. */
-function quotedFile(head: string): string | undefined {
-  const name = /^\+\+\+ (.+) · \d+$/.exec(head)?.[1]
-  const path = name && unquoted(name)
-  return path?.startsWith('b/') ? path.slice(2) : undefined
-}
-
 /**
  * Ob alle Zeilen aus den Abschnitten der genannten Datei stammen. Eine Auswahl kann in die nächste Datei reichen oder in
  * deren Kopf beginnen; dann nennt die erste Zeile die falsche. Was sich nicht unterscheiden lässt, zählt als fremd.
@@ -35,10 +28,16 @@ function insideFile(rows: readonly string[]): boolean {
   return rows.every((row) => /^(?:[ +\\-]|@@ |$)/.test(row) && !/^(?:\+\+\+|---) /.test(row))
 }
 
+/** Zeilen, die es nur im neuen Stand gibt. Hinter `@@` zitiert Git sonst eine Zeile davor. */
+const isNewOnly = (rows: readonly string[]): boolean => rows.every((row) => /^(?:[+\\]|@@ [^@]* @@$|$)/.test(row))
+
 async function excerptOpen(excerpt: string, { row, file }: NoteRules): Promise<boolean> {
-  const [head = '', ...rows] = excerpt.split('\n')
-  const path = quotedFile(head)
-  if (path === undefined || !insideFile(rows) || (await file(path))) return false
+  const quoted = quotedLines(excerpt)
+  if (!quoted || !insideFile(quoted.rows)) return false
+  const { path, former, rows } = quoted
+  // Ohne den alten Namen könnte Entferntes und Unverändertes aus einer gesperrten Datei stammen (agenten-zugriff/73).
+  if (former === undefined && !isNewOnly(rows)) return false
+  if ((await file(path)) || (former && (await file(former)))) return false
   return !(await Promise.all(rows.map(row))).includes(true)
 }
 

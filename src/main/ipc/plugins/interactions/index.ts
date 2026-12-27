@@ -121,7 +121,8 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
       own,
       runs: () => parts.agentRuns?.() ?? [],
       globalDefault,
-      library
+      library,
+      credentialFiles: () => parts.settings.get('credentialFiles')
     }
   )
   const frame = composed.frame({ scopeOf: parts.scopes.scopeOf, changed: notify.questions })

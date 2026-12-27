@@ -144,10 +144,11 @@ const noted = (note: (path: string) => Partial<Note>): Row => ({
   more: (path) => ({ notes: [{ text: 'Offen', head: HEAD, createdAt: 1, resolved: false, ...note(path) }] })
 })
 /** So schreibt das Fenster ein Zitat (`PrExcerpt.vue`); Unklares fehlt immer, siehe `seen-pull-request.test.ts`. */
-const quote = (path: string, rows: string) => `+++ b/${path} · 5\n${rows}`
+const quote = (path: string, rows: string, former = path) => `--- a/${former}\n+++ b/${path} · 5\n${rows}`
 const NOTES: Record<string, Row> = {
   'pull-requests.list#note': noted((path) => ({ excerpt: quote(path, `+${SECRET_TEXT}`) })),
   'pull-requests.list#note-renamed': noted((path) => ({ excerpt: quote('offen.md', ` ${path}`) })),
+  'pull-requests.list#note-renamed-from': noted((path) => ({ excerpt: quote('offen.md', `-${SECRET_TEXT}`, path) })),
   'pull-requests.list#note-criterion': noted((path) => ({
     verdict: 'question',
     text: `Produkt · Frage\n${path}\n${SECRET_TEXT}\nStand · ${BASE}\nOffen`

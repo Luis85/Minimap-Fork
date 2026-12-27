@@ -23,7 +23,11 @@ const REFUSED: GitRun = { reason: 'refused' }
  */
 const READ = ['--no-optional-locks', '--no-replace-objects'] as const
 const LOG = ['log', '--no-color', '--no-show-signature', '-z'] as const
-const DIFF_OPTIONS = ['--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/'] as const
+const DIFF_OPTIONS = [
+  ...['--no-color', '--no-ext-diff', '--no-textconv'],
+  // Von einem Submodul nur sein Commit: `diff.submodule` des Nutzers zeigte sonst die Dateien darin, und niemand prüft sie.
+  ...['--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
+] as const
 /** Ohne das zeigte `-m` einen Merge so, wie `log.diffMerges` es einstellt; Git vor 2.31 kennt den Schlüssel nicht und überliest ihn. */
 const MERGES = ['-c', 'log.diffMerges=separate'] as const
 /**

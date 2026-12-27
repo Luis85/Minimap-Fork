@@ -65,7 +65,7 @@ export const sessionsInterrupt = defineOperation({
 const decision = v.picklist(['approve', 'approve-session', 'deny', 'reply'])
 const request = { requestId: nativeRequestId, actionId, subject }
 const pending = v.strictObject({
-  ...v.omit(nativeRequest, ['serverEntry', 'subject']).entries,
+  ...v.omit(nativeRequest, ['serverEntry', 'subject', 'files']).entries,
   subject: v.optional(subject),
   runId,
   availableDecisions: v.array(decision)

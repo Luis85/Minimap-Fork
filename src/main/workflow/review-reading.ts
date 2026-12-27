@@ -9,8 +9,10 @@ import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { sniffImageType } from '../../shared/workflow/images'
+import { withoutSources, type Assignment } from '../../shared/workflow/assignment'
 import { listedPath } from '../../shared/workflow/paths'
 import type { ReturnSnapshot } from '../../shared/workflow/return-history'
+import { coveredBy } from '../git/covered-files'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { ReviewReading } from '../ports/review-reading'
@@ -79,16 +81,35 @@ export const createReviewReadings =
         return rows.filter((_, index) => !shut[index])
       }
 
+      const isListed = (path: string): boolean => rule?.credentialNames(viewer)(path) === true
+
+      /**
+       * Der festgehaltene Auftrag trägt den Volltext der verknüpften Dateien. Es zählt die Liste von jetzt, nicht die beim
+       * Festhalten (agenten-zugriff/73).
+       */
+      async function assignmentSeen(original: Assignment | null): Promise<Assignment | null> {
+        if (!original || !rule) return original
+        const paths = original.sources.map(({ path }) => path)
+        const shut = await Promise.all(
+          paths.map(async (path) => isListed(path) || rule.credentials(join(environment, path), viewer))
+        )
+        return withoutSources(
+          original,
+          paths.filter((_path, index) => shut[index])
+        )
+      }
+
       async function codeSeen(code: ReturnSnapshot['code']): Promise<ReturnSnapshot['code']> {
         if (!code || (await shutFolder(code.worktree))) return null
         const { worktree, files: listed } = code
-        const isListed = rule?.credentialNames(viewer) ?? (() => false)
         return {
           ...code,
           files: listed && (await open(worktree, listed)),
-          // Von einer Datei mit Zugangsdaten bleibt der Name (agenten-zugriff/73).
+          // Von einer Datei mit Zugangsdaten bleibt der Name (agenten-zugriff/73), auch wenn der Diff einer anderen sie zeigt.
           open: (await open(worktree, code.open)).map((file) =>
-            [file.path, file.from].some((name) => name && isListed(name)) ? { ...file, patch: null, text: null } : file
+            [file, ...coveredBy(code.open, file)].some(({ path, from }) => isListed(path) || (!!from && isListed(from)))
+              ? { ...file, patch: null, text: null }
+              : file
           ),
           accepted: await open(worktree, code.accepted)
         }
@@ -97,7 +118,12 @@ export const createReviewReadings =
       async function seen(entry: ReturnSnapshot): Promise<ReturnSnapshot> {
         const { worktree, ...ticket } = entry.ticket
         const named = worktree !== undefined && !(await shutFolder(worktree)) ? { worktree } : {}
-        return { ...entry, ticket: { ...ticket, ...named }, code: await codeSeen(entry.code) }
+        return {
+          ...entry,
+          ticket: { ...ticket, ...named },
+          code: await codeSeen(entry.code),
+          original: await assignmentSeen(entry.original)
+        }
       }
 
       async function history(ticket: string, signal: AbortSignal) {
@@ -185,9 +211,9 @@ export const createReviewReadings =
           const shut = await refused(ticket)
           if (shut) return shut
           const config = await workflowConfigOf(own, environment)
-          return (
-            (await state.assignments?.view(state, environment, config, ticket)) ?? { original: null, current: null }
-          )
+          const found = await state.assignments?.view(state, environment, config, ticket)
+          if (!found) return { original: null, current: null }
+          return { ...found, original: await assignmentSeen(found.original) }
         }
       }
     }

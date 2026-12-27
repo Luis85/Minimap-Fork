@@ -6,6 +6,7 @@ import { approvals } from '@src/main/adapters/codex/approvals'
 import { createToolStream } from '@src/main/adapters/codex/tool-stream'
 import { nativeAccess } from '@src/main/device-sessions/native-chat'
 import { CREDENTIAL_FILES, credentialMatcher } from '@src/shared/credential-files'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -17,12 +18,12 @@ const config = { cwd: 'C:/projekt', model: 'm', effort: null, profile: 'approval
 const change = { operation: 'write' as const, preview: '+ TOKEN=GEHEIM' }
 const request = (requestId: string, subject: string) => ({ requestId, actionId: 'a', kind: 'file' as const, subject, change }) // prettier-ignore
 
-/** Der Chat mit diesen Anfragen, wie ihn ein Gerät sieht, samt den Meldungen des laufenden Auftrags. */
-function chatWith(pending: object[], events: object[] = []) {
+/** Der Chat mit diesen Anfragen, wie ihn ein Gerät sieht. */
+function chatWith(pending: object[]) {
   const answer = vi.fn(async () => ({ value: true }))
   const item = {
     snapshot: { phase: 'active', sessionId: 's', runId: 'r', sequence: 3, providerId: 'x', config, pending },
-    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events }] } },
+    entry: { environment: '/projekt', conversation: { history: [{ prompt: '', events: [] }] } },
     writer: () => 'interactive',
     answer
   }
@@ -40,22 +41,27 @@ function chatWith(pending: object[], events: object[] = []) {
   return { chat, answer, decide }
 }
 
-/** Was Codex zu einer Änderung wirklich meldet: ihre Werkzeuge und die Anfrage, in seiner eigenen Form. */
-function fromCodex(changes: { path: string; diff: string; kind?: object }[], reported = true) {
-  const requests: object[] = []
-  const events: object[] = []
-  const input = v.parse(nativeStart, {
-    ...{ sessionId: '9619764f-f1d9-4cd7-b875-572bc7b69a48', runId: 'r', prompt: 'Test', references: [], config }
-  })
-  const codex = approvals(input, { send: () => true } as never, (body) => {
-    if ('request' in body) requests.push(body.request as object)
-  })
+/**
+ * Der echte Chat mit einer Änderung, die Codex meldet: ihre Werkzeuge und die Anfrage in seiner eigenen Form. Der
+ * Verlauf behält davon keinen Diff (`display`).
+ */
+async function fromCodex(changes: { path: string; diff: string; kind?: object }[]) {
+  const isCredential = credentialMatcher(CREDENTIAL_FILES)
+  const parts = await deviceChat({ isCredential: async (path) => isCredential(path) })
+  const { phone, provider, sessionId, begin } = parts
+  const runId = await begin('approval')
+  const input = v.parse(nativeStart, { sessionId, runId, prompt: 'Test', references: [], config })
+  const report = (body: object) => provider.report(sessionId, { ...body, runId })
+  const codex = approvals(input, { send: () => true } as never, report)
   const item = { type: 'fileChange', id: 'a', status: 'inProgress', changes }
   codex.proposal(item)
-  if (reported) createToolStream((tool) => events.push({ kind: 'tool', tool })).start(item)
+  createToolStream((tool) => report({ kind: 'tool', tool })).start(item)
   codex.request({ id: 7, method: 'item/fileChange/requestApproval', params: { itemId: 'a' } } as never)
-  expect(requests).toHaveLength(1)
-  return chatWith(requests, events)
+  const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
+  const view = (await phone.read())!
+  const approve = () =>
+    phone.act({ decision: 'approve', requestId: '7', actionId: 'a', runId, sequence: view.sequence } as never)
+  return { ...parts, view, answer, approve }
 }
 
 it('nennt die Datei ohne ihre Änderung und lässt sie nicht blind freigeben; andere bleiben, wie sie waren', async () => {
@@ -75,25 +81,36 @@ it.each([
   ['umbenannt, alter Name', [{ path: '.env', diff: 'GEHEIM', kind: { type: 'update', move_path: 'b.txt' } }], '.env → b.txt'], // prettier-ignore
   ['umbenannt, neuer Name', [{ path: 'b.txt', diff: 'GEHEIM', kind: { type: 'update', move_path: '.env' } }], 'b.txt → .env'] // prettier-ignore
 ])('zeigt von einem Diff aus Codex nur die Namen: %s', async (_case, changes, names) => {
-  const { chat, answer, decide } = fromCodex(changes)
-  const [seen] = (await chat.read())?.requests ?? []
+  const { view, answer, approve } = await fromCodex(changes)
+  const [seen] = view.requests ?? []
   expect(seen).toMatchObject({ subject: names, canApprove: false })
   expect(JSON.stringify(seen)).not.toMatch(/GEHEIM|ALT|prod/)
-  expect(await decide('7', 'approve')).toEqual({ reason: 'unsuited' })
+  expect(await approve()).toEqual({ reason: 'unsuited' })
   expect(answer).not.toHaveBeenCalled()
 })
 
-it('lässt einen anderen Diff aus Codex, wie er ist, auch wenn sein Inhalt eine solche Datei nennt', async () => {
-  const { chat, answer, decide } = fromCodex([{ path: 'liesmich.md', diff: '+Lege sie an:\n.env\n' }])
-  expect((await chat.read())?.requests).toMatchObject([
-    { subject: 'liesmich.md\n+Lege sie an:\n.env\n', canApprove: true }
-  ])
-  expect(await decide('7', 'approve')).toEqual({ value: true })
+it.each([
+  ['eine gewöhnliche Datei', 'src/a.ts', '@@ -1 +1 @@\n-x\n+y'],
+  ['ein Diff, dessen Inhalt eine solche Datei nennt', 'liesmich.md', '+Lege sie an:\n.env\n']
+])('zeigt einen anderen Diff aus Codex ganz und nimmt die Freigabe an: %s', async (_case, path, diff) => {
+  const { view, answer, approve } = await fromCodex([{ path, diff }])
+  expect(view.requests).toMatchObject([{ subject: `${path}\n${diff}`, canApprove: true }])
+  expect(view.requests![0]).not.toHaveProperty('files')
+  expect(await approve()).toEqual({ value: true })
   expect(answer).toHaveBeenCalledOnce()
 })
 
+it('speichert die Dateien der Anfrage nicht: eine ältere App hielte sonst alle Chats für kaputt', async () => {
+  const { item, data } = await fromCodex([{ path: 'src/a.ts', diff: '+x' }])
+  expect(item.snapshot).toMatchObject({ pending: [{ files: [{ path: 'src/a.ts' }] }] })
+  const stored = JSON.stringify(data.read(APP_FILES.nativeSessions))
+  expect(stored).toContain('"pending":[{')
+  expect(stored).toContain('"kind":"requested"')
+  expect(stored).not.toContain('"files"')
+})
+
 it('hält einen Diff zurück, dessen Dateien nicht feststehen', async () => {
-  const { chat, decide } = fromCodex([{ path: 'a.ts', diff: 'x' }, { path: '.env', diff: 'GEHEIM' }], false) // prettier-ignore
+  const { chat, decide } = chatWith([{ requestId: '7', actionId: 'a', kind: 'file', subject: 'a.ts\nx\n.env\nGEHEIM' }]) // prettier-ignore
   expect((await chat.read())?.requests).toMatchObject([{ subject: 'a.ts', canApprove: false }])
   expect(await decide('7', 'approve')).toEqual({ reason: 'unsuited' })
 })

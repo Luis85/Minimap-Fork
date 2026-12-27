@@ -105,6 +105,21 @@ it('fragt nach dem Datenordner am Hauptordner des Repositorys, auch aus einem Un
   expect(await own.material('/projekt/unter' as never, item as never)).toBeUndefined()
 })
 
+it('fragt zu den verknüpften Dateien des Auftrags die Liste der Zugangsdaten von jetzt (agenten-zugriff/73)', async () => {
+  const credentials = vi.fn(async (path: string) => path.endsWith('verweis'))
+  const credentialNames = () => (path: string) => path === 'secrets.yaml'
+  const { own, assignments, worktrees } = setup({ dataFolder: { ...noCredentials, credentials, credentialNames, closedInRepository: async () => false } }) // prettier-ignore
+  const sources = ['secrets.yaml', 'verweis'].map((path) => ({ path, hash: 'h', text: 'GEHEIM' }))
+  assignments.read.mockReturnValue({ criteria: ['Kriterium'], sources })
+  const files = [{ added: 1, deleted: 0, change: 'modified', from: null, path: 'a.ts' }]
+  const details = { ok: true, head: 'a'.repeat(40), files, fileCount: 1, uncommitted: [] }
+  const diff = vi.fn(async () => ({ hunks: [], binary: false }))
+  worktrees.reviewRead.mockResolvedValue({ details, diff, mainFolder: root } as never)
+  const read = (await own.material(root as never, ticket({ worktree: '/tree' }) as never)) as { brief: string }
+  expect(read).toMatchObject({ binary: ['secrets.yaml', 'verweis'] })
+  expect(read.brief).not.toContain('GEHEIM')
+})
+
 it('meldet einen neuen Stand als Ereignis des Katalogs mit Umgebung, ohne Kanal daneben (architecture/135)', () => {
   const { own, page, other, events } = setup()
   own.notify(root as never, 'a.md' as never)

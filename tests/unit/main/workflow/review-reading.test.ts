@@ -119,6 +119,34 @@ it('nennt in einer Rückgabe eine Datei mit Zugangsdaten nur mit ihrem Namen (ag
   expect(JSON.stringify(await of(owner!).returns(PATH, asked)).match(/INHALT/g)).toHaveLength(3)
 })
 
+it('zeigt in einer Rückgabe den Inhalt eines ersetzten Ordners nicht unter der gleichnamigen Datei (agenten-zugriff/73)', async () => {
+  const code = { open: [opened('conf'), opened('conf/.env')] } as unknown as Partial<Code>
+  const { of } = setup({ code, listed: (path) => path.endsWith('.env') })
+  expect(JSON.stringify(await of(external!).returns(PATH, asked))).not.toContain('INHALT')
+})
+
+it('gibt den festgehaltenen Auftrag nach der Liste von jetzt heraus, auch in einer Rückgabe (agenten-zugriff/73)', async () => {
+  let list: string[] = []
+  const { documents, parts, of } = setup({ listed: (path) => list.some((name) => path.endsWith(name)) })
+  const original = parts.reviewProfile.assignment(U, PATH)!
+  const { path, text } = original.sources[0]!
+  documents.changeHistory(U, PATH, (history) => {
+    history.entries[0]!.original = original
+    return true
+  })
+  const answers = async (viewer: ServiceViewer) =>
+    JSON.stringify([await of(viewer).assignment(PATH), await of(viewer).returns(PATH, asked)])
+  const said = JSON.stringify(text)
+  expect(await answers(external!)).toContain(said)
+  list = [path]
+  expect(await answers(external!)).not.toContain(said)
+  expect(await of(external!).assignment(PATH)).toMatchObject({ original: { sources: [{ path, text: null }] } })
+  expect(await of(external!).returns(PATH, asked)).toMatchObject({
+    entries: [{ original: { sources: [{ path, text: null }] } }]
+  })
+  expect(await answers(owner!)).toContain(said)
+})
+
 it('sagt zu einem Ticket der Liste den Grund, statt Gespeichertes daraus zu nennen (agenten-zugriff/73)', async () => {
   const { of } = setup({ listed: (path) => path === PATH || path === `${U}/${PATH}` })
   const refused = { reason: 'credential-file' }
