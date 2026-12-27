@@ -64,6 +64,11 @@
       "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
     },
     {
+      "id": "minimap-agenten",
+      "title": "Minimap Agenten",
+      "description": "Eigene Agenten im Projekt anlegen, beauftragen und zusammenarbeiten lassen: Identität, Verhalten, Läufe, Backlog und Rechte an einem Ort."
+    },
+    {
       "id": "pruefen-und-abnehmen",
       "title": "Prüfen und Abnehmen",
       "description": "Agentenarbeit in Minimap prüfen und abnehmen: sehen, was zu prüfen ist, was sich geändert hat und was belegt ist, und mit einer Entscheidung oder konkreter Rückmeldung antworten."
