@@ -79,17 +79,16 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   AccessHandlerParts &
   DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
-export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations>
-export function agentApiHandlers(parts: 'probe'): OperationHandlers<typeof probeOperations>
-export function agentApiHandlers(parts: AgentApiHandlerParts | 'probe') {
-  if (parts === 'probe') {
-    const views = [...deviceSessionOperations, ...deviceWriteOperations] as const
-    return withViews<typeof probeOperations, typeof views>(
-      { ...sessionHandlers(), ...turnHandlers(), ...projectHandlers() },
-      views,
-      { ...deviceSessionHandlers, ...deviceWriteHandlers }
-    )
-  }
+export function probeHandlers(): OperationHandlers<typeof probeOperations> {
+  const views = [...deviceSessionOperations, ...deviceWriteOperations] as const
+  return withViews<typeof probeOperations, typeof views>(
+    { ...sessionHandlers(), ...turnHandlers(), ...projectHandlers() },
+    views,
+    { ...deviceSessionHandlers, ...deviceWriteHandlers }
+  )
+}
+
+export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
   return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
