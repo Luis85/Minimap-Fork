@@ -208,6 +208,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     workflowDecisions: createWorkflowDecisions({
       interactionsOf: (id) => composed.controller.interactionsOf(id),
       answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
+      isGone: (id, interactionId) => composed.controller.isGone(id, interactionId),
       awaited: composed.awaited
     })
   }

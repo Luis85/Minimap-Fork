@@ -6,7 +6,7 @@
  *
  * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`,
  * `revise()` (neue Fassung, wieder offen), `expire()` (die Uhr springt
- * auf das Ablaufdatum), `turnBack()` (sie geht zurück), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
+ * auf das Ablaufdatum), `forget()` (der lesbare Speicher kennt die Frage nicht mehr), `turnBack()` (sie geht zurück), `readable = false`: Der Speicher der Fragen ist gerade nicht zu lesen; `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
@@ -41,6 +41,8 @@ export interface FakeDecisions {
   handOver(): void
   revise(): void
   expire(): void
+  /** Der lesbare Speicher kennt die Frage nicht mehr, wie nach `RETENTION_MS`. */
+  forget(): void
   /** Die Uhr geht vor das Ablaufdatum zurück. */
   turnBack(): void
   current(): Interaction
@@ -54,6 +56,7 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
   const awaited = createAwaitedAnswers(createStateSource())
   let clock = T0
   let events = 0
+  let forgotten = false
   const request = readCreateRequest({
     requestKey: 'k-' + id,
     content: {
@@ -118,14 +121,16 @@ export function createFakeDecisions(environmentId: string, id = 'release-1', ans
       clock = T0 + 60_000
       interaction = expireIfDue(interaction, clock, eventId())?.interaction ?? interaction
     },
+    forget: () => void (forgotten = true),
     turnBack() {
       clock = T0
     },
     current: () => interaction
   }
   const decisions = createWorkflowDecisions({
-    interactionsOf: () => (fake.readable ? [interaction] : []),
+    interactionsOf: () => (fake.readable && !forgotten ? [interaction] : []),
     answeredAt: (_interaction, eventId) => times.get(eventId),
+    isGone: () => fake.readable && forgotten,
     awaited,
     now: () => clock
   })
