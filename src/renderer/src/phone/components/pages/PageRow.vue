@@ -17,15 +17,15 @@ const props = defineProps<{
 }>()
 defineEmits<{ open: [] }>()
 const t = useRemoteText()
-const row = useTemplateRef<{ $el: HTMLElement }>('row')
+const button = useTemplateRef<{ $el: HTMLElement }>('button')
 useRowFocus(
-  computed(() => row.value?.$el ?? null),
+  computed(() => button.value?.$el ?? null),
   () => props.row ?? props.page.id
 )
 </script>
 
 <template>
-  <RowButton ref="row" :title="page.title || t.reports.purpose.report" :icon="FileText" @click="$emit('open')">
+  <RowButton ref="button" :title="page.title || t.reports.purpose.report" :icon="FileText" @click="$emit('open')">
     <span v-if="showsKind">{{ t.reports.purpose[page.purpose] }}</span>
     <PageTime :page="page" /><span v-if="showsProject">{{ page.project }}</span>
   </RowButton>
