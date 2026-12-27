@@ -158,11 +158,21 @@ describe('Lesen über den Datei-Port (architecture/37)', () => {
     expect(await files.stat(root, entryPath('../x'))).toEqual({ reason: 'outside' })
   })
 
+  it('behält die gespeicherte Kennung und den Stand der Datei für Workflow-Auslöser und Warteknoten bei', async () => {
+    await writeFile(at('ablauf.md'), 'Plan')
+    const { dev, ino, mode, size, mtimeNs, ctimeNs } = await stat(at('ablauf.md'), { bigint: true })
+    const entry = await files.stat(root, entryPath('ablauf.md'))
+    expect(entry).toMatchObject({
+      identity: `${dev}:${ino}`,
+      stamp: [dev, ino, mode, size, mtimeNs, ctimeNs].join(':')
+    })
+  })
+
   it('behält beim Umbenennen die Dateikennung und vergibt sie nach dem Löschen nicht erneut', async () => {
     const identity = async (name: string) => {
       const entry = await files.stat(root, entryPath(name))
       if ('reason' in entry) throw new Error(entry.reason)
-      return entry.identity
+      return JSON.stringify([entry.identity, entry.generation])
     }
     await writeFile(at('vorher.md'), 'Vorher')
     const before = await identity('vorher.md')

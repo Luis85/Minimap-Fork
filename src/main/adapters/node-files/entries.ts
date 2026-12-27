@@ -327,9 +327,10 @@ async function statAt(path: string): Promise<EntryStat> {
   return {
     // `stat` folgt dem Verweis: Ein Verweis ist es hier nie.
     kind: kindOf(info) as EntryStat['kind'],
-    // Eine gelöschte Datei gibt ihre Inode-Nummer sofort frei. Wie bei der Indexsperre
-    // unterscheidet der Erstellungszeitpunkt eine neu angelegte Datei von einer umbenannten.
-    identity: info.isFile() ? [dev, ino, info.birthtimeNs].join(':') : `${dev}:${ino}`,
+    // Workflows speichern Kennung und Stand. Die Vorschau unterscheidet zusätzlich
+    // über die Erstellungszeit, ob eine gelöschte Datei ihre Nummer freigegeben hat.
+    identity: `${dev}:${ino}`,
+    ...(info.isFile() && { generation: info.birthtimeNs.toString() }),
     modifiedAt: Number(mtimeNs / 1_000_000n),
     stamp: [dev, ino, mode, size, mtimeNs, ctimeNs].join(':'),
     executable: (mode & 0o111n) !== 0n,
