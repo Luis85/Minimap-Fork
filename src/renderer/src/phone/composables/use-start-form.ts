@@ -26,9 +26,9 @@ interface Form {
 
 export function useStartForm({ fixed, named, source, idea, starting, prompt, form }: Form) {
   const { online } = useConnection()
-  const { allowed, projects, project, closed, offer, failed, hint, load, choose } = useOffer({ fixed, named })
+  const { allowed, projects, project, closed, unchosen, offer, failed, hint, load, choose } = useOffer({ fixed, named })
   const begin: Partial<StartChoice> = idea ? { folder: 'idea' } : startingWith(source)
-  const { choice, pick } = useStartChoice(offer, begin, !!source)
+  const { choice, pick } = useStartChoice(offer, { begin, exact: !!source, placed: !!idea })
   const drafting = computed(() => offer.value && draftingWith(offer.value, source?.provider))
   /** Was zur Wahl steht: Für eine Idee fehlt, wer nur lesen darf. */
   const shown = computed(() => (choice.value?.folder === 'idea' ? drafting.value : offer.value))
@@ -50,5 +50,30 @@ export function useStartForm({ fixed, named, source, idea, starting, prompt, for
     shared: !!offer.value?.shared,
     folder: choice.value?.folder
   }))
-  return { online, allowed, offer, failed, hint, load, choose, choice, pick, shown, place, ready, order, images }
+  /** Der neue Chat begänne im Hauptordner, und dort arbeitet schon jemand. */
+  const crowded = computed(() => !!offer.value?.shared && choice.value?.folder === 'main')
+  /** Das Projekt beim Namen, sobald mehrere zur Wahl stehen. */
+  const among = computed(() =>
+    choices.value.length > 1 ? choices.value.find(({ id }) => id === project.value)?.name : undefined
+  )
+  /** Erst ein Projekt wählen: Es ist keines gewählt, oder das gewählte ist zu. */
+  const homeless = computed(() => !fixed && (closed.value || unchosen.value))
+  return {
+    allowed,
+    offer,
+    failed,
+    hint,
+    load,
+    choose,
+    choice,
+    pick,
+    shown,
+    place,
+    crowded,
+    among,
+    homeless,
+    ready,
+    order,
+    images
+  }
 }

@@ -144,8 +144,9 @@ it('öffnet am Rechner ein geschlossenes Projekt und lässt darin beginnen', asy
   expect(computer.open).toHaveBeenCalledExactlyOnceWith({ request: expect.any(String), project: shop.id })
   expect(tab()).toBe('Chats')
   await page.get('textarea').setValue('Los')
+  await page.get('form').trigger('submit')
   await settle()
-  expect(page.get('form').text()).toContain('shop')
+  expect(computer.sent.at(-1)?.body).toMatchObject({ project: shop.id, prompt: 'Los' })
 })
 
 it('nennt an der Zeile, warum ein Projekt zu bleibt, behält die Wahl und versucht es noch einmal', async () => {

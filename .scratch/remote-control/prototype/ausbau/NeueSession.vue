@@ -56,10 +56,8 @@ function cancel(): void {
     >
       <template #place>
         <StartPlace
-          :projects="projects"
+          :projects="source ? [] : projects"
           :project="project"
-          :fixed="!!source"
-          :in-pull="false"
           :worktree="offer.worktree"
           :folder="choice?.folder"
           @choose="project = $event"

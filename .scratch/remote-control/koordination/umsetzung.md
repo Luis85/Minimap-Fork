@@ -2,19 +2,46 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:52 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 21:25 Uhr, dazu die Einordnung von 311.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Schritt 5 ist gepusht und grün, 157 ist gebaut (27.12.2026)
+## 156 ist gebaut, vor dem Einschalten eine Entscheidung (27.12.2026)
 
-**#372 steht auf `5396d8388c`, „Entwurf grün“.** Die App läuft noch auf `a1c8d6292c`; der Dienst holt den neuen Stand, sobald Ruhe ist.
+**Ein neuer Worktree ist in 0,1 s statt in 33 bis 39 s vorbereitet** und belegt 0,6 MB statt 1,4 GB. Vitest, der Bau der Handyseite und Electron laufen darin. Gemessen an einem eigenen Klon, der Hauptordner wurde nur gelesen.
 
-**Eine Zeile mehr als geprobt:** Die Typprüfung der CI wurde nach dem Push rot. Behoben mit einem Typ-Import in `tests/web/package-types.d.ts`. An der App ändert das nichts.
+**Es ist noch nicht eingeschaltet.** Bitte erst entscheiden: **Soll sich Minimap je Projekt mehrere erlaubte Befehle merken?**
+- Heute merkt es sich genau einen. Ein Worktree bekommt den neuen Befehl aber nur, wenn sein Branch das Skript enthält; `main` und ältere Branches brauchen weiter `npm ci`.
+- Mit nur einem Platz verdrängt der eine Befehl den anderen. Dann bricht ein Start vom Handy ab, bis der Nutzer am Rechner wieder zustimmt.
+- **Mein Rat: ja.** Jeder Befehl wird weiter einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Es ändert die Entscheidung Q34 der Worktrees, darum baue ich es nicht ungefragt. Ohne das würde ich mit dem Einschalten warten, bis #372 in `main` ist.
 
-**Als Nächstes:** Läuft die App auf diesem Stand, pushe ich 296 Teil 1 allein. Danach das Paket aus 287, 284, 293 und 299.
+**Die Zeile für den Nutzer, sobald es eingeschaltet ist:** Minimap fragt am Rechner beim ersten neuen Worktree. Zu erlauben ist genau:
+
+```
+node scripts/install/prepare-worktree.mjs
+```
+
+Eingeschaltet wird es mit `.minimap/worktree.json`; die Datei lege ich nach der Entscheidung an.
+
+**So ist es sicher:** Verlinkt man den ganzen Ordner `node_modules`, leert `npm ci` im Worktree den Hauptordner. Das zeigt die Gegenprobe. Der Worktree bekommt darum einen eigenen Ordner mit einer Verknüpfung je Paket. `npm ci`, `install`, `uninstall`, `prune` und das Entfernen, auch erzwungen, lassen den Hauptordner unverändert; alles mit Test an einem Klon.
+
+**Anders als im Ticket:** Verglichen wird mit dem, was im Hauptordner installiert ist, nicht mit seiner Lockdatei. Dort ist gerade der Stand von #372 installiert, die Datei stammt aber von `main`. Worktrees von `main` installieren deshalb zurzeit weiter selbst.
+
+**Grenzen:** `npm rebuild` und Änderungen von Hand in einem Paket erreichen den Hauptordner. Installiert der Nutzer dort später andere Pakete, gilt das auch für verknüpfte Worktrees. Alte Worktrees mit `npm run worktree:add` bleiben, wie sie sind; dort gilt die Gefahr mit `npm ci` weiter.
+
+## 296 Teil 1 ist gepusht, 157 ist gebaut (27.12.2026)
+
+**296 Teil 1 ist auf #372** (`81b2c7b844`), allein wie verlangt. Schnellprüfung, Build und PTY sind grün, Unit-Tests und E2E laufen noch. Ist alles grün und läuft die App darauf, folgt das Paket aus 287, 284, 293 und 299.
 
 **Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, deine zwei Bitten sind gebaut:**
+- Zurücknehmen, Erneut senden und Kopieren stehen in einer Zeile, auch bei 320 px. Der Grund steht darüber.
+- Löscht der Nutzer den Chat oder entfernt er das Gerät, geht auch der Text, auch bei ausgeschaltetem Remote Control. Mit Test und in `docs/remote-control.md`. Archivieren löscht nichts, denn der Chat lässt sich zurückholen.
+
+**157, beim Nachprüfen selbst gefunden und behoben:**
+- Liefen App und Server zugleich, hätte die eine Freigabe die wartenden Nachrichten der anderen als verfallen gezeigt.
+- Hatte der Anbieter die Nachricht vorher schon abgelehnt, wäre „Erneut senden“ immer wieder an derselben Ablehnung gescheitert. Sie geht jetzt als neuer Auftrag, weiter genau einmal.
 
 **157, so verhält es sich:**
 - Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.

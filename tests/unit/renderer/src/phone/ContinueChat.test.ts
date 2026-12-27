@@ -104,16 +104,20 @@ describe('Formular', () => {
       true,
       false
     ])
-    expect(field(page, 'Projekt').element.value).toBe(A)
-    expect(field(page, 'Projekt').attributes('disabled')).toBeDefined()
+    expect(page.find('.view select[aria-label="Projekt"]').exists()).toBe(false)
     expect(field(page, 'Modell').element.value).toBe('codex codex-m')
   })
 
-  // Auch eine freie Session belegt ihren Ordner, solange sie lebt.
-  it.each(['running', 'needs-you', 'free'] as const)('wählt bei Status %s einen neuen Worktree vor', async (status) => {
-    const page = await source({ status })
+  it.each(['main', 'worktree'] as const)('beginnt im Ordner aus den Einstellungen: %s', async (folder) => {
+    localStorage.setItem('minimap-start-defaults', JSON.stringify({ folder }))
+    computer.offers.set(A, { ...offer, shared: true })
+    computer.starts.push({ row })
+    const page = await source()
     await click(page, action)
-    expect(field(page, 'Arbeitsordner').element.value).toBe('worktree')
+    expect(page.find('.view select[aria-label="Arbeitsordner"]').exists()).toBe(false)
+    expect(page.get('.view').text().includes('Im Hauptordner arbeitet schon jemand.')).toBe(folder === 'main')
+    await submit(page)
+    expect(orders()).toMatchObject([{ project: A, folder }])
   })
 
   it('weicht nicht ungefragt auf einen anderen Anbieter aus', async () => {
@@ -128,7 +132,7 @@ describe('Formular', () => {
     await field(page, 'Modell').setValue('claude claude-m')
     computer.starts.push({ row })
     await submit(page)
-    expect(orders()).toMatchObject([{ provider: 'claude', folder: 'worktree' }])
+    expect(orders()).toMatchObject([{ provider: 'claude', folder: 'main' }])
   })
 
   it('geht nach einem Verbindungsabriss von selbst weiter, mit Auswahl und demselben Aufruf', async () => {
@@ -181,7 +185,7 @@ describe('Formular', () => {
       model: 'codex-m',
       effort: null,
       profile: 'approval',
-      folder: 'worktree',
+      folder: 'main',
       prompt: 'Bau den Filter',
       source: { session: SOURCE, parts: { ask: true, latest: true, files: true } }
     })

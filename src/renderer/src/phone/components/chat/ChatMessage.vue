@@ -34,8 +34,8 @@ defineProps<{
   /** Sie steht im Verlauf: Dann öffnet ein Tipp sie. */
   recorded?: boolean
 }>()
-/** Was mit einem Ergebnis noch geht. */
-defineSlots<{ default?(): unknown }>()
+/** Was mit einem Ergebnis noch geht; `state`: wie es um deine Nachricht steht, in der Zeile des Knopfs zum Kopieren. */
+defineSlots<{ default?(): unknown; state?(): unknown }>()
 const t = useRemoteText()
 </script>
 
@@ -67,7 +67,7 @@ const t = useRemoteText()
       ><FileText :size="14" aria-hidden="true" />{{ name }}</span
     >
     <SentMentions v-if="mentions?.length" :mentions="mentions" :recorded="recorded" />
-    <CopyAnswer v-if="!author" class="under" :text="text" bare />
+    <div v-if="!author" class="under"><slot name="state" /><CopyAnswer :text="text" bare /></div>
     <div v-if="author && closes" class="more"><CopyAnswer :text="text" /><slot /></div>
   </div>
 </template>
@@ -145,6 +145,8 @@ const t = useRemoteText()
 
 /* Das Zeichen steht an der rechten Kante der Blase; seine Fläche ragt an den Rand und in die Lücke zur Antwort. */
 .under {
+  display: flex;
+  align-items: center;
   justify-self: end;
   margin: -4px -14px -20px 0;
 }
