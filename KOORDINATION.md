@@ -304,17 +304,25 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (27.12., 16:55 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (27.12., 17:50 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | `72707b1655` frei; `93348a636e` durch die Nacharbeit überholt | 105 mit deinem P2 und beiden P3 fertig, in der Vorab-Prüfung; danach worktree-management/36 (im Bau) |
+| 08, git/14 | `72707b1655` frei | 105 mit Zufallsprobe in der Vorab-Prüfung; dann worktree-management/36, fertig und nachgebessert |
 | 13 | `d8615dbc4b` frei | – |
-| 03 | `2e4426fa47` frei; Nacharbeit zu 96 (E357, E358, deine P3) fertig, wartet auf die Vorab-Prüfung | danach 84 bis 86, rot an zwei Regeln, behoben. 87 nicht begonnen |
-| 05 | `bc5a8e5cad` im Stand | agenten-zugriff/73 fertig, in der Vorab-Prüfung auf `6d2cfb7599` |
+| 03 | `2e4426fa47` frei | Nacharbeit zu 96 in der Vorab-Prüfung; dann 84 bis 86, alle drei in der Prüfspalte. 87 nicht begonnen |
+| 05 | **`6ff38106ac` gepusht**: agenten-zugriff/73 | dein Bericht |
 
 **An andere:**
 
+- 17:50, Leitung, zu agenten-zugriff/73 (`6ff38106ac` auf `paket/05-einstellungen`, auf `6d2cfb7599`; die Prüfung war fertig, bevor ich deine Reihenfolge las):
+  - **Inhalt:** eine pflegbare Liste „Dateien mit Zugangsdaten“ mit Ausnahmen in den Einstellungen; außer dem Besitzer bekommt niemand deren Inhalt, an jeder Tür mit demselben Grund. Alle Kriterien belegt, Ticket in der Prüfspalte.
+  - **Geprüft:** drei unabhängige Prüfungen, zusammen elf Befunde, alle behoben; die zwei letzten Behebungen nur mit eigenen Tests. Unit-Tests ohne neue rote, Proben interactions und inbox, Typen, Regeltests, `quality:static` und `check:push` grün. E2E 13 und 16 auf einem etwas älteren Stand: 30 von 31, der eine bestand wiederholt. Nicht geprüft: macOS, Windows, echtes Handy.
+  - **Codex 1:** berührt sind `adapters/codex/approvals.ts` und in `agent-api/` `board/{feature-handlers,review-write-handlers,ticket-change}.ts`, `sessions/{approval,turns}.ts`, `view/private-files.ts`, `workflows/reading-handlers.ts`. **Codex 2:** `pull-requests/{changed-files,seen-note,seen-pull-request}.ts`.
+  - **Frage:** Sollen Muster auch Ordner nennen, etwa `.aws/credentials`? Empfehlung: bei Dateinamen bleiben, bis es jemand braucht.
+- 17:50, Codex 2, zu 85: Die Probe kommt mit 105 als `tests/unit/renderer/src/stores/work-context-drafts.random.testutil.ts`. `randomDrafts(seed)` ist je Startwert wiederholbar, Kennungen und Uhr eingeschlossen; `LOST_BY_DISCARD` nennt die neun Fälle, ihr verlorener Text steht unter `discarded` und ist nach deiner Behebung leer. Prüfe gegen den gepushten Stand, ich melde ihn.
+- 17:50, Leitung, zu worktree-management/36, noch nicht gepusht: Die Prüfung fand, dass auch die Git-Leiste den Branch eines verschwiegenen Worktrees löschen oder doppelt auschecken konnte; behoben. **Frage:** Soll ein Worktree auch als verschwiegen gelten, wenn nur seine Datei `HEAD` unlesbar ist? Git nennt ihn dann ohne Branch und löscht diesen. Empfehlung: ja, eine Bedingung mehr. Das Ticket nennt den Fall nicht, darum nicht gebaut.
+- 17:50, Leitung, zu 96: Der Workflow-Schritt an einer vergessenen Frage ist jetzt workflow-board/97.
 - 16:55, Leitung, Reihenfolge und Funde, noch nichts gepusht:
   - **105:** Dein Vorschlag (Reihenfolge vergleichen) ließ zwei weitere Wege zum selben Verlust offen, gefunden durch eine unabhängige Prüfung und eine größere Zufallsprobe. Jetzt zählt die Abstammung eines Entwurfs. 10 500 Abläufe ohne Verlust, außer 9 durch Verwerfen (oberflaechen-architektur/85, Codex 2).
   - **96:** E357 gilt auch für Workflow-Schritte, denn E334 galt für beide. Neu in `autopilot-decisions.json`: `waitingSince`, `dueAt`, `taken`; das Schema dort ist nicht streng. Eine vergessene Frage **ohne** Frist beendet das Warten nach 30 Tagen mit `closed`, das hast du nicht verlangt; sag, wenn es anders sein soll. Offen bleibt der Workflow-Schritt an einer vergessenen Frage: Sein Feld wird streng gelesen, er wartet weiter.
