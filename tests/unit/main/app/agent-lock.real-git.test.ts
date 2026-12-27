@@ -14,6 +14,7 @@ import { nodeGitFiles as gitFiles } from '@src/main/adapters/node-files/git-file
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { postFromInbox } from '@src/main/agent-inbox'
 import { createAgentRuntime } from '@src/main/agents'
+import { readSettledCheckout } from '@src/main/git'
 import { inboxAgentChats } from '@src/main/ipc/plugins/inbox/agent-chats'
 import { createAppInbox } from '@src/main/ipc/plugins/inbox/parts'
 import { standaloneGitInbox } from '@src/main/ipc/plugins/git-inbox'
@@ -49,9 +50,17 @@ describe('Commit hält die Sperre von Git', () => {
     await git.git(...who, 'commit', '-m', 'Anfang')
   })
 
+  /** Wie `Git.checkout.settled` der App, aus den Dateien dieses Repos: Unter der Sperre steht der Stand nicht fest. */
+  async function settled(start: string) {
+    const head = await readSettledCheckout(start, gitFiles)
+    if (head === null) return { reason: 'not-a-repository' } as const
+    return head === undefined ? ({ reason: 'unsettled' } as const) : { value: head }
+  }
+
   /** Die App nach einem Start: Inbox und Laufzeit des Agenten über den Dateien dieses Repos. */
   function app(connected = true) {
     const turns: TurnInput[] = []
+    const watcher = fakeFileWatcher()
     const host = inboxHost((...names) => absolutePath(join(root, '..', 'userdata', ...names)))
     const inboxes = createAppInbox(
       {
@@ -63,10 +72,10 @@ describe('Commit hält die Sperre von Git', () => {
         gitFiles,
         git: {
           inbox: standaloneGitInbox(git.cli),
-          checkout: { settled: async () => ({ value: 'main' }) }
+          checkout: { settled }
         },
         host,
-        watcher: fakeFileWatcher(),
+        watcher,
         log,
         appFiles: { file: (...names: string[]) => join(root, '..', 'userdata', ...names) },
         agentProvider: { id: 'claude', authStatus: async () => 'signed-in', sessions: {} },
@@ -129,6 +138,8 @@ describe('Commit hält die Sperre von Git', () => {
         { to: [to], body: 'Hier?', kind: 'question', mode: 'addressed', expectsResponse: true, references: [] }
       )
       if ('reason' in posted) throw new Error(posted.reason)
+      // Wie der echte Wächter: Die neue Datei ist gemeldet, sonst fände sie erst der Vollabgleich.
+      for (const watch of watcher.watches) watch.rescan()
       runtime.messageReceived(root)
     }
     return { ...inboxes, turns, runtime, chats, open, ask, end }

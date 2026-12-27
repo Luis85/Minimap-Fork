@@ -22,6 +22,8 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
+import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
 import { ecsDecisionHandlers } from './ecs/decision-handlers'
 import { ecsHandlers, type EcsHandlerParts } from './ecs/handlers'
 import { eventHandlers, type EventHandlerParts } from './events/handlers'
@@ -44,6 +46,7 @@ import { workflowSteerHandlers } from './workflows/steer-handlers'
  * `core.status` Fassung, Fenster und die Einträge der Zugriffe (agenten-zugriff/34), `catalog.*` die Auskunft des Tors, was ein Aufrufer sieht (agenten-zugriff/39),
  * `board.*` und `workflows.*` die Dienste seiner Umgebung (agenten-zugriff/54), `access.journal` das Journal der Erteilungen (agenten-zugriff/45),
  * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
+ * `devices.*` das Register der gekoppelten Geräte (agenten-zugriff/59),
  * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
  * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
  */
@@ -66,7 +69,8 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
   WorkflowAssistantHandlerParts &
-  AccessHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
+  AccessHandlerParts &
+  DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
   return {
@@ -97,6 +101,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
     ...workflowSteerHandlers(parts),
     ...workflowAssistantHandlers(parts),
     ...accessHandlers(parts),
+    ...deviceHandlers(parts),
+    ...remoteTerminalHandlers(),
     ...eventHandlers(parts),
     ...projectKitHandlers(parts)
   }
