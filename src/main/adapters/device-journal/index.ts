@@ -1,0 +1,187 @@
+/**
+ * Neben grants-*.jsonl im Profil (agenten-zugriff/62). Nur anhängen, volle, abgerissene und neuere Dateien
+ * bleiben stehen. Je Kopplung liegt allein der letzte Besuch in einer eigenen Datei, nie der Verlauf ihrer Lesezugriffe.
+ */
+import { appendFile, lstat, mkdir, readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import * as v from 'valibot'
+import { AGENT_API_REASONS } from '../../../shared/agent-api/define-operation'
+import { deviceIdSchema } from '../../../shared/agent-api/devices'
+import { sessionsStart } from '../../../shared/agent-api/operations/manage-sessions'
+import { sessionsSend } from '../../../shared/agent-api/operations/native-turns'
+import { remoteRefused, remoteStarted } from '../../../shared/remote'
+import { DEVICE_OPERATIONS, type DeviceJournal } from '../../ports/device-journal'
+import type { Logger } from '../../ports/logger'
+import { textOf } from '../app-data/kept-file'
+import { writePrivateFile } from '../private-file'
+
+const MINUTE = 60_000
+const FILE_BYTES = 1024 * 1024
+const FILE = /^device-actions-(\d{4,9})\.jsonl$/
+const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const visit = v.strictObject({ v: v.literal(1), seen: time })
+const operation = v.picklist(DEVICE_OPERATIONS)
+const sessionId = v.pipe(v.string(), v.uuid())
+// Auch bei ungültigen Eingaben und fremden Fehlern kommen nur feste Wörter auf die Platte.
+const outcome = v.picklist([
+  'ok',
+  'expired',
+  ...AGENT_API_REASONS,
+  ...Object.keys(sessionsSend.reasons),
+  ...Object.keys(sessionsStart.reasons),
+  ...remoteRefused.entries.reason.options,
+  ...remoteStarted.options[1].entries.reason.options
+])
+const action = v.strictObject({
+  v: v.literal(1),
+  at: time,
+  device: deviceIdSchema,
+  operation,
+  session: v.nullable(sessionId),
+  result: outcome
+})
+type Entry = v.InferOutput<typeof action>
+interface Visit {
+  seen?: number
+  saved?: number
+  blocked?: true
+}
+
+function parse<S extends v.GenericSchema>(schema: S, text: string): v.InferOutput<S> | undefined {
+  const json = v.safeParse(v.pipe(v.string(), v.parseJson()), text)
+  if (!json.success) return
+  const result = v.safeParse(schema, json.output)
+  return result.success ? result.output : undefined
+}
+
+/** Einmal je Profil. Besuche, Handlungen und Abfragen laufen in der Reihenfolge des Tors. */
+export function fileDeviceJournal(
+  folder: string,
+  now: () => number,
+  log: Pick<Logger, 'warn'>,
+  maxBytes = FILE_BYTES
+): DeviceJournal {
+  let pending = Promise.resolve()
+  const visits = new Map<string, Visit>()
+  const acted = new Map<string, number>()
+  const limited = new Map<string, number>()
+  let last: { number: number; bytes: number; path: string; modified: number } | undefined
+
+  function enqueue(work: () => Promise<void>) {
+    pending = pending.then(work).catch(() => {
+      // Der Systemfehler könnte Pfade oder Teile einer Eingabe enthalten.
+      log.warn('Geräteprotokoll nicht verfügbar', {})
+    })
+    return pending
+  }
+
+  const visitPath = (id: string) => join(folder, `device-seen-${id}.json`)
+  async function lastVisit(id: string, refresh = false): Promise<Visit> {
+    const known = visits.get(id)
+    if (known && !refresh) return known
+    const text = await textOf(visitPath(id))
+    const entry = typeof text === 'string' ? parse(visit, text) : undefined
+    const state = entry ? { seen: entry.seen, saved: entry.seen } : text === undefined ? {} : { blocked: true as const }
+    visits.set(id, state)
+    return state
+  }
+
+  function remember(entry: Entry) {
+    const times = entry.result === 'ok' ? acted : entry.result === 'rate-limited' ? limited : undefined
+    if (times) times.set(entry.device, Math.max(entry.at, times.get(entry.device) ?? 0))
+  }
+
+  /** Einmal einlesen, auch die Drosselung übersteht einen Neustart. Im Speicher bleiben nur Zeitpunkte. */
+  async function load() {
+    if (last) return last
+    const names = await readdir(folder, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return []
+      throw error
+    })
+    let tail = { number: 0, bytes: maxBytes, path: '', modified: 0 }
+    for (const file of names) {
+      const match = FILE.exec(file.name)
+      if (!match) continue
+      const number = Number(match[1])
+      const path = join(folder, file.name)
+      const meta = await lstat(path)
+      const text = meta.isFile() && meta.size <= FILE_BYTES ? await readFile(path, 'utf8') : undefined
+      let bytes = text?.endsWith('\n') ? Buffer.byteLength(text) : maxBytes
+      for (const line of text?.split('\n') ?? []) {
+        if (!line) continue
+        const entry = parse(action, line)
+        if (entry) remember(entry)
+        else bytes = maxBytes
+      }
+      if (number > tail.number) tail = { number, path, bytes, modified: meta.mtimeMs }
+    }
+    last = tail
+    return tail
+  }
+
+  async function append(entry: Entry) {
+    if (entry.result === 'rate-limited') {
+      await load()
+      const previous = limited.get(entry.device)
+      if (previous !== undefined && entry.at - previous < MINUTE) return
+    }
+    // Ein anderer Build kann die Datei inzwischen fortgeschrieben oder ersetzt haben (A28).
+    if (last && last.bytes < maxBytes) {
+      const file = await lstat(last.path).catch(() => undefined)
+      if (!file?.isFile() || file.size !== last.bytes || file.mtimeMs !== last.modified) last = undefined
+    }
+    const tail = await load()
+    const line = JSON.stringify(entry) + '\n'
+    const bytes = Buffer.byteLength(line)
+    if (bytes > maxBytes) throw new Error('Zeile zu groß')
+    const rotate = tail.bytes + bytes > maxBytes
+    const number = rotate ? tail.number + 1 : tail.number
+    const path = rotate ? join(folder, `device-actions-${String(number).padStart(4, '0')}.jsonl`) : tail.path
+    await mkdir(folder, { recursive: true, mode: 0o700 })
+    // Nach einem abgebrochenen Schreiben vor der nächsten Zeile das Ende erneut prüfen.
+    last = undefined
+    await appendFile(path, line, { flag: rotate ? 'ax' : 'a', mode: 0o600, flush: true })
+    last = { number, path, bytes: (rotate ? 0 : tail.bytes) + bytes, modified: (await lstat(path)).mtimeMs }
+    remember(entry)
+  }
+
+  return {
+    seen(id) {
+      const at = now()
+      if (!v.is(deviceIdSchema, id) || !v.is(time, at)) return
+      void enqueue(async () => {
+        const known = visits.get(id)
+        // Vor jedem Ersetzen erneut prüfen, auch wenn die Anzeige den alten Stand schon kennt.
+        const due = !known?.blocked && (known?.saved === undefined || at - known.saved >= MINUTE)
+        const state = await lastVisit(id, due)
+        state.seen = Math.max(at, state.seen ?? 0)
+        if (state.blocked || (state.saved !== undefined && at - state.saved < MINUTE)) return
+        if (!(await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at })))) throw new Error('Besuch')
+        state.saved = at
+      })
+    },
+    record(device, name, session, result) {
+      const entry = {
+        v: 1 as const,
+        at: now(),
+        device,
+        operation: name,
+        session: v.is(sessionId, session) ? session : null,
+        result: v.is(outcome, result) ? result : 'failed'
+      }
+      if (v.is(action, entry)) void enqueue(() => append(entry))
+    },
+    async read(id) {
+      if (!v.is(deviceIdSchema, id)) return {}
+      const answer: { seen?: number; acted?: number } = {}
+      await enqueue(async () => {
+        const { seen } = await lastVisit(id)
+        if (seen !== undefined) answer.seen = seen
+        await load()
+        const at = acted.get(id)
+        if (at !== undefined) answer.acted = at
+      })
+      return answer
+    }
+  }
+}
