@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useInboxLink } from '../../composables/use-inbox-references'
 import { computed } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { InboxReference } from '../../agent-inbox/threads'
@@ -9,6 +10,7 @@ import InboxReferences from './InboxReferences.vue'
 
 const props = defineProps<{ question?: InboxMessage['question']; references: InboxReference[] }>()
 const t = useMessages()
+const { follow, linkFailed } = useInboxLink(() => props.references)
 const description = computed(() =>
   [
     { label: t.value.inbox.questions.reason, text: props.question?.reason },
@@ -31,9 +33,12 @@ const detailsVisible = computed(() => Boolean(description.value.length || props.
     <template v-for="fact in description" :key="fact.label">
       <dt>{{ fact.label }}</dt>
       <dd>
-        <MarkdownView v-if="fact.html" :context="{ profile: 'inbox' }" :html="fact.html" /><template v-else>{{
-          fact.text
-        }}</template>
+        <MarkdownView
+          v-if="fact.html"
+          :context="{ profile: 'inbox' }"
+          :html="fact.html"
+          @click.capture="follow"
+        /><template v-else>{{ fact.text }}</template>
       </dd>
     </template>
     <template v-if="references.length">
@@ -41,6 +46,7 @@ const detailsVisible = computed(() => Boolean(description.value.length || props.
       <dd><InboxReferences :entries="references" /></dd>
     </template>
   </dl>
+  <p v-if="linkFailed" role="status">{{ t.inbox.chatWrites.lost }}</p>
 </template>
 
 <style scoped>

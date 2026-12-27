@@ -1,3 +1,5 @@
+import { ref } from 'vue'
+import { relativePath } from '../../../shared/workflow/paths'
 import { referenceLabel, type InboxReference } from '../agent-inbox/threads'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowStateStore } from '../stores/workflow-state'
@@ -31,4 +33,41 @@ export function useInboxReferences() {
   }
 
   return { label, open }
+}
+
+/** Lokale Verweise der Inbox. Weblinks mit href behandelt die Markdown-Ansicht. */
+export function useInboxLink(
+  entries: () => readonly InboxReference[],
+  jump?: { threadId: () => string; to: (id: string) => void }
+) {
+  const references = useInboxReferences()
+  const openFile = useOpenFile()
+  const linkFailed = ref(false)
+  function follow(event: MouseEvent) {
+    if (!(event.target instanceof Element)) return
+    const link = event.target.closest('a:not([href])')
+    if (!link) return
+    event.preventDefault()
+    event.stopPropagation()
+    linkFailed.value = false
+    const target = link.getAttribute('title') ?? ''
+    const ref = entries().find((r) => (r.kind === 'epic' ? target === 'epic:' + r.id : r.path === target))
+    if (ref) {
+      references.open(ref)
+      return
+    }
+    const path = relativePath(target)
+    if (!path) {
+      linkFailed.value = true
+      return
+    }
+    const prefix = '.minimap/chats/' + jump?.threadId() + '/'
+    if (jump && path.startsWith(prefix) && path.endsWith('.md')) {
+      jump.to(path.slice(prefix.length, -3))
+      return
+    }
+    void openFile(path)
+  }
+
+  return { follow, linkFailed }
 }

@@ -241,3 +241,39 @@ it('beendet den Strom sichtbar, wenn eine Änderung nicht auf Ausblendung geprü
   expect(await reader.next()).toMatchObject({ value: { reason: 'operation-failed' } })
   await reader.return?.()
 })
+
+it('gibt nur dem Fenster das ganze Gespräch und kennt für eine Shell keinen Verlauf', async () => {
+  const conversation = {
+    snapshot: {
+      sessionId: '00000000-0000-4000-8000-000000000001',
+      providerId: 'codex',
+      threadId: 'faden',
+      accountId: 'konto',
+      sequence: 0,
+      phase: 'free',
+      lastRun: null
+    },
+    history: []
+  }
+  const readers = sessionReaders(U)
+  const found = vi.fn((): unknown => ({ value: { entry: { conversation } } }))
+  const parts = { ...readers, native: () => ({ ...readers.native(), find: found }) } as unknown as SessionReaders
+  const gate = createAgentApiGate({
+    operations: [sessionsList, sessionsGet, sessionsRead, sessionsWatch] as const,
+    handlers: sessionHandlers(parts),
+    access: { check: () => ({ ok: true, level: 'see' }), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
+  })
+  const input = { session: 's1', snapshot: true }
+  const read = (more: object) => gate.forWindow.answer({ operation: 'sessions.read', caller: owner, ...more, input })
+  expect(await read({})).toMatchObject({ value: { entries: [], conversation } })
+  found.mockReturnValueOnce({ reason: 'missing' })
+  expect(await read({})).toEqual({ reason: 'not-found' })
+  expect(await gate.answer({ operation: 'sessions.read', caller: codex, folder: U, input })).toEqual({
+    reason: 'not-found'
+  })
+  const shell = { terminalId: 't', environment: U, cwd: U, provider: 'shell', kind: 'shell', owner: 'w' } as const
+  readers.register.terminal({ ...shell, handle: sid('konsole') })
+  expect(
+    await gate.answer({ operation: 'sessions.read', caller: codex, folder: U, input: { session: 'konsole' } })
+  ).toEqual({ reason: 'no-history' })
+})
