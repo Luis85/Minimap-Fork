@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { turnEventSchema } from '../../shared/agent-provider'
+import { untilAborted } from '../../shared/util/until-aborted'
 import { targets } from '../../shared/provider-settings'
 import type { AbsolutePath } from '../../shared/brands'
 import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
@@ -23,8 +24,11 @@ function turnUsage(provider: string, end: ReturnType<BeginTurn>) {
   let invalid = false
   let reached: TurnLimit | undefined
   return {
+    timedOut: () => {
+      reached = 'time'
+    },
     record(event: TurnEvent) {
-      if (event.kind === 'failure' && v.is(turnEventSchema, event)) reached = limitOf(event)
+      if (event.kind === 'failure' && v.is(turnEventSchema, event)) reached ??= limitOf(event)
       if (event.kind !== 'usage' || invalid) return
       if (!v.is(turnEventSchema, event)) {
         invalid = true
@@ -99,7 +103,7 @@ export function harnessTurn(
     let bound = false
     let reason: SessionEndReason = 'connection-lost'
     try {
-      for await (const event of guardedTurn(turns, input, signal, plan)) {
+      for await (const event of guardedTurn(turns, input, signal, plan, usage.timedOut)) {
         if (reason !== 'failed') {
           reason = signal.aborted ? 'stopped' : resultOf(event, input.session, source, bound)
         }
@@ -122,29 +126,82 @@ function reported(event: TurnEvent, plan: Prepared): TurnEvent {
   return event
 }
 
+/** Alle Adapter geben vor der Ausführung erst started zurück. Wartet schon die Vorbereitung, darf das
+ * nächste Ereignis nicht mehr angefordert werden. Nach started muss der Adapter das Ende bestätigen. */
+async function* preparedStream(stream: AsyncIterable<TurnEvent>, signal: AbortSignal): AsyncIterable<TurnEvent> {
+  const iterator = stream[Symbol.asyncIterator]()
+  const next = iterator.next().then(
+    (step) => ({ step }),
+    (error: unknown) => ({ error })
+  )
+  const first = await untilAborted<Awaited<typeof next> | undefined>(next, signal, undefined)
+  if (!first) {
+    void iterator.return?.().catch(() => {})
+    yield { kind: 'failure', reason: 'canceled' }
+    return
+  }
+  if ('error' in first) throw first.error
+  let current = first.step
+  try {
+    while (!current.done) {
+      yield current.value
+      current = await iterator.next()
+    }
+  } finally {
+    if (!current.done) await iterator.return?.()
+  }
+}
+
+function lateEvent(event: TurnEvent): TurnEvent | undefined {
+  if (event.kind === 'usage' || event.kind === 'session-bound') return event
+  if (event.kind === 'failure' && event.reason === 'unclear') return event
+  if (event.kind === 'failure' || event.kind === 'result') {
+    return {
+      kind: 'failure',
+      reason: 'time-limit',
+      ...(event.limit && { limit: event.limit }),
+      ...(event.sessionEnded && { sessionEnded: true })
+    }
+  }
+}
+
+function inWindow(event: TurnEvent, window: ReturnType<typeof turnWindow>, shorter: boolean): boolean {
+  if (event.kind === 'failure' || event.kind === 'result') window.dispose()
+  const timeout = shorter && event.kind === 'failure' && event.reason === 'timeout'
+  return !timeout && !window.expired()
+}
+
 async function* guardedTurn(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
-  plan: Prepared | undefined
+  plan: Prepared | undefined,
+  timedOut: () => void
 ): AsyncIterable<TurnEvent> {
   if (!plan) return yield* turns.startTurn(input, signal)
   const window = turnWindow(signal, plan.timeMs, input.deadline)
   try {
     const request = { ...input, prompt: plan.prompt, deadline: window.deadline }
-    for await (const event of turns.startTurn(request, window.signal, plan.harness)) {
-      const timeout = event.kind === 'failure' && event.reason === 'timeout' && window.deadline < input.deadline
-      if (window.expired() || timeout) {
-        yield { kind: 'failure', reason: 'time-limit' }
-        return
+    const stream = turns.startTurn(request, window.signal, plan.harness)
+    const shorter = window.deadline < input.deadline
+    const events = shorter ? preparedStream(stream, window.signal) : stream
+    for await (const event of events) {
+      if (inWindow(event, window, shorter)) {
+        yield reported(event, plan)
+        continue
       }
-      if (event.kind === 'failure' || event.kind === 'result') window.dispose()
-      yield reported(event, plan)
+      timedOut()
+      const late = lateEvent(event)
+      if (late) yield late
+      if (late?.kind === 'failure') return
     }
   } catch (error) {
     if (!window.expired()) throw error
   } finally {
     window.dispose()
   }
-  if (window.expired()) yield { kind: 'failure', reason: 'time-limit' }
+  if (window.expired()) {
+    timedOut()
+    yield { kind: 'failure', reason: 'unclear' }
+  }
 }

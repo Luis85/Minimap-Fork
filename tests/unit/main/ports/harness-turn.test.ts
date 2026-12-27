@@ -71,3 +71,79 @@ it('hält die erreichte Grenze vom Ergebnis und vom Verbrauch getrennt', async (
     ['failed', { inputTokens: 2, outputTokens: 1 }, 'steps']
   ])
 })
+
+async function limited(startTurn: import('@src/main/ports/agent-provider').AgentTurns['startTurn']) {
+  const finish = vi.fn()
+  const stream = harnessTurn(
+    { startTurn },
+    { ...input, deadline: Number.MAX_SAFE_INTEGER },
+    new AbortController().signal,
+    {
+      begin: () => finish,
+      provider: 'codex',
+      source: 'inbox',
+      prepare: () => ({ prompt: input.prompt, timeMs: 20, interventions: [] })
+    }
+  )
+  const seen: TurnEvent[] = []
+  for await (const event of stream) seen.push(event)
+  return { seen, finished: finish.mock.calls }
+}
+
+it.each(['unclear', 'canceled'] as const)(
+  'wartet nach der Zeitgrenze auf die Abbruchmeldung %s und zählt späten Verbrauch',
+  async (reason) => {
+    const { seen, finished } = await limited(async function* (_request, signal) {
+      yield { kind: 'started' }
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+      yield { kind: 'text-delta', text: 'Zu spät' }
+      yield usage(5, 2)
+      yield { kind: 'failure', reason }
+    })
+    expect(seen).toEqual([
+      { kind: 'started' },
+      usage(5, 2),
+      { kind: 'failure', reason: reason === 'unclear' ? reason : 'time-limit' }
+    ])
+    expect(finished).toEqual([['failed', { inputTokens: 5, outputTokens: 2 }, 'time']])
+  }
+)
+
+it.each(['Abriss', 'Fehler'])('bewahrt den unklaren Ausgang bei %s nach der Zeitgrenze', async (ending) => {
+  const { seen, finished } = await limited(async function* (_request, signal) {
+    yield { kind: 'started' }
+    await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+    if (ending === 'Fehler') throw new Error('Verbindung verloren')
+  })
+  expect(seen).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'unclear' }])
+  expect(finished).toEqual([['failed', undefined, 'time']])
+})
+
+it('beendet die Wartezeit in der Vorbereitung und startet einen verspäteten Aufruf nicht mehr', async () => {
+  let resume!: () => void
+  const preparation = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  let closed!: () => void
+  const ended = new Promise<void>((resolve) => {
+    closed = resolve
+  })
+  const called = vi.fn()
+  const pending = limited(async function* () {
+    try {
+      await preparation
+      yield { kind: 'started' }
+      called()
+      yield done
+    } finally {
+      closed()
+    }
+  })
+  try {
+    expect((await pending).seen).toEqual([{ kind: 'failure', reason: 'time-limit' }])
+  } finally {
+    resume()
+  }
+  await ended
+  expect(called).not.toHaveBeenCalled()
+})
