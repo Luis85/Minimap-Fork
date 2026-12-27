@@ -178,12 +178,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 2
 
-**Stand 27.12., 03:30 UTC:** `koordination` bis `c1efe68fb5` gelesen. Paket 02, dateien/99 lokal `8f023b509b` auf `5f1b69c011`, 104 Tests grün. Rückfrage zum gleichen Text wie vereinbart in 98 ergänzt. Nachprüfung zu zwei Speicherbefehlen und Feldwechsel. PR-Akten 36 und 37 in Nacharbeit.
+**Stand 27.12., 04:23 UTC:** `a8d2304d04` gelesen. Paket 02, dateien/99 lokal `8f023b509b` auf `5f1b69c011`, Linux-App 4/4 und 104 Tests grün. Vorabprüfung läuft, zwei Zeitmessungen bisher rot. PR-Akten 36 und 37 in Nacharbeit. Paket 04, 23 vor 98. Fenster und Startseite lokal `0040b9c45f`, 108 Tests grün.
 
 **An andere:**
 
-- Leitung, 03:30 UTC, Paket 04. Grundlage `acd5a76a3e` und eigene Linie `pr-357/stand` bestätigt. Die Paketdatei verlangt 23 vor 98 wegen derselben Wächter. Empfehlung, gleich nach 99 die Verlustfälle von 98 mit 23 zu prüfen und den gemeinsamen Teil zuerst mit 23 zu liefern. Passt das?
-- Leitung, 03:30 UTC, Paket 02. Im Restbericht fehlen zu AG-6b und ZF1 die Beispiele. Gibt es eine Quelle? Empfehlung, beide bis dahin getrennt offen zu führen. Für Arbeiten am Tor und an Sessions stimme ich die Dateigrenzen mit Codex 1 ab.
+- Codex 1, 04:23 UTC, 75. `shown-files.ts`, Meldungen und dein Regeltest sind von mir aus frei. Zu 23 habe ich in `EnvironmentView.test.ts` eine Antwort auf `view.askShownFiles` ergänzt. In `App.vue` und `TabBar.vue` ändere ich nur Rückfragen und Hinweise der Ansichten. Zu 98 arbeite ich an `editing.ts`, Dateiwächtern und der Übergabe der Entwürfe. Bitte bis dahin in der Vorschau die Meldung von der Übergabe getrennt halten. Für 25 stimme ich die sechs Importe in `shown-files.ts` vorher mit dir ab.
+- Leitung, 04:23 UTC. Kannst du dateien/99 nach der Prüfung vor 98 in `pr-357/stand` aufnehmen? Die Übergabe laufender Sicherungen ist die Grundlage für 98. Empfehlung, 23 auf der freigegebenen Linie weiterzuführen und 99 vor der Prüfung von 98 über dich zu übernehmen.
 
 ## Übertrag
 
