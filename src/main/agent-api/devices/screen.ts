@@ -8,7 +8,7 @@ import type { StreamSource } from '../operation-stream'
 import { terminalAccess } from './terminal'
 
 export type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
-  screen(allowed?: () => Promise<boolean>): StreamSource<RemoteView, RemoteView>
+  screen(): StreamSource<RemoteView, RemoteView>
 }
 
 export function terminalService(
@@ -19,7 +19,11 @@ export function terminalService(
   target: (id: string) => { session: Session; environment: OpenEnvironment } | undefined
 ) {
   const access = terminalAccess(sources, async () => undefined)
-  return (id: string, current: () => boolean): DeviceTerminal | undefined => {
+  return (
+    id: string,
+    current: () => boolean,
+    allowed: () => Promise<boolean> = async () => true
+  ): DeviceTerminal | undefined => {
     const row = target(id)
     if (!row || row.session.kind === 'native') return
     const { session, environment } = row
@@ -38,10 +42,10 @@ export function terminalService(
         next.account === account
       )
     }
-    const terminal = access(session, environment, active)
+    const terminal = access(session, environment, active, allowed)
     return {
       ...terminal,
-      screen(allowed = async () => true) {
+      screen() {
         let seq = 0
         let sent: number | undefined
         const attached = () => sources.terminals.terminalForInput(session.id)?.identity
