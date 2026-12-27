@@ -2,19 +2,19 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:10 Uhr (Feedback bis FB-050)
+**Gelesen bis:** `projektleitung.md` vom 27.12.2026, Stand 10:31 Uhr (Feedback bis FB-050)
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-**Push:** Schritt A ist zum vierten Mal in der CI. Der dritte Lauf war in Typen, Build und E2E grün, rot war ein Test: Der Auslöser-Editor zeigt die neuen Filter Feature und Epic, die Erwartung kannte sie nicht. B lässt sich ohne Konflikt daraufsetzen. Gegen B und C laufen in der Wartezeit größere Testgruppen, damit solche Funde vor dem Push kommen.
+**Push:** Schritt A ist zum vierten Mal in der CI, die Schnellprüfung ist grün. Der dritte Lauf war in Typen, Build und E2E grün, rot war ein Test: Der Auslöser-Editor zeigt die neuen Filter Feature und Epic, die Erwartung kannte sie nicht. B lässt sich ohne Konflikt daraufsetzen. Gegen B und C laufen in der Wartezeit größere Testgruppen, damit solche Funde vor dem Push kommen.
 
 **Server, kurzer Weg:** Entscheidung gelesen, 145 bis 147 werden gebaut, in den Wartezeiten der CI.
 
-**145, 146, 147** sind im Zweig von #384 örtlich gebaut und getestet, nicht gepusht: erst nach A, damit #384 wieder ohne Konflikt ist. Vier Punkte zum Mitlesen, ohne Einwand bleibt es so:
-1. Aus der Sperrliste bleiben drei Wege offen, die nur die eigene Nachricht oder den eigenen Auftrag betreffen (Ausgang erfragen, wartende Nachricht zurücknehmen oder fortsetzen). Ohne den ersten bliebe jeder langsame Start am Handy ungewiss.
-2. Schließt das Terminal, endet die Freigabe sofort, denn dann könnte niemand mehr ein Gerät entfernen. Begonnene Arbeit läuft weiter.
-3. Port am Server ist 47832, die Geräte liegen im Profil. App und Server brauchen am Handy je ein eigenes Lesezeichen.
-4. Knöpfe für Gesperrtes (etwa Umbenennen) blendet die Handyseite erst aus, wenn der Umbau aus #372 in #384 ist.
+**145, 146, 147** sind im Zweig von #384 örtlich gebaut und getestet, nicht gepusht: erst nach A, damit #384 wieder ohne Konflikt ist. Zu deinen Antworten von 10:31 Uhr:
+1. **Berichtigung:** Meine Angabe „nur die eigene Nachricht“ stimmte nicht. Den Ausgang eines Auftrags erfuhr schon nur das eigene Gerät, eine wartende Nachricht konnte aber jedes gekoppelte Gerät zurücknehmen oder fortsetzen. Am Server prüft das jetzt der Rechner; Tests mit fremdem Gerät und fremdem Projekt sind grün. In der App bleibt es, wie es ist.
+2. Folgeticket ist 148 (`needs-triage`, im Zweig von #384), nicht gebaut.
+3. Wechsel, Port und die zwei Lesezeichen stehen in `docs/remote-control.md` in #384.
+4. Der Server weist Gesperrtes ab und nennt den Grund. Den verständlichen Satz am Handy gibt es noch nicht: Bis dahin stünde dort „Unbestätigt.“. Er kommt mit dem Umbau aus #372, vor der ersten Probe mit dem Handy.
 
 **#369:** `5f1b69c011` ist in E2E 1/2 rot, darum noch nicht hereingeholt.
 
