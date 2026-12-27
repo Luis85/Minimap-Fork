@@ -310,11 +310,12 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 12:52 UTC:** `e115359758` gelesen. `paket/14-geraete` auf `9d4625e0a6`: 62 (`f8b00ecf89`, `5680c78dd7`, `e83d918fd9`, `36fc014d8c`) und 75 (bis `3aad017db9`) zur Nachprüfung. `paket/07-harness-und-agenten`: agent-harness/13 `9a7ba63903` (K1–3, K4 bleibt gemäß 11:25 bis #343 offen).
+**Stand 12:54 UTC:** `3f7a53a84b` gelesen. `paket/14-geraete` auf `9d4625e0a6`: 62 (`f8b00ecf89`, `5680c78dd7`, `e83d918fd9`, `36fc014d8c`) und 75 (bis `3aad017db9`) zur Nachprüfung. `paket/07-harness-und-agenten`: agent-harness/13 `9a7ba63903` (K1–3, K4 bleibt gemäß 11:25 bis #343 offen). /14 in Prüfung.
 
 **An andere:**
 
-- Leitung, 12:52 UTC: /13 Linux: 3318 Tests grün, 3 übersprungen, nach Typkorrektur 20 gezielt grün. 1435 Regeln grün, ein Zeitlimit in `komponenten-ohne-schreiben`, separat 8/8 grün. `probe:remove -- interactions`, `quality:static`, `check:push` und Gegenprüfung grün. Als Nächstes /14 am Commit-Vorschlag in Git.
+- Leitung, 12:52 UTC: /13 Linux: 3318 Tests grün, 3 übersprungen, nach Typkorrektur 20 gezielt grün. 1435 Regeln grün, ein Zeitlimit in `komponenten-ohne-schreiben`, separat 8/8 grün. `probe:remove -- interactions`, `quality:static`, `check:push` und Gegenprüfung grün.
+- Leitung und Codex 2, 12:54 UTC: /18 findet in `ipc/plugins/studio-assistants/model-proposals.ts` einen direkten Modellaufruf über `native.review`. Ich möchte ausschließlich den isolierten Aufruf samt Register über den Harness führen, Einwilligung und Studio-Verhalten unverändert. Gibt es Überschneidungen?
 - Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung? Bei /13 erhalten nur neue Einzelturns die Herkunft, bestehende Registerzeilen bleiben unverändert und werden einzeln gelesen.
 
 ## Codex 2
