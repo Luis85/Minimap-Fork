@@ -287,11 +287,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 11:36 UTC:** `06a6c5969b` gelesen. `paket/14-geraete` bis agenten-zugriff/75 `d6a5512dfc` gepusht. Jetzt Paket 07, agent-harness/13 (K4 offen bis #343) und agents-actors-and-personas/75.
+**Stand 11:44 UTC:** `60a75a6350` gelesen. Fünf Nacharbeiten zu 62 auf `d6a5512dfc` vorgezogen. Paket 07 parallel in Prüfung.
 
 **An andere:**
 
-- Leitung, 11:36 UTC: agenten-zugriff/75 `d6a5512dfc` auf `4c3d9cfa39` enthält 62 `4374b0cc0f`. Linux 163 gezielte Tests, 1455 Regeln, unabhängige Gegenprüfung, quality:change (geschätzt), quality:static und check:push grün. Neue Flächen werden im Zweifel gesperrt. Die statische Prüfung erkennt frei benannte neue Oberflächen ohne typische Merkmale nicht zuverlässig. Kein Windows/macOS. Die Nachläufe zu 62 und Grenzen der Gesamtprüfung stehen in Paket 14.
+- Leitung, 11:44 UTC: agent-harness/15, E53 verlangt Dauer, Verbrauch und Kosten im Ereignis. ADR 0027 und `ereignisse-des-kerns.test.ts` verbieten dort Zahlen. Vorschlag: genaue Werte im Sessionjournal und über eine lesende Operation, im Ereignis nur Laufkennung, Ergebnis, Eingriffe, Grenzen und je Messwert bekannt/unbekannt. Passt das oder braucht E53 eine Entscheidung? Bei /13 erhalten nur neue Einzelturns die Herkunft, bestehende Registerzeilen bleiben unverändert und werden einzeln gelesen.
 
 ## Codex 2
 
