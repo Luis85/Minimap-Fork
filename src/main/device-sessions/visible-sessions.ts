@@ -87,14 +87,17 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
       if (!before || closer(target, before)) found.set(identity, target)
     }
 
+    async function offerOpen(environment: OpenEnvironment) {
+      if (!(await check(environment.path))) return
+      const other = await sources.list.environmentList(environment.path).catch(() => undefined)
+      if (!isOpen(environment.path)) return
+      const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
+      for (const session of own) await offer({ environment, open: true, session })
+    }
     const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
     for (const environment of environments.values()) {
       if (only !== undefined && environment.path !== only) continue
-      if (!(await check(environment.path))) continue
-      const other = await sources.list.environmentList(environment.path).catch(() => undefined)
-      if (!isOpen(environment.path)) continue
-      const own = [...sessions.overview.list(environment.path).sessions, ...(other?.sessions ?? [])]
-      for (const session of own) await offer({ environment, open: true, session })
+      await offerOpen(environment)
     }
     // Die Prüfung eines Pull Requests gilt nur für die gewählte offene Umgebung.
     if (only !== undefined) return found

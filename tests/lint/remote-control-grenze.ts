@@ -101,24 +101,24 @@ export function remoteBoundary(sources: readonly { file: string; text: string }[
     if (!own.test(file) && file !== 'src/main/ports/remote-control.ts') continue
     if (posix.basename(file) === 'worktrees.ts') errors.push(file)
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
+    function checkFields(node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration) {
+      const name = node.name.text
+      if (!Object.hasOwn(fields, name)) return
+      missing.delete(name)
+      const allowed = fields[name]?.map(compact)
+      const members = ts.isInterfaceDeclaration(node)
+        ? [...(node.heritageClauses ?? []), ...node.members]
+        : ts.isTypeLiteralNode(node.type)
+          ? node.type.members
+          : [node.type]
+      for (const member of members)
+        if (!allowed?.includes(compact(member.getText()))) errors.push(file + ' → ' + name + '.' + member.getText())
+    }
     function visit(node: ts.Node) {
       const specifier = imported(node)
       if (specifier && (!ts.isStringLiteralLike(specifier) || !permitted(file, node, specifier.text)))
         errors.push(file + ' → ' + specifier.getText())
-      if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
-        const name = node.name.text
-        if (Object.hasOwn(fields, name)) {
-          missing.delete(name)
-          const shape = ts.isInterfaceDeclaration(node)
-            ? [...(node.heritageClauses ?? []), ...node.members]
-            : ts.isTypeLiteralNode(node.type)
-              ? node.type.members
-              : [node.type]
-          const allowed = fields[name]?.map(compact)
-          for (const member of shape)
-            if (!allowed?.includes(compact(member.getText()))) errors.push(file + ' → ' + name + '.' + member.getText())
-        }
-      }
+      if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) checkFields(node)
       if (ts.isFunctionDeclaration(node) && node.name) {
         const name = node.name.text
         if (Object.hasOwn(parameters, name)) {
