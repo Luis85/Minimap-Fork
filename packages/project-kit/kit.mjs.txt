@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: b76c59fa232dd5f92f7c84f9fe83d4292abd39cb0aac690674b91189ac27e019
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c0560d304ee3b5914ca15513ac195bcd4b0cfa8a4eababe566ec5bda29920fe3
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -11983,13 +11983,14 @@ function linkEnd(line, at) {
 	}
 }
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line, references, local) {
+function sectionName(line, references, mode) {
 	const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g;
 	let text = "";
 	let start = 0;
 	for (let match; match = links.exec(line);) {
 		const label = match[1];
-		if (!match[2] && !local && !references.has(reference(label))) continue;
+		if (!match[2] && mode !== "possible" && !references.has(reference(label))) continue;
+		if (mode === "local" && match[2]?.startsWith("[") && !references.has(reference(match[2].slice(1, -1) || label))) continue;
 		let end = match[2]?.startsWith("(") ? linkEnd(line, links.lastIndex) : links.lastIndex;
 		if (!end && references.has(reference(label))) end = match.index + label.length + 2;
 		if (!end) break;
@@ -12004,6 +12005,7 @@ function recordLayout(text, before) {
 	const { visible, lines, openFrom } = outsideCode(text);
 	const definitions = [...[before?.intro, before?.description].map((s) => s ? outsideCode(s).visible : ""), visible].join("\n\n").replace(/^ {0,3}(?:> {0,3}|(?:[-+*]|\d{1,9}[.)])[ \t] {0,3})+/gm, "").matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g);
 	const references = new Set(Array.from(definitions, ([, key]) => /\n[ \t]*\n/.test(key) ? "" : reference(key)));
+	const local = before?.description !== void 0;
 	const sections = [];
 	let title;
 	let next = 0;
@@ -12025,16 +12027,18 @@ function recordLayout(text, before) {
 			};
 			continue;
 		}
-		const normalized = sectionName(name, references, before?.description !== void 0);
+		const normalized = sectionName(name, references, local ? "local" : "public");
 		const previous = sections.at(-1);
 		if (previous) previous.end = start;
-		sections.push({
+		const section = {
 			name: normalized,
 			start,
 			content: row + 1,
 			end: lines.length,
 			offset
-		});
+		};
+		if (local && normalized.includes("[") && sectionName(name, references, "possible") === "## Kommentare auf GitHub") section.unresolvedMirror = true;
+		sections.push(section);
 		if (own === text.length && OWN.test(normalized)) own = offset;
 	}
 	return {

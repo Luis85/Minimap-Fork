@@ -118,15 +118,16 @@ function linkEnd(line: string, at: number) {
 }
 
 /** Nur der verlinkte Text zählt. Adresse, Titel und Referenz bleiben wie die Hervorhebung in der Akte. */
-function sectionName(line: string, references: Set<string>, local: boolean) {
+function sectionName(line: string, references: Set<string>, mode: 'public' | 'local' | 'possible') {
   const links = /\[((?:[^[\]]|\[[^[\]]*\])+)\](\[[^[\]]*\]|\([ \t]*(?:<(?:\\.|[^<>\\])*>)?)?/g
   let text = ''
   let start = 0
   for (let match; (match = links.exec(line));) {
     const label = match[1]!
-    // Unter der bereits abgetrennten Beschreibung gehört der Spiegel weiter zur Akte,
-    // auch wenn eine neue Beschreibung die Definition des Verweises nicht mehr mitbringt.
-    if (!match[2] && !local && !references.has(reference(label))) continue
+    // Bei einer abgetrennten H2 genügt auch die Langform nur mit ihrer Definition als Herkunftsbeleg.
+    if (!match[2] && mode !== 'possible' && !references.has(reference(label))) continue
+    if (mode === 'local' && match[2]?.startsWith('[') && !references.has(reference(match[2].slice(1, -1) || label)))
+      continue
     let end = match[2]?.startsWith('(') ? linkEnd(line, links.lastIndex) : links.lastIndex
     if (!end && references.has(reference(label))) end = match.index + label.length + 2
     if (!end) break
@@ -149,6 +150,7 @@ export function recordLayout(text: string, before?: Partial<RecordBody>) {
   const labels = source.replace(/^ {0,3}(?:> {0,3}|(?:[-+*]|\d{1,9}[.)])[ \t] {0,3})+/gm, '')
   const definitions = labels.matchAll(/(?<![^\n]) {0,3}\[([^[\]]+)\]:[ \t]*(?:\n[ \t]*(?!#{1,6}[ \t]))?(?=\S)/g)
   const references = new Set(Array.from(definitions, ([, key]) => (/\n[ \t]*\n/.test(key!) ? '' : reference(key!))))
+  const local = before?.description !== undefined
   const sections: RecordSection[] = []
   let title: { offset: number; end: number; name: string; at: number } | undefined
   let next = 0
@@ -165,10 +167,13 @@ export function recordLayout(text: string, before?: Partial<RecordBody>) {
       title ??= { offset, end: next - 1, name, at: offset + indent }
       continue
     }
-    const normalized = sectionName(name, references, before?.description !== undefined)
+    const normalized = sectionName(name, references, local ? 'local' : 'public')
     const previous = sections.at(-1)
     if (previous) previous.end = start
-    sections.push({ name: normalized, start, content: row + 1, end: lines.length, offset })
+    const section: RecordSection = { name: normalized, start, content: row + 1, end: lines.length, offset }
+    if (local && normalized.includes('[') && sectionName(name, references, 'possible') === MIRROR)
+      section.unresolvedMirror = true
+    sections.push(section)
     if (own === text.length && OWN.test(normalized)) own = offset
   }
   return { visible, lines, title, sections, own, open: openFrom !== undefined, openFrom }
