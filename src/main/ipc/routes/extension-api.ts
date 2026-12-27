@@ -76,9 +76,16 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
   const { registry, files, log, extensionProfile } = parts
   /** Die Dateien, wie der Absender sie sieht. */
   const filesFor = (sender: Connection) => (isTrusted(sender) ? files : agentView(files, MAIN_PART))
-  /** Liegt der Eintrag für den Absender in Minimaps Datenordner? Ohne Eintrag die Umgebung selbst. */
-  const isClosed = async (sender: Connection, environment: AbsolutePath, entry = '') =>
-    !isTrusted(sender) && (await files.dataFolder?.closed(join(environment, entry), MAIN_PART)) === true
+  /**
+   * Ist der Eintrag für den Absender zu: in Minimaps Datenordner oder, bei einem Ticket, in der Liste der Zugangsdaten?
+   * Ohne Eintrag die Umgebung selbst.
+   */
+  async function isClosed(sender: Connection, environment: AbsolutePath, entry = ''): Promise<boolean> {
+    const { dataFolder } = files
+    if (isTrusted(sender) || !dataFolder) return false
+    const path = join(environment, entry)
+    return (await dataFolder.closed(path, MAIN_PART)) || (entry !== '' && dataFolder.credentials(path, MAIN_PART))
+  }
   /** Das Fenster der Umgebung, wenn eines sie zeigt. */
   const pageOf = (environment: AbsolutePath): WindowConnection | undefined =>
     registry.environmentPages().find((open) => open.environment.path === environment)?.page

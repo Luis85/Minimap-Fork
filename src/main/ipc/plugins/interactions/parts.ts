@@ -5,6 +5,7 @@
  * bis der Nutzer sie einschaltet: je Umgebung oder als Vorgabe für alle (Q75, Q92, Ticket 10).
  */
 import { randomUUID } from 'node:crypto'
+import type { CredentialFiles } from '../../../../shared/credential-files'
 import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
 import type { SavedGuestState } from '../../../../shared/interactions/guest-checkpoint'
 import * as v from 'valibot'
@@ -87,8 +88,11 @@ export interface InteractionPorts {
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
   /** Die eingefrorenen Stände nur lesen, für die Kopie einer Fassung ins Studio (Ticket 20); ohne geht keine. */
   interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots
-  /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
-  interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
+  /**
+   * Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. `credentialFiles`: die
+   * Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten (agenten-zugriff/73).
+   */
+  interactionFileCopies?(appFiles: AppFiles, credentialFiles?: () => CredentialFiles): InteractionFileCopies
   /**
    * Der Transport der freigegebenen Netzaufrufe (Ticket 35); ohne vermittelt der Host keinen, und der Rahmen zeigt
    * keine Netzanfragen. Eine echte Umsetzung fehlt noch, Tests nutzen einen simulierten Transport.
@@ -117,7 +121,8 @@ export function composeInteractions(
     globalDefault,
     onDefaultChange,
     deliveryGrant,
-    library
+    library,
+    credentialFiles
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
     profile: InteractionProfile
@@ -133,6 +138,8 @@ export function composeInteractions(
     deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
+    /** Die Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten; ohne liest die Regel sie aus der Datei. */
+    credentialFiles?: () => CredentialFiles
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -205,7 +212,7 @@ export function composeInteractions(
   })
   const agentRuns = interactionRuns({ runs, enabled: settings.enabled, platform, now: Date.now })
   // Freigaben für Dateikopien stehen nur im Speicher: Ein Neustart beginnt ohne (Ticket 10).
-  const fileCopies = parts.interactionFileCopies?.(appFiles)
+  const fileCopies = parts.interactionFileCopies?.(appFiles, credentialFiles)
   const fileGrants = fileCopies && createFileGrants(fileCopies)
   // Freigaben und letzter Stand der Netzaufrufe ebenso nur im Speicher (Ticket 35).
   const transport = parts.networkTransport?.()

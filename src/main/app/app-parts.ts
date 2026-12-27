@@ -291,7 +291,7 @@ export interface AppParts {
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
-    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers'>,
+    settings?: () => Pick<OpenedSettings, 'get' | 'ollamaServers' | 'credentialFiles'>,
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */

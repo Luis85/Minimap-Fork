@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: edabf0712bd1acbc2327c5a7a15b1b298cf411292c9a2bf73ce2695e10ab9dd5
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ea2d4499108b26860068f718c174af936f1c1322401766e121e6acb0ce41b908
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2202,6 +2202,7 @@ const FILE_REASONS = [
 	"denied",
 	"no-space",
 	"read-only",
+	"credential-file",
 	"failed"
 ];
 
@@ -10726,6 +10727,7 @@ const PROMPT_TEXT_SPECS = {
 	"ollama.result.reason.denied": { placeholders: [] },
 	"ollama.result.reason.no-space": { placeholders: [] },
 	"ollama.result.reason.read-only": { placeholders: [] },
+	"ollama.result.reason.credential-file": { placeholders: [] },
 	"ollama.result.reason.failed": { placeholders: [] },
 	"ollama.result.reason.unknown-tool": { placeholders: [] },
 	"ollama.result.reason.invalid-input": { placeholders: [] },
@@ -11731,6 +11733,10 @@ const prInspectionSchema = object({
 	/** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
 	incomplete: exactOptional(literal(true)),
 	files: exactOptional(array(prFileSchema)),
+	/**
+	* Dateien mit Zugangsdaten (agenten-zugriff/73): Für jeden außer dem Besitzer steht in `diff` und `files` nur ihr Name.
+	*/
+	credentialFiles: exactOptional(array(string())),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
 	/** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
