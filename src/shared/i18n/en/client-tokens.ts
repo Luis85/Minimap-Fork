@@ -3,6 +3,7 @@ import type { Messages } from '../de'
 export const clientTokens: Messages['clientTokens'] = {
   section: 'Client tokens',
   none: 'No clients',
+  unreadable: 'Tokens unreadable. None is valid.',
   created: (when) => `created ${when}`,
   add: 'New client',
   name: 'Name',

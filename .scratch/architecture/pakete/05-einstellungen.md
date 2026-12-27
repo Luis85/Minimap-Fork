@@ -65,12 +65,19 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-Teillieferung, Stand 26. Dezember 2026: die drei Tickets, auf die der Server für Remote Control wartet (Nutzer, 26.12.). Der Rest des Pakets folgt danach.
+Teillieferung, Stand 27. Dezember 2026. Der Rest des Pakets folgt danach, zuerst app-rahmen/133.
 
-**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen).
+**Gebaut, unabhängig geprüft, in der Prüfspalte:** app-rahmen/117 (Format der Definitionen), 118 (Schicht im Kern), 119 (Einstellungen, die Rechte tragen), 120 (22 Einstellungen des Kerns mit dem Umzug der alten Schlüssel).
 
-**Noch ohne Wirkung in der App:** Kein vorhandener Schlüssel ist umgezogen; app-rahmen/120 baut die Schicht mit den ersten ein.
+**Gebaut, unabhängig geprüft, Befunde behoben, je ein Kriterium offen:**
+
+- app-rahmen/123 (Schlüsselbund und Art `secret`): Den echten Schlüsselbund unter Windows, macOS und Linux mit Anzeige hat niemand geprüft. Noch nutzt ihn keine Einstellung; das kommt mit 133 und 138.
+- app-rahmen/143 (Register von Erteilungen): `settings.list` gibt es erst mit 122.
+
+**Jetzt wirksam in der App:** Die 22 Schlüssel aus 120 liegen in `setting-values.json`. Eine ältere App am selben Profil zeigt dafür die Werte von vor dem Umzug, und was sie daran ändert, übernimmt die neuere nicht ([breaking-changes](../../../docs/breaking-changes.md)).
 
 **Vom Nutzer entschieden:** E324 (ein Worktree erbt vom Hauptordner, gebaut mit 133) und E325 (`set` weist auch den Kern ab, zwei benannte Wege in 120 und 140).
 
-**Nicht geprüft:** Windows, macOS, E2E, die laufende App, `npm run check` als Ganzes.
+**Fragen, je mit Empfehlung im Ticket:** Klartext von Geheimnissen in der Kopie der alten `settings.json` (120), fünf Punkte zu Geheimnissen vor 133 und 138 (123), erster Token des MCP-Endpunkts ohne Klick und Archivieren eines eingeschalteten Autopiloten (143).
+
+**Nicht geprüft:** E2E, die laufende App, Windows, macOS, `npm run check` als Ganzes.

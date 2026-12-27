@@ -86,6 +86,12 @@ export function jsonExtensions(data: Pick<AppData, 'read' | 'update'>, log: Pick
         'extension-development.write'
       ),
     grants: () => grants(lookup(APP_FILES.extensionTools, 'extension-tools.read').value),
+    grantsUnreadable() {
+      const read = data.read(APP_FILES.extensionTools)
+      if (!read.ok) return true
+      const stored = read.value?.['grants']
+      return stored !== undefined && !isRecord(stored)
+    },
     grant: (key, value) =>
       change(
         APP_FILES.extensionTools,

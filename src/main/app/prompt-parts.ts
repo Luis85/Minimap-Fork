@@ -5,12 +5,15 @@
  */
 import { createLanguage } from '../i18n'
 import type { Broadcast } from '../page/publish'
+import type { PathPlatform } from '../../shared/path-containment'
+import type { AppFiles } from '../host'
 import type { AppShell } from '../ports/app-shell'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
 import { createPrompts } from '../prompts'
-import { createSettings } from '../settings'
+import { openSettings } from '../settings'
 import type { AppParts } from './app-parts'
+import { settingsEvents } from './settings-events'
 
 /** `broadcast` erst beim Melden gefragt: Die Fenster entstehen nach den Einstellungen. */
 export function settingsParts(
@@ -18,21 +21,27 @@ export function settingsParts(
     profile,
     log,
     shell,
-    parts
+    parts,
+    file,
+    paths
   }: {
     profile: Pick<Profile, 'settings' | 'calls'>
-    log: Pick<Logger, 'error' | 'info' | 'warn'>
+    log: Logger
     shell: Pick<AppShell, 'preferredLanguages'>
-    parts: Pick<AppParts, 'fixedLanguage'>
+    parts: Pick<AppParts, 'fixedLanguage' | 'settingsLayer'>
+    file: AppFiles['file']
+    paths: PathPlatform
   },
   broadcast: () => Broadcast
 ) {
-  const settings = createSettings({
+  const events = settingsEvents()
+  const settings = openSettings({
     store: profile.settings,
+    layer: parts.settingsLayer(file, log, paths, events),
     broadcast: (entry, value) => broadcast()(entry, value),
     log
   })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   const prompts = createPrompts({ file: profile.calls.prompts, language: () => language.chosenLanguage(), log })
-  return { settings, language, prompts }
+  return { settings, connectSettings: events.connect, language, prompts }
 }

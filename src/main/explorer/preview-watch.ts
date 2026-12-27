@@ -26,7 +26,7 @@ import { poll } from '../../shared/util/follow'
 import type { Logger } from '../ports/logger'
 import type { Disposable } from '../ports/disposable'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import type { EntryStat, EnvironmentFiles } from '../ports/environment-files'
+import type { EntryStat, EnvironmentFiles, WrittenFile } from '../ports/environment-files'
 
 /** So oft sieht die App nach der Datei, solange sich etwas ändert. */
 const CHECK_MS = 500
@@ -142,6 +142,9 @@ function toShow(
   return movedTo && preview.kind === 'unavailable' ? { ...preview, movedTo } : preview
 }
 
+/** Der Editor hat den Inhalt ersetzt. Die Kennung davor kann inzwischen zu einer Sicherung gehören. */
+type Written = (file: WrittenFile | undefined, hash: string) => void
+
 /**
  * Meldet den Inhalt und danach jede Änderung. Gibt eine Funktion zum Beenden
  * zurück. Nachgesehen wird mit `poll`: alle `checkMs`, und seltener, solange
@@ -153,9 +156,12 @@ export function watchPreview(
   entry: EntryPath,
   show: (preview: PreviewRead) => void,
   log: Pick<Logger, 'error'>,
-  checkMs = CHECK_MS
-): () => void {
-  let previous: LastText | undefined
+  checkMs = CHECK_MS,
+  lastText?: LastText
+): (() => void) & { written: Written; last(): LastText | undefined } {
+  let previous = lastText
+  let unreadable = false
+  let justWritten = false
   let retryingRename = false
   let retry: ReturnType<typeof retryLater> | undefined
   const markdown = isMarkdownName(entry)
@@ -176,6 +182,19 @@ export function watchPreview(
       : known
   }
 
+  const written: Written = (file, hash) => {
+    previous = file ? { identity: renameIdentity(file), hash } : undefined
+    retry = undefined
+    retryingRename = false
+    justWritten = true
+  }
+
+  function publishChange(update: PreviewRead) {
+    const failed = update.kind === 'unavailable' && update.reason === 'unreadable'
+    if (!failed || !unreadable) show(update)
+    unreadable = failed
+  }
+
   function accept(
     check: PreviewCheck,
     preview: PreviewRead,
@@ -183,6 +202,7 @@ export function watchPreview(
     search: (() => ReturnType<typeof renamedMarkdown>) | undefined,
     result: PreviewCheck['search']
   ) {
+    justWritten = false
     if (search && !result) {
       retry = retryLater(check, async () => {
         const found = await search()
@@ -193,7 +213,7 @@ export function watchPreview(
       if (!result?.movedTo) previous = identity
     }
     const update = toShow(check, preview, markdown, result?.movedTo)
-    if (update) show(update)
+    if (update) publishChange(update)
   }
 
   async function checkFile(stamp: number): Promise<PreviewCheck> {
@@ -206,10 +226,10 @@ export function watchPreview(
   // Auch bei neuem Stempel kann der Pfad während des Nachlesens den Besitzer wechseln.
   // Nur eine bestätigte Kennung und Schreibfreigabe gehören zum gelesenen Text. Nach
   // einem zweiten Wechsel warten wir auf den nächsten Blick.
-  async function afterBlock(next: PreviewCheck | undefined) {
+  async function confirmed(next: PreviewCheck) {
     for (let attempt = 0; attempt < 2; attempt++) {
       // Auch aus einem eben gesehenen Ordner kann vor dem Lesen eine Datei werden.
-      if (!markdown || next?.identity === undefined) return next
+      if (!markdown || next.identity === undefined) return next
       next.recovered ??= await read()
       if (next.recovered.kind !== 'text') return next
       const current = await checkFile(next.stamp)
@@ -224,16 +244,22 @@ export function watchPreview(
     return undefined
   }
 
-  const poller = poll<PreviewCheck>({
+  // Der zweite Blick kann bereits zu einer anderen Datei gehören. Für den nächsten Vergleich
+  // behält poll nur die tatsächlich übernommene Fassung, auch nach einem eigenen Schreiben.
+  const poller = poll<{ file: PreviewCheck }>({
     // Ein eigenes Schreiben vor oder während des Lesens macht den Versuch ungültig.
     async look() {
       const { busy, stamp } = files.writing(environmentPath)
       if (busy) return undefined
       const check = await checkFile(stamp)
-      return retry ? afterBlock(await retry(check)) : check
+      const file = retry ? await retry(check) : check
+      return file && { file }
     },
-    same: (last, next) => !next.recovered && !next.search && sameCheck(last, next),
-    async apply(check, live) {
+    same: ({ file: last }, { file: next }) => !justWritten && !next.recovered && !next.search && sameCheck(last, next),
+    async apply(seen, live) {
+      const check = await confirmed(seen.file)
+      if (!check || !live()) return false
+      seen.file = check
       const { stamp } = check
       const preview = await checkedPreview(check, read)
       const lost = markdown && preview.kind === 'unavailable' && preview.reason === 'missing' && previous
@@ -255,10 +281,11 @@ export function watchPreview(
     ms: checkMs,
     failed: (error) => log.error(`Vorschau von ${entry}`, error)
   })
-  return () => {
+  function close() {
     retry = undefined
     poller.close()
   }
+  return Object.assign(close, { written, last: () => previous })
 }
 
 /**
@@ -286,7 +313,8 @@ interface ShownPreview {
   entry: EntryPath
   /** Als Fassung eines Tickets eingerichtet (`board.show-ticket-copy`), nicht als Datei eines Worktrees. */
   ticketCopy: boolean
-  close(): void
+  written: Written
+  close(): LastText | undefined
 }
 
 /**
@@ -333,9 +361,13 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     ticketCopy = false
   ): void {
     const { slots } = nextTurn(contents, slot).window
-    slots.get(slot)?.close()
+    const old = slots.get(slot)
+    const last = old?.close()
     slots.delete(slot)
-    if (entry !== undefined) slots.set(slot, watched(environmentPath, slot, entry, contents, ticketCopy))
+    if (entry === undefined) return
+    // Beim Nachlesen desselben Felds kann die gerade bestätigte Datei inzwischen umbenannt sein.
+    const same = old?.root === environmentPath && old.entry === entry && old.ticketCopy === ticketCopy
+    slots.set(slot, watched(environmentPath, slot, entry, contents, ticketCopy, same ? last : undefined))
   }
 
   /** Beginnt den Wächter eines Felds. */
@@ -344,7 +376,8 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     slot: PaneId,
     entry: EntryPath,
     contents: Connection,
-    ticketCopy: boolean
+    ticketCopy: boolean,
+    last: LastText | undefined
   ): ShownPreview {
     const updates = framedUpdates(tickets, { environmentPath, slot, entry }, (preview) => {
       const update: PreviewUpdate = { slot, path: entry, preview }
@@ -356,17 +389,21 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
       environmentPath,
       entry,
       (read) => updates.show(shown.show(entry, entry, read)),
-      log
+      log,
+      CHECK_MS,
+      last
     )
     // Mit dem Wächter endet auch das Ticket: beim Wechsel der Datei, mit dem Feld und mit dem Fenster.
     return {
       root: environmentPath,
       entry,
       ticketCopy,
+      written: stop.written,
       close: () => {
         stop()
         shown.dispose()
         updates.dispose()
+        return stop.last()
       }
     }
   }
@@ -379,8 +416,8 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     const slots = previews.find(scopeOf(contents))?.slots
     const shown = slots?.get(slot)
     if (!slots || !shown) return
-    shown.close()
-    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy))
+    const last = shown.close()
+    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy, last))
   }
 
   /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */
@@ -410,7 +447,16 @@ export function createPreviewWatch({ files, images, scopeOf, log, tickets }: Pre
     return () => window.turns.get(slot) === turn
   }
 
-  return { showPreview, showAgain, begin, shownIn }
+  /** Eine Sicherung gilt für alle offenen Vorschauen derselben Datei in dieser Umgebung. */
+  function written(root: AbsolutePath, entry: EntryPath, file: WrittenFile | undefined, hash: string) {
+    for (const { slots } of previews.all()) {
+      for (const active of slots.values()) {
+        if (active.root === root && active.entry === entry) active.written(file, hash)
+      }
+    }
+  }
+
+  return { showPreview, showAgain, begin, shownIn, written }
 }
 
 export type PreviewWatch = ReturnType<typeof createPreviewWatch>

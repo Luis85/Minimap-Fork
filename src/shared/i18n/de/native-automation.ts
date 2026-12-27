@@ -25,6 +25,7 @@ export const nativeAutomation = {
   refresh: 'Aktualisieren',
   checking: 'Prüfe …',
   failed: 'Die Prüfung konnte nicht aktualisiert werden. Aktualisiere die Liste und prüfe den Zugriff.',
+  unreadable: 'Geplante Prüfungen nicht lesbar. Keine läuft.',
   blocked: 'Anbieter oder Projekt nicht verfügbar. Prüfe Anmeldung, Rechte und Arbeitsordner.',
   conflict: 'Die Prüfung wurde geändert oder läuft. Aktualisiere die Liste und versuche es erneut.',
   partial: 'Unvollständige Ergebnisse',
