@@ -8,9 +8,9 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
-import { withReviewReading } from '@tests/support/review-route'
+import { withReviewReading, type ReviewRouteParts } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { routeWorkflow } from '@src/main/ipc/routes/workflow'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -29,7 +29,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     ...workflowStores(appData),
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
-  } as unknown as WorkflowParts
+  } as unknown as ReviewRouteParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const create = (text: string) =>
     route.call(
@@ -200,7 +200,7 @@ it('bezieht den Ordner der Prüfnotizen ausschließlich vom aufrufenden Fenster'
     registry: {
       environmentOf: (page: Page) => ({ name: 'Projekt', path: absolutePath(page === east ? '/ost' : '/west') })
     }
-  } as unknown as WorkflowParts
+  } as unknown as ReviewRouteParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const path = '.scratch/board/issues/12-karte.md'
   const state = await route.call(
@@ -244,7 +244,7 @@ function decisionWorld() {
     returnSources: { sessions: async () => [], trees, review: acceptedReview(fileReviews(appData)) },
     registry: { environmentOf: () => ({ path: root }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
-  } as unknown as WorkflowParts
+  } as unknown as ReviewRouteParts
   const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const input = { path, hash: files.hash.sha256OfText(text), notes: [], review: { worktree: tree.path, head } }
   return { route, sender, input, current }

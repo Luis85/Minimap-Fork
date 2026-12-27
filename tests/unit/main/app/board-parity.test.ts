@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { U } from '@tests/support/agent-api-example'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
+import { defaultImportFields } from '@src/shared/workflow/import/mapping'
+import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { ASSET_ID, HEAD, RETURN_ID, reviewedTicket, reviewSources } from '@tests/support/reviewed-ticket'
 import { boardFaces } from '@tests/support/board-faces'
@@ -23,6 +25,11 @@ const FILES = {
   '.scratch/alpha/issues/assets/01-a-1.png': PNG,
   '.minimap/templates/eigen.md': '---\nname: Eigen\nentries: [ticket]\n---\n\nText\n'
 }
+
+/** Eine Quelle für den Import und ihre Zuordnung (workflow-board/84). */
+const SOURCE = `${U}/docs/anforderungen`
+const MAPPING = { fields: defaultImportFields, types: { Feature: { level: 'feature' } }, statuses: {} }
+const markdownSource = memoryMarkdownSource({ [`${SOURCE}/Suche.md`]: '---\ntype: Feature\n---\n' })
 
 /** Je Operation eine Eingabe und etwas, das nur eine wirkliche Antwort enthält. */
 const CASES: [string, object, unknown][] = [
@@ -51,7 +58,10 @@ const CASES: [string, object, unknown][] = [
   ['board.runbook', OF_REVIEWED, { steps: [{ name: 'Geprüft' }] }],
   ['board.review-notes', OF_REVIEWED, { notes: [{ text: 'Geprüft' }] }],
   ['board.review-design', OF_REVIEWED, { design: { path: REVIEWED.design } }],
-  ['board.assignment', OF_REVIEWED, { original: { title: 'Geprüft' }, current: { title: 'Geprüft' } }]
+  ['board.assignment', OF_REVIEWED, { original: { title: 'Geprüft' }, current: { title: 'Geprüft' } }],
+  ['board.open-import-source', { source: SOURCE }, { files: 1, survey: { types: [{ value: 'Feature' }] } }],
+  ['board.survey-import', { source: SOURCE, fields: defaultImportFields }, { mapping: { types: { Feature: {} } } }],
+  ['board.preview-import', { source: SOURCE, mapping: MAPPING }, { features: 1 }]
 ]
 
 /** Der Auftrag von jetzt nennt seine Zeit; für zwei gleiche Antworten steht die Uhr. */
@@ -63,7 +73,7 @@ afterEach(() => vi.useRealTimers())
 function services() {
   const parts = boardParts(memoryFiles(FILES))
   REVIEWED.save(parts.reviewProfile, U)
-  return servicesOf(boardServicesOver({ ...parts, review: reviewSources() }))
+  return servicesOf(boardServicesOver({ ...parts, markdownSource, review: reviewSources() }))
 }
 
 it('jede lesende Operation des Boards ist hier genannt', () => {

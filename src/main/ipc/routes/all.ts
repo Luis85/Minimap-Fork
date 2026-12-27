@@ -69,7 +69,6 @@ import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
-import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -107,7 +106,7 @@ export function routeAll(
   sealedGit: Parameters<typeof mainPlugins>[1]
 ): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
+  const { files, watcher, registry, system, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
   const operations = { gate: parts.agentGate, registry, scopeOf }
@@ -189,10 +188,7 @@ export function routeAll(
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
   parts.connectWorkflowRuns(runs)
-  const reviewSources = reviewSourcesOf(parts, list)
-  parts.connectReview?.(reviewSources)
-  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
-  const projectWrites = createSerially()
+  parts.connectReview?.(reviewSourcesOf(parts, list, runs.reviewBusy))
   // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
   const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
@@ -306,27 +302,17 @@ export function routeAll(
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runs,
       routeWorkflowRuns(router, operations),
-      routeWorkflows(router, files, operations, projectWrites),
-      routeWorkflowImport(router, parts),
+      routeWorkflows(router, files, operations, parts.projectWrites),
+      routeWorkflowImport(router, { ...parts, operations }),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
-        ...reviewSources,
-        reviewBusy: runs.reviewBusy,
-        automaticReview: parts.automaticReview,
         files,
         board: parts.board,
         images: parts.images,
         operations,
-        services: parts.services,
-        reviewProfile,
-        workflows: parts.workflows,
-        boardConfig: parts.boardConfig,
-        appFiles,
         registry,
         shell: system.shell,
-        scopeOf,
-        pathPlatform: pathPlatformFor(platform.id),
         log
       }),
       routeSandbox(router, parts.sandboxes, parts.opener, registry),
@@ -338,7 +324,7 @@ export function routeAll(
         log,
         setupAllowed: parts.policy?.setup,
         prompts: parts.prompts,
-        skillWrites: projectWrites
+        skillWrites: parts.projectWrites
       }),
       routeSettings(router, parts.settings, registry),
       routeImports(router, parts.imports, registry, scopeOf, system.dialog),
