@@ -7,7 +7,7 @@
  * Zwischen den beiden Fragen sammelt es, was dazukommt: Auch was nur kurz zu sehen war, kann im Bild sein.
  */
 import { defineStore } from 'pinia'
-import { computed, watch } from 'vue'
+import { computed, shallowReactive, watch } from 'vue'
 import { MAX_SHOWN_FILES, type ShownFiles } from '../../../shared/agent-api/view'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -30,11 +30,20 @@ const KEEP_MS = 30_000
 const PAINT_MS = 200
 
 const NONE: ShownFiles = { entries: [], other: false }
-const together = (a: ShownFiles, b: ShownFiles): ShownFiles => bounded([...a.entries, ...b.entries], a.other || b.other)
+function together(a: ShownFiles, b: ShownFiles): ShownFiles {
+  const roots =
+    a.companionRoots === null || b.companionRoots === null
+      ? null
+      : [...(a.companionRoots ?? []), ...(b.companionRoots ?? [])]
+  return bounded([...a.entries, ...b.entries], a.other || b.other, roots)
+}
 
-function bounded(paths: readonly string[], other: boolean): ShownFiles {
+function bounded(paths: readonly string[], other: boolean, roots: (string | undefined)[] | null): ShownFiles {
   const entries = [...new Set(paths)]
-  return { entries: entries.slice(0, MAX_SHOWN_FILES), other: other || entries.length > MAX_SHOWN_FILES }
+  const files = { entries: entries.slice(0, MAX_SHOWN_FILES), other: other || entries.length > MAX_SHOWN_FILES }
+  if (roots?.length === 0) return files
+  const known = roots?.every((root): root is string => root !== undefined) ? [...new Set(roots)] : null
+  return { ...files, other: true, companionRoots: known && known.length <= MAX_SHOWN_FILES ? known : null }
 }
 
 /** Die Pfade eines Inhalts; ein Diff nennt auch den Namen davor, einer aus einem Worktree auch den Ort dort. */
@@ -79,6 +88,16 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
   /** Der Release-Plan im Backlog nennt Dateien, die hier nicht aufgezählt sind. */
   const releases = computed(() => view.view.kind === 'features' && view.view.releases !== undefined)
 
+  // Je Feld eine Anmeldung. Eine Begleitfläche übernimmt anders als ein Dialog keine Fenstertasten.
+  const companions = shallowReactive(new Map<symbol, string | undefined>())
+  function showCompanion(root: string | undefined) {
+    const id = Symbol()
+    companions.set(id, root)
+    return () => {
+      companions.delete(id)
+    }
+  }
+
   const shown = computed<ShownFiles>(() => {
     const tabs = viewTabs.tabs.list.flatMap((tab) => contentsOf(tab.view).flatMap(filesOf))
     const rows = area.value === 'explorer' ? explorer.rows.map(({ path }) => path) : []
@@ -88,7 +107,8 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
     const git = drawer.rightContent === 'git' && drawer.rightExpanded
     return bounded(
       [...tabs, ...rows, ...backlog],
-      covered || git || releases.value || !COUNTED.includes(view.view.kind)
+      covered || git || releases.value || !COUNTED.includes(view.view.kind),
+      [...companions.values()]
     )
   })
 
@@ -104,7 +124,7 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
 
   async function answer({ capture, last }: { capture: number; last: boolean }): Promise<ShownFiles> {
     if (last) {
-      const seen = together(captures.get(capture) ?? { ...NONE, other: true }, shown.value)
+      const seen = together(captures.get(capture) ?? { ...NONE, other: true, companionRoots: null }, shown.value)
       captures.delete(capture)
       return seen
     }
@@ -122,5 +142,5 @@ export const useShownFilesStore = defineStore('shownFiles', () => {
     })
   ])
 
-  return { shown, follow }
+  return { shown, follow, showCompanion }
 })

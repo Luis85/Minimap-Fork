@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineAsyncComponent, computed } from 'vue'
+import { defineAsyncComponent, computed, watchEffect } from 'vue'
+import { useShownFilesStore } from '../../stores/shown-files'
 import { X } from '@lucide/vue'
 import type { Companion } from '../../composables/use-native-desk'
 import { useMessages } from '../../composables/use-i18n'
@@ -21,6 +22,13 @@ const props = defineProps<
   }
 >()
 const emit = defineEmits<{ finish: [key: Companion, focus?: boolean]; implement: []; dismiss: [] }>()
+const files = useShownFilesStore()
+watchEffect(
+  (cleanup) => {
+    if (!props.collapsed) cleanup(files.showCompanion(props.cwd))
+  },
+  { flush: 'sync' }
+)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeDesk)
 const visiblePlan = computed(() => (props.active === 'plan' ? props.planPanel : undefined))

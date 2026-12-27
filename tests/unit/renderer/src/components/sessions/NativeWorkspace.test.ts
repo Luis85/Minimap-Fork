@@ -6,6 +6,8 @@ import type { FakeApiOverrides } from '@tests/unit/fake-api'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { nativeChangesResult } from '@src/shared/sessions/native-changes'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import NativeWorkspace from '@src/renderer/src/components/sessions/NativeWorkspace.vue'
@@ -28,7 +30,7 @@ afterEach(async () => {
   await vi.dynamicImportSettled()
   for (const m of mounted.splice(0)) m.unmount()
 })
-function desk(api: FakeApiOverrides = {}) {
+function desk(api: FakeApiOverrides = {}, realCompanions = false) {
   const draft = newDraft()
   draft.text = 'Behalten'
   const props = { draft, snapshot, cwd: '/local', title: 'Chat', capabilities: undefined, disabled: false }
@@ -39,9 +41,9 @@ function desk(api: FakeApiOverrides = {}) {
       default: () => h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [] })
     },
     stubs: {
-      NativeChangesDialog: true,
+      NativeChangesDialog: !realCompanions,
       NativeTeam: true,
-      NativePreview: true,
+      NativePreview: !realCompanions,
       NativeContext: true,
       NativeChatIdentity: true
     },
@@ -139,3 +141,53 @@ it('behält den Reiter Umgebung nach dem Neueinhängen und wechselt von dort zu 
   expect(again.wrapper.get('[data-companion=changes]').attributes('aria-pressed')).toBe('true')
   expect(again.settings.values.nativeCompanions[sessionId]).toBe('changes')
 })
+
+it.each(['changes', 'environment', 'preview'] as const)(
+  'meldet die angedockte Fläche %s mit einer Datei aus dem Datenordner vor der Aufnahme',
+  async (kind) => {
+    const entry = 'Minimap/beispiel.txt'
+    const path = '/local/' + entry
+    const changes = vi.fn().mockResolvedValue({
+      value: parse(nativeChangesResult, {
+        cwd: '/local',
+        partial: false,
+        turns: [],
+        files: [
+          {
+            entry,
+            sequence: 1,
+            origin: 'agent',
+            state: 'added',
+            version: 'v',
+            before: null,
+            after: 'Testinhalt',
+            hunks: [{ start: 1, removed: [], added: ['Testinhalt'] }],
+            actions: []
+          }
+        ]
+      })
+    })
+    const preview = vi.fn().mockResolvedValue({
+      value: {
+        cwd: '/local',
+        server: 'stopped',
+        output: '',
+        console: '',
+        scripts: [{ id: 'dev', command: 'vite --config ' + path, version: 'a' }]
+      }
+    })
+    const { wrapper, settings } = desk({ native: { changes, preview } }, true)
+    useEnvironmentStore().environment = { name: 'Beispiel', path: '/local' }
+    const files = useShownFilesStore()
+    expect(files.shown).toEqual({ entries: [], other: false })
+    settings.set('nativeCompanions', { [sessionId]: kind })
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(wrapper.get('.native-desk').text()).toContain('beispiel.txt')
+    expect(files.shown).toMatchObject({ other: true, companionRoots: ['/local'] })
+    await wrapper.get('.fold').trigger('click')
+    expect(files.shown).toEqual({ entries: [], other: false })
+    await wrapper.get('.restore-desk').trigger('click')
+    expect(files.shown).toMatchObject({ other: true, companionRoots: ['/local'] })
+  }
+)
