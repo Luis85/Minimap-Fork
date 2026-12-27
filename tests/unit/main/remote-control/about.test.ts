@@ -175,11 +175,11 @@ describe('die Verknüpfungen (remote-control/238)', () => {
       { ...ticket, title: 'Eins', sessions: [] },
       { kind: 'ticket', id: 'chat/02', title: 'Zwei', sessions: [] }
     ])
-    const { chat, sessions } = await computer({ sources: { links } })
+    const { chat, sessions, windows } = await computer({ sources: { links } })
     const path = absolutePath('/root')
     const { id: session } = sessions.overview.list(path).sessions[0]!
     await links.places.link(path, ticket, { sessionId: session, providerId: 'fake', accountId: 'a' })
-    return { chat, links, row: (await chat.list())[0]! }
+    return { chat, links, windows, row: (await chat.list())[0]! }
   }
 
   it('nennt sie im Blatt und liest nur, womit dieser Chat verknüpft ist', async () => {
@@ -188,6 +188,16 @@ describe('die Verknüpfungen (remote-control/238)', () => {
     expect(await chat.abouts.linked(row.id, ticket)).toEqual({ title: 'chat/01', text: 'Text' })
     expect(await chat.abouts.linked(row.id, { ...ticket, id: 'chat/02' })).toBeUndefined()
     expect(await chat.abouts.linked(crypto.randomUUID(), ticket)).toBeUndefined()
+  })
+
+  it('sagt dazu, wenn das Projekt zu ist, statt nur ohne Verknüpfungen zu antworten', async () => {
+    const { chat, windows, row } = await linked()
+    expect(await chat.abouts.readAtOnce(row.id)).not.toHaveProperty('closed')
+    windows.splice(0)
+    await chat.list()
+    const about = await chat.abouts.readAtOnce(row.id)
+    expect(about).toMatchObject({ closed: true })
+    expect(about).not.toHaveProperty('links')
   })
 
   it('löst eine, auch während der Stand am Handy ein anderer ist, und sagt, wenn es scheiterte', async () => {
