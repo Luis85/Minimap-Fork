@@ -98,9 +98,8 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
-  /** Die lokale Sicherung des aufgenommenen Entwurfs ist geschrieben (`use-markdown-draft.ts` liest erst danach). */
-  let settle: (done: ParkedDraft['settled']) => void = () => undefined
-  const settled = new Promise<string | undefined>((resolve) => (settle = resolve))
+  /** Auch nach dem Start kann das bisherige Feld noch seinen Entwurf übergeben. */
+  const settled = shallowRef<ParkedDraft['settled']>()
 
   // Wird es eingeschaltet, während es Änderungen gibt, speichert es auch diese.
   watch(
@@ -134,14 +133,15 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
 
   /** Der Wechsel hat die Frist der alten Ansicht beendet. Bei der Rückkehr beginnt sie für offene Änderungen neu. */
   function resume(draft: ParkedDraft): void {
+    settled.value = draft.settled
+    if (draft.draft === undefined) return
     model.restore(draft)
     session.autoSaveChanged(edits.autoSave)
-    settle(draft.settled)
   }
 
-  /** Ein Entwurf derselben Datei, deren altes Feld erst jetzt abhängt: Nur ein unverändertes Feld nimmt ihn auf. */
+  /** Nur ein unverändertes Feld übernimmt den Text. Der laufende Abgleich betrifft auch eine neuere Eingabe. */
   function adopted(draft: ParkedDraft): void {
-    if (!model.dirty.value) resume(draft)
+    if (draft.draft === undefined || !model.dirty.value) resume(draft)
   }
 
   function start(): void {
@@ -150,7 +150,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     // (app-rahmen/100), und die Darstellung des Markdown folgt nur einer Änderung des Textes.
     const parked = edits.takeParked(inputs.path)
     if (parked) resume(parked)
-    else settle(Promise.resolve(undefined))
+    else settled.value = Promise.resolve(undefined)
     edits.register(inputs.pane, guard)
     cleanups.push(
       edits.adoptParked(inputs.path, adopted),

@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import type { FilePreview } from '../../../shared/explorer'
 import type { DraftWrite, StoredDraft } from '../../../shared/markdown-draft'
 import type { createEditorSession } from './use-editor-session'
@@ -16,7 +16,7 @@ export function useMarkdownDraft(
   path: string,
   session: Session,
   preview: Readonly<Ref<FilePreview | undefined>>,
-  settled: Promise<string | undefined> = Promise.resolve(undefined)
+  settled: Readonly<Ref<Promise<string | undefined> | undefined>>
 ) {
   const { model, guard } = session
   const editing = useEditingStore()
@@ -86,8 +86,11 @@ export function useMarkdownDraft(
 
   async function load(): Promise<void> {
     busy.value = true
-    const revision = await settled
+    const source = settled.value
+    const revision = await source
+    if (source !== settled.value) return
     const response = await api.preview.readMarkdownDraft(path).catch(() => undefined)
+    if (source !== settled.value) return
     busy.value = false
     if (!response || 'reason' in response) {
       failure.value = 'unavailable'
@@ -159,9 +162,20 @@ export function useMarkdownDraft(
         void flush()
       }, 250)
   })
-  onMounted(() => {
-    pending = load()
-  })
+  // Eine spätere Übergabe macht auch eine schon gelesene Sicherung ungültig.
+  // Vor dem ersten Abgleich der neuen Ansicht darf keine Eingabe die alte Revision ersetzen.
+  guard.pendingDraft = () => busy.value
+  watch(
+    settled,
+    (source) => {
+      // Eine eigene Eingabe mit bekannter Sicherung bleibt in der laufenden Schreibfolge.
+      if (!source || (model.dirty.value && stored !== undefined && !offer.value)) return
+      stored = undefined
+      offer.value = undefined
+      pending = load()
+    },
+    { immediate: true, flush: 'sync' }
+  )
   // Nach dem Abbau beobachtet niemand mehr, dass die Rücknahme durch den Fehler wieder sauber wird.
   // Nur die zu diesem Auftrag gehörende Sicherung entfernen. Nach Übergabe gehört sie dem neuen Feld.
   async function finishBackup(): Promise<void> {

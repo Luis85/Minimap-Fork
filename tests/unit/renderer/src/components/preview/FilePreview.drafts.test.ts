@@ -1,6 +1,6 @@
 import type { PaneId } from '@src/shared/pane'
 import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
-import type { StoredDraft } from '@src/shared/markdown-draft'
+import { openDraft } from './file-preview-draft.testutil'
 import { deferred } from '@tests/support/deferred'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { flushPromises } from '@vue/test-utils'
@@ -149,50 +149,23 @@ it('entfernt beim Verwerfen für einen Feldwechsel weiterhin die Sicherung', asy
 })
 
 async function undoInMarkdown(waitForWrite?: Promise<void>) {
-  const first = await open(text('x'), { path })
-  let stored: StoredDraft | null = null
-  let revision = 0
-  first.api.preview.readMarkdownDraft.mockImplementation(async () => ({ draft: stored }))
-  const removing = deferred<void>()
-  let pause = false
-  first.api.preview.writeMarkdownDraft.mockImplementation(async ({ draft, expected }) => {
-    if (waitForWrite && draft) await waitForWrite
-    if (pause && !draft) await removing.promise
-    if (expected !== (stored?.revision ?? null)) return { reason: 'changed' }
-    stored = draft && { ...draft, revision: String(++revision) }
-    return { revision: stored?.revision ?? null }
-  })
+  const first = await openDraft(path, waitForWrite)
   const saving = deferred<boolean>()
   first.api.preview.save.mockImplementation(async () =>
     (await saving.promise) ? { ok: true, hash: 'h2' } : { ok: false, reason: 'failed', message: 'Fehler' }
   )
-  await first.wrapper.get('[data-mode=source]').trigger('click')
-  await vi.dynamicImportSettled()
-  const editor = await sourceEditor(first.wrapper)
   vi.useFakeTimers()
-  const input = async (insert: string) => {
-    editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert } })
-    await flushPromises()
-  }
-  await input('EINS')
+  await first.input('EINS')
   first.api.emit('app.commandRequested', 'save')
   await flushPromises()
   expect(first.api.preview.save).toHaveBeenCalledOnce()
-  await input('x')
+  await first.input('x')
   // Nur beim angehaltenen ersten Auftrag steht die Rücknahme noch aus.
   const expected = waitForWrite ? null : expect.objectContaining({ text: 'x', baseHash: 'h1' })
-  expect(stored).toEqual(expected)
+  expect(first.stored()).toEqual(expected)
   await vi.advanceTimersByTimeAsync(300)
-  expect(stored).toEqual(expected)
-  return {
-    ...first,
-    saving,
-    stored: () => stored,
-    pauseRemoval: () => {
-      pause = true
-      return removing.resolve
-    }
-  }
+  expect(first.stored()).toEqual(expected)
+  return { ...first, saving }
 }
 
 it('stellt die Rücknahme auch dann wieder her, wenn die Schreibantwort erst nach dem Abbau kam', async () => {
