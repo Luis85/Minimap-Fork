@@ -1,7 +1,6 @@
 /** Die Ablagen der Verknüpfungen (remote-control/238): Tickets und Features in ihren Dateien, Epics nur auf dem Rechner. */
 import { describe, expect, it, vi } from 'vitest'
-import { linkPlaces } from '@src/main/ipc/routes/link-places'
-import type { WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { linkPlaces, type PlaceParts } from '@src/main/ipc/routes/link-places'
 import { jsonChatLinks } from '@src/main/adapters/app-data/chat-links'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -33,7 +32,7 @@ function setup() {
     read: (environment: AbsolutePath, folder: string, seen: EnvironmentFiles = files) =>
       readBoard(readWorkflow, seen, environment, folder, [], { error: vi.fn() })
   }
-  const parts = { ...workflowStores(appData), files, board } as unknown as WorkflowParts
+  const parts = { ...workflowStores(appData), files, board } as unknown as PlaceParts
   const pulls = {
     known: vi.fn(async () => ({
       value: [

@@ -10,11 +10,13 @@ import {
   boardWriteOf,
   changeBoardLink,
   workflowConfigOf,
+  type BoardFeaturesParts,
   type SessionLinkChange
 } from '../../workflow'
 import type { WorkflowParts } from './workflow'
 
-type PlaceParts = Pick<WorkflowParts, 'board' | 'boardConfig' | 'files' | 'costProfile'>
+export type PlaceParts = Pick<WorkflowParts, 'board' | 'boardConfig' | 'files'> &
+  Pick<BoardFeaturesParts, 'costProfile'>
 type PullLinks = Pick<ImplOf<'pull-request-sessions', 'main'>, 'known' | 'link' | 'unlink'>
 
 /** Agent und Handy sehen den Datenordner der App nicht: Ein Ziel darin gibt es für sie nicht (agenten-zugriff/65). */
