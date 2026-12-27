@@ -262,3 +262,39 @@ it('betrachtet eine Review mit zusätzlichen Änderungen nicht als vollständig 
   await useViewStore().navigate({ type: 'review', path: '.scratch/alpha/issues/02-t.md' })
   expect((await ask(false)).other).toBe(true)
 })
+
+it('liest lange Verläufe nur während einer Aufnahme bei jeder neu eingeblendeten Zeile', async () => {
+  const { surfaces } = useShownSurfacesStore()
+  const read = vi.fn(() => ['C:/repo/erste.md'])
+  surfaces.set(Symbol(), {
+    get paths() {
+      return read()
+    }
+  })
+  for (let i = 0; i < 1_000; i++) surfaces.set(Symbol(), {})
+  await nextTick()
+  expect(read).not.toHaveBeenCalled()
+  expect((await ask(false)).entries).toContain('C:/repo/erste.md')
+  await ask(false, 2)
+  await ask(true)
+  const key = Symbol()
+  surfaces.set(key, { paths: ['C:/repo/kurz.md'] })
+  surfaces.delete(key)
+  expect((await ask(true, 2)).entries).toContain('C:/repo/kurz.md')
+  read.mockClear()
+  surfaces.set(Symbol(), {})
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('beendet das synchrone Sammeln auch bei ausbleibender zweiter Frage', async () => {
+  await ask(false)
+  await vi.advanceTimersByTimeAsync(30_000)
+  const read = vi.fn(() => ['C:/repo/neu.md'])
+  useShownSurfacesStore().surfaces.set(Symbol(), {
+    get paths() {
+      return read()
+    }
+  })
+  expect(read).not.toHaveBeenCalled()
+  expect((await ask(true)).environment).toBeNull()
+})
