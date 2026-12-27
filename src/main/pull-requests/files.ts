@@ -32,7 +32,8 @@ export async function checkouts(root: AbsolutePath, git: Git) {
   return branches
 }
 
-function addSource(catalog: Catalog, next: ReadRecord) {
+/** `differing`: IDs, deren Kopien voneinander abweichen; das zählt nur, wenn der Branch selbst keine hat. */
+function addSource(catalog: Catalog, differing: Set<string>, next: ReadRecord) {
   const { id, branch } = next.item
   const prior = catalog.records.get(id)
   if (prior) catalog.copied.add(id)
@@ -47,7 +48,7 @@ function addSource(catalog: Catalog, next: ReadRecord) {
 
     return
   }
-  if (prior.root !== here && prior.version !== next.version) catalog.conflicts.add(id)
+  if (prior.version !== next.version) differing.add(id)
 }
 
 /** Die Datensätze eines Ordners, deren Kennung `wanted` nimmt; `unread`: Mindestens einer ließ sich nicht lesen. */
@@ -62,14 +63,14 @@ export async function recordsIn(
   return { items, unread: items.length < found.length }
 }
 
-async function collect(memory: RecordMemory, root: AbsolutePath, catalog: Catalog) {
+async function collect(memory: RecordMemory, root: AbsolutePath, catalog: Catalog, differing: Set<string>) {
   const found = await memory.read(root, directory)
   if ('reason' in found) {
     if (found.reason !== 'missing') catalog.invalid++
     return
   }
   for (const { id, record } of found) {
-    if (record) addSource(catalog, record)
+    if (record) addSource(catalog, differing, record)
     else {
       catalog.invalid++
       catalog.unreadable.add(id)
@@ -84,11 +85,17 @@ export async function scan(memory: RecordMemory, root: AbsolutePath, git: Git): 
     ...{ conflicts: new Set(), copied: new Set(), unreadable: new Set() }
   }
   // Erst die geöffnete Arbeitskopie, dann weitere bestätigte Quellen. Keine Pfade aus den Metadaten.
-  await collect(memory, root, catalog)
+  const differing = new Set<string>()
+  await collect(memory, root, catalog, differing)
   const others = [...new Set(branches.values())].filter((path) => path !== root)
   for (let i = 0; i < others.length; i += 4)
-    await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, catalog)))
+    await Promise.all(others.slice(i, i + 4).map((other) => collect(memory, other, catalog, differing)))
   memory.tidy()
+  // Erst jetzt steht fest, ob die Arbeitskopie des Branches dabei war: Ihre Fassung gilt, gleich wann sie gelesen wurde.
+  for (const id of differing) {
+    const { item, root: holder } = catalog.records.get(id)!
+    if (holder !== catalog.branches.get(item.branch ?? '')) catalog.conflicts.add(id)
+  }
   // Die lesbare Kopie kann älter sein und etwa eine Kopplung nicht kennen: Sie gilt nicht.
   for (const id of catalog.unreadable) if (catalog.records.has(id)) catalog.conflicts.add(id)
   return catalog

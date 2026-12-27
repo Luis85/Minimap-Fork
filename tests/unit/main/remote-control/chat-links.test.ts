@@ -157,6 +157,28 @@ describe('Verknüpfen', () => {
     expect(await ask({ link: pull })).toEqual({ reason: 'unavailable' })
   })
 
+  it.each(['busy', 'conflict', 'unavailable'] as const)('sagt, woran das Verknüpfen lag: %s (264)', async (failure) => {
+    const { ask, links, human, decide } = await setup()
+    Object.assign(links.state, { saves: false, failure })
+    expect(await ask({ link: pull })).toEqual({ reason: failure })
+    links.state.saves = true
+    expect(await ask({ link: pull })).toMatchObject({ value: { links: [pull] } })
+    // Auch nach dem Ja des Menschen, und ein alter Grund bleibt nicht stehen.
+    await human(ticket)
+    links.state.saves = false
+    const asked = ask({ unlink: ticket })
+    await decide('approve')
+    expect(await asked).toEqual({ reason: failure })
+  })
+
+  it('unterscheidet, was es erst in einem Worktree gibt, von Unbekanntem (264)', async () => {
+    const { ask, links } = await setup()
+    const next: LinkRef = { kind: 'epic', id: 'umbau' }
+    links.state.unmerged = [next]
+    expect(await ask({ link: next })).toEqual({ reason: 'not-merged' })
+    expect(await ask({ link: { kind: 'epic', id: 'anderswo' } })).toEqual({ reason: 'not-found' })
+  })
+
   it('kennt nur den Chat des Tokens in seinem Projekt', async () => {
     const { own, session, at } = await setup()
     const foreign = { environment: absolutePath('/other'), session, link: ticket }

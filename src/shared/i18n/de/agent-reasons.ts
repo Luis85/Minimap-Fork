@@ -54,6 +54,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'is-branch': 'Zweig eines Agenten',
   'too-many-branches': 'zu viele Zweige',
   'not-allowed': 'vom Menschen entzogen',
+  'not-merged': 'steht erst in einem Worktree',
   'one-at-a-time': 'Verknüpfen und Lösen nicht in einem Aufruf',
   'no-file': 'keine Textdatei im Projekt',
   'not-linked': 'mit diesem Ziel ist der Chat nicht verknüpft',
@@ -66,6 +67,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'too-late': 'spätestens nach 24 Stunden',
   'already-scheduled': 'schon eine Wiedervorlage offen',
   'no-worktree': 'kein Worktree',
+  busy: 'beschäftigt',
+  conflict: 'Konflikt',
   unavailable: 'nicht verfügbar',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'

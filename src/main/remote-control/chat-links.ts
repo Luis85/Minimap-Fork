@@ -19,7 +19,7 @@ import {
   type LinkKind,
   type LinkRef
 } from '../../shared/sessions/chat-links'
-import type { LinkChat, LinkMark, LinkTarget } from '../ports/chat-links'
+import type { LinkChat, LinkFailure, LinkMark, LinkTarget } from '../ports/chat-links'
 import { inheritedTalks, type NativeSessions } from '../sessions'
 import { askOnce } from './ask-once'
 import { readDocument } from './documents'
@@ -105,6 +105,8 @@ export function linkedChats(
   const words = () => remoteText(processLanguage()).linked
   /** Je Chat die geänderten Dateien, die sein Agent noch nicht erfuhr, etwa weil der Mensch erst später Ja sagte. */
   const unsaid = new Map<SessionId, Set<string>>()
+  /** Woran der letzte Versuch je Chat scheiterte; das Ja des Menschen kommt womöglich erst nach dem Aufruf. */
+  const failures = new Map<SessionId, LinkFailure>()
 
   function idsOf(item: NativeItem): SessionId[] {
     const { sessionId } = item.snapshot
@@ -163,45 +165,50 @@ export function linkedChats(
     targets: readonly LinkTarget[],
     link: ChatLink,
     tell: boolean
-  ): Promise<boolean> {
+  ): Promise<LinkFailure | undefined> {
     // An einem Ziel, das es nicht mehr gibt, ist nichts zu lösen.
-    if (link.state === 'gone') return true
+    if (link.state === 'gone') return undefined
     const file = fileOf(item, targets, link)
-    if (!(await places.unlink(item.entry.environment, refOf(link), idsOf(item)))) return false
+    const failure = await places.unlink(item.entry.environment, refOf(link), idsOf(item))
+    if (failure) return failure
     const { sessionId } = item.snapshot
     if (tell && file !== undefined) unsaid.set(sessionId, (unsaid.get(sessionId) ?? new Set()).add(file))
-    return true
+    return undefined
   }
 
   /** Verknüpft und löst erst danach, was es ersetzt: Scheitert etwas, geht keine Verknüpfung verloren. */
-  async function connect(item: NativeItem, target: LinkTarget, replaced: readonly ChatLink[]): Promise<boolean> {
+  async function connect(
+    item: NativeItem,
+    target: LinkTarget,
+    replaced: readonly ChatLink[]
+  ): Promise<LinkFailure | undefined> {
     return serially(item.snapshot.sessionId, async () => {
       const now = await read(item)
-      if (now.links.some((one) => sameLink(one, target))) return true
+      if (now.links.some((one) => sameLink(one, target))) return undefined
       const others = now.links.filter((one) => replaced.some((other) => sameLink(one, other)))
       // Zuerst die Marke: Ohne Verknüpfung am Ziel gilt sie nicht, eine Verknüpfung ohne Marke gälte als die des Menschen.
-      if (!mark(item, now.links, target)) return false
-      if (!(await places.link(item.entry.environment, refOf(target), chatOf(item)))) return false
-      for (const other of others) if (!(await remove(item, now.targets, other, true))) return false
+      if (!mark(item, now.links, target)) return 'unavailable'
+      const failure = await places.link(item.entry.environment, refOf(target), chatOf(item))
+      if (failure) return failure
+      for (const other of others) {
+        const left = await remove(item, now.targets, other, true)
+        if (left) return left
+      }
       const past = ({ kind, state }: ChatLink) => state === 'gone' && sharePlace(kind, target.kind)
       const rest = now.links.filter((one) => !others.includes(one) && !past(one))
-      return mark(item, rest, target)
+      return mark(item, rest, target) ? undefined : 'unavailable'
     })
   }
 
-  async function disconnect(item: NativeItem, target: LinkRef, tell = false): Promise<boolean> {
+  async function disconnect(item: NativeItem, target: LinkRef, tell = false): Promise<LinkFailure | undefined> {
     return serially(item.snapshot.sessionId, async () => {
       const { links, targets } = await read(item)
       const link = links.find((one) => sameLink(one, target))
-      if (!link) return true
-      const removed = await remove(item, targets, link, tell)
-      return (
-        removed &&
-        mark(
-          item,
-          links.filter((one) => one !== link)
-        )
-      )
+      if (!link) return undefined
+      const failure = await remove(item, targets, link, tell)
+      if (failure) return failure
+      const rest = links.filter((one) => one !== link)
+      return mark(item, rest) ? undefined : 'unavailable'
     })
   }
 
@@ -212,11 +219,19 @@ export function linkedChats(
   async function settle(
     item: NativeItem,
     question: string | undefined,
-    work: () => Promise<boolean>,
+    work: () => Promise<LinkFailure | undefined>,
     done: (now: Read) => boolean
   ): Promise<LinkAnswer> {
+    const { sessionId } = item.snapshot
+    failures.delete(sessionId)
+    async function run(): Promise<boolean> {
+      const failure = await work()
+      if (failure) failures.set(sessionId, failure)
+      return !failure
+    }
     const outcome =
-      question === undefined ? ((await work()) ? 'approved' : 'unavailable') : await ask(item, question, work)
+      question === undefined ? ((await run()) ? 'approved' : 'unavailable') : await ask(item, question, run)
+    if (outcome === 'unavailable') return { reason: failures.get(sessionId) ?? outcome }
     if (outcome !== 'approved') return { reason: outcome }
     const now = await read(item)
     // Beantwortet war womöglich eine andere, noch offene Bitte dieses Chats.
@@ -226,7 +241,9 @@ export function linkedChats(
   async function link(item: NativeItem, target: LinkRef, replace: boolean): Promise<LinkAnswer> {
     const { targets, unread, links } = await read(item)
     const found = targets.find((one) => sameLink(one, target))
-    if (!found) return { reason: unread.includes(target.kind) ? 'unavailable' : 'not-found' }
+    if (!found && unread.includes(target.kind)) return { reason: 'unavailable' }
+    if (!found)
+      return { reason: (await places.onlyInWorktree(item.entry.environment, target)) ? 'not-merged' : 'not-found' }
     if (links.some((one) => sameLink(one, target))) return { value: { links } }
     const others = links.filter(({ kind, state }) => sharePlace(kind, target.kind) && state !== 'gone')
     const files = filesOf(item, targets, others)
@@ -316,7 +333,8 @@ export function linkedChats(
       return 'entry' in source ? readDocument(sources.files, source, link.title ?? link.id) : source
     },
     /** Der Mensch löst am Handy, gleich wer sie setzte. */
-    disconnect: (item: NativeItem, target: LinkRef): Promise<boolean> => disconnect(item, target)
+    disconnect: (item: NativeItem, target: LinkRef): Promise<boolean> =>
+      disconnect(item, target).then((failure) => !failure)
   }
 }
 export type ChatLinks = ReturnType<typeof linkedChats>

@@ -61,7 +61,7 @@ export const pullRequestSessions = defineCapability({
       link: method({
         input: v.object({ ...pull, session: v.string() }),
         output: v.literal(true),
-        reasons: ['busy', 'missing', 'uncertain'],
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
         sync: false,
         writes: { maybe: 'uncertain' }
       }),
@@ -69,7 +69,7 @@ export const pullRequestSessions = defineCapability({
       unlink: method({
         input: v.object({ ...pull, sessions: v.array(v.string()) }),
         output: v.literal(true),
-        reasons: ['busy', 'missing', 'uncertain'],
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
         sync: false,
         writes: { maybe: 'uncertain' }
       })

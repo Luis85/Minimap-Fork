@@ -47,6 +47,7 @@ export const agentReasons: Messages['agentReasons'] = {
   'is-branch': 'branch of an agent',
   'too-many-branches': 'too many branches',
   'not-allowed': 'taken back by the human',
+  'not-merged': 'only in a worktree so far',
   'one-at-a-time': 'link and unlink not in one call',
   'no-file': 'no text file in the project',
   'not-linked': 'the chat has no such link',
@@ -59,6 +60,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'too-late': 'after 24 hours at the latest',
   'already-scheduled': 'already waiting to wake once',
   'no-worktree': 'no worktree',
+  busy: 'busy',
+  conflict: 'conflict',
   unavailable: 'unavailable',
   'not-found': 'not found',
   'revision-changed': 'conflict'

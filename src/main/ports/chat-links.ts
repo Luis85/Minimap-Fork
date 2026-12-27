@@ -25,6 +25,12 @@ export interface LinkChat {
 
 type LinkSource = { root: AbsolutePath; entry: EntryPath } | { title: string; text: string }
 
+/**
+ * Warum eine Ablage nichts speicherte (264). `busy`: Dort läuft gerade etwas anderes, ein neuer Versuch hilft. `conflict`:
+ * Die Angaben zum Ziel widersprechen sich. `unavailable`: Es ließ sich nicht lesen oder nicht speichern.
+ */
+export type LinkFailure = 'busy' | 'conflict' | 'unavailable'
+
 /** Die Ablagen der Verknüpfungen, dazu Branches und Worktrees, die keine haben. Verknüpfen ändert nie Ticket oder Feature. */
 export interface LinkPlaces {
   /**
@@ -34,9 +40,11 @@ export interface LinkPlaces {
   targets(root: AbsolutePath, chat: LinkChat, human: boolean): Promise<{ targets: LinkTarget[]; unread: LinkKind[] }>
   /** Wo der Text eines Ziels steht: in einer Datei oder, beim Epic, in der Konfiguration des Boards. */
   sourceOf(root: AbsolutePath, target: LinkRef): Promise<LinkSource | undefined>
-  link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<boolean>
+  /** Ob es ein Ticket, Feature oder Epic erst in einem Worktree des Projekts gibt; dann fehlt es unter `targets`. */
+  onlyInWorktree(root: AbsolutePath, target: LinkRef): Promise<boolean>
+  link(root: AbsolutePath, target: LinkRef, chat: LinkChat): Promise<LinkFailure | undefined>
   /** Löst alle Kennungen der Session, die heutige und frühere, auch aus der Datei des Ziels (`LinkTarget.written`). */
-  unlink(root: AbsolutePath, target: LinkRef, sessions: readonly SessionId[]): Promise<boolean>
+  unlink(root: AbsolutePath, target: LinkRef, sessions: readonly SessionId[]): Promise<LinkFailure | undefined>
 }
 
 /** `title`: wie das Ziel hieß; daran erkennt Minimap es unter einer neuen Kennung wieder. */

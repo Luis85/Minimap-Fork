@@ -28,6 +28,9 @@ export const chatLinks = defineOperation({
   reasons: {
     'no-own-chat': 'absent',
     'not-found': 'absent',
+    'not-merged': 'absent',
+    busy: 'other',
+    conflict: 'conflict',
     'one-at-a-time': 'other',
     'read-only': 'other',
     pending: 'other',
@@ -48,7 +51,10 @@ export const chatLinks = defineOperation({
     'one that already stands in a ticket or spec changes that file: "wouldChange" names it before you replace, ' +
     '"changed" afterwards. "state": done, merged, closed, or gone when the target no longer exists or, for a ' +
     'pull request, is no longer known here; "was" is ' +
-    'its former id. not-found: no such target in this project. one-at-a-time: link and unlink in one call. read-only: ' +
+    'its former id. not-found: no such target in this project. not-merged: it only exists in a worktree of this ' +
+    'project so far; link it once it is merged. busy: something else is being saved there; try again in a moment. ' +
+    'conflict: copies of the pull request record in the worktrees of this project contradict each other; trying again ' +
+    'does not help, tell the human. one-at-a-time: link and unlink in one call. read-only: ' +
     'this chat may only read, and the link to remove stands in a file. pending: the human has not ' +
     'answered yet; call again with the same input before you end your turn. declined: they said no; do not ask ' +
     'again. no-own-chat: you do not run in a chat of Minimap. unavailable: it could not be read or saved.',

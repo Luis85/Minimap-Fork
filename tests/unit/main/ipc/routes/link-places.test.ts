@@ -12,7 +12,7 @@ import { withBoardSessions } from '@src/main/workflow/board-sessions'
 import { linkFeatureSession } from '@src/main/workflow/write-spec'
 import { updateTicket } from '@src/main/workflow/write-ticket'
 import { readBoard } from '@src/main/workflow/worktree-board'
-import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import type { LinkRef } from '@src/shared/sessions/chat-links'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -110,14 +110,14 @@ describe('Ablagen der Verknüpfungen', () => {
 
   it.each([ticket, feature])('merkt $kind $id nur auf dem Rechner, auch nach einem Neustart', async (target) => {
     const { places, read, of, board, appData } = setup()
-    expect(await places.link(root, target, chat)).toBe(true)
+    expect(await places.link(root, target, chat)).toBeUndefined()
     expect([read(path), read(spec)]).toEqual([text, '# Chat\n'])
     expect(await of(target)).toMatchObject({ sessions: ['s1'] })
     expect(await of(target)).not.toHaveProperty('written')
     const shown = await board.read(root, '.scratch')
     expect(target.kind === 'ticket' ? shown.tickets[0]?.sessions : shown.features[0]?.sessions).toEqual(['s1'])
     expect(jsonBoardSessions(appData, 'posix').of(root)).toMatchObject([{ ...target, session: 's1' }])
-    expect(await places.unlink(root, target, [session, sid('frueher')])).toBe(true)
+    expect(await places.unlink(root, target, [session, sid('frueher')])).toBeUndefined()
     expect((await of(target))?.sessions).toEqual([])
     expect([read(path), read(spec)]).toEqual([text, '# Chat\n'])
   })
@@ -131,7 +131,7 @@ describe('Ablagen der Verknüpfungen', () => {
     await byHuman(target.kind as 'ticket' | 'feature')
     expect(read(file)).toContain('s1')
     expect(await of(target)).toMatchObject({ sessions: ['s1'], written: { file, sessions: ['s1'] } })
-    expect(await places.unlink(root, target, [session])).toBe(true)
+    expect(await places.unlink(root, target, [session])).toBeUndefined()
     expect(read(file)).not.toContain('s1')
     expect(before).not.toContain('s1')
   })
@@ -165,9 +165,9 @@ describe('Ablagen der Verknüpfungen', () => {
   it('merkt Epics nur auf dem Rechner und fasst das Projekt dafür nicht an', async () => {
     const { places, data, read } = setup()
     const epic: LinkRef = { kind: 'epic', id: 'handy' }
-    expect(await places.link(root, epic, chat)).toBe(true)
+    expect(await places.link(root, epic, chat)).toBeUndefined()
     expect(data.get(APP_FILES.epicSessions)).toEqual({ '/env': { handy: ['s1'] } })
-    expect(await places.unlink(root, epic, [session])).toBe(true)
+    expect(await places.unlink(root, epic, [session])).toBeUndefined()
     expect(data.get(APP_FILES.epicSessions)).toEqual({ '/env': {} })
     expect([read(path), read(spec)]).toEqual([text, '# Chat\n'])
   })
@@ -179,7 +179,50 @@ describe('Ablagen der Verknüpfungen', () => {
     await places.unlink(root, { kind: 'pull-request', id: '7' }, [session])
     expect(pulls.link).toHaveBeenCalledWith({ root, id: 'pr-b', session })
     expect(pulls.unlink).toHaveBeenCalledWith({ root, id: 'pr-a', sessions: [session] })
-    expect(await places.link(root, { kind: 'pull-request', id: '99' }, chat)).toBe(false)
+    expect(await places.link(root, { kind: 'pull-request', id: '99' }, chat)).toBe('unavailable')
+  })
+
+  it.each(['busy', 'conflict', 'unavailable', 'uncertain'] as const)(
+    'nennt den Grund eines Pull Requests: %s',
+    async (reason) => {
+      const { places, pulls } = setup()
+      const refuse = async () => ({ reason }) as never
+      pulls.link.mockImplementation(refuse)
+      pulls.unlink.mockImplementation(refuse)
+      const told = reason === 'uncertain' ? 'unavailable' : reason
+      expect(await places.link(root, { kind: 'pull-request', id: '7' }, chat)).toBe(told)
+      expect(await places.unlink(root, { kind: 'pull-request', id: '7' }, [session])).toBe(told)
+    }
+  )
+
+  it.each([
+    ['ticket', 'neu/03', true],
+    ['feature', 'neu', true],
+    ['epic', 'umbau', true],
+    ['ticket', 'neu/04', false],
+    ['ticket', 'neu/3', false],
+    ['ticket', 'neu', false],
+    ['ticket', '../neu/03', false],
+    ['feature', '..', false],
+    ['epic', 'fremd', false],
+    ['branch', 'offen', false]
+  ] as const)('kennt, was erst in einem Worktree steht: %s %s', async (kind, id, there) => {
+    const { parts } = setup()
+    const worktree = absolutePath('/env/.claude/worktrees/offen')
+    const inWorktree = memoryFiles({
+      '.scratch/neu/issues/03-drei.md': text,
+      '.minimap/workflow.json': JSON.stringify({
+        epics: [{ id: 'umbau', title: 'Umbau', description: '', features: [] }]
+      })
+    })
+    const on = (environment: AbsolutePath) => (environment === worktree ? inWorktree : parts.files)
+    const files = {
+      ...parts.files,
+      list: (environment: AbsolutePath, folder: EntryPath) => on(environment).list(environment, folder),
+      readText: (environment: AbsolutePath, entry: EntryPath) => on(environment).readText(environment, entry)
+    }
+    const places = linkPlaces({ ...parts, files }, () => undefined)
+    expect(await places.onlyInWorktree(root, { kind, id })).toBe(there)
   })
 
   it('sagt, was es nicht lesen konnte', async () => {
@@ -196,7 +239,7 @@ describe('Branches und Worktrees', () => {
     expect(await of({ kind: 'worktree', id: '.claude/worktrees/offen' })).toBeDefined()
     expect(await of({ kind: 'worktree', id: '/daneben' })).toBeDefined()
     expect(await of({ kind: 'worktree', id: '' })).toBeUndefined()
-    expect(await places.link(root, { kind: 'branch', id: 'offen' }, chat)).toBe(true)
+    expect(await places.link(root, { kind: 'branch', id: 'offen' }, chat)).toBeUndefined()
     expect([data.size, read(path), read(spec)]).toEqual([0, text, '# Chat\n'])
   })
 
@@ -248,7 +291,7 @@ describe('Arbeitsstände', () => {
     const { places, target, seen } = await seeded()
     expect(await seen(true)).toMatchObject({ title: 'Verknüpfen', sessions: [] })
     expect(await seen(false)).toBeUndefined()
-    expect(await places.link(root, target, chat)).toBe(true)
+    expect(await places.link(root, target, chat)).toBeUndefined()
     // Verknüpft nennt Minimap die Kennung, den Titel aber nur dem Menschen.
     expect(await seen(false)).toEqual({ ...target, sessions: [session] })
     expect(await seen(true)).toMatchObject({ title: 'Verknüpfen', sessions: [session] })
@@ -258,7 +301,7 @@ describe('Arbeitsstände', () => {
     const { places, target, seen } = await seeded()
     await places.link(root, target, chat)
     await places.link(root, target, { ...chat, sessionId: sid('s2') })
-    expect(await places.unlink(root, target, [session, sid('frueher')])).toBe(true)
+    expect(await places.unlink(root, target, [session, sid('frueher')])).toBeUndefined()
     expect((await seen(true))?.sessions).toEqual(['s2'])
   })
 
