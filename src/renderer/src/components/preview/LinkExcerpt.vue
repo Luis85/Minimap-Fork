@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
 import type { Preview } from '../../composables/use-link-preview'
 import { useMessages } from '../../composables/use-i18n'
-defineProps<{ shown: Preview; label: string }>()
+const props = defineProps<{ shown: Preview; label: string; path?: string | undefined }>()
+useShownSurface(() => {
+  const { path, shown } = props
+  if (!path) return {}
+  return { paths: shown.kind === 'folder' ? [path, ...shown.names.map((name) => path + '/' + name)] : [path] }
+})
 const messages = useMessages()
 </script>
 <template>

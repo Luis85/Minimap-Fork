@@ -127,6 +127,23 @@ describe('Ein Umzug, der scheitert, lässt den alten Wert liegen', () => {
   })
 })
 
+it('kommt ein Teil der Verweise nicht an, verschwinden nur deren Werte wieder, und kein Klartext', async () => {
+  const { profile, refs, place } = setUp()
+  const store = memorySecretStore()
+  const partly: PlaintextSecrets = {
+    ...place(),
+    async adopt({ 'wetter.REGION': region, ...rest }) {
+      expect(region).toBeDefined()
+      await place().adopt(rest)
+      return { left: ['wetter.REGION'] }
+    }
+  }
+  expect(await moveToSecretStore(store, partly, log)).toEqual({ reason: 'plaintext-left' })
+  expect(await valuesIn(store, refs())).toEqual({ 'wetter.API_KEY': { value: VALUES['wetter.API_KEY'] } })
+  expect(store.values()).toEqual([VALUES['wetter.API_KEY']])
+  expect(profile.text('settings.json')).toBe(plaintext)
+})
+
 describe('Bleibt der Klartext nach dem Umzug stehen', () => {
   it('sagt es `plaintext-left`, und der nächste Lauf entfernt ihn, ohne neue Verweise', async () => {
     const { profile, broken, refs, place } = setUp()

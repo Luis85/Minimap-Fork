@@ -43,7 +43,7 @@ Jede Funktion mit `environment` nimmt den Ordner einer Umgebung, wie `environmen
 | `sessions` | `list(env)` → `{ sessions: { id, kind, provider, status, title?, lastRun? }[] }`: Sessions aus `claude agents` (`kind: 'cli'`, `provider: 'claude'`) und native Sessions aus dem Register der App (`kind: 'native'`, `provider` `claude` oder `codex`, wie in `session.*`), der Umgebung zugeordnet wie `environment` in `session.*`; `status` wie in der Liste der App (`needs-you`, `free`, `running`, `ended`, bei unklarem Ende `unknown`); nur native Einträge mit beendetem Lauf tragen `lastRun: { result, reason? }` (`result` wie in `session.run-finished`, `reason` nur bei `failed`, ein Wort aus einer geschlossenen Liste, kein Text); eine native Kennung steht einmal da, als native; Sessions einer Erweiterung (etwa der Inbox) und archivierte native Sessions fehlen, CLI-Einträge führen archivierte wie bisher (session-ereignisse/07); `status(env, id)` sucht in dieser Liste, für eine unbekannte Kennung `unknown`; `start(env, { template })` öffnet im Fenster der Umgebung den Dialog „Neue Session“ mit der Vorlage, der Nutzer startet (`{ asked: true }`); die neue Session meldet `session.status-changed` | `not-open`, `unknown`, `unknown-template` |
 | `tickets` | `list(env)`, `read(env, path)` → Tickets wie die Karten (`path`, `feature`, `number`, `title`, `type`, `status`, `stage`, `markdown`, `hash`); `writeTicket(env, path, { hash, change })` ändert über `writeTicket` des Boards, wenn das Ticket noch den Stand `hash` hat; `change` (`TicketChange`) ist eine der Arten `stage`, `criterion`, `addCriterion` (nur `label`), `removeCriterion`, `resolve`, `reopen`, `archive`, `restore`, `addReference`, `removeReference` und `status`, jede andere weist der Vertrag ab | `changed`, `missing`, die Gründe des Boards (`blocked`, `criteria`, `closed`, `column`, `triage`, …) |
 | `commands` | `run(id)` führt einen eigenen Befehl `<id>.<befehl>` aus (im Fenster; im Erweiterungs-Host `no-window`, nicht aus `activate` heraus) oder einen Befehl des App-Menüs aus der Freigabeliste (stabile ID): `new-session-dialog`, `file-search`, `sidebar-toggle`, `git-bar-toggle`, `zoom-*`, `key-overview` und die `go-*` der Ansicht, der Bereiche und der Felder außer `go-settings` und `go-closePane` (`EXTENSION_COMMANDS` in `src/shared/extension-api/guards.ts`). Was Erweiterungen, Vertrauen, Neustart, Diagnose, Einstellungen oder Beenden betrifft, Dateien schreibt oder ohne Rückfrage startet, ist `not-allowed` | `no-window`, `unknown-command`, `not-allowed`, `failed` |
-| `settings` | `get(env?)` → je Einstellung des Manifests ihr Wert, bei fehlendem oder falschem Wert die Vorgabe; `set(key, value, env?)` | `unknown-setting`, `invalid-value`, `not-open` |
+| `settings` | `get(env?)` → je Einstellung des Manifests ihr Wert, bei fehlendem oder falschem Wert die Vorgabe, von einem Geheimnis nur `{ secret: 'set' \| 'unset' }`; `set(key, value, env?)`. Der Kern prüft beides noch einmal ([unten](#einstellungen-im-manifest-erweiterungen52)) | `unknown-setting`, `invalid-value`, `not-allowed`, `unavailable`, `not-open`, `failed` |
 | `data` | `loadData()` → `{ data }`, `{}` ohne Daten; `saveData(data)` ersetzt sie (JSON-Objekt bis 1 MB). Kein `localStorage` | `unreadable`, `failed`, `too-large` |
 | `logger` | `error`, `warn`, `info`, `debug` mit einem Text; die Zeile trägt die Kennung der Erweiterung. Keine Inhalte von Nutzern protokollieren | – |
 | `events` | `on(name, handler, { where })` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)) und eigene `ext.<id>.*` (eigene und aus `uses`), `once(name, handler, { where })` nur für das erste passende; `where` filtert auf Felder der Nutzlast, ein Wort oder `{ prefix }` für eine Kennung, im Kern vor dem Versand ([Filter](ereignisse.md)); `since(cursor)` liest aus dem Journal nach; `publish(name, nutzlast)` sendet ein eigenes Ereignis `ext.<eigene id>.*` → `{ id }` ([unten](#eigene-ereignisse-erweiterungen16-q32)); Ereignisse des Kerns nie (Q29) | `expired`; beim Senden `PublishReason`: `not-own`, `not-running`, `unknown-event`, `invalid-payload` |
@@ -105,7 +105,7 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `id` | ja | Kleinbuchstaben, Ziffern und `-`, höchstens 64 Zeichen (CLI-tauglich, Q24) |
+| `id` | ja | Kleinbuchstaben, Ziffern und `-`, höchstens 64 Zeichen (CLI-tauglich, Q24). `core` und die IDs der Kern-Erweiterungen sind vergeben (`reserved-id`) |
 | `name` | ja | Name in der Liste der Erweiterungen |
 | `version`, `minAppVersion` | ja | `1.2.0` oder `1.2.0-beta.1` |
 | `renderer`, `main` | nein | Fertige ESM-Bündel relativ zum Ordner, `.js` oder `.mjs`, ohne `..`; ohne beide ist es eine Erweiterung ohne Code (Q9) |
@@ -121,10 +121,32 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `events` | nein | eigene Ereignisse, je Name `<was-geschah>` (wie ein Befehl) `{ title, payload? }`; `payload` je Feld (`sessionId`-Form, höchstens 20) `{ type: 'id' }` (eine Kennung: eine Zeile ohne Steuerzeichen, bis 4096 Zeichen) oder `{ type: 'choice', options }`. Der volle Name ist `ext.<id>.<was-geschah>` |
 | `intercepts` | nein | Eingriffe in Workflows je Ebene `run` und `task`: `{ reasons: ['gesperrt', …] }`, die geschlossene Menge der Gründe einer Ablehnung (je ein Wort wie ein Befehl). Die Liste der Erweiterungen zeigt „greift in Workflows ein“ |
 | `calls` | nein | Operationen des Katalogs, die sie über die API v1 hinaus ruft, mit ihrer Kennung (`['board.move-ticket']`); jede andere weist das Tor mit `no-access` ab (agenten-zugriff/48). Ohne das Feld bleibt genau die Fläche der API v1. Eine Änderung ändert den Inhalt, und die Vertrauensfrage kommt erneut. Eine Methode der API dafür gibt es noch nicht, sie kommt mit erweiterungen/62 |
-| `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
+| `settings` | nein | je Schlüssel eine Definition `{ kind, scope, default, title, … }` ([unten](#einstellungen-im-manifest-erweiterungen52)) oder die ältere Form `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`; dort ist `scope` ohne Angabe `app`. Die Vorgabe muss passen |
 | `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
 
 Ein Feld `provides` gibt es nicht (erweiterungen/23): `provides`/`uses` in Q22 meint Dienst und Nutzung, nicht zwei Felder; ein Manifest mit `provides` ist ungültig (`invalid-manifest`, Stelle `provides`).
+
+### Einstellungen im Manifest (erweiterungen/52)
+
+Eine Einstellung ist eine Definition der [Einstellungsschicht](howto/gespeicherte-einstellung.md#definition-für-die-einstellungsschicht), dasselbe Format wie im Kern:
+
+```json
+"settings": {
+  "takt": { "kind": "slider", "scope": "folder", "min": 1, "max": 60, "default": 15, "title": "every" },
+  "token": { "kind": "secret", "scope": "app", "title": "token" }
+}
+```
+
+- **Arten:** `toggle`, `text`, `multiline`, `number`, `slider`, `choice`, `file`, `folder`, `color`, `group`, `page`, `list` und `secret`, höchstens vier ineinander. Die ältere Form mit `type` gilt weiter und wird beim Lesen zu einer Definition.
+- **Anders als im Kern:** `scope` ist Pflicht. `title`, `keywords`, `description` und die Titel von Feldern und Auswahlen sind Schlüssel aus `messages.en`. `visible` und `locked` fragen nur nach eigenen Einstellungen, mit vollem Namen (`<id>.<name>`), nie nach einem Geheimnis. `pattern` gibt es nicht: Der Ausdruck liefe im Hauptprozess, schon vor der Vertrauensfrage.
+- **Abgelehnt** wird das ganze Manifest mit der Stelle, etwa `settings.token.default`: ein Merkmal, das die Art nicht kennt, `kind`, `local`, `rights` oder `strictest` neben `type` (andere unbekannte Felder der älteren Form fallen weiter weg), eine Vorgabe oder ein strengster Wert, der nicht passt, Rechte oder ein Geheimnis mit `scope: 'folder'` ohne `local: true`.
+- **Namensraum:** Eine Erweiterung erreicht nur die Einstellungen ihres Manifests. Ein Name wie `core.mcpServerInbox` oder `andere.farbe`, den es dort nicht gibt, ist `not-allowed`, ein anderer unbekannter `unknown-setting`. Welche Erweiterung ruft und welches Manifest gilt, entscheidet der Kern, nicht die Anfrage.
+- **Rechte und Geheimnisse** (`rights`, `secret`) setzt nur der Besitzer: das Fenster samt dem Renderer-Teil (E86). Der Haupt-Teil bekommt `not-allowed`. `rights` macht eine Einstellung strenger und gibt der Erweiterung nichts. `set(key, null)` entfernt ein Geheimnis. Den Wert eines Geheimnisses liest auch die Erweiterung selbst nicht. Ohne Schlüsselbund ist Setzen `unavailable`. Bekommt eine vorhandene Einstellung erst in einer neuen Fassung `rights`, gilt ihr alter Wert nicht mehr, sondern `strictest`, bis der Besitzer neu wählt. Das gilt nicht für einen Wert, der im Projektordner lag: Den liest der Kern mit Rechten nie, es gilt die Vorgabe.
+- **Werte:** höchstens 100.000 Zeichen als JSON. Gruppen, Listen und `nullable` geben andere Typen als `SettingValue`; dafür nimmt `get` einen Typ: `api.settings.get<{ orte: string[] }>()`.
+- **Fenster:** Die Liste der Erweiterungen zeigt `toggle`, Texte, Zahlen, `choice`, Pfade und Farben. Geheimnisse, Gruppen, Listen und `nullable` bekommen ihr Bedienelement mit app-rahmen/121; bis dahin setzt sie der eigene Abschnitt (`settingsSection`).
+- **Ereignis:** Jede Änderung ist `setting.changed` mit `<id>.<name>` und dem Ordner, ohne Wert.
+
+**Eine Erweiterung aus einem Projekt** wählt ihre `id` selbst und kann heißen wie eine, die der Nutzer installiert hat. Darum gelten Rechte und Geheimnisse für sie nur in ihrem Ordner, auch mit `scope: 'app'`, und liegen getrennt von denen der installierten. Einstellungen je Ordner erreicht sie nur in ihrem eigenen Ordner. Werte ohne Rechte für alle Ordner und die Daten (`data`) teilen sich dagegen alle Erweiterungen derselben `id`.
 
 ## Fähigkeiten (erweiterungen/26)
 
@@ -323,8 +345,11 @@ Eine Erweiterung aus `userData/extensions/` startet wie eine aus dem Ordner erst
 
 | Was | Wo | Schreibt |
 |---|---|---|
-| Einstellungen `scope: 'app'` | `userData/extension-data/<id>/settings.json` | Kern |
+| Einstellungen `scope: 'app'` | `userData/extension-data/<id>/settings.json`; mit Rechten und Geheimnisse darin unter `$owned` | Kern |
 | Einstellungen `scope: 'folder'` | `.minimap/extension-settings/<id>.json` im Ordner | Kern |
+| Einstellungen `scope: 'folder'` mit `local: true` | `userData/folder-settings.json` je Ordner als `<id>.<name>`; mit Rechten und Geheimnisse als `owned/<id>.<name>` | Kern |
+| Dasselbe für eine Erweiterung aus einem Projekt, dazu ihre Rechte und Geheimnisse mit `scope: 'app'` | `userData/folder-settings.json` je Ordner mit `project/` vor `<id>`, also `project/<id>.<name>` und `owned/project/<id>.<name>` | Kern |
+| Wert eines Geheimnisses | Schlüsselbund des Systems; in den Dateien oben steht nur der Verweis | Kern |
 | Daten (`loadData`/`saveData`) | `userData/extension-data/<id>/data.json` | Kern |
 
 In den Nutzerdaten stehen die Werte unter einem eigenen Schlüssel: `{ "version": 1, "settings": { … } }` bzw. `{ "version": 1, "data": { … } }`. `version` ist die Fassung der Datei, die der Adapter der App-Daten setzt; so darf eine Erweiterung auch selbst einen Schlüssel `version` haben. Die ältere Form mit den Werten oben in der Datei liest der Kern weiter und schreibt sie beim nächsten Speichern in die neue. Eine Datei einer neueren Fassung (von einer neueren App) bleibt unverändert, und `set`/`saveData` melden `failed`.
@@ -333,7 +358,7 @@ In den Nutzerdaten stehen die Werte unter einem eigenen Schlüssel: `{ "version"
 
 Die Fläche entsteht aus den Einträgen `extension-api.*` (`src/shared/contract/extension-api.ts`), freigeschaltet für `window` und `extension-host` (ADR 0024); dazu `events.subscribe`, `events.ack` und `events.since` und für eigene Ereignisse `extension-events.publish` (Route `src/main/ipc/routes/extension-events.ts`, Katalog `src/main/ipc/plugins/extension-events.ts`). Die Routen stehen in `src/main/ipc/routes/extension-api.ts` und prüfen die Gurte noch einmal. `createExtensionApi(client, { id, settings }, repeat)` (`src/shared/extension-api/client.ts`) baut die Fläche aus `createApi(transport)`; im Fenster aus `window.minimap`, im Erweiterungs-Host aus der Verbindung von `connectToCore`. Den Takt für `files.poll` gibt der Aufrufer wie die Verbindung (`Repeat`): im Fenster `ownInterval` (`src/renderer/src/composables/use-dom-event.ts`, über `useInterval`), im Erweiterungs-Host `setInterval`.
 
-Die Kennung `extension` in den Anfragen nennt die Erweiterung selbst. Sie ordnet Einstellungen, Daten und Protokoll zu und ist keine Berechtigung.
+Die Kennung `extension` in den Anfragen nennt die Erweiterung selbst. Sie ordnet Daten und Protokoll zu und ist keine Berechtigung. Für Einstellungen sucht der Kern dazu die laufende Instanz (`extensionInstances` in `src/main/ipc/routes/extension-api-settings.ts`): im Fenster die seines Ordners, aus dem Erweiterungs-Host den Haupt-Teil, dessen Kennung `instance` nennt. Haupt-Teile teilen sich einen Prozess und eine Verbindung; voreinander schützt sie das nicht.
 
 ## Typenpaket und Vorlage
 

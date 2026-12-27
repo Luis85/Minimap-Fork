@@ -25,8 +25,8 @@ const atGate: Record<string, string> = {
   'pulls.read': 'pull-requests.inspect',
   'pulls.sessions': 'pull-requests.inspect'
 }
-/** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, und der Zugang selbst. */
-const harmless = ['current', 'withToken', 'pulls.available']
+/** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
+const harmless = ['current', 'withToken', 'pulls.available', 'refused']
 
 /** Alle Methoden, auch in den Teilen. */
 const methodsOf = (part: object, path = ''): string[] =>

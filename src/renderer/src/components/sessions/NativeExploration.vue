@@ -7,6 +7,7 @@ import NativeActivity from './NativeActivity.vue'
 
 const props = defineProps<{
   items: ActionGroup['items']
+  cwd?: string | undefined
   /** Abfragen im Projekt oder Dateiänderungen (native-agent-sessions/48). */
   kind?: ActionGroup['kind']
   copied: string | undefined
@@ -34,6 +35,7 @@ const label = computed(() => {
         v-for="row in items"
         :key="row.id"
         :event="row.event"
+        :cwd="cwd"
         :copied="copied === row.id"
         :targets="targets"
         @copy="$emit('copy', row.id, $event)"
@@ -44,6 +46,7 @@ const label = computed(() => {
   <NativeActivity
     v-else-if="items[0]"
     :event="items[0].event"
+    :cwd="cwd"
     :copied="copied === items[0].id"
     :targets="targets"
     @copy="$emit('copy', items[0]!.id, $event)"

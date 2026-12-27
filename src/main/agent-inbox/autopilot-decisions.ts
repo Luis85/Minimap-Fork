@@ -16,11 +16,16 @@
  *   früherer Prozess mitten im Fortsetzen verlor, beendet der nächste Takt als `uncertain`. Ablehnung, Ablauf,
  *   Schließen und eine andere Option enden in `refused`, die Session bleibt angehalten. Eigener Text, eine
  *   ausstehende Antwort und eine fehlende Interaktion lassen ihn warten.
+ * - Nach der Frist der Frage wartet keiner mehr (workflow-board/96, E333, E334): Eine Freigabe gilt dann nur noch für den
+ *   Lauf, der sie schon genutzt hat (`released`); jeder andere endet in `refused` mit `expired`, auch wenn ein früherer
+ *   Lauf sie verbrauchte oder keiner. Davor meldet der Takt, worauf Läufe mit verbrauchter Freigabe warten, und der Mensch
+ *   kann sie am Fenster „Noch einmal freigeben“.
  *
  * Nur der Lauf mit seiner Session wartet: Jede Änderung geht mit dem erwarteten Stand an den Speicher, jede
  * Session-Aktion unter ihrer Leihe. Ohne Port der Interaktionsseiten rückt kein Lauf vor.
  */
-import { unspent } from '../../shared/interactions/decision-release'
+import { awaitedReporter } from '../../shared/interactions/awaited-report'
+import { isLapsed, unspent, type DecisionVerdict } from '../../shared/interactions/decision-release'
 import type { AbsolutePath } from '../../shared/brands'
 import type {
   AutopilotDecisionRequest,
@@ -41,6 +46,8 @@ import {
 
 type Observed = Awaited<ReturnType<AutopilotQuestionSessions['inspect']>>
 type Released = NonNullable<AutopilotDecisionRun['released']>
+/** Das Urteil für einen Lauf; die Freigabe kann seine schon genutzte sein. */
+type RunVerdict = Exclude<DecisionVerdict, { kind: 'released' }> | ({ kind: 'released' } & Released)
 
 interface Dependencies {
   runs: AutopilotDecisionRuns
@@ -87,6 +94,9 @@ export function createAutopilotDecisions(deps: Dependencies) {
    * Session die Freigabe bekam, weiß niemand. Er endet als `uncertain` und wird nie von selbst fortgesetzt.
    */
   const resumingHere = new Set<string>()
+  /** Umgebungen, für die wartende Läufe gemeldet sein können, auch von einem früheren Koordinator (Inbox aus und an). */
+  const awaiting = new Set<AbsolutePath>()
+  const report = awaitedReporter(deps.decisions, 'autopilot', awaiting)
 
   const hold = sessionHold<AutopilotDecisionRun>({
     sessions,
@@ -104,24 +114,33 @@ export function createAutopilotDecisions(deps: Dependencies) {
       if (!(await runs.update(root, run, { phase: resuming.phase, released }))) return
       const sending = asQuestion(resuming, deps.body(run, released))
       const after = afterResume(await sendStopped(sessions, root, sending, live))
-      // Sicher nichts gesendet: Die Freigabe ist nicht verbraucht, der nächste Takt versucht es wieder, eine Minute lang.
+      // Sicher nichts gesendet: Der nächste Takt versucht es wieder, eine Minute lang. Genutzt hat der Lauf die Freigabe
+      // schon (`released` bleibt), darum gilt sie für ihn auch nach der Frist und nach einem Neustart.
       if (after.phase !== 'waiting') hold.forget(run)
       const waits = after.phase === 'waiting' && !hold.expired(run)
-      if (waits) await runs.update(root, resuming, { ...after, released: undefined })
+      if (waits) await runs.update(root, resuming, after)
       else await runs.update(root, resuming, after.phase === 'waiting' ? { phase: 'uncertain' } : after)
     } finally {
       resumingHere.delete(key)
     }
   }
 
-  /** Wie die Entscheidung steht, ohne verbrauchte Ergebnisse; `undefined` ohne Port der Interaktionsseiten. */
-  async function verdictOf(root: AbsolutePath, run: AutopilotDecisionRun) {
-    const port = deps.decisions()
-    return port && unspent(await port.verdict(root, run.interactionId, run.release), run.spent ?? [])
+  /** Wie die Entscheidung steht; `undefined` ohne Port der Interaktionsseiten. */
+  const readVerdict = async (root: AbsolutePath, { interactionId, release }: AutopilotDecisionRun) =>
+    deps.decisions()?.verdict(root, interactionId, release)
+
+  /**
+   * Was sie für diesen Lauf heißt: ohne verbrauchte Ergebnisse, und nach der Frist nur noch mit der Freigabe, die er schon
+   * genutzt hat (E333, E334).
+   */
+  async function verdictOf(root: AbsolutePath, run: AutopilotDecisionRun): Promise<RunVerdict | undefined> {
+    const verdict = await readVerdict(root, run)
+    if (!verdict || !isLapsed(verdict)) return verdict && unspent(verdict, run.spent ?? [])
+    return run.released ? { kind: 'released', ...run.released } : { kind: 'refused', cause: 'expired' }
   }
 
   const refuse = (root: AbsolutePath, run: AutopilotDecisionRun, cause: string) =>
-    runs.update(root, run, { phase: 'refused', refused: cause })
+    runs.update(root, run, { phase: 'refused', refused: cause, released: undefined })
 
   async function decide(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     const verdict = await verdictOf(root, run)
@@ -132,7 +151,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
 
   /** Angehalten wird nur für eine Entscheidung, die es gibt: ohne Port oder Interaktion arbeitet die Session weiter. */
   async function exists(root: AbsolutePath, run: AutopilotDecisionRun) {
-    const verdict = await deps.decisions()?.verdict(root, run.interactionId, run.release)
+    const verdict = await readVerdict(root, run)
     return verdict !== undefined && !(verdict.kind === 'open' && verdict.cause === 'missing')
   }
 
@@ -145,11 +164,21 @@ export function createAutopilotDecisions(deps: Dependencies) {
     if (observed.state === 'free') await hold.holdFree(root, run, observed.attachId, live)
   }
 
+  /** Läufe des laufenden Takts, die frei im Terminal der App stehen und auf eine neue Antwort warten. */
+  const standing = new Set<string>()
+
+  /** Ist die Freigabe verbraucht, wartet auch eine freie Session im Terminal auf eine neue (workflow-board/96). */
+  async function noteStanding(root: AbsolutePath, run: AutopilotDecisionRun) {
+    const observed = await sessions.inspect(root, asQuestion(run))
+    if (observed.state === 'free') standing.add(runKey(run))
+  }
+
   /** Ein Terminal der App hängt an der Session: Erst eine Freigabe hält sie an, eine Ablehnung braucht sie nicht. */
   async function advanceAttached(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     if (run.phase === 'active') {
       const verdict = await verdictOf(root, run)
-      if (!verdict || !live() || verdict.kind === 'open') return
+      if (!verdict || !live()) return
+      if (verdict.kind === 'open') return verdict.cause === 'spent' ? noteStanding(root, run) : undefined
       if (verdict.kind === 'refused') return void (await refuse(root, run, verdict.cause))
     }
     await hold.takeOver(root, run, live)
@@ -187,14 +216,15 @@ export function createAutopilotDecisions(deps: Dependencies) {
   /**
    * Der Agent bekam ein Ereignis selbst, im offenen `wait_for_response`: Ist die Entscheidung damit gefallen, endet
    * ein noch nicht angehaltener Lauf als `delivered`, ohne Anhalten und ohne zweite Fortsetzung. Die Freigabe bleibt
-   * vermerkt und gilt für spätere Läufe als verbraucht.
+   * vermerkt und gilt für spätere Läufe als verbraucht. Die Frist ändert daran nichts: Der Agent hat die Antwort schon.
    */
   async function answered(root: AbsolutePath, sessionId: AutopilotDecisionRun['sessionId'], interactionId: string) {
     const mine = (await runs.list(root)).filter(
       (run) => run.phase === 'active' && run.sessionId === sessionId && run.interactionId === interactionId
     )
     for (const run of mine) {
-      const verdict = await verdictOf(root, run)
+      const read = await readVerdict(root, run)
+      const verdict = read && unspent(read, run.spent ?? [])
       if (!verdict || verdict.kind === 'open') continue
       const released =
         verdict.kind === 'released' ? { released: { eventId: verdict.eventId, version: verdict.version } } : {}
@@ -202,25 +232,40 @@ export function createAutopilotDecisions(deps: Dependencies) {
     }
   }
 
-  /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt unter der Leihe seiner Session. */
+  /** Meldet, auf welche neuen Antworten Läufe warten: Nur dann bietet das Fenster „Noch einmal freigeben“ an. */
+  async function reportAwaited(root: AbsolutePath) {
+    const waiting = (await runs.list(root)).filter((run) => run.phase === 'waiting' || standing.has(runKey(run)))
+    report(
+      root,
+      waiting.flatMap(({ interactionId, spent = [] }) => spent.map((eventId) => ({ interactionId, eventId })))
+    )
+  }
+
+  /** Ein Schritt für einen gelisteten Lauf, unter der Leihe seiner Session. */
+  async function stepOf(root: AbsolutePath, listed: AutopilotDecisionRun, live: () => boolean) {
+    standing.delete(runKey(listed))
+    if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed)))
+      return void (await runs.update(root, listed, { phase: 'uncertain' }))
+    if (!OPEN_PHASES.includes(listed.phase)) return
+    if (listed.spent) awaiting.add(root)
+    // Der Stand zählt erst mit der Leihe: Ein anderes Fenster kann den Lauf inzwischen geändert haben.
+    const step = async (next: typeof advance) => {
+      const current = (await runs.list(root)).find((run) => sameRun(run, listed))
+      if (current && OPEN_PHASES.includes(current.phase)) await next(root, current, live)
+      return true
+    }
+    if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
+    // Der Grund steht fest: Es lief nichts, und ein weiterer Versuch ginge ebenso wenig.
+    if (hold.gaveUp(listed)?.failure) await step(giveUp)
+  }
+
+  /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt, danach die Meldung, worauf Läufe warten. */
   async function tick(root: AbsolutePath, live: () => boolean = () => true) {
     for (const listed of await runs.list(root)) {
       if (!live()) return
-      if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed))) {
-        await runs.update(root, listed, { phase: 'uncertain' })
-        continue
-      }
-      if (!OPEN_PHASES.includes(listed.phase)) continue
-      // Der Stand zählt erst mit der Leihe: Ein anderes Fenster kann den Lauf inzwischen geändert haben.
-      const step = async (next: typeof advance) => {
-        const current = (await runs.list(root)).find((run) => sameRun(run, listed))
-        if (current && OPEN_PHASES.includes(current.phase)) await next(root, current, live)
-        return true
-      }
-      if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
-      // Der Grund steht fest: Es lief nichts, und ein weiterer Versuch ginge ebenso wenig.
-      if (hold.gaveUp(listed)?.failure) await step(giveUp)
+      await stepOf(root, listed, live)
     }
+    if (live()) await reportAwaited(root)
   }
 
   return {

@@ -108,7 +108,10 @@ async function act(input: unknown, scope: RequestScope) {
   const { decision } = action.output
   if (scope.served && !servedDecision(decision)) return finish(404, NOT_SERVED, 'application/json')
   const authorized = () => allowed() && mayAct(decision, scope)
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(action.output)
+    return finish(403)
+  }
   received(scope, await chat.act(action.output, authorized))
 }
 
@@ -136,7 +139,10 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
   const mayStart = () => scope.devices.starts(scope.token)
   const mayChangeAgents = () => mayStart() && scope.devices.controls(scope.token)
-  if (request.url === remotePaths.start && !mayStart()) return finish(403)
+  if (request.url === remotePaths.start && !mayStart()) {
+    await chat.refused('start')
+    return finish(403)
+  }
   if (request.url === remotePaths.agents && !mayChangeAgents()) return finish(403)
   const input = await body(request)
   if (!allowed()) return finish(401)

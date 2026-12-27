@@ -189,6 +189,7 @@ export function routeNative(
       sessions.gitAllowed(item, writing)
   }
   const nativeRoutes = router.area(native, {
+    deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
       page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : shares.change(input, remote.admin(page)),
     mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),

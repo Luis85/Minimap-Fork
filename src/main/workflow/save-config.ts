@@ -13,9 +13,16 @@ import { adoptsConfigPrompts } from '../../shared/workflow/builtin-templates'
 import { REPO_CONFIG_PATH, type WorkflowConfig } from '../../shared/workflow/model'
 import { mergeTemplates } from '../../shared/workflow/templates'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { saveWorkflowConfig, storedWorkflowEntry } from './config-store'
+import { saveWorkflowConfig } from './config-store'
 import { queueKey, type Board, type BoardState } from './board'
-import { localTemplates, revisedConfig, type ConfigParts, type RevisedConfig } from './follow'
+import {
+  entryRevision,
+  localTemplates,
+  revisedConfig,
+  revisedConfigWithEntry,
+  type ConfigParts,
+  type RevisedConfig
+} from './follow'
 import { writeRepoConfig } from './repo-config'
 import { readTemplateLists } from './templates'
 
@@ -50,8 +57,8 @@ type StoreConfigOutcome =
   | ({ kind: 'failed' } & FileProblem)
 
 /**
- * Lesen, Vergleichen und Schreiben der Konfiguration einer Umgebung nacheinander: Die lokale prüft beim Schreiben selbst
- * keinen Stand.
+ * Lesen, Vergleichen und Schreiben der Konfiguration einer Umgebung nacheinander. Gegen einen anderen Prozess prüft das
+ * Schreiben den Stand noch einmal selbst, in der Datei wie im Profil.
  */
 const alone = <Result>(parts: SaveConfigParts, environmentPath: AbsolutePath, run: () => Promise<Result>) =>
   parts.board.state.serially(queueKey(environmentPath, REPO_CONFIG_PATH), run)
@@ -98,12 +105,15 @@ export const saveConfigState = (
       parts.board.watch.configChanged(environmentPath)
       return written.kind === 'saved' ? { kind: 'saved', state: after } : { kind: 'changed', state: after }
     }
-    const saved = inProfile(() => saveWorkflowConfig(parts.boardConfig, environmentPath, wanted, processLanguage()))
+    const holds = (entry: unknown) => entryRevision(parts.files, entry) === revision
+    const saved = inProfile(() =>
+      saveWorkflowConfig(parts.boardConfig, environmentPath, wanted, processLanguage(), holds)
+    )
     if ('kind' in saved) return saved
     const after = await revisedConfig(parts, environmentPath)
     // Alle Fenster dieser Umgebung lesen vom neuen Ordner.
     parts.board.watch.configChanged(environmentPath)
-    return { kind: 'saved', state: after }
+    return { kind: 'reason' in saved.value ? 'changed' : 'saved', state: after }
   })
 
 /**
@@ -116,15 +126,15 @@ export const storeConfigState = (
   mayName: (folder: string) => Promise<boolean>
 ): Promise<StoreConfigOutcome> =>
   alone(parts, environmentPath, async () => {
-    const before = await revisedConfig(parts, environmentPath)
+    // Konfiguration und mitgenommene Schlüssel aus einem Lesen: Sonst passten sie nicht zusammen, wenn jemand dazwischen speichert.
+    const { state: before, entry, unread } = await revisedConfigWithEntry(parts, environmentPath)
     if (before.source === 'repo') return { kind: 'exists' }
     const { root, worktreeLocation } = before.config
     if (!(await mayName(root)) || !(await mayName(worktreeLocation))) return { kind: 'refused' }
-    const carried = inProfile(() => storedWorkflowEntry(parts.boardConfig, environmentPath))
-    if ('kind' in carried) return carried
+    if (unread) return { kind: 'unsaved' }
     const keeps = await keepsConfigPrompts(parts, environmentPath)
     const written = await writeRepoConfig(
-      ...([parts.files, environmentPath, before.config, null, keeps, carried.value] as const)
+      ...([parts.files, environmentPath, before.config, null, keeps, entry] as const)
     )
     if (written.kind === 'refused' || written.kind === 'failed') return written
     const after = await revisedConfig(parts, environmentPath)

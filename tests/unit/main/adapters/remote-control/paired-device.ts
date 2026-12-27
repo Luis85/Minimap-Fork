@@ -59,14 +59,18 @@ export async function pairedDevice(
   if (!computer) await devices.start()
   const keys = await identity(folder, ['127.0.0.1'])
   if (!keys) throw Error()
-  const host = computer?.host ?? chat
-  const invitation = pairing(devices, host.id)
-  if (devices.any()) invitation.invite()
-  const server = await listen(host, keys, invitation, { page: new Map(), patienceMs, served }, 0)
-  if ('reason' in server) throw Error()
+  let invitation = pairing(devices, chat.id)
+  const launch = async (host: RemoteChat, invite: boolean) => {
+    invitation = pairing(devices, host.id)
+    if (invite && devices.any()) invitation.invite()
+    const result = await listen(host, keys, invitation, { page: new Map(), patienceMs, served }, 0)
+    if ('reason' in result) throw Error(result.reason)
+    return result
+  }
+  let server = await launch(computer?.host ?? chat, true)
   cleanups.push(() => server.dispose())
-  const { url } = server
   function send(path: string, bearer: string, body?: object) {
+    const { url } = server
     const text = body && JSON.stringify(body)
     const headers = {
       Origin: url,
@@ -92,8 +96,17 @@ export async function pairedDevice(
   return {
     id,
     folder,
-    url,
-    server,
+    get url() {
+      return server.url
+    },
+    get server() {
+      return server
+    },
+    /** Neue Freigabe am selben Rechner, ohne das Handy erneut zu koppeln. */
+    async restart(host: RemoteChat) {
+      server.dispose()
+      server = await launch(host, false)
+    },
     token,
     stock,
     devices,

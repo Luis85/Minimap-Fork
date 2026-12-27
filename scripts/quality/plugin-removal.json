@@ -703,6 +703,7 @@
       "tests/unit/main/interaction-frame/handover.test.ts",
       "tests/unit/main/interaction-frame/report-followup.test.ts",
       "tests/unit/main/interaction-frame/style-rules.test.ts",
+      "tests/unit/main/app/autopilot-release-again.test.ts",
       "tests/unit/main/app/workflow-release-again.test.ts",
       "tests/unit/main/ipc/routes/interactions.test.ts",
       "tests/unit/renderer/src/components/interactions/**",

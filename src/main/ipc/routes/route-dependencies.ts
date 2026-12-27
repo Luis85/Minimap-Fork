@@ -30,7 +30,8 @@ import type { PreviewFields } from '../../ports/preview-fields'
 import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
-import type { Settings } from '../../settings'
+import type { SettingsRouteParts } from './settings'
+import type { ExtensionSettings, Settings } from '../../settings'
 import type { Autopilot } from '../../autopilot'
 import type { Leave } from '../../windows'
 import type { Quit } from '../../quit'
@@ -47,6 +48,7 @@ import type { SessionServerFiles } from '../../ports/session-server-files'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { CommitTurns } from '../../ports/commit-turn'
 import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
@@ -134,8 +136,9 @@ export interface RouteDependencies
   workflowActors?: RunActors | undefined
   workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
-  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal und Commit-Vorschlag. */
+  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal. */
   claudeCalls: CliCalls
+  commitTurns: CommitTurns
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -223,7 +226,7 @@ export interface RouteDependencies
   gitCli: import('../../ports/git-reads').ExampleReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
-  settings: Settings
+  settings: Settings & SettingsRouteParts & { extensions: ExtensionSettings }
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */

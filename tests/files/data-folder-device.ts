@@ -54,6 +54,7 @@ export async function deviceAnswer(
 export function deviceRows<T>(none: (input?: unknown) => T) {
   return {
     'devices.set-rights': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }),
+    'devices.activity': none({ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'devices.revoke': none({ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }),
     'remote.projects': none({}),
     'remote.screen': none({ session: 's1' }),

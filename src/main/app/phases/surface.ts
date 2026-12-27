@@ -136,6 +136,7 @@ export function composeSurface(
     {
       ...{ lifecycle, own, failure, on, startReport, language, pty, menu: parts.menu },
       ...{ hosted, tray, windows, registry, startupStatus, quitting, orphans: sandboxes.orphans },
+      bringSecrets: settings.bringSecrets,
       schemes: { files, previewTickets, images, userExtensions },
       ...(serve && {
         served: () => {

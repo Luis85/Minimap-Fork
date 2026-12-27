@@ -4,6 +4,7 @@ import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
+import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
@@ -63,6 +64,7 @@ export const remote = {
   unknown: 'Firewall-Status unbekannt.',
   blocked: 'Windows meldet eine eingehende Sperre für diese App. Das Handy kann eventuell keine Verbindung aufbauen.',
   checked: 'HTTPS funktioniert am Rechner. Der Zugriff vom Handy ist noch zu prüfen.',
+  ...remoteActivity,
   expires: 'Gültig bis',
   limit: 'Vor dem Koppeln ein Gerät entfernen.',
   allow: 'Freigaben und Terminaleingaben erlauben',
@@ -109,8 +111,7 @@ export const remote = {
   },
   network: 'HTTPS konnte nicht starten. Netzwerkadresse prüfen und sicherstellen, dass Port 47831 frei ist.',
   /** Ein Entzug, der gilt, aber nicht gespeichert ist (`RemoteUnsaved`). */
-  'removal-unsaved':
-    'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap ist das Gerät wieder gekoppelt.',
+  'removal-unsaved': 'Getrennt, aber nicht gespeichert: Nach einem Neustart von Minimap gilt die Kopplung wieder.',
   'right-unsaved': 'Recht entzogen, aber nicht gespeichert: Nach einem Neustart von Minimap gilt es wieder.',
   'right-not-granted': 'Recht nicht gegeben: Es ließ sich nicht speichern.',
   /** Was im Bestand der Geräte steht und nicht gilt (`DeviceNotice`); `device` ist der Anfang der Kennung. */

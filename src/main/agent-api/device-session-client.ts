@@ -8,7 +8,7 @@ import { terminalClient } from './device-terminal-client'
 
 export function sessionClient(
   gate: DeviceConnection | undefined,
-  chat: RemoteChat,
+  chat: Omit<RemoteChat, 'refused'>,
   kind: (id: string) => 'screen' | 'native' | 'refresh' | undefined
 ): RemoteChat {
   async function read<S extends v.GenericSchema>(
@@ -47,6 +47,11 @@ export function sessionClient(
   const list = async () => deviceList(await read('sessions.list', {}, remoteRows))
   return {
     ...chat,
+    async refused(input) {
+      const denied = () => false
+      if (input === 'start') await gate?.call('sessions.start', {}, { deviceCurrent: denied })
+      else await chat.act(input, denied)
+    },
     list,
     async read(session) {
       if (kind(session) === 'refresh') await list()

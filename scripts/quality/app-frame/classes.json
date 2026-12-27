@@ -138,6 +138,7 @@
     "src/renderer/src/composables/use-now.ts",
     "src/renderer/src/composables/use-popup-menu.ts",
     "src/renderer/src/composables/use-row-menu.ts",
+    "src/renderer/src/composables/use-shown-surface.ts",
     "src/renderer/src/composables/use-start-i18n.ts",
     "src/renderer/src/stores/capabilities.ts"
   ],
@@ -161,6 +162,7 @@
     "src/shared/extension-api/",
     "src/shared/failure.ts",
     "src/shared/file-problem.ts",
+    "src/shared/git/git-requirement.ts",
     "src/shared/host.ts",
     "src/shared/i18n/",
     "src/shared/key-catalog.ts",
@@ -173,6 +175,7 @@
     "src/shared/ribbon-areas.ts",
     "src/shared/search-icon.ts",
     "src/shared/search/",
+    "src/shared/setting-definitions/",
     "src/shared/settings.ts",
     "src/shared/setup/",
     "src/shared/sidebar-width.ts",

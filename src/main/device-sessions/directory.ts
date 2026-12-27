@@ -387,6 +387,7 @@ export function directory(
     devices: sources.devices,
     targets: {
       session: (id) => (current() ? targetOf(id)?.environment.path : undefined),
+      sessionId: (id) => targetOf(id)?.session.id,
       project: (id) => projects.projectOf(id)?.path,
       hasWindow: (root) => current() && remote.isOpen(root),
       ...{ terminal, starts, writer },

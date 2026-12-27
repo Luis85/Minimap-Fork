@@ -96,7 +96,15 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
 
   it('MCP-Server für Ollama (ollama-integration/11): aus beiden Listen fallen nur die ungültigen Server', () => {
     const docs = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
-    const files = { name: 'files', transport: { type: 'stdio', command: 'node', args: ['server.js'], env: { A: '1' } } }
+    const files = {
+      name: 'files',
+      transport: {
+        type: 'stdio',
+        command: 'node',
+        args: ['server.js'],
+        env: { A: { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' } }
+      }
+    }
     const { values, invalid } = readSettings({
       ollamaMcpServers: [docs, { name: 'kaputt', transport: { type: 'shell', command: 'x' } }, { name: '' }],
       ollamaFolderMcpServers: { '/a': [files, { ...docs, transport: { type: 'http', url: 'ftp://x' } }], '/b': 'nein' }

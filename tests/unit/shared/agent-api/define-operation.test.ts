@@ -192,6 +192,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke',
       'devices.revoke-all',
       'devices.accept-certificate',
+      'devices.activity',
       'events.subscribe',
       'project-kit.status',
       'project-kit.preview',
@@ -241,6 +242,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.revoke',
       'devices.revoke-all',
       'devices.accept-certificate',
+      'devices.activity',
       'remote.projects',
       'git.watch-requirement'
     ])
@@ -334,6 +336,7 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
       'devices.revoke',
       'devices.revoke-all',
       'devices.accept-certificate',
+      'devices.activity',
       'project-kit.preview',
       'project-kit.write',
       'project-kit.remove'

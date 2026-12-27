@@ -4,6 +4,7 @@ import { remoteAsks } from './remote-asks'
 import { remoteImages } from './remote-images'
 import { remoteMentions } from './remote-mentions'
 import { remoteChats } from './remote-chats'
+import { remoteActivity } from './remote-activity'
 import { remoteEnding } from './remote-ending'
 import { remoteGroups } from './remote-groups'
 import { remoteLinks } from './remote-links'
@@ -60,6 +61,7 @@ export const remote = {
   unknown: 'Firewall status unknown.',
   blocked: 'Windows reports an inbound block for this app. Your phone may not connect.',
   checked: 'HTTPS works on this PC. Phone access still needs a check.',
+  ...remoteActivity,
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
@@ -103,7 +105,7 @@ export const remote = {
     accept: 'Accept certificate and turn on'
   },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the device is paired again.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
   notice: {

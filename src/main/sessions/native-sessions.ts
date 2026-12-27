@@ -56,6 +56,7 @@ export function createNativeSessions(
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
+  const allowed: typeof allows = (root, use, cwd) => !disposed && !!allows?.(root, use, cwd)
   const access = nativeAccess(allows, accountStop, () => disposed, providerFor)
   const { accessFor, refusalFor, accessOf, permittedOptions, gitAllowed } = access
   let loaded: NativeReply<Registry> | undefined
@@ -372,12 +373,7 @@ export function createNativeSessions(
       return 'reason' in found ? found : startNative(found.value, draft, options)
     },
     observe: observers.observe,
-    review: independentReview(
-      providerFor,
-      files,
-      (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
-      promptText
-    ),
+    review: independentReview(providerFor, files, allowed, promptText, sessionRegister),
     shutdown,
     stop,
     runningCount,

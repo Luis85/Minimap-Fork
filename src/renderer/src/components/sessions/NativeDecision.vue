@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useShownSurface } from '../../composables/use-shown-surface'
+import { shownRequest } from '../../sessions/shown-native-paths'
 import { computed, ref, watch, useId, useTemplateRef } from 'vue'
 import { openRequests, type NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
@@ -40,6 +42,7 @@ const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : 
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
+useShownSurface(() => request.value && shownRequest(folder.value, request.value, active.value?.providerId))
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined

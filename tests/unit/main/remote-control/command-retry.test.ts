@@ -37,3 +37,31 @@ it('liefert einen Auftrag nach Verbindungsabbruch und Wiederholungen genau einma
     for (const cleanup of cleanups.reverse()) await cleanup()
   }
 })
+
+it('stellt eine wartende Nachricht nach Aus- und Einschalten der Freigabe nicht mehr zu (E336)', async () => {
+  const provider = fakeNativeProvider('wait')
+  const { chat, shares, host, open } = await shared({ provider })
+  const cleanups: (() => unknown)[] = [() => shares.dispose()]
+  try {
+    const start = vi.spyOn(provider, 'start')
+    const { sessionId, start: begin } = await open()
+    await begin()
+    const { call, restart } = await pairedDevice(chat, cleanups, { control: true, start: true })
+    const { id } = v.parse(remoteRows, JSON.parse((await call('/sessions')).data))[0]!
+    const read = async () => v.parse(remoteView, JSON.parse((await call('/chat/' + id)).data))
+    const { sequence } = await read()
+    const command = { request: crypto.randomUUID(), id, sequence, prompt: 'Danach' }
+    expect((await call('/prompt', command)).status).toBe(204)
+    expect((await read()).waiting?.messages).toHaveLength(1)
+    expect(await shares.change({ enabled: false })).toMatchObject({ reason: 'off' })
+    expect(await shares.change({ enabled: true })).toMatchObject({ remembered: true })
+    // Dasselbe Gerät liest weiter, ohne sich neu zu koppeln.
+    await restart(host.mock.calls[1]![0])
+    expect((await read()).waiting).toBeUndefined()
+    provider.report(sessionId, { kind: 'completed', runId: start.mock.calls[0]![0].runId })
+    await vi.waitFor(async () => expect((await read()).status).toBe('free'))
+    expect(start).toHaveBeenCalledOnce()
+  } finally {
+    for (const cleanup of cleanups.reverse()) await cleanup()
+  }
+})

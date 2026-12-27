@@ -147,6 +147,8 @@ export interface RemoteAbouts {
 }
 export interface RemoteChat {
   withToken(token: string): RemoteChat
+  /** Bereits vom Server abgewiesen, ein Start (`start`) noch vor dem Lesen: Das Tor protokolliert den Versuch, ohne ihn auszuführen. */
+  refused(input: 'start' | RemoteAction): Promise<void>
   id: string
   current(): boolean
   list(): Promise<RemoteRow[]>
