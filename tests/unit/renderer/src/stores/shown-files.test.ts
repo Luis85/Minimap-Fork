@@ -88,6 +88,25 @@ describe('Welche Dateien das Fenster zeigt', () => {
     expect((await ask(true)).entries).toEqual(expect.arrayContaining(['C:/repo/kurz.md']))
   })
 
+  it('behält kurz geöffnete Begleiter und trennt mehrere Felder mit demselben Arbeitsordner', async () => {
+    const files = useShownFilesStore()
+    await ask(false)
+    const close = files.showCompanion('C:/anderer')
+    const second = files.showCompanion('C:/anderer')
+    close()
+    expect(files.shown.companionRoots).toEqual(['C:/anderer'])
+    expect(useOverlaysStore().covered).toBe(false)
+    second()
+    expect((await ask(true)).companionRoots).toEqual(['C:/anderer'])
+    expect(await ask(false, 2)).toEqual({ entries: [], other: false })
+  })
+
+  it('merkt einen unbekannten Arbeitsordner auch nach dem Schließen', async () => {
+    await ask(false)
+    useShownFilesStore().showCompanion(undefined)()
+    expect((await ask(true)).companionRoots).toBeNull()
+  })
+
   it('eine zweite Frage ohne die erste ist nicht belegt', async () => {
     expect((await ask(true, 7)).other).toBe(true)
   })
