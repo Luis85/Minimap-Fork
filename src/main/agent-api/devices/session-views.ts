@@ -45,9 +45,10 @@ function changes<T>(
   let pending: Promise<unknown> = Promise.resolve()
   function snapshot() {
     const frame = pending.then(async () => {
-      if (signal.aborted || device.recheck()) throw new Error('Zugang beendet')
+      if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error('Zugang beendet')
       const value = await read()
-      if (value === undefined || signal.aborted || device.recheck()) throw new Error('Ansicht nicht mehr verfügbar')
+      if (value === undefined || signal.aborted || !(await device.allowed()) || device.recheck())
+        throw new Error('Ansicht nicht mehr verfügbar')
       return { seq: ++seq, value }
     })
     pending = frame
@@ -125,8 +126,7 @@ export const deviceSessionHandlers: OperationHandlers<typeof deviceSessionOperat
     ...atDevice,
     async open({ device, input, signal }) {
       if (!device?.targets.sessions) return { reason: 'unavailable' }
-      if (device.targets.isTerminal?.(input.session))
-        return { reason: 'unsupported' }
+      if (device.targets.isTerminal?.(input.session)) return { reason: 'unsupported' }
       return changes(device, input.session, signal, () => viewOf(device, input.session))
     }
   }

@@ -64,9 +64,11 @@ function setup({ control, start }: (typeof rights)[number]) {
     handlers: deviceSessionHandlers,
     access: { check, peek: check, onChange: () => ({ dispose: vi.fn() }) }
   })
+  const allowed = vi.fn(async () => true)
   const terminal = vi.fn(() => false)
   const device = gate.forDevice('paired', {
-    isTerminal:terminal,
+    isTerminal: terminal,
+    allowed,
     session: (id) => (id === 's' ? U : undefined),
     hasWindow: () => false,
     project: () => undefined,
@@ -79,6 +81,7 @@ function setup({ control, start }: (typeof rights)[number]) {
   }
   return {
     terminal,
+    allowed,
     device,
     follow,
     listeners,
@@ -177,4 +180,23 @@ it('weist eine Terminal-Session auch ohne verbundenen Bildschirm vor dem Abonnem
   expect(await device.subscribe('sessions.timeline', { session: 's' })).toEqual({ reason: 'unsupported' })
   expect(sessions.read).not.toHaveBeenCalled()
   expect(listeners.size).toBe(0)
+})
+
+it('liest nach einer Änderung des Ordnerziels keinen weiteren Rahmen', async () => {
+  const { follow, listeners, allowed, sessions } = setup({ control: true, start: true })
+  const stream = await follow('s')
+  expect((await stream.next()).value).toHaveProperty('snapshot')
+  allowed.mockResolvedValue(false)
+  listeners.get('s')!()
+  expect((await stream.next()).value).toHaveProperty('reason')
+  expect(sessions.read).toHaveBeenCalledOnce()
+  expect(listeners.size).toBe(0)
+})
+it('verwirft eine Antwort bei umgelenktem Ziel während des Lesens', async () => {
+  const { device, allowed, sessions, source } = setup({ control: false, start: false })
+  sessions.read.mockImplementationOnce(async () => {
+    allowed.mockResolvedValue(false)
+    return source
+  })
+  expect(await device.call('sessions.get', { session: 's' })).toEqual({ reason: 'outside-scope' })
 })

@@ -22,6 +22,7 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import { pullView } from './device-pulls'
 import { withViews } from './device-views'
 import { deviceOperations, deviceViews } from './devices/views'
 import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
@@ -125,6 +126,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | 'probe') {
       ...projectKitHandlers(parts)
     },
     deviceOperations,
-    deviceViews
+    deviceViews,
+    pullView
   )
 }

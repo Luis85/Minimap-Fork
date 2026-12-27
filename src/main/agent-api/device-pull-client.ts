@@ -1,10 +1,9 @@
 /** Eine Liste je offenem Projekt; beide Detailadressen lesen dieselbe Geräteansicht. */
 import * as v from 'valibot'
 import { remoteProjects } from '../../shared/remote'
-import { remotePullList } from '../../shared/remote/pulls'
+import { remotePullList, remoteInspection } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
 import type { AgentApiGate } from './gate'
-import { inspection } from './device-pulls'
 import type { createPullBackend } from '../device-sessions/pull-backend'
 
 export function pullClient(
@@ -24,7 +23,7 @@ export function pullClient(
   }
   async function inspect(id: string) {
     const project = backend.project(id)
-    if (project) return read('pull-requests.inspect', { project, id }, inspection)
+    if (project) return read('pull-requests.inspect', { project, id }, remoteInspection)
   }
   return {
     available,
