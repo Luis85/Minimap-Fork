@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 14:29 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 14:48 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -61,38 +61,39 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-051 | 27.12.2026 | Verbesserung | Kopierknopf wandert in langen Codeblöcken mit | stört | remote-control/247 | übergeben (angenommen, nach Schritt B) |
 | FB-052 | 27.12.2026 | Verbesserung | Mindmap behält beendete und archivierte Sessions, ausgegraut | stört | remote-control/248 | übergeben (angenommen, nach 247 und dem ersten Serverversuch) |
 | FB-053 | 27.12.2026 | Verbesserung | „PR erstellen“ öffnet immer ein vorbefülltes, bearbeitbares Blatt | stört | remote-control/249, 250 | übergeben (beide freigegeben; 249 nach 251, dann 250) |
-| FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (freigegeben, vor 249) |
+| FB-054 | 27.12.2026 | Verbesserung | Wartende Nachrichten gehen nach jedem Ende eines Laufs von selbst ab | stört | remote-control/251 | übergeben (gebaut) |
 | FB-055 | 27.12.2026 | Verbesserung | Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy | Idee | remote-control/252 | übergeben (freigegeben, nach 248) |
 | FB-056 | 27.12.2026 | Verbesserung | Agent schreibt gezielt einer anderen Session | Idee | remote-control/253 | übergeben (freigegeben, nach 252) |
-| FB-057 | 27.12.2026 | Verbesserung | Bericht auch am Ende der Nachricht erreichbar, Karte am Anfang bleibt | stört | remote-control/254 | übergeben (freigegeben in der berichtigten Fassung, mit 255 nach 251) |
-| FB-058 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ listet dauerhaft, was der Agent erstellt hat | stört | remote-control/255 | übergeben (freigegeben, mit 254 nach 251) |
+| FB-057 | 27.12.2026 | Verbesserung | Bericht auch am Ende der Nachricht erreichbar, Karte am Anfang bleibt | stört | remote-control/254 | übergeben (gebaut, CI steht aus) |
+| FB-058 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ listet dauerhaft, was der Agent erstellt hat | stört | remote-control/255 | übergeben (gebaut, CI steht aus) |
 | FB-059 | 27.12.2026 | Verbesserung | Speicherfrist für erstellte Berichte und Seiten einstellbar | stört | remote-control/256 | übergeben (freigegeben, nach 254 und 255) |
-| FB-060 | 27.12.2026 | Bug | „Token ein“ lässt bei Claude den Zwischenspeicher weg, 954 statt vieler Millionen | stört | remote-control/257 | übergeben (freigegeben; Speichern mit 251, Anzeige mit 254 und 255) |
-| FB-061 | 27.12.2026 | Bug | Titel und Fußbereich wirken aktiv; keine Hover- und Active-Zustände am Handy | stört | remote-control/258, 259 | übergeben (angenommen und geteilt; 258 früh, 259 nach 254, 255 und 150) |
-| FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (freigegeben, mit 254, 255, 150 und 257) |
-| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (angenommen, Entwürfe macht die Projektleitung; Nutzer bestätigt: das ganze Blatt) |
-| FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (freigegeben, mit 251) |
-| FB-065 | 27.12.2026 | Bug | Nach dem Senden rollt der Chat nicht ans Ende | stört | remote-control/263 | übergeben (freigegeben, mit 254, 255, 260, 261) |
-| FB-066 | 27.12.2026 | Bug | Verknüpfen scheitert ohne brauchbaren Grund (Eingang, ergänzt FB-042) | stört | remote-control/264 | übergeben (freigegeben, nach 265) |
-| FB-067 | 27.12.2026 | Bug | Verknüpfen mit einem Feature ändert still eine Datei im Hauptordner (Eingang, ergänzt FB-042) | stört | remote-control/265 | übergeben (freigegeben, vor 264) |
+| FB-060 | 27.12.2026 | Bug | „Token ein“ lässt bei Claude den Zwischenspeicher weg, 954 statt vieler Millionen | stört | remote-control/257 | übergeben (gebaut, CI steht aus) |
+| FB-061 | 27.12.2026 | Bug | Titel und Fußbereich wirken aktiv; keine Hover- und Active-Zustände am Handy | stört | remote-control/258, 259 | übergeben (gebaut, CI steht aus) |
+| FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (gebaut, CI steht aus) |
+| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (gebaut, CI steht aus) |
+| FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (gebaut) |
+| FB-065 | 27.12.2026 | Bug | Nach dem Senden rollt der Chat nicht ans Ende | stört | remote-control/263 | übergeben (gebaut, CI steht aus) |
+| FB-066 | 27.12.2026 | Bug | Verknüpfen scheitert ohne brauchbaren Grund (Eingang, ergänzt FB-042) | stört | remote-control/264 | übergeben (gebaut) |
+| FB-067 | 27.12.2026 | Bug | Verknüpfen mit einem Feature ändert still eine Datei im Hauptordner (Eingang, ergänzt FB-042) | stört | remote-control/265 | übergeben (gebaut, CI steht aus) |
 | FB-068 | 27.12.2026 | Verbesserung | Agent kann das Backlog nicht abfragen oder zählen (Eingang) | stört | workflow-board/67, 71 (gab es schon) | übergeben (Dublette, Ergänzung vorgeschlagen) |
 | FB-069 | 27.12.2026 | Verbesserung | Status und Spalte von Tickets widersprechen sich oder sagen nicht, was baubar ist (Eingang) | stört | workflow-board/97 | übergeben (wartet auf Einordnung) |
 | FB-070 | 27.12.2026 | Verbesserung | Offene Pull Requests vergeben Ticket- und ADR-Nummern doppelt (Eingang) | stört | native-pull-requests/39 | übergeben (wartet auf Einordnung) |
 | FB-071 | 27.12.2026 | Verbesserung | Epic nimmt nur ganze Features auf, keine einzelnen Tickets (Eingang) | Idee | workflow-board/98 | übergeben (wartet auf Einordnung) |
 | FB-072 | 27.12.2026 | Verbesserung | Abgezweigter Chat und sein Pull Request haben je einen eigenen Worktree (Eingang, verwandt FB-041) | Idee | native-pull-requests/40 | übergeben (wartet auf Einordnung) |
 | FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | infrastructure/43 | übergeben (wartet auf Einordnung) |
-| FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (freigegeben, nächster Push der Handyseite) |
-| FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/270, dazu 249 und 250 ergänzt | übergeben (freigegeben, mit 259) |
+| FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (gebaut, CI steht aus) |
+| FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/270, dazu 249 und 250 ergänzt | übergeben (gebaut, CI steht aus) |
 | FB-076 | 27.12.2026 | Verbesserung | Kopf höher, ohne unter den unscharfen Streifen zu kommen (wie FB-032) | stört | remote-control/228 (ergänzt) | erledigt (Nutzer: nein, 228 auf `wontfix`) |
-| FB-077 | 27.12.2026 | Bug | Zeichen rechts im Eingabefeld sitzen nicht mittig | stört | remote-control/267 | übergeben (freigegeben, nächster Push der Handyseite) |
+| FB-077 | 27.12.2026 | Bug | Zeichen rechts im Eingabefeld sitzen nicht mittig | stört | remote-control/267 | übergeben (gebaut, CI steht aus) |
 | FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (angenommen, wartet auf den Start mit Rolle aus #395, dorthin weitergegeben) |
-| FB-079 | 27.12.2026 | Verbesserung | Eingabefeld mit einer laufenden Session verknüpfen und von jeder Seite schreiben | stört | remote-control/269 | übergeben (freigegeben, nach 265 und 264, vor 256) |
-| FB-080 | 27.12.2026 | Verbesserung | Backlog vor Chats in der unteren Leiste | stört | remote-control/271 | übergeben (freigegeben) |
+| FB-079 | 27.12.2026 | Verbesserung | Eingabefeld mit einer laufenden Session verknüpfen und von jeder Seite schreiben | stört | remote-control/269 | übergeben (gebaut) |
+| FB-080 | 27.12.2026 | Verbesserung | Backlog vor Chats in der unteren Leiste | stört | remote-control/271 | übergeben (gebaut) |
 | FB-081 | 27.12.2026 | Verbesserung | Reiter „Eventlog“ in der Inbox mit Tabelle der Ereignisse | Idee | remote-control/272 | übergeben (freigegeben, nach 269; davor 152 zur Menge der Ereignisse) |
-| FB-082 | 27.12.2026 | Verbesserung | Kontextknopf im Chat ohne Zahl, nur der Kreis | stört | remote-control/273 | übergeben (freigegeben, mit 264) |
-| FB-083 | 27.12.2026 | Verbesserung | Knopf zur Mindmap im Kopf, wenn Session oder Eintrag Teil eines Graphen ist | stört | remote-control/274 | übergeben (Rückfrage beim Nutzer: Mindmap oder größerer Graph) |
-| FB-084 | 27.12.2026 | Verbesserung | Links und Verweise im Chat sind antippbar | stört | remote-control/275, 276 | übergeben (geteilt; 275 nach 269, 276 nach 272) |
-| FB-085 | 27.12.2026 | Verbesserung | „PR erstellen“ nur bei Änderungen im Branch, mit ihrer Zahl als Punkt | stört | remote-control/277, dazu 249 ergänzt | übergeben (wartet auf Einordnung) |
+| FB-082 | 27.12.2026 | Verbesserung | Kontextknopf im Chat ohne Zahl, nur der Kreis | stört | remote-control/273 | übergeben (gebaut) |
+| FB-083 | 27.12.2026 | Verbesserung | Knopf zur Mindmap im Kopf, wenn Session oder Eintrag Teil eines Graphen ist | stört | remote-control/274 | übergeben (freigegeben, mit 275 und 277; Nutzer: heutige Mindmap genügt) |
+| FB-084 | 27.12.2026 | Verbesserung | Links und Verweise im Chat sind antippbar | stört | remote-control/275, 276 | übergeben (beide freigegeben; 275 nach 269, 276 nach 272 mit Probe am iPhone) |
+| FB-085 | 27.12.2026 | Verbesserung | „PR erstellen“ nur bei Änderungen im Branch, mit ihrer Zahl als Punkt | stört | remote-control/277, dazu 249 ergänzt | übergeben (gebaut) |
+| FB-086 | 27.12.2026 | Bug | Nach dem Senden springt der Platzhalter im Eingabefeld ins Bild | stört | remote-control/278 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -111,8 +112,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-084:** Geteilt: 275 nur Verweise in Minimap, 276 die Weblinks mit Probe und kritischen Kriterien. Beide warten auf deine Freigabe.
-- **FB-085:** Neues Ticket 277, weil 270 schon gebaut ist. In 249 öffnet jetzt das Menü „⋯“ das Blatt in jedem Chat, der Knopf nur noch nach 270 und 277. Passt das?
+- **FB-086:** Neues Ticket 278. Annahme: gemeint ist der graue Platzhalter. Ursache am Code eingegrenzt, nicht gemessen; erstes Kriterium ist das Nachstellen. Passt es zu 219 und 231?
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
