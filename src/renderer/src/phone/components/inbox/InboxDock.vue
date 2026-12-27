@@ -22,7 +22,8 @@ const props = defineProps<{
 }>()
 const t = useRemoteText()
 const { online, device } = useConnection()
-const { navigation, sessions } = usePhone()
+const { navigation, sessions, target } = usePhone()
+const { shown: linked } = target
 const question = computed(() => openQuestion(props.chat))
 const picked = ref('')
 const to = computed(
@@ -59,8 +60,13 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
+  <!-- Verknüpft schreibt das Feld darunter an die Session; wer hier antworten will, löst sie. -->
+  <ScreenDock v-if="linked && question && device.start" choice>
+    <UButton @click="target.release">{{ t.reply }}</UButton>
+  </ScreenDock>
+  <template v-else-if="linked && !chat.row.archived" />
   <StartDock
-    v-if="!device.start"
+    v-else-if="!device.start"
     :model-value="''"
     :allowed="false"
     :ready="false"

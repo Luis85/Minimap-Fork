@@ -10,6 +10,7 @@ import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteTarget } from './remote-target'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
@@ -214,6 +215,7 @@ export const remote = {
   /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
   branchHere: 'Branch off from this answer',
   tree: remoteTree,
+  target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
   work: remoteWork,

@@ -10,6 +10,7 @@ import { remotePages } from './remote-pages'
 import { remoteProjects } from './remote-projects'
 import { remoteInbox } from './remote-inbox'
 import { remoteUpdateText } from './remote-update'
+import { remoteTarget } from './remote-target'
 import { remoteTree } from './remote-tree'
 import { remoteWork } from './remote-work'
 import { remoteVerdict } from './remote-verdict'
@@ -224,6 +225,7 @@ export const remote = {
   branchOff: 'Abzweigen',
   branchHere: 'Ab dieser Antwort abzweigen',
   tree: remoteTree,
+  target: remoteTarget,
   /** Freigaben (remote-control/235). */
   approval: remoteAsks,
   work: remoteWork,
