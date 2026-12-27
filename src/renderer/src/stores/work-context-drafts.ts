@@ -16,6 +16,8 @@ type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 export const LEAVE_SAVE_MS = 3_000
 /** Verzögerung, mit der Eingaben als Entwurf gesichert werden. */
 export const DRAFT_DELAY_MS = 300
+/** So lange wartet das Sichern auf die Antwort zu einer Bestätigung genau dieses Entwurfs; kürzer als `LEAVE_SAVE_MS`. */
+export const CONFIRM_WAIT_MS = 1_000
 /** Ausgang offen: Die Änderung kann geschrieben sein, die Antwort fehlt. Dann mit derselben ID abgleichen. */
 const UNCERTAIN: readonly string[] = ['storage', 'busy']
 
@@ -55,13 +57,17 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return draft
   }
   const isFrom = (now: LocalDraft, draft: LocalDraft) => origins.get(now) === origins.get(draft)
-  /** Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. */
-  function opened(stored: WorkContextDraftState): LocalDraft {
+  /**
+   * Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. Ist er älter als ein noch
+   * offener Vorgang, steht er für sich: Was ihm gegenüber dem gesendeten fehlt, hat der Nutzer nicht entfernt.
+   */
+  function opened(id: string, stored: WorkContextDraftState): LocalDraft {
     const draft = inOrder(localDraftOf(stored))
     const own = known.get(stored.id)
     if (own?.saved === stored.saved) {
-      order.set(draft, order.get(own.draft) ?? 0)
-      origins.set(draft, origins.get(own.draft) ?? {})
+      const [place, pending] = [order.get(own.draft) ?? 0, sent.get(id)]
+      order.set(draft, place)
+      if (!pending || place >= (order.get(pending) ?? 0)) origins.set(draft, origins.get(own.draft) ?? {})
     }
     known.set(stored.id, { saved: stored.saved, draft })
     return draft
@@ -132,6 +138,24 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const previous = saving.get(id)
     if (previous) await Promise.race([previous, new Promise((resolve) => setTimeout(resolve, LEAVE_SAVE_MS))])
   }
+  /** Je Stand die Bestätigung, deren Antwort noch aussteht. */
+  const confirming = new Map<string, { draft: LocalDraft; reply: Promise<unknown> }>()
+  const isConfirming = (id: string) => {
+    const open = confirming.get(id)
+    return open !== undefined && open.draft === drafts.value[id]
+  }
+  /**
+   * Ist der offene Entwurf gerade so zur Bestätigung unterwegs, erst die Antwort abwarten: Danach gesichert, stünde er
+   * unter neuer ID noch einmal da. Ohne Antwort gilt nach `CONFIRM_WAIT_MS` das Sichern.
+   */
+  async function answered(id: string): Promise<void> {
+    const open = confirming.get(id)
+    if (!open || !isConfirming(id)) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([open.reply, new Promise((resolve) => (timer = setTimeout(resolve, CONFIRM_WAIT_MS)))])
+    clearTimeout(timer)
+    if (confirming.get(id) === open) confirming.delete(id)
+  }
   /** Sichert den Entwurf getrennt vom Inhalt. `true`: gesichert oder nichts offen. */
   function persist(id: string): Promise<boolean> {
     clearTimeout(timers.get(id))
@@ -143,6 +167,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     return run
   }
   async function save(id: string): Promise<boolean> {
+    await answered(id)
     const draft = drafts.value[id]
     if (!draft) return true
     const stamp = known.get(draft.id)?.saved
@@ -190,7 +215,10 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!draft) return undefined
     sent.set(id, draft)
     const draftSaved = confirmed(draft)
-    const reply = await send(id, draft, draftSaved)
+    const open = { draft, reply: send(id, draft, draftSaved) }
+    confirming.set(id, open)
+    const reply = await open.reply
+    if (confirming.get(id) === open) confirming.delete(id)
     if ('reason' in reply) return refused(id, reply, draft)
     if (sent.get(id) !== draft) {
       // Ein zweiter Klick glich denselben Vorgang schon ab: Den Rest noch einmal zu heben, nähme Bestätigtes zurück.
@@ -252,7 +280,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const stored = await loadStored(id)
     const latest = stored?.at(-1)
     if (!latest || drafts.value[id]) return drafts.value[id]
-    const draft = opened(latest)
+    const draft = opened(id, latest)
     drafts.value = { ...drafts.value, [id]: draft }
     return draft
   }
@@ -273,7 +301,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!chosen) return false
     if (drafts.value[id] && !(await persist(id))) return false
     clearTimeout(timers.get(id))
-    drafts.value = { ...drafts.value, [id]: opened(chosen) }
+    drafts.value = { ...drafts.value, [id]: opened(id, chosen) }
     mark(id, true)
     await loadStored(id)
     return true
@@ -325,9 +353,18 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   }
   editing.addLeaveCheck(confirmLeave, () => unsaved.value.length > 0)
 
-  /** Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. */
+  /**
+   * Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern. Auf eine Antwort wartet hier nichts
+   * mehr: Was gesichert und zur Bestätigung unterwegs ist, bleibt so; was nicht gesichert ist, geht gleich hinaus.
+   */
   function leave() {
-    for (const id of Object.keys(drafts.value)) void (discarded.has(id) ? discard(id) : persist(id))
+    for (const id of Object.keys(drafts.value)) {
+      if (discarded.has(id)) void discard(id)
+      else if (!isConfirming(id) || unsaved.value.includes(id)) {
+        confirming.delete(id)
+        void persist(id)
+      }
+    }
   }
   // Ohne Fenster (Tests ohne DOM) gibt es kein Ende der Seite.
   if ('window' in globalThis) useDomEvent('window', 'pagehide', leave)
