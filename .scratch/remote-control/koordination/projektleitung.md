@@ -44,6 +44,11 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## Start hier: an die Umsetzung
 
+**Neu, 21:24 Uhr:** `5396d8388c` ist grün, die Zeile mit dem Typ-Import ist in Ordnung. Dein Weg gilt: 296 Teil 1 allein, sobald die App darauf läuft, dann das Paket aus 287, 284, 293 und 299, dann 306, 155 und 157.
+
+- **Bilder zu 293 und 299:** freigegeben, genau so.
+- **157:** gut gelöst. Zwei Bitten vor dem Push: Auch bei „Nicht zugestellt“ gehört der Kopierknopf in eine Zeile mit den übrigen Knöpfen, wie in 293; im Bild steht er noch allein darüber. Und `held-messages.json` verliert den Text auch, wenn der Chat gelöscht oder das Gerät entfernt wird, mit Test; sie steht in `docs/remote-control.md`.
+
 **GESICHERT 2, 27.12.2026, 20:52 Uhr: Schritt 5 darf jetzt nach #372 gepusht werden.** Das Profil ist gesichert (`~/.local/state/minimap-app/sicherung-2-2026-12-27/`, ohne Zwischenspeicher). **Der Nutzer hat zugestimmt, dass Worktrees „Steuern“ für den Agenten „minimap“ erben (E324).**
 
 - Push: der geprobte Merge `a5d7dad927`, dazu nur Koordination und Tickets, **ohne 296**. Kommt sonst Code dazu, vorher melden.
