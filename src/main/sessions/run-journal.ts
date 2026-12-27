@@ -33,7 +33,12 @@ export function runJournal(schedule: () => void) {
     schedule()
     return true
   }
-  function rows(saved: unknown, row: SessionRecord, recover = true) {
+  function rows(
+    saved: unknown,
+    row: SessionRecord,
+    recover = true,
+    recovered?: (row: SessionRecord, result: Evaluation) => void
+  ) {
     if (forgotten.has(row.id)) return []
     const entries = history(asObject(saved)[row.id])
     for (const item of pending.get(row.id) ?? []) append(entries, item)
@@ -43,8 +48,8 @@ export function runJournal(schedule: () => void) {
       row.origin.singleTurn &&
       row.reason === 'connection-lost' &&
       v.is(evaluation.entries.runId, row.id)
-    )
-      entries.push({
+    ) {
+      const result: Evaluation = {
         runId: row.id,
         result: 'unknown',
         durationMs: null,
@@ -53,16 +58,23 @@ export function runJournal(schedule: () => void) {
         costUSD: null,
         interventions: [],
         limits: []
-      })
+      }
+      entries.push(result)
+      recovered?.(row, result)
+    }
     return entries
   }
-  function merge(saved: unknown, groups: Record<string, SessionRecord[]>) {
+  function merge(
+    saved: unknown,
+    groups: Record<string, SessionRecord[]>,
+    recovered?: (row: SessionRecord, result: Evaluation) => void
+  ) {
     const previous = asObject(saved)
     const result = new Map<string, Record<string, Evaluation[]>>()
     for (const [root, records] of Object.entries(groups)) {
       const entries = new Map<string, Evaluation[]>()
       for (const row of records) {
-        const items = rows(previous[root], row)
+        const items = rows(previous[root], row, true, recovered)
         if (items.length) entries.set(row.id, items)
       }
       if (entries.size) result.set(root, Object.fromEntries(entries))
