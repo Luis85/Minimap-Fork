@@ -45,12 +45,12 @@ it.each([
     setLanguage(language)
     const page = await pairedPage()
     await click(page, 'Backlog')
-    expect(page.get('.row-meta .bad').text()).toBe(text)
+    expect(page.get('.row-meta .text-error').text()).toBe(text)
     const meta = page.get('.row-meta').text()
     if (damage === 'unsavable') expect(meta).toContain(unpublished)
     else expect(meta).not.toContain(unpublished)
     await open(page)
-    expect(page.get('.state .bad').text()).toBe(text)
+    expect(page.get('.state .text-error').text()).toBe(text)
   }
 )
 
@@ -62,7 +62,7 @@ it.each([
   setLanguage(language)
   const page = await pairedPage()
   await click(page, 'Backlog')
-  expect(page.get('.row-meta .bad').text()).toBe(text)
+  expect(page.get('.row-meta .text-error').text()).toBe(text)
   expect(page.get('.row-meta').text()).toContain(unpublished)
 })
 

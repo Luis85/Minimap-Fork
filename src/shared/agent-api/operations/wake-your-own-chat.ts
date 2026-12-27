@@ -63,7 +63,7 @@ export const chatSubscribe = defineOperation({
     'Wakes the chat you are running in when something happens: Minimap sends you a message and you go on with what you ' +
     'know. Subscribe instead of polling, then end your turn. Give one of "links", "event" with an optional "where", or ' +
     '"file", a text file of the project. "links" is the short way: "all" for everything this chat is linked to with ' +
-    'chat_links, now and later, or one link. A pull request then wakes for checks, a first failed check, reviews, ' +
+    'chat.links, now and later, or one link. A pull request then wakes for checks, a first failed check, reviews, ' +
     'comments by people with write access, conflicts, merge and close; a branch for new commits; a ticket when it moves, changes ' +
     'or its review does; a worktree when its branch changes or it is removed; a feature or epic when a ticket in ' +
     'it is added or moves and when all are done; a work ' +
@@ -83,7 +83,7 @@ export const chatSubscribe = defineOperation({
     'end your turn, because an open question ends with it. declined: they said no; do not ask again. not-allowed: they ' +
     'took the permission back; only they can give it again. unknown-event: no such event, its extension is off, or not ' +
     'exactly one of links, event and file was given. invalid-filter: "where" does not fit the event, or "only" the link. ' +
-    'not-linked: this chat has no such link; set it with chat_links. nothing-to-hear: that link has no events, for ' +
+    'not-linked: this chat has no such link; set it with chat.links (if it is not among your tools, use call-operation with that id). nothing-to-hear: that link has no events, for ' +
     'example a merged pull request. ' +
     'needs-branch, needs-branch-or-checkout, needs-number-or-branch: "where" must name that; nothing was subscribed. no-file: no such text ' +
     `file in the project. too-many-subscriptions: this chat has ${MOST_SUBSCRIPTIONS}; end one first. no-own-chat: you ` +
