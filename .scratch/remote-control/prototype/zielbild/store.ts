@@ -99,7 +99,8 @@ const fresh = () => ({
   watcherDraft: { id: undefined as string | undefined, event: '', agent: '', prompt: '' },
   mapPick: undefined as string[] | undefined,
   mapFocus: 'suche',
-  archiveRoots: {} as Record<string, string>,
+  // Erste Kennung: geöffneter Baum. Weitere Kennungen: Rückwege zu zuvor ganz archivierten Bäumen.
+  treeHistory: {} as Record<string, string[]>,
   toast: undefined as string | undefined,
   is: conditions()
 })
@@ -197,7 +198,7 @@ export function chooseProject(id: string): void {
     if (s.mapView) s.maps[previous] = s.mapView
     else delete s.maps[previous]
     s.mapView = s.maps[id]
-    s.mapFocus = s.mapView?.focus ?? s.archiveRoots[id] ?? ''
+    s.mapFocus = s.mapView?.focus ?? s.treeHistory[id]?.[0] ?? ''
   }
   s.project = id
   openTab('C1')
@@ -262,10 +263,33 @@ function lineage(id: string) {
   return result.reverse()
 }
 
+/** Beim Wechsel bleibt von einem ganz archivierten Baum nur die Kennung für die Pfeile in C2 (248). */
+export function openTree(id: string) {
+  const root = lineage(id)[0]
+  if (!root || !s.paired || s.is.noProjects || !inProject(root)) return
+  const known = s.treeHistory[root.project] ?? []
+  if (known[0] === root.id) return
+  if (!isPull(root) && root.archived && !known.includes(root.id) && !chatOf(id)) return
+  const archived = known.filter((key) => {
+    const one = nodes.value.get(key)
+    return key !== root.id && one && !isPull(one) && one.archived && inProject(one)
+  })
+  s.treeHistory[root.project] = [root.id, ...archived]
+}
+
+/** Kein globales Archiv. Die Pfeile erhalten nur die eigenen Rückwege und die sichtbaren Wurzeln in Kartenreihenfolge. */
+export function treeOrder(roots: (Chat | Pull)[]) {
+  const ids = roots.map((one) => one.id)
+  const known = s.project && s.treeHistory[s.project]
+  if (!s.paired || s.is.noProjects || !known || known.length < 2) return ids
+  const reachable = new Set([...ids, ...known.slice(1)])
+  return [...nodes.value.keys()].filter((id) => reachable.has(id))
+}
+
 /** Die Simulation zeigt ein Archiv nur innerhalb des zuvor geöffneten Baumes im freigegebenen Projekt (248). */
 export function canReadChat(chat: Chat): boolean {
   if (!chat.archived) return true
-  const root = s.archiveRoots[chat.project]
+  const root = s.treeHistory[chat.project]?.[0]
   return !!root && s.paired && !s.is.noProjects && inProject(chat) && lineage(chat.id)[0]?.id === root
 }
 
@@ -482,7 +506,7 @@ watch(here, (place) => {
   if (place.view === 'C3') {
     const chat = chatOf(place.id)
     if (!chat || chat.archived) return
-    s.archiveRoots[chat.project] = lineage(chat.id)[0]?.id ?? chat.id
+    openTree(chat.id)
   }
   if (targetOf(place)) s.last = place
 })

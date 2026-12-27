@@ -113,7 +113,7 @@ watch(
   (empty) => {
     if (!empty) return
     s.project = undefined
-    s.archiveRoots = {}
+    s.treeHistory = {}
     s.maps = {}
     s.mapView = undefined
     s.mapFocus = ''

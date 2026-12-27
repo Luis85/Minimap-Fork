@@ -79,7 +79,7 @@ Die [Produktproben](../../prototype/zielbild/check-product.mjs) und die [weitere
 1. **C3 · Freigabe und neuer Zweig.** „Alles erlauben“ oder eine Ausnahme galt unbemerkt auch im Zweig. Bereits vor dem Senden gilt dort „Erst fragen“. „Nur lesen“ bleibt erhalten. Der Rückweg zeigt die ursprüngliche Freigabe.
 2. **C2 und C6 · Fehlende Zwischenstation.** Ohne Git lagen die erste Idee und der Folgechat übereinander. Im Pfad wirkten die Nachbarn des PR direkt verbunden. Die Karte ordnet die erreichbaren Stationen neu. Der Pfad benennt die Lücke, bis der PR wieder erreichbar ist.
 3. **C1 und H1 · Offene Prüfung.** Im Prüfchat stand „frei“, obwohl eine Person noch entscheiden musste. Jetzt zählt der Chat unter „Braucht dich“. Die Frage nennt den Stand und öffnet die Prüfung auch nach einer Überarbeitung direkt.
-4. **C2 · Wechsel des Projekts.** „Startseite kürzen“ ließ sich nach dem Archivieren und einem Besuch in „Shop“ nicht mehr öffnen. „Website“ kennt jetzt seinen zuletzt geöffneten Baum. In „Shop“ bleibt er unsichtbar. Ein Entzug der Projektfreigabe löscht den Verweis.
+4. **C2 · Wechsel des Projekts.** „Startseite kürzen“ ließ sich nach dem Archivieren und einem Besuch in „Shop“ nicht mehr öffnen. „Website“ kennt jetzt seinen zuletzt geöffneten Baum. Auch nach einem neuen Chat führt der Baumpfeil zum hier archivierten Gespräch zurück. In „Shop“ bleibt es unsichtbar. Ein Entzug der Projektfreigabe löscht den Verweis.
 5. **B2 → C3 · Bereich abgeschaltet.** Der Rückweg aus dem Chat endete an einem nicht erreichbaren PR. Leiste, Verlauf und direkter Einstieg prüfen dieselben Voraussetzungen. Ohne Backlog führt der Weg zur Chatliste.
 
 ### Aussagekraft und Bedienung

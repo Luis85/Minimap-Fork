@@ -2,7 +2,20 @@
 import { archiveBranches } from './data'
 import { firstChat, firstPull, revision, startProject } from './first-project'
 import type { ViewId } from './map'
-import { addressIdea, chatOf, chooseProject, counts, here, ideaAnswer, jump, pullOf, reset, resumeReply, s } from './store'
+import {
+  addressIdea,
+  chatOf,
+  chooseProject,
+  counts,
+  here,
+  ideaAnswer,
+  jump,
+  openTree,
+  pullOf,
+  reset,
+  resumeReply,
+  s
+} from './store'
 
 function step(
   view: ViewId | 'R0' | 'R7',
@@ -1031,7 +1044,7 @@ export function openArchiveExample() {
   pull.parent = selected.id
   s.chats.push(...branches)
   s.last = { view: 'C3', id: root.id }
-  s.archiveRoots[root.project] = root.id
+  openTree(root.id)
   s.mapFocus = selected.id
   jump('C2', 'archiv')
 }

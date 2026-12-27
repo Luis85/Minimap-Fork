@@ -27,7 +27,7 @@ Rechtecke zeigen Schritte am Handy mit der Kennung aus der [Sitemap](sitemap.md)
 | UC8 | [Einen Watcher einrichten und einem Treffer nachgehen](#uc8--einen-watcher-einrichten-und-einem-treffer-nachgehen) | [#383](https://github.com/MichaelKayos/Minimap/pull/383) geplant |
 | UC9 | [In der Inbox entscheiden und die Entscheidung teilen](#uc9--in-der-inbox-entscheiden-und-die-entscheidung-teilen) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) heute, Teilen [#388](https://github.com/MichaelKayos/Minimap/pull/388) geplant |
 | UC10 | [Feedback zu Minimap geben](#uc10--feedback-zu-minimap-geben) | [#390](https://github.com/MichaelKayos/Minimap/pull/390) geplant |
-| UC11 | [Unterbrechung: Abriss, Update, entzogener Zugang](#uc11--unterbrechung-abriss-update-entzogener-zugang) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Abriss und Update heute, eigene Entzugsansicht geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
+| UC11 | [Abriss, Update und entzogener Zugang](#uc11--unterbrechung-abriss-update-entzogener-zugang) | [#372](https://github.com/MichaelKayos/Minimap/pull/372) Abriss und Update heute, eigene Entzugsansicht geplant in [#384](https://github.com/MichaelKayos/Minimap/pull/384) |
 | UC12 | [Mehrere Pull Requests in einem Arbeitsstand](#uc12--mehrere-pull-requests-in-einem-arbeitsstand) | Gruppierung geplant, im Clickdummy |
 
 ## Start · Vom ersten Chat zum Ergebnis
@@ -227,7 +227,7 @@ flowchart TD
 | **Auslöser** | Die App vom Homescreen öffnen |
 | **Voraussetzungen** | Handy gekoppelt |
 | **Alternativen** | Das Haus unten links führt aus jedem Reiter zur Projektwahl. „Weiter, wo du warst“ öffnet den letzten Chat, PR oder die letzte Unterhaltung in ihrem Projekt. Zurück führt über C1, B1 oder I1 zum Haus. Ein Tipp auf den Reiter selbst öffnet die Liste im zuletzt gewählten Projekt, sofern es noch verfügbar ist. |
-| **Fehlerfälle** | Keine Verbindung: Das zuletzt Gezeigte bleibt mit Uhrzeit stehen, „Getrennt“ steht darüber<br/>Projekt lässt sich nicht öffnen: Der Grund steht am Projekt; R4<br/>Ohne „Sessions starten“ fehlen geschlossene Projekte. Ist das letzte Projekt nicht verfügbar, erklärt H1 die Wahl ohne Namensnennung. |
+| **Fehlerfälle** | Bei einem Verbindungsabbruch bleibt der letzte Stand mit Uhrzeit und dem Hinweis „Getrennt“ sichtbar.<br/>Scheitert das Öffnen, nennt H1 den Grund am Projekt (R4).<br/>Ohne „Sessions starten“ fehlen geschlossene Projekte. Ist das letzte Projekt nicht verfügbar, erklärt H1 die Wahl ohne Namensnennung. |
 | **Ergebnis** | Man ist im richtigen Projekt am richtigen Chat |
 | **Rückweg** | Haus aus jedem Reiter; „Zurück“ aus der Liste führt ebenfalls zum Haus |
 | **Wiedereinstieg** | Neu geöffnet beginnt bei H1. Neu geladen, etwa nach einem Update, steht man an derselben Stelle |
@@ -327,7 +327,7 @@ flowchart TD
   s2{"C4 · Schreibt im Ordner schon jemand?"}
   s3["C3 · Verfolgen, was der Agent tut; nachschicken, was fehlt"]
   s4{"C3 · Zufrieden?"}
-  s5(["C3 · Ergebnis steht im Chat; im Worktree weiter zum Draft-PR mit UC6"])
+  s5(["C3 · Ergebnis im Chat lesen und im Worktree mit UC6 einen Draft-PR anlegen"])
   s0 --> s1
   s1 --> s2
   s2 -->|"Ja"| a0["„Nur lesen“ oder neuen Worktree wählen"]
@@ -346,7 +346,7 @@ flowchart TD
 | **Ziel** | Einen Auftrag erteilen und das Ergebnis prüfen |
 | **Auslöser** | Ein Einfall unterwegs |
 | **Voraussetzungen** | Projekt gewählt; Gerät hat „Sessions starten“ |
-| **Alternativen** | Das Plus öffnet „Einfügen“ und „Foto oder Datei“ (243). Text geht an die Schreibmarke. Im Zielbild folgt „Aus Minimap“ später für Claude, Codex oder Ollama. Die erste Stufe steht in #372 bereits im Code (246).<br/>Fremde Session: „In neuem Chat fortsetzen“ übernimmt letzte Nachricht, Antwort und Dateien |
+| **Alternativen** | Das Plus öffnet „Einfügen“ und „Foto oder Datei“ (243). Text geht an die Schreibmarke. Im Zielbild folgt „Aus Minimap“ später für Claude, Codex oder Ollama. Die erste Stufe steht in #372 bereits im Code (246).<br/>Bei einer fremden Session lassen sich über „In neuem Chat fortsetzen“ die letzte Nachricht, die Antwort und Dateien auswählen. |
 | **Fehlerfälle** | „Sessions starten“ fehlt: Das Eingabefeld fehlt, der leere Zustand nennt das Recht und R3<br/>Anbieter nicht angemeldet: Er steht mit diesem Wort da und ist nicht wählbar; R5<br/>Abriss beim Start: Dieselbe Eingabe fragt nach demselben Start, es entsteht kein zweiter Chat |
 | **Ergebnis** | Ein Chat mit Ergebnis. Der Kontextkreis öffnet „Stand“ mit Messwert, Worktree, Branch und Arbeitsstand. „Verlauf“ zeigt die Aktivität (237, 242, 261, 273). „Mehr“ öffnet die Aktionen (260). Neben „Senden“ steht als Zusatzaktion nur „PR erstellen“. Solange ein PR offen ist, entfällt der Knopf (212, 270). |
 | **Rückweg** | Zurück zu C1; angefangener Text bleibt je Chat stehen |
@@ -418,7 +418,7 @@ flowchart TD
 | **Auslöser** | Ein Gespräch mit mehreren Richtungen, oder „Neue Idee“ im Backlog |
 | **Voraussetzungen** | „Sessions starten“; GitHub am Rechner angemeldet (R5) |
 | **Alternativen** | Selbst bauen: am Pull Request „Session starten“ |
-| **Fehlerfälle** | Git-Hooks oder Signaturpflicht: nur am Rechner, der Grund steht da<br/>Noch eine offene Frage oder nichts gepusht: Die Übergabe nennt den Grund und bleibt gesperrt<br/>Antwortet GitHub nicht, bleibt der Entwurf gesperrt. „PR-Status prüfen“ führt zurück zu C7. „Prüfen und weiter“ sucht zuerst nach dem PR |
+| **Fehlerfälle** | Bei Git-Hooks oder Signaturpflicht erklärt die Ansicht, warum der nächste Schritt nur am Rechner möglich ist.<br/>Solange eine Frage offen ist oder der Push fehlt, bleibt die Übergabe gesperrt. Die Ansicht nennt den Grund.<br/>Antwortet GitHub nicht, bleibt der Entwurf gesperrt. „PR-Status prüfen“ führt zurück zu C7. „Prüfen und weiter“ sucht zuerst nach dem PR |
 | **Ergebnis** | Ein Draft-PR mit Plan und Tickets, gebaut bis zur Prüfung |
 | **Rückweg** | Vom Pull Request zur Session und zurück, je ein Tipp |
 | **Wiedereinstieg** | Die Idee steht bei den Chats mit ihrer offenen Frage, der Pull Request im Backlog |
@@ -483,7 +483,7 @@ flowchart TD
 | **Auslöser** | Aus dem Preisfilter in #42 entsteht „Ergebnisse merken“ |
 | **Voraussetzungen** | „Sessions starten“; Ausgangs-PR veröffentlicht |
 | **Alternativen** | Nur abzweigen, ohne Pull Request: an einer Antwort „Abzweigen“ |
-| **Fehlerfälle** | Fork ohne Schreibrecht, gelöschter Branch: Ablehnung mit Grund, nie still auf den Standardbranch<br/>Pull Request angelegt, Chat nicht: Der Pull Request bleibt erreichbar, „Session starten“ dort<br/>Antwort von GitHub verloren: „Prüfen und weiter“ gleicht zuerst ab |
+| **Fehlerfälle** | Fehlt das Schreibrecht auf dem Fork oder wurde der Branch gelöscht, erklärt die Ansicht den Abbruch. Die Basis bleibt unverändert.<br/>Scheitert der Chatstart nach dem Anlegen, bleibt der PR mit „Session starten“ erreichbar.<br/>Bleibt die Antwort von GitHub aus, gleicht „Prüfen und weiter“ zuerst den Stand ab. |
 | **Ergebnis** | Genau ein neuer Draft-PR mit eigener Basis und eigenem Chat |
 | **Rückweg** | Zurück führt von der Karte über den Pfad zum Chat und weiter zur PR-Übersicht |
 | **Wiedereinstieg** | Der angefangene Entwurf in C7 bleibt erhalten; Auswahl und Ausschnitt der Karte ebenfalls |

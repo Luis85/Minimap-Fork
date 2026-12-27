@@ -20,12 +20,14 @@ import {
   inProject,
   isPull,
   newId,
+  openTree,
   pathTo,
   pullName,
   pullOf,
   referencesFor,
   reply,
   s,
+  treeOrder,
   visiblePull
 } from '../store'
 
@@ -77,10 +79,10 @@ const family = computed(() => {
 const roots = computed(() => family.value.get(undefined) ?? [])
 /** Jede Ebene ist um die Wurzel zentriert. Viele Enkel schieben die Kinder auf dem Handy nicht aus dem Bild. */
 const nodes = computed(() => {
-  const placed: { one: Chat | Pull; x: number; y: number; tree: number }[] = []
+  const placed: { one: Chat | Pull; x: number; y: number; tree: string }[] = []
   const { chain, stride, h } = shape.value
   let origin = 0
-  for (const [tree, root] of roots.value.entries()) {
+  for (const root of roots.value) {
     const rows: (Chat | Pull)[][] = [[root]]
     for (const row of rows) {
       const children = row.flatMap((parent) => family.value.get(parent.id) ?? [])
@@ -90,7 +92,7 @@ const nodes = computed(() => {
     for (const [level, row] of rows.entries()) {
       const left = origin + (width - row.length * stride) / 2
       row.forEach((one, index) =>
-        placed.push({ one, tree, x: chain ? level * stride : left + index * stride, y: chain ? 0 : level * (h + 34) })
+        placed.push({ one, tree: root.id, x: chain ? level * stride : left + index * stride, y: chain ? 0 : level * (h + 34) })
       )
     }
     origin += width + 96
@@ -99,13 +101,14 @@ const nodes = computed(() => {
 })
 const positions = computed(() => new Map(nodes.value.map((node) => [node.one.id, node])))
 const active = computed(() => positions.value.get(focus.value ?? ''))
-const tree = computed(() => active.value?.tree ?? 0)
+const trees = computed(() => (onlyPath.value || s.mapPick ? roots.value.map((one) => one.id) : treeOrder(roots.value)))
+const tree = computed(() => trees.value.indexOf(active.value?.tree ?? ''))
 const subtitle = computed(() => {
   if (s.mapPick) return 'Chats auswählen'
   if (onlyPath.value) return 'Gefiltert'
   if (!nodes.value.length) return 'Keine Chats'
+  if (trees.value.length > 1) return 'Baum ' + (tree.value + 1) + ' von ' + trees.value.length
   if (nodes.value.length === 1) return '1 Station'
-  if (roots.value.length > 1) return 'Baum ' + (tree.value + 1) + ' von ' + roots.value.length
   const kept = visible.value.filter(archived).length
   if (!kept) return nodes.value.length + ' Stationen'
   const chats = visible.value.filter((one) => !isPull(one)).length
@@ -206,9 +209,10 @@ function reveal(event: FocusEvent, id: string) {
   if (card.top < area.top || card.left < area.left || card.right > area.right || card.bottom > area.bottom) center(id)
 }
 function changeTree(direction: number) {
-  const root = roots.value[tree.value + direction]
-  if (!root) return
-  s.mapFocus = root.id
+  const id = trees.value[tree.value + direction]
+  if (!id) return
+  if (!positions.value.has(id)) openTree(id)
+  s.mapFocus = id
   center()
 }
 onMounted(() => {
@@ -438,7 +442,7 @@ function merge() {
     </div>
   </div>
   <div v-if="nodes.length" class="flex shrink-0 flex-wrap items-center justify-between bg-muted px-2">
-    <div v-if="roots.length > 1" class="flex gap-1">
+    <div v-if="trees.length > 1" class="flex gap-1">
       <UButton
         icon="i-lucide-arrow-left"
         color="neutral"
@@ -453,12 +457,12 @@ function merge() {
         color="neutral"
         variant="ghost"
         square
-        :disabled="tree + 1 >= roots.length"
+        :disabled="tree + 1 >= trees.length"
         aria-label="Nächster Baum"
         @click="changeTree(1)"
       />
     </div>
-    <div class="flex items-center gap-1" :class="roots.length <= 1 && 'mx-auto'">
+    <div class="flex items-center gap-1" :class="trees.length <= 1 && 'mx-auto'">
       <UButton icon="i-lucide-minus" color="neutral" variant="ghost" square aria-label="Verkleinern" @click="zoom(0.8)" />
       <span class="text-sm text-muted">{{ Math.round(view.k * 100) }} %</span>
       <UButton icon="i-lucide-plus" color="neutral" variant="ghost" square aria-label="Vergrößern" @click="zoom(1.25)" />
