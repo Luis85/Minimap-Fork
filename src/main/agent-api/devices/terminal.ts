@@ -189,9 +189,10 @@ export function terminalAccess(
         const checkScreen = () => serial(id, async () => (current() ? connection.screen() : undefined))
         const verifyTarget = async () => {
           if (!(await list.sessionInEnvironment(root, id))) return false
-          const { status } = await statusOf()
-          if (status !== 'ended') return true
-          tickets.delete(key)
+          // Selbst bei gleichen Zeilen kann die Session inzwischen arbeiten oder eine Antwort erwarten.
+          const { status, listed } = await statusOf()
+          if (status === ticket.status && ('keys' in input || reader?.isFree(listed))) return true
+          if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
         const shown = (screen: TerminalScreen) => frame(screen) === ticket.frame
