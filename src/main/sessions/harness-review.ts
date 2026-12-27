@@ -4,6 +4,9 @@ import type { SessionEndReason } from '../../shared/sessions/session-record'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { IsolatedAssistants } from '../ports/isolated-assistant'
 import type { SessionRegister } from './session-register'
+import { isHarnessRefusal } from '../../shared/harness/refusals'
+import { turnWindow } from '../ports/turn-preparation'
+import { prepareSingle } from './single-prompt'
 import { singleRun } from './single-run'
 
 type Review = Parameters<NonNullable<NativeAgentProvider['review']>>[0]
@@ -17,6 +20,9 @@ async function isolatedRun<T extends object>(
   validate: (text: string) => T
 ): Promise<NativeReply<T>> {
   if (!provider.review) return { reason: 'unsupported' }
+  const plan = prepareSingle(book?.rules)(root, root, input.prompt)
+  if ('reason' in plan) return plan
+  const window = turnWindow(input.signal, plan.timeMs)
   const finish = singleRun(book, source, provider.id, root, input.sessionId)
   let reason: SessionEndReason = 'failed'
   function denied() {
@@ -26,7 +32,8 @@ async function isolatedRun<T extends object>(
   try {
     // Ein Beobachter des Registers kann die Prüfung schon beim Start abbrechen.
     if (!input.allowed()) return denied()
-    const reply = await provider.review(input)
+    const reply = await provider.review({ ...input, signal: window.signal, prompt: plan.prompt })
+    if (window.expired()) return { reason: 'time-limit' }
     if (!input.allowed()) return denied()
     if ('reason' in reply) {
       if (reply.reason === 'canceled') reason = 'stopped'
@@ -38,7 +45,8 @@ async function isolatedRun<T extends object>(
     else if (value.reason === 'canceled') reason = 'stopped'
     return { value }
   } finally {
-    finish(input.signal.aborted ? 'stopped' : reason)
+    window.dispose()
+    finish(input.signal.aborted ? 'stopped' : reason, undefined, window.expired() ? 'time' : undefined, plan.interventions)
   }
 }
 
@@ -68,7 +76,8 @@ export function isolatedAssistants(
         const allowed = () => current() && input.allowed()
         if (!allowed()) return
         const result = await isolatedRun('assistant', book, root, { id: account, review }, { ...input, allowed }, check)
-        return 'value' in result ? result.value : undefined
+        if ('value' in result) return result.value
+        if (isHarnessRefusal(result.reason)) return { reason: result.reason }
       }
     }
   }

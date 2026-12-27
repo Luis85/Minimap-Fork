@@ -30,7 +30,7 @@ export function singleRun(
     origin: { automatic: true, singleTurn: source }
   })
   if (row) book?.change(row.id, { lifecycle: 'live', activity: 'running' })
-  return (reason, usage, reached) => {
+  return (reason, usage, reached, interventions = []) => {
     if (!row || !book) return
     const finished = book.finish(row.id, reason)
     if (!finished) return
@@ -42,7 +42,7 @@ export function singleRun(
       inputTokens: usage?.inputTokens ?? null,
       outputTokens: usage?.outputTokens ?? null,
       costUSD: null,
-      interventions: [],
+      interventions,
       limits: reached ? [reached] : []
     })
   }

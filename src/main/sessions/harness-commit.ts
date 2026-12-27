@@ -14,6 +14,8 @@ import type { AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { CommitTurns } from '../ports/commit-turn'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import type { SessionRegister } from './session-register'
+import { prepareSingle } from './single-prompt'
+import { turnWindow } from '../ports/turn-preparation'
 import { singleRun } from './single-run'
 
 type Calls = Pick<CliCalls, 'pipes' | 'start' | 'forAccount'>
@@ -77,21 +79,27 @@ export function commitTurns(
     const calls = service.forAccount?.(account) ?? service
     if (!calls.pipes) return
     return async (cwd, prompt, signal) => {
+      const plan = prepareSingle(book?.rules)(folder, cwd, prompt)
+      if ('reason' in plan) return fail(plan.reason)
       const finish = singleRun(book, 'commit', account, cwd, undefined, folder)
       let end: SessionEndReason = 'failed'
       let timedOut = false
+      const start = now()
+      const window = turnWindow(signal, plan.timeMs, start + timeoutMs, start)
       try {
         const stop = (): ProjectStop | 'cancelled' | undefined =>
           signal.aborted ? 'cancelled' : (accounts.stopIn(folder, account, cwd) ?? denied(cwd))
         const stopped = stop()
         if (stopped) return fail(stopped)
-        const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs, stop)
-        timedOut = !reply.ok && reply.reason === 'timeout'
+        const reply = await propose(calls, cwd, plan.prompt, window.signal, window.deadline, stop)
+        timedOut = window.expired() || (!reply.ok && reply.reason === 'timeout')
+        if (timedOut && window.deadline < start + timeoutMs) return fail('time-limit')
         if (reply.ok) end = 'exited'
         else if (reply.reason === 'cancelled') end = 'stopped'
         return reply
       } finally {
-        finish(signal.aborted ? 'stopped' : end, undefined, timedOut ? 'time' : undefined)
+        window.dispose()
+        finish(signal.aborted ? 'stopped' : end, undefined, timedOut ? 'time' : undefined, plan.interventions)
       }
     }
   }

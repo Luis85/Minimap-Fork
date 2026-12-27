@@ -4,6 +4,10 @@ export const modelIdeas = {
   detail:
     'Einmalige Anfrage an Claude Sonnet ohne Zugriff auf Projektdateien oder Werkzeuge. Es können Kosten entstehen. Folgende Daten werden gesendet',
   unavailable: 'Keine Agentenvorschläge erhalten. Prüfe die Freigabe und ob Claude im isolierten Modus verfügbar ist.',
+  'step-limit': 'Schrittgrenze nicht einhaltbar',
+  'time-limit': 'Zeitgrenze nicht einhaltbar oder erreicht',
+  'cost-limit': 'Kostengrenze nicht einhaltbar',
+  'redaction-unavailable': 'Schwärzmuster nicht lesbar',
   declined: 'Keine Freigabe für diese Anfrage.',
   sensitive: 'Die Anfrage oder Antwort enthält möglicherweise Zugangsdaten.',
   label: 'Was möchtest du entwickeln?',

@@ -5,6 +5,10 @@ export const modelIdeas: typeof de = {
   detail:
     'One request to Claude Sonnet without access to project files or tools. Charges may apply. The following data will be sent',
   unavailable: 'No agent proposals received. Check permission and whether Claude is available in isolated mode.',
+  'step-limit': 'Cannot enforce the step limit',
+  'time-limit': 'Time limit reached or cannot be enforced',
+  'cost-limit': 'Cannot enforce the cost limit',
+  'redaction-unavailable': 'Cannot read the redaction patterns',
   declined: 'Permission was not granted for this request.',
   sensitive: 'The request or response may contain credentials.',
   label: 'What would you like to build?',

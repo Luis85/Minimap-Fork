@@ -1,4 +1,4 @@
-import { singleRun } from '../sessions'
+import { prepareSingle, singleRun } from '../sessions'
 import { sessionServersOf, type SessionServerEndpoint } from './session-servers'
 import type { SessionBindings } from '../ports/session-origins'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -248,7 +248,8 @@ export function composeProviders(
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
     profile.accountChoice,
-    (source, provider, cwd, environment) => singleRun(sessionRegister, source, provider, cwd, undefined, environment)
+    (source, provider, cwd, environment) => singleRun(sessionRegister, source, provider, cwd, undefined, environment),
+    prepareSingle(sessionRegister?.rules)
   )
   return {
     preferences,

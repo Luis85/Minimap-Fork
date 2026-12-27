@@ -152,7 +152,11 @@ export interface AgentSessions {
 
 export interface AgentTurns {
   /** Genau ein abschließendes Ereignis, auch wenn der Aufrufer den Turn abbricht. */
-  startTurn(input: TurnInput, signal: AbortSignal): AsyncIterable<TurnEvent>
+  startTurn(
+    input: TurnInput,
+    signal: AbortSignal,
+    harness?: import('./turn-preparation').TurnHarness
+  ): AsyncIterable<TurnEvent>
 }
 
 export interface AgentProvider {

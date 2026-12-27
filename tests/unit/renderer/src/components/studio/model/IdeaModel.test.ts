@@ -155,3 +155,17 @@ it('übernimmt nur einen ausdrücklich gewählten Entwurf der aktuellen Umgebung
   expect(field.element.value).toBe('Skizze')
   wrapper.unmount()
 })
+
+it('nennt die nicht einhaltbare Grenze bei einer abgelehnten Studio-Anfrage', async () => {
+  const api = createFakeApi()
+  api.answer(ideation.proposals, () => ({ reason: 'cost-limit' as const }))
+  const { wrapper } = mountWithApp(IdeaModel, {
+    api,
+    props: { environment: '/projekt', model: emptyModel(), revision: 2 }
+  })
+  await wrapper.get('textarea').setValue('Idee')
+  await wrapper.get('.sources button:last-child').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain('Kostengrenze')
+  wrapper.unmount()
+})
