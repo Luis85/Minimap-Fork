@@ -9,6 +9,8 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import { workflowAccounts } from '@src/main/app/workflow-account'
+import { nativePrompts, type NativePrompts } from '@src/main/app/workflow-native-delivery'
+import { setup as setupNative } from '../sessions/native-session-setup'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 
 const environment = absolutePath('/a')
@@ -33,7 +35,7 @@ function accountsOf({ signedOut = false, hold = undefined as AccountHold | undef
   )
   return { accounts, asked }
 }
-function setup(attach = true, { accounts } = accountsOf(), account?: string) {
+function setup(attach = true, { accounts } = accountsOf(), account?: string, native?: NativePrompts) {
   const page = fakePage(1)
   const start = vi.fn(async (): Promise<StartSessionResult> => ({ ok: true, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -67,6 +69,7 @@ function setup(attach = true, { accounts } = accountsOf(), account?: string) {
     .fn<import('@src/main/ports/native-folders').NativeFolders['claimWriter']>()
     .mockResolvedValue({ value: { dispose: vi.fn() } })
   const port = createPromptPort({
+    native,
     claimWriter,
     permitted,
     accepts: async () => true,
@@ -334,4 +337,18 @@ describe('Startprompt über den Kodierer terminal (cli-aufrufe/20)', () => {
     await port.send({ ...request, prompt: ' Prüfe\u001b[201~ das\r Ticket\0\r\n', skill: 'review' })
     expect(promptOf(start)).toBe('Skill review\nPrüfe[201~ das Ticket')
   })
+})
+
+it('prüft vor der Wiederverwendung das Modell des Besitzers, auch nach einem fremden Lauf', async () => {
+  const { item, registry, draft, start } = await setupNative('complete')
+  item.entry.ownerOptions = { profile: 'approval', effort: null, model: 'privat' }
+  expect(await item.start(draft)).toHaveProperty('value')
+  expect(item.snapshot.lastRun?.config.model).toBe('m')
+  const { port, request, permitted } = setup(true, accountsOf(), undefined, nativePrompts(registry, 'posix'))
+  permitted.mockReturnValue(false)
+  expect(await port.send({ ...request, readOnly: false, target: 'selected:' + draft.sessionId, reuse })).toEqual({
+    reason: 'fail'
+  })
+  expect(permitted).toHaveBeenCalledWith(environment, environment, expect.objectContaining({ model: 'privat' }))
+  expect(start).toHaveBeenCalledOnce()
 })
