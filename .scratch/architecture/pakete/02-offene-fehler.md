@@ -44,7 +44,7 @@ Alle Branches heißen `pr-369/befunde-…`. Belege, offene Fragen und Konflikte 
 | `akten-rumpf-zahlen` | Halb fertig (native-pull-requests/36 und 37). Drei Regeltests sind rot, bis `akten-gesamt-3` hineingemergt ist. |
 | `agent-gruende-4` | Halb fertig, drei Punkte fehlen. |
 
-Nicht begonnen: dateien/99. dateien/98 gehört zu Paket 04. Prüfe jeden Branch selbst, bevor du ihn übernimmst.
+Die Nacharbeit zu dateien/99 steht unter „Ergebnis“. dateien/98 gehört zu Paket 04. Prüfe jeden Branch selbst, bevor du ihn übernimmst.
 
 ## Auftrag
 
@@ -73,4 +73,4 @@ Setze das ganze Paket um. Wie du vorgehst, womit du arbeitest und in welchen Sch
 
 ## Ergebnis
 
-_Noch nicht begonnen._
+Zwischenstand am 27.12.2026. [dateien/99](../../dateien/issues/99-zurueckgenommene-aenderung-kommt-wieder.md) schützt die Rücknahme während eines laufenden Schreibens beim Wechsel des Feldes und beim Schließen. Die drei Befunde zur ersten Lieferung, Schreibschutz und die Übergabe der Markdown-Sicherung sind in `47c0785ce7` nachgeprüft. Die letzte Änderung in `c9b3ab9c40` vereinfacht die Testhilfe. Belege und Grenzen der Linux-Läufe stehen im Ticket. Die Gesamtprüfung, Windows, macOS und die übrigen Tickets sind offen. Die spätere Eingabe während des Schließens gehört zu dateien/98 in Paket 04. Keine zusätzliche Nutzerentscheidung zu 99 offen.
