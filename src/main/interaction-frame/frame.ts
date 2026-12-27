@@ -179,6 +179,7 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
+      ...states.droppedOf(interaction),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready }),
       ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded }),
@@ -334,6 +335,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = id && interactionOf(id)
     if (!id || !guest || guest.instance !== instance || interaction?.version !== guest.version) return
     if (finalReason(interaction, now())) return
+    // Nicht erlaubte Feldnamen nennt der Rahmen (Ticket 83); dieselben noch einmal melden nichts.
+    if (proposal.kind === 'dropped') return states.drop(interaction, proposal.fields, changed)
     if (proposal.kind === 'request') return proposeRequest(interaction, guest.version, proposal)
     if (proposal.kind === 'checkpoint') return keepState(interaction, guest.version, proposal.state)
     const page = pageOf(interaction)
@@ -497,8 +500,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   const stopChanges = controller.onChange((interaction, before) => {
     if (drafts.settle(interaction, before)) views.changed(interaction.id)
-    const request = requests.get(interaction.id)
-    if (request && request.version !== interaction.version) requests.delete(interaction.id)
+    if (requests.get(interaction.id)?.version !== interaction.version) requests.delete(interaction.id)
     states.settle(interaction.id, interaction.version)
     const guest = guests.get(interaction.id)
     // Eine neue Fassung oder eine geschlossene Frage: Der bisherige Gast zeigt nichts Gültiges mehr.

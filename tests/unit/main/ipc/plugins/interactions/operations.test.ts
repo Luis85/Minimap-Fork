@@ -156,6 +156,22 @@ describe('Aufrufer und Besitz', () => {
     }
   )
 
+  it('das Fenster (owner) sieht keine der 13 und bekommt no-access, ohne Handler und ohne Anfrage (E145)', async () => {
+    const { gate, check, run } = app()
+    const owner = { kind: 'owner', environment: P } as const
+    expect(IDS).toHaveLength(13)
+    for (const operation of IDS) {
+      await expect(gate.forWindow.answer({ operation, caller: owner, input: {} }), operation).resolves.toEqual({
+        reason: 'no-access'
+      })
+    }
+    const create = { operation: 'interactions.create', caller: owner, input: { requestKey: 'k1', content } }
+    await expect(gate.forWindow.answer(create)).resolves.toEqual({ reason: 'no-access' })
+    expect(gate.available(owner).map(({ id }) => id)).toEqual([])
+    expect(check).not.toHaveBeenCalled()
+    expect(await run().value('interactions.list')).toEqual({ interactions: [] })
+  })
+
   it('fremde Clients und Sessions ohne Lauf (Gemini im Terminal) sehen keine und bekommen no-access, ohne Anfrage', async () => {
     const { run, gate, callerOf, check } = app()
     const terminal = run(B, null)
@@ -273,7 +289,8 @@ describe('Wahl je Umgebung und Skill', () => {
     const door = await given.door()
     const told = async (agent: string) => {
       const reply = doorReplyOfAsked(await door.ask(doorListRequest({ agent })))
-      return { instructions: instructionsIn(reply), operations: offeredIn(reply)?.length }
+      const offered = offeredIn(reply)
+      return { instructions: instructionsIn(reply), operations: 'reason' in offered ? undefined : offered.length }
     }
     const { agentToken } = given.run()
     expect(await told(agentToken)).toEqual({ instructions: undefined, operations: 13 })

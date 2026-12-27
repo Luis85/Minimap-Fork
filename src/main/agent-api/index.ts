@@ -1,7 +1,9 @@
 /** Einstieg von src/main/agent-api (agenten-zugriff/07, 14, architecture/108): nur, was andere Ordner brauchen. */
-export { createAccessRegister, type AccessRegister, type PreGrantedAccess } from './access-register'
+export { createAccessRegister, type AccessRegister, type GrantingRegister } from './access-register'
+export { type PreGrantedAccess } from '../../shared/agent-api/stored-access'
 export { callerOfTokens, createCallerOf, minimapAgentCaller, operationsOfRun, tokensFromEnvironment } from './callers'
-export { createClientTokens, type ClientTokenEntry, type ClientTokens } from './callers-client-tokens'
+export { createClientTokens, type ClientTokens, type ManagedClientTokens } from './callers-client-tokens'
+export { clientTokenRowsIn } from './client-token-rows'
 export { clientNameOf, holderNameOf } from './client-token-names'
 export { environmentOfRun, placesOf, type RunPlaces } from './environment-of'
 export { createAgentDoor, type DoorCallerOf } from './door'
@@ -11,12 +13,19 @@ export {
   callerScope,
   createAgentApiGate,
   type AgentApiGate,
+  type AnyOperationHandler,
   type CallerOf,
+  type OpensEnvironment,
+  type RecognizedCaller,
   type OperationHandler,
-  type OperationHandlers
+  type OperationHandlers,
+  type StreamHandler
 } from './gate'
+export type { StreamElement, StreamSource } from './operation-stream'
+export { createGrantJournal, type GrantJournal, type Stored } from './grant-journal'
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'
+export { createTokenDesk } from './token-desk'
 export { createSessionServerFiles } from './session-server-files'
+export { createAccessRequests, type AccessRequests } from './access-requests'
 export { createWindowAccess, holderId, type WindowAccessService } from './access-window'
-export { ownWindowGlance, type OwnGlance, type OwnGlanceReason } from './view/capture'

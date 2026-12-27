@@ -37,6 +37,11 @@ export const prGlance = v.object({
   question: v.exactOptional(v.string()),
   /** Er lässt sich dem Autopiloten übergeben (`mayHandOver`). */
   ready: v.exactOptional(v.literal(true)),
+  /**
+   * Warum sich an seiner Akte nichts speichern lässt: `unsavable` sonst lesbar, `unread` als Ganzes nicht, bei
+   * `newer-version` ist sie in Ordnung und Minimap zu alt, bei `copies` offen, welche von zwei Fassungen gilt. Datei und Ordner nennt nur der Rechner.
+   */
+  damage: v.exactOptional(v.picklist(['unsavable', 'unread', 'newer-version', 'copies'])),
   updatedAt: v.exactOptional(v.number())
 })
 export type PrGlance = v.InferOutput<typeof prGlance>

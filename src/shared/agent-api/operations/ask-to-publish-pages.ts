@@ -12,6 +12,7 @@ export const chatRequestPages = defineOperation({
   useCase: 'ask-to-publish-pages',
   access: 'view',
   callers: 'own-runs',
+  mcpTool: true,
   needsApp: true,
   effect: 'write',
   input: v.strictObject({}),

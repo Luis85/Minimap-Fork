@@ -6,6 +6,16 @@ import type { createPullRequests } from './index'
 
 type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'change'>
 
+/** Warum mit einem Pull Request gerade nichts geht: Es ist offen, welche Kopie seiner Akte gilt, oder sie ließ sich nicht lesen. */
+export function lockedBy(
+  { conflicts }: Pick<Catalog, 'conflicts'>,
+  { id, damage }: PullRequest
+): 'copies' | 'damaged' | undefined {
+  // Eine beschädigte Datei geht vor: Erst danach steht fest, ob zwei Fassungen bleiben.
+  if (conflicts.has(id)) return damage && damage.kind !== 'copies' ? 'damaged' : 'copies'
+  return damage?.unread ? 'damaged' : undefined
+}
+
 /**
  * `worktree` stammt aus `git worktree list` zum Branch, nie aus dem Datensatz selbst. Das gilt auch für einen Pull Request,
  * den der Rechner nur von der Plattform kennt, etwa aus einer Idee; der Branch eines Forks heißt hier nur zufällig gleich.
@@ -17,7 +27,8 @@ export function placeOf(
 ): PrResult<{ worktree: string | null; branch: string | null; fork?: true; sessions: string[] }> {
   const pr = items.find((item) => item.id === id)
   if (!pr || pr.closed || pr.merged) return { reason: 'missing' }
-  if (conflicts.has(id)) return { reason: 'conflict' }
+  const reason = lockedBy({ conflicts }, pr)
+  if (reason) return { reason }
   const { branch, platform, local, sessions = [] } = pr
   const remote = !local && branch && platform && !platform.fork ? branches.get(branch) : undefined
   return {

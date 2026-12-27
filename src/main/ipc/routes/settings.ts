@@ -1,4 +1,7 @@
-/** Die Einstellungen der App (app-rahmen/50): lesen und setzen; die Änderung meldet `createSettings`. */
+/**
+ * Die Einstellungen der App (app-rahmen/50): lesen und setzen; die Änderung meldet `createSettings`. `agentApiAccess` nimmt
+ * der Vertrag hier nicht an: Zugriff erteilt nur das Tor (`access.pre-grant`, agenten-zugriff/44).
+ */
 import { settings as settingsContract } from '../../../shared/contract/settings'
 import type { Settings } from '../../settings'
 import type { AppRouter } from '../sender'

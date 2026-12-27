@@ -10,6 +10,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/connection'
+import { withReviewReading } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
 
@@ -38,7 +39,7 @@ async function interrupted() {
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
     board: { state: { readWorkflow: createWorkflowReader() }, watch: { refreshWorkflow: vi.fn() } }
   } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) => routeWorkflow(router, parts))
+  const route = routeHarness<Page>((router) => routeWorkflow(router, withReviewReading(parts)))
   const notesNow = async () => {
     const state = await route.call(workflow.reviewNotes, path, sender)
     if ('reason' in state) throw Error(state.reason)
@@ -113,7 +114,13 @@ it('nennt eine noch nicht zugestellte Frage im verknüpften Prüfchat als eigene
   parts.returnSources = {
     sessions: async () => [],
     review: acceptedReview(parts.reviewProfile.files),
-    trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
+    trees: {
+      linkedFolders: async () => [],
+      viewsOf: () => [],
+      details: vi.fn(),
+      reviewDiff: vi.fn(),
+      reviewText: vi.fn()
+    }
   }
   await route.call(workflow.returnHistory, path, sender)
   await files.update(root, path, (text) => text.replace('stage: build', 'stage: verify'))

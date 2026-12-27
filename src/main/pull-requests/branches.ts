@@ -58,6 +58,12 @@ function fromTip(catalog: Catalog, record: PullRequest, { name, commit, at }: Br
   return { ...record, local: false, worktree: catalog.branches.get(name) ?? null, commit, updatedAt }
 }
 
+/** Ob eine Datei dieser Akte, die zählt, sich nicht lesen ließ. */
+function isUnreadable({ unread, unsure, conflicts, records }: Catalog, id: string): boolean {
+  const damage = conflicts.has(id) ? records.get(id)?.item.damage : undefined
+  return unread.has(id) || unsure.has(id) || (!!damage && damage.kind !== 'copies')
+}
+
 function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit {
   const names = (found?.landed ?? []).map((path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, ''))
   const result: FromGit = { items: [], landed: new Set(names), unrecorded: [] }
@@ -70,7 +76,7 @@ function fromBranches(catalog: Catalog, found: GitBranches | undefined): FromGit
       continue
     }
     // Die Datei geht dem Commit vor, auch wenn sie sich nicht lesen lässt: Sie kann mehr wissen als er.
-    if (catalog.unreadable.has(record.id)) continue
+    if (isUnreadable(catalog, record.id)) continue
     if (seen.has(record.id)) {
       catalog.conflicts.add(record.id)
       continue
@@ -95,10 +101,16 @@ function linkByBranch(items: readonly PullRequest[], remote: readonly PullReques
 }
 
 /** Alle Pull Requests aus Arbeitskopien, Branches und von der Plattform, und die Branches, zu denen kein offener bekannt ist. */
-export function withBranches(state: ProjectState, catalog: Catalog, branches: GitBranches | undefined) {
+export function withBranches(
+  state: ProjectState,
+  catalog: Catalog,
+  branches: GitBranches | undefined,
+  unread: readonly PullRequest[] = []
+) {
   const found = fromBranches(catalog, branches)
   linkByBranch(found.items, state.remote)
-  const items = combine(state, [...[...catalog.records.values()].map(({ item }) => item), ...found.items])
+  const local = [...catalog.records.values()].map(({ item }) => item)
+  const items = combine(state, [...local, ...found.items], unread)
   for (const item of items) if (found.landed.has(item.id)) item.merged = item.closed = true
   const taken = new Set(items.filter((item) => open(item) && !item.platform?.fork).map(({ branch }) => branch))
   return { items, unassigned: found.unrecorded.filter(({ name }) => !taken.has(name)) }

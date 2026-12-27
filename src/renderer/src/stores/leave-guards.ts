@@ -67,16 +67,16 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return true
   }
   /** Eine Ansicht mit Wächter, die nicht sagt, ob sie Ungespeichertes hat, wird gefragt. */
-  const guardedUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true)
+  const mayBeUnsaved = (pane: PaneId): boolean => leaveGuards.has(pane) && (unsavedChecks.get(pane)?.() ?? true)
   // Auch Fenster schließen und App beenden fragen die Canvas, nicht nur die Wege im Hauptbereich.
   editing.addLeaveCheck(
     () => mayLeave('all'),
-    () => [...leaveGuards.keys()].some(guardedUnsaved)
+    () => [...leaveGuards.keys()].some(mayBeUnsaved)
   )
   /** Ob in einem der Felder Ungespeichertes steht: eine Datei mit Änderungen oder eine Canvas. Dann fragt `confirm`. */
   function hasUnsaved(panes: readonly PaneId[]): boolean {
     if (!panes.length) return false
-    return editing.hasUnsaved(panes) || panes.some(guardedUnsaved)
+    return editing.hasUnsaved(panes) || panes.some(mayBeUnsaved)
   }
 
   /**

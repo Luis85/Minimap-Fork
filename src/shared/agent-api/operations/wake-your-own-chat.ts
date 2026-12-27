@@ -17,7 +17,7 @@ const useCase = 'wake-your-own-chat'
 const text = v.pipe(v.string(), v.maxLength(500))
 const where = v.record(v.string(), v.union([text, v.strictObject({ prefix: text })]))
 const target = { event: v.optional(v.string()), where: v.optional(where), file: v.optional(v.string()) }
-const shared = { useCase, access: 'view', callers: 'own-runs', needsApp: true } as const
+const shared = { useCase, access: 'view', callers: 'own-runs', mcpTool: true, needsApp: true } as const
 const own = { 'no-own-chat': 'absent', unavailable: 'other' } as const
 
 export const chatSubscribe = defineOperation({

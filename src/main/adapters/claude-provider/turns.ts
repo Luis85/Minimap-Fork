@@ -8,6 +8,7 @@ import { ClaudeTurnOutput } from './turn-output'
 import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import { loginStop } from '../claude-native/access'
+import { refusal } from '../turn-events'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Calls = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>
@@ -44,21 +45,21 @@ export function claudeTurns(
           input.session.kind !== 'new' ||
           [cwd, inbox.command].some((path) => path.includes('${') || path.includes('\0')))
       ) {
-        yield { kind: 'failure', reason: 'invalid-input' }
+        yield refusal('invalid-input', signal)
         return
       }
       if (!(await policy.available().catch(() => false))) {
-        yield { kind: 'failure', reason: 'permission-required' }
+        yield refusal('permission-required', signal)
         return
       }
       const stop = await loginStop(calls, { cwd, deadline, signal })
       if (stop) {
-        yield { kind: 'failure', reason: stop }
+        yield refusal(stop, signal)
         return
       }
       const permissions = input.capabilityProfile === 'full' ? await policy.permissions().catch(() => undefined) : {}
       if (!permissions) {
-        yield { kind: 'failure', reason: 'permission-required' }
+        yield refusal('permission-required', signal)
         return
       }
       const hooks = input.capabilityProfile === 'workspace' ? await policy.hooksFolders?.(cwd) : undefined

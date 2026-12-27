@@ -147,7 +147,8 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
       revoke = invalidate
       return true
     },
-    () => running.size > 0 || store.everyDrawing().some(isUnsaved)
+    // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
+    () => running.size > 0 || (!!blankQuestion && store.everyDrawing().some(isUnsaved))
   )
   watch(
     () => store.boardOf(BLANK_PAGE),

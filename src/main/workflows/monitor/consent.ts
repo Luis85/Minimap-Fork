@@ -1,4 +1,4 @@
-import type { CalledWorkflow, RunReason, RunStart } from '../../../shared/contract/workflow-runs'
+import type { CalledWorkflow, RunGrant, RunReason } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { workflowCall } from '../../../shared/workflows/service'
@@ -38,16 +38,25 @@ export function createConsent({ library, policy, plan }: Parts) {
     return { calls: found }
   }
 
+  /** Ob eine Fassung laufen darf: Was kein Recht braucht, muss niemand erteilen. */
+  const allowed = (plan: EffectPlan) => !plan.permissions.length || policy.granted(plan)
+  /** Was dem Lauf und seinen Aufrufen an Rechten fehlt; ohne Wert fehlt nichts. */
+  function lacking(own: EffectPlan, called: readonly CalledWorkflow[]): Refusal | undefined {
+    if (!allowed(own)) return { reason: 'denied' }
+    const open = called.find(({ plan }) => !allowed(plan))
+    return open && unapproved(open)
+  }
+
   /** Gibt die Rechte des Laufs und seiner Aufrufe frei: alle oder, wenn etwas fehlt, keine. */
   async function approve(
     own: EffectPlan,
     called: CalledWorkflow[],
-    input: Pick<RunStart, 'keys' | 'calls'>
+    input: Pick<Extract<RunGrant, { kind: 'version' }>, 'keys' | 'calls'>
   ): Promise<{ ok: true } | Refusal> {
-    const given = new Map((input.calls ?? []).map((item) => [item.plan.file, item.keys]))
+    const given = new Map((input.calls ?? []).map(({ file, keys }) => [file, keys]))
     const open = called.filter((item) => !item.granted)
     const missing = open.find(({ plan }) => !plan.permissions.every((p) => given.get(plan.file)?.includes(p.key)))
-    if (missing) return { reason: 'denied', workflow: missing.definition.name || missing.plan.id }
+    if (missing) return unapproved(missing)
     for (const { plan } of open) {
       const grant = await policy.approve(
         plan,
@@ -57,8 +66,13 @@ export function createConsent({ library, policy, plan }: Parts) {
     }
     return policy.approve(own, input.keys)
   }
-  return { calls, approve }
+  return { calls, approve, lacking }
 }
+
+const unapproved = ({ definition, plan }: CalledWorkflow): Refusal => ({
+  reason: 'denied',
+  workflow: definition.name || plan.id
+})
 
 function key({ id, version }: { id: string; version?: string | undefined }) {
   return JSON.stringify([id, version])

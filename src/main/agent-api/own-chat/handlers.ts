@@ -6,7 +6,7 @@
  */
 import type * as v from 'valibot'
 import type { Caller } from '../../../shared/agent-api/caller'
-import type { AgentOperation } from '../../../shared/agent-api/define-operation'
+import type { AgentCall } from '../../../shared/agent-api/define-operation'
 import type { chatRequestPages, RequestPagesRefusal } from '../../../shared/agent-api/operations/ask-to-publish-pages'
 import type { BranchRefusal, chatBranch } from '../../../shared/agent-api/operations/branch-your-own-chat'
 import type { chatRename } from '../../../shared/agent-api/operations/name-your-own-chat'
@@ -30,7 +30,7 @@ interface OwnChat {
   environment: AbsolutePath
   session: SessionId
 }
-type Answer<O extends AgentOperation, R = 'no-own-chat' | 'unavailable'> =
+type Answer<O extends AgentCall, R = 'no-own-chat' | 'unavailable'> =
   | { value: v.InferOutput<O['output']> }
   | { reason: R }
 

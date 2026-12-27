@@ -100,7 +100,8 @@ describe('Wege des Servers', () => {
       starts: { ...none.starts, offer: async () => ({ providers: [] }) as never },
       pulls: { ...none.pulls, available: () => true, read: some, readAtOnce: some, sessions: some },
       inbox: { ...none.inbox, available: () => true, read: some },
-      agents: { ...none.agents, available: () => true, read: some }
+      agents: { ...none.agents, available: () => true, read: some },
+      pages: { ...none.pages, read: some, ticket: some }
     })
     device = await pairedDevice(chat, cleanups, { control: true, start: true })
   })
@@ -110,7 +111,11 @@ describe('Wege des Servers', () => {
 
   const ways = table.ways.map(({ way }) => way)
   const id = crypto.randomUUID()
-  const tails: Record<string, string> = { [remoteItems.history]: id + '/5', [remoteItems.agent]: id + '/reviewer' }
+  const tails: Record<string, string> = {
+    [remoteItems.history]: id + '/5',
+    [remoteItems.agent]: id + '/reviewer',
+    [remoteItems.pageTicket]: id + '/shop/12'
+  }
 
   /** Ob der Server unter dieser Adresse etwas liest, geprüft am echten Server. */
   async function reads(path: string) {
@@ -138,7 +143,7 @@ describe('Wege des Servers', () => {
   it('kennt im Server keine Adresse neben den gemeinsamen, außer den Dateien der Seite', () => {
     const folder = join(import.meta.dirname, '../../../../../src/main/adapters/remote-control')
     const written = readdirSync(folder).flatMap((file) =>
-      [...readFileSync(join(folder, file), 'utf8').matchAll(/['"`](\/[a-z][^'"`]*)['"`]/g)].map(([, path]) => path)
+      [...readFileSync(join(folder, file), 'utf8').matchAll(/['"`](\/[a-z][^'"`\s]*)['"`]/g)].map(([, path]) => path)
     )
     const page = ['/assets/', '/icon-', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest', '/worker.js']
     expect([...new Set(written)].toSorted()).toEqual(page)

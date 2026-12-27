@@ -43,7 +43,7 @@ const server: McpToolServer = {
   }
 }
 
-async function setup() {
+async function setup(mounted = server) {
   const http = fakeMcpHttpHost()
   const endpoint = createMcpEndpoint({
     http,
@@ -52,7 +52,7 @@ async function setup() {
     port: () => 47615,
     autoStart: () => false
   })
-  endpoint.mount('inbox', server)
+  endpoint.mount('inbox', mounted)
   await endpoint.start()
   const handlers = http.handlers()!
   const admitted = handlers.admit({
@@ -143,6 +143,12 @@ describe('Protokoll der Aufrufe', () => {
     })
     expect(Object.keys(entry!).sort()).toEqual(['at', 'durationMs', 'outcome', 'tool'])
     expect(JSON.stringify(endpoint.monitor())).not.toMatch(/geheim|Inhalt|projekt/)
+  })
+
+  it('zeigt den Namen, den der Server zu einem Aufruf nennt, sonst den des Werkzeugs (agenten-zugriff/41)', async () => {
+    const { endpoint, call } = await setup({ ...server, shownTool: ({ tool }) => `gerufen ${tool}` })
+    await call(claude, 'fest')
+    expect(endpoint.monitor().servers.inbox.calls[0]!.tool).toBe('gerufen fest')
   })
 
   it('Grund aus der geschlossenen Menge; ein fremder Grund wird tool-failed, ein Wurf call-failed', async () => {

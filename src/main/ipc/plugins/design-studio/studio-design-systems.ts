@@ -69,6 +69,8 @@ interface StudioDesignSystemsParts {
   pollMs?: number
   /** „Andere Datei …“ beim Importieren (design-systems/06). */
   dialog: Pick<DialogHost, 'chooseFile'>
+  /** Liest die im Dialog gewählte Datei, wo sie auch liegt; ohne Angabe über `files`. */
+  readChosen?: EnvironmentFiles['readTextAt'] | undefined
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
 }
@@ -79,7 +81,7 @@ const MAX_CHOSEN = 20
 type Created = { ok: true } | Refused<StudioWriteReason>
 
 export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignSystemsParts): Disposable {
-  const { files, registry } = parts
+  const { files, registry, readChosen = files.readTextAt } = parts
   const assignments = parts.studioProfile.assignments
   const sources = createStudioSources({
     files,
@@ -132,7 +134,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     if ('project' in source) return readProjectDesign(files, environment, source.project)
     const target = chosen.find(parts.scopeOf(sender))?.paths.find((path) => path === source.chosen)
     if (!target) return { reason: 'outside' }
-    const text = await files.readTextAt(target, MAX_DESIGN_BYTES, { follow: true })
+    const text = await readChosen(target, MAX_DESIGN_BYTES, { follow: true })
     return text === undefined ? { reason: 'not-text' } : { text }
   }
 
@@ -211,7 +213,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
       if (!registry.environmentOf(sender)) return { reason: 'no-environment' }
       const path = await parts.dialog.chooseFile(sender, { name: DESIGN_FILE, extensions: ['md'] })
       if (path === null) return { reason: 'cancelled' }
-      const text = await files.readTextAt(path, MAX_DESIGN_BYTES, { follow: true })
+      const text = await readChosen(path, MAX_DESIGN_BYTES, { follow: true })
       if (text === undefined) return { reason: 'unreadable' }
       const own = chosen.of(parts.scopeOf(sender), () => ({ paths: [], dispose() {} }))
       own.paths = [...own.paths, path].slice(-MAX_CHOSEN)

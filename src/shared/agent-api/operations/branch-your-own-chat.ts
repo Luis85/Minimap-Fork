@@ -19,6 +19,7 @@ export const chatBranch = defineOperation({
   useCase: 'branch-your-own-chat',
   access: 'view',
   callers: 'own-runs',
+  mcpTool: true,
   effect: 'write',
   needsApp: true,
   input: v.strictObject({

@@ -10,6 +10,7 @@ import { agentAccess } from '@src/shared/contract/agent-access'
 import type { SettingKey } from '@src/shared/settings'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakePage } from '@tests/fakes/connection'
+import { accessGate } from '@tests/support/access-gate'
 import { routeHarness } from '@tests/support/route-harness'
 
 const U = absolutePath('/u')
@@ -23,7 +24,7 @@ const start = fakePage(3)
 
 let stored: PreGrantedAccess = {}
 
-function setup() {
+function setup(platform: 'linux' | 'win32' = 'linux') {
   const listeners = new Set<(key: SettingKey) => void>()
   const settings = {
     get: () => stored,
@@ -57,13 +58,15 @@ function setup() {
   const own = <R>(resource: R) => resource
   const { access, agentAccess: parts } = composeAccess({
     events: recordingEvents('test', () => 1),
-    platform: 'linux',
+    platform,
     settings: settings as never,
     files: files as never,
     registry,
     own
   })
-  const route = routeHarness<Page>((router) => routeAgentAccess(router, parts, registry))
+  const granting = { grant: parts.window.grant, preGrant: access.preGrant }
+  const operations = accessGate({ granting }, registry)
+  const route = routeHarness<Page>((router) => routeAgentAccess(router, parts, operations))
   return { access, route }
 }
 
@@ -153,4 +156,20 @@ it('Vorab erteilt: Zeilen je Agent und bekanntem Client, Schreiben in die Einste
   await route.call(agentAccess.revokeAll, undefined, inU)
   expect(stored).toEqual({ '/v': { 'client:gemini': 'view' } })
   expect(await route.call(agentAccess.preGrants, undefined, start)).toEqual([])
+})
+
+it('ein Ordner, für den es keine Pfadregel gibt, behält beim Erteilen, was andere dort haben', () => {
+  const folder = 'C:\\p\\foo.'
+  stored = { [folder]: { 'client:a': 'see', 'client:b': 'control' } }
+  const { access } = setup('win32')
+  access.preGrant(client, folder as typeof U, 'see')
+  expect(stored).toEqual({ [folder]: { 'client:a': 'see', 'client:b': 'control', 'client:codex-1': 'see' } })
+})
+
+it('steht ein Ordner zweimal in der Einstellung, zählt am Terminal wie überall die höhere Stufe, auch gegen „Aus“', () => {
+  stored = { '/u': { 'client:codex-1': 'off' }, '/u/': { 'client:codex-1': 'see' } }
+  const { access } = setup()
+  expect(access.grantBlockedBy(client, U, 'control')).toBeUndefined()
+  stored = { '/u': { 'client:codex-1': 'off' }, '/u/': { 'client:codex-1': 'off' } }
+  expect(access.grantBlockedBy(client, U, 'control')).toBe('access-off')
 })

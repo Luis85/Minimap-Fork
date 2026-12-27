@@ -7,12 +7,14 @@ import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { featureFolderOf, relativePath } from '../../shared/workflow/paths'
 import { ticketTarget } from '../../shared/workflow/board-folders'
 import type { ReviewProfile } from '../ports/review-profile'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { GitWorkflow } from '../ports/git'
 import type { BoardState } from './board'
 import { copyOfTicket } from './worktree-board'
 
 type Source = Assignment['sources'][number]
+/** Eine Quelle geht in Auftrag und Review; in Minimaps Datenordner fehlt sie wie jede unlesbare (agenten-zugriff/65). */
 async function source(files: EnvironmentFiles, base: AbsolutePath, path: string): Promise<Source> {
   const entry = relativePath(path)
   if (entry) {
@@ -46,7 +48,8 @@ function isImplementation(ticket: Ticket, config: WorkflowConfig) {
   return ['task', 'bug'].includes(ticket.type) && sessionPhase(ticket, config) === 'build'
 }
 
-export function createAssignments(files: EnvironmentFiles, data: ReviewProfile, git: Pick<GitWorkflow, 'head'>) {
+export function createAssignments(given: EnvironmentFiles, data: ReviewProfile, git: Pick<GitWorkflow, 'head'>) {
+  const files = agentView(given)
   const read = data.assignment
   async function snapshot(base: AbsolutePath, ticket: Ticket): Promise<Assignment> {
     const startedAt = Date.now()
@@ -97,16 +100,28 @@ export function createAssignments(files: EnvironmentFiles, data: ReviewProfile, 
     return ticket && { ticket, base }
   }
 
+  /**
+   * Hält den Auftrag fest, wenn das Ticket einen braucht. `begun` sagt vorher, ob an ihm schon gearbeitet wurde
+   * (`work-begun.ts`); `undefined`: Niemand weiß es, dann scheitert es.
+   */
   async function begin(
     state: BoardState,
     environment: AbsolutePath,
     config: WorkflowConfig,
     path: string,
-    hash: string
+    hash: string,
+    begun?: (ticket: Ticket) => Promise<boolean | undefined>
   ) {
     const selected = await resolve(state, environment, config, path)
     if (!selected || selected.ticket.hash !== hash) return false
-    return !isImplementation(selected.ticket, config) || capture(environment, selected.base, selected.ticket, config)
+    const { base, ticket } = selected
+    if (!isImplementation(ticket, config)) return true
+    if (begun && !read(environment, ticket.path)) {
+      const early = await begun(base === environment ? ticket : { ...ticket, worktree: base })
+      // Schon begonnen: Wie ein bearbeitetes Altticket bekommt es keinen erfundenen Beginn.
+      if (early !== false) return early === true
+    }
+    return capture(environment, base, ticket, config)
   }
   async function view(state: BoardState, environment: AbsolutePath, config: WorkflowConfig, path: string) {
     const selected = await resolve(state, environment, config, path)

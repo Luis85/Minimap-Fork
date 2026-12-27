@@ -228,3 +228,13 @@ describe('Fassung', () => {
     expect(scoreAttempt(first, attempt)).toEqual(before)
   })
 })
+
+it('zählt die manuelle Bewertung einer Aufgabe namens constructor oder prototype (82)', () => {
+  for (const id of ['constructor', 'prototype']) {
+    const model = quizOf([{ ...freeText, id }])
+    const attempt = attemptOf(model, { [id]: 'Text' })
+    expect(scoreAttempt(model, attempt), id).toMatchObject({ state: 'provisional', pending: [id] })
+    expect(scoreAttempt(model, attempt, { [id]: 200 }), id).toMatchObject({ state: 'final', score: 200 })
+    expect(scoreAttempt(model, attempt, { [id]: 301 }), id).toEqual({ reason: 'invalid_input', path: `/${id}` })
+  }
+})

@@ -14,7 +14,10 @@ import { pathPlatform } from '../platform'
 import { decodeText } from '../../../shared/text-shape'
 import { reviewPath } from '../../../shared/git/review-diff'
 import { acquireIndex } from './commit-index'
+import { openDoor, type Door } from './door'
+import { guardedGitFiles } from './guarded-git-files'
 import { readBytesAt, readTextAt } from './read'
+import type { ClosedAt } from '../../ports/data-folder'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
 const CONFIG_LIMIT = 256 * 1024
@@ -58,7 +61,7 @@ async function nearestExisting(folder: string): Promise<string> {
 
 /** Den kanonischen Elternordner prüfen und genau dort öffnen. Das letzte Glied
  * bleibt unaufgelöst, damit readBytesAt eine Verknüpfung am Dateinamen verweigert. */
-async function textInside(root: string, relative: string, maxBytes: number) {
+async function textInside(door: Door, root: string, relative: string, maxBytes: number) {
   const refused = { reason: 'unreadable' } as const
   if (!isRelativeInside(relative) || relative.endsWith('/')) return refused
   const path = join(root, relative)
@@ -66,7 +69,8 @@ async function textInside(root: string, relative: string, maxBytes: number) {
     const [base, parent] = await Promise.all([realpath(root), realpath(dirname(path))])
     const target = join(parent, basename(path))
     if (!containsPath(base, parent, pathPlatform) || !containsPath(base, target, pathPlatform)) return refused
-    const read = await readBytesAt(target, maxBytes)
+    const read = await door.read(target, (path, opened) => readBytesAt(path, maxBytes, { opened }))
+    if ('reason' in read) return refused
     if (read.kind === 'tooLarge') return { reason: 'too-large' } as const
     if (read.kind !== 'bytes') return refused
     const text = decodeText(read.data)
@@ -75,6 +79,10 @@ async function textInside(root: string, relative: string, maxBytes: number) {
     return refused
   }
 }
+
+type ReviewArguments = [root: string, relative: string, maxBytes: number]
+const reviewFile = async (door: Door, ...[root, relative, maxBytes]: ReviewArguments) =>
+  reviewPath(relative) ? textInside(door, root, relative, maxBytes) : ({ reason: 'unreadable' } as const)
 
 /** Der volle Pfad von `relative` in `root`, wenn sein Ordner auch hinter Verknüpfungen darin bleibt; die Datei selbst ist nicht geprüft. */
 async function targetInside(root: string, relative: string): Promise<string | undefined> {
@@ -88,7 +96,10 @@ async function targetInside(root: string, relative: string): Promise<string | un
   }
 }
 
-export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
+type NodeGitFiles = GitFiles & WorktreeFiles & PreparationFiles
+
+export const nodeGitFiles: NodeGitFiles = {
+  guarded: (closed) => guardedFiles(closed),
   async replaceConflict(root, path, before, after, validate) {
     const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
     if (!entry || !(await targetInside(root, path))) return false
@@ -164,8 +175,7 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
     return { text: new TextDecoder().decode(read.data, { stream: truncated }), truncated }
   },
   async readReviewFile(root, relative, maxBytes) {
-    if (!reviewPath(relative)) return { reason: 'unreadable' }
-    return textInside(root, relative, maxBytes)
+    return reviewFile(openDoor, root, relative, maxBytes)
   },
   async realPath(entry) {
     try {
@@ -216,5 +226,16 @@ export const nodeGitFiles: GitFiles & WorktreeFiles & PreparationFiles = {
     } catch (error) {
       return (error as NodeJS.ErrnoException).code === 'EEXIST' ? 'skipped' : 'failed'
     }
+  }
+}
+
+/** Was davon ein Agent bekommt, geht durch die Tür; alles andere hier liest Git-Dateien für Minimap selbst. */
+function guardedFiles(closed: ClosedAt): NodeGitFiles {
+  const { door, ...guarded } = guardedGitFiles(closed, CONFIG_LIMIT)
+  return {
+    ...nodeGitFiles,
+    ...guarded,
+    readReviewFile: (...args) => reviewFile(door, ...args),
+    guarded: (also) => guardedFiles(async (...asked) => (await closed(...asked)) || also(...asked))
   }
 }

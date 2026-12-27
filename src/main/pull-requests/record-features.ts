@@ -14,7 +14,7 @@ import { checkouts, recordsIn } from './files'
 import { recordMemory } from './record-memory'
 
 interface Parts {
-  files: Pick<EnvironmentFiles, 'list' | 'readText'>
+  files: Pick<EnvironmentFiles, 'list' | 'readText' | 'dataFolder' | 'guarded'>
   git: Git
 }
 type Reading = Pick<PullsRead, 'repository' | 'pulls'>

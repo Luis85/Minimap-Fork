@@ -3,8 +3,14 @@
  * nebeneinander, `cancel` und Ende der Verbindung brechen ab.
  */
 import { describe, expect, it } from 'vitest'
-import { doorAnswerWithin, doorConnection } from '@src/shared/agent-api/door-connection'
+import {
+  doorAnswerWithin,
+  doorConnection,
+  hasCallId,
+  STREAMS_PER_CONNECTION
+} from '@src/shared/agent-api/door-connection'
 import { readDoorRequest } from '@src/shared/agent-api/door-frames'
+import { isAsyncIterable } from '@src/shared/util/async-iterable'
 
 /** Eine Tür, deren Aufrufe der Test einzeln beendet; `began` nennt sie in der Folge ihres Beginns. */
 function manualDoor() {
@@ -78,6 +84,82 @@ describe('Verbindung zur lokalen Tür', () => {
     expect(await waiting).toBeUndefined()
     expect(began.toSorted()).toEqual(['a', 'c'])
     expect([...signals.values()].map((signal) => signal.aborted)).toEqual([true, true])
+  })
+
+  describe('ein Strom (agenten-zugriff/38)', () => {
+    /** Eine Tür mit Strömen: je Aufruf zwei Zeilen, dann wartet er bis zum Abbruch und schickt noch eine. */
+    function streamingDoor() {
+      const signals: AbortSignal[] = []
+      const connection = doorConnection(async (frame, signal) => {
+        if ('kurz' in (frame as object)) return { kurz: true }
+        signals.push(signal)
+        return (async function* () {
+          yield { n: 1 }
+          yield { n: 2 }
+          if (!signal.aborted) await new Promise((done) => signal.addEventListener('abort', done, { once: true }))
+          yield { letzte: true }
+        })()
+      })
+      /** Beginnt einen Strom und gibt seinen Leser. */
+      const start = async (id: number) => {
+        const lines = await connection.receive({ id })
+        if (!isAsyncIterable<object>(lines)) throw new Error('kein Strom')
+        return lines[Symbol.asyncIterator]()
+      }
+      return { connection, signals, start }
+    }
+
+    it('jede Zeile trägt die id, cancel bestellt ihn ab, danach ist die id frei; ein Aufruf läuft daneben', async () => {
+      const { connection, signals, start } = streamingDoor()
+      const lines = await start(1)
+      expect((await lines.next()).value).toEqual({ n: 1, id: 1 })
+      expect(await connection.receive({ id: 2, kurz: true })).toEqual({ kurz: true, id: 2 })
+      expect((await lines.next()).value).toEqual({ n: 2, id: 1 })
+      expect(await connection.receive({ id: 1 })).toMatchObject({ ok: false, reason: 'invalid-input' })
+      const last = lines.next()
+      expect(await connection.receive({ cancel: 1 })).toBeUndefined()
+      expect((await last).value).toEqual({ letzte: true, id: 1 })
+      expect((await lines.next()).done).toBe(true)
+      expect(signals.map((signal) => signal.aborted)).toEqual([true])
+      expect((await (await start(1)).next()).value).toEqual({ n: 1, id: 1 })
+    })
+
+    it('das Ende der Verbindung bricht jeden Strom ab, auch einen noch nicht gelesenen', async () => {
+      const { connection, signals, start } = streamingDoor()
+      await (await start(1)).next()
+      await start(2)
+      connection.closed()
+      expect(signals.map((signal) => signal.aborted)).toEqual([true, true])
+    })
+
+    it('über der Obergrenze je Verbindung kommt too-many-streams, und nichts bleibt abonniert (STROM-4)', async () => {
+      const { connection, signals, start } = streamingDoor()
+      const open = []
+      for (let id = 1; id <= STREAMS_PER_CONNECTION; id += 1) open.push(await start(id))
+      expect(await connection.receive({ id: 1_000 })).toMatchObject({
+        ok: false,
+        reason: 'too-many-streams',
+        id: 1_000
+      })
+      expect(signals.map((signal) => signal.aborted)).toEqual([...open.map(() => false), true])
+      // Ein Aufruf zählt nicht mit, und die abgelehnte id ist wieder frei.
+      expect(await connection.receive({ id: 1_000, kurz: true })).toEqual({ kurz: true, id: 1_000 })
+      const first = open[0]!
+      await connection.receive({ cancel: 1 })
+      while (!(await first.next()).done);
+      expect((await (await start(1_000)).next()).value).toEqual({ n: 1, id: 1_000 })
+      expect(await connection.receive({ id: 1_001 })).toMatchObject({ reason: 'too-many-streams' })
+    })
+
+    it('nur ein Rahmen mit gültiger id kann abonnieren', () => {
+      expect([{ id: 1 }, { id: 0 }, { id: '1' }, {}, undefined].map(hasCallId)).toEqual([
+        true,
+        false,
+        false,
+        false,
+        false
+      ])
+    })
   })
 
   it('eine Tür der Fassung 1.1 liest eine Anfrage mit id wie eine ohne', () => {

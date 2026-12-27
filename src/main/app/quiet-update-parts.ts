@@ -1,5 +1,6 @@
 /** Das stille Update im Zusammenbau: Woran die App erkennt, dass Ruhe ist (`quit/calm.ts`), steht hier an einer Stelle. */
 import { busyWith } from '../quit'
+import type { WindowConnection } from '../ports/connection'
 import type { AppParts } from './app-parts'
 import type { Base } from './phases/base'
 import type { ProviderPhase } from './phases/providers'
@@ -35,7 +36,8 @@ export function quietUpdateOf({ request, base, core, window, work, quitting, sha
       starting: (root: Parameters<typeof autopilot.stateOf>[0]) => autopilot.stateOf(root).starting.length
     },
     workflows: base.profile.workflows.runs,
-    unsaved: (page: Parameters<typeof leave.unsaved>[0]) => leave.unsaved(page, scopeOf)
+    // Ein Fenster, das nicht antwortet, zählt als ungespeichert.
+    unsaved: async (page: WindowConnection) => (await leave.hasUnsaved([page], scopeOf)) !== false
   }
   return () =>
     followQuietUpdate({

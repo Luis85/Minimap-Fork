@@ -11,6 +11,8 @@ import { extensionEvents } from '../../../shared/contract/extension-events'
 import { corePlugins } from '../../../shared/plugins'
 import { switchedOff } from '../../../shared/plugins/order'
 import type { OwnEventSink } from '../../page/event-sink'
+import { closedEvents } from '../../data-folder'
+import { RECIPIENT, type KnowsDataFolder } from '../../ports/data-folder'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Settings } from '../../settings'
@@ -75,15 +77,23 @@ export function routeExtensionEvents(router: AppRouter, catalog: Pick<ExtensionE
   })
 }
 
-/** Der Werkzeugzugriff liest nur Ereignisse, die sowohl der Katalog als auch die Anfrage zulassen. */
+/**
+ * Der Werkzeugzugriff liest nur Ereignisse, die sowohl der Katalog als auch die Anfrage zulassen. Er gehört einem
+ * Agenten: Was Minimaps Datenordner nennt, fehlt (agenten-zugriff/65).
+ */
 export function connectExtensionEvents(
   parts: {
     eventJournal: Pick<EventJournal, 'since'>
+    files?: KnowsDataFolder | undefined
     extensionToolAnswers: Pick<ExtensionToolAnswers, 'connectEvents'>
   },
   accepted: (event: CoreEvent) => boolean
 ) {
-  parts.extensionToolAnswers.connectEvents((cursor, keep) =>
-    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
-  )
+  parts.extensionToolAnswers.connectEvents((cursor, keep) => {
+    const closed = closedEvents(parts.files?.dataFolder, RECIPIENT)
+    return parts.eventJournal.since(
+      cursor,
+      (event) => accepted(event) && keep(event) && closed(event).then((hidden) => !hidden)
+    )
+  })
 }

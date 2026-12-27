@@ -15,6 +15,7 @@ export const chatRename = defineOperation({
   useCase: 'name-your-own-chat',
   access: 'view',
   callers: 'own-runs',
+  mcpTool: true,
   effect: 'write',
   needsApp: true,
   input: v.strictObject({ name: v.pipe(v.string(), v.regex(/\S/), v.maxLength(MAX_NAME), v.regex(ONE_LINE)) }),

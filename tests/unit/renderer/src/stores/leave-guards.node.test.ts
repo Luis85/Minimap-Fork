@@ -103,7 +103,7 @@ describe('Stille Frage nach Ungespeichertem (remote-control/121)', () => {
     const api = fakeApi()
     api.app.answerUnsaved.mockClear()
     api.app.answerUnsaved.mockImplementation(() => undefined as never)
-    api.app.onUnsavedRequested.mock.lastCall![0](5)
+    api.app.onUnsavedQuestion.mock.lastCall![0](5)
     const [reply] = api.app.answerUnsaved.mock.lastCall!
     expect(reply.requestId).toBe(5)
     expect(editing.asking).toBeUndefined()

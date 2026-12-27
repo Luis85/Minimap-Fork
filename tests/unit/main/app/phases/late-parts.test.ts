@@ -16,6 +16,7 @@ const names: Record<keyof LateParts, true> = {
   costs: true,
   autopilot: true,
   claudeStatus: true,
+  workflowRuns: true,
   historyGuard: true,
   hosted: true,
   quitting: true,

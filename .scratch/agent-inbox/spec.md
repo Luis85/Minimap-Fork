@@ -480,7 +480,7 @@ Umfang: Journeys A–G, alle zwölf Screens/Zustände (über Menüs oder Szenari
 | MI-07 | Dauerhafte Zustellung | Duplikate aus `add/change/reconcile` erzeugen keine zweite Zustellung; Restart übernimmt sichere Queue ohne Replay alter Nachrichten. | P0 |
 | MI-08 | Fehler und Retry | Offline/Rate-limit sichtbar; Crash mit unklarer Ausführung startet nicht automatisch neu; Nutzer kann bewusst wiederholen. | P0 |
 | MI-09 | Schleifenschutz | Wechselnde Agenten, neu angelegte Threads und Selbstadressierung können die Grenzen der Kausalkette nicht überschreiten. | P0 |
-| MI-10 | Pause/Stop | Pausieren verhindert neue Inbox-Runs, Stopp betrifft nur den gewählten Inbox-Run; unbestätigter Stop wird nicht als erledigt angezeigt. | P0 |
+| MI-10 | Pause/Stop | Pausieren verhindert neue Inbox-Runs, Stopp betrifft nur den gewählten Inbox-Run; unbestätigter Stop wird nicht als erledigt angezeigt. Eine Antwort, die erst nach dem Stopp ankommt, wird verworfen, und der Auftrag gilt als abgebrochen; lag sie beim Stopp schon vor, bleibt sie (E293 der Zielarchitektur). | P0 |
 | MI-11 | Kontextsicherheit | Fremde Umgebung, Symlink, unsichere Referenz, gefälschte Systemnachricht oder nicht freigegebene externe Datei löst keine Agentenausführung aus. | P0 |
 | MI-12 | Board/Session-Bezug | Nachricht verlinkt Ticket und echte Session; Änderungen am Ticket erfolgen über vorhandene Aktion; keine Doppelzählung in Attention. | P0 |
 | MI-13 | Provider | Nicht vorhandener oder nicht angemeldeter Provider lässt die Inbox lesbar; kein Wechsel zu API-Key oder anderem Anbieter. | P0 |

@@ -35,7 +35,7 @@ const developer = ref(false)
 const asking = ref(false)
 const target = shallowRef<HTMLElement | null>(null)
 const folder = computed(() => environments.environment?.name ?? '')
-const waiting = computed(() => awaitingTrust(entries.value))
+const waiting = computed(() => awaitingTrust(entries.value, 'folder'))
 
 // Die Seite hängt aus, sobald man sie verlässt: Das Ziel des Teleports folgt dem DOM.
 const observer = new MutationObserver(() => {

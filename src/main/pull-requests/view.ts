@@ -40,6 +40,12 @@ const LOCAL_COMMITS = 100
 
 const name = (text: string): string => startOf(text, MAX_NAME)
 
+function damageOf({ damage }: PullRequest): Pick<PrGlance, 'damage'> {
+  if (!damage) return {}
+  if (damage.kind === 'newer-version' || damage.kind === 'copies') return { damage: damage.kind }
+  return { damage: damage.unread ? 'unread' : 'unsavable' }
+}
+
 interface PrTicket {
   path: string
   ticket: Ticket | undefined
@@ -88,6 +94,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
     ...(handover && { handover }),
     ...(question && { question }),
     ...(!built && mayHandOver(pr, tickets.length) && { ready: true }),
+    ...damageOf(pr),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
@@ -187,6 +194,7 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
   stale: 'stale',
   missing: 'missing',
   conflict: 'conflict',
+  copies: 'conflict',
   busy: 'busy',
   unsupported: 'unsupported'
 }

@@ -32,12 +32,24 @@ import { handOver } from './hand-over'
 import { createLive } from './live'
 import { recordMerges } from './merged-records'
 import { markFavorite, sortFavorites, sortOpen } from './order'
-import { placeOf, placesOf } from './place'
+import { lockedBy, placeOf, placesOf } from './place'
 import { createProjectLock } from './project-lock'
 import { recordMemory } from './record-memory'
+import { refusalOf, setBy } from './record-writes'
 import { editable, hasBlockers, reviewed, setSelection } from './rules'
-import { pruneSelection, joinIdentity, loadState, remember, saveState, snapshot, type ProjectState } from './state'
+import { lockedBranches } from './second-record'
 import { createSync } from './sync'
+import {
+  pruneSelection,
+  joinIdentity,
+  loadState,
+  recordItem,
+  remember,
+  saveState,
+  snapshot,
+  type Mirrored,
+  type ProjectState
+} from './state'
 import { open, type PrParts, type Workspace } from './workspace'
 
 export { projectPullRequests } from './files'
@@ -82,23 +94,29 @@ export function createPullRequests(parts: PrParts) {
     if (!state) return { reason: 'unavailable' }
     live.apply(project, state)
     const [catalog, branches, platform] = await Promise.all([
-      scan(memory, root, git),
+      scan(files, root, git, memory),
       remote.branches?.(root),
       remote.platform?.(root)
     ])
     // Nur was in den Arbeitskopien liegt, zählt für die Fassung: Neues aus Git macht keine offene Ansicht veraltet.
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
+    const unread = [...catalog.unread.values()].map(({ item }) => item).sort((a, b) => a.id.localeCompare(b.id))
     const fingerprint = JSON.stringify([
       project,
       state.revision,
-      records.map((r) => [r.item.id, r.version, r.item.worktree])
+      records.map((r) => [r.item.id, r.version, r.item.worktree, r.item.damage]),
+      unread
     ])
     const revision = Number.parseInt(files.hash.sha256OfText(fingerprint).slice(0, 12), 16)
-    const { items, unassigned } = withBranches(state, catalog, branches)
-    // Eine unlesbare Datei ist als solche schon gezählt.
-    const contrary = [...catalog.conflicts].filter((id) => !catalog.unreadable.has(id))
-    const invalid = catalog.invalid + contrary.length
-    const view = { ...snapshot(state, items, invalid, revision), ...(platform && { platform }) }
+    const { items, unassigned } = withBranches(state, catalog, branches, unread)
+    // Was gesperrt ist und seinen Grund nicht selbst nennt, etwa ein Datensatz in zwei Branches.
+    const contrary = [...catalog.conflicts].filter((id) => !catalog.records.get(id)?.item.damage)
+    const locked = await lockedBranches(files, catalog)
+    const view = {
+      ...snapshot(state, items, catalog.invalid + contrary.length, revision),
+      ...(platform && { platform }),
+      ...(locked.length > 0 && { lockedBranches: locked })
+    }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view, unassigned } }
   }
@@ -183,13 +201,14 @@ export function createPullRequests(parts: PrParts) {
     p.approval = action.head + ':' + action.base
   }
 
-  async function saveRecord(w: Workspace, p: PullRequest): Promise<PrReason | undefined> {
+  /** `set`: was die Plattform eben genannt oder angenommen hat; sonst bleibt ihr Stand in der Akte, wie er dort steht. */
+  async function saveRecord(w: Workspace, p: PullRequest, set: Partial<Mirrored> = {}): Promise<PrReason | undefined> {
     const source = w.catalog.records.get(p.id)
     if (!source) {
       w.state.remote = w.state.remote.map((item) => (item.id === p.id ? p : item))
       return
     }
-    const result = await persist(files, source.root, p, source)
+    const result = await persist(files, source.root, { ...recordItem(p, source.item), ...set }, source)
     if ('reason' in result) return result.reason
   }
 
@@ -202,10 +221,11 @@ export function createPullRequests(parts: PrParts) {
     const result = await remote.interact(w.root, p, request)
     if ('reason' in result) return result.reason
     if (request.op === 'comment' || request.op === 'push') return
+    const set = setBy(w.state, p, request, result.value)
     Object.assign(p, result.value)
     if (request.op === 'pair') joinIdentity(w.state, p)
     p.approval = null
-    return saveRecord(w, p)
+    return saveRecord(w, p, set)
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
     if (!open(p) || p.platform || !p.local) return 'blocked'
@@ -230,6 +250,9 @@ export function createPullRequests(parts: PrParts) {
     if (!editable(p, action)) return localChange(p, action)
     if (!open(p)) return 'blocked'
     if (action.kind === 'edit') {
+      // Noch einmal mit dem neuen Titel, bevor Tickets in die Arbeitskopie kommen.
+      const refused = refusalOf(w, p, action)
+      if (refused) return refused
       const copy = await copyEditedTickets(w, p, action)
       if (copy) return copy
     }
@@ -254,13 +277,13 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'merge') {
       w.state.integrated.push(p.id)
       // GitHub trägt der Abgleich nach. Scheitert der Eintrag, bleibt der PR trotzdem gemergt: Das steht im Profil.
-      if (p.local && p.platform?.kind === 'azure-devops') await saveRecord(w, { ...p, merged: true, closed: true })
+      if (p.local && p.platform?.kind === 'azure-devops') await saveRecord(w, p, { merged: true, closed: true })
       return
     }
     const { platform } = result.value
     if (platform && alreadyLinked(w, p.id, platform)) return 'conflict'
     Object.assign(p, result.value)
-    const failed = await saveRecord(w, p)
+    const failed = await saveRecord(w, p, { platform: p.platform })
     return failed && checksBeforeResend(action) ? 'maybe-written' : failed
   }
   async function save(w: Workspace): Promise<PrResult<PrSnapshot>> {
@@ -302,7 +325,8 @@ export function createPullRequests(parts: PrParts) {
   function found(w: Workspace, id: string): PrResult<PullRequest> {
     const pr = w.view.items.find((item) => item.id === id)
     if (!pr) return { reason: 'missing' }
-    return w.catalog.conflicts.has(id) ? { reason: 'conflict' } : { value: pr }
+    const reason = lockedBy(w.catalog, pr)
+    return reason ? { reason } : { value: pr }
   }
 
   async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
@@ -316,9 +340,11 @@ export function createPullRequests(parts: PrParts) {
     if (action.kind === 'rank') return sortOpen(w, action.ids)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
-    if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    const locked = lockedBy(w.catalog, p)
+    if (locked) return locked
     if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
-    const failure = await apply(w, p, action)
+    // Vor jeder Wirkung: Danach stünde sie bei der Plattform oder an den Tickets, und die App meldete doch einen Fehler.
+    const failure = refusalOf(w, p, action) ?? (await apply(w, p, action))
     if (failure) return failure
     if (action.kind === 'favorite') markFavorite(w, p)
     pruneSelection(w.state, p)
@@ -337,7 +363,7 @@ export function createPullRequests(parts: PrParts) {
     }
   }
 
-  const create = createCreation(parts)
+  const { create, damageOn } = createCreation(parts)
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
@@ -410,6 +436,12 @@ export function createPullRequests(parts: PrParts) {
         // Eine Liste, die gerade noch geholt wird, kennt das neue Label nicht.
         if (!refused && 'value' in bound) synchronize.written(bound.value)
         return refused ? { reason: refused } : { value: null }
+      }),
+    /** Ob für den Branch ein Pull Request entstehen darf oder eine beschädigte Akte es verhindert (E298). */
+    permits: (root: AbsolutePath, branch: string) =>
+      using<true>(root, false, async (w) => {
+        const damage = await damageOn(w, branch)
+        return damage ? { reason: 'damaged', damage } : { value: true }
       }),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }

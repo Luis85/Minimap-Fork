@@ -3,7 +3,6 @@
  * Fenster, in dieser Reihenfolge (`tests/unit/main/app/compose.test.ts`). Was nach „bereit“ neu dazukommt, steht
  * hier und nicht in `compose.ts`.
  */
-import { followWorkflow } from '../workflow'
 import type { AppShell } from '../ports/app-shell'
 import type { Disposable } from '../ports/disposable'
 import type { AppCommands } from '../ports/menu-host'
@@ -35,7 +34,6 @@ interface ReadyParts {
   pty: Pick<PtyPort, 'warmUp'>
   /** Meldet die Routen an (`request-routes.ts`). */
   routeRequests(): void
-  workflow: Parameters<typeof followWorkflow>[0]
   menu: AppParts['menu']
   /** Was das App-Menü braucht, außer der Hülle und dem, was der Erweiterungs-Host beiträgt. */
   menuParts: Omit<MenuParts, 'shell' | 'restartWithoutExtensions' | 'userCommands'>
@@ -51,6 +49,10 @@ interface ReadyParts {
   reportUpdate(): Promise<void>
   /** Nur mit dem Dienst beim Entwickeln (remote-control/121). */
   followUpdate?: (() => Disposable) | undefined
+  /** Der Kern ohne Fenster (`minimap serve`): meldet „bereit“, statt Tray und Startfenster zu öffnen. */
+  served?: () => void
+  /** Ebenso: gleich vor dem Fenster zu `activate`; `false` öffnet keins. */
+  activating?: () => boolean
 }
 
 /** Startet nach „bereit“; das App-Menü geht an `menuReady`, sobald es steht. */
@@ -75,8 +77,6 @@ export function startWhenReady(
       // Unter Windows steht der Helfer für alle Terminals bereit, bevor das erste anhängt.
       ready.pty.warmUp()
       ready.routeRequests()
-      // Änderungen an workflow.json und Vorlagen gehen an alle Fenster (reliability/10).
-      own(followWorkflow(ready.workflow))
       menuReady(
         own(
           ready.menu({
@@ -87,10 +87,13 @@ export function startWhenReady(
           })
         )
       )
-      // Der eine Tray der App (ADR 0025), solange sie läuft.
-      own(ready.tray.start())
-      windows.showStartWindow()
-      ready.startReport.window(registry.startPage()?.pageId)
+      if (ready.served) ready.served()
+      else {
+        // Der eine Tray der App (ADR 0025), solange sie läuft.
+        own(ready.tray.start())
+        windows.showStartWindow()
+        ready.startReport.window(registry.startPage()?.pageId)
+      }
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       ready.startupStatus.start()
       // Nach den Routen: Wer `app.updated` abonniert, hört schon zu.
@@ -101,7 +104,8 @@ export function startWhenReady(
       // Erst nach „bereit“: Wer die App über das Dock aktiviert (macOS), bekommt die Startseite
       // oder, sind alle Fenster verborgen, das zuletzt benutzte (app-rahmen/79).
       ready.on('activate', () => {
-        if (!quitting.isQuitting()) showOnActivate(windows, registry.pages().length)
+        if (quitting.isQuitting() || ready.activating?.() === false) return
+        showOnActivate(windows, registry.pages().length)
       })
     })
     .catch((error: unknown) => failStart(error, ready.failure, shell))

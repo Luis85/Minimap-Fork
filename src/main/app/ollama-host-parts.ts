@@ -6,12 +6,14 @@ import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { hooksFoldersOn } from '../adapters/git-cli/hooks-folders'
 import { realFolder } from '../adapters/node-files/real-folder'
-import { environmentFiles } from '../adapters/node-files/text-files'
+import { environmentFiles as nodeFiles } from '../adapters/node-files/text-files'
 import { inboxProgram } from '../adapters/inbox-program'
 import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import { createToolRegistry, minimapTools, ownTools, turnTools, type ForeignServers } from '../local-agent'
+import type { DataFolder } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
+import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type SessionId } from '../../shared/brands'
@@ -46,12 +48,15 @@ export function ollamaParts(
   localTools: (() => LocalToolSources) | undefined,
   foreign: ForeignServers,
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/21); fehlt, gelten die englischen Vorgaben. */
-  promptText?: PromptTextOf
+  promptText?: PromptTextOf,
+  /** Was in Minimaps Datenordner liegt, bekommt kein Modell (agenten-zugriff/65). */
+  dataFolder?: DataFolder
 ) {
+  const files = { ...nodeFiles, dataFolder }
   const stored = settings && ollamaSettings(settings)
   const chat = appFiles && {
-    ...ollamaChatParts(appFiles, localTools, foreign),
-    turns: ollamaTurnParts(platform, appFiles),
+    ...ollamaChatParts(files, appFiles, localTools, foreign),
+    turns: ollamaTurnParts(files, platform, appFiles),
     contextLength: stored?.contextLength,
     promptText
   }
@@ -64,33 +69,35 @@ export function ollamaParts(
  * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
  */
 function ollamaChatParts(
+  files: EnvironmentFiles,
   appFiles: { file(...parts: string[]): string },
   localTools: (() => LocalToolSources) | undefined,
   foreign: ForeignServers
 ) {
-  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
+  const own = ownTools({ files, search: ripgrepTextSearch })
   const tools = async (run: ToolRun) =>
     createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
   const ended = (sessionId: SessionId) => void foreign.end(sessionId)
-  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
+  return { folder: appFiles.file('ollama'), files, tools, ended }
 }
 
 /** Ob ein Gespräch der Inbox noch da ist; fehlt schon das Projekt (ein Laufwerk ist weg), bleibt der Verlauf. */
 async function conversationExists(cwd: AbsolutePath, threadId: string): Promise<boolean> {
   const chats = childEntry(ROOT_ENTRY, '.minimap', 'chats')
   const chat = childEntry(chats, threadId)
-  if (!chat || (await environmentFiles.kind(cwd, chats)) !== 'folder') return true
-  const found = await environmentFiles.kind(cwd, chat)
+  if (!chat || (await nodeFiles.kind(cwd, chats)) !== 'folder') return true
+  const found = await nodeFiles.kind(cwd, chat)
   return typeof found === 'string' || found.reason !== 'missing'
 }
 
 /** Die Agenten-Turns: nur Ordner und Inbox, nie die selbst eingetragenen MCP-Server, denn die fragen bei jedem Aufruf. */
 function ollamaTurnParts(
+  files: EnvironmentFiles,
   platform: Pick<HostPlatform, 'id' | 'runGit'>,
   appFiles: { file(...parts: string[]): string }
 ) {
   const tools = turnTools({
-    files: environmentFiles,
+    files,
     search: ripgrepFolderSearch,
     realFolder,
     hooksFolders: hooksFoldersOn(platform),

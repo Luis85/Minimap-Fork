@@ -53,6 +53,18 @@ const aborted = (signal: AbortSignal) =>
     signal.addEventListener('abort', () => resolve(), { once: true })
   })
 
+/** Ein Anbieter, der den Abbruch überhört: Sein Turn endet gewöhnlich, sein Ergebnis kommt aber erst danach. */
+export function answersAfterAbort(turns: AgentTurns): AgentTurns {
+  return {
+    async *startTurn(input, signal) {
+      for await (const event of turns.startTurn(input, new AbortController().signal)) {
+        if (event.kind === 'result') await aborted(signal)
+        yield event
+      }
+    }
+  }
+}
+
 function claudeBench(model: Model): ProviderBench {
   const seen: SeenTurn[] = []
   const sessions = new Set<string>()

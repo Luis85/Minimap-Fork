@@ -3,20 +3,28 @@
  * und Prüfsumme im Frontmatter. Der Text hängt nur vom Work Item und der Verbindung ab, nicht von Sprache oder Zeit:
  * Zwei Rechner schreiben dieselbe Datei. Was sich nicht zuordnen lässt, fasst der Abruf nie an.
  */
-import { parse, stringify } from 'yaml'
+import { stringify } from 'yaml'
 import * as v from 'valibot'
 import type { BacklogItem } from '../../shared/azure-devops/backlog'
 import { organizationUrl, type AzureConnection } from '../../shared/azure-devops/connection'
 import { splitHead } from '../../shared/frontmatter'
 import type { Sha256OfText } from '../../shared/text-shape'
+import { readYamlHead } from '../../shared/yaml-head'
 import type { WorkItem, WorkItemText } from '../ports/azure-devops'
 import { personName, safeHeading, safeValue, shownValue } from './outside-text'
 
 /** Die Fassung der Datei; eine neuere gehört einem neueren Minimap und bleibt stehen. */
 const SCHEMA_VERSION = 1
 
-/** Zeilenenden zählen nicht als Änderung: Git schreibt sie beim Auschecken um. */
-const unixText = (text: string): string => text.replace(/^\uFEFF/, '').replaceAll('\r\n', '\n')
+/**
+ * Zeilenenden zählen nicht als Änderung: Git schreibt sie beim Auschecken um. `split` statt `replaceAll`, weil das bei
+ * Millionen Umbrüchen vier- bis siebenmal so lange braucht.
+ */
+const unixText = (text: string): string =>
+  text
+    .replace(/^\uFEFF/, '')
+    .split('\r\n')
+    .join('\n')
 
 export const sameText = (one: string, other: string): boolean => unixText(one) === unixText(other)
 
@@ -133,21 +141,17 @@ export interface BacklogFile {
   revision: number | undefined
 }
 
+/** Der Kopf einer fremden Datei. `readYamlHead` lehnt ab, was den Prozess aufhielte, etwa tief verschachtelte Schlüssel. */
 function headOf(yaml: string): v.InferOutput<typeof headSchema> | undefined {
-  if (yaml.length > MAX_HEAD) return undefined
-  try {
-    const head = v.safeParse(headSchema, parse(yaml, { logLevel: 'error' }))
-    return head.success ? head.output : undefined
-  } catch {
-    return undefined
-  }
+  const head = v.safeParse(headSchema, readYamlHead(yaml, { ignore: 'warnings', maxLength: MAX_HEAD })?.data)
+  return head.success ? head.output : undefined
 }
 
 /** Die Zeile steht im Frontmatter, also vor jeder gleichen Zeile im Text. */
 const CHECKSUM = /^checksum: ([0-9a-f]{64})\n/m
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/m
 
-/** `undefined`: nicht zuzuordnen, etwa eine fremde Datei, ein Merge-Konflikt, eine neuere Fassung oder ein zu langer Kopf. */
+/** `undefined`: nicht zuzuordnen, etwa eine fremde Datei, ein Merge-Konflikt, eine neuere Fassung oder ein Kopf, den `headOf` ablehnt. */
 export function readBacklogFile(raw: string, sha256: Sha256OfText): BacklogFile | undefined {
   const text = unixText(raw)
   const head = headOf(splitHead(text)?.yaml ?? '')

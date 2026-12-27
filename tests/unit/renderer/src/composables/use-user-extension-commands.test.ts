@@ -80,6 +80,40 @@ describe('useUserExtensionCommands (erweiterungen/28)', () => {
     wrapper.unmount()
   })
 
+  it('steht der Eintrag schon im Menü, während das Fenster die Liste noch liest, wartet der Klick darauf', async () => {
+    const { wrapper, api } = await mounted()
+    const entry = (kind: 'ready' | 'untrusted') => ({
+      id: 'menue-zaehler',
+      place: 'user' as const,
+      state: { kind },
+      manifest: mitMenue
+    })
+    api.answer(contract.userExtensions.list, () => [entry('untrusted')])
+    const users = useUserExtensionsStore()
+    await users.load()
+    api.answer(contract.userExtensions.list, () => [entry('ready')])
+    void users.load()
+    api.emit('app.userCommandRequested', 'menue-zaehler.zaehlen')
+    await flushPromises()
+    expect(counted).toHaveBeenCalledOnce()
+    api.emit('app.userCommandRequested', 'fremd.zaehlen')
+    await flushPromises()
+    expect(counted).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it('schließt das Fenster, während der Klick wartet, läuft nichts mehr', async () => {
+    const { wrapper, api } = await mounted()
+    const users = useUserExtensionsStore()
+    api.answer(contract.userExtensions.list, () => [])
+    await users.load()
+    void users.load()
+    api.emit('app.userCommandRequested', 'menue-zaehler.zaehlen')
+    wrapper.unmount()
+    await flushPromises()
+    expect(counted).not.toHaveBeenCalled()
+  })
+
   it('die spätere mit derselben Taste löst nicht aus; abgeschaltet löst keine aus', async () => {
     const { wrapper } = await mounted([
       { id: 'zweiter', place: 'user', state: { kind: 'ready' }, manifest: { ...mitMenue, id: 'zweiter' } }

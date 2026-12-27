@@ -20,6 +20,7 @@ import * as v from 'valibot'
 import { jsonFingerprint } from './canonical-json'
 import type { CheckpointView } from './checkpoint'
 import { isRecord } from '../util/as-object'
+import { keptRecord } from '../util/whole-record'
 import { localIdSchema } from './ids'
 import type { QuizTaskStatus } from './quiz-attempt'
 import { judge, type Judgement } from './quiz-answers'
@@ -115,6 +116,8 @@ function pointsOf(task: QuizTask, num: number, den: number, hinted: boolean): nu
 
 type Grades = Record<string, number>
 
+const gradeOf = (grades: Grades, id: string): number | undefined => (Object.hasOwn(grades, id) ? grades[id] : undefined)
+
 function resultOf(task: QuizTask, judgement: Judgement, grade: number | undefined, hinted: boolean): TaskResult {
   const possible = task.points * POINT_SCALE
   const result = { taskId: task.id, possible }
@@ -128,7 +131,7 @@ function resultOf(task: QuizTask, judgement: Judgement, grade: number | undefine
   return { ...result, status: statusOf(num, den), score: pointsOf(task, num, den, hinted) }
 }
 
-const gradesSchema = v.record(localIdSchema, v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+const gradesSchema = keptRecord(localIdSchema, v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
 
 /** Die manuellen Bewertungen in Hundertstel je Aufgabe; über der Punktzahl einer Aufgabe ist ungültig. */
 function readGrades(quiz: Quiz, raw: unknown): { grades: Grades } | Refusal<'invalid_input'> {
@@ -136,7 +139,7 @@ function readGrades(quiz: Quiz, raw: unknown): { grades: Grades } | Refusal<'inv
   if (!isRecord(given)) return refuse('invalid_input', '')
   const read = v.safeParse(gradesSchema, given)
   if (!read.success) return invalidInput(read.issues)
-  const over = quiz.tasks.find((task) => (read.output[task.id] ?? 0) > task.points * POINT_SCALE)
+  const over = quiz.tasks.find((task) => (gradeOf(read.output, task.id) ?? 0) > task.points * POINT_SCALE)
   return over ? refuse('invalid_input', `/${over.id}`) : { grades: read.output }
 }
 
@@ -151,7 +154,7 @@ function totalsOf(quiz: Quiz, attempt: QuizAttempt, grades: Grades): Totals {
   const tasks = activeTasks(quiz, attempt).flatMap((id) => {
     const task = byId.get(id)
     if (!task) return []
-    const grade = task.kind === 'free_text' && Object.hasOwn(grades, id) ? grades[id] : undefined
+    const grade = task.kind === 'free_text' ? gradeOf(grades, id) : undefined
     return [resultOf(task, judge(task, own(attempt.answers, id)), grade, hints.has(id))]
   })
   const sum = (key: 'score' | 'possible') => tasks.reduce((total, task) => total + task[key], 0)

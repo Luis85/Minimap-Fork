@@ -17,8 +17,11 @@ import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
 import { chatBranch } from '@src/shared/agent-api/operations/branch-your-own-chat'
 import { chatRename } from '@src/shared/agent-api/operations/name-your-own-chat'
 import { absolutePath, type SessionId } from '@src/shared/brands'
+import { noServices } from '@tests/fakes/agent-board'
+import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { noChats } from '@tests/fakes/own-chat'
+import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -74,7 +77,10 @@ async function setup() {
       },
       steering: { steer: async () => 'shown' },
       files: memoryFiles({}),
-      nameOf: () => 'Claude'
+      nameOf: () => 'Claude',
+      core: windowlessCore(),
+      services: noServices,
+      catalog: noCatalog
     }),
     access
   })

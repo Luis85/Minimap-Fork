@@ -1,6 +1,7 @@
 /**
  * „Den eigenen Chat wieder vorlegen“ (remote-control/139): Ein Agent lässt seinen eigenen Chat einmal nach einer Weile
- * wecken. Es gilt dieselbe Erlaubnis je Chat wie für die Abos (`wake-your-own-chat.ts`).
+ * wecken. Es gilt dieselbe Erlaubnis je Chat wie für die Abos (`wake-your-own-chat.ts`). Nachsehen und Zurücknehmen sind
+ * selten und darum kein eigenes Werkzeug (höchstens 40, E104): Ein Agent ruft sie über `call-operation`.
  */
 import * as v from 'valibot'
 import { defineOperation } from '../define-operation'
@@ -17,6 +18,7 @@ const nowhere = 'no-own-chat: you do not run in a chat of Minimap. unavailable: 
 export const chatSchedule = defineOperation({
   ...shared,
   id: 'chat.schedule',
+  mcpTool: true,
   effect: 'write',
   input: v.strictObject({
     minutes: v.pipe(v.number(), v.safeInteger()),
@@ -41,7 +43,7 @@ export const chatSchedule = defineOperation({
     'not answered yet; call again with the same input before you end your turn, because an open question ends with it. ' +
     'declined: they said no; do not ask again. not-allowed: they took the permission back; only they can give it ' +
     `again. too-soon: less than ${SOONEST_MINUTES} minutes. too-late: more than ${LATEST_MINUTES} minutes. ` +
-    `already-scheduled: one is open; take it back with chat_unschedule first. ${nowhere}`,
+    `already-scheduled: one is open; take it back with chat.unschedule first. ${nowhere}`,
   example: { minutes: 30, reason: 'Check whether the migration finished' }
 })
 

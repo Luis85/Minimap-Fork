@@ -18,7 +18,7 @@ function setup() {
   const titles = async () => {
     const found = await memory.read(root, folder)
     memory.tidy()
-    return 'reason' in found ? found.reason : found.map(({ record }) => record?.item.title)
+    return 'reason' in found ? found.reason : found.map(({ item, version }) => (version ? item.title : undefined))
   }
   return { files, readText, memory, titles }
 }
@@ -39,8 +39,8 @@ it('liest Unverändertes nicht noch einmal, und Geändertes steht in der nächst
 it('gibt jedem eine eigene Kopie', async () => {
   const { memory } = setup()
   const first = await memory.read(root, folder)
-  if (!('reason' in first)) first[0]!.record!.item.title = 'verändert'
-  expect(await memory.read(root, folder)).toMatchObject([{ record: { item: { title: 'pr-a' } } }, { id: 'pr-b' }])
+  if (!('reason' in first)) first[0]!.item.title = 'verändert'
+  expect(await memory.read(root, folder)).toMatchObject([{ item: { title: 'pr-a' } }, { item: { title: 'pr-b' } }])
 })
 
 it('nennt, was sich nicht lesen lässt, und versucht es beim nächsten Mal wieder', async () => {

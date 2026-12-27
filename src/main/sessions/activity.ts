@@ -17,7 +17,9 @@ import { ACTIVE_POLL_MS, nextPollInMs } from '../../shared/sessions/poll-interva
 import { timeOperation } from '../../shared/util/timing'
 import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
-import { accountGaps } from './account-gaps'
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { failureOf } from '../../shared/failure'
+import { accountGaps, listingNotes, type StatusGaps } from './account-gaps'
 import { createDeviationLog } from './deviation-log'
 import { sessionChanges, type SessionChange } from '../../shared/sessions/session-changes'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -36,6 +38,8 @@ export type Whereabouts =
 export interface ActivityWatch {
   /** Hat eine Abfrage gelungen, gilt ihr Stand noch? Vorher ist über keine Session etwas bekannt. */
   known(): boolean
+  /** Was über die Sessions gerade nicht bekannt ist. */
+  gaps(): StatusGaps
   /**
    * Eine nicht gelistete Session ist beendet. Ohne eine gelungene Abfrage ist
    * über keine Session etwas bekannt.
@@ -158,6 +162,8 @@ export function watchActivity(
   const firstStarts = new Map<SessionId, number>()
   /** Fehlgeschlagene Abfragen am Stück. */
   let failures = 0
+  /** Mindestens eine Abfrage ist gelungen. */
+  let answered = false
   /** Sessions, deren Ort veraltet ist, mit dem Zeitpunkt, seit dem er das ist. */
   const forgotten = new Map<SessionId, number>()
 
@@ -204,12 +210,16 @@ export function watchActivity(
 
   const deviations = createDeviationLog(sources.log)
   const gaps = accountGaps(sources.cli)
-  const list = async (includeStopped = false, unread?: Set<string>): Promise<ListedAgent[]> => {
+  const list = async (includeStopped = false, notes = listingNotes()): Promise<ListedAgent[]> => {
     const agents = await timeOperation('claude.agents', () =>
       sources.cli.listAgents({
         includeStopped,
-        onUnreadable: deviations.noteUnreadable,
-        ...(unread && { onUnreadAccount: (account) => void unread.add(account) })
+        onUnreadable(count, account = FIRST_ACCOUNT.id) {
+          deviations.noteUnreadable(count)
+          if (count > 0) notes.unreadable.add(account)
+        },
+        onUnreadAccount: (account) => void notes.unread.add(account),
+        onAccountFailure: (account, failure) => void notes.failures.set(account, failure)
       })
     )
     deviations.noteListed(agents)
@@ -232,16 +242,15 @@ export function watchActivity(
     return { ...tracked, hostApp: hostApp ?? undefined, hostAppOfPid: pid }
   }
 
-  async function query(startedAt: number): Promise<Map<SessionId, TrackedActivity>> {
+  async function query(startedAt: number, notes = listingNotes()): Promise<Map<SessionId, TrackedActivity>> {
     const order = ++queryOrder
     const newer = () => (latest && latest.order > order ? latest.snapshot : undefined)
     try {
-      const unread = new Set<string>()
-      const agents = await list(false, unread)
+      const agents = await list(false, notes)
       const current = newer()
       if (current) return current
       const released = confirmedStarts(agents)
-      const found = gaps.keep(await trackedAgents(agents, released, startedAt), unread, sessions)
+      const found = gaps.keep(await trackedAgents(agents, released, startedAt), notes, sessions, answered)
       return newer() ?? acceptSnapshot(order, found, released)
     } catch (error) {
       const current = newer()
@@ -381,6 +390,7 @@ export function watchActivity(
     if (!wanted()) {
       // Nach einer Pause wäre der alte Stand falsch; auch als Vergleich für die Ereignisse.
       sessions = undefined
+      gaps.paused()
       reported = undefined
       forgotten.clear()
     } else {
@@ -395,16 +405,19 @@ export function watchActivity(
 
   /** Fragt den Stand ab. `true`: Ein vergessener Ort gilt wieder. */
   async function refresh(startedAt: number): Promise<boolean> {
+    const notes = listingNotes()
     try {
       const reconcile = sources.background?.begin()
-      sessions = await query(startedAt)
-      if (!disposed && reconcile) await reconcile(sessions, () => list(true, new Set()))
+      sessions = await query(startedAt, notes)
+      answered = true
+      if (!disposed && reconcile) await reconcile(sessions, () => list(true))
       failures = 0
       return settle(startedAt)
     } catch (error) {
       failures += 1
       // Nur der erste Fehler einer Reihe, sonst alle 2 Sekunden einer.
       if (failures === 1) sources.log.error('Status der Sessions abfragen', error)
+      gaps.allFailed(notes, failureOf(error))
       if (failures >= MAX_FAILURES) sessions = undefined
       // Bis dahin bleibt der alte Stand. Die Zeit für *frei* beginnt neu.
       for (const activity of sessions?.values() ?? []) delete activity.idleSince
@@ -416,6 +429,7 @@ export function watchActivity(
 
   return {
     known: () => sessions !== undefined,
+    gaps: () => gaps.state(sessions, answered),
     activityOf(sessionId) {
       const activity = sessions?.get(sessionId)
       const known: Activity =
@@ -443,9 +457,9 @@ export function watchActivity(
       // `--all` nennt auch beendete Sessions im Hintergrund. Der Eintrag bleibt
       // dort, während dieselbe Session woanders wieder läuft. Ob sie läuft, sagt
       // darum nur die Liste ohne `--all`.
-      const unread = new Set<string>()
-      const all = await list(true, unread)
-      gaps.refuse(sessionId, unread)
+      const notes = listingNotes()
+      const all = await list(true, notes)
+      gaps.refuse(sessionId, notes.unread)
       const snapshot = await query(Date.now())
       gaps.refuse(sessionId, gaps.of(snapshot))
       const running = snapshot.get(sessionId)
@@ -468,7 +482,7 @@ export function watchActivity(
       if (reconcile && !disposed && latest?.snapshot === listed) {
         sessions = listed
         report()
-        await reconcile(listed, () => list(true, new Set()))
+        await reconcile(listed, () => list(true))
         if (!disposed) changed()
       }
       return byAttachId(listed).get(attachId)

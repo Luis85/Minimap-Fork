@@ -10,6 +10,7 @@ import type { CleanUpSources } from './worktree-cleanup'
 import { createWorktreeCommits } from './worktree-commits'
 import { worktreeDetails } from './worktree-details'
 import { worktreeDiff } from './worktree-diff'
+import { agentView } from '../ports/data-folder'
 import type { WorktreeMemory } from './worktree-memory'
 
 export function createWorktreeReads(
@@ -45,18 +46,20 @@ export function createWorktreeReads(
     /**
      * Eine eigene Lesung für die automatische Review: Liste und Diffs aus demselben Stand.
      * Sie ändert weder den Stand der Ansicht noch deren Commit-Liste, und ein Neuladen der
-     * Ansicht ändert ihren Stand nicht.
+     * Ansicht ändert ihren Stand nicht. Was sie liest, geht an einen Agenten: Minimaps Datenordner ist darum zu.
      */
     async reviewRead(environmentPath: string, path: string) {
       let reviewed: ReviewSnapshot | undefined
       const details = await worktreeDetails(environmentPath, path, sources, memory, (_, snapshot) => {
         reviewed = snapshot
       })
+      const seen = { ...sources, files: agentView(sources.files) }
       const own = rootsOf?.(environmentPath).includes(path) ? reviewed : undefined
       return {
         details,
+        mainFolder: reviewed?.mainFolder,
         diff: (input: ReviewDiffRequest) =>
-          readReviewDiff(environmentPath, input, input.path === path ? own : undefined, sources)
+          readReviewDiff(environmentPath, input, input.path === path ? own : undefined, seen)
       }
     },
     reviewText(repo: string, input: ReviewDiffRequest) {

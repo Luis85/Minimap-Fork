@@ -4,10 +4,13 @@
  * Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen des Kerns prüft
  * `tests/unit/main/app/face-parity.test.ts`.
  */
+import { resolve } from 'node:path'
+import { absolutePath } from '@src/shared/brands'
 import { afterEach, describe, expect, it } from 'vitest'
 import { allRefuse, FACES, facesOver, type Input } from '@tests/support/agent-api-faces'
-import { app, content, IDS, P, type Id } from './operations.testutil'
+import { app, content, IDS, type Id } from './operations.testutil'
 
+const root = absolutePath(resolve('/projekt'))
 const ending: (() => unknown)[] = []
 afterEach(async () => {
   for (const end of ending.splice(0).reverse()) await end()
@@ -41,9 +44,14 @@ const pageInputs = (interactionId: string): Record<Id, Input> => ({
 
 describe('Operationen der Interaktionsseiten, nur für eigene Läufe (agenten-zugriff/26)', () => {
   it('derselbe Lauf bekommt über alle Zugänge dieselbe Antwort, auch einen Grund mit Einzelheit', async () => {
-    const { gate, tokens, run } = app()
+    const { gate, tokens, run } = app({ root, system: process.platform })
     const lauf = run()
-    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
+    const { facesOf } = await facesOver(
+      gate,
+      { sessions: tokens, clients: { recognize: () => undefined } },
+      root,
+      ending
+    )
     const faces = await facesOf({ agentToken: lauf.agentToken })
     const { interactionId } = await lauf.value('interactions.create', { requestKey: 'k1', content })
     const inputs = pageInputs(String(interactionId))
@@ -56,8 +64,13 @@ describe('Operationen der Interaktionsseiten, nur für eigene Läufe (agenten-zu
   })
 
   it('eine Session ohne Lauf bekommt überall no-access', async () => {
-    const { gate, tokens, run } = app()
-    const { facesOf } = await facesOver(gate, { sessions: tokens, clients: { recognize: () => undefined } }, P, ending)
+    const { gate, tokens, run } = app({ root, system: process.platform })
+    const { facesOf } = await facesOver(
+      gate,
+      { sessions: tokens, clients: { recognize: () => undefined } },
+      root,
+      ending
+    )
     const faces = await facesOf({ agentToken: run(undefined, null).agentToken })
     const inputs = pageInputs('i1')
     for (const id of IDS) await allRefuse(faces, id, inputs[id], 'no-access')

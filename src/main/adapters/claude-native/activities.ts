@@ -10,7 +10,7 @@ import {
 } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isInteractionsTool, SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
-import { isSessionServerTool } from '../../../shared/agent-api/session-tools'
+import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/server-identity'
 import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
 import type { CallValues } from '../../../shared/cli-calls/types'
@@ -161,11 +161,12 @@ type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'>
 /**
  * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
  * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief: der Name, denn Inhalte einer
- * Interaktion gehören nicht in den Verlauf der Werkzeuge. Eine Eingabe, die Minimap nicht liest, steht mit dem Namen
- * des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht weiter (remote-control/55).
+ * Interaktion gehören nicht in den Verlauf der Werkzeuge. Beim festen Werkzeug steht die gerufene Operation. Eine Eingabe,
+ * die Minimap nicht liest, steht mit dem Namen des Werkzeugs da: Die Freigabe lehnt sie ab (`decisions`), der Lauf geht
+ * weiter (remote-control/55).
  */
 function describeTool(name: string, input: unknown): Described {
-  return isSessionServerTool(name) ? { action: 'other', target: name } : describe(name, input)
+  return isSessionServerTool(name) ? { action: 'other', target: shownToolName(name, input) } : describe(name, input)
 }
 function describe(name: string, input: unknown): Described {
   if (name === 'Bash') {

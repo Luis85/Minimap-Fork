@@ -1,80 +1,123 @@
 /**
- * Merkt sich gelesene Datensätze (remote-control/213). Dieselben liegen in jeder Arbeitskopie: Eine unveränderte Datei
- * wird nicht noch einmal gelesen, derselbe Inhalt nur einmal geparst.
+ * Merkt sich gelesene Akten (remote-control/213). Dieselben liegen in jeder Arbeitskopie: Eine unveränderte Datei wird
+ * nicht noch einmal gelesen, derselbe Inhalt nur einmal geparst.
+ *
+ * Ein Datensatz geht auch in Prompts, darum liegt Minimaps Datenordner für ihn außerhalb (agenten-zugriff/65); ein Name,
+ * den Minimap nicht öffnet, und ein Ordner sind kein Weg an der Liste vorbei.
  */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import type { FileReason } from '../../shared/file-problem'
 import { parseRecord, type RecordContent } from '../../shared/pull-request-record'
+import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import { unreadFile, unreadRecord, type Unread } from './unread'
 
 export interface ReadRecord extends RecordContent {
   root: AbsolutePath
   path: EntryPath
   version: string
 }
-interface Listed {
-  /** Der Name ohne `.md`; so heißt auch die Kennung darin. */
-  id: string
-  /** `undefined`: Er ließ sich nicht lesen. */
-  record: ReadRecord | undefined
+/** Eine Kopie, die sich nicht als Datensatz lesen ließ; `path` fehlt zu einem Namen, den Minimap nicht öffnet. */
+export interface UnreadCopy extends Unread {
+  root: AbsolutePath
+  path: EntryPath | undefined
+  version?: undefined
 }
-type Files = Pick<EnvironmentFiles, 'readText' | 'list'>
-/** Ein gelesener Inhalt; ohne `content` ist es kein Datensatz. */
-interface Content {
+type Files = Pick<EnvironmentFiles, 'readText' | 'list' | 'dataFolder' | 'guarded'>
+/** Was ein Inhalt unter einem Namen ist: ein Datensatz, eine beschädigte Akte oder nichts davon. */
+interface Known {
   version: string
-  content: RecordContent | undefined
+  record: RecordContent | undefined
+  unread: Unread | undefined
 }
-interface Known extends Content {
+interface Stamped {
   stamp: string | undefined
+  known: Known
 }
 
 export function recordMemory(files: Files) {
+  const seen = agentView(files)
   /** Je Ordner und Datei, welcher Inhalt dort zuletzt stand. */
-  const folders = new Map<AbsolutePath, Map<string, Known>>()
-  const contents = new Map<string, Content>()
+  const folders = new Map<AbsolutePath, Map<string, Stamped>>()
+  /** Je Name und Fassung, was darin steht: Der Name entscheidet mit, ob es diese Akte ist. */
+  const contents = new Map<string, Known>()
+  const keyOf = (name: string, { version }: Pick<Known, 'version'>) => `${version}\0${name}`
 
-  async function contentOf(root: AbsolutePath, path: EntryPath): Promise<Content | undefined> {
-    const read = await files.readText(root, path, { maxBytes: 1024 * 1024 })
-    if ('reason' in read) return undefined
-    const { version, text } = read
-    const known = contents.get(version) ?? { version, content: parseRecord(text) }
-    contents.set(version, known)
+  async function knownAt(root: AbsolutePath, path: EntryPath, name: string): Promise<Known | { reason: FileReason }> {
+    const read = await seen.readText(root, path, { maxBytes: 1024 * 1024 })
+    if ('reason' in read) return { reason: read.reason }
+    const before = contents.get(keyOf(name, read))
+    if (before) return before
+    const id = name.slice(0, -'.md'.length)
+    const content = parseRecord(read.text)
+    const record = content?.item.id === id ? content : undefined
+    const known: Known = {
+      version: read.version,
+      record,
+      unread: record ? undefined : unreadRecord(read.text, { id, file: path })
+    }
+    contents.set(keyOf(name, read), known)
     return known
   }
 
   /** Vergisst Inhalte, die in keinem Ordner mehr stehen. */
   function tidy(): void {
-    const used = new Set([...folders.values()].flatMap((folder) => [...folder.values()].map(({ version }) => version)))
-    for (const version of contents.keys()) if (!used.has(version)) contents.delete(version)
+    const used = new Set(
+      [...folders.values()].flatMap((folder) => [...folder].map(([name, one]) => keyOf(name, one.known)))
+    )
+    for (const key of contents.keys()) if (!used.has(key)) contents.delete(key)
   }
 
-  /** Die Datensätze in `folder`, die `wanted` nimmt, oder warum sich der Ordner nicht lesen ließ. Jeder ist eine eigene Kopie. */
-  async function read(root: AbsolutePath, folder: EntryPath, wanted: (id: string) => boolean = () => true) {
-    const list = await files.list(root, folder, { stamps: true })
+  /** Eine eigene Kopie: Wer sie bekommt, trägt Ordner und Sperren darin ein. */
+  function copyOf({ version, record, unread }: Known, root: AbsolutePath, path: EntryPath) {
+    if (!record) return unread && { ...structuredClone(unread), root, path }
+    const { damage, item, ...rest } = structuredClone(record)
+    return {
+      ...rest,
+      ...(damage && { damage }),
+      item: damage ? { ...item, damage: { ...damage, file: path } } : item,
+      ...{ root, path, version }
+    }
+  }
+
+  /**
+   * Die Akten in `folder`, die `wanted` nimmt, auch die beschädigten, oder warum sich der Ordner nicht lesen ließ. Was
+   * keine Akte ist, fehlt.
+   */
+  async function read(
+    root: AbsolutePath,
+    folder: EntryPath,
+    wanted: (id: string) => boolean = () => true
+  ): Promise<(ReadRecord | UnreadCopy)[] | { reason: FileReason }> {
+    const list = await seen.list(root, folder, { stamps: true })
     if ('reason' in list) {
       folders.delete(root)
-      return list
+      return { reason: list.reason }
     }
     const before = folders.get(root)
-    const now = new Map<string, Known>()
-    const found: Listed[] = []
+    const now = new Map<string, Stamped>()
+    const found: (ReadRecord | UnreadCopy)[] = []
     for (const { name, kind, stamp } of list) {
       const id = name.slice(0, -'.md'.length)
       if (!name.endsWith('.md') || !wanted(id)) continue
       const path = childEntry(folder, name)
-      if (kind !== 'file' || !path) {
-        found.push({ id, record: undefined })
-        continue
-      }
       const last = before?.get(name)
-      const known = last && stamp && last.stamp === stamp ? last : await contentOf(root, path)
-      if (!known) {
-        found.push({ id, record: undefined })
+      const known = !path
+        ? { reason: 'failed' as const }
+        : kind !== 'file'
+          ? { reason: 'not-a-file' as const }
+          : last && stamp && last.stamp === stamp
+            ? last.known
+            : await knownAt(root, path, name)
+      if ('reason' in known || !path) {
+        const reason = 'reason' in known ? known.reason : 'failed'
+        const unread = unreadFile(reason, { id, file: path ?? `${folder}/${name}` })
+        if (unread) found.push({ ...unread, root, path })
         continue
       }
-      const { version, content } = known
-      now.set(name, { stamp, version, content })
-      const fits = content?.item.id === id
-      found.push({ id, record: fits ? { ...structuredClone(content), root, path, version } : undefined })
+      now.set(name, { stamp, known })
+      const copy = copyOf(known, root, path)
+      if (copy) found.push(copy)
     }
     folders.set(root, now)
     return found

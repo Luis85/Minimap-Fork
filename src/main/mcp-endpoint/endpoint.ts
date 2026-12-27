@@ -107,6 +107,7 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
     return next
   }
 
+  /** Fehlend, nicht lesbar oder fremd: Der Endpunkt nimmt einen neuen Token, die Clients holen ihn sich neu. */
   async function loadToken(): Promise<void> {
     const read = v.safeParse(tokenSchema, await tokenFile.read())
     if (read.success) {

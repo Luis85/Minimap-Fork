@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, join, resolve } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { NativeEvent } from '../../shared/sessions/native-session'
+import { agentView } from '../ports/data-folder'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch } from '../ports/file-watcher'
 import type { NativeItem, RemoteSources } from './sources'
@@ -38,7 +39,10 @@ export function withinProject(root: AbsolutePath, file: string): string | undefi
   return !parts.length || inside.startsWith('/') || parts.includes('..') ? undefined : parts.join('/')
 }
 
-/** Ein Kennzeichen des Inhalts; nichts, wenn die Datei fehlt oder kein Text ist. */
+/**
+ * Ein Kennzeichen des Inhalts; nichts, wenn die Datei fehlt, kein Text ist oder in Minimaps Datenordner liegt: Geweckt
+ * wird ein Agent, und der erfährt von dort auch keine Änderung (agenten-zugriff/65).
+ */
 export async function markOf(
   files: RemoteSources['files'],
   root: AbsolutePath,
@@ -46,7 +50,7 @@ export async function markOf(
 ): Promise<string | undefined> {
   const entry = childEntry(ROOT_ENTRY, ...file.split('/'))
   if (!entry) return undefined
-  const read = await files.readText(root, entry)
+  const read = await agentView(files).readText(root, entry)
   return 'reason' in read ? undefined : createHash('sha256').update(read.text).digest('hex')
 }
 

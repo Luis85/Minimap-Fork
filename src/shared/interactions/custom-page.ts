@@ -197,6 +197,6 @@ export function sentAnswerOf(interaction: Interaction, questionId?: string): Sen
     const values = v.safeParse(composeValuesSchema, event.payload)
     return { kind: 'answer', ...(values.success && { values: values.output }), delivery }
   }
-  const chosen = event.payload[questionId]
+  const chosen = Object.hasOwn(event.payload, questionId) ? event.payload[questionId] : undefined
   return { kind: 'answer', ...(typeof chosen === 'string' && { optionId: chosen }), delivery }
 }

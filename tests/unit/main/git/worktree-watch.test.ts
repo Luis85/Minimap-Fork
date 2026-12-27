@@ -431,6 +431,26 @@ describe('watchWorktrees', () => {
     await vi.waitFor(() => expect(shown.at(-1)?.map(({ path }) => path)).toEqual(['/repo.worktrees/a']))
   })
 
+  it.each(['timeout', 'failed'] as const)(
+    'antwortet git gerade nicht (%s), meldet es keine leere Liste und fragt bald wieder (workflow-board/77)',
+    async (reason) => {
+      let head: GitRun = { reason }
+      const cli = fakeGitCli({
+        version: VERSION,
+        head: () => head,
+        listWorktrees: listing([{ path: '/repo.worktrees/a', branch: 'minimap/a' }])
+      })
+      const shown = firstShown({
+        cli,
+        files: folders('/repo', '/repo.worktrees/a'),
+        times: { checkMs: 10, recheckMs: 60_000 }
+      })
+      await vi.waitFor(() => expect(commands(cli, 'head')).toBeGreaterThan(2))
+      head = HEAD
+      expect((await shown).first.map(({ path }) => path)).toEqual(['/repo.worktrees/a'])
+    }
+  )
+
   it('ein Wurf beim Blick steht im Protokoll', async () => {
     const cli = fakeGitCli({
       version: VERSION,

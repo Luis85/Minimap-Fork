@@ -169,7 +169,7 @@ export interface RemoteSources {
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */
-  files: Pick<EnvironmentFiles, 'list' | 'readText'>
+  files: Pick<EnvironmentFiles, 'list' | 'readText' | 'dataFolder' | 'guarded'>
   /** Legt aus einer Idee den Draft-PR an (remote-control/22); fehlt es, geht das hier nicht. */
   publish?: IdeaPublish | undefined
   /** Legt aus den Änderungen eines Chats den Draft-PR an (remote-control/212); fehlt es, geht das hier nicht. */

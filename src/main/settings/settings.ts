@@ -32,6 +32,8 @@ export function createSettings({
 }) {
   const writes = settingsWrites(store, log)
   let current: SettingValues | undefined
+  /** Schlüssel, deren gespeicherter Wert sich nicht lesen ließ; statt seiner gilt die Vorgabe. */
+  let unread: 'all' | readonly SettingKey[] = []
   const listeners = new Set<(key: SettingKey) => void>()
 
   /** Liest den Stand einmal; ein Wert außerhalb des Schemas gilt als Vorgabe und steht im Protokoll. */
@@ -40,9 +42,11 @@ export function createSettings({
     const read = store.load()
     if ('reason' in read) {
       log.error('settings.read', read.reason)
+      unread = 'all'
       current = settingDefaults()
     } else {
       if (read.invalid.length > 0) log.info('settings.invalid', { keys: read.invalid })
+      unread = read.invalid
       current = read.values
     }
     return current
@@ -55,6 +59,12 @@ export function createSettings({
 
   function get<K extends SettingKey>(key: K): SettingValue<K> {
     return values()[key]
+  }
+
+  /** Kam der Wert beim Start aus der Datei (oder gab es keinen), statt dass er unlesbar oder ungültig war? */
+  function readAsStored(key: SettingKey): boolean {
+    values()
+    return unread !== 'all' && !unread.includes(key)
   }
 
   /**
@@ -80,7 +90,7 @@ export function createSettings({
     return () => listeners.delete(listener)
   }
 
-  return { all, get, set, change, onSet, shutdown: writes.shutdown }
+  return { all, get, set, change, onSet, readAsStored, isSaved: writes.saved, shutdown: writes.shutdown }
 }
 
 /** Die Einstellungen, wie `createSettings` sie anlegt. */

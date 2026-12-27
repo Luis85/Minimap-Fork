@@ -15,14 +15,18 @@ import { nextTick, ref, useTemplateRef } from 'vue'
 import type { PromptSubject } from '../../../../shared/workflow/prompt'
 import type { TemplateEntry } from '../../../../shared/workflow/templates'
 import { useMessages } from '../../composables/use-i18n'
+import { reportError } from '../../errors/report-error'
 import type { TemplateChoice } from '../../workflow/template-picker'
 import AppIcon from '../ui/AppIcon.vue'
 import TemplatePicker from './TemplatePicker.vue'
 
 const props = defineProps<{
   entry: TemplateEntry
-  /** Wofür der Prompt gefüllt wird; erst beim Öffnen gefragt, weil es sich in Dialogen mit der Eingabe ändert. */
-  subject: () => PromptSubject | undefined
+  /**
+   * Wofür der Prompt gefüllt wird; erst beim Öffnen gefragt, weil es sich in Dialogen mit der Eingabe ändert, und an Ticket und Feature erst der
+   * Hauptprozess sagt, was eine Session davon wissen darf (agenten-zugriff/65).
+   */
+  subject: () => PromptSubject | undefined | Promise<PromptSubject | undefined>
   /** Klassen des Pfeils, passend zum Hauptknopf („button primary“, „state-button“ …). */
   arrowClass?: string | undefined
   disabled?: boolean | undefined
@@ -43,9 +47,15 @@ const arrow = useTemplateRef('arrow')
 /** Der Gegenstand beim Öffnen; solange er steht, ist die Auswahl offen. */
 const open = ref<PromptSubject>()
 
-function show(): void {
+async function show(): Promise<void> {
   if (props.disabled) return
-  open.value = props.subject()
+  const subject = props.subject()
+  if (!(subject instanceof Promise)) return void (open.value = subject)
+  try {
+    open.value = await subject
+  } catch (error) {
+    reportError('Auswahl der Vorlage öffnen', error)
+  }
 }
 
 async function close(): Promise<void> {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MOST_A_DAY, APART_MS } from '@src/main/remote-control/wake-limits'
 import { sid } from '@tests/fakes/session-id'
+import type { RemoteSources } from '@src/main/remote-control/sources'
 import { root } from './computer'
 import { checks, plan, pull, wokenChat } from './woken-chat'
 
@@ -99,6 +100,17 @@ it('nimmt nur Ereignisse des Katalogs mit passendem Filter oder eine Textdatei d
     [{ file: 'fehlt.md' }, 'no-file']
   ] as const)
     expect(await subscribe(target), JSON.stringify(target)).toEqual({ reason })
+  expect(asked()).toEqual([])
+})
+
+it('nimmt keine Datei aus Minimaps Datenordner, für einen Agenten liegt sie außerhalb (agenten-zugriff/65)', async () => {
+  const open: Pick<RemoteSources['files'], 'readText'> = { readText: async () => ({ text: 'geheim' }) as never }
+  const closed = { readText: async () => ({ reason: 'outside' as const }) }
+  const view = vi.fn(() => closed)
+  const files = { ...open, dataFolder: { view } } as never
+  const { subscribe, asked } = await wokenChat({ files })
+  expect(await subscribe({ file: 'schluessel.json' })).toEqual({ reason: 'no-file' })
+  expect(view).toHaveBeenCalledWith(files, { kind: 'recipient' })
   expect(asked()).toEqual([])
 })
 
