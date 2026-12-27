@@ -22,6 +22,7 @@ export const remoteWake: typeof german = {
   ask: {
     chat: (when) => `Wake this chat ${when}?`,
     on: (what) => `Wake this chat on “${what}”?`,
+    branch: (branch) => `when the branch “${branch}” gets new commits`,
     file: (file) => `Wake this chat when “${file}” changes?`,
     again: (time, reason) => `Wake this chat ${time}?\n“${reason}”`,
     when: {

@@ -52,6 +52,7 @@ export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
 export { createPullRequestClaims } from './claims'
 export { createRecordFeatures } from './record-features'
+export type { BranchChange } from './branch-compare'
 export type { PullChange } from './watch-compare'
 
 async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>> {

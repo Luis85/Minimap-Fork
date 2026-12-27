@@ -3,8 +3,10 @@
  * Autopilot oder ein wartender Lauf auf sie hört oder ein Schritt seine Bedingungen prüft (`createPullRequestWatch`), und
  * meldet, was der Vergleich findet. Ob etwas zuhört, prüft sie nach jeder Änderung an Aktivierungen und Läufen. Im selben
  * Durchgang liest sie die Ansprüche der Rechner (workflows/85) und die Features der Pull Requests (workflows/88), bevor ein
- * Ereignis einen Autopiloten weckt. Ebenso liest sie, solange ein Chat ein solches Ereignis abonniert hat (remote-control/138).
+ * Ereignis einen Autopiloten weckt. Ebenso liest sie, solange ein Chat ein solches Ereignis abonniert hat (remote-control/138), und die Branches, auf
+ * deren Commits jemand hört (236).
  */
+import * as v from 'valibot'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
@@ -15,14 +17,17 @@ import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { ChatWakes } from '../../../ports/chat-wakes'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
 import { carriesPull } from '../../../../shared/workflows/trigger-events'
+import { branchOf } from '../../../../shared/workflows/required-filter'
+import { branchName, commitCount } from '../../../../shared/git/checkout-ids'
 import { publish as publishTo } from '../../../page/publish'
 import {
   createPullRequestWatch,
   type createPullRequestClaims,
   type createRecordFeatures,
+  type BranchChange,
   type PullChange
 } from '../../../pull-requests'
-import { autopilotOnPulls, awaitedPulls, awaitsPulls } from '../../../workflows'
+import { autopilotOnPulls, awaitedBranches, awaitedPulls, awaitsPulls } from '../../../workflows'
 import type { PluginScope } from '../define'
 
 interface EventParts {
@@ -34,12 +39,12 @@ interface EventParts {
   chatWakes: Pick<ChatWakes, 'of' | 'sessions' | 'onSaved'>
 }
 
-/** Ob ein Chat der Umgebung ein Ereignis abonniert hat, das vom Lesen von GitHub kommt. */
-function chatOnPulls({ of, sessions }: EventParts['chatWakes'], root: AbsolutePath): boolean {
-  return sessions().some((session) => {
+/** Die Ereignisse, die Chats der Umgebung gerade abonniert haben. */
+function heardByChats({ of, sessions }: EventParts['chatWakes'], root: AbsolutePath) {
+  return sessions().flatMap((session) => {
     const events = of(session)?.events
-    if (events?.environment !== root) return false
-    return events.items.some(({ to, until }) => 'event' in to && carriesPull(to.event) && until > Date.now())
+    if (events?.environment !== root) return []
+    return events.items.flatMap(({ to, until }) => ('event' in to && until > Date.now() ? [to] : []))
   })
 }
 
@@ -81,17 +86,35 @@ export function createPullRequestEvents(
         return scope.publish('pull-requests.merged', pull)
     }
   }
+  function publishBranch(environment: AbsolutePath, { commits, ...change }: BranchChange) {
+    const count = commits === undefined ? {} : { commits: v.parse(commitCount, String(commits)) }
+    return scope.publish('pull-requests.branch-pushed', { environment, ...change, ...count })
+  }
+  /** Jeder Branch einmal; einen Namen, den Git nicht annähme, liest niemand. */
+  function branches(root: AbsolutePath) {
+    const chats = heardByChats(core.chatWakes, root).flatMap((heard) => branchOf(heard) ?? [])
+    const names = new Set([...chats, ...awaitedBranches(core.workflows, root)])
+    return [...names].flatMap((name) => {
+      const branch = v.safeParse(branchName, name)
+      return branch.success ? [branch.output] : []
+    })
+  }
   const watch = createPullRequestWatch({
     interval: () => core.settings.get('pullRequestsInterval') * 60_000,
-    read: async (root, known) => {
+    branches,
+    publishBranch,
+    read: async (root, known, heads) => {
       const open = known && [...new Set([...known.open, ...awaitedPulls(core.workflows, root)])]
-      const reply = await core.ports.pullRequestGit.watched(root, known && open && { ...known, open })
+      const reply = await core.ports.pullRequestGit.watched(root, known && open && { ...known, open }, heads)
       if ('value' in reply) await Promise.all([claims.refresh(root), features.refresh(root, reply.value)])
       return reply
     },
     tidy: (root, wanted) => claims.tidy(root, () => wanted() && autopilotOnPulls(core.workflows, root)),
     store: core.prProfile.watch,
-    needed: (root) => chatOnPulls(core.chatWakes, root) || awaitsPulls(core.workflows, root),
+    needed: (root) =>
+      branches(root).length > 0 ||
+      heardByChats(core.chatWakes, root).some(({ event }) => carriesPull(event)) ||
+      awaitsPulls(core.workflows, root),
     publish,
     changed: (root, state) => {
       claims.told()

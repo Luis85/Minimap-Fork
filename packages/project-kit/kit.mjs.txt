@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: d846d3d736772d126d55dfc1e45ec2118c5ad00d09db5bc8d1cb2f597176f321
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 7633d5335620b6ee07758435835db19a37d2ae26a41973c88b72dddf59d0568c
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -10526,6 +10526,11 @@ const PROMPT_TEXT_SPECS = {
 	},
 	/** Hinter dem Namen eines Felds, dessen Text irgendwer schrieb, etwa ein Branch. */
 	"wake.foreign": {
+		placeholders: [],
+		limit: 200
+	},
+	/** Hinter dem Ereignis, wenn es den abonnierten Branch nicht mehr gibt (remote-control/236). */
+	"wake.branch-gone": {
 		placeholders: [],
 		limit: 200
 	},

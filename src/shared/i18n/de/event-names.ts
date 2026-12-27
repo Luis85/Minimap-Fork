@@ -64,6 +64,10 @@ export const eventNames: EventNameTexts = {
     },
     'pull-requests.opened': { label: 'Angelegt' },
     'pull-requests.commit-pushed': { label: 'Neuer Commit' },
+    'pull-requests.branch-pushed': {
+      label: 'Neue Commits in einem Branch',
+      fields: { from: 'Bisheriger Commit', to: 'Neuer Commit' }
+    },
     'pull-requests.ready-for-review': { label: 'Bereit für Review' },
     'pull-requests.checks-finished': { label: 'Prüfungen beendet' },
     'pull-requests.review-submitted': { label: 'Review abgegeben' },
@@ -115,8 +119,10 @@ export const eventNames: EventNameTexts = {
     branch: 'Branch',
     by: 'Abgelehnt von',
     canvas: 'Canvas',
+    change: 'Änderung',
     checkout: 'Arbeitskopie',
     commit: 'Commit',
+    commits: 'Anzahl der Commits',
     duration: 'Dauer',
     end: 'Ende',
     ending: 'Ende',
@@ -148,6 +154,7 @@ export const eventNames: EventNameTexts = {
     workflow: 'Workflow'
   },
   values: {
+    change: { pushed: 'Neue Commits', rewritten: 'Verlauf überschrieben (Force-Push)', deleted: 'Branch gelöscht' },
     duration: { '15m': '15 Minuten', '1h': '1 Stunde', app: 'Bis zum Ende der App' },
     end: {
       exited: 'Beendet',

@@ -6,6 +6,7 @@ import type { CoreEvent } from '../../shared/contract/events'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import { asObject } from '../../shared/util/as-object'
+import { BRANCH_PUSHED } from '../../shared/workflows/required-filter'
 import { filterFields, foreignText } from '../../shared/workflows/trigger-events'
 
 /** So viele Zeilen nennt eine Weckung; die übrigen zählt sie. */
@@ -20,7 +21,8 @@ export function eventLine({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>
     if (value === undefined) return []
     return [`${field}${foreignText(name, field) ? ` (${text('wake.foreign')})` : ''} ${quoted(value)}`]
   })
-  return [name, fields.join(', ')].filter(Boolean).join(': ')
+  const gone = name === BRANCH_PUSHED && values['change'] === 'deleted' ? `. ${text('wake.branch-gone')}` : ''
+  return [name, fields.join(', ')].filter(Boolean).join(': ') + gone
 }
 
 export const fileLine = (file: string, text: PromptTextOf): string => `${text('wake.file')}: ${quoted(file)}`

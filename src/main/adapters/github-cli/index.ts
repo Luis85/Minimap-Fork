@@ -8,7 +8,8 @@ import { ideaPulls } from './idea-pulls'
 import { createFastlaneWriter } from './labels'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
 import { loginOf, list, online, publish, mergeRemote, repositoryOf } from './pr-remote'
-import { readPulls, type GitHubAsk } from './pr-watch'
+import { readPulls } from './pr-watch'
+import type { GitHubAsk } from './query'
 import { commitTexts, refreshPulls } from './refresh'
 import { githubAction, remotePulls } from './publish'
 import { createRequest, type GitHubRequest } from './request'
@@ -49,7 +50,7 @@ export function createGitHubClient(
     refresh: (repository, known) => refreshPulls(gh, repository, known),
     texts: (repository, files) => commitTexts(gh, repository, files),
     handOver: (repository, order) => handOver(gh, repository, order),
-    watched: (repository, known) => readPulls(ask, repository, known),
+    watched: (repository, known, branches) => readPulls(ask, repository, known, branches),
     claims: createClaimRemotes(request),
     fastlane: createFastlaneWriter(request),
     inspect: (repository, pr, local, signal) => online(until(gh, signal), repository, pr, local),

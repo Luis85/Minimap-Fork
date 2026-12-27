@@ -20,6 +20,7 @@ import { scheduleQuestion, subscribeQuestion } from '../../shared/remote/event-l
 import { chatName } from '../../shared/sessions/native-name'
 import { filterFits } from '../../shared/contract/events/fits-where'
 import type { WhereData } from '../../shared/contract/events/where'
+import { missingFilter } from '../../shared/workflows/required-filter'
 import { isCoreName } from '../../shared/workflows/trigger-events'
 import type { EventWakes, SubscribedTo } from '../ports/chat-wakes'
 import type { NativeSessions } from '../sessions'
@@ -103,7 +104,8 @@ export function agentWakes(
     if ((event === undefined) === (file === undefined)) return 'unknown-event'
     if (event !== undefined) {
       if (!isCoreName(event) || !events?.accepts(event)) return 'unknown-event'
-      return filterFits(event, where) ? { event, ...(where && { where }) } : 'invalid-filter'
+      if (!filterFits(event, where)) return 'invalid-filter'
+      return missingFilter(event, where) ?? { event, ...(where && { where }) }
     }
     const path = withinProject(environment, file ?? '')
     const seen = path && (await markOf(files, environment, path))

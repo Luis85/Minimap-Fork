@@ -27,6 +27,7 @@ export const remoteWake = {
   ask: {
     chat: (when: string) => `Diesen Chat wecken, ${when}?`,
     on: (what: string) => `Diesen Chat wecken bei „${what}“?`,
+    branch: (branch: string) => `wenn der Branch „${branch}“ neue Commits bekommt`,
     file: (file: string) => `Diesen Chat wecken, wenn sich „${file}“ ändert?`,
     again: (time: string, reason: string) => `Diesen Chat ${time} wecken?\n„${reason}“`,
     when: {

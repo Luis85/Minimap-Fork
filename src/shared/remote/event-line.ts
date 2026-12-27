@@ -5,6 +5,7 @@
 import type { Language } from '../i18n'
 import { eventNameTexts } from '../i18n/event-names'
 import { remoteText } from '../i18n/remote'
+import { branchOf } from '../workflows/required-filter'
 import type { WokenBy } from '../sessions/woken-by'
 import type { RemoteView } from './index'
 
@@ -39,6 +40,12 @@ export function subscribeQuestion(item: Subscribed, language: Language): string 
   const { ask } = remoteText(language).wake
   if (item.file !== undefined) return ask.file(plain(item.file))
   const { event = '', where: { number, ...rest } = {} } = item
+  const branch = branchOf({ event, where: item.where })
+  if (branch) {
+    const { branch: _named, ...others } = item.where ?? {}
+    const also = filtersOf({ event, where: others }, language).map(plain)
+    return ask.chat(ask.branch(plain(branch)) + (also.length ? ` (${also.join(' · ')})` : ''))
+  }
   const when = Object.entries(ask.when).find(([name]) => name === event)?.[1]
   const said = when && typeof number === 'string'
   const filters = filtersOf({ event, where: said ? rest : item.where }, language).map(plain)

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { ghFailure } from '@src/main/adapters/github-cli/command'
-import { readPulls, type GitHubAsk } from '@src/main/adapters/github-cli/pr-watch'
+import { readPulls } from '@src/main/adapters/github-cli/pr-watch'
+import type { GitHubAsk } from '@src/main/adapters/github-cli/query'
 
 const repository = 'org/demo'
 const head = 'a'.repeat(40)

@@ -5,6 +5,7 @@
  */
 import { resolve } from 'node:path'
 import type { CoreEvent } from '../../shared/contract/events'
+import { BRANCH_PUSHED } from '../../shared/workflows/required-filter'
 import { asObject } from '../../shared/util/as-object'
 import type { NativeItem, RemoteSources } from './sources'
 import { recentTools, type ToolEvent } from './wake-file'
@@ -23,6 +24,7 @@ const PULL_VERBS: Readonly<Record<string, readonly string[]>> = {
   merge: ['merged']
 }
 const PUSHED = 'pull-requests.commit-pushed'
+const MERGED = 'pull-requests.merged'
 
 /** Wohin `git push` in diesem Befehl geht: der genannte Zielbranch, sonst der Ordner, dessen Branch es ist. */
 function pushOf(command: string, cwd: string): { branch: string } | { folder: string } | undefined {
@@ -55,8 +57,17 @@ export function ownDoings(
     const push = pushOf(target, at ?? cwd)
     if (!push) return
     const branch = 'branch' in push ? push.branch : await branchOf?.(push.folder)
-    if (branch) pulls.push({ names: [PUSHED], branch, until })
+    if (branch) pulls.push(...[PUSHED, BRANCH_PUSHED].map((name) => ({ names: [name], branch, until })))
   }
+
+  const ownPulls = (name: string, payload: Record<string, unknown>) =>
+    pulls.filter(
+      ({ names, number, branch, until }) =>
+        names.includes(name) &&
+        until > now() &&
+        (number === undefined || number === payload['number']) &&
+        (branch === undefined || branch === payload['branch'])
+    )
 
   /** Der Pfad, von dem das Ereignis handelt: ein Ticket, ein Canvas oder der Ordner einer Datei. */
   function touches({ action, target, cwd: at }: ToolEvent, group: string, payload: Record<string, unknown>): boolean {
@@ -84,20 +95,24 @@ export function ownDoings(
       if (names) pulls.push({ names, number: /(?:^|\s)#?(\d+)\b/.exec(rest)?.[1], until: now() + PULL_MS })
       if (tool.action === 'command') void pushed(tool)
     },
+    /** Der eigene Merge oder Commit an einem Pull Request bewegt auch Branches; davon meldet dasselbe Lesen gleich danach. */
+    see({ name, payload: given }: Pick<CoreEvent, 'name' | 'payload'>): void {
+      if (name !== MERGED && name !== PUSHED) return
+      const payload = asObject(given)
+      if (!ownPulls(name, payload).length) return
+      for (const branch of name === MERGED ? [payload['base'], payload['branch']] : [payload['branch']])
+        if (typeof branch === 'string') pulls.push({ names: [BRANCH_PUSHED], branch, until: now() + PULL_MS })
+    },
     /** `live`: Es geschieht gerade; bei Nachgelesenem sagt nur die Session, wessen es ist. */
     caused({ name, payload: given }: Pick<CoreEvent, 'name' | 'payload'>, live: boolean): boolean {
       const payload = asObject(given)
       if (payload['sessionId'] === sessionId) return true
       if (!live) return false
-      const own = pulls.some(
-        ({ names, number, branch, until }) =>
-          names.includes(name) &&
-          until > now() &&
-          (number === undefined || number === payload['number']) &&
-          (branch === undefined || branch === payload['branch'])
-      )
+      const own = ownPulls(name, payload)
+      // Ein Lesen sieht alle eigenen Pushes davor auf einmal; was danach kommt, ist wieder fremd.
+      if (name === BRANCH_PUSHED) pulls = pulls.filter((one) => !own.includes(one))
       const [group = ''] = name.split('.')
-      return own || tools.all().some((tool) => touches(tool, group, payload))
+      return own.length > 0 || tools.all().some((tool) => touches(tool, group, payload))
     },
     dispose: tools.dispose
   }

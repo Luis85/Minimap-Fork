@@ -25,6 +25,7 @@ const PLUGIN_ORIGINS = {
   'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
   'pull-requests.label-added': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],
   'pull-requests.opened': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],
+  'pull-requests.branch-pushed': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],
   'pull-requests.commit-pushed': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],
   'pull-requests.ready-for-review': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],
   'pull-requests.checks-finished': ['pull-requests', 'src/main/ipc/plugins/pull-requests/events.ts'],

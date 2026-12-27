@@ -5,6 +5,8 @@
  */
 import type { CoreEvent } from '../../shared/contract/events'
 import { isCoreName, wakes, wakesOf } from '../../shared/workflows/trigger-events'
+import { BRANCH_PUSHED, COMMIT_EVENTS } from '../../shared/workflows/required-filter'
+import { asObject } from '../../shared/util/as-object'
 import type { EventWakes, Subscription, WakeNews } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
 import type { NativeItem, RemoteSources, WakeFeed } from './sources'
@@ -14,6 +16,8 @@ import { ownDoings } from './wake-own'
 
 /** So viele Seiten liest es höchstens nach. */
 const PAGES = 50
+/** So viele Commits merkt es sich, um denselben nicht zweimal zu melden. */
+const HEADS = 50
 
 interface FollowedEvents extends Disposable {
   note(tool: ToolEvent): void
@@ -42,6 +46,20 @@ const withNews = (events: EventWakes, news: readonly WakeNews[], heard: readonly
   }
 }
 
+/** Der neue Commit, den ein Ereignis nennt: Ihn melden bis zu drei Ereignisse. */
+function headOf({ name, payload }: CoreEvent): NonNullable<EventWakes['heads']>[number] | undefined {
+  const { branch, to, commit = to } = asObject(payload)
+  if (!COMMIT_EVENTS.includes(name) || typeof branch !== 'string' || typeof commit !== 'string') return undefined
+  return { event: name, branch, commit }
+}
+const isTwin = (events: EventWakes | undefined, head: ReturnType<typeof headOf>): boolean =>
+  !!events?.heads?.some(
+    ({ event, branch, commit }) => event !== head?.event && branch === head?.branch && commit === head.commit
+  )
+/** Auf einen gelöschten Branch hört nichts mehr. */
+const isGone = ({ name, payload }: CoreEvent): boolean =>
+  name === BRANCH_PUSHED && asObject(payload)['change'] === 'deleted'
+
 export function followEvents({ item, sources, read, update, look }: Parts): FollowedEvents {
   const { environment } = item.entry
   const { files, watcher, clock, promptText, events: feed, log } = sources
@@ -55,16 +73,22 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
   }
   /** `live`: Es geschieht gerade; nur dann zählt, was der Chat eben tut. */
   function take(event: CoreEvent, live: boolean): void {
+    if (live) own.see(event)
     const events = read()
     const heard = (events?.items ?? []).filter((one) => hears(one, event)).map(({ id }) => id)
     const [first] = heard
     if (disposed || first === undefined) return
     const cursor = { id: event.id, at: event.at }
-    const mine = own.caused(event, live)
+    const head = headOf(event)
+    const mine = own.caused(event, live) || isTwin(events, head)
     const news = mine
       ? []
       : [{ id: event.id, subscription: first, line: eventLine(event, promptText), by: byEvent(event) }]
-    update((now) => ({ ...withNews(now, news, heard), cursor }))
+    update((now) => {
+      const next = withNews(now, news, heard)
+      const items = isGone(event) ? next.items.filter(({ id }) => !heard.includes(id)) : next.items
+      return { ...next, items, cursor, ...(head && { heads: [...(now.heads ?? []), head].slice(-HEADS) }) }
+    })
     if (!mine) look()
   }
 

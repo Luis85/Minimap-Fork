@@ -5,11 +5,10 @@
  */
 import * as v from 'valibot'
 import { branchName, commitHash } from '../../../shared/git/checkout-ids'
-import { labelName, type PrWatchReason } from '../../../shared/pull-request-watch'
-import type { KnownPulls, PullsReply, WatchedPull } from '../../ports/pull-request-watch'
-
-/** Eine Anfrage an `gh`, die sagt, warum sie scheitert. */
-export type GitHubAsk = (args: string[]) => Promise<{ value: unknown } | { reason: PrWatchReason }>
+import { labelName } from '../../../shared/pull-request-watch'
+import type { KnownBranch, KnownPulls, PullsReply, WatchedPull } from '../../ports/pull-request-watch'
+import { readBranches } from './branch-watch'
+import { query, type GitHubAsk } from './query'
 
 /** Mehr Seiten zu je 50 liest ein Durchgang nicht; ein halber Stand wäre keiner. */
 const PAGES = 20
@@ -79,7 +78,6 @@ const listed = v.object({
 const single = v.object({
   data: v.object({ repository: v.objectWithRest({ nameWithOwner: v.string() }, v.nullable(row)) })
 })
-const failed = v.object({ errors: v.array(v.object({ type: v.optional(v.string()) })) })
 
 const RUNNING = new Set(['EXPECTED', 'IN_PROGRESS', 'PENDING', 'QUEUED', 'REQUESTED', 'WAITING'])
 
@@ -139,23 +137,6 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
     assignees: assigneesOf(entry),
     createdAt: Date.parse(entry.createdAt)
   }
-}
-
-/** Ein Teil der Antwort darf fehlen (`NOT_FOUND`); die Anfragegrenze nicht. */
-function refusalOf(value: unknown): PrWatchReason | undefined {
-  const parsed = v.safeParse(failed, value)
-  if (!parsed.success) return undefined
-  if (parsed.output.errors.some(({ type }) => type === 'RATE_LIMITED')) return 'rate-limit'
-  return parsed.output.errors.every(({ type }) => type === 'NOT_FOUND') ? undefined : 'unavailable'
-}
-
-async function query<T extends v.GenericSchema>(ask: GitHubAsk, schema: T, text: string, fields: string[]) {
-  const reply = await ask(['api', 'graphql', '--hostname', 'github.com', ...fields, '-f', 'query=' + text])
-  if ('reason' in reply) return reply
-  const reason = refusalOf(reply.value)
-  if (reason) return { reason }
-  const parsed = v.safeParse(schema, reply.value)
-  return parsed.success ? { value: parsed.output } : { reason: 'unavailable' as const }
 }
 
 /** Wo die nächste Seite beginnt; ohne Cursor ist die Liste zu Ende. */
@@ -220,7 +201,12 @@ async function missing(ask: GitHubAsk, owned: string[], rows: Map<number, Row>, 
   return undefined
 }
 
-export async function readPulls(ask: GitHubAsk, repository: string, known?: KnownPulls): Promise<PullsReply> {
+export async function readPulls(
+  ask: GitHubAsk,
+  repository: string,
+  known?: KnownPulls,
+  branches: readonly KnownBranch[] = []
+): Promise<PullsReply> {
   const [owner = '', name = ''] = repository.split('/')
   const owned = ['-f', 'owner=' + owner, '-f', 'name=' + name]
   const found = await lists(ask, owned, known)
@@ -228,6 +214,8 @@ export async function readPulls(ask: GitHubAsk, repository: string, known?: Know
   const { rows, highest, name: current, login } = found.value
   const problem = await missing(ask, owned, rows, known?.open ?? [])
   if (problem) return problem
+  const heads = await readBranches(ask, owned, branches)
+  if ('reason' in heads) return heads
   const pulls = [...rows.values()].flatMap((entry) => pullOf(entry, current) ?? []).sort((a, b) => a.number - b.number)
-  return { value: { repository, highest, login, pulls } }
+  return { value: { repository, highest, login, pulls, branches: heads.value } }
 }

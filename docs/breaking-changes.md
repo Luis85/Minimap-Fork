@@ -289,6 +289,12 @@ Ereignisse (ADR 0027) gehören dazu: Name und Nutzlast jedes Ereignisses des Ker
 
 **Commit in einem Pull Request, App aktualisiert** (remote-control/142, Stand 26. Dezember 2026): Neu sind `pull-requests.commit-pushed` der Erweiterung `pull-requests` (Felder wie `pull-requests.opened`, `commit` ist der neue Kopf) und `app.updated` des Kerns mit `from` und `to`, je die Version, aus dem Quelltext gestartet mit `+<commit>` dahinter. Nur hinzugefügt.
 
+**Commits in einem Branch, Pflichtangabe beim Abonnieren** (remote-control/236, Stand 27. Dezember 2026):
+
+- Neu ist `pull-requests.branch-pushed` der Erweiterung `pull-requests`: neue Commits in einem Branch auf GitHub, auch ohne Pull Request. Ein Auslöser oder Abo darauf muss `branch` mit ganzem Namen nennen.
+- `chat_subscribe` verlangt einen Filter mit ganzem Wert auch bei `git.head-moved` (`branch` oder `checkout`) und `pull-requests.commit-pushed` (`number` oder `branch`). Ohne ihn antwortet es `needs-branch-or-checkout` oder `needs-number-or-branch` und legt nichts an.
+- Weg für Bestehendes: Abos ohne Filter gelten bis zu ihrem Ende weiter. Autopiloten und Erweiterungen hören auf beide wie bisher.
+
 ## MCP-Endpunkt und Projekteinträge
 
 Der MCP-Endpunkt (Bereich `.scratch/mcp-server/`, [ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)) legt Namen an, die in Projektdateien, in Umgebungen von Terminals und auf der Platte stehen. Sie gelten ab dem ersten Stand als stabil.

@@ -39,6 +39,9 @@ export const chatSubscribe = defineOperation({
     'not-allowed': 'other',
     'unknown-event': 'other',
     'invalid-filter': 'other',
+    'needs-branch': 'other',
+    'needs-branch-or-checkout': 'other',
+    'needs-number-or-branch': 'other',
     'no-file': 'other',
     'too-many-subscriptions': 'other'
   },
@@ -47,14 +50,17 @@ export const chatSubscribe = defineOperation({
     'Wakes the chat you are running in when something happens: Minimap sends you a message and you go on with what you ' +
     'know. Subscribe instead of polling, then end your turn. Give either "event" with an optional "where", or "file", ' +
     'a text file of the project. autopilots_events lists the events with the fields "where" can filter by, for example ' +
-    'the checks of one pull request. Only what happens from now on counts, and nothing you cause yourself. "once": ' +
+    'the checks of one pull request. New commits need a filter with a whole value, never a prefix: ' +
+    'pull-requests.branch-pushed (any branch on GitHub, such as main) needs "branch", git.head-moved "branch" or ' +
+    '"checkout", pull-requests.commit-pushed "number" or "branch"; several branches take several subscriptions. Only what happens from now on counts, and nothing you cause yourself. "once": ' +
     `true ends the subscription with its first hit; otherwise it lasts "days" days, at most ${MOST_DAYS}. The message ` +
     'names the event, ids, numbers and fixed words only; read the details yourself. While you work, hits wait and ' +
     'arrive together in one message, at most one every two minutes. The same target again renews its subscription. ' +
     'The human is asked once per chat. pending: they have not answered yet; call again with the same input before you ' +
     'end your turn, because an open question ends with it. declined: they said no; do not ask again. not-allowed: they ' +
     'took the permission back; only they can give it again. unknown-event: no such event, its extension is off, or not ' +
-    'exactly one of event and file was given. invalid-filter: "where" does not fit the event. no-file: no such text ' +
+    'exactly one of event and file was given. invalid-filter: "where" does not fit the event. ' +
+    'needs-branch, needs-branch-or-checkout, needs-number-or-branch: "where" must name that; nothing was subscribed. no-file: no such text ' +
     `file in the project. too-many-subscriptions: this chat has ${MOST_SUBSCRIPTIONS}; end one first. no-own-chat: you ` +
     'do not run in a chat of Minimap. unavailable: Remote Control is off.',
   example: { event: 'pull-requests.checks-finished', where: { number: '12' }, once: true }

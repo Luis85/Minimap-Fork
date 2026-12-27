@@ -202,7 +202,7 @@ describe('Eigenes', () => {
     await subscribed(
       { file: plan },
       { event: 'ticket.moved' },
-      { event: 'git.head-moved' },
+      { event: 'git.head-moved', where: { checkout: '' } },
       { event: 'pull-requests.opened' }
     )
     tool({ actionId: 'a', action: 'command', target: `echo x >> ${plan}`, status: 'running' })
@@ -228,7 +228,7 @@ describe('Eigenes', () => {
   ])('%s: weckt bei einem Commit in %s %i-mal', async (target, branch, times) => {
     const branchOf = async (cwd: string) => (cwd.endsWith('/anders') ? 'feature/anders' : 'feature/x')
     const { subscribed, publish, tool, finish, prompts } = await wokenChat({ branchOf })
-    await subscribed({ event: 'pull-requests.commit-pushed' })
+    await subscribed({ event: 'pull-requests.commit-pushed', where: { branch } })
     tool({ actionId: 'a', action: 'command', target, status: 'completed' })
     await vi.advanceTimersByTimeAsync(10_000)
     publish('pull-requests.commit-pushed', { ...pull, branch })

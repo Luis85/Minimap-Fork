@@ -124,6 +124,18 @@ describe('Pfade außerhalb des Wächters der Umgebung', () => {
       expect(result.canPublish).toBe(false)
     }
   )
+  it('weist Commits in einem Branch ohne ganzen Branchnamen ab (remote-control/236)', () => {
+    const codes = (where?: object) => {
+      const definition = fixture('file')
+      const start = definition.nodes.find((node) => node.kind === 'start')
+      if (!start) throw new Error('Start fehlt')
+      start.settings = { trigger: { kind: 'event', event: 'pull-requests.branch-pushed', ...(where && { where }) } }
+      return validateWorkflow(definition).findings.map(({ code }) => code)
+    }
+    expect(codes()).toContain('missingBranch')
+    expect(codes({ branch: { prefix: 'feature/' } })).toContain('missingBranch')
+    expect(codes({ branch: 'main' })).not.toContain('missingBranch')
+  })
   it('lässt sichtbare Pfade zu', () => {
     expect(unwatchedPath({ kind: 'file', path: 'a/b/c/d/e/f/g/h.md' })).toBe(false)
     expect(unwatchedPath({ kind: 'feature', path: '.scratch/x/spec.md' })).toBe(false)

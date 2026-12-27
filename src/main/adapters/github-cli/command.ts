@@ -5,7 +5,7 @@ import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
 import type { PrWatchReason } from '../../../shared/pull-request-watch'
-import type { GitHubAsk } from './pr-watch'
+import type { GitHubAsk } from './query'
 export type GitHubCall = (args: string[], signal?: AbortSignal) => Promise<unknown>
 // Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
 function executable() {

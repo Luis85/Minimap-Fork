@@ -122,6 +122,8 @@ export const PROMPT_TEXT_SPECS = {
   'wake.events': { placeholders: [], limit: 2000 },
   /** Hinter dem Namen eines Felds, dessen Text irgendwer schrieb, etwa ein Branch. */
   'wake.foreign': { placeholders: [], limit: 200 },
+  /** Hinter dem Ereignis, wenn es den abonnierten Branch nicht mehr gibt (remote-control/236). */
+  'wake.branch-gone': { placeholders: [], limit: 200 },
   /** Vor dem Pfad einer abonnierten Datei. */
   'wake.file': { placeholders: [], limit: 200 },
   /** Vor dem Grund, aus dem der Agent sich wieder vorlegte (remote-control/139). */

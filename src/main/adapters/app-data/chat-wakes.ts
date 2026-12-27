@@ -36,6 +36,7 @@ const eventWakes = v.object({
       by: v.optional(v.fallback(v.optional(wokenBy), undefined))
     })
   ),
+  heads: v.optional(v.array(v.object({ event: v.string(), branch: v.string(), commit: v.string() }))),
   cursor: v.optional(v.object({ id: eventIdSchema, at: v.number() })),
   sent: v.optional(v.object({ id: v.string(), news: v.array(v.string()) })),
   again: v.optional(v.object({ id: v.string(), at: v.number(), reason: v.string() })),

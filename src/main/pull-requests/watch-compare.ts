@@ -28,6 +28,8 @@ const stateSchema = v.object({
   at: v.number(),
   highest: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   pulls: v.record(v.pipe(v.string(), v.regex(/^[1-9][0-9]*$/)), v.fallback(v.nullable(stored), null)),
+  /** Die Köpfe der Branches, auf die jemand hört (remote-control/236); `null`: Es gab ihn nicht. */
+  branches: v.fallback(v.optional(v.record(v.string(), v.nullable(commitHash))), undefined),
   /** Wann zuletzt alte Ansprüche aufgeräumt wurden (workflows/85). */
   tidied: v.fallback(v.optional(v.number()), undefined)
 })

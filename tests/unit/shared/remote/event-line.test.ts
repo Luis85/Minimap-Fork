@@ -10,6 +10,10 @@ it.each([
     { event: checks, where: { number: '369', result: 'failed' } },
     'Diesen Chat wecken, wenn die Prüfungen von #369 beendet sind (Fehlgeschlagen)?'
   ],
+  [
+    { event: 'pull-requests.branch-pushed', where: { branch: 'main', change: 'rewritten' } },
+    'Diesen Chat wecken, wenn der Branch „main“ neue Commits bekommt (Verlauf überschrieben (Force-Push))?'
+  ],
   [{ event: checks }, 'Diesen Chat wecken bei „Pull Request · Prüfungen beendet“?'],
   [
     { event: 'ticket.moved', where: { to: 'done' } },

@@ -36,7 +36,7 @@ export function setUp(listed: PullRequest[] = []) {
   const chatWakes = jsonChatWakes(appData)
   const world: { reply: PullsReply } = { reply: pullsRead([pull(1)]) }
   const [page, other] = [fakePage(1), fakePage(2)]
-  const watched = vi.fn(async () => world.reply)
+  const watched = vi.fn<PullRequestGit['watched']>(async () => world.reply)
   const fastlane = vi.fn<PullRequestGit['fastlane']>(async () => ({ value: true }))
   const touch = vi.fn()
   const github = fakeGitHubClaims()

@@ -57,6 +57,8 @@ export interface EventWakes {
   items: Subscription[]
   news: WakeNews[]
   again?: Again | undefined
+  /** Die zuletzt gesehenen Commits: Meldet sie danach ein anderes Ereignis, ist es nichts Neues (236). */
+  heads?: { event: string; branch: string; commit: string }[] | undefined
   /** Bis hierhin sind die Ereignisse gelesen. */
   cursor?: { id: EventId; at: number } | undefined
   sent?: { id: string; news: string[] } | undefined
