@@ -84,7 +84,7 @@ export interface RemoteSources {
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   /** Fehlen sie, lässt sich nichts freigeben. */
-  dataFolder?: Pick<import('../ports/data-folder').DataFolder, 'closed'> | undefined
+  dataFolder?: Pick<import('../ports/data-folder').DataFolder, 'closed' | 'credentials'> | undefined
   deviceGate?: import('../ports/device-gate').DeviceGate | undefined
   devices?: RemoteDeviceStock | undefined
   /** Fehlt es, lässt sich nichts freigeben. */

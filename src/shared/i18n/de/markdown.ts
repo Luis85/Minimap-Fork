@@ -33,6 +33,7 @@ export const markdown = {
   imageProblem: {
     missing: 'Datei nicht gefunden',
     'not-a-file': 'Keine Datei',
+    'credential-file': 'Datei mit Zugangsdaten',
     outside: 'Ziel außerhalb der Umgebung oder gesperrt',
     'too-large': 'Bild zu groß oder Grenze für Bilder erreicht',
     type: 'Bildtyp nicht unterstützt oder unpassend',

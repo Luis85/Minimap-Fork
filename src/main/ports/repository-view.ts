@@ -2,7 +2,7 @@
  * Port „Sicht auf ein Repository“ (git/08, git/14): was ein Aufrufer darin sehen darf. Die Antwort baut
  * `src/main/git/repository-view.ts`; der Port `Git` gibt sie jedem, der Dateien aus Git nennt (`Git.view`).
  */
-import type { ClosedAt } from './data-folder'
+import type { ClosedAt, CredentialNames } from './data-folder'
 
 /** Eine Datei, wie Git sie nennt: relativ zum obersten Ordner, bei Umbenennung mit dem alten Namen. */
 export interface NamedFile {
@@ -12,6 +12,12 @@ export interface NamedFile {
 
 /** Lässt aus einer Liste weg, was für den Aufrufer zu ist, unter jedem Namen; in derselben Folge. */
 export type OpenRows = <T extends NamedFile>(files: readonly T[]) => Promise<T[]>
+
+/**
+ * Die Dateien aus der Liste, die Zugangsdaten enthalten, unter jedem ihrer Namen (agenten-zugriff/73). Eine Liste darf sie
+ * nennen; ihren Inhalt, auch als Diff, bekommt der Aufrufer nicht.
+ */
+export type CredentialRows = <T extends NamedFile>(files: readonly T[]) => Promise<T[]>
 
 /** Was der Aufrufer in einem Checkout des Repositorys sieht (git/12): im Hauptordner oder in einem Worktree. */
 export interface CheckoutView {
@@ -27,6 +33,9 @@ export interface CheckoutView {
    * Gesperrtem war, denn Git zeigte ihn mit.
    */
   open: OpenRows
+  credentials: CredentialRows
+  /** Dasselbe allein nach dem Namen, etwa für einen Pfad in einem Text. */
+  isCredential: CredentialNames
 }
 
 export interface RepositoryView {
@@ -47,12 +56,18 @@ export interface RepositoryView {
   naming(folder: string | null): Promise<(text: string) => boolean>
   /** Nur die Dateien, die offen sind, unter jedem ihrer Namen; in derselben Folge. */
   open: OpenRows
+  credentials: CredentialRows
   /** Die Sicht auf den Worktree in `folder`, mit `null` auf den Hauptordner; `undefined`, wenn der Ordner zu ist. */
   at(folder: string | null): Promise<CheckoutView | undefined>
 }
 
 const never = async (): Promise<boolean> => false
-const everything: CheckoutView = { shut: never, open: async (files) => [...files] }
+const everything: CheckoutView = {
+  shut: never,
+  open: async (files) => [...files],
+  credentials: async () => [],
+  isCredential: () => false
+}
 /** Die Sicht des Besitzers. */
 export const WHOLE_REPOSITORY: RepositoryView = {
   whole: true,

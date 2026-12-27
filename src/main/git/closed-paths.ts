@@ -2,13 +2,37 @@
  * Welche Pfade einer Liste aus Git im Datenordner liegen (git/08). Gefragt wird einmal je Ordner und Ort, nicht einmal je
  * Datei: `git status` und ein Baum nennen Zehntausende.
  */
+import { join } from 'node:path'
 import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { NamedFile } from '../ports/repository-view'
+
+/** Unter welchen Namen eine Datei zählt. */
+export const namesOf = ({ path, from }: NamedFile): string[] => (from ? [path, from] : [path])
 
 /** So viele Fragen stellt die Sicht zugleich. */
 const AT_ONCE = 64
 
 async function inBatches<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
   for (let at = 0; at < items.length; at += AT_ONCE) await Promise.all(items.slice(at, at + AT_ONCE).map(run))
+}
+
+/** Die Dateien aus `files`, die an einem der Orte `places` Zugangsdaten enthalten, unter jedem Namen (agenten-zugriff/73). */
+export async function credentialRows<T extends NamedFile>(
+  files: readonly T[],
+  places: readonly string[],
+  rule: DataFolder,
+  viewer: PathCaller
+): Promise<T[]> {
+  const isListed = rule.credentialNames(viewer)
+  const found = new Set<T>()
+  await inBatches(files, async (file) => {
+    const names = namesOf(file).filter((name) => !name.endsWith('/'))
+    // Der Name genügt meist; am Ort selbst zählt noch das Ziel eines Verweises und unter Windows ein kurzer Name.
+    if (names.some(isListed)) return void found.add(file)
+    for (const place of places)
+      for (const name of names) if (await rule.credentials(join(place, name), viewer)) return void found.add(file)
+  })
+  return files.filter((file) => found.has(file))
 }
 
 interface Named {

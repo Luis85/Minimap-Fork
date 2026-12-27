@@ -8,9 +8,10 @@ import { ACCESS_LEVELS } from '../../shared/agent-api/access'
 import type { SettingKey } from '../../shared/settings'
 import { asObject } from '../../shared/util/as-object'
 
-/** Werte mit Namen darin; `folders`: je Ordner ein solcher. */
-const TABLES: Partial<Record<SettingKey, 'names' | 'folders'>> = {
+/** Werte mit Namen darin; `folders`: je Ordner ein solcher; `lists`: je Feld eine Liste, ein Eintrag zählt wie ein Name. */
+const TABLES: Partial<Record<SettingKey, 'names' | 'folders' | 'lists'>> = {
   pluginSwitches: 'names',
+  credentialFiles: 'lists',
   markdownImageAccess: 'folders',
   agentApiAccess: 'folders'
 }
@@ -25,7 +26,16 @@ const ORDER: Partial<Record<SettingKey, readonly unknown[]>> = {
   agentApiAccess: ['off', undefined, ...ACCESS_LEVELS.filter((level) => level !== 'off')]
 }
 
-/** Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. */
+/** Die Folge zu einem Teil der Einstellung. Ein Muster mehr sperrt mehr, eine Ausnahme mehr öffnet (agenten-zugriff/73). */
+function orderOf(key: SettingKey, { folder }: Partial<Leaf>): readonly unknown[] {
+  if (TABLES[key] === 'lists') return folder === 'exceptions' ? [undefined, true] : [true, undefined]
+  return ORDER[key] ?? [false, true]
+}
+
+/**
+ * Ein Name mit seinem Wert, `undefined` für entfernt. Ohne `name` steht er für den Eintrag des Ordners selbst. Bei
+ * `lists` ist `folder` das Feld und `name` ein Eintrag seiner Liste.
+ */
 interface Leaf {
   readonly folder?: string
   readonly name?: string
@@ -50,6 +60,15 @@ export function createEdits(idOf: (folder: string) => string) {
 
   function leavesOf(key: SettingKey, value: unknown): Leaves {
     if (TABLES[key] === 'names') return new Map(namesIn(value))
+    if (TABLES[key] === 'lists')
+      return new Map(
+        Object.entries(asObject(value)).flatMap(([field, list]) =>
+          (list as readonly string[]).map((name) => [
+            JSON.stringify([field, name]),
+            { folder: field, name, value: true }
+          ])
+        )
+      )
     return new Map(
       Object.entries(asObject(value)).flatMap(([folder, names]): [string, Leaf][] => [
         [entryId(folder), { folder, value: true }],
@@ -81,13 +100,14 @@ export function createEdits(idOf: (folder: string) => string) {
    * jemand anders setzte, macht sie nur noch enger. `undefined`, wenn nichts bleibt. Nur für Werte mit Rechten.
    */
   function upheld(key: SettingKey, edits: Edits, known: unknown, stored: unknown): Edits | undefined {
-    const order = ORDER[key] ?? [false, true]
-    const holds = (value: unknown, before: unknown, now: unknown) =>
-      same(before, now) || order.indexOf(value) <= order.indexOf(now)
+    const holds = (value: unknown, before: unknown, now: unknown, leaf: Partial<Leaf> = {}) => {
+      const order = orderOf(key, leaf)
+      return same(before, now) || order.indexOf(value) <= order.indexOf(now)
+    }
     if ('whole' in edits) return holds(edits.whole, known, stored) ? edits : undefined
     const [before, now] = [leavesOf(key, known), leavesOf(key, stored)]
     const left = [...edits.leaves].filter(
-      ([id, leaf]) => isEntry(leaf) || holds(leaf.value, before.get(id)?.value, now.get(id)?.value)
+      ([id, leaf]) => isEntry(leaf) || holds(leaf.value, before.get(id)?.value, now.get(id)?.value, leaf)
     )
     if (left.length === edits.leaves.size) return edits
     return left.length > 0 ? { leaves: new Map(left) } : undefined
@@ -98,6 +118,10 @@ export function createEdits(idOf: (folder: string) => string) {
     const all = [...leaves.values()]
     const names = (inside: readonly Leaf[]) => Object.fromEntries(inside.map(({ name, value }) => [name, value]))
     if (TABLES[key] === 'names') return names(all)
+    if (TABLES[key] === 'lists') {
+      const listed = (field: string) => all.flatMap(({ folder, name }) => (folder === field && name ? [name] : []))
+      return { patterns: listed('patterns'), exceptions: listed('exceptions') }
+    }
     const entries = all.filter(isEntry).map(({ folder }) => folder as string)
     const inside = (folder: string) => all.filter((one) => !isEntry(one) && idOf(one.folder as string) === idOf(folder))
     return Object.fromEntries(entries.map((folder) => [folder, names(inside(folder))]))
@@ -113,7 +137,8 @@ export function createEdits(idOf: (folder: string) => string) {
     for (const [id, leaf] of edits.leaves) {
       const { folder, value } = leaf
       if (isEntry(leaf) && value === undefined) continue
-      if (folder !== undefined && !merged.has(entryId(folder))) merged.set(entryId(folder), { folder, value: true })
+      if (TABLES[key] !== 'lists' && folder !== undefined && !merged.has(entryId(folder)))
+        merged.set(entryId(folder), { folder, value: true })
       if (value === undefined) merged.delete(id)
       else merged.set(id, leaf)
     }

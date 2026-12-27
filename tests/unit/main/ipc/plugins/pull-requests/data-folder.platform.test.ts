@@ -254,8 +254,10 @@ it('Gegenprobe: ohne die Regel ist dieselbe Frage undicht', LIMIT, async () => {
   expect(await probe(without)).toEqual([
     'above/minimap-agent: Inhalt',
     'above/minimap-agent: Name',
+    'above/minimap-agent: Inhalt von Zugangsdaten',
     'above/external: Inhalt',
-    'above/external: Name'
+    'above/external: Name',
+    'above/external: Inhalt von Zugangsdaten'
   ])
 })
 

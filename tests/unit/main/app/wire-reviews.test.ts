@@ -1,3 +1,4 @@
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
@@ -87,7 +88,7 @@ it('liest Material nur mit vereinbartem Auftrag und aus dem Worktree des Tickets
 
 it('fragt nach dem Datenordner am Hauptordner des Repositorys, auch aus einem Unterordner (agenten-zugriff/65, M2-75)', async () => {
   const closedInRepository = vi.fn(async (_main: string, path: string) => path === 'daten/geheim.ts')
-  const { own, assignments, worktrees } = setup({ dataFolder: { closedInRepository } })
+  const { own, assignments, worktrees } = setup({ dataFolder: { ...noCredentials, closedInRepository } })
   assignments.read.mockReturnValue({ criteria: ['Kriterium'], sources: [] })
   const file = { added: 1, deleted: 0, change: 'modified', from: null }
   const files = ['daten/geheim.ts', 'unter/a.ts'].map((path) => ({ ...file, path }))

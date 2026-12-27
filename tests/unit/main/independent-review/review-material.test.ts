@@ -126,3 +126,17 @@ it('hält das Material samt Auftrag im Budget der Review', async () => {
     )
   ).toBeUndefined()
 })
+
+it('nennt eine Datei mit Zugangsdaten nur, auch unter ihrem alten Namen, und als ungeprüft (agenten-zugriff/73)', async () => {
+  const files = [file, { ...file, path: '.env' }, { ...file, path: 'werte.txt', from: '.env' }]
+  const worktrees = trees({ files, fileCount: 3 } as never)
+  const result = await reviewMaterial(root, item, original, { ...worktrees, credentials: (path) => path === '.env' })
+  expect(worktrees.reviewDiff.mock.calls.map(([, input]) => input.file)).toEqual(['a.ts'])
+  const { changes } = JSON.parse(result!.brief) as { changes: object[] }
+  expect(changes).toMatchObject([
+    { path: 'a.ts', hunks: diff.hunks },
+    { path: '.env', withheld: 'credential-file' },
+    { path: 'werte.txt', from: '.env', withheld: 'credential-file' }
+  ])
+  expect(result?.binary).toEqual(['.env', 'werte.txt'])
+})

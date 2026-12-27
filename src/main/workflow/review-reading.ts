@@ -3,7 +3,7 @@
  * Umgebung. Er hält nichts: Was gespeichert ist, steht im Profil, die Dateien liegen im Projekt.
  *
  * Belege, Notizen und Rückgaben liegen im Profil, handeln aber von einem Ticket. Darum entscheidet dessen Ort, wer sie
- * lesen darf (`closed`), und aus dem Code einer Rückgabe fehlt, was für den Aufrufer zu ist.
+ * lesen darf (`refused`), und aus dem Code einer Rückgabe fehlt, was für den Aufrufer zu ist.
  */
 import { join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
@@ -14,7 +14,7 @@ import type { ReturnSnapshot } from '../../shared/workflow/return-history'
 import { agentView } from '../ports/data-folder'
 import type { ServiceViewer, SharedService } from '../ports/environment-services'
 import type { ReviewReading } from '../ports/review-reading'
-import { ticketClosedFor } from './closed-ticket'
+import { ticketRefusal, type TicketRefusal } from './closed-ticket'
 import { workflowConfigOf, type ConfigParts } from './follow'
 import { createPointEvidence } from './point-evidence'
 import { changedSinceReturn, readReturns } from './return-sources'
@@ -34,7 +34,6 @@ export type ReviewReadingParts = ConfigParts &
   }
 
 const unavailable = { reason: 'unavailable' } as const
-const outside = { reason: 'outside-scope' } as const
 const noIndependent = { enabled: false, state: 'unavailable', head: null, report: null } as const
 
 export const createReviewReadings =
@@ -53,9 +52,9 @@ export const createReviewReadings =
       const own = { ...parts, files }
 
       /** Jede Frage beginnt hier und wartet den ersten Blick auf die Worktrees ab: Vorher gälte still die Fassung im Hauptordner. */
-      async function closed(ticket: string): Promise<boolean> {
+      async function refused(ticket: string): Promise<TicketRefusal | undefined> {
         await state.worktreesLooked?.(environment)
-        return ticketClosedFor(viewer, state, parts.files, environment, ticket)
+        return ticketRefusal(viewer, state, parts.files, environment, ticket)
       }
 
       const rule = isOwner(viewer) ? undefined : parts.files.dataFolder
@@ -83,10 +82,14 @@ export const createReviewReadings =
       async function codeSeen(code: ReturnSnapshot['code']): Promise<ReturnSnapshot['code']> {
         if (!code || (await shutFolder(code.worktree))) return null
         const { worktree, files: listed } = code
+        const isListed = rule?.credentialNames(viewer) ?? (() => false)
         return {
           ...code,
           files: listed && (await open(worktree, listed)),
-          open: await open(worktree, code.open),
+          // Von einer Datei mit Zugangsdaten bleibt der Name (agenten-zugriff/73).
+          open: (await open(worktree, code.open)).map((file) =>
+            [file.path, file.from].some((name) => name && isListed(name)) ? { ...file, patch: null, text: null } : file
+          ),
           accepted: await open(worktree, code.accepted)
         }
       }
@@ -110,30 +113,35 @@ export const createReviewReadings =
 
       return {
         async evidence(ticket) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const reply = (await evidence()).read(ticket)
           if (!('reason' in reply)) return reply
           return { reason: reply.reason === 'invalid' ? 'invalid' : 'failed' }
         },
         async asset(ticket, id) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const reply = await (await evidence()).asset(ticket, id)
           if (!('reason' in reply)) return { data: reply.data, mimeType: sniffImageType(reply.data) }
           const { reason } = reply
           return { reason: reason === 'size' || reason === 'count' ? 'failed' : reason }
         },
         async extraChoices(scope) {
-          if (await closed(scope.ticket)) return outside
+          const shut = await refused(scope.ticket)
+          if (shut) return shut
           const choices = reviewProfile.extras.read(environment, scope)
           return 'reason' in choices ? choices : open(scope.worktree, choices)
         },
         async returns(ticket, { signal }) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const found = await history(ticket, signal)
           return 'reason' in found ? found : { entries: await Promise.all(found.entries.map(seen)) }
         },
         async changedSince({ ticket, id, head }, { signal }) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const found = await history(ticket, signal)
           const last = 'entries' in found ? found.entries.at(-1) : undefined
           if (last?.id !== id) return null
@@ -147,18 +155,21 @@ export const createReviewReadings =
           ).map(({ path }) => path)
         },
         async independent(ticket) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           return (await parts.reviewSources()?.automaticReview?.read(environment, ticket)) ?? noIndependent
         },
         async runbook(ticket) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const { root } = await workflowConfigOf(own, environment)
           const reply = await (await runbookFor(files, state, environment, root, ticket)).read()
           if (!('reason' in reply)) return reply
           return reply.reason === 'invalid' ? { reason: 'invalid' } : unavailable
         },
         async notes(ticket, { signal }) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const root = await notesRoot(signal)
           if (!root) return unavailable
           const reply = notes.read(root, ticket)
@@ -166,11 +177,13 @@ export const createReviewReadings =
           return reply.reason === 'invalid' ? { reason: 'invalid' } : unavailable
         },
         async design(ticket) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           return (await state.assignments?.design(environment, ticket)) ?? null
         },
         async assignment(ticket) {
-          if (await closed(ticket)) return outside
+          const shut = await refused(ticket)
+          if (shut) return shut
           const config = await workflowConfigOf(own, environment)
           return (
             (await state.assignments?.view(state, environment, config, ticket)) ?? { original: null, current: null }

@@ -2,6 +2,7 @@
  * Alles, was die Freigabe dem Handy anbietet: Liste und Verlauf der Sessions, Eingaben, Starts und Pull Requests. Hier
  * laufen die Teile zusammen; jede Eingabe prüft neu, ob das Projekt der Session noch ein Fenster hat.
  */
+import { resolve } from 'node:path'
 import type { SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
 import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
@@ -135,6 +136,8 @@ export function directory(
           return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
         },
         sources.promptText,
+        async (subject) =>
+          (await sources.dataFolder?.credentials(resolve(session.cwd, subject), { kind: 'device' })) === true,
         gate
       )
     }

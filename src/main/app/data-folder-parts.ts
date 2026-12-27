@@ -1,12 +1,13 @@
 /**
  * Minimaps Datenordner im Zusammenbau (agenten-zugriff/65): Die Regel kennt den Ordner der laufenden App und den ihrer
- * Sandboxes; die Ports für Dateien tragen sie mit (`dataFolder`). Wer ihnen Dateien für einen Agenten entnimmt, tut es
+ * Sandboxes und die Liste der Dateien mit Zugangsdaten; die Ports für Dateien tragen sie mit (`dataFolder`). Wer ihnen Dateien für einen Agenten entnimmt, tut es
  * über `agentView` (`ports/data-folder.ts`).
  */
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
 import { sandboxRoot } from '../../shared/sandbox/root'
 import { createDataFolder } from '../data-folder'
+import { credentialFilesAt } from '../adapters/app-data/setting-values'
 import { personalFiles } from '../adapters/app-data/personal-files'
 import type { DataFolder, KnowsDataFolder } from '../ports/data-folder'
 import type { HostPlatform } from '../ports/host-platform'
@@ -28,7 +29,8 @@ export const dataFolderOf = (appFiles: UserDataFolder, platform: SystemOf, place
     places,
     platform: pathPlatformFor(platform.id),
     ...dataFolderPlaces(appFiles, platform),
-    personalFiles
+    personalFiles,
+    credentialFiles: credentialFilesAt(appFiles.file)
   })
 
 /**

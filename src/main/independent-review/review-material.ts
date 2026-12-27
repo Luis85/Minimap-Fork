@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { CREDENTIAL_FILE } from '../../shared/credential-files'
 import { isFullHash } from '../../shared/git/history'
 import type { ReviewDiff, ReviewDiffRequest } from '../../shared/git/review-diff'
 import type { Ticket } from '../../shared/workflow/model'
@@ -22,6 +23,8 @@ type Trees = {
    * sich auf `mainFolder`, nicht auf die Umgebung; ohne ihn lässt sich die Frage nicht beantworten.
    */
   closed?: (path: string, mainFolder: string | undefined) => Promise<boolean>
+  /** Enthält die Datei Zugangsdaten (agenten-zugriff/73)? Das Material nennt sie dann nur, als ungeprüft. */
+  credentials?: (path: string) => boolean
 }
 
 /**
@@ -35,14 +38,21 @@ export async function reviewMaterial(root: AbsolutePath, item: Ticket, original:
   const { details, diff, mainFolder } = await trees.reviewRead(root, path)
   if (!details.ok || !details.head || !isFullHash(details.head)) return
   const head = details.head
-  const { closed } = trees
+  const { closed, credentials } = trees
   const room = independentMaterialBudget - JSON.stringify({ original, head, changes: [] }).length
-  const changes = await changesOf(path, details, diff, room, closed && ((file) => closed(file, mainFolder)))
+  const changes = await changesOf(
+    path,
+    details,
+    diff,
+    room,
+    closed && ((file) => closed(file, mainFolder)),
+    credentials
+  )
   if (!changes?.length) return
   const brief = JSON.stringify({ original, head, changes })
   if (brief.length > independentMaterialBudget) return
   const revision = createHash('sha256').update(JSON.stringify({ original, changes })).digest('hex')
-  const binary = changes.flatMap((change) => ('binary' in change ? [change.path] : []))
+  const binary = changes.flatMap((change) => ('binary' in change || 'withheld' in change ? [change.path] : []))
   return { brief, head, revision, binary }
 }
 
@@ -71,6 +81,12 @@ async function openFiles(files: ReturnType<typeof reviewFiles>, closed: Closed) 
   return listed.filter((_file, index) => !hidden[index])
 }
 
+/** Eine Änderung mit ihrem Diff; binär ohne, und nichts, wenn er sich nicht lesen ließ. */
+function changeOf<B extends object>(base: B, patch: ReviewDiff) {
+  if ('reason' in patch) return patch.reason === 'binary' ? { ...base, binary: true } : undefined
+  return patch.binary ? { ...base, binary: true } : { ...base, hunks: patch.hunks }
+}
+
 type Listing = Extract<Read['details'], { ok: true }>
 
 /** Binäre Dateien stehen ohne Inhalt in der Liste; die Review nennt sie als ungeprüft. */
@@ -79,18 +95,19 @@ async function changesOf(
   details: Listing,
   diff: (input: ReviewDiffRequest) => Promise<ReviewDiff>,
   room: number,
-  closed: Closed
+  closed: Closed,
+  credentials: Trees['credentials'] = () => false
 ) {
   const { files, uncommitted } = details
   if (!files || !uncommitted || files.length !== details.fileCount) return
   const changes = []
   let remaining = room
   for (const { source, entry } of await openFiles(reviewFiles(files, uncommitted), closed)) {
-    const patch = await diff({ path, source, file: entry.path })
-    const binary = 'reason' in patch ? patch.reason === 'binary' : patch.binary
-    if ('reason' in patch && !binary) return
     const base = { source, path: entry.path, from: entry.from, change: entry.change }
-    const change = binary || 'reason' in patch ? { ...base, binary: true } : { ...base, hunks: patch.hunks }
+    const change = [entry.path, entry.from].some((name) => name && credentials(name))
+      ? { ...base, withheld: CREDENTIAL_FILE }
+      : changeOf(base, await diff({ path, source, file: entry.path }))
+    if (!change) return
     remaining -= JSON.stringify(change).length + 1
     if (remaining < 0) return
     changes.push(change)

@@ -6,7 +6,7 @@ import { nativeEvent, nativeSnapshot, nativeRequest } from '../../sessions/nativ
 import { conversation } from '../../contract/native'
 import { tool, identifier, runId, nativeRequestId, actionId, subject } from '../../sessions/native-values'
 import { nativeMessage } from '../../sessions/native-provider'
-import { COMMON_REASONS, defineOperation } from '../define-operation'
+import { COMMON_REASONS, CREDENTIAL_WORDS, defineOperation } from '../define-operation'
 
 const session = sessionIdSchema
 const number = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -45,13 +45,16 @@ export const sessionsSend = defineOperation({
     commandId: v.optional(identifier)
   }),
   description:
-    'Send a read-only native turn. References are file paths in the session folder. expectedSequence rejects a changed conversation. Reuse commandId only for a retry.'
+    'Send a read-only native turn. References are file paths in the session folder. expectedSequence rejects a changed conversation. Reuse commandId only for a retry. ' +
+    CREDENTIAL_WORDS.trim()
 })
 export const sessionsSteer = defineOperation({
   ...write,
   id: 'sessions.steer',
   input: v.strictObject({ session, ...message, runId: v.optional(runId) }),
-  description: 'Add a message to the current native turn if supported. Supply runId to guard against a changed turn.'
+  description:
+    'Add a message to the current native turn if supported. Supply runId to guard against a changed turn. ' +
+    CREDENTIAL_WORDS.trim()
 })
 export const sessionsInterrupt = defineOperation({
   ...write,

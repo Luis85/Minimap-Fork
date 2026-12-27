@@ -20,7 +20,11 @@ const [owner, external]: ServiceViewer[] = [{ kind: 'owner' }, { kind: 'external
 
 type Code = NonNullable<ReturnSnapshot['code']>
 
-function setup({ closed = () => false, code }: { closed?: (path: string) => boolean; code?: Partial<Code> } = {}) {
+function setup({
+  closed = () => false,
+  listed = () => false,
+  code
+}: { closed?: (path: string) => boolean; listed?: (path: string) => boolean; code?: Partial<Code> } = {}) {
   const parts = boardParts(memoryFiles(reviewed.files))
   reviewed.save(parts.reviewProfile, U)
   const documents = parts.reviewProfile.documents
@@ -30,6 +34,8 @@ function setup({ closed = () => false, code }: { closed?: (path: string) => bool
     return true
   })
   const dataFolder = {
+    credentials: async (path: string) => listed(path),
+    credentialNames: () => listed,
     closed: async (path: string) => closed(path),
     closedInRepository: async (main: string, path: string) => closed(`${main}/${path}`)
   } as unknown as DataFolder
@@ -91,6 +97,34 @@ it('lässt aus einer Rückgabe weg, was am Ort im Hauptordner, unter dem alten N
     entries: [{ code: { files: [{ path: 'a.ts' }], open: [{ path: 'b.ts' }], accepted: [{ path: 'a.ts' }] } }]
   })
   expect(JSON.stringify(await of(owner!).returns(PATH, asked))).toContain('daten/geheim.ts')
+})
+
+it('nennt in einer Rückgabe eine Datei mit Zugangsdaten nur mit ihrem Namen (agenten-zugriff/73)', async () => {
+  const code = { open: [opened('b.ts'), opened('.env'), opened('werte.txt', '.env')] } as unknown as Partial<Code>
+  const { of } = setup({ code, listed: (path) => path === '.env' })
+  const seen = await of(external!).returns(PATH, asked)
+  expect(seen).toMatchObject({
+    entries: [
+      {
+        code: {
+          open: [
+            { path: 'b.ts', text: 'INHALT' },
+            { path: '.env', text: null },
+            { path: 'werte.txt', text: null }
+          ]
+        }
+      }
+    ]
+  })
+  expect(JSON.stringify(await of(owner!).returns(PATH, asked)).match(/INHALT/g)).toHaveLength(3)
+})
+
+it('sagt zu einem Ticket der Liste den Grund, statt Gespeichertes daraus zu nennen (agenten-zugriff/73)', async () => {
+  const { of } = setup({ listed: (path) => path === PATH || path === `${U}/${PATH}` })
+  const refused = { reason: 'credential-file' }
+  expect(await of(external!).assignment(PATH)).toEqual(refused)
+  expect(await of(external!).runbook(PATH)).toEqual(refused)
+  expect(await of(owner!).runbook(PATH)).toMatchObject({ steps: [{ name: 'Geprüft' }] })
 })
 
 it('liegt der ganze Worktree im Datenordner, nennt eine Rückgabe keinen Code', async () => {

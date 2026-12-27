@@ -50,7 +50,16 @@ const settingValue = v.pipe(
 const instance = v.optional(instanceKey)
 
 /** Die Gründe, aus denen das Lesen einer Datei scheitert. */
-const READ_REASONS = ['not-open', 'missing', 'not-a-file', 'outside', 'too-large', 'not-text', 'failed'] as const
+const READ_REASONS = [
+  'not-open',
+  'missing',
+  'not-a-file',
+  'outside',
+  'too-large',
+  'not-text',
+  'credential-file',
+  'failed'
+] as const
 
 /** Die Gründe, aus denen `files.update` scheitert; die ersten beiden sind die Gurte (Q6). */
 const UPDATE_REASONS = ['expect-required', 'blocked', 'not-open', ...FILE_REASONS] as const

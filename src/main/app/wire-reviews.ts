@@ -127,7 +127,8 @@ export function wireReviews(parts: Parts) {
           const { dataFolder } = parts.files
           if (!dataFolder) return false
           return mainFolder === undefined || dataFolder.closedInRepository(mainFolder, file, RECIPIENT)
-        }
+        },
+        credentials: (file) => parts.files.dataFolder?.credentialNames(RECIPIENT)(file) === true
       })
     },
     notify(root, path) {

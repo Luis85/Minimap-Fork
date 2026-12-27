@@ -2,6 +2,7 @@
  * Was ein anderer als der Besitzer aus der Arbeitskopie liest (git/08): kein Git-Ordner, gleich wie er heißt, und nichts
  * davon, wenn jemand während der Frage einen Ordner gegen einen Verweis tauscht. An echten Ordnern.
  */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, mkdtemp, realpath, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -32,6 +33,7 @@ async function project(stored: Readonly<Record<string, string>>) {
   }
   const folder = join(root, 'daten')
   const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     ...{ places: realPlaces, platform: pathPlatform, personalFiles: [], folder },
     sandboxes: join(folder, 'Sandboxes')
   })

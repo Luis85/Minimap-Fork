@@ -14,6 +14,8 @@ export interface NoteRules {
   row: ShutRow
   /** Ist diese Datei zu, wie Git sie im Checkout des Pull Requests nennt? */
   file: Shut
+  /** Steht dieser Name in der Liste der Zugangsdaten? Dann fehlt, was die Notiz daraus zitiert (agenten-zugriff/73). */
+  credential: (path: string) => boolean
 }
 
 /** Die Datei aus der ersten Zeile `+++ b/<pfad> · <zeile>`; bei einer Liste von GitHub steht dort keine. */
@@ -41,11 +43,12 @@ async function excerptOpen(excerpt: string, { row, file }: NoteRules): Promise<b
 }
 
 /** Der Text ohne Zeilen, die etwas Gesperrtes nennen; nach dem Ticket einer Prüfung folgt der Wortlaut des Kriteriums. */
-async function findingSeen({ text, verdict }: Note, { row }: NoteRules): Promise<string> {
+async function findingSeen({ text, verdict }: Note, { row, credential }: NoteRules): Promise<string> {
   const rows = text.split('\n')
   const closed = await Promise.all(rows.map(row))
-  if (!closed.includes(true)) return text
-  const label = verdict !== undefined && closed[1] ? 2 : -1
+  const isCited = closed[1] === true || credential(rows[1] ?? '')
+  const label = verdict !== undefined && isCited ? 2 : -1
+  if (!closed.includes(true) && label < 0) return text
   return rows.filter((_, index) => !closed[index] && index !== label).join('\n')
 }
 

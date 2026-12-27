@@ -3,7 +3,7 @@
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { RemoteAction, RemoteReceipt, RemoteRequest, RemoteView } from '../../shared/remote'
 import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
@@ -52,6 +52,8 @@ export function nativeAccess(
   item: NativeItem,
   current: () => boolean,
   promptText: PromptTextOf,
+  /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
+  isCredential: (subject: string) => Promise<boolean>,
   gate?: ContextGate
 ) {
   const status = () => nativeStatus(item.snapshot)
@@ -61,14 +63,26 @@ export function nativeAccess(
       item.snapshot.phase === 'active' &&
       !item.snapshot.control &&
       !!sessions.providerFor(item.snapshot.providerId)?.steer)
+  /** Die Anfragen; ohne die Änderung an Zugangsdaten, und dann auch ohne Freigabe: Sie wäre blind. */
+  async function requestsSeen(requests: RemoteRequest[]): Promise<RemoteRequest[]> {
+    return Promise.all(
+      requests.map(async ({ change, ...request }) => {
+        if (!change) return request
+        return (await isCredential(request.subject)) ? { ...request, canApprove: false } : { ...request, change }
+      })
+    )
+  }
   return {
     async read(): Promise<RemoteView | undefined> {
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
+      const running = runningState(item.snapshot)
+      const requests = running.requests && (await requestsSeen(running.requests))
       if (!current()) return
       return {
         sequence: before,
-        ...runningState(item.snapshot),
+        ...running,
+        ...(requests && { requests }),
         status: status(),
         turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)
