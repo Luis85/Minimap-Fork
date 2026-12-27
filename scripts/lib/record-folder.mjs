@@ -25,18 +25,22 @@ const LOSSY = 'Der Kopf lässt sich nicht ohne Verlust neu schreiben'
  * @param {string} text
  * @param {Record<string, unknown>} [head]
  */
-export const identityIn = (text, head) => recordIdentity(text, READERS, head ?? wholeHead(text, READERS))
+export const identityIn = (text, head) =>
+  recordIdentity(text, READERS, head ? { data: head } : wholeHead(text, READERS))
 
 /** Branch und Nummer aus einem lesbaren Kopf; in Fassung 1 heißen und stehen sie anders. */
 const branchOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.head : head?.branch)
 const numberOf = (/** @type {any} */ head) => (head?.schema_version === 1 ? head.number : head?.github?.number)
 
 /** Steht in einem Text für das Zeichen selbst. */
-const ESCAPED = /\\(?:u([0-9a-f]{4})|x([0-9a-f]{2})|(["/]))/gi
-const unescaped = (/** @type {string} */ text) =>
-  text
-    .replace(ESCAPED, (_, long, short, char) => char ?? String.fromCharCode(Number.parseInt(long ?? short, 16)))
-    .replaceAll("''", "'")
+const ESCAPED = /\\(?:U[0-9a-fA-F]{8}|[uU][0-9a-fA-F]{4}|[xX][0-9a-fA-F]{2}|["/]|\r?\n[ \t]*)/g
+function character(/** @type {string} */ source) {
+  if (source.includes('\n')) return ''
+  if (source.length === 2) return source.slice(1)
+  const code = Number.parseInt(source.slice(2), 16)
+  return code <= 0x10ffff ? String.fromCodePoint(code) : source
+}
+const unescaped = (/** @type {string} */ text) => text.replace(ESCAPED, character).replaceAll("''", "'")
 
 /**
  * Ob der Name eines Branchs irgendwo im Text steht, als ganzer: `zweig` trifft weder `zweig-2` noch `feature/zweig`, aber

@@ -12,7 +12,7 @@
  *
  * Rein, ohne Node. Aufrufer geben den YAML-Leser und die Prüfung von Branchnamen mit.
  */
-import { isMap, isScalar, Lexer } from 'yaml'
+import { isMap, isScalar, Lexer, type YAMLMap } from 'yaml'
 import { readRecordTextFields, readTextNumber } from './record-head.ts'
 import type { readYamlHead } from './yaml-head.ts'
 
@@ -55,21 +55,38 @@ const linesOf = (text: string): string[] =>
 /** Die Nummer der Zeile, die den Kopf beendet; -1 ohne Anfang oder Ende. */
 const endOf = (lines: readonly string[]): number => (lines[0] === '---' ? lines.indexOf('---', 1) : -1)
 
-/** Der Kopf als Daten, wenn er Anfang und Ende hat und als Ganzes YAML ohne Fehler ist. */
-export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Record<string, unknown> | undefined {
+type Whole = { data: Record<string, unknown> } | { duplicates: YAMLMap }
+
+/**
+ * Der YAML-Leser erkennt auch eingerückte Zuordnungen, Anker und explizite Schlüssel.
+ * Bei doppelten Schlüsseln ist nur der Baum brauchbar, niemals der zusammengefallene Wert.
+ */
+export function wholeHead(text: string, { read }: Pick<Readers, 'read'>): Whole | undefined {
   const lines = linesOf(text)
   const end = endOf(lines)
   if (end < 0) return undefined
-  const data = read(`${lines.slice(1, end).join('\n')}\n`, {
-    ignore: 'warnings',
+  const yaml = `${lines.slice(1, end).join('\n')}\n`
+  const parsed = read(yaml, {
+    ignore: 'errors',
     maxLength: MAX_WHOLE,
     prepare: (document) => {
       readRecordTextFields(document)
     }
-  })?.data
-  return typeof data === 'object' && data !== null && !Array.isArray(data)
-    ? (data as Record<string, unknown>)
-    : undefined
+  })
+  if (!parsed) return undefined
+  const { data, fault, document, skipped } = parsed
+  if (!fault) {
+    return typeof data === 'object' && data !== null && !Array.isArray(data)
+      ? { data: data as Record<string, unknown> }
+      : undefined
+  }
+  if (fault.kind !== 'duplicate-key' || skipped.length || document.errors.length) return undefined
+  const { contents, range } = document
+  if (!isMap(contents) || !range) return undefined
+  // Nach dem Dokumentende sind Kommentare zulässig, ein zweites Dokument nicht.
+  const rest = yaml.slice(range[2]).split('\n')
+  if (rest.some((line) => !/^\s*(?:#|$)/.test(line))) return undefined
+  return { duplicates: contents }
 }
 
 /**
@@ -353,7 +370,7 @@ function textOf(node: unknown): unknown {
 }
 
 /** Was ein ganzes Feld des beschädigten Kopfs noch über den Branch aussagt. */
-function flowName(node: unknown, readers: Readers) {
+function nameOfNode(node: unknown, readers: Readers) {
   const value = textOf(node)
   if (!isScalar(node)) return {}
   const name = typeof value === 'number' ? node.source : value
@@ -364,23 +381,14 @@ function flowName(node: unknown, readers: Readers) {
 }
 
 /**
- * In einer geschlossenen Flusszuordnung stehen mehrere Felder auf einer Zeile. Nur bei doppelten
- * Schlüsseln ohne Syntaxfehler ist der Baum noch vollständig. Weder Kommentare noch beliebige
- * Unterfelder dürfen hier einen Branch sperren.
+ * Dieselbe Zuordnung in Block- und Flussschreibweise. Nur Felder der Akte zählen,
+ * weder Kommentare noch gleichnamige Einträge in fremden Unterfeldern.
  */
-function flowIdentity(text: string, readers: Readers): Omit<RecordIdentity, 'cut'> | undefined {
-  const lines = linesOf(text)
-  const end = endOf(lines)
-  if (end < 0) return undefined
-  const yaml = `${lines.slice(1, end).join('\n')}\n`
-  const parsed = readers.read(yaml, { ignore: 'errors', maxLength: MAX_WHOLE })
-  if (parsed?.fault?.kind !== 'duplicate-key' || parsed.skipped.length) return undefined
-  const { contents, errors, range } = parsed.document
-  if (errors.length || !isMap(contents) || !contents.flow || !range || yaml.slice(range[2]).trim()) return undefined
+function duplicateIdentity(contents: YAMLMap, readers: Readers): Omit<RecordIdentity, 'cut'> {
   const fields = (key: string) => direct(contents, key)
   const versions = [...new Set(fields('schema_version').map(valueOf))]
   const keys = branchKeys(versions)
-  const names = keys.flatMap(fields).map((node) => flowName(node, readers))
+  const names = keys.flatMap(fields).map((node) => nameOfNode(node, readers))
   const found = new Set(names.map(({ branch }) => branch))
   const branch = names.length <= MAX_VALUES && found.size === 1 ? names[0]?.branch : undefined
   const numbers = [
@@ -410,23 +418,13 @@ function identityIn(head: HeadLines, readers: Readers): Omit<RecordIdentity, 'cu
   }
 }
 
-/** `numbers` und `ids` nennen jeden Wert. `head`: der Kopf, wenn er sich ohne Fehler lesen ließ (`wholeHead`). */
-export function recordIdentity(
-  text: string,
-  readers: Readers,
-  head?: Readonly<Record<string, unknown>>
-): RecordIdentity {
+/** Jede gelesene Nummer und ID zählt, auch wenn sie in einer zweiten Fassung desselben Felds steht. */
+export function recordIdentity(text: string, readers: Readers, head?: Whole): RecordIdentity {
   const lines = headLines(text)
-  const flow =
-    !head &&
-    lines.sure
-      .find((line) => !/^\s*(?:#|$)/.test(line))
-      ?.trimStart()
-      .startsWith('{')
-      ? flowIdentity(text, readers)
-      : undefined
-  const known = head ? identityOf(head, text, lines, readers) : (flow ?? identityIn(lines, readers))
+  const duplicates = head && 'duplicates' in head ? duplicateIdentity(head.duplicates, readers) : undefined
+  const known =
+    head && 'data' in head ? identityOf(head.data, text, lines, readers) : (duplicates ?? identityIn(lines, readers))
   const names = [...known.doubtful, known.branch ?? ''].filter((name) => !isPlain(name)).map(plainOf)
   const doubtful = [...new Set([...known.doubtful, ...names.filter(readers.isBranch)])]
-  return { ...known, doubtful, cut: !flow && known.branch === undefined ? cutNames(lines.possible, readers) : [] }
+  return { ...known, doubtful, cut: !duplicates && known.branch === undefined ? cutNames(lines.possible, readers) : [] }
 }
