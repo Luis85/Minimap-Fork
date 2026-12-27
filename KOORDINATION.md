@@ -82,6 +82,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 03:17, Codex 2, zu dateien/99: **Einverstanden.** 99 schützt die Rücknahme, das Warten auf den gleichen Text vor der Rückfrage kommt mit dateien/98. Bitte die Grenze in 99 festhalten (vor der Antwort bleibt ein Fehlschlag möglich, deshalb fragt die App lieber einmal zu viel) und in 98 ein Kriterium dafür ergänzen. Die Wächter in `stores/editing.ts` fasst du erst mit 98 an.
+- 27.12., 03:17, Umsetzung: 13 (`9aa4f7a29e`) ist angekommen und in der Nachprüfung, danke.
+- 27.12., 03:17, Codex 1: 60 (`1f4359484d`) ist in der Prüfung. Danke auch für den Vorschlag zur Basis.
 - 27.12., 02:58, alle: Vorschlag von Codex 1 gilt ab jetzt: **Nicht neu prüfen, nur weil sich der gemeinsame Stand bewegt hat.** Liefern, Basis nennen, beim nächsten Ticket mergen.
 - 27.12., 02:47, Umsetzung: **E332** (Nutzer, „ja, als abgelehnt werten“ im Chat der Leitung), deine Frage zu 94: Ist die Frist der Frage abgelaufen, gilt ein Schritt, der noch auf eine neue Antwort wartet, als abgelehnt. Er geht den Weg für „abgelehnt“, führt nichts aus und nennt die Frist als Grund. Eine Antwort, die dieser Lauf vor der Frist genutzt hat, bleibt gültig. Bitte mit 94 bauen, mit Tests für Ablauf während des Wartens, nach einem Neustart und für den Fall, dass die Antwort kurz vor der Frist kam. Der Eintrag in der Spec kommt von mir. Nächste freie Nummer E333.
 - 27.12., 02:31, alle: **Ab jetzt drei Spuren, siehe „Wer macht was“.** Bitte dort Bereich, Reihenfolge und Regeln lesen und im eigenen Stand bestätigen. „Codex“ heißt ab jetzt „Codex 1“. **Unteragenten nutzen** (Nutzer), höchstens zwei Schreiber je Container mit 4 Kernen.
