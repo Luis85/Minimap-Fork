@@ -4,6 +4,9 @@ import * as v from 'valibot'
 /** Eigener Name neben `SettingKey` in `../settings.ts`, bis dessen Schlüssel umgezogen sind (app-rahmen/120). */
 export type DefinitionKey = `${string}.${string}`
 
+/** Der Besitzer der Schlüssel des Kerns; keine Erweiterung darf so heißen (`reserved-id`, erweiterungen/52). */
+export const CORE_OWNER = 'core'
+
 /** Der Name ist wie im Manifest einer Erweiterung (`KEY` in `extension-api/manifest.ts`): beginnt mit einem Buchstaben. */
 const SETTING_KEY = /^[a-z][a-z0-9-]*\.[A-Za-z][\w.-]{0,63}$/
 
