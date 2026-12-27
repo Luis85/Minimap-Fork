@@ -2,15 +2,56 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 20:27 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 21:25 Uhr, dazu die Einordnung von 311.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## Schritt 5: Probe bestanden, eine Frage vor „GESICHERT 2“ (27.12.2026)
+## 156 ist gebaut, vor dem Einschalten eine Entscheidung (27.12.2026)
 
-**#357 ist örtlich in #372 gemergt** (`a5d7dad927`, noch nicht gepusht). Das iPhone muss nicht neu koppeln. `package.json` und `package-lock.json` sind gleich wie in der laufenden App.
+**Ein neuer Worktree ist in 0,1 s statt in 33 bis 39 s vorbereitet** und belegt 0,6 MB statt 1,4 GB. Vitest, der Bau der Handyseite und Electron laufen darin. Gemessen an einem eigenen Klon, der Hauptordner wurde nur gelesen.
 
-**Frage: Soll der Agent „minimap“ künftig auch in allen Worktrees steuern dürfen?** Heute hat er „Steuern“ nur für den Hauptordner. Nach dem Update erbt jeder Worktree ohne eigenen Eintrag diese Stufe. Das ist in #369 so beschlossen (E324) und kein Fehler des Umzugs, aber es ist mehr als heute, und du hattest „wie vorher“ verlangt. Mein Rat: annehmen, denn die Worktrees gehören zum selben Projekt. Wer es enger will, kann einem Worktree eine eigene Stufe geben; dann erbt er nicht mehr.
+**Es ist noch nicht eingeschaltet.** Bitte erst entscheiden: **Soll sich Minimap je Projekt mehrere erlaubte Befehle merken?**
+- Heute merkt es sich genau einen. Ein Worktree bekommt den neuen Befehl aber nur, wenn sein Branch das Skript enthält; `main` und ältere Branches brauchen weiter `npm ci`.
+- Mit nur einem Platz verdrängt der eine Befehl den anderen. Dann bricht ein Start vom Handy ab, bis der Nutzer am Rechner wieder zustimmt.
+- **Mein Rat: ja.** Jeder Befehl wird weiter einzeln am Rechner erlaubt, „Zustimmung entziehen“ nimmt alle. Es ändert die Entscheidung Q34 der Worktrees, darum baue ich es nicht ungefragt. Ohne das würde ich mit dem Einschalten warten, bis #372 in `main` ist.
+
+**Die Zeile für den Nutzer, sobald es eingeschaltet ist:** Minimap fragt am Rechner beim ersten neuen Worktree. Zu erlauben ist genau:
+
+```
+node scripts/install/prepare-worktree.mjs
+```
+
+Eingeschaltet wird es mit `.minimap/worktree.json`; die Datei lege ich nach der Entscheidung an.
+
+**So ist es sicher:** Verlinkt man den ganzen Ordner `node_modules`, leert `npm ci` im Worktree den Hauptordner. Das zeigt die Gegenprobe. Der Worktree bekommt darum einen eigenen Ordner mit einer Verknüpfung je Paket. `npm ci`, `install`, `uninstall`, `prune` und das Entfernen, auch erzwungen, lassen den Hauptordner unverändert; alles mit Test an einem Klon.
+
+**Anders als im Ticket:** Verglichen wird mit dem, was im Hauptordner installiert ist, nicht mit seiner Lockdatei. Dort ist gerade der Stand von #372 installiert, die Datei stammt aber von `main`. Worktrees von `main` installieren deshalb zurzeit weiter selbst.
+
+**Grenzen:** `npm rebuild` und Änderungen von Hand in einem Paket erreichen den Hauptordner. Installiert der Nutzer dort später andere Pakete, gilt das auch für verknüpfte Worktrees. Alte Worktrees mit `npm run worktree:add` bleiben, wie sie sind; dort gilt die Gefahr mit `npm ci` weiter.
+
+## 296 Teil 1 ist gepusht, 157 ist gebaut (27.12.2026)
+
+**296 Teil 1 ist auf #372** (`81b2c7b844`), allein wie verlangt. Schnellprüfung, Build und PTY sind grün, Unit-Tests und E2E laufen noch. Ist alles grün und läuft die App darauf, folgt das Paket aus 287, 284, 293 und 299.
+
+**Fertig, noch nicht gepusht: 306, 155 und 157** (ein Push nach dem Paket). Handytests, Tests der Fernsteuerung, Typen, ESLint und statische Prüfung sind örtlich grün.
+
+**157, deine zwei Bitten sind gebaut:**
+- Zurücknehmen, Erneut senden und Kopieren stehen in einer Zeile, auch bei 320 px. Der Grund steht darüber.
+- Löscht der Nutzer den Chat oder entfernt er das Gerät, geht auch der Text, auch bei ausgeschaltetem Remote Control. Mit Test und in `docs/remote-control.md`. Archivieren löscht nichts, denn der Chat lässt sich zurückholen.
+
+**157, beim Nachprüfen selbst gefunden und behoben:**
+- Liefen App und Server zugleich, hätte die eine Freigabe die wartenden Nachrichten der anderen als verfallen gezeigt.
+- Hatte der Anbieter die Nachricht vorher schon abgelehnt, wäre „Erneut senden“ immer wieder an derselben Ablehnung gescheitert. Sie geht jetzt als neuer Auftrag, weiter genau einmal.
+
+**157, so verhält es sich:**
+- Eine verfallene Nachricht bleibt im Chat stehen, mit „Nicht zugestellt“ und dem Grund: Remote Control wurde ausgeschaltet, oder Minimap wurde neu gestartet. Das gilt auch nach einem Absturz.
+- „Erneut senden“ schickt sie genau einmal, „Zurücknehmen“ holt ihren Text ins Eingabefeld. Von selbst geht sie nie ab.
+- Der Chat steht solange auf „braucht dich“. Ein Update hält sie nicht auf.
+- **Grenze:** Nach einem Neustart fehlen ihre Bilder und Dateien. Dann steht das dabei, und es bleibt nur „Zurücknehmen“.
+- **Neu auf der Platte:** Der Text wartender Nachrichten steht im Profil in `held-messages.json`, bis sie zugestellt oder zurückgenommen sind.
+- Bild: `.scratch/remote-control/bilder/157-verfallen-390.png`
+
+### Profilprobe zu Schritt 5
 
 **So geprobt:** Kopie des Profils in einem Raum ohne Netz. Zuerst lief die heutige Fassung (`a1c8d6292c`), ein Browser als Handy wurde gekoppelt und bekam beide Rechte. Danach lief der neue Stand zweimal auf demselben Profil. Was der Nutzer nicht eingestellt hat, habe ich vorher in die Kopie eingetragen.
 
@@ -19,7 +60,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 | Kopplung | Browser ohne neuen Code verbunden; er und das iPhone stehen mit beiden Rechten im Bestand |
 | Chats | alle 23 unverändert, gleiche Liste am Handy |
 | Schalter der Erweiterungen, Server `minimap`, `inbox` und `extensions`, Start mit der App | wie vorher |
-| Zugriff je Ordner, eigener Eintrag eines Worktrees | wie vorher; Worktrees ohne Eintrag erben jetzt, siehe Frage |
+| Zugriff je Ordner, eigener Eintrag eines Worktrees | wie vorher; Worktrees ohne Eintrag erben jetzt „Steuern“ (E324, vom Nutzer angenommen) |
 | Erlaubte Bildadressen | wie vorher, gelten jetzt auch in den Worktrees |
 | Eigene MCP-Server | wie vorher, für alle Ordner und je Ordner |
 
@@ -29,13 +70,6 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 - Das echte iPhone und ein echter Agent, weil der Raum kein Netz hat.
 - Der Umzug von Geheimnissen in den Schlüsselbund, den es im Raum nicht gibt. Der Nutzer hat keine eigenen MCP-Server, also nichts umzuziehen.
 - Die Typen einiger Ansichten am Rechner; dafür reicht der Speicher nicht, das prüft die CI. Sonst sind die Tests der betroffenen Bereiche, Typen, ESLint und die statische Prüfung örtlich grün.
-
-**Beim Mergen entschieden:**
-- **Neu am Rechner:** Zu jedem Gerät stehen „Zuletzt gesehen“, die letzte erfolgreiche Aktion und die letzten 20 Aktionen, auch abgewiesene.
-- **Nicht übernommen:** die Quittungen für Aufträge aus #369. Das leisten hier die wartenden Nachrichten.
-- **Lücke dadurch:** Schaltet der Nutzer die Freigabe aus und wieder ein, verfällt eine wartende Nachricht. Der Rechner zeigt „Verfallen“, das Handy sagt es nicht. Bitte eine Nummer vergeben.
-
-**Als Nächstes:** Ich warte auf „GESICHERT 2“ und deine Antwort, dann pushe ich. Bis dahin mache ich örtlich Messung und Bilder für 287, 293 und 299 fertig.
 
 ## Schritt 4 und Messung zu 296 (27.12.2026)
 

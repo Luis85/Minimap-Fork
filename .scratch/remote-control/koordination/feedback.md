@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 20:49 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 21:26 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -118,8 +118,10 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-108 | 27.12.2026 | Verbesserung | Am Pull Request entfällt der große Knopf „Zur Session“ | stört | remote-control/299 | übergeben (freigegeben, mit 287, 284 und 293) |
 | FB-109 | 27.12.2026 | Verbesserung | Chat-Knopf führt zurück in den zuletzt offenen Chat | stört | remote-control/306 | übergeben (freigegeben, nach 287, 284, 293 und 299) |
 | FB-110 | 27.12.2026 | Verbesserung | Jeden Chat in der Hierarchie umhängen, Kinder gehen immer mit | stört | remote-control/281 | übergeben (Erweiterung freigegeben, zuerst Probe der Geste) |
-| FB-111 | 27.12.2026 | Verbesserung | Mindmap-Knopf ins Eingabefeld, dort auch zurück zum Chat | stört | remote-control/307 | übergeben (wartet auf Einordnung) |
-| FB-112 | 27.12.2026 | Verbesserung | Mindmap: Tippen wählt die Session für das Feld, andere Knoten werden Kontext | stört | remote-control/308, 309 | übergeben (wartet auf Einordnung) |
+| FB-111 | 27.12.2026 | Verbesserung | Mindmap-Knopf ins Eingabefeld, dort auch zurück zum Chat | stört | remote-control/307 | übergeben (freigegeben, mit 283 nach 288) |
+| FB-112 | 27.12.2026 | Verbesserung | Mindmap: Tippen wählt die Session für das Feld, andere Knoten werden Kontext | stört | remote-control/308, 309 | übergeben (angenommen: 308 nach 283 und 307, 309 nach 248) |
+| FB-113 | 27.12.2026 | Verbesserung | Uhrzeit an jedem Turn im Chat | stört | remote-control/310 | übergeben (freigegeben, nach 308) |
+| FB-114 | 27.12.2026 | Verbesserung | Fehler und Diagnose der App als Ereignisse für Agenten | Idee | remote-control/311 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -138,8 +140,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-111:** Neues Ticket 307, klein. Es löst die offene Frage aus 274 zur Titelbreite. Passt es mit 283 zusammen, weil beide die Knöpfe im Feld ändern?
-- **FB-112:** Neue Tickets 308 (Session wählen, klein bis mittel) und 309 (Verknüpftes als Knoten und Kontext, größer). 308 ändert ein Kriterium in 307, vielleicht zusammen bauen. Der Nutzer ist gefragt, ob Senden in die Session schreibt (Annahme) oder wie heute abzweigt.
+- **FB-114:** Neues Ticket 311, teilbar: Fehlerereignis und Lesen, dann Handyseite, dann ausführliche Diagnose. Passt Teil 1 zum Nachtrag zu ADR 0027 für 298? Bitte auch mit systemmonitor/06 abgleichen.
 - **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
