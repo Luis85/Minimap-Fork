@@ -1,5 +1,5 @@
 /** Ein gekoppeltes Gerät sieht nur Kennung und Anzeigenamen der offenen Projekte. */
-import type { remoteProjects } from '../../../shared/agent-api/operations/remote-projects'
+import type { remoteProjectsOperation as remoteProjects } from '../../../shared/agent-api/operations/remote-projects'
 import { callerScope, type OperationHandler } from '../gate'
 
 export function projectHandlers() {

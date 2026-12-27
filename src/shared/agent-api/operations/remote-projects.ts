@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { remoteProjects as projects } from '../../remote'
 import { defineOperation } from '../define-operation'
 
-export const remoteProjects = defineOperation({
+export const remoteProjectsOperation = defineOperation({
   id: 'remote.projects',
   useCase: 'remote-projects',
   callers: 'device',
