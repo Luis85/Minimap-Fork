@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 14:18 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 14:21 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -83,11 +83,12 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-073 | 27.12.2026 | Verbesserung | `check:push` prüft bei Doku und gestapelten Pull Requests zu viel (Eingang) | stört | infrastructure/43 | übergeben (wartet auf Einordnung) |
 | FB-074 | 27.12.2026 | Verbesserung | Keine Linie unter dem Titel im Kopf | stört | remote-control/266 | übergeben (freigegeben, nächster Push der Handyseite) |
 | FB-075 | 27.12.2026 | Verbesserung | „PR erstellen“ im Eingabefeld, wenn der Chat schon einen Pull Request hat | stört | remote-control/270, dazu 249 und 250 ergänzt | übergeben (freigegeben, mit 259) |
-| FB-076 | 27.12.2026 | Verbesserung | Kopf höher, ohne unter den unscharfen Streifen zu kommen (wie FB-032) | stört | remote-control/228 (ergänzt) | übergeben (Vorschlag angenommen, Projektleitung fragt den Nutzer) |
+| FB-076 | 27.12.2026 | Verbesserung | Kopf höher, ohne unter den unscharfen Streifen zu kommen (wie FB-032) | stört | remote-control/228 (ergänzt) | erledigt (Nutzer: nein, 228 auf `wontfix`) |
 | FB-077 | 27.12.2026 | Bug | Zeichen rechts im Eingabefeld sitzen nicht mittig | stört | remote-control/267 | übergeben (freigegeben, nächster Push der Handyseite) |
-| FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (angenommen, wartet auf den Start mit Rolle aus #395; Nutzer: normaler Chat, keine Inbox) |
+| FB-078 | 27.12.2026 | Verbesserung | Im neuen Chat den Agenten wählen, Voreinstellung Minimap | stört | remote-control/268 | übergeben (angenommen, wartet auf den Start mit Rolle aus #395, dorthin weitergegeben) |
 | FB-079 | 27.12.2026 | Verbesserung | Eingabefeld mit einer laufenden Session verknüpfen und von jeder Seite schreiben | stört | remote-control/269 | übergeben (freigegeben, nach 265 und 264, vor 256) |
-| FB-080 | 27.12.2026 | Verbesserung | Backlog vor Chats in der unteren Leiste | stört | remote-control/271 | übergeben (wartet auf Einordnung) |
+| FB-080 | 27.12.2026 | Verbesserung | Backlog vor Chats in der unteren Leiste | stört | remote-control/271 | übergeben (freigegeben) |
+| FB-081 | 27.12.2026 | Verbesserung | Reiter „Eventlog“ in der Inbox mit Tabelle der Ereignisse | Idee | remote-control/272 | übergeben (Annahmen vom Nutzer bestätigt, wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -106,8 +107,9 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-080:** Eine Zeile in `route.ts` und die Tests dazu. Passt 271 zum Push mit 259 und 270?
-- **FB-069, FB-071:** Umbenannt in `workflow-board/97` und `98`, samt Überschrift und Verweisen.
+- **FB-081:** Der Strom und das Journal sind da, neu ist das Lesen vom Ende her und ein Weg zum Handy. Bitte beachten:
+  - Vom 25. bis 27.12. waren rund 89 % der 27.541 Ereignisse `ticket.review-changed` und `ticket.created`. Ohne Zusammenfassen ist die Tabelle unbrauchbar.
+  - Ist diese Menge gewollt, oder ist das ein eigener Fehler am Rechner? Ich habe die Ursache nicht untersucht.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
