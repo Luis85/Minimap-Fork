@@ -14,6 +14,7 @@ import { readSetting } from '../../shared/setting-definitions/read'
 import type { PathCaller } from '../ports/data-folder'
 import type { SettingCaller } from '../ports/settings-store'
 import { createSettingsLayer } from './layer'
+import { noWorktrees } from './worktree-values'
 
 type LayerParts = Parameters<typeof createSettingsLayer>[0]
 
@@ -46,6 +47,7 @@ function definitionsOf({ id, settings, root }: ExtensionInstance) {
 
 export function createExtensionSettings({
   stores,
+  worktrees = noWorktrees,
   ...parts
 }: Omit<LayerParts, 'definitions' | 'store'> & { stores: ExtensionStores }) {
   /** Je `id` die Schicht zum zuletzt gefragten Manifest: Zwei Fassungen teilen sich so nie einen veralteten Stand. */
@@ -65,7 +67,7 @@ export function createExtensionSettings({
       isOwned: (key) => isOwned(definitions[key as keyof typeof definitions]),
       fromProject
     })
-    const layer = createSettingsLayer({ ...parts, definitions, store })
+    const layer = createSettingsLayer({ ...parts, worktrees, definitions, store })
     const made = { shape, layer, store }
     layers.set(instance.id, made)
     return made
@@ -77,8 +79,11 @@ export function createExtensionSettings({
    * sich nicht lesen lässt.
    */
   async function isLeftInProject(store: LayerParts['store'], id: string, folder: AbsolutePath, key: string) {
-    const stored = await store.readProject({ folder, owner: id })
-    return 'reason' in stored || Object.hasOwn(stored.values, key)
+    // Ein Worktree erbt, also zählt auch, was im Hauptordner steht (E324).
+    const link = worktrees.linkOf(folder)
+    const folders = link.kind === 'worktree' ? [folder, link.counterpart as AbsolutePath] : [folder]
+    const all = await Promise.all(folders.map((one) => store.readProject({ folder: one, owner: id })))
+    return all.some((stored) => 'reason' in stored || Object.hasOwn(stored.values, key))
   }
 
   /** Was für eine Einstellung gilt; `undefined`, wenn ihr Ort `viewer` nicht offen steht. */

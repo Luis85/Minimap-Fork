@@ -7,15 +7,13 @@
  * (`isLocked`): Die neue Liste gälte nur, bis die alte wieder lesbar ist. Las dieser Lauf sie noch nie, ist sie unlesbar
  * (`isUnread`), nicht leer.
  */
-import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
-import { sameJson } from '../../shared/interactions/canonical-json'
-import { mergedServers, plainMcpServerList, type McpServer } from '../../shared/local-agent/mcp-servers'
+import { mergedServers, type McpServer } from '../../shared/local-agent/mcp-servers'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import { asObject } from '../../shared/util/as-object'
 import type { SettingsSource } from '../ports/settings-store'
 import type { CoreSettingsLayer } from './moves'
-import { ALL, FOLDERS } from './plaintext-servers'
+import { ALL, FOLDERS, plainList } from './plaintext-servers'
 
 type Content = Readonly<Record<string, unknown>>
 export type Target = 'app' | 'folders'
@@ -27,12 +25,6 @@ export const STEPS = { app: 4, folders: 5 } as const
 export const KEY = { app: 'core.ollamaMcpServers', folders: 'core.ollamaFolderMcpServers' } as const
 
 const oldKey = (target: Target) => (target === 'app' ? ALL : FOLDERS)
-
-/** Eine Liste, wie sie bis app-rahmen/133 aussah; passt etwas nicht ganz, keine: Es könnte gerade etwas verbieten. */
-function plainList(raw: unknown): McpServer[] | undefined {
-  const read = v.safeParse(plainMcpServerList, raw)
-  return read.success && sameJson(read.output, raw) ? read.output : undefined
-}
 
 /** Alle Listen eines Orts als eine; ein Name gilt einmal, der erste zählt. Passt eine nicht, passt keine. */
 function oneList(raws: readonly unknown[]): McpServer[] | undefined {

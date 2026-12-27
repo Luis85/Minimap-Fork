@@ -105,6 +105,50 @@ describe('Umzug in den Schlüsselbund', () => {
     expect(envIn(await settings.ollamaServers(other))).toBe(SECRETS[0])
   })
 
+  it.each([
+    ['ein Objekt statt der Liste', { wetter: stdio('wetter', { KEY: 'versteckt-1' }) }],
+    [
+      '`env` als Liste',
+      [{ name: 'w', transport: { type: 'stdio', command: 'n', args: [], env: ['KEY=versteckt-1'] } }]
+    ],
+    ['ein Wert als Objekt', [stdio('w', { KEY: { value: 'versteckt-1' } })]],
+    [
+      '`headers` neben `url`',
+      [{ name: 'w', transport: { type: 'http', url: 'https://x.example', headers: { a: 'versteckt-1' } } }]
+    ]
+  ])('%s: Das Geheimnis kommt in keine Kopie, und der Umzug heißt unvollständig', async (_name, list) => {
+    const old = { ollamaMcpServers: list, ollamaFolderMcpServers: { [a]: list, [other]: [stdio('gut', {})] } }
+    profile.write('settings.json', old)
+    // Auch eine volle Kopie aus einem früheren Stand.
+    profile.write('settings-before-1.json', { ...old, language: 'en' })
+    const settings = profile.start()
+    await settings.bringSecrets()
+    const { 'settings.json': kept, ...others } = profile.files()
+    expect(kept).toContain('versteckt-1')
+    expect(JSON.stringify(others)).not.toContain('versteckt-1')
+    expect(settings.standing().secrets).toEqual({ reason: 'plaintext-left' })
+    expect(profile.json('settings-before-1.json')).toMatchObject({ language: 'en' })
+    expect(await settings.ollamaServers(a)).toEqual([])
+    // Berichtigt der Nutzer die Datei, ist nichts mehr offen.
+    profile.write('settings.json', { language: 'en' })
+    await settings.bringSecrets()
+    expect(settings.standing().secrets).toEqual({ moved: true })
+  })
+
+  it.each([
+    ['setting-values.json', 'settings-before-4.json'],
+    ['folder-settings.json', 'settings-before-5.json']
+  ])('bricht der Umzug vor %s ab, steht auch in der Kopie davor kein Wert', async (file, copy) => {
+    const settings = profile.start((data) => ({
+      ...data,
+      update: (one, ...rest) =>
+        one === file && profile.files()[copy] !== undefined ? { ok: false, reason: 'io' } : data.update(one, ...rest)
+    }))
+    await settings.bringSecrets()
+    expect(profile.files()).toHaveProperty([copy])
+    expect(plaintextIn()).toEqual(['settings.json'])
+  })
+
   it('zwei Prozesse zugleich: Einer legt ab, keiner verliert einen Wert', async () => {
     const [one, two] = [profile.start(), profile.start()]
     await Promise.all([one.bringSecrets(), two.bringSecrets()])
