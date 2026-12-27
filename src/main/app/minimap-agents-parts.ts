@@ -11,6 +11,7 @@
  *   Erweiterung: Beenden fragt nach ihnen, und die Liste der Sessions zeigt sie nicht.
  */
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { catalogList } from '../../shared/agent-api/operations/find-out-what-minimap-can-do'
 import { profileAgentId } from '../../shared/agent-api/caller-tokens'
 import type { AgentId } from '../../shared/agent-api/caller'
 import { shippedAgent } from '../../shared/agents/shipped'
@@ -76,11 +77,14 @@ function operationsAt(gate: MinimapAgentsSources['gate']): AgentOperations {
     async read(id, environment, operation, agentRevision) {
       const agent = v.safeParse(profileAgentId, id)
       if (!agent.success) return { reason: 'no-caller' }
-      const answer = await gate.answer({
-        operation,
-        caller: minimapAgentCaller(agent.output, environment, agentRevision),
-        input: {}
-      })
+      const caller = minimapAgentCaller(agent.output, environment, agentRevision)
+      const list = await gate.answer({ operation: catalogList.id, caller, input: {} })
+      if ('reason' in list) return list
+      const catalog = v.safeParse(catalogList.output, list.value)
+      if (!catalog.success) return { reason: 'operation-failed' }
+      const entry = catalog.output.operations.find((candidate) => candidate.id === operation)
+      if (entry?.kind !== 'call' || entry.effect !== 'read' || entry.humanOnly) return { reason: 'no-access' }
+      const answer = await gate.answer({ operation, caller, input: {} })
       return 'reason' in answer ? answer : { text: answer.text ?? JSON.stringify(answer.value) }
     }
   }
