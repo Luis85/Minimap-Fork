@@ -315,3 +315,47 @@ it.each([
     feed.stop()
   }
 )
+
+it.each([
+  { changes: 1, last: 'x' },
+  { changes: 2, last: 'x' },
+  { changes: 1, last: 'DREI' }
+])('bezieht die Rücknahme auf den letzten Schreibauftrag ($last), Feldwechsel: $changes', async ({ changes, last }) => {
+  const edits = fakeEdits()
+  const first = deferred<{ ok: boolean; hash: string }>()
+  const second = deferred<{ ok: boolean; hash: string }>()
+  edits.savePreview.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+  const open = () => {
+    const view = setup({ edits, held: () => true })
+    view.feed.start()
+    view.send({ slot: pane, path: 'Plan.md', preview: text('x') })
+    return view
+  }
+  let view = open()
+  view.feed.session.input('EINS')
+  const saving = view.feed.session.saveNow()
+  await Promise.resolve()
+  view.feed.session.input(last)
+  const queued = view.feed.session.saveNow()
+  for (let change = 0; change < changes; change++) {
+    view.feed.stop()
+    view = open()
+  }
+
+  first.resolve({ ok: true, hash: 'EINS' })
+  await saving
+  await vi.waitFor(() => expect(edits.savePreview).toHaveBeenCalledTimes(2))
+  view.send({ slot: pane, path: 'Plan.md', preview: text('EINS') })
+  view.feed.session.input('EINS')
+  expect(view.feed.session.model.dirty.value).toBe(true)
+  second.resolve({ ok: true, hash: last })
+  await queued
+  const { model } = view.feed.session
+  await vi.waitFor(() => expect(model.saving.value).toBe(false))
+  view.send({ slot: pane, path: 'Plan.md', preview: text(last) })
+  expect(model.draft.value).toBe('EINS')
+  expect(model.dirty.value).toBe(true)
+  expect(model.base.value?.text).toBe(last)
+  expect(edits.savePreview).toHaveBeenCalledTimes(2)
+  view.feed.stop()
+})

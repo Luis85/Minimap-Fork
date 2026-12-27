@@ -217,20 +217,18 @@ export function createEditModel(options: EditModelOptions) {
    * Auch zwei passende Meldungen können beide von einem anderen Schreiber stammen, während der eigene Auftrag
    * noch wartet. Den neueren Entwurf bestätigt erst das Nachlesen nach der Antwort (`use-preview-feed`).
    */
-  function unconfirmedDraft(update: FilePreview | undefined): boolean {
+  function unconfirmedDraft(written: string, update: FilePreview | undefined): boolean {
     return (
-      base.value?.text === writing.value &&
-      draft.value !== writing.value &&
-      isEditable(update) &&
-      toLf(update.text) === draft.value
+      base.value?.text === written && draft.value !== written && isEditable(update) && toLf(update.text) === draft.value
     )
   }
 
-  function finishSaving(): void {
+  function finishSaving(written: string): void {
     const current = base.value
     const update = deferred ? latest.value : undefined
     const conflict = notice.value === 'changed'
     receipt = {
+      written,
       base: current,
       draft: draft.value,
       failure: failure.value,
@@ -240,10 +238,10 @@ export function createEditModel(options: EditModelOptions) {
     }
     // Ein abgewiesener Auftrag bestätigt den alten Text nicht, wenn sich die Datei inzwischen geändert hat.
     // Bis zur Prüfung des neuen Stands bleibt die Rücknahme eine eigene Änderung.
-    if ((update || conflict) && current && draft.value === current.text && draft.value !== writing.value) {
+    if ((update || conflict) && current && draft.value === current.text && draft.value !== written) {
       base.value = { hash: current.hash, text: undefined }
     }
-    const verify = unconfirmedDraft(update)
+    const verify = unconfirmedDraft(written, update)
     writing.value = undefined
     deferred = false
     sawWritten = false
@@ -273,7 +271,7 @@ export function createEditModel(options: EditModelOptions) {
       failure.value = error instanceof Error ? error.message : String(error)
       return false
     } finally {
-      finishSaving()
+      finishSaving(text)
     }
   }
 
@@ -315,7 +313,7 @@ export function createEditModel(options: EditModelOptions) {
         latest.value = saved.update
         deferred = true
       }
-      finishSaving()
+      finishSaving(saved.written)
     })
   }
 

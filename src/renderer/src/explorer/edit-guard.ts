@@ -36,6 +36,8 @@ export interface HeldDraft {
 
 /** Die Schreibantwort des früheren Feldes, bevor es Meldungen der Dateibeobachtung auswertet. */
 export interface WriteReceipt {
+  /** Text des letzten ausgeführten Auftrags. Beim Feldwechsel konnte noch sein Vorgänger laufen. */
+  written: string
   base: HeldDraft['base'] | undefined
   draft: string
   failure: string
