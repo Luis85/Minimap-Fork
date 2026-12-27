@@ -19,7 +19,7 @@ import type { StreamSource } from './operation-stream'
 type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? Caller : CallerInEnvironment
 
 export interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
-  device?: import('./devices/entrance').DevicePass | undefined
+  device?: import('./device-entrance').DevicePass | undefined
   windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: v.InferOutput<Input>

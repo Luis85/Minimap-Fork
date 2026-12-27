@@ -17,7 +17,7 @@ import { remotePulls } from './pulls'
 import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
-import { terminalService, type AgentApiGate } from '../agent-api'
+import type { AgentApiGate } from '../agent-api'
 import { terminalClient } from './terminal-client'
 import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
@@ -32,7 +32,7 @@ export function directory(
   const reading = remoteReading(sessions, sources, remote)
   const { idOf, targetOf, keepOnly } = sessionIds()
   const projects = openProjectIds(remote, current)
-  const terminal = terminalService(sources, targetOf)
+  const terminal = [sources, targetOf] as const
   function withToken(token: string): RemoteChat {
     return connected(
       sources.deviceGate?.(token, {
