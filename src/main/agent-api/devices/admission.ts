@@ -29,28 +29,28 @@ type Rule = {
   prompt?: boolean
 }
 
-const rules = new Map<string, Rule>([
-  ['sessions.list', { target: 'profile', window: false, right: 'paired' }],
-  ['sessions.watch', { target: 'profile', window: false, right: 'paired' }],
-  ['remote.projects', { target: 'profile', window: false, right: 'paired' }],
-  ['sessions.get', { target: 'session', window: false, right: 'paired' }],
-  ['sessions.read', { target: 'session', window: false, right: 'paired' }],
-  ['sessions.timeline', { target: 'session', window: false, right: 'paired' }],
-  ['sessions.send', { target: 'session', window: true, right: 'paired', prompt: true }],
-  ['sessions.steer', { target: 'session', window: true, right: 'paired', prompt: true }],
-  ['pullRequests.list', { target: 'project', window: true, right: 'paired' }],
-  ['pullRequests.inspect', { target: 'project', window: true, right: 'paired' }],
-  ['remote.screen', { target: 'session', window: true, right: 'paired' }],
-  ['remote.input', { target: 'session', window: true, right: 'input' }],
-  ['sessions.answer', { target: 'session', window: true, right: 'control' }],
-  ['sessions.interrupt', { target: 'session', window: true, right: 'either' }],
-  ['sessions.start', { target: 'project', window: true, right: 'native' }],
-  ['providers.connection', { target: 'project', window: true, right: 'start' }],
-  ['providers.capabilities', { target: 'project', window: true, right: 'start' }]
-])
+const rules = Object.freeze<Record<string, Rule>>({
+  'sessions.list': { target: 'profile', window: false, right: 'paired' },
+  'sessions.watch': { target: 'profile', window: false, right: 'paired' },
+  'remote.projects': { target: 'profile', window: false, right: 'paired' },
+  'sessions.get': { target: 'session', window: false, right: 'paired' },
+  'sessions.read': { target: 'session', window: false, right: 'paired' },
+  'sessions.timeline': { target: 'session', window: false, right: 'paired' },
+  'sessions.send': { target: 'session', window: true, right: 'paired', prompt: true },
+  'sessions.steer': { target: 'session', window: true, right: 'paired', prompt: true },
+  'pullRequests.list': { target: 'project', window: true, right: 'paired' },
+  'pullRequests.inspect': { target: 'project', window: true, right: 'paired' },
+  'remote.screen': { target: 'session', window: true, right: 'paired' },
+  'remote.input': { target: 'session', window: true, right: 'input' },
+  'sessions.answer': { target: 'session', window: true, right: 'control' },
+  'sessions.interrupt': { target: 'session', window: true, right: 'either' },
+  'sessions.start': { target: 'project', window: true, right: 'native' },
+  'providers.connection': { target: 'project', window: true, right: 'start' },
+  'providers.capabilities': { target: 'project', window: true, right: 'start' }
+})
 
 /** Der Regeltest vergleicht die vollständige Liste mit E200. */
-export const deviceOperations = [...rules.keys()]
+export const deviceOperations = Object.keys(rules)
 
 function field(input: unknown, key: string): unknown {
   if (!input || typeof input !== 'object' || !Object.hasOwn(input, key)) return undefined
@@ -81,7 +81,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
     const { id, control, start: canStart } = device
-    const rule = rules.get(operation)
+    const rule = Object.hasOwn(rules, operation) ? rules[operation] : undefined
     if (!rule) return { reason: 'no-access' }
     const { right, target } = rule
     const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
