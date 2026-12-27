@@ -65,8 +65,8 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return containsPath(before.environment.path, next.environment.path, sources.pathPlatform)
   }
 
-  /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
-  async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
+  /** Sichtbarkeit, Vorrang und Ordnerprüfungen gelten jeweils für genau einen Abruf. */
+  function selection() {
     const found = new Map<string, RemoteTarget>()
     const listed = new Set<string>()
     // Nur innerhalb derselben Liste teilen Sessions die Prüfung ihres Projektordners.
@@ -95,6 +95,12 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
       const own = [...sessions.overview.list(environment.path).sessions, ...other.sessions]
       for (const session of own) await offer({ environment, open: true, session })
     }
+    return { found, check, offer, offerOpen }
+  }
+
+  /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
+  async function collect(only?: AbsolutePath): Promise<Map<string, RemoteTarget>> {
+    const { found, check, offer, offerOpen } = selection()
     const environments = new Map(pages().map(({ environment }) => [environment.path, environment]))
     for (const environment of environments.values()) {
       if (only !== undefined && environment.path !== only) continue
