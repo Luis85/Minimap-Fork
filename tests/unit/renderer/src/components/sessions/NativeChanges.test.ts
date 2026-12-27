@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { nativeChangesResult, type ChangeQuery } from '@src/shared/sessions/native-changes'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
+import { useShownFilesStore } from '@src/renderer/src/stores/shown-files'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import NativeChangesDialog from '@src/renderer/src/components/sessions/NativeChangesDialog.vue'
 import NativeChanges from '@src/renderer/src/components/sessions/NativeChanges.vue'
@@ -73,6 +74,17 @@ async function setup(files?: object[]) {
   }
   return { ...ctx, changes, changeFile, draft, click, comment }
 }
+
+it('meldet den tatsächlichen Arbeitsordner und die Dateien auch aus dem modalen Änderungsdialog', async () => {
+  const { wrapper } = await setup()
+  useEnvironmentStore().environment = { name: 'Anderes Projekt', path: 'C:/anders' }
+  const files = useShownFilesStore()
+  expect(wrapper.get('.file').text()).toContain('a.ts')
+  expect(files.shown).toEqual({ entries: ['C:/repo/a.ts'], companionRoots: ['C:/repo'], other: true })
+  await wrapper.setProps({ hidden: true })
+  expect(files.shown.companionRoots).toBeUndefined()
+  expect(files.shown.entries).toEqual([])
+})
 
 it('zeigt den Umfang der letzten abgeschlossenen Session am Einstieg', async () => {
   const changes = vi.fn().mockResolvedValue(response())

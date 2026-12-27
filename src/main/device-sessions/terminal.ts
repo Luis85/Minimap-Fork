@@ -16,7 +16,7 @@ interface TerminalSources {
   registry: Pick<WindowRegistry, 'environmentPages'>
   list: Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'terminalOwner' | 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'> &
-    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter'>>
+    Partial<Pick<Terminals, 'inputRevision' | 'currentWriter' | 'observeOutput'>>
   permitted(root: string, cwd: string, model?: string, instanceId?: string): boolean
 }
 
@@ -271,14 +271,22 @@ export function terminalAccess(
         if (!target || target.stamp !== ticket.source) return { reason: 'changed' }
         const { connection, stampOf } = target
         // Die eigene Prüfung wartet während der Schreibreservierung auf keinen Leser.
-        const checkScreen = async () => (current() ? connection.screen() : undefined)
+        let changed = false
+        const checkScreen = async () => {
+          changed = false
+          return current() ? connection.screen() : undefined
+        }
         const verifyTarget = async () => {
           if (!(await list.sessionInEnvironment(root, id))) return false
           // Selbst bei gleichen Zeilen kann die Session inzwischen arbeiten oder eine Antwort erwarten.
           const { status, listed } = await statusOf()
-          // Nach dem Warten kann das Ziel eines Verweises im Datenordner liegen.
           // deliverPrompt prüft getrennt vor dem Einfügen und vor Enter.
-          if (status === ticket.status && ('keys' in input || reader?.isFree(listed))) return pathsAllowed()
+          if (
+            status === ticket.status &&
+            listed?.runningSince === ticket.runningSince &&
+            ('keys' in input || reader?.isFree(listed))
+          )
+            return true
           if (tickets.get(key)?.sequence === version) tickets.delete(key)
           return false
         }
@@ -288,8 +296,9 @@ export function terminalAccess(
         let started = false
         const current = () =>
           reserved() && source()?.stamp === stamp && (started || tickets.get(key)?.sequence === version)
-        function write(data: string) {
-          if (!current()) return false
+        async function write(data: string) {
+          // Auch während der Bildabfrage kann ein Verweis sein Ziel wechseln.
+          if (!(await pathsAllowed()) || changed || !current()) return false
           consume(true)
           if (!connection.write(data)) return false
           started = true
@@ -297,29 +306,38 @@ export function terminalAccess(
           stamp = stampOf()
           return true
         }
-        if ('keys' in input) {
-          // Eine schon veraltete Fassung scheidet sofort aus. Auch während der
-          // frischen Statusabfrage kann sich die Ausgabe ohne Tastendruck ändern.
-          const before = await checkScreen()
-          if (!before || !shown(before) || !(await verifyTarget())) return { reason: 'changed' }
-          const latest = await checkScreen()
-          if (!latest || !shown(latest)) return { reason: 'changed' }
-          return written(write(input.keys))
+        // Neue Ausgabe ab der letzten Bildanfrage entwertet die Aufnahme, auch
+        // während der Übertragung und der abschließenden Pfadprüfung.
+        const output = terminals.observeOutput?.(id, () => {
+          changed = true
+        })
+        try {
+          if ('keys' in input) {
+            // Eine schon veraltete Fassung scheidet sofort aus. Auch während der
+            // frischen Statusabfrage kann sich die Ausgabe ohne Tastendruck ändern.
+            const before = await checkScreen()
+            if (!before || !shown(before) || !(await verifyTarget())) return { reason: 'changed' }
+            const latest = await checkScreen()
+            if (!latest || !shown(latest)) return { reason: 'changed' }
+            return written(await write(input.keys))
+          }
+          if (!reader || !ticket.writable) return { reason: 'unsuited' }
+          const delivered = await deliverPrompt(
+            {
+              input: reader,
+              shown,
+              current,
+              stillAllowed: async () => current(),
+              verifyTarget,
+              connection: () => ({ screen: checkScreen, write }),
+              listed: () => list.listedAfresh(id)
+            },
+            input.prompt
+          )
+          return started ? written(delivered) : { reason: 'changed' }
+        } finally {
+          output?.dispose()
         }
-        if (!reader || !ticket.writable) return { reason: 'unsuited' }
-        const delivered = await deliverPrompt(
-          {
-            input: reader,
-            shown,
-            current,
-            stillAllowed: async () => current(),
-            verifyTarget,
-            connection: () => ({ screen: checkScreen, write }),
-            listed: () => list.listedAfresh(id)
-          },
-          input.prompt
-        )
-        return started ? written(delivered) : { reason: 'changed' }
       })
     }
     async function act(input: RemoteAction): Promise<RemoteReceipt> {
