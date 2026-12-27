@@ -7,7 +7,7 @@ import type { Terminals } from '../../terminal'
 import type { StreamSource } from '../operation-stream'
 import { terminalAccess } from './terminal'
 
-export type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
+type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
   screen(): StreamSource<RemoteView, RemoteView>
 }
 
