@@ -2,13 +2,14 @@
 // eigenen Umgebung, über die abgelaufenen Stände, und beschreibt nichts.
 import { describe, expect, it, vi } from 'vitest'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
+import { createStateSource } from '@src/main/page/state-source'
 import { absolutePath } from '@src/shared/brands'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { choiceArgs, ok, opened, owner, T0 } from '../../shared/interactions/interactions.testutil'
 
 const ENV = absolutePath('/projekt')
-const awaited = createAwaitedAnswers()
+const awaited = createAwaitedAnswers(createStateSource())
 const release = { field: 'optionId', values: ['pilot'] }
 const inEnv = (interaction: Interaction, environmentId: string = ENV): Interaction => ({
   ...interaction,
@@ -50,7 +51,7 @@ describe('Entscheidungen für Workflows', () => {
   })
 
   it('merkt je Umgebung den ganzen Stand, worauf Läufe warten, und meldet nur Änderungen', () => {
-    const own = createAwaitedAnswers()
+    const own = createAwaitedAnswers(createStateSource())
     const decisions = createWorkflowDecisions({ interactionsOf: () => [], awaited: own })
     const heard = vi.fn()
     const stop = own.onChange(heard)

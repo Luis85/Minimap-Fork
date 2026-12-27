@@ -5,11 +5,16 @@
  */
 import { sameJson } from '../../shared/interactions/canonical-json'
 import type { AwaitedAnswer } from '../../shared/interactions/release-again'
-import { createStateSource } from '../page/state-source'
+import type { Disposable } from '../ports/disposable'
 
-export function createAwaitedAnswers() {
+/** Die Zustandsquelle (`page/state-source.ts`) gibt der Zusammenbau herein: Der Rahmen kennt die Fensterschicht nicht. */
+interface Changes {
+  on(listener: (environmentId: string) => void): Disposable
+  emit(environmentId: string): void
+}
+
+export function createAwaitedAnswers(changes: Changes) {
   const reported = new Map<string, readonly AwaitedAnswer[]>()
-  const changes = createStateSource<[environmentId: string]>()
   const of = (environmentId: string): readonly AwaitedAnswer[] => reported.get(environmentId) ?? []
   return {
     of,

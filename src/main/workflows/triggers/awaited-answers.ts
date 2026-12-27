@@ -17,18 +17,28 @@ function awaitedOf(run: WorkflowRun): UsedAnswer[] {
   })
 }
 
+/**
+ * Umgebungen, für die zuletzt wartende Läufe gemeldet sind. Die Interaktionsseiten behalten den Stand länger, als ein
+ * Laufmonitor lebt: Endet der letzte wartende Lauf in einer geschlossenen Umgebung, nimmt ihn erst der nächste zurück.
+ */
+export type AwaitingEnvironments = Set<AbsolutePath>
+
 export function createAwaitedReport(
   decisions: DecisionSource,
   environment: AbsolutePath,
-  runs: Pick<ReturnType<typeof createWorkflowRuns>, 'list'>
+  runs: Pick<ReturnType<typeof createWorkflowRuns>, 'list'>,
+  awaiting: AwaitingEnvironments
 ) {
-  let waited = false
   return () => {
     const all = runs.list()
     const answers = 'reason' in all ? [] : all.runs.flatMap(awaitedOf)
     // Wartet und wartete keiner, bleibt die Erweiterung ungestört: Schon die Frage nach dem Port startet sie.
-    if (answers.length === 0 && !waited) return
-    waited = answers.length > 0
-    decisions()?.awaited(environment, answers)
+    if (answers.length === 0 && !awaiting.has(environment)) return
+    const port = decisions()
+    // Abgeschaltet nimmt niemand die Meldung an; der bisherige Stand gilt dann weiter als gemeldet.
+    if (!port) return
+    if (answers.length > 0) awaiting.add(environment)
+    else awaiting.delete(environment)
+    port.awaited(environment, answers)
   }
 }

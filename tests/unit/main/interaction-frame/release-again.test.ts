@@ -3,6 +3,7 @@
 import { parse } from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { createAwaitedAnswers, createInteractionFrame } from '@src/main/interaction-frame'
+import { createStateSource } from '@src/main/page/state-source'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
@@ -24,7 +25,7 @@ async function answered() {
     { now: () => 0, newId: () => I1, newEventId: () => eid('host') },
     memoryInteractionStore(() => 0).store
   )
-  const awaited = createAwaitedAnswers()
+  const awaited = createAwaitedAnswers(createStateSource())
   const frame = createInteractionFrame({
     ...{ controller, awaited, host: fakeBrowserHost(), packages: fakeInteractionPackages() },
     newInstance: () => 'g1',

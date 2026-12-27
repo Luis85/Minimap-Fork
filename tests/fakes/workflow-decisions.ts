@@ -9,6 +9,7 @@
  */
 import * as v from 'valibot'
 import { createAwaitedAnswers, createWorkflowDecisions } from '@src/main/interaction-frame'
+import { createStateSource } from '@src/main/page/state-source'
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
 import { handOver } from '@src/shared/interactions/handover'
 import { interactionEventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
@@ -43,7 +44,7 @@ const T0 = Date.parse('2026-12-20T10:00:00Z')
 /** `answeredAt`: Wann eine Antwort gespeichert wird, nach der Uhr der Läufe; ohne weiß der Port es nicht. */
 export function createFakeDecisions(environmentId: string, id = 'release-1', answeredAt?: () => number): FakeDecisions {
   const times = new Map<string, number>()
-  const awaited = createAwaitedAnswers()
+  const awaited = createAwaitedAnswers(createStateSource())
   let clock = T0
   let events = 0
   const request = readCreateRequest({

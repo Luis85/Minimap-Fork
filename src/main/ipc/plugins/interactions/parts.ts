@@ -42,6 +42,7 @@ import {
   type TemplateLibrary
 } from '../../../interaction-mcp'
 import type { LiveRun } from '../../../agent-api'
+import { createStateSource } from '../../../page/state-source'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
@@ -191,7 +192,7 @@ export function composeInteractions(
   // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
   const pins = createInteractionPins(profile.pins)
   // Worauf Workflow-Läufe warten (workflow-board/94), nur im Speicher: Der Port der Läufe schreibt, der Rahmen liest.
-  const awaited = createAwaitedAnswers()
+  const awaited = createAwaitedAnswers(createStateSource())
   /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
   function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)

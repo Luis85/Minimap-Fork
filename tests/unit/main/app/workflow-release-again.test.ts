@@ -132,6 +132,33 @@ describe('Der Mensch gibt an der beantworteten Frage noch einmal frei', () => {
     expect(await received()).toHaveLength(1)
   })
 
+  it('endet der wartende Lauf, während seine Umgebung zu ist, gibt es den Weg nach dem Öffnen nicht mehr', async () => {
+    const { world, second, ticks, item, again, received } = await answeredOnce()
+    world.closeEnvironment()
+    const sequence = world.runs().find(({ runId }) => runId === second)!.checkpoints.length
+    ok(await world.app.ask(root, (runs) => runs.control({ kind: 'stop', runId: second, sequence })))
+    // Schon vor dem Öffnen, nicht erst mit dem nächsten Takt.
+    expect(await item()).not.toHaveProperty('releaseAgain')
+    world.openEnvironment()
+    await ticks()
+    expect(statusOf(world, second)).toBe('stopped')
+    expect(await item()).not.toHaveProperty('releaseAgain')
+    expect(await again()).toMatchObject({ reason: 'conflict' })
+    expect(await received()).toHaveLength(1)
+  })
+
+  it('wartet der Lauf nach dem Schließen und Öffnen noch, gibt der Mensch ihn wie zuvor frei', async () => {
+    const { world, ran, first, second, ticks, item, again } = await answeredOnce()
+    world.closeEnvironment()
+    await ticks()
+    world.openEnvironment()
+    await ticks()
+    expect(await item()).toHaveProperty('releaseAgain', 'antwort-1')
+    ok(await again())
+    await ticks()
+    await vi.waitFor(() => expect(ran).toEqual([first, second]))
+  })
+
   it('nach dem Ablaufdatum gibt es ihn nicht: Eine Frage nimmt dann keine Antwort mehr an', async () => {
     const { item, again, received } = await answeredOnce({ expiresInMs: 10 * TICKS })
     expect(await item()).toHaveProperty('releaseAgain')
