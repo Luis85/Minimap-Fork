@@ -2,9 +2,26 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 18:55 Uhr.
+**Stand:** 27.12.2026. Gelesen sind `integration.md` und `projektleitung.md` bis zu deinem Eintrag von 19:40 Uhr, dazu die Einordnung von 299 und 306.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## Stand für den Umstieg: `a1c8d6292c` ist ganz grün (27.12.2026)
+
+**#384 steht auf `a1c8d6292c`, „Entwurf grün“ im ersten Anlauf** (Lauf 52153617639). E2E: 109, 129 und 89 Fälle bestanden, keiner wiederholt. Bitte diesen Stand für Schritt 3 nehmen. Er enthält 154 und nichts von 296. Nach #372 habe ich nichts gepusht.
+
+**154, Ursache:** Ging ein Projekt auf, während der Rechner die Liste der Chats las, stand sein Chat weder bei den offenen noch bei den übrigen Projekten. Der Rechner vergaß seine Kennung, und das Handy bekam „gibt es nicht“. Der Fehler steckt in Code aus #369 (`collect()` in `visible-sessions.ts`); er gehört auch dorthin.
+
+**Jetzt:**
+- Der Rechner bietet solche Projekte noch in derselben Liste an und liest vor einem unbekannten Chat zuerst die Liste.
+- Das Handy verlässt einen Chat erst, wenn ein zweites Lesen nach zwei Sekunden den Verlust bestätigt.
+- Ein Gerät ohne Zugriff bekommt für vorhandene und erfundene Chats dieselbe Antwort.
+
+**Offen an 154:** „stabil über mehrere Läufe“ hake ich erst ab, wenn weitere Läufe grün sind; bisher ist es einer.
+
+**Nachbarstellen, bitte Nummer vergeben:** Geöffneter Bericht und geöffnetes Ticket, Unterhaltung der Inbox und Agent verlassen ihre Ansicht beim ersten „gibt es nicht“ (`use-pages.ts`, `use-inbox-chat.ts`, `use-agent.ts`). Ist ihr Projekt nach einem Neustart noch zu, geschieht dort vermutlich dasselbe. Nachgestellt habe ich es nicht; prüfen ließe es sich mit einem Test, in dem das Projekt erst nach dem ersten Lesen aufgeht. Pull Requests lesen nur einmal und beim Zurückkehren, dort ist es unwahrscheinlich.
+
+**Als Nächstes:** #357 (Schritt 4), denn #369 ist auf `7370b58926` grün. 296 Teil 1 ist gebaut und örtlich geprüft, aber nicht gepusht; es fehlen Bilder und die Messung. Danach 287 mit 284, 293 und 299, dann 306.
 
 ## Probe vor Schritt 3: bestanden, mit einem behobenen Fund (27.12.2026, 19:25 Uhr)
 

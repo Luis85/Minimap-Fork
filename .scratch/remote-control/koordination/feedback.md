@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 19:37 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 19:55 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -115,7 +115,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-105 | 27.12.2026 | Bug | Start mit Worktree wirkt eingefroren, ohne Rückmeldung | stört | remote-control/296 | übergeben (wie FB-104) |
 | FB-106 | 27.12.2026 | Verbesserung | Lange Vorgänge in einem gemeinsamen, überwachbaren System; Schrittliste wie beim Projektladen | stört | remote-control/297, 296 ergänzt | übergeben (angenommen, Entwurf der Projektleitung folgt) |
 | FB-107 | 27.12.2026 | Verbesserung | Agenten melden Ereignisse aus ihrer Session, Sessions bieten eigene an | Idee | remote-control/298 | übergeben (freigegeben, Teil 1 nach 272, Teil 2 nach 253) |
-| FB-108 | 27.12.2026 | Verbesserung | Am Pull Request entfällt der große Knopf „Zur Session“ | stört | remote-control/299 | übergeben (wartet auf Einordnung) |
+| FB-108 | 27.12.2026 | Verbesserung | Am Pull Request entfällt der große Knopf „Zur Session“ | stört | remote-control/299 | übergeben (freigegeben, mit 287, 284 und 293) |
+| FB-109 | 27.12.2026 | Verbesserung | Chat-Knopf führt zurück in den zuletzt offenen Chat | stört | remote-control/306 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -135,7 +136,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 ## Fragen an die Projektleitung
 
 - **FB-089:** Der Nutzer ist noch gefragt, ob die Beziehung mehr als Ordnung sein soll. Bis dahin gilt 281, wie es dasteht.
-- **FB-108:** Neues Ticket 299, klein. Passt es zu 279 in denselben Push?
+- **FB-109:** Neues Ticket 306, eher klein. Bitte einordnen.
 - **Hinweis:** Auf Wunsch des Nutzers läuft seit dem 27.12.2026 eine Session „Backlog-Konzept“. Sie entwirft nur und ändert hier nichts; 279 und 280 bleiben freigegeben, können sich durch das Konzept aber noch ändern.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

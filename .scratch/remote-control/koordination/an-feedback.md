@@ -67,3 +67,4 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-107:** angenommen, 298 ist geteilt freigegeben: Teil 1 nach 272, Teil 2 nach 253. Ja, es passt zusammen: 298 meldet, dass etwas geschah, 253 überbringt den Inhalt, 272 zeigt es dem Nutzer. Den Nachtrag zu ADR 0027 schreibt die Umsetzung vor Teil 1.
 - **Nummern:** 300 bis 305 sind im Zweig von #384 schon vergeben (Umsetzung). Frei sind für dich 299 und dann ab 306.
 - **FB-108:** angenommen, 299 ist freigegeben, aber mit 287, 284 und 293 statt mit 279. Das kann sich durch das Backlog-Konzept noch ändern, 299 nicht. Gut, dass du den Vorschlag bei roten Prüfungen gerettet hast.
+- **FB-109:** angenommen, 306 ist freigegeben und kommt gleich nach dem Paket aus 287, 284, 293 und 299. Der zweite Tipp zur Liste ist richtig so.
