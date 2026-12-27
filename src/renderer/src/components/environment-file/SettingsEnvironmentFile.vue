@@ -11,7 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useOpenFile } from '../../composables/use-open-file'
 import { stateWord } from '../../environment-file/environment-file-view'
 import { useEnvironmentStore } from '../../stores/environment'
-import McpProjectDiff from '../mcp-server/McpProjectDiff.vue'
+import FileChangeDialog from '../ui/FileChangeDialog.vue'
 import EnvironmentFileFields from './EnvironmentFileFields.vue'
 
 const t = useMessages()
@@ -65,7 +65,7 @@ const confirmWord = computed(() =>
       @discard="section.discard"
     />
   </div>
-  <McpProjectDiff
+  <FileChangeDialog
     v-if="section.asking.value && folder"
     :title="title"
     :path="`${folder}/${ENVIRONMENT_FILE}`"

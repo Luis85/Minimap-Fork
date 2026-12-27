@@ -12,12 +12,7 @@
  * Session, dessen Session endete oder wechselte (agenten-zugriff/11); kein Token und kein Hash erscheint in dem, was
  * hier herauskommt. Der Halt eines Tokens mit Bereich (`hold`, agenten-zugriff/25) kommt mit; das Tor prüft ihn.
  */
-import {
-  AGENT_TOKEN_VARIABLE,
-  CLIENT_TOKEN_VARIABLE,
-  presentedToken,
-  SESSION_AGENT_ID
-} from '../../shared/agent-api/caller-tokens'
+import { type PresentedTokens, presentedToken, SESSION_AGENT_ID } from '../../shared/agent-api/caller-tokens'
 import type { AgentId, Caller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
@@ -27,19 +22,7 @@ import type { AgentApiGate, CallerOf, NoCaller, RecognizedCaller } from './gate'
 
 type MinimapAgent = Extract<Caller, { kind: 'minimap-agent' }>
 
-/** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
-export interface PresentedTokens {
-  readonly agentToken?: string | undefined
-  readonly clientToken?: string | undefined
-}
-
-/**
- * Die Tokens aus der Umgebung eines Prozesses: so legen CLI (Ticket 16) und stdio-MCP sie vor, dieselben wie über die
- * Kopfzeilen von HTTP-MCP.
- */
-export function tokensFromEnvironment(env: Readonly<Record<string, string | undefined>>): PresentedTokens {
-  return { agentToken: env[AGENT_TOKEN_VARIABLE], clientToken: env[CLIENT_TOKEN_VARIABLE] }
-}
+export { tokensFromEnvironment, type PresentedTokens } from '../../shared/agent-api/caller-tokens'
 
 interface CallerParts {
   sessions: Pick<SessionTokens, 'recognize' | 'ended'>

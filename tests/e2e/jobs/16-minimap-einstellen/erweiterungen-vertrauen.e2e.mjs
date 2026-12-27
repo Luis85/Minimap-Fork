@@ -6,7 +6,7 @@
 // tests/unit/renderer/src/stores/extension-trust.node.test.ts und tests/unit/main/ipc/plugins/extension-trust.platform.test.ts.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, e2eRoot, expect, inPage, restartApp, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, inPage, test } from '../../support/harness.mjs'
 import { projectName } from '../../fixtures/fixtures.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { host } from '../../support/driver.mjs'
@@ -99,7 +99,7 @@ const againTitle = 'Geänderte Erweiterungen vertrauen?'
 // ohne Namen: Die Zeile der Liste hat keine Rolle mit Namen; sie trägt die Kennung als `data-extension`.
 const row = () => group('Erweiterungen').locator('[data-origin="folder"] [data-extension="team-notizen"]')
 
-nordlicht(({ openProject }) => {
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Minimap einstellen › Erweiterungen eines Ordners vertrauen', () => {
     useStartState()
     test.beforeEach(() => placeExtension(bundle('erste Fassung')))
@@ -149,8 +149,8 @@ nordlicht(({ openProject }) => {
 
       await test.step('Nach einer Änderung und einem Neustart fragt Minimap erneut', async () => {
         await placeExtension(bundle('geändert'))
-        await restartApp()
-        await openProject()
+        // Vorn steht wieder der Tab „Einstellungen“ (app-rahmen/95); das Raster ist höchstens kurz davor zu sehen (M2-61).
+        await restartAndOpenProject()
         await expect(question(againTitle)).toBeVisible()
         await expect(question(againTitle)).toContainText('geändert')
       })

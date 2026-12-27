@@ -166,3 +166,11 @@ it('hört, solange die Statusleiste steht, auf das, was ein Agent zeigen will (a
   await flushPromises()
   expect(api.view.steered).toHaveBeenCalledOnce()
 })
+
+it('folgt, solange es steht, der Frage nach den gezeigten Dateien vor einer Aufnahme (agenten-zugriff/65)', async () => {
+  const api = createFakeApi()
+  const { wrapper } = mountWithApp(AccessStatus, { api })
+  await flushPromises()
+  expect(api.view.onAskShownFiles).toHaveBeenCalledOnce()
+  wrapper.unmount()
+})

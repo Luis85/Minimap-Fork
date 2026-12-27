@@ -6,10 +6,12 @@
 import { cliOutput, type CliOutput, type cliWordsOf } from '../../shared/agent-api/cli-face'
 import { refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'
 import { hasOwnClass, ownExitCode, type OwnReason, type TerminalRefusal } from '../../shared/agent-api/own-commands'
-import { presentedToken } from '../../shared/agent-api/caller-tokens'
-import { tokensFromEnvironment } from '../agent-api'
+import { presentedToken, tokensFromEnvironment } from '../../shared/agent-api/caller-tokens'
 
 export type Words = ReturnType<typeof cliWordsOf>
+
+/** Steuer- und Formatzeichen eines Namens oder Ordners wären im Terminal Befehle oder drehten die Schreibrichtung um. */
+export const shown = (text: string): string => text.replaceAll(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, '\uFFFD')
 
 /** Der Grund als Wort. `errors`: was das Programm der App dazu sagte, etwa dass eine Anzeige fehlt. */
 export function ownRefusal(reason: OwnReason, words: Words, errors = ''): CliOutput {

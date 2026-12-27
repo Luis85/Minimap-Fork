@@ -8,6 +8,7 @@ import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { autopilotProposals } from './autopilot-proposals'
+import { grantJournal } from './grant-journal'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -45,6 +46,7 @@ import { sessions } from './sessions'
 import { settings } from './settings'
 import { setup } from './setup'
 import { shell } from './shell'
+import { projectKit } from './project-kit'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
@@ -100,6 +102,7 @@ const coreContract = {
   environmentFile,
   mcpProject,
   settings,
+  projectKit,
   projectMap,
   autopilot,
   autopilotProposals,
@@ -109,6 +112,7 @@ const coreContract = {
   view,
   operationStreams,
   whiteboards,
+  grantJournal,
   agentAccess,
   agentDoor,
   clientTokens,

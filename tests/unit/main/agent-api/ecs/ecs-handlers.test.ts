@@ -2,6 +2,7 @@
  * `ecs.*` durch das echte Tor mit dem echten Register und dem Modell des Studios (studio-ecs/33): Vollständigkeit der
  * Handler, kein Wort über das Modell ohne Zugriff, höchstens eine Wirkung je Stand, alles ohne ein Fenster.
  */
+import { isCall } from '@src/shared/agent-api/define-operation'
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
@@ -19,7 +20,7 @@ import { agentApiReply, envelopeOf } from '@src/shared/agent-api/mcp-face'
 import { absolutePath } from '@src/shared/brands'
 import { callEcs } from '@src/shared/studio/ecs-operations'
 import { emptyModel } from '@src/shared/studio/product-model'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId, clientId, codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -55,7 +56,7 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     ecsModel: ecsModel ?? (() => model),
     autopilots: noProposals,
     core: windowlessCore(),
-    board: noBoard,
+    services: noServices,
     catalog: noCatalog
   })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
@@ -209,7 +210,7 @@ describe('Dieselbe Fachlogik wie die öffentlichen Zugänge, ohne Fenster', () =
     if ('reason' in direct) throw new Error(direct.reason)
     const answer = await ask(id, input)
     expect(answer).toEqual({ ok: true, value: direct.result })
-    const operation = KERNEL_OPERATIONS.find((one) => one.id === id)!
+    const operation = KERNEL_OPERATIONS.flatMap((one) => (isCall(one) ? [one] : [])).find((one) => one.id === id)!
     expect(v.is(envelopeOf(operation), agentApiReply(answer).structured)).toBe(true)
     expect(read).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()

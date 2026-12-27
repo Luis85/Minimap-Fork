@@ -1,0 +1,22 @@
+/**
+ * Port „Wohin ein Pfad führt“ (agenten-zugriff/65): das aufgelöste Ziel eines Pfads mit den Kennungen der Ordner
+ * darüber. An den Kennungen erkennt man denselben Ordner, gleich wie er geschrieben ist (Groß und Klein, Kurznamen,
+ * Umlaute); so vergleicht das Dateisystem selbst. Umgesetzt in `adapters/node-files/real-places.ts`.
+ */
+
+export interface RealPlace {
+  /** Der Pfad nach dem Auflösen aller Verweise; was es noch nicht gibt, steht so da, wie es genannt ist. */
+  path: string
+  /** Die Kennungen vom tiefsten vorhandenen Eintrag bis zur Wurzel; `undefined`, wo das Dateisystem keine gibt. */
+  ids: readonly (string | undefined)[]
+  /** So viele Namen am Ende von `path` gibt es noch nicht. */
+  missing: number
+}
+
+export interface RealPlaces {
+  /**
+   * Wohin `path` führt, auch durch einen Verweis ins Leere. `follow: false` löst einen Verweis am Ende nicht auf.
+   * `undefined`, wenn es sich nicht feststellen lässt (fehlende Rechte, Verweise im Kreis).
+   */
+  placeOf(path: string, options?: { follow?: boolean }): Promise<RealPlace | undefined>
+}

@@ -5,7 +5,8 @@
  * (DESIGN.md); auch „fragt an“ steht ohne Farbe (Abnahme). Ein Klick öffnet die Liste mit „Beenden“ wie das Feld der
  * Kontingente (`ProviderQuota.vue`, `popover`). Offene Anfragen stehen als eigenes Wort davor; ein Klick darauf gibt
  * der Karte den Fokus. Ohne Zugriff und ohne Anfrage steht nichts da. Die Statusleiste steht, solange die Umgebung steht:
- * Hier hört das Fenster darum auch auf das, was ein Agent mit der Stufe Steuern zeigen will (agenten-zugriff/10).
+ * Hier hört das Fenster darum auch auf das, was ein Agent mit der Stufe Steuern zeigen will (agenten-zugriff/10),
+ * und sagt für eine Aufnahme, welche Dateien es zeigt (agenten-zugriff/65).
  */
 import { computed, useId, watch } from 'vue'
 import { useEndAccess } from '../../composables/access-focus'
@@ -18,13 +19,14 @@ import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useAgentAccessStore } from '../../stores/agent-access'
 import { useAgentSteeringStore } from '../../stores/agent-steering'
 import { useEnvironmentStore } from '../../stores/environment'
+import { useShownFilesStore } from '../../stores/shown-files'
 import AccessList from './AccessList.vue'
 import AccessWord from './AccessWord.vue'
 
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
 const actions = useSidebarActions()
-useFollowers([{ follow: () => store.follow() }, useAgentSteeringStore()])
+useFollowers([{ follow: () => store.follow() }, useAgentSteeringStore(), useShownFilesStore()])
 const t = useMessages()
 const now = useNow()
 const id = useId()

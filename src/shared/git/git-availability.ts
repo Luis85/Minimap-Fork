@@ -37,3 +37,10 @@ export function gitAvailability(version: GitAnswer, head: GitAnswer): GitAvailab
   // Sonst 128: kein Repo, oder eines, dem Git nicht traut (`safe.directory`); beides nicht nutzbar.
   return head.exitCode === NO_COMMIT_EXIT ? 'no-commits' : 'no-repo'
 }
+
+/**
+ * Antwortete `git` gerade nicht, statt zu sagen, dass es nicht taugt? Zeitlimit und Abbruch gehen vorbei; wer danach
+ * vergleicht, darf sie nicht für „keine Worktrees“ halten (workflow-board/77).
+ */
+export const gitSilent = (...answers: readonly GitAnswer[]): boolean =>
+  answers.some((answer) => 'reason' in answer && (answer.reason === 'timeout' || answer.reason === 'failed'))

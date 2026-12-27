@@ -15,6 +15,9 @@ export type OperationFactory<O, H = Readonly<Record<string, AnyOperationHandler>
   bivariant(own: O): H
 }['bivariant']
 
+/** Je Operation der Liste ihr Handler: für die Datei eines Haupt-Teils, die sie baut, ohne die Agenten-API zu kennen. */
+export type HandlersOf<Ops extends readonly AgentOperation[]> = OperationHandlers<Ops>
+
 /** Die Wahl je Umgebung, gelesen aus den Teilen des Kerns. */
 export interface OperationsOn<Core> {
   enabled(core: Core, environment: AbsolutePath): boolean
@@ -34,6 +37,8 @@ export type OperationsPart<P extends Plugin, O, Core> = [NonNullable<P['operatio
     }
 
 interface LazyOperations<O extends object, Core> {
+  /** Wer sie anmeldet und was sie selbst ruft (agenten-zugriff/48). */
+  extension: NonNullable<OperationOffer['extension']>
   operations: readonly AgentOperation[]
   make: OperationFactory<O>
   /** Startet die Erweiterung, wenn nötig; ohne `own` startete sie nicht. */
@@ -75,6 +80,7 @@ export function lazyOperations<O extends object, Core>(parts: LazyOperations<O, 
     }
   }
   return {
+    extension: parts.extension,
     handlers: Object.fromEntries(parts.operations.map((operation) => [operation.id, standIn(operation)])),
     ...(on && { enabled: (environment) => on.enabled(core(), environment) }),
     ...(on?.onChange && { onChange: (listener) => on.onChange?.(core(), listener) ?? { dispose: () => undefined } }),

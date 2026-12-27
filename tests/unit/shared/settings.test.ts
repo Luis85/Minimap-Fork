@@ -142,6 +142,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(settingChange('autoSave', 'ja')).toBeUndefined()
     expect(settingChange('markdownShare', 5000)).toBeUndefined()
     expect(settingChange('unbekannt', true)).toBeUndefined()
+    // Zugriff erteilt nur das Tor (agenten-zugriff/44).
+    expect(settingChange('agentApiAccess', {})).toBeUndefined()
   })
 
   it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {

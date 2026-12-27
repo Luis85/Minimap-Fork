@@ -66,13 +66,18 @@ const ERRORS_KEPT = 4_000
 /** So lange liest die CLI unter Windows nach dem Ende des Kerns noch, was in den Pipes steht. */
 const READ_AFTER_EXIT_MS = 500
 
-function start({ file, args = [] }: AppProgram, { system, env }: CoreLauncherOptions, onLine: (line: string) => void) {
+function start(
+  { file, args = [] }: AppProgram,
+  { system, env }: CoreLauncherOptions,
+  onLine: (line: string) => void,
+  more: readonly string[]
+) {
   // Abgelöst auf jedem System: Der Kern überlebt die CLI, solange noch etwas läuft (E263), und Strg+C geht nur an sie.
   // Unter Unix ist er dafür in einer eigenen Session. Unter Windows steckte er sonst im Job-Objekt von libuv, das mit
   // der CLI alles darin beendet (`KILL_ON_JOB_CLOSE`, deps/uv/src/win/process.c). Die Pipes bleiben ihm auch dort, und
   // ein Konsolenfenster gibt es nicht: `Minimap.exe` ist kein Konsolenprogramm, und abgelöst startet es ohne Konsole.
   // Darum auch kein `windowsHide`: Es verbärge nur das erste Fenster, das der Kern später öffnet (`SW_HIDE`).
-  const child = spawn(file, [...args, 'serve', ...displaySwitches(system, env)], {
+  const child = spawn(file, [...args, 'serve', ...more, ...displaySwitches(system, env)], {
     env: coreEnvironment(env),
     stdio: ['pipe', 'pipe', 'pipe'],
     detached: true
@@ -112,11 +117,11 @@ const neverStarted = (errors: string): CoreProcess => ({
 
 export function coreLauncher(options: CoreLauncherOptions): CoreLauncher {
   return {
-    async launch(onLine) {
+    async launch(onLine, more = []) {
       const program = await options.program()
       if (!program) return { reason: 'app-not-found' }
       try {
-        return start(program, options, onLine)
+        return start(program, options, onLine, more)
       } catch (error) {
         // Manche Fehler wirft `spawn` sofort, statt `error` zu melden, etwa ETXTBSY während eines Updates.
         return neverStarted(error instanceof Error ? error.message : String(error))

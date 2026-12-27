@@ -115,7 +115,9 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
 export function knowledgeSourceMethods(
   store: WorkContextStore,
   projectOf: ProjectOf,
-  announce: Announce = () => undefined
+  announce: Announce = () => undefined,
+  /** Das Projekt, wie ein Agent es findet (agenten-zugriff/65). */
+  projectForAgent = projectOf
 ): WorkContextSources {
   const inProject = inProjectOf(projectOf)
   return {
@@ -135,7 +137,7 @@ export function knowledgeSourceMethods(
     sourceGate: gate(store, projectOf, announce),
     // Maßgeblich ist die bestätigte Fassung, auch bei dynamischer Wahl; der Bestand belegt die Verwendung.
     loadSource: (environment, recipient, contextId, revision) =>
-      inProject(environment, async (projectId) => {
+      inProjectOf(projectForAgent)(environment, async (projectId) => {
         const used = await store.useSource(projectId, contextId, recipient, randomUUID(), revision)
         if (!('value' in used)) return used
         announce({ area: 'sources', session: recipient.session, contexts: [contextId] })

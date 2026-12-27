@@ -111,6 +111,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     confirm,
     /** Vor dem Neuladen des Fensters: was die Bereiche dazu angemeldet haben (`addReloadCheck` in `stores/editing.ts`). */
     confirmReload: editing.confirmReload,
+    /** Fragt vor dem Schließen und Neuladen des Fensters mit (`stores/window-reload.ts`). */
+    addLeaveCheck: editing.addLeaveCheck,
     prepare,
     registerLeaveGuard,
     unregisterLeaveGuard,

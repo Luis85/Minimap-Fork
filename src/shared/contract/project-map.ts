@@ -1,20 +1,13 @@
 import * as v from 'valibot'
-import { featurePlansSchema, mapDataSchema } from '../project-map'
-import { event, none, nothing, request } from './define'
+import { featurePlansSchema } from '../project-map'
+import { request } from './define'
 
-const refused = v.object({ reason: v.picklist(['unavailable', 'no-environment']) })
-
+/** Die Projektkarte kommt als Strom `board.watch-map` (`operationStreams`, workflow-board/71). */
 export const projectMap = {
-  show: request('project-map.show', {
-    in: v.object({ days: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(36500)) }),
-    out: v.union([mapDataSchema, refused]),
-    reads: true
-  }),
+  /** Die Pläne eines Features; dahinter steht die Operation `board.feature-plans`. */
   plans: request('project-map.plans', {
     in: v.object({ feature: v.pipe(v.string(), v.nonEmpty(), v.maxLength(500)) }),
-    out: v.union([featurePlansSchema, refused]),
+    out: v.union([featurePlansSchema, v.object({ reason: v.literal('unavailable') })]),
     reads: true
-  }),
-  hide: request('project-map.hide', { in: none, out: nothing, reads: true }),
-  snapshot: event('project-map.snapshot', mapDataSchema, { role: 'state' })
+  })
 }

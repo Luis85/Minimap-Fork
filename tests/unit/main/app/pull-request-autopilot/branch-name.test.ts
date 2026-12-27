@@ -10,7 +10,7 @@ const listening = () => chain({ definitions: only('implement'), pulls: [pull(2)]
 
 /** Ein Lauf, der am Branchnamen angehalten hat, und der Eingriff eines Menschen in ihn. */
 async function holding() {
-  const { app, page, read, run, runs, start, cancel } = await listening()
+  const { app, read, run, runs, start, cancel } = await listening()
   await read(named('a;id'))
   await vi.waitFor(() => expect(run('implement')?.checkpoints.at(-1)?.blockedBy).toBe('branch-name'))
   const held = run('implement')?.runId
@@ -24,7 +24,7 @@ async function holding() {
         .find(({ runId }) => runId === id)
         ?.checkpoints.at(-1),
     async control(input: Parameters<typeof app.monitor.control>[0]) {
-      const result = await app.monitor.control(input, page)
+      const result = await app.monitor.control(input)
       if ('reason' in result) throw new Error(result.reason)
       return result.runId
     }

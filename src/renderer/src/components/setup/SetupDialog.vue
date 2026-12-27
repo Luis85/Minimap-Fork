@@ -26,6 +26,7 @@ import {
 } from '../../setup/setup-state'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { useSetupPlan } from '../../composables/use-setup-plan'
+import { useProjectKit } from '../../composables/use-project-kit'
 import { useSetupRun } from '../../composables/use-setup-run'
 import { useNoticesStore } from '../../stores/notices'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
@@ -39,6 +40,8 @@ import { useStartupStore } from '../../stores/startup'
 import SetupActions from './SetupActions.vue'
 import SetupLanguage from './SetupLanguage.vue'
 import SetupPlanView from './SetupPlanView.vue'
+import SetupProjectKit from './SetupProjectKit.vue'
+import SetupProjectKitDiff from './SetupProjectKitDiff.vue'
 import SetupTicketsSkill from './SetupTicketsSkill.vue'
 
 const props = defineProps<{ environmentName: string }>()
@@ -109,6 +112,9 @@ const {
 onMounted(() => void load(undefined))
 onBeforeUnmount(dispose)
 
+/** Das Projekt-Kit: eigener Zustand, eigener Diff, unabhängig von „Einrichten“ (geteilte-domaene/11). */
+const kit = useProjectKit()
+
 const problem = computed(() => planProblem(plan.value))
 const configured = computed(() => configuredPlan(plan.value))
 const notice = computed(() => configuredNotice(plan.value, result.value))
@@ -138,6 +144,8 @@ const filesBusy = computed(() => checking.value || undefined)
 const configuredText = computed(() => (notice.value ? t.value.setup.dialog[notice.value] : undefined))
 /** Danach bleibt nur „Schließen“. */
 const closeOnly = computed(() => closeOnlyNow(finished.value, configured.value))
+/** Ein Plan steht da, auch während er noch geprüft wird. */
+const planShown = computed(() => !closeOnly.value && !loadFailed.value)
 
 const rootState = computed(() => {
   const text = t.value.setup.dialog
@@ -205,9 +213,10 @@ const createdBefore = computed(() => t.value.setup.dialog[createdNote(failure.va
       </section>
 
       <SetupTicketsSkill :checked="ticketsSkill" :items="skillFolders" :disabled="busy" @choose="chooseTicketsSkill" />
-
-      <p class="later">{{ t.setup.dialog.later }}</p>
     </template>
+
+    <SetupProjectKit :kit="kit" :disabled="busy" />
+    <p v-if="planShown" class="later">{{ t.setup.dialog.later }}</p>
 
     <template #actions="{ keys }">
       <SetupActions
@@ -222,6 +231,7 @@ const createdBefore = computed(() => t.value.setup.dialog[createdNote(failure.va
       />
     </template>
   </WorkflowDialog>
+  <SetupProjectKitDiff :kit="kit" :environment-name="props.environmentName" />
 </template>
 
 <style scoped>

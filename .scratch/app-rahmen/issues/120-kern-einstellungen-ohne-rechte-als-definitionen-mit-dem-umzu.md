@@ -24,5 +24,7 @@ Zeilen der Einordnung (22 von 67): `markdownSelection`, `markdownLinkPreview`, `
   - Prüfung: critical · Test vergleicht vor und nach dem Umzug · manual
 - [ ] Der Umzug besteht aus Schritten je Gruppe von Schlüsseln, jeder mit eigener Fassung; ein Folgeticket fügt einen Schritt hinzu, ohne einen gelaufenen zu ändern.
   - Prüfung: standard · Test: Ein Profil alter Form durchläuft zwei Schritte nacheinander und jeden einzeln · manual
+- [ ] Der Umzug schreibt über eine eigene, benannte Methode der Schicht (E325), nicht über `set`: Sie schreibt nur, wenn der neue Wert fehlt und die Datei lesbar ist und keine kaputte ersetzt (`$replaced`), geprüft unter derselben Sperre wie das Schreiben.
+  - Prüfung: critical · Test je Fall: Wert fehlt, Wert steht schon da, Datei unlesbar, Datei ersetzt eine kaputte; Test mit zwei Schreibern zugleich · manual
 
 ## Comments

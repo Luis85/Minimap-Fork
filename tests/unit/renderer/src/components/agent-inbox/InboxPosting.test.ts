@@ -209,3 +209,24 @@ describe('Nachrichten veröffentlichen', () => {
     expect(sendMessage).toHaveBeenCalledTimes(2)
   })
 })
+
+it.each([
+  ['Bitte <nicht löschen!> freigeben', 'Bitte <nicht löschen!> freigeben'],
+  ['`<Foo>` in __init__.py', '<Foo> in __init__.py'],
+  ['![](https://example.org/bild.png)', 'Bild']
+])('erhält den Inhalt von „%s“ im Zitat als Klartext', async (body, text) => {
+  const source = message(1, { from: 'agent:tester', to: ['human:owner'], kind: 'status', body })
+  const data = snapshot([source])
+  const { wrapper, pinia } = mountWithApp(InboxComposer, {
+    props: { thread: data.threads[0]! },
+    api: {
+      inbox: { chatDraft: vi.fn().mockResolvedValue(null), saveChatDraft: vi.fn().mockResolvedValue({ ok: true }) }
+    }
+  })
+  mounted = wrapper
+  useInboxStore(pinia).snapshot = data
+  await flushPromises()
+  await wrapper.vm.reply(source, false)
+  expect(wrapper.get('.quote').text()).toContain(text)
+  expect(wrapper.find('.quote img').exists()).toBe(false)
+})

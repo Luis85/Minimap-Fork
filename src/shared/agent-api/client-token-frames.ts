@@ -19,7 +19,7 @@ export const tokenFolderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_
 
 /**
  * Die Stufen, die ein Befehl nennen kann: `see` erteilt er, `control` lehnen CLI und Kern mit eigenem Grund ab. `view`
- * gibt es nur im Fenster (E13, E85).
+ * nennt kein Befehl (E13, E85).
  */
 export const tokenLevelSchema = v.picklist(['see', 'control'])
 export type TokenLevel = v.InferOutput<typeof tokenLevelSchema>

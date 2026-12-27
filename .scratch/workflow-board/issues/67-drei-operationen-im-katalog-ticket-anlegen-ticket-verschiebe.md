@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 67: Drei Operationen im Katalog: Ticket anlegen, Ticket verschieben, Board lesen
 
 **What to build:** Die drei Operationen, mit denen das erste Inkrement die Hypothese des Plans prüft: das Board eines Ordners lesen, ein Ticket anlegen und ein Ticket verschieben, als Einträge im Katalog des Kerns unter dem Präfix `board.` (E146), mit den Handlern, die auch das Fenster nutzt.
@@ -18,22 +22,30 @@ Baut auf Pull Request #351 auf (agenten-zugriff/24). Der Präfix ist `board.` (E
 
 ## Abnahmekriterien
 
-- [ ] Eine Operation liefert das Board eines Ordners (Spalten, Features, Tickets mit Status und Blockern) als Ergebnis des Aufrufs, nicht als Ereignis `snapshot`; Stufe `see`.
+- [x] Eine Operation liefert das Board eines Ordners (Spalten, Features, Tickets mit Status und Blockern) als Ergebnis des Aufrufs, nicht als Ereignis `snapshot`; Stufe `see`.
   - Prüfung: standard · Test gegen ein Projekt unter `fixtures/` · manual
-- [ ] Eine Operation legt ein Ticket im Format von `docs/agents/issue-tracker.md` an und antwortet mit Bereich und Nummer; Stufe `control`. Ist die Nummer vergeben, nimmt sie die nächste freie.
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Eine Operation legt ein Ticket im Format von `docs/agents/issue-tracker.md` an und antwortet mit Bereich und Nummer; Stufe `control`. Ist die Nummer vergeben, nimmt sie die nächste freie.
   - Prüfung: critical · Test: Die Datei gleicht Byte für Byte der, die das Board im Fenster für dieselbe Eingabe schreibt · manual
-- [ ] Eine Operation setzt Status und Spalte eines Tickets wie das Ziehen im Fenster. Ein unbekanntes Ticket oder ein unzulässiger Wechsel antwortet mit einem geschlossenen Grund. Jeder eigene Grund trägt seine Klasse (`reasons` ist seit Pull Request #351 ein Objekt „Grund → Klasse“; `not-found` und `revision-changed` kommen aus `COMMON_REASONS`) und sein Wort in beiden Sprachen.
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Eine Operation setzt Status und Spalte eines Tickets wie das Ziehen im Fenster. Ein unbekanntes Ticket oder ein unzulässiger Wechsel antwortet mit einem geschlossenen Grund. Jeder eigene Grund trägt seine Klasse (`reasons` ist seit Pull Request #351 ein Objekt „Grund → Klasse“; `not-found` und `revision-changed` kommen aus `COMMON_REASONS`) und sein Wort in beiden Sprachen.
   - Prüfung: standard · Test je Grund · manual
-- [ ] Für CLI und MCP entsteht kein Code neben den drei Katalogeinträgen (E97).
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Für CLI und MCP entsteht kein Code neben den drei Katalogeinträgen (E97).
   - Prüfung: review · Der Diff ändert keine Datei der Gesichter und fügt dort keine hinzu: `src/shared/agent-api/cli-face.ts`, `mcp-face.ts`, `session-tools.ts`, `src/main/app/minimap-cli.ts`, `src/main/agent-api/mcp-server.ts`, `door.ts`, `src/main/adapters/agent-api-stdio/` · manual
-- [ ] Die Operationen laufen ohne Fenster und nehmen den Ordner vom Aufrufer. Der Ordner ist die Umgebung des Aufrufers (`caller.environment`, Ziel `callerScope`); `--folder` eines Aufrufs ändert sie nicht.
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die Operationen laufen ohne Fenster und nehmen den Ordner vom Aufrufer. Der Ordner ist die Umgebung des Aufrufers (`caller.environment`, Ziel `callerScope`); `--folder` eines Aufrufs ändert sie nicht.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
-- [ ] Schreibt das Fenster zugleich an derselben Datei, geht keine der beiden Änderungen verloren: Die Operation schreibt über denselben Weg wie das Board.
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Schreibt das Fenster zugleich an derselben Datei, geht keine der beiden Änderungen verloren: Die Operation schreibt über denselben Weg wie das Board.
   - Prüfung: critical · Test mit zwei gleichzeitigen Schreibvorgängen · manual
-- [ ] Die drei Operationen heißen `board.<verb>` und stehen im Katalog des Kerns: eine Datei unter `src/shared/agent-api/operations/`, je eine Zeile in `KERNEL_OPERATIONS`, die Handler in `agentApiHandlers`. Kommt später eine Kern-Erweiterung `board`, ziehen die Einträge ohne Umbenennen um (E146).
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die drei Operationen heißen `board.<verb>` und stehen im Katalog des Kerns: eine Datei unter `src/shared/agent-api/operations/`, je eine Zeile in `KERNEL_OPERATIONS`, die Handler in `agentApiHandlers`. Kommt später eine Kern-Erweiterung `board`, ziehen die Einträge ohne Umbenennen um (E146).
   - Prüfung: standard · Unit-Test des Katalogs: Kennungen, Stufen und Gründe; `AGENT_API_VERSION` ist um eine Nebennummer erhöht · manual
-- [ ] Ein Aufrufer mit `control` setzt `ready-for-agent` und zieht ein Ticket in die Auslöserspalte, auch wenn das einen eingeschalteten Autopiloten oder Auslöser startet; mit `see` wird er abgewiesen, und nichts ändert sich (E275). Die Beschreibung der Operation nennt die Folge: Der Wechsel kann von selbst einen Lauf starten.
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Ein Aufrufer mit `control` setzt `ready-for-agent` und zieht ein Ticket in die Auslöserspalte, auch wenn das einen eingeschalteten Autopiloten oder Auslöser startet; mit `see` wird er abgewiesen, und nichts ändert sich (E275). Die Beschreibung der Operation nennt die Folge: Der Wechsel kann von selbst einen Lauf starten.
   - Prüfung: critical · Test je Stufe mit beiden Wechseln; Test: Die Beschreibung im Katalog nennt die Folge, in CLI und MCP gleich · manual
+  - Beleg: test · tests/unit/main/app/board-operations.test.ts, tests/unit/main/ipc/routes/workflow.board-operations.test.ts, tests/unit/shared/agent-api/board-catalog.test.ts; je Kriterium beurteilt im Review `m2-board-operationen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -50,3 +62,4 @@ Zweiter Teil (25. Dezember 2026): `board.show`, `board.create-ticket` und `board
 - 2026-12-25 (Art-Director, nach main #284, M2-1): `board.create-ticket` verlangt `feature` als Text, ohne `null` und nicht weglassbar; `null` („Ohne Feature“) nimmt nur der Vertrag des Fensters. So bleiben die Gesichter unverändert (Kriterium 4, E97). „Ohne Feature“ für Agenten baut [72](72-board-schreiben-tickets-aendern.md), die Regel für Text oder `null` an der CLI agenten-zugriff/54. Lesen, Verschieben und Anlegen in einem vorhandenen Feature „Ohne Feature“ gehen wie bei jedem anderen.
 - 2026-12-25 (PLAN79-15): E275 stand nur im Kommentar darüber. Das letzte Kriterium prüft jetzt Stufe und Hinweis.
 - 2026-12-25 (Einordnung von #284): `workflow.createTicket` nimmt jetzt `feature: null` für ein Ticket ohne Feature (`src/shared/contract/workflow.ts`); es kommt ins Feature „Ohne Feature“, das bei Bedarf entsteht (`ensureWithoutFeature` in `src/main/workflow/without-feature.ts`). `board.create-ticket` kennt das noch nicht, und `board.show` sagt nicht, welches Feature das ist (`withoutFeature`). Die Kriterien hier bleiben; beides ergänzt [72](72-board-schreiben-tickets-aendern.md). Beim Zusammenführen: Fenster und Operation teilen sich auf dem Branch dieses Tickets `newTicketFields`. `null` gehört vorerst nur an den Fenstervertrag, sonst antwortet `board.create-ticket` darauf mit `not-found` und `board.show` nimmt es als Filter an.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

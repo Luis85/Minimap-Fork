@@ -36,7 +36,7 @@ import {
   type CliOutput,
   type CliOwnCommand
 } from '../../shared/agent-api/cli-face'
-import { isStream, type OperationCatalog } from '../../shared/agent-api/define-operation'
+import { isStream, traitsOf, type OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
   doorReplyOf,
   doorReplyOfAsked,
@@ -50,13 +50,14 @@ import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { platform } from '../adapters/platform'
-import { tokensFromEnvironment } from '../agent-api'
+import { tokensFromEnvironment } from '../../shared/agent-api/caller-tokens'
 import type { AgentDoorClient, AgentDoorStreams } from '../ports/agent-api-door'
 import { followStream, type StreamOutlet } from './minimap-cli-stream'
 import { runServe, type ServeParts } from './minimap-serve'
 import { runStop } from './minimap-stop'
 import { runToken } from './minimap-token'
 import { ownRefusal, terminalRefusal } from './own-command'
+import { readFolders } from './serve-folders'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
 type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
@@ -94,7 +95,10 @@ async function askDoor(door: AgentDoorClient, frame: object, longestWaitMs?: num
 /** So lange wartet die Hilfe auf die App; danach nennt sie den ganzen Katalog. */
 const HELP_WITHIN_MS = 5_000
 
-/** Was die Übersicht nennt: die Operationen, die der Aufrufer sieht; ohne Antwort der App alle (agenten-zugriff/24). */
+/**
+ * Was die Übersicht nennt: die Operationen, die der Aufrufer sieht. Ohne Antwort der App alle (agenten-zugriff/24), außer
+ * denen, die nur der Mensch am Fenster auslöst: Die CLI ist nie das Fenster (agenten-zugriff/44).
+ */
 async function offeredOf(
   door: AgentDoorClient,
   tokens: Parameters<typeof doorListRequest>[0],
@@ -102,10 +106,12 @@ async function offeredOf(
 ): Promise<OperationCatalog> {
   const asked = await door.ask(doorListRequest(tokens), { signal: AbortSignal.timeout(HELP_WITHIN_MS) })
   const offered = offeredIn(doorReplyOfAsked(asked))
-  return 'reason' in offered ? operations : operations.filter(({ id }) => offered.includes(id))
+  return 'reason' in offered
+    ? operations.filter((operation) => !traitsOf(operation).humanOnly)
+    : operations.filter(({ id }) => offered.includes(id))
 }
 
-/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` und `stop` nehmen nur `--help`. */
+/** Ein eigener Befehl. `minimap token` liest seine Angaben selbst; `serve` nimmt `--folder` und `--help`, `stop` nur `--help`. */
 async function ownCommand(
   name: CliOwnCommand,
   { serve, ...run }: MinimapCliRun & { serve: ServeParts },
@@ -115,8 +121,9 @@ async function ownCommand(
   const rest = run.argv.slice(1)
   if (rest.some((argument) => argument === '--help' || argument === '-h'))
     return { stdout: cliOwnHelp(words, name), stderr: '', exitCode: 0 }
-  if (rest.length > 0) return cliOutput(refusedReply('invalid-input'), false, words)
-  if (name === 'serve') return runServe(serve, words)
+  const folders = readFolders(rest)
+  if (!folders || (name === 'stop' && folders.length > 0)) return cliOutput(refusedReply('invalid-input'), false, words)
+  if (name === 'serve') return runServe(serve, words, { folders, cwd: run.cwd })
   const refusal = terminalRefusal(run)
   return refusal ? ownRefusal(refusal, words) : runStop(serve, words)
 }

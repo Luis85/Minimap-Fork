@@ -24,5 +24,7 @@ Zeilen der Einordnung (3 von 67): `cli-calls.json · programs`, `cli-calls.json 
   - Prüfung: critical · Test je Art von Aufrufer · manual
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
+- [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
+  - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments

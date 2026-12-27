@@ -21,7 +21,7 @@ import type { Leave } from './leave'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
-import { createSteering, createViews } from '../view'
+import { createShownFiles, createSteering, createViews } from '../view'
 import type { ScopeOf } from '../page/connection-scope'
 import type { CloseAgreement, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
@@ -325,6 +325,10 @@ export function createWindows(
       steering.steered(page, answer)
     },
 
+    answerShownFiles(page, answer) {
+      shownFiles.answered(page, answer)
+    },
+
     windowPresence(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
@@ -389,11 +393,14 @@ export function createWindows(
   const views = createViews({ registry, scopeOf })
   // Der Weg zurück: eine Aktion des Steuerns an ein Fenster (agenten-zugriff/10).
   const steering = createSteering({ registry, scopeOf })
+  // Was ein Fenster vor und nach einer Aufnahme für einen Agenten zeigt (agenten-zugriff/65).
+  const shownFiles = createShownFiles({ registry, scopeOf })
 
   return {
     registry,
     views,
     steering,
+    shownFiles,
     isAppPage: (url: string) => native.isAppPage(url),
     /** Gehört der Absender einer Anfrage zu einem Fenster der App? Für `ipc/sender.ts`. */
     hasAppWindow: (page: Pick<WindowConnection, 'pageId'>) => native.ofPage(page) !== null,

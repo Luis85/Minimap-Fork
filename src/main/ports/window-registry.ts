@@ -11,7 +11,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { Environment } from '../../shared/environment'
 import type { Session } from '../../shared/session'
 import type { SteerAnswer } from '../../shared/agent-api/steering'
-import type { ViewReport } from '../../shared/agent-api/view'
+import type { ShownFiles, ViewReport } from '../../shared/agent-api/view'
 import type { Connection, WindowConnection } from './connection'
 
 /** Eine offene Umgebung: Ihr Pfad ist beim Öffnen aufgelöst (`open-environment.ts`). */
@@ -66,6 +66,8 @@ export interface WindowRegistry {
   reportView(page: WindowConnection, report: ViewReport): void
   /** Was aus einer Aktion des Steuerns wurde (`view.steered`, agenten-zugriff/10); nur das gefragte Fenster zählt. */
   answerSteering(page: Pick<WindowConnection, 'id'>, answer: { requestId: number; answer: SteerAnswer }): void
+  /** Welche Dateien das Fenster zeigt (`view.shown-files`, agenten-zugriff/65); nur das gefragte Fenster zählt. */
+  answerShownFiles?(page: Pick<WindowConnection, 'id'>, answer: { requestId: number; shown: ShownFiles }): void
   /** Die Seiten aller offenen Fenster. */
   pages(): WindowConnection[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */

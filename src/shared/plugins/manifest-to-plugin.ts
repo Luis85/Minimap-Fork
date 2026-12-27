@@ -19,6 +19,7 @@
  */
 import * as v from 'valibot'
 import type { ExtensionView } from '../extension-api/api'
+import { EXTENSION_API_CALLS } from '../extension-api/base-calls'
 import { settingSchemaOf, viewParamsSchemaOf, type ExtensionManifest } from '../extension-api/manifest'
 import type { Language } from '../i18n'
 import type { CatalogPart, Plugin, PluginCatalog, PluginPage, PluginView, SettingLabel } from './define'
@@ -186,6 +187,7 @@ export function manifestToPlugin(manifest: ManifestWithViews, lacks: readonly st
     ...(lacks.length > 0 && { lacks }),
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,
+    calls: [...EXTENSION_API_CALLS, ...manifest.calls],
     // Eingriffe in Workflows (architecture/136), wie bei Kern-Erweiterungen in den Daten.
     intercepts: {
       ...(manifest.intercepts.run && { run: manifest.intercepts.run }),

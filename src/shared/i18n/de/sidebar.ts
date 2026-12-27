@@ -89,6 +89,7 @@ export const sidebar = {
     mainLabel: (branch: string, sessions: number) =>
       `Hauptordner${branch ? `, ${branch}` : ''}, ${sessions === 1 ? '1 Session' : `${sessions} Sessions`}`,
     noGit: 'Kein Git',
+    silent: 'Git antwortet gerade nicht. Minimap fragt gleich noch einmal.',
     none: 'Keine Worktrees',
     merged: (count: number) => `Zusammengeführt (${count})`,
     noOwner: 'ohne Besitzer',

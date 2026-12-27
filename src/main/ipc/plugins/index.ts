@@ -14,7 +14,7 @@ import { designStudioMain } from './design-studio'
 import { studioAssistantsMain } from './studio-assistants'
 import { extensionDevelopmentMain } from './extension-development'
 import type { TracePorts } from '../../diagnostics'
-import type { GitMain } from './git'
+import { gitMain } from './git'
 import { gitControlCenterMain } from './git-control-center'
 import { inboxMain } from './inbox'
 import { interactionsMain } from './interactions'
@@ -39,9 +39,9 @@ import { outsideImportMain } from './outside-import'
 import { whiteboardMain } from './whiteboard'
 import { accountsMain } from './accounts'
 
-export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
+export function mainPlugins(traces: TracePorts, sealedGit: Parameters<typeof gitMain>[0]) {
   const plugins = {
-    git: gitMain,
+    git: gitMain(sealedGit),
     'git-control-center': gitControlCenterMain,
     'system-monitor': systemMonitorMain(traces.openMonitor),
     'harness-details': harnessDetailsMain,

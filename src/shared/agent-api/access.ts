@@ -60,6 +60,11 @@ export function untilOf(duration: AccessDuration, now: number): number | 'app' {
   return duration === 'app' ? 'app' : now + DURATION_MS[duration]
 }
 
+/** Gilt `until` länger als `other`? Das Ende der App liegt hinter jeder Uhrzeit. */
+export function endsLater(until: number | 'app', other: number | 'app'): boolean {
+  return other !== 'app' && (until === 'app' || until > other)
+}
+
 /**
  * Warum ein Zugriff endete: Frist um, widerrufen, oder die Anfrage abgelehnt (agenten-zugriff/17). Abgelehnt gilt
  * wie widerrufen bis zum nächsten Erteilen, antwortet aber `no-access`: Ohne Ja bleibt es bei keinem Zugriff (Q9).

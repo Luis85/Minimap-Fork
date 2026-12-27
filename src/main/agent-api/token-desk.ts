@@ -13,27 +13,33 @@ import { sameHolder, type AccessHolder, type ClientId } from '../../shared/agent
 import type { TokenCommand, TokenLevel, TokenReply, TokenRow } from '../../shared/agent-api/client-token-frames'
 import type { TokenRefusal } from '../../shared/agent-api/own-commands'
 import type { AbsolutePath } from '../../shared/brands'
-import type { AccessRegister } from './access-register'
-import type { ClientTokenEntry, ClientTokens } from './callers-client-tokens'
+import type { GrantWay } from '../../shared/agent-api/grant-journal'
+import type { AccessRegister, GrantingRegister } from './access-register'
+import type { ClientTokenEntry, ManagedClientTokens } from './callers-client-tokens'
 
 interface TokenDeskParts {
   /** Die Client-Tokens, wie das Fenster sie bedient: Jede Änderung erreicht die Fenster. */
-  clients: Pick<ClientTokens, 'create' | 'list' | 'revoke' | 'unsavedRevocation'>
+  clients: ManagedClientTokens
   /** Sind die gespeicherten Tokens gelesen? `false`: Die Datei ist nicht lesbar. */
   loaded: Promise<boolean>
-  register: Pick<AccessRegister, 'grant' | 'grantBlockedBy' | 'overview'>
+  register: Pick<AccessRegister, 'grantBlockedBy' | 'overview'> & Pick<GrantingRegister, 'grant'>
   /** Der Ordner in kanonischer Form, wie das Fenster ihn beim Öffnen speichert; `undefined`, wenn dort keiner ist. */
   folderOf: (path: string) => Promise<AbsolutePath | undefined>
   /** Ist der Server `minimap` an (`mcpServerMinimap`)? */
   serverOn: () => boolean
 }
 
+type CreateRefusal = Extract<Awaited<ReturnType<ManagedClientTokens['create']>>, { reason: unknown }>['reason']
 type Answer = { ok: true; value: TokenReply } | { reason: TokenRefusal }
 
 /** `signal`: Der Fragende ist fort. */
 export type TokenDesk = (command: TokenCommand, signal?: AbortSignal) => Promise<Answer>
 
 const holderOfClient = (clientId: ClientId): AccessHolder => ({ kind: 'client', clientId })
+
+/** Der Grund für die CLI. Der Rahmen prüft den Namen schon, und eine unbekannte Kennung gibt es beim Anlegen nicht. */
+const refusalOf = (reason: CreateRefusal): TokenRefusal =>
+  reason === 'not-loaded' || reason === 'not-recorded' ? reason : 'write-failed'
 
 export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   const { clients, register } = parts
@@ -46,11 +52,17 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
   }
 
   /** Erteilt die Stufe, oder nennt, was dagegen spricht; dann ist nichts geändert (E262, E270). */
-  function grant({ clientId, environment }: ClientTokenEntry, level: TokenLevel): TokenRefusal | undefined {
+  function grant(
+    { clientId, environment }: ClientTokenEntry,
+    level: TokenLevel,
+    way: GrantWay
+  ): TokenRefusal | undefined {
     if (level === 'control') return 'level-too-high'
     const blocked = register.grantBlockedBy(holderOfClient(clientId), environment, level)
-    if (!blocked) register.grant(holderOfClient(clientId), environment, level, 'app')
-    return blocked
+    if (blocked) return blocked
+    // Ohne Zeile im Journal der Erteilungen gilt keine Stufe (E84).
+    const granted = register.grant(holderOfClient(clientId), environment, level, 'app', way)
+    return 'reason' in granted ? granted.reason : undefined
   }
 
   async function create(
@@ -61,12 +73,12 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
     // Ein relativer Ordner gälte dem Arbeitsordner des Kerns, nicht dem des Fragenden.
     const environment = isAbsolute(folder) ? await parts.folderOf(folder) : undefined
     if (!environment) return { reason: 'folder-not-found' }
-    const created = await clients.create(name, environment)
-    if ('reason' in created) return { reason: created.reason === 'not-loaded' ? 'not-loaded' : 'write-failed' }
+    const created = await clients.create(name, environment, 'cli-create')
+    if ('reason' in created) return { reason: refusalOf(created.reason) }
     // Ist der Fragende fort, sah das Token niemand: Es soll nicht liegen bleiben.
-    const refused = signal?.aborted ? 'write-failed' : grant(created.entry, level)
+    const refused = signal?.aborted ? 'write-failed' : grant(created.entry, level, 'cli-create')
     if (refused) {
-      await clients.revoke(created.entry.clientId)
+      await clients.revoke(created.entry.clientId, 'cli-create')
       return { reason: refused }
     }
     return { ok: true, value: { ...rowOf(created.entry), server: server(), token: created.token } }
@@ -74,7 +86,7 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
 
   async function revoke(entry: ClientTokenEntry): Promise<Answer> {
     const row = { ...rowOf(entry), level: 'off' as const }
-    const revoked = await clients.revoke(entry.clientId)
+    const revoked = await clients.revoke(entry.clientId, 'cli-revoke')
     if (!('reason' in revoked)) return { ok: true, value: { ...row, server: server() } }
     // Im Speicher ist es schon weg; in der Datei steht es noch und gälte nach einem Neustart wieder.
     return { reason: revoked.reason === 'unknown-client' ? 'not-found' : 'revoke-not-saved' }
@@ -92,7 +104,7 @@ export function createTokenDesk(parts: TokenDeskParts): TokenDesk {
       return revoked ? revoke(revoked) : { reason: 'not-found' }
     }
     if (!entry) return { reason: 'not-found' }
-    const refused = grant(entry, command.grant.level ?? 'see')
+    const refused = grant(entry, command.grant.level ?? 'see', 'cli-grant')
     return refused ? { reason: refused } : { ok: true, value: { ...rowOf(entry), server: server() } }
   }
 }

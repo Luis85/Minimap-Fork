@@ -31,6 +31,8 @@ interface FakeWorktrees {
   agents?: ListedAgent[]
   /** Die zuletzt geöffneten Projekte. */
   recent?: string[]
+  /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe die der Fenster. */
+  openEnvironments?: () => readonly AbsolutePath[]
   /** Der Text der `.git`-Dateien nach ihrem Pfad; `null`: ein Ordner. */
   git?: Record<string, string | null>
 }

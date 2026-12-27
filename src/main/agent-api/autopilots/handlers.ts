@@ -5,7 +5,13 @@
  * (`owner`) hat keinen Vorschlagenden: Er liest Ereignisse und Liste, `propose` und `withdraw` weist `needsHolder` ab
  * (E268, `../needs-holder.ts`).
  */
-import { hasHolder, holderOf, type AccessHolder, type Caller, type HeldCaller } from '../../../shared/agent-api/caller'
+import {
+  hasHolder,
+  holderOf,
+  type AccessHolder,
+  type CallerInEnvironment,
+  type HeldCaller
+} from '../../../shared/agent-api/caller'
 import type {
   autopilotEvents,
   autopilotList,
@@ -28,7 +34,7 @@ export function autopilotHandlers({ proposals, nameOf }: AutopilotHandlerParts) 
   const proposerOf = (caller: HeldCaller) => ({ holder: holderOf(caller), name: nameOf(holderOf(caller)) })
 
   /** Das Ziel ist die Umgebung des genannten Vorschlags, sonst die des Aufrufers. */
-  async function scope({ caller, input }: { caller: Caller; input: { proposal?: string | undefined } }) {
+  async function scope({ caller, input }: { caller: CallerInEnvironment; input: { proposal?: string | undefined } }) {
     const environment = input.proposal === undefined ? undefined : proposals()?.environmentOf(input.proposal)
     return { ...(await callerScope({ caller })), ...(environment && { environment }) }
   }

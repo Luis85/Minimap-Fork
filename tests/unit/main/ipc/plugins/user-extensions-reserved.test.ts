@@ -14,6 +14,7 @@ import { createExtensionHost } from '@src/main/ipc/plugins/extension-host'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
 import { createUserMenu } from '@src/main/ipc/plugins/user-menu'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { USER_DATA } from '@src/shared/extension-api/trust'
 import { corePlugins } from '@src/shared/plugins'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { probeManifest } from '@tests/support/user-probe'
@@ -47,7 +48,7 @@ afterEach(async () => {
   await rm(temp, { recursive: true, force: true })
 })
 
-/** Liest beide Orte, vertraut dem Ordner und nennt, was im Host startet und im Menü steht. */
+/** Liest beide Orte, vertraut beiden (erweiterungen/97) und nennt, was im Host startet und im Menü steht. */
 async function started() {
   const extensions = createUserExtensions({
     files: environmentFiles,
@@ -57,7 +58,10 @@ async function started() {
     data: jsonExtensions(memoryAppData().appData, { error: () => {} })
   })
   const listed = await extensions.list(folder)
-  extensions.trust(folder, Object.fromEntries(listed.flatMap(({ id, hash }) => (hash ? [[id, hash]] : []))))
+  const hashesOf = (at: 'user' | 'folder') =>
+    Object.fromEntries(listed.flatMap(({ id, place, hash }) => (place === at && hash ? [[id, hash]] : [])))
+  extensions.trust(USER_DATA, hashesOf('user'))
+  extensions.trust(folder, hashesOf('folder'))
   await extensions.list(folder)
   const host = createExtensionHost({
     start: () => ({ dispose: vi.fn(), onExit: vi.fn() }),

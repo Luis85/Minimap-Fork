@@ -8,10 +8,12 @@ import { afterAll, afterEach, beforeEach, vi } from 'vitest'
 import { snapshotDom } from './dom-reset'
 import { garbageCollector } from './garbage-collector'
 import { mocksModules } from './mocks-modules'
+import { clockHeld } from './shared-clock'
 
 // Eine Datei mit `vi.mock` bekommt frische Module (siehe `mocks-modules.ts`); darum lädt diese Datei ihre Hilfen erst
-// danach.
-const fresh = mocksModules()
+// danach. Frische Module bekommt auch eine Datei, vor der ein Nachläufer (siehe `forgetApp`) die gemeinsame Uhr hält:
+// Sie sähe sonst dessen Zeit.
+const fresh = mocksModules() || (await clockHeld())
 if (fresh) vi.resetModules()
 
 const [{ FakeSearchWorker }, { setLanguage }, { useFakeApi }, { createFakeApi }, { forgetApp }, testUtils] =
@@ -72,6 +74,13 @@ afterAll(async () => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   await restoreDom()
+  // Mit frischen Modulen erbt niemand die Uhr; sonst nennt der Fehler die Datei, die sie hält.
+  const leftClock = !fresh && (await clockHeld())
   if (fresh) vi.resetModules()
   collectGarbage()
+  if (leftClock) {
+    throw new Error(
+      'Diese Datei lässt einen Nutzer von `useNow` stehen; die nächste sähe seine Zeit (shared-clock.ts).'
+    )
+  }
 })

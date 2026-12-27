@@ -39,7 +39,7 @@ export interface LoadedExtension {
   readonly manifest?: ExtensionManifest
   /** Die Kennungen aus `uses`, deren Nutzer-Erweiterung ausfiel (`lackedBy`); ohne solche keine. */
   readonly lacks?: readonly string[]
-  /** Aus dem Ordner: der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11). */
+  /** Der Inhalts-Hash, nach dem die Vertrauensfrage fragt (erweiterungen/11, 97). */
   readonly hash?: string
   /** Aus einem vertrauten Ordner: die Umgebung in der Adresse des Bündels (`extensionUrl`). */
   readonly scope?: string

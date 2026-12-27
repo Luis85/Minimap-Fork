@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 import { stripVTControlCharacters } from 'node:util'
 import { expect } from '@playwright/test'
 import { bundleProgram } from '../../../scripts/lib/node-sea.mjs'
@@ -26,6 +27,10 @@ const require = createRequire(import.meta.url)
  * @type {readonly NodeJS.Signals[]}
  */
 export const coreSignals = process.platform === 'win32' ? [] : ['SIGTERM', 'SIGINT', 'SIGHUP']
+
+export const rootWithoutSandbox = process.platform === 'linux' && process.geteuid?.() === 0
+if (rootWithoutSandbox)
+  console.warn('minimap serve entfällt als root unter Linux. Bitte als gewöhnlicher Nutzer testen.')
 
 /**
  * Ob der Kern ein Fenster öffnen kann. Unter Linux braucht es eine Anzeige (`run.mjs` stellt eine virtuelle): Mit
@@ -54,9 +59,9 @@ const shownText = (raw) => stripVTControlCharacters(raw.replace(title, ''))
  * Ein eigenes Profil mit der gebündelten CLI darin; `close` räumt es weg. `tray`: Schließen legt ein Fenster in den
  * Tray, wie ab Werk; ohne schließt es wirklich. `display: false`: Kern und jeder weitere Start sehen keine Anzeige,
  * auch wenn der Lauf eine hat (Linux).
- * @param {{ tray?: boolean, display?: boolean }} [options]
+ * @param {{ tray?: boolean, display?: boolean, chats?: boolean }} [options]
  */
-export async function serveProfile({ tray = false, display = canOpenWindows } = {}) {
+export async function serveProfile({ tray = false, display = canOpenWindows, chats = false } = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-serve-')))
   const cli = join(root, 'minimap.cjs')
   await bundleProgram(resolve(import.meta.dirname, '../fixtures/serve-cli-entry.mjs'), cli)
@@ -76,6 +81,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     MINIMAP_LANGUAGE: 'de',
     ...(tray && { MINIMAP_E2E_TRAY: '1' }),
     // Wie in der App ist neben Claude immer ein Anbieter dabei, der auch ohne sein Programm antwortet.
+    ...(chats && { MINIMAP_E2E_KONTEN: '1' }),
     MINIMAP_E2E_LEERER_ANBIETER: '1',
     MINIMAP_E2E_ROOT: root,
     // Die Transkripte dieses Profils, nicht die des Laufs.
@@ -166,7 +172,7 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /** Startet die App neben dem Kern, bis dessen Fenster offen ist, und öffnet darin eine Umgebung. */
   async function openProject() {
-    await mkdir(project)
+    await mkdir(project, { recursive: true })
     await writeFile(join(project, 'notiz.txt'), 'Notiz')
     await openApp()
     await expect.poll(() => inCore('return windows().length')).toBe(1)
@@ -297,6 +303,19 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     )
   }
 
+  /** Erste vollständige Antwort eines CLI-Stroms, danach wie bei Strg+C abbestellen. @param {...string} args */
+  async function firstLine(...args) {
+    const child = spawn(process.execPath, [cli, ...args], { env, stdio: 'pipe', timeout: 30000 })
+    const lines = createInterface({ input: child.stdout })
+    try {
+      for await (const line of lines) return JSON.parse(line)
+      throw Error('Der CLI-Strom endete vor der ersten Antwort')
+    } finally {
+      lines.close()
+      child.kill('SIGINT')
+    }
+  }
+
   /** Jeder weitere Befehl der CLI ruft mit diesem Client-Token. @param {string} token */
   const callWith = (token) => void (env.MINIMAP_CLIENT_TOKEN = token)
 
@@ -320,15 +339,21 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
 
   /**
    * Startet `minimap serve` im Terminal. `watched: false`: der Kern ohne die Ports, über die der Test in ihn sieht; zwei
-   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz.
+   * Starts zugleich stritten sich sonst um sie, und einer endete daran statt an der Einzelinstanz. `folders`: je ein
+   * `--folder` (agenten-zugriff/47).
+   * @param {{ watched?: boolean, folders?: string[] }} [options]
    */
-  function serve({ watched = true } = {}) {
+  function serve({ watched = true, folders = [] } = {}) {
     const bare = JSON.stringify({ program: { ...program, args: program.args.slice(0, 1) }, doorFile })
-    const terminal = require('node-pty').spawn(process.execPath, [cli, 'serve'], {
-      env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
-      cols: 200,
-      rows: 30
-    })
+    const terminal = require('node-pty').spawn(
+      process.execPath,
+      [cli, 'serve', ...folders.flatMap((folder) => ['--folder', folder])],
+      {
+        env: watched ? env : { ...env, MINIMAP_E2E_SERVE: bare },
+        cols: 200,
+        rows: 30
+      }
+    )
     terminals.push(terminal)
     let text = ''
     terminal.onData((/** @type {string} */ chunk) => void (text += chunk))
@@ -339,6 +364,10 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
       text: () => shownText(text),
       exitCode: () => ended.exitCode,
       interrupt: () => terminal.write('\x03'),
+      /** Tasten im Terminal; `\r` ist Enter. @param {string} keys */
+      type: (keys) => terminal.write(keys),
+      /** Beendet die Eingabe: Strg+D, unter Windows Strg+Z und Enter. */
+      endInput: () => terminal.write(process.platform === 'win32' ? '\x1a\r' : '\x04'),
       /** Ein Signal an den Kern selbst, wie `kill` oder `systemctl stop`. @param {NodeJS.Signals} name */
       signalCore: async (name) => void process.kill(await inCore('return process.pid'), name),
       /** Schließt das Terminal samt der CLI darin, wie der Nutzer das Fenster des Terminals. */
@@ -348,10 +377,22 @@ export async function serveProfile({ tray = false, display = canOpenWindows } = 
     }
   }
 
+  /** Startet `minimap serve` ohne Terminal: Eingabe und Ausgabe sind Pipes. */
+  function servePiped() {
+    const child = spawn(process.execPath, [cli, 'serve'], { env, stdio: 'pipe' })
+    children.push(child)
+    let text = ''
+    for (const stream of [child.stdout, child.stderr])
+      stream.setEncoding('utf8').on('data', (/** @type {string} */ chunk) => void (text += chunk))
+    return { text: () => text, type: (/** @type {string} */ keys) => void child.stdin.write(keys) }
+  }
+
   return {
     run,
     runInTerminal,
+    firstLine,
     serve,
+    servePiped,
     grant,
     callWith,
     root,

@@ -9,7 +9,13 @@ describe('core.status (agenten-zugriff/34)', () => {
   it('ist eine Operation des Kerns, liest nur und verlangt „Sehen“', () => {
     expect(AGENT_OPERATIONS).toContain(coreStatus)
     expect(coreStatus).toMatchObject({ id: 'core.status', access: 'see', effect: 'read', reasons: {} })
-    expect(Object.keys(coreStatus.output.entries)).toEqual(['appVersion', 'apiVersion', 'window', 'access'])
+    expect(Object.keys(coreStatus.output.entries)).toEqual([
+      'appVersion',
+      'apiVersion',
+      'window',
+      'access',
+      'environments'
+    ])
   })
 
   it('steht als Werkzeug core_status in tools/list, nur lesend, mit den Feldern im Ausgabeschema', () => {

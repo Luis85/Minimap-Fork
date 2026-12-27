@@ -114,3 +114,24 @@ it('nennt Datei und Grund, wenn sich der Ordner nicht sperren lässt', () => {
   expect(() => change('neu')).toThrow(Refused)
   expect(() => change('neu')).toThrow(`${folder}: Nicht geschrieben (ENOENT)`)
 })
+
+describe('die Regeln für Git', () => {
+  const ignored = (paths: readonly string[]) =>
+    spawnSync('git', ['check-ignore', '--no-index', '--stdin'], { encoding: 'utf8', input: paths.join('\n') })
+      .stdout.split('\n')
+      .filter(Boolean)
+  const records = '.minimap/pull-requests'
+
+  it('übergehen Sperre und Entwurf neben den Akten (M2-59)', () => {
+    const helpers = [held(), `.akte-${randomUUID()}.log`, `.akte-0a1b2c3d-${randomUUID()}.log`]
+    const paths = helpers.map((name) => `${records}/${name}`)
+    expect(ignored(paths)).toEqual(paths)
+  })
+
+  it('übergehen keine Akte und kein anderes Protokoll', () => {
+    const real = readdirSync(records).map((name) => `${records}/${name}`)
+    expect(real.length).toBeGreaterThan(10)
+    const others = ['fehler.log', '.sperre-1.md', '.akte-1.md', 'pr-.sperre-1.log'].map((name) => `${records}/${name}`)
+    expect(ignored([...real, ...others, '.sperre-1.log', 'docs/.akte-1.log'])).toEqual([])
+  })
+})

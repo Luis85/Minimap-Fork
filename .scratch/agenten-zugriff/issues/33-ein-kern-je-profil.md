@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 33: Ein Kern je Profil: `serve` und App teilen einen Prozess
 
 **What to build:** Je Profil läuft genau ein Kern: `minimap serve` und die App nehmen dieselbe Einzelinstanz-Sperre, ein Start der App neben einem Kern ohne Fenster öffnet das Fenster im selben Prozess, und `minimap stop` beendet einen mit `serve` gestarteten Kern.
@@ -16,28 +20,36 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
 
 ## Abnahmekriterien
 
-- [ ] Läuft die App mit Fenster, startet `minimap serve` keinen zweiten Prozess: Der Befehl meldet als Wort, dass der Kern schon läuft, und endet mit Exitcode 0. Die Befehle der CLI erreichen die laufende App.
+- [x] Läuft die App mit Fenster, startet `minimap serve` keinen zweiten Prozess: Der Befehl meldet als Wort, dass der Kern schon läuft, und endet mit Exitcode 0. Die Befehle der CLI erreichen die laufende App.
   - Prüfung: standard · E2E: ein Prozess je Profil gezählt, Datei der Tür unverändert · manual
-- [ ] Läuft ein Kern aus `minimap serve` und der Nutzer startet die App, öffnet derselbe Prozess ein Fenster; es entsteht kein zweiter Kern, und die Tür antwortet durchgehend.
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Läuft ein Kern aus `minimap serve` und der Nutzer startet die App, öffnet derselbe Prozess ein Fenster; es entsteht kein zweiter Kern, und die Tür antwortet durchgehend.
   - Prüfung: standard · E2E: zweiter Start, Prozesskennung des Kerns gleich, Fenster sichtbar · manual
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 - [ ] Schließt der Nutzer dieses Fenster wieder, läuft der mit `serve` gestartete Kern weiter und die Tür antwortet. Eine normal gestartete App verhält sich beim Schließen des letzten Fensters je System wie heute.
   - Prüfung: standard · E2E beider Wege; die bestehenden Tests zum Beenden laufen durch · manual
-- [ ] `minimap stop` beendet einen mit `serve` gestarteten Kern ohne Fenster und ohne laufende Session geordnet (Datei der Tür weg, `serve` endet mit Exitcode 0); ohne laufenden Kern antwortet er `app-not-running`. `minimap --help` nennt `stop`.
+- [x] `minimap stop` beendet einen mit `serve` gestarteten Kern ohne Fenster und ohne laufende Session geordnet (Datei der Tür weg, `serve` endet mit Exitcode 0); ohne laufenden Kern antwortet er `app-not-running`. `minimap --help` nennt `stop`.
   - Prüfung: standard · E2E: `stop` aus einem zweiten Terminal, danach `app-not-running` · manual
-- [ ] Läuft eine Session oder ist ein Fenster offen, beendet `minimap stop` nichts: Der Befehl antwortet mit einem geschlossenen Grund, der sagt, was ihn hält, und der Kern läuft weiter (E23).
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Läuft eine Session oder ist ein Fenster offen, beendet `minimap stop` nichts: Der Befehl antwortet mit einem geschlossenen Grund, der sagt, was ihn hält, und der Kern läuft weiter (E23).
   - Prüfung: review · Test beider Fälle: Kern und Session laufen nach dem Befehl weiter, Grund und Exitcode geprüft · manual
-- [ ] Zwei gleichzeitige Starts (`serve` und App, oder zweimal `serve`) ergeben genau einen Kern und eine Datei der Tür.
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Zwei gleichzeitige Starts (`serve` und App, oder zweimal `serve`) ergeben genau einen Kern und eine Datei der Tür.
   - Prüfung: review · Test mit zwei gleichzeitigen Starts, mehrfach wiederholt · manual
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 - [ ] Strg+C im Terminal von `minimap serve` wirkt wie `minimap stop`: Hält eine Session oder ein Fenster den Kern, nennt die Ausgabe als Wort, was ihn hält, und der Kern läuft weiter. Ein zweites Strg+C binnen fünf Sekunden beendet den Kern (A25).
   - Prüfung: critical · E2E je System: Signal bei laufender Session, zweites Signal; Exitcode und Datei der Tür geprüft · manual
 - [ ] Wird das Terminal geschlossen, in dem `minimap serve` läuft, endet der Kern, außer laufende oder ungespeicherte Arbeit oder ein offenes Fenster hält ihn (E256, E263).
   - Prüfung: review · E2E je System mit einem Pseudo-Terminal, das geschlossen wird; Entscheidung des Nutzers im Kommentar des Tickets · manual
-- [ ] (E263) Eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein offenes Fenster halten den Kern bei `minimap stop`, beim ersten Strg+C, bei einem Signal und beim Schließen des Terminals. Die ersten drei nennen den Grund als Wort. Nach dem Schließen des Terminals läuft der Kern weiter und endet von selbst, sobald ihn nichts mehr hält; hält ihn nichts, endet er sofort. Was ihn hält, entscheidet eine Stelle.
+- [x] (E263) Eine laufende Session, ungespeicherte Änderungen (auch in einem Fenster im Tray) und ein offenes Fenster halten den Kern bei `minimap stop`, beim ersten Strg+C, bei einem Signal und beim Schließen des Terminals. Die ersten drei nennen den Grund als Wort. Nach dem Schließen des Terminals läuft der Kern weiter und endet von selbst, sobald ihn nichts mehr hält; hält ihn nichts, endet er sofort. Was ihn hält, entscheidet eine Stelle.
   - Prüfung: critical · Unit je Grund und je Weg; E2E mit Session, Programm, ungespeicherter Datei und offenem Fenster, je mit geschlossenem Terminal · manual
-- [ ] (SERVE-3) Ein zweites `minimap serve`, während der erste Kern noch startet, öffnet kein Fenster und meldet „Kern läuft schon“ mit Exitcode 0 statt `start-failed`.
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] (SERVE-3) Ein zweites `minimap serve`, während der erste Kern noch startet, öffnet kein Fenster und meldet „Kern läuft schon“ mit Exitcode 0 statt `start-failed`.
   - Prüfung: review · E2E mit zwei gleichzeitigen Starts, mehrfach; Unit: Die Tür antwortet erst später · manual
-- [ ] (SERVE-4) Läuft der Kern unter Linux ohne Anzeige, öffnet ein Start der App dort kein Fenster: Der Kern läuft weiter, und der zweite Start nennt den Grund als Wort.
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] (SERVE-4) Läuft der Kern unter Linux ohne Anzeige, öffnet ein Start der App dort kein Fenster: Der Kern läuft weiter, und der zweite Start nennt den Grund als Wort.
   - Prüfung: review · E2E ohne Anzeige: Prozesskennung des Kerns gleich, Tür antwortet, Text und Exitcode des zweiten Starts · manual
+  - Beleg: test · tests/unit/main/app/serve-core.busy.test.ts, tests/unit/main/quit/held.test.ts, tests/e2e/eigenschaften/kern-ohne-fenster.e2e.mjs, tests/e2e/eigenschaften/sessions-ohne-fenster.e2e.mjs; je Kriterium beurteilt im Review `m2-kern-je-profil.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -65,3 +77,4 @@ Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/a
 - 2026-12-25 (Bau, M2-19): Fällt nur Claude aus, während ein anderer Anbieter antwortet, meldet die Zusammenführung (`aggregate-sessions.ts`) das Konto als nicht gelesen. Der Status seiner Sessions gilt dann noch einige Abfragen und danach als unbekannt, nicht mehr als beendet, auch in der Oberfläche; der Kern hält mit `not-checked`. Antwortete Claude noch nie, hält nur eine Session von Claude, keine eines anderen Anbieters.
 - 2026-12-25 (Bau, M2-19, angesehen und gelassen): Fehlt nur die Liste der Transkripte (`listSessions`), nennt `claude agents` laufende Sessions weiter, und sie halten den Kern. Einträge von `claude agents` ohne lesbare Kennung halten ihn nicht: Sie nennen keine Session und keinen Ordner, und ein neues Format von Claude hielte sonst jeden Kern für immer; sie stehen im Protokoll. Ein später ergänztes Konto, das nie antwortet, hält ihn (M2-17, die vorsichtige Seite).
 - 2026-12-25 (Entscheidung des Nutzers, `claude-fehlt-haelt`): E292: Wird `claude` wirklich nicht gefunden, gilt das als keine laufende Session. Scheitert die Abfrage aus einem anderen Grund, hält der Kern weiter. Das baut [68](68-fehlt-claude-auf-dem-rechner-haelt-das-den-kern-nicht.md); kein Kriterium dieses Tickets ändert sich.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Offen: Kriterium 3, verlangt die E2E je System, belegt ist nur Linux; Kriterium 7, verlangt die E2E je System, belegt ist nur Linux; Kriterium 8, verlangt die E2E je System, belegt ist nur Linux.

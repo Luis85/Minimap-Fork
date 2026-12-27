@@ -115,6 +115,21 @@ describe('Liste', () => {
     }
   )
 
+  it.each([
+    ['de', 'Datensatz in zwei Fassungen, nichts speicherbar', 'Unveröffentlicht'],
+    ['en', 'Record in two versions, nothing can be saved', 'Unpublished']
+  ] as const)(
+    'nennt zwei Fassungen einer gelesenen Akte nicht beschädigt (%s)',
+    async (language, text, unpublished) => {
+      computer.addPull({ id: 'b', title: 'CSV', damage: 'copies' })
+      setLanguage(language)
+      const page = await pairedPage()
+      await click(page, language === 'de' ? 'Pull Requests' : 'Pull requests')
+      expect(page.get('.row-meta .bad').text()).toBe(text)
+      expect(page.get('.row-meta').text()).toContain(unpublished)
+    }
+  )
+
   it('schreibt die Nummer wie die Plattform', async () => {
     const row = computer.addPull({ id: 'b', number: 12, platform: 'azure-devops', title: 'Azure' })
     computer.pullViews.set('b', { row, view: local })

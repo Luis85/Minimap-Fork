@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 96: Entzogenes Vertrauen wirkt sofort
 
 **What to build:** Nimmt der Nutzer einem Ordner das Vertrauen, lädt Minimap das Fenster neu; danach läuft kein Code seiner Erweiterungen mehr. Schaltet er eine Erweiterung nur aus, sagt ein Hinweis, dass geladener Code noch läuft, mit einem Knopf zum Neuladen.
@@ -60,20 +64,26 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 
 ## Abnahmekriterien
 
-- [ ] „Vertrauen zurücknehmen“ lädt das Fenster neu. Danach läuft darin kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr. Eine Erweiterung kann das Neuladen nicht mit einem eigenen `beforeunload` aufhalten.
+- [x] „Vertrauen zurücknehmen“ lädt das Fenster neu. Danach läuft darin kein Code einer Erweiterung dieses Ordners mehr: Ein Timer und ein Zuhörer ohne `own` stehen, und kein Aufruf über `window.minimap` oder die API v1 kommt mehr von ihr. Eine Erweiterung kann das Neuladen nicht mit einem eigenen `beforeunload` aufhalten.
   - Prüfung: critical · E2E mit einer Probe-Erweiterung: Zähler und Aufrufe bleiben nach dem Entziehen stehen; dieselbe Probe mit eigenem `beforeunload` · manual
-- [ ] Der Haupt-Teil endet weiter mit dem Entziehen.
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Der Haupt-Teil endet weiter mit dem Entziehen.
   - Prüfung: standard · Dieselbe Probe: Der Prozess des Haupt-Teils endet und startet nicht wieder · manual
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 - [ ] Der Nutzer erfährt vorher, dass das Fenster neu lädt, in beiden Sprachen aus dem Katalog. Die Liste zeigt „nicht vertraut“ erst, wenn kein Code mehr läuft.
   - Prüfung: review · Text in beiden Sprachen; kein Zustand, in dem Code läuft und nichts es sagt · manual
-- [ ] Ungespeicherte Arbeit geht nicht still verloren: Ist etwas ungespeichert, fragt Minimap, bevor es das Vertrauen entzieht und neu lädt. Bricht der Nutzer ab, bleibt alles, wie es war, und die Liste zeigt die Erweiterung weiter als vertraut.
+- [x] Ungespeicherte Arbeit geht nicht still verloren: Ist etwas ungespeichert, fragt Minimap, bevor es das Vertrauen entzieht und neu lädt. Bricht der Nutzer ab, bleibt alles, wie es war, und die Liste zeigt die Erweiterung weiter als vertraut.
   - Prüfung: critical · Test mit geänderter Datei und mit ungespeichertem Whiteboard: bestätigen und abbrechen · manual
-- [ ] Laufende Sessions und Shells überstehen den Weg, oder Minimap nennt sie vorher.
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Laufende Sessions und Shells überstehen den Weg, oder Minimap nennt sie vorher.
   - Prüfung: critical · Test mit laufender Session und offener Shell; kein zweiter Prozess schreibt in dieselbe Session · manual
-- [ ] Der Entzug erreicht jedes Fenster, in dem Code dieses Ordners läuft, auch wenn es mehrere Fenster derselben Umgebung gibt. Fenster anderer Umgebungen bleiben, wie sie sind.
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Der Entzug erreicht jedes Fenster, in dem Code dieses Ordners läuft, auch wenn es mehrere Fenster derselben Umgebung gibt. Fenster anderer Umgebungen bleiben, wie sie sind.
   - Prüfung: standard · Test mit zwei Umgebungen; der Fall mehrerer Fenster derselben Umgebung als Test oder mit Begründung, dass es ihn nicht gibt · manual
-- [ ] Lässt sich der Entzug nicht speichern, sagt die Oberfläche es, und sie behauptet nicht, das Vertrauen sei entzogen.
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Lässt sich der Entzug nicht speichern, sagt die Oberfläche es, und sie behauptet nicht, das Vertrauen sei entzogen.
   - Prüfung: standard · Test mit gescheitertem Schreiben · manual
+  - Beleg: test · tests/e2e/jobs/16-minimap-einstellen/code-einer-erweiterung-beenden.e2e.mjs, tests/unit/main/windows/reload-pages.test.ts, tests/unit/main/ipc/routes/user-extensions.test.ts; je Kriterium beurteilt im Review `m2-vertrauen-entziehen.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 - [ ] Schaltet der Nutzer eine Erweiterung aus, deren Fenster-Teil geladen ist, lädt nichts von selbst neu. Ein Hinweis in beiden Sprachen sagt, dass geladener Code noch läuft, mit einem Knopf zum Neuladen; der Knopf fragt bei Ungespeichertem vorher. War der Fenster-Teil nie geladen, fehlt der Hinweis.
   - Prüfung: standard · Test mit geladenem und mit nie geladenem Fenster-Teil; E2E: Nach dem Knopf steht der Zähler der Probe · manual
 - [ ] `docs/erweiterungs-api.md` sagt, was beim Entziehen und beim Abschalten mit dem Fenster-Teil und dem Haupt-Teil geschieht, und nennt die Grenze: Ändert sich der Inhalt einer vertrauten Erweiterung, läuft ihr alter Code bis zum Neuladen weiter.
@@ -98,3 +108,4 @@ Nachgestellt am 25. Dezember 2026 am Stand 7b67d62f4 in der echten App (E2E-Buil
 - 2026-12-25 (Zeichnungen): Beim Schließen des Fensters gehen ungespeicherte Zeichnungen auf Seiten ohne Frage verloren (app-whiteboards, Entscheidung 8). Vor dem Neuladen fragt Minimap nach ihnen, weil dieses Ticket es für alles Ungespeicherte verlangt; „Speichern“ bietet diese Frage nicht an, nur „Verwerfen“ und „Abbrechen“. Code: `src/renderer/src/stores/window-reload.ts`.
 - 2026-12-25 (Entscheidung des Nutzers, E297, übermittelt vom Art-Director): Nach dem Entziehen fragt das neu geladene Fenster nicht gleich wieder, ob es dem Ordner vertrauen soll; „Vertrauen…“ in den Einstellungen bleibt, und beim nächsten Öffnen des Ordners kommt die Frage wie bisher. Gebaut als `user-extensions.just-revoked`: Der Hauptprozess merkt es je Fenster und sagt es einmal.
 - 2026-12-26 (M2-62 aus dem zweiten Review): Eine Erweiterung konnte sich das entzogene Vertrauen in `beforeunload` oder `pagehide` zurückholen, weil die alte Seite noch `user-extensions.trust` rufen durfte. Vom Entzug an, bis jede alte Seite des Ordners weg ist, lehnt der Hauptprozess das jetzt ab (`leaving` in `src/main/windows/reload-pages.ts`). Die Probe der E2E versucht es bei jedem Neuladen; ohne die Sperre gelingt es ihr. M2-63 (P2) ist offen: Ob ein gescheitertes Bündel schon Code startete, weiß das Fenster nicht.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Offen: Kriterium 3, M2-63: wirft ein Bündel beim Laden, fehlt der Hinweis; behoben mit erweiterungen/97; Kriterium 8, M2-63, wie Kriterium 3; Kriterium 9, M2-63: der Text verspricht den Hinweis auch nach einem Fehlschlag.

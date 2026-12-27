@@ -12,6 +12,7 @@
  * Nutzer. Verknüpfte Dateien liest der Dienst in der Arbeitskopie des Fensters und kennzeichnet,
  * was sich seit dem Verknüpfen änderte oder fehlt.
  */
+import path from 'node:path'
 import type { Disposable } from '../ports/disposable'
 import type {
   AccessPurpose,
@@ -43,6 +44,7 @@ import type { RelinkChoices, RelinkTarget } from '../../shared/work-contexts/rel
 import type { CheckoutFacts } from '../../shared/work-contexts/binding'
 import type { RestoreInput } from '../ports/work-context-history'
 import type { Comparison, Milestone } from '../../shared/work-contexts/history'
+import { RECIPIENT, type KnowsDataFolder } from '../ports/data-folder'
 import { checkoutFacts, type FactFiles } from './checkout-facts'
 import { statusOf, versionOf, type LinkFiles } from './link-files'
 import { assignmentMethods, type WorkContextAssignments } from './assignments'
@@ -155,7 +157,7 @@ type Bound = { projectId: string; checkoutId: string; facts: Exclude<CheckoutFac
 
 export function createWorkContexts(
   store: WorkContextStore,
-  files: FactFiles & LinkFiles,
+  files: FactFiles & LinkFiles & KnowsDataFolder,
   now: () => number = Date.now,
   /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
   exchangeFiles?: ExchangeFiles,
@@ -173,6 +175,16 @@ export function createWorkContexts(
     if (bound.value.kind !== 'bound') return { reason: 'relink', cause: bound.value.cause }
     return facts.kind === 'unreadable' ? { reason: 'relink', cause: 'unreadable' } : { ...bound.value, facts }
   }
+  /**
+   * Dasselbe für einen Agenten (agenten-zugriff/65): Entscheidet eine Datei in Minimaps Datenordner, zu welchem Projekt
+   * der Ordner gehört, ist es für ihn nicht zu finden. Welche Stände es gibt, steht im Bestand; `.git` liegt im Projekt.
+   */
+  async function projectForAgent(environment: string): Promise<Bound | Refusal> {
+    const closed = async (place: string) => (await files.dataFolder?.closed(place, RECIPIENT)) === true
+    if (await closed(path.join(environment, '.git'))) return { reason: 'unavailable' }
+    const project = await projectOf(environment)
+    return !('reason' in project) && (await closed(project.facts.anchorPath)) ? { reason: 'unavailable' } : project
+  }
   const inProject = projectMethod(projectOf)
   /** Entwürfe und Anlegen bleiben beim Nutzer; ein anderer Empfänger erhält den Grund. */
   function ownerOnly<A extends unknown[], T>(
@@ -182,6 +194,8 @@ export function createWorkContexts(
     return recipient.kind === 'user' ? inProject(work) : async (): Access<T> => userOnly
   }
   function view(recipient: Recipient): WorkContextView {
+    const projectSeen = recipient.kind === 'user' ? projectOf : projectForAgent
+    const inProject = projectMethod(projectSeen)
     /** Der Zeitpunkt gilt je Anfrage: Erst unmittelbar vor der Wirkung wird geprüft. */
     const as = () => ({ recipient, at: now() })
     const author = <C extends Pick<WorkContextChange, 'provenance'>>(change: C): C =>
@@ -221,7 +235,7 @@ export function createWorkContexts(
         store.contribute(projectId, id, input, as())
       ),
       // Ableitungen (Ticket 64): ein Agent erstellt nie neu, nur der Nutzer ersetzt.
-      ...derivationAccess(store, projectOf, recipient, now)
+      ...derivationAccess(store, projectSeen, recipient, now)
     }
   }
   const links = linkMethods(store, files, projectOf)
@@ -246,7 +260,7 @@ export function createWorkContexts(
       ),
     detachSession: (environment, session) =>
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
-    ...knowledgeSourceMethods(store, projectOf, announce),
+    ...knowledgeSourceMethods(store, projectOf, announce, projectForAgent),
     ...derivationMethods(store, projectOf, now),
     ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
     ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),

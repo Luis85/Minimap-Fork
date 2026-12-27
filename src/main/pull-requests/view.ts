@@ -40,7 +40,7 @@ const name = (text: string): string => startOf(text, MAX_NAME)
 
 function damageOf({ damage }: PullRequest): Pick<PrGlance, 'damage'> {
   if (!damage) return {}
-  if (damage.kind === 'newer-version') return { damage: 'newer-version' }
+  if (damage.kind === 'newer-version' || damage.kind === 'copies') return { damage: damage.kind }
   return { damage: damage.unread ? 'unread' : 'unsavable' }
 }
 
@@ -162,6 +162,7 @@ const NAMED: Partial<Record<PrReason | 'differs', PrViewProblem>> = {
   stale: 'stale',
   missing: 'missing',
   conflict: 'conflict',
+  copies: 'conflict',
   busy: 'busy',
   unsupported: 'unsupported'
 }

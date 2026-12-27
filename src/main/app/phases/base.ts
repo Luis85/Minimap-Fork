@@ -67,7 +67,6 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     },
     places: () =>
       placesOf({
-        registry: late.get('windows').registry,
         opener: late.get('opener'),
         worktrees: late.get('git').worktrees
       }),
@@ -101,6 +100,7 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   return {
     ...{ local, locks, appFiles, log, requests, traces, lifecycle, own, on, broadcast },
     ...{ profile, settings, language, prompts, programs, callOverrides, plainCalls },
+    sessionDialog: systemParts.dialog,
     ...{ endpointParts, mcpEndpoint, pty, sessionTokens, offers, loggedParts, dialog },
     // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).
     system: { dialog, shell: systemShell, clipboard }

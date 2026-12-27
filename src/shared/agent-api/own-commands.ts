@@ -12,7 +12,7 @@ import { REASON_EXIT_CODES } from './define-operation'
  * Was einen Kern aus `minimap serve` hält (E263), das Wichtigste zuerst; genannt wird der erste Grund:
  * - `session-running`: Eine Session läuft oder wird gerade beendet.
  * - `program-running`: In einer Shell läuft ein Programm.
- * - `work-running`: Eine Erweiterung arbeitet, etwa ein Turn der Inbox.
+ * - `work-running`: Eine Erweiterung arbeitet, etwa ein Turn der Inbox, oder ein Workflow, etwa ein Befehl.
  * - `unsaved-changes`: Ein Fenster hat ungespeicherte Änderungen, auch eins im Tray, oder ein Verlauf ist nicht gesichert.
  * - `window-open`: Ein Fenster ist offen, also nicht geschlossen und nicht im Tray (E261).
  * - `not-checked`: Ob eine Session, ein Programm oder ungespeicherte Änderungen da sind, ließ sich nicht feststellen.
@@ -56,6 +56,7 @@ export type TerminalRefusal = 'no-terminal' | 'session-token'
  *   „Aus“, oder eine offene Anfrage verlangt mehr (E262, E270).
  * - `folder-not-found`: Unter dem Pfad liegt kein Ordner. `not-found`: kein solches Client-Token.
  * - `not-loaded`: Die Datei der Tokens ist nicht lesbar. `write-failed`: Das neue Token ist nicht gespeichert.
+ * - `not-recorded`: Das Journal der Erteilungen lässt sich nicht schreiben; dann entsteht kein Token und gilt keine Stufe.
  * - `revoke-not-saved`: widerrufen, aber nicht gespeichert; nach einem Neustart gilt das Token wieder.
  */
 export type TokenRefusal =
@@ -67,10 +68,17 @@ export type TokenRefusal =
   | 'not-found'
   | 'not-loaded'
   | 'write-failed'
+  | 'not-recorded'
   | 'revoke-not-saved'
 
 /** Warum `minimap serve` keinen Kern hat. */
-type ServeReason = 'app-not-found' | 'start-failed' | 'start-timeout' | 'core-ended' | AgentDoorClosedReason
+type ServeReason =
+  | 'linux-root'
+  | 'app-not-found'
+  | 'start-failed'
+  | 'start-timeout'
+  | 'core-ended'
+  | AgentDoorClosedReason
 
 /** `ambiguous-name`: Mehrere Client-Tokens heißen so. */
 export type OwnReason = StopRefusal | TerminalRefusal | TokenRefusal | ServeReason | 'stop-timeout' | 'ambiguous-name'

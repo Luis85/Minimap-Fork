@@ -18,7 +18,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.8'
+export const AGENT_API_VERSION = '1.10'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -28,9 +28,13 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - `unknown-operation`, `invalid-input`: keine solche Operation, oder die Eingabe passt nicht zum Schema.
  * - `no-caller`: Minimap erkennt den Aufrufer nicht (kein gültiges Token, Ticket 15).
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
+ * - `human-only`: Nur der Mensch löst die Operation aus (`callers: 'human'`); jeder andere Aufrufer bekommt ihn, gleich
+ *   mit welcher Stufe, und es entsteht keine Anfrage (agenten-zugriff/44).
  * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
  *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `extension-off`: Die Kern-Erweiterung der Operation ist aus, global oder für die Umgebung des Aufrufers (Ticket 24).
+ * - `environment-not-open`: Den Ordner aus dem Token gibt es nicht mehr, oder er lässt sich nicht öffnen; dann antworten
+ *   nur die Operationen für das ganze Profil (`wholeProfile`, agenten-zugriff/47). Nur ein Kern ohne Fenster gibt ihn.
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
  * - `too-many-streams`: Die Verbindung zur lokalen Tür hält schon so viele Ströme offen, wie sie darf (Ticket 38).
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
@@ -40,9 +44,11 @@ export const AGENT_API_REASONS = [
   'invalid-input',
   'no-caller',
   ...ACCESS_REASONS,
+  'human-only',
   'app-not-running',
   'server-disabled',
   'extension-off',
+  'environment-not-open',
   'api-version-mismatch',
   'reply-too-large',
   'too-many-streams',
@@ -58,7 +64,7 @@ type ReasonClass = keyof typeof REASON_EXIT_CODES
  * Die Klasse eines eigenen Grundes: `absent` (nicht da), `conflict` (der Stand hat sich seit dem Lesen geändert) oder
  * `other`. Eingabe, Zugriff und App sind Sache des Tors.
  */
-type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
+export type OwnReasonClass = Extract<ReasonClass, 'absent' | 'conflict' | 'other'>
 
 const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
   'unknown-operation': 'input',
@@ -68,9 +74,11 @@ const GENERAL_CLASSES: Readonly<Record<AgentApiReason, ReasonClass>> = {
     (typeof ACCESS_REASONS)[number],
     'access'
   >),
+  'human-only': 'access',
   'app-not-running': 'app',
   'server-disabled': 'app',
   'extension-off': 'app',
+  'environment-not-open': 'absent',
   'api-version-mismatch': 'app',
   'reply-too-large': 'other',
   'too-many-streams': 'other',
@@ -126,7 +134,8 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    * Wer sie rufen darf; ohne Angabe jeder mit der Stufe. Beides zugleich geht nicht (E145).
    * - `own-runs`: nur Läufe, die Minimap selbst führt (Token mit Lauf, agenten-zugriff/25). Andere erkannte Aufrufer
    *   sehen sie nicht und bekommen `no-access`, ohne Anfrage an den Nutzer.
-   * - `human`: nur der Mensch löst sie aus. **Das Tor weist damit noch niemanden ab;** das baut agenten-zugriff/44.
+   * - `human`: nur der Mensch löst sie aus, am Fenster (`owner`). Andere sehen sie nicht und bekommen `human-only`, mit
+   *   jeder Stufe und ohne Anfrage (agenten-zugriff/44).
    */
   readonly callers?: 'own-runs' | 'human'
   /**
@@ -134,6 +143,12 @@ interface OperationBase<Id extends OperationIdText, Input extends AnySchema, Rea
    * selbst: Sonst erführe der Nutzer nie, dass jemand Zugriff braucht.
    */
   readonly asksForAccess?: false
+  /**
+   * Gilt sie für das ganze Profil statt für einen Ordner (E80)? Dann antwortet sie auch, wenn die Umgebung des Aufrufers
+   * nicht offen ist (sonst `environment-not-open`). Sie nennt nur, was die Ordner des Aufrufers betrifft, nie einen
+   * fremden. Der Zugriff gilt wie bei jeder anderen.
+   */
+  readonly wholeProfile?: true
   /**
    * `stable`: Ihre Schemas und Gründe ändern sich nicht mehr ohne neue Hauptnummer. Ein Test vergleicht sie mit
    * `fixtures/agenten-zugriff/stable-operations.json`. Ohne Angabe ist sie experimentell.
@@ -199,7 +214,8 @@ export interface AgentStream<
 export type AgentOperation = AgentCall | AgentStream
 
 /** Antwortet die Operation einmal? Nur dann kann sie ein Werkzeug über MCP sein (`traitsOf`). */
-export const isCall = (operation: AgentOperation): operation is AgentCall => operation.kind !== 'stream'
+export const isCall = <Op extends AgentOperation>(operation: Op): operation is Extract<Op, AgentCall> =>
+  operation.kind !== 'stream'
 
 /** Schickt die Operation einen Strom? */
 export const isStream = (operation: AgentOperation): operation is AgentStream => operation.kind === 'stream'
@@ -234,6 +250,16 @@ export const toolNameOf = (id: string): string => id.replace('.', '_')
  * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`
  * (`tests/unit/shared/agent-api/define-operation.test.ts`), nicht das Laden.
  */
+// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Snapshot extends AnySchema,
+  Change extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
+): AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
@@ -241,6 +267,14 @@ export function defineOperation<
   Change extends AnySchema,
   const Reason extends string
 >(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Output extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
+): AgentCall<Id, Input, Output, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,

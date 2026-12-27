@@ -42,7 +42,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67), die Fassung Hauptnummer.Nebennummer', () => {
+  it('der Kern hat Anwendungsfall 1, 2, das ECS (studio-ecs/33, 35), die Autopiloten (workflows/78), core.status (agenten-zugriff/34), catalog.* (agenten-zugriff/39) und board.* (workflow-board/67, 71), die Fassung Hauptnummer.Nebennummer', () => {
     // Bewusst wörtlich: Eine neue Operation fällt hier auf, auch eine, die einschaltet oder Rechte erweitert.
     expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
       'view.windows',
@@ -69,7 +69,139 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'catalog.describe',
       'board.show',
       'board.create-ticket',
-      'board.move-ticket'
+      'board.move-ticket',
+      'board.watch',
+      'board.watch-config',
+      'board.watch-templates',
+      'board.watch-map',
+      'board.check-root',
+      'board.ticket-image',
+      'board.plan-templates',
+      'board.check-files',
+      'board.feature-plans',
+      'board.review-history',
+      'board.point-evidence',
+      'board.point-asset',
+      'board.extra-choices',
+      'board.return-history',
+      'board.recheck-files',
+      'board.independent-review',
+      'board.runbook',
+      'board.review-notes',
+      'board.review-design',
+      'board.assignment',
+      'board.check-criterion',
+      'board.remove-criterion',
+      'board.plan-criterion',
+      'board.add-criterion',
+      'board.resolve-ticket',
+      'board.reopen-ticket',
+      'board.archive-ticket',
+      'board.restore-ticket',
+      'board.add-reference',
+      'board.remove-reference',
+      'board.link-session',
+      'board.unlink-session',
+      'board.set-status',
+      'board.create-feature',
+      'board.edit-feature',
+      'board.assign-epic',
+      'board.sunset-feature',
+      'board.revive-feature',
+      'board.link-feature-session',
+      'board.unlink-feature-session',
+      'board.link-epic-session',
+      'board.set-review-history',
+      'board.save-config',
+      'board.store-config-in-repo',
+      'board.save-template',
+      'board.delete-template',
+      'board.seed-templates',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
+      'board.undo-quick-acceptance',
+      'board.report-bug',
+      'board.write-point-text',
+      'board.add-point-asset',
+      'board.remove-point-asset',
+      'board.choose-extra',
+      'board.save-runbook',
+      'board.begin-assignment',
+      'board.begin-review-notes',
+      'board.correct-review-notes',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
+      'board.ticket-copy',
+      'board.show-ticket-copy',
+      'workflows.list',
+      'workflows.open',
+      'workflows.version',
+      'workflows.inspect',
+      'workflows.export-file',
+      'workflows.skill-state',
+      'workflows.watch-runs',
+      'workflows.watch-triggers',
+      'workflows.watch-stack',
+      'workflows.startable-agents',
+      'workflows.effect-plan',
+      'workflows.run-basis',
+      'workflows.grant',
+      'workflows.revoke',
+      'workflows.save-secret',
+      'workflows.activate',
+      'workflows.start',
+      'workflows.repeat',
+      'workflows.test-service',
+      'workflows.deactivate',
+      'workflows.catch-up',
+      'workflows.pause',
+      'workflows.resume',
+      'workflows.stop',
+      'workflows.cancel',
+      'workflows.restart',
+      'workflows.fork',
+      'workflows.compensate',
+      'workflows.answer',
+      'workflows.retry',
+      'workflows.reconcile',
+      'workflows.intercept',
+      'workflows.ask-assistant',
+      'access.journal',
+      'access.grant',
+      'access.pre-grant',
+      'client-tokens.create',
+      'client-tokens.revoke',
+      'events.subscribe',
+      'project-kit.status',
+      'project-kit.preview',
+      'project-kit.write',
+      'project-kit.remove',
+      'sessions.list',
+      'sessions.get',
+      'sessions.read',
+      'sessions.watch',
+      'sessions.start',
+      'sessions.end',
+      'sessions.send',
+      'sessions.steer',
+      'sessions.interrupt',
+      'sessions.timeline',
+      'sessions.answer',
+      'providers.connection',
+      'providers.runtime',
+      'providers.capabilities',
+      'native.discover',
+      'native.folder-files',
+      'native.folder-skills',
+      'native.folders',
+      'sessions.rename'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -82,10 +214,22 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     ])
   })
 
+  it('nur core.status, der Katalog und die Installation von Git (git/08) gelten für das ganze Profil (E80)', () => {
+    // Bewusst wörtlich: Jede antwortet auch, wenn die Umgebung des Aufrufers nicht offen ist.
+    expect(AGENT_OPERATIONS.filter(({ wholeProfile }) => wholeProfile).map(({ id }) => id)).toEqual([
+      'core.status',
+      'catalog.list',
+      'catalog.describe',
+      'git.watch-requirement'
+    ])
+    expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)
+  })
+
   it('jeder allgemeine Grund hat eine Klasse; Zugriff ist 3, Eingabe 2, App 5, Sonst 1', () => {
     expect(reasonClass(AGENT_OPERATIONS, 'invalid-input')).toBe('input')
     expect(reasonClass(AGENT_OPERATIONS, 'unknown-operation')).toBe('input')
-    for (const reason of [...ACCESS_REASONS, 'no-caller']) expect(reasonClass(AGENT_OPERATIONS, reason)).toBe('access')
+    for (const reason of [...ACCESS_REASONS, 'no-caller', 'human-only'])
+      expect(reasonClass(AGENT_OPERATIONS, reason)).toBe('access')
     expect(reasonClass(AGENT_OPERATIONS, 'no-window')).toBe('absent')
     expect(reasonClass(AGENT_OPERATIONS, 'app-not-running')).toBe('app')
     expect(reasonClass(AGENT_OPERATIONS, 'api-version-mismatch')).toBe('app')
@@ -132,10 +276,42 @@ describe('die Merkmale (agenten-zugriff/40)', () => {
     expect(isMcpTool(stream)).toBe(false)
   })
 
-  it('im Katalog löscht noch keine Operation endgültig, und keine ist nur für den Menschen', () => {
+  it('im Katalog löschen nur Vorlagen, Prüfverlauf und Entwürfe von Notizen endgültig, und nur für den Menschen sind, wer Zugriff hat und bekommt (agenten-zugriff/44), wontfix (workflow-board/72), Vorlagen im Profil (workflow-board/81), die Prüfnotizen des Menschen und Zusatzänderungen (82), was Workflows dürfen (workflow-board/89), Freigaben in Läufen (91), und das Projekt-Kit (geteilte-domaene/11)', () => {
     // Bewusst wörtlich: Wer eins der Merkmale vergibt, trägt die Kennung hier ein.
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([])
-    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).destructive).map(({ id }) => id)).toEqual([
+      'board.set-review-history',
+      'board.delete-template',
+      'board.delete-local-template',
+      'board.remove-review-note'
+    ])
+    expect(AGENT_OPERATIONS.filter((one) => traitsOf(one).humanOnly).map(({ id }) => id)).toEqual([
+      'board.set-status',
+      'board.save-local-template',
+      'board.delete-local-template',
+      'board.seed-local-templates',
+      'board.choose-extra',
+      'board.add-review-note',
+      'board.edit-review-note',
+      'board.publish-review-note',
+      'board.withdraw-objection',
+      'board.remove-review-note',
+      'board.hand-off-review-notes',
+      'board.confirm-review-notes',
+      'board.reopen-confirmed-notes',
+      'workflows.grant',
+      'workflows.revoke',
+      'workflows.save-secret',
+      'workflows.activate',
+      'workflows.answer',
+      'access.journal',
+      'access.grant',
+      'access.pre-grant',
+      'client-tokens.create',
+      'client-tokens.revoke',
+      'project-kit.preview',
+      'project-kit.write',
+      'project-kit.remove'
+    ])
   })
 })
 

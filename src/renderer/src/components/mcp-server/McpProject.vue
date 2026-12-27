@@ -2,7 +2,7 @@
 /**
  * Eine Projektdatei im Abschnitt *Im Projekt* der Gruppe „MCP-Server“ (mcp-server/08 aus dem Clickdummy 02, Q11, Q13,
  * Q29): der Zustand jedes eigenen Eintrags als Wort und „Einrichten …“ oder „Entfernen …“. Beide öffnen erst den Diff
- * (`McpProjectDiff.vue`); geschrieben wird nach Bestätigung, über `apply`. Ein abweichender Eintrag wird nur ersetzt,
+ * (`ui/FileChangeDialog.vue`); geschrieben wird nach Bestätigung, über `apply`. Ein abweichender Eintrag wird nur ersetzt,
  * wenn der Nutzer „Ersetzen“ im Diff bestätigt. Hat sich die Datei nach dem Diff geändert (`file-changed`), bleibt der
  * Dialog mit dem neuen Stand offen. Eine ungültige Datei zeigt nur das Wort, ohne Knöpfe. Wo der Agent die Datei nur
  * unter einer Bedingung liest (Codex in vertrauten Projekten, 10), nennt eine ruhige Zeile sie.
@@ -17,7 +17,7 @@ import {
   type ProjectSetupResult
 } from '../../../../shared/mcp/project-setup'
 import { useMessages } from '../../composables/use-i18n'
-import McpProjectDiff from './McpProjectDiff.vue'
+import FileChangeDialog from '../ui/FileChangeDialog.vue'
 
 const props = defineProps<{
   /** Der Name des Ordners der Umgebung, für den Untertitel des Diffs. */
@@ -104,7 +104,7 @@ async function confirm(): Promise<void> {
       </li>
     </ul>
   </div>
-  <McpProjectDiff
+  <FileChangeDialog
     v-if="dialog"
     :title="dialog.title"
     :path="`${folder}/${file.file}`"

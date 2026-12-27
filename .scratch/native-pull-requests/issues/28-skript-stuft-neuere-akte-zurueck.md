@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 28: Skript für PR-Akten stuft Akten der Fassung 4 zurück oder überschreibt sie
 
 **What to build:** `pr-record.mjs` erkennt die Fassung 4 einer Akte (mit Azure DevOps gekoppelt) nur in einer Schreibweise. Steht sie anders da, schreibt `--migrate` oder `--sync` sie als Fassung 3 neu, und die Kopplung mit Azure DevOps ist weg.
@@ -29,16 +33,21 @@ Eine Akte, deren Fassung das Skript nicht kennt oder deren Kopf es nicht lesen k
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
+- [x] Ein Test stellt den Fehler nach (vor dem Fix rot) und ist nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Test über das echte Skript · manual
-- [ ] Für jede Schreibweise, die der YAML-Leser als dieselbe Fassung liest, entscheidet das Skript gleich. Die Fassung kommt aus dem gelesenen Kopf, nicht aus einer Suche im Text.
+  - Beleg: test · tests/unit/scripts/pr-record-fassung-4.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Für jede Schreibweise, die der YAML-Leser als dieselbe Fassung liest, entscheidet das Skript gleich. Die Fassung kommt aus dem gelesenen Kopf, nicht aus einer Suche im Text.
   - Prüfung: review · Tabelle der Schreibweisen (Schlüssel und Wert in Anführungszeichen, Leerraum, Hex, Vorzeichen, Tag, Kommentar, CRLF, BOM) mal `--set`, `--sync` mit und ohne Markierung in der Beschreibung, `--migrate`, `--triage` · manual
-- [ ] Kein Aufruf ersetzt, benennt um oder löscht eine vorhandene Akte, die er nicht lesen konnte oder deren Fassung er nicht kennt (4, eine spätere, keine Zahl, kaputter Kopf). Die Datei bleibt bytegleich, die Meldung nennt sie.
+  - Beleg: test · tests/unit/scripts/pr-record-fassung-4.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Kein Aufruf ersetzt, benennt um oder löscht eine vorhandene Akte, die er nicht lesen konnte oder deren Fassung er nicht kennt (4, eine spätere, keine Zahl, kaputter Kopf). Die Datei bleibt bytegleich, die Meldung nennt sie.
   - Prüfung: review · Dateien vor und nach jedem Aufruf Byte für Byte verglichen · manual
-- [ ] Nennt `--id` oder die Markierung eine Akte, die das Skript nicht lesen kann oder deren Fassung es nicht kennt, legt es keine zweite an und meldet den Aufruf als gescheitert.
+  - Beleg: test · tests/unit/scripts/pr-record-fassung-4.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Nennt `--id` oder die Markierung eine Akte, die das Skript nicht lesen kann oder deren Fassung es nicht kennt, legt es keine zweite an und meldet den Aufruf als gescheitert.
   - Prüfung: standard · Inhalt des Ordners vor und nach `--sync` verglichen, auch mit `schema_version: 4` · manual
-- [ ] Akten der Fassungen 1, 2 und 3 liest, hebt und schreibt das Skript wie bisher.
+  - Beleg: test · tests/unit/scripts/pr-record-fassung-4.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Akten der Fassungen 1, 2 und 3 liest, hebt und schreibt das Skript wie bisher.
   - Prüfung: standard · Vorhandene Tests in `tests/unit/scripts/` unverändert grün · manual
+  - Beleg: test · tests/unit/scripts/pr-record-fassung-4.test.ts; je Kriterium beurteilt im Review `m2-akten.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -47,3 +56,5 @@ Eine Akte, deren Fassung das Skript nicht kennt oder deren Kopf es nicht lesen k
 25.12.2026 · Selbst nachgestellt: acht Schreibweisen mal `--set`, `--migrate` und `--sync`. `schema_version: 4` und `'4'` bleiben geschützt; die fünf anderen verlieren mit `--migrate` und, bei einem PR mit Markierung, mit `--sync` die Kopplung, die Form mit BOM nur mit `--sync`. `--set` änderte keine. Ohne Markierung ließ `--sync` jede Form unverändert, legte aber jedes Mal eine zweite Akte an, mit und ohne `--id`.
 
 25.12.2026 · Offen für die Triage: Nennt weder `--id` noch die Markierung die Akte, trägt sie aber denselben Branch, soll das Skript dann auch keine zweite anlegen? Bei Fassung 3 findet es die Akte über den Branch.
+
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

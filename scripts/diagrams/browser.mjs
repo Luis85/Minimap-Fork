@@ -1,5 +1,5 @@
-// Macht aus einem SVG ein PNG und aus einer Seite ein PDF, mit dem Chrome, Edge oder Chromium, das auf dem Rechner schon
-// da ist. Ohne Browser gibt es keines von beiden; der Aufrufer nennt dann das SVG oder die Seite.
+// Macht aus einem SVG ein PNG mit dem Chrome, Edge oder Chromium, das auf dem Rechner schon da ist. Ohne Browser gibt es
+// kein PNG; der Aufrufer nennt dann das SVG.
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
@@ -77,7 +77,3 @@ export function writePng(browser, { svg, width, height }, out) {
   const flags = ['--force-device-scale-factor=2', `--window-size=${width},${height}`, `--screenshot=${out}`]
   return capture(browser, html, flags, out)
 }
-
-/** Druckt die Seite `html` (ohne Skript und fremde Quellen) nach `out`; Format und Ränder nennt ihr `@page`. */
-export const writePdf = (browser, html, out) =>
-  capture(browser, html, ['--no-pdf-header-footer', `--print-to-pdf=${out}`], out)

@@ -13,19 +13,20 @@ import type {
   WorkflowConfig,
   WorkflowSnapshot
 } from '../../shared/workflow/model'
+import type { PathCaller } from './data-folder'
 
 /** Ein gelesener Stand mit der Konfiguration, aus der sich Spalten und Zuordnung ergeben (`columnOf`). */
 interface BoardReading {
   config: WorkflowConfig
   snapshot: WorkflowSnapshot
-  /** Kannte das Board die Worktrees der Umgebung? Ohne Fenster nicht, dann ist `snapshot` der Hauptordner allein. */
+  /** Kannte das Board die Worktrees der Umgebung? Nicht, wenn Git sie nicht nennen konnte; dann ist `snapshot` der Hauptordner allein. */
   worktreesKnown: boolean
 }
 
 export interface BoardTickets {
   /**
-   * Der Stand, wie ihn die Karten zeigen. Welche Worktrees gelten, melden nur Fenster der Umgebung; ohne eines zählt
-   * allein der Hauptordner, beim Lesen wie beim Schreiben.
+   * Der Stand, wie ihn die Karten zeigen, mit oder ohne Fenster. Lesen und Schreiben warten, bis die Worktrees der
+   * Umgebung einmal gelesen sind (workflow-board/71).
    */
   read(environment: AbsolutePath): Promise<BoardReading>
   /** Die geltende Konfiguration allein, ohne die Tickets zu lesen. */
@@ -45,3 +46,9 @@ export interface BoardTickets {
     allowed?: (ticket: Ticket) => boolean
   ): Promise<TicketWriteResult>
 }
+
+/**
+ * Das Board, wie ein Aufrufer der Agenten-API es sieht: Ein Ticket in Minimaps Datenordner gibt es für ihn nicht
+ * (agenten-zugriff/65). Umgesetzt in `src/main/workflow/agent-board.ts`.
+ */
+export type AgentBoard = (caller: PathCaller) => BoardTickets

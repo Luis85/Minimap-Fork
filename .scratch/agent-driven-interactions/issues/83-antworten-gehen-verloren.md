@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 83: Fragerunde, Formular und eigene Seite verlieren Antworten zu Kennungen wie „prototype“
 
 **What to build:** Heißt in einer Frage des Agenten ein Schritt, ein Feld oder die Frage selbst `prototype` (auf einer eigenen Seite auch `constructor`), verschwindet die Antwort des Nutzers. Auf einer eigenen Seite zeigt Minimap sie als gesendet, der Agent bekommt aber eine leere Antwort.
@@ -78,20 +82,27 @@ Felder einer eigenen Seite:
 
 ## Abnahmekriterien
 
-- [ ] Tests stellen den Fehler für Fragerunde, Formular, Frage einer eigenen Seite, gemerkte Formularwerte und Daten einer Folgeaktion nach (vor dem Fix rot) und sind nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
+- [x] Tests stellen den Fehler für Fragerunde, Formular, Frage einer eigenen Seite, gemerkte Formularwerte und Daten einer Folgeaktion nach (vor dem Fix rot) und sind nach dem Fix grün; die Schritte oben zeigen ihn nicht mehr.
   - Prüfung: standard · Tests vom Anlegen bis zum gespeicherten und wieder gelesenen Stand · manual
-- [ ] Für jede Kennung, die der Agent vergibt und die später Schlüssel einer Antwort wird (Schritt, Feld, Frage), gilt beim Anlegen und bei einer neuen Fassung: Entweder kommt die Antwort unverändert durch Vertrag, Speichern, Lesen und Übergabe an den Agenten, oder die Frage wird mit dem Pfad zum Feld abgewiesen.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Für jede Kennung, die der Agent vergibt und die später Schlüssel einer Antwort wird (Schritt, Feld, Frage), gilt beim Anlegen und bei einer neuen Fassung: Entweder kommt die Antwort unverändert durch Vertrag, Speichern, Lesen und Übergabe an den Agenten, oder die Frage wird mit dem Pfad zum Feld abgewiesen.
   - Prüfung: review · Test für Schritt einer Fragerunde, Feld eines Formulars und Frage einer eigenen Seite (ohne Antwortschema und mit einem, das die Kennung nicht nennt), je beim Anlegen und bei einer neuen Fassung, mit jedem Namen aus `Object.prototype`, dazu `prototype` und eine gewöhnliche Kennung · manual
-- [ ] Gemerkte Werte und Folgeaktionen einer eigenen Seite kommen mit jedem erlaubten Feldnamen, auch `prototype` und `constructor`, unverändert zurück. Nennt die Seite einen nicht erlaubten Feldnamen (`__proto__`, `_x`), sieht der Nutzer im Rahmen der Frage eine Meldung mit dem Namen; weder ein einzelnes Feld noch die ganze Nachricht fällt still weg.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Gemerkte Werte und Folgeaktionen einer eigenen Seite kommen mit jedem erlaubten Feldnamen, auch `prototype` und `constructor`, unverändert zurück. Nennt die Seite einen nicht erlaubten Feldnamen (`__proto__`, `_x`), sieht der Nutzer im Rahmen der Frage eine Meldung mit dem Namen; weder ein einzelnes Feld noch die ganze Nachricht fällt still weg.
   - Prüfung: review · Test von der Nachricht der Seite bis zum wiederhergestellten Stand, zum Ereignis und zur Meldung im Rahmen · manual
-- [ ] Die Anmerkungen je Befund im gespeicherten Bericht behalten jeden Eintrag, dessen Befund ein Bericht führen darf.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die Anmerkungen je Befund im gespeicherten Bericht behalten jeden Eintrag, dessen Befund ein Bericht führen darf.
   - Prüfung: standard · Test am Schema der gespeicherten Ansicht · manual
-- [ ] Eine schon gespeicherte Frage mit einer solchen Kennung öffnet sich weiter, und eine Antwort dazu bleibt erhalten oder wird mit einer sichtbaren Meldung abgelehnt. Ein auf `main` gespeicherter Formularentwurf, dessen Wert noch in der Datei steht, zeigt ihn wieder oder meldet dem Nutzer sichtbar, dass er nicht übernommen wurde.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Eine schon gespeicherte Frage mit einer solchen Kennung öffnet sich weiter, und eine Antwort dazu bleibt erhalten oder wird mit einer sichtbaren Meldung abgelehnt. Ein auf `main` gespeicherter Formularentwurf, dessen Wert noch in der Datei steht, zeigt ihn wieder oder meldet dem Nutzer sichtbar, dass er nicht übernommen wurde.
   - Prüfung: review · Test mit gespeicherten Ständen von `main` je Art, beim Formular mit dem Wert zu `prototype` in der Datei · manual
-- [ ] Namen, die der Nutzer selbst frei wählt, werden durch den Fix nicht ohne sichtbare Meldung eingeschränkt.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Namen, die der Nutzer selbst frei wählt, werden durch den Fix nicht ohne sichtbare Meldung eingeschränkt.
   - Prüfung: review · Jede neue Prüfung daraufhin durchgesehen, ob ihr Name vom Agenten oder vom Nutzer kommt · manual
-- [ ] Wird eine Kennung abgewiesen, nennt die Beschreibung der Werkzeuge für Agenten die Regel.
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Wird eine Kennung abgewiesen, nennt die Beschreibung der Werkzeuge für Agenten die Regel.
   - Prüfung: standard · Inhalt verglichen · manual
+  - Beleg: test · tests/unit/main/interaction-frame/grilling-answer-ids.test.ts, tests/unit/main/interaction-frame/form-answer-ids.test.ts, tests/unit/main/interaction-frame/custom-answer-ids.test.ts, tests/unit/main/interaction-frame/guest-field-names.test.ts; je Kriterium beurteilt im Review `m2-lieferungen-26-12.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -100,3 +111,5 @@ Felder einer eigenen Seite:
 25.12.2026 · Selbst nachgestellt über Controller, App-Rahmen, Vertrag des Fensters und Speicher mit Datei, ohne Oberfläche und ohne echte Seite: Browser und Nachrichten der Seite waren ersetzt. Über den Befund hinaus fiel dabei die Kennung der Frage einer eigenen Seite auf; dort geht die gesendete Antwort verloren, nicht nur der Entwurf.
 
 25.12.2026 · Nach einem Review nachgestellt und ergänzt: Pflichtfelder und freiwillige Felder getrennt, Formularwert noch in der Datei, neue Fassungen, Optionen und Antwortschema. Die Meldung zu nicht erlaubten Feldnamen einer eigenen Seite ist neu im Kriterium: Ohne sie könnte ein Fix `__proto__` wie `_x` behandeln und still die ganze Nachricht verwerfen. Die Bedingung für den Senden-Knopf ist an `hasDraft` geprüft, nicht in der Oberfläche.
+
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

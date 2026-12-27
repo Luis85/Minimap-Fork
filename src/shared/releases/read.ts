@@ -4,9 +4,10 @@
  * Dateizugriff.
  */
 import * as v from 'valibot'
+import { Lexer } from 'yaml'
 import { splitHead } from '../frontmatter'
 import { isRecord } from '../util/as-object'
-import { readYamlHead } from '../yaml-head'
+import { readYamlHead, repeatsOrderedKey } from '../yaml-head'
 import {
   RELEASE_SCHEMA,
   RELEASE_STATUSES,
@@ -22,6 +23,11 @@ import { isReleaseVersion, versionOfFile } from './version'
 
 /** So viele Zeichen darf die Frontmatter haben; darüber gilt die Datei als nicht lesbar. */
 export const MAX_RELEASE_HEAD = 256 * 1024
+/**
+ * So viele Zeichenfolgen (Wörter, Satzzeichen, Lücken) darf das YAML darin haben: Nach ihnen, nicht nach der Länge
+ * richtet sich, wie lange der Leser braucht. Ein Eintrag im Umfang hat acht; die größte echte Datei hat 641.
+ */
+export const MAX_RELEASE_TOKENS = 30_000
 
 const status = v.picklist(RELEASE_STATUSES)
 const list = v.array(v.unknown())
@@ -35,16 +41,32 @@ const criterion = v.pipe(
   )
 )
 
-/** Die Daten der Frontmatter, oder warum nicht. Was `readYamlHead` ablehnt, gilt als ungültiges YAML. */
-function headOf(source: string): { data: Record<string, unknown>; body: string } | { reason: ReleaseInvalidReason } {
+/** Unbekannte Tags hält das Lesen aus; sie bleiben beim Schreiben stehen. */
+export const READING = { ignore: 'warnings', maxLength: MAX_RELEASE_HEAD } as const
+
+/** Ob das YAML höchstens `MAX_RELEASE_TOKENS` Zeichenfolgen hat; hört auf, sobald es mehr sind. */
+function fitsTokens(yaml: string): boolean {
+  let tokens = 0
+  for (const _ of new Lexer().lex(yaml)) if (++tokens > MAX_RELEASE_TOKENS) return false
+  return true
+}
+
+/** Die gelesene Frontmatter einer Release-Datei. */
+export interface ReleaseHead extends Pick<NonNullable<ReturnType<typeof readYamlHead>>, 'document' | 'skipped'> {
+  readonly data: Record<string, unknown>
+  readonly body: string
+}
+
+/** Die Frontmatter, oder warum nicht. Was `readYamlHead` ablehnt, gilt als ungültiges YAML. */
+export function readReleaseHead(source: string): ReleaseHead | { reason: ReleaseInvalidReason } {
   const head = splitHead(source)
   if (!head) return { reason: 'no-frontmatter' }
-  if (head.yaml.length > MAX_RELEASE_HEAD) return { reason: 'unreadable' }
-  const read = readYamlHead(head.yaml, { ignore: 'warnings', maxLength: MAX_RELEASE_HEAD })
-  if (!read) return { reason: 'invalid-yaml' }
+  if (head.yaml.length > MAX_RELEASE_HEAD || !fitsTokens(head.yaml)) return { reason: 'unreadable' }
+  const read = readYamlHead(head.yaml, READING)
+  if (!read || repeatsOrderedKey(read.document)) return { reason: 'invalid-yaml' }
   // Eine leere Frontmatter ergibt `null`.
   const data = read.data ?? {}
-  return isRecord(data) ? { data, body: head.body } : { reason: 'invalid-yaml' }
+  return isRecord(data) ? { ...read, data, body: head.body } : { reason: 'invalid-yaml' }
 }
 
 /** Liest Felder aus `data` und sammelt, was nicht taugt. */
@@ -101,6 +123,16 @@ function fieldsOf(data: Record<string, unknown>, version: string, body: string) 
   return { release, problems }
 }
 
+/** Das Release aus der gelesenen Frontmatter der Datei `fileName`. */
+export function releaseOf(fileName: string, { data, body }: ReleaseHead): ReadRelease {
+  if (v.is(newerSchema, data['schema_version'])) return { state: 'invalid', reason: 'newer-schema' }
+  const version = data['version']
+  if (!isReleaseVersion(version)) return { state: 'invalid', reason: 'invalid-version' }
+  if (version !== versionOfFile(fileName)) return { state: 'invalid', reason: 'version-mismatch' }
+  const { release, problems } = fieldsOf(data, version, body)
+  return problems.length ? { state: 'partly-invalid', release, problems } : { state: 'valid', release }
+}
+
 /**
  * Liest eine Release-Datei.
  * @param fileName - Der Name mit `.md`, ohne Ordner; die Version muss ihm gleichen (D4).
@@ -108,13 +140,6 @@ function fieldsOf(data: Record<string, unknown>, version: string, body: string) 
  */
 export function readRelease(fileName: string, source: string | undefined): ReadRelease {
   if (source === undefined) return { state: 'invalid', reason: 'unreadable' }
-  const head = headOf(source)
-  if ('reason' in head) return { state: 'invalid', reason: head.reason }
-  const { data, body } = head
-  if (v.is(newerSchema, data['schema_version'])) return { state: 'invalid', reason: 'newer-schema' }
-  const version = data['version']
-  if (!isReleaseVersion(version)) return { state: 'invalid', reason: 'invalid-version' }
-  if (version !== versionOfFile(fileName)) return { state: 'invalid', reason: 'version-mismatch' }
-  const { release, problems } = fieldsOf(data, version, body)
-  return problems.length ? { state: 'partly-invalid', release, problems } : { state: 'valid', release }
+  const head = readReleaseHead(source)
+  return 'reason' in head ? { state: 'invalid', reason: head.reason } : releaseOf(fileName, head)
 }

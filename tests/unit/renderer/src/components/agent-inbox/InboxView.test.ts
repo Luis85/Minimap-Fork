@@ -132,9 +132,11 @@ describe('Inbox lesen', () => {
     const item = thread.messages[0]!
     item.kind = 'decision_request'
     item.references = [...thread.references]
+    item.body += ' `<Foo>` in __init__.py'
     const { wrapper } = await show(data)
     const preview = wrapper.get('.chat-item .snippet').text()
     expect(preview).toContain('Dieser Inhalt')
+    expect(preview).toContain('<Foo> in __init__.py')
     expect(preview).not.toMatch(/\*\*|!\[|https:\/\/|<img/)
     expect(wrapper.get('.message-body strong').text()).toBe('Dieser Inhalt')
     expect(wrapper.findAll('.timeline .reference')).toHaveLength(1)

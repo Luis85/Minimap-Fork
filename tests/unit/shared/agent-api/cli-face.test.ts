@@ -207,7 +207,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.8","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.10","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -215,7 +215,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.8","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.10","ok":false,"reason":"window-hidden"}
       ",
       }
     `)
@@ -231,7 +231,7 @@ describe('Ausgabe', () => {
       }
     `)
     expect(cliOutput(refusedReply('access-pending'), false, de).stderr).toBe(
-      'Zugriff angefragt: Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n'
+      'Zugriff angefragt: im Terminal von „minimap serve“ antworten oder Projekt in Minimap öffnen und dort unter „Zugriff erteilen“ antworten (access-pending)\n'
     )
     expect(cliOutput(refusedReply('app-not-running'), false, en).stderr).toBe(
       'Minimap is not running, start it with "minimap serve" (app-not-running)\n'

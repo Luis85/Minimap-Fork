@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 50: Regel: Kein Gesicht ruft einen Handler am Tor vorbei
 
 **What to build:** Eine Lint-Regel oder ein Grenztest stellt sicher, dass die Gesichter (Fenster-Route auf den Katalog, CLI, MCP, später HTTP) Handler von Operationen nur über das Tor erreichen.
@@ -18,12 +22,15 @@ Stand nach Pull Request #351: Die Gesichter sind der Server am Endpunkt (`src/ma
 
 ## Abnahmekriterien
 
-- [ ] Importiert ein Gesicht den Handler einer Operation direkt, scheitert die Prüfung und nennt Datei und Import.
+- [x] Importiert ein Gesicht den Handler einer Operation direkt, scheitert die Prüfung und nennt Datei und Import.
   - Prüfung: standard · Regeltest unter `tests/lint/` mit einem guten und einem schlechten Fall · manual
-- [ ] Die benannte Ausnahme aus A3 (`serve`, `autopilot`, `stop`, `token …`, Rückfrage; dazu `/pair`, `/health` und die Handyseite von Remote Control, E206) steht als Liste in der Regel; ein neuer Eintrag braucht eine Entscheidung im Plan.
+  - Beleg: test · tests/lint/kein-gesicht-am-tor-vorbei.test.ts, tests/lint/kein-gesicht-am-tor-vorbei-abgrenzung.test.ts, docs/architecture.md; je Kriterium beurteilt im Review `m2-regel-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die benannte Ausnahme aus A3 (`serve`, `autopilot`, `stop`, `token …`, Rückfrage; dazu `/pair`, `/health` und die Handyseite von Remote Control, E206) steht als Liste in der Regel; ein neuer Eintrag braucht eine Entscheidung im Plan.
   - Prüfung: review · Liste in der Regel, Verweis auf A3 · manual
-- [ ] `docs/architecture.md` nennt die Regel in der Tabelle „welches Werkzeug prüft welche Regel“.
+  - Beleg: test · tests/lint/kein-gesicht-am-tor-vorbei.test.ts, tests/lint/kein-gesicht-am-tor-vorbei-abgrenzung.test.ts, docs/architecture.md; je Kriterium beurteilt im Review `m2-regel-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] `docs/architecture.md` nennt die Regel in der Tabelle „welches Werkzeug prüft welche Regel“.
   - Prüfung: standard · Zeile in der Tabelle · manual
+  - Beleg: test · tests/lint/kein-gesicht-am-tor-vorbei.test.ts, tests/lint/kein-gesicht-am-tor-vorbei-abgrenzung.test.ts, docs/architecture.md; je Kriterium beurteilt im Review `m2-regel-am-tor.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
@@ -57,3 +64,4 @@ Stand nach Pull Request #351: Die Gesichter sind der Server am Endpunkt (`src/ma
     - Unter `operations` sind `function () { … }`, `switch`, `try` und `await` Funde. Ebenso ein Feld in einem Interface, das wie der Import heißt, `createAgentApiGate` als Pfeilfunktion und ein Haupt-Teil, den eine Fabrik über eine Variable zurückgibt.
   - **Prüfung auf `28adb5c32`** (danach änderte sich nur dieses Ticket): Auf dem echten Baum findet die Regel nichts, ohne neue Ausnahme. Projekt `lint`, `check:push -- --voll`, Typen aller Teile samt Oberfläche und `quality:change` gegen `stand-m2` sind grün. Ein CI-Lauf steht aus.
   - **Nach dem letzten Gegenlesen:** Das Tor (`gate.ts`) gilt nie als Handler-Datei; vorher hätten `scope` und `open` am Aufruf von `openStream` sieben falsche Funde ergeben. Das Rezept für Operationen nennt die Unterordner von `src/main/agent-api/` als Ort nur für Handler. Gemischt mit agenten-zugriff/43 und `pr-369/stand-m2` (44192f946). Weitere Umwege werden nicht mehr gesucht: Die Regel schützt vor Versehen, nicht vor Absicht.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.

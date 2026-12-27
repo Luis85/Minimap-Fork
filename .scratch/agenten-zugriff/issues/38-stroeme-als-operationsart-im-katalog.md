@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 38: Ströme als Operationsart im Katalog
 
 **What to build:** Der Katalog bekommt neben dem Aufruf mit Ergebnis eine zweite Art, den Strom: Ein Eintrag mit dieser Art liefert eine Momentaufnahme mit Folgenummer und danach Änderungen, über die lokale Tür, die CLI und das Fenster.
@@ -18,19 +22,25 @@ Baut auf Pull Request #351 auf: Operationen aus Kern-Erweiterungen (agenten-zugr
 
 ## Abnahmekriterien
 
-- [ ] `defineOperation` nimmt die Art „Strom“ mit je einem Schema für Momentaufnahme und Änderung; ein Strom ohne beide Schemas lässt der Typ nicht zu. Die übrigen Felder des Eintrags aus Pull Request #351 (`reasons` als Objekt „Grund → Klasse“, `publishedInput`, `callers`) gelten für beide Arten.
+- [x] `defineOperation` nimmt die Art „Strom“ mit je einem Schema für Momentaufnahme und Änderung; ein Strom ohne beide Schemas lässt der Typ nicht zu. Die übrigen Felder des Eintrags aus Pull Request #351 (`reasons` als Objekt „Grund → Klasse“, `publishedInput`, `callers`) gelten für beide Arten.
   - Prüfung: standard · Unit-Test und Typtest in `tests/unit/shared/agent-api/` · manual
-- [ ] Ein Aufrufer an der lokalen Tür abonniert einen Strom, bekommt zuerst die Momentaufnahme mit `seq` und dann die Änderungen in Folge. Nach dem Abbestellen oder dem Ende der Verbindung hält der Kern keinen Abonnenten mehr. Der Strom läuft als Aufruf mit `id` (agenten-zugriff/30): Heute gehört zu jeder `id` genau eine Antwort; ein Strom schickt mehrere Zeilen mit derselben `id`, `{ cancel: <id> }` bestellt ihn ab, und die Frist des Clients für eine Antwort (`doorAnswerWithin`) beendet ihn nicht. Einen zweiten Weg neben `id` und `cancel` gibt es nicht.
+  - Beleg: test · tests/unit/main/agent-api/operation-stream.test.ts, tests/unit/shared/agent-api/define-operation.test.ts; je Kriterium beurteilt im Review `stroeme.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Ein Aufrufer an der lokalen Tür abonniert einen Strom, bekommt zuerst die Momentaufnahme mit `seq` und dann die Änderungen in Folge. Nach dem Abbestellen oder dem Ende der Verbindung hält der Kern keinen Abonnenten mehr. Der Strom läuft als Aufruf mit `id` (agenten-zugriff/30): Heute gehört zu jeder `id` genau eine Antwort; ein Strom schickt mehrere Zeilen mit derselben `id`, `{ cancel: <id> }` bestellt ihn ab, und die Frist des Clients für eine Antwort (`doorAnswerWithin`) beendet ihn nicht. Einen zweiten Weg neben `id` und `cancel` gibt es nicht.
   - Prüfung: standard · Test mit einem Strom aus `tests/fakes/`: Zahl der Abonnenten ist nach dem Trennen 0; Test: abbestellen mit `cancel`; Strom neben einem Aufruf auf derselben Verbindung · manual
-- [ ] Wer zu weit zurückliegt, bekommt `missed` und eine neue Momentaufnahme, nie eine Lücke ohne Zeichen.
+  - Beleg: test · tests/unit/main/agent-api/operation-stream.test.ts, tests/unit/shared/agent-api/define-operation.test.ts; je Kriterium beurteilt im Review `stroeme.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Wer zu weit zurückliegt, bekommt `missed` und eine neue Momentaufnahme, nie eine Lücke ohne Zeichen.
   - Prüfung: review · Test mit überlaufendem Puffer · manual
-- [ ] Das Tor prüft Aufrufer und Stufe beim Abonnieren und beendet den Strom mit einem geschlossenen Grund, wenn die Erteilung endet. Er endet ebenso mit `access-revoked`, wenn das Token je Session endet, und mit `extension-off`, wenn die Kern-Erweiterung der Operation ausgeht, wie das Tor seit Pull Request #351 laufende Aufrufe beendet. Einen Strom mit `callers: 'own-runs'` abonniert nur ein eigener Lauf.
+  - Beleg: test · tests/unit/main/agent-api/operation-stream.test.ts, tests/unit/shared/agent-api/define-operation.test.ts; je Kriterium beurteilt im Review `stroeme.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Das Tor prüft Aufrufer und Stufe beim Abonnieren und beendet den Strom mit einem geschlossenen Grund, wenn die Erteilung endet. Er endet ebenso mit `access-revoked`, wenn das Token je Session endet, und mit `extension-off`, wenn die Kern-Erweiterung der Operation ausgeht, wie das Tor seit Pull Request #351 laufende Aufrufe beendet. Einen Strom mit `callers: 'own-runs'` abonniert nur ein eigener Lauf.
   - Prüfung: critical · Test: Erteilung mit Frist läuft ab, der Strom endet, kein weiteres Element kommt an; Test: Token endet, Erweiterung geht aus, ein fremder Aufrufer bekommt `no-access` · manual
-- [ ] Die CLI gibt einen Strom mit `--json` zeilenweise aus und endet bei Strg+C mit Exitcode 0. MCP bietet einen Strom nicht als Werkzeug an. Die Liste des Tors (`gate.available`, Rahmen `list` der Tür) nennt ihn weiter, denn die Hilfe der CLI liest sie.
+  - Beleg: test · tests/unit/main/agent-api/operation-stream.test.ts, tests/unit/shared/agent-api/define-operation.test.ts; je Kriterium beurteilt im Review `stroeme.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
+- [x] Die CLI gibt einen Strom mit `--json` zeilenweise aus und endet bei Strg+C mit Exitcode 0. MCP bietet einen Strom nicht als Werkzeug an. Die Liste des Tors (`gate.available`, Rahmen `list` der Tür) nennt ihn weiter, denn die Hilfe der CLI liest sie.
   - Prüfung: standard · Test des CLI-Gesichts; `tools/list` am Endpunkt und über stdio enthält keinen Strom, die Hilfe der CLI nennt ihn · manual
+  - Beleg: test · tests/unit/main/agent-api/operation-stream.test.ts, tests/unit/shared/agent-api/define-operation.test.ts; je Kriterium beurteilt im Review `stroeme.md`; CI-Läufe 51900092161 und 51900121887 grün · 546abeec3
 
 ## Comments
 
 - 2026-12-25 (Entscheidung des Art-Directors): Den Weg eines Stroms über das Fenster, den „What to build“ nennt, baut 43; ein Kriterium hier gibt es dafür nicht.
 - 2026-12-25 (Entscheidung des Art-Directors, der Nutzer kann widersprechen): Schaltet der Nutzer „Seite mitsenden“ aus, endet jeder laufende Strom mit Inhalt der Seite sofort mit einem geschlossenen Grund, wie beim Ende einer Erteilung. Heute prüft das Tor die Einstellung nur beim Abonnieren, und kein Strom trägt Inhalt der Seite. Das Ticket, das den ersten solchen Strom baut, bekommt dafür ein Kriterium; ein Ticket gibt es noch nicht, die Spec [Agenten-API](../specs/agenten-api.md) nennt `view.watch` als späteren Fall.
+- 2026-12-26, Haken nach „frei“ des Reviews (`546abeec3`, CI-Läufe 51900092161 und 51900121887 grün, nur Linux). Alle Kriterien belegt.
 - 2026-12-26 (Strg+C unter Windows): **Ursache:** Node ersetzt an stdout, wenn es eine Pipe ist, unter Windows auch `_write` durch `fs.writeSync` (`lib/net.js`, 24.20.0). `setBlocking(false)` am Griff allein ändert daran nichts: Liest niemand, stand der Hauptthread. **Lösung:** `writeWithoutBlocking` nimmt auch die beiden eigenen Felder `_write` und `_writev` vom Strom; wo Node sie nicht setzt, bleibt alles gleich. **Belege unter Windows 11:** `minimap-cli-process.platform.test.ts` 5 von 5 grün, vorher „Strg+C beendet ihn mit 0 …“ immer rot; das Ende kommt gut 0,5 s nach Strg+C (`LEAVE_WITHIN_MS`). Fünf weitere Läufe des Tests grün. **Nicht geprüft:** das gebaute `minimap.exe`, ein echtes Strg+C an einem Strom in einer Konsole (der Test löst das Ereignis im Prozess aus), macOS und Linux.

@@ -12,7 +12,6 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { WindowPart } from '@src/main/page/connection-scope'
 import { app } from '@src/shared/contract/app'
 import { explorer } from '@src/shared/contract/explorer'
-import { git } from '@src/shared/contract/git'
 import { preview } from '@src/shared/contract/preview'
 import { search } from '@src/shared/contract/search'
 import { view } from '@src/shared/contract/view'
@@ -198,7 +197,7 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     two.dispose()
   })
 
-  it('teilen keinen WindowPart: Explorer, Vorschau, Canvas, Suche, Branch und Checkout baut jeder Zusammenbau selbst (architecture/99)', async () => {
+  it('teilen keinen WindowPart: Explorer, Vorschau, Canvas und Suche baut jeder Zusammenbau selbst (architecture/99)', async () => {
     const used = [vi.spyOn(WindowPart.prototype, 'of'), vi.spyOn(WindowPart.prototype, 'find')]
     const partsOf = (shell: ReturnType<typeof fakeShell>): Set<unknown> => {
       for (const spy of used) spy.mockClear()
@@ -208,8 +207,6 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
       // Der Kanal als Text: Der Test übersetzt auch ohne die Kern-Erweiterung Canvas (erweiterungen/22).
       shell.send('canvas.show', page, { slot: 'p1' })
       shell.send(search.stop.channel, page)
-      shell.send(git.watchBranch.channel, page)
-      shell.send(git.watchCheckout.channel, page)
       return new Set(used.flatMap((spy) => spy.mock.contexts))
     }
     const first = fakeShell()
@@ -221,9 +218,9 @@ describe('zwei Aufrufe von compose (architecture/94)', () => {
     const partsOne = partsOf(first)
     const partsTwo = partsOf(second)
 
-    // Je Bereich ein Teil: Explorer, Vorschau, Canvas, Suche, Branch, Checkout.
-    expect(partsOne.size).toBe(6)
-    expect(partsTwo.size).toBe(6)
+    // Je Bereich ein Teil: Explorer, Vorschau, Canvas, Suche. Branch und Checkout gehören der Umgebung (git/12).
+    expect(partsOne.size).toBe(4)
+    expect(partsTwo.size).toBe(4)
     expect([...partsOne].filter((part) => partsTwo.has(part))).toEqual([])
     for (const spy of used) spy.mockRestore()
     one.dispose()

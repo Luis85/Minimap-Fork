@@ -2,7 +2,7 @@
 /**
  * Gruppe „Erweiterungen“ der Seite Einstellungen, am Ende (erweiterungen/07, Abnahme 06): verbindet die Liste
  * (`SettingsExtensions.vue`) mit dem Schalter und den Einstellungen der Erweiterungen (`use-extension-list.ts`), dazu
- * Vertrauen erfragen und zurücknehmen für den Ordner (erweiterungen/11), im abgesicherten Start die Zeile mit
+ * Vertrauen erfragen und zurücknehmen für den Ordner und die Nutzerdaten (erweiterungen/11, 97), im abgesicherten Start die Zeile mit
  * „Normal neu starten“ (erweiterungen/12) und „Neu laden“ einer Erweiterung im Entwicklungsordner (erweiterungen/13).
  * Den Entwicklermodus selbst bringt die Kern-Erweiterung „Erweiterungs-Entwicklung“ als Abschnitt unter ihrer Zeile
  * (erweiterungen/32); „Neue Erweiterung…“ klappt ihn über `expand` auf.

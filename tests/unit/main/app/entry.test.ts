@@ -8,7 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 const { compose, exit } = vi.hoisted(() => ({ compose: vi.fn(), exit: vi.fn() }))
 vi.mock('@src/main/app/compose', () => ({ compose }))
 vi.mock('@src/main/app/host-parts', () => ({
-  hostParts: () => ({}),
+  hostParts: () => ({ platform: { id: 'linux' } }),
   hostShell: { info: () => ({ packaged: true }), exit, whenReady: async () => {} },
   prepareAutopilotProcess: () => {},
   prepareServeProcess: () => ({ onLine: () => {}, onEnd: () => {}, onSignal: () => {}, say: () => {} })
@@ -31,6 +31,8 @@ it('ecs ohne laufende App: der Grund des Tors auf stdout, Exitcode 5, kein Fenst
     return true
   }
   vi.spyOn(process.stdout, 'write').mockImplementation(write)
+  // Vorab geladen: Der ganze Katalog braucht unter Vitest Sekunden, und hier zählt nur, was der Einstieg tut.
+  await import('@src/main/app/minimap-cli')
   await import('@src/main/index')
   await vi.waitFor(() => expect(exit).toHaveBeenCalled())
   expect(exit).toHaveBeenCalledWith(5)
@@ -38,11 +40,13 @@ it('ecs ohne laufende App: der Grund des Tors auf stdout, Exitcode 5, kein Fenst
   expect(compose).not.toHaveBeenCalled()
 })
 
-it('serve baut die App zusammen, aber als Kern ohne Fenster (agenten-zugriff/32)', async () => {
+it('serve baut die App zusammen, aber als Kern ohne Fenster, mit den Ordnern der CLI (agenten-zugriff/32, 47)', async () => {
   vi.resetModules()
-  process.argv = ['Minimap', 'serve', '--ozone-platform=headless']
+  const folders = ['--folder=/projekte/Mit Leerzeichen', '--folder=/projekte/zwei']
+  process.argv = ['Minimap', 'serve', ...folders, '--ozone-platform=headless']
   await import('@src/main/index')
   expect(compose).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), {
+    folders: ['/projekte/Mit Leerzeichen', '/projekte/zwei'],
     quitAsked: expect.any(Function),
     stopAsked: expect.any(Function),
     isReady: expect.any(Function),

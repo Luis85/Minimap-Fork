@@ -5,7 +5,7 @@
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { windowGlance, type AgentOperationParts } from '@src/main/ipc/routes/agent-operations'
 import { KERNEL_OPERATIONS } from '@src/shared/agent-api/kernel-operations'
-import { noBoard } from '@tests/fakes/agent-board'
+import { noServices } from '@tests/fakes/agent-board'
 import { noCatalog } from '@tests/fakes/agent-catalog'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -26,7 +26,7 @@ export function glanceOver(
   })
   const handlers = agentApiHandlers({
     ...noShow,
-    board: noBoard,
+    services: noServices,
     views,
     autopilots: noProposals,
     capture,
