@@ -62,6 +62,24 @@ export const inboxProfile = {
    * Die Oberfläche nennt den Anbieter, nie das Big-Brain (E253).
    */
   minimapAgent: {
+    activation: {
+      forAgent: (id: string) => `Aktivierung für @${id}`,
+      action: { inactive: 'Aktivieren…', active: 'Aktiv', changed: 'Geändert' },
+      title: 'Aktivierung auf diesem Rechner',
+      profile: 'Profil',
+      tree: 'Verhaltensbaum',
+      tools: 'Werkzeuge',
+      empty: 'Keine',
+      requested: 'Gewünscht',
+      effective: 'Derzeit wirksam',
+      grant: 'Freigabe',
+      activate: 'Aktivieren',
+      renew: 'Erneut aktivieren',
+      revoke: 'Widerrufen',
+      loading: 'Lädt…',
+      unavailable: 'Vorschau nicht verfügbar',
+      failed: 'Änderung fehlgeschlagen'
+    },
     project: {
       label: 'Projektprofil',
       file: 'Datei',

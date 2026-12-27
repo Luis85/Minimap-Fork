@@ -16,6 +16,7 @@ import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
 import InboxDirectoryRow from './InboxDirectoryRow.vue'
+import InboxAgentActivation from './InboxAgentActivation.vue'
 import InboxAgentDetail from './InboxAgentDetail.vue'
 
 const emit = defineEmits<{
@@ -38,6 +39,12 @@ const provider = ref('')
 const sort = ref(1)
 const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
+const reviewing = ref('')
+const activations = computed(() => new Map(agents.agents.map((agent) => [agent.id, agent.activation])))
+const activation = computed(() => activations.value.get(reviewing.value))
+watch(activation, (value) => {
+  if (!value) reviewing.value = ''
+})
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value)?.detail)
 
 onMounted(() => {
@@ -179,10 +186,24 @@ function write() {
         </tr>
       </thead>
       <tbody>
-        <InboxDirectoryRow v-for="row in visible" :key="row.agent.id" :row="row" @select="selected = row.agent.id" />
+        <InboxDirectoryRow
+          v-for="row in visible"
+          :key="row.agent.id"
+          :row="row"
+          :access="activations.get(row.agent.id)"
+          @select="selected = row.agent.id"
+          @review="reviewing = row.agent.id"
+        />
       </tbody>
     </InboxDataTable>
     <p v-if="!visible.length">{{ t.inbox.noMatches }}</p>
+    <InboxAgentActivation
+      v-if="activation"
+      :key="reviewing"
+      :agent="reviewing"
+      :access="activation"
+      @close="reviewing = ''"
+    />
     <InboxAgentDetail v-if="details" :row="details" @close="selected = ''" @edit="edit" @write="write" />
   </div>
 </template>

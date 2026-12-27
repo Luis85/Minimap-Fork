@@ -56,6 +56,24 @@ export const inboxProfile = {
     mailbox: 'Mailbox only'
   },
   minimapAgent: {
+    activation: {
+      forAgent: (id: string) => `Activation for @${id}`,
+      action: { inactive: 'Activate…', active: 'Active', changed: 'Changed' },
+      title: 'Activation on this computer',
+      profile: 'Profile',
+      tree: 'Behavior tree',
+      tools: 'Tools',
+      empty: 'None',
+      requested: 'Requested',
+      effective: 'Currently effective',
+      grant: 'Grant',
+      activate: 'Activate',
+      renew: 'Reactivate',
+      revoke: 'Revoke',
+      loading: 'Loading…',
+      unavailable: 'Preview unavailable',
+      failed: 'Change failed'
+    },
     project: {
       label: 'Project profile',
       file: 'File',
