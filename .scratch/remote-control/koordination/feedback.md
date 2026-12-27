@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 12:23 Uhr (`an-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 27.12.2026, 12:28 Uhr (`an-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -69,8 +69,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-059 | 27.12.2026 | Verbesserung | Speicherfrist für erstellte Berichte und Seiten einstellbar | stört | remote-control/256 | übergeben (freigegeben, nach 254 und 255) |
 | FB-060 | 27.12.2026 | Bug | „Token ein“ lässt bei Claude den Zwischenspeicher weg, 954 statt vieler Millionen | stört | remote-control/257 | übergeben (freigegeben; Speichern mit 251, Anzeige mit 254 und 255) |
 | FB-061 | 27.12.2026 | Bug | Titel und Fußbereich wirken aktiv; keine Hover- und Active-Zustände am Handy | stört | remote-control/258, 259 | übergeben (angenommen und geteilt; 258 früh, 259 nach 254, 255 und 150) |
-| FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (wartet auf Einordnung) |
-| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (wartet auf Einordnung, Rückfrage beim Nutzer offen) |
+| FB-062 | 27.12.2026 | Verbesserung | Aktionen eines Chats in eigenem Menü statt am Ende von „Mehr zum Chat“ | stört | remote-control/260 | übergeben (freigegeben, mit 254, 255, 150 und 257) |
+| FB-063 | 27.12.2026 | Verbesserung | „Mehr zum Chat“ neu gestalten, Auswahl aus Entwürfen | stört | remote-control/261 | übergeben (angenommen, Entwürfe macht die Projektleitung; Rückfrage beim Nutzer offen) |
+| FB-064 | 27.12.2026 | Bug | Nachricht wird mit Fehler abgelehnt, wenn der Lauf gerade endet oder beginnt | stört | remote-control/262 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -89,7 +90,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-062, FB-063:** 260 geht für sich und hilft sofort. 261 beginnt mit drei Entwürfen am iPhone, wie bei 231 und 235; bauen erst, wenn 255 und 257 ihren Inhalt ergänzt haben. Passt das, und können die Entwürfe schon vorher entstehen?
+- **FB-064:** 262 liegt in derselben Datei und demselben Ablauf wie 251. Ohne 262 scheitert genau der Fall, den 251 bequem machen soll. Bitte zusammen mit 251 bauen.
 - **FB-061:** Geteilt: 258 enthält nur den Rahmen, 259 die Regel. Bitte gib auch 258 selbst frei; der Nutzer hat festgelegt, dass nur die Projektleitung `ready-for-agent` setzt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

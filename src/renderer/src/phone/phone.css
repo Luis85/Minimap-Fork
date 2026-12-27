@@ -25,6 +25,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Dorthin geht der Fokus nur von der Seite aus, für Vorleser und die Tab-Taste (remote-control/258); ein Rahmen sähe wie
+ * ausgewählt aus. Knöpfe behalten ihren, auch die ruhenden Reiter mit `tabindex="-1"`.
+ */
+.remote [tabindex='-1']:not(button):focus {
+  outline: none;
+}
+
 /* Filter in einer Zeile, die seitlich rollt; der angeschnittene Knopf zeigt, dass es weitergeht. */
 .remote .chips {
   display: flex;
