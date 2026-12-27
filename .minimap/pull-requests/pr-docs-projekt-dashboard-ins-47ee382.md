@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-projekt-dashboard-ins-47ee382"
 title: "Projekt-Dashboard: Plan aus #60 ins Backlog"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-27T21:55:01.018Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/projekt-dashboard-ins-backlog"
 base: "main"
 worktree: ".claude/worktrees/docs-backlog-pflege"
 created_at: "2026-12-27T21:55:01.018Z"
-updated_at: "2026-12-27T21:55:01.018Z"
-github: null
+updated_at: "2026-12-27T21:56:51.733Z"
+github:
+  number: 400
+  url: "https://github.com/MichaelKayos/Minimap/pull/400"
+  node_id: "PR_kwDOWAAyNc8AAAABasQZVA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "d2bd7bad7cfad480fc8a15f8fed81f8b7ba38acc"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 13207
+  deletions: 0
+  changed_files: 39
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-27T21:56:48Z"
+  updated_at: "2026-12-27T21:56:50Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-27T21:56:51.733Z"
 ---
 
 # Projekt-Dashboard: Plan aus #60 ins Backlog
 
-`pr-docs-projekt-dashboard-ins-47ee382` · noch nicht auf GitHub · Stufe: in-review
+`pr-docs-projekt-dashboard-ins-47ee382` · [#400](https://github.com/MichaelKayos/Minimap/pull/400) · Stufe: in-review
 
 ## Worum es geht
 
@@ -69,5 +107,10 @@ nichts
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-projekt-dashboard-ins-47ee382 -->
 
 ## Kommentare
