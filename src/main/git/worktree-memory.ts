@@ -111,6 +111,20 @@ export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger,
     return worktreePaths.map((path) => known[key(path)]?.seen ?? now)
   }
 
+  /** Kennt das Gedächtnis den Worktree, und ist er nicht entfernt? */
+  function knows(environmentPath: string, worktreePath: string): boolean {
+    const known = all()[key(environmentPath)]?.[key(worktreePath)]
+    return !!known && !known.removed
+  }
+
+  /** Kennt das Gedächtnis einen Worktree, der hier fehlt und nicht entfernt ist? */
+  function knowsOther(environmentPath: string, worktreePaths: readonly string[]): boolean {
+    const listed = new Set(worktreePaths.map(key))
+    return Object.entries(all()[key(environmentPath)] ?? {}).some(
+      ([path, known]) => !listed.has(path) && !known.removed
+    )
+  }
+
   /**
    * Vergisst die Worktrees, die Git nicht mehr nennt, außer entfernten
    * (`markRemoved`); geschrieben wird nur, wenn einer wegfiel.
@@ -187,6 +201,8 @@ export function createWorktreeMemory(profile: WorktreeProfile, log: Pick<Logger,
     remember,
     rememberCommits,
     seenSince,
+    knows,
+    knowsOther,
     keepOnly,
     portBaseOf,
     isOwn,

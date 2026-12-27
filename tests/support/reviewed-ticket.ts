@@ -105,6 +105,7 @@ export const reviewSources = (): ReviewSources => ({
     trees: {
       viewsOf: () => [{ path: WORKTREE }] as never,
       linkedFolders: async () => [WORKTREE],
+      hidesWorktrees: async () => false,
       details: async () => ({ ok: true, head: HEAD, uncommitted: [], files: [], fileCount: 0 }) as never,
       reviewDiff: async () => ({ reason: 'unreadable' }),
       reviewText: async () => ({ reason: 'unreadable' })

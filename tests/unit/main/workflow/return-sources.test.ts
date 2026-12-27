@@ -1,3 +1,4 @@
+import { listedWorktrees } from '@tests/fakes/worktree-files'
 import { workflowStores } from '@tests/fakes/workflow-profile'
 import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { describe, it, expect, vi } from 'vitest'
@@ -15,7 +16,7 @@ import { acceptedReview, gitWorkflow } from '@src/main/git'
 /** Die Abnahmen aus `file-reviews.json`, wie der Port `Git` sie liest. */
 const noReviews = () => acceptedReview(fileReviews(memoryAppData().appData))
 /** Der Port aus den Antworten von `git`. */
-const workflowOf = (cli: object) => gitWorkflow(cli as Parameters<typeof gitWorkflow>[0])
+const workflowOf = (cli: object) => gitWorkflow(cli as Parameters<typeof gitWorkflow>[0], listedWorktrees())
 
 const root = absolutePath('/test')
 const item = ticket({ worktree: '/tree' })
@@ -38,6 +39,7 @@ function setup(uncommitted: Open[] = [file]) {
   return {
     details,
     linkedFolders: async () => [],
+    hidesWorktrees: async () => false,
     viewsOf: () => [
       { path: '/tree', owner: { kind: 'none' as const }, since: 1, base: 'main', branch: 'new', state: null }
     ],

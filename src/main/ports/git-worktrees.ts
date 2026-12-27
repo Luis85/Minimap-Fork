@@ -107,12 +107,16 @@ export interface GitWorktrees {
   reserveShellFolder(cwd: string): Disposable | undefined
   reserveWorktreeShell(path: string): Promise<Disposable | undefined>
   linkedFolders(root: string): Promise<string[]>
+  /** Nennt Git gerade Worktrees, aber vielleicht nicht jeden (worktree-management/36)? Dann heißt Fehlen nicht „keiner“. */
+  hidesWorktrees(root: string): Promise<boolean>
   /** Die Arbeitsordner der Sessions der Umgebung haben sich geändert: Die Beobachter sehen gleich nach. */
   sessionsChanged(environmentPath: string): void
   noteUsed(environmentPath: string, path: string): void
   /** Die zuletzt gemeldeten Worktrees je Umgebung, für Board und Autopilot. */
   viewsOf(environmentPath: string): readonly ViewWithChanges[]
   hasViews(environmentPath: string): boolean
+  /** Fehlt in `viewsOf` ein bekannter Worktree, nur weil Git nicht jeden nannte (worktree-management/36)? */
+  viewsIncomplete(environmentPath: string): boolean
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
   /** Liest und beobachtet die Worktrees der Umgebung, auch ohne Fenster, bis `dispose` (workflow-board/71). */
   follow(environmentPath: string): Disposable

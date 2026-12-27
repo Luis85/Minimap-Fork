@@ -29,6 +29,8 @@ export async function workBegun(
   // Gerade angelegt und noch nicht angesehen: Niemand weiß, wem er gehört.
   const seen = new Set(views.map(({ path }) => path))
   if ((await sources.trees.linkedFolders(environment)).some((path) => !seen.has(path))) return undefined
+  // Verschweigt Git einen Worktree, kann darin die Arbeit am Ticket liegen (worktree-management/36).
+  if (await sources.trees.hidesWorktrees(environment)) return undefined
   const own = ticketWorktrees(ticket, views, sessionLookup(await sources.sessions(environment)))
   const open = views.filter(
     ({ owner, state: shown }) =>

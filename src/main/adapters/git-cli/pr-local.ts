@@ -4,6 +4,7 @@ import { isSafeRefName } from '../../../shared/git/ref-name'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PrWrite, PrReply } from '../../ports/pull-request-git'
 import type { PullRequestPlatform } from '../../ports/pull-request-platform'
+import { namesEveryWorktree } from './every-worktree'
 import { ready } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
@@ -37,13 +38,16 @@ export async function tipsOf(run: GitCall, env: string, { branch, base }: PullRe
   return (await run(env, ['for-each-ref', '--format=%(refname) %(objectname)', ...refs])) ?? ''
 }
 
+/** Zum Anzeigen genügt, was Git nennt; vor dem Schreiben muss seine Liste vollständig sein (worktree-management/36). */
+type Purpose = 'show' | 'write'
+
 // Die Arbeitskopien stammen ausschließlich aus der bestätigten Git-Familie, nie aus dem Record.
-async function tree(run: GitCall, env: string, branch: string) {
+async function tree(run: GitCall, env: string, branch: string, purpose: Purpose) {
   const list = await run(env, ['worktree', 'list', '--porcelain'])
   const rows = list && parseWorktreeList(list)
   if (!rows) return
   const hit = rows.filter((t) => t.branch === branch)
-  if (hit.length === 0) return null
+  if (hit.length === 0) return purpose === 'show' || (await namesEveryWorktree(rows)) ? null : undefined
   if (hit.length !== 1) return
   const first = hit[0]!
   if (first.prunable) return
@@ -88,12 +92,13 @@ export async function compare(
   run: GitCall,
   env: string,
   pr: BranchPair,
-  platforms: readonly PullRequestPlatform[]
+  platforms: readonly PullRequestPlatform[],
+  purpose: Purpose = 'show'
 ): Promise<PrReply<PrInspection>> {
   const [head, base, folder, origin] = await Promise.all([
     resolve(run, env, pr.branch),
     resolve(run, env, pr.base),
-    tree(run, env, pr.branch),
+    tree(run, env, pr.branch, purpose),
     remote(run, env, platforms)
   ])
   if (!head || !base) return { reason: 'missing' }
@@ -156,7 +161,7 @@ export async function localMerge(
   pr: BranchPair,
   action: PrWrite
 ): Promise<PrReply<PullRequest>> {
-  const target = await tree(run, env, pr.base)
+  const target = await tree(run, env, pr.base, 'write')
   if (target === undefined) return { reason: 'busy' }
   if (!(await mergeAllowed(policy, target ?? env))) return { reason: 'unsupported' }
   if (target && !(await clean(run, target))) return { reason: 'dirty' }
@@ -175,7 +180,7 @@ async function integrateCommit(
   const [head, base, checkedOut] = await Promise.all([
     resolve(run, env, pr.branch),
     resolve(run, env, pr.base),
-    tree(run, env, pr.base)
+    tree(run, env, pr.base, 'write')
   ])
   if (head !== action.head || base !== action.base || target !== checkedOut) return { reason: 'stale' }
   if (target && !(await clean(run, target))) return { reason: 'dirty' }

@@ -89,6 +89,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
     review: acceptedReview(fileReviews(appData)),
     trees: {
       linkedFolders: async () => [],
+      hidesWorktrees: async () => false,
       viewsOf: () => [],
       details: vi.fn(),
       reviewDiff: vi.fn(),
