@@ -71,10 +71,12 @@ export function directory(
     return connected(connection)
   }
   /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
-  function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
+  async function begun(environment: OpenEnvironment, sessionId: SessionId): Promise<RemoteRow | undefined> {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
     const target = session && { environment, open: true, session }
-    return target && rowOf(idOf(target), target, now())
+    // Auch ein wiederholter Start kann auf einen inzwischen gesperrten Worktree zeigen.
+    if (!target || !(await remote.allowed(target)) || !writable(target)) return
+    return rowOf(idOf(target), target, now())
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
@@ -116,9 +118,17 @@ export function directory(
     if (!target) return { reason: 'gone' } as const
     if (!writable(target)) return { reason: current() ? 'closed' : 'gone' } as const
     const { session, environment } = target
+    const { cwd, worktree } = session
     function valid() {
       const latest = targetOf(id)
-      return authorized() && !!latest && writable(latest) && latest.environment.path === environment.path
+      return (
+        authorized() &&
+        !!latest &&
+        writable(latest) &&
+        latest.environment.path === environment.path &&
+        latest.session.cwd === cwd &&
+        latest.session.worktree === worktree
+      )
     }
     if (session.kind !== 'native') return { reason: 'unsuited' } as const
     const find = () => sessions.find(environment.path, session.id)
@@ -134,7 +144,13 @@ export function directory(
       },
       sources.promptText,
       gate,
-      order
+      order,
+      async () =>
+        (await remote.allowed(target)) &&
+        found.value.entry.environment === environment.path &&
+        found.value.entry.cwd === cwd &&
+        session.cwd === cwd &&
+        session.worktree === worktree
     )
   }
   function readable(id: string, authorized?: () => boolean, order?: import('./native-chat').DeviceOrder) {

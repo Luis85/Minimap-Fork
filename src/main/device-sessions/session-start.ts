@@ -78,7 +78,7 @@ function causeOf(error: unknown, prompt = ''): Error {
 }
 
 export function sessionStarter({ sessions, providers, worktrees, platform, allowed, pageOf, gate, log }: StartParts) {
-  const requests = new Map<string, Promise<Started>>()
+  const requests = new Map<string, { root: AbsolutePath; started: Promise<Started> }>()
 
   /** Protokolliert, warum ein Start misslang. */
   function failed(error: unknown, prompt?: string): { reason: 'failed' } {
@@ -143,7 +143,14 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
       references: []
     }
     // Vom Handy sieht niemand, wer im Ordner arbeitet: Der Start teilt ihn nie mit einem anderen Schreiber.
-    const shared = { gate, current: valid, permission: valid, attended: false }
+    // Der beim Öffnen gefundene Arbeitsordner kann inzwischen anders aufgelöst werden.
+    const { cwd } = item.entry
+    const checkReferences = async () =>
+      (await allowed(root)) &&
+      (cwd === root || (await allowed(cwd))) &&
+      item.entry.environment === root &&
+      item.entry.cwd === cwd
+    const shared = { gate, current: valid, permission: valid, attended: false, checkReferences }
     const sent = await startNative(item, draft, shared).catch((error: unknown) => {
       const refusal = failed(error, prompt)
       // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
@@ -204,11 +211,11 @@ export function sessionStarter({ sessions, providers, worktrees, platform, allow
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
     begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
       const running = requests.get(input.request)
-      if (running) return running
+      if (running) return running.root === input.root ? running.started : Promise.resolve({ reason: 'changed' })
       const started = run(input, authorized)
         .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
-      requests.set(input.request, started)
+      requests.set(input.request, { root: input.root, started })
       const [oldest] = requests.keys()
       if (requests.size > REMEMBERED && oldest !== undefined) requests.delete(oldest)
       return started
