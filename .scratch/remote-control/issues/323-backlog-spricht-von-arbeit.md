@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 323: Backlog: „Arbeit“ statt „PR“, „Übernehmen“ statt „Mergen“
 
 **What to build:** Das Backlog am Handy spricht in einfachen Wörtern statt in Fachwörtern aus Git und GitHub.
@@ -25,13 +29,13 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - [ ] Die Ansicht heißt „Arbeit“, auf Englisch „Work“.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Beschriftungen, Hinweise und Texte für Vorleser des Backlogs enthalten auf Deutsch und Englisch weder „PR“ noch „Pull Request“. Von Menschen oder Agenten geschriebene Titel und Beschreibungen bleiben unverändert.
+- [x] Beschriftungen, Hinweise und Texte für Vorleser des Backlogs enthalten auf Deutsch und Englisch weder „PR“ noch „Pull Request“. Von Menschen oder Agenten geschriebene Titel und Beschreibungen bleiben unverändert.
   - Prüfung: standard · Test über die Texte
 - [ ] Es heißt „Fertig zum Übernehmen“ (bisher Bereit zum Merge), „Übernehmen“ (Mergen), „Übernommen“ (Gemergt), „Konflikt lösen“ (Konflikt mit der Basis), „Prüfung fehlgeschlagen“ (CI ist rot) und „Nach Aufbau“ (Nach Branches). Englisch ersetzt dieselben Wörter.
   - Prüfung: standard · Komponententest · Nutzer
 - [ ] Nummer und genauer Ziel-Branch stehen weiter in den Details und in der Rückfrage vor dem Übernehmen.
   - Prüfung: standard · Komponententest
-- [ ] `GLOSSARY.md` erklärt „Arbeit“ und grenzt sie vom „Arbeitsstand“ ab; der Eintrag „Backlog (Handyseite)“ passt zum neuen Aufbau.
+- [x] `GLOSSARY.md` erklärt „Arbeit“ und grenzt sie vom „Arbeitsstand“ ab; der Eintrag „Backlog (Handyseite)“ passt zum neuen Aufbau.
   - Prüfung: review · Durchsicht
 
 ## Comments
@@ -44,3 +48,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - „Konflikt lösen“ und „Fertig zum Übernehmen“ erscheinen erst mit 316, „Nach Aufbau“ mit 319.
   - **Name der Ansicht:** Tab und Kopf heißen weiter „Backlog“. „Arbeit“ als Name braucht das Gegenstück „Features“ und kommt mit dem Pill-Knopf aus 325. Soll es schon vorher so heißen, bitte sagen.
   - **Grenze:** Chat und Mindmap nennen weiter „Pull Request“, wie festgelegt.
+- 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: der Name der Ansicht (325) und die Wörter, die mit 316 und 319 kommen.

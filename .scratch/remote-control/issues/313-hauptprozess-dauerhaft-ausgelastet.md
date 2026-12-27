@@ -81,3 +81,11 @@ Eine Seite, deren Daten auf dem Rechner liegen, steht nach höchstens einer Seku
   - **Grenze:** Ändert ein fremdes Programm eine Datei in einem ruhigen Worktree, ohne Commit, Index, Ticket oder Session, zeigt Minimap das spätestens nach fünf Minuten. Löschen und Aufräumen fragen weiter immer frisch.
   - **Gemessen an der eigenen Instanz,** ohne Chats, mit einer Änderung alle 5 s: 38 `git status` in zwei Minuten. In der laufenden App waren es laut deiner Zählung 74 in 15 s, dort aber mit arbeitenden Chats; der Vergleich folgt nach dem Update.
   - **Noch offen:** Alle zwei Sekunden startet eine Login-Shell (`bash -l`); ob das in der laufenden App auch so ist, prüfe ich.
+- 28.12.2026, Umsetzung: **Schritt 4 ist gepusht** (`17fc52b1d6`), die Messung in der laufenden App folgt nach dem Update. Die Login-Shell alle zwei Sekunden gibt es dort nicht, nur im Prüfkasten ohne `claude`. Vor dem Update zählte ich in der laufenden App in 20 s 80 `git status`, 15 `git worktree list` und 9 `claude agents --json`.
+- 28.12.2026, Umsetzung: **Schritt 3 gebaut, noch nicht gepusht** (`halt/372-313-s3`), eigener Push nach der Messung von Schritt 4.
+  - **Seltener wird nur die große Datei geschrieben, nicht das Neue.** Weiter nach 250 ms sichert Minimap, was dazukam: je geändertem Chat seinen Eintrag und die letzte Runde, in eine kleine Datei daneben. Der Zeitraum, der bei einem Absturz verloren gehen kann, bleibt damit gleich.
+  - Die große Datei folgt spätestens nach fünf Minuten, bei anderen Änderungen (etwa Löschen, Archivieren, Umbenennen) sofort und beim Beenden. Ihr Format bleibt.
+  - **Gemessen mit den Größen der echten Chats:** rund 6 statt 415 ms je Sicherung, 15 KB statt rund 37 MB.
+  - **Harter Abbruch (kritisch):** Ein eigener Prozess schreibt eine laufende Antwort und wird an sechs Stellen mit `SIGKILL` beendet. Jedes bestätigte Textstück war danach da. Ein gelöschter Chat kommt auch dann nicht zurück, wenn Minimap zwischen beiden Dateien abbricht.
+  - **Update:** Die Kopie vor dem Update nimmt die kleine Datei mit; der Rückfall entfernt eine, die nicht dazugehört.
+  - **Grenze:** Bricht Minimap hart ab und startet danach eine ältere Fassung, kennt sie die kleine Datei nicht, und ihr fehlen bis zu fünf Minuten. Nach normalem Beenden fehlt ihr nichts.
