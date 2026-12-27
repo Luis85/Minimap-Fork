@@ -27,7 +27,8 @@ interface DeviceParts {
 /** Der Befehl zu einer Zeile, oder `undefined`, wenn sie keiner der gezeigten ist. */
 type Command =
   | { do: 'help' }
-  | { do: 'show' | 'pair' }
+  | { do: 'show' }
+  | { do: 'pair' }
   | { do: 'allow' | 'forbid'; number: number; right: ServedRight }
   | { do: 'remove'; number: number }
 
