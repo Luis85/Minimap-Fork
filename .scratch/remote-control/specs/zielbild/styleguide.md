@@ -1,102 +1,87 @@
 # Styleguide
 
-Wie Remote Control aussieht und spricht. Die Werte stehen im Theme für Nuxt UI ([`theme.css`](../../prototype/zielbild/theme.css), [`theme.mjs`](../../prototype/zielbild/theme.mjs)); der [Clickdummy](../../prototype/zielbild/README.md) zeigt sie unter `#styleguide` mit gemessenen Kontrasten. Die Farben kommen aus der Desktop-App ([DESIGN.md](../../../../DESIGN.md)), damit beide zusammengehören.
+**Entwurf vom 27.12.2026.** Projekte zuerst, die aktuelle Frage direkt in der Chatliste, kurze Wege im Detail. Das [Design-System](design-system.md) zeigt den Einsatz der Komponenten. Die [Entscheidungen](README.md#entscheidungen) nennen Datum und Tickets. Der [Clickdummy](../../prototype/zielbild/README.md) zeigt Schrift, Farben und Kontraste unter `#styleguide`.
 
-## Farben
+## Rahmen
 
-Jede Farbe hat genau eine Aufgabe. Wer eine neue braucht, prüft zuerst, ob es ein neuer Stand ist.
+- **Kopf.** Im Haus heißt die Seite „Projekte“. Im Projekt steht der Name kleiner vor dem Bereich, etwa „Shop › Chats“. Details haben einen Rückweg, den Titel und höchstens zwei Aktionen. Ein langer Titel darf umbrechen. Der Kopf hat einen eigenen Rollbereich, wenn er sonst mehr als ein Drittel des Bildschirms einnähme.
+- **Inhalt.** Ein zusammenhängender Lesebereich rollt zwischen Kopf und Aktionen. Beim Zurückgehen bleibt die Stelle erhalten. Eine freie Fläche trennt Abschnitte. Eine feine Linie innerhalb der Liste verbindet zugehörige Zeilen.
+- **Untere Leiste n2** (222 vom 26.12., 232 vom 27.12.). Haus, Chats, Backlog, Inbox, Einstellungen. Nur Zeichen und bei Bedarf Zahlen, ohne Trennlinie und ohne Kasten. Die aktive Kapsel wirkt durch ihre eigene Fläche. Jeder Reiter behält einen Namen für Screenreader und der aktive trägt `aria-current`. Im Hochformat sind die Ziele 48 px hoch. Die Leiste belegt 56 px zuzüglich des sicheren Gerätebereichs. Bei sehr wenig Höhe sind es 44 px. Im Kontrastmodus zeigt eine Kontur die aktive Kapsel. Entfällt ein Bereich, teilen sich die übrigen Ziele den Platz.
+- **Unterbrechungen.** Getrennte Verbindung und verfügbare Aktualisierung stehen über dem Kopf. Der Hinweis ist schließbar. Bei wenig Höhe kann man die Hinweise innerhalb ihrer Fläche lesen. Der Inhalt bleibt erreichbar.
 
-| Rolle in Nuxt UI | Reihe | Wert | Wofür | Beispiel |
-| --- | --- | --- | --- | --- |
-| `primary` | sky-minimap | `#b7ceff` | die eine Hauptaktion, Links, Auswahl | „Einmal erlauben“ |
-| `warning` | amber-minimap | `#f0bf78` | braucht dich, öffentlich, unklar | „braucht dich“, „alle, das Repository ist öffentlich“ |
-| `info` | blue-minimap | `#a2bfff` | läuft gerade | „läuft“, „Autopilot arbeitet“ |
-| `success` | green-minimap | `#83d6af` | bereit, fertig, erlaubt | „bereit“, „erledigt“ |
-| `error` | red-minimap | `#ffa9ac` | gescheitert, unumkehrbar | „Prüfung rot“, „Archivieren“ |
-| `neutral` | slate-minimap | `#a4afbf` | alles andere | „offen“, „Abbrechen“ |
+## Seiten
 
-Nuxt UI nimmt im dunklen Design die Stufe 400 einer Reihe; dort steht der Wert der App. Die übrigen Stufen sind abgeleitet.
-
-| Fläche und Text | Wert | Wofür |
+| Ort | Was ins Auge fällt | Was danach kommt |
 | --- | --- | --- |
-| `bg-default` | `#111419` | Seite |
-| `bg-muted` | `#15191f` | Karte, Code |
-| `bg-elevated` | `#1a1f27` | Kasten, Eingabefeld, Zettel |
-| `bg-accented` | `#242c36` | eigene Nachricht, gedrückte Zeile |
-| `text-highlighted` | `#ffffff` | Titel |
-| `text-default` | `#ebeff5` | Text |
-| `text-muted` | `#a4afbf` | Nebenzeile |
-| `text-dimmed` | `#8d98a9` | Platzhalter |
+| H1 Projekte | Geöffnete Projekte mit gut lesbaren Namen. Am aktiven Projekt steht „zuletzt gewählt“. | „Weiter, wo du warst“ ist ein kurzer Link über der ersten Gruppe. Geschlossene Projekte folgen weiter unten. |
+| C1 Chats | Die vollständige offene Frage steht warm hinterlegt in der Zeile. | Statuswort, Zeit, Worktree und PR bleiben beim Chat. „Braucht dich“ filtert auf Wunsch. Der Status verschiebt die Zeile nie. |
+| C3 Chat | Verlauf und anstehende Entscheidung. Bei einem verknüpften PR steht die Nummer im Kopf. | Anbieter, Modell, Kontingent, Kontext, Ordner, Branch und Aktivität stehen in „Mehr“ (237, 242). |
+| B1 Backlog | „Arbeitsstände“ steht zuerst. Name und Anzahl halten mehrere PRs zusammen. | Nummer oder „lokal“, Titel, Zeit, Stand und letzte Aktivität gehören zur einzelnen Zeile. Bei wenig Breite rückt die Zeit unter den Titel. |
+| B2 Pull Request | Die Übersicht beginnt mit dem nächsten Schritt oder dem Hindernis. | Die vier Bereiche stehen bei 320 px in zwei Reihen, bei 390 px in einer. Der gewählte Bereich hat eine eigene Fläche. |
+| I1 und I2 Inbox | Die Frage führt zur Wahl und einer optionalen Notiz. | „Lokal“ ist die Vorgabe. Vor dem Veröffentlichen stehen genauer Text, Ziel und Leserkreis beieinander. |
+| E1 Einstellungen | Projekt und Gerät stehen in getrennten Abschnitten. | Feedback zu Minimap ist auch im Chat unter „Mehr“ erreichbar. Die Prüfansicht zeigt, was öffentlich wird. |
 
-**Kontrast:** Text braucht mindestens 4,5 zu 1. Gemessen im Clickdummy am 26. Dezember 2026: Beispielcode auf der Seite 6,3, Platzhalter im Composer 7,5, Nebenzeile im Kasten 7,5, Text auf der Hauptaktion 9,9, alle Stände auf der Seite ab 10.
+## Komponenten am unteren Rand
 
-Ein helles Design gibt es noch nicht, wie in der heutigen Handyseite. Nuxt UI bringt den Weg dafür mit; es fehlen nur die Werte.
+**Feld a** (134, 231 vom 27.12.). Eine feine Linie von 1 px in `#414c5f` umfasst Text und Aktionen. Der Radius beträgt 26 px. Runde Flächen tragen Plus und Senden. 16 px Abstand zum Rand in Ruhe werden beim Schreiben zu 8 px. Die Berechtigung bleibt beim Schreiben im Blick. Die Fokusmarkierung einer externen Tastatur ist sichtbar. Bei laufendem Auftrag und leerem Feld nimmt „Unterbrechen“ denselben Platz ein wie „Senden“. Die einzige Zusatzaktion daneben ist „PR erstellen“.
 
-## Typografie
+**Plus** (243). Das Menü öffnet über dem Plus mit „Einfügen“ und „Foto oder Datei“, jeweils als Zeile mit Zeichen und Wort. Der Verlauf bleibt am Platz. „Aus Minimap“ folgt in dieser Fassung später, nur für Claude, Codex und Ollama (246). [#372 enthält schon Stufe 1](sitemap.md#abgleich-mit-dem-code).
 
-Inter, wie am Rechner, mit der Systemschrift als Ersatz. Pfade, Befehle und Kennungen stehen in der Festbreitenschrift.
+**Freigabe C** (235 vom 27.12.). Der Kasten ersetzt das Feld. Oben fragt Minimap in einem Satz um Erlaubnis. Der genaue Inhalt des Agenten steht darunter in einer eigenen dunklen Fläche. Befehl und Änderung bleiben vollständig lesbar. Bei langen Inhalten rollt dieser Teil. Jede Antwort steht offen in einer eigenen Zeile. „Einmal erlauben“ erhält die Akzentfarbe. „Alles erlauben“ bleibt zurückhaltend und erfordert eine Bestätigung. „Lauf anhalten“ steht am Ende. Eine gewöhnliche Rückfrage erlaubt dagegen auch eine eigene Antwort.
 
-| Größe | Wofür |
+## Maße und Bewegung
+
+| Maß | Verwendung |
 | --- | --- |
-| 24 px, fett | die Überschrift beim Koppeln |
-| 18 px, fett | Titel der Ansicht, Abschnitt in einem Dokument |
-| 16 px | Text in Feldern; darunter vergrößert iOS die Seite beim Tippen |
-| 15 px | Text, Knöpfe |
-| 14 px | Nebenzeile, Hilfe |
-| 12 px | nur Navigation und Zettel der Karte |
+| 4 / 8 / 12 / 16 / 20 px | Zeichen und Wort, benachbarte Aktionen, Innenrand, Seitenrand, Abschnittsabstand |
+| mindestens 44 × 44 px | Jedes Ziel, auch bei kleineren Zeichen, Schaltern und Haken. Die Zielflächen überlappen sich nicht. |
+| mindestens 44 × 52 px | Jedes der sechs Codefelder in Z1, auch bei 320 px Breite |
+| 24 px, fett | Zugang und Titel der Bereiche |
+| 18 px, fett | Projektnamen, Detailtitel und Abschnitte |
+| 16 px | Native Felder und Eingabefeld, damit iOS beim Tippen den Maßstab hält |
+| 15 px | Lesetext, Frage, Hauptaktionen |
+| 14 px | Zeit, Hilfe und Nebenzeile |
+| 12 px | Kurze Nebenaktionen und Zusatzangaben auf der Karte |
 
-Ein Titel kürzt sich im Kopf nach einer Zeile, in Listen nach zwei. Der volle Titel steht in „Mehr“.
+Inter mit Systemschrift als Ersatz, Festbreitenschrift für Befehle und Kennungen. Lucide-Zeichen messen in Zeilen 16 px, an Knöpfen meist 20 px, in n2 22 px. Ein Zeichenknopf hat immer einen zugänglichen Namen. Oben und unten bleibt der von iOS gemeldete sichere Rand frei.
 
-## Abstände und Ziele
+Beim Ordnen hebt sich die Zeile nach 450 ms ab. „Ordnen“ bietet dieselben Schritte ohne Ziehen (224). In der installierten iPhone-App führt ein klar waagerechter Wisch zurück oder vor (225). Eingabe, Textauswahl und Ziehen behalten Vorrang. Auf Karte und Terminal gilt der Rand. Safari und Android behalten ihre eigenen Gesten. Bei reduzierter Bewegung entfällt der sichtbare Übergang.
 
-- **Raster:** 4, 8, 12, 16 und 20 px. 8 zwischen Knöpfen, 12 am Rand der Fußleiste, 16 am Rand der Seite, 20 zwischen Abschnitten.
-- **Ziele:** mindestens 44 mal 44 px, auch Haken und Schalter mit ihrer Beschriftung. Das Theme setzt es für alle Knöpfe und Felder. Beim Koppeln bleiben bei 320 px mit 16 px Seitenrand und 4 px Abstand je Ziffer mindestens 44 px Breite und 52 px Höhe. Einträge in Auswahllisten sind mindestens 44 px hoch.
-- **Ecken:** Knöpfe rund, Felder und Kästen 7 bis 14 px, die Kapsel des bestehenden Handy-Composers 26 px.
-- **Ränder des Geräts:** Oben und unten bleibt der Platz frei, den das Handy meldet (`safe-area-inset`). Was die heutige Seite am iPhone gelernt hat (Tickets 39, 50 und 209), gilt weiter und steckt nicht im Clickdummy.
-- **Bewegung:** nur, wo etwas seinen Platz wechselt oder ein Blatt aufgeht. Wer Bewegung im System verringert, sieht keine.
+## Farben und Kontrast
 
-## Symbole
+Die Farben stammen aus [DESIGN.md](../../../../DESIGN.md). [Das Theme](../../prototype/zielbild/theme.mjs) verbindet die Rollen von Nuxt UI mit den [Farbwerten](../../prototype/zielbild/theme.css). Im dunklen Design gilt Stufe 400 der jeweiligen Reihe. Ein Stand besteht immer aus Wort und Zeichen. Die Farbe hilft zusätzlich.
 
-Lucide, 20 px, 16 px in einer Zeile. Ein Symbol steht für immer dieselbe Sache:
+| Rolle | Wert | Bedeutung |
+| --- | --- | --- |
+| primary | `#b7ceff` | Hauptaktion, Link oder Auswahl |
+| warning | `#f0bf78` | braucht dich, öffentlich oder unklar |
+| info | `#a2bfff` | läuft gerade |
+| success | `#83d6af` | frei, erledigt oder erlaubt |
+| error | `#ffa9ac` | Fehler oder folgenreiche Aktion |
+| neutral | `#a4afbf` | Nebenzeile oder weitere Wahl |
 
-| Symbol | Bedeutet |
-| --- | --- |
-| Sprechblase | Chat |
-| Gabel mit Pfeil | Pull Request |
-| Verzweigung | Zweig oder Git-Basis |
-| Formen | Epic, Feature |
-| Roboter | Agent, Autopilot |
-| Auge | Watcher, zur Prüfung |
-| Weltkugel | öffentlich |
-| Schloss | lokal oder gesperrt |
+Die Seite nutzt `#111419`, Karte und Code `#15191f`, Eingabefeld und Freigabe `#1a1f27`, die aktive Kapsel und eigene Nachrichten `#242c36`. Titel sind weiß. Text braucht mindestens 4,5 zu 1 Kontrast. Aus den Farbwerten am 27.12.2026 ergeben sich folgende Verhältnisse.
 
-Ein Knopf nur mit Symbol hat einen Namen für Vorleser und kommt nur vor, wo das Symbol eindeutig ist: Zurück, Senden, Mehr, Schließen, Kopieren, Zoomen. Sonst steht das Wort daneben.
+| Paar | Vordergrund auf Hintergrund | Kontrast |
+| --- | --- | --- |
+| Text auf der Seite | `#ebeff5` auf `#111419` | 16,0 zu 1 |
+| Offene Frage | `#ffe2b8` auf `#251f18` | 13,1 zu 1 |
+| Nebenzeile | `#a4afbf` auf `#1a1f27` | 7,5 zu 1 |
+| Gedimmter Text | `#8d98a9` auf `#1a1f27` | 5,7 zu 1 |
+| Hauptaktion | `#17233a` auf `#b7ceff` | 9,9 zu 1 |
 
-## Stand
-
-Ein Stand ist ein Wort, dazu ein Symbol und eine Farbe. Ohne Farbe bleibt er lesbar; `#styleguide` zeigt beides nebeneinander.
+## Wörter und Rückmeldung
 
 | Gegenstand | Wörter |
 | --- | --- |
-| Chat | braucht dich, läuft, bereit, beendet |
+| Chat | braucht dich, läuft, frei, beendet |
 | Pull Request | braucht dich, Autopilot arbeitet, zur Prüfung, offen, abgeschlossen |
-| Prüfungen | grün, rot, laufen, keine |
+| Prüfungen | Prüfungen grün, Prüfung rot, Prüfungen laufen, keine Prüfungen |
 | Ticket | offen, in Arbeit, erledigt |
 | Agent | freigegeben, nicht freigegeben |
 | Watcher | aktiv, pausiert, gesperrt |
 | Nachricht in der Inbox | Lokal, Ausstehend, Veröffentlicht |
 
-Die Wörter für Chats folgen dem [Glossar](../../../../GLOSSARY.md). Eine Zahl am Reiter meint immer „so viele brauchen dich“.
+Eine Zahl am Reiter zählt, was dich im aktiven Projekt braucht. Im Backlog zählt ein Arbeitsstand einmal. Fehlende Messwerte heißen „unbekannt“. Die [Wortliste](../../prototype/zielbild/parts/words.ts) und die Beispiele unter `#styleguide` zeigen die Zuordnung.
 
-Bei Arbeitsständen folgen auf den Titel die Nummer oder „lokal“, Fortschritt und Prüfstand. Die relative Zeit steht beim Titel, die letzte Aktivität darunter, etwa „Autopilot hat den Preisfilter ergänzt“.
-
-Bei mehreren Pull Requests stehen Name und Anzahl im gemeinsamen Kopf. Die Zeilen beginnen mit Nummer und Titel. Die relative Zeit darf bei schmalen Geräten unter den Titel umbrechen. Der Stand steht als Wort vor dem Ereignis.
-
-## Sprache
-
-- **Du**, kurze Sätze, keine Technik, die man nicht braucht: „Der Rechner öffnet das Projekt …“
-- **Knöpfe sagen, was geschieht:** „Draft-PR anlegen“, nicht „OK“. Eine Rückfrage wiederholt dieses Wort.
-- **Ein Hindernis nennt Grund und Weg:** „Dieses Handy darf nicht antworten. Erlaube am Rechner Freigaben und Terminaleingaben.“
-- **Unsicheres heißt unsicher:** „Unklar, ob es ankam“, nie eine Erfolgsmeldung ohne Beleg.
-- **Verluste stehen vorher da, Gerettetes auch:** „Dein Text bleibt stehen.“
-- Fachwörter wie Branch, Worktree und Draft-PR bleiben, wie Entwickler sie kennen. Beide Sprachen kommen später aus dem Katalog der App.
+Sprich die Person mit „du“ an. Verwende kurze Sätze und benenne die Folge vor einer Aktion. „Draft-PR anlegen“ nennt das Ergebnis. „Unklar, ob es ankam“ lässt den Ausgang offen. Ein Hinweis nennt auch den Weg weiter, etwa „Erlaube am Rechner Freigaben und Terminaleingaben.“ Vor dem Neuladen erfährt die Person, was erhalten bleibt und was sie verlieren könnte.

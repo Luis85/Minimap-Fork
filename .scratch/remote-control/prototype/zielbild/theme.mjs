@@ -16,7 +16,7 @@ export const themeColors = {
 /** Fingerbreite Ziele (44 px), Text in Feldern ab 16 px, runde Knöpfe wie in der heutigen Handyseite. */
 export const themeComponents = {
   button: {
-    slots: { base: 'rounded-full font-semibold justify-center min-h-11 touch-manipulation' },
+    slots: { base: 'rounded-xl font-semibold justify-center min-h-11 touch-manipulation' },
     variants: { size: { md: { base: 'px-4 text-[15px]', leadingIcon: 'size-5', trailingIcon: 'size-5' } } },
     compoundVariants: [
       { size: 'md', square: true, class: 'p-0 size-11' },

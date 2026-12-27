@@ -33,6 +33,7 @@ function confirmed() {
       <UFormField label="Zugangscode" :error="wrong ? (wrong === 4 ? 'Der Code stimmt nicht. Noch ein Versuch.' : wrong < 5 ? `Der Code stimmt nicht. Noch ${5 - wrong} Versuche.` : 'Diese Einladung ist zu Ende. Fordere am Rechner einen neuen Code an.') : undefined">
         <UPinInput ref="pin" v-model="code" :length="6" type="text" inputmode="numeric" otp size="xl" :disabled="wrong >= 5" :ui="{ root: 'flex w-full gap-1', base: 'h-13 min-w-11 flex-1 text-xl' }" class="w-full max-w-80" />
       </UFormField>
+      <UButton v-if="wrong >= 5" @click="wrong = 0">Neuen Code eingeben</UButton>
       <p class="text-sm text-dimmed">Beispielcode im Clickdummy: 426813</p>
     </template>
     <template v-else-if="view === 'Z2'">
@@ -46,6 +47,6 @@ function confirmed() {
         <UButton block color="neutral" variant="ghost" @click="swap('Z1')">Abbrechen</UButton>
       </div>
     </template>
-    <UEmpty v-else icon="i-lucide-lock" title="Zugriff beendet" description="Der Rechner hat dieses Handy entfernt, oder die Kopplung ist nach 90 Tagen abgelaufen. Laufende Chats arbeiten am Rechner weiter." variant="naked" :actions="[{ label: 'Neu koppeln', onClick: () => swap('Z1') }]" />
+    <UEmpty v-else :as="{ title: 'h1' }" icon="i-lucide-lock" title="Zugriff beendet" description="Der Rechner hat dieses Handy entfernt, oder die Kopplung ist nach 90 Tagen abgelaufen. Laufende Chats arbeiten am Rechner weiter." variant="naked" :actions="[{ label: 'Neu koppeln', onClick: () => swap('Z1') }]" />
   </div>
 </template>

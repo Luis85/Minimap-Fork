@@ -1,51 +1,72 @@
 <script setup lang="ts">
-/** Das Haus (H1): Projekt wählen. „Weiter, wo du warst“ führt mit einem Tipp zum letzten Chat zurück. */
-import { computed, ref } from 'vue'
+/** Das Haus (H1): Projekt wählen. „Weiter, wo du warst“ führt mit einem Tipp zum letzten Chat, Pull Request oder zur Unterhaltung zurück. */
+import { computed, ref, onBeforeUnmount } from 'vue'
 import GroupTitle from '../parts/GroupTitle.vue'
 import RowButton from '../parts/RowButton.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { chatOf, chooseProject, projectName, s, waitingChats } from '../store'
+import { chooseProject, targetOf, go, projectName, s, waitingChats } from '../store'
 
-const last = computed(() => (s.project ? chatOf(s.lastChat) : undefined))
-const open = computed(() => s.projects.filter((project) => project.open))
-const closed = computed(() => (s.is.canStart ? s.projects.filter((project) => !project.open) : []))
+const last = computed(() => {
+  const item = s.last && targetOf(s.last)
+  return item && open.value.some((project) => project.id === item.project) ? item : undefined
+})
+const open = computed(() => s.is.noProjects ? [] : s.projects.filter((project) => project.open))
+const closed = computed(() => (s.is.canStart && !s.is.noProjects ? s.projects.filter((project) => !project.open) : []))
 const opening = ref<string>()
+const failed = ref<string>()
+let openingTimer: ReturnType<typeof setTimeout>
+onBeforeUnmount(() => clearTimeout(openingTimer))
 const needs = (id: string) => waitingChats(id).length
 
 function resume() {
-  if (!last.value) return
+  if (!last.value || !s.last) return
+  const { view, id } = s.last
   chooseProject(last.value.project)
-  s.way = [{ view: 'C1' }, { view: 'C3', id: last.value.id }]
+  s.way = [{ view: view === 'C3' ? 'C1' : view === 'B2' ? 'B1' : 'I1' }]
+  go(view, id)
 }
 function openClosed(id: string) {
+  if (s.is.offline || opening.value) return
+  failed.value = undefined
   opening.value = id
-  setTimeout(() => {
+  openingTimer = setTimeout(() => {
     opening.value = undefined
-    chooseProject(id)
+    if (s.is.refuseOpen) {
+      failed.value = id
+      return
+    }
+    if (!s.is.offline && s.is.canStart && !s.is.noProjects) chooseProject(id)
   }, 900)
 }
 </script>
 
 <template>
-  <ScreenTop title="Projekt wählen" root>Rechner „Büro“ · {{ s.is.offline ? 'getrennt' : 'verbunden' }}</ScreenTop>
+  <ScreenTop title="Projekte" root>
+    <UIcon name="i-lucide-monitor" class="size-4" />Büro · {{ s.is.offline ? 'getrennt' : 'verbunden' }}
+    <template #end><img class="mr-2 size-10" src="../../../../../docs/brand/minimap-logo-klein.svg" alt="Minimap" /></template>
+  </ScreenTop>
   <ScreenBody>
-    <div class="px-2 pb-6">
-      <UButton v-if="last" block color="primary" variant="soft" class="mt-3 !justify-start text-left" icon="i-lucide-history" @click="resume">
-        <span class="min-w-0 flex-1 py-1"><span class="block text-sm font-normal">Weiter, wo du warst</span><span class="block truncate">{{ last.title }} · {{ projectName(last.project) }}</span></span>
-      </UButton>
+    <div class="home px-2 pb-6">
+      <button v-if="last" type="button" class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-primary hover:bg-elevated disabled:text-muted" :disabled="s.is.offline" @click="resume">
+        <UIcon name="i-lucide-history" class="size-5 shrink-0" />
+        <span class="min-w-0 flex-1 text-sm">Weiter, wo du warst<span class="block font-medium text-default">{{ projectName(last.project) }} · {{ last.title }}</span></span>
+        <UIcon name="i-lucide-arrow-right" class="size-5 shrink-0" />
+      </button>
       <UEmpty v-if="!open.length" icon="i-lucide-folder" title="Kein Projekt freigegeben" description="Öffne am Rechner ein Projekt oder gib dort eines für dieses Handy frei." variant="naked" />
-      <GroupTitle v-if="open.length">Geöffnet</GroupTitle>
-      <RowButton v-for="project in open" :key="project.id" :title="project.name" icon="i-lucide-folder-open" @click="chooseProject(project.id)">
+      <GroupTitle v-if="open.length">Geöffnet <span>{{ open.length }}</span></GroupTitle>
+      <RowButton v-for="project in open" :key="project.id" class="project-row" :title="project.name" icon="i-lucide-folder-open" @click="chooseProject(project.id)">
         <span v-if="needs(project.id)" class="font-semibold text-warning">{{ needs(project.id) }} {{ needs(project.id) === 1 ? 'Chat braucht' : 'Chats brauchen' }} dich</span>
-        <span v-else>nichts wartet</span>
+        <span v-else>Kein Chat wartet</span>
         <span v-if="project.id === s.project">zuletzt gewählt</span>
       </RowButton>
       <template v-if="closed.length">
-        <GroupTitle>Nicht geöffnet</GroupTitle>
+        <GroupTitle>Nicht geöffnet <span>{{ closed.length }}</span></GroupTitle>
         <RowButton v-for="project in closed" :key="project.id" :title="project.name" icon="i-lucide-folder" @click="openClosed(project.id)">
-          {{ opening === project.id ? 'Der Rechner öffnet das Projekt …' : 'Der Rechner öffnet es beim Antippen' }}
+          <span v-if="opening === project.id" role="status">Der Rechner öffnet das Projekt …</span>
+          <span v-else-if="failed === project.id" role="alert" class="text-error">Öffnen fehlgeschlagen. Prüfe den Ordner am Rechner und tippe erneut.</span>
         </RowButton>
+        <p v-if="s.is.offline" class="px-3 text-sm text-muted">Getrennt. Verbinde den Rechner zum Öffnen.</p>
       </template>
     </div>
   </ScreenBody>

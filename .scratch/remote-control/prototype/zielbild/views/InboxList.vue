@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Inbox (I1): Unterhaltungen mit Agenten, zuerst was dich braucht. */
+import NativeField from '../parts/NativeField.vue'
 import { computed, ref } from 'vue'
 import type { Thread } from '../data'
 import GroupTitle from '../parts/GroupTitle.vue'
@@ -27,7 +28,7 @@ function begin(text: string) {
 </script>
 
 <template>
-  <ScreenTop :title="projectName(s.project)" root>Inbox
+  <ScreenTop :project="projectName(s.project)" title="Inbox" root>
     <template v-if="s.project" #end><UButton color="neutral" variant="ghost" :icon="s.sharing[s.project] ? 'i-lucide-cloud-check' : 'i-lucide-share-2'" @click="go('I3')">{{ s.sharing[s.project] ? 'Geteilt' : 'Teilen' }}</UButton></template>
   </ScreenTop>
   <ScreenBody>
@@ -36,13 +37,13 @@ function begin(text: string) {
       <section v-for="group in groups" :key="group.title">
         <GroupTitle>{{ group.title }}</GroupTitle>
         <RowButton v-for="thread in group.threads" :key="thread.id" :title="thread.title" icon="i-lucide-bot" @click="go('I2', thread.id)">
-          <span>{{ thread.agent }}</span><span class="line-clamp-1 basis-full">{{ thread.letters.at(-1)?.text }}</span>
+          <span>{{ thread.agent }}</span><span class="basis-full">{{ thread.letters.at(-1)?.text }}</span>
         </RowButton>
       </section>
     </div>
   </ScreenBody>
-  <MessageBox v-if="s.is.canStart" :place="'inbox-' + s.project" :label="`Neue Nachricht an ${agent}`" @send="s.is.offline ? say('Getrennt. Bitte später senden.') : begin($event)">
-    <template #tools><USelect v-model="agent" portal="#phone" variant="ghost" aria-label="Agent" :items="s.agents.map(({ name }) => name)" class="w-32" /></template>
+  <MessageBox v-if="s.is.canStart" :place="'inbox-' + s.project" label="Neue Nachricht" @send="s.is.offline ? say('Getrennt. Bitte später senden.') : begin($event)">
+    <template #tools><NativeField v-model="agent" label="Agent" compact :items="s.agents.map(({ name }) => name)" class="w-32" /></template>
   </MessageBox>
   <p v-else class="border-t border-default p-3 text-sm text-muted">Dieses Handy liest nur mit. Antworten braucht „Sessions starten“ am Rechner.</p>
 </template>

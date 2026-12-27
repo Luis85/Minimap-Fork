@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Einen Watcher einrichten oder ändern (E6). Der Entwurf übersteht den Weg zur Freigabe des Agenten. */
+import NativeField from '../parts/NativeField.vue'
 import { computed, ref } from 'vue'
 import { events } from '../data'
 import BottomSheet from '../parts/BottomSheet.vue'
@@ -18,14 +19,15 @@ const agent = computed(() => s.agents.find(({ id }) => id === draft.value.agent)
 const tried = ref(false)
 const confirming = ref(false)
 const removing = ref(false)
-const complete = computed(() => !!draft.value.agent && !!draft.value.prompt.trim())
+const mayChange = computed(() => s.is.canApprove && s.is.canStart && !s.is.serverMode)
+const complete = computed(() => mayChange.value && !!draft.value.agent && !!draft.value.prompt.trim())
 function check() {
   tried.value = true
   if (complete.value && agent.value?.approved) confirming.value = true
 }
 function store(state: 'active' | 'paused') {
   tried.value = true
-  if (!complete.value) return
+  if (!complete.value || (state === 'active' && !agent.value?.approved)) return
   const { event: on, agent: by, prompt } = draft.value
   if (known.value) Object.assign(known.value, { event: on, agent: by, prompt, state })
   else s.watchers.push({ id: newId('w'), project: s.project ?? 'shop', event: on, agent: by, prompt, state })
@@ -55,19 +57,20 @@ function remove() {
   <ScreenTop :title="known ? 'Watcher' : 'Neuer Watcher'"><StateWord v-if="known" :word="watcherWords[known.state]" quiet /></ScreenTop>
   <ScreenBody>
     <div class="grid gap-5 p-4">
+      <p v-if="!mayChange" role="alert">{{ s.is.serverMode ? 'Zum Ändern den Rechner mit Fenster verwenden.' : 'Erlaube am Rechner „Sessions starten“ und „Freigaben und Terminaleingaben“.' }}</p>
       <section v-if="known?.last" class="flex items-center justify-between gap-2 rounded-lg border border-default bg-elevated p-3"><span>Letzter Treffer {{ known.last.at }}</span><UButton v-if="known.last.chat && chatOf(known.last.chat)" variant="soft" @click="go('C3', known.last.chat)">Session öffnen</UButton><span v-else class="text-warning">nicht gestartet</span></section>
-      <UFormField label="Wenn"><UButton block color="neutral" variant="outline" class="!justify-between" trailing-icon="i-lucide-chevron-right" @click="go('E5')">{{ event?.title }}</UButton></UFormField>
-      <UFormField label="Agent" :error="tried && !draft.agent ? 'Wähle, wer den Chat führt.' : undefined"><USelect v-model="draft.agent" portal="#phone" placeholder="Agent wählen" :items="s.agents.map((one) => ({ label: one.approved ? one.name : `${one.name} (nicht freigegeben)`, value: one.id }))" /></UFormField>
-      <UAlert v-if="agent && !agent.approved" color="warning" variant="subtle" icon="i-lucide-lock" :title="`${agent.name} ist nicht freigegeben`" description="Ohne Freigabe beginnt kein Chat. Dein Entwurf bleibt stehen." :actions="[{ label: 'Agent ansehen', color: 'warning', variant: 'soft', onClick: () => go('E3', agent!.id) }]" />
-      <UFormField label="Prompt" :error="tried && !draft.prompt.trim() ? 'Sag, was der Agent tun soll.' : undefined"><UTextarea v-model="draft.prompt" :rows="4" autoresize placeholder="Lies das neue Ticket und nenne offene Fragen." /></UFormField>
+      <UFormField label="Wenn"><UButton block color="neutral" variant="outline" :disabled="!mayChange" class="!justify-between" trailing-icon="i-lucide-chevron-right" @click="go('E5')">{{ event?.title }}</UButton></UFormField>
+      <NativeField label="Agent" :disabled="!mayChange" :error="tried && !draft.agent ? 'Wähle, wer den Chat führt.' : undefined" v-model="draft.agent" placeholder="Agent wählen" :items="s.agents.map((one) => ({ label: one.approved ? one.name : `${one.name} (nicht freigegeben)`, value: one.id }))" />
+      <UAlert v-if="agent && !agent.approved && !s.is.serverMode" color="warning" variant="subtle" icon="i-lucide-lock" :title="`${agent.name} ist nicht freigegeben`" description="Ohne Freigabe beginnt kein Chat. Dein Entwurf bleibt stehen." :actions="[{ label: 'Agent ansehen', color: 'warning', variant: 'soft', onClick: () => go('E3', agent!.id) }]" />
+      <NativeField label="Prompt" :disabled="!mayChange" :error="tried && !draft.prompt.trim() ? 'Sag, was der Agent tun soll.' : undefined" v-model="draft.prompt" :rows="4" placeholder="Lies das neue Ticket und nenne offene Fragen." />
       <p class="text-sm text-muted">Jeder Treffer beginnt einen eigenen Chat.</p>
-      <template v-if="known">
-        <UButton color="neutral" variant="outline" @click="known.state = known.state === 'active' ? 'paused' : 'active'">{{ known.state === 'active' ? 'Pausieren' : 'Fortsetzen' }}</UButton>
+      <template v-if="known && mayChange">
+        <UButton color="neutral" variant="outline" :disabled="!agent?.approved" @click="known.state = known.state === 'active' ? 'paused' : 'active'">{{ known.state === 'active' ? 'Pausieren' : 'Fortsetzen' }}</UButton>
         <UButton color="error" variant="ghost" @click="removing = true">Löschen</UButton>
       </template>
     </div>
   </ScreenBody>
-  <div class="grid gap-2 border-t border-default p-3"><UButton block @click="check">{{ known ? 'Änderung prüfen' : 'Watcher aktivieren' }}</UButton><UButton v-if="!known" block color="neutral" variant="outline" @click="store('paused')">Pausiert sichern</UButton></div>
+  <div v-if="mayChange" class="grid gap-2 border-t border-default p-3"><UButton block @click="check">{{ known ? 'Änderung prüfen' : 'Watcher aktivieren' }}</UButton><UButton v-if="!known" block color="neutral" variant="outline" @click="store('paused')">Pausiert sichern</UButton></div>
   <BottomSheet v-model:open="confirming" title="Watcher aktivieren?" :description="`Bei „${event?.title}“ beginnt ${agent?.name} von selbst einen Chat.`">
     <p class="rounded-lg border border-default bg-muted p-3">{{ draft.prompt }}</p><p class="mt-2 text-sm text-muted">Darf: {{ agent?.abilities.join(', ') || 'nur lesen' }}</p>
     <div class="mt-4 grid grid-cols-2 gap-2"><UButton @click="store('active')">Aktivieren</UButton><UButton color="neutral" variant="outline" @click="confirming = false">Zurück</UButton></div>

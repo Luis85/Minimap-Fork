@@ -5,7 +5,7 @@ import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { go, here, isPull, pathTo, pullName, s } from '../store'
 
-const stations = computed(() => pathTo(here.value.id ?? ''))
+const stations = computed(() => pathTo(here.value.id ?? '').filter((one) => !isPull(one) || (!s.is.noBacklog && !(s.is.noGit && one.number))))
 const items = computed(() =>
   stations.value.map((one, index) => ({
     one,
@@ -15,7 +15,11 @@ const items = computed(() =>
   }))
 )
 const pull = computed(() => stations.value.findLast(isPull))
-const links = computed(() => s.chats.filter((chat) => chat.id === 'adresse'))
+const focus = computed(() => {
+  const last = stations.value.at(-1)
+  return last && !isPull(last) && last.parent === last.pull && last.pull ? last.pull : here.value.id ?? ''
+})
+const links = computed(() => s.chats.filter((chat) => chat.project === s.project && chat.id === 'adresse' && chat.id !== here.value.id))
 </script>
 
 <template>
@@ -32,7 +36,8 @@ const links = computed(() => s.chats.filter((chat) => chat.id === 'adresse'))
         </template>
       </UTimeline>
       <UAlert v-if="pull" color="neutral" variant="subtle" icon="i-lucide-git-branch" title="Baut heute auf" :description="`${pull.base}. Die Basis kann sich ändern, der Pfad bleibt.`" />
-      <div>
+      <UButton variant="soft" icon="i-lucide-workflow" @click="((s.mapFocus = focus), (s.mapView = undefined), go('C2'))">Auf Karte zeigen</UButton>
+      <div v-if="links.length">
         <h2 class="mb-2 text-sm font-semibold text-muted">Querverweise</h2>
         <UButton v-for="chat in links" :key="chat.id" block color="neutral" variant="outline" class="!justify-start" icon="i-lucide-link" @click="go('C3', chat.id)"><span class="truncate">{{ chat.title }}</span></UButton>
       </div>

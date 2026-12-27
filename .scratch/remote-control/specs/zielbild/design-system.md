@@ -1,148 +1,54 @@
 # Design-System
 
-Woraus die Ansichten von Remote Control bestehen. Zehn Bausteine tragen alle 30 Ansichten. Der [Clickdummy](../../prototype/zielbild/README.md) zeigt sie unter `#design-system` mit ihren Zuständen; der Quelltext liegt in [`parts/`](../../prototype/zielbild/parts). Farben, Schrift und Abstände stehen im [Styleguide](styleguide.md).
+**Stand 27.12.2026 · Tickets 132 und 137.** Die 30 Ansichten verwenden Vue, Nuxt UI, Tailwind und Lucide. Zuerst eine Komponente von Nuxt UI wählen, dann ihr Theme anpassen. Eigene Elemente sind unten mit ihrem Grund festgehalten. Der [Clickdummy](../../prototype/zielbild/README.md) zeigt sie unter `#design-system`. Die [Gestaltung](styleguide.md) und die [Regeln für jede Ansicht](informationsarchitektur.md#einstieg-und-rückkehr-für-alle-30-ansichten) gehören dazu.
 
-**Reihenfolge beim Bauen:** erst eine Komponente von Nuxt UI, dann ihr Theme anpassen, erst dann ein eigener Baustein. Eine eigene Ergänzung steht hier mit dem Grund.
+## Rahmen
 
-## Gemeinsame Werte
-
-Sie stehen im Theme und gelten für jede Komponente, ohne dass eine Ansicht sie wiederholt.
-
-| Wert | Wo | Gilt für |
+| Teil | Aufbau | Verhalten |
 | --- | --- | --- |
-| Farbrollen | `themeColors` in `theme.mjs` | alle Komponenten über `color` |
-| Mindesthöhe 44 px, runde Knöpfe | `themeComponents.button` | jeder Knopf |
-| 16 px Schrift, 44 px Höhe | `input`, `textarea`, `select` | jedes Feld |
-| Fläche, Text, Linie | `--ui-*` in `theme.css` | alles |
+| `ScreenTop` | Überschrift, optional Projekt, UButton | H1 heißt „Projekte“. C1, B1 und I1 zeigen das Projekt vor dem Bereich. Ein Detail bietet „Zurück“ und höchstens zwei Aktionen. |
+| `ScreenBody` | Rollbereich für den Inhalt | Listen merken sich ihre Stelle je Projekt und Ansicht. Ein Gespräch beginnt beim ersten Öffnen am Ende. Eine neue Nachricht bleibt sichtbar. |
+| `TabBar` | Navigation mit UIcon, UBadge und benannten Knöpfen | n2 zeigt Haus, Chats, Backlog, Inbox, Einstellungen als Zeichen. Keine Linie, kein Kasten. Nur der aktive Reiter hat eine ruhige Kapsel. Ein Tipp öffnet die Liste. B1 startet mit „Arbeitsstände“ (222, 232). |
+| `GroupTitle` und `StateWord` | Überschrift, UBadge oder UIcon mit Wort | Das Wort folgt [der Liste der Stände](../../prototype/zielbild/parts/words.ts). Nur die Zahl am Reiter zählt, was dich im aktiven Projekt braucht. Bei Arbeitsständen zählt die Gruppe einmal. |
+| Hinweise | UAlert über dem Kopf oder neben der betroffenen Stelle | Verbindung und Update lassen sich schließen. Vor dem Neuladen warnt die Seite bei Anhängen. Bei Entzug ersetzt Z3 die ganze Ansicht einschließlich der Navigation. |
 
-## Bausteine
+Eine Detailseite behält den Reiter, über den sie betreten wurde. Eine Prüfansicht nennt vor der Aktion Ziel, Leserkreis, Inhalt und gegebenenfalls Basis. Das gilt für C7, I2 und F2. Schließen und Abbrechen führen zur Quelle. Bei unklarem Ausgang prüft die Seite den Stand vor einem weiteren Versuch.
 
-### Kopf · `ScreenTop`
+## Begründete Ausnahmen von Nuxt UI
 
-| | |
-| --- | --- |
-| Nuxt UI | UButton |
-| Ergänzt | Titel, Zeile darunter, „Zurück“ nach der Sitemap |
-| Varianten | Liste eines Reiters (ohne „Zurück“), Ansicht darüber |
-| Verhalten | „Zurück“ geht dorthin, woher man kam, sonst eine Ebene hoch |
-| Regeln | höchstens zwei Aktionen rechts; mehr gehört unter „Mehr“ |
-| Im Clickdummy | `#C1`, `#C3`, `#B2` |
+Diese Elemente bleiben eigenständig (137). Sie beziehen ihre Farben, Schrift und Abstände aus demselben Theme wie die Standardkomponenten. Sie liegen im [Ordner der Bausteine](../../prototype/zielbild/parts/).
 
-### Navigation · `TabBar`
-
-| | |
-| --- | --- |
-| Nuxt UI | UIcon, UBadge |
-| Ergänzt | die Leiste selbst: Nuxt UI hat keine für den unteren Rand |
-| Zustände | gewählt, wartet (Zahl), gesperrt ohne Projekt |
-| Verhalten | öffnet immer die Liste, nie das zuletzt Geöffnete; bleibt in jeder Ansicht stehen |
-| Regeln | Haus ganz links, höchstens fünf Einträge; ein Reiter fehlt, wenn der Rechner ihn nicht anbietet |
-| Im Clickdummy | jede Ansicht; mit vier Einträgen in der Lage „Rechner ohne Fenster“ |
-
-### Zeile und Gruppe · `RowButton`, `GroupTitle`
-
-| | |
-| --- | --- |
-| Nuxt UI | UIcon, daneben UDropdownMenu |
-| Ergänzt | die Zeile: Titel, Stand, Nebenzeile, Pfeil |
-| Zustände | normal, gedrückt, gezogen |
-| Verhalten | Die ganze Zeile öffnet. Langer Druck beginnt das Sortieren, wo es das gibt; dasselbe geht über das Menü |
-| Regeln | höchstens drei Angaben in der Nebenzeile, zuerst der Stand; Zweige stehen eingerückt unter ihrem Ursprung |
-| Im Clickdummy | `#C1` (Sortieren), `#B1` (nach Geschehen gruppiert), `#E2` |
-
-In B1 führt jede Zeile zu einem Pull Request. Neben dem Titel steht die Zeit der letzten Aktivität. Unter Nummer oder „lokal“ und Fortschritt steht das Ereignis. Bei mehreren Pull Requests fasst UCard die Zeilen zusammen. Im Kopf stehen der Arbeitsstand und die Anzahl. Jede Zeile enthält Nummer oder „lokal“, Titel, Zeit, den Stand als Wort und die letzte Aktivität. Die ganze Zeile öffnet B2. Im Beispiel „Produktsuche“ in `#UC12` gehören Suchindex, Filter und Tastaturbedienung zusammen.
-
-### Stand als Wort · `StateWord`
-
-| | |
-| --- | --- |
-| Nuxt UI | UBadge, UIcon |
-| Ergänzt | die feste Liste der Wörter in `words.ts` |
-| Varianten | Plakette, ruhig (in Zeilen und im Kopf) |
-| Regeln | nie eine Farbe ohne Wort; kein neues Wort ohne Eintrag in der Liste |
-| Im Clickdummy | `#C1`, `#B1`, `#B6`, `#E4` |
-
-### Eingabefeld · `MessageBox`
-
-| | |
-| --- | --- |
-| Bestand der Handyseite | PhoneComposer und ScreenDock mit ihren Originalstilen |
-| Nuxt UI | UButton und USelect für zusätzliche Aktionen in den vorgesehenen Plätzen |
-| Ergänzt | Entwürfe je Projekt und Gespräch, „PR erstellen“ am Chat |
-| Zustände | leer, mit Text, während eines Laufs, getrennt |
-| Verhalten | wächst bis acht Zeilen oder 30 Prozent der Fensterhöhe; ein angefangener Text übersteht jeden Wechsel; neben „Senden“ steht höchstens eine weitere Aktion |
-| Regeln | eines je Ansicht, immer am unteren Rand; der Platzhalter sagt, wohin der Text geht |
-| Im Clickdummy | `#C3=suche` („PR erstellen“), `#I2` („Lokal“), `#C4`, `#F1` |
-
-### Aktion · UButton
-
-| Variante | Wofür |
-| --- | --- |
-| `solid` | die eine Hauptaktion der Ansicht |
-| `soft` | der nächste sinnvolle Schritt, wenn er nicht der einzige ist |
-| `outline`, neutral | eine gleichwertige oder ablehnende Wahl |
-| `ghost`, neutral | beiläufig: Kopieren, Abzweigen, Mehr |
-| `ghost`, error | Löschen, Archivieren; danach folgt eine Rückfrage |
-
-Zustände: gesperrt (der Grund steht daneben), lädt. Am unteren Rand stehen höchstens zwei Aktionen nebeneinander, die Hauptaktion rechts, wenn die andere abbricht.
-
-### Hinweis · UAlert
-
-| | |
-| --- | --- |
-| Varianten | über allem (getrennt, neue Fassung), in der Ansicht (Hindernis, Folge) |
-| Regeln | Titel sagt, was ist; der Satz darunter, was es bedeutet; der Knopf führt zum nächsten Schritt. Höchstens einer je Hindernis |
-| Im Clickdummy | `#UC11`, `#B2`, `#C4`, `#E6` |
-
-Kurze Rückmeldungen („Kopiert“) stehen drei Sekunden über der Navigation und werden vorgelesen. Was man wissen muss, steht nie nur dort.
-
-### Leerer Zustand · UEmpty
-
-Er nennt, was hier stehen würde, und bietet den ersten Schritt an. Fehlt ein Recht, nennt er das Recht und den Weg am Rechner. Im Clickdummy: `#B5`, das Projekt „Archiv“, `#C1` ohne „Sessions starten“, `#Z3`.
-
-### Formular und Prüfansicht · UFormField
-
-| | |
-| --- | --- |
-| Nuxt UI | UFormField, UInput, UTextarea, USelect, UCheckbox, USwitch, UPinInput |
-| Ergänzt | die Liste der Angaben (Ziel, Leserkreis, Basis) vor allem, was nach außen geht |
-| Zustände | leer, ausgefüllt, Fehler am Feld, unklarer Ausgang |
-| Regeln | Beschriftung immer sichtbar über dem Feld; Fehler erst nach dem Versuch; öffentlich steht in Bernstein da |
-| Im Clickdummy | `#C7`, `#F2`, `#I3`, `#E6`, `#B7` |
-
-### Zugangscode und Projektkontext
-
-| Einsatz | Komponente von Nuxt UI | Verhalten |
+| Eigenes Element | Warum es eigen bleibt | Woran man es prüft |
 | --- | --- | --- |
-| Koppeln (Z1) | UPinInput in UFormField | Sechs Felder in einer Zeile, je mindestens 44 mal 52 Pixel. Nach einem Fehler steht der Fokus wieder am Anfang, solange ein Versuch bleibt. |
-| Projektdetails (C1, I1, B1) | `ScreenTop` | Oben steht das aktive Projekt, darunter der Bereich. Zum Wechseln führt das Haus nach H1. |
+| Blatt · `BottomSheet` | Ein nativer Dialog hält den Fokus im Blatt und den Hintergrund inaktiv. Die App muss Rückweg, sicheren unteren Rand und den eigenen Rollbereich gemeinsam steuern. | „Mehr“ in C8, Enter am Terminal und Veröffentlichung in I2. Höhe bis 88 % des sichtbaren Fensters. Schließen, Esc oder ein Tipp daneben führen zurück. Nie ein zweites Blatt darüber. |
+| Native Felder · `NativeField` mit `input` oder `textarea` | Tastatur, Schreibmarke, Textauswahl und Eingabemethoden des Geräts bleiben verfügbar. Bei einer Prüfansicht darf längerer Text im Feld wachsen und rollen. | Titel und Beschreibung in C7 und F2. Sichtbare Beschriftung mit `for`, Hilfe oder Fehler mit `aria-describedby`, Pflichtfeld mit `required`. 16 px Schrift. |
+| Native Auswahllisten · `NativeField` mit `select` | Das Gerät öffnet seine eigene Auswahl. Es entsteht kein zweites Menü über der Bildschirmtastatur oder im Blatt. | Arbeitsordner, Modell, Berechtigung und Aufwand in C4, Ticketstatus in B6, Agent in E6. Der Wert bleibt nach dem Schließen verständlich. |
+| Eingabefeld · `MessageBox`, `PhoneComposer`, `ScreenDock` und `AttachmentMenu` | Eine eigene Leiste koordiniert Tastatur, Entwürfe je Stelle, Anhänge, Warteschlange und das gemeinsame Ziel für Senden und Unterbrechen. | Feld a in C1, C3 und C4. Die feine Linie, runde Tasten und sichtbare Berechtigung bleiben auch beim Schreiben erhalten. In I1, I2 und F1 passt sich die Eingabe den verfügbaren Inhalten an (134, 231, 243). |
+| Freigabekarte · `ApprovalCard` | Ein versehentlicher Tipp an der bisherigen Stelle von Senden darf keine Freigabe erteilen. Die Karte muss den Platz des Felds übernehmen, die frische Anfrage kurz schützen und langen Inhalt unabhängig von den Antworten rollen. | C3 und die sechs Beispiele im Design-System. Erst die Bitte, dann der genaue Inhalt des Agenten. Jede Antwort steht als eigene Zeile offen. „Alles erlauben“ fragt nochmals nach. „Lauf anhalten“ steht zuletzt (235). |
+| Zeile als Knopf · `RowButton` | Die ganze Zeile muss mit einem Tipp und per Tastatur öffnen. Ein Menü, ein Haken oder die Pfeile zum Ordnen brauchen davon getrennte Ziele. So liegen keine interaktiven Elemente ineinander. | Projekte in H1, Fragen und Zweige in C1, Aktivität je PR in B1 und Ticketwahl in B4. Langer Druck bewegt den Chat mit seinen Zweigen. „Ordnen“ bleibt als Alternative (133, 224). |
 
-### Blatt · `BottomSheet`
+## Einsatz auf den Seiten
 
-| | |
+**Chatliste und Chat.** Die Frage steht vollständig in der Zeile. Der Ordnername kommt ohne absoluten Pfad aus. In C8 stehen Kontingent und Kontext vor den Details. UProgress zeigt den belegten Kontext, sofern der Wert bekannt ist. Es folgen Anbieter, Modell, Berechtigung, Projekt, Ordner, Branch und der Weg zum Arbeitsstand. „Aktivität“ zählt nur die eigenen Werkzeugaufrufe der Session. „Gescheitert oder abgelehnt“ nennt die gemeinsame Teilmenge. Als abgezweigte Chats zählen die vom Agenten begonnenen Zweige. Die Karte zeigt davon nur zugängliche Chats. Fehlende Messwerte heißen „unbekannt“. Zweige und aktive Abos lassen sich öffnen (237, 242).
+
+**Eingabe und Plus.** In Ruhe bleibt das Feld kompakt. Mit Fokus oder Text gibt es mehr Platz. Während eines Laufs nimmt das leere Feld „Unterbrechen“ auf. Mit Text stellt „Senden“ die Nachricht an. Nur „PR erstellen“ darf als Zusatzaktion daneben stehen. Ein verknüpfter PR öffnet über Kopf oder „Mehr“. „Abzweigen“ sitzt an der jeweiligen Antwort.
+
+Das Plus öffnet am Knopf „Einfügen“ und „Foto oder Datei“. Einfügen nutzt die Schreibmarke. Fehlt die Browserfunktion, entfällt dieser Weg. Reine Textfelder, ungeeignete Modelle und die Anhanggrenze brauchen eine Erklärung. Die Wahl, Esc oder ein Tipp daneben schließen das Menü. **„Aus Minimap“ folgt im Zielbild später**, nur für Claude, Codex und Ollama (246). Der [Code von #372](sitemap.md#abgleich-mit-dem-code) enthält die erste Stufe bereits.
+
+**Karte und Pfad.** C2 ergänzt UButton und UIcon um Zettel, Verbindungen und einen verschiebbaren Ausschnitt. Die Zoomtasten stehen unter der Karte. Die Pfeile wechseln zum vorigen oder nächsten Baum. Bei kleinem Maßstab bleibt jeder Zettel mindestens 44 px hoch. In C6 verbindet UTimeline die Stationen. „Auf Karte zeigen“ führt zur gewählten Station. Eine Änderung der Git-Basis verändert den Pfad nicht.
+
+**Backlog.** UTabs verbindet Arbeitsstände, Planung und Features. UCard fasst mehrere Pull Requests eines Arbeitsstands zusammen. Jede Zeile öffnet die eigene Übersicht B2. Die vier Detailbereiche nutzen bei 320 px zwei Reihen. Ein lokaler Eintrag hat den Zusatz „lokal“. Im Beispiel `#UC12` öffnet man Suchindex, Filter und Tastaturbedienung aus derselben Gruppe.
+
+**Feedback.** Ein UButton unter „Mehr“ in C8 und ein zweiter in E1 öffnen denselben getrennten Feedback-Chat F1. Die Eingabe des Projektchats bleibt erhalten. F2 zeigt das öffentliche Ziel, das Konto und nur die zur Veröffentlichung bestimmten Inhalte.
+
+## Standardkomponenten
+
+| Nuxt UI | Einsatz |
 | --- | --- |
-| Nuxt UI | UDrawer |
-| Ergänzt | Titel und Satz links, Größe höchstens 88 % der Höhe |
-| Wofür | eine Rückfrage zu dem, was darunter offen ist, und „Mehr“ |
-| Regeln | kein Blatt über einem Blatt; was mehr als eine Entscheidung braucht, ist eine eigene Ansicht |
-| Im Clickdummy | `#C8`, die Rückfrage vor „Veröffentlichen“ in `#UC9`, Enter in `#C3=terminal` |
+| UButton | Eine hervorgehobene Hauptaktion, `soft` für Folgeschritte, `outline` für gleichwertige Wahlen, `ghost` für Nebenaktionen. Eine gesperrte Aktion nennt ihren Grund. |
+| UEmpty | Der leere Zustand bietet den ersten Schritt. Wenn ein Recht fehlt, nennt die Seite den Weg am Rechner. |
+| UPinInput in UFormField | Sechs Codefelder in Z1. Nach falscher Eingabe geht der Fokus zur ersten Stelle zurück, solange ein Versuch bleibt. |
+| UInput, UFormField, UCheckbox und USwitch | Suche, kurze Eingaben in einer Zeile, Mehrfachwahl und Schalter. Ihre Zielflächen sind mindestens 44 × 44 px groß. |
+| UDropdownMenu und UCollapsible | Ergänzende Aktionen zur Chatzeile und bereits ausgeführte Werkzeuge im Verlauf. Freigabeantworten gehören immer offen in die Karte. |
 
-## Nur an einer Stelle
-
-| Teil | Nuxt UI | Warum eigen |
-| --- | --- | --- |
-| Karte (`#C2`) | UButton, UIcon | Ein frei verschiebbarer Baum ist keine Komponente von Nuxt UI. Zettel, Linien und Zoom sind eigener Code |
-| Pfad (`#C6`) | UTimeline | nur die Stationen sind angepasst |
-| Verlauf im Chat (`#C3`) | UCollapsible, UButton | Nuxt UI hat eigene Chat-Komponenten. Sie bringen Verhalten für eine KI-Bibliothek mit, das hier der Rechner übernimmt; beim Bauen noch einmal prüfen |
-| Bereiche und Reiter (`#B1`, `#B2`) | UTabs | nur schmaler gesetzt, damit vier Reiter bei 320 px rollen |
-| Belegter Kontext (`#C8`) | UProgress | unverändert |
-
-## Wo der Einsatz zu sehen ist
-
-| Was | Baustein | Ansicht |
-| --- | --- | --- |
-| Navigation | Navigation, Kopf | `#H1`, `#C1`, `#B1` |
-| Listen | Zeile, Gruppe, Stand | `#C1`, `#B1`, `#I1` |
-| Eingaben | Eingabefeld, Formular | `#C3=suche`, `#C7` |
-| Aktionen | UButton, Blatt | `#C3`, `#C8`, `#B2` |
-| Hinweise | UAlert, UEmpty | `#UC11`, `#B5`, `#Z3` |
+Kurze Rückmeldungen stehen über der Navigation und werden vorgelesen. Ein Fehler oder eine ausstehende Bestätigung bleibt am betroffenen Gegenstand sichtbar. Das Menü „Prototyp“ außerhalb der App verwendet UDrawer nur für die Bedienung des Clickdummys.

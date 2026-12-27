@@ -10,7 +10,7 @@ interface Word {
 export const statusWords: Record<Status, Word> = {
   'needs-you': { label: 'braucht dich', color: 'warning', icon: 'i-lucide-message-circle-question' },
   running: { label: 'läuft', color: 'info', icon: 'i-lucide-play' },
-  ready: { label: 'bereit', color: 'success', icon: 'i-lucide-check' },
+  ready: { label: 'frei', color: 'success', icon: 'i-lucide-check' },
   ended: { label: 'beendet', color: 'neutral', icon: 'i-lucide-square' }
 }
 

@@ -10,13 +10,15 @@ const starts = ['Etwas funktioniert nicht', 'Ich habe eine Idee', 'Eine Rückmel
 function send(text: string) {
   const first = !talk.value.messages.length
   talk.value.messages.push({ from: 'me', text })
+  if (!first && talk.value.body) talk.value.body += '\n\n' + text
   if (first) {
     talk.value.title = text.slice(0, 70)
-    setTimeout(() => talk.value.messages.push({ from: 'agent', text: 'Was hättest du stattdessen erwartet? Du kannst die Frage überspringen.' }), 700)
+    const conversation = talk.value
+    setTimeout(() => conversation.messages.push({ from: 'agent', text: 'Was hättest du stattdessen erwartet? Du kannst die Frage überspringen.' }), 700)
   } else review()
 }
 function review() {
-  talk.value.body = talk.value.messages.filter(({ from }) => from === 'me').map(({ text }) => text).join('\n\n')
+  if (!talk.value.body) talk.value.body = talk.value.messages.filter(({ from }) => from === 'me').map(({ text }) => text).join('\n\n')
   go('F2')
 }
 function again() {
@@ -28,7 +30,7 @@ function again() {
   <ScreenTop title="Feedback zu Minimap">getrennt von deinem Projekt</ScreenTop>
   <ScreenBody :at-end="talk.messages.length">
     <div class="grid gap-4 p-4">
-      <p class="leading-relaxed">Was ist dir aufgefallen? Daraus wird ein öffentliches Issue für Minimap. Vor dem Senden siehst du jedes Wort.</p>
+      <p class="leading-relaxed">Was ist dir aufgefallen? Dein Feedback wird ein öffentliches Issue für Minimap. Vor dem Senden prüfst du den Text.</p>
       <div v-if="!talk.messages.length" class="flex flex-wrap gap-2"><UButton v-for="one in starts" :key="one" color="neutral" variant="outline" @click="s.drafts['feedback'] = `${one}: `">{{ one }}</UButton></div>
       <p v-for="(message, index) in talk.messages" :key="index" :class="message.from === 'me' ? 'ml-10 justify-self-end rounded-2xl rounded-br-md bg-accented px-4 py-2.5' : 'leading-relaxed'">{{ message.text }}</p>
       <template v-if="talk.issue">
@@ -38,5 +40,5 @@ function again() {
       <UButton v-else-if="talk.messages.length > 1" block variant="soft" @click="review">{{ talk.body ? 'Weiter zum Entwurf' : 'Überspringen und prüfen' }}</UButton>
     </div>
   </ScreenBody>
-  <MessageBox v-if="!talk.issue" place="feedback" label="Was ist dir aufgefallen?" @send="send" />
+  <MessageBox v-if="!talk.issue && !talk.unclear" place="feedback" label="Dein Feedback" @send="send" />
 </template>

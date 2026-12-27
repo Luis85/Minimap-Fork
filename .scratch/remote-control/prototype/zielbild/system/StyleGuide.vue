@@ -8,7 +8,7 @@ const roles = [
   { name: 'primary', use: 'die eine Hauptaktion, Links, Auswahl' },
   { name: 'warning', use: 'braucht dich, öffentlich, unklar' },
   { name: 'info', use: 'läuft gerade' },
-  { name: 'success', use: 'bereit, fertig, erlaubt' },
+  { name: 'success', use: 'frei, fertig, erlaubt' },
   { name: 'error', use: 'gescheitert, löschen' },
   { name: 'neutral', use: 'alles andere' }
 ]
@@ -24,10 +24,11 @@ const pairs = [
   { text: 'text-default', ground: 'bg-accented', use: 'eigene Nachricht' },
   { text: 'text-muted', ground: 'bg-default', use: 'Nebenzeile' },
   { text: 'text-muted', ground: 'bg-elevated', use: 'Nebenzeile im Kasten' },
-  { text: 'text-dimmed', ground: 'bg-default', use: 'Hinweis im Feld' },
+  { text: 'text-dimmed', ground: 'bg-elevated', use: 'Hinweis im Feld' },
+  { text: 'text-[#ffe2b8]', ground: 'bg-[#251f18]', use: 'offene Frage' },
   { text: 'text-warning', ground: 'bg-default', use: 'braucht dich' },
   { text: 'text-info', ground: 'bg-default', use: 'läuft' },
-  { text: 'text-success', ground: 'bg-default', use: 'bereit' },
+  { text: 'text-success', ground: 'bg-default', use: 'frei' },
   { text: 'text-error', ground: 'bg-default', use: 'Fehler' },
   { text: 'text-primary', ground: 'bg-default', use: 'Link' },
   { text: 'text-inverted', ground: 'bg-primary', use: 'Hauptaktion' }
@@ -49,12 +50,12 @@ onMounted(() => {
   })
 })
 const sizes = [
-  { cls: 'text-2xl font-bold', name: '24 / fett', use: 'Zugang' },
+  { cls: 'text-2xl font-bold', name: '24 / fett', use: 'Zugang und Bereiche' },
   { cls: 'text-lg font-bold', name: '18 / fett', use: 'Titel der Ansicht, Abschnitt' },
   { cls: 'text-base', name: '16 / normal', use: 'Felder, damit iOS nicht vergrößert' },
   { cls: 'text-[15px]', name: '15 / normal', use: 'Text und Knöpfe' },
   { cls: 'text-sm', name: '14 / normal', use: 'Nebenzeile, Hilfe' },
-  { cls: 'text-xs', name: '12 / normal', use: 'nur Navigation und Karte' }
+  { cls: 'text-xs', name: '12 / normal', use: 'Karte und kurze Nebenaktionen' }
 ]
 const icons = [
   ['i-lucide-message-circle', 'Chat'], ['i-lucide-git-pull-request', 'Pull Request'], ['i-lucide-git-branch', 'Zweig, Basis'], ['i-lucide-shapes', 'Epic, Feature'], ['i-lucide-bot', 'Agent'], ['i-lucide-eye', 'Watcher'], ['i-lucide-globe', 'öffentlich'], ['i-lucide-lock', 'lokal, gesperrt']
@@ -79,11 +80,13 @@ const icons = [
       <div class="grid grid-cols-2 gap-4"><div class="grid justify-items-start gap-2"><StateWord v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]" :key="word.label" :word="word" /></div><div class="grid justify-items-start gap-2 grayscale"><StateWord v-for="word in [...Object.values(statusWords), phaseWords.autopilot, phaseWords.review]" :key="word.label" :word="word" /></div></div>
     </section>
     <section>
+      <h2 class="mb-1 text-xl font-bold text-highlighted">Am unteren Rand</h2>
+      <p class="mb-3">n2 trägt nur Zeichen und Zahlen. Die Kapsel markiert dein Ziel. Feld a hat eine feine Linie. Freigabe C ersetzt das Feld mit einer Zeile pro Antwort.</p>
       <h2 class="mb-1 text-xl font-bold text-highlighted">Ziele für den Finger</h2><p class="mb-3 text-muted">Mindestens 44 mal 44 Pixel, gestrichelt gezeigt. Auch alle sechs Felder für den Zugangscode halten dieses Maß ein.</p>
       <div class="flex flex-wrap items-center gap-3"><span class="outline-2 outline-dashed outline-warning"><UButton>Senden</UButton></span><span class="outline-2 outline-dashed outline-warning"><UButton icon="i-lucide-arrow-left" color="neutral" variant="ghost" square aria-label="Zurück" /></span><span class="outline-2 outline-dashed outline-warning"><USwitch label="Benachrichtigen" /></span></div>
     </section>
     <section><h2 class="mb-3 text-xl font-bold text-highlighted">Zeichen</h2><ul class="grid grid-cols-2 gap-3 sm:grid-cols-4"><li v-for="[name, use] in icons" :key="name" class="flex items-center gap-2"><UIcon :name="name" class="size-5" />{{ use }}</li></ul></section>
-    <section><h2 class="mb-3 text-xl font-bold text-highlighted">Abstand</h2><div class="grid gap-2"><p v-for="step in [4, 8, 12, 16, 20]" :key="step" class="flex items-center gap-3"><span class="h-4 bg-primary" :style="{ width: `${step * 4}px` }" />{{ step }} px, {{ { 4: 'Zeichen und Wort', 8: 'Knöpfe nebeneinander', 12: 'Rand der Fußleiste', 16: 'Rand der Seite', 20: 'zwischen Abschnitten' }[step] }}</p></div></section>
+    <section><h2 class="mb-3 text-xl font-bold text-highlighted">Abstand</h2><div class="grid gap-2"><p v-for="step in [4, 8, 12, 16, 20]" :key="step" class="flex items-center gap-3"><span class="h-4 bg-primary" :style="{ width: `${step * 4}px` }" />{{ step }} px, {{ { 4: 'Zeichen und Wort', 8: 'Knöpfe nebeneinander', 12: 'Rand der Aktionszeile', 16: 'Rand der Seite', 20: 'zwischen Abschnitten' }[step] }}</p></div></section>
     <section>
       <h2 class="mb-3 text-xl font-bold text-highlighted">Sprache</h2>
       <div class="grid gap-3 sm:grid-cols-2"><div class="rounded-lg border border-success p-3"><b class="text-success">So</b><p>„Dieses Handy darf nicht antworten. Erlaube am Rechner Freigaben und Terminaleingaben.“</p></div><div class="rounded-lg border border-error p-3"><b class="text-error">So nicht</b><p>„Fehler 403: Berechtigung fehlt.“</p></div></div>

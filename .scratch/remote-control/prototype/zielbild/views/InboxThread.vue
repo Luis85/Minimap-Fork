@@ -9,13 +9,17 @@ import ScreenTop from '../parts/ScreenTop.vue'
 import { go, here, s, say } from '../store'
 
 const thread = computed(() => s.threads.find(({ id }) => id === here.value.id))
-const choice = ref<string>()
+const choice = computed({
+  get: () => thread.value?.choice,
+  set: (value: string | undefined) => { if (thread.value) thread.value.choice = value }
+})
 const isPublic = ref(false)
 const checking = ref<string>()
 const reachWords = { local: 'Lokal', pending: 'Ausstehend', published: 'Veröffentlicht' }
 
 function deliver(text: string, shared: boolean) {
   const one = thread.value!
+  delete s.drafts[one.id]
   one.letters.push({ from: 'Du', text, reach: shared ? 'pending' : 'local' })
   const letter = one.letters.at(-1) as Letter
   if (shared && !s.is.offline) setTimeout(() => (letter.reach = 'published'), 1200)
@@ -33,7 +37,7 @@ function send(text: string) {
   else deliver(full, false)
 }
 function wantPublic(on: boolean) {
-  if (on && thread.value && !s.sharing[thread.value.project]) {
+  if (on && thread.value && (!s.sharing[thread.value.project] || s.is.noGit)) {
     go('I3')
     return
   }
@@ -73,12 +77,13 @@ const doOrder = (state: 'running' | 'stopped') => {
         <UButton v-for="option in thread.options" :key="option" block color="neutral" :variant="choice === option ? 'soft' : 'outline'" :icon="choice === option ? 'i-lucide-check' : undefined" :aria-pressed="choice === option" @click="choice = option">{{ option }}</UButton>
         <UButton v-if="choice && !s.drafts[thread.id]?.trim()" block @click="send('')">Entscheidung senden</UButton>
       </div>
-      <MessageBox :place="thread.id" :label="thread.options && thread.needsYou ? 'Notiz dazu (freiwillig)' : 'Antwort'" @send="send">
+      <MessageBox keep :place="thread.id" :label="thread.options && thread.needsYou ? 'Notiz (optional)' : 'Antwort'" @send="send">
         <template #tools>
-          <UButton color="neutral" variant="ghost" :icon="isPublic ? 'i-lucide-globe' : 'i-lucide-lock'" :class="isPublic && 'text-warning'" :aria-pressed="isPublic" @click="wantPublic(!isPublic)">{{ isPublic ? 'Öffentlich im Repository' : 'Lokal' }}</UButton>
+          <UButton color="neutral" variant="ghost" :icon="isPublic ? 'i-lucide-globe' : 'i-lucide-lock'" :class="isPublic && 'text-warning'" :aria-pressed="isPublic" @click="wantPublic(!isPublic)">{{ isPublic ? 'Öffentlich' : 'Lokal' }}</UButton>
         </template>
       </MessageBox>
     </div>
+    <p v-else class="p-3 text-muted">Erlaube am Rechner „Sessions starten“, um zu antworten.</p>
     <BottomSheet :open="!!checking" title="Öffentlich teilen?" :description="`Lesbar für alle mit Zugriff auf beispiel/${thread.project}. Zurückholen lässt sich die Nachricht nicht.`" @update:open="checking = undefined">
       <p class="rounded-lg border border-default bg-muted p-3">{{ checking }}</p>
       <div class="mt-4 grid grid-cols-2 gap-2"><UButton @click="deliver(checking!, true)">Veröffentlichen</UButton><UButton color="neutral" variant="outline" @click="deliver(checking!, false)">Nur lokal senden</UButton></div>

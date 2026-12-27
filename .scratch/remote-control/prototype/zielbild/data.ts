@@ -28,6 +28,12 @@ export interface Chat {
   status: Status
   provider: string
   age: string
+  createdByAgent?: boolean
+  worktree?: string | undefined
+  access?: string
+  wake?: boolean
+  activity?: undefined | { commands: number; reads: number; changes: number; other: number; failed: number; denied: number; approvals: number; summaries: number; wakes: number }
+  subscriptions?: string[]
   favorite?: boolean | undefined
   group?: string | undefined
   /** Woraus er entstand: Kennung eines Chats oder Pull Requests. */
@@ -38,6 +44,7 @@ export interface Chat {
   request?: Request | undefined
   /** Liest das Handy nur: Er läuft in einem anderen Programm. */
   readOnly?: boolean
+  changedFiles?: string[]
   /** Ein Terminal statt eines Gesprächs. */
   terminal?: string[]
   idea?: boolean | undefined
@@ -106,6 +113,7 @@ export interface Thread {
   agent: string
   needsYou: boolean
   options?: string[]
+  choice?: string | undefined
   order?: { text: string; state: 'waiting' | 'running' | 'stopped' } | undefined
   letters: Letter[]
 }
@@ -150,6 +158,9 @@ export function sample() {
         id: 'suche',
         project: 'shop',
         title: 'Suche verbessern',
+        worktree: 'suche-verbessern',
+        activity: { commands: 3, reads: 8, changes: 2, other: 1, failed: 1, denied: 0, approvals: 2, summaries: 1, wakes: 1 },
+        subscriptions: ['Prüfungen von #41 abgeschlossen'],
         gist: 'Kunden finden Artikel nicht, wenn sie sich vertippen',
         status: 'ready',
         provider: 'Claude',
@@ -165,11 +176,12 @@ export function sample() {
             text: 'Knapp die Hälfte enthält einen Tippfehler, zum Beispiel „Trinkflache“. Die Suche vergleicht nur ganze Wörter. Ein Index mit unscharfem Vergleich löst das, ohne die Seite umzubauen.'
           },
           { from: 'me', text: 'Dann mach daraus einen Pull Request.' },
-          { from: 'agent', text: 'Der Entwurf liegt als #41 bereit. Filter und Tastatur würde ich darauf aufbauen, statt sie hineinzupacken.' }
+          { from: 'agent', text: 'Im Zweig „Suchindex bauen“ liegt der Entwurf #41. Filter und Tastaturbedienung können darauf aufbauen.' }
         ]
       },
       {
         id: 'index',
+        createdByAgent: true,
         project: 'shop',
         title: 'Suchindex bauen',
         gist: 'Unscharfer Vergleich in einem eigenen Index',
@@ -185,7 +197,7 @@ export function sample() {
           { from: 'tool', text: 'src/suche/index.ts geändert', detail: '+84 −12' },
           { from: 'agent', text: 'Der Index steht. Bevor ich weitermache, möchte ich die Tests laufen lassen.' }
         ],
-        request: { kind: 'approval', text: 'Befehl ausführen', command: 'npm test -- suche' }
+        request: { kind: 'approval', text: 'Darf der Agent die Tests für die Suche ausführen?', command: 'npm test -- suche' }
       },
       {
         id: 'filter',
@@ -251,6 +263,7 @@ export function sample() {
         provider: 'Claude',
         age: '20 Min.',
         readOnly: true,
+        changedFiles: ['lager/abweichungen.md'],
         model: 'Opus',
         context: 44,
         messages: [

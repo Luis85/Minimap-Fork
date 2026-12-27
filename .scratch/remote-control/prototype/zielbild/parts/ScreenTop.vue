@@ -1,15 +1,18 @@
 <script setup lang="ts">
-/** Der Kopf jeder Ansicht: „Zurück“, Titel, eine Zeile darunter, rechts höchstens zwei Aktionen. */
+/** Auf Bereichsseiten steht das Projekt neben dem Seitentitel. Details behalten Platz für den Rückweg. */
 import { back } from '../store'
-defineProps<{ title: string; root?: boolean }>()
+defineProps<{ title: string; root?: boolean; project?: string }>()
 </script>
 
 <template>
-  <header class="flex min-h-14 shrink-0 items-center gap-1 border-b border-default px-2 py-1.5">
+  <header class="flex shrink-0 items-center gap-1 px-2" :class="root ? 'pt-3 pb-2' : 'border-b border-default py-2'">
     <UButton v-if="!root" icon="i-lucide-arrow-left" color="neutral" variant="ghost" square aria-label="Zurück" @click="back" />
     <div class="min-w-0 flex-1" :class="root && 'pl-2'">
-      <h1 class="truncate text-lg leading-tight font-bold text-highlighted">{{ title }}</h1>
-      <div v-if="$slots['default']" class="flex min-w-0 items-center gap-2 truncate text-sm text-muted"><slot /></div>
+      <h1 class="leading-tight font-bold tracking-[-0.025em] text-highlighted" :class="root ? 'text-2xl' : 'text-lg'">
+        <span v-if="project" class="mr-1 inline-flex items-center gap-1 text-base font-medium tracking-normal text-muted">{{ project }}<UIcon name="i-lucide-chevron-right" class="size-4" /></span>
+        {{ title }}
+      </h1>
+      <div v-if="$slots['default']" class="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-muted"><slot /></div>
     </div>
     <slot name="end" />
   </header>

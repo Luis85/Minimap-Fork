@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ein Ticket (B6): Status, Kriterien, Blocker und der Weg zu Feature und Pull Request. */
+import NativeField from '../parts/NativeField.vue'
 import { activity } from '../data'
 import { computed, watch } from 'vue'
 import RowButton from '../parts/RowButton.vue'
@@ -23,9 +24,9 @@ watch(() => ticket.value?.state, (state) => {
     <ScreenTop :title="ticket.title"><StateWord :word="ticketWords[ticket.state]" quiet />Ticket</ScreenTop>
     <ScreenBody>
       <div class="grid gap-5 p-4">
-        <UFormField label="Status"><USelect v-model="ticket.state" portal="#phone" :items="states" /></UFormField>
+        <NativeField label="Status" v-model="ticket.state" :items="states" />
         <section><h2 class="font-semibold text-highlighted">Fertig, wenn</h2><p v-if="!ticket.criteria.length" class="py-2 text-muted">Noch keine Kriterien.</p><UCheckbox v-for="one in ticket.criteria" :key="one.text" v-model="one.met" :label="one.text" /></section>
-        <UFormField label="Wartet auf"><UInput v-model="ticket.blocker" placeholder="nichts" /></UFormField>
+        <NativeField label="Wartet auf" v-model="ticket.blocker" placeholder="nichts" />
         <section>
           <h2 class="font-semibold text-highlighted">Gehört zu</h2>
           <RowButton v-if="feature" class="-mx-3" icon="i-lucide-shapes" :title="feature.title" @click="go('B4', feature.id)">Feature</RowButton>

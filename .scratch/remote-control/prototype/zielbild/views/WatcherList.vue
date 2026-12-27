@@ -12,9 +12,11 @@ const agentName = (id: string) => s.agents.find((one) => one.id === id)?.name ??
 </script>
 
 <template>
-  <ScreenTop title="Watcher">{{ projectName(s.project) }}<template #end><UButton icon="i-lucide-plus" color="neutral" variant="ghost" :disabled="!s.is.canStart || !s.is.canApprove" @click="go('E5')">Watcher</UButton></template></ScreenTop>
+  <ScreenTop title="Watcher">{{ projectName(s.project) }}<template #end><UButton icon="i-lucide-plus" color="neutral" variant="ghost" :disabled="!s.is.canStart || !s.is.canApprove || s.is.serverMode" @click="go('E5')">Watcher</UButton></template></ScreenTop>
   <ScreenBody>
-    <UEmpty v-if="!s.watchers.some(inProject)" class="mt-8" icon="i-lucide-eye" title="Noch kein Watcher" description="Ein Watcher beginnt bei einem Ereignis von selbst einen Chat, auch wenn dein Handy aus ist." variant="naked" :actions="[{ label: 'Ereignis wählen', onClick: () => go('E5') }]" />
+    <p v-if="s.is.serverMode" class="p-4 text-muted">Zum Ändern den Rechner mit Fenster verwenden.</p>
+    <p v-else-if="!s.is.canStart || !s.is.canApprove" class="p-4 text-muted">Am Rechner „Sessions starten“ und „Freigaben und Terminaleingaben“ erlauben.</p>
+    <UEmpty v-if="!s.watchers.some(inProject)" class="mt-8" icon="i-lucide-eye" title="Noch kein Watcher" description="Ein Watcher beginnt bei einem Ereignis von selbst einen Chat, auch wenn dein Handy aus ist." variant="naked" :actions="s.is.canStart && s.is.canApprove && !s.is.serverMode ? [{ label: 'Ereignis wählen', onClick: () => go('E5') }] : []" />
     <div class="p-2"><RowButton v-for="watcher in s.watchers.filter(inProject)" :key="watcher.id" :title="`${eventName(watcher.event)} · ${agentName(watcher.agent)}`" icon="i-lucide-eye" @click="go('E6', watcher.id)"><StateWord :word="watcherWords[watcher.state]" quiet /><span>{{ watcher.last ? `letzter Treffer ${watcher.last.at}` : 'noch kein Treffer' }}</span></RowButton></div>
   </ScreenBody>
 </template>

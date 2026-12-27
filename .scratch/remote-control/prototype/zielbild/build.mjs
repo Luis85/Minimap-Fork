@@ -46,7 +46,7 @@ const own = {
       .replace('<html lang="de">', '<html lang="de" class="dark">')
       .replace(
         '</head>',
-        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
+        '<link rel="icon" href="data:," /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /></head>'
       )
 }
 

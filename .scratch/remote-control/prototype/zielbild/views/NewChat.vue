@@ -1,19 +1,25 @@
 <script setup lang="ts">
 /** Ein neuer Chat (C4): Auftrag und die vier Vorgaben, die man vor dem Start ändern kann. */
+import NativeField from '../parts/NativeField.vue'
 import { computed, ref } from 'vue'
-import type { Chat } from '../data'
+import type { Chat, Message } from '../data'
 import MessageBox from '../parts/MessageBox.vue'
 import ScreenBody from '../parts/ScreenBody.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
-import { chatOf, here, newId, projectName, reply, s, say, swap } from '../store'
+import { chatOf, folderOf, here, newId, projectName, reply, s, say, swap } from '../store'
 
 const source = computed(() => chatOf(here.value.id))
 const project = s.project ?? 'shop'
 const place = ref(source.value ? 'worktree' : here.value.id === 'idea' ? 'idea' : 'main')
-const access = ref('ask')
-const model = ref('Opus')
+const access = ref(s.defaults.access === 'Nur lesen' ? 'read' : 'ask')
+const model = ref(s.defaults.model)
+const effort = ref('Mittel')
 const take = ref({ message: true, answer: true, files: false })
-const busy = computed(() => place.value === 'main' && s.chats.some((chat) => chat.project === project && chat.status === 'running'))
+const busy = computed(
+  () =>
+    place.value === 'main' &&
+    s.chats.some((chat) => chat.project === project && folderOf(chat) === 'Hauptordner' && chat.status === 'running')
+)
 const places = [
   { label: 'Arbeitsordner', value: 'main' },
   { label: 'Neuer Worktree', value: 'worktree' },
@@ -25,7 +31,23 @@ const rights = computed(() => [
   ...(s.is.canApprove ? [{ label: 'Alles erlauben', value: 'all' }] : [])
 ])
 
+function context(): Message[] {
+  const chat = source.value
+  if (!chat) return []
+  const message = chat.messages.findLast((one) => one.from === 'me')
+  const answer = chat.messages.findLast((one) => one.from === 'agent')
+  const files = chat.changedFiles?.join(', ')
+  const selected = [take.value.message && message?.text, take.value.answer && answer?.text, take.value.files && files].filter(
+    Boolean
+  )
+  return selected.length ? [{ from: 'tool', text: 'Übernommen aus „' + chat.title + '“', detail: selected.join('\n') }] : []
+}
+
 function start(text: string) {
+  if (!s.is.canStart || (busy.value && access.value !== 'read')) {
+    s.drafts['new-' + project] = text
+    return say('Wähle „Nur lesen“ oder einen neuen Worktree.')
+  }
   if (s.is.offline) {
     s.drafts['new-' + project] = text
     return say('Getrennt. Dein Text bleibt stehen.')
@@ -37,43 +59,86 @@ function start(text: string) {
     title: text.length > 42 ? `${text.slice(0, 40)} …` : text,
     gist: text,
     status: 'running',
-    provider: 'Claude',
+    provider: model.value === 'GPT' ? 'Codex' : model.value === 'Lokal' ? 'Ollama' : 'Claude',
+    worktree: place.value === 'main' ? undefined : 'auftrag-' + (s.chats.length + 1),
+    access: rights.value.find((one) => one.value === access.value)?.label ?? 'Erst fragen',
     age: 'gerade eben',
     model: model.value,
     context: 2,
     idea,
-    messages: [{ from: 'me', text }]
+    messages: [...context(), { from: 'me', text }]
   }
   s.chats.unshift(chat)
   const added = s.chats[0]!
-  s.lastChat = chat.id
   swap('C3', chat.id)
-  reply(added, idea ? 'Ich habe den Plan angelegt. Eine Frage ist noch offen.' : 'Verstanden. Ich habe mir die Stelle angesehen und einen Vorschlag.', () => {
-    added.status = 'needs-you'
-    added.request = { kind: 'question', text: idea ? 'Für wen ist das zuerst gedacht?' : 'Soll ich es gleich umsetzen?', options: idea ? ['Neue Kunden', 'Stammkunden', 'Beide'] : ['Ja, umsetzen', 'Erst den Plan zeigen'] }
-  })
+  reply(
+    added,
+    idea
+      ? 'Ich habe den Plan angelegt. Eine Frage ist noch offen.'
+      : 'Verstanden. Ich habe mir die Stelle angesehen und einen Vorschlag.',
+    () => {
+      added.status = 'needs-you'
+      added.request = {
+        kind: 'question',
+        text: idea ? 'Für wen ist das zuerst gedacht?' : 'Soll ich es gleich umsetzen?',
+        options: idea ? ['Neue Kunden', 'Stammkunden', 'Beide'] : ['Ja, umsetzen', 'Erst den Plan zeigen']
+      }
+    }
+  )
 }
 </script>
 
 <template>
-  <ScreenTop :title="source ? 'In neuem Chat fortsetzen' : place === 'idea' ? 'Neue Idee' : 'Neuer Chat'">{{ projectName(project) }}</ScreenTop>
+  <ScreenTop :title="source ? 'In neuem Chat fortsetzen' : place === 'idea' ? 'Neue Idee' : 'Neuer Chat'">{{
+    projectName(project)
+  }}</ScreenTop>
   <ScreenBody>
     <div class="grid gap-4 p-4">
-      <UAlert v-if="source" color="neutral" variant="subtle" icon="i-lucide-corner-down-right" :title="`Aus „${source.title}“`" description="Die fremde Session läuft unberührt weiter." />
+      <UAlert
+        v-if="source"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-corner-down-right"
+        :title="`Aus „${source.title}“`"
+        description="Die fremde Session läuft unberührt weiter."
+      />
       <div v-if="source" class="grid">
         <UCheckbox v-model="take.message" label="Letzte Nachricht" />
         <UCheckbox v-model="take.answer" label="Letzte Antwort" />
-        <UCheckbox v-model="take.files" label="Geänderte Dateien" />
+        <UCheckbox v-if="source.changedFiles?.length" v-model="take.files" label="Geänderte Dateien" />
       </div>
-      <UFormField label="Arbeitsordner" :help="place === 'idea' ? 'Minimap legt einen eigenen Worktree an. Daraus wird ein Draft-PR.' : undefined">
-        <USelect v-model="place" portal="#phone" :items="places" />
-      </UFormField>
-      <UAlert v-if="busy" color="warning" variant="subtle" icon="i-lucide-users" title="Hier arbeitet schon ein Chat" description="Der neue teilt sich den Ordner. Mit einem neuen Worktree kommen sie sich nicht in die Quere." :actions="[{ label: 'Neuer Worktree', color: 'warning', variant: 'soft', onClick: () => (place = 'worktree') }]" />
-      <UFormField label="Berechtigung" :help="access === 'all' ? 'Der Agent führt Befehle ohne Rückfrage mit deinen Rechten aus.' : undefined">
-        <USelect v-model="access" portal="#phone" :items="rights" />
-      </UFormField>
-      <UFormField label="Modell"><USelect v-model="model" portal="#phone" :items="['Opus', 'Sonnet', 'GPT', 'Gemini']" /></UFormField>
+      <NativeField
+        label="Arbeitsordner"
+        :help="place === 'idea' ? 'Minimap legt einen eigenen Worktree an. Daraus wird ein Draft-PR.' : undefined"
+        v-model="place"
+        :items="places"
+      />
+      <UAlert
+        v-if="busy"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-users"
+        title="Hier arbeitet schon ein Chat"
+        description="Wähle „Nur lesen“ oder einen neuen Worktree."
+        :actions="[{ label: 'Neuer Worktree', color: 'warning', variant: 'soft', onClick: () => (place = 'worktree') }]"
+      />
+      <NativeField
+        label="Berechtigung"
+        :help="access === 'all' ? 'Der Agent führt Befehle ohne Rückfrage mit deinen Rechten aus.' : undefined"
+        v-model="access"
+        :items="rights"
+      />
+      <NativeField label="Modell" v-model="model" :items="['Opus', 'Sonnet', 'GPT', 'Lokal']" />
+      <NativeField label="Aufwand" v-model="effort" :items="['Niedrig', 'Mittel', 'Hoch']" />
     </div>
   </ScreenBody>
-  <MessageBox :place="'new-' + project" attach :label="place === 'idea' ? 'Beschreib deine Idee' : 'Dein Auftrag'" @send="start" />
+  <p v-if="!s.is.canStart" role="alert" class="p-4">Erlaube am Rechner „Sessions starten“.</p>
+  <MessageBox
+    v-else
+    :place="'new-' + project"
+    attach
+    :access="rights.find((one) => one.value === access)?.label"
+    :label="place === 'idea' ? 'Deine Idee' : 'Dein Auftrag'"
+    @send="start"
+  />
 </template>

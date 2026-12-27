@@ -17,7 +17,10 @@ const tabs = [
   { label: 'Features', value: 'B3' }
 ]
 const part = computed({ get: () => here.value.view, set: (view: ViewId) => (s.way[s.way.length - 1] = { view }) })
-const search = ref('')
+const search = computed({
+  get: () => s.search[s.project ?? ''] ?? '',
+  set: (value: string) => { if (s.project) s.search[s.project] = value }
+})
 const synced = ref('vor 2 Min.')
 const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), 30_000)
@@ -35,7 +38,7 @@ const groups = computed(() => phaseOrder
   .filter((group) => group.items.length))
 const planned = computed(() => s.pulls.filter((pull) => inProject(pull) && pull.planned))
 const done = (ids: string[]) => s.tickets.filter(({ id, state }) => ids.includes(id) && state === 'done').length
-const hasFeatures = computed(() => s.project === 'shop')
+const hasFeatures = computed(() => !!s.project)
 const matches = (text: string) => text.toLowerCase().includes(search.value.trim().toLowerCase())
 const epics = computed(() => (hasFeatures.value ? s.epics.map((epic) => ({ epic, features: s.features.filter((one) => one.epic === epic.id && (matches(one.title) || matches(epic.title))) })).filter(({ epic, features }) => features.length || matches(epic.title)) : []))
 const loose = computed(() => (hasFeatures.value ? s.features.filter((one) => !one.epic && matches(one.title)) : []))
@@ -44,23 +47,28 @@ function sync() {
   synced.value = 'wird geholt …'
   setTimeout(() => (synced.value = 'gerade eben'), 1100)
 }
+function addEpic() {
+  const epic = { id: newId('epic'), title: '', goal: '' }
+  s.epics.push(epic)
+  go('B4', epic.id)
+}
 function addFeature() {
-  const feature: Feature = { id: newId('feature'), title: 'Neues Feature', goal: '', tickets: [] }
+  const feature: Feature = { id: newId('feature'), title: '', goal: '', tickets: [] }
   s.features.push(feature)
   go('B4', feature.id)
 }
 </script>
 
 <template>
-  <ScreenTop :title="projectName(s.project)" root>Backlog
+  <ScreenTop :project="projectName(s.project)" title="Backlog" root>
     <template #end>
       <UButton v-if="part === 'B1' && s.is.canStart" icon="i-lucide-lightbulb" color="neutral" variant="ghost" @click="go('C4', 'idea')">Neue Idee</UButton>
       <UButton v-else-if="part === 'B5'" icon="i-lucide-plus" color="neutral" variant="ghost" @click="go('B7')">PR planen</UButton>
-      <UButton v-else-if="hasFeatures" icon="i-lucide-plus" color="neutral" variant="ghost" @click="addFeature">Feature</UButton>
+      <UButton v-else-if="part === 'B3' && hasFeatures" icon="i-lucide-plus" color="neutral" variant="ghost" @click="addFeature">Feature</UButton>
     </template>
   </ScreenTop>
   <div class="px-3 pt-2"><UTabs v-model="part" :items="tabs" :content="false" variant="link" /></div>
-  <ScreenBody>
+  <ScreenBody :key="part">
     <div v-if="part === 'B1'" class="px-2 pb-6">
       <div class="flex items-center justify-between gap-2 px-3 pt-2 text-sm text-muted">
         <span>{{ s.is.noGit ? 'nur auf dem Rechner' : `Stand ${synced}` }}</span>
@@ -103,14 +111,14 @@ function addFeature() {
     </div>
 
     <div v-else class="px-2 pb-6">
-      <div class="px-2 pt-3"><UInput v-model="search" icon="i-lucide-search" placeholder="Epics und Features suchen" aria-label="Epics und Features suchen" /></div>
-      <UEmpty v-if="!epics.length && !loose.length" class="mt-6" icon="i-lucide-shapes" :title="search ? 'Nichts gefunden' : 'Noch keine Features'" :description="search ? undefined : 'Ein Feature beschreibt, was jemand danach kann. Leg das erste an.'" variant="naked" />
+      <div class="flex items-center gap-2 px-2 pt-3"><UInput v-model="search" icon="i-lucide-search" placeholder="Suchen" aria-label="Epics und Features suchen" /><UButton icon="i-lucide-plus" class="shrink-0" variant="soft" @click="addEpic">Epic</UButton></div>
+      <UEmpty v-if="!epics.length && !loose.length" class="mt-6" icon="i-lucide-shapes" :title="search ? 'Nichts gefunden' : 'Noch keine Features'" :description="search ? 'Ändere den Suchbegriff oder leere das Feld.' : 'Ein Feature beschreibt, was jemand danach kann. Leg das erste an.'" variant="naked" />
       <section v-for="{ epic, features } in epics" :key="epic.id">
         <GroupTitle>Epic</GroupTitle>
-        <RowButton :title="epic.title" icon="i-lucide-shapes" @click="go('B4', epic.id)">{{ epic.goal }}</RowButton>
-        <div class="ml-5 border-l-2 border-accented pl-1"><RowButton v-for="feature in features" :key="feature.id" :title="feature.title" @click="go('B4', feature.id)">{{ done(feature.tickets) }} von {{ feature.tickets.length }} erledigt</RowButton></div>
+        <RowButton :title="epic.title || 'Neues Epic'" icon="i-lucide-shapes" @click="go('B4', epic.id)">{{ epic.goal }}</RowButton>
+        <div class="ml-5 border-l-2 border-accented pl-1"><RowButton v-for="feature in features" :key="feature.id" :title="feature.title || 'Neues Feature'" @click="go('B4', feature.id)">{{ done(feature.tickets) }} von {{ feature.tickets.length }} erledigt</RowButton></div>
       </section>
-      <section v-if="loose.length"><GroupTitle>Ohne Epic</GroupTitle><RowButton v-for="feature in loose" :key="feature.id" :title="feature.title" @click="go('B4', feature.id)">{{ feature.tickets.length ? `${done(feature.tickets)} von ${feature.tickets.length} erledigt` : 'Keine Tickets' }}</RowButton></section>
+      <section v-if="loose.length"><GroupTitle>Ohne Epic</GroupTitle><RowButton v-for="feature in loose" :key="feature.id" :title="feature.title || 'Neues Feature'" @click="go('B4', feature.id)">{{ feature.tickets.length ? `${done(feature.tickets)} von ${feature.tickets.length} erledigt` : 'Keine Tickets' }}</RowButton></section>
     </div>
   </ScreenBody>
 </template>

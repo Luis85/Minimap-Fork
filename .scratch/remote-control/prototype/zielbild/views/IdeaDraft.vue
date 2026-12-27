@@ -16,7 +16,7 @@ const parts = computed(() => [
 
 <template>
   <ScreenTop title="Entwurf">{{ chat?.title }}</ScreenTop>
-  <ScreenBody>
+  <ScreenBody tabindex="0" role="region" aria-label="Entwurf der Idee">
     <div class="grid gap-5 p-4">
       <section v-for="part in parts" :key="part.title">
         <h2 class="mb-1 text-lg font-bold text-highlighted">{{ part.title }}</h2>
@@ -26,10 +26,12 @@ const parts = computed(() => [
     </div>
   </ScreenBody>
   <div class="grid gap-2 border-t border-default p-3">
-    <p v-if="chat?.request" class="text-sm text-muted">Eine Frage ist noch offen. Anlegen geht trotzdem; der Autopilot wartet, bis sie beantwortet ist.</p>
+    <p v-if="!s.is.canStart && !chat?.pull" role="alert">Erlaube am Rechner „Sessions starten“.</p>
+    <p v-else-if="chat?.request" class="text-sm text-muted">Eine Frage ist noch offen. Du kannst den PR anlegen. Der Autopilot wartet auf die Antwort.</p>
     <div class="grid grid-cols-2 gap-2">
       <UButton color="neutral" variant="outline" @click="back">Weiter klären</UButton>
-      <UButton :disabled="!s.is.canStart" @click="go('C7', chat?.id)">Draft-PR anlegen</UButton>
+      <UButton v-if="chat?.pull" @click="go('B2', chat.pull)">Zum Pull Request</UButton>
+      <UButton v-else :disabled="!s.is.canStart" @click="go('C7', chat?.id)">Draft-PR anlegen</UButton>
     </div>
   </div>
 </template>
