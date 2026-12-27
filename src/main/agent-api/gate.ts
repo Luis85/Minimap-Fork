@@ -304,6 +304,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const handler = handlerFor(operation.id, caller.environment, caller)
     if (!handler) return off
     const scope = await handler.scope(request)
+    // Während der Zielsuche kann sich der aktivierte Inhalt geändert haben.
+    if (caller.kind === 'minimap-agent') await parts.access.prepare?.(caller.environment, caller.agentId)
     if ('reason' in scope) return unreachable(operation, caller, scope, ask)
     const reason = denied(ask, operation, caller, scope)
     if (reason) return reason === foreign.reason ? unreachable(operation, caller, foreign, ask) : { reason }
@@ -348,6 +350,17 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return value.success ? { ...answer, value: value.output } : failed
   }
 
+  /** Nach dem Öffnen und vor jeder Auslieferung, auch für schon gepufferte Elemente.
+   * Der Strom prüft die Stufe direkt danach mit dem aktualisierten Stand über peek. */
+  function streamCheck(caller: Caller, passage: Passage) {
+    const { prepare } = parts.access
+    if (caller.kind !== 'minimap-agent' || !prepare) return passage.device?.allowed
+    return async () => {
+      await prepare(caller.environment, caller.agentId)
+      return true
+    }
+  }
+
   /** Öffnet einen Strom und nennt ihm, woran er sein Ende merkt; `ended` bricht mit dem Token des Aufrufers ab. */
   async function follow(operation: AgentStream, request: OperationRequest, passage: Passage) {
     const { ended } = passage
@@ -365,7 +378,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) || caller.kind === 'device' ? MCP_REPLY_MAX_BYTES : undefined,
-      allowed: passage.device?.allowed,
+      allowed: streamCheck(caller, passage),
       open: (until) =>
         handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [

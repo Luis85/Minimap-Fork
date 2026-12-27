@@ -5,7 +5,7 @@ import { holderKey, holderOf, type Owner } from '../../shared/agent-api/caller'
 import { profileAgentId, SESSION_AGENT_ID } from '../../shared/agent-api/caller-tokens'
 import type { AgentDefinition } from '../../shared/agents/model'
 import type { AbsolutePath } from '../../shared/brands'
-import type { AgentOverview } from '../../shared/contract/minimap-agents'
+import { MAX_AGENT_OVERVIEWS, type AgentOverview } from '../../shared/contract/minimap-agents'
 import type { PathPlatform } from '../../shared/path-containment'
 import { createStateSource } from '../page/state-source'
 import type { AccessRegister, GrantJournal } from '../agent-api'
@@ -92,7 +92,7 @@ export function composeActivations({ files, store, journal, platform, changed }:
     const environment = caller.environment
     const agent = v.safeParse(profileAgentId, id)
     if (!environment || !agent.success) return changedProfile
-    const read = await readActivation(files, environment, id)
+    const read = await inspect(environment, id)
     if (!read || read.revision !== revision) return changedProfile
     const holder = holderKey({ kind: 'agent', agentId: agent.output })
     const fact = { environment, holder, level: effectiveLevel(read.requested, level) }
@@ -144,12 +144,42 @@ export function composeActivations({ files, store, journal, platform, changed }:
     return result
   }
 
+  /** Auch nach dem Löschen des Profils bleibt die Erteilung widerrufbar. Die Übersicht
+   * verleiht weder eine laufende Instanz noch das Recht, ohne Vorschau neu zu aktivieren. */
+  function withRevocable(root: AbsolutePath, rows: AgentOverview[]): AgentOverview[] {
+    const saved = store.revisions(root, true)
+    const revokeOnly: Status = { state: 'changed', effective: 'view', canActivate: false, canRevoke: true }
+    const result = rows.map((row) => {
+      if (!saved.delete(row.id) || row.activation) return row
+      return { ...row, activation: revokeOnly }
+    })
+    for (const id of saved.keys()) {
+      result.push({
+        id,
+        name: id,
+        status: 'inactive',
+        project: 'profile-invalid',
+        brain: false,
+        activation: revokeOnly
+      })
+    }
+    if (result.length <= MAX_AGENT_OVERVIEWS) return result
+    // Kein fremdes Verzeichnis kann bereits erteilte Rechte aus der Liste verdrängen.
+    const kept = result.filter((row) => row.activation?.canRevoke)
+    const others = result.filter((row) => !row.activation?.canRevoke)
+    return [...kept, ...others].slice(0, MAX_AGENT_OVERVIEWS)
+  }
+
   async function prepare(root: AbsolutePath, id: string) {
-    if (id === SESSION_AGENT_ID || !activation(root, id)) return
+    if (id === SESSION_AGENT_ID) return
+    if (!activation(root, id)) {
+      verified.delete(key(root, id))
+      return
+    }
     const read = await inspect(root, id)
     if (status(root, id, read?.definition).state === 'active' && read) {
       verified.set(key(root, id), { revision: read.revision, requested: read.requested })
-    }
+    } else verified.delete(key(root, id))
   }
 
   function check(question: Question): AccessVerdict | undefined {
@@ -179,6 +209,7 @@ export function composeActivations({ files, store, journal, platform, changed }:
     activation,
     validate,
     activationStatus: status,
+    withRevocable,
     definitions,
     prepare,
     check

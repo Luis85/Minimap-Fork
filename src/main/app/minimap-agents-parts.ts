@@ -200,7 +200,10 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     }
   ]
   return {
-    overview: runtime.overview,
+    async overview(root, options) {
+      const rows = await runtime.overview(root, options)
+      return sources.activations && contributions.agentChats() ? sources.activations.withRevocable(root, rows) : rows
+    },
     stop: (environment, thought) => runtime.stop(environment, thought),
     onChange: (listener) => changes.on(listener),
     dispose() {

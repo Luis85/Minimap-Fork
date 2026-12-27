@@ -37,10 +37,11 @@ export function createAgentActivations(files: AgentActivationFiles) {
   const key = (folder: string, id: string, revision?: string) => JSON.stringify([folder, id, revision])
 
   return {
-    revisions(folder: AbsolutePath): Map<string, string> {
+    revisions(folder: AbsolutePath, includeSuspended = false): Map<string, string> {
       const read = files.read(folder)
       const rows = read.ok && entries(read.value, files.key(folder))
-      return new Map(rows ? rows.filter((row) => !row.suspended).map((row) => [row.id, row.revision] as const) : [])
+      const visible = rows ? rows.filter((row) => includeSuspended || !row.suspended) : []
+      return new Map(visible.map((row) => [row.id, row.revision]))
     },
 
     /** Ohne gültigen Eintrag ruht der Agent. Ein alter Stand aus dem Speicher gilt nie. */

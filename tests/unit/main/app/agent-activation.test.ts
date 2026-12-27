@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
+import { callerScope, createAgentApiGate, type AccessRegister } from '@src/main/agent-api'
+import { counterStream } from '@tests/fakes/agent-stream'
+import { follow, peek } from '@tests/support/agent-api-example'
 import { createAgentActivations } from '@src/main/agents'
 import { composeActivations } from '@src/main/app/agent-activation-parts'
 import { agentIdSchema } from '@src/shared/agent-api/caller'
@@ -101,4 +104,88 @@ it('startet für ein Postfach kein Modell und übernimmt nach einem Wechsel des 
   expect(await start().definitions(environment)).toEqual([])
   await files.writeText(environment, file, profile, 'any')
   expect(await start().definitions(environment)).toEqual([])
+})
+
+it('sperrt eine bereits erteilte Aktivierung auch beim Ablehnen einer veralteten Vorschau', async () => {
+  const { api, files, start } = setup()
+  const shown = await api.preview(owner, agentId)
+  const activate = () => api.activate(owner, agentId, shown!.revision, 'see')
+  expect(await activate()).toEqual({ ok: true })
+  await files.writeText(environment, file, profile + 'neu', 'any')
+  expect(await activate()).toEqual({ reason: 'profile-changed' })
+  await files.writeText(environment, file, profile, 'any')
+  expect(await start().definitions(environment)).toEqual([])
+})
+
+it('lässt nach dem Neustart auch eine Erteilung ohne Projektdatei widerrufen', async () => {
+  const { api, files, start } = setup()
+  const shown = await api.preview(owner, agentId)
+  await api.activate(owner, agentId, shown!.revision, 'see')
+  await files.remove(environment, file)
+  expect(await api.definitions(environment)).toEqual([])
+  const reopened = start()
+  const revokeOnly = { state: 'changed', effective: 'view', canActivate: false, canRevoke: true }
+  expect(reopened.withRevocable(environment, [])).toMatchObject([
+    { id: agentId, project: 'profile-invalid', status: 'inactive', activation: revokeOnly }
+  ])
+  const other = { id: agentId, name: 'Mitgeliefert', status: 'inactive', brain: false } as const
+  expect(reopened.withRevocable(environment, [other])).toEqual([{ ...other, activation: revokeOnly }])
+  expect(reopened.revoke(owner, agentId)).toEqual({ ok: true })
+  expect(start().withRevocable(environment, [])).toEqual([])
+})
+
+async function atGate(changeAt: 'scope' | 'open' | 'delivery') {
+  const { api, files } = setup()
+  const shown = await api.preview(owner, agentId)
+  const agentRevision = shown!.revision
+  await api.activate(owner, agentId, agentRevision, 'see')
+  const change = () => files.writeText(environment, file, profile + 'neu', 'any')
+  const check: AccessRegister['check'] = (asked) => api.check(asked) ?? { reason: 'no-access', askable: false }
+  const source = counterStream()
+  const run = vi.fn(async () => ({ ok: true, value: { width: 3 } }) as const)
+  const gate = createAgentApiGate({
+    operations: [peek, follow] as const,
+    access: { prepare: api.prepare, check, peek: check, onChange: () => ({ dispose() {} }) },
+    handlers: {
+      'demo.peek': {
+        async scope(request) {
+          if (changeAt === 'scope') await change()
+          return callerScope(request)
+        },
+        run
+      },
+      'demo.follow': {
+        scope: callerScope,
+        async open() {
+          if (changeAt === 'open') await change()
+          return source
+        }
+      }
+    }
+  })
+  return { gate, run, source, change, request: { caller: { ...caller, agentRevision }, input: {} } }
+}
+
+it('prüft nach der Bestimmung des Ziels erneut, bevor der Handler läuft', async () => {
+  const { gate, run, request } = await atGate('scope')
+  expect(await gate.answer({ ...request, operation: 'demo.peek' })).toMatchObject({ reason: 'no-access' })
+  expect(run).not.toHaveBeenCalled()
+})
+
+it('schließt einen Strom bei Profilwechsel während des Öffnens', async () => {
+  const { gate, request, source } = await atGate('open')
+  expect(await gate.subscribe({ ...request, operation: 'demo.follow' })).toMatchObject({ reason: 'no-access' })
+  expect(source.subscribers()).toBe(0)
+})
+
+it('liefert nach einem Profilwechsel auch eine gepufferte Änderung nicht mehr aus', async () => {
+  const { gate, request, source, change } = await atGate('delivery')
+  const stream = await gate.subscribe({ ...request, operation: 'demo.follow' })
+  if ('reason' in stream) throw Error(stream.reason)
+  const lines = stream[Symbol.asyncIterator]()
+  expect(await lines.next()).toMatchObject({ value: { snapshot: { count: 0 } } })
+  source.add(42)
+  await change()
+  expect(await lines.next()).toMatchObject({ value: { reason: 'no-access' } })
+  expect(source.subscribers()).toBe(0)
 })
