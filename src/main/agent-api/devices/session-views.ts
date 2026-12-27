@@ -44,10 +44,10 @@ function changes<T>(
   let pending: Promise<unknown> = Promise.resolve()
   function snapshot() {
     const frame = pending.then(async () => {
-      if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error('Zugang beendet')
+      if (signal.aborted || !(await device.allowed()) || device.recheck()) throw new Error('access-revoked')
       const value = await read()
       if (value === undefined || signal.aborted || !(await device.allowed()) || device.recheck())
-        throw new Error('Ansicht nicht mehr verfügbar')
+        throw new Error('not-found')
       return { seq: ++seq, value }
     })
     pending = frame
@@ -75,7 +75,7 @@ function changes<T>(
         }
       }
       const sessions = device.targets.sessions
-      if (!sessions) throw new Error('Sitzungsdienst nicht verfügbar')
+      if (!sessions) throw new Error('unavailable')
       return sessions.watch(id, () => void refresh(), fail)
     }
   }
