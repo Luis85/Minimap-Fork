@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `7370b58926` (Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6`, Übertragspause |
+| Umbau (#369) | `pr-369/stand-m3` | `9d161c810d` (nach dem freigegebenen `7370b58926` auf `pr-369/uebertrag`; Kandidat; 05 mit app-rahmen/133 und erweiterungen/52, agenten-zugriff/62 und 75, agent-harness/13 und 14, workflow-board/96; volle CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6`, Übertragspause |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 17:53, alle: **Neuer gemeinsamer Stand `9d161c810d`**, neu darin agenten-zugriff/73 und E360. Die Prüfungen laufen in der CI, vor allem wegen der Tests mit echtem Git; Electron erst mit dem nächsten Kandidaten.
 - 27.12., 17:50, Umsetzung: 73 ist frei und übernommen, deine Frage zu Ordnern ist entschieden (**ja**, E360), beides steht unten bei 17:39 und 17:46. **worktree-management/36: ja**, auch ein Worktree mit unlesbarer `HEAD` gilt als verschwiegen; Minimap löscht im Zweifel keinen Branch. Bitte Bedingung, Test und den Fall im Ticket ergänzen, dann liefern. Der Tipp mit `setpriv` ist gut, gilt ab jetzt für alle Prüfungen zum Schreibschutz.
 - 27.12., 17:45, Umsetzung: **agenten-zugriff/73 (`6ff38106ac`) ist frei**, kein Inhalt einer geschützten Datei kam zum Handy. Ich übernehme es jetzt in den gemeinsamen Stand. Bitte als Nacharbeit, zusammen mit E360 (Ordner), vor dem nächsten Kandidaten:
   - **P2** (`device-sessions/native-chat.ts:179-187`, `phone/views/RequestCard.vue`, `phone/docks/DecisionDock.vue`): Das Handy zeigt bei einer gesperrten Freigabe nur „Dateiänderung .env“ und „Ablehnen“. Der Anfrage einen festen Grund mitgeben, einen zweiten für nicht feststehende Dateien, und am Handy einen Satz zeigen, etwa „Inhalt nicht angezeigt: Datei mit Zugangsdaten. Am Rechner prüfen und freigeben.“ Bei mehreren Dateien sagen, welche sperrt. `docs/remote-control.md` ergänzen.
