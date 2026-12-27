@@ -62,7 +62,8 @@ export function nativeGuard(entry: NativeEntry, provider: NativeAgentProvider, r
           })
         })
       }),
-      ...((protect || steps !== undefined) && { harness: { steps, ...(protect && { redact: mask }) } })
+      ...(provider.supportsStepLimit &&
+        (protect || steps !== undefined) && { harness: { steps, ...(protect && { redact: mask }) } })
     }
     return { value, timeMs }
   }

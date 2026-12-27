@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { nativeGuard } from '@src/main/sessions/harness-native'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions } from '@tests/fakes/native-registry'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -66,6 +67,7 @@ it('schwärzt beim Senden und in der Ablage und lässt das Modellwort im Fenster
   const { run, start, history, item } = await setup({ patterns: ['privat', 'Hallo'], limits: {} })
   expect(await run()).toHaveProperty('value')
   expect(start.mock.calls[0]?.[0].prompt).not.toContain('privat')
+  expect(start.mock.calls[0]?.[0]).not.toHaveProperty('harness')
   expect(JSON.stringify(item.entry.conversation.history)).toContain('Hallo')
   const saved = history.load()
   expect(saved).toHaveProperty('value')
@@ -142,4 +144,22 @@ it.each(['completed', 'failed'] as const)('verliert die Zeitgrenze bei verspäte
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('behält geprüfte Bilddaten bei und schwärzt nur den Textanhang', async () => {
+  const { item, provider, run, start } = await setup({ patterns: [], limits: {} })
+  await run()
+  const guard = nativeGuard(item.entry, provider, () => ({ patterns: ['data'], limits: {} }))
+  const image = 'data:image/png;base64,QQ=='
+  const result = guard.prepare({
+    ...start.mock.calls[0]![0],
+    references: [{ kind: 'glance' }, { kind: 'attachment', name: 'note.txt' }],
+    contents: [
+      { index: 0, text: image },
+      { index: 1, text: 'data' }
+    ]
+  })
+  if ('reason' in result) throw Error(result.reason)
+  expect(result.value.contents?.[0]?.text).toBe(image)
+  expect(result.value.contents?.[1]?.text).not.toContain('data')
 })
