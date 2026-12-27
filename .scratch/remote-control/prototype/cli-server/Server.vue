@@ -2,8 +2,8 @@
 /** Zwei Perspektiven auf eine Freigabe. Die Terminalaktionen unten simulieren die Person am Rechner. */
 import { computed, ref } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
-import ScreenHeader from '@src/renderer/src/phone/components/frame/ScreenHeader.vue'
 import ScreenNotice from '@src/renderer/src/phone/components/frame/ScreenNotice.vue'
+import ScreenHeader from '../hauptchat/ScreenHeader.vue'
 import '@src/renderer/src/phone/phone.css'
 
 const { state, load } = useClickdummy()

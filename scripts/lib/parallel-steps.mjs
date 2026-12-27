@@ -25,11 +25,12 @@ export function projectChecks(node, root, { incremental }) {
   const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc')
   const vueTsc = join(root, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js')
   return [
+    // Mit #369 und Remote Control zusammen reichten 4 GB nicht mehr (CI zu #384), darum wie die Oberfläche 6 GB.
     {
       name: 'Typen: Hauptprozess und Skripte der Tests',
       project: 'tsconfig.node.json',
       file: node,
-      args: [tsc, ...check('node', 'tsconfig.node.json', incremental)]
+      args: ['--max-old-space-size=6144', tsc, ...check('node', 'tsconfig.node.json', incremental)]
     },
     {
       name: 'Typen: E2E',
