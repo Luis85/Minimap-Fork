@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { TurnEvent, TurnFailureReason, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath, sessionIdFrom, type AbsolutePath } from '@src/shared/brands'
 import type { OllamaChatRequest, OllamaReason } from '@src/main/ports/ollama-api'
+import { readChatLine } from '@src/main/adapters/ollama/chat-wire'
 import { fakeOllamaTurns, type OllamaStep } from '@tests/fakes/ollama-turns'
 
 const id = sessionIdFrom('00000000-0000-4000-8000-000000000001')!
@@ -33,7 +34,12 @@ function scripted(steps: OllamaStep[], more: Partial<Parameters<typeof fakeOllam
 }
 
 type Fake = ReturnType<typeof fakeOllamaTurns>
-async function run({ turns }: Fake, change: Partial<TurnInput> = {}, signal = new AbortController().signal) {
+async function run(
+  { turns }: Fake,
+  change: Partial<TurnInput> = {},
+  signal = new AbortController().signal,
+  harness?: Parameters<Fake['turns']['startTurn']>[2]
+) {
   const input: TurnInput = {
     cwd: folder,
     threadId: 'thread',
@@ -48,13 +54,38 @@ async function run({ turns }: Fake, change: Partial<TurnInput> = {}, signal = ne
     ...change
   }
   const events: TurnEvent[] = []
-  for await (const event of turns.startTurn(input, signal)) events.push(event)
+  for await (const event of turns.startTurn(input, signal, harness)) events.push(event)
   return events
 }
 const toolsOf = (request: OllamaChatRequest | undefined) => (request?.tools ?? []).map((tool) => tool.name)
 const fails = (reason: TurnFailureReason) => expect.objectContaining({ kind: 'failure', reason })
 
 describe('Verlauf', () => {
+  it('schützt die zweite Entscheidungsanfrage und den gespeicherten Verlauf, liefert die echte Antwort', async () => {
+    await writeFile(join(folder, 'plan.md'), 'secret tool')
+    const fake = scripted([
+      call('read_file', { path: 'plan.md' }),
+      { text: 'secret prosa' },
+      { text: '{"kind":"reply","body":"secret decision"}' }
+    ])
+    const events = await run(fake, { prompt: 'secret prompt' }, undefined, {
+      redact: (text) => text.replaceAll('secret', '████')
+    })
+    expect(fake.requests).toHaveLength(3)
+    expect(JSON.stringify(fake.requests)).not.toContain('secret')
+    expect(JSON.stringify(fake.requests[1])).toContain('████ tool')
+    expect(fake.requests[2]!.format).toBeDefined()
+    expect(JSON.stringify(fake.contexts.get(id))).not.toContain('secret')
+    expect(events.at(-1)).toMatchObject({ kind: 'result', decision: { body: 'secret decision' } })
+  })
+
+  it('endet am letzten erlaubten Aufruf vor einer weiteren Antwort oder Entscheidung', async () => {
+    const fake = scripted([call('read_file', { path: 'plan.md' })])
+    const events = await run(fake, {}, undefined, { steps: 1 })
+    expect(events.at(-1)).toMatchObject({ kind: 'failure', reached: 'steps' })
+    expect(fake.requests).toHaveLength(1)
+  })
+
   it('setzt eine Session mit allem fort, was gesagt wurde', async () => {
     const fake = scripted([])
     await run(fake)
@@ -299,5 +330,58 @@ describe('Entscheidung', () => {
     const sees = scripted([])
     await run(sees)
     expect(toolsOf(sees.requests[0])).toContain('view_image')
+  })
+})
+
+describe('Verbrauch des gesamten Einzelturns', () => {
+  const full = { prompt_eval_count: 7, eval_count: 2 }
+  const answer = { message: { content: '{"kind":"reply","body":"Fertig"}' }, ...full }
+  const prose = { message: { content: 'Prosa.' }, ...full }
+  const tool = {
+    message: { tool_calls: [{ function: { name: 'read_file', arguments: { path: 'plan.md' } } }] },
+    ...full
+  }
+  async function emitted(...lines: object[]) {
+    const fake = fakeOllamaTurns(
+      { model: () => done },
+      {
+        api: {
+          show: async () => ({ value: { capabilities: ['completion', 'tools'] } }),
+          async chat(_request, _signal, emit) {
+            const line = readChatLine({ done: true, ...lines.shift() }, () => 'tool')
+            if (line.kind !== 'parts' || !line.done) return { reason: 'invalid-reply' }
+            for (const part of line.parts) emit(part)
+            return { value: line.done }
+          }
+        }
+      }
+    )
+    const events = await run(fake)
+    expect(events.at(-1)).toMatchObject({ kind: 'result' })
+    expect(lines).toHaveLength(0)
+    return events
+  }
+
+  async function measured(...lines: object[]) {
+    return (await emitted(...lines)).filter(({ kind }) => kind === 'usage')
+  }
+
+  it('wendet die Kontextgrenze auch bei nur einer bekannten Untergrenze an', async () => {
+    const events = await emitted({ message: answer.message, prompt_eval_count: 5000 })
+    expect(events.at(-1)).toMatchObject({ sessionEnded: true })
+    expect(events.some(({ kind }) => kind === 'usage')).toBe(false)
+  })
+
+  it('meldet keine Teilsumme bei fehlenden Zählern in einer Werkzeugsrunde oder der Entscheidung', async () => {
+    expect(await measured({ ...tool, prompt_eval_count: undefined }, answer)).toEqual([])
+    expect(await measured({ ...prose, eval_count: undefined }, answer)).toEqual([])
+    expect(await measured(prose, { message: answer.message })).toEqual([])
+    expect(await measured(prose, { ...answer, eval_count: undefined })).toEqual([])
+  })
+
+  it('behält ausdrücklich gemeldete Nullen', async () => {
+    expect(await measured({ ...answer, prompt_eval_count: 0, eval_count: 0 })).toEqual([
+      { kind: 'usage', inputTokens: 0, outputTokens: 0 }
+    ])
   })
 })

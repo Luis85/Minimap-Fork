@@ -12,7 +12,7 @@ import {
   type NativeInterrupt
 } from '../../../shared/sessions/native-provider'
 import { providerId, threadId } from '../../../shared/sessions/native-values'
-import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply, NativeRunInput } from '../../ports/native-agent-provider'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
@@ -50,6 +50,7 @@ interface Session {
 }
 interface Active {
   input: NativeStart
+  measured: NativeRunInput['measured']
   stop: AbortController
   done: Promise<void>
   answers: ReturnType<typeof decisions>
@@ -181,7 +182,7 @@ async function run(
   )
   // Ohne Belegung wurde keine Eingabe zugelassen. Der Auftrag bleibt wiederholbar.
   if (denied) return { kind: 'busy' } as const
-  const outcome = output.end(result)
+  const outcome = output.end(result, active.measured)
   if (answers.waiting() && outcome.kind === 'completed') return { kind: 'connection-lost' } as const
   return outcome
 }
@@ -233,7 +234,13 @@ export function nativeClaudeProvider(
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
-  function launch(calls: CliCalls, session: Session, input: NativeStart, stdin: ComposedInput): Promise<Result> {
+  function launch(
+    calls: CliCalls,
+    session: Session,
+    input: NativeStart,
+    stdin: ComposedInput,
+    measured: NativeRunInput['measured']
+  ): Promise<Result> {
     const { runId, sessionId } = input
     session.previous = runId
     const stop = new AbortController()
@@ -264,6 +271,7 @@ export function nativeClaudeProvider(
     const missing = server && agentApi?.missing?.bind(agentApi)
     const active: Active = {
       input,
+      measured,
       stop,
       answers,
       done: Promise.resolve(),
@@ -303,24 +311,33 @@ export function nativeClaudeProvider(
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
     return verify({ ...session.state, cwd: input.config.cwd }, signal)
   }
-  async function start(input: NativeStart): Promise<Result> {
+  function availableSession(input: NativeStart): Session | Exclude<Result, { value: true }> {
     const session = sessions.get(input.sessionId)
     if (!session) return { reason: 'wrong-session' }
     if (session.active || session.pending) return { reason: 'busy' }
     if (session.previous === input.runId) return { reason: 'wrong-run' }
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
+    return session
+  }
+  async function start({ preparing, measured, ...input }: NativeRunInput): Promise<Result> {
+    const session = availableSession(input)
+    if ('reason' in session) return session
     if (!turns) return { reason: 'unsupported' }
     const pending = new AbortController()
     session.pending = pending
     try {
       const skills = await session.skills.resolve(input.references)
+      if (preparing?.aborted) return { reason: 'time-limit' }
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
-      const result = await authorize(session, input, AbortSignal.any([signal, pending.signal]))
+      const signals = [signal, pending.signal]
+      if (preparing) signals.push(preparing)
+      const result = await authorize(session, input, AbortSignal.any(signals))
+      if (preparing?.aborted) return { reason: 'time-limit' }
       if ('reason' in result) return result
       if (sessions.get(input.sessionId) !== session || signal.aborted) return { reason: 'connection-lost' }
-      return await launch(turns, session, input, stdin)
+      return await launch(turns, session, input, stdin, measured)
     } finally {
       session.pending = undefined
     }
@@ -353,6 +370,7 @@ export function nativeClaudeProvider(
     quota: reports.read,
     limit: reports.limit,
     inspectRuntime,
+    supportsMeasurements: true,
     review: sealedReview(calls, available, signal),
     connection,
     open,

@@ -54,6 +54,14 @@ export const settingsPage: SettingsPageMessages = {
   range: (min: number, max: number) => `${min} to ${max}`,
   noLimit: 'No limit',
   unreadable: 'Unreadable',
+  strictest: {
+    server: 'Server off',
+    endpoint: 'Does not start with the app',
+    extensions: 'Your extensions off',
+    images: 'No host allowed',
+    access: 'Nothing granted in advance',
+    ollamaServers: 'No servers of your own'
+  },
   secretMove: {
     plain: 'In plain text',
     unavailable: 'No keychain',
@@ -63,6 +71,23 @@ export const settingsPage: SettingsPageMessages = {
   pending: 'Waiting',
   disableQuestion: (name: string) => `Turn off ${name}? Running sessions stay open.`,
   rules: 'Rules',
+  harness: {
+    title: 'Limits per model run',
+    steps: 'Steps (tool calls)',
+    timeMs: 'Time (ms)',
+    costUSD: 'Cost (USD)',
+    patterns: 'Redaction patterns',
+    lines: 'One literal per line, up to 64 entries of 1 to 256 characters each',
+    redactionScope:
+      'Minimap redacts matches in the data it sends, in the journal and in logs. The patterns do not apply to files, chat history or tool results that provider CLIs read directly.',
+    effective: 'Effective',
+    save: 'Save',
+    saved: 'Saved',
+    blocked: 'Unreadable · Model runs blocked',
+    invalid: 'Invalid input',
+    stale: 'Changed elsewhere',
+    reload: 'Reload'
+  },
   density: 'Density',
   background: 'Keep running when the folder is closed',
   backgroundTitle: 'Background',

@@ -10,13 +10,23 @@
 import { useExtensionList } from '../../composables/use-extension-list'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import SettingsExtensions from '../extensions/SettingsExtensions.vue'
+import { useMessages } from '../../composables/use-i18n'
+import { useSettingsStore } from '../../stores/settings'
+import SettingRightsState from './SettingRightsState.vue'
 
 const { entries, origins, toggle, setting, trust, revokeTrust, safeMode, restart, reload, reloadWindow } =
   useExtensionList()
 const page = useSettingsPageStore()
+const settings = useSettingsStore()
+const t = useMessages()
 </script>
 
 <template>
+  <SettingRightsState
+    v-if="settings.isUnreadable('pluginSwitches')"
+    source="strictest"
+    :effect="t.settingsPage.strictest.extensions"
+  />
   <SettingsExtensions
     :entries="entries"
     :origins="origins"

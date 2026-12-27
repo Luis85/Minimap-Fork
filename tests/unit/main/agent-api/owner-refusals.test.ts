@@ -218,6 +218,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'sessions.get': { session: '11111111-1111-4111-8111-111111111111' },
   'sessions.watch': {},
   'sessions.read': { session: '11111111-1111-4111-8111-111111111111' },
+  'sessions.evaluations': { session: '11111111-1111-4111-8111-111111111111' },
   'catalog.list': {},
   'catalog.describe': { operation: 'view.show' },
   'access.journal': {},

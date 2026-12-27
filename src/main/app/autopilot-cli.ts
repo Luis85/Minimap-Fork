@@ -67,8 +67,8 @@ export async function autopilotCommand(
   const log = folderLog(appFiles.logFolder(), { stdout: false })
   const paths = pathPlatformFor(parts.platform.id)
   const profile = parts.profile(appFiles.file, log, paths)
-  const layer = parts.settingsLayer(appFiles.file, log, paths, noSettingsEvents)
-  const settings = openSettings({ store: profile.settings, layer, broadcast: () => {}, log })
+  const base = parts.settingsLayer(appFiles.file, log, paths, noSettingsEvents)
+  const settings = openSettings({ store: profile.settings, base, broadcast: () => {}, log })
   createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage).useChosenLanguage()
   if ('reason' in command) {
     emit({ event: 'invalid' })

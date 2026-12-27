@@ -176,6 +176,9 @@ export const nativeChat = {
   // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27).
   runEnds: {
     'step-limit': 'Schrittgrenze erreicht',
+    'time-limit': 'Zeitgrenze nicht einhaltbar oder erreicht',
+    'cost-limit': 'Kostengrenze nicht einhaltbar oder erreicht',
+    'redaction-unavailable': 'Schwärzmuster nicht lesbar',
     'context-full': 'Kontext voll',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },

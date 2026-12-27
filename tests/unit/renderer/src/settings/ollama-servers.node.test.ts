@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import {
-  draftOf,
-  emptyDraft,
-  serverOf,
-  serverSummary,
-  withFolderServers,
-  withServer,
-  withoutServer
-} from '@src/renderer/src/settings/ollama-servers'
-import type { McpServer } from '@src/shared/local-agent/mcp-servers'
+import { draftOf, emptyDraft, serverOf, serverSummary, isTaken } from '@src/renderer/src/settings/ollama-servers'
+import type { StoredMcpServer } from '@src/shared/local-agent/mcp-servers'
 
-const docs: McpServer = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
-const files: McpServer = {
+const docs: StoredMcpServer = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
+const token = { secret: '0b0e7a3c-6f0e-4d0b-9f43-2f6f1c1f0a11' }
+const files: StoredMcpServer = {
   name: 'files',
-  transport: { type: 'stdio', command: 'npx', args: ['-y', 'server-files', '.'], env: { TOKEN: 'a=b' } }
+  transport: { type: 'stdio', command: 'npx', args: ['-y', 'server-files', '.'], env: { TOKEN: token } }
 }
 
 describe('MCP-Server im Eintrag Ollama (ollama-integration/11)', () => {
@@ -24,11 +17,22 @@ describe('MCP-Server im Eintrag Ollama (ollama-integration/11)', () => {
       type: 'stdio',
       command: 'npx',
       args: '-y\nserver-files\n.',
-      env: 'TOKEN=a=b',
+      env: 'TOKEN',
+      kept: { TOKEN: token },
       url: ''
     })
     expect(serverOf(draftOf(files, 'all'))).toEqual({ value: files })
     expect(serverOf(draftOf(docs, 'folder'))).toEqual({ value: docs })
+  })
+
+  it('zeigt von einer Variable nur den Namen, behält ihren Wert und nimmt mit `=` einen neuen (app-rahmen/133)', () => {
+    const envIn = (env: string) => {
+      const read = serverOf({ ...draftOf(files, 'all'), env })
+      return 'value' in read && read.value.transport.type === 'stdio' ? read.value.transport.env : read
+    }
+    expect(envIn(' TOKEN \nNEU=a=b')).toEqual({ TOKEN: token, NEU: 'a=b' })
+    expect(envIn('TOKEN=neu')).toEqual({ TOKEN: 'neu' })
+    expect(envIn('FREMD')).toEqual({ reason: 'invalid', field: 'env' })
   })
 
   it('lässt leere Zeilen weg und ohne Variablen kein env', () => {
@@ -50,19 +54,11 @@ describe('MCP-Server im Eintrag Ollama (ollama-integration/11)', () => {
     expect(serverOf({ ...emptyDraft('all'), name: 'x', type: 'http', url: 'ftp://a' })).toEqual(invalid('url'))
   })
 
-  it('fügt hinzu, ersetzt unter altem Namen und lehnt einen vergebenen Namen ab', () => {
-    expect(withServer([docs], files)).toEqual({ value: [docs, files] })
-    expect(withServer([docs, files], { ...docs, name: 'docs2' }, 'docs')).toEqual({
-      value: [{ ...docs, name: 'docs2' }, files]
-    })
-    expect(withServer([docs, files], { ...files, name: 'docs' }, 'files')).toEqual({ reason: 'duplicate' })
-    expect(withServer([docs], docs)).toEqual({ reason: 'duplicate' })
-    expect(withoutServer([docs, files], 'docs')).toEqual([files])
-  })
-
-  it('setzt die Liste eines Ordners; eine leere fällt aus der Einstellung', () => {
-    expect(withFolderServers({ '/a': [docs] }, '/b', [files])).toEqual({ '/a': [docs], '/b': [files] })
-    expect(withFolderServers({ '/a': [docs], '/b': [files] }, '/a', [])).toEqual({ '/b': [files] })
+  it('kennt einen vergebenen Namen, außer am Server, den er ersetzt', () => {
+    expect(isTaken([docs, files], 'docs')).toBe(true)
+    expect(isTaken([docs, files], 'docs', 'files')).toBe(true)
+    expect(isTaken([docs, files], 'docs', 'docs')).toBe(false)
+    expect(isTaken([docs], 'files')).toBe(false)
   })
 
   it('fasst einen Server in einer Zeile zusammen', () => {

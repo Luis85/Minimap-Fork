@@ -39,9 +39,14 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
     function scope(sender: Parameters<WindowRegistry['environmentOf']>[0]) {
       const root = core.registry.environmentOf(sender)?.path
       if (!root) return
-      const found = core.nativeSessions.relations(root)
+      const found = core.nativeSessions.relations(root, 'log')
       if ('reason' in found) return
-      return { root, entries: found.value, current: () => core.registry.environmentOf(sender)?.path === root }
+      return {
+        root,
+        entries: found.value,
+        mask: found.mask,
+        current: () => core.registry.environmentOf(sender)?.path === root && (found.current?.() ?? true)
+      }
     }
     const policy = (root: string) => policyFor(core.settings.get('harnessRules'), root)
     own(core.nativeSessions.retainRunLogs(() => core.settings.get('alwaysSaveLogs'), policy))
@@ -67,6 +72,15 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
           const { root, entries } = project
           const snapshot = readTurns(entries, input)
           if (snapshot.detail) await attachEvidence(core.nativeSessions, root, entries, snapshot.detail, policy(root))
+          const detail = snapshot.detail
+          const mask = detail && project.mask?.(detail.session)
+          if (mask && detail) {
+            detail.references = detail.references.map(mask)
+            for (const file of detail.changes ?? []) {
+              file.path = mask(file.path)
+              file.patch = mask(file.patch)
+            }
+          }
           return project.current() ? snapshot : null
         }
       })

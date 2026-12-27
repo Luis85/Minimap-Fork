@@ -71,6 +71,7 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
     return interim || event.kind === 'text-delta' || event.kind === 'reasoning'
   }
   return {
+    measured: watch?.measured,
     subscribe,
     observed: () => listeners.size > 0,
     refresh,
@@ -80,8 +81,8 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
       buffer.length = 0
     },
     announce: () => watch?.announce(),
-    publish(event: NativeEvent) {
-      watch?.changed()
+    publish(event: NativeEvent, observed?: import('./native-evaluation').Observations) {
+      watch?.changed(observed)
       for (const listener of listeners) listener(event)
     },
     dispose() {
@@ -90,4 +91,11 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
       resets.clear()
     }
   }
+}
+
+export function acceptsEvent(state: NativeSnapshot, event: NativeEvent, expected?: string) {
+  if (event.kind === 'started' && event.runId !== expected) return false
+  if (state.phase !== 'active') return true
+  if ('runId' in event && event.runId !== state.runId) return false
+  return state.control !== 'reconnecting'
 }

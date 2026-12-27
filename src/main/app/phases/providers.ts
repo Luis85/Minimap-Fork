@@ -45,7 +45,17 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
     () => settings.get('mcpServerMinimap')
   )
-  const sessionRegister = own(createSessionRegister(profile.sessionRegister, log))
+  // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
+  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
+  const scopes = createConnectionScopes(log.error, lifecycle)
+  const { scopeOf } = scopes
+  // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
+  // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
+  const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
+  const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
+  const sessionRegister = own(
+    createSessionRegister(profile.sessionRegister, log, Date.now, events, settings.harness.rules)
+  )
   const { session: ofProvider, ...provided } = composeProviders(
     parts,
     loggedParts,
@@ -69,14 +79,6 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   // Jeder Start und jedes Fortsetzen von Claude geht über dieses `cli` und fragt dort nach dem Konto im Projekt;
   // nur hier ergänzt, damit die späteren Phasen und die Routen kein `cli` ohne die Frage bekommen.
   const session = { ...ofProvider, cli: { ...ofProvider.cli, accountStop: policy.accountStop } }
-  // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
-  // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
-  const scopes = createConnectionScopes(log.error, lifecycle)
-  const { scopeOf } = scopes
-  // Die Ereignisse des Katalogs (erweiterungen/14, ADR 0027): ein Sink je Start, erster Ausgang die Abos der Verbindungen.
-  // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
-  const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
-  const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   base.connectSettings({ publish: events.publish, on: localEvents.on })
   const runtimes = studioRuntimes(parts, localEvents, providers, own)
   // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.

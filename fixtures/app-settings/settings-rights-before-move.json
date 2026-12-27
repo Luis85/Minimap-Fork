@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "autoSave": true,
+  "markdownImageAccess": {
+    "/projekte/a": { "bilder.example.org": "allow", "werbung.example.org": "block" },
+    "/projekte/b": { "bilder.example.org": "block" }
+  },
+  "pluginSwitches": { "design-studio": "off", "eigene": "on" },
+  "disabledPlugins": ["canvas", "eigene"],
+  "mcpEndpointAutoStart": true,
+  "mcpServerExtensions": false,
+  "mcpServerInbox": false,
+  "mcpServerMinimap": false,
+  "agentApiAccess": {
+    "/projekte/a": { "client:a": "see", "agent:reviewer": "off" },
+    "/projekte/b": { "client:a": "control" }
+  },
+  "ollamaMcpServers": [
+    {
+      "name": "wetter",
+      "transport": {
+        "type": "stdio",
+        "command": "node",
+        "args": ["wetter.mjs"],
+        "env": { "API_KEY": "ganz-geheimer-wert-4711", "REGION": "eu-geheim" }
+      }
+    },
+    { "name": "docs", "transport": { "type": "http", "url": "http://127.0.0.1:3000/mcp" } }
+  ],
+  "ollamaFolderMcpServers": {
+    "/projekte/a": [
+      {
+        "name": "tickets",
+        "transport": { "type": "stdio", "command": "tickets", "args": [], "env": { "TOKEN": "ordner-geheimnis-0815" } }
+      }
+    ]
+  }
+}

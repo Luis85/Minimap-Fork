@@ -14,10 +14,14 @@ export const LIVE_STATUSES = ['needs-you', 'free', 'running'] as const
 /** Wie ein Lauf einer nativen Session ausging (`lastRun.result.kind`), ohne Grund (session-ereignisse/03). */
 const RUN_RESULTS = ['completed', 'interrupted', 'failed', 'unknown'] as const
 
+export const evaluatedRunId = v.pipe(v.string(), v.uuid(), v.brand('EvaluatedRunId'))
+const measurement = v.picklist(['known', 'unknown'])
+const occurred = v.picklist(['yes', 'no'])
+
 /** Woher die Session kommt: aus `claude agents` (`cli`) oder aus dem Register der nativen Sessions (`native`). */
 const SESSION_KINDS = ['cli', 'native'] as const
 
-/** Was jedes `session.*` trägt: die Art der Session und, wo bekannt, ihren Anbieter (CLI immer `claude`). */
+/** Was die Status- und Abschlussmeldungen tragen: die Art der Session und, wo bekannt, ihren Anbieter (CLI immer `claude`). */
 const origin = {
   sessionId: sessionIdSchema,
   kind: v.picklist(SESSION_KINDS),
@@ -52,6 +56,40 @@ export const sessionEvents = forCallers([
       provider: 'claude',
       environment: '/projects/demo',
       result: 'completed'
+    }
+  ),
+  coreEvent(
+    'session.run-evaluated',
+    'A session run was evaluated. Each measurement indicates availability only.',
+    {
+      sessionId: sessionIdSchema,
+      environment,
+      runId: evaluatedRunId,
+      result: v.picklist(RUN_RESULTS),
+      durationMs: measurement,
+      inputTokens: measurement,
+      outputTokens: measurement,
+      costUSD: measurement,
+      steered: occurred,
+      resolved: occurred,
+      stepLimit: occurred,
+      timeLimit: occurred,
+      costLimit: occurred
+    },
+    {
+      sessionId: '5f0c8e2a-3b1d-4c7e-9a64-2d8f1b7e0c93',
+      environment: '/projects/demo',
+      runId: '1c2a0792-e2ae-4ad3-af94-652d0a6ae950',
+      result: 'failed',
+      durationMs: 'known',
+      inputTokens: 'known',
+      outputTokens: 'known',
+      costUSD: 'unknown',
+      steered: 'yes',
+      resolved: 'no',
+      stepLimit: 'yes',
+      timeLimit: 'no',
+      costLimit: 'no'
     }
   ),
   coreEvent('session.ended', 'A session no longer runs.', origin, {

@@ -5,6 +5,8 @@
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate, type StreamElement } from '@src/main/agent-api'
 import { eventHandlers } from '@src/main/agent-api/events/handlers'
+import { publishEvaluation } from '@src/main/sessions/session-events'
+import { sid } from '@tests/fakes/session-id'
 import { CALLER_EVENTS, eventsSubscribe } from '@src/shared/agent-api/operations/follow-what-happens'
 import { absolutePath } from '@src/shared/brands'
 import { coreEvents } from '@src/shared/contract/events'
@@ -136,4 +138,50 @@ it('ein Ereignis einer abgeschalteten Erweiterung kommt nicht, auch nicht beim N
   publish('canvas.saved', { environment: U, canvas: 'b.canvas' })
   files(U, 'b')
   expect(await next()).toMatchObject({ change: { name: 'files.changed' } })
+})
+
+it('liefert Auswertungen nur im eigenen Ordner, ohne Messwerte, Arbeitsordner oder Werkzeugausgabe', async () => {
+  const { follow, sink } = world()
+  const name = 'session.run-evaluated'
+  const { next } = await follow({ names: [name] })
+  await next()
+  const runId = '1c2a0792-e2ae-4ad3-af94-652d0a6ae950'
+  const item = {
+    runId,
+    result: 'failed' as const,
+    durationMs: 4128,
+    inputTokens: 0,
+    outputTokens: null,
+    costUSD: null,
+    interventions: ['steered' as const, 'steered' as const],
+    limits: ['time' as const],
+    toolOutput: 'SYNTHETIC_SECRET'
+  }
+  for (const environment of [V, U]) {
+    const place = { environment, cwd: absolutePath('/private/folder') }
+    publishEvaluation(sink, { id: sid(session), place }, item)
+  }
+  expect(await next()).toEqual({
+    seq: 2,
+    change: {
+      id: 'b1:2',
+      at: 42,
+      name,
+      payload: {
+        sessionId: session,
+        environment: U,
+        runId,
+        result: 'failed',
+        durationMs: 'known',
+        inputTokens: 'known',
+        outputTokens: 'unknown',
+        costUSD: 'unknown',
+        steered: 'yes',
+        resolved: 'no',
+        stepLimit: 'no',
+        timeLimit: 'yes',
+        costLimit: 'no'
+      }
+    }
+  })
 })

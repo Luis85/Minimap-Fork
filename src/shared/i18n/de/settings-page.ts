@@ -78,6 +78,15 @@ export const settingsPage = {
   noLimit: 'Ohne Grenze',
   /** Der gespeicherte Wert ließ sich nicht lesen; daneben steht, was darum gilt (`SettingRightsState.vue`). */
   unreadable: 'Nicht lesbar',
+  /** Was statt eines unlesbaren Werts mit Rechten gilt (E133, app-rahmen/133). */
+  strictest: {
+    server: 'Server aus',
+    endpoint: 'Startet nicht mit der App',
+    extensions: 'Eigene Erweiterungen aus',
+    images: 'Kein Host erlaubt',
+    access: 'Nichts vorab erteilt',
+    ollamaServers: 'Keine eigenen Server'
+  },
   /** Ein Geheimnis, das nicht in den Schlüsselbund umzog, und warum (`SecretMoveState.vue`, app-rahmen/123). */
   secretMove: {
     plain: 'Im Klartext',
@@ -89,6 +98,23 @@ export const settingsPage = {
   pending: 'Wartet',
   disableQuestion: (name: string) => `${name} abschalten? Laufende Sessions bleiben offen.`,
   rules: 'Regeln',
+  harness: {
+    title: 'Grenzen je Modelllauf',
+    steps: 'Schritte (Werkzeugaufrufe)',
+    timeMs: 'Zeit (ms)',
+    costUSD: 'Kosten (USD)',
+    patterns: 'Schwärzmuster',
+    lines: 'Ein Text pro Zeile, bis zu 64 Einträge mit je 1 bis 256 Zeichen',
+    redactionScope:
+      'Minimap schwärzt Treffer in den eigenen Übergaben, im Journal und in den Protokollen. Die Muster gelten nicht für Dateien, frühere Chatverläufe oder Werkzeugergebnisse, die Anbieterprogramme selbst lesen.',
+    effective: 'Wirksam',
+    save: 'Speichern',
+    saved: 'Gespeichert',
+    blocked: 'Nicht lesbar · Modellläufe gesperrt',
+    invalid: 'Ungültige Eingabe',
+    stale: 'Anderswo geändert',
+    reload: 'Neu laden'
+  },
   /** Inbox (app-rahmen/87). */
   density: 'Dichte',
   background: 'Weiter ausführen, wenn der Ordner geschlossen ist',

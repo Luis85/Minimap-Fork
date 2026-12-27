@@ -90,6 +90,13 @@ function providerEntries(t: EntryMessages): SettingEntry[] {
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
+    { label: t.settingsPage.harness.title, section: 'providers', setting: 'harness' },
+    ...each(['steps', 'timeMs', 'costUSD'], (key) => ({
+      label: t.settingsPage.harness[key],
+      section: 'providers',
+      setting: 'harness-all-' + key
+    })),
+    { label: t.settingsPage.harness.patterns, section: 'providers', setting: 'harness-patterns' },
     // Konten (mehrere-konten/06): Das Standardkonto steht erst mit mehr als einem Konto da.
     { label: t.settingsPage.sections.accounts, section: 'accounts', setting: 'accounts' },
     { label: t.accounts.add, section: 'accounts', setting: 'accounts' },

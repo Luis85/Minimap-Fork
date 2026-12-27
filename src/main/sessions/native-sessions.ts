@@ -1,3 +1,4 @@
+import { createJournalWriter, withLogView } from './harness-journal'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
@@ -12,7 +13,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
-import { nativeAccess } from './native-access'
+import { checkBinding, nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -29,7 +30,8 @@ import { nativeCheckpoints } from './native-persistence'
 import type { SessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
-import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, type NativeEntry, type NativeSeed } from './native-store'
+import { restoreConversation } from './restore-conversation'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -62,11 +64,16 @@ export function createNativeSessions(
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
   const logs = createRunLogs(find, save, relations)
+  const hidden = new WeakSet<object>()
+  const protection = { rules: sessionRegister?.rules, hidden }
+  const persist = createJournalWriter(store, protection.rules, hidden)
   observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    const keep = logs.enabled()
-    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
+    return persist(
+      Array.from(loaded.value.values(), (item) => item.entry),
+      logs.enabled()
+    )
   }
 
   const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
@@ -74,22 +81,21 @@ export function createNativeSessions(
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
-    conversationOf(
-      entry.conversation.snapshot.phase === 'active' &&
-        entry.conversation.snapshot.pending.length &&
-        providerFor(entry.conversation.snapshot.providerId)?.recover
-        ? entry
-        : restored(entry),
-      providerFor(entry.conversation.snapshot.providerId) ?? primary,
-      save,
-      folders,
-      overview.changed,
-      ownership,
-      files,
-      index,
-      accessOf(entry.conversation.snapshot.providerId),
-      observers.notify,
-      sessions
+    restoreConversation(entry, providerFor(entry.conversation.snapshot.providerId), sessionRegister, (provider) =>
+      conversationOf(
+        entry,
+        provider ?? primary,
+        save,
+        folders,
+        overview.changed,
+        ownership,
+        files,
+        index,
+        accessOf(entry.conversation.snapshot.providerId),
+        observers.notify,
+        sessions,
+        protection
+      )
     )
   function registry(): NativeReply<Registry> {
     if (loaded) return loaded
@@ -115,6 +121,7 @@ export function createNativeSessions(
   const changed = (root: AbsolutePath) => overview.changed(root)
   const forgotten = (id: SessionId, item: NativeConversation) => {
     const { providerId, threadId } = item.entry.conversation.snapshot
+    sessionRegister?.forgetRuns(id)
     void providerFor(providerId)?.forget?.(id, threadId)
   }
   const shelf = nativeArchive(registry, save, changed, forgotten)
@@ -241,25 +248,12 @@ export function createNativeSessions(
     )
     if ('reason' in reply) return reply
     const snapshot = reply.value
-    const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
+    const refused = checkBinding(snapshot, id, access.accountId, provider.id, disposed, allowed(root, cwd))
     if (refused) {
       await abandon(provider, snapshot)
       return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
-  }
-
-  function checkBinding(
-    snapshot: NativeSnapshot,
-    id: SessionId,
-    account: NativeSnapshot['accountId'],
-    providerId: NativeSnapshot['providerId'],
-    permitted: boolean
-  ): 'wrong-session' | 'permission-required' | undefined {
-    if (!permitted) return 'permission-required'
-    if (disposed || snapshot.accountId !== account || snapshot.sessionId !== id || snapshot.providerId !== providerId)
-      return 'wrong-session'
-    return undefined
   }
 
   async function register(
@@ -285,7 +279,8 @@ export function createNativeSessions(
       accessOf(provider.id),
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
-      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
+      protection
     )
     if (!item.attach(snapshot)) {
       await abandon(provider, snapshot)
@@ -405,7 +400,7 @@ export function createNativeSessions(
     openLinked: openBound,
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
-    relations,
+    relations: withLogView(relations, persist),
     retainRunLogs: logs.retainRunLogs,
     logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>

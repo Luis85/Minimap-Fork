@@ -28,6 +28,20 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}>, CoreEventEntry<"session.run-evaluated", {
+    sessionId: string & v.Brand<"SessionId">;
+    environment: string & v.Brand<"AbsolutePath">;
+    runId: string & v.Brand<"EvaluatedRunId">;
+    result: "failed" | "interrupted" | "unknown" | "completed";
+    durationMs: "unknown" | "known";
+    inputTokens: "unknown" | "known";
+    outputTokens: "unknown" | "known";
+    costUSD: "unknown" | "known";
+    steered: "yes" | "no";
+    resolved: "yes" | "no";
+    stepLimit: "yes" | "no";
+    timeLimit: "yes" | "no";
+    costLimit: "yes" | "no";
 }>, CoreEventEntry<"session.ended", {
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
@@ -155,6 +169,20 @@ export declare const coreEvents: (CoreEventEntry<"session.status-changed", {
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}> | CoreEventEntry<"session.run-evaluated", {
+    sessionId: string & v.Brand<"SessionId">;
+    environment: string & v.Brand<"AbsolutePath">;
+    runId: string & v.Brand<"EvaluatedRunId">;
+    result: "failed" | "interrupted" | "unknown" | "completed";
+    durationMs: "unknown" | "known";
+    inputTokens: "unknown" | "known";
+    outputTokens: "unknown" | "known";
+    costUSD: "unknown" | "known";
+    steered: "yes" | "no";
+    resolved: "yes" | "no";
+    stepLimit: "yes" | "no";
+    timeLimit: "yes" | "no";
+    costLimit: "yes" | "no";
 }> | CoreEventEntry<"session.ended", {
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";

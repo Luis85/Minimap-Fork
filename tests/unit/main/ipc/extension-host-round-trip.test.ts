@@ -53,7 +53,7 @@ async function hosted(deliver: (input: unknown) => unknown) {
   const host = createExtensionHost({
     start: () => ({ dispose() {}, onExit() {} }),
     parts: async () => [part],
-    disabled: () => [],
+    isOff: () => false,
     safeMode: false,
     notify: vi.fn(),
     log

@@ -24,14 +24,14 @@ import { catalogueTexts, fillPlaceholders, type PromptTextOf } from '../../../sh
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ToolRegistry, ToolResult, TurnToolSource } from '../../ports/local-tools'
-import type { OllamaApi, OllamaCapability, OllamaMessage } from '../../ports/ollama-api'
+import type { OllamaApi, OllamaCapability, OllamaChatDone, OllamaMessage } from '../../ports/ollama-api'
 import { readableText, readDecision } from '../decision-text'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import type { ContextStore, OllamaContext } from './context-store'
 import { chatModel } from './models'
 import { systemPrompt } from './prompt'
 import { resultBudget, type ResultBudget } from './result-budget'
-import { loopReason, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
+import { loopReason, protectOllama, runLoop, windowFull, type LoopReason, type RunBody, type RunSetup } from './run'
 
 export interface OllamaTurnsDeps {
   api: Pick<OllamaApi, 'show' | 'chat'>
@@ -75,6 +75,7 @@ const NOTE_CHARS = 300
 const THINKS: readonly string[] = ['high', 'xhigh', 'max']
 
 interface Prepared {
+  protection: ReturnType<typeof protectOllama>
   input: TurnInput
   model: string
   capabilities: readonly OllamaCapability[]
@@ -134,17 +135,27 @@ const lastText = ({ messages }: OllamaContext) => messages.findLast(({ role }) =
 
 /** Der laufende Text eines Turns; je Antwort des Modells beginnt das Lesen neu. */
 function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>, budget: ResultBudget) {
+  let usage: Extract<TurnEvent, { kind: 'usage' }> | undefined
   let read = readableText()
   let used = 0
   return {
     observe(body: RunBody) {
       if (body.kind === 'text-delta') events.text(read(body.text))
       if (body.kind === 'usage')
-        events.emit({ kind: 'usage', inputTokens: body.inputTokens, outputTokens: body.outputTokens })
-      if (body.kind !== 'context-usage') return
-      read = readableText()
-      used = body.usage?.used ?? 0
+        usage = { kind: 'usage', inputTokens: body.inputTokens, outputTokens: body.outputTokens }
+      if (body.kind === 'context-usage') read = readableText()
+    },
+    contextMinimum(tokens: number) {
+      used = tokens
       budget.measured(used)
+    },
+    // Die erste Messung erst freigeben, wenn auch eine etwaige Nachfrage vollständig gezählt ist.
+    report(extra?: OllamaChatDone) {
+      if (!usage) return
+      if (!extra) return events.emit(usage)
+      if (extra.promptTokens === undefined || extra.outputTokens === undefined) return
+      events.emit(usage)
+      events.emit({ kind: 'usage', inputTokens: extra.promptTokens, outputTokens: extra.outputTokens })
     },
     used: () => used
   }
@@ -156,11 +167,14 @@ function readableRuns(events: Pick<TurnEvents, 'emit' | 'text'>, budget: ResultB
  */
 async function decide(
   setup: RunSetup,
-  events: Pick<TurnEvents, 'emit'>
+  report: (extra?: OllamaChatDone) => void
 ): Promise<{ decision: TurnDecision; used?: number } | Refused<TurnFailureReason>> {
   const { api, context, system, model, contextLength, signal } = setup
   const read = readDecision(lastText(context))
-  if (read) return { decision: read }
+  if (read) {
+    report()
+    return { decision: read }
+  }
   const ask: OllamaMessage = { role: 'user', content: setup.text('turn.decision') }
   let answer = ''
   const reply = await api.chat(
@@ -183,14 +197,14 @@ async function decide(
     return { reason: reply.reason === 'server-unreachable' ? 'unclear' : reasons[loopReason(reply.reason)] }
   }
   const { promptTokens, outputTokens, doneReason } = reply.value
-  events.emit({ kind: 'usage', inputTokens: promptTokens, outputTokens })
+  report(reply.value)
   const decision = readDecision(answer)
   if (!decision) {
     const full = doneReason === 'length' || windowFull(promptTokens, contextLength)
     return { reason: full ? 'too-large' : 'invalid-result' }
   }
   context.messages.push(ask, { role: 'assistant', content: answer })
-  return { decision, used: promptTokens + outputTokens }
+  return { decision, used: (promptTokens ?? 0) + (outputTokens ?? 0) }
 }
 
 export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
@@ -208,7 +222,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     return { reason: read.reason === 'storage' ? 'failed' : 'session-not-found' }
   }
 
-  async function prepare(candidate: TurnInput, signal: AbortSignal): Promise<Prepared | Refused<TurnFailureReason>> {
+  async function prepare(
+    candidate: TurnInput,
+    signal: AbortSignal,
+    harness: RunSetup['harness']
+  ): Promise<Prepared | Refused<TurnFailureReason>> {
     const read = v.safeParse(turnInputSchema, candidate)
     if (!read.success) return { reason: 'invalid-input' }
     const input = read.output
@@ -228,7 +246,16 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if (!capabilities.includes('completion') || !capabilities.includes('tools'))
       return { reason: 'model-without-tools' }
     const writes = tools.includes('write')
-    return { input, model: input.model, capabilities, thinksAlways, text: composed.value, writes, context }
+    return {
+      protection: protectOllama(api, harness),
+      input,
+      model: input.model,
+      capabilities,
+      thinksAlways,
+      text: composed.value,
+      writes,
+      context
+    }
   }
 
   /** Hält den Verlauf fest und startet die Werkzeuge; `session-bound` erst, wenn der Verlauf auf der Platte liegt. */
@@ -242,7 +269,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const save = () => {
       // Eine Session der Version 2 setzt niemand fort.
       if (managedMcp) return Promise.resolve(true)
-      return store.write(session.id, { ...context, messages: withoutImages(context.messages), origin })
+      return store.write(session.id, {
+        model: context.model,
+        messages: withoutImages(prepared.protection.messages(context.messages)),
+        origin
+      })
     }
     context.model = model.name
     if (!(await save())) return failure('failed')
@@ -272,7 +303,8 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     const system = await systemPrompt(deps.files, { cwd, tools: names, writes: writes ? 'free' : 'none' }, promptText)
     const text = readableRuns(events, budget)
     const setup: RunSetup = {
-      api,
+      api: prepared.protection.api,
+      harness: prepared.protection.harness,
       registry: watched,
       readOnly: !writes,
       model,
@@ -283,6 +315,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       cwd,
       context,
       save,
+      contextMinimum: text.contextMinimum,
       emit(body) {
         if (body.kind === 'tool') seen.called = true
         text.observe(body)
@@ -292,8 +325,11 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       steps: TURN_STEPS
     }
     const failed = await stopped(await runLoop(setup, prepared.text), input.session, seen)
-    if (failed) return failed
-    const decided = await decide(setup, events)
+    if (failed) {
+      text.report()
+      return failed
+    }
+    const decided = await decide(setup, text.report)
     if (signal.aborted) return failure('canceled')
     if ('reason' in decided) {
       if (decided.reason !== 'too-large') return failure(decided.reason)
@@ -326,6 +362,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
     if (full && session.kind === 'resume' && !called) return ended(session, failure('session-not-found'))
     const reason = forbidden ? 'permission-required' : end.kind === 'failed' ? reasons[end.reason] : 'canceled'
     if (full) return ended(session, failure(reason))
+    if (end.kind === 'failed' && end.reason === 'step-limit') return { ...failure(reason), reached: 'steps' }
     return forbidden || end.kind !== 'completed' ? failure(reason) : undefined
   }
 
@@ -343,7 +380,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
   }
 
   return {
-    async *startTurn(candidate, signal) {
+    async *startTurn(candidate, signal, harness) {
       const id = candidate.session?.id
       if (busy.has(id)) {
         yield failure('session-busy')
@@ -351,7 +388,7 @@ export function ollamaTurns(deps: OllamaTurnsDeps): AgentTurns {
       }
       busy.add(id)
       try {
-        const prepared = await prepare(candidate, signal)
+        const prepared = await prepare(candidate, signal, harness)
         if (signal.aborted || 'reason' in prepared) {
           yield failure(!signal.aborted && 'reason' in prepared ? prepared.reason : 'canceled')
           return

@@ -13,14 +13,17 @@ export async function steerTurn(
   provider: NativeAgentProvider,
   state: Conversation['snapshot'],
   input: NativeSteer,
-  connected: boolean
+  connected: boolean,
+  protect?: ReturnType<typeof import('./harness-native').nativeGuard>['text']
 ): Promise<NativeReply<true>> {
   if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'wrong-run' }
   if (!connected || state.control || state.pending.length) return { reason: 'busy' }
-  return provider.steer?.(input) ?? { reason: 'unsupported' }
+  const checked = protect?.(input.text)
+  if (checked && 'reason' in checked) return checked
+  return provider.steer?.(checked ? { ...input, text: checked.value } : input) ?? { reason: 'unsupported' }
 }
 /** Unterbricht den laufenden Auftrag; eine Ablehnung hebt die Markierung wieder auf, ein Verlust beendet. */
-export async function interruptRun(
+async function interruptRun(
   provider: Pick<NativeAgentProvider, 'interrupt'>,
   current: () => Conversation['snapshot'],
   refresh: (state: Conversation['snapshot']) => void,
@@ -39,6 +42,39 @@ export async function interruptRun(
   }
   return result
 }
+
+/** Auch eine synchrone Bestätigung im Aufruf selbst überträgt den Schreibzugriff. */
+export function nativeInterrupts(
+  harness: Pick<NativeAgentProvider, 'interrupt'>,
+  current: () => Conversation['snapshot'],
+  refresh: (state: Conversation['snapshot']) => void,
+  lost: () => void,
+  takeover: (by: string) => void
+) {
+  let interrupting: { runId: string; by: string } | undefined
+  async function interrupt(input: NativeInterrupt, by?: string) {
+    const previous = current()
+    const claim =
+      by && previous.phase === 'active' && !previous.control && previous.runId === input.runId
+        ? { by, runId: input.runId }
+        : undefined
+    if (claim) interrupting = claim
+    try {
+      const reply = await interruptRun(harness, current, refresh, lost, input)
+      const state = current()
+      if (by && 'value' in reply && state.phase === 'active' && state.runId === input.runId) takeover(by)
+      return reply
+    } finally {
+      if (claim && interrupting === claim) interrupting = undefined
+    }
+  }
+
+  function interruptedBy(id: string) {
+    if (interrupting?.runId === id) takeover(interrupting.by)
+  }
+  return { interrupt, interruptedBy }
+}
+
 export function recordPrompt(history: Conversation['history'], draft: NativeDraft) {
   const { commandId, prompt, references } = draft
   const sent = providerPrompt(draft)
