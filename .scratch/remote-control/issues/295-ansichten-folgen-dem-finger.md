@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Meldung: FB-103 · Verwandt: 201 und 225 (Wischgesten), 219 (eine Bewegung), 224 und 281 (Ziehen), 259
 
@@ -55,3 +55,4 @@ Wie die Navigation in iOS: Die obere Ansicht folgt dem Finger eins zu eins, mit 
 
 - 27.12.2026, Feedback: Annahmen: Dass auch „Zurück“ und Öffnen gleiten, hat der Nutzer nicht gesagt; sonst wirkte derselbe Weg je nach Bedienung verschieden. In der breiten Ansicht mit Liste und Chat nebeneinander ändert sich nichts.
 - 27.12.2026, Feedback: Vorschlag: die Probe auf die gemeinsame Seite mit 276, 281 und 292. Aufwand liegt vor allem in der zweiten Ansicht und ihrer Geschwindigkeit; nicht nebenbei mit einem kleinen Push.
+- 27.12.2026, Projektleitung: Freigegeben, nach 281, als eigener Push. Die Probe kommt zuerst, auf der gemeinsamen Seite mit 276, 281 und 292; gebaut wird erst, wenn der Nutzer ihr zugestimmt hat. Zeigt sie, dass ein langer Chat am iPhone nicht flüssig mitgeht, bitte vor dem Bau melden. Auch „Zurück“ und Öffnen gleiten, wie angenommen; der Nutzer sieht beides in der Probe. Die Ansicht darunter zählt für 294 nicht als gelesen.
