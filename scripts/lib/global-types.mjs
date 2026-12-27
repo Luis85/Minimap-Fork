@@ -10,7 +10,7 @@ import ts from 'typescript'
  * @returns {{ pos: number, end: number } | undefined}
  */
 export function globalTypesIn(file) {
-  if (ts.isJsonSourceFile(file)) return undefined
+  if (file.fileName.endsWith('.json')) return undefined
   const reference = file.typeReferenceDirectives[0]
   if (reference) return reference
   const found = ts.isExternalModule(file) ? file.statements.find(changesForeignTypes) : file.statements[0]
