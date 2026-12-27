@@ -28,5 +28,7 @@ Zeilen der Einordnung (9 von 67): `markdownImageAccess`, `pluginSwitches`, `mcpE
   - Prüfung: critical · Test mit einem Profil alter Form: kein Klartext nach dem Umzug · manual
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
+- [ ] Ein Worktree ohne eigenen Eintrag erbt den Wert seines Hauptordners (E324). Beide Seiten müssen die Zugehörigkeit nennen: die `.git`-Datei des Worktrees und der Git-Ordner des Hauptordners. Lässt sie sich nicht feststellen oder ist der Hauptordner unlesbar, gilt der strengste Wert. Ein eigener Eintrag lockert keinen Wert, der einengt.
+  - Prüfung: critical · Test mit einem Worktree ohne und mit eigenem Eintrag; Test: ein fremder Ordner, der sich mit eigener `.git`-Datei als Worktree ausgibt, erbt nichts; Test mit unlesbarem Hauptordner · manual
 
 ## Comments

@@ -5,14 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import historyTable from '@fixtures/git/history.json'
 import workingTable from '@fixtures/git/working-changes.json'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import {
-  readCommit,
-  readHistory,
-  readPatch,
-  readSyncInfo,
-  readWorkingState,
-  type GitBarSources
-} from '@src/main/git/git-bar'
+import { readCommit, readHistory, readPatch, readSyncInfo, readWorkingState } from '@src/main/git/git-bar'
+import type { GitBarSources } from '@src/main/git/git-bar-sources'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { MAX_PATCH_BYTES } from '@src/shared/git/diff-lines'

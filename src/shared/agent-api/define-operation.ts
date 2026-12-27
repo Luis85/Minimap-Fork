@@ -250,6 +250,16 @@ export const toolNameOf = (id: string): string => id.replace('.', '_')
  * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`
  * (`tests/unit/shared/agent-api/define-operation.test.ts`), nicht das Laden.
  */
+// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
+export function defineOperation<
+  const Id extends OperationIdText,
+  Input extends AnySchema,
+  Snapshot extends AnySchema,
+  Change extends AnySchema,
+  const Reason extends string
+>(
+  operation: AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
+): AgentStream<Id, Input, Snapshot, Change, Reason> & { readonly wholeProfile: true }
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
@@ -257,7 +267,6 @@ export function defineOperation<
   Change extends AnySchema,
   const Reason extends string
 >(operation: AgentStream<Id, Input, Snapshot, Change, Reason>): AgentStream<Id, Input, Snapshot, Change, Reason>
-// Der Typ behält `wholeProfile`: Nur deren Handler sieht einen Aufrufer ohne Umgebung (`CallerFor` am Tor).
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,

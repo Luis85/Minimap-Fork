@@ -33,11 +33,16 @@ export interface ReviewWriting {
     asked: { readonly signal: AbortSignal }
   ): Promise<ReviewNotes | Refused<'changed' | 'invalid' | 'unavailable'> | Closed>
   /**
-   * Hält den Auftrag fest. `recorded`: Es gibt danach einen. Ohne braucht das Ticket keinen, oder die Arbeit hat schon
-   * begonnen; dann hält ihn nur noch der Mensch fest (E318).
+   * Hält den Auftrag fest. `recorded`: Es gibt danach einen. Sonst sagt `because`, warum nicht: Das Ticket braucht keinen,
+   * oder die Arbeit hat schon begonnen; dann hält ihn nur noch der Mensch fest (E318).
    */
   beginAssignment(
     ticket: string,
     revision: string
-  ): Promise<{ recorded: boolean } | Refused<'not-found' | 'changed' | 'failed'> | Closed>
+  ): Promise<
+    | { recorded: true }
+    | { recorded: false; because: 'not-needed' | 'work-began' }
+    | Refused<'not-found' | 'changed' | 'failed'>
+    | Closed
+  >
 }

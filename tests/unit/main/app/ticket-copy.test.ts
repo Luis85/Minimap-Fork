@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import { createPreviewFields } from '@src/main/app/preview-fields'
 import { createTicketCopyViews } from '@src/main/app/ticket-copy-views'
 import { createPreviewWatch } from '@src/main/explorer'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
@@ -52,7 +53,9 @@ function setup(level: GrantLevel = 'view') {
     log: { error: () => {} },
     tickets: { issueTicket: () => ({ reason: 'unavailable' }) } as never
   })
-  const copies = createTicketCopyViews({ views: windows.views, registry, previews: () => previews })
+  const copies = createTicketCopyViews(
+    createPreviewFields({ views: windows.views, registry, previews: () => previews })
+  )
   const views = [view]
   const parts = boardParts(environmentFiles, [], views)
   const services = servicesOf(boardServicesOver(parts), () => [environment, foreign])

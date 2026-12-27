@@ -30,6 +30,34 @@ export function askOperation<Op extends AgentCall>(parts: AgentOperationParts, o
   }
 }
 
+/** Die eigenen Gründe einer Operation in den Worten eines Eintrags: Wort des Fensters → Grund im Katalog. */
+type WindowWords<Word extends string> = Readonly<Record<Word, string>>
+
+/**
+ * Fragt eine Operation für einen Eintrag mit `ok` und eigenen Worten für die Gründe (git/08, git/12): heraus kommt ihr
+ * Wert mit `ok` oder das Wort zu ihrem Grund. Auf der Startseite, ohne Umgebung, ist es `nowhere`.
+ */
+export function askInWords<Op extends AgentCall, Word extends string>(
+  parts: AgentOperationParts,
+  operation: Op,
+  words: WindowWords<Word>,
+  nowhere: NoInfer<Word>
+) {
+  const ask = askGate<Op>(parts, operationRequest(operation))
+  const known = Object.keys(words) as Word[]
+  return async (
+    input: v.InferOutput<Op['input']>,
+    sender: WindowConnection
+  ): Promise<({ ok: true } & v.InferOutput<Op['output']>) | { ok: false; reason: Word }> => {
+    const answer = await ask(input, sender)
+    if (!('reason' in answer)) return { ok: true, ...(answer.value as v.InferOutput<Op['output']> & object) }
+    if (answer.reason === 'no-environment') return { ok: false, reason: nowhere }
+    const word = known.find((one) => words[one] === answer.reason)
+    if (word === undefined) throw new Failed('unexpected', answer.reason)
+    return { ok: false, reason: word }
+  }
+}
+
 /** Ein eigener Grund oder der eine allgemeine, den ein Handler für einen Pfad nach draußen gibt. */
 type PathReason<Op extends AgentCall> = (keyof Op['reasons'] & string) | 'outside-scope'
 

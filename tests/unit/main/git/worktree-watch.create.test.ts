@@ -6,7 +6,7 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { GitRun } from '@src/main/ports/git-cli'
 import { fakeAppData } from '../../../fakes/app-data'
 import { fakeGitCli, gitOutput } from '../../../fakes/git-cli'
-import { CLEAN, folders, HEAD, listing, settle, VERSION } from './worktree-watch-fakes'
+import { CLEAN, folders, HEAD, listing, settle, VERSION, showIn } from './worktree-watch-fakes'
 import { fakePage } from '@tests/fakes/connection'
 
 describe('createWorktrees', () => {
@@ -58,7 +58,7 @@ describe('createWorktrees', () => {
     const sender = page(20)
     const input = { path, file: 'neu.txt', source: 'open' as const }
     const unknown = { reason: 'unknown-worktree' }
-    worktrees.show('/repo', sender, scopes.scopeOf)
+    showIn(worktrees, '/repo', sender, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.rootsOf('/repo')).toEqual([path]))
     expect(await worktrees.reviewDiff('/repo', input)).toEqual(unknown)
     await worktrees.details('/repo', path)
@@ -77,7 +77,7 @@ describe('createWorktrees', () => {
   it('ein Beobachter je Umgebung: ein zweites Fenster lässt ihn gleich nachsehen, das letzte beendet ihn (workflow-board/71)', async () => {
     const { listings, worktrees, rootsChanged, scopes } = world()
     const first = page(1)
-    worktrees.show('/repo', first, scopes.scopeOf)
+    showIn(worktrees, '/repo', first, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a']))
     expect(rootsChanged).toHaveBeenCalledTimes(1)
     listings['/repo'] = listing([
@@ -85,7 +85,7 @@ describe('createWorktrees', () => {
       { path: '/repo.worktrees/b', branch: 'minimap/b' }
     ])
     const second = page(2)
-    worktrees.show('/repo', second, scopes.scopeOf)
+    showIn(worktrees, '/repo', second, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a', '/repo.worktrees/b']))
     expect(rootsChanged).toHaveBeenCalledTimes(2)
     expect(worktrees.rootsOf('/other')).toEqual([])
@@ -107,7 +107,7 @@ describe('createWorktrees', () => {
     expect(worktrees.viewsOf('/repo').map(({ path }) => path)).toEqual(['/repo.worktrees/a'])
     // Ein Fenster dazu bekommt den bekannten Stand sofort; sein Ende beendet den Beobachter nicht.
     const window = page(4)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     expect(window.send).toHaveBeenCalledTimes(2)
     scopes.endScopeOf(window)
     expect(worktrees.hasViews('/repo')).toBe(true)
@@ -120,9 +120,9 @@ describe('createWorktrees', () => {
   it('wechselt ein Fenster die Umgebung, gibt es die Ordner der alten frei', async () => {
     const { worktrees, scopes } = world()
     const window = page(3)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.rootsOf('/repo')).toEqual(['/repo.worktrees/a']))
-    worktrees.show('/other', window, scopes.scopeOf)
+    showIn(worktrees, '/other', window, scopes.scopeOf)
     expect(worktrees.rootsOf('/repo')).toEqual([])
     await vi.waitFor(() => expect(worktrees.rootsOf('/other')).toEqual(['/other.worktrees/b']))
     scopes.endScopeOf(window)
@@ -194,9 +194,9 @@ describe('createWorktrees', () => {
     const { worktrees, rootsChanged, scopes } = world()
     const one = page(4)
     const two = page(5)
-    worktrees.show('/repo', one, scopes.scopeOf)
+    showIn(worktrees, '/repo', one, scopes.scopeOf)
     await vi.waitFor(() => expect(rootsChanged).toHaveBeenCalledTimes(1))
-    worktrees.show('/repo', two, scopes.scopeOf)
+    showIn(worktrees, '/repo', two, scopes.scopeOf)
     await vi.waitFor(() => expect((two as unknown as { send: ReturnType<typeof vi.fn> }).send).toHaveBeenCalled())
     expect(rootsChanged).toHaveBeenCalledTimes(1)
     scopes.endScopeOf(one)
@@ -222,13 +222,13 @@ describe('createWorktrees', () => {
       rootsChanged: vi.fn()
     })
     const send = (window as unknown as { send: ReturnType<typeof vi.fn> }).send
-    const lastList = () => send.mock.calls.findLast(([channel]) => channel === 'git.worktrees')?.[1]
-    worktrees.show('/repo', window, scopes.scopeOf)
+    const lastList = () => send.mock.calls.findLast(([channel]) => channel === 'worktrees')?.[1]
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() =>
       expect(lastList()).toEqual([expect.objectContaining({ state: { kind: 'ahead', commits: 2 } })])
     )
     // Vor der Liste: Worktrees gehen mit Git.
-    expect(send).toHaveBeenCalledWith('git.worktree-support', 'git')
+    expect(send).toHaveBeenCalledWith('worktree-support', 'git')
     worktreeList = listing([
       { path: '/repo.worktrees/a', branch: 'minimap/a' },
       { path: '/repo.worktrees/b', branch: 'minimap/b' }
@@ -243,7 +243,7 @@ describe('createWorktrees', () => {
     const heard: string[] = []
     const listener = worktrees.onViewsChanged((environmentPath) => heard.push(environmentPath))
     const window = page(7)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.viewsOf('/repo').map(({ path }) => path)).toEqual(['/repo.worktrees/a']))
     expect(worktrees.viewsOf('/repo')[0]?.owner).toEqual({ kind: 'feature', feature: 'a' })
     expect(worktrees.viewsOf('/other')).toEqual([])
@@ -294,11 +294,11 @@ describe('createWorktrees', () => {
     const heard: string[] = []
     worktrees.onViewsChanged((environmentPath) => heard.push(environmentPath))
     const window = page(8)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(worktrees.viewsOf('/repo')[0]?.changed).toEqual(['.scratch/a/issues/04-x.md']))
     // Was die Seite bekommt, bleibt ohne die Pfade.
     const send = (window as unknown as { send: ReturnType<typeof vi.fn> }).send
-    const sent = send.mock.calls.findLast(([channel]) => channel === 'git.worktrees')?.[1] as object[]
+    const sent = send.mock.calls.findLast(([channel]) => channel === 'worktrees')?.[1] as object[]
     expect(sent[0]).not.toHaveProperty('changed')
     // Ändern sich nur die Pfade, erfährt es das Board trotzdem.
     const before = heard.length
@@ -346,7 +346,7 @@ describe('createWorktrees', () => {
     const ticketCalls = () =>
       cli.calls.filter(({ command, args }) => command === 'committedPaths' && args[3] !== '.').map(({ args }) => args)
     const window = page(9)
-    worktrees.show('/repo', window, scopes.scopeOf)
+    showIn(worktrees, '/repo', window, scopes.scopeOf)
     await vi.waitFor(() => expect(committedOf('/repo.worktrees/a')).toEqual(['tickets/a/issues/04-x.md']))
     // Im Hauptordner, Basis vor dem Branch, nur der Ordner der Tickets seines Features.
     expect(ticketCalls()).toEqual([['/repo', 'main', 'minimap/a/feature', 'tickets/a/issues/']])

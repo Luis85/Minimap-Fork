@@ -171,7 +171,30 @@ const WITHOUT_TOOL = [
   'sessions.read',
   'sessions.start',
   'sessions.end',
-  'sessions.rename'
+  'sessions.rename',
+  'git.working-state',
+  'git.history',
+  'git.show-commit',
+  'git.diff',
+  'git.compare',
+  'git.inspect',
+  'git.stashes',
+  'git.stash-files',
+  'git.sync-info',
+  'git.branches',
+  'git.discard-preview',
+  'git.sessions-in-folder',
+  'git.worktree-details',
+  'git.worktree-commit',
+  'git.worktree-diff',
+  'git.review-diff',
+  'git.worktree-text',
+  'git.file-review',
+  'git.markdown-head',
+  'git.setup-approval',
+  'git.clean-up-preview',
+  'git.remove-entries-preview',
+  'git.show-worktree-file'
 ]
 
 const ownRun: Caller = {

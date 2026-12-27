@@ -26,5 +26,11 @@ Zeilen der Einordnung (5 von 67): `provider-policy.json`, `provider-settings.jso
   - Prüfung: critical · Test je Art von Aufrufer · manual
 - [ ] Der Umzug ist ein Schritt des Mechanismus aus 120, mit Sicherung der alten Datei; kein Wert geht verloren, und ein zweiter Lauf ändert nichts (A28).
   - Prüfung: critical · Test mit einem Profil alter Form unter `fixtures/`: Werte vor und nach dem Umzug gleich, zweiter Lauf ohne Änderung · manual
+- [ ] Die Schicht gibt zu einem Schlüssel mit „lokal“ die Einträge aller Ordner, je Eintrag gegen die Definition geprüft; ein unlesbarer gilt mit dem strengsten Wert, eine unlesbare Datei als Grund. Die Kontoauswahl bleibt damit die Schnittmenge der Einträge, die heute für einen Ordner zählen (`choiceAt`): Ein Unterordner ohne eigenen Eintrag lässt kein Konto zu, das der Ordner darüber ausschließt.
+  - Prüfung: critical · Test der Schicht mit mehreren Ordnern, davon einer beschädigt; Test: Kontoauswahl für Unterordner und Worktree vor und nach dem Umzug gleich · manual
+- [ ] Ist ein Wert dieses Tickets mit Rechten unlesbar oder ungültig, zeigt das Fenster den Zustand als Wort (E133).
+  - Prüfung: standard · Komponententest je Zeile mit unlesbarem Wert · manual
 
 ## Comments
+
+- 2026-12-26: Das Kriterium zu den Einträgen aller Ordner kommt aus der Gegenprüfung von 117 bis 119 (6cc5eb9e87, P2-4): `get` je Ordner fiele in einem Unterordner auf die Vorgabe, also alle Konten. Ob ein Wert je Ordner allgemein auch in Worktrees gilt, ist die offene Frage in 118 und hier nicht vorweggenommen.
