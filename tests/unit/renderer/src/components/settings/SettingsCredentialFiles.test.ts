@@ -64,7 +64,10 @@ it.each([
   ['*', 'Trifft jede Datei'],
   ['.env:x', 'Kein Doppelpunkt'],
   ['a.', 'Kein Leerzeichen am Rand, kein Punkt am Ende'],
-  ['**/secrets/', '„**“ gilt nicht für jede Tiefe. Je Ebene ein Muster, etwa „*/secrets/“'],
+  [
+    '**/secrets/',
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
+  ],
   ['.env', 'Steht schon in der Liste']
 ])('%s nennt seinen Grund und wird nicht gespeichert', async (pattern, word) => {
   const { field, stored, wrapper, api } = await shown()
@@ -89,7 +92,7 @@ it('ein geleertes Muster bleibt gespeichert und sagt, dass etwas fehlt', async (
 it('ein schon gespeichertes `**` nennt seinen Grund, gilt weiter und hält andere Änderungen nicht auf', async () => {
   const { field, stored, wrapper } = await shown({ patterns: ['**/secrets/', '.env'], exceptions: [] })
   expect(wrapper.findAll('.credential-name .state.error').map((one) => one.text())).toEqual([
-    '„**“ gilt nicht für jede Tiefe. Je Ebene ein Muster, etwa „*/secrets/“'
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
   ])
   await field('patterns', 2).setValue('*.pem')
   await field('patterns', 2).trigger('change')

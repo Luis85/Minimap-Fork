@@ -139,7 +139,8 @@ export const settingsPage = {
       'empty-part': 'Zwei Schrägstriche hintereinander',
       character: 'Kein Doppelpunkt',
       'only-wildcards': 'Trifft jede Datei',
-      'any-depth': '„**“ gilt nicht für jede Tiefe. Je Ebene ein Muster, etwa „*/secrets/“',
+      'any-depth':
+        '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“',
       edge: 'Kein Leerzeichen am Rand, kein Punkt am Ende',
       duplicate: 'Steht schon in der Liste',
       full: 'Liste voll'

@@ -107,7 +107,8 @@ export const settingsPage: SettingsPageMessages = {
       'empty-part': 'Two slashes in a row',
       character: 'No colon',
       'only-wildcards': 'Matches every file',
-      'any-depth': '“**” does not cover every depth. Use one pattern per level, such as “*/secrets/”',
+      'any-depth':
+        '“**” does not cover every depth. A name alone applies in every folder, a folder needs one pattern per level, such as “*/secrets/”',
       edge: 'No space at the edges, no dot at the end',
       duplicate: 'Already in the list',
       full: 'List full'
