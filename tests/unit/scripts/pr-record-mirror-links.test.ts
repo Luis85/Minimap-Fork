@@ -198,3 +198,51 @@ it('übernimmt die alte Marke beim Adresswechsel ohne Kommentarliste aus dem Akt
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   }
 }, 60_000)
+
+const beforeChange = { ...source, url: source.url.replace('o/r', 'O/R') }
+const unmarked = oldLine.replace(source.url, beforeChange.url)
+const oldSection = [text + MIRROR, 'Eigene Notiz', unmarked, 'Danach'].join('\n\n')
+function switchAddress(input: string, linked: typeof source, messages?: string[]) {
+  const comments = messages?.map((body) => ({
+    body,
+    createdAt: '2026-12-22',
+    author: { login: 'kim' },
+    url: beforeChange.url + '#issuecomment-120'
+  }))
+  const next = { ...source, body: 'Text', comments }
+  return bodyText(syncedBody(readBody(input, undefined, 'hier'), next, (rest) => rest, linked))
+}
+
+it.each(['sofort', 'nach einer Antwort ohne Kommentare'])(
+  'erneuert einen alten Link aus dem bisherigen Aktenkopf %s',
+  (mode) => {
+    const direct = mode === 'sofort'
+    const prior = direct ? oldSection : switchAddress(oldSection, beforeChange)
+    expect(prior).toContain(unmarked)
+    const once = switchAddress(prior, direct ? beforeChange : source, ['Alt'])
+    expect(countOf(once, unmarked)).toBe(1)
+    expect(switchAddress(once, source, ['Alt'])).toBe(once)
+    const empty = switchAddress(once, source, [])
+    expect(empty).not.toContain(unmarked)
+    for (const note of ['Eigene Notiz', 'Danach']) expect(countOf(empty, note)).toBe(1)
+  }
+)
+
+it('schützt beim Adresswechsel eine eigene Zeile, die erst zum neuen Aktenkopf passt', () => {
+  for (const comments of [undefined, [], ['Neu']]) {
+    const first = switchAddress(oldSection + '\n' + own, beforeChange, comments)
+    expect(first).toContain(own)
+    const empty = switchAddress(first, source, [])
+    expect(empty).toContain(own)
+    expect(empty).not.toContain(unmarked)
+  }
+})
+
+it('erkennt den alten Link nur bei einem Adresswechsel desselben Pull Requests', () => {
+  for (const other of [
+    { ...beforeChange, number: 8 },
+    { ...source, url: source.url.replace('o/r', 'x/r') }
+  ]) {
+    expect(switchAddress(oldSection, other, [])).toContain(unmarked)
+  }
+})
