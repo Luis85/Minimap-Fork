@@ -1,6 +1,6 @@
 /** Ein Turn mit dem vorgemerkten Diff. Ins Register gelangen nur Ort, Anbieter, Herkunft und Zustand. */
 import type { AbsolutePath } from '../../shared/brands'
-import type { StartRefusal } from '../../shared/cli-calls/types'
+import type { ProjectStop, StartRefusal } from '../../shared/cli-calls/types'
 import {
   cleanSuggestedMessage,
   MAX_SUGGEST_OUTPUT_CHARS,
@@ -31,19 +31,26 @@ async function propose(
   cwd: AbsolutePath,
   prompt: string,
   signal: AbortSignal,
-  deadline: number
+  deadline: number,
+  stop: () => ProjectStop | 'cancelled' | undefined
 ): Promise<CommitSuggestOutcome> {
+  let blocked: ReturnType<typeof stop>
+  const beforeInput = async () => {
+    blocked = stop()
+    return !blocked
+  }
   let collected = ''
   const input = { kind: 'stdin-text', value: prompt } as const
   const result = await calls.start(
     'claude.commit-suggestion',
     { values: {}, input },
-    { cwd, deadline, signal },
+    { cwd, deadline, signal, beforeInput },
     (chunk) => {
       if (collected.length < MAX_SUGGEST_OUTPUT_CHARS)
         collected += chunk.slice(0, MAX_SUGGEST_OUTPUT_CHARS - collected.length)
     }
   )
+  if (blocked) return fail(blocked)
   if ('reason' in result) return refusal(result.reason)
   if (signal.aborted) return fail('cancelled')
   if (result.exitCode !== 0) return fail('failed')
@@ -65,13 +72,14 @@ export function commitTurns(
     const calls = service.forAccount?.(account) ?? service
     if (!calls.pipes) return
     return async (cwd, prompt, signal) => {
-      const finish = singleRun(book, 'commit', account, cwd)
+      const finish = singleRun(book, 'commit', account, cwd, undefined, folder)
       let end: SessionEndReason = 'failed'
       try {
-        if (signal.aborted) return fail('cancelled')
-        const stopped = accounts.stopIn(folder, account)
+        const stop = (): ProjectStop | 'cancelled' | undefined =>
+          signal.aborted ? 'cancelled' : accounts.stopIn(folder, account, cwd)
+        const stopped = stop()
         if (stopped) return fail(stopped)
-        const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs)
+        const reply = await propose(calls, cwd, prompt, signal, now() + timeoutMs, stop)
         if (reply.ok) end = 'exited'
         else if (reply.reason === 'cancelled') end = 'stopped'
         return reply
