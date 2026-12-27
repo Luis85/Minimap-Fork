@@ -87,6 +87,7 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
       endPrompt: () => {}
     })
     sources.list.listedNow = async () => ({ location: 'background', status: 'free' })
+    sources.list.listedAfresh = (id) => sources.list.listedNow(id)
     rows.push(inTerminal('a'))
     const phone = await route(chat)
     const { id } = (await phone.rows()).find((row) => row.kind === 'terminal')!
