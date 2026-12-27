@@ -349,9 +349,14 @@ export function createPullRequests(parts: PrParts) {
     fetches.written(root, repository)
   }
 
-  /** Das Repository des Pull Requests, um den es geht; vor dem Veröffentlichen hat er keines, nach dem Lösen auch nicht. */
+  /**
+   * Das Repository, bei dem die Aktion schreibt: zuerst das bestätigte aus ihr selbst. Der Pull Request nennt vor dem
+   * Koppeln und Veröffentlichen keines, und gepusht wird im Fenster nur ein solcher.
+   */
   function repositoryOf(w: Workspace, action: PrAction): string | undefined {
-    return 'id' in action ? w.view.items.find((item) => item.id === action.id)?.platform?.repository : undefined
+    const { repository } = action.kind === 'remote' ? action.request : 'repository' in action ? action : {}
+    if (repository !== undefined || !('id' in action)) return repository
+    return w.view.items.find((item) => item.id === action.id)?.platform?.repository
   }
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
@@ -372,7 +377,6 @@ export function createPullRequests(parts: PrParts) {
 
   async function change(w: Workspace, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
     if (w.view.revision !== revision) return { reason: 'stale' }
-    const before = repositoryOf(w, action)
     try {
       const failed = await update(w, action)
       if (failed) return { reason: failed }
@@ -380,7 +384,7 @@ export function createPullRequests(parts: PrParts) {
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
       if (['push', 'publish', 'merge', 'remote', 'fastlane'].includes(action.kind))
-        written(w.root, w.project, before ?? repositoryOf(w, action))
+        written(w.root, w.project, repositoryOf(w, action))
     }
   }
 

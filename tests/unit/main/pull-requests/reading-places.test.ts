@@ -4,7 +4,7 @@
  */
 import { expect, it, vi } from 'vitest'
 import { AT_ONCE_FOR_OTHERS } from '@src/main/pull-requests/fetches'
-import type { PullRequestGit } from '@src/main/ports/pull-request-git'
+import type { PrWrite, PullRequestGit } from '@src/main/ports/pull-request-git'
 import { absolutePath } from '@src/shared/brands'
 import type { PrPlatform } from '@src/shared/pr-platform'
 import type { PrAction, PrInspection } from '@src/shared/pull-requests'
@@ -24,11 +24,16 @@ const inspection: PrInspection = {
 }
 const { signal } = new AbortController()
 
-/** `eins` und `zwei` arbeiten an `org/demo`, `drei` an `org/anders`. */
+/** `eins` und `zwei` arbeiten an `org/demo`, `drei` an `org/anders`. In `eins` hat `neu` noch keine Plattform. */
 function world(remote: Partial<PullRequestGit>) {
   const same = memoryFiles(recorded('pr', { platform: platformOf('org/demo') }).file)
+  const own = memoryFiles({ ...recorded('neu').file, ...recorded('pr', { platform: platformOf('org/demo') }).file })
   const elsewhere = memoryFiles(recorded('pr', { platform: platformOf('org/anders') }).file)
-  const at = (root: string) => (root === third ? elsewhere : same)
+  const at = (root: string) =>
+    new Map<string, typeof same>([
+      [first!, own],
+      [third!, elsewhere]
+    ]).get(root) ?? same
   const files: typeof same = {
     ...same,
     list: (root, ...rest) => at(root).list(root, ...rest),
@@ -37,7 +42,9 @@ function world(remote: Partial<PullRequestGit>) {
   return pullRequestService({ files, remote })
 }
 
-it.each<[string, PrAction]>([
+const written: PrWrite = { kind: 'push', id: 'neu', head: HEAD, base: BASE, repository: 'org/demo', login: 'Ada' }
+
+it.each<[string, PrAction, object]>([
   [
     'einem Kommentar',
     {
@@ -46,10 +53,14 @@ it.each<[string, PrAction]>([
         ...{ op: 'comment', repository: 'org/demo', number: 7, head: HEAD, login: 'Ada' },
         ...{ body: 'Neu', reply: null }
       }
-    }
+    },
+    { value: {} }
   ],
-  ['einem Push', { kind: 'push', id: 'pr', head: HEAD, base: BASE, login: 'Ada' }]
-])('nach %s beginnt in jeder Umgebung am selben Repository ein neuer Abruf', async (_name, action) => {
+  // Wie im Fenster: Beide gibt es nur ohne Plattform, das Repository nennt allein die Aktion.
+  ['einem Push', written, { value: {} }],
+  // Der Dienst nennt #7, das hier schon `pr` hat: geschrieben ist es trotzdem.
+  ['einem gescheiterten Veröffentlichen', { ...written, kind: 'publish' }, { reason: 'conflict' }]
+])('nach %s beginnt in jeder Umgebung am selben Repository ein neuer Abruf', async (_name, action, outcome) => {
   let comments: string[] = []
   const waiting: (() => void)[] = []
   const inspect = vi.fn<PullRequestGit['inspect']>(async () => {
@@ -60,7 +71,9 @@ it.each<[string, PrAction]>([
   const service = world({
     inspect,
     interact: async (_env, pr) => ({ value: pr }),
-    run: async (_env, pr) => ({ value: pr })
+    run: async (_env, pr, { kind }) => ({
+      value: kind === 'publish' ? { ...pr, platform: platformOf('org/demo') } : pr
+    })
   })
   const ask = (root = second!) => service.readingFor(root, codex).inspect('pr', false, signal)
   const early = [ask(), ask(third)]
@@ -68,7 +81,7 @@ it.each<[string, PrAction]>([
   const listed = await service.list(first!)
   if (!('value' in listed)) throw new Error(listed.reason)
   comments = ['Neu']
-  expect(await service.change(first!, listed.value.revision, action)).toHaveProperty('value')
+  expect(await service.change(first!, listed.value.revision, action)).toMatchObject(outcome)
   const late = [ask(), ask(third)]
   await expect.poll(() => inspect.mock.calls.length).toBe(3)
   await new Promise((resolve) => setTimeout(resolve, 20))
