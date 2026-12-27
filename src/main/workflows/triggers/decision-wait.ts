@@ -16,14 +16,20 @@
  * Eine Freigabe gilt nur für einen Lauf (E322): Welche Antwort er nutzte, steht im Laufjournal, bevor der Schritt dahinter
  * läuft (`../runs/used-answers.ts`). Ist die Frist der Frage um, kommt keine neue Antwort mehr: Ein Schritt, der noch auf eine
  * wartet, ist dann abgelehnt (E332), mit der Frist als Grund im Journal (`expired`), auch wenn eine Freigabe von vor der
- * Frist da ist, die sein Lauf bis dahin nicht genutzt hat (E334, `overdue`). Was ein Lauf davor genutzt hat, bleibt gültig:
+ * Frist da ist, die sein Lauf bis dahin nicht genutzt hat (E334, `overdue`), außer er wartete schon, als sie kam (E357). Was ein
+ * Lauf davor genutzt hat, bleibt gültig:
  * für den Schritt, der sie nutzte, auch wenn zur Frage noch eigener Text oder eine neue Fassung kam; für seine weiteren
  * Schritte zur selben Frage, solange sie deren jüngste Antwort ist.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { DECISION_ID, readDecisionQuestion, type DecisionQuestion } from '../../../shared/workflows/decision-question'
-import { isLapsed, unspent, type DecisionVerdict } from '../../../shared/interactions/decision-release'
+import {
+  cameWhileWaiting,
+  isLapsed,
+  unspent,
+  type DecisionVerdict
+} from '../../../shared/interactions/decision-release'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { UsedAnswer, WorkflowRun } from '../../../shared/workflows/journal'
@@ -179,7 +185,13 @@ function gateOf(run: WorkflowRun, pending: Pending) {
   const invocationId = waiting ? pending.invocationId : issuing?.invocationId
   const point = run.checkpoints.findLast((one) => one.kind === 'ask' && one.invocationId === invocationId)
   // Nennt die Frage eine verbrauchte Antwort, ist jede andere jünger als sie.
-  return { wait, asked, since: asked.spent ? point?.at : undefined, used: issuing?.usedAnswer }
+  return {
+    wait,
+    asked,
+    asks: waiting ? point?.at : undefined,
+    since: asked.spent ? point?.at : undefined,
+    used: issuing?.usedAnswer
+  }
 }
 type Gate = NonNullable<ReturnType<typeof gateOf>>
 
@@ -234,10 +246,11 @@ function release(
 
 /**
  * Die Frist ist um: Was der Lauf genutzt hat, bleibt gültig (E332), auch für seine weiteren Schritte zur selben Frage.
+ * Ebenso eine Freigabe, auf die der Schritt schon wartete, als sie kam (E357), wenn kein anderer Lauf sie nutzte (`release`).
  * Jeder andere Schritt ist abgelehnt, auch wenn eine Freigabe von vor der Frist da ist (E334).
  */
 function overdue(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
-  if (verdict.kind === 'released' && usedBefore(run, pending, gate, verdict))
+  if (verdict.kind === 'released' && (usedBefore(run, pending, gate, verdict) || awaitedBefore(gate, verdict)))
     return release(run, pending, gate, verdict, runs)
   const step = gate.used ? { ...stepFor(pending), usedAnswer: gate.used } : stepFor(pending, 'expired')
   return runs.apply(step, run.checkpoints.length)
@@ -262,6 +275,10 @@ function usedBefore(run: WorkflowRun, pending: Pending, gate: Gate, verdict: Rel
   const { eventId, at } = verdict
   return spent !== eventId && usedHere(run, { interactionId, eventId }, at)
 }
+
+/** Kam die Freigabe, als der Schritt schon auf sie wartete? */
+const awaitedBefore = ({ asks, asked }: Gate, verdict: Released) =>
+  cameWhileWaiting(verdict, asks, asked.spent ? [asked.spent] : [])
 
 function decide(run: WorkflowRun, pending: Pending, gate: Gate, verdict: DecisionVerdict, runs: Runs) {
   if (verdict.kind === 'open') return undefined
