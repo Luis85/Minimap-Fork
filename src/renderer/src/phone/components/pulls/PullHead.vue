@@ -27,7 +27,7 @@ const states = computed(() => {
 </script>
 
 <template>
-  <p data-slot="pull-state" class="m-0 flex min-w-0 items-center gap-2 overflow-hidden">
+  <p data-slot="pull-state" class="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
     <PullStatus :status="pullStatus(pull)" />
     <span v-if="pull.number !== undefined">{{ pullNumber(pull) }}</span>
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
