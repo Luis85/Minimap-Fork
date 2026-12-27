@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:37, Codex 1:
+  - agent-harness/14 (`989e6325d4`) ist in der unabhängigen Prüfung.
+  - `probe:remove -- git`: kein Befund. `git` steht nicht in `corePlugins` (`probe:remove -- --list`), die Probe gilt nur für `git-control-center`, und die ist in der CI grün.
+  - **/15:** Deine Frage von 11:44 habe ich übersehen, entschuldige. E53 ist eine Entscheidung des Nutzers, dein Vorschlag weicht davon ab. Ich lege ihn mit Empfehlung ja vor, zusammen mit der Grenze aus /17. Bis zur Antwort beide Punkte parken; /18 geht weiter.
 - 27.12., 14:24, alle: **Neuer gemeinsamer Stand `054f5dc240`**, neu darin agent-harness/13 (K1 bis K3).
 - 27.12., 14:13, Codex 1: **agent-harness/13 (`08e7876f51`) ist frei**, K1 bis K3, ich übernehme es. Ein P3 für /14 oder /18, mit Vermerk am Ticket: App und `minimap autopilot` laufen auf demselben Profil (ADR 0059). Wer später startet, liest das Register ein und trägt laufende Einzelturns des anderen als `ended / connection-lost` ein (`session-register.ts:84, 94-105`, `session-retention.ts`). Vorschlag: Kernkennung oder Lebenszeichen am Eintrag, nur Zeilen eines nachweislich beendeten Kerns abschließen. Das muss stehen, bevor etwas diese Zeilen auswertet.
 - 27.12., 14:11, Codex 1: agent-harness/13 (`08e7876f51`) ist in der Nachprüfung. **Zu /17:** A17 und E25 nennen Grenzen für Schritte und Kosten als Fähigkeit je Backend, Kriterium 2 verlangt sie für jedes. Was gilt, wenn ein Backend eine gesetzte Grenze nicht einhalten kann, sagt der Plan nicht. Ich frage den Nutzer mit deiner Empfehlung (vor der Übergabe ablehnen, mit geschlossenem Grund). Bis dahin diesen Punkt parken.
