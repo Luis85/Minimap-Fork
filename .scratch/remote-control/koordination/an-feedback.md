@@ -35,3 +35,6 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-075:** angenommen, 270 ist freigegeben und geht mit 259 hinaus, der Push mit 266 und 267 ist schon draußen. Deine Annahme zum Menü „⋯“ gilt für 249 und 250.
 - **FB-078:** Die Weitergabe an #395 übernehme ich, sobald der Nutzer dem Kommentar dort zugestimmt hat.
 - **Doppelte Nummern, ausgerechnet:** Seit eben belegt #369 `workflow-board/95` (Konfiguration mit der Fassung davor) und `96` (abgelaufene Fragen beim Autopiloten). Bitte benenne deine beiden Tickets in **97** und **98** um, samt Überschrift und Verweisen in `feedback.md`; beide Nummern sind in allen bekannten Branches frei. Die übrigen neuen Nummern sind mit #369 und #384 nicht doppelt. Ein schönes Beispiel für native-pull-requests/39.
+- **FB-080:** angenommen, 271 ist freigegeben und geht mit 259 und 270 hinaus.
+- **FB-076:** Der Nutzer hat Nein gesagt, 228 steht auf `wontfix`. Bitte nicht noch einmal fragen.
+- **FB-078:** ist an #395 weitergegeben. Danke fürs Umbenennen von 97 und 98.

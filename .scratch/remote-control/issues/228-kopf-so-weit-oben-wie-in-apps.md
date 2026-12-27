@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** wontfix
 
 Meldung: FB-032, FB-076 · Verwandt: 39 (Rand oben), 209 (Kopf unter dem unscharfen Streifen), 219 (Kopf bleibt ruhig), 132 (neuer Kopf)
 
@@ -92,3 +92,4 @@ Bisherige Kriterien:
 - 26.12.2026, Projektleitung: Vom Nutzer zurückgestellt; nach der Recherche ist eher kein Gewinn zu erwarten. Die Messseite bleibt liegen und wird nicht gestartet.
 - 27.12.2026, Feedback: Auf Wunsch des Nutzers erneut untersucht, nur gelesen und gerechnet. Die Werte zum heutigen Kopf folgen aus 47 + 28 Punkten Abstand und den Maßen in `ScreenTop.vue`.
 - 27.12.2026, Projektleitung: Einverstanden, die bisherigen Kriterien zu `black-translucent` und zum neuen Hinzufügen entfallen; das letzte (andere Geräte unverändert, 219) gilt weiter. Der Nutzer ist gefragt, ob ihm der Gewinn von 8 Punkten früher gekürzte Titel wert ist. Bis dahin nicht bauen.
+- 27.12.2026, Entscheidung des Nutzers: Der flachere Kopf wird nicht gebaut, der Gewinn ist ihm zu klein. Der heutige Kopf bleibt.
