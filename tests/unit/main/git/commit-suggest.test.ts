@@ -43,6 +43,21 @@ const createCommitSuggest = ({ print, now = Date.now, timeoutMs = 60_000, ...par
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 
 describe('createCommitSuggest (git-integration/07)', () => {
+  it('liest bei einem relativen Checkout keinen Diff und startet keinen Turn', async () => {
+    const stagedDiff = vi.fn()
+    const turn = vi.fn()
+    const suggest = createWithCalls({
+      cli: { stagedDiff },
+      files: { ...repoFiles, kind: async () => 'directory' },
+      commitTurns: () => turn,
+      platform: 'posix',
+      promptText: catalogueTexts('de')
+    })
+    expect(await suggest.suggest(absolutePath('relativ'), 1, 1)).toEqual({ ok: false, reason: 'no-repo' })
+    expect(stagedDiff).not.toHaveBeenCalled()
+    expect(turn).not.toHaveBeenCalled()
+  })
+
   it('nennt ein im Projekt ausgeschaltetes Standardkonto als Grund und liest keinen Diff (mehrere-konten/18)', async () => {
     const cli = fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) })
     const calls = () => ({ reason: 'account-off' as const })
