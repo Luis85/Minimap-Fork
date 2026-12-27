@@ -146,6 +146,7 @@ Die Schlüssel in `userData/settings.json` sind die Schlüssel der Liste `SETTIN
 - **Terminal am Gerätetor** (agenten-zugriff/60, Stand 27. Dezember 2026). Die Leitung hebt `AGENT_API_VERSION` je Welle.
   - Der Besitzer sieht `remote.screen` und `remote.input` im Katalog. Aufrufen kann sie nur ein gekoppeltes Gerät. Die allgemeinen Gründe umfassen jetzt `no-window` und `rate-limited`.
 - **Gekoppelte Geräte im Katalog** (agenten-zugriff/59, Stand 26. Dezember 2026); `AGENT_API_VERSION` hebt die Leitung je Welle:
+  - **Dazu nur für den Menschen:** `devices.activity` (agenten-zugriff/62) liest mit `id` die Zeitpunkte des letzten Kontakts und der letzten erfolgreichen Handlung im Profil.
   - **Dazu nur für den Menschen:** `devices.accept-certificate` (agenten-zugriff/63) mit `fingerprint`. Nur hinzugefügt.
   - **Neu im Katalog, nur für den Menschen:** `devices.set-rights`, `devices.revoke` und `devices.revoke-all`. Sie gelten für das ganze Profil, also auch von der Startseite, und stehen für keinen Agenten in `catalog.list`. Nur hinzugefügt.
 - **Sessions im Katalog** (sessions/72 und 73, Stand 26. Dezember 2026); `AGENT_API_VERSION` steigt auf 1.10:
