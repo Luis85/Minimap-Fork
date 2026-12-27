@@ -70,6 +70,10 @@ function linkSpan(lines: string[], list: TicketList, row: number, { at, path }: 
   const opener = (previous ? linkContent(lines[row - 1]!) : before).trimEnd()
   const inline = opener.endsWith('](')
   if (!inline && !opener.endsWith(']:')) return
+  // Ein eingerücktes Beispiel kann mit einem Wort in Anführungszeichen beginnen.
+  // Nur der Parser weiß, ob diese Zeile noch zum Titel der Definition gehört.
+  const definition = list.definitions.get(row)
+  if (definition && !inline) return definition
   const start = labelStart(lines, list.start!, previous ? row - 1 : row, opener, inline)
   if (start !== undefined) return { start, after: afterLink(lines, list.end, row, tail, inline) }
 }
@@ -81,12 +85,14 @@ function ticketSpans(lines: string[], list: TicketList) {
   for (const [row, entries] of list.rows) {
     for (const entry of entries) {
       const link = linkSpan(lines, list, row, entry)
-      const start = link?.start ?? row
+      // Auch eine Zeile ohne weiteres Zitatzeichen kann noch zum selben Zitat gehören.
+      const quote = list.quotes.get(row)
+      const start = quote?.start ?? link?.start ?? row
       if (!span || start >= span.after) {
         span = { start, after: row + 1, entries: [] }
         spans.set(start, span)
       }
-      span.after = Math.max(span.after, link?.after ?? row + 1)
+      span.after = Math.max(span.after, quote?.after ?? link?.after ?? row + 1)
       span.entries.push({ ...entry, line: row - span.start, link: Boolean(link) })
     }
   }

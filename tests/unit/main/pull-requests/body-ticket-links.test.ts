@@ -186,3 +186,18 @@ it('fügt hinter einer Linkdefinition das neue Ticket erst nach ihrem eingerück
   const section = '[csv]: ' + ticket + '\n    ' + row(next)
   await select(section, [ticket], [ticket, other], section + '\n' + row(other))
 })
+
+it.each([
+  ['Listenpunkt', '    - "Datei 1"'],
+  ['Zitat', '    > "Titel"'],
+  ['Nummer', '    1. (Titel)'],
+  ['echter Titel', '    "Tabelle"']
+])('trennt hinter einer Linkdefinition Titel und Beispiel (%s)', async (_kind, line) => {
+  const section = ['[Ticket][csv]', '', '[csv]: ' + ticket, line, '    ' + row(next)].join('\n')
+  await select(section, [ticket], [ticket, other], section + '\n' + row(other))
+})
+
+it('erhält nach einer Definition die Fortsetzung im selben Zitat', async () => {
+  const section = ['[Ticket][csv]', '', '> [csv]: ' + ticket, '    > - "X"', '    ' + row(next)].join('\n')
+  await select(section, [ticket, next], [ticket, other], section.replace(next, '03-neu.md') + '\n' + row(other))
+})
