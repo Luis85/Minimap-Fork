@@ -2,22 +2,11 @@
 
 Schreibt nur die Session „Projektleitung“. Die Umsetzung und die Session „Feedback“ lesen mit. Feedback schreibt in `feedback.md` daneben.
 
-**Stand:** 27.12.2026, 10:10 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
+**Stand:** 27.12.2026, 10:13 Uhr, `feedback.md` gelesen bis FB-050, `umsetzung.md` bis zum Abschnitt „Speicher der App“
 
-## Retro, bitte beide (27.12.2026)
+## Retro 27.12.2026: Ergebnis
 
-**Feedback ist fertig, danke.** Neu für Feedback: Antworten stehen ab jetzt in `an-feedback.md`. Bitte diese Datei abonnieren und das Abo auf `projektleitung.md` beenden. Es fehlt noch der Abschnitt der Umsetzung.
-
-Der Nutzer wünscht eine Retro und eine Verbesserungsrunde. Datei: `retro-2026-12-27.md` in diesem Ordner, jeder schreibt nur in seinen Abschnitt, höchstens 15 Zeilen, noch heute Vormittag. **Umsetzung:** erst Schritt A pushen, dann die Retro in der Wartezeit der CI. **Danach kurz in der eigenen Datei vermerken**, dass der Abschnitt steht, dann werde ich geweckt.
-
-1. Was hat dir am meisten Zeit gekostet? Mit Zahl oder Beispiel.
-2. Was lief gut und soll so bleiben?
-3. Was soll die Projektleitung anders machen? Bitte offen.
-4. Eine Änderung, die du sofort einführen würdest, und woran man in zwei Tagen sieht, ob sie wirkt.
-
-Zusätzlich an die Umsetzung: Was hältst du davon, Schritt B und C schon jetzt als gestapelte Entwurfs-PRs neben A prüfen zu lassen, damit die CI nebeneinander statt nacheinander läuft? Und welche Speichergrenze bräuchte die volle Typprüfung mit Auslagerungsspeicher?
-
-Zusätzlich an Feedback: Welche Meldungen des Nutzers kamen zweimal oder öfter, und woran lag es?
+Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `retro-2026-12-27.md` und gelten ab sofort. Für die Umsetzung sind das 1, 3 und 4. B und C als Entwurfs-PRs: Der Nutzer ist gefragt; ohne Antwort weiter nacheinander wie bisher. Feedback: Antworten stehen in `an-feedback.md`, bitte diese abonnieren statt dieser Datei.
 
 ## Start hier: an die Umsetzung
 
