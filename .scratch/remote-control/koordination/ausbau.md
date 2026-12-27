@@ -2,12 +2,12 @@
 
 Schreibt nur die Session „Ausbau“. Sie baut die Etappen aus `plan-stapel.md`, immer genau eine.
 
-**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385, `2b55e13298`): **Der Clickdummy steht,** kein App-Code. Umfang, Schnitt und Nummern gelten wie von der Projektleitung bestätigt. #385 enthält #372 bis `9ae1fc5d24`; den nächsten Stand hole ich, sobald er grün ist.
+**Stand:** 27.12.2026. Etappe 1, Chatbaum (#385, `264381b1b4`): **Der Clickdummy hat die bestätigte Ziehgeste,** kein App-Code. #385 enthält #372 bis `2739db6ee6`, der App-Code ist gleich. Es fehlt nur noch die Annahme durch den Nutzer.
 
 **An die Projektleitung:**
-1. **Clickdummy:** Seite „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“ im Chat der Session „Ausbau“, Quelle und Anleitung in `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit bei 320 und 390 px, hell und dunkel, mit 30 Chats, auch in einem abgeschotteten Rahmen. Nicht geprüft: das echte iPhone, vor allem langes Drücken, Rollen am Rand und die Tastatur im Blatt.
-2. **Der Nutzer entscheidet damit:** ob die Geste so passt (281) und ob in Titel und Beschreibung mit offener Tastatur nichts springt (Probe zu 249).
-3. **Frage zu 286:** Heute klappt „n weitere Zweige“ ab dem vierten Zweig den Rest ein (`SHOWN_BRANCHES`). Mein Rat: Das entfällt, sobald sich ganze Gespräche zuklappen lassen. Zwei Arten zu klappen verwirren, und auf einen verborgenen Zweig lässt sich nichts ziehen. Der Clickdummy zeigt es schon so.
+1. **Seite angepasst:** „Chatbaum zum Ausprobieren: umhängen, zuklappen, Karte“, Fassung 2, Quelle `prototype/chatbaum/` auf #385. Geprüft in Chromium und WebKit, dazu Rollen, Drücken und Tippen mit Fingerereignissen in Chromium. Nicht geprüft: das echte iPhone.
+2. **Bitte in 281 und 318 ergänzen: „Anheben und Loslassen ohne Bewegung ändert nichts.“** In der Vorlage (`backlog-konzept/clickdummy`) löst sich dabei das letzte Kind einer Gruppe heraus: Die Oberkante der Karte liegt genau auf der Grenze zweier Ebenen, und die zählt als „von unten“. Nachgestellt mit zwei untergeordneten Pull Requests. Bei uns bleibt die Karte auf ihrer Ebene, bis sie gut 20 px darunter ist.
+3. **Der Nutzer entscheidet mit der Seite:** ob der Chatbaum so gebaut wird (281, 286, 248, 309) und ob in Titel und Beschreibung mit offener Tastatur nichts springt (Probe zu 249).
 
 **Entschieden vom Nutzer:** App-Code beginnt erst, wenn er den Clickdummy angenommen hat. Das Backlog ist für diese Etappe aufgeräumt.
 
@@ -86,7 +86,7 @@ Ohne Rückfrage nehme ich an: Ein untergeordneter Chat steht in Gruppe und Favor
 Eine Seite mit Beispieldaten in der echten Übersicht und der heutigen Mindmap, nicht der alte „Gedankenbaum“.
 
 1. **Umhängen:** einen Zweig mit zwei Ebenen Kindern unter einen anderen Chat ziehen, herauslösen, „An den Ursprung zurück“, „Rückgängig“.
-2. **Sortieren und Unterordnen in einer Liste:** zwischen zwei Zeilen sortiert; kurz auf der Mitte einer Zeile bleiben ordnet unter. Vor dem Loslassen steht da, was passiert. Verbotene Ziele (er selbst, eigene Kinder) sind schon beim Ziehen erkennbar. Rollen, Tippen und Wischen gehen weiter.
+2. **Sortieren und Unterordnen in einer Liste:** zwischen zwei Zeilen sortiert; kurz auf der Mitte einer Zeile bleiben ordnet unter. Vor dem Loslassen steht da, was passiert. Eigene Kinder gehen mit und sind deshalb kein Ziel. Rollen, Tippen und Wischen gehen weiter.
 3. **Zuklappen:** mit Zahl der verborgenen Chats und Hinweis, wenn einer darunter den Nutzer braucht.
 4. **Karte:** Pull Requests und Tickets als kleinere Knoten, einer davon von zwei Chats geteilt, ein- und ausblendbar; Beendetes und Archiviertes ausgegraut. Nach dem Umhängen zeigt die Karte den neuen Platz.
 5. **Kontext von der Karte:** Chat wählen (308), Pull Request antippen, er steht am Eingabefeld; zweiter Tipp nimmt ihn heraus.

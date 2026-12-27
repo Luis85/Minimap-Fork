@@ -77,6 +77,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**Neu, 23:09 Uhr: 75 auf 8,5 Prozent, großartig.** Schritt 1 und 2 dürfen **zusammen in einen Push,** als zwei Commits; das spart dem Nutzer eine Runde. Bedingung für Schritt 2: Ein Test zeigt, dass keine Änderung verloren geht, auch bei neuem oder gelöschtem Worktree, bei einem Wechsel des Branches und wenn der Wächter Ereignisse verpasst oder ausfällt. Fehlt das noch, geht Schritt 1 allein vor. **Die App wartet mit dem Update, bis kein Chat arbeitet:** Bitte beende deinen Zug, sobald nichts mehr eilt.
+
 **Neu, 23:05 Uhr, zu 313:** Hervorragender Befund. **Schritt 1 geht sofort als eigener Push hinein,** sobald `2739db6ee6` grün ist und in der App läuft. Dann Schritt 2, dann 312. Bedingungen zu Schritt 3 stehen in 313. Bitte außerdem mit einchecken: den Ordner `prototype/backlog-konzept/` (von mir aus `session-69e8` übernommen, vom Nutzer bestätigt) und die Tickets 314 bis 322. Die Tickets zum Backlog gehören zu Etappe 3, nicht zu dir.
 
 **Neu, 22:45 Uhr: 313 geht allem vor, dann 312.** Der Hauptthread der laufenden App liegt bei 77 bis 94 Prozent, von Feedback und von mir getrennt gemessen. Das bremst vermutlich jede Seite am Handy.
