@@ -6,7 +6,8 @@ export interface DevicePulls {
   list(project: string): Promise<RemotePullList>
   inspect(
     project: string,
-    id: string
+    id: string,
+    signal: AbortSignal
   ): Promise<{ details?: RemotePullAnswer; sessions?: RemotePullSessions } | undefined>
   /** Die Handyseite ordnet Kennungen zu und führt die geprüften Antworten zusammen. */
   project(id: string): string | undefined
