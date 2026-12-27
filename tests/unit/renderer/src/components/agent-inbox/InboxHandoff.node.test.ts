@@ -33,3 +33,17 @@ it('liest lange Listen als Klartext und aktualisiert geänderte Zeilen und Bildb
   expect(excerpt(row, row.body, 'Image')).toBe('0 Quelle __init__.py Image')
   expect(excerpt(row, '**Neu**', 'Image')).toBe('Neu')
 })
+
+it('behält Text hinter einem angefangenen <img und lässt das Bild selbst weg', () => {
+  expect(messageExcerpt('Bitte <img kaputt prüfen und danach löschen', 'Bild')).toBe(
+    'Bitte <img kaputt prüfen und danach löschen'
+  )
+  expect(messageExcerpt('Vor <img src="a.png"> nach', 'Bild')).toBe('Vor Bild nach')
+  expect(messageExcerpt('Vor <img src="' + 'a'.repeat(400), 'Bild')).toBe('Vor Bild')
+})
+
+it('liest auch einen kaputten Titel mit vielen <img sofort', () => {
+  const started = performance.now()
+  handoffSections('## <img' + ' '.repeat(60_000) + '\nText\n## ' + '<img '.repeat(12_000) + '\nText', 'Bild')
+  expect(performance.now() - started).toBeLessThan(1500)
+})
