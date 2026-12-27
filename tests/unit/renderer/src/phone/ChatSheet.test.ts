@@ -114,6 +114,18 @@ it.each([
   expect(sheet(page).text()).toContain('Vom Agenten')
 })
 
+// Nach einem Neustart des Rechners: Das Handy zeigt den Chat noch offen und bekommt nie mit, dass er es kurz nicht war.
+it('liest nach, wenn der Rechner das Projekt noch für zu hielt', async () => {
+  computer.abouts.set('chat', { known: { ...known, closed: true }, fresh: { ...fresh, closed: true } })
+  const page = await opened()
+  expect(sheet(page).text()).not.toContain('Vom Agenten')
+  const links = [{ kind: 'ticket' as const, id: 'export/7', title: 'Export bauen', by: 'agent' as const }]
+  computer.abouts.set('chat', { known: { ...known, links }, fresh: { ...fresh, links } })
+  await settle(2_500)
+  await settle()
+  expect(sheet(page).text()).toContain('Vom Agenten')
+})
+
 it('behält den letzten Stand, wenn das Lesen scheitert, und sagt es', async () => {
   const quota = slow()
   const page = await opened()
