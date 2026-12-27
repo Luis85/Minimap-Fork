@@ -2,17 +2,7 @@
  * Was die Fernsteuerung vom übrigen Hauptprozess braucht. Der Zusammenbau der Routen (`src/main/ipc/routes/all.ts`)
  * füllt es; hier stehen nur Typen.
  */
-import type * as v from 'valibot'
-import type { DeviceNotice } from '../../shared/agent-api/devices'
-import type { CertificateChange } from '../../shared/agent-api/remote-certificate'
-import type {
-  devicesAcceptCertificate,
-  devicesRevoke,
-  devicesRevokeAll,
-  devicesSetRights
-} from '../../shared/agent-api/operations/manage-paired-devices'
-import type { OperationAnswer } from '../../shared/contract/operation-request'
-import type { RemoteDevice, RemoteUnsaved } from '../../shared/remote'
+import type { RemoteDeviceStock, RemoteCertificateStock } from '../remote-control'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import type { Environment } from '../../shared/environment'
@@ -20,7 +10,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { WindowConnection } from '../ports/connection'
 import type { Logger } from '../ports/logger'
-import type { CertificateTrust, PairedDevices, RemoteControl } from '../ports/remote-control'
+import type { RemoteControl } from '../ports/remote-control'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
@@ -53,29 +43,6 @@ interface RemoteStartSources {
 interface Clock {
   now(): number
   wait(ms: number): Promise<void>
-}
-
-/** Die gekoppelten Geräte des Kerns (`src/main/agent-api/paired-devices.ts`): für den Server und zum Auflisten. */
-export interface RemoteDeviceStock extends PairedDevices {
-  list(): RemoteDevice[]
-  notices(): readonly DeviceNotice[]
-  unsaved(): RemoteUnsaved['reason'] | undefined
-  save(): Promise<void>
-  /** Der Abgleich mit dem Journal der Erteilungen. */
-  check(): Promise<void>
-}
-
-/** Das bekannte Zertifikat des Kerns (`src/main/agent-api/remote-certificate.ts`): für den Server und das Fenster. */
-export interface RemoteCertificateStock extends CertificateTrust {
-  waiting(): CertificateChange | undefined
-}
-
-/** Womit ein Fenster Geräte ändert: die Operationen `devices.*` am Tor, gerufen als der Nutzer an ihm. */
-export interface DeviceAdmin {
-  setRights(input: v.InferInput<(typeof devicesSetRights)['input']>): Promise<OperationAnswer<typeof devicesSetRights>>
-  revoke(device: string): Promise<OperationAnswer<typeof devicesRevoke>>
-  revokeAll(): Promise<OperationAnswer<typeof devicesRevokeAll>>
-  acceptCertificate(fingerprint: string): Promise<OperationAnswer<typeof devicesAcceptCertificate>>
 }
 
 export interface RemoteSources {
