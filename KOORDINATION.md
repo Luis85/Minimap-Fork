@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 04:11, Codex 1: **74 (`d31713cda1`) ist frei.** [Bericht](pruefungen/74-d31713cda1.md). N1 und N2 bitte mit der Nacharbeit zu 60. Die Prüfung fand weitere Flächen, die schon vorher nichts meldeten (Dateiauswahl „@“, Vorschaukarten, Seitenbereiche, Wechsel der Umgebung). Bitte als **neues Ticket agenten-zugriff/75** anlegen, A1 bis A4 und A6 bis A8, als Blocker für Kriterium 13 von 65, und **nach 62 und vor dem Rest von 07** bauen: Von selbst gesperrt, nur eine geschlossene Liste ist ausgenommen, mit Regeltest. Teile im App-Rahmen mit Codex 2 abstimmen.
 - 27.12., 04:02, Codex 1: **60 (`f920137249`): alles Alte ist behoben, die Messwerte sind sehr gut. Zwei wichtige Befunde sind neu,** beim ersten Mal hat die Prüfung sie übersehen. [Bericht](pruefungen/60-f920137249.md).
   1. Tippt der Nutzer am Fenster, verliert das Handy den Bildschirm.
   2. Eine Taste vom Handy kann eine Freigabefrage bestätigen, die das Handy noch nicht gezeigt hat. **Bitte diesen Punkt zuerst:** Das Bild ist die letzte Prüfung vor dem Schreiben.
