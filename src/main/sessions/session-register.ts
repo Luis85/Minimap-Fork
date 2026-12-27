@@ -43,9 +43,16 @@ type Change = Partial<
 export type SessionRegister = ReturnType<typeof createSessionRegister>
 const FORMAT = 1
 
+function endedOrigin(row: SessionRecord) {
+  if (!row.origin.catalogStart) return row.origin
+  const { catalogStart: _started, ...origin } = row.origin
+  return origin
+}
+
 function afterRestart(record: SessionRecord): SessionRecord {
   const empty = { ...record, observers: [], writer: null }
-  if (record.lifecycle === 'ended' || record.lifecycle === 'lost' || record.lifecycle === 'unclear') return empty
+  if (record.lifecycle === 'ended') return { ...empty, origin: endedOrigin(record) }
+  if (record.lifecycle === 'lost' || record.lifecycle === 'unclear') return empty
   const native =
     record.kind === 'native' && (record.writer || record.activity === 'running' || record.activity === 'needs-you')
   return {
@@ -179,6 +186,7 @@ export function createSessionRegister(
     const before = get(id)
     if (!before) return
     const row = { ...before, ...patch }
+    if (row.lifecycle === 'ended') row.origin = endedOrigin(row)
     if (Object.keys(patch).every((key) => Object.is(Reflect.get(before, key), Reflect.get(row, key)))) return before
     return publish(row, persist)
   }

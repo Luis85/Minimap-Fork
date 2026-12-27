@@ -45,7 +45,7 @@ function show(state = 'queued', lifecycle = 'open') {
             kind: 'assignment',
             from,
             to: [recipient],
-            body: 'Zusammenfassung prüfen',
+            body: '**Zusammenfassung** prüfen\n\n- Erster Schritt\n- Zweiter Schritt',
             expectsResponse: true,
             correlationId: messageId,
             fingerprint,
@@ -63,6 +63,8 @@ it('öffnet die Auftragsdetails und verlangt einen Grund vor der Ablehnung', asy
   const { wrapper, change } = show()
   await flushPromises()
   await wrapper.get('tbody button').trigger('click')
+  expect(wrapper.get('dialog .message-body strong').text()).toBe('Zusammenfassung')
+  expect(wrapper.findAll('dialog .message-body li')).toHaveLength(2)
   await wrapper.get('dialog select').setValue('decline')
   expect(wrapper.get('[data-apply]').attributes('disabled')).toBeDefined()
   await wrapper.get('dialog textarea').setValue('Kein Zugriff')

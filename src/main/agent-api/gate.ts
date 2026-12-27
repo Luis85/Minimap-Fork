@@ -72,7 +72,7 @@ import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import { hasHolder } from '../../shared/agent-api/caller'
-import { denied, type AccessScope, type AskAccess } from './denied'
+import { denied, mayControl, type AccessScope, type AskAccess } from './denied'
 import type { ContributedOperations } from './contributed-operations'
 import { endedStream, openStream, STREAM_BUFFER_BYTES, type StreamElement, type StreamSource } from './operation-stream'
 import {
@@ -98,6 +98,7 @@ export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 type CallerFor<Op extends AgentOperation> = Op extends { wholeProfile: true } ? Caller : CallerInEnvironment
 
 interface OperationRequest<Input extends v.GenericSchema = v.GenericSchema, By extends Caller = Caller> {
+  windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: v.InferOutput<Input>
   /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
@@ -132,7 +133,8 @@ export interface StreamHandler<Op extends AgentStream = AgentStream> {
   scope(request: OperationRequest<Op['input'], CallerFor<Op>>): Promise<ScopeFor<Op> | Refusal<ReasonOf<Op>>>
   /** `signal` bricht ab, sobald der Strom endet; angemeldet und gelesen wird die Quelle erst danach. */
   open(
-    request: OperationRequest<Op['input'], CallerFor<Op>> & WithOnward & { scope: ScopeFor<Op> }
+    request: OperationRequest<Op['input'], CallerFor<Op>> &
+      WithOnward & { scope: ScopeFor<Op>; canControl?: () => boolean }
   ): Promise<StreamSource<v.InferInput<Op['snapshot']>, v.InferInput<Op['change']>> | Refusal<ReasonOf<Op>>>
 }
 
@@ -185,6 +187,7 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall<By = RecognizedCaller | NoCaller> {
   operation: string
+  windowTurn?: import('../ports/session-turns').WindowTurn
   caller: By
   input: unknown
   /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
@@ -396,13 +399,15 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const { handler, scope } = target
     if (!('open' in handler)) return failed
     const { caller, signal } = request
+    const canControl = () => mayControl(peek, caller, scope)
     return openStream<Refused>({
       operation,
       signal,
       bufferBytes: parts.streamBufferBytes ?? STREAM_BUFFER_BYTES,
       // Die Grenze gilt der Leitung zu einem Agenten; das Fenster zeigt auch ein Board, das größer ist.
       snapshotBytes: hasHolder(caller) ? MCP_REPLY_MAX_BYTES : undefined,
-      open: (until) => handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope }),
+      open: (until) =>
+        handler.open({ ...request, ...onwardOf(operation, caller, until), signal: until, scope, canControl }),
       watches: [onChange, ...(contributed ? [contributed.onChange] : [])],
       verdict() {
         if (ended?.aborted) return revoked.reason
@@ -422,12 +427,19 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     return opened || operation.wholeProfile ? undefined : notOpen
   }
 
+  function composer(caller: Caller, operation: AgentOperation, call: AnyCall) {
+    return caller.kind === 'owner' && operation.id === 'sessions.send' && call.windowTurn
+      ? { windowTurn: call.windowTurn }
+      : {}
+  }
+
   /** Was nach Eingang und Aufrufer beiden Wegen gemeinsam ist: Eingabe prüfen, dann `go`; ein Wurf ist `operation-failed`. */
   async function passed<Op extends AgentOperation, Answer extends object>(
     operation: Op,
     { caller, input: given, signal }: Omit<OnwardCall, 'operation' | 'calls'>,
     passage: Passage,
-    go: Go<Op, Answer>
+    go: Go<Op, Answer>,
+    extra: Pick<OperationRequest, 'windowTurn'> = {}
   ): Promise<Answer | Refused> {
     const barred = await barredFor(operation, caller)
     if (barred) return barred
@@ -438,7 +450,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const refused = { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
       return refusalFields({ ...refused, detail: explained(operation, given, refused) })
     }
-    const answer = await go(operation, { caller, input: input.output, signal }, passage)
+    const answer = await go(operation, { caller, input: input.output, signal, ...extra }, passage)
     if (passage.ended?.aborted) return revoked
     if (!isRefused(answer)) return answer
     if (!known(operation, answer.reason)) return failed
@@ -463,7 +475,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     try {
       const caller = await admitted(operation, call.caller, call.folder, signal)
       if ('reason' in caller) return caller
-      return await passed(operation, { caller, input: call.input, signal }, { ended }, go)
+      const extra = composer(caller, operation, call)
+      return await passed(operation, { caller, input: call.input, signal }, { ended }, go, extra)
     } catch {
       return failed
     }
