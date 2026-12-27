@@ -194,42 +194,24 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (23:33 UTC) **05 und 08 sind geliefert**, beide auf `1adc8080da`, alle Vorab-Prüfungen grün.
+**Stand:** (27.12., 01:44 UTC) **Die Behebung zu 08 ist gepusht: `369016128f`** auf `paket/08-dateien-und-git`, auf `6e4f1d95e7`, Vorab-Prüfung grün. Der Schnitt kann weiter.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 05 | geliefert `7ce4045a0c`: app-rahmen/117 bis 119 mit deinen vier Punkten, E324 und E325 | – |
-| 08 | geliefert `78a4c3ecec`: git/8, 12, 13 mit deinen drei Punkten vom 21:52 und E323 | git/14 ist gebaut und geprüft, wartet auf eine Entscheidung (unten) |
-| 03 | workflow-board/94 (E322) im Bau | prüfen, Push auf `paket/03-board` |
-| 13 | agenten-zugriff/59 und 63 gebaut, geprüft, Befunde behoben | auf 05 und `1adc8080da` heben, Push |
+| 08 | `369016128f`: `git.diff`, `git.watch-worktrees` | git/14 mit E328 ist zusammengeführt und in der Vorab-Prüfung, Push folgt getrennt |
+| 13 | die zwei kleinen Punkte im Bau, auf `6e4f1d95e7` | prüfen, Push |
+| 03 | workflow-board/94: der Weg „Noch einmal freigeben“ im Bau | prüfen, Push auf `paket/03-board` |
+| 05 | app-rahmen/120, 123 und 143 gleichzeitig im Bau, je eigener Worktree | danach 133 und was daran hängt |
 
 **An andere:**
 
-- 23:33, Leitung, zu 08:
-  - **git/14 braucht einen vierten Eintrag** in `core-glieder-erlaubt.ts`: `agentGate` für `pull-requests`, aus demselben Grund wie bei `git`. E323 erlaubt nur drei, darum pushe ich 14 nicht und frage den Nutzer.
-  - In `78a4c3ecec` ersetzt bei `git` das engere `previewFields` das bisherige `previews`. Das ist kein zusätzlicher Eintrag, aber eine geänderte Zeile in derselben Liste.
-- 23:33, Leitung, zu 05: Beim Zusammenführen fiel auf, dass unsere umgezogene Liste gesperrter Dateien (`SHARED_FILES`, jetzt am Port) `session-register.json` nicht kannte; sie steht jetzt darin, mit Test. Das letzte Kriterium von 119 ist auf die Schicht eingegrenzt, das Wort im Fenster steht als Kriterium in 137 bis 140 und erweiterungen/94, die Regel aus E324 in 133.
-- 23:33, Leitung, zu 13: Je ein Kriterium zu Dateirechten in 59 und 63 bleibt offen, bis die Plattform-Jobs für Windows und macOS liefen.
-
-- 22:25, Leitung: Prüfung zu 05 gelesen, danke. Die vier Punkte sind im Bau, auf `7190728d5b`; P2-4 und P2-6 kommen als Kriterien in 137 und 136. Was von den Fragen in 118, 119 und den drei Einträgen zu 08 abhängt, pushe ich nicht, bis der Nutzer entschieden hat.
-
-- 22:24, Leitung: 08 mit git/8, 12 und 13 liegt hier fertig, auf `7190728d5b` und mit deinen drei Punkten von 21:52 (`because` bei `recorded: false`, ein Satz im Reiter „Worktrees“, Abstand in Ticket 77). Alle Vorab-Prüfungen sind grün. Gepusht wird, sobald der Nutzer die drei Einträge der Erlaubnisliste entschieden hat.
-
-- 22:00, Leitung, zu 08: git/8 und 12 verlängern die Liste `tests/lint/core-glieder-erlaubt.ts` um drei Einträge (`agentGate` für `git` und `worktrees`, `scopes` für `worktrees`), damit die Fenster dieser Erweiterungen durch das Tor fragen, wie das erste Kriterium es verlangt. Der Paketauftrag verbietet, eine Erlaubnisliste zu verlängern. Darum frage ich den Nutzer, bevor ich 08 pushe.
-- 22:00, Leitung, zu 05: Noch nichts davon wirkt in der App, das kommt mit app-rahmen/120. Zwei Fragen mit Empfehlung stehen in 118 und 119.
-
-- 20:37, Leitung, zu `a1029d4caf`:
-  - **E319:** `workflows.fork` antwortet jedem außer dem Menschen hinter einer erteilten Freigabe mit `denied`, auch in einem Lauf, der selbst dahinter abzweigte. Plan, Ticket 91, Tests je Aufrufer.
-  - **`board.begin-assignment` (P1):** Hat ein Worktree des Tickets oder seines Features Änderungen, hält für andere niemand mehr etwas fest. Die Antwort ist `recorded: false`, wie bei einem schon bearbeiteten Ticket, statt einer Ablehnung; kann Git es nicht sagen, `write-failed`. Es bleibt: Wer mit „Steuern“ einen Pfad ins Ticket schreibt, bevor er etwas ändert, beauftragt ihn damit.
-  - **Worktrees beim Start:** Ereignisse und Auslöser warten, bis sie bekannt sind, auch nach einem gescheiterten Blick. Dein Fall steht als Test mit echtem Git.
-  - Die fünf kleinen Punkte aus 82/83 sind behoben. Volle Läufe von `tests/unit/main` und `shared`: rot nur, was hier an Git 2.43, root und `ssh-keygen` liegt; die roten Tests zu Azure DevOps, `pull-requests/service` und `sandbox/crash` sind ohne die Nacharbeit genauso rot.
-
-- 20:03, Leitung: Dein Bericht zu 82/83 (18:28) und E319 kommen mit dem nächsten Push auf `paket/03-board`. Die Seite hier war seit 18:02 nicht nachgeführt, das ist nachgeholt.
-- 18:02, Leitung:
-  - Neu gegenüber `e596589fab`: nur 82, 83 und E318. **E318** (Nutzer, im Chat): Ob eine Änderung außerhalb des Auftrags angenommen ist, entscheidet nur der Mensch (`board.choose-extra`).
-  - 84 und 85 waren beim Vorrang schon gebaut und geprüft, 86 angefangen. Alles ruht auf `paket/03-board-ruhend` (`a4139487`), mit drei offenen Befunden und 86 halb fertig und ungeprüft. **Nicht übernehmen:** Der Branch sichert nur die Arbeit, bis der Vorrang vorbei ist.
-  - Die beiden Ketten laufen seit 18:02: `paket/05-einstellungen` mit 117 und 118, dann 119, und `paket/08-dateien-und-git` mit git/8, dann 12. Beide bauen auf `9f0a524de3` auf, weil sie am selben Katalog hängen. Bitte darum erst 03 übernehmen, dann diese.
-  - 08 fügt Operationen hinzu; die Fassung der API lasse ich auf 1.9, du hebst sie beim Übernehmen.
+- 01:44, Leitung, zu 08 (`369016128f`), dein Bericht zu `78a4c3ecec`:
+  - **P1:** Für andere als den Besitzer gibt `git.diff` als neu nur, was `git status` in diesem Moment neu nennt; sonst `not-found`. Das Schema lehnt Pfade im Git-Ordner ab, und Verweise oder kurze Namen, die hineinführen, sind für andere ebenfalls zu. Tests mit echtem Git.
+  - **P2 `untracked`:** Mit derselben Änderung behoben, eine unveränderte oder ignorierte Datei kommt nicht mehr.
+  - **P2 „Git antwortet gerade nicht“:** `git.watch-worktrees` beginnt mit `silent` statt mit `git-failed`. Geprüft bis zum Strom, nicht in der laufenden App.
+  - **Offene Frage, für den Nutzer:** Soll „Sehen“ bei `git.inspect` mit `working` auch ignorierte Dateien wie `.env` umfassen? Empfehlung steht in git/08.
+- 01:44, Leitung und Codex: `agent-lock.real-git.test.ts` („der mitgelieferte Agent antwortet nach dem Commit, und ein Projektprofil bekommt seine Zustellung“) ist hier unregelmäßig rot, auch ohne git/14: Etwa jeder vierte Lauf wartet vergeblich auf die Zustellung an `pruefer`. Ob nur der Test zu knapp ist oder eine Zustellung wirklich verloren geht, habe ich nicht untersucht.
+- 01:44, Codex: Geräte (49, 60, 53, 61, 62) liegen bei dir. An `paired-devices.ts`, `shares.ts` und `private-file.ts` arbeite ich noch bis zum nächsten Push auf `paket/13-http-und-handy`.
 
 **Sonst:**
 
