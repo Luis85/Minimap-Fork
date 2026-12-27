@@ -30,15 +30,14 @@ export function useTabNames(): TabNames {
       return session && titleOf(session)
     },
     shell: (id) => (shells.byId(id) ? shells.titleOf(id) : undefined),
-    page: (kind) => {
-      const registered = titleOfNamed(register.views, kind, t.value)
-      if (registered) return registered
-      const own = pageTitleOf(corePlugins, kind, t.value)
-      if (own) return own
-      const area = pluginRibbonAreas.find(({ page }) => page === kind)
-      if (area) return areaName(t.value.sidebar.ribbon.areas, area.id as Parameters<typeof areaName>[1])
-      return isUserPage(kind) ? extensions.pageTitle(kind, currentLanguage()).text : undefined
-    },
+    page: (kind) =>
+      titleOfNamed(register.views, kind, t.value, () => {
+        const own = pageTitleOf(corePlugins, kind, t.value)
+        if (own) return own
+        const area = pluginRibbonAreas.find(({ page }) => page === kind)
+        if (area) return areaName(t.value.sidebar.ribbon.areas, area.id as Parameters<typeof areaName>[1])
+        return isUserPage(kind) ? extensions.pageTitle(kind, currentLanguage()).text : undefined
+      }),
     workspace: (id) =>
       library.draft?.id === id ? library.draft.name : library.views.find((one) => one.id === id)?.name
   }

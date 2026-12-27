@@ -76,3 +76,31 @@ describe('„braucht dich“ aus einer Ansicht', () => {
     expect(tab().get('.tab-status-count').text()).toBe('1')
   })
 })
+
+it('nimmt bei ausgeschalteter Ansicht nicht den Titel der alten Seite mit gleichem Namen', async () => {
+  const { wrapper } = mountWithApp(TabBar, { language: 'de' })
+  const { view } = draftView('probe.a', { name: 'studio' })
+  const register = usePluginRegisterStore()
+  register.connectUsers(() => [userProbe(probeManifest('probe'))])
+  register.connectViews(() => [
+    {
+      id: 'probe',
+      slots: {} as never,
+      capabilities: {},
+      views: [{ ...view, describe: () => ({ title: 'Aus der Erweiterung' }) }]
+    }
+  ])
+  await useViewStore().navigate({ type: 'page', kind: 'studio' })
+  await flushPromises()
+  const title = () => wrapper.get('.tab-title').text()
+  expect(title()).toBe('Aus der Erweiterung')
+  register.setEnabled('probe', false)
+  await flushPromises()
+  expect(title()).toBe(messagesFor('de').tabs.page)
+  register.setEnabled('probe', true)
+  await flushPromises()
+  expect(title()).toBe('Aus der Erweiterung')
+  register.connectViews(() => [])
+  await flushPromises()
+  expect(title()).toBe('Studio')
+})

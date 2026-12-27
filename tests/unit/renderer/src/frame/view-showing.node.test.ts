@@ -302,3 +302,14 @@ it.each(['Titel', 'Hinweis'])(
     expect(ask()).toBe(kind === 'Titel' ? 'erste' : 'erste offen')
   }
 )
+
+it('verwirft Angaben mit einem Symbol als Feldnamen, statt das Feld still auszulassen', () => {
+  const views = register(view('a', { params: v.unknown() }))
+  const field = Symbol('nur hier')
+  const params = { filter: { [field]: 'heute' } }
+  expect(readView(views, 'probe.a', params)).toMatchObject({
+    reason: 'invalid-params',
+    error: expect.any(TypeError)
+  })
+  expect(failureKey('probe.a', params)).not.toBe(failureKey('probe.a', { filter: {} }))
+})

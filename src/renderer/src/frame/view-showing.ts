@@ -31,6 +31,8 @@ interface ReadView {
 /** Keine Funktion, kein Symbol und keine eigene Klasse: Davon schriebe JSON still nur einen Teil oder nichts. */
 function isData(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return typeof value !== 'function' && typeof value !== 'symbol'
+  if (Object.getOwnPropertySymbols(value).some((key) => Object.prototype.propertyIsEnumerable.call(value, key)))
+    return false
   const proto: unknown = Object.getPrototypeOf(value)
   return Array.isArray(value) || !proto || Object.getPrototypeOf(proto) === null
 }
@@ -167,10 +169,16 @@ export function titleOfView(view: RegisteredView, params: unknown, m: Messages):
   return view.spec.title(m)
 }
 
-/** Der Titel einer Seite, die das Register unter diesem gemerkten Namen kennt; sonst `undefined`. */
-export function titleOfNamed(register: ViewRegister, name: string, m: Messages): string | undefined {
+/** Nur bei einem unbekannten Namen kommt noch der Titel einer Seite außerhalb des Registers infrage. */
+export function titleOfNamed(
+  register: ViewRegister,
+  name: string,
+  m: Messages,
+  unknownPage?: () => string | undefined
+): string | undefined {
   const named = typeOfNamed(register, name, {}, 'running')
-  const view = 'type' in named ? register.get(named.type) : undefined
+  if ('reason' in named) return named.reason === 'unknown-type' ? unknownPage?.() : undefined
+  const view = register.get(named.type)
   if (!view) return undefined
   const read = readView(register, view.type)
   return 'view' in read ? titleOfView(view, read.params, m) : view.spec.title(m)
