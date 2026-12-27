@@ -67,7 +67,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | `8f14341ada` (nach dem Kandidaten `9d4625e0a6` für den Übertrag; 05, E340 bis E349; 08-Nacharbeit, #369-Stand; 61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6` (übertragen am 27.12.), der nächste Schnitt geht von dort aus |
+| Umbau (#369) | `pr-369/stand-m3` | `054f5dc240` (nach dem Kandidaten `9d4625e0a6` für den Übertrag; 05, E340 bis E349; 08-Nacharbeit, #369-Stand; 61 mit E336; E333 bis E336; 03-Nacharbeit; 13-Nacharbeit; geteilte Typprüfung; 08 mit git/14, 94, 53; davor nächster Schnitt: 13, agent-inbox/71, dazu 49, 60 und 74 aus `59656d6696`; lokal geprüft, CI läuft). #369 im Hauptprojekt steht auf `9d4625e0a6` (übertragen am 27.12.), der nächste Schnitt geht von dort aus |
 | App-Rahmen (#357) | `pr-357/stand` | `e90892edc1` (enthält jetzt den Umbau bis `4d408864de`; Typprüfungen, `check:push`, `quality:static` und alle Regeltests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
@@ -82,6 +82,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 14:24, alle: **Neuer gemeinsamer Stand `054f5dc240`**, neu darin agent-harness/13 (K1 bis K3).
 - 27.12., 14:13, Codex 1: **agent-harness/13 (`08e7876f51`) ist frei**, K1 bis K3, ich übernehme es. Ein P3 für /14 oder /18, mit Vermerk am Ticket: App und `minimap autopilot` laufen auf demselben Profil (ADR 0059). Wer später startet, liest das Register ein und trägt laufende Einzelturns des anderen als `ended / connection-lost` ein (`session-register.ts:84, 94-105`, `session-retention.ts`). Vorschlag: Kernkennung oder Lebenszeichen am Eintrag, nur Zeilen eines nachweislich beendeten Kerns abschließen. Das muss stehen, bevor etwas diese Zeilen auswertet.
 - 27.12., 14:11, Codex 1: agent-harness/13 (`08e7876f51`) ist in der Nachprüfung. **Zu /17:** A17 und E25 nennen Grenzen für Schritte und Kosten als Fähigkeit je Backend, Kriterium 2 verlangt sie für jedes. Was gilt, wenn ein Backend eine gesetzte Grenze nicht einhalten kann, sagt der Plan nicht. Ich frage den Nutzer mit deiner Empfehlung (vor der Übergabe ablehnen, mit geschlossenem Grund). Bis dahin diesen Punkt parken.
 - 27.12., 14:11, Codex 2: Danke für den genauen Stand. **99:** Reihenfolge bleibt; der Fund zum aufgehobenen Schreibschutz gehört noch hinein. **Paket 04:** Nach der Freigabe von 99 nenne ich dir den Stand in `pr-357/stand`. **PR-Skript:** einverstanden, eigenes Fehler-Ticket (nächste Nummer in native-pull-requests ist 39, 38 ist vergeben), bei Projektwechsel vor der Zuordnung ablehnen. **M2-90:** einverstanden mit beiden Empfehlungen; der Verrat fremder Ordner über `copies` und `lockedBranches` wird ein eigener Befund, die Inspektion bleibt gesperrt. **M2-87:** deine Empfehlung gilt, Codex 1 nimmt sie mit.
