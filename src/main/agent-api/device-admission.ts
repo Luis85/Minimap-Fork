@@ -93,6 +93,17 @@ function permissionFor(
   }
 }
 
+/** Das erforderliche Recht gilt bei der Annahme und bei jeder späteren Prüfung. */
+function accessFor(operation: string, input: unknown, device: PairedDevice) {
+  const rule = Object.hasOwn(rules, operation) ? rules[operation] : undefined
+  if (!rule) return
+  const { right } = rule
+  if (right === 'native' && field(input, 'kind') !== 'native') return
+  const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
+  const permits = permissionFor(right, !!sendsPrompt, device)
+  return permits(device) ? { rule, sendsPrompt, permits } : undefined
+}
+
 function location(target: Rule['target'], targets: DeviceTargets, input: unknown) {
   let allowed = async () => true
   let resolve: (() => AbsolutePath | undefined) | undefined
@@ -117,15 +128,10 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     const device = devices.recognize(token)
     if (!device) return { reason: 'no-caller' }
     const { id, control, start: canStart } = device
-    const rule = Object.hasOwn(rules, operation) ? rules[operation] : undefined
-    if (!rule) return { reason: 'no-access' }
-    const { right, target } = rule
-    const sendsPrompt = rule.prompt || (right === 'input' && field(input, 'kind') === 'prompt')
-    if (right === 'native' && field(input, 'kind') !== 'native') return { reason: 'no-access' }
-    const permits = permissionFor(right, !!sendsPrompt, device)
-    if (!permits(device)) return { reason: 'no-access' }
-
-    const place = location(target, targets, input)
+    const access = accessFor(operation, input, device)
+    if (!access) return { reason: 'no-access' }
+    const { rule, sendsPrompt, permits } = access
+    const place = location(rule.target, targets, input)
     if (!place) return { reason: 'invalid-input' }
     const { resolve, allowed } = place
     const environment = resolve?.()
@@ -134,7 +140,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
     return {
       allowed,
       paired: () => devices.recognize(token)?.id === id,
-      reserve: () => (!sendsPrompt || prompt(id, now())) && (right !== 'native' || start(id, now())),
+      reserve: () => (!sendsPrompt || prompt(id, now())) && (rule.right !== 'native' || start(id, now())),
       caller: { kind: 'device', id, control, start: canStart, environment },
       watch,
       recheck(phase) {

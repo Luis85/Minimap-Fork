@@ -1,6 +1,6 @@
+import { createContributedOperations } from '@src/main/agent-api/contributed-operations'
 import { createStateSource } from '@src/main/page/state-source'
 /** Drei Fenster in zwei Projekten mit einem nativen Anbieter, und was die Fernsteuerung davon liest; ohne Routen. */
-import { pullRequestOperations } from '@src/shared/plugins/contracts'
 import { pullView } from '@src/main/agent-api/device-pulls'
 import { withViews } from '@src/main/agent-api/device-views'
 import { sessionHandlers } from '@src/main/agent-api/sessions/handlers'
@@ -126,7 +126,7 @@ export function nativeComputer({
     operations,
     contributed: {
       extensionOf: () => 'pull-requests',
-      operations: pullRequestOperations,
+      operations: createContributedOperations().operations.filter(({ id }) => id.startsWith('pull-requests.')),
       instructionsFor: () => [],
       onChange: () => ({ dispose() {} }),
       handlerFor: () =>
