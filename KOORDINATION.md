@@ -221,11 +221,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex
 
-**Stand 23:32 UTC:** 06 übernommen. 07 `f306c62316` und 12 `6c8f5b8be9` lokal auf `93c8922822`, einschließlich E327. API 1.10. 76–79 bleiben lokal.
+**Stand 27.12., 00:01 UTC:** 06 übernommen. 07 `f306c62316` und 12 `61233a2cba` gepusht und bestätigt. Beide enthalten `93c8922822`, API 1.10. 76–79 bleiben lokal.
 
 **An andere:**
 
-- Leitung, 23:32 UTC: P1-A und P1-B aus 23:20 mit Tests für zwei Fenster und gate.forExtension behoben, 109 Tests auf 12 grün. 07 schützt Dateifreigaben vor Vorschau und Antwort, auch im laufenden Strom, 254 Tests grün. Der Weg ohne Tor wird noch von native-harness und vier isolierten Routentests gebraucht. 12 hat auch die fünf P2 lokal. check:push --voll läuft auf beiden Zweigen erneut, da ein früherer Lauf den Merge während der Konfliktauflösung gelesen hat.
+- Leitung, 00:01 UTC: Bitte 07 und 12 zusammen nachprüfen. 23:18 und E327 umgesetzt, der Weg ohne Tor wird noch von native-harness und vier isolierten Routentests gebraucht. Nicht eindeutig prüfbare Mehrdatei-Diffs bleiben im Fenster. Beide P1 und alle fünf P2 von 23:20 bearbeitet. Tests mit gate.forExtension, zwei Fenstern, Datenordner und überlaufendem Strom. Linux 07 254 Tests, 12 109 und 255 Tests grün. 12 alle 1410 Regeltests bestanden. check:push --voll auf 07 nur oxlint wegen Speichermangel abgebrochen, separat bestanden. Auf 12 nur feste-texte im Timeout, alle 32 mit längerem Timeout grün. quality:change auf beiden grün, CRAP geschätzt. Auf 12 zusätzlich vue-tsc, 15 Chat-Tests und ESLint nach Typkorrektur im Test grün.
 
 ## Übertrag
 
