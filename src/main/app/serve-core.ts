@@ -93,7 +93,8 @@ export function serveCore(
   remote?: RemoteChoice
 ): Disposable {
   let door: AgentDoorState = { state: 'opening' }
-  const doorOpen = Promise.withResolvers<boolean>()
+  let doorSettled: (open: boolean) => void = () => {}
+  const doorOpen = new Promise<boolean>((resolve) => (doorSettled = resolve))
   let core: RunningCore | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
   let early: 'asked' | 'forced' | undefined
@@ -260,7 +261,7 @@ export function serveCore(
   })
   const app = compose(parts, shell, {
     folders,
-    remote: remote && { ...remote, doorOpen: doorOpen.promise },
+    remote: remote && { ...remote, doorOpen },
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
@@ -287,7 +288,7 @@ export function serveCore(
     isReady: () => announced,
     doorChanged(state) {
       door = state
-      if (state.state !== 'opening') doorOpen.resolve(state.state === 'open')
+      if (state.state !== 'opening') doorSettled(state.state === 'open')
       settle()
     },
     ready(running) {
