@@ -50,6 +50,8 @@ const TIMERS: Record<string, string> = {
     'Zeitpläne und Zeitgeber der Workflows (triggers.tick); Ereignisse wecken Auslöser und Warteknoten über localEvents (architecture/129).',
   'src/main/sessions/launch-background.ts':
     'Wartet, bis der Nutzer den Hinweis zum Umgehen der Rückfragen bestätigt; das steht in den Daten von Claude Code.',
+  'src/main/remote-control/wakes.ts':
+    'Verknüpfungen eines Chats mit Abo (239): Was jemand am Rechner verknüpft, meldet kein Ereignis.',
   'src/main/sessions/native-automations.ts': 'Zeitpläne der Automationen nativer Sessions.',
   'src/main/sessions/native-verification.ts':
     'Sicherung neben dem Abo der Unterhaltung, bis der eigene Zug läuft; ein Zug ist keine Tatsache des Katalogs.',

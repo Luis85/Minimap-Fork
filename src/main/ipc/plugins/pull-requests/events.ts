@@ -44,7 +44,10 @@ function heardByChats({ of, sessions }: EventParts['chatWakes'], root: AbsoluteP
   return sessions().flatMap((session) => {
     const events = of(session)?.events
     if (events?.environment !== root) return []
-    return events.items.flatMap(({ to, until }) => ('event' in to && until > Date.now() ? [to] : []))
+    return events.items.flatMap(({ to, until }) => {
+      if (until <= Date.now() || 'file' in to) return []
+      return 'event' in to ? [to] : to.heard.flatMap((link) => link.events)
+    })
   })
 }
 

@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { absolutePathSchema, eventIdSchema } from '../../../shared/brands'
 import { whereSchema } from '../../../shared/contract/events/where'
 import { wakeTime } from '../../../shared/remote'
+import { linkRef } from '../../../shared/sessions/chat-links'
 import { wokenBy } from '../../../shared/sessions/woken-by'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatWake, ChatWakes } from '../../ports/chat-wakes'
@@ -15,11 +16,20 @@ const fileWake = v.object({
   sent: v.optional(v.object({ id: v.string(), content: v.string() })),
   ids: v.array(v.string())
 })
+const linksHeard = v.object({
+  links: v.union([v.literal('all'), v.object(linkRef)]),
+  only: v.optional(v.array(v.string())),
+  heard: v.array(
+    v.object({ ...linkRef, since: v.number(), events: v.array(v.object({ event: v.string(), where: whereSchema })) })
+  ),
+  over: v.array(v.string())
+})
 const subscription = v.object({
   id: v.string(),
   to: v.union([
     v.object({ event: v.string(), where: v.optional(whereSchema) }),
-    v.object({ file: v.string(), seen: v.string() })
+    v.object({ file: v.string(), seen: v.string() }),
+    linksHeard
   ]),
   once: v.boolean(),
   since: v.number(),
@@ -34,6 +44,7 @@ const eventWakes = v.object({
   news: v.array(
     v.object({
       ...{ id: v.string(), subscription: v.string(), line: v.string() },
+      links: v.optional(v.array(v.string())),
       by: v.optional(v.fallback(v.optional(wokenBy), undefined))
     })
   ),

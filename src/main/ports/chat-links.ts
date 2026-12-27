@@ -1,5 +1,6 @@
 /** Verknüpfungen eines Chats (remote-control/238): die Ziele eines Projekts und was der Agent des Chats selbst setzte. */
 import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
+import type { Disposable } from './disposable'
 import type { LinkKind, LinkRef, LinkState } from '../../shared/sessions/chat-links'
 
 export interface LinkTarget extends LinkRef {
@@ -42,4 +43,6 @@ export interface LinkMarks {
   of(session: string): readonly LinkMark[]
   /** `false`: Es ließ sich nicht speichern; dann bleibt es, wie es war. */
   save(session: string, links: readonly LinkMark[]): boolean
+  /** Nach jedem Speichern, also nach jeder Änderung durch den Agenten oder am Handy. */
+  onSaved(listener: (session: string) => void): Disposable
 }

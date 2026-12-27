@@ -10,6 +10,7 @@ const stored = v.object({ ...linkRef, title: v.string() })
 
 export function jsonChatLinks(data: Pick<AppData, 'read' | 'setKey'>): LinkMarks {
   const file = APP_FILES.chatLinks
+  const listeners = new Set<(session: string) => void>()
   /** Nur dieser Prozess schreibt die Datei; gelesen wird sie einmal. */
   let kept: Map<string, readonly LinkMark[]> | undefined
   function known(): Map<string, readonly LinkMark[]> {
@@ -33,7 +34,12 @@ export function jsonChatLinks(data: Pick<AppData, 'read' | 'setKey'>): LinkMarks
       if (writeFailure(data.setKey(file, session, links.length ? links : undefined))) return false
       if (links.length) known().set(session, links)
       else known().delete(session)
+      listeners.forEach((listener) => listener(session))
       return true
+    },
+    onSaved(listener) {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
     }
   }
 }

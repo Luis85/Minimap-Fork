@@ -4,6 +4,7 @@
  */
 import type { AbsolutePath, EventId } from '../../shared/brands'
 import type { WhereData } from '../../shared/contract/events/where'
+import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { WokenBy } from '../../shared/sessions/woken-by'
 import type { Disposable } from './disposable'
 
@@ -20,8 +21,30 @@ export interface FileWake {
   ids: string[]
 }
 
-/** Worauf ein Abo hört: ein Ereignis des Katalogs mit seinem Filter oder eine Datei des Projekts. */
-export type SubscribedTo = { event: string; where?: WhereData | undefined } | { file: string; seen: string }
+export interface HeardEvent {
+  event: string
+  where: WhereData
+}
+/** Ein verknüpftes Ziel, das ein Abo gerade hört; `since`: Früheres zählt nicht. */
+export interface HeardLink extends LinkRef {
+  since: number
+  events: HeardEvent[]
+}
+/** Ein Abo auf eine Verknüpfung oder alle (remote-control/239). */
+export interface LinksHeard {
+  links: 'all' | LinkRef
+  /** Nur diese Ereignisse; sonst alle, die zur Art gehören. */
+  only?: string[] | undefined
+  heard: HeardLink[]
+  /** Die Schlüssel erledigter Ziele, etwa eines gemergten Pull Requests. */
+  over: string[]
+}
+
+/** Worauf ein Abo hört: ein Ereignis des Katalogs mit seinem Filter, eine Datei des Projekts oder Verknüpfungen. */
+export type SubscribedTo =
+  | { event: string; where?: WhereData | undefined }
+  | { file: string; seen: string }
+  | LinksHeard
 
 export interface Subscription {
   id: string
@@ -38,6 +61,8 @@ export interface WakeNews {
   id: string
   subscription: string
   line: string
+  /** Die Verknüpfungen, wegen denen es zählt; ist keine mehr da, wird es nicht gemeldet. Fehlt bei anderen Abos. */
+  links?: string[] | undefined
   /** Fehlt bei dem, was vor remote-control/233 eintrat. */
   by?: WokenBy | undefined
 }

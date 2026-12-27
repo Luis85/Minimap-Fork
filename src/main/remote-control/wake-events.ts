@@ -7,17 +7,21 @@ import type { CoreEvent } from '../../shared/contract/events'
 import { isCoreName, wakes, wakesOf } from '../../shared/workflows/trigger-events'
 import { BRANCH_PUSHED, COMMIT_EVENTS } from '../../shared/workflows/required-filter'
 import { asObject } from '../../shared/util/as-object'
-import type { EventWakes, Subscription, WakeNews } from '../ports/chat-wakes'
+import { linkKey, type LinkRef } from '../../shared/sessions/chat-links'
+import type { EventWakes, HeardEvent, Subscription, WakeNews } from '../ports/chat-wakes'
 import type { Disposable } from '../ports/disposable'
 import type { NativeItem, RemoteSources, WakeFeed } from './sources'
 import { followFile, markOf, type FollowedFile, type ToolEvent } from './wake-file'
 import { byEvent, eventLine, fileLine } from './wake-line'
+import { MERGED, withoutDone } from './wake-links'
 import { ownDoings } from './wake-own'
 
 /** So viele Seiten liest es höchstens nach. */
 const PAGES = 50
 /** So viele Commits merkt es sich, um denselben nicht zweimal zu melden. */
 const HEADS = 50
+/** Steht statt eines Commits: Der Branch ist fort. */
+const GONE = 'gone'
 
 interface FollowedEvents extends Disposable {
   note(tool: ToolEvent): void
@@ -48,11 +52,14 @@ const withNews = (events: EventWakes, news: readonly WakeNews[], heard: readonly
 
 /** Der neue Commit, den ein Ereignis nennt: Ihn melden bis zu drei Ereignisse. */
 function headOf({ name, payload }: CoreEvent): NonNullable<EventWakes['heads']>[number] | undefined {
-  const { branch, to, commit = to } = asObject(payload)
-  if (!COMMIT_EVENTS.includes(name) || typeof branch !== 'string' || typeof commit !== 'string') return undefined
-  return { event: name, branch, commit }
+  const { branch, to, commit = to, change } = asObject(payload)
+  if (typeof branch !== 'string') return undefined
+  // Nach dem Merge verschwindet der Branch: Das gehört zum selben Vorgang.
+  if (name === MERGED || change === 'deleted') return { event: name, branch, commit: GONE }
+  return COMMIT_EVENTS.includes(name) && typeof commit === 'string' ? { event: name, branch, commit } : undefined
 }
 const isTwin = (events: EventWakes | undefined, head: ReturnType<typeof headOf>): boolean =>
+  head?.event !== MERGED &&
   !!events?.heads?.some(
     ({ event, branch, commit }) => event !== head?.event && branch === head?.branch && commit === head.commit
   )
@@ -66,16 +73,26 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
   const own = ownDoings(item, clock.now, sources.branchOf)
   let disposed = false
 
-  const hears = ({ to, since, until }: Subscription, event: CoreEvent): boolean => {
-    if (!('event' in to) || to.event !== event.name || !isCoreName(to.event)) return false
-    if (event.at < since || event.at >= until) return false
-    return wakes(event, wakesOf({ kind: 'event', event: to.event, where: to.where ?? {} }, environment))
+  const fits = (to: { event: string; where?: HeardEvent['where'] | undefined }, event: CoreEvent): boolean =>
+    to.event === event.name &&
+    isCoreName(to.event) &&
+    wakes(event, wakesOf({ kind: 'event', event: to.event, where: to.where ?? {} }, environment))
+  /** Die Verknüpfungen, wegen denen ein Abo dieses Ereignis hört; bei einem Abo auf das Ereignis selbst keine. */
+  function hitOf({ to, since, until }: Subscription, event: CoreEvent): LinkRef[] | undefined {
+    if ('file' in to || event.at < since || event.at >= until) return undefined
+    if ('event' in to) return fits(to, event) ? [] : undefined
+    const links = to.heard.filter((link) => event.at >= link.since && link.events.some((one) => fits(one, event)))
+    return links.length ? links : undefined
   }
   /** `live`: Es geschieht gerade; nur dann zählt, was der Chat eben tut. */
   function take(event: CoreEvent, live: boolean): void {
     if (live) own.see(event)
     const events = read()
-    const heard = (events?.items ?? []).filter((one) => hears(one, event)).map(({ id }) => id)
+    const hits = (events?.items ?? []).flatMap((one) => {
+      const links = hitOf(one, event)
+      return links ? [{ id: one.id, links: links.map(linkKey) }] : []
+    })
+    const heard = hits.map(({ id }) => id)
     const [first] = heard
     if (disposed || first === undefined) return
     const cursor = { id: event.id, at: event.at }
@@ -83,10 +100,16 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
     const mine = own.caused(event, live) || isTwin(events, head)
     const news = mine
       ? []
-      : [{ id: event.id, subscription: first, line: eventLine(event, promptText), by: byEvent(event) }]
+      : [
+          {
+            ...{ id: event.id, subscription: first, line: eventLine(event, promptText), by: byEvent(event) },
+            ...(hits.every(({ links }) => links.length) && { links: hits.flatMap(({ links }) => links) })
+          }
+        ]
     update((now) => {
       const next = withNews(now, news, heard)
-      const items = isGone(event) ? next.items.filter(({ id }) => !heard.includes(id)) : next.items
+      const open = withoutDone(next.items, event)
+      const items = isGone(event) ? open.filter(({ id, to }) => !('event' in to) || !heard.includes(id)) : open
       return { ...next, items, cursor, ...(head && { heads: [...(now.heads ?? []), head].slice(-HEADS) }) }
     })
     if (!mine) look()
@@ -97,7 +120,7 @@ export function followEvents({ item, sources, read, update, look }: Parts): Foll
   async function catchUp({ since }: WakeFeed): Promise<void> {
     const start = read()?.cursor
     const known = new Set<string>()
-    const wanted = (event: CoreEvent) => !!read()?.items.some((one) => hears(one, event))
+    const wanted = (event: CoreEvent) => !!read()?.items.some((one) => hitOf(one, event))
     let from = start?.id
     for (let page = 0; page < PAGES && !disposed; page++) {
       let result = await since(from, wanted)

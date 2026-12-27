@@ -15,6 +15,7 @@ export const remoteWake: typeof german = {
   events: 'Wake by the agent',
   none: 'None',
   fileChanged: 'File changed',
+  allLinks: 'All links',
   received: 'Event received',
   receivedMany: (count) => `${count} events received`,
   wokenDaily: 'Woken daily',
@@ -23,6 +24,8 @@ export const remoteWake: typeof german = {
     chat: (when) => `Wake this chat ${when}?`,
     on: (what) => `Wake this chat on “${what}”?`,
     branch: (branch) => `when the branch “${branch}” gets new commits`,
+    allLinks: 'Wake this chat for news about all its links, later ones too?',
+    oneLink: 'Wake this chat for news about this link?',
     file: (file) => `Wake this chat when “${file}” changes?`,
     again: (time, reason) => `Wake this chat ${time}?\n“${reason}”`,
     when: {

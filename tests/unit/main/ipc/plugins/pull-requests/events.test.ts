@@ -118,6 +118,25 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     ])
   })
 
+  it('fragt GitHub nur für Verknüpfungen, die ein Abo gerade hört (remote-control/239)', async () => {
+    const { contributions, chatWakes, watched } = setUp()
+    contributions.environmentOpened(root)
+    const save = (...branches: string[]) => {
+      const heard = branches.map((id) => ({
+        ...{ kind: 'branch' as const, id, since: 0 },
+        events: [{ event: 'pull-requests.branch-pushed', where: { branch: id } }]
+      }))
+      const to = { links: 'all' as const, heard, over: [] }
+      const items = [{ id: 'x', to, once: false, since: 0, until: Date.now() + 60_000 }]
+      chatWakes.save('chat', { events: { environment: root, allowed: true, items, news: [], woken: [] } })
+      return settled()
+    }
+    await save()
+    expect(watched).not.toHaveBeenCalled()
+    await save('main')
+    expect(watched).toHaveBeenLastCalledWith(root, undefined, [{ branch: 'main', commit: undefined }])
+  })
+
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
     const { contributions, world, activate, route, page, other } = setUp()
     contributions.environmentOpened(root)

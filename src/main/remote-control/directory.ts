@@ -235,6 +235,8 @@ export function directory(
       return undefined
     },
     waits: waiting.has,
+    linksOf: links.known,
+    onLinked: sources.links.marks.onSaved,
     starter(item, prompt, woken) {
       const { environment } = item.entry
       const session = sessions.overview.list(environment).sessions.find(({ id }) => id === item.snapshot.sessionId)

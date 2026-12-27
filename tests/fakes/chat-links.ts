@@ -5,6 +5,7 @@ import { createSerially } from '@src/shared/util/serially'
 /** Ziele im Speicher; `targets`, `unread` und `saves` lassen sich im Test ändern. */
 export function memoryLinks(targets: LinkTarget[] = []) {
   const saved = new Map<string, readonly LinkMark[]>()
+  const listeners = new Set<(session: string) => void>()
   const state = { targets, unread: [] as LinkKind[], saves: true }
   const put = (ref: LinkRef, change: (sessions: readonly string[]) => readonly string[]) => {
     if (!state.saves) return false
@@ -23,7 +24,12 @@ export function memoryLinks(targets: LinkTarget[] = []) {
     of: (session) => saved.get(session) ?? [],
     save(session, links) {
       saved.set(session, links)
+      listeners.forEach((listener) => listener(session))
       return true
+    },
+    onSaved(listener) {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
     }
   }
   return { state, saved, places, marks, serially: createSerially() }

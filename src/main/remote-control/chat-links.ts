@@ -237,6 +237,15 @@ export function linkedChats(
         return undefined
       }
     },
+    /** Für die Abos (239): was der Agent sieht, und worüber gerade nichts bekannt ist. */
+    async known(item: NativeItem): Promise<Pick<Read, 'links' | 'unread'> | undefined> {
+      try {
+        return await read(item)
+      } catch (error) {
+        sources.log.error('remote-control.chat-links', error)
+        return undefined
+      }
+    },
     /** Der Text eines Ziels, nur wenn dieser Chat damit verknüpft ist. */
     async look(item: NativeItem, target: LinkRef): Promise<RemoteLinked | undefined> {
       const { environment } = item.entry
@@ -252,7 +261,7 @@ export function linkedChats(
 export type ChatLinks = ReturnType<typeof linkedChats>
 
 /** Wie Agenten Ziele schreiben: `#372`, `sessions/4` und ein Worktree mit seinem ganzen Weg. */
-function normal({ kind, id }: LinkRef, root: AbsolutePath): LinkRef {
+export function normal({ kind, id }: LinkRef, root: AbsolutePath): LinkRef {
   if (kind === 'pull-request') return { kind, id: id.replace(/^#/, '') }
   if (kind === 'worktree') {
     const inside = id.startsWith(`${root}/`) || id.startsWith(`${root}\\`) ? id.slice(root.length + 1) : id
