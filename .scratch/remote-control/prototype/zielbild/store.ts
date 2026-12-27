@@ -40,7 +40,7 @@ interface MapPosition {
   k: number
   focus: string
   only: boolean
-  layout: number
+  layout: string
 }
 
 const fresh = () => ({
@@ -317,9 +317,15 @@ export const counts = computed(() => ({
   B1: workItems.value.filter((item) => item.phase === 'needs-you').length
 }))
 
-/** Die Stationen vom ersten Chat bis hierher: die Herkunft, nicht die Git-Basis. */
+/** Vor dem Archivieren auch die Arbeit jenseits eines ausgeblendeten PRs prüfen. */
+export const belongsToBranch = (chat: Chat, parent: Chat) =>
+  chat.project === parent.project && chat.id !== parent.id && lineage(chat.id).some((item) => item.id === parent.id)
+
+/** Nur der zusammenhängende Weg zur gewählten Station ist lesbar. Keine erfundene Abkürzung über fehlende Quellen. */
 export function pathTo(id: string): (Chat | Pull)[] {
-  return lineage(id).filter((item) => (isPull(item) ? visiblePull(item) : canReadChat(item)))
+  const stations = lineage(id)
+  const gap = stations.findLastIndex((item) => (isPull(item) ? !visiblePull(item) : !canReadChat(item)))
+  return stations.slice(gap + 1)
 }
 
 export const isPull = (one: Chat | Pull): one is Pull => 'branch' in one

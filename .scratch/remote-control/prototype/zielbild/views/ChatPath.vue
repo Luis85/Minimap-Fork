@@ -8,9 +8,7 @@ import RowButton from '../parts/RowButton.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
 import { go, here, inProject, isPull, pathTo, pullName, referencesFor, s } from '../store'
 
-const stations = computed(() =>
-  pathTo(here.value.id ?? '').filter((one) => inProject(one) && (!isPull(one) || (!s.is.noBacklog && !(s.is.noGit && one.number))))
-)
+const stations = computed(() => pathTo(here.value.id ?? '').filter(inProject))
 const items = computed(() =>
   stations.value.map((one, index) => ({
     one,
@@ -84,6 +82,7 @@ function openStation(one: (typeof stations.value)[number]) {
           >Mit diesem Stand weiter</UButton
         >
       </section>
+      <p v-if="stations[0]?.parent" class="text-sm text-muted">Eine frühere Station ist nicht verfügbar.</p>
       <UTimeline :items="items" :model-value="stations.length - 1" :ui="{ title: 'hidden', wrapper: 'pb-4 min-w-0' }">
         <template #description="{ item }">
           <RowButton

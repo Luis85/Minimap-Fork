@@ -2,16 +2,14 @@
 /** „Mehr“ in C3. Die häufigsten Aktionen stehen vor den Änderungen am Chat (260). */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { Chat } from '../data'
-import { back, go, openTab, pathTo, pullName, pullOf, s, say, swap } from '../store'
+import { back, belongsToBranch, go, openTab, pullName, pullOf, s, say, swap } from '../store'
 import { firstChat, revision } from '../first-project'
 import RowButton from './RowButton.vue'
 import { pullWord } from './words'
 
 const props = defineProps<{ chat: Chat }>()
 const pull = computed(() => pullOf(props.chat.pull))
-const descendants = computed(() =>
-  s.chats.filter((other) => other !== props.chat && !other.archived && pathTo(other.id).some((item) => item.id === props.chat.id))
-)
+const descendants = computed(() => s.chats.filter((other) => !other.archived && belongsToBranch(other, props.chat)))
 const mayEdit = computed(() => s.is.canApprove && !props.chat.archived && !props.chat.readOnly && !props.chat.terminal)
 const reason = computed(() => {
   if (s.is.offline) return 'Getrennt. Änderungen sind erst mit Verbindung möglich.'

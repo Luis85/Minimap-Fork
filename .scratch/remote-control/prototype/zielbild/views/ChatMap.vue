@@ -3,7 +3,7 @@
  * Die Karte (C2): derselbe Baum wie die Liste, mit Chats und Pull Requests als Zetteln. Sie ersetzt die Mindmap, darum
  * liegt hier auch „Zusammenführen“. Ziehen verschiebt den Ausschnitt, zwei Finger oder die Knöpfe zoomen.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import type { Chat, Pull } from '../data'
 import BottomSheet from '../parts/BottomSheet.vue'
 import ScreenTop from '../parts/ScreenTop.vue'
@@ -37,15 +37,14 @@ const all = computed<(Chat | Pull)[]>(() => [
   ...s.pulls.filter((one) => inProject(one) && visiblePull(one))
 ])
 // Im ersten Projekt passt ein kurzer, unverzweigter Weg ganz aufs Handy. Die Vorschau zeigt weiterhin den vollen Titel.
-const chain =
-  !!s.first &&
-  all.value.length > 1 &&
-  all.value.length <= 4 &&
-  all.value.some((one) => pathTo(one.id).length === all.value.length && pathTo(one.id).every((node) => all.value.includes(node)))
-const narrow = all.value.length === 4
-const W = Math.round((chain ? (narrow ? 66 : 80) : 150) * typeScale)
-const H = Math.round((chain ? 76 : 106) * typeScale)
-const GAP = { x: chain && !narrow ? 22 : 12, y: 34 }
+const layout = computed(() => all.value.map((one) => one.id).join('/'))
+const shape = computed(() => {
+  const count = all.value.length
+  const chain = !!s.first && count > 1 && count <= 4 && all.value.some((one) => pathTo(one.id).length === count)
+  const w = Math.round((chain ? (count === 4 ? 66 : 80) : 150) * typeScale)
+  const h = Math.round((chain ? 76 : 106) * typeScale)
+  return { chain, w, h, stride: w + (chain && count !== 4 ? 22 : 12), minimum: Math.max(0.44, 44 / Math.min(w, h)) }
+})
 function marker(one: Chat | Pull) {
   if (isPull(one)) return { name: 'PR ' + pullName(one), icon: pullWord(one).icon }
   if (one.id === firstChat) return { name: 'Idee', icon: 'i-lucide-lightbulb' }
@@ -60,31 +59,46 @@ const numberOf = (one: Chat | Pull) => {
   return link && visiblePull(link) ? ' · ' + pullName(link) : ''
 }
 const focus = computed(() => (all.value.some((one) => one.id === s.mapFocus) ? s.mapFocus : all.value[0]?.id))
-const path = computed(() => pathTo(focus.value ?? '').map(({ id }) => id))
-const visible = computed(() => (onlyPath.value ? all.value.filter(({ id }) => path.value.includes(id)) : all.value))
-const roots = computed(() => visible.value.filter((one) => !visible.value.some((parent) => parent.id === one.parent)))
+const path = computed(() => new Set(pathTo(focus.value ?? '').map(({ id }) => id)))
+const visible = computed(() => (onlyPath.value ? all.value.filter(({ id }) => path.value.has(id)) : all.value))
+// Eine fehlende Station unterbricht den Pfad. Ihre Kinder beginnen jeweils einen sichtbaren Baum.
+const family = computed(() => {
+  const ids = new Set(visible.value.map((one) => one.id))
+  const groups = new Map<string | undefined, (Chat | Pull)[]>()
+  for (const one of visible.value) {
+    const parent = one.parent && ids.has(one.parent) ? one.parent : undefined
+    const children = groups.get(parent)
+    if (children) children.push(one)
+    else groups.set(parent, [one])
+  }
+  return groups
+})
+const roots = computed(() => family.value.get(undefined) ?? [])
 /** Jede Ebene ist um die Wurzel zentriert. Viele Enkel schieben die Kinder auf dem Handy nicht aus dem Bild. */
 const nodes = computed(() => {
   const placed: { one: Chat | Pull; x: number; y: number; tree: number }[] = []
+  const { chain, stride, h } = shape.value
   let origin = 0
   for (const [tree, root] of roots.value.entries()) {
     const rows: (Chat | Pull)[][] = [[root]]
     for (const row of rows) {
-      const children = row.flatMap((parent) => visible.value.filter((item) => item.parent === parent.id))
+      const children = row.flatMap((parent) => family.value.get(parent.id) ?? [])
       if (children.length) rows.push(children)
     }
-    const width = Math.max(...rows.map((row) => row.length)) * (W + GAP.x)
+    const width = Math.max(...rows.map((row) => row.length)) * stride
     for (const [level, row] of rows.entries()) {
-      const left = origin + (width - row.length * (W + GAP.x)) / 2
+      const left = origin + (width - row.length * stride) / 2
       row.forEach((one, index) =>
-        placed.push({ one, tree, x: chain ? level * (W + GAP.x) : left + index * (W + GAP.x), y: chain ? 0 : level * (H + GAP.y) })
+        placed.push({ one, tree, x: chain ? level * stride : left + index * stride, y: chain ? 0 : level * (h + 34) })
       )
     }
     origin += width + 96
   }
   return placed
 })
-const tree = computed(() => nodes.value.find(({ one }) => one.id === focus.value)?.tree ?? 0)
+const positions = computed(() => new Map(nodes.value.map((node) => [node.one.id, node])))
+const active = computed(() => positions.value.get(focus.value ?? ''))
+const tree = computed(() => active.value?.tree ?? 0)
 const subtitle = computed(() => {
   if (s.mapPick) return 'Chats auswählen'
   if (onlyPath.value) return 'Gefiltert'
@@ -97,28 +111,28 @@ const subtitle = computed(() => {
   return chats + (chats === 1 ? ' Chat' : ' Chats') + ' · ' + kept + ' im Archiv'
 })
 const size = computed(() => ({
-  w: Math.max(0, ...nodes.value.map(({ x }) => x)) + W,
-  h: Math.max(0, ...nodes.value.map(({ y }) => y)) + H
+  w: Math.max(0, ...nodes.value.map(({ x }) => x)) + shape.value.w,
+  h: Math.max(0, ...nodes.value.map(({ y }) => y)) + shape.value.h
 }))
 const lines = computed(() =>
   nodes.value.flatMap((child) => {
-    const parent = nodes.value.find(({ one }) => one.id === child.one.parent)
+    const { w: W, h: H, chain } = shape.value
+    const parent = child.one.parent && positions.value.get(child.one.parent)
     if (!parent) return []
-    if (chain) return [{ id: child.one.id, on: path.value.includes(child.one.id), d: `M${parent.x + W} ${H / 2} H${child.x}` }]
+    if (chain) return [{ id: child.one.id, on: path.value.has(child.one.id), d: `M${parent.x + W} ${H / 2} H${child.x}` }]
     const [x1, y1, x2, y2] = [parent.x + W / 2, parent.y + H, child.x + W / 2, child.y]
-    return [
-      { id: child.one.id, on: path.value.includes(child.one.id), d: `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}` }
-    ]
+    return [{ id: child.one.id, on: path.value.has(child.one.id), d: `M${x1} ${y1}C${x1} ${y1 + 26} ${x2} ${y2 - 26} ${x2} ${y2}` }]
   })
 )
 
 /** Gepunktete Querverweise ergänzen nur die Wahl. Die senkrechte Herkunft bleibt eindeutig. */
 const connections = computed(() => {
   if (onlyPath.value || s.mapPick) return []
-  const current = nodes.value.find((node) => node.one.id === focus.value)
+  const { w: W, h: H } = shape.value
+  const current = active.value
   if (!current) return []
   return referencesFor([current.one]).flatMap((other) => {
-    const from = nodes.value.find((node) => node.one === other)
+    const from = positions.value.get(other.id)
     if (!from) return []
     const x1 = from.x + W / 2,
       y1 = from.y + H / 2,
@@ -127,7 +141,6 @@ const connections = computed(() => {
     return [{ id: other.id, d: `M${x1} ${y1} C${x1} ${y1 + H},${x2} ${y2 + H},${x2} ${y2}` }]
   })
 })
-const minimum = Math.max(0.44, 44 / Math.min(W, H))
 const view = reactive({ x: 16, y: 16, k: 1 })
 const fingers = new Map<number, { x: number; y: number }>()
 let moved = false
@@ -156,7 +169,7 @@ function pan(event: PointerEvent) {
 }
 const up = (event: PointerEvent) => fingers.delete(event.pointerId)
 function zoom(by: number) {
-  const next = Math.min(1.6, Math.max(minimum, view.k * by))
+  const next = Math.min(1.6, Math.max(shape.value.minimum, view.k * by))
   const { clientWidth: w = 0, clientHeight: h = 0 } = box.value ?? {}
   view.x = w / 2 - ((w / 2 - view.x) * next) / view.k
   view.y = h / 2 - ((h / 2 - view.y) * next) / view.k
@@ -164,12 +177,13 @@ function zoom(by: number) {
 }
 function fit() {
   const { clientWidth: w = 0, clientHeight: h = 0 } = box.value ?? {}
-  view.k = Math.max(minimum, Math.min(1, (w - 24) / size.value.w, (h - 24) / size.value.h))
+  view.k = Math.max(shape.value.minimum, Math.min(1, (w - 24) / size.value.w, (h - 24) / size.value.h))
   view.x = (w - size.value.w * view.k) / 2
-  view.y = chain ? (h - size.value.h * view.k) / 2 : 12
+  view.y = shape.value.chain ? (h - size.value.h * view.k) / 2 : 12
 }
 function center(id: string | undefined = focus.value) {
-  const node = nodes.value.find(({ one }) => one.id === id)
+  const { w: W, h: H, chain } = shape.value
+  const node = positions.value.get(id ?? '')
   if (!node || !box.value) return
   const { clientWidth: width, clientHeight: height } = box.value
   if (chain && size.value.w <= width - 16) {
@@ -198,17 +212,25 @@ function changeTree(direction: number) {
 }
 onMounted(() => {
   if (focus.value) s.mapFocus = focus.value
-  if (s.mapView && s.mapView.focus === focus.value && s.mapView.layout === (chain ? all.value.length : 0)) {
+  if (s.mapView && s.mapView.focus === focus.value && s.mapView.layout === layout.value) {
     const { x, y, k, only } = s.mapView
     Object.assign(view, { x, y, k })
     onlyPath.value = only
   } else center()
 })
+watch(
+  layout,
+  () => {
+    if (onlyPath.value) fit()
+    else center()
+  },
+  { flush: 'post' }
+)
 const project = s.project
 const revision = s.revision
 onBeforeUnmount(() => {
   if (focus.value && project === s.project && revision === s.revision && s.mapFocus === focus.value) {
-    s.mapView = { ...view, only: onlyPath.value, focus: focus.value, layout: chain ? all.value.length : 0 }
+    s.mapView = { ...view, only: onlyPath.value, focus: focus.value, layout: layout.value }
   }
 })
 async function toggle() {
@@ -233,7 +255,7 @@ function open(one: Chat | Pull) {
   if (chat) go('C3', chat.id)
   else go('B2', one.id)
 }
-const selected = computed(() => all.value.find(({ id }) => id === focus.value))
+const selected = computed(() => active.value?.one)
 const inspect = ref(false)
 const selection = computed(() =>
   (s.mapPick ?? []).map(chatOf).filter((one): one is Chat => !!one && !one.archived && inProject(one))
@@ -358,21 +380,21 @@ function merge() {
         type="button"
         class="absolute flex flex-col gap-1 overflow-hidden rounded-xl border-2 bg-elevated px-2 py-2 text-left"
         :class="[
-          chain && 'justify-center items-center !px-0.5',
+          shape.chain && 'justify-center items-center !px-0.5',
           s.mapPick?.includes(one.id)
             ? 'border-success'
             : one.id === focus
               ? 'border-primary'
-              : path.includes(one.id)
+              : path.has(one.id)
                 ? 'border-sky-minimap-600'
                 : 'border-default',
           muted(one) && 'text-muted !bg-muted',
           s.mapPick && isPull(one) && 'opacity-50'
         ]"
-        :style="{ left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px` }"
+        :style="{ left: `${x}px`, top: `${y}px`, width: `${shape.w}px`, height: `${shape.h}px` }"
         :disabled="!!s.mapPick && (isPull(one) || !!archived(one))"
         :aria-label="
-          chain
+          shape.chain
             ? [marker(one).name, one.title, stateOf(one).label].join(' ')
             : view.k < 0.8
               ? [isPull(one) ? pullName(one) : 'Chat' + numberOf(one), one.title, stateOf(one).label].join(' ')
@@ -383,7 +405,7 @@ function merge() {
         @click="tap(one, $event)"
       >
         <UIcon v-if="s.mapPick?.includes(one.id)" name="i-lucide-circle-check" class="absolute right-2 top-1 size-5 text-success" />
-        <template v-if="chain && view.k >= 0.8">
+        <template v-if="shape.chain && view.k >= 0.8">
           <UIcon :name="marker(one).icon" class="size-6 shrink-0" :class="one.id === focus ? 'text-primary' : 'text-muted'" />
           <span class="text-sm font-semibold text-highlighted">{{ marker(one).name }}</span>
         </template>
@@ -403,7 +425,7 @@ function merge() {
           :name="
             muted(one)
               ? stateOf(one).icon
-              : chain
+              : shape.chain
                 ? marker(one).icon
                 : isPull(one)
                   ? 'i-lucide-git-pull-request'

@@ -54,7 +54,7 @@ Der direkte Weg auf der Karte besteht aus **Idee → Prüfchat → PR → Folgeg
 
 Ein Knoten hat höchstens einen direkten Ursprung für den lesbaren Pfad. Weitere Quellen sind Querverweise. Werden zwei Gespräche zu einem Konzept zusammengeführt, bleibt das erste Ursprung und das zweite als weitere Quelle erreichbar. Der Pfad kann dadurch kurz bleiben, auch wenn der Wissensgraph mehrere Äste verbindet. Er folgt niemals einer Kette unendlich im Kreis.
 
-Die Liste C1, die Karte C2 und der Pfad C6 verweisen auf **dieselben Kennungen**. Der ausgewählte Knoten bestimmt den Ausschnitt. Bei einem PR steht in C6 separat, worauf er heute aufbaut. Wechselt die Basis, bleibt die Antwort auf „Wie kam es dazu?“ erhalten. Fehlt das Recht auf eine Quelle, dürfen Vorschau, Link und neuer Auftrag ihren Inhalt nicht preisgeben.
+Die Liste C1, die Karte C2 und der Pfad C6 verweisen auf **dieselben Kennungen**. Der ausgewählte Knoten bestimmt den Ausschnitt. Bei einem PR steht in C6 separat, worauf er heute aufbaut. Wechselt die Basis, bleibt die Antwort auf „Wie kam es dazu?“ erhalten. Fehlt das Recht auf eine Quelle, dürfen Vorschau, Link und neuer Auftrag ihren Inhalt nicht preisgeben. Ist eine Zwischenstation nicht verfügbar, etwa der PR in einem Ordner ohne Git, beginnt an jeder nachfolgenden Station ein eigener sichtbarer Baum. C6 benennt die Lücke. Sobald die Quelle wieder verfügbar ist, zeigt C2 den vollständigen Weg.
 
 ### An der Quelle wieder einsteigen
 
