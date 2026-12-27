@@ -8,8 +8,9 @@ import type { NativeEntry } from './native-store'
 import { beforePrompt, redact, type HarnessRules, type Intervention } from './harness-interceptors'
 
 export type RulesFor = (root: AbsolutePath) => HarnessRules
-export function expiredEvent(event: NativeEvent): NativeEvent {
+export function expiredEvent(event: NativeEvent, timedOut: (id: string) => boolean): NativeEvent {
   if (event.kind !== 'interrupted' && event.kind !== 'completed' && event.kind !== 'failed') return event
+  if (!timedOut(event.runId)) return event
   const { sessionId, sequence, runId } = event
   return {
     sessionId,

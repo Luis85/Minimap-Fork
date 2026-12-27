@@ -92,3 +92,10 @@ export function nativeEvents(entry: NativeEntry, sessions?: Pick<SessionEventSou
     }
   }
 }
+
+export function acceptsEvent(state: NativeSnapshot, event: NativeEvent, expected?: string) {
+  if (event.kind === 'started' && event.runId !== expected) return false
+  if (state.phase !== 'active') return true
+  if ('runId' in event && event.runId !== state.runId) return false
+  return state.control !== 'reconnecting'
+}

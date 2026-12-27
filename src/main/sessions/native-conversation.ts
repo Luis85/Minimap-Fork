@@ -15,7 +15,7 @@ import type { NativeIndex } from '../ports/native-index'
 import { expiredRequests, type NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
-import { nativeEvents } from './native-events'
+import { acceptsEvent, nativeEvents } from './native-events'
 import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
 import { bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
@@ -183,10 +183,8 @@ export function createNativeConversation(
   function receive(event: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
     const state = current()
-    if (event.kind === 'started' && event.runId !== expected) return
-    if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
-    if (state.phase === 'active' && state.control === 'reconnecting') return
-    if ('runId' in event && event.runId && harness.timedOut(event.runId)) event = expiredEvent(event)
+    if (!acceptsEvent(state, event, expected)) return
+    event = expiredEvent(event, harness.timedOut)
     const next = applyNativeEvent(state, event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()

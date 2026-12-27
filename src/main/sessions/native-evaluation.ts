@@ -52,13 +52,7 @@ export function nativeEvaluation(
   if (!end) return
   const turn = entry.conversation.history.at(-1)
   const durationMs = duration(turn, event)
-  const interventions = [...(observed?.actions ?? [])]
-  let usage: ReviewMeasurement | Extract<NativeEvent, { kind: 'usage' }> | undefined = measurement
-  for (const item of turn?.events ?? []) {
-    if (!('runId' in item) || item.runId !== end.runId) continue
-    if (item.kind === 'usage') usage = item
-    if (item.kind === 'steered' || item.kind === 'resolved') interventions.push(item.kind)
-  }
+  const { interventions, usage } = details(turn, end.runId, measurement, observed)
   return {
     ...end,
     durationMs,
@@ -68,4 +62,20 @@ export function nativeEvaluation(
     interventions,
     limits: observed?.timedOut ? ['time'] : limits(event)
   }
+}
+
+function details(
+  turn: NativeEntry['conversation']['history'][number] | undefined,
+  run: string,
+  measurement?: ReviewMeasurement,
+  observed?: Observations
+) {
+  const interventions = [...(observed?.actions ?? [])]
+  let usage: ReviewMeasurement | Extract<NativeEvent, { kind: 'usage' }> | undefined = measurement
+  for (const item of turn?.events ?? []) {
+    if (!('runId' in item) || item.runId !== run) continue
+    if (item.kind === 'usage') usage = item
+    if (item.kind === 'steered' || item.kind === 'resolved') interventions.push(item.kind)
+  }
+  return { interventions, usage }
 }

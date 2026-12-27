@@ -1,11 +1,12 @@
 /** E26, E42, E153, E355. Eingriffe im Hauptprozess, ausschließlich aus Daten. Kein Interzeptor erhält einen Anbieter. */
+import type { HarnessRefusal } from '../../shared/harness/refusals'
 import { readablePatterns, redact } from './harness-redaction'
 import { dimensions, stricterLimits, type RunLimits, type HarnessRules } from '../../shared/sessions/harness-rules'
 export { redact, redactionStream } from './harness-redaction'
 export { stricterLimits, type RunLimits, type HarnessRules } from '../../shared/sessions/harness-rules'
 
 export type LimitKind = (typeof dimensions)[number][1]
-export type HarnessRefusal = (typeof dimensions)[number][2] | 'redaction-unavailable'
+
 export type Intervention = 'redacted' | 'tightened' | 'steered' | 'resolved' | 'answered' | 'queued' | 'stop-suggested'
 
 /** Nur gemessene Werte vergleichen. Die Zusage, die Grenze einzuhalten, prüft beforePrompt vor der Übergabe. */

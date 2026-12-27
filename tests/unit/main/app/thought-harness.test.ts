@@ -11,16 +11,31 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { HarnessRules } from '@src/shared/sessions/harness-rules'
 import { instanceId } from '@src/shared/sessions/provider-target'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { agentBench, ROOT } from './runtime-bench.testutil'
+import type { AgentChats, AgentChatReply } from '@src/main/ports/agent-chats'
+import { shippedAgent } from '@src/shared/agents/shipped'
+import { absolutePath } from '@src/shared/brands'
+import { memoryFiles } from '@tests/fakes/memory-files'
+
+const ROOT = absolutePath('/projects/demo')
 
 const account = parse(instanceId, 'claude')
 const message = { chat: 'c1', id: 'm1', text: 'Frage Vertraulich' }
 const mask = { limits: {}, patterns: ['Vertraulich'] }
 
 async function setup(rules: HarnessRules, connected = true) {
-  const { chats, files, read, replies, state, log, runtime: original } = agentBench()
-  original.dispose()
-  chats.open.mockResolvedValue([message])
+  const log = { error: vi.fn() }
+  const replies: (AgentChatReply & { agentId: string })[] = []
+  const chats: AgentChats = {
+    rootOf: async () => ROOT,
+    open: async () => [message],
+    reply: async (_root, agentId, reply) => {
+      replies.push({ ...reply, agentId })
+      return { ok: true }
+    },
+    paused: async () => () => false,
+    halt: async () => ({ chats: [] }),
+    follow: () => ({ dispose: vi.fn() })
+  }
   const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
   const book = createSessionRegister(file, log, Date.now, undefined, () => rules)
   const policy = createProviderPolicy(
@@ -47,9 +62,9 @@ async function setup(rules: HarnessRules, connected = true) {
   let id = 0
   const runtime = createAgentRuntime({
     chats: () => chats,
-    files,
-    journalName: async () => state.journalName,
-    operations: { read },
+    files: memoryFiles({ 'README.md': '# Demo' }),
+    journalName: async () => 'j1',
+    operations: { read: async () => ({ text: 'Board' }) },
     thoughts: {
       connected: async () => (connected ? true : { reason: 'signed-out' }),
       turns: accountTurns({ of: () => account }, () => ({ turns }), policy, 'thought'),
@@ -57,7 +72,7 @@ async function setup(rules: HarnessRules, connected = true) {
       access: () => undefined,
       promptText: catalogueTexts('de')
     },
-    definitions: () => state.agents,
+    definitions: () => [shippedAgent],
     activation: () => undefined,
     changed: vi.fn(),
     now: Date.now,

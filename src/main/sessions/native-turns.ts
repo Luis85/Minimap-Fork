@@ -171,6 +171,10 @@ export function nativeTurns({
       starting(false)
     }
   }
+  function measurement(run: string) {
+    if (!provider.supportsMeasurements || !measured) return {}
+    return { measured: (value: ReviewMeasurement) => measured(run, value) }
+  }
   async function send(
     draft: NativeDraft,
     { fence, owner }: Turn,
@@ -203,10 +207,7 @@ export function nativeTurns({
     expectRun(expected)
     const sent = recordPrompt(history, draft)
     const checked = protection.prepare({
-      ...(provider.supportsMeasurements &&
-        measured && {
-          measured: (value: ReviewMeasurement) => measured(expected, value)
-        }),
+      ...measurement(expected),
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
