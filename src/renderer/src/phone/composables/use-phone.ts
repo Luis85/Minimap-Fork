@@ -18,6 +18,7 @@ import { startPlace } from './use-images'
 import { useInbox } from './use-inbox'
 import { useInstall } from './use-install'
 import { useLastPlace } from './use-last-place'
+import { useMotion } from './use-motion'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
 import { providePage } from './use-page'
@@ -73,6 +74,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   })
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
+  const motion = useMotion()
   const agents = useAgents(() => !!route.value.agents)
   const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
   const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows, letters: inbox.rows })
@@ -265,6 +267,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         written,
         write: (form: string, text: string) => start.drafts.set(form, text)
       },
+      motion,
       installation: { installed, needsHelp, install }
     }
   }

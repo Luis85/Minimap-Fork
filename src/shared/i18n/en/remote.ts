@@ -187,6 +187,8 @@ export const remote = {
   state: 'State',
   app: 'App',
   version: 'Version',
+  motion: 'Measure keyboard, 10 minutes',
+  motionArrived: (count) => `${count} on the computer`,
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,

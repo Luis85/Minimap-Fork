@@ -196,6 +196,9 @@ export const remote = {
   state: 'Zustand',
   app: 'App',
   version: 'Version',
+  /** Die Messung der Tastatur (remote-control/219), vorübergehend. */
+  motion: 'Tastatur messen, 10 Minuten',
+  motionArrived: (count: number): string => `${count} am Rechner`,
   update: remoteUpdateText,
   verdict: remoteVerdict,
   wake: remoteWake,

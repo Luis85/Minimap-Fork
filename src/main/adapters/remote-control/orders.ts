@@ -15,6 +15,7 @@ import { remoteAgentOrder } from '../../../shared/remote/agents'
 import { remoteGroupOrder } from '../../../shared/remote/groups'
 import { attachesFew, ATTACHED_BODY_BYTES } from '../../../shared/remote/images'
 import { remoteInboxOrder } from '../../../shared/remote/inbox'
+import { remoteMotion } from '../../../shared/remote/motion'
 import { remoteProjectOpen } from '../../../shared/remote/projects'
 import { remotePublish } from '../../../shared/remote/publish'
 import { remoteWorkOrder } from '../../../shared/remote/work'
@@ -118,6 +119,13 @@ function orderGroups(input: unknown, scope: RequestScope) {
   reply(scope, scope.chat.groups.order(order.output, authorized))
 }
 
+/** Messwerte: nur Zahlen, darum genügt die Kopplung. */
+function measure(input: unknown, { chat, finish }: RequestScope) {
+  const motion = v.safeParse(remoteMotion, input)
+  if (!motion.success) return finish(400)
+  finish(chat.measured(motion.output) ? 204 : 429)
+}
+
 export async function post(request: IncomingMessage, scope: RequestScope) {
   const { chat, allowed, finish } = scope
   if (request.headers['content-type'] !== 'application/json') return finish(403)
@@ -130,6 +138,7 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (!allowed()) return finish(401)
   if (request.url === remotePaths.action) return act(input, scope)
   if (request.url === remotePaths.groups) return orderGroups(input, scope)
+  if (request.url === remotePaths.motion) return measure(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)

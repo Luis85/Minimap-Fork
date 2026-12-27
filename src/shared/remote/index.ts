@@ -44,7 +44,9 @@ export const remotePaths = {
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
-  agents: '/agents'
+  agents: '/agents',
+  /** Messwerte zur Tastatur (`./motion`), nur zum Schreiben. */
+  motion: '/motion'
 } as const
 
 /** Adressen, denen eine Kennung folgt; `events` ohne Kennung meldet Änderungen der Liste. */
