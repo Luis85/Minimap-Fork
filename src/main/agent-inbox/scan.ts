@@ -135,8 +135,7 @@ class Scan {
     return true
   }
 
-  async profile(name: string): Promise<void> {
-    const entry = childEntry(profileDir, name)
+  async profile(name: string, entry: EntryPath | undefined): Promise<void> {
     if (!entry) return
     const id = profileIdOf(name)
     if (!id) {
@@ -357,12 +356,13 @@ export async function scanProfiles(files: ReadFiles, root: AbsolutePath, only?: 
   const metadata = await scan.folder(metadataDir)
   if (metadata.some(({ name }) => name === 'agents')) {
     const entries = await scan.folder(profileDir)
-    const names = new Set(filesWithSuffix(entries).map(({ name }) => name))
+    const names = new Map(filesWithSuffix(entries).map(({ name }) => [name, childEntry(profileDir, name)]))
     for (const { kind, name } of entries) {
-      if (kind === 'folder' && v.is(profileIdSchema, name)) names.add(name + '.md')
+      if (kind === 'folder' && v.is(profileIdSchema, name) && !names.has(name + '.md'))
+        names.set(name + '.md', childEntry(profileDir, name, 'profile.md'))
     }
-    for (const name of names) {
-      if (!only || only.includes('agent:' + name.slice(0, -3))) await scan.profile(name)
+    for (const [name, entry] of names) {
+      if (!only || only.includes('agent:' + name.slice(0, -3))) await scan.profile(name, entry)
     }
   }
   return { scan, metadata }
