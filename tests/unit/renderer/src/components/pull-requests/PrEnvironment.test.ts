@@ -114,3 +114,25 @@ it.each([edit, { kind: 'dependencies', id: pr.id, request: { op: 'blockers', ref
     view.unmount()
   }
 )
+
+it.each(['Zurück', 'erneut anlegen', 'offen bleiben'])(
+  'beachtet während des Nachladens nach der Anlage die Wahl „%s“',
+  async (choice) => {
+    const { api, workspace, store, inspect, view } = await page()
+    store.showList()
+    store.creating = true
+    const list = deferred<PrResult<PrSnapshot>>()
+    api.answer(pullRequests.list, () => list.promise)
+    inspect.mockClear()
+    const pending = workspace.created('neu')
+    if (choice !== 'offen bleiben') store.showList()
+    if (choice === 'erneut anlegen') store.creating = true
+    list.resolve({ value: { ...state, items: [{ ...pr, id: 'neu' }] } })
+    await pending
+    await flushPromises()
+    expect(store.id).toBe(choice === 'offen bleiben' ? 'neu' : undefined)
+    expect(store.creating).toBe(choice === 'erneut anlegen')
+    expect(inspect).toHaveBeenCalledTimes(choice === 'offen bleiben' ? 1 : 0)
+    view.unmount()
+  }
+)

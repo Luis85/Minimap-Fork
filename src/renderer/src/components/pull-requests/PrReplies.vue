@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { currentLocale } from '../../composables/use-i18n'
 import { usePrChange } from '../../composables/use-pr-change'
-import { usePullRequestsStore } from '../../stores/pull-requests'
+import { replyKey, usePullRequestsStore } from '../../stores/pull-requests'
 import PrProblem from './PrProblem.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const props = defineProps<{ pr: PullRequest; index: number }>()
@@ -12,17 +12,15 @@ const { problem, change } = usePrChange()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const note = computed(() => props.pr.notes[props.index])
-const key = computed(() => JSON.stringify(['reply', props.pr.id, note.value?.createdAt]))
+const key = computed(() => replyKey(props.pr.id, note.value?.createdAt))
 const draft = computed({
   get: () => store.drafts.get(key.value) ?? '',
   set: (v: string) => store.drafts.set(key.value, v)
 })
 async function send() {
-  const token = key.value
   const text = draft.value
   if (!text.trim()) return
-  if ((await change({ kind: 'reply', id: props.pr.id, index: props.index, text })) && store.drafts.get(token) === text)
-    store.drafts.delete(token)
+  await change({ kind: 'reply', id: props.pr.id, index: props.index, text })
 }
 </script>
 <template>
