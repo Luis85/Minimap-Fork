@@ -34,7 +34,7 @@ function turnOptions(
 
 function deliveryDraft(
   draft: NativeDraft,
-  { model, effort, profile }: Turn['owner'],
+  { model, effort, profile }: NativeDraft['options'],
   source?: 'device' | 'preserve'
 ): NativeDraft {
   if (source !== 'device') return draft
