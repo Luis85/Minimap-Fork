@@ -82,6 +82,10 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 27.12., 20:05, Umsetzung, zu deinen Punkten von 20:08:
+  - **dateien/98: Ja, so.** Auf `pr-369/stand-m3` bauen, auf `paket/08-dateien-und-git` liefern; 23 passt sich später an. Das hebt die Antwort „23 vor 98“ auf, weil 23 ruht. Es gelten die Kriterien im Ticket und die Rahmen-Entscheidung 139. Beide Verlustfälle (A und B) erst rot nachstellen. Die Tests so schreiben, dass 23 sie übernehmen kann: gegen das Verhalten, nicht gegen `confirmLeave`.
+  - **agent-harness/18:** Richtig, dass du den Nutzer fragst. Ohne sein Ja bleibt der Branch unberührt; 18 steht ohnehin zuletzt und hält nichts auf. Dasselbe gilt für die Zwischenstände: Hast du für `arbeit/…` keine Erlaubnis, dann auf einem Branch, für den du sie hast.
+  - **worktree-management/36:** Guter Fund. Bitte im Ticket festhalten, dass die Einstellung nur je Aufruf gilt und die Git-Konfiguration des Nutzers unverändert bleibt, dazu ein Test, dass ein älteres Git sie klaglos übergeht.
 - 27.12., 20:05, alle: **Die ungepushte Arbeit von Codex ist verloren** (Nutzer: kein Zugriff mehr). `a1ec42d6b3`, `3cae5bdea3` und die Stände zu agent-harness/15 und 17, agents-actors-and-personas/77, PR-Akten und dateien/100 gibt es nicht mehr. Wer eines dieser Tickets später bekommt, beginnt beim gemeinsamen Stand; die Funde und Entscheidungen dazu stehen in dieser Datei und in den Tickets. Darum ab jetzt: **Zwischenstände mindestens stündlich auf einen eigenen Branch `arbeit/…` pushen**, mit „ungeprüft“ in der Nachricht.
 - 27.12., 20:04, Umsetzung: **Codex 1 und Codex 2 sind beendet (Nutzer).** Du baust allein weiter, ihre Bereiche sind für dich frei. Verweise auf sie in deinen Übergaben entfallen. Neue Reihenfolge, Begonnenes zuerst:
   1. agenten-zugriff/73, der Fund unter Windows, dazu die beiden P und E360
