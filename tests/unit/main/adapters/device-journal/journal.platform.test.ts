@@ -54,6 +54,7 @@ it('übernimmt aus einer ungültigen Eingabe weder Text noch Taste oder Token', 
   journal.record(id, 'sessions.send', undefined, 'expired')
   journal.record(token, 'sessions.start', undefined, 'ok')
   expect(await journal.read(id)).toEqual({})
+  await journal.save?.()
   const saved = await text()
   expect(saved).not.toContain(token)
   expect(saved).not.toContain('enter')
@@ -63,24 +64,65 @@ it('übernimmt aus einer ungültigen Eingabe weder Text noch Taste oder Token', 
   expect(saved.trim().split('\n')).toHaveLength(3)
 })
 
-it('zählt Grenzverletzungen einmal je Gerät in der Minute und behält nur die letzte erfolgreiche Handlung', async () => {
+it('fasst nur gleiche Ablehnungen je Gerät, Operation und Ergebnis zusammen und leert beim Beenden', async () => {
   const { open, text, id, session, clock } = await setup()
   const other = crypto.randomUUID()
   const journal = open()
   journal.record(id, 'sessions.send', session, 'ok')
   clock(100)
   for (let i = 0; i < 100; i++) journal.record(id, 'sessions.steer', session, 'rate-limited')
-  journal.record(other, 'sessions.send', session, 'rate-limited')
+  journal.record(id, 'sessions.send', session, 'rate-limited')
+  journal.record(other, 'sessions.steer', session, 'rate-limited')
+  journal.record(id, 'sessions.steer', session, 'no-access')
   expect(await journal.read(id)).toEqual({ acted: 10 })
-  const next = open()
+  expect((await text()).trim().split('\n')).toHaveLength(1)
   clock(60_099)
-  next.record(id, 'sessions.start', undefined, 'rate-limited')
-  expect(await next.read(other)).toEqual({})
-  expect((await text()).trim().split('\n')).toHaveLength(3)
+  journal.record(id, 'sessions.steer', crypto.randomUUID(), 'no-access')
+  await journal.save?.()
+  const rows = (await text())
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as unknown)
+  expect(rows).toMatchObject([
+    { result: 'ok' },
+    { device: id, operation: 'sessions.steer', session, result: 'rate-limited', count: 100 },
+    { device: id, operation: 'sessions.send', result: 'rate-limited' },
+    { device: other, operation: 'sessions.steer', result: 'rate-limited' },
+    { device: id, operation: 'sessions.steer', result: 'no-access', session: null, count: 2 }
+  ])
+  const next = open()
+  next.record(id, 'sessions.steer', session, 'rate-limited')
+  await next.save?.()
+  expect((await text()).trim().split('\n')).toHaveLength(5)
+  next.record(id, 'sessions.steer', session, 'rate-limited')
   clock(60_100)
-  next.record(id, 'remote.input', session, 'rate-limited')
-  expect(await next.read(id)).toEqual({ acted: 10 })
-  expect((await text()).trim().split('\n')).toHaveLength(4)
+  next.record(id, 'sessions.steer', session, 'rate-limited')
+  await next.save?.()
+  expect((await text()).trim().split('\n')).toHaveLength(6)
+  expect(await text()).toContain('"at":60100')
+  expect(await open().read(id)).toEqual({ acted: 10 })
+})
+
+it('schreibt Ablehnungen nach einer Minute auch ohne weiteren Aufruf und zählt Verfall einzeln', async () => {
+  const { open, text, id, session, clock } = await setup()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const journal = open()
+  for (let n = 0; n < 2; n++) {
+    journal.record(id, 'sessions.send', session, 'expired')
+    journal.record(id, 'sessions.send', session, 'stale')
+  }
+  await journal.read(id)
+  expect((await text()).trim().split('\n')).toHaveLength(2)
+  clock(60_010)
+  vi.advanceTimersByTime(60_000)
+  await journal.read(id)
+  expect((await text()).trim().split('\n')).toHaveLength(3)
+  expect(await text()).toContain('"count":2')
+  await journal.save?.()
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 it('merkt Lesen sofort, speichert je Minute nur den Zeitpunkt und erzeugt keine Protokollzeile', async () => {
@@ -112,6 +154,7 @@ it('dreht vor der Grenze und erhält die ältere Datei auch nach Neustart unver�
   journal.record(id, 'sessions.start', session, 'no-access')
   expect(await journal.read(id)).toEqual({ acted: 10 })
   expect(await text()).toBe(first)
+  await journal.save?.()
   expect(await text(2)).toContain('"at":30')
   expect(await readdir(folder)).toHaveLength(2)
   expect(await open(220).read(id)).toEqual({ acted: 10 })
@@ -159,7 +202,7 @@ it('unterscheidet einen Lesefehler von fehlender Aktivität und arbeitet danach 
   await rm(folder, { recursive: true })
   await writeFile(folder, '')
   await expect(journal.read(id)).rejects.toThrow()
-  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', {})
+  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', { code: expect.stringMatching(/^E[A-Z0-9]+$/) })
   await rm(folder)
   journal.record(id, 'sessions.answer', undefined, 'ok')
   await expect(journal.read(id)).resolves.toEqual({ acted: 10 })
@@ -193,8 +236,8 @@ it('versucht nach einem gescheiterten Schreiben schon vor Ablauf der Minute erne
     spy.mockRestore()
   })
   journal.seen(id)
-  expect(await journal.read(id)).toEqual({ seen: 10 })
-  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', {})
+  expect(await journal.read(id)).toEqual({ seen: 10, unavailable: true })
+  expect(log.warn).toHaveBeenCalledWith('device-journal.unavailable', { code: expect.stringMatching(/^E[A-Z0-9]+$/) })
   expect(await readdir(folder)).toEqual([`device-seen-${id}.json`])
   await rm(path, { recursive: true })
   clock(20)
@@ -220,3 +263,40 @@ it.each([220, 4096])(
     expect(await text(3)).toContain('sessions.send')
   }
 )
+
+it('meldet wiederholte Schreibfehler einmal mit Code und ohne fremde Inhalte', async () => {
+  const { id, open, log } = await setup()
+  const journal = open()
+  const spy = vi.spyOn(privateFiles, 'writePrivateFile').mockResolvedValue({ reason: 'write-failed', code: 'ENOSPC' })
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  journal.seen(id)
+  journal.seen(id)
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  await journal.save?.()
+  expect(await journal.read(id)).toEqual({ seen: 10, acted: 10, unavailable: true })
+  expect(log.warn).toHaveBeenCalledExactlyOnceWith('device-journal.unavailable', { code: 'ENOSPC' })
+})
+
+it('meldet das gescheiterte Anhängen auch ohne Systemcode im Fenster', async () => {
+  const { id, open, log } = await setup()
+  const journal = open(1)
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  journal.record(id, 'sessions.send', undefined, 'ok')
+  expect(await journal.read(id)).toEqual({ unavailable: true })
+  expect(log.warn).toHaveBeenCalledExactlyOnceWith('device-journal.unavailable', { code: 'unknown' })
+})
+
+it('übernimmt weder fremde Fehlermeldungen noch Pfade aus einem Fehlercode', async () => {
+  const { id, open, log } = await setup()
+  const journal = open()
+  const error = Object.assign(new Error('Text des Auftrags'), { code: 'ENOSPC /home/user' })
+  const spy = vi.spyOn(privateFiles, 'writePrivateFile').mockRejectedValueOnce(error)
+  onTestFinished(() => {
+    spy.mockRestore()
+  })
+  journal.seen(id)
+  expect(await journal.read(id)).toEqual({ seen: 10, unavailable: true })
+  expect(log.warn).toHaveBeenCalledExactlyOnceWith('device-journal.unavailable', { code: 'unknown' })
+})

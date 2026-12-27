@@ -13,9 +13,9 @@ import { remoteRefused, remoteStarted } from '../../../shared/remote'
 import { DEVICE_OPERATIONS, type DeviceJournal } from '../../ports/device-journal'
 import type { Logger } from '../../ports/logger'
 import { textOf } from '../app-data/kept-file'
-import { writePrivateFile } from '../private-file'
+import { systemCode, writePrivateFile } from '../private-file'
+import { MINUTE, refusals } from './refusals'
 
-const MINUTE = 60_000
 const FILE_BYTES = 1024 * 1024
 const FILE = /^device-actions-(\d{4,9})\.jsonl$/
 const time = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -38,7 +38,8 @@ const action = v.strictObject({
   device: deviceIdSchema,
   operation,
   session: v.nullable(sessionId),
-  result: outcome
+  result: outcome,
+  count: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2)))
 })
 type Entry = v.InferOutput<typeof action>
 interface Visit {
@@ -64,15 +65,27 @@ export function fileDeviceJournal(
   let pending = Promise.resolve()
   const visits = new Map<string, Visit>()
   const acted = new Map<string, number>()
-  const limited = new Map<string, number>()
+  const failed = new Set<string>()
+  let warned = false
+  const groups = refusals<Entry>((entry) => {
+    void enqueue(() => append(entry), 'actions')
+  })
   let last: { number: number; bytes: number; path: string; modified: number } | undefined
 
-  function enqueue(work: () => Promise<void>) {
+  function enqueue(work: () => Promise<void>, target?: string) {
     const result = pending.then(work)
-    pending = result.catch(() => {
-      // Der Systemfehler könnte Pfade oder Teile einer Eingabe enthalten.
-      log.warn('device-journal.unavailable', {})
-    })
+    pending = result.then(
+      () => {
+        if (target) failed.delete(target)
+      },
+      (error: unknown) => {
+        if (target) failed.add(target)
+        if (warned) return
+        warned = true
+        // Nur der Systemcode: Die Meldung könnte Pfade oder Teile einer Eingabe enthalten.
+        log.warn('device-journal.unavailable', { code: systemCode(error).code ?? 'unknown' })
+      }
+    )
     return result
   }
 
@@ -81,7 +94,7 @@ export function fileDeviceJournal(
     const known = visits.get(id)
     if (known && !refresh) return known
     const text = await textOf(visitPath(id))
-    if (typeof text === 'object') throw new Error()
+    if (typeof text === 'object') throw Object.assign(new Error(), { code: text.code })
     const entry = typeof text === 'string' ? parse(visit, text) : undefined
     const state = entry ? { seen: entry.seen, saved: entry.seen } : text === undefined ? {} : { blocked: true as const }
     visits.set(id, state)
@@ -89,8 +102,8 @@ export function fileDeviceJournal(
   }
 
   function remember(entry: Entry) {
-    const times = entry.result === 'ok' ? acted : entry.result === 'rate-limited' ? limited : undefined
-    if (times) times.set(entry.device, Math.max(entry.at, times.get(entry.device) ?? 0))
+    if (entry.result === 'ok') acted.set(entry.device, Math.max(entry.at, acted.get(entry.device) ?? 0))
+    else groups.remember(entry)
   }
 
   function generations() {
@@ -141,10 +154,7 @@ export function fileDeviceJournal(
     // Ein anderer Build kann eine neue Generation begonnen oder die letzte Datei ersetzt haben (A28).
     await refresh()
     const tail = await load()
-    if (entry.result === 'rate-limited') {
-      const previous = limited.get(entry.device)
-      if (previous !== undefined && entry.at - previous < MINUTE) return
-    }
+    if (groups.alreadySaved(entry)) return
     const line = JSON.stringify(entry) + '\n'
     const bytes = Buffer.byteLength(line)
     if (bytes > maxBytes) throw new RangeError()
@@ -176,9 +186,9 @@ export function fileDeviceJournal(
         state.seen = Math.max(at, state.seen ?? 0)
         if (state.blocked || (state.saved !== undefined && at - state.saved < MINUTE)) return
         const result = await writePrivateFile(visitPath(id), JSON.stringify({ v: 1, seen: at }))
-        if ('reason' in result) throw new Error('Besuch')
+        if ('reason' in result) throw Object.assign(new Error(), { code: result.code })
         state.saved = at
-      })
+      }, id)
     },
     record(device, name, session, result) {
       const entry = {
@@ -189,17 +199,22 @@ export function fileDeviceJournal(
         session: v.is(sessionId, session) ? session : null,
         result: v.is(outcome, result) ? result : 'failed'
       }
-      if (v.is(action, entry)) void enqueue(() => append(entry))
+      if (v.is(action, entry)) groups.record(entry)
+    },
+    save() {
+      groups.save()
+      return pending
     },
     async read(id) {
       if (!v.is(deviceIdSchema, id)) return {}
-      const answer: { seen?: number; acted?: number } = {}
+      const answer: { seen?: number; acted?: number; unavailable?: true } = {}
       await enqueue(async () => {
         const { seen } = await lastVisit(id)
         if (seen !== undefined) answer.seen = seen
         await load()
         const at = acted.get(id)
         if (at !== undefined) answer.acted = at
+        if (failed.has(id) || failed.has('actions')) answer.unavailable = true
       })
       return answer
     }
