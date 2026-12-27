@@ -64,8 +64,8 @@ interface DeviceParts {
   changes: { on(listener: () => void): Disposable; emit(): void }
 }
 
-/** So lange wartet der Ablauf einer Kopplung höchstens an einem Stück. */
-const EXPIRY_CHECK_MS = 3_600_000
+/** So lange wartet der Ablauf einer Kopplung höchstens an einem Stück: Im Ruhezustand steht der Zeitgeber still. */
+const EXPIRY_CHECK_MS = 60_000
 
 const ok = { ok: true } as const
 const hashOf = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest()

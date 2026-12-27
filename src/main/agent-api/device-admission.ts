@@ -74,7 +74,8 @@ function budget(limit: number) {
 export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onChange'>, now: () => number) {
   const prompt = budget(30)
   const start = budget(6)
-  // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann sofort.
+  // Der Zusammenbau meldet Entzug, Ablauf und das Schließen eines Fensters; auch ruhende Ströme enden dann. Wechselt eine
+  // Session ihr Projekt oder endet die Freigabe, merkt es erst die Prüfung vor dem nächsten Element.
   const watch = (changed: () => void): Disposable => ({ dispose: devices.onChange(changed) })
   return (token: string, targets: DeviceTargets, operation: string, input: unknown): Admission => {
     const device = devices.recognize(token)
@@ -115,7 +116,7 @@ export function createAdmission(devices: Pick<PairedDevices, 'recognize' | 'onCh
           if (rule.window && environment && !targets.hasWindow(environment)) return 'no-window'
           return undefined
         } catch {
-          // Ein fehlgeschlagener Bestandszugriff darf weder den Zeitgeber noch weitere Beobachter abbrechen.
+          // Ein fehlgeschlagener Bestandszugriff darf weitere Beobachter nicht abbrechen.
           return 'access-revoked'
         }
       }
