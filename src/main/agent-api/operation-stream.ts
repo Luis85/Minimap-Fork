@@ -64,6 +64,8 @@ interface StreamParts<Refused> {
   open(signal: AbortSignal): Promise<StreamSource | Refused>
   /** Warum der Strom jetzt enden muss; `undefined`, solange er laufen darf. Ohne Wirkung. */
   verdict(): AgentApiReason | undefined
+  /** Geräte prüfen das Ziel erneut nach dem Öffnen und vor der Auslieferung, auch bei gepufferten Änderungen. */
+  allowed?: (() => Promise<boolean>) | undefined
   /** Je eine Anmeldung, die sagt, dass `verdict` jetzt anders antworten kann. */
   watches: readonly ((changed: () => void) => Disposable)[]
   /** Bricht ab, wenn niemand mehr zuhört. */
@@ -200,10 +202,24 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     return element
   }
 
+  async function checkTarget(allowed: () => Promise<boolean>) {
+    if (!state.end) {
+      try {
+        const valid = await untilAborted(allowed(), life.signal, false)
+        check()
+        if (!valid) end({ reason: 'outside-scope' })
+      } catch {
+        end(failed)
+      }
+    }
+    return state.end
+  }
+
   async function* elements(source: StreamSource): AsyncGenerator<StreamElement> {
     for (;;) {
       const element = behind ? await nextSnapshot(source) : queue.length ? await nextChange() : undefined
       if (!element && !state.end) await new Promise<void>((resolve) => (wake = resolve))
+      if (element && parts.allowed) await checkTarget(parts.allowed)
       check()
       if (state.end) {
         state.told = true
@@ -235,6 +251,11 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   } catch {
     end(failed)
     return failed
+  }
+  if (parts.allowed) {
+    // Noch hat der Aufrufer keinen Iterator, den er bei Verlust des Zugangs schließen könnte.
+    const rejected = await checkTarget(parts.allowed)
+    if (rejected) return 'reason' in rejected ? rejected : endedStream()
   }
   const lines = elements(source)
   return {
