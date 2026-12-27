@@ -429,12 +429,14 @@ export function createSettingsLayer<const D extends SettingDefinitions>({
      * Der eine Weg, auf dem alte Werte hereinkommen (app-rahmen/120, E325), auch solche mit Rechten: Er schreibt je
      * Schlüssel nur, wenn der neue Wert fehlt, und nichts in eine unlesbare Datei oder eine, die eine kaputte ersetzt. Die
      * Werte kommen, wie sie waren, auch ungültige; geprüft werden sie beim Lesen wie jeder gespeicherte. `backUp` sichert
-     * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem.
+     * vorher die alte Datei; scheitert es, schreibt `move` nichts. Bis ein Schritt steht, gelten seine Werte trotzdem. Ersetzt die Datei eine kaputte,
+     * bleibt das so bei jedem Start und ist darum kein Fehler im Protokoll.
      */
     move(step: MovedValues, backUp: () => { readonly reason: StoredFailure } | undefined): void {
       const refused = backUp() ?? store.move(step)
       if (refused && refused.reason !== 'moved') {
-        log.error('setting-values.move', refused.reason)
+        if (refused.reason === 'replaced') log.info('setting-values.move', { reason: refused.reason })
+        else log.error('setting-values.move', refused.reason)
         carried = { ...carried, ...step.values }
       }
       reload({ storage: 'app' })

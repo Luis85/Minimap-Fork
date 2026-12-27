@@ -289,6 +289,14 @@ describe('Variablen für Terminals und Sessions', () => {
     expect(endpoint.environment()).toEqual({ MINIMAP_MCP_TOKEN: VALID, MINIMAP_MCP_PORT: '50000' })
   })
 
+  it('setzt nichts, wenn die Datei des Tokens nicht lesbar ist, auch keinen neuen', async () => {
+    const tokenFile = Object.assign(memoryTokenFile(VALID), { failReads: true })
+    const { endpoint } = setup({ tokenFile })
+    await endpoint.prepare()
+    expect(endpoint.environment()).toEqual({})
+    expect(tokenFile.writes).toEqual([])
+  })
+
   it('setzt nichts, solange der Token nicht gelesen ist', () => {
     const { endpoint } = setup()
     expect(endpoint.environment()).toEqual({})

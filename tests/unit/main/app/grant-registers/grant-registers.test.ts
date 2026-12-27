@@ -68,6 +68,7 @@ function gateOver(operation: AgentOperation) {
   for (const caller of [ownAgent, codex]) access.grant(holderOf(caller), U, 'control', 'app')
   return { gate, ran }
 }
+const device = { kind: 'device', id: 'phone', control: true, start: true, environment: U } as const
 const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
 
 describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () => {
@@ -77,14 +78,17 @@ describe('Erteilen und Erweitern nimmt jedes Register nur vom Besitzer an', () =
   )
   const entries = ways.flatMap(({ name, granting }) => ('entry' in granting ? [[name, granting.entry] as const] : []))
 
-  it.each(operations)('%s: Agent, Lauf, Client und Erweiterung bekommen human-only', async (_name, operation) => {
-    const { gate, ran } = gateOver(operation)
-    for (const caller of [ownAgent, ownRun, codex])
-      expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
-    const { call } = gate.forExtension('demo')
-    expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
-    expect(ran).not.toHaveBeenCalled()
-  })
+  it.each(operations)(
+    '%s: Agent, Lauf, Client, Gerät und Erweiterung bekommen human-only',
+    async (_name, operation) => {
+      const { gate, ran } = gateOver(operation)
+      for (const caller of [ownAgent, ownRun, codex, device])
+        expect(await gate.answer({ operation: operation.id, caller, input: {} })).toEqual({ reason: 'human-only' })
+      const { call } = gate.forExtension('demo')
+      expect(await call(operation.id, {}, { environment: U })).toEqual({ reason: 'human-only' })
+      expect(ran).not.toHaveBeenCalled()
+    }
+  )
 
   it.each(entries)('%s: Nur ein Fenster erreicht den Eintrag', async (_name, entry) => {
     const heard = vi.fn()

@@ -17,10 +17,10 @@ export function jsonSettings(data: Pick<AppData, 'read' | 'setKey' | 'update'>):
       const read = data.read(APP_FILES.settings)
       return read.ok ? { values: read.value } : { reason: read.reason }
     },
-    backUp(version) {
+    backUp(version, part) {
       const read = data.read(APP_FILES.settings)
       if (!read.ok) return { reason: read.reason }
-      const keep = (current: unknown) => (current === undefined ? read.value : undefined)
+      const keep = (current: unknown) => (current === undefined ? part(read.value ?? {}) : undefined)
       const reason = writeFailure(data.update(`settings-before-${version}.json`, keep, { onCorrupt: 'preserve' }))
       return reason && { reason }
     }

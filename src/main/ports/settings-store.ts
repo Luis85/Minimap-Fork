@@ -21,6 +21,12 @@ export interface SettingsStore {
 export interface SettingsSource {
   /** Ungeprüft und mit unbekannten Schlüsseln; `undefined` ohne Datei. */
   stored(): { readonly values: Readonly<Record<string, unknown>> | undefined } | Failure
-  /** Legt vor dem Schritt `version` eine Kopie daneben. Eine vorhandene bleibt: Sie zeigt den ältesten Stand. */
-  backUp(version: number): Failure | undefined
+  /**
+   * Legt vor dem Schritt `version` eine Kopie daneben, mit dem, was `part` aus der Datei nimmt: Der Rest kann Geheimnisse
+   * im Klartext enthalten. Eine vorhandene Kopie bleibt; sie zeigt den ältesten Stand.
+   */
+  backUp(
+    version: number,
+    part: (stored: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>
+  ): Failure | undefined
 }
