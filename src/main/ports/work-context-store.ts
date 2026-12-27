@@ -104,8 +104,10 @@ export interface WorkContextChange {
   /** Je Änderung gilt ihre eigene `base`, sonst die des Vorgangs. */
   changes: EntryChange[]
   provenance: Provenance
-  /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion. */
+  /** Der Entwurf, den diese Änderung bestätigt; er entfällt in derselben Transaktion, wenn `draftSaved` noch stimmt. */
   draftId?: string | undefined
+  /** Der bestätigte Sicherungsstand. Eine neuere Fassung aus einem anderen Fenster bleibt, ohne ihn jede. */
+  draftSaved?: number | undefined
   /**
    * Konflikte, die diese Änderung entscheidet (55): Die gewählte Fassung steht in `changes` oder
    * `title`, ohne Änderung bleibt die behaltene. Hat sich die behaltene Fassung seit `base` geändert,
@@ -234,6 +236,7 @@ const change = v.object({
   changes: changeList,
   provenance: provenanceSchema,
   draftId: v.optional(idSchema),
+  draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   resolve: v.optional(conflictIds),
   reopen: v.optional(conflictIds)
 })

@@ -63,6 +63,25 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     expect(stored.map((draft) => draft.changes[0])).toEqual([expect.objectContaining({ text: 'Fenster 2' })])
   })
 
+  it('beendet beim Bestätigen und Wiederholen nur die bestätigte Fassung; eine neuere aus Fenster 2 bleibt', async () => {
+    const draftId = crypto.randomUUID()
+    const mine = draftOf(draftId, 'Fenster 1')
+    const { saved: draftSaved } = valueOf(await store.saveDraft(projectId, id, mine))
+    valueOf(await store.saveDraft(projectId, id, { ...draftOf(draftId, 'Fenster 2'), known: draftSaved }))
+    const { id: _id, ...content } = mine
+    const confirm = { ...content, provenance: { origin: 'user' as const }, draftId, draftSaved }
+    const texts = async () => valueOf(await store.drafts(projectId, id)).map(({ changes }) => changes[0])
+    // Der zweite Aufruf ist die Wiederholung nach verlorener Antwort; ohne Stand bleibt die Zeile ebenso.
+    for (const change of [confirm, confirm, { ...confirm, draftSaved: undefined }]) {
+      expect(valueOf(await store.update(projectId, id, change)).entries).toMatchObject([{ text: 'Fenster 1' }])
+      expect(await texts()).toEqual([expect.objectContaining({ text: 'Fenster 2' })])
+    }
+    // Der Vorgang mit dem Stand von Fenster 2 beendet sie.
+    const [newer] = valueOf(await store.drafts(projectId, id))
+    valueOf(await store.update(projectId, id, { ...confirm, draftSaved: newer!.saved }))
+    expect(await texts()).toEqual([])
+  })
+
   it('weist ein Sichern ab, dessen Zeile ein anderes Fenster inzwischen bestätigt oder verworfen hat', async () => {
     const draftId = crypto.randomUUID()
     const first = valueOf(await store.saveDraft(projectId, id, draftOf(draftId, 'Fenster 1')))

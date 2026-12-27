@@ -19,6 +19,16 @@ import type { WorktreeMemory } from './worktree-memory'
 /** Warum `ticketWorktree` keinen Ordner nennt, obwohl es einen geben kann. */
 type TicketWorktreeReason = 'worktree-missing' | 'git-unavailable'
 
+/** Der Ordner, ein Grund oder nichts. */
+type Found = string | { reason: TicketWorktreeReason } | undefined
+
+interface TicketSources {
+  cli: Pick<GitCli, 'listWorktrees'>
+  files: WorktreeFiles
+  platform: PathPlatform
+  now?: () => number
+}
+
 /**
  * Der Ordner des Worktrees, der dem Ticket `ticket` (relativ zur Umgebung)
  * gehört; bei mehreren derselbe wie in der Warteschlange und im Dialog
@@ -29,17 +39,33 @@ type TicketWorktreeReason = 'worktree-missing' | 'git-unavailable'
  * keinen zweiten an (always-on-agents Q77). `git-unavailable`: Git sagt
  * nichts Lesbares (Fehler, unlesbare Liste, nicht der Hauptordner); das zählt
  * nie als „keiner“, damit kein zweiter Worktree entsteht und ein Fehlstart
- * nicht wegfällt (Q84). `undefined`: Git nennt keinen, oder der Pfad ist kein
- * Ticket. Nie eine Ausnahme.
+ * nicht wegfällt (Q84); ebenso, wenn Git einen Worktree verschweigt und keiner
+ * in der Liste dem Ticket gehört (worktree-management/36). `undefined`: Git
+ * nennt keinen, oder der Pfad ist kein Ticket. Nie eine Ausnahme.
  */
 export async function ticketWorktree(
   environmentPath: string,
   ticket: string,
-  sources: { cli: Pick<GitCli, 'listWorktrees'>; files: WorktreeFiles; platform: PathPlatform; now?: () => number },
+  sources: TicketSources,
   memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
-): Promise<string | { reason: TicketWorktreeReason } | undefined> {
+): Promise<Found> {
   const location = ticketLocation(ticket)
   if (!location) return undefined
+  const look = () => lookFor(environmentPath, location, sources, memory)
+  const found = await look()
+  if (found !== 'incomplete') return found
+  // Eben kann ein anderer Start einen Worktree angelegt haben: Den nennt schon die nächste Liste.
+  const again = await look()
+  return again === 'incomplete' ? { reason: 'git-unavailable' } : again
+}
+
+/** Ein Blick; `incomplete`: Keiner in der Liste gehört dem Ticket, aber Git nannte nicht jeden. */
+async function lookFor(
+  environmentPath: string,
+  location: NonNullable<ReturnType<typeof ticketLocation>>,
+  sources: TicketSources,
+  memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
+): Promise<Found | 'incomplete'> {
   const list = await listOf(environmentPath, sources)
   if (typeof list !== 'object') return { reason: 'git-unavailable' }
   const since = memory.seenSince(
@@ -62,6 +88,6 @@ export async function ticketWorktree(
     })
   )
   const chosen = ticketWorktreeAmong(owned, location)
-  if (!chosen) return undefined
+  if (!chosen) return (await list.complete()) ? undefined : 'incomplete'
   return chosen.state === null ? chosen.path : { reason: 'worktree-missing' }
 }

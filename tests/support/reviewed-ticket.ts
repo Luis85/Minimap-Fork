@@ -104,7 +104,7 @@ export const reviewSources = (): ReviewSources => ({
     review: { accepted: async () => ({ value: [] }) },
     trees: {
       viewsOf: () => [{ path: WORKTREE }] as never,
-      linkedFolders: async () => [WORKTREE],
+      everyLinkedFolder: async () => [WORKTREE],
       details: async () => ({ ok: true, head: HEAD, uncommitted: [], files: [], fileCount: 0 }) as never,
       reviewDiff: async () => ({ reason: 'unreadable' }),
       reviewText: async () => ({ reason: 'unreadable' })
@@ -120,7 +120,7 @@ export function withoutWorktrees(): ReviewSources {
   return {
     returnSources: {
       ...returnSources,
-      trees: { ...returnSources.trees, viewsOf: () => [], linkedFolders: async () => [] }
+      trees: { ...returnSources.trees, viewsOf: () => [], everyLinkedFolder: async () => [] }
     }
   }
 }
