@@ -160,3 +160,29 @@ it.each([namedLink + ' ' + ticket, title])('behält das Ziel einer Definition im
 it('setzt eine Ergänzung erst nach dem Titel einer Definition im Listenzitat', async () => {
   await select(title, [ticket], [ticket, other], title + '\n' + row(other))
 })
+
+it.each([
+  ['derselbe Pfad', row(ticket)],
+  ['anderer Pfad', row(next)]
+])('trennt zwei benachbarte Zitate in eigenen Listenpunkten (%s)', async (_kind, code) => {
+  const section = ['- > Beschreibung', '- >     ' + code, row(other)].join('\n')
+  await select(row(ticket) + '\n' + section, [ticket, other], [other], section)
+})
+
+it('erhält das zweite Zitat im eingerückten Unterpunkt als eigenes Codebeispiel', async () => {
+  const section = [row(ticket), '    - > Beschreibung', '    - >     ' + row(ticket), row(other)].join('\n')
+  await select(section, [ticket, other], [other], section.replace(ticket, '01-csv.md'))
+})
+
+it.each([
+  ['Codebeispiel', '- > ~~~\n  > ' + row(next) + '\n  > ~~~\n' + row(other)],
+  ['Ticket', '- > ' + row(other)]
+])('ein offener Zaun endet im eigenen Listenzitat, danach folgt ein %s', async (_kind, following) => {
+  const section = ['- > ~~~md', '  > ' + row(next), following].join('\n')
+  await select(row(ticket) + '\n' + section, [ticket, other], [other], section)
+})
+
+it('fügt hinter einer Linkdefinition das neue Ticket erst nach ihrem eingerückten Beispiel ein', async () => {
+  const section = '[csv]: ' + ticket + '\n    ' + row(next)
+  await select(section, [ticket], [ticket, other], section + '\n' + row(other))
+})
