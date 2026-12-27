@@ -8,7 +8,7 @@ import type { StreamSource } from '../operation-stream'
 import { terminalAccess } from './terminal'
 
 export type DeviceTerminal = ReturnType<ReturnType<typeof terminalAccess>> & {
-  screen(): StreamSource<RemoteView, RemoteView>
+  screen(allowed?: () => Promise<boolean>): StreamSource<RemoteView, RemoteView>
 }
 
 export function terminalService(
@@ -41,14 +41,15 @@ export function terminalService(
     const terminal = access(session, environment, active)
     return {
       ...terminal,
-      screen() {
+      screen(allowed = async () => true) {
         let seq = 0
         let sent: number | undefined
         const attached = () => sources.terminals.terminalForInput(session.id)?.identity
         const original = attached()
         async function snapshot() {
+          if (!(await allowed()) || !active()) throw new Error('gone')
           const value = await terminal.read()
-          if (!value?.terminal || !active() || attached() !== original) throw new Error('gone')
+          if (!value?.terminal || !(await allowed()) || !active() || attached() !== original) throw new Error('gone')
           return { seq: ++seq, value }
         }
         return {

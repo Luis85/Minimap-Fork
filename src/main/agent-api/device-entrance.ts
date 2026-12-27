@@ -30,7 +30,7 @@ interface Routes {
 export type DeviceRegister = Pick<PairedDevices, 'recognize' | 'onChange'>
 
 export function deviceEntrance(devices: DeviceRegister | undefined, routes: Routes) {
-  const admit = devices && createAdmission(devices, Date.now)
+  const admit = devices && createAdmission(devices, () => performance.now())
   return (token: string, targets: DeviceTargets): Onward => {
     async function enter<T extends object>(
       args: Parameters<Onward['call']>,
@@ -86,7 +86,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
         enter(args, async (id, request, pass) => {
           const operation = findOperation(routes.operations, id)
           if (!operation || !isCall(operation)) return { reason: 'no-access' }
-          return routes.call(operation, request, pass)
+          return guarded(request, pass, (active) => routes.call(operation, active, pass))
         }),
       subscribe: (...args) =>
         enter(args, async (id, request, pass) => {
@@ -95,5 +95,34 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
           return routes.subscribe(operation, request, pass)
         })
     }
+  }
+}
+
+/** Auch während der Handler wartet, endet sein Auftrag mit der Kopplung. Das Schließen
+ * eines Fensters lässt einen bereits angenommenen Auftrag dagegen vorgemerkt (E234). */
+async function guarded(
+  request: OperationRequest,
+  pass: DevicePass,
+  run: (request: OperationRequest) => ReturnType<Routes['call']>
+) {
+  const lost = new AbortController()
+  const check = () => {
+    if (pass.recheck() === 'access-revoked') lost.abort()
+  }
+  const watched = pass.watch(check)
+  try {
+    check()
+    if (!lost.signal.aborted) {
+      const result = await run({ ...request, signal: AbortSignal.any([request.signal, lost.signal]) })
+      check()
+      if (!lost.signal.aborted) return result
+    }
+    return { reason: 'access-revoked' } as const
+  } catch (error) {
+    check()
+    if (lost.signal.aborted) return { reason: 'access-revoked' } as const
+    throw error
+  } finally {
+    watched.dispose()
   }
 }

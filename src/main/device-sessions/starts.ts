@@ -26,7 +26,7 @@ interface StartsParts {
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   gate?: ContextGate | undefined
-  begun(environment: OpenEnvironment, id: SessionId): RemoteRow | undefined
+  begun(environment: OpenEnvironment, id: SessionId): Promise<RemoteRow | undefined>
   /** Die erste Nachricht aus der Session, die der neue Chat fortsetzt. */
   continued: ReturnType<typeof remoteContinuation>
   /** Ort und Verknüpfung einer Session, die in einem Pull Request beginnt. */
@@ -93,7 +93,7 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
     const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
     const started = await starter.begin(order, authorized)
     if ('reason' in started) return started
-    const row = begun(environment, started.value)
+    const row = await begun(environment, started.value)
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
   }
 

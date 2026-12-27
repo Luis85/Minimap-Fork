@@ -22,8 +22,12 @@ import { boardWatchHandlers, type BoardWatchHandlerParts } from './board/watch-h
 import { ticketCopyHandlers, type TicketCopyHandlerParts } from './board/ticket-copy-handlers'
 import { catalogHandlers, type CatalogHandlerParts } from './catalog/handlers'
 import { coreHandlers, type CoreHandlerParts } from './core/handlers'
+import { pullView } from './device-pulls'
 import { withViews } from './device-views'
 import { deviceOperations, deviceViews } from './devices/views'
+import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
+import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
+import type { probeOperations } from './probe-operations'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -75,7 +79,17 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   AccessHandlerParts &
   DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
 
-export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
+export function agentApiHandlers(parts: 'probe'): OperationHandlers<typeof probeOperations>
+export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations>
+export function agentApiHandlers(parts: AgentApiHandlerParts | 'probe') {
+  if (parts === 'probe') {
+    const views = [...deviceSessionOperations, ...deviceWriteOperations] as const
+    return withViews<typeof probeOperations, typeof views>(
+      { ...sessionHandlers(), ...turnHandlers(), ...projectHandlers() },
+      views,
+      { ...deviceSessionHandlers, ...deviceWriteHandlers }
+    )
+  }
   return withViews<KernelOperations, typeof deviceOperations>(
     {
       ...sessionHandlers(parts.sessionReaders),
@@ -112,6 +126,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers
       ...projectKitHandlers(parts)
     },
     deviceOperations,
-    deviceViews
+    deviceViews,
+    pullView
   )
 }

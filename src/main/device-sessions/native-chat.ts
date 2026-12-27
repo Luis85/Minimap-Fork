@@ -62,7 +62,8 @@ export function nativeAccess(
   current: () => boolean,
   promptText: PromptTextOf,
   gate?: ContextGate,
-  order?: DeviceOrder
+  order?: DeviceOrder,
+  pathsAllowed: () => Promise<boolean> = async () => true
 ) {
   const status = () => nativeStatus(item.snapshot)
   const canSteer = () => item.snapshot.phase === 'active' && !!sessions.providerFor(item.snapshot.providerId)?.steer
@@ -80,25 +81,27 @@ export function nativeAccess(
     if (!current()) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
     const options = await optionsFor(item, sessions)
-    if (!current() || (order && !order.valid())) return { reason: 'gone' }
+    if (!(await pathsAllowed()) || !current() || (order && !order.valid())) return { reason: 'gone' }
     if (messageVersion(item) !== sequence) return { reason: 'changed' }
     const reason = refuses()
     if (reason) return { reason }
     if (!options || !item.permits(options)) return { reason: 'unsuited' }
     const state = item.snapshot
     const { sessionId } = state
+    if (steerOnly && !canSteer()) return { reason: 'unsuited' }
     if (state.phase === 'active' && canSteer()) {
       steering.add(item)
       try {
         const answer = await item.steer({ sessionId, runId: state.runId, text: prompt })
         // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
         if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
+        if (!current() || (order && !order.valid())) return { reason: 'gone' }
         if (messageVersion(item) !== sequence) return { reason: 'changed' }
       } finally {
         steering.delete(item)
       }
     }
-    if (steerOnly) return { reason: 'unsuited' }
+
     const queued = state.phase === 'active'
     // Die gemeinsame Reservierung des Besitzers hält die Nachricht im Speicher bis zur Übergabe.
     // Nur ein Start aus dem Leerlauf muss noch gegen einen gleichzeitigen Start abgesichert werden.
@@ -119,7 +122,13 @@ export function nativeAccess(
       }
       return !expired
     }
-    const result = await startNative(item, input, { gate, current: valid, permission: valid })
+    // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
+    const result = await startNative(item, input, {
+      gate,
+      current: valid,
+      permission: valid,
+      checkReferences: pathsAllowed
+    })
     if (expired) return { reason: 'gone' }
     if (!queued && 'reason' in result && result.reason === 'busy' && messageVersion(item) !== sequence)
       return { reason: 'changed' }
@@ -139,9 +148,9 @@ export function nativeAccess(
       }
     },
     async act(input: RemoteAction): Promise<RemoteReceipt> {
-      const state = item.snapshot
       if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
-      if (!current()) return { reason: 'gone' }
+      if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
+      const state = item.snapshot
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
       if (input.decision === 'interrupt')
