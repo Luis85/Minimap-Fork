@@ -13,6 +13,15 @@ const mcp = process.argv.includes('--minimap-mcp-server=minimap')
 if (!mcp) app.setPath('userData', profile)
 const signal = (name, value = 'ok') => writeFileSync(join(folder, name), value)
 const observed = []
+dialog.showErrorBox = (title, detail) => {
+  if (
+    process.env.TEST_UPDATE_ACTION === 'reject' &&
+    title === 'Update fehlgeschlagen. Die bisherige Version startet erneut.' &&
+    detail
+  )
+    signal('rejected', String(process.pid))
+  else signal('error', 'Unerwartete Fehlermeldung: ' + title)
+}
 dialog.showMessageBox = async (...args) => {
   const options = args.at(-1)
   observed.push(options)
@@ -63,7 +72,22 @@ async function about(win) {
   app.exit(0)
 }
 
-async function ordinaryQuit(evaluate, action) {
+async function openReady(evaluate) {
+  await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
+  const environment = await windowReady(true)
+  const page = (source) => environment.webContents.executeJavaScript(source)
+  await until('Update bereit', () =>
+    page("document.querySelector('.update-entry')?.textContent.includes(" + JSON.stringify(target) + ')')
+  )
+  return page
+}
+
+async function startInstallation(page) {
+  await page("document.querySelector('.update-details button.primary').click()")
+  await until('Rückfrage', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
+}
+
+async function attempt(evaluate, action) {
   assert.equal(app.getVersion(), '0.1.1')
   if (action === 'recheck') {
     // Bei ausgeschalteter Automatik gibt der Cache allein nichts frei.
@@ -75,17 +99,49 @@ async function ordinaryQuit(evaluate, action) {
   const checked = await evaluate('window.minimap.updates.check()')
   assert.equal(checked.status, 'ready')
   assert.equal(checked.release.version, target)
-  await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
-  const environment = await windowReady(true)
-  const page = (source) => environment.webContents.executeJavaScript(source)
-  await until('Update bereit', () =>
-    page("document.querySelector('.update-entry')?.textContent.includes(" + JSON.stringify(target) + ')')
-  )
+  const page = await openReady(evaluate)
+  if (action === 'reject' || action === 'abort') {
+    await page("document.querySelector('.update-entry').click()")
+    await until('Details', () => page("Boolean(document.querySelector('.update-details button.primary'))"))
+    signal(
+      action + '-ready',
+      JSON.stringify({ pid: process.pid, resources: process.resourcesPath, mount: process.env.APPDIR })
+    )
+    await until('Testfreigabe', () => existsSync(join(folder, action + '-install')))
+    await startInstallation(page)
+    await page("document.querySelector('.quit-question .keep').click()")
+    return
+  }
   signal(action + '-ready')
   await until('Normales Beenden', () => existsSync(join(folder, action + '-quit')))
   app.quit()
   await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
   await page("document.querySelector('.quit-question .keep').click()")
+}
+
+async function oldVersion(evaluate, action) {
+  assert.equal(app.getVersion(), '0.1.1')
+  assert.equal(app.getPath('userData'), profile)
+  assert.equal(readFileSync(join(profile, 'probe.txt'), 'utf8'), project)
+  if (action === 'returned') {
+    signal('return-pid', String(process.pid))
+    await until('Alte Instanz beendet', () => existsSync(join(folder, 'verify-return')))
+    if (process.platform === 'linux') {
+      assert.equal(process.env.APPIMAGE, readFileSync(join(folder, 'verify-return'), 'utf8'))
+      assert.ok(existsSync(join(process.resourcesPath, 'app.asar')))
+    }
+  }
+  const state = await evaluate('window.minimap.updates.state()')
+  assert.ok(['idle', 'cached'].includes(state.status), 'Die automatische Suche muss ausgeschaltet bleiben')
+  assert.equal(await evaluate("Boolean(document.querySelector('.app-frame'))"), true)
+  const warnings = () => observed.filter((options) => options.message === 'Update nicht installiert')
+  if (action === 'first-start') {
+    await until('Hinweis zum abgebrochenen Update', () => warnings().length)
+    assert.ok(warnings()[0].detail.includes(target))
+  }
+  assert.equal(warnings().length, action === 'first-start' ? 1 : 0)
+  signal(action, app.getVersion())
+  app.exit(0)
 }
 
 async function exercise(win) {
@@ -100,7 +156,10 @@ async function exercise(win) {
   }
   if (stage === 'new') return about(win)
   const action = process.env.TEST_UPDATE_ACTION
-  if (action === 'defer' || action === 'recheck') return ordinaryQuit(evaluate, action)
+  if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
+    return oldVersion(evaluate, 'returned')
+  if (action === 'first-start' || action === 'second-start') return oldVersion(evaluate, action)
+  if (['defer', 'recheck', 'reject', 'abort'].includes(action)) return attempt(evaluate, action)
   signal('original', String(process.pid))
   const failure = await evaluate('window.minimap.updates.check()')
   assert.equal(failure.status, 'failed')
@@ -129,20 +188,14 @@ async function exercise(win) {
     return next.status === 'ready'
   })
   // Eine offene Umgebung führt den Neustart durch die normale Rückfrage.
-  await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
-  const environment = await windowReady(true)
-  const page = (source) => environment.webContents.executeJavaScript(source)
-  await until('Update bereit', () =>
-    page("document.querySelector('.update-entry')?.textContent.includes(" + JSON.stringify(target) + ')')
-  )
+  const page = await openReady(evaluate)
   await page("document.querySelector('.update-entry').click()")
   await until('Release-Notes', () =>
     page("document.querySelector('.update-details strong')?.textContent==='Testversion'")
   )
   signal('ready')
   await until('Freigabe der Probe', () => existsSync(join(folder, 'install')))
-  await page("document.querySelector('.update-details button.primary').click()")
-  await until('Rückfrage', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
+  await startInstallation(page)
   if (process.platform === 'win32') {
     assert.ok(observed.some((options) => options.detail?.toLowerCase().includes('minimap.exe')))
   }

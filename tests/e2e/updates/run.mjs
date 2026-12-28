@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { delimiter, dirname, join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { basename, delimiter, dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
+import { parse } from 'yaml'
 import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/smoke.mjs'
 import { minimapUninstall, quietUninstall, uninstallEntries } from '../../../scripts/lib/win-install.mjs'
 import { startFeed } from './feed.mjs'
@@ -97,6 +98,81 @@ async function run(file, probe) {
   }
 }
 
+const read = (name) => readFileSync(join(folder, name), 'utf8')
+
+// Nur die vollständig geladene Datei dieses Testpakets entfernen. electron-updater prüft sie
+// bei der Übergabe erneut. Das Scheitern und die Rückkehr übernimmt allein die App.
+function withdraw(resources, file) {
+  const { updaterCacheDirName } = parse(readFileSync(join(resources, 'app-update.yml'), 'utf8'))
+  assert.match(updaterCacheDirName, /^[a-zA-Z0-9_-]+$/)
+  const base = windows ? env.LOCALAPPDATA : env.XDG_CACHE_HOME || join(homedir(), '.cache')
+  const pending = join(base, updaterCacheDirName, 'pending')
+  const info = JSON.parse(readFileSync(join(pending, 'update-info.json'), 'utf8'))
+  assert.equal(info.fileName, basename(file))
+  rmSync(join(pending, basename(file)))
+}
+
+async function rejectedInstallation(exe, file) {
+  await launch(exe, 'reject', async (child) => {
+    await signal('reject-ready')
+    const { resources, pid, mount } = JSON.parse(read('reject-ready'))
+    if (!windows) {
+      assert.ok(mount)
+      assert.ok(realpathSync(resources).startsWith(realpathSync(mount) + '/'))
+      assert.ok(existsSync(join(resources, 'app.asar')))
+    }
+    withdraw(resources, file)
+    writeFileSync(join(folder, 'reject-install'), 'ok')
+    await signal('rejected')
+    assert.equal(Number(read('rejected')), pid)
+    await ended(child)
+    await waitFor('Ende des ersten Prozesses', () => !alive(pid))
+    if (!windows) await waitFor('Altes AppImage ausgehängt', () => !existsSync(join(resources, 'app.asar')))
+    await signal('return-pid')
+    const next = Number(read('return-pid'))
+    assert.ok(Number.isSafeInteger(next) && next > 0 && next !== pid && alive(next))
+    writeFileSync(join(folder, 'verify-return'), exe)
+    await signal('returned')
+    assert.equal(read('returned'), '0.1.1')
+    await waitFor('Ende der erneut gestarteten App', () => !alive(next))
+  })
+  console.log('Installation abgelehnt. Alte Fassung im selben Profil automatisch zurückgekehrt.')
+}
+
+async function abortedInstaller(exe) {
+  const settings = join(profile, 'setting-values.json')
+  let previous
+  await launch(exe, 'abort', async () => {
+    await signal('abort-ready')
+    previous = readFileSync(settings)
+    writeFileSync(join(folder, 'abort-installer'), 'ok')
+    writeFileSync(join(folder, 'abort-install'), 'ok')
+    await signal('aborted')
+  })
+  assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+  assert.ok(existsSync(exe))
+  assert.deepEqual(readFileSync(settings), previous)
+  assert.equal(readFileSync(join(profile, 'probe.txt'), 'utf8'), project)
+  for (const action of ['first-start', 'second-start']) {
+    await launch(exe, action, () => signal(action))
+    assert.equal(read(action), '0.1.1')
+  }
+  console.log(
+    'NSIS vor dem Austausch abgebrochen. Version 0.1.1 zweimal gestartet, Profil erhalten, Hinweis einmal gezeigt.'
+  )
+}
+
+async function failures(packages) {
+  const installed = install(packages.old)
+  try {
+    writeFileSync(join(profile, 'probe.txt'), project)
+    await rejectedInstallation(installed.exe, packages.new)
+    if (windows) await abortedInstaller(installed.exe)
+  } finally {
+    await installed.remove()
+  }
+}
+
 // Beide Starts nutzen dieselbe NSIS-Installation, dasselbe Profil und denselben Cache.
 async function deferredInstallation(packages) {
   const installed = install(packages.old)
@@ -144,9 +220,13 @@ try {
     join(profile, 'setting-values.json'),
     JSON.stringify({ $version: 1, 'core.updateAutomatically': false })
   )
+  feed.serve(next, false)
+  await failures(packages)
+  feed.serve(next, true)
+  const before = feed.manifests()
   await run(packages.old, async (exe, child) => {
     await signal('checksum')
-    assert.ok(feed.requests() > 0)
+    assert.ok(feed.manifests() > before)
     feed.serve(next, false, true)
     writeFileSync(join(folder, 'interrupt'), 'ok')
     await signal('interrupted')
