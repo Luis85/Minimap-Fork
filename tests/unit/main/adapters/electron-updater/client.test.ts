@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { cachedInstaller } from '@src/main/adapters/electron-updater/cache'
 /** Paketgrenze von updates/03, ohne Electron, Netz oder Installer. */
 import { describe, expect, it, vi } from 'vitest'
-import { createUpdater, updateMode } from '@src/main/adapters/electron-updater'
+import { createUpdater, updateMode, ownAppImage } from '@src/main/adapters/electron-updater'
 import { updateClient } from '@src/main/adapters/electron-updater/client'
 import { updateFailure } from '@src/main/adapters/electron-updater/errors'
 
@@ -231,4 +231,16 @@ it('wertet keinen Fehlertext aus den Release-Notizen als GitHub-Limit', () => {
     updateFailure({ code: 'ERR_UPDATER_INVALID_VERSION', message: 'bad feed: releaseNotes: rate limit' }, 'unknown')
   ).toBe('invalid')
   expect(updateFailure({ code: 'ERR_UPDATER_NO_PUBLISHED_VERSIONS' }, 'unreachable')).toBe('no-release')
+})
+
+it('unterscheidet einen leeren GitHub-Feed von unvollständigen Einträgen', () => {
+  const code = 'ERR_XML_MISSED_ELEMENT'
+  expect(updateFailure({ code, message: 'No releases in the GitHub Atom feed' }, 'unknown')).toBe('no-release')
+  expect(updateFailure({ code, message: 'missing link' }, 'unknown')).toBe('invalid')
+})
+
+it('erkennt nur das eigene Programm unterhalb des AppImage-Mounts', () => {
+  const directory = join(tmpdir(), '.mount_Minimap')
+  expect(ownAppImage(directory, join(directory, 'usr', 'bin', 'minimap'))).toBe(true)
+  expect(ownAppImage(directory, join(directory + '2', 'minimap'))).toBe(false)
 })

@@ -7,6 +7,7 @@ export function updateFailure(error: unknown, fallback: UpdateReason): UpdateRea
   const message = 'message' in error && typeof error.message === 'string' ? error.message : ''
   const status = 'statusCode' in error ? error.statusCode : undefined
   if (code === 'ERR_UPDATER_NO_PUBLISHED_VERSIONS') return 'no-release'
+  if (code === 'ERR_XML_MISSED_ELEMENT' && message === 'No releases in the GitHub Atom feed') return 'no-release'
   // Nur die Fehlerkennung oder die erste Zeile, niemals den eingebetteten Release-Text.
   const detail = code || message.split('\n', 1)[0] || ''
   if (status === 429 || /HTTP_ERROR_429|^rate limit|^too many requests/i.test(detail)) return 'rate-limited'
