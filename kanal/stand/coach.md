@@ -1,1 +1,1 @@
-(2026-12-28 12:58 UTC) Die 13 Vereinbarungen sind auf 6 gekürzt und eingetragen, Wirkung prüfe ich am 11.01. Ich warte auf die Zeiten von check:push der beiden Codex (Nr. 4 und 6 im Improvement Backlog).
+(2026-12-28 21:08 UTC) Prüfung vor dem Push bei Codex: 20 bis 26 Minuten statt 2 Std. 41 Min. (gemeldet). Kein frischer Container, vom Nutzer entschieden. Weitere Schritte ruhen bis nach dem Release. Wirkung der Vereinbarungen prüfe ich am 11.01.
