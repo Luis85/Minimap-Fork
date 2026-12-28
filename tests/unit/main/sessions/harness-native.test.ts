@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { nativeGuard } from '@src/main/sessions/harness-native'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { testNativeSessions } from '@tests/fakes/native-registry'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -190,4 +190,18 @@ it('vermerkt eine erst beim Laden der Skill-Anweisungen nötige Schwärzung in d
   expect(input.harness?.redact?.('Prüfe den Quelltext.')).toBe('Prüfe den █████████.')
   provider.report(sessionId, { kind: 'completed', runId: input.runId })
   expect(sessionRegister.evaluations(sessionRegister.get(sessionId)!)?.at(-1)?.interventions).toEqual(['redacted'])
+})
+
+it('übergibt keinen Verweis, dessen Name oder Pfad durch die Schwärzung auf ein anderes Ziel zeigen würde', async () => {
+  const { item, provider, run, start } = await setup({ patterns: [], limits: {} })
+  await run()
+  const guard = nativeGuard(item.entry, provider, () => ({ patterns: ['privat'], limits: {} }))
+  for (const reference of [
+    { kind: 'attachment', name: 'privat.txt' },
+    { kind: 'file', entry: entryPath('privat/test.ts') },
+    { kind: 'skill', id: 'privat' }
+  ] as const) {
+    const result = guard.prepare({ ...start.mock.calls[0]![0], references: [reference] })
+    expect(result).toEqual({ reason: 'invalid-input' })
+  }
 })

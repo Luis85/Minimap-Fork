@@ -6,7 +6,7 @@ import type { NativeReply } from '../ports/native-agent-provider'
 import type { AbsolutePath } from '../../shared/brands'
 import type { NativeHistory } from '../ports/native-history'
 import { retainTimings, type NativeEntry } from './native-store'
-import { readablePatterns, redact } from './harness-redaction'
+import { readablePatterns, redact, visibleTarget } from './harness-redaction'
 import type { RulesFor } from './harness-native'
 import { rulesFor } from './harness-scope'
 import { afterTurn } from './harness-interceptors'
@@ -130,7 +130,10 @@ function maskMail(entry: NativeEntry, mask: Mask) {
 function maskTurn(turn: NativeEntry['conversation']['history'][number], mask: Mask) {
   turn.prompt = mask(turn.prompt)
   if (turn.promptPrefix) turn.promptPrefix = mask(turn.promptPrefix)
-  for (const ref of turn.references ?? []) if ('text' in ref) ref.text = mask(ref.text)
+  if (turn.references) {
+    turn.references = turn.references.filter((ref) => visibleTarget(ref, mask))
+    for (const ref of turn.references) if ('text' in ref) ref.text = mask(ref.text)
+  }
   maskChunks(
     turn.events.filter((e) => e.kind === 'text-delta'),
     mask

@@ -3,6 +3,7 @@ import type { NativeRunInput, NativeAgentProvider } from '../ports/native-agent-
 import type { AbsolutePath } from '../../shared/brands'
 import { imageNameOf } from '../../shared/sessions/native-context'
 import type { NativeEvent } from '../../shared/sessions/native-session'
+import { visibleTarget } from './harness-redaction'
 import { rulesFor } from './harness-scope'
 import type { NativeEntry } from './native-store'
 import { beforePrompt, redact, type HarnessRules, type Intervention } from './harness-interceptors'
@@ -48,7 +49,6 @@ export function nativeGuard(
     const checked = beforePrompt(policy, allowed, input)
     if ('reason' in checked) return checked
     const actions = new Set(checked.interventions)
-    observed = { run: input.runId, actions }
     const mask = (value: string) => {
       const copy = redact(value, policy.patterns)
       if (value !== copy) actions.add('redacted')
@@ -56,6 +56,9 @@ export function nativeGuard(
     }
     const { steps, timeMs } = checked.limits
     const protect = !!policy.patterns?.length
+    if (protect && input.references.some((ref) => !visibleTarget(ref, mask)))
+      return { reason: 'invalid-input' } as const
+    observed = { run: input.runId, actions }
     // E359: Auch nach der Vorbereitung lädt Minimap noch Text, etwa die gewählte SKILL.md.
     const lateText = provider.supportsStepLimit || input.references.some((ref) => ref.kind === 'skill')
     const value: NativeRunInput = {
