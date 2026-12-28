@@ -7,7 +7,7 @@
 import * as v from 'valibot'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { absolutePathSchema, sessionIdFrom, type SessionId } from '../../shared/brands'
-import { identifier, sequence } from '../../shared/sessions/native-values'
+import { cwd, identifier, sequence } from '../../shared/sessions/native-values'
 import { sessionKind, type SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 
@@ -34,7 +34,7 @@ export function standInOf(root: string, raw: unknown): SessionRecord | undefined
       handles,
       provider: v.parse(v.fallback(identifier, DEFAULT_PROVIDER_ID), asObject(row['backend'])['provider'])
     },
-    place: { environment, cwd: v.parse(v.fallback(absolutePathSchema, environment), asObject(row['place'])['cwd']) },
+    place: { environment, cwd: v.parse(v.fallback(cwd, environment), asObject(row['place'])['cwd']) },
     origin: {},
     title: typeof row['title'] === 'string' ? row['title'] : '',
     createdAt: v.parse(v.fallback(sequence, 0), row['createdAt']),

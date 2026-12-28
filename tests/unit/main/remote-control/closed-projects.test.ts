@@ -73,6 +73,24 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     expect(await phone.post('/prompt', prompt())).toBe(204)
   })
 
+  it('verliert einen Chat nicht, dessen Projekt aufgeht, während die Liste gelesen wird', async () => {
+    const { chat, windows, sources } = await computer()
+    const phone = await route(chat)
+    const [{ id }] = (await phone.rows()) as [RemoteRow]
+    const pages = windows.splice(0, 2)
+    expect(await phone.rows()).toMatchObject([{ id, closed: true }])
+    const { runningElsewhere } = sources.list
+    // Nach den offenen Projekten und vor den übrigen: So trifft es ein, wenn die App neu startet.
+    sources.list.runningElsewhere = async () => {
+      windows.push(...pages.splice(0))
+      return runningElsewhere()
+    }
+    const rows = await phone.rows()
+    expect(rows.map((row) => row.id)).toEqual([id])
+    expect(rows[0]?.closed).toBeUndefined()
+    expect((await phone.read(id)).closed).toBeUndefined()
+  })
+
   it.each(inputs)('sendet einem Terminal ohne Fenster nichts: %o', async (action) => {
     const { chat, windows, other, sources, rows, transcripts } = await computer()
     transcripts.set('a', said('Eins', 'Zwei'))

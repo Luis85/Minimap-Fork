@@ -66,9 +66,16 @@ function run(args, { input, env } = {}) {
   return { ok: result.status === 0, out: result.stdout, err: result.stderr.trim() }
 }
 
+/** Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen. */
+const LOCKED = /unable to write file .*Permission denied/
+
 function git(args, options) {
-  const { ok, out, err } = run(args, options)
-  return ok ? out.trim() : refuse(`git ${args[0]}: ${err}`)
+  for (let attempt = 1; ; attempt += 1) {
+    const { ok, out, err } = run(args, options)
+    if (ok) return out.trim()
+    if (!LOCKED.test(err) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * attempt)
+  }
 }
 
 /** `owner/name` am Ende einer Adresse; so findet sich ein Remote auch hinter einem Proxy. */
@@ -398,7 +405,7 @@ function checkConfig(config) {
 }
 
 /** Was der Ordner aus `--dateien` mitbringt. Aufträge gelten neu, ein Dokument mit Inhalt bleibt, wie es ist. */
-function givenFiles(folder, isTaken) {
+function givenFiles({ dateien: folder, repo }, isTaken) {
   const files = {}
   for (const part of folder ? ['auftraege', 'dokumente'] : []) {
     if (!existsSync(join(folder, part))) continue
@@ -406,7 +413,8 @@ function givenFiles(folder, isTaken) {
       const path = `${part}/${name}`
       if (part === 'dokumente' && isTaken(path)) continue
       files[path] = readFileSync(join(folder, part, name), 'utf8')
-      checkPublic(files[path])
+      // Die Adresse nennt der Nutzer selbst, wie in `filesOf`.
+      checkPublic(files[path].replaceAll(repo, ''))
     }
   }
   return files
@@ -438,7 +446,7 @@ async function setUp(options) {
   const channel = openChannel(config)
   if (channel.remoteHead() && channel.read(channel.fetch(), 'kanal.json')) refuse('Auf dem Branch liegt schon ein Kanal.')
   const readme = 'Je Nachricht eine Datei. Geschrieben wird mit `kanal.mjs senden`, geändert wird nichts.\n'
-  const files = { ...filesOf(config), ...givenFiles(options.dateien, () => false), 'nachrichten/README.md': readme }
+  const files = { ...filesOf(config), ...givenFiles(options, () => false), 'nachrichten/README.md': readme }
   await channel.write(files, `Kanal: eingerichtet für ${config.vorhaben}`)
   print(`Eingerichtet auf ${config.branch}. Der Prompt für alle Sessions:\n\n${files['PROMPT.md']}`)
 }
@@ -455,7 +463,7 @@ async function extend(options) {
   const kept = (config.dokumente ?? []).map(({ name }) => name)
   const dropped = (before.dokumente ?? []).filter(({ name }) => !kept.includes(name))
   if (dropped.length) refuse(`Es fehlen Dokumente, die es schon gibt: ${dropped.map(({ name }) => name).join(', ')}`)
-  const files = { ...filesOf(config), ...givenFiles(options.dateien, (path) => channel.read(commit, path)) }
+  const files = { ...filesOf(config), ...givenFiles(options, (path) => channel.read(commit, path)) }
   await channel.write(files, `Kanal: Rollen ${ids.join(', ')}`)
   print(`Übernommen. Der Prompt für neue Sessions:\n\n${files['PROMPT.md']}`)
 }

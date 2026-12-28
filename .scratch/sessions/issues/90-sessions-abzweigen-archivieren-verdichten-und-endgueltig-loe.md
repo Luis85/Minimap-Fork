@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** agenten-zugriff/54, workflow-board/68, 89, agenten-zugriff/40
+**Blocked by:** agenten-zugriff/54, workflow-board/68, 89, 126, agenten-zugriff/40
 
 **Status:** ready-for-agent
 
@@ -33,4 +33,4 @@ Einträge (8): `sessions.archive`, `native.archive`, `native.unarchive`, `native
 
 ## Comments
 
-- 2026-12-28 (Schnitt zu Paket 20): E374 („Archivieren und Löschen nur durch den Nutzer“) ist jünger als E114 (`control`) und geht vor; Archivieren und Löschen tragen darum das Merkmal „nur der Mensch“. Der Weg im Kern kommt aus 108, Abzweigen ergibt einen Nachfolger (121).
+- 2026-12-28 (Schnitt zu Paket 20): E374 („Archivieren und Löschen nur durch den Nutzer“) ist jünger als E114 (`control`) und geht vor; Archivieren und Löschen tragen darum das Merkmal „nur der Mensch“. Der Architekt bestätigt das. Der Weg im Kern kommt aus 126 (samt der Frage bei einem arbeitenden Chat, E400), Abzweigen ergibt einen Nachfolger (121).

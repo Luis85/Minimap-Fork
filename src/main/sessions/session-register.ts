@@ -10,7 +10,7 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
-import { mergeRows, storedRows } from './stored-rows'
+import { mergeRows, savedIds, storedRows } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
 import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
@@ -135,11 +135,12 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if ((!dirty.size && !compact) || !writable) return
     let removed: SessionRecord[] = []
     let standIns: SessionRecord[] = []
+    let refused: ReturnType<typeof mergeRows>['refused'] = []
     const written = file.update((current) => {
       const value = asObject(current)
       if (current !== undefined && value['format'] !== FORMAT) return undefined
       const next = mergeRows(value['byEnvironment'], { records, dirty, stored, deleted, recover })
-      ;({ removed, standIns } = next)
+      ;({ removed, standIns, refused } = next)
       const floor = Math.max(fenceFloor, savedFence(value['fenceFloor']))
       return {
         ...value,
@@ -155,7 +156,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       }
     })
     if (written.ok) {
-      for (const id of dirty) stored.add(id)
+      for (const id of savedIds(dirty, refused, (text) => log.error('sessions.register', text))) stored.add(id)
       dirty.clear()
       interrupted.clear()
       deleted.clear()
@@ -218,7 +219,7 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         backend: { provider, handles: [id], ...(account && { account }), ...(terminalId && { terminalId }) },
         origin: input.origin ?? {},
         title: input.title ?? '',
-        createdAt: input.createdAt ?? now(),
+        createdAt: Math.trunc(input.createdAt ?? now()),
         updatedAt: 0,
         seq: 0,
         lifecycle: 'starting',

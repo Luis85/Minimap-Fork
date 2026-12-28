@@ -35,4 +35,4 @@ Eine fremde Session sagt selbst, wer sie ist. Minimap gleicht Ordner und Kennung
 
 ## Comments
 
-- 2026-12-28: Vom Architekten zu bestätigen: Die Stufe gilt je Programm und Projekt wie heute, nicht je Session. Eine Stufe je Session bräuchte einen neuen Halter am Tor.
+- 2026-12-28 (Entwurf des Session-Dienstes): Architekt: bestätigt, die Stufe gilt je Programm und Projekt (E373).

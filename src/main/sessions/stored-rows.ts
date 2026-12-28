@@ -54,9 +54,31 @@ function readGroups(previous: unknown, { deleted, recover }: Own) {
   return { groups, other }
 }
 
-function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>, own: Own) {
+/** Eine eigene Zeile, die diese Fassung selbst nicht lesen könnte. `saved`: An ihrer Stelle steht eine lesbare. */
+interface Refused {
+  id: SessionId
+  saved: boolean
+}
+
+/**
+ * Die Zeile, wie sie in die Datei geht. Könnte diese Fassung sie nicht lesen, tritt eine lesbare an ihre Stelle, die unklar
+ * ist: Ganz ohne Zeile gäbe ein Neustart die Session frei, obwohl dort noch jemand schreibt.
+ */
+function readable(row: SessionRecord): SessionRecord | undefined {
+  const own = readSessionRecord(row)
+  if (own) return own
+  const standIn = standInOf(row.place.environment, row)
+  if (!standIn) return undefined
+  const ended = row.lifecycle === 'ended' && { lifecycle: row.lifecycle, reason: row.reason ?? 'exited' }
+  return readSessionRecord({ ...standIn, holder: row.holder, ...ended })
+}
+
+function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>, own: Own): Refused[] {
+  const refused: Refused[] = []
   for (const id of own.dirty) {
-    const row = own.records.get(id)
+    const known = own.records.get(id)
+    const row = known && readable(known)
+    if (known && !readSessionRecord(known)) refused.push({ id, saved: row !== undefined })
     // Die unlesbare Zeile gilt; eine zweite zur selben Session machte sie wieder frei.
     if (!row || row.backend.handles.some((handle) => taken.has(handle))) continue
     const path = row.place.environment
@@ -66,13 +88,21 @@ function enterOwn(groups: Map<string, StoredRows>, taken: ReadonlySet<SessionId>
     group.known.set(id, { raw: existing?.raw, row: recordedState(existing?.row, row) })
     groups.set(path, group)
   }
+  return refused
+}
+
+/** Die Sessions, die nach dem Speichern in der Datei stehen. Was nicht wie im Speicher dort steht, meldet `report`. */
+export function savedIds(dirty: Iterable<SessionId>, refused: readonly Refused[], report: (text: string) => void) {
+  for (const { id, saved } of refused) report(`${saved ? 'row-held-as-unclear' : 'row-not-saved'} ${id}`)
+  const missing = new Set(refused.flatMap(({ id, saved }) => (saved ? [] : [id])))
+  return Array.from(dirty).filter((id) => !missing.has(id))
 }
 
 /** Nur eigene Änderungen unter der Profilsperre eintragen. Entfernte Ordner bleiben entfernt, Unbekanntes bleibt stehen. */
 export function mergeRows(previous: unknown, own: Own) {
   const { groups, other } = readGroups(previous, own)
   const standIns = Array.from(groups.values()).flatMap(({ unread }) => unread.flatMap(({ standIn }) => standIn ?? []))
-  enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
+  const refused = enterOwn(groups, new Set(standIns.flatMap(({ backend }) => backend.handles)), own)
   const removed = excessSessions(
     Array.from(groups.values()).flatMap(({ known }) => Array.from(known.values(), ({ row }) => row))
   )
@@ -86,5 +116,5 @@ export function mergeRows(previous: unknown, own: Own) {
         ...unread.map(({ raw }) => raw)
       ]
   }
-  return { byEnvironment, groups, standIns, removed }
+  return { byEnvironment, groups, standIns, removed, refused }
 }

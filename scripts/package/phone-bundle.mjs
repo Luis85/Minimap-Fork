@@ -8,9 +8,11 @@ import { build } from 'vite'
 
 const root = resolve(import.meta.dirname, '..', '..')
 const [first = 'out/phone', ...copies] = process.argv.slice(2)
-const outDir = join(root, first)
+// Unter Windows kann ein Ziel auf einem anderen Laufwerk liegen, dann ist es ein ganzer Pfad.
+const outDir = resolve(root, first)
 await build({ configFile: join(root, 'vite.config.phone.ts'), logLevel: 'warn', build: { outDir } })
 for (const copy of copies) {
-  rmSync(join(root, copy), { recursive: true, force: true })
-  cpSync(outDir, join(root, copy), { recursive: true })
+  const target = resolve(root, copy)
+  rmSync(target, { recursive: true, force: true })
+  cpSync(outDir, target, { recursive: true })
 }

@@ -207,14 +207,17 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  CL["Clients"] -->|"sessions.*"| SK["Session-Kern (im Bau)"]
-  HL["Harness-Laufzeit"] --> SK
-  TE["Terminals"] --> SK
-  SK --> EK["Ereigniskatalog und Journal"]
+  CL["Clients und Starter"] -->|"sessions.* durch das Tor"| SK["Session-Dienst (im Bau)"]
+  HL["Harness-Laufzeit"] -->|"meldet"| SK
+  TE["Terminal-Verwaltung"] -->|"meldet"| SK
+  LI["Listen der Anbieter"] -->|"melden"| SK
+  SK -->|"schreibt allein"| RE["Register"]
+  RE --> EK["Ereigniskatalog und Journal"]
 ```
 
-- Der Kern verwaltet alle Sessions an einer Stelle (Nutzer, 24.12.2026; prüft: niemand).
-- Ein Eintrag je Session jeder Art, mit Kennung, Zustand und Besitz (Plan Zielarchitektur, Vorschlag; prüft: niemand).
+- Der Session-Dienst ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht, und schreibt als Einziger ins Register ([ADR 0066](adr/0066-zielbild-der-session.md), E381, [Entwurf](../.scratch/architecture/specs/session-dienst.md); prüft: niemand, geplant mit sessions/103).
+- Ein Chat ist genau eine Session mit fester Kennung und genau einem Agenten; er ruht, wenn sein Prozess endet. Läufe und Shells sind eigene Objekte (ADR 0066; prüft: niemand).
+- Der Eintrag ist gespeichert, bevor ein Prozess entsteht. Ohne Beleg für das Ende bleibt eine Session unklar und gesperrt (Entwurf des Session-Dienstes, E395; prüft: niemand).
 - Je Session schreibt höchstens einer; Beobachter tippen nicht (Treiber 1; prüft: Fälle in `fixtures/session-access/` für Terminals, sonst niemand).
 
 ### Weg dorthin
@@ -240,7 +243,7 @@ flowchart LR
 | Agent-Runtime über der Harness-Laufzeit | Der mitgelieferte Agent führt seine Gedanken über den Harness aus. Takt und Journal liegen in `src/main/agents/`. | im Bau | agents-actors-and-personas/71, 75 bis 78 |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
-| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster | im Bau | sessions/76 bis 79, 99 |
+| Session-Kern | Ein Register mit Einträgen und Schreibreservierung steht; fünf ältere Ablagen liegen darin als eigene Tabellen und werden noch über ihre alten Ports genutzt, direkte Terminal-Sessions hängen noch am Fenster; sieben Dateien schreiben ins Register, und viele Stellen starten Sessions selbst | im Bau | sessions/76 bis 79, 99 bis 124, 126 ([Paket 20](../.scratch/architecture/pakete/20-session-kern-zielbild.md)) |
 | Alle Fachbereiche als feste Kern-Erweiterungen | Git und die schaltbaren Erweiterungen melden ihre Beiträge an; die fünfzehn übrigen Bereiche stehen seit oberflaechen-architektur/26 als Hülle ohne Beiträge in den Listen, ihre Routen weiter direkt in `routes/all.ts` | im Bau | Oberfläche: oberflaechen-architektur/26, 44 bis 61; Hauptprozess: kein Ticket |
 | Projekt-Kit | Vorlage von `.minimap/kit.mjs` gebaut: Stand, Board, Tickets, Blocker, Pull Requests, Workflows, Agenten, Spur, Umgebung; Minimap [schreibt sie auf Klick ins Projekt](projekt-kit.md), nach einem Diff | im Bau | geteilte-domaene/11 |
 | Einstellungen als Schicht, deklarativ je Erweiterung | Format der Definitionen und Schicht stehen und laufen in der App mit 32 Schlüsseln des Kerns, zehn davon mit Rechten; auch die Einstellungen der Nutzer-Erweiterungen laufen darüber (je Erweiterung eine Schicht über ihrem Manifest, geprüft im Kern); die übrigen Schlüssel in `settings.json` und die Einstellungen der Kern-Erweiterungen laufen weiter auf ihren alten Wegen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | im Bau | app-rahmen/117 bis 120, 123, 133 und erweiterungen/52 gebaut; app-rahmen/121, 122, 134 bis 140, erweiterungen/94 |
@@ -261,6 +264,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-28: Zielbild der Session (ADR 0066, Nutzer) und Entwurf des Session-Dienstes; acht Antworten des Nutzers dazu (E395 bis E402 im Plan Zielarchitektur).
 - 2026-12-25: Der App-Rahmen wird eine Hülle (Nutzer; ADR 0060): acht Regionen, Ansichtsregister, Vertrag zwischen Ansicht und Rahmen, alle Fachbereiche als feste Kern-Erweiterungen, vier Ausnahmen nur für den Kern. Erstes Inkrement sind Register, Vertrag, Felder und rechte Leiste, danach „weiter oder parken“. Grund: Heute ändert jede neue Ansicht den Rahmen. Geprüft ist nur dieses Thema, darum bleibt der Stand oben unverändert.
 - 2026-12-25: ADR 0059 „Kern ohne Fenster mit lokaler Tür“ trägt die Entscheidungen zum ersten Inkrement (E13 bis E24, mit E85, E98 und E256); neu festgelegt ist nur der Name `minimap token grant` (agenten-zugriff/31).
 - 2026-12-24: Zweite unabhängige Prüfung des Plans (G1 bis G5 „nicht erfüllt“), danach die Runden 10 und 11 des Grillings (Nutzer, Q75 bis Q97): Stufen und Tor als Gurt mit Journal der Erteilungen, `control` nur vom Fenster oder über die Rückfrage im Terminal von `minimap serve`, Aufrufer `owner`, `device` und `plugin`, Einstellungen mit dem Merkmal „trägt Rechte“, Daten wandern nur vorwärts (A28), zwölf Schritte. G1 und G2 hat der Nutzer mit Grund übersprungen. Entscheidungen E84 bis E107 im Plan Zielarchitektur; der ganze Umbau ist dort in Tickets geschnitten (Abschnitt „Tickets des Umbaus“).

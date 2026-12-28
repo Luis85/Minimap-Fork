@@ -338,3 +338,66 @@ it('ein nativer Chat mit unlesbarer Zeile lässt sich weder fortsetzen noch beau
   expect(rows()).toEqual([])
   chats.dispose()
 })
+
+describe('eine Zeit mit Nachkommastellen, wie sie die Änderungszeit einer Datei hat', () => {
+  const session = { id: sid('datei'), title: 'Aus der Datei', cwd: place.cwd, status: 'ended', lastActivity: 1234.567 }
+
+  it('macht eine Session der Liste nicht unklar', async () => {
+    const { book, open, rows } = setup({})
+    const observe = (more: object) => book.project(place.environment, { ...session, ...more } as never)
+    observe({})
+    await settle()
+    expect(rows()).toMatchObject([{ id: session.id, createdAt: 1234 }])
+    // Das nächste Speichern liest die eigene Zeile wieder.
+    observe({ status: 'running' })
+    await settle()
+    expect(book.get(session.id)).toMatchObject({ lifecycle: 'live' })
+    expect(open().get(session.id)?.lifecycle).not.toBe('unclear')
+  })
+
+  it('macht auch eine schon so gespeicherte Zeile nicht unlesbar', () => {
+    const { book } = setup({ [place.environment]: [line('alt', { createdAt: 1.5, updatedAt: 2.25 })] })
+    expect(book.get(sid('alt'))).toMatchObject({ lifecycle: 'ended', createdAt: 1, updatedAt: 2 })
+  })
+})
+
+describe('eine eigene Zeile, die diese Fassung nicht lesen könnte', () => {
+  async function broken(patch: object) {
+    const { file, rows, open } = setup({})
+    const error = vi.fn()
+    const book = createSessionRegister(file, { error })
+    const { id } = book.start({ ...input, handle: sid('kaputt') })
+    const reservation = createSessionOwnership(book).reserve(id, 'test')!
+    // `change` nimmt solche Werte nicht an; hier stehen sie für einen Fehler, den niemand vorhersah.
+    book.change(id, { createdAt: Number.NaN, ...patch } as never)
+    await settle()
+    return { id, book, rows, open, error, reservation }
+  }
+
+  it('bleibt nach einem Absturz gesperrt, samt Zaun, und steht im Protokoll', async () => {
+    const { id, rows, open, error } = await broken({})
+    expect(rows()).toMatchObject([{ id, lifecycle: 'unclear', fence: 1, holder: 'core' }])
+    expect(error).toHaveBeenCalledWith('sessions.register', expect.stringContaining(id))
+    const next = open()
+    expect(next.get(id)).toMatchObject({ lifecycle: 'unclear', fence: 1 })
+    expect(createSessionOwnership(next).reserve(id, 'zweiter')).toBeUndefined()
+  })
+
+  it('bleibt auch mit einem Ordner gesperrt, den niemand auflösen kann', async () => {
+    const { id, rows } = await broken({ place: { ...place, cwd: 'relativ' as never } })
+    expect(rows()).toMatchObject([{ id, lifecycle: 'unclear', place: { cwd: place.environment } }])
+  })
+
+  it('steht wieder ganz in der Datei, sobald sie lesbar ist', async () => {
+    const { id, book, rows } = await broken({})
+    book.change(id, { createdAt: 5, title: 'Wieder gut' } as never)
+    await settle()
+    expect(rows()).toMatchObject([{ id, title: 'Wieder gut', createdAt: 5, writer: { by: 'test' } }])
+  })
+
+  it('bleibt beendet, wenn die Session beendet ist', async () => {
+    const { id, rows, open } = await broken({ lifecycle: 'ended', reason: 'closed', writer: null })
+    expect(rows()).toMatchObject([{ id, lifecycle: 'ended', reason: 'closed' }])
+    expect(open().get(id)?.lifecycle).toBe('ended')
+  })
+})

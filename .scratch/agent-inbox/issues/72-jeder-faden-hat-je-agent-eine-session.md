@@ -6,7 +6,7 @@
 
 **Blocked by:** 68, sessions/109, sessions/118, sessions/120
 
-**Status:** needs-triage — stehen diese Sessions in der Liste der Chats?
+**Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5, [Paket 20](../../architecture/pakete/20-session-kern-zielbild.md) Schritt 7 · Entscheidungen 366, 368, 384
 
@@ -16,7 +16,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Die Zustellung merkt sich die Kennung des Anbieters im Journal (`sessionId` je Zustellung, `src/main/agent-inbox/delivery-engine.ts`) und startet jeden Turn als Einzellauf ohne Session. In Fäden mit gemeinsamem Protokoll (`managed`) beginnt jeder Turn ein neues Gespräch, weil es keinen Nachweis über geerbte Startoptionen gibt. Das Glossar sagt zu diesen Sessions, sie erschienen nicht in Raster und Session-Baum.
 
-**Frage an den Nutzer:** Steht die Session eines Fadens in der Liste der Chats? Empfehlung: Ja, mit Herkunft „Inbox“ und einem Weg zum Faden, denn ein Chat ist genau eine Session; ein Filter blendet sie aus.
+Jede Session eines Fadens ist ein Chat und steht in der Liste der Chats, mit Herkunft „Inbox“ (E365).
 
 E366 und E384 stehen in keinem Schritt von Paket 20. Dieses Ticket gehört zu Schritt 7, weil es den Agenten am Eintrag und den Lauf als Objekt braucht.
 
@@ -24,6 +24,8 @@ E366 und E384 stehen in keinem Schritt von Paket 20. Dieses Ticket gehört zu Sc
 
 - [ ] Je Faden und Agent gibt es genau eine Session im Register, angelegt vom Session-Dienst mit dem Agenten und der Herkunft „Inbox“. Bei zwei Agenten im Faden sind es zwei.
   - Prüfung: critical · Test mit einem und mit zwei Agenten, mit zwei Nachrichten zugleich · manual
+- [ ] Die Session steht in der Liste der Chats im Fenster und am Handy, mit „Inbox“ als Herkunft.
+  - Prüfung: standard · Test der Liste je Gesicht · manual
 - [ ] Jede weitere Nachricht geht in dieselbe Session, auch nach Neustart, `/clear` und in einem Faden mit gemeinsamem Protokoll. Wechselt der Agent den Anbieter, entsteht ein Nachfolger.
   - Prüfung: critical · Test je Fall · manual
 - [ ] Schreibt der Nutzer selbst in die Session, während eine Zustellung ansteht, wartet diese. Nie schreiben zwei zugleich.
@@ -36,3 +38,5 @@ E366 und E384 stehen in keinem Schritt von Paket 20. Dieses Ticket gehört zu Sc
   - Prüfung: review · Texte `src/shared/i18n/*/inbox*.ts` im Diff; Live-Prüfung · manual
 
 ## Comments
+
+- 2026-12-28 (Entwurf des Session-Dienstes): Die Frage zur Liste beantwortet ADR 0066 (Architekt). Das Ticket rückt ans Ende des Pakets; „Faden“ als neues Wort parkt, solange die UX pausiert.
