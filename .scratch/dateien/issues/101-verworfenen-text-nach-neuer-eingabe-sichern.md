@@ -6,6 +6,10 @@
 
 **Status:** needs-triage
 
+**Blocked by:** 99
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · [Paket 02](../../architecture/pakete/02-offene-fehler.md)
+
 ## Was passiert
 
 Bleibt eine Markdown-Datei nach „Verwerfen“ offen und gibt der Nutzer denselben Text erneut ein, fehlt die lokale Sicherung. Bei einem Absturz geht die neue Eingabe verloren.
@@ -42,3 +46,5 @@ Nach „Verwerfen“ bleibt die lokale Sicherung auch beim Tabwechsel leer. Soba
 - Die Editor-Sitzung unterscheidet vorgemerktes und bestätigtes Verwerfen. Beim Feldwechsel geht dieser Stand mit dem Entwurf weiter. Die Markdown-Sicherung folgt derselben Entscheidung wie der Editor bei einer neuen Eingabe.
 - Nach der Änderung bestanden zwölf lokale Proben. Dazu gehörten das spätere Einhängen, die Übergabe an ein schon eingehängtes Feld, ein abgebrochener Wechsel, eine verzögerte Löschung und eine fremde Revision. Die Antworten von Datei- und Sicherungsspeicher waren nachgebildet.
 - Die Prüfungen am integrierten Stand einschließlich der neuen Unit-Tests stehen aus. Die Kriterien bleiben offen. Die App, Windows und macOS wurden hier nicht geprüft.
+- Bei der Nachprüfung blieb eine gleichlautende neue Eingabe während des Beendens ohne Widerruf. Nun gilt „Verwerfen“ nur für die Eingabe beim Klick. „Speichern“ gilt dagegen dem Wortlaut, auch wenn ein bereits sauberes Feld erneut erscheint, während eine andere Datei noch schreibt. Die fünf Fälle zum wiederholten Wechsel und die 57 Fälle zum Beenden bestanden nach der Änderung.
+- Auch nach einer Rücknahme, nach erfolgreichem Speichern und nach „Neu laden“ bleibt die Zustimmung beim Nachladen eines sauberen Feldes gültig. Eine echte Eingabe widerruft sie. Sechs weitere Proben mit noch ausstehender Schreibantwort und Rücknahme schützten den neuen Text auch beim Feldwechsel.
