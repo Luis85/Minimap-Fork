@@ -60,7 +60,7 @@ export async function chat({ isCredential = async (_path: string) => false, cont
       }
     }
   })
-  const { open, waiting } = deviceAccess(registry, item)
+  const { open, waiting } = deviceAccess(registry, item, isCredential)
   const access = { open: true, connected: true, paired: true }
   const expired = vi.fn()
   function device(id: string) {

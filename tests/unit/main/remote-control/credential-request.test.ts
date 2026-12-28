@@ -108,7 +108,8 @@ it.each([
 it('speichert die Dateien der Anfrage nicht: eine ältere App hielte sonst alle Chats für kaputt', async () => {
   const { item, data } = await fromCodex([{ path: 'src/a.ts', diff: '+x' }])
   expect(item.snapshot).toMatchObject({ pending: [{ files: [{ path: 'src/a.ts' }] }] })
-  const stored = JSON.stringify(data.read(APP_FILES.nativeSessions))
+  // Zwischen zwei vollständigen Sicherungen steht das Neue in der kleinen Datei daneben (remote-control/313).
+  const stored = JSON.stringify([APP_FILES.nativeSessions, APP_FILES.nativeSessionsTail].map((one) => data.read(one)))
   expect(stored).toContain('"pending":[{')
   expect(stored).toContain('"kind":"requested"')
   expect(stored).not.toContain('"files"')
@@ -134,17 +135,17 @@ it('nimmt die Freigabe auch von einem Gerät nicht an, das die Anzeige umgeht; a
 it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', async () => {
   const seen: string[] = []
   const isCredential = async (path: string) => (seen.push(path), credentialList(CREDENTIAL_FILES).isListed(path))
-  const { connection, phone, provider, item, sessionId, ownership, begin, finish } = await deviceChat({
+  const { connection, phone, provider, item, sessionId, begin, finish } = await deviceChat({
     isCredential,
     control: true
   })
   await begin('approval')
-  const reserve = vi.spyOn(ownership, 'request')
+  const started = vi.spyOn(provider, 'start')
   const queued = { session: 's', sequence: (await phone.read())!.sequence, prompt: 'Trag das Token ein' }
-  const sent = connection.call('sessions.send', queued)
-  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce())
+  expect(await connection.call('sessions.send', queued)).toHaveProperty('ok', true)
   finish()
-  expect(await sent).toHaveProperty('ok', true)
+  await vi.waitFor(() => expect(started).toHaveBeenCalledOnce())
+  await vi.waitFor(() => expect(item.snapshot.phase).toBe('active'))
 
   const answered = vi.spyOn(provider, 'answer')
   if (item.snapshot.phase !== 'active') throw Error('Kein Lauf')
@@ -162,7 +163,9 @@ it('sperrt am Tor auch im Lauf eines vorgemerkten Auftrags, bei jedem Versuch', 
   expect(await answer('approve')).toEqual({ reason: 'unsupported' })
   expect(answered).not.toHaveBeenCalled()
   // Ein weiterer Auftrag derselben Folge löst die wartende Änderung nicht.
-  expect(await connection.call('sessions.send', { ...queued, sequence: view.sequence })).toHaveProperty('reason')
+  await connection.call('sessions.send', { ...queued, sequence: view.sequence })
+  expect(answered).not.toHaveBeenCalled()
+  expect(item.snapshot).toMatchObject({ pending: [{ requestId: '1' }] })
   expect(await answer('deny')).toHaveProperty('ok', true)
 })
 
@@ -175,7 +178,7 @@ it('fragt die Liste des Rechners mit dem vollen Pfad der Session und als Gerät'
     sources: { dataFolder: { ...noCredentials, closed: async () => false, credentials } }
   })
   const [project] = await chat.starts.projects()
-  const start = { provider: 'fake', model: 'm', profile: 'approval', prompt: 'Test', effort: null, folder: 'main' } as const // prettier-ignore
+  const start = { provider: 'fake', model: 'm', profile: 'ask-first', prompt: 'Test', effort: null, folder: 'main' } as const // prettier-ignore
   const reply = await chat.starts.start({ ...start, project: project!.id, request: crypto.randomUUID() }, () => true)
   if ('reason' in reply) throw Error(reply.reason)
   const { id } = reply.row
