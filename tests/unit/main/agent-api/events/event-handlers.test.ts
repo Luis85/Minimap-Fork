@@ -140,48 +140,58 @@ it('ein Ereignis einer abgeschalteten Erweiterung kommt nicht, auch nicht beim N
   expect(await next()).toMatchObject({ change: { name: 'files.changed' } })
 })
 
-it('liefert Auswertungen nur im eigenen Ordner, ohne Messwerte, Arbeitsordner oder Werkzeugausgabe', async () => {
-  const { follow, sink } = world()
-  const name = 'session.run-evaluated'
-  const { next } = await follow({ names: [name] })
-  await next()
-  const runId = '1c2a0792-e2ae-4ad3-af94-652d0a6ae950'
-  const item = {
-    runId,
-    result: 'failed' as const,
-    durationMs: 4128,
-    inputTokens: 0,
-    outputTokens: null,
-    costUSD: null,
-    interventions: ['steered' as const, 'steered' as const],
-    limits: ['time' as const],
-    toolOutput: 'SYNTHETIC_SECRET'
-  }
-  for (const environment of [V, U]) {
-    const place = { environment, cwd: absolutePath('/private/folder') }
-    publishEvaluation(sink, { id: sid(session), place }, item)
-  }
-  expect(await next()).toEqual({
-    seq: 2,
-    change: {
-      id: 'b1:2',
-      at: 42,
-      name,
-      payload: {
-        sessionId: session,
-        environment: U,
-        runId,
-        result: 'failed',
-        durationMs: 'known',
-        inputTokens: 'known',
-        outputTokens: 'unknown',
-        costUSD: 'unknown',
-        steered: 'yes',
-        resolved: 'no',
-        stepLimit: 'no',
-        timeLimit: 'yes',
-        costLimit: 'no'
-      }
+it.each([true, false])(
+  'liefert Auswertungen nur im eigenen Ordner ohne Messwerte oder Werkzeugausgabe (Einzellauf %s)',
+  async (single) => {
+    const { follow, sink } = world()
+    const name = 'session.run-evaluated'
+    const { next } = await follow({ names: [name] })
+    await next()
+    const runId = '1c2a0792-e2ae-4ad3-af94-652d0a6ae950'
+    const item = {
+      runId,
+      result: 'failed' as const,
+      durationMs: 4128,
+      inputTokens: 0,
+      outputTokens: null,
+      costUSD: null,
+      interventions: ['steered' as const, 'steered' as const],
+      limits: ['time' as const],
+      toolOutput: 'SYNTHETIC_SECRET'
     }
-  })
-})
+    for (const environment of [V, U]) {
+      const place = { environment, cwd: absolutePath('/private/folder') }
+      publishEvaluation(
+        sink,
+        { id: sid(single ? runId : session), place, origin: single ? { singleTurn: 'review' } : {} },
+        item
+      )
+    }
+    const delivered = await next()
+    expect(delivered).toEqual({
+      seq: 2,
+      change: {
+        id: 'b1:2',
+        at: 42,
+        name,
+        payload: {
+          ...(!single && { sessionId: session }),
+          environment: U,
+          runId,
+          result: 'failed',
+          durationMs: 'known',
+          inputTokens: 'known',
+          outputTokens: 'unknown',
+          costUSD: 'unknown',
+          steered: 'yes',
+          resolved: 'no',
+          stepLimit: 'no',
+          timeLimit: 'yes',
+          costLimit: 'no'
+        }
+      }
+    })
+    const replay = await follow({ names: [name], after: 'b1:1' })
+    expect(await replay.next()).toMatchObject({ snapshot: { events: [delivered.change] } })
+  }
+)
