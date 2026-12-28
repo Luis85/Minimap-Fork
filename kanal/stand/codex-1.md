@@ -1,1 +1,1 @@
-(2026-12-28 23:41 UTC) P2 Neustart und P3 aus 23:39 vor Release-Workflow 04. Arbeitsstand 6e2e957432 bis zur Integration durch die Leitung. Prüfe AppImage-Pfad und verzögertes Beenden, Tests und Prozessgrenzen parallel verteilt.
+(2026-12-28 23:45 UTC) eb89089e97 per Merge 3949fff5db übernommen. Korrekturen 23:39 lokal 15718c2685 in Prüfung. Drei rote Neustartfälle jetzt grün. Auch echter Shell-Test für langsames Beenden, Zombie und Frist grün. Paketprobe mit 4 s Verzögerung ergänzt. Freigabe und CI offen.
