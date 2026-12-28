@@ -67,17 +67,21 @@ function cli(checker, call, file) {
   const path = type.isStringLiteral() ? type.value : undefined
   if (path !== undefined && !modelRoute(path)) return
   if (cliAllowed(file, method, path)) return
-  // Der Startdienst bereitet seinen eigenen Parameter intern vor. Das ist kein Aufrufer des Dienstes.
-  if (
-    file === 'cli-calls/index.ts' &&
-    method === 'prepare' &&
-    call.expression.getText() === 'prepare' &&
-    ts.isIdentifier(arg) &&
-    arg.text === 'path' &&
-    ts.findAncestor(call, (node) => ts.isMethodDeclaration(node) && ['start', 'run'].includes(node.name.getText()))
-  )
-    return
+  if (internalPrepare(file, method, call, arg)) return
   return 'CliCalls.' + (path ?? method + '(variabel)')
+}
+
+/** Der Startdienst bereitet seinen eigenen Parameter intern vor.
+ * @param {string} file @param {string} method @param {ts.CallExpression} call @param {ts.Expression} arg */
+function internalPrepare(file, method, call, arg) {
+  if (file !== 'cli-calls/index.ts' || method !== 'prepare') return false
+  if (!ts.isIdentifier(arg) || arg.text !== 'path' || call.expression.getText() !== 'prepare') return false
+  return ts.findAncestor(call, (node) => ts.isMethodDeclaration(node) && ['start', 'run'].includes(node.name.getText()))
+}
+
+/** @param {ts.Node} node */
+function negated(node) {
+  return ts.isPrefixUnaryExpression(node.parent) && node.parent.operator === ts.SyntaxKind.ExclamationToken
 }
 
 /** Die beiden MCP-Hüllen reichen den vorhandenen Prozess mit Umgebung und Token weiter.
@@ -85,23 +89,25 @@ function cli(checker, call, file) {
 function printAccess(node, file) {
   const parent = node.parent
   if (ts.isCallExpression(parent) && parent.expression === node) return printCall(file, parent.arguments[0]?.getText())
-  if (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) return true
-  return (
-    file === 'mcp-endpoint/environment.ts' &&
-    ts.isBindingElement(node) &&
-    ts.isIdentifier(node.name) &&
-    node.name.text === 'printClaude' &&
-    !node.propertyName
-  )
+  if (negated(node)) return true
+  return file === 'mcp-endpoint/environment.ts' && printBinding(node)
 }
 
-/** @param {ts.Node} node @param {string} name */
-function availability(node, name) {
-  return (
-    name === 'NativeAgentProvider.review' &&
-    ts.isPrefixUnaryExpression(node.parent) &&
-    node.parent.operator === ts.SyntaxKind.ExclamationToken
-  )
+/** @param {ts.Node} node */
+function printBinding(node) {
+  if (!ts.isBindingElement(node)) return false
+  return ts.isIdentifier(node.name) && node.name.text === 'printClaude' && !node.propertyName
+}
+
+/** @param {ts.Node} node @param {string} file @param {string | undefined} port
+ * @param {string} method @param {boolean} ambiguous */
+function forbidden(node, file, port, method, ambiguous) {
+  if (port === 'CliCalls') return ambiguous && cliMethods.has(method)
+  const name = port + '.' + method
+  if (name === 'ClaudeProcess.printClaude') return !printAccess(node, file)
+  if (name === 'NativeAgentProvider.review' && negated(node)) return false
+  const paths = portFiles.get(name)
+  return paths && !paths.includes(file)
 }
 
 /** @param {ts.TypeChecker} checker @param {ts.Node} node @param {string} file */
@@ -113,11 +119,7 @@ function violation(checker, node, file) {
   for (const method of keys) {
     if (!methods.has(method)) continue
     for (const port of ports(checker, selected.owner, method)) {
-      const name = port + '.' + method
-      if (name === 'ClaudeProcess.printClaude' && !printAccess(node, file)) return name
-      if (port === 'CliCalls' && keys.length > 1 && cliMethods.has(method)) return name
-      const paths = portFiles.get(name)
-      if (paths && !paths.includes(file) && !availability(node, name)) return name
+      if (forbidden(node, file, port, method, keys.length > 1)) return port + '.' + method
     }
   }
 }
