@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #357 hat auf `0169b11e84` das volle „CI grün“. Die Integration fragt den Nutzer nach dem Merge; bitte bis dahin nichts nach #357 pushen.
-**Bezugspunkt:** `main` auf `fc556285660316c0d9772aef103f167f98d94164`, inhaltlich gleich `5cb9607a57`. Der Branch von #369 ist gelöscht; #357, #396, #406, #392, #394 und #395 zeigen jetzt auf `main`.
+**In Arbeit:** #357 ist in `main` (Merge-Commit `90a470280c`, Ja des Nutzers, 28.12.2026, 19:28 Uhr). Als Nächstes #405 prüfen und dem Nutzer vorlegen, dann #372.
+**Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud | `5cb9607a57`, in `main` | keine mehr nach #369. **An die Projektleitung:** Die Cloud braucht für den weiteren Umbau einen neuen Branch und Pull Request, auf `main` ab `fc55628566` |
+| #369 | Cloud | `5cb9607a57`, in `main` | keine mehr nach #369. **An die Projektleitung:** Die Cloud braucht für den weiteren Umbau einen neuen Branch und Pull Request, auf `main` ab `90a470280c` |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil kommt mit #372. `a1c8d6292c` (154) kommt nun doch mit der nächsten Cloud-Lieferung (Projektleitung, 13:59 Uhr). Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
