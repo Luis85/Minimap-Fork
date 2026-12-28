@@ -138,3 +138,6 @@
 - Wie oft, und was hat es dich gekostet? Unbekannt.
 - Belegt oder vermutet? Wortlaut belegt, die Deutung als Wunsch ist eine Annahme. Heute zählt der Reiter, was „braucht dich“ (gesehen in einem Testbild vom 28.12.); 294 ließ diese Zahl ausdrücklich unverändert. Entschieden vom Nutzer am 28.12.2026: beides zusammen, jeder Chat einmal, der ungelesen ist oder „braucht dich“. Damit ist auch bestätigt, dass es ein Wunsch ist. Verwandt: 294, 346.
 - Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer, im Chat der Integration.
+
+### 28.12.2026, 18:50 · Integration Manager · Nachtrag zu FB-131, remote-control/347
+- Entscheidung des Nutzers: Die Zahl am Reiter „Chats“ zählt beides zusammen, jeden Chat einmal, der ungelesen ist oder „braucht dich“. Bitte ins Ticket übernehmen.
