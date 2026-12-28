@@ -26,6 +26,7 @@ Der Nutzer hat gewählt: „Pause, Gebautes liefern“.
 - Das neue Backlog läuft in der App. Die schon gebauten kleineren Pakete kommen noch einzeln in #372.
 - Danach nichts Neues: keine Wünsche, keine Etappen, auch der Chatbaum (#385) nicht. Fehlerbehebungen und das Zusammenführen mit #369 und #357 laufen weiter.
 - Neue Wünsche werden weiter aufgenommen und als Tickets festgehalten, aber nicht freigegeben. Wenn der Umbau steht, wird der Plan für Remote Control neu geordnet; der Entwurf des Chatbaums wird vorher gegen das neue Zielbild der Session geprüft.
+- **Für die neue Planung vorgemerkt:** 332 (Chats nach Agenten) und 333 (Gruppenchats), zusammen mit 268 und 282, nach #395; zuerst ein gemeinsamer Clickdummy.
 
 Wo unten etwas anderes steht, gilt dieser Abschnitt.
 
