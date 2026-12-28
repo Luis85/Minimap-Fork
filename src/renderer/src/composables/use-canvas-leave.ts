@@ -4,7 +4,7 @@ import { canvasSlots } from '../frame/pane-slots'
 import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
 import { unsavedOf, type GuardRequest } from '../frame/leave-answers'
-import { useCanvasDocumentsStore } from '../stores/canvas-documents'
+import { useCanvasDocumentsStore, type DetachedField } from '../stores/canvas-documents'
 import type { GuardDecision, GuardPreparation } from '../frame/leaving'
 import { useEditingStore } from '../stores/editing'
 import type { createCanvasDocument } from './use-canvas-document'
@@ -26,7 +26,9 @@ interface CanvasLeave {
 export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: CanvasLeave) {
   edit.identify?.(pane)
   const editing = useEditingStore()
-  const { hide, dropped: shared, dismissed } = useCanvasDocumentsStore().show(canvas)
+  const { hide, park, dropped: shared, dismissed } = useCanvasDocumentsStore().show(canvas)
+  let parked: ((left?: boolean) => void) | undefined
+  let replaced = false
   let detached = false
   let stop: ((how?: Release) => void) | undefined
   let closing: Promise<boolean> | undefined
@@ -81,7 +83,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   async function writeAll(): Promise<boolean> {
     edit.end()
     return flushWithRetries(
-      () => canvas.flush(),
+      () => (replaced ? Promise.resolve(!canvas.dirty.value) : canvas.flush()),
       (ms) => new Promise((resolve) => setTimeout(resolve, ms))
     )
   }
@@ -118,7 +120,7 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
 
   /** Nach einem Neuaufbau entscheidet die jetzt sichtbare Ansicht, ob sie die Antwort übernehmen kann. */
   function discardInCurrentView(fromField: boolean, atWindow: boolean): boolean {
-    if (pane !== undefined && (fromField || !detached)) {
+    if (pane !== undefined && !parked && (fromField || !detached)) {
       const current = canvasSlots.current(pane)
       if (current?.owner !== confirmLeave) return !hasOwnText() && !!current?.info?.(canvas, atWindow)
     }
@@ -168,11 +170,18 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
         return undefined
       case 'save':
         return {
-          save: async () => isNow(stand) && (await writeAll()) && !waiting('view'),
+          save: async () => !replaced && isNow(stand) && (await writeAll()) && !waiting('view'),
           holds: () => !ownsChanges()
         }
       case 'discard': {
-        return { holds: () => isNow(stand), finish: () => void (discarded = stand) }
+        return {
+          holds: () => !replaced && isNow(stand),
+          finish() {
+            if (replaced || !isNow(stand, true)) return
+            discarded = stand
+            parked?.(true)
+          }
+        }
       }
     }
   }
@@ -183,23 +192,66 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     void canvas.flush()
   }
 
-  /**
-   * Verworfen oder geschrieben gibt die Ansicht das Dokument frei. Nur geänderte Stände, die nicht in die Datei
-   * kamen und nicht verworfen sind, bleiben für die nächste Ansicht stehen; eine nie gelesene Canvas nie.
-   */
-  function close(): void {
-    offEnd()
-    // Erst jetzt steht fest, dass kein anderer Wächter den Weg abgebrochen hat. Eine Fensterantwort genügt nie.
-    const skipWrite = (discarded && isNow(discarded, true)) || !usable()
-    const dropView = skipWrite || (dropped.value !== undefined && isNow(dropped.value, true))
-    if (dropView) {
-      const seen = conflict()
-      if (seen) {
-        dismissed.add(seen)
-        canvas.recovery.value = undefined
-      }
-      edit.discard?.()
+  function discardText(): void {
+    const seen = conflict()
+    if (seen) {
+      dismissed.add(seen)
+      canvas.recovery.value = undefined
     }
+    edit.discard?.()
+  }
+
+  /** Ein gespeicherter Workspace kann die Datei in ein neues Feld holen, bevor dort jemand zeichnet. */
+  function move(next: PaneId): void {
+    const { pending } = canvas.textDrafts
+    if (pending.value.some((entry) => entry.pane === pane))
+      pending.value = pending.value.map((entry) => (entry.pane === pane ? { ...entry, pane: next } : entry))
+    pane = next
+    edit.identify?.(pane)
+  }
+
+  /** Die Komponente ist schon weg. Erst die bestätigte Wirkung oder das tatsächliche Schließen darf verwerfen. */
+  function finishField(left: boolean): void {
+    parked = undefined
+    offEnd()
+    const choice = discarded ?? dropped.value
+    const discard = left && choice !== undefined && isNow(choice, true)
+    if (discard) discardText()
+    dropped.value = undefined
+    const unsaved = waiting() || (!discard && canvas.dirty.value)
+    stop = hide(unsaved ? protect : undefined)
+    if (!stop) {
+      replaced = true
+      release({ unsaved, discard: discard && !unsaved })
+    }
+  }
+
+  function keep(id: PaneId, field: DetachedField): void {
+    closing = writeAll()
+    const open = () => canvas.dirty.value || waiting('view')
+    const end = park(id, field, move, open, finishField)
+    if (!replaced && !detached) parked = end
+    const done = () => {
+      closing = undefined
+      if (!open()) end()
+      if (!canvas.dirty.value && !waiting()) stop?.()
+    }
+    void closing.then(done, done)
+  }
+
+  /**
+   * Verworfen oder geschrieben gibt die Ansicht das Dokument frei. Solange ihr Feld noch im Tab steht,
+   * bleibt sein Wächter angemeldet. Sonst übernimmt bei einem Schreibfehler der letzte Fensterwächter.
+   */
+  function close(field?: DetachedField): void {
+    const skipWrite = (discarded && isNow(discarded, true)) || !usable()
+    if (field && pane !== undefined) {
+      if (!skipWrite) return keep(pane, field)
+      field.unregister(pane)
+    }
+    offEnd()
+    const dropView = skipWrite || (dropped.value !== undefined && isNow(dropped.value, true))
+    if (dropView) discardText()
     // Eine andere Ansicht kann schon abgebaut sein. Ihr Text bleibt auch dann am Fenster geschützt.
     const discard = dropView && !waiting()
     if (skipWrite) {
