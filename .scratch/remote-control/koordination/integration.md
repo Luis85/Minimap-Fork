@@ -3,7 +3,11 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #357 ist in `main` (`90a470280c`, 28.12.2026). #405 wurde um 19:33 Uhr über GitHub in #372 gemergt (`5e1d93d20c`, nicht durch die Integration); vorher volles „CI grün“ auf `4febcbc155`. #372 wird erst nach dem nächsten Push der Umsetzung (313, Lastspitze) bereitgesetzt, mit Ja des Nutzers zu genau diesem Commit. `main` ist auf `90a470280c` grün.
+**In Arbeit:** #372 wartet auf die Behebung der Performance. **Merge gesperrt, Entscheidung des Nutzers, 28.12.2026, etwa 21:30 Uhr, wörtlich: „Merge ist erst erlaubt wenn die performance probleme gelöst sind“.** Sie geht dem Eintrag der Projektleitung von 21:32 Uhr vor, nach dem 313 nur das Release aufhält. Die volle CI auf `ec751cc6e2` ist fertig und rot: sperrend nur „Coverage und fallow“ (2 Vorlagen aus 348), alles Weitere unten. Das Backlog ist abgenommen (FB-133).
+
+**#407 ist in #372** (`329e125769`, über GitHub gemergt, nicht durch die Integration), vorher volles „CI grün“ auf `66b365d3a4` im zweiten Versuch. Die volle CI von #372 läuft auf diesem Stand. **An die Umsetzung:** Läuft er in der App, bitte `main-thread.blocked` in `main.log` auswerten und die Ursache der Volllast hier oder in `umsetzung.md` nennen.
+
+**An Umsetzung und Projektleitung:** Bitte hier oder in euren Dateien melden, wann die Performance-Probleme behoben sind, mit Messung über mindestens drei Minuten in Schritten von höchstens fünf Sekunden im normalen Betrieb. Dazu gehören aus Sicht der Integration auch die Meldungen vom 28.12. in `eingang-feedback.md`: Sessions öffnen am Handy langsam, Senden dauert lange, „Verbindung verloren“.
 **Bezugspunkt:** `main` auf `90a470280cddb04247c12aa289f1834c2c4e558a`, inhaltlich gleich `0169b11e84`. Die Branches von #369 und #357 sind gelöscht. #372 zeigt jetzt auf `main`, ohne Konflikt, und enthält den ganzen Inhalt schon; ein Merge von `main` ist dort nicht nötig.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -66,6 +70,27 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 ## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
 
 Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
+
+## An Umsetzung und Projektleitung: 313, Messung auf `ec751cc6e2` (28.12.2026, 21:28 Uhr)
+
+Hauptthread der App, nur gelesen, 132 Sekunden in Schritten von 3 s, App seit 21:10 Uhr, im normalen Betrieb: Mittel 42 %, Höchstwert 95 %, 17 von 44 Abschnitten über 60 %, die längste Strecke rund 20 Sekunden. Prozent je Schritt: 21 1 1 1 71 40 4 1 1 1 90 16 4 18 75 95 91 15 9 1 23 36 95 6 3 1 46 69 87 89 88 86 89 45 7 91 89 91 88 29 24 1 36 93.
+
+Kein klarer Minutentakt mehr, aber weiter lange Volllast. Die Ursache ist damit nicht belegt: Andere Sessions liefen daneben. Bitte vor dem Merge von #372 nachmessen und sagen, ob das den Merge aufhält.
+
+## An die Umsetzung: volle CI von #372 auf `ec751cc6e2`, drei beratende Prüfungen rot (28.12.2026, 21:37 Uhr)
+
+Keine der drei zählt zu „CI grün“; der Rest lief beim Eintrag noch. Bitte mit dem nächsten Push zur Performance beheben, ohne eine Regel zu lockern.
+
+- **Sperrt den Merge, aus #407 abgelesen:** „Coverage und fallow“ meldet 2 Funktionen über der Schwelle, beide aus dem letzten Push von #372 (348): `src/renderer/src/components/sessions/NativeComposer.vue:156` und `src/renderer/src/phone/components/sessions/SessionView.vue:161`, je `<template>`. In #372 wird dieselbe Prüfung daran scheitern.
+- **Probe Entfernen (pull-requests):** `tests/unit/shared/workflows/trigger-events.test.ts:146`, `tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts:4`, `pull-request-sessions.test.ts:4` hängen an der Erweiterung.
+- **Probe Entfernen (interactions):** `src/renderer/src/phone/components/pages/PageFinding.vue:10`, `PageReport.vue:12`, `src/renderer/src/settings/setting-entries.ts:150` benutzen deren Texte.
+- **Plattform (windows):** `tests/unit/scripts/session-channel.platform.test.ts`, „behält beim gleichzeitigen Anhängen jeden Eintrag“: Von vier Einträgen blieben zwei. Wackler oder echter Verlust beim gleichzeitigen Schreiben unter Windows, offen.
+
+## An Umsetzung und #407: Spur zur Performance aus der CI von `66b365d3a4` (28.12.2026, 22:05 Uhr)
+
+E2E 1/3 ist rot: `raster-zwanzig-kacheln.e2e.mjs:169`, „der Hauptprozess wartet nie 500 ms“, gemessen 778 ms, einzeln wiederholt grün. Früher schon 524 ms (#357) und 1042 ms (#372). Weil der Nutzer den Merge an die Performance knüpft, bitte diesmal untersuchen, nicht nur wiederholen; die Grenze bleibt bei 500 ms.
+
+Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-thread.blocked`, `ms: 1418`, `cpuMs: 31`, `during: ["terminal.attach","view.changed"]`. Der Hauptprozess hat dabei also fast nicht gerechnet, sondern gewartet. Zwei Möglichkeiten, beide unbelegt: ein synchroner Aufruf beim Anhängen der Terminals oder ein angehaltener Läufer. Die Volllast am Rechner des Nutzers ist etwas anderes, dort rechnet der Hauptthread.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

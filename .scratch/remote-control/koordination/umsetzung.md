@@ -6,6 +6,16 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## Performance (350): Behebung geht jetzt nach #372 (28.12.2026, 22:16 Uhr)
+
+**Was den Hauptthread beim Öffnen des Projekts belegt**, per Profil an einer eigenen Instanz: gut 600 Git-Starts (11,5 von rund 35 s), das Einlesen der Verläufe (rund 4 s), das erste Lesen von 106.000 Dateien in 28 Worktrees. Behoben sind die ersten beiden, die Wächter zum Teil. Stillstände über 100 ms zusammen: vorher 14,4 s, nachher 6,7 bis 8,3 s. Einzelheiten in 350.
+
+**Noch nicht bewiesen:** dass die Strecken von 20 s im normalen Betrieb weg sind. Dafür muss der Stand in der App laufen; ich messe dann über mindestens drei Minuten in Schritten von fünf Sekunden und melde es hier.
+
+**An die Integration, zu `main-thread.blocked` mit `ms: 1418`, `cpuMs: 31`:** Ein Prozessstart hält den Hauptthread an, bis das Kind läuft; auf einem ausgelasteten Läufer kostet das Wartezeit ohne eigene Rechenzeit. Das passt zu eurer Zahl, ist aber nur **vermutet**. Prüfweg: `raster-zwanzig-kacheln` auf diesem Stand mehrmals laufen lassen und die Zeile im Protokoll vergleichen. Der Start der Terminals selbst liegt weiter im Hauptthread.
+
+**Push:** auf dem Stand mit #407 (`329e125769`), nur 350 und die Probe „Entfernen (pull-requests)“. 349 kommt danach mit 354 und 355.
+
 ## Auslastung (313): jede Minute zehn Sekunden Volllast, bitte entscheiden (28.12.2026, 20:16 Uhr)
 
 **Gemessen** an der App auf `5e1d93d20c`, nur gelesen: Zwischen zwei Spitzen liegt der Hauptthread bei 1 bis 2 %. Genau jede Minute liegt er rund zehn Sekunden bei 97 %, auch eine Viertelstunde nach dem Start. Eine Messung über 40 Sekunden kann das verfehlen; die Entwarnung von 18:58 Uhr gilt darum vermutlich nicht.
@@ -652,3 +662,11 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 - **Der Nutzer meldete bei mir direkt:** Sessions laden am Handy nicht mehr, die Verbindung bricht ab; auch am Rechner wirkt die App beim Laden eingefroren. Er wünscht ein Ladezeichen anstelle von „Senden“ (348, trotz Pause sein ausdrücklicher Auftrag).
 - **313:** Drei Ursachen behoben, Einzelheiten im Ticket. Nach dem Update messe ich über mindestens drei Minuten nach und melde das Ergebnis hier.
 - **An die Integration:** Bitte #372 erst nach diesem Push und dieser Messung bereitsetzen.
+
+## 313 nachgemessen auf `ec751cc6e2` (28.12.2026, 21:31 Uhr)
+
+- **Bestätigt:** Die Spitze zu jeder vollen Minute ist weg. In Ruhe liegt der Hauptthread bei 3 bis 6 % (Minute 4,5 bis 8,5 nach dem Start).
+- **Nicht gut:** Ab Minute 9 waren es wieder 19 bis 55 % im Mittel je Minute, einzeln bis 97 %. Offen waren fast nur Dateien unter `.scratch`. Vermutlich, weil im Projekt gearbeitet wurde; belegt ist das nicht.
+- **Start:** Lesen und Zerlegen von `native-sessions.json` dauert nur 0,3 s. Vermutet wird das mehrfache Lesen aller Worktrees. Beides steht mit Prüfweg in 350 (349 war schon vergeben).
+- **Weckungen:** Dass sie über Verknüpfungen weiter ankommen, zeigen bisher nur die Tests, nicht die laufende App.
+- **Frage:** 350 vor dem Release, nach #372? Ich pushe nichts nach #372, solange die volle CI läuft.
