@@ -494,10 +494,8 @@ const handlers: Handlers = {
     ),
   'direct-expired': (state, { sessionId, owner }) => {
     const held = state.reserved[sessionId]
-    return {
-      state: held?.direct && held.owner === owner ? { ...state, reserved: without(state.reserved, sessionId) } : state,
-      effects: []
-    }
+    if (!held?.direct || held.owner !== owner) return same(state)
+    return same({ ...state, reserved: without(state.reserved, sessionId) })
   },
   'window-gone': windowGone
 }
