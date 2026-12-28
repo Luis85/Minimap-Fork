@@ -102,6 +102,8 @@ E366 und E384 (Inbox als Post, eine Session je Faden) stehen in keinem Schritt o
 
 111, 112, 114, 116, 117, 120, 121, 122, 123, 124 und agent-inbox/72 sind sichtbar. Ihr Entwurf kommt vom UX Designer; die Zeile steht in jedem Ticket.
 
+**UX pausiert (Nutzer, 28.12.).** Bis sie weitermacht, gilt für diese Tickets: Unterbau zuerst, die heutigen Wörter und Ansichten bleiben. Braucht ein Ticket eine kleine Änderung an der Oberfläche, nimmt es vorhandene Bausteine und Muster. Braucht es eine neue Ansicht oder ein neues Wort, parkt dieser Teil mit der Frage, der Rest wird gebaut. 116 und agent-inbox/72 rücken ans Ende des Pakets, kein anderes Ticket wartet auf sie.
+
 ### Offen
 
 An den Nutzer, jeweils mit Empfehlung im Ticket: die Zuordnung von „frei“ (116), Sessions der Inbox in der Liste (agent-inbox/72), was Starter außer Starten dürfen (109), Terminal ohne ersten Prompt (111), Entwurf am Handy (110) und als Operation (88), Unterbrechen, Automation, Übergabe und „Gestartet aus“ (121), Übernehmen bei laufendem Programm und am Handy (124), Wahl des Agenten im Composer (120), Cloud am Handy (114), Kontext von Ollama beim Löschen (108), Shells für Agenten (119).
