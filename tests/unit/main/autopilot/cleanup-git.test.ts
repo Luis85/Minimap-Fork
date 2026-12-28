@@ -43,7 +43,12 @@ it('behält Änderungen und entfernt nach Squash nur den Worktree, nie das Ziel 
       { branch, head },
       {
         sessions: { environmentSessions: async () => [] },
-        terminals: { shellFolders: () => [], isStartingIn: () => false, isResuming: () => false },
+        terminals: {
+          directTerminalsIn: () => [],
+          shellFolders: () => [],
+          isStartingIn: () => false,
+          isResuming: () => false
+        },
         end: async () => 'failed'
       }
     )

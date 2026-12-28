@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { endFreeSessions, holdsIn } from '@src/main/git/worktree-holds'
+import { endFreeSessions, holdsIn, usedIn } from '@src/main/git/worktree-holds'
 import type { EndFree, WorktreeHolds } from '@src/shared/git/worktree-holds'
 import type { SessionLocation, SessionStatus } from '@src/shared/session'
 import { sid, sids } from '@tests/fakes/session-id'
@@ -16,6 +16,7 @@ function activity(
     terminals: {
       isStartingIn: vi.fn((_folder: string) => false),
       isResuming: vi.fn((_sessionId: string) => false),
+      directTerminalsIn: vi.fn((_inside: (folder: string) => boolean) => sids()),
       shellFolders: () => shellFolders
     }
   }
@@ -40,6 +41,24 @@ describe('Was hält den Worktree? (Q17, Q38)', () => {
     expect(sources.sessions.environmentSessions).toHaveBeenCalledWith('/repo', { fresh: true })
     sources.terminals.isResuming.mockReturnValue(true)
     expect((await holds('/repo.worktrees/a')).sessions).toBe(1)
+  })
+
+  it('zählt die direkte PTY im Unterordner einmal, auch vor dem ersten Transkript', async () => {
+    const sources = activity([])
+    sources.terminals.directTerminalsIn.mockImplementation((inside) =>
+      inside('C:/repo.worktrees/a/src') ? sids('s0') : []
+    )
+    const holds = holdsIn('C:/repo', sources, 'win32')
+    const used = usedIn('C:/repo', sources, 'win32')
+    const path = 'c:/Repo.worktrees/A'
+    expect(await holds(path)).toEqual({ ending: [], sessions: 1, terminals: 0 })
+    expect(await used(path)).toBe(true)
+    expect(await used(path + 'x')).toBe(false)
+    expect((await holds(path + 'x')).sessions).toBe(0)
+    sources.sessions.environmentSessions.mockResolvedValue([
+      { id: sid('s0'), worktree: path, location: 'app', status: 'free' }
+    ])
+    expect(await holds(path)).toEqual({ ending: [], sessions: 1, terminals: 0 })
   })
 
   it('eine Session, die dort gerade startet, sperrt auch', async () => {

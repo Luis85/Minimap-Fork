@@ -52,7 +52,12 @@ function setup(
   }
   const activity = {
     sessions: { environmentSessions: async () => sessions },
-    terminals: { isStartingIn: () => false, isResuming: () => false, shellFolders: () => shellFolders },
+    terminals: {
+      isStartingIn: () => false,
+      isResuming: () => false,
+      directTerminalsIn: () => [],
+      shellFolders: () => shellFolders
+    },
     end: vi.fn(async () => 'ended' as const)
   }
   return { cli, changed, activity, use, removal: createWorktreeRemoval(sources, memory, changed) }

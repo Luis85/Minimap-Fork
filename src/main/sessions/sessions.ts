@@ -87,7 +87,7 @@ export function createSessions(sources: SessionSources) {
     const { rows, hidden } = await provider.listedSessions(...args)
     if (!sessionRegister || disposed) return rows
     const projected = rows.map((row) => sessionRegister.project(args[0], row))
-    return withDirectSessions(sessionRegister, projected, args[0], hidden)
+    return withDirectSessions(sessionRegister, projected, args[0], hidden, worktreeRootsOf)
   }
 
   let transcripts: Promise<TranscriptIndex> | undefined
@@ -283,7 +283,8 @@ export function createSessions(sources: SessionSources) {
   async function directLists(counted: number) {
     const hidden = sessionRegister && (await hiddenSessionIds())
     return (path: AbsolutePath): SessionList => {
-      const sessions = sessionRegister && !disposed ? withDirectSessions(sessionRegister, [], path, hidden) : []
+      const sessions =
+        sessionRegister && !disposed ? withDirectSessions(sessionRegister, [], path, hidden, worktreeRootsOf) : []
       return { revision: counted, sessions, ...(!sessions.length && { unavailable: true }) }
     }
   }
@@ -322,7 +323,9 @@ export function createSessions(sources: SessionSources) {
   async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const open = openEnvironments()
     const complete = async (rows: Session[]) =>
-      sessionRegister ? withDirectSessions(sessionRegister, rows, undefined, await hiddenSessionIds()) : rows
+      sessionRegister
+        ? withDirectSessions(sessionRegister, rows, undefined, await hiddenSessionIds(), worktreeRootsOf)
+        : rows
     if (!open.length || !enabled()) return complete([])
     try {
       const read = await readings(fresh ? sessionList.fresh : sessionList.read)

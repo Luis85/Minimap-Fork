@@ -3,6 +3,8 @@ import type { SessionRecord } from '../../shared/sessions/session-record'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { worktreeRootOf } from '../../shared/git/worktrees'
+import { pathPlatform } from '../adapters/platform'
 import type { SessionRegister } from './session-register'
 
 function coreTerminal(row: SessionRecord, environment?: AbsolutePath) {
@@ -27,7 +29,8 @@ export function withDirectSessions(
   book: SessionRegister,
   rows: Session[],
   environment?: AbsolutePath,
-  hidden?: ReadonlySet<SessionId>
+  hidden?: ReadonlySet<SessionId>,
+  rootsOf?: (environment: AbsolutePath) => readonly string[]
 ): Session[] {
   const active = new Map(
     book
@@ -64,6 +67,8 @@ export function withDirectSessions(
       kind: 'terminal',
       providerId: row.backend.provider,
       cwd: row.place.cwd,
+      worktree:
+        worktreeRootOf(row.place.cwd, rootsOf?.(row.place.environment) ?? [], pathPlatform) ?? row.place.worktree,
       title: row.title || row.backend.provider,
       archived: false,
       lastActivity: row.updatedAt,
