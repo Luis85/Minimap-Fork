@@ -1,5 +1,4 @@
 import * as v from 'valibot'
-import type { NativeStart } from '../../../shared/sessions/native-provider'
 import {
   MAIL_TOOL_NAMES,
   mailToolDescriptions,
@@ -7,7 +6,7 @@ import {
   mailToolSchemas
 } from '../../../shared/sessions/mail-tools'
 import { identifier } from '../../../shared/sessions/native-values'
-import type { MailToolAction, MailToolHandler } from '../../ports/native-agent-provider'
+import type { MailToolAction, MailToolHandler, NativeRunInput } from '../../ports/native-agent-provider'
 import type { Rpc } from './rpc'
 
 const call = v.variant('tool', [
@@ -31,8 +30,17 @@ function actionFor(value: v.InferOutput<typeof call>): MailToolAction {
   return { kind: 'send', ...value.arguments }
 }
 
+// Erst die dekodierten JSON-Texte schwärzen. Kennungen müssen für Folgeaufrufe unverändert bleiben.
+function visibleReply(text: string, redact?: (value: string) => string) {
+  if (!redact) return text
+  const body: unknown = JSON.parse(text)
+  return JSON.stringify(body, (key, value: unknown) =>
+    (key === 'name' || key === 'answer') && typeof value === 'string' ? redact(value) : value
+  )
+}
+
 // Gespräch und Lauf kommen ausschließlich aus der bestätigten Bindung in createTurn.
-export function mailRequests(input: NativeStart, rpc: Rpc, handler?: MailToolHandler) {
+export function mailRequests(input: NativeRunInput, rpc: Rpc, handler?: MailToolHandler) {
   const seen = new Set<string>()
   return async (id: string | number, params: unknown) => {
     const request = v.safeParse(call, params)
@@ -47,7 +55,7 @@ export function mailRequests(input: NativeStart, rpc: Rpc, handler?: MailToolHan
     try {
       const reply = await handler({ sessionId, runId, callId, action })
       const success = 'value' in reply
-      const text = success ? reply.value : reply.reason
+      const text = success ? visibleReply(reply.value, input.harness?.redact) : reply.reason
       rpc.send({ id, result: { success, contentItems: [{ type: 'inputText', text }] } })
     } catch {
       rpc.send({ id, result: { success: false, errorMessage: 'failed' } })

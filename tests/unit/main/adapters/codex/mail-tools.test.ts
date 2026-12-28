@@ -100,3 +100,34 @@ it('bietet bei ungeprüfter Werkzeugversion weiter den normalen Chat an', async 
   expect(sent.at(-1)).toMatchObject({ id: 51, error: { code: -32601 } })
   provider.dispose()
 })
+
+it('schwärzt Mail-Namen und Antworten vor dem Versand ohne Kennungen zu ändern', async () => {
+  const { provider, emit, latest } = setup()
+  const id = 'c222d0cb-b49e-4404-b42b-de8f4735f995'
+  const sessionId = target.sessionId
+  const name = 'QA "privat"'
+  const answer = 'Antwort\nprivat'
+  const redact = (text: string) => text.replaceAll(/privat|c222|ba63/g, '***')
+  provider.bindMail?.(async ({ action }) => ({
+    value: JSON.stringify(
+      action.kind === 'list' ? { targets: [{ sessionId, name }] } : { id, voices: [{ sessionId, name, answer }] }
+    )
+  }))
+  await provider.open(open, emit)
+  await provider.start({ ...turn, harness: { redact } })
+  const { sent, send } = latest()
+  send(request, call, 91)
+  send(request, { ...call, callId: 'two', tool: 'minimap_status', arguments: { id } }, 92)
+  const result = (value: object) => ({
+    success: true,
+    contentItems: [{ type: 'inputText', text: JSON.stringify(value) }]
+  })
+  await vi.waitFor(() => {
+    expect(sent).toContainEqual({ id: 91, result: result({ targets: [{ sessionId, name: redact(name) }] }) })
+    expect(sent).toContainEqual({
+      id: 92,
+      result: result({ id, voices: [{ sessionId, name: redact(name), answer: redact(answer) }] })
+    })
+  })
+  provider.dispose()
+})

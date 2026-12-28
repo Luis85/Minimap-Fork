@@ -146,6 +146,10 @@ export function createTurn(
     const context = await codexInputs(input, rpc, known)
     if (preparing?.aborted) return { reason: 'time-limit' } as const
     if ('reason' in context) return context
+    // Den absoluten Pfad kennen wir erst nach der Auflösung. Ein geschwärzter Pfad wäre ein anderes Ziel.
+    const redact = input.harness?.redact
+    if (redact && context.value.some((item) => item.type === 'skill' && redact(item.path) !== item.path))
+      return { reason: 'invalid-input' } as const
     // Vor der ersten möglichen Schreibwirkung. Bei Kanalverlust oder unklarer
     // Annahme entfernt ausschließlich das belegte Prozessende den Eintrag.
     if (input.config.profile !== 'read-only') {

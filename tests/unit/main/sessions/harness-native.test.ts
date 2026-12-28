@@ -205,3 +205,17 @@ it('übergibt keinen Verweis, dessen Name oder Pfad durch die Schwärzung auf ei
     expect(result).toEqual({ reason: 'invalid-input' })
   }
 })
+
+it('schützt nachgeladene Mail-Texte auch ohne Skills und zählt die Schwärzung für den laufenden Turn', async () => {
+  const { item, run, start, provider, sessionId, sessionRegister } = await setup(
+    { patterns: ['intern'], limits: {} },
+    'codex',
+    'wait'
+  )
+  item.entry.mailTools = true
+  await run()
+  const input = start.mock.calls[0]![0]
+  expect(input.harness?.redact?.('QA intern')).toBe('QA ██████')
+  provider.report(sessionId, { kind: 'completed', runId: input.runId })
+  expect(sessionRegister.evaluations(sessionRegister.get(sessionId)!)?.at(-1)?.interventions).toEqual(['redacted'])
+})

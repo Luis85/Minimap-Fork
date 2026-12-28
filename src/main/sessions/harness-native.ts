@@ -59,8 +59,9 @@ export function nativeGuard(
     if (protect && input.references.some((ref) => !visibleTarget(ref, mask)))
       return { reason: 'invalid-input' } as const
     observed = { run: input.runId, actions }
-    // E359: Auch nach der Vorbereitung lädt Minimap noch Text, etwa die gewählte SKILL.md.
-    const lateText = provider.supportsStepLimit || input.references.some((ref) => ref.kind === 'skill')
+    // E359: Auch nach der Vorbereitung lädt Minimap noch Text, etwa Skill-Dateien und Mail-Antworten.
+    const lateText =
+      provider.supportsStepLimit || entry.mailTools || input.references.some((ref) => ref.kind === 'skill')
     const value: NativeRunInput = {
       ...input,
       prompt: checked.prompt,
