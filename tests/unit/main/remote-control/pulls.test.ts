@@ -394,6 +394,7 @@ describe('über den Server', () => {
       pulls: {
         ...parts.pulls,
         past: async () => ({ rows: [], branches: [], projects: [] }),
+        withFeatures: async () => ({ rows: [], branches: [], projects: [] }),
         sessions: async () => undefined,
         arrange: async () => ({})
       },
