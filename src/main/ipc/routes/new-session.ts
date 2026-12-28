@@ -1,4 +1,5 @@
 /** Anfragen des Bereichs Neue Session. */
+import { join } from 'node:path'
 import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../shared/agent-provider'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -224,7 +225,7 @@ function dialogStart(
         {
           provider,
           prompt: input.prompt ?? '',
-          directory: worktree?.kind === 'existing' ? worktree.path : input.folder,
+          directory: worktree?.kind === 'existing' ? join(worktree.path, input.folder) : input.folder,
           ...(worktree?.kind === 'new' && { worktree: { base: worktree.base, short: worktree.short } })
         },
         signal,

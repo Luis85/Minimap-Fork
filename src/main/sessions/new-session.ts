@@ -456,7 +456,7 @@ export function startNewSession(
 ): Promise<StartSessionResult> {
   const target = worktree?.kind === 'existing' ? worktree.path : environmentPath
   const refused = startRefusal(dependencies, environmentPath, input, target)
-  if (refused) return Promise.resolve({ ok: false, ...refused })
+  if (refused) return Promise.resolve({ ok: false, failure: refused.failure })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,
