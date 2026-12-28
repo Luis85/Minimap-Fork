@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 296: Ein Start mit Arbeitsordner zeigt, was gerade geschieht
 
 **What to build:** Beginnt am Handy eine Session, für die der Rechner erst einen Worktree anlegt, ob als neuer Chat oder an einem Pull Request, zeigt die Ansicht sofort die eigene Nachricht und danach jeden Schritt. Der Start lässt sich verlassen und abbrechen und endet immer mit Chat oder Grund.
@@ -51,9 +55,9 @@ Die Nachricht steht sofort im Verlauf, darunter der laufende Schritt. Man sieht,
   - Prüfung: critical · Test am Hauptprozess und Komponententest · Nutzer
 - [x] Dauert ein Schritt auffällig lange, sagt die Zeile das und dass man die Ansicht verlassen kann.
   - Prüfung: standard · Komponententest mit gestellter Uhr
-- [ ] Wer weggeht oder die App neu öffnet, findet den laufenden Start in der Liste der Chats wieder. Er beginnt dadurch nicht doppelt.
+- [x] Wer weggeht oder die App neu öffnet, findet den laufenden Start in der Liste der Chats wieder. Er beginnt dadurch nicht doppelt.
   - Prüfung: critical · Test mit derselben Kennung nach dem Neuladen
-- [ ] Der Start lässt sich abbrechen, solange der Auftrag noch nicht beim Agenten ist. Der Text steht danach wieder im Eingabefeld, und ein halb fertiger Arbeitsordner wird beim nächsten Versuch weiter benutzt.
+- [x] Der Start lässt sich abbrechen, solange der Auftrag noch nicht beim Agenten ist. Der Text steht danach wieder im Eingabefeld, und ein halb fertiger Arbeitsordner wird beim nächsten Versuch weiter benutzt.
   - Prüfung: critical · Test am Hauptprozess
 - [x] Jeder Start endet mit dem Chat oder mit einem Grund am betroffenen Schritt samt „Erneut versuchen“. Antwortet ein Schritt nicht, endet er nach einer festen Zeit.
   - Prüfung: critical · Test mit einem Git, das nie antwortet
@@ -76,3 +80,4 @@ Die Nachricht steht sofort im Verlauf, darunter der laufende Schritt. Man sieht,
 - 27.12.2026, Umsetzung: Teil 1 gebaut (`006fb7866b`, `f6618b0232`, örtlich, noch nicht gepusht). Messung mit einem Klon dieses Repos, eigenem Profil und Ersatzagent, zwei Läufe: Prüfen unter 0,1 s, Arbeitsordner anlegen 1,9 bis 3,2 s, **vorbereiten 33,5 und 38,6 s**. Die Vorbereitung ist `npm ci`, das der Nutzer für dieses Projekt freigegeben hat. Wie lange ein echter Agent zum Starten braucht, ist nicht gemessen. Bilder: `../bilder/296-start-laeuft.png`, `../bilder/296-start-gescheitert.png`.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 7, 10 belegt. Teil 1 ist auf #372 (`81b2c7b844`). 1: Holen des Branches und Start eines echten Agenten sind nicht gemessen. 5, 6: Teil 2, in der Liste wiederfinden und abbrechen. 2, 3, 8, 9: gebaut mit Komponententests, der Nutzer prüft.
 - 28.12.2026, Umsetzung: Teil 2 gebaut, örtlich, noch nicht gepusht. **Wiederfinden:** Das Handy merkt sich Kennung, Formular und Text des laufenden Starts auch über das Beenden der App hinweg. Es fragt danach nur nach dem Ausgang und beginnt nichts zweimal. Wer die Ansicht verlässt, sieht den Start oben in der Liste der Chats mit seinem Schritt. Bilder und Dateien gehen beim Beenden der App verloren, wie bisher. **Abbrechen:** in der Ansicht und in der Liste. Der Text steht danach wieder im Eingabefeld. Ein halb oder ganz fertiger Arbeitsordner bleibt für den nächsten Versuch vorgemerkt. Ist der Auftrag schon beim Agenten, geht der Chat trotzdem auf. Kein neuer Weg am Server: Die vorhandene Frage nach dem Ausgang eines eigenen Auftrags trägt jetzt auch den Wunsch, ihn abzubrechen. Reißt die Verbindung ab, fragt ein Start dreimal nach, bevor er „ungewiss“ sagt. Bild: `../bilder/296-start-in-der-liste.png`.
+- 28.12.2026, Umsetzung: Teil 2 ist auf #372 (`97f5488e54`), CI grün, läuft in der App. Belegt sind auch 5 und 6 (`StartProgress.test.ts`, `start-steps.test.ts`, `worktrees.test.ts`). 1 bleibt offen: Holen des Branches und Start eines echten Agenten sind nicht gemessen. 2, 3, 8, 9 prüft der Nutzer.
