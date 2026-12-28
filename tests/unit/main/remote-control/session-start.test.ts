@@ -187,6 +187,22 @@ describe('Start', () => {
     expect(start).not.toHaveBeenCalled()
     expect(parts.chats()).toEqual([])
   })
+
+  it('speichert „Alles erlauben“ nicht, wenn das Recht beim Öffnen entzogen wird und der Chat offen bleibt', async () => {
+    const provider = fakeNativeProvider('wait')
+    const parts = await share(undefined, provider)
+    let allowed = true
+    const open = provider.open.bind(provider)
+    provider.open = async (...args: Parameters<NativeAgentProvider['open']>) => {
+      allowed = false
+      return open(...args)
+    }
+    const save = vi.spyOn(parts.sessions, 'deleteHistory').mockReturnValue({ reason: 'busy' })
+    expect(await parts.begin({ profile: 'allow-all' }, () => allowed)).toEqual({ reason: 'right' })
+    const [, sessionId] = save.mock.calls[0]!
+    const found = parts.sessions.find(root, sessionId)
+    expect('value' in found && found.value.entry.allowsAll).toBeFalsy()
+  })
 })
 
 it('nennt vor dem Start, dass im Arbeitsordner schon jemand arbeitet', async () => {

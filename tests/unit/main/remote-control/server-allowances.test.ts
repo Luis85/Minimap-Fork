@@ -13,9 +13,14 @@ import { nodeDeviceFile } from '@src/main/adapters/app-data/device-file'
 import { fileGrantJournal } from '@src/main/adapters/grant-journal'
 import { createStateSource } from '@src/main/page/state-source'
 import { createServedPairing, serveShare } from '@src/main/device-sessions'
+import { phoneNames } from '@src/main/device-sessions/phone-ids'
+import { absolutePath } from '@src/shared/brands'
 import type { RemoteAction } from '@src/shared/remote'
 import { remoteItems, remotePaths } from '@src/shared/remote'
+import { identityOf } from '@src/shared/remote/rows'
+import type { Session } from '@src/shared/session'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { root, startable } from './computer'
 import { nativeComputer } from './native-computer'
 
@@ -45,7 +50,17 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
   const provider = fakeNativeProvider('wait')
   provider.capabilities = async () => ({ value: startable })
   const answer = vi.spyOn(provider, 'answer').mockResolvedValue({ value: true })
-  const { sessions, sources } = nativeComputer({ provider, served: pairing })
+  const folders = fakeNativeFolders()
+  const { claim } = folders
+  /** Hält das Reservieren des Ordners auf: Eine Freigabe ist dann unterwegs. */
+  let held = Promise.resolve()
+  const reached = vi.fn()
+  folders.claim = async (...asked) => {
+    reached()
+    await held
+    return claim(...asked)
+  }
+  const { sessions, sources } = nativeComputer({ provider, folders, served: pairing })
 
   const opened = await sessions.open(root, undefined, provider.id)
   if ('reason' in opened) throw Error(opened.reason)
@@ -104,9 +119,26 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
   }
   const listed = async () => JSON.parse((await call(remotePaths.sessions, token)).data)[0]
   const row = await listed()
+  /** Ein Chat in einem Projekt, das am Server nicht gewählt ist, unter der Kennung, die das Handy dafür hätte. */
+  async function foreign() {
+    const other = await sessions.open(absolutePath('/other'), undefined, provider.id)
+    if ('reason' in other) throw Error(other.reason)
+    const { sessionId: id } = other.value.snapshot
+    const { value } = sessions.find(absolutePath('/other'), id) as Extract<ReturnType<typeof sessions.find>, object> & {
+      value: typeof item
+    }
+    return { item: value, id: phoneNames('schluessel')('session', identityOf({ id, kind: 'native' } as Session)) }
+  }
   const read = async () => JSON.parse((await call(remoteItems.chat + row.id, token)).data)
   return {
-    ...{ item, answer, set, read, running, listed },
+    ...{ item, answer, set, read, running, listed, foreign },
+    /** Bis zum Aufruf des Ergebnisses kommt keine Freigabe weiter. */
+    hold() {
+      let go = () => {}
+      held = new Promise((resolve) => (go = resolve))
+      reached.mockClear()
+      return { go, reached }
+    },
     /** Meldet, bis wohin der Chat am Handy zu sehen war. */
     see: async (sequence: number, session: string = row.id) =>
       (await call(remotePaths.seen, token, { session, sequence })).status,
@@ -121,9 +153,9 @@ async function served({ rights, before }: { rights: Right[]; before?: 'allow-all
       provider.report(sessionId, {
         ...{ kind: 'resolved', runId: running().runId, requestId, actionId: requestId, decision }
       }),
-    async act(decision: Decision) {
+    async act(decision: Decision, id: string = row.id) {
       const { sequence } = await read()
-      return (await call(remotePaths.action, token, { id: row.id, sequence, ...decision })).status
+      return (await call(remotePaths.action, token, { id, sequence, ...decision })).status
     },
     /** Hält die Verbindung offen; endet, wenn der Server sie beendet. */
     follow() {
@@ -219,6 +251,27 @@ it('ein am Handy gelesener Chat gilt danach als gelesen, bis der Agent wieder et
   expect((await chat.listed()).unread).toBe(true)
   expect(await read()).toBe(204)
   expect((await chat.listed()).unread).toBeUndefined()
-  // Einen Chat, den dieses Handy nicht sieht, merkt sich der Server nicht.
-  expect(await chat.see(1, crypto.randomUUID())).not.toBe(204)
 })
+
+it('ein Chat in einem nicht gewählten Projekt bleibt unerreichbar', async () => {
+  const chat = await served({ rights: ['answer', 'start'] })
+  const { item, id } = await chat.foreign()
+  expect(await chat.see(1, id)).not.toBe(204)
+  expect(await chat.act({ decision: 'allow-all', on: true }, id)).toBe(409)
+  expect(item.entry.allowsAll).toBeUndefined()
+})
+
+it.each(['approve', 'approve-session'] as const)(
+  'wird das Recht entzogen, während „%s“ unterwegs ist, erreicht die Antwort den Agenten nicht',
+  async (decision) => {
+    const chat = await served({ rights: ['answer'] })
+    chat.ask('eins', 'npm test')
+    const { go, reached } = chat.hold()
+    const sent = chat.act({ ...target(chat, 'eins'), decision })
+    await vi.waitFor(() => expect(reached).toHaveBeenCalled())
+    await chat.set('answer', false)
+    go()
+    expect(await sent).not.toBe(204)
+    expect(chat.answer).not.toHaveBeenCalled()
+  }
+)

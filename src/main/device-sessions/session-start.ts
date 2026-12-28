@@ -204,6 +204,8 @@ export function sessionStarter({
       return { reason }
     }
     mark(item, input, origins)
+    // Vor dem Speichern: Schließt der Chat danach nicht, behielte er sonst eine Erlaubnis, für die das Recht schon weg ist.
+    if (!valid()) return drop('closed')
     if (profile === 'allow-all' && 'reason' in item.allowAll(true)) return drop('failed')
     const draft = {
       sessionId,
