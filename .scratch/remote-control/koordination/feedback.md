@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 27.12.2026, 23:43 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 00:46 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -125,7 +125,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-115 | 27.12.2026 | Bug | Seite eines Pull Requests lädt sehr lange und meldet einen anderen Stand der Plattform | stört | remote-control/312, 313 | übergeben (angenommen: 313 vor allem anderen, 312 direkt danach) |
 | FB-116 | 27.12.2026 | Verbesserung | Lieferstand der Tickets in drei Buckets, priorisierbar und farbig | Idee | remote-control/314 | übergeben (angenommen für Etappe 3, zuerst Clickdummy) |
 | FB-117 | 27.12.2026 | Verbesserung | Bestätigtes Konzept für die PR-Ansicht im Backlog | stört | remote-control/315 bis 322 | übergeben (315 bis 321 freigegeben, 322 später) |
-| FB-118 | 27.12.2026 | Verbesserung | Erweitertes Backlog-Konzept: Ansicht „Features“, einfache Sprache, „Alles zuklappen“ | stört | remote-control/323 bis 327 | übergeben (wartet auf Einordnung) |
+| FB-118 | 27.12.2026 | Verbesserung | Erweitertes Backlog-Konzept: Ansicht „Features“, einfache Sprache, „Alles zuklappen“ | stört | remote-control/323 bis 327 | übergeben (alle freigegeben; 323 in der App) |
+| FB-119 | 28.12.2026 | Verbesserung | Ansicht „Arbeit“: farbiges Zeichen für den Stand der Pipeline in jeder Zeile | stört | remote-control/328 | übergeben (wartet auf Einordnung) |
 
 ## Retro 27.12.2026
 
@@ -144,14 +145,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-118:** Der Nutzer hat das Konzept erweitert bestätigt; es ersetzt die Fassung zu FB-117. Neu:
-  - 323 Sprache, 324 Zuordnung von Arbeit zu Features, 325 Ansicht „Features“, 326 geöffnetes Feature, 327 Rangfolge.
-  - **Nach deiner Freigabe geändert:** 317 (dritter Knopf „Alles zuklappen“, Pill-Knopf statt Reiter, kurze Namen) sowie 316, 319 und 320 (nur Wörter). 279, 280 und 315 bleiben gültig, dort ändern sich nur Wörter.
-  - **Eilig:** 279, 280 und 315 sind gebaut und noch nicht gepusht. Soll 323 vorher hinein? Ich rate dazu, sonst ändert sich jede Beschriftung zweimal.
-  - **Zwei Entscheidungen bei dir:** wie eine Arbeit fest zu ihrem Feature gehört (324), und was mit der uncommitteten Änderung an `.minimap/workflow.json` geschieht (327). Vorschläge stehen in den Tickets.
-  - Vorschlag zur Folge: 323 sofort, 317 mit den neuen Kriterien, nach 321 dann 324, 325, 326, zuletzt 327. 314 (Lieferstand) kommt im Konzept nicht vor und bleibt für sich.
-  - **Auftrag des Nutzers:** `prototype/backlog-konzept/` aus Commit `d160c9a2d` (Branch `minimap/session-69e8`, gepusht) in den Branch von #372 übernehmen; dort liegt noch die alte Fassung. Bitte an die Umsetzung geben, nur diesen Ordner. Die Tickets 279 bis 327 verweisen schon auf diesen Pfad.
-  - #387 und #385 müssen zu diesem Aufbau passen.
+- **FB-119:** Kleine Ergänzung zu 315: Der Stand der Prüfungen steht als farbiges Zeichen in jeder Zeile, wenn es einen gibt. Das ändert K4 im Konzept. Die Daten sind schon am Handy. Vorschlag: vor oder mit 316.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.

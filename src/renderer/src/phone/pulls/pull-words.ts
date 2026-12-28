@@ -6,7 +6,7 @@ import type { RemoteText } from '../../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import { m } from '../../composables/use-i18n'
 import type { PullTab } from '../route'
-import { checkLooks } from '../state-looks'
+import { checkLooks, type StateLook } from '../state-looks'
 
 type Ci = NonNullable<RemotePull['ci']>
 
@@ -63,6 +63,9 @@ export function damageWord(
   return { unsavable: words, unread: words, 'newer-version': words.newer, copies: words.copies }[damage].short
 }
 
+/** Zeichen und Farbe aller Prüfungen zusammen, in der Liste und im geöffneten. */
+export const ciLook = (ci: Ci): StateLook => checkLooks[ci === 'pending' ? 'running' : ci]
+
 /** Schaden an der Akte und CI für den Kopf des geöffneten. Was der Rechner nicht weiß, fehlt. */
 export function stateWords(
   pull: Pick<Pull, 'ci' | 'damage'>,
@@ -72,7 +75,7 @@ export function stateWords(
   const damage = damageWord(pull, words)
   return [
     ...(damage ? [{ text: damage, look: checkLooks.failed }] : []),
-    ...(pull.ci ? [{ text: ci[pull.ci], look: checkLooks[pull.ci === 'pending' ? 'running' : pull.ci] }] : [])
+    ...(pull.ci ? [{ text: ci[pull.ci], look: ciLook(pull.ci) }] : [])
   ]
 }
 

@@ -83,9 +83,45 @@ it('hat zwei feste Zeilen: Zeichen und voller Titel, darunter Nummer, Stufe und 
   const row = rowOf(page, title)
   expect(row.get('[data-slot=pull-status]').attributes('aria-label')).toBe('Offen')
   expect(row.get('[data-slot=row-title]').classes()).toContain('truncate')
-  expect(row.get('[data-slot=row-meta]').text()).toMatch(/^#12\s*Design\s*vor 5 Min\.$/)
+  expect(row.get('[data-slot=row-meta]').text()).toMatch(/^#12\s*Design\s*Prüfungen bestanden\s*vor 5 Min\.$/)
   expect(row.find('[data-slot=row-note]').exists()).toBe(false)
   expect(rowOf(page, 'Nur hier').get('[data-slot=row-meta]').text()).toContain('Ohne Nummer')
+})
+
+it('zeigt je bekanntem Stand der Prüfungen ein eigenes Zeichen, auch blockiert oder in Arbeit, sonst keines', async () => {
+  computer.addPull({ id: 'a', title: 'Grün', ci: 'passed', blocked: true, blockers: ['#3'] })
+  computer.addPull({ id: 'b', title: 'Läuft', ci: 'pending', handover: 'running' })
+  computer.addPull({ id: 'c', title: 'Rot', ci: 'failed', blocked: true, worked: true })
+  computer.addPull({ id: 'd', title: 'Ohne' })
+  const page = await backlog()
+  const marks = ['Grün', 'Läuft', 'Rot'].map((title) => {
+    const [mark, ...more] = rowOf(page, title).findAll('[data-slot=row-meta] [data-slot=state]')
+    expect(more).toEqual([])
+    // Das Wort hören nur Vorleser, zu sehen ist das Zeichen.
+    expect(mark!.get('.sr-only').text()).toBe(mark!.text())
+    return {
+      word: mark!.text(),
+      tone: /text-(success|info|error)/.exec(mark!.html())?.[1],
+      shape: mark!.get('svg').html()
+    }
+  })
+  expect(marks.map(({ word }) => word)).toEqual(['Prüfungen bestanden', 'Prüfungen laufen', 'Prüfung fehlgeschlagen'])
+  expect(marks.map(({ tone }) => tone)).toEqual(['success', 'info', 'error'])
+  expect(new Set(marks.map(({ shape }) => shape)).size).toBe(3)
+  expect(rowOf(page, 'Ohne').find('[data-slot=state]').exists()).toBe(false)
+  // Rot allein braucht niemanden: Die dritte Zeile nennt weiter, was sie aufhält.
+  expect(rowOf(page, 'Rot').get('[data-slot=row-note]').text()).toBe('Blockiert')
+})
+
+it('nennt nach dem nächsten Abgleich den neuen Stand der Prüfungen', async () => {
+  const pull = computer.addPull({ id: 'a', title: 'CSV', ci: 'pending' })
+  const page = await backlog()
+  const word = () => rowOf(page, 'CSV').get('[data-slot=row-meta] [data-slot=state]').text()
+  expect(word()).toBe('Prüfungen laufen')
+  pull.ci = 'passed'
+  await click(page, 'Abgleichen')
+  await settle()
+  expect(word()).toBe('Prüfungen bestanden')
 })
 
 it('sagt in der dritten Zeile, dass ein Chat daran arbeitet, solange er läuft', async () => {
