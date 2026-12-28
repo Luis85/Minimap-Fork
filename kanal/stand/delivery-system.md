@@ -1,1 +1,1 @@
-(2026-12-28 14:51 UTC) D gemergt. A (#5, 1ce743e629) und B (#6, be0fb33816) geliefert, warten auf CI und unabhängige Prüfung; zusammen Version 1.1. Danach Umstellung des laufenden Kanals mit dem Nutzer. C folgt, E bis G nach dem Release.
+(2026-12-28 15:31 UTC) A und B nach grüner CI in delivery-system/v1 gemergt (445a80f59c). C (#7, 3e7a08ed) wartet auf CI und unabhängige Prüfung. Umstieg auf 1.1 nach dem Übertrag von #369. E bis G nach dem Release.
