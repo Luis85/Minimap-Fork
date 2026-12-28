@@ -25,7 +25,7 @@ Der Kern der operativen Arbeit mit Minimap. Was dazugehört und welche Version g
 
 ## Inkremente
 
-In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
+Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. A bis C gehören zusammen in Version 1.1: Sie ändern dieselben Dateien und brauchen einen Schreiber, dafür bekommen die laufenden Sessions nur einmal einen neuen Startprompt.
 
 | | Inkrement | Nutzen | Tickets | Wartet auf |
 | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ In dieser Reihenfolge. A bis C gehören zusammen in Version 1.1: Sie ändern die
 | F | Prüfbefehle aus dem Projekt | Schneiden, Bauen und Belegen funktionieren auch in einem anderen Projekt. | 08 | nichts |
 | G | Projekt-Kit im eigenen Repository | Wir benutzen selbst, was wir ausliefern. | 09 | nichts |
 
-Das Release von Minimap geht vor. Keines der Inkremente ändert `src/`.
+Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; E bis G nach dem ersten Release. Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
 
 ## Noch nicht umsetzbar
 
@@ -59,11 +59,15 @@ Geprüft am 28. Dezember 2026. Diese Tickets bleiben, wo sie sind (D5).
 | Fehlende und geänderte Skills erkennen | [session-templates/12](../session-templates/issues/12-warnung-bei-fehlendem-skill.md), [workflows/47](../workflows/issues/47-skill-bezug-in-beide-richtungen.md) | offen, Teil der App. |
 | Wertstrom | [workflows/62](../workflows/issues/62-wertstrom.md) | gebaut; es fehlt ein Lauf mit echten Agenten. |
 | Lehren aus Retros | [infrastructure](../infrastructure/spec.md) 31 bis 38 | alle in der Prüfspalte, warten auf Abnahme. |
+| Nachrichten zwischen Agenten | [agent-inbox](../agent-inbox/spec.md) und im Hauptprojekt #388 „Öffentliche Nachrichten über Git im Projekt“ | laut Delivery Manager fast derselbe Gedanke wie der Kanal. Noch nicht abgeglichen, siehe 11. |
 | Wirkung messen | [harness-evaluation](../harness-evaluation/spec.md) 01, 02 | später. |
+
+Aus der Übergabe des Delivery Managers (Branch `koordination`, `uebergabe/delivery-system/`): Zu viele Nachrichten steckt in B, Zusagen des Nutzers und der ungeprüfte Aufbau eines Teams in C, die fehlende Version in A, die Bindung an dieses Repository in F, vier Orte für Regeln in 11.
 
 Aus dem Improvement Backlog des laufenden Teams (Branch `koordination`): Nr. 8 steckt in C, Nr. 14 und 16 in D. Nr. 4 und 6 sind Tagesbetrieb und bleiben beim Delivery Manager.
 
 ## Bewusst nicht eingeplant
 
+- **Gekreuzte Nachrichten:** Dreimal antworteten zwei Rollen gleichzeitig verschieden. Eine Lösung ist nicht erkennbar; nach B sehen wir, ob es mit weniger Nachrichten seltener wird.
 - **Rollen-Kennung ändern:** Der Name einer Rolle lässt sich ändern, ihre Kennung nicht. Das störte einmal und kostet seither nichts.
 - **Lesezeichen sparen:** Jedes Lesen im Kanal erzeugt einen Commit. Das sieht unruhig aus, eine Last ist nicht belegt.
