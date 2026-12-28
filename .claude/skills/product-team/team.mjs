@@ -48,7 +48,7 @@ const fill = (text, values) => text.replaceAll(/\{\{([\w-]+)\}\}/g, (_, mark) =>
 const headOf = (repo, branch) => git(['ls-remote', repo, `refs/heads/${branch}`]).split(/\s/)[0]
 
 const TEXTS = ['thema', 'vorhaben', 'auftrag', 'repo', 'basis', 'pruefen', 'sparsam']
-const WRITERS = ['delivery-manager', 'umsetzung', 'ux']
+const WRITERS = ['delivery-manager', 'delivery-system', 'umsetzung', 'ux']
 /** Adresse und Branch stehen als Befehl im Startprompt: nur Zeichen, die keine Shell deutet, und keine Zugangsdaten. */
 const ADDRESS = /^(?:(?:https|file):\/\/[\w.:/%+~-]+|ssh:\/\/(?:git@)?[\w.:/~-]+|git@[\w.-]+:[\w./~-]+)$/
 const BRANCH = /^[a-zA-Z0-9][\w./-]*$/
@@ -116,6 +116,8 @@ function valuesOf(team, role) {
     // Ohne Agile Coach führt die Leitung auch das Improvement Backlog.
     kvp: (team.rollen.find((one) => one.vorlage === 'coach') ?? team.rollen.find((one) => one.leitung)).id,
     leitung: team.rollen.find((one) => one.leitung).id,
+    // Meist entwickelt ein Projekt das Delivery System nicht selbst weiter; dann sammelt die Leitung, was daran fehlt.
+    system: (team.rollen.find((one) => one.vorlage === 'delivery-system') ?? team.rollen.find((one) => one.leitung)).id,
     // Ein kleines Team ohne Product Manager: Neue Wünsche gehen an die Leitung.
     wuensche: (team.rollen.find((one) => one.vorlage === 'produkt') ?? team.rollen.find((one) => one.leitung)).id,
     inbox: team.rollen.find(({ start }) => start === 'hier').id,
