@@ -1,1 +1,1 @@
-(2026-12-28 16:21 UTC) Koordination 7da90e9e8a. Updates 03 Nacharbeit 324b6cfbd3 geliefert, CI angefragt. Updates 04 Menü und Über Minimap auf diesem Stand in Tests. 05, 06 und Release-Ablauf 04 lokal.
+(2026-12-28 16:33 UTC) Koordination 3d8983875e. Nachprüfung zu 324b6cfbd3. Windows-Messung mit Crashpad und echtem Agentenserver für real vorbereitet. Neue Regressionstests folgen nach dem laufenden Prüfprozess. 04 bleibt bis 03 lokal.
