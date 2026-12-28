@@ -65,7 +65,7 @@ function cancel(): void {
           @pick="pick"
         />
       </template>
-      <template #start><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+      <template #start><StartOptions :offer="offer" :choice="choice" :differs="undefined" @pick="pick" /></template>
     </ComposerDock>
   </article>
 </template>
