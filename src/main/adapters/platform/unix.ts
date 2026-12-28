@@ -14,13 +14,17 @@ import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { claudeNowhere, parseClaudeRuntime, type ClaudeRuntime } from './darwin-runtime'
 import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
-import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
+import { findPosixGit, gitRunner, gitTerminalCommand, isFile } from './git-launch'
+import { gitThread } from './git-thread'
 import { runClaudePrint } from './claude-print-process'
 import { afterStartupFiles } from './login-shell-env'
 import { systemShellHost } from './shell-host'
 import { shellEnvironment, unixShellCommand, type ShellHost } from './shell-launch'
 
 const SHELL_TIMEOUT_MS = 30_000
+
+/** Ein Worker für alle Git-Starts der App. */
+const startGit = gitThread()
 
 /**
  * Setzt Marken um die Ausgabe des Befehls, auf stdout und stderr. Der Befehl
@@ -213,7 +217,7 @@ export function createUnixPlatform(
           isFile,
           flavor.gitUsable
         ),
-      (git, args, { cwd, timeoutMs, signal }) => spawnGit(git.file, args, { cwd, env: git.env, timeoutMs, signal })
+      (git, args, { cwd, timeoutMs, signal }) => startGit(git.file, args, { cwd, env: git.env, timeoutMs, signal })
     ),
     claudeTerminal(args, program, variables) {
       const file = program ?? (resolved?.kind === 'direct' ? resolved.file : undefined)

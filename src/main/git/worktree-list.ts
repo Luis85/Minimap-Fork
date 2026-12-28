@@ -118,6 +118,26 @@ async function aheadOf(
   return ahead
 }
 
+/**
+ * Die Commits der Basen für einen Blick, je Basis höchstens einmal gefragt (remote-control/350): So gilt die gemerkte
+ * Zahl auch gegen `origin/main` oder einen festen Commit. `null`: Git nannte keinen.
+ */
+export function baseTips(environmentPath: string, cli: Pick<GitCli, 'remoteTip' | 'workflowTip'>) {
+  const known = new Map<string, Promise<string | null>>()
+  const read = async (base: string): Promise<string | null> => {
+    if (/^[0-9a-f]{40,64}$/.test(base)) return base
+    const run = await (base.startsWith('origin/')
+      ? cli.remoteTip(environmentPath, 'origin', base.slice('origin/'.length))
+      : cli.workflowTip(environmentPath, base))
+    return 'reason' in run || run.exitCode !== 0 ? null : run.stdout.trim() || null
+  }
+  return (base: string): Promise<string | null> => {
+    const asked = known.get(base) ?? read(base)
+    known.set(base, asked)
+    return asked
+  }
+}
+
 /** Frischer Squash-Vergleich für den Zustand und vor jedem Löschen des Branches (Q37). */
 export async function matchesSquash(
   environmentPath: string,
@@ -217,6 +237,8 @@ export interface StateInputs {
   cli: GitCli
   memory: Pick<WorktreeMemory, 'recall' | 'rememberCommits'>
   cache: AheadCache
+  /** Der Commit einer Basis, die nicht der Branch des Hauptordners ist (`baseTips`); ohne Angabe unbekannt, dann zählt jeder Blick neu. */
+  tipOf?: (base: string) => Promise<string | null>
   /** Der Beobachter fragt nur bei einem Anlass; ohne Angabe immer frisch. */
   statuses?: Pick<StatusMemory, 'of'>
 }
@@ -230,15 +252,15 @@ export async function stateOf(
   entry: WorktreeEntry,
   folder: boolean,
   base: string | null,
-  { environmentPath, main, cli, memory, cache, purpose, statuses }: StateInputs
+  { environmentPath, main, cli, memory, cache, purpose, statuses, tipOf }: StateInputs
 ): Promise<{ state: WorktreeState | null; changed: string[] | null }> {
   if (!folder) return { state: { kind: 'missing' }, changed: null }
-  const baseHead = base === main?.branch ? (main?.head ?? null) : null
+  const head = base === main?.branch ? (main?.head ?? null) : base && tipOf ? await tipOf(base) : null
   // Unabhängig voneinander: `status` im Worktree, `rev-list` im Hauptordner.
   const ask = () => statusIn(entry.path, cli, purpose)
   const [status, ahead] = await Promise.all([
     statuses ? statuses.of(entry, ask) : ask(),
-    aheadOf(environmentPath, entry, { name: base, head: baseHead }, cli, cache)
+    aheadOf(environmentPath, entry, { name: base, head }, cli, cache)
   ])
   const gained = typeof ahead === 'number' && ahead > 0
   if (gained && entry.branch) memory.rememberCommits(environmentPath, entry.path, entry.branch)

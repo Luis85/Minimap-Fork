@@ -33,11 +33,11 @@ import {
   worktreesAvailable,
   listOf,
   NOT_MAIN,
+  baseTips,
   behindOf,
   stateOf,
   type AheadCache,
-  type CommittedCache,
-  type StateInputs
+  type CommittedCache
 } from './worktree-list'
 import type { NewWorktreeRequest, NewWorktreeResult } from '../ports/git-worktrees'
 import { createWorktree, worktreeForm } from './new-worktree'
@@ -147,7 +147,8 @@ async function readWorktrees(
     for (const path of known.keys()) if (!paths.includes(path)) known.delete(path)
   statuses.keepOnly(paths)
   const since = memory.seenSince(environmentPath, paths, (sources.now ?? Date.now)())
-  const inputs: StateInputs = { environmentPath, main: list.main, cli, memory, cache, statuses }
+  const tipOf = baseTips(environmentPath, cli)
+  const inputs = { environmentPath, main: list.main, cli, memory, cache, statuses, tipOf }
   // Der Basisordner nur, wenn ein Worktree eines Features ihn braucht, und je Blick einmal.
   let root: Promise<string | undefined> | undefined
   const commits = {

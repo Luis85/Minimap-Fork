@@ -69,6 +69,9 @@ function startsOfResults(entry: Json, scan: StartScan): StartedSession[] {
   })
 }
 
+/** Fast keine Zeile enthält eine davon. So bleiben die großen ungeparst. */
+const START_MARKS = ['--bg', 'backgrounded']
+
 /**
  * Die Starts, die `text` meldet. `scan` merkt Aufrufe über mehrere Aufrufe der
  * Funktion hinweg, denn die Antwort kann in einem späteren Ausschnitt stehen.
@@ -77,8 +80,7 @@ function startsOfResults(entry: Json, scan: StartScan): StartedSession[] {
 export function collectStarts(text: string, scan: StartScan): StartedSession[] {
   const starts: StartedSession[] = []
   for (const line of text.split('\n')) {
-    // Fast keine Zeile ist eine solche. So bleiben die großen ungeparst.
-    if (!line.includes('--bg') && !line.includes('backgrounded')) continue
+    if (!START_MARKS.some((mark) => line.includes(mark))) continue
     const entry = parseLine(line)
     if (!entry) continue
     if (entry['type'] === 'assistant') rememberCommands(entry, scan)
@@ -96,6 +98,7 @@ export function followStarts(file: string): () => Promise<StartedSession[]> {
   let starts: StartedSession[] = []
   let scan = newStartScan()
   return followLines(file, {
+    marks: START_MARKS,
     take: (text) => starts.push(...collectStarts(text, scan)),
     reset: () => {
       starts = []
