@@ -5,6 +5,7 @@ import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
+import { whenever } from '../composables/use-whenever'
 import type { EditGuard } from '../explorer/edit-guard'
 import { createLeavingFiles, type DirtyFile, type UnsavedChoice } from '../explorer/leaving-files'
 import { createParkedDrafts } from '../explorer/parked-drafts'
@@ -64,7 +65,7 @@ export const useEditingStore = defineStore('editing', () => {
   const autoSave = computed(() => settings.values.autoSave)
   const guards = shallowReactive(new Map<PaneId, EditGuard>())
   /** Entwürfe in Feldern, deren Tab gerade hinten steht (Entscheidung 21): Ihr Wächter bleibt in `guards`. */
-  const parked = createParkedDrafts(guards)
+  const parked = createParkedDrafts(guards, whenever)
   /** Die Rückfrage, die gerade zu sehen ist. */
   const asking = shallowRef<Ask>()
   let queue: Promise<unknown> = Promise.resolve()
@@ -157,7 +158,7 @@ export const useEditingStore = defineStore('editing', () => {
     return askUnsavedWith(m().files.editing.unsaved(name))
   }
 
-  async function askUnsavedWith(message: string, answered?: (choice: UnsavedChoice) => void): Promise<UnsavedChoice> {
+  async function askUnsavedWith(message: string, how?: AskHow): Promise<UnsavedChoice> {
     const text = m().files.editing
     return (await ask(
       {
@@ -170,18 +171,22 @@ export const useEditingStore = defineStore('editing', () => {
         ],
         cancelId: 'cancel'
       },
-      { answered: (id) => answered?.(id as UnsavedChoice) }
+      how
     )) as UnsavedChoice
   }
 
   /** Eine Rückfrage für alle diese Dateien (Entscheidung 21): eine mit ihrem Namen, mehrere zusammen. */
   function askAllUnsaved(
     open: readonly EditGuard[],
+    needed: () => boolean,
     answered: (choice: UnsavedChoice) => void
   ): Promise<UnsavedChoice> {
     const names = open.map(({ name }) => name)
     const { unsaved, unsavedMany } = m().files.editing
-    return askUnsavedWith(names.length === 1 ? unsaved(names[0]!) : unsavedMany(names), answered)
+    return askUnsavedWith(names.length === 1 ? unsaved(names[0]!) : unsavedMany(names), {
+      needed,
+      answered: (id) => answered(id as UnsavedChoice)
+    })
   }
 
   /** Die Datei ist nicht mehr, wie der Editor sie geladen hat. `true`: Überschreiben. `needed`: Das Schreiben gilt noch. */
@@ -230,6 +235,7 @@ export const useEditingStore = defineStore('editing', () => {
     stale: parked.stale,
     autoSave: () => autoSave.value,
     ask: askAllUnsaved,
+    whenever,
     asking: () => asking.value !== undefined
   })
   function confirmLeave(panes: PaneScope = 'all', { drafts, ...how }: ConfirmHow = {}): Promise<boolean> {
