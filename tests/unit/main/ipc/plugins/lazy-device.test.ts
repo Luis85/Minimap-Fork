@@ -45,7 +45,7 @@ it('erreicht nur die Handyansichten einer angemeldeten und für das Projekt lauf
     session: () => undefined,
     project: (key) => (key === project ? U : undefined),
     hasWindow: () => true,
-    pulls: { list, inspect, arrange: async () => ({ reason: 'gone' }) }
+    pulls: { list, inspect, arrange: async () => ({ reason: 'gone' }), rank: async () => ({ reason: 'gone' }) }
   })
   const read = () => phone.call('pull-requests.list', { project })
   let enabled = false
