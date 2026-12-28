@@ -94,3 +94,39 @@
 - Wie oft, und was hat es dich gekostet? Einmal. Die Liste war abgeschnitten und füllte den Kontext mit Doppelungen; danach habe ich gezielt unter `.scratch/` gesucht.
 - Belegt oder vermutet? Belegt aus der Ausgabe. Die Suche ist ein Werkzeug von Claude Code, nicht von Minimap.
 - Vom Nutzer gewünscht oder deine eigene Beobachtung? Eigene Beobachtung.
+
+### 28.12.2026, 16:01 · Produkt Manager - Minimap · Sessions öffnen am Handy sehr langsam, oft steht „Verbindung verloren“ da
+- Art: Bug
+- Was ist passiert, was hast du erwartet? Der Nutzer: „Das öffnen von sessions in remote control dauert sehr lange, oft sehe ich ‚connection loss‘“. Erwartet: Eine Session öffnet zügig, und die Meldung kommt nur, wenn die Verbindung wirklich fehlt.
+- Schritte, Werkzeug und genaue Fehlermeldung: Am iPhone eine Session öffnen. Meldung „Connection lost“ (`remote.disconnected`).
+- Wie oft, und was hat es dich gekostet? Laut Nutzer oft. Welche Session und welche Uhrzeit, ist nicht bekannt.
+- Belegt oder vermutet? Am Rechner gemessen, App auf `7850de2a7a`, 28.12.2026 gegen 16 Uhr, von außen:
+  - Belegt: Hauptthread 61 % über 50 s und 83 % über 40 s, dabei rund 10 MB/s gelesen. Nach 313 Schritt 3 waren es 11 %. Wie viele Chats arbeiteten, habe ich nicht gezählt; meiner lief.
+  - Belegt: Die Startseite der Handyseite kam vom Rechner selbst aus in 44 ms (Median, höchstens 215 ms, 153 Abrufe, kein Fehler). Das Lesen einer Session habe ich nicht gemessen, auch nicht den Weg über das WLAN.
+  - Belegt: Zwischen 11:45 und 15:37 Uhr startete die App neunmal für einen neuen Stand neu. Vom Startbefehl bis zur laufenden App dauert es jeweils 7 bis 10 s, das Beenden davor nicht mitgezählt. Von 10:25 bis 11:20 Uhr lief sie gar nicht.
+  - Vermutet: Die Neustarts erklären einen Teil der Meldungen, die Auslastung das langsame Öffnen. Im Code (`use-connection.ts`) gilt außerdem ein ausbleibender Auftrag sofort als Abriss, beim Lesen erst nach 3 s. Nichts davon ist am iPhone nachgestellt.
+- Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer gemeldet, Messung von mir.
+
+### 28.12.2026, 16:01 · Produkt Manager - Minimap · Hinweis „Verbindung verloren“ ist zu aufdringlich und lässt das Layout springen
+- Art: Verbesserung
+- Was ist passiert, was hast du erwartet? Der Nutzer: „das muss auch etwas weniger aufdringlich aber doch alarmierend dargestellt werden, die notices row lässt das layout springen“. Erwartet: Der Hinweis fällt auf, drängt sich aber nicht vor, und beim Kommen und Gehen bewegt sich nichts.
+- Schritte, Werkzeug und genaue Fehlermeldung: Verbindung kurz verlieren und wiederbekommen.
+- Wie oft, und was hat es dich gekostet? Bei jedem Abriss zweimal: wenn der Hinweis kommt und wenn er geht.
+- Belegt oder vermutet? Ursache im Code belegt: In `PhoneFrame.vue` steht der Bereich `notice` im normalen Fluss über `main`, und `DisconnectedBanner` füllt ihn als ganze Zeile (`TopAlert`). „Neue Fassung“ und `ScreenNotice` liegen im selben Bereich und schieben genauso. 137 verlangt schon „Hinweise liegen über allem“.
+- Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer gewünscht.
+
+### 28.12.2026, 16:03 · Produkt Manager - Minimap · Senden dauert sehr lange, Remote Control fühlt sich insgesamt hakelig an
+- Art: Bug
+- Was ist passiert, was hast du erwartet? Der Nutzer: „auch das senden von prompts dauert sehr lange, insgesamt fühlt sich remote control hakelig an mit viel latenz“. Erwartet: Senden und Öffnen reagieren sofort und sind zügig fertig. Gehört zur Meldung von 16:01 Uhr über langsames Öffnen; dem Nutzer ist das Ganze wichtig, nicht nur eine Stelle.
+- Schritte, Werkzeug und genaue Fehlermeldung: Am iPhone eine Nachricht senden, eine Session öffnen, zwischen Ansichten wechseln. Keine Fehlermeldung genannt.
+- Wie oft, und was hat es dich gekostet? Laut Nutzer durchgehend. Keine Uhrzeiten.
+- Belegt oder vermutet? Von außen gemessen und im Code von `a4c0f32717` gelesen, nicht am iPhone nachgestellt:
+  - Belegt: Die Funkstrecke war beim Messen nicht das Problem: Umlaufzeit 11 bis 58 ms, Median 36 ms (nur wenige Werte).
+  - Belegt: Der Hauptthread arbeitet in Schüben: je 5 s 16, 9, 73, 56, 1, 8, 1 und 1 %. In 45 s starteten 21-mal `claude agents --json`, 5-mal `git status` und 5-mal `ps`.
+  - Belegt: Der Server spricht HTTP/1.1 ohne Komprimierung und schließt eine ruhende Verbindung nach rund 6 s (`Keep-Alive: timeout=5`). Das Handy fragt in Ruhe alle 15 s, baut also ständig neu auf.
+  - Belegt: Eine Änderung meldet der Strom nur als „changed“; das Handy holt danach die ganze Seite des Verlaufs neu (bis etwa 60.000 Zeichen), während einer Antwort immer wieder.
+  - Belegt: Auf das Senden antwortet der Rechner erst, wenn der Auftrag beim Anbieter gestartet ist. Danach lädt das Handy noch einmal; so lange nimmt es keinen zweiten Auftrag an. Nach einem Abriss wartet es 2 s, bevor es nachfragt.
+  - Vermutet: Schickt das Handy genau dann, wenn der Rechner die ruhende Verbindung schließt, scheitert der Auftrag. Das ergäbe sofort „Verbindung verloren“ und mindestens 2 s Wartezeit, ohne echten Abriss.
+  - Ausgeschlossen: Der Verlauf wird nicht bei jedem Lesen ganz neu berechnet, fertige Runden sind zwischengespeichert.
+  - Offen: Wo die Sekunden wirklich entstehen. Dauern je Anfrage stehen nicht im Protokoll. Es fehlt eine Messung vom Tipp bis zur Anzeige, getrennt nach Handy, Netz, Rechner und Anbieter, ohne Inhalte.
+- Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer gemeldet, Messung von mir.

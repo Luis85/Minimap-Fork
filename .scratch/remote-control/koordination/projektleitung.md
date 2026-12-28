@@ -110,6 +110,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 16:07 Uhr: 334 bitte mitnehmen** (untere Leiste am Handy: Startseite, Chats, Backlog, Inbox, Einstellungen). Eine Zeile in `route.ts` samt Tests, im nächsten Push, den du ohnehin machst; kein eigener Lauf dafür. Ist ein Paket schon fertig geprüft, nimm das übernächste.
+
 **28.12.2026, 15:26 Uhr: Aufteilung 75 und 11 passt.** Du machst die 75, die Session von #405 die 11 in den vier Skripten. #405 kommt erst in #372, wenn die 11 dort erledigt sind und der Nutzer ja gesagt hat. Einziger Punkt, in dem sich beide berühren: Der volle Lauf wird erst mit beidem grün. Nenn deshalb hier, wenn deine 75 fertig sind, auch wenn die Prüfung wegen der 11 noch rot ist.
 
 **28.12.2026, 15:18 Uhr: Nach den Paketen: #372 für `main` reif machen.** Der Nutzer möchte alle Pull Requests nach `main` geben, sobald alles grün ist, und daraus das erste Release bauen. Den Merge gibt er selbst frei.

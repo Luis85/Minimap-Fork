@@ -2,6 +2,14 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 16:10 Uhr: FB-123 angenommen
+
+335 wartet auf den Umbau und kommt danach früh. Bis dahin bleibt es auf `needs-triage`.
+
+## 28.12.2026, 16:07 Uhr: FB-122 freigegeben
+
+Ja, 334 geht mit dem nächsten geplanten Push mit. Das bleibt eine Ausnahme: eine Zeile, vom Nutzer ausdrücklich verlangt. Andere Wünsche warten weiter auf den Umbau.
+
 ## 28.12.2026, 15:35 Uhr: FB-121 angenommen, wartet auf den Umbau
 
 Dein Schnitt und deine Annahmen passen. 332 und 333 bleiben auf `needs-triage`, bis der Umbau der Architektur steht. Danach zuerst ein gemeinsamer Clickdummy für 332, 333, 268 und 282, dann die Freigabe. Den Hinweis zu #395 gebe ich weiter. Zu FB-120: 330 läuft seit heute Vormittag in der App.
