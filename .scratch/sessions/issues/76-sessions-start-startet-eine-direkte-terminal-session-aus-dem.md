@@ -26,7 +26,7 @@ Rest der Gruppe SS1 der [Einordnung der Sessions](../../architecture/research/ei
   - Prüfung: critical · Test im Zusammenbau ohne Fenster; Test mit `external` neben einem offenen Fenster · manual
 - [x] Die Gründe sind eine geschlossene Menge: die heutigen (`no-environment`, `unavailable`, `permission-required`, `no-folder`) und `no-window`. Spricht die Richtlinie des Ordners oder das Konto gegen den Start, startet nichts.
   - Prüfung: standard · Test je Grund · manual
-- [x] Scheitert der Start nach der Reservierung, gibt der Weg sie frei; während des Starts bis zur laufenden PTY hält nur ein Start den Ordner als Schreiber. Danach dürfen betreute Starts den Ordner gemäß ADR 0024 teilen.
+- [ ] Scheitert der Start nach der Reservierung, gibt der Weg sie frei; während des Starts bis zur laufenden PTY hält nur ein Start den Ordner als Schreiber. Danach dürfen betreute Starts den Ordner gemäß ADR 0024 teilen.
   - Prüfung: critical · Test mit zwei gleichzeitigen Starts in denselben Ordner; Test mit Abbruch nach der Reservierung · manual
 
 ## Comments
