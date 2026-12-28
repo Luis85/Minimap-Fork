@@ -229,6 +229,11 @@ interface PluginSpec<
   readonly settings: S
   /** Die Beschriftungen der Einstellungen in der Liste (erweiterungen/07); ohne Eintrag steht der Schlüssel. */
   settingLabels?(m: M): { readonly [K in keyof S]?: SettingLabel }
+  /**
+   * Einstellungen, die nicht in der Liste der Erweiterungen stehen, weil sie ihren eigenen Platz haben, etwa mit einer
+   * Rückfrage, die die Liste nicht stellt (remote-control/256).
+   */
+  readonly settingsElsewhere?: readonly (keyof S & string)[]
   /** Befehle des App-Menüs; bei Nutzer-Erweiterungen mit der ID `<id>.<befehl>`. */
   readonly menuCommands: Cmd
   readonly pages: P

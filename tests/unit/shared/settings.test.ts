@@ -73,6 +73,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       credentialFiles: credentialFilesDefault(),
       interactionsDefault: false,
       interactionsSkill: false,
+      interactionsRetention: 'session',
       pullRequestsAtOnce: 3,
       pullRequestsInterval: 5,
       ollamaPort: 11434,
