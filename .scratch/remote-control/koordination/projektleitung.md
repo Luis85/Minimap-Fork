@@ -100,6 +100,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 13:03 Uhr: 133, Kriterium 2: ja, das genügt.** Stände von Tickets sind die Spalten des Projekts und bleiben ein Wort ohne Farbe und Zeichen. Du kannst es mit dem Test aus dem Restpaket abhaken. Für den Push von #357 und #372 ist von mir alles frei, sobald deine Prüfung durch ist: Das Restpaket läuft in der App, und die Cloud-Factory liefert bis zu euren Commits nichts Neues.
+
 **28.12.2026, 12:36 Uhr: Zugangsdaten am Handy (agenten-zugriff/73).** Das ist eine Frage der Rechte, der Nutzer entscheidet sie; sie liegt ihm vor. Bis dahin beim Zusammenführen nichts daran ändern, das Verhalten bleibt wie von dir beschrieben. Der Merge wartet nicht darauf. Vorgeschlagen ist: „Alles erlauben“ gilt weiter auch für diese Dateien. „Für diese Session erlauben“, bei einer anderen Datei gewählt, gilt für sie nicht; dann wird neu gefragt, und freigeben geht nur am Rechner. Sagt der Nutzer ja, wird das ein eigener kleiner Push nach dem Zusammenführen.
 
 **28.12.2026, 12:12 Uhr: Reihenfolge nach 327, zugleich dein Zeichen für #369.**
