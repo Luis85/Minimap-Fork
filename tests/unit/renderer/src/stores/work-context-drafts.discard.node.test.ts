@@ -260,6 +260,37 @@ it.each([true, false])(
   }
 )
 
+it.each([
+  { isSavedBefore: true, text: 'eins', rows: [['zwei']] },
+  { isSavedBefore: false, text: 'eins', rows: [['zwei']] },
+  { isSavedBefore: true, text: 'eins!', rows: [['', 'zwei']] }
+])(
+  'endet sie nach weiterem Tippen neben einer Bestätigung, bleibt nur das Unbestätigte und lässt sich bestätigen: %o',
+  async ({ isSavedBefore, text, rows }) => {
+    const world = await twoWindows()
+    const { id, api, confirm, first, texts, entries } = world
+    const one = added('eins')
+    first.change(id, 1, one)
+    if (isSavedBefore) await saved()
+    api.answer(workContexts.update, (request) => {
+      void confirm(request)
+      return new Promise(() => undefined)
+    })
+    void first.commit(id)
+    await vi.advanceTimersByTimeAsync(0)
+    first.change(id, 1, { kind: 'edit', id: one.entry.id, text })
+    first.change(id, 1, added('zwei'))
+    await endPage(world, first)
+    expect(await texts()).toEqual(rows)
+    api.answer(workContexts.update, confirm)
+    const next = openWindow()
+    await next.restore(id)
+    expect(await next.commit(id)).toBeDefined()
+    expect(await entries()).toEqual([text, 'zwei'])
+    expect(await texts()).toEqual([])
+  }
+)
+
 it('schließt ein Fenster nach dem Verwerfen, entsteht nichts neu', async () => {
   const { id, first, texts } = await twoWindows()
   first.change(id, 1, added('eins'))

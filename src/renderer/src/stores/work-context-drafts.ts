@@ -4,19 +4,13 @@ import type { EntryChange, WorkContextDraftState } from '../../../shared/work-co
 import type { WorkContext, WorkContextAccess } from '../../../shared/work-contexts/model'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
+import { createAncestry } from '../work-contexts/ancestry'
 import { isConfirmedIn, isEmpty, isIn, rebase, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
 import { localDraftOf } from '../work-contexts/editor'
 import { useDomEvent } from '../composables/use-dom-event'
 import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
-
-/** Ein Entwurf in der Kette seiner Vorgänger; derselbe Inhalt, neu geöffnet, ist derselbe. */
-interface Ancestry {
-  from?: Ancestry | undefined
-  /** Der Rest nach einer Bestätigung: Was ihm gegenüber `from` fehlt, ist bestätigt, nicht entfernt. */
-  isRest?: boolean
-}
 
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 
@@ -55,47 +49,21 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    * Entwurf unter eigener ID weiter und beide bleiben erhalten. `draft` ist, was darin steht.
    */
   const known = new Map<string, { saved: number; draft: LocalDraft }>()
-  /** Die Folge der Entwürfe dieses Fensters: Eine Bestätigung nimmt nie eine Zeile mit, in der schon Späteres steht. */
-  const order = new WeakMap<LocalDraft, number>()
-  let changes = 0
-  /**
-   * Woraus ein Entwurf hervorging. Weder die ID genügt (in ihrer Zeile kann die Fassung eines anderen Fensters stehen) noch,
-   * dass er jünger ist: Auch eine ältere Zeile lässt sich weiter bearbeiten.
-   */
-  const lineage = new WeakMap<LocalDraft, Ancestry>()
-  /** Merkt `draft` als jüngsten; mit `from` geht er aus diesem hervor, sonst steht er für sich. */
-  const inOrder = (draft: LocalDraft, from?: LocalDraft): LocalDraft => {
-    order.set(draft, ++changes)
-    lineage.set(draft, { from: from && lineage.get(from) })
-    return draft
-  }
-  /**
-   * Ist `now` der Entwurf `draft` selbst oder ging aus ihm hervor? `edited`: nur durch Bearbeiten, nicht als Rest nach einer
-   * Bestätigung; allein dann hat der Nutzer entfernt, was ihm gegenüber `draft` fehlt.
-   */
-  function isFrom(now: LocalDraft, draft: LocalDraft, edited = false): boolean {
-    const wanted = lineage.get(draft)
-    for (let one = lineage.get(now); one; one = edited && one.isRest ? undefined : one.from)
-      if (one === wanted) return true
-    return false
-  }
+  const { inOrder, asRest, asSame, isUpTo, isFrom } = createAncestry()
   /** Ein gesicherter Entwurf als offener: Sicherte ihn dieses Fenster selbst so, zählt er wie zuvor. */
   function opened(stored: WorkContextDraftState): LocalDraft {
     const draft = inOrder(localDraftOf(stored))
     const own = known.get(stored.id)
-    if (own?.saved === stored.saved) {
-      order.set(draft, order.get(own.draft) ?? 0)
-      lineage.set(draft, lineage.get(own.draft) ?? {})
-    }
+    if (own?.saved === stored.saved) asSame(draft, own.draft)
     known.set(stored.id, { saved: stored.saved, draft })
     return draft
   }
   /** Der Sicherungsstand, den die Bestätigung von `draft` beendet; `undefined`: keiner. */
   function confirmed(draft: LocalDraft): number | undefined {
     const row = known.get(draft.id)
-    return row && (order.get(row.draft) ?? 0) <= (order.get(draft) ?? 0) ? row.saved : undefined
+    return row && isUpTo(row.draft, draft) ? row.saved : undefined
   }
-  /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters. */
+  /** Beim Schließen ausdrücklich verworfen: entfällt erst mit dem Ende des Fensters und gilt nur für dieses Schließen. */
   const discarded = new Set<string>()
   /** Widerruft die Zustimmung zum Schließen, sobald danach noch etwas eingegeben wird. */
   let revokeLeave: (() => void) | undefined
@@ -281,6 +249,18 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const rest = advance(id, draft, reply.value)
     return retry && rest ? commit(id) : context
   }
+  /**
+   * `done` ist ganz bestätigt: Was dieses Fenster davon oder von einem Vorgänger noch gesichert hat, ginge sonst wieder als
+   * Entwurf auf, etwa nach einem Sichern, dessen Antwort erst jetzt kommt (118). Bleibt die Zeile offen, sichert er sie weiter.
+   */
+  async function sweep(id: string, done: LocalDraft) {
+    for (const row of [known.get(done.id), writing.get(done.id)]) {
+      if (!row || !isFrom(done, row.draft)) continue
+      const saved = await row.saved
+      if (saved === undefined || drafts.value[id]?.id === done.id) continue
+      if ((await erase(id, done.id, saved)) === 'gone') unlist(id, done.id, saved)
+    }
+  }
   /** Bei offenem Ausgang bleibt der gesendete Vorgang für den Abgleich; der Entwurf bleibt in jedem Fall. */
   function refused(id: string, reply: Problem, sentDraft: LocalDraft) {
     contexts.settle(reply)
@@ -300,15 +280,20 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
    */
   function advance(id: string, draft: LocalDraft, { revision, conflicts }: WorkContext) {
     const now = drafts.value[id]
-    if (now && !isFrom(now, draft, true)) return true
+    if (now && !isFrom(now, draft, true)) {
+      void sweep(id, draft)
+      return true
+    }
     const conflicted = new Set(conflicts.filter((item) => item.revision === revision).map(({ entryId }) => entryId))
     const next = now && rebase(now, draft, { revision, conflicts: conflicted }, crypto.randomUUID())
     if (!next || isEmpty(next)) {
       drop(id)
+      void sweep(id, now ?? draft)
       return false
     }
     put(id, next)
-    lineage.set(next, { from: lineage.get(now), isRest: true })
+    asRest(next, now)
+    void sweep(id, draft)
     return true
   }
 
@@ -487,6 +472,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     }
   }
   editing.addLeaveCheck(confirmLeave, () => unsaved.value.length > 0)
+  editing.onStay(() => discarded.clear())
 
   /**
    * Das Fenster geht: Verworfenes ausdrücklich löschen, alles andere noch einmal sichern, außer es war eben noch gesichert.

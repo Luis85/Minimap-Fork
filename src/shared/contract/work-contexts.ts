@@ -110,7 +110,7 @@ const draft = v.object({
   pending: v.optional(v.object({ title: v.optional(title), changes })),
   /**
    * Vom Ende der Seite, die keine Antwort mehr hört: Statt `stale` steht der Entwurf danach unter dieser neuen ID, außer
-   * er steht schon genau so in der Zeile oder ist bestätigt (native-agent-sessions/118).
+   * er steht schon genau so in der Zeile oder ist bestätigt (native-agent-sessions/118). Was daraus schon bestätigt ist, bleibt weg.
    */
   fallbackId: v.optional(idSchema)
 })
