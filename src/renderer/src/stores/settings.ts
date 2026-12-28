@@ -124,10 +124,20 @@ export const useSettingsStore = defineStore('settings', () => {
    * Setzt eine Einstellung sofort hier und merkt sie im Hauptprozess, für alle Fenster. Beim Abschalten mit
    * Vorbehalt gilt erst die Meldung des Hauptprozesses: Ein anderes Fenster kann noch widersprechen.
    */
-  function set<K extends WindowSettingKey>(key: K, value: SettingValue<K>, round?: number): void {
+  function set<K extends WindowSettingKey>(
+    key: K,
+    value: SettingValue<K>,
+    approval?: { round: number; retry?: true }
+  ): void {
     const change = { key, value } as WindowSettingChange
-    if (round !== undefined) {
-      if (change.key === 'pluginSwitches') api.settings.set({ ...change, round })
+    if (approval) {
+      if (change.key === 'pluginSwitches') api.settings.set({ ...change, ...approval })
+      return
+    }
+    // Nur der angeklickte Schalter geht hinaus. Die übrigen kennt dieses Fenster womöglich noch nicht.
+    if (change.key === 'pluginSwitches' && Object.keys(change.value).length === 1) {
+      api.settings.set(change)
+      take({ key: change.key, value: { ...values.value.pluginSwitches, ...change.value } })
       return
     }
     take(change)

@@ -106,6 +106,10 @@ export function createSwitchOff({ registry, scopes, dialog, contributions, quit,
     panesAnswered(requestId: number, allowed: boolean, sender: WindowConnection, phase?: 'waiting' | 'prepared'): void {
       for (const round of rounds.values()) round.answer(requestId, allowed, sender, phase)
     },
+    /** Eine Wahl ohne Nummer darf eine offene Runde weder umgehen noch zurücksetzen. */
+    pending(id?: string): boolean {
+      return id === undefined ? rounds.size > 0 : rounds.has(id)
+    },
     /** `accepted` meldet die Annahme der Einstellung noch vor ihren Hörern. Ohne diesen Aufruf bleibt alles offen. */
     commit(
       round: number,
