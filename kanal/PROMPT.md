@@ -19,7 +19,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap: erstes Release a
 ```sh
 K="$(git rev-parse --absolute-git-dir)/kanal.mjs"
 git fetch https://github.com/Luis85/Minimap-Fork koordination &&
-  git cat-file blob e2016cf75f3415435b31daf040cd754e1275b8f5 > "$K" &&
+  git cat-file blob c7a68da21eb77e0e3dc535f9cdcb7fa691662f81 > "$K" &&
   node "$K" anmelden --rolle <deine-rolle> --repo https://github.com/Luis85/Minimap-Fork --branch koordination ||
   { rm -f "$K"; echo "Nicht angemeldet."; }
 ```
