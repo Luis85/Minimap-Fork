@@ -160,3 +160,33 @@ it('überspringt die Installation ohne Empfänger für Abmeldeanfragen', async (
     app.dispose()
   }
 })
+
+it.each(['query-session-end', 'session-end'])('stoppt die Übergabe bei %s am letzten Fenster', async (event) => {
+  const { shell, emit } = packaged()
+  const dispose = vi.fn()
+  let notify: (() => void) | undefined
+  shell.watchSessionEnd = (_system, end, query) => {
+    notify = event === 'session-end' ? end : query
+    return { dispose }
+  }
+  const updater = fakeUpdater()
+  const cancelled: boolean[] = []
+  updater.install.mockImplementation(async (_restart, stop) => {
+    cancelled.push(stop())
+    notify?.()
+    cancelled.push(stop())
+    return { reason: 'unknown' }
+  })
+  const app = compose({ ...parts('win32'), updater: () => updater }, shell)
+  try {
+    await settle()
+    const quit = { preventDefault: vi.fn() }
+    emit('before-quit', quit)
+    emit('will-quit', quit)
+    await settle()
+    expect(cancelled).toEqual([false, true])
+    expect(dispose).toHaveBeenCalledOnce()
+  } finally {
+    app.dispose()
+  }
+})
