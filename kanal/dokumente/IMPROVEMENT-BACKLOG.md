@@ -6,11 +6,11 @@ Stand ist: vorgeschlagen, geplant, in Arbeit, hilft, verworfen. Zahlen sind von 
 
 ## Der größte Engpass
 
-Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Darum gehen diese beiden vor, dazu Nr. 11. Empfehlung des Coachs, die Planung machen Leitung und Nutzer.
+Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Nach der ersten Messung ist wahrscheinlich der überlastete Rechner die Ursache, nicht die Prüfung selbst. Darum geht Nr. 6 vor, dann Nr. 4 und 11. Empfehlung des Coachs, die Planung machen Leitung und Nutzer.
 
 | Nr. | Was stört | Beleg | Verbesserung | Woran wir sehen, ob es hilft | Verantwortlich | Stand |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4 | Die Prüfung vor dem Push dauert zu lange. | Codex 2: 9668 s für einen Lauf über 5472 Dateien. Codex 1: 1058 s für Teil 1 von 9 von ESLint, 6043 s für oxlint. | a) ESLint nur für die eigene Änderung (`--basis`), gilt seit 28.12. b) Dauer je Schritt aus den Protokollen vergleichen, `check:push` nennt sie schon; ein Lauf der Leitung mit `--basis` läuft. c) Erst mit diesen Zahlen über oxlint entscheiden: Es prüft auch mit `--basis` das ganze Projekt (im Quelltext nachgesehen). | Dauer der nächsten drei Lieferungen mit `--basis`, verglichen mit 9668 s. Nachsehen nach der dritten. | leitung | a) und b) in Arbeit, c) vorgeschlagen |
+| 4 | Die Prüfung vor dem Push dauert zu lange. | Codex 2: 9668 s für einen Lauf über 5472 Dateien. Codex 1: 1058 s für Teil 1 von 9 von ESLint, 6043 s für oxlint. Messung der Leitung ohne zweiten schweren Lauf, mit `--basis`: rund 72 s, davon oxlint 41 s. | a) ESLint nur für die eigene Änderung (`--basis`), gilt seit 28.12. b) Gegenversuch: derselbe Lauf allein auf einem Codex-Rechner. c) oxlint bleibt vor dem Push, solange der Gegenversuch nichts anderes zeigt. | Dauer der nächsten drei Lieferungen mit `--basis`, verglichen mit 9668 s. Nachsehen nach der dritten. | leitung | a) in Arbeit, b) vorgeschlagen |
 | 6 | Schwere Läufe nebeneinander bremsen einen Rechner aus. | Zwei Tests der Leitung liefen am 28.12. ins Leere, allein danach grün. Abbrüche am Speicher bei Umsetzung und Leitung (26.12.). | Je Rechner nur ein schwerer Lauf zugleich, volle Läufe in der CI des Forks. | Keine neuen Abbrüche am Speicher und keine roten Tests, die allein grün sind. Nachsehen zusammen mit Nr. 4. | leitung | in Arbeit |
 | 11 | Von 13 Vereinbarungen in VERBESSERUNGEN.md ist nur bei einer belegt, dass sie hilft. | Spalte „Hilft es?“, gezählt am 28.12. | Der Coach geht sie durch und schlägt je Eintrag vor: behalten, zusammenlegen oder streichen. | Jede Vereinbarung hat ein Urteil, und es sind weniger. | coach | geplant |
 
