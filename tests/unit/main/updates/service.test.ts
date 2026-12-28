@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { afterEach, expect, it, vi } from 'vitest'
 import { updateService } from '@src/main/updates'
 import { readSettings } from '@src/shared/settings'
@@ -176,7 +177,7 @@ it('holt eine verworfene Vorabversion nach verspäteter Prozessprüfung nicht zu
 it('liefert sofort den bekannten Stand und reicht eine gemeinsame Prozessmessung nach', async () => {
   const { port, service, changed } = setup()
   const ready = await service.check()
-  const held = Promise.withResolvers<readonly string[]>()
+  const held = deferred<readonly string[]>()
   port.windowsProcesses.mockClear().mockReturnValue(held.promise)
   expect(service.snapshot()).toBe(ready)
   expect(service.snapshot()).toBe(ready)
