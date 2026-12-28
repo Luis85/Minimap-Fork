@@ -65,7 +65,7 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 
 ## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
 
-Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Teil 1/2 lief beim Eintrag noch.
+Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
