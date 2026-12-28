@@ -22,7 +22,7 @@ ConvertTo-Json -Compress -InputObject $ids`
     {
       env: { ...process.env, PROBE_EXE: process.execPath },
       windowsHide: true,
-      timeout: 8000
+      timeout: 15_000
     }
   )
   return JSON.parse(stdout) as unknown
@@ -30,8 +30,21 @@ ConvertTo-Json -Compress -InputObject $ids`
 
 async function measure() {
   const metrics = ownUpdateProcesses()
-  const [foreign, handlers] = await Promise.all([windowsProcesses(ownUpdateProcesses), crashpad()])
-  return { pid: process.pid, metrics, handlers, foreign }
+  let error: string | undefined
+  let nullCommandLine = false
+  const [foreign, handlers] = await Promise.all([
+    windowsProcesses(
+      ownUpdateProcesses,
+      (reason) => {
+        error = reason
+      },
+      () => {
+        nullCommandLine = true
+      }
+    ),
+    crashpad()
+  ])
+  return { pid: process.pid, metrics, handlers, foreign, nullCommandLine, error }
 }
 
 if (process.platform === 'win32' && process.argv.includes('--measure-update-processes')) {

@@ -46,6 +46,8 @@ async function verify(expected) {
   await rm(report)
   console.log('Windows will-quit', result)
   expect(result.error).toBeUndefined()
+  // PowerShell muss für ausgeblendete Befehlszeilen null liefern. Ein leeres Objekt macht die Aufnahme unlesbar.
+  expect(result.nullCommandLine).toBe(true)
   expect(result.handlers).toEqual(expect.arrayContaining([expect.any(Number)]))
   expect(result.foreign).toEqual(expected)
 }
@@ -61,6 +63,11 @@ test(
     await rm(report, { force: true })
     await cp(dirname(electron), bin, { recursive: true })
     await rename(join(bin, basename(electron)), program)
+    // Unter dem Namen Minimap.exe sucht jobObjectAddon wie im installierten Paket unter resources.
+    await cp(
+      resolve(import.meta.dirname, '../../../native/job-object/prebuilds/win32-x64/job_object.node'),
+      join(bin, 'resources', 'job-object', 'job_object.node')
+    )
     await restartApp(measuring)
     await test.step('Ohne Agentenserver bleibt kein fremdes Programm übrig', async () => {
       await restartApp(measuring)
