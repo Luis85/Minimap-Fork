@@ -24,3 +24,5 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · Test mit einem Geheimnis in der Ausgabe eines Werkzeugs · manual
 
 ## Comments
+
+- 2026-12-28, vor der Übernahme nach dem Release klären (Solution Architekt, gelesen an `869bc1f0cb`, nichts ausgeführt; Wunsch des Nutzers „Messwerte je Turn“, remote-control/343 bis 345): Der Lauf ist der eine Datensatz, nur der Harness schreibt ihn. Festhalten: Modell, Effort, Auslöser und Agent getrennt (E387), Projekt, Arbeitsordner, Token je Art und Modell, gemeldete Kosten; geschätzte Kosten erst beim Lesen rechnen. `src/shared/harness/evaluation.ts` ist ein `strictObject`: Unbekannte Felder müssen erhalten bleiben wie im Register (sessions/102), sonst verwirft eine ältere Fassung spätere Einträge. Keine Obergrenze für Einträge; die Aufbewahrung entscheidet der Nutzer.
