@@ -1,5 +1,5 @@
 ---
-version: "1.3"
+version: "1.4"
 ---
 
 # Delivery System
@@ -38,6 +38,14 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - Jede Version nennt unter „Verlauf“, was neu ist und was beim Umstieg zu tun ist. Ohne diese beiden Angaben gibt es keine Version.
 
 ## Verlauf
+
+### 1.4 · noch nicht im Einsatz
+
+- **Solution Architekt:** verantwortet jetzt das Architekturdokument, prüft den Code regelmäßig dagegen und führt einen Verbesserungsplan. Er schreibt Dokumente auf einem eigenen Branch, weiter keinen Code.
+- **Integration Manager:** neue Rolle als Zusatz, wenn offene Pull Requests aufeinander aufbauen oder Stände aus einem Fork kommen. Ohne ihn macht das der Delivery Manager.
+- Beide nutzen `steer-architecture` und `integrate-stack`, sobald ein Projekt diese Skills hat, und kommen ohne sie aus.
+
+**Umstieg:** Ein Projekt muss nichts tun, ein laufendes Team arbeitet unverändert weiter. Mit `erneuern` gilt für den Architekten der neue Auftrag; dann gehört in seine Rolle in der Teamdatei auch die neue `aufgabe` aus der Vorlage und, damit er schreiben kann, `"schreibt": true`. Den Integration Manager nimmt man genauso auf, zusammen mit `INTEGRATION.md`. Danach brauchen der Delivery Manager und die geänderten Rollen ihren neuen Startprompt vom Nutzer.
 
 ### 1.3 · noch nicht im Einsatz
 
