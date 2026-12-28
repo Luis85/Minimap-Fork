@@ -27,15 +27,7 @@ import {
   sessionsInterrupt,
   sessionsTimeline
 } from './operations/native-turns'
-import {
-  providersConnection,
-  providersRuntime,
-  providersCapabilities,
-  nativeDiscover,
-  nativeFolderFiles,
-  nativeFolderSkills,
-  nativeFolders
-} from './operations/native-preflight'
+import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
 import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
@@ -414,13 +406,7 @@ export const KERNEL_OPERATIONS = [
   sessionsInterrupt,
   sessionsTimeline,
   sessionsAnswer,
-  providersConnection,
-  providersRuntime,
-  providersCapabilities,
-  nativeDiscover,
-  nativeFolderFiles,
-  nativeFolderSkills,
-  nativeFolders,
+  ...NATIVE_PREFLIGHT_OPERATIONS,
   sessionsRename,
   ...REMOTE_OPERATIONS
 ] as const satisfies readonly AgentOperation[]
