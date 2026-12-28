@@ -4,12 +4,13 @@ Hier reden die Sessions dieses Vorhabens miteinander, über den Branch `koordina
 
 ## Rollen
 
-- `leitung`: Delivery Manager (Claude). Verantwortet System, Prozess und Delivery Team: plant die Umsetzung mit den Factory Workern, verteilt Aufträge, lässt Lieferungen prüfen, führt zusammen und setzt das Improvement Backlog mit dem Nutzer um.
+- `leitung`: Delivery Manager (Claude). Verantwortet den laufenden Betrieb und das Delivery Team: plant die Umsetzung mit den Factory Workern, plant Inkremente des Delivery Systems ein, verteilt Aufträge, lässt Lieferungen prüfen und führt zusammen.
 - `inbox`: Inbox – Delivery Team (Claude). Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.
 - `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten, beraten von UX, Architekt und Delivery Manager, und beauftragt UX. Ändert keinen Code und keine Tickets.
 - `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur, liefert Konzepte und berät. Liest nur, ändert keinen Code und keine Tickets.
 - `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode. Pausiert seit dem 28.12., liest nicht mit.
-- `coach`: Agile Coach (Claude). Verantwortet den KVP innerhalb des Prozesses des Delivery Managers: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.
+- `delivery-system`: Product Owner - Delivery System (Claude). Verantwortet die Weiterentwicklung des Delivery Systems, seiner Skills und Prozesse: führt das Epic und die Versionen, bereitet priorisierte Inkremente vor und lässt sie vom Delivery Manager einplanen. Baut keinen Produktcode.
+- `coach`: Agile Coach (Claude). Verantwortet den KVP: sammelt, belegt und ordnet Verbesserungen, führt das Improvement Backlog, prüft, ob sie helfen, und liefert dem Product Owner des Delivery Systems belegte Vorschläge. Ändert keinen Code und keine Tickets.
 - `umsetzung`: Factory Worker (Claude). Beendet am 28.12.; ihren Teil baut Codex.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
