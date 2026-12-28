@@ -6,6 +6,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { removeNativeChats } from '../../support/native-chats.mjs'
 import { project } from '../../support/shared.mjs'
 import { agentsFile, restoreAgents } from '../../support/start-state.mjs'
 import { openProject, openProjectWindow } from '../../support/session-tree.mjs'
@@ -24,7 +25,8 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
   test.afterEach(async () => {
     await restoreAgents()
     await restartApp()
-    for (const file of ['ollama-native-sessions.json', 'ollama-layouts.json', 'ollama'])
+    await removeNativeChats('ollama-')
+    for (const file of ['ollama-layouts.json', 'ollama'])
       await rm(join(profile, file), { recursive: true, force: true })
     await rm(note, { force: true })
   })
