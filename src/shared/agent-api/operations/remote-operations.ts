@@ -1,6 +1,7 @@
 /**
  * Die Operationen, die nur ein gekoppeltes Gerät ruft (Remote Control): Terminal, Projekte, die eigenen Ordnungen von
- * Arbeit und Features was es gerade zeigt und was dort gelesen ist. `kernel-operations.ts` hängt sie in dieser Reihenfolge an den Katalog an.
+ * Arbeit und Features, was es gerade zeigt und was dort gelesen ist. `kernel-operations.ts` hängt sie in dieser
+ * Reihenfolge an den Katalog an.
  */
 import type { AgentOperation } from '../define-operation'
 import { remoteArrangePull } from './remote-arrange-pull'
