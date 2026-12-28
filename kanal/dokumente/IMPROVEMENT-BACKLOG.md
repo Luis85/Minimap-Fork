@@ -12,7 +12,7 @@ Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Nach der ersten Mes
 | --- | --- | --- | --- | --- | --- | --- |
 | 4 | Die Prüfung vor dem Push dauert zu lange. | Codex 2: 9668 s für einen Lauf über 5472 Dateien. Codex 1: 1058 s für Teil 1 von 9 von ESLint, 6043 s für oxlint. Messung der Leitung ohne zweiten schweren Lauf, mit `--basis`: rund 72 s, davon oxlint 41 s. | a) ESLint nur für die eigene Änderung (`--basis`), gilt seit 28.12. b) Gegenversuch: derselbe Lauf allein auf einem Codex-Rechner. c) oxlint bleibt vor dem Push, solange der Gegenversuch nichts anderes zeigt. | Dauer der nächsten drei Lieferungen mit `--basis`, verglichen mit 9668 s. Nachsehen nach der dritten. | leitung | a) in Arbeit, b) vorgeschlagen |
 | 6 | Schwere Läufe nebeneinander bremsen einen Rechner aus. | Zwei Tests der Leitung liefen am 28.12. ins Leere, allein danach grün. Abbrüche am Speicher bei Umsetzung und Leitung (26.12.). | Je Rechner nur ein schwerer Lauf zugleich, volle Läufe in der CI des Forks. | Keine neuen Abbrüche am Speicher und keine roten Tests, die allein grün sind. Nachsehen zusammen mit Nr. 4. | leitung | in Arbeit |
-| 11 | Von 13 Vereinbarungen in VERBESSERUNGEN.md ist nur bei einer belegt, dass sie hilft. | Spalte „Hilft es?“, gezählt am 28.12. | Auf 6 kürzen, ohne eine Prüfung zu streichen. Der Nutzer hat dem Vorschlag am 28.12. zugestimmt, der Text liegt beim Delivery Manager. | Am 11.01. hat jede der 6 ein Urteil. | leitung trägt ein, coach sieht nach | in Arbeit |
+| 11 | Von 13 Vereinbarungen in VERBESSERUNGEN.md war nur bei einer belegt, dass sie hilft. | Spalte „Hilft es?“, gezählt am 28.12. | Auf 6 kürzen, ohne eine Prüfung zu streichen. Der Nutzer hat dem Vorschlag am 28.12. zugestimmt, der Delivery Manager hat ihn am selben Tag eingetragen. | Am 11.01. hat jede der 6 ein Urteil. | coach sieht nach | in Arbeit, Wirkung offen |
 
 ## Braucht den Nutzer
 
@@ -31,7 +31,7 @@ Fertiges wartet auf die Prüfung vor dem Push (Nr. 4 und 6). Nach der ersten Mes
 | 14 | Beim Umschalten auf einen neuen Weg kann etwas verloren gehen, das der alte konnte. | agents/77: Projektagenten verlören Rolle, Modell und Rechte. Fiel vor der Übernahme auf. | Festes Kriterium im Ticket: Was konnte der alte Weg, kann es der neue auch? | architekt | vorgeschlagen |
 | 15 | Der Stand des Umbaus wird von Hand gezählt. | Die Zahlen altern schnell. | Ein lesender Befehl zählt Starts am Tor vorbei, Schreiber ins Register und Fensteraufrufe ohne Operation. | architekt | vorgeschlagen |
 | 7 | Startet der Kern nicht, wartet jeder der 24 Fälle ohne Fenster einzeln 30 s. | 12,7 Minuten für einen einzigen Fehler. | Die Datei bricht nach dem ersten Fehlschlag ab und sagt es. Ticket fehlt noch. | Übertrag | vorgeschlagen |
-| 16 | Das Playwright des Projekts findet in der Cloud seinen Browser nicht. | Suchzeit beim Clickdummy. | Den Pfad `/opt/pw-browsers/chromium` in die Anleitung zum Clickdummy schreiben. | ux | vorgeschlagen |
+| 16 | Das Playwright des Projekts findet in der Cloud seinen Browser nicht. | Suchzeit beim Clickdummy, am 28.12. auch ein vergeblicher Browser-Rauchtest der Leitung. | Den Pfad `/opt/pw-browsers/chromium` in die Anleitungen zum Clickdummy und zum Browser-Rauchtest schreiben. | ux, leitung | vorgeschlagen |
 | 8 | Das Team lässt sich nicht auf Knopfdruck wieder aufbauen. | Heute für jede Session ein Auftrag von Hand. | Skill `product-team`. | Nutzer | in Arbeit |
 
 ## Erledigt
