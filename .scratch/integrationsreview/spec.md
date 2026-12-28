@@ -1,6 +1,7 @@
 ---
 title: "Integrationsreview"
 description: "Prüfung der sechs zusammengeführten Bereiche, ihrer Übergänge und der Freigabereife von PR 34."
+epic: "software-design"
 ---
 
 # Integrationsreview

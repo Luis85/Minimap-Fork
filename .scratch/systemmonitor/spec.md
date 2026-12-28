@@ -1,6 +1,7 @@
 ---
 title: "Systemmonitor"
 description: "Eine Seite zeigt die laufenden Prozesse von Minimap und seinen Terminals mit CPU und Speicher, nur zum Ansehen."
+epic: "software-design"
 ---
 
 # Systemmonitor

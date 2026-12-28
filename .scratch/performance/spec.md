@@ -1,7 +1,7 @@
 ---
 title: "Performance"
 description: "Startzeit, Nachladen, Budgets für das Paket und Ressourcen im laufenden Betrieb."
-epic: "cross-cutting-concerns"
+epic: "software-design"
 ---
 
 # Performance

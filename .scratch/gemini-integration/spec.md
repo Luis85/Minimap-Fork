@@ -1,7 +1,7 @@
 ---
 title: "Gemini Integration"
 description: "Ich möchte künftig in minimap nicht mehr nur claude nutzen können sondern auch Antigravity CLI. Es werden perspektivisch noch weitere integrationen kommen"
-epic: "early-access-release"
+epic: "anbieter"
 ---
 
 # Gemini Integration

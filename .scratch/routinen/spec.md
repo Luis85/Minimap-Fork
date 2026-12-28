@@ -1,7 +1,7 @@
 ---
 title: "Routinen"
 description: "Wiederkehrende Pflichten eines Projekts mit Zuständigen, Rhythmus und Schritten als Markdown-Dateien in .minimap/routines/."
-epic: "agentic-development"
+epic: "autopilot"
 ---
 
 # Routinen

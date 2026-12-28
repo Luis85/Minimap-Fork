@@ -1,7 +1,7 @@
 ---
 title: "Agent Harness"
 description: "Grundsätze, Ebenen und gemeinsame Bausteine, mit denen Minimap die Schleifen der Agenten umgibt, ohne eine eigene zu bauen; Ausnahme ist Ollama (ADR 0029)."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Agent Harness

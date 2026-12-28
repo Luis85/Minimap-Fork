@@ -1,6 +1,7 @@
 ---
 title: "Dateien und Vorschau"
 description: "Explorer, Dateisuche, Vorschau für Text, Markdown und HTML, Bearbeiten und Dateien an Sessions übergeben."
+epic: "user-interface"
 ---
 
 # Dateien und Vorschau

@@ -1,6 +1,7 @@
 ---
 title: "App-Whiteboards"
 description: "Beim Präsentieren über der laufenden App zeichnen oder ein leeres Whiteboard über die ganze App öffnen und speichern."
+epic: "minimap-studio"
 ---
 
 # App-Whiteboards

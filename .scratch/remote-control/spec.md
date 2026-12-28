@@ -1,6 +1,7 @@
 ---
 title: "Remote Control"
 description: "Sessions, Pull Requests und neue Aufträge vom Handy aus, über das lokale Netz."
+epic: "remote-control"
 ---
 
 # Remote Control

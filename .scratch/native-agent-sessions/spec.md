@@ -1,6 +1,7 @@
 ---
 title: "Native Agenten-Sessions"
 description: "Eine Minimap-Oberfläche für Sessions mit bestehenden Abos bei Claude, Google und OpenAI, neben den Terminal-Sessions."
+epic: "agentic-development"
 ---
 
 # Native Agenten-Sessions

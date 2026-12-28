@@ -1,7 +1,7 @@
 ---
 title: "Git Integration"
 description: "Eine erweiterte Git Integration auf der rechten Seite"
-epic: "early-access-release"
+epic: "integrations"
 ---
 
 # Git Integration

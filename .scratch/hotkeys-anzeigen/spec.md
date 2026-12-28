@@ -1,7 +1,7 @@
 ---
 title: "Hotkeys anzeigen"
 description: "Ich möchte wenn der Nutzer in der Anwendung die Taste \"?\" drückt eine Übersicht aller existierender Hotkeys aus der Anwendung zu sehen bekommt"
-epic: "early-access-release"
+epic: "user-interface"
 ---
 
 # Hotkeys anzeigen

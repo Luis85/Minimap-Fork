@@ -1,7 +1,7 @@
 ---
 title: "Agent Inbox"
 description: "Persistente, dateibasierte Chats für Menschen und Agenten mit gezielter Aktivierung, Delegation und Rückfragen."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Agent Inbox

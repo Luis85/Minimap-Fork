@@ -44,7 +44,7 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entsc
 
 **Entschieden:** 2026-12-24 · Luis85
 
-**Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`
+**Gehört dazu:** `epic:releasing-and-publishing`
 
 ### Minimap gibt Agenten ihre Rechte
 

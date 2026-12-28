@@ -1,7 +1,7 @@
 ---
 title: "Canvas als Whiteboard"
 description: "Bestehende und neue JSON-Canvas-Dateien im vertrauten Editor bearbeiten."
-epic: "whiteboards"
+epic: "minimap-studio"
 ---
 
 # Canvas als Whiteboard

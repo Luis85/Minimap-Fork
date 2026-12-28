@@ -1,6 +1,6 @@
 ---
 title: "CLI-Aufrufe"
-epic: "integrations"
+epic: "anbieter"
 description: "Ein Modul startet jede Agenten-CLI, eines baut jeden Prompt; Aufruf, Profile, Prompttexte und Vorlagenvariablen sichtbar und mit Zurücksetzen einstellbar."
 ---
 

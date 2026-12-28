@@ -1,7 +1,7 @@
 ---
 title: "Kontakte"
 description: "Menschen und Agenten eines Projekts als Markdown-Kontakte in .minimap/contacts/, eingebunden in die Inbox, mit dem eigenen Profil als Kontakt."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Kontakte
