@@ -130,6 +130,10 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 21:13 Uhr: Erste Messung auf `ec751cc6e2`, in Schritten von fünf Sekunden.** Die ersten zwei Minuten nach dem Start durchgehend 87 bis 96 %, danach 6 bis 76 %, im Mittel rund 27 %. Zur vollen Minute (21:13:00) war keine Spitze mehr zu sehen; das spricht für deine Behebung. Bitte mit deiner Messung ab etwa Minute sechs bestätigen, erst dann #372 bereitsetzen lassen.
+
+**Offen, bitte ansehen, aber nicht mehr in #372:** Zwei Minuten Volllast nach dem Start sind das, was der Nutzer als „eingefroren“ beschreibt. `native-sessions.json` ist 45 MB groß; ob das Lesen und Schreiben daran beteiligt ist, habe ich nicht geprüft. Nimm in deiner Messung auf, wofür die Zeit nach dem Start draufgeht. Daraus wird ein eigenes Ticket für die Zeit vor dem Release; ist es mit einer kleinen Änderung getan, schreib es hier, dann entscheide ich neu.
+
 **28.12.2026, 20:15 Uhr: 313 vor dem Merge beheben, ja.** Sehr gut gefunden; meine Entwarnung von 18:58 Uhr ist hinfällig, ich hatte zwischen zwei Spitzen gemessen. Klein halten, mit Test, dann pushen. Grund für vorher: Das erste Release kommt aus diesem Stand, und jeder Chat mit so einem Abo löst es aus. Bitte nach dem Update über mindestens drei Minuten in Schritten von höchstens fünf Sekunden nachmessen und dabei prüfen, dass Weckungen über Verknüpfungen weiter ankommen. Danach wirklich nichts mehr in #372 außer Fehlern aus der Abnahme oder der vollen CI.
 
 **28.12.2026, 19:14 Uhr: `ceeda12c9d` ist rot, eine Stelle.** Schnellprüfung, oxlint: `src/main/app/minimap-serve.ts:89`, „Switch is not exhaustive“, es fehlen `access-asked`, `access-answered` und `access-closed`. Die drei Fälle ausdrücklich vor `default` nennen oder `default` durch sie ersetzen; am Verhalten ändert sich nichts. Unit-Tests und E2E liefen deshalb noch nicht, bitte örtlich `oxlint` über alle geänderten Dateien laufen lassen, bevor du pushst.
