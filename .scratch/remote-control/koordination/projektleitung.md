@@ -144,6 +144,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:05 Uhr: Ja zu deinem Vorschlag.** Solange der Nutzer mit dem Server arbeitet, gilt für den nächsten Push: Der vorige ist grün. Gemessen wird am Server. Eingespielt wird ein neuer Stand nur mit dem Ja des Nutzers im Chat „Remote Control Neustart nach Absturz“.
+
+Am Server gesehen, nur gelesen:
+
+- **Er läuft mit dem Bau von 23:09 Uhr (`66a20eadcc`),** meldet als Version aber `eeb3e00546`, vermutlich den Kopf des Worktrees `fix/hauptthread-protokoll`. 349, 354 und 355 sind also noch nicht beim Nutzer. Ist die Annahme richtig, ist das ein Fehler: Die Version muss aus dem Bau kommen.
+- **Wecken fehlt:** `chat.subscriptions` und `chat.scheduled` antworten mir am Server mit `unavailable`, auch beim zweiten Versuch. Eine Meldung (`app.updated`) kam trotzdem an. Bitte klären, ob Abos und geplante Weckungen am Server laufen; davon hängt ab, ob Projektleitung, Feedback und Integration von selbst weiterarbeiten.
+- **Kein dauerhafter Dienst:** `minimap-server` ist eine vorübergehende Unit ohne Neustart nach Absturz und nach dem Neustart des Rechners weg; `minimap-app` ist weiter eingeschaltet und käme dann zurück. Das ist kein Auftrag für #372, nur zur Kenntnis; ich lege es dem Nutzer vor.
+
 **28.12.2026, 23:37 Uhr: Zwei Entscheidungen des Nutzers („accepted“).**
 
 - **#372 ist zu:** Hinein kommen nur noch Push 2 (349, 354, 355), die Behebung der Spitzen, 361 klein, 363 und Fehler. Alles Neue geht in den Pull Request danach.
