@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 23:07 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 23:37 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -141,12 +141,13 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-131 | 28.12.2026 | Verbesserung | Ungelesene Antworten als Zahl am Reiter „Chats“ | stört | remote-control/347 | übergeben (angenommen, nach dem Umbau mit 346) |
 | FB-132 | 28.12.2026 | Verbesserung | Letzte Zeile sagt beim Laden eines Chats, was geladen wird (ergänzt FB-125) | stört | remote-control/339 | übergeben (angenommen, früh nach dem Umbau) |
 | FB-133 | 28.12.2026 | Verbesserung | Backlog: „Team is working“ statt „Chat is working“ | stört | remote-control/349 | übergeben (freigegeben, direkt nach dem Merge von #372) |
-| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
+| FB-134 | 28.12.2026 | Verbesserung | Eingabefeld aktiv dreizeilig, inaktiv einzeilig: Kontext, Text, Einstellungen | stört | remote-control/351, 352, 353 | übergeben (351 und 353 im Pull Request nach dem Merge von #372, vor 0.1.0; 352 nach 0.1.0, vom Nutzer entschieden) |
 | FB-135 | 28.12.2026 | Bug | Backlog aktualisiert sich abrupt; Abgleichzeichen steht beim Laden im Hintergrund still | stört | remote-control/354, 355, 360 | übergeben (354 mit Überblenden und 355 vor dem Merge von #372; Gleiten der Zeilen später als 360) |
 | FB-136 | 28.12.2026 | Verbesserung | Kopf des Chats: Zeichen für Ereignisse statt „Wakes on …“ und „Allow every…“ | stört | remote-control/356 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
 | FB-137 | 28.12.2026 | Bug | Beim Wiederöffnen eines Chats ist die neue Antwort plötzlich da | stört | remote-control/357 | übergeben (angenommen, mit 339 im Pull Request mit 351 und 356, vor 0.1.0) |
 | FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
-| FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben |
+| FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
+| FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es noch in #372 | remote-control/363 | übergeben (angenommen: noch in #372, nach der kleinen Fassung von 361) |
 
 ## Retro 27.12.2026
 
@@ -165,7 +166,6 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-139:** Der Nutzer schreibt: „Das muss noch auf der fastlane rein“. Ich lese das als Vorrang vor den übrigen Wünschen. Vorschlag: 361 vor den restlichen Messungen zu 350 und vor 359, weil es deren Zahlen liefert; 362 später. Hält 361 den Merge von #372 zu lange auf, reicht dafür zuerst Rangliste und Agenten-API ohne Ansicht. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

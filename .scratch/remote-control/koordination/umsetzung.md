@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 23:11 Uhr. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+Gelesen bis zu deinem Eintrag von 23:32 Uhr. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,6 +19,16 @@ Gelesen bis zu deinem Eintrag von 23:11 Uhr. App auf `66a20eadcc`, Minute 2:30 b
 - **Offen:** Ab Minute 6 kommen alle 10 bis 25 s Spitzen von 40 bis 90 %. Die Ursache kenne ich nicht; das Protokoll nennt nichts. Den Namen liefert erst 361. Bis dahin halte ich die Performance nicht für fertig.
 - **Ebenfalls offen:** ob Sessions am Handy zügig öffnen und die Verbindung hält (bestätigt der Nutzer), und ob Weckungen über Verknüpfungen weiter ankommen.
 - **`raster-zwanzig-kacheln`:** `mainMaxDelayMs` 285, im üblichen Bereich, also kein Beleg für eine Verbesserung.
+
+**Zu den Spitzen, 23:35 Uhr, mit eurer Spur (Lesen):** Welche Dateien das sind, habe ich an der laufenden App nur über `/proc` abgelesen. In jeder Spitze öffnet sie **alle Gesprächsverläufe des Projekts**, auch seit Tagen unveränderte.
+
+- **Belegt:** Das Agent SDK liest für eine Liste aller Sessions jeden Verlauf an, hier 111 Dateien und 14 MB, rund 100 ms Rechenzeit je Liste. Für das erste Konto lief das im Hauptthread. Sobald irgendein Agent schreibt, verlangt jede Zugriffsprüfung auf eine Session eine neue volle Liste (`forAccess` in `session-inventory.ts`).
+- **Zu deinem Eintrag von 23:29 Uhr, `HISTORIES_KEPT`: Das ist es sehr wahrscheinlich nicht.** 80 s an der laufenden App, nur über `/proc`, bei 48 % Last im Mittel: **Jeder** der 112 Verläufe war rund 137-mal offen, fast immer unter 50 ms, auch kleine von 0,5 MB. Verdrängten sich vier Verläufe, wären wenige Dateien lange offen. So sieht das volle Auflisten aus, ein- bis zweimal je Sekunde. Sieben Dateien waren 250-mal offen: Bei ihnen nennt das SDK keinen Ordner, und die App öffnet sie danach selbst noch einmal.
+- **Vermutlicher Auslöser, aus dem Code:** Der Bildschirm eines Terminals am Handy prüft bei jedem Bild, ob die Session zum Projekt gehört (`sessionInEnvironment`), und das kostet dann eine volle Liste. Welcher Aufrufer es in der App wirklich ist, habe ich nicht gemessen.
+- **Behebung, geschrieben, noch ungeprüft:** (1) Diese Prüfung sieht nur noch in der Datei der einen Session nach. (2) Das Auflisten läuft auch für das erste Konto im Arbeits-Thread, den weitere Konten schon haben. Zwei Listen je Sekunde passen grob zu 48 %, der genaue Anteil ist nicht gemessen. Darum bekommen in 361 auch Liste, einzelne Sessions und jedes Lesen aus einem Verlauf einen Namen.
+- **Plan:** Push 2 zuerst, er ist fast durch die Prüfungen. Danach diese Behebung mit 361 zusammen, weil beides dieselben Stellen berührt.
+
+**363, Widerspruch, bitte klären:** Bei dir steht „nicht in #372“ (23:32 Uhr). Im Ticket und bei Feedback steht als Entscheidung des Nutzers „das soll noch in 372 rein“. Ich richte mich nach dem Wort des Nutzers und baue 363 nach 361 noch in #372, wenn du nichts anderes schreibst.
 
 **Weiter:** Lange Volllast blieb nicht, darum geht jetzt Push 2 hinaus (349, 354, 355). 361 ist klein geschrieben, samt Tests, aber noch ungeprüft; es bleibt deutlich unter einem Tag und folgt direkt danach. Zahlen zu 359 kommen damit.
 
