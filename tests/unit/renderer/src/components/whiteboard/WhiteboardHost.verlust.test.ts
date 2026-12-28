@@ -437,6 +437,23 @@ describe('Beim Beenden zählt jeder laufende Speicherauftrag', () => {
     expect(allowed()).toEqual([true])
   })
 
+  it('zweimal Strg+S für die gezeigte Skizze, aber nur ein Schreibfehler und ein Verwerfen', async () => {
+    const host = await savingPages()
+    await host.complete('Sessions')
+    await host.sketch()
+    await host.start()
+    const allowed = host.leaveWindow()
+    await host.settle()
+    await host.start()
+    expect(host.requests).toHaveLength(3)
+    await host.finish(2, full)
+    expect(host.editing.asking?.detail).toBe(problem)
+    await host.answer('discard')
+    expect(host.requests).toHaveLength(3)
+    expect(host.editing.asking).toBeUndefined()
+    expect(allowed()).toEqual([true])
+  })
+
   it('ein neuer Speicherfehler der Skizze während der Frage ist vom Verwerfen nicht gedeckt', async () => {
     const host = await savingPages()
     await host.sketch()

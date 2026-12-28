@@ -20,6 +20,8 @@ import { BLANK_PAGE, useWhiteboardStore, type Drawing } from './whiteboard'
 interface Attempt {
   /** Speichert, was gerade ungespeichert ist; `true`: Es steht in der Datei. */
   run: () => Promise<boolean>
+  /** Ein wartender Auftrag, der gar nicht mehr schreibt, meldet denselben Fehler wie sein Vorgänger. */
+  source: symbol
   result: Promise<boolean>
 }
 
@@ -113,10 +115,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     const pending = leaving?.pending
     if (!pending) withdraw()
     const before = running.get(drawing)
-    const result = (before ? before.result.then((saved) => saved && run()) : run()).finally(() => {
+    const following = before
+      ? before.result.then((saved) => {
+          if (saved) return run()
+          attempt.source = before.source
+          return false
+        })
+      : run()
+    const result = following.finally(() => {
       if (running.get(drawing) === attempt) running.delete(drawing)
     })
-    const attempt: Attempt = { run, result }
+    const attempt: Attempt = { run, result, source: Symbol() }
     running.set(drawing, attempt)
     const tracked = pending ?? collecting
     tracked?.set(drawing, attempt)
@@ -194,13 +203,14 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
       const before = shown && pending.get(shown)
       if (surface && !(await surface.confirmLeave())) return false
       current.surfaceChecked = true
-      if (shown && pending.get(shown) === before) pending.delete(shown)
 
       // Vor dem Warten herausnehmen. Ein neuer Versuch derselben Zeichnung reiht sich dann hinten ein.
-      for (const [drawing, { run, result }] of pending) {
+      for (const [drawing, attempt] of pending) {
         pending.delete(drawing)
-        if ((await result) || pending.has(drawing)) continue
-        if (!(await retry(current, drawing, run))) return false
+        if ((await attempt.result) || pending.has(drawing)) continue
+        // Erst nach dem Warten steht fest, ob die Fläche diesen Fehler schon gezeigt hat.
+        if (drawing === shown && before && attempt.source === before.source) continue
+        if (!(await retry(current, drawing, attempt.run))) return false
       }
       return leaving === current
     } finally {
