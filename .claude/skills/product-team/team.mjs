@@ -91,6 +91,11 @@ function readTeam(file) {
   return { ...team, branch: `koordination/${team.thema}`, stand: team.stand ?? `stand/${team.thema}` }
 }
 
+const assignersOf = ({ rollen }) =>
+  rollen
+    .filter(({ leitung, beauftragt }) => leitung || beauftragt?.length)
+    .map(({ id, leitung, beauftragt }) => (leitung ? `\`${id}\`` : `\`${id}\` an ${beauftragt.map((one) => `\`${one}\``).join(', ')}`))
+    .join(' und ')
 const branchOf = ({ thema, stand }, role) => (role.leitung ? stand : `arbeit/${thema}/${role.id}`)
 const linesOf = (list) => list.map((one) => `- ${one}`).join('\n')
 
@@ -102,6 +107,9 @@ function valuesOf(team, role) {
   return {
     ...{ thema, vorhaben, auftrag, repo, basis, stand, branch, pruefen, sparsam },
     ...{ rolle: role.id, name: role.name, arbeit: branchOf(team, role), schreiben: writes },
+    verteilen: assignersOf(team),
+    // Ohne Agile Coach führt die Leitung auch das Improvement Backlog.
+    kvp: (team.rollen.find((one) => one.vorlage === 'coach') ?? team.rollen.find((one) => one.leitung)).id,
     leitung: team.rollen.find((one) => one.leitung).id,
     // Ein kleines Team ohne Product Manager: Neue Wünsche gehen an die Leitung.
     wuensche: (team.rollen.find((one) => one.vorlage === 'produkt') ?? team.rollen.find((one) => one.leitung)).id,

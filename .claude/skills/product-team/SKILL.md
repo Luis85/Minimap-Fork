@@ -1,6 +1,6 @@
 ---
 name: product-team
-description: Sets up or restores a whole product team of agent sessions from one new session and becomes its inbox - Delivery Manager, Product Manager, Solution Architect, UX Designer and builders (Claude or Codex) - with branches, shared documents, a Git channel and one assignment per role, starts the sessions and then asks the user what to build next. Use for `/product-team`, "Produkt-Team aufsetzen", "Team starten", "Team wiederherstellen", "das Delivery Team in einer neuen Session". Not for connecting sessions that already run (`session-channel`), one large pull request with packages (`factory`) or subagents of one session (`implement-feature`).
+description: Sets up or restores a whole product team of agent sessions from one new session and becomes its inbox - Delivery Manager, Product Manager, Solution Architect, UX Designer, Agile Coach and builders (Claude or Codex) - with branches, shared documents, a Git channel and one assignment per role, starts the sessions and then asks the user what to build next. Use for `/product-team`, "Produkt-Team aufsetzen", "Team starten", "Team wiederherstellen", "das Delivery Team in einer neuen Session". Not for connecting sessions that already run (`session-channel`), one large pull request with packages (`factory`) or subagents of one session (`implement-feature`).
 ---
 
 # Product team
@@ -68,6 +68,7 @@ In the team file:
 
 - `thema` names the branches; `basis` is where work starts; `stand` only if the shared state is an existing branch, such as the head of a pull request.
 - `rollen`: remove what was not agreed, add builders with their own `id` (`codex-2`). Exactly one role has `start: "hier"` (you) and exactly one `leitung: true` (the Delivery Manager). `aufgabe` is what the others read about a role, so no two sound alike. `schreibt: true` gives a role its own branch.
+- `beauftragt` lets a role assign work to the roles it lists; the template has the Product Manager assign to UX. Leaving out UX, remove the entry too.
 - `dokumente`: each has one owner who replaces it, or `alle`, who only append. Remove a document together with its owner, or give it to another role.
 - `grenzen`: keep the template's and add the user's own, in their words.
 - `sparsam`: quota and its reset, if you know them.
@@ -115,6 +116,7 @@ Done when: the request is sent, and the user knows what happens next.
 Work by your assignment (`auftraege/inbox.md`): route, bundle, quote, remind. In addition:
 
 - **Approvals stay with the user.** Merging, publishing, opening or readying a pull request, rights, access, push targets, money and deleting others' work are approved in the session that carries them out. Give the user a sentence to paste there.
+- **Improvements:** when the user asks how the team could work better, or wants to see what is planned, show `IMPROVEMENT-BACKLOG.md`: first what needs them.
 - **A new role:** take the file from `T team`, add the role, `T erneuern --team <file>`, start it with step 3 and introduce it with a message to all. Starting a session costs quota: ask first.
 - **A role leaves:** ask it for a last status with commits, checked and unchecked, and tell the Delivery Manager, who spreads the work. It stays in the team file, since its messages do, and so do the documents.
 - **End:** collect the last status of all roles, tell the user what is open and where it lies, archive the sessions you started when the user agrees, leave the branches in place.

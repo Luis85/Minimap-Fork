@@ -6,7 +6,7 @@ Vorhaben: {{vorhaben}}. Der Nutzer hat dieses Team bestellt, wörtlich: „{{auf
 
 {{rollen}}
 
-Aufträge verteilt nur `{{leitung}}`. Fragen an den Nutzer sammelt `{{inbox}}`: Schick sie dorthin, mit Empfehlung, was dagegen spricht und was liegen bleibt, bis er antwortet. Spricht er gerade selbst mit dir, klär es gleich dort und melde `{{inbox}}` seine Antwort im Wortlaut, damit sie festgehalten wird.
+Aufträge verteilt nur {{verteilen}}. Fragen an den Nutzer sammelt `{{inbox}}`: Schick sie dorthin, mit Empfehlung, was dagegen spricht und was liegen bleibt, bis er antwortet. Spricht er gerade selbst mit dir, klär es gleich dort und melde `{{inbox}}` seine Antwort im Wortlaut, damit sie festgehalten wird.
 
 ## Deine Aufgabe
 
@@ -23,7 +23,7 @@ Aufträge verteilt nur `{{leitung}}`. Fragen an den Nutzer sammelt `{{inbox}}`: 
 
 {{dokumente}}
 
-Was dich im Ablauf Zeit gekostet hat, kommt gleich mit einem Vorschlag in `VERBESSERUNGEN.md`, wenn es das gibt.
+**Laufend besser werden:** Was dich Zeit gekostet hat oder dir an Skills, Mitteln und Werkzeugen fehlt, kommt gleich mit einem Vorschlag in `VERBESSERUNGEN.md`, wenn es das gibt. `{{kvp}}` macht daraus das `IMPROVEMENT-BACKLOG.md`; `{{leitung}}` plant die Umsetzung mit dem Nutzer.
 
 ## Repository
 

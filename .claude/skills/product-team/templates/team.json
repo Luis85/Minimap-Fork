@@ -17,7 +17,8 @@
     { "name": "KOORDINATION.md", "besitzer": "delivery-manager", "zweck": "Wer baut was, in welcher Reihenfolge, auf welchem Commit." },
     { "name": "PRIORITAETEN.md", "besitzer": "produkt", "zweck": "Jetzt, Danach, Später, Nicht, mit Grund." },
     { "name": "ENTSCHEIDUNGEN.md", "besitzer": "inbox", "zweck": "Was der Nutzer entschieden hat, im Wortlaut." },
-    { "name": "VERBESSERUNGEN.md", "besitzer": "alle", "zweck": "Was im Ablauf aufhält oder besser ginge. Nur anhängen." }
+    { "name": "VERBESSERUNGEN.md", "besitzer": "alle", "zweck": "Was im Ablauf aufhält, besser ginge oder an Mitteln fehlt. Nur anhängen." },
+    { "name": "IMPROVEMENT-BACKLOG.md", "besitzer": "coach", "zweck": "Geplante Verbesserungen an Ablauf, Skills und Werkzeugen, für den Nutzer." }
   ],
   "rollen": [
     {
@@ -39,7 +40,8 @@
     {
       "id": "produkt",
       "name": "Product Manager",
-      "aufgabe": "Klärt mit dem Nutzer Nutzen und Prioritäten und macht aus einem Wunsch einen baubaren Auftrag. Ändert keinen Code.",
+      "aufgabe": "Klärt mit dem Nutzer Nutzen und Prioritäten, ordnet die nächsten Schritte und beauftragt UX. Ändert keinen Code.",
+      "beauftragt": ["ux"],
       "vorlage": "produkt",
       "start": "cloud"
     },
@@ -57,6 +59,13 @@
       "vorlage": "ux",
       "start": "cloud",
       "schreibt": true
+    },
+    {
+      "id": "coach",
+      "name": "Agile Coach",
+      "aufgabe": "Verantwortet die laufende Verbesserung: sammelt, belegt und ordnet Vorschläge, führt das Improvement Backlog und prüft, ob sie helfen. Ändert keinen Code und keine Tickets.",
+      "vorlage": "coach",
+      "start": "cloud"
     },
     {
       "id": "umsetzung",

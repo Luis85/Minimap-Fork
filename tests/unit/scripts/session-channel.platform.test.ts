@@ -217,6 +217,17 @@ it('der Skill nennt nur Befehle, die es gibt', () => {
   for (const name of named) expect(known).toContain(`  ${name}`)
 })
 
+it('eine Rolle beauftragt nur die Rollen, die ihr zugeordnet sind', async () => {
+  const [lead, one, two] = roles
+  expect((await setUp([lead, { ...one, beauftragt: ['gast'] }, two])).err).toContain('beauftragt')
+  expect((await setUp([lead, { ...one, beauftragt: ['codex-2'] }, two])).code).toBe(0)
+  const sender = await enter('codex-1')
+  expect(sender.first.out).toContain('verteilt nur die Rolle „Leitung“ und „Codex 1“ an codex-2.')
+  expect((await sender.send('codex-2', 'auftrag', 'Entwurf')).code).toBe(0)
+  expect((await sender.send('leitung,codex-2', 'auftrag', 'Alles')).err).toContain('Schick eine Frage')
+  expect((await (await enter('codex-2')).send('codex-1', 'auftrag', 'Zurück')).code).toBe(2)
+})
+
 describe('gemeinsame Dokumente', () => {
   const dokumente = [
     { name: 'PLAN.md', besitzer: 'leitung', zweck: 'Reihenfolge.' },

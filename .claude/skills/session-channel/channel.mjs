@@ -229,12 +229,18 @@ function checkPublic(text) {
   for (const [pattern, name] of FORBIDDEN) if (pattern.test(text)) refuse(`Nicht gesendet: Der Text enthält ${name}.`)
 }
 
-const leadOf = ({ rollen }) => rollen.find(({ leitung }) => leitung)
+/** Wer Aufträge verteilen darf: die Leitung an alle, andere nur an die Rollen unter ihrem `beauftragt`. */
+function assigners({ rollen }) {
+  const lead = `die Rolle „${rollen.find(({ leitung }) => leitung).name}“`
+  const others = rollen.filter(({ beauftragt }) => beauftragt?.length)
+  return [lead, ...others.map(({ name, beauftragt }) => `„${name}“ an ${beauftragt.join(', ')}`)].join(' und ')
+}
 
 function checkMessage(config, messages, { rolle, an, art, zu }) {
   const own = roleIn(config, rolle)
   if (!KINDS.includes(art)) refuse(`Unbekannte Art „${art ?? ''}“. Es gibt: ${KINDS.join(', ')}`)
-  if (art === 'auftrag' && !own.leitung) refuse(`Aufträge verteilt nur die Rolle „${leadOf(config).name}“. Schick eine Frage.`)
+  const mayAssign = own.leitung || an.every((role) => own.beauftragt?.includes(role))
+  if (art === 'auftrag' && !mayAssign) refuse(`Aufträge verteilt nur ${assigners(config)}. Schick eine Frage.`)
   if (OPENING.includes(art) && an.includes('alle')) refuse(`Eine ${art} braucht einen Empfänger, „alle“ fühlt sich nicht gefragt.`)
   for (const role of an) if (role !== 'alle') roleIn(config, role)
   if (an.every((role) => role === rolle)) refuse('Eine Nachricht an dich selbst liest niemand.')
@@ -369,7 +375,7 @@ function promptOf(config) {
   const roles = rollen.map(({ id, name, aufgabe }) => `- \`${id}\`: ${name}. ${aufgabe}`).join('\n')
   // Der Prompt nennt den Inhalt des Befehls, nicht nur seinen Ort: Wer die Datei auf dem Branch tauscht, erreicht damit niemanden.
   const command = git(['hash-object', '--stdin'], { input: readFileSync(SCRIPT, 'utf8') })
-  const values = { befehl: command, repo, branch, vorhaben, rollen: roles, leitung: leadOf(config).name }
+  const values = { befehl: command, repo, branch, vorhaben, rollen: roles, verteilen: assigners(config) }
   return Object.fromEntries(Object.entries(values).map(([mark, value]) => [`{{${mark}}}`, value]))
 }
 const fill = (template, values) =>
@@ -381,7 +387,11 @@ function checkConfig(config) {
     if (!/^[a-z][a-z0-9-]*$/.test(id ?? '') || id === 'alle' || !name || !aufgabe)
       refuse(`Die Rolle „${id ?? ''}“ braucht „id“ (klein, ohne Leerzeichen), „name“ und „aufgabe“.`)
   if (config.rollen.filter(({ leitung }) => leitung).length !== 1) refuse('Genau eine Rolle trägt „leitung“: true.')
-  const owners = [ALL, ...config.rollen.map(({ id }) => id)]
+  const ids = config.rollen.map(({ id }) => id)
+  for (const { id, beauftragt = [] } of config.rollen)
+    if (!Array.isArray(beauftragt) || beauftragt.some((one) => one === id || !ids.includes(one)))
+      refuse(`„beauftragt“ der Rolle „${id}“ nennt andere Rollen in einer Liste.`)
+  const owners = [ALL, ...ids]
   for (const { name, besitzer, zweck } of config.dokumente ?? [])
     if (!/^[A-Z][A-Z0-9-]*\.md$/.test(name ?? '') || !owners.includes(besitzer) || !zweck)
       refuse(`Das Dokument „${name ?? ''}“ braucht „name“ (GROSS.md), „besitzer“ (eine Rolle oder „alle“) und „zweck“.`)
