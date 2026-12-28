@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $files = @(Get-ChildItem -LiteralPath $env:UPDATE_INSTALL_FOLDER -Recurse -Force -File -Filter '*.exe' | Select-Object -ExpandProperty Name)
 # Nur für direkte Kinder mit möglichem Crashpad-Schalter die Befehlszeile ausgeben.
 $command = @{ Name = 'CommandLine'; Expression = {
-  if ($_.ParentProcessId -eq [uint32]$env:UPDATE_PARENT_PID -and $_.CommandLine -like '*--type=crashpad-handler*') { $_.CommandLine }
+  if ($_.ParentProcessId -eq [uint32]$env:UPDATE_PARENT_PID -and $_.CommandLine -like '*--type=crashpad-handler*') { $_.CommandLine } else { $null }
 } }
 $processes = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath, CommandLine |
   Select-Object ProcessId, ParentProcessId, Name, ExecutablePath, $command)
@@ -78,7 +78,8 @@ export function programsInPackage(
   pid: number,
   own: readonly number[] = [],
   resolve: ResolvePath = (path) => path,
-  previous: readonly number[] = []
+  previous: readonly number[] = [],
+  onNull?: () => void
 ): readonly string[] | undefined {
   const result = v.safeParse(snapshot, raw)
   if (!result.success) return undefined
@@ -86,6 +87,8 @@ export function programsInPackage(
   if (!app) return undefined
   const root = win32.dirname(app)
   const { files, processes } = result.output
+  // Die Windows-Probe meldet nur, ob PowerShell ein echtes null ausgegeben hat.
+  if (onNull && processes.some((item) => item.CommandLine === null)) onNull()
   const packaged = new Set(files.map((file) => file.toLowerCase()))
   if (!packaged.has(win32.basename(app).toLowerCase())) return undefined
   const owner = processes.find((item) => item.ProcessId === pid)
@@ -119,8 +122,20 @@ function runningPrograms(processes: Entry[], owner: Entry, { root, app, packaged
   return [...running].sort()
 }
 
+function parseAnswer(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 /** Pro Entscheidung eine neue Momentaufnahme. Bei fehlenden Rechten oder Zeitüberschreitung bleibt das Update liegen. */
-export async function windowsProcesses(own: () => readonly number[]): Promise<readonly string[] | undefined> {
+export async function windowsProcesses(
+  own: () => readonly number[],
+  report?: (reason: 'timeout' | 'unreadable' | 'failed') => void,
+  onNull?: () => void
+): Promise<readonly string[] | undefined> {
   try {
     const shell = win32.join(
       process.env['SystemRoot'] || 'C:\\Windows',
@@ -138,11 +153,25 @@ export async function windowsProcesses(own: () => readonly number[]): Promise<re
       },
       windowsHide: true,
       encoding: 'utf8',
-      timeout: 5000
+      // Schon der erste CIM-Aufruf in der Windows-Probe brauchte fast fünf Sekunden.
+      timeout: 15_000
     })
     const after = own()
-    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid, after, canonicalPath, before)
-  } catch {
+    const programs = programsInPackage(
+      parseAnswer(stdout),
+      process.execPath,
+      process.pid,
+      after,
+      canonicalPath,
+      before,
+      onNull
+    )
+    if (!programs) report?.('unreadable')
+    return programs
+  } catch (error) {
+    // execFile beendet den Prozess beim Fristablauf. Die Ausnahme kann den vollständigen Aufruf enthalten.
+    const timeout = typeof error === 'object' && error !== null && 'killed' in error && error.killed === true
+    report?.(timeout ? 'timeout' : 'failed')
     return undefined
   }
 }
