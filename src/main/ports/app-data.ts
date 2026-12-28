@@ -50,6 +50,7 @@ export const APP_FILES = {
   chatGroups: 'chat-groups.json',
   /** Die eigene Reihenfolge der Chats (remote-control/210). */
   chatOrder: 'chat-order.json',
+  pullOrder: 'pull-order.json',
   remoteIds: 'remote-ids.json',
   /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
   heldMessages: 'held-messages.json',
