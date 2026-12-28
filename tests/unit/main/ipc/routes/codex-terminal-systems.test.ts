@@ -100,7 +100,20 @@ it.each(systems)('unter $id: angeboten, gestartet, nach dem Neuladen dieselbe PT
   expect(owner.send).toHaveBeenCalledWith('terminal.data', { terminalId, phase: 'replay', data: 'vorher', connection })
   expect(ptys.spawned).toHaveLength(1)
 
+  const fresh = '11c32579-2b7c-42d7-9e97-181c3100ec84'
+  await route.call(shell.open, { shellId, retained: true, connection: fresh, size }, owner)
+  expect(owner.send).toHaveBeenCalledWith('terminal.data', {
+    terminalId,
+    phase: 'replay',
+    data: 'vorher',
+    connection: fresh
+  })
+  terminals.write({ terminalId, connection }, 'veraltet', owner)
   terminals.close({ terminalId, connection }, owner)
+  terminals.write({ terminalId, connection: fresh }, 'neu', owner)
+  expect(pty.written).toEqual(['neu'])
+  expect(ptys.spawned).toHaveLength(1)
+  terminals.close({ terminalId, connection: fresh }, owner)
   await vi.waitFor(() => expect(pty.exited).toBe(true))
   expect(pty.kills.length).toBeGreaterThan(0)
   expect(await writer()).toHaveProperty('value')

@@ -120,7 +120,9 @@ export type LifecycleEvent =
       readonly size: TerminalSize
       /** Ein direktes Terminal: Es übersteht das Neuladen seines Fensters (terminal/73). */
       readonly direct?: true
-      /** Die Verbindung im Fenster; zählt nur, wenn die neue Seite ein gehaltenes Terminal wieder anhängt. */
+      /** Die Ansicht desselben Shell-Tabs wurde im laufenden Fenster neu aufgebaut. */
+      readonly reopenTab?: true
+      /** Die Verbindung der neuen Ansicht für den Ausgabepuffer. */
       readonly connection?: string
     }
   | {

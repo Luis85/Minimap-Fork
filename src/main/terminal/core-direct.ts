@@ -91,9 +91,9 @@ export function coreDirect(parts: Parts) {
     const open = Object.values(parts.lifecycle().attached).find(
       (item) => runtime(item.sessionId)?.terminalId === tab.terminalId
     )
-    if (!open?.away) return
+    if (!open || (!open.away && open.owner !== owner.id)) return
     dispatch(
-      { type: 'attach', owner: owner.id, sessionId: open.sessionId, size, connection, direct: true },
+      { type: 'attach', owner: owner.id, sessionId: open.sessionId, size, connection, direct: true, reopenTab: true },
       undefined,
       owner
     )

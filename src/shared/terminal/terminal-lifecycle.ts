@@ -155,7 +155,8 @@ function openedTerminal({ sessionId, attachId, owner, direct }: Of<'attach'>, pt
 function attach(state: Lifecycle, event: Of<'attach'>): LifecycleStep {
   const { sessionId, attachId, owner } = event
   const open = state.attached[sessionId]
-  if (open?.away && open.direct) return reattach(state, open, event)
+  if (open?.direct && (open.away || (event.reopenTab && open.owner === owner && event.connection !== undefined)))
+    return reattach(state, open, event)
   if (open) return { state, effects: open.owner === owner ? [] : [{ kind: 'refused', reason: 'elsewhere' }] }
   if (attachId !== undefined && Object.values(state.attached).some((other) => other.attachId === attachId))
     return { state, effects: [{ kind: 'refused', reason: 'elsewhere' }] }
@@ -356,12 +357,8 @@ function holdDirect(done: LifecycleStep, owner: ConnectionId): LifecycleStep {
     )
 }
 
-/**
- * Mit dem Bereich des Fensters enden seine Terminals, seine Starts und seine
- * Shells; lädt es neu, bleiben die Shells (terminal/48) und die direkten
- * Terminals (terminal/73): Ein `claude attach` endet, Claude Code hält die
- * Session, und ein neues Anhängen zeichnet sie neu.
- */
+/** Direkte PTYs verlieren nur die Ansicht. System-Shells überstehen ein Neuladen,
+ * Start-Terminals und `claude attach` enden mit dem Fensterbereich. */
 function detachWindow(state: Lifecycle, { owner, reload }: { owner: ConnectionId; reload?: true }): LifecycleStep {
   const own = Object.values(state.attached).flatMap((open) =>
     open.owner === owner && !open.direct ? [open.sessionId] : []

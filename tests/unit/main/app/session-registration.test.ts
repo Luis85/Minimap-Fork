@@ -135,3 +135,39 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     ptys.port.shutdown()
   }
 })
+
+it.each(['open-failed', 'host-lost'] as const)(
+  'gibt den Schreiber nur bei bewiesenem Fehlstart frei (%s)',
+  async (kind) => {
+    const root = absolutePath('/repo')
+    const book = createSessionRegister(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+      { error: vi.fn() }
+    )
+    const ownership = createSessionOwnership(book)
+    const ptys = fakePtyPort({ startedAtOnce: false })
+    const scopes = createConnectionScopes(vi.fn())
+    const command = { file: 'demo', args: [], env: {}, startMarker: null }
+    const terminals = createTerminals({
+      ownership,
+      trackSession: book.terminal,
+      scopeOf: scopes.scopeOf,
+      pty: ptys.port,
+      log: { info: vi.fn() },
+      attachSession: () => command
+    })
+    const id = sid('start')
+    try {
+      const started = terminals.startCoreDirect({ id, environment: root, cwd: root, command })
+      ptys.last().exit(kind === 'open-failed' ? { kind, error: 'Fehler' } : { kind })
+      expect(await started).toBe(false)
+      expect(book.get(id)?.lifecycle).toBe(kind === 'open-failed' ? 'ended' : 'unclear')
+      const next = ownership.reserve(id, 'resume')
+      expect(!!next).toBe(kind === 'open-failed')
+      next?.release(true)
+    } finally {
+      scopes.dispose()
+      ptys.port.shutdown()
+    }
+  }
+)

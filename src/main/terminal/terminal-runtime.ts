@@ -276,7 +276,7 @@ export function trackPty(
     dispatch({ type: 'output', pty: id, data })
   })
   pty.onExit((exit, processEnd) => {
-    observation.ended(exit.kind === 'exited' ? 'ended' : 'unknown')
+    observation.ended(exit.kind === 'exited' || processEnd === 'never-started' ? 'ended' : 'unknown')
     log.info('terminal.end', {
       terminal: terminalId,
       kind,

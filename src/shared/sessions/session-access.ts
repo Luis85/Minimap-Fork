@@ -386,8 +386,8 @@ function stopDone(state: SessionAccess, { sessionId, stopped }: Of<'stop-done'>)
 }
 
 /**
- * Was ein Fenster hält, endet mit seinem Bereich: Terminals und Starts im
- * Lebenszyklus, Reservierungen, abgeschlossene Fortsetzen. Ein laufendes
+ * Direkte PTYs verbleiben im Kern. Fenstergebundene Terminals, Starts,
+ * Reservierungen und abgeschlossene Fortsetzungen enden. Ein laufendes
  * Fortsetzen bleibt, bis es fertig ist: Sonst begänne ein zweites. Ein
  * Anhängen der Seite startet keine PTY mehr.
  */
