@@ -1,6 +1,7 @@
 /** Die Windows-Prüfung mit den Feldern der CIM-Aufnahme, auch auf anderen Systemen. */
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { programsInPackage } from '@src/main/adapters/electron-updater/windows-processes'
+import { ownUpdateProcesses } from '@src/main/adapters/electron/update-processes'
 
 const app = 'C:\\Programme\\Minimap\\Minimap.exe'
 const owner = { ProcessId: 7, Name: 'Minimap.exe', ExecutablePath: app }
@@ -81,4 +82,19 @@ it('gibt eine unauflösbare mögliche Paketdatei nicht zum Beenden frei', () => 
       canonical
     )
   ).toBeUndefined()
+})
+
+const metrics = vi.hoisted(() => vi.fn())
+vi.mock('electron', () => ({ app: { getAppMetrics: metrics } }))
+
+it('fragt die PIDs der eigenen Electron-Instanz für jede Prüfung neu ab', () => {
+  metrics
+    .mockReturnValueOnce([
+      { pid: 7, type: 'Browser' },
+      { pid: 11, type: 'GPU' },
+      { pid: 12, type: 'Utility', serviceName: 'network.mojom.NetworkService' }
+    ])
+    .mockReturnValueOnce([{ pid: 7, type: 'Browser' }])
+  expect(ownUpdateProcesses()).toEqual([7, 11, 12])
+  expect(ownUpdateProcesses()).toEqual([7])
 })
