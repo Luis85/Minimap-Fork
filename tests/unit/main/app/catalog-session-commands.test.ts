@@ -1,3 +1,6 @@
+import { createAgentApiGate } from '@src/main/agent-api'
+import { sessionCommands } from '@src/main/agent-api/sessions/commands'
+import { codex } from '../agent-api/access-register.testutil'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { parse } from 'valibot'
 import { catalogSessionCommands } from '@src/main/app/catalog-session-commands'
@@ -143,6 +146,23 @@ it('bereitet den neuen Worktree vor und verknüpft den Chat im bestehenden PR-Wo
   expect(book.get(parse(sessionsStart.output, reply.value).session)?.place.cwd).toBe('/tree')
   expect(prepare).toHaveBeenCalledOnce()
 })
+it('leiht einem externen Aufrufer auch bei offenem Fenster keinen direkten Start', async () => {
+  const { book, commands, run, create } = setup()
+  const gate = createAgentApiGate({
+    operations: [sessionsStart] as const,
+    handlers: sessionCommands({ register: book, commands, history: async () => [], refresh: async () => {} }),
+    isOpen: () => true,
+    access: { check: () => ({ ok: true, level: 'control' }) }
+  })
+  const windowStart = vi.fn(async () => ({ ok: true as const, value: { session: sid('window') } }))
+  const call = { operation: 'sessions.start', input: { kind: 'terminal', provider: 'fake' }, windowStart }
+  expect(await gate.answer({ ...call, caller: codex(root), folder: root })).toEqual({ reason: 'no-window' })
+  expect(windowStart).not.toHaveBeenCalled()
+  expect(create).not.toHaveBeenCalled()
+  expect(run).not.toHaveBeenCalled()
+  expect(book.snapshot().records).toHaveLength(0)
+})
+
 it('übergibt den Prompt beim Hintergrundstart als Argument und verweigert direkte Starts ohne Fenster', async () => {
   const { launch, run } = setup()
   expect(await launch(undefined, { kind: 'terminal' })).toEqual({ reason: 'no-window' })

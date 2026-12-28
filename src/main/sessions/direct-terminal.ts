@@ -136,6 +136,7 @@ export async function startDirect(
       { cols: 100, rows: 30 },
       {
         cwd,
+        session: id,
         agent,
         command: { ...command, name: agent },
         // Die Kennung steht vor dem Start fest: Das Token ist damit gleich gebunden (agenten-zugriff/29).

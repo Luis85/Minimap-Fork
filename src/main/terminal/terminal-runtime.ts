@@ -71,6 +71,7 @@ export interface Runtime {
   folderUse?: Disposable | undefined
   /** Nur bei einer Shell: ihre Nummer im Fenster, für Ausgabe und Ende. */
   shellId?: string
+  shellSession?: SessionId
   /** Die Flusskontrolle der Ausgabe (`output-flow.ts`), für jede Art (terminal/78); `trackPty` legt sie an. */
   flow: OutputFlow
   /**
@@ -410,6 +411,7 @@ export function openAttachPty(
 
 /** Der bestätigte Startkontext. Die Belegung geht nur beim Spawn an die PTY über. */
 export interface ShellOpening {
+  session?: SessionId
   agent?: string
   command: ShellCommand
   cwd: string
@@ -471,6 +473,7 @@ export function openShellPty(
       filter: startFilter(null, send),
       cursor: { push: send, end() {} },
       shellId,
+      ...(opening.session && { shellSession: opening.session }),
       folderUse,
       replay,
       shellInfo: { shell: command.name, folder: cwd, ...(opening.agent && { agent: opening.agent }) }

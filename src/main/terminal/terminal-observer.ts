@@ -54,6 +54,7 @@ function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, termi
   const environment = observer.runtimeEnvironment?.(parts.owner)
   const cwd = parts.direct?.cwd ?? parts.shellInfo?.folder
   if (!environment || !cwd) return
+  const handle = parts.direct?.id ?? parts.shellSession
   return observer.trackSession({
     terminalId,
     environment,
@@ -61,6 +62,6 @@ function registerTerminal(observer: TerminalObserver, parts: RuntimeParts, termi
     owner: parts.owner.id,
     kind: parts.direct || parts.shellInfo?.agent ? 'terminal' : 'shell',
     provider: parts.direct?.instanceId ?? parts.shellInfo?.agent ?? parts.shellInfo?.shell ?? 'terminal',
-    ...(parts.direct && { handle: parts.direct.id })
+    ...(handle && { handle })
   })
 }

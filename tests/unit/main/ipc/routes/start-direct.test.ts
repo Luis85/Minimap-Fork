@@ -1,3 +1,5 @@
+import { deferred } from '@tests/support/deferred'
+import { createSessionRegister } from '@src/main/sessions'
 import { terminalGate } from './terminal-gate'
 import { expect, it, vi } from 'vitest'
 import { shell } from '@src/shared/contract/shell'
@@ -24,7 +26,13 @@ it.each([
     const owner = fakePage(7)
     const ptys = fakePtyPort()
     const scopes = createConnectionScopes(vi.fn())
+    const book = createSessionRegister(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+      { error: vi.fn() }
+    )
     const terminals = createTerminals({
+      runtimeEnvironment: () => environment.path,
+      trackSession: book.terminal,
       attachSession: vi.fn(),
       pty: ptys.port,
       log: { info: vi.fn() },
@@ -41,14 +49,29 @@ it.each([
       occupied: async () => () => false,
       reserve: () => ({ dispose: vi.fn() })
     })
+    const launching = deferred<void>()
+    const resume = deferred<void>()
+    let hold = true
     providers.register({
       instanceId: 'local',
       terminal: {
         strategy: 'direct',
         availability: async () => ({ value: { models: [] } }),
-        launch: async (_cwd, _options, prompt) => ({
-          value: { file: 'cli.exe', args: prompt ? ['--', prompt] : [], env: {}, startMarker: null, agentRun: 'codex' }
-        })
+        launch: async (_cwd, _options, prompt) => {
+          if (hold) {
+            launching.resolve()
+            await resume.promise
+          }
+          return {
+            value: {
+              file: 'cli.exe',
+              args: prompt ? ['--', prompt] : [],
+              env: {},
+              startMarker: null,
+              agentRun: 'codex'
+            }
+          }
+        }
       }
     })
     const route = routeHarness<Page>((router) =>
@@ -87,10 +110,21 @@ it.each([
         reason: 'unavailable'
       })
       expect(ptys.spawned).toHaveLength(0)
+      // Solange die erste CLI startet, ist ihr Ordner auch für betreute Starts gesperrt.
+      const first = start()
+      await launching.promise
+      hold = false
+      expect(await start()).toEqual({ reason: 'unavailable' })
+      allows.mockReturnValueOnce(false)
+      resume.resolve()
+      expect(await first).toEqual({ reason: 'permission-required' })
+      expect(ptys.spawned).toHaveLength(0)
+      // Die abgebrochene Reservierung ist frei.
       const reply = await start()
       if ('reason' in reply) throw new Error(reply.reason)
       const { shellId } = reply.value
       const id = sessionIdFrom(shellId.slice('agent-'.length))!
+      expect(book.get(id)).toMatchObject({ kind: 'terminal', lifecycle: 'live', backend: { provider: 'local' } })
       expect(ownership.reserve(id, 'test')).toBeUndefined()
       const listed = await folders.list(environment.path)
       if (!('value' in listed)) throw Error(listed.reason)
@@ -140,6 +174,7 @@ it.each([
       expect(pty.written).toEqual(['neu'])
       expect(await route.call(shell.program, { shellId }, owner)).toEqual({ running: true, command: 'local' })
       pty.exit()
+      expect(book.get(id)?.lifecycle).toBe('ended')
       const chat = await folders.claim(environment.path, checkout.key, true, {
         kind: 'chat',
         attended: true,
@@ -155,6 +190,7 @@ it.each([
       ptys.last().exit()
       expect(await folders.claim(environment.path, checkout.key, true)).toHaveProperty('value')
     } finally {
+      resume.resolve()
       scopes.dispose()
       for (const pty of ptys.spawned) pty.exit({ killed: true })
     }
