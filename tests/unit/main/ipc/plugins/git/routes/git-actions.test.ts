@@ -67,10 +67,15 @@ function setup({ platform, sessions, installation, authorize, ...given }: Servic
     ...{ cli: gitCli, files, platform: 'posix', promptText: catalogueTexts('en') },
     commitTurns:
       given.commitTurns ??
-      commitTurns(undefined, platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}), {
-        of: () => targets.background.instanceId,
-        stopIn: () => undefined
-      })
+      commitTurns(
+        undefined,
+        platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
+        {
+          of: () => targets.background.instanceId,
+          stopIn: () => undefined
+        },
+        () => undefined
+      )
   })
   const parts: GitActionsRouteParts = {
     ...{ actions, suggestions, registry, scopeOf: scopes.scopeOf },
@@ -97,7 +102,12 @@ describe('Route git-actions (git-integration/04)', () => {
     const stopIn = vi.fn<() => 'account-off' | undefined>(() => undefined)
     const { route, page } = setup({
       gitCli: fakeGitCli({ status, stagedDiff: gitOutput('+neu') }),
-      commitTurns: commitTurns(undefined, { ...callsOf('claude'), forAccount: callsOf }, { of, stopIn })
+      commitTurns: commitTurns(
+        undefined,
+        { ...callsOf('claude'), forAccount: callsOf },
+        { of, stopIn },
+        () => undefined
+      )
     })
     expect(await route.call(gitActions.suggestCommit, { requestId: 1 }, page)).toEqual({
       ok: true,

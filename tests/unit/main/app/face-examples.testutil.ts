@@ -16,6 +16,7 @@ import { decisionExamples } from '@tests/support/decision-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
 import { runServiceOver } from '@tests/support/run-services'
+import { skillExamples } from '@tests/support/skill-examples'
 import { workflowProject } from '@tests/support/workflow-project'
 import { sid } from '@tests/fakes/session-id'
 import { type Input } from '@tests/support/agent-api-faces'
@@ -167,6 +168,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.publish': [{ ...WORKFLOW, version: '2' }],
   'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
   'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
+  ...eachOnce(skillExamples({ id: WORKFLOWS.id, version: '1' })),
   'workflows.startable-agents': [{}],
   'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
   'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
