@@ -8,7 +8,13 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import * as v from 'valibot'
 import type { WorkContextRequest } from '../../ports/work-context-store'
-import { changeBase, highestBase, type Provenance } from '../../../shared/work-contexts/entries'
+import {
+  changeBase,
+  highestBase,
+  type EntryChange,
+  type Provenance,
+  type WorkContextDraftState
+} from '../../../shared/work-contexts/entries'
 import { mergeChanges, type EntryState, type EntryWrite } from '../../../shared/work-contexts/merge'
 import { transaction } from './work-context-schema'
 import { current, entryAt, nextGeneration, read, refuse, rowOf, titleSince } from './work-context-rows'
@@ -48,10 +54,6 @@ function known(db: DatabaseSync, request: Op<'create'> | Op<'update'>) {
 function dropConfirmed(db: DatabaseSync, { draftId, draftSaved }: Op<'update'>, id: string) {
   if (draftId === undefined || draftSaved === undefined) return
   db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=? AND saved=?').run(draftId, id, draftSaved)
-}
-
-function dropDraft(db: DatabaseSync, draftId: string, id: string) {
-  db.prepare('DELETE FROM drafts WHERE draftId=? AND contextId=?').run(draftId, id)
 }
 
 interface Revision {
@@ -221,34 +223,114 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     )
     if (!now) return refuse('not-found')
     if (highestBase(draft.base, draft.titleBase, draft.changes) > now.revision) return refuse('invalid')
-    const owner = rowOf(ownerRow, db.prepare('SELECT contextId,saved FROM drafts WHERE draftId=?').get(draft.id))
+    const { known: _known, pending, fallbackId, ...stored } = draft
+    const owner = ownerOf(db, draft.id)
     if (owner && owner.contextId !== id) return refuse('invalid')
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
-    if (owner?.saved !== draft.known) return refuse('stale')
-    // Streng steigend, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
-    const saved = owner ? Math.max(at, owner.saved + 1) : at
-    nextGeneration(db)
-    db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?,?)').run(
-      draft.id,
-      id,
-      draft.base,
-      draft.operationId,
-      draft.title ?? null,
-      draft.titleBase ?? null,
-      JSON.stringify(draft.changes),
-      saved
-    )
-    const { known: _known, ...stored } = draft
-    return { ...stored, saved }
+    // Oder über sein eigenes voriges Sichern, dessen Antwort es noch nicht hat.
+    const isOwn = owner?.saved === draft.known || (pending !== undefined && isStored(db, draft.id, pending))
+    const row = { isOwn, saved: owner?.saved, at }
+    if (fallbackId !== undefined) return saveLast(db, id, stored, { ...row, fallbackId })
+    return isOwn ? writeRow(db, id, stored, row) : refuse('stale')
   })
 }
 
-export function discardDraft(db: DatabaseSync, { projectId, id, draftId }: Op<'discard-draft'>) {
+/** `saved`: der Stand der Zeile dieses Entwurfs, falls es sie gibt; `isOwn`: Das Fenster darf sie schreiben. */
+interface Row {
+  isOwn: boolean
+  saved: number | undefined
+  at: number
+}
+const writeRow = (db: DatabaseSync, id: string, draft: Unsaved, { saved, at }: Row) =>
+  writeDraft(db, id, { ...draft, saved: saved === undefined ? at : nextSaved(db, saved, draft, at) })
+
+/** Das letzte Sichern einer Seite, die keine Antwort mehr hört: notfalls unter der Ersatz-ID, ohne schon Bestätigtes. */
+function saveLast(db: DatabaseSync, id: string, draft: Unsaved, row: Row & { fallbackId: string }) {
+  const isRow = row.isOwn && row.saved !== undefined
+  if (!isRow && isStored(db, draft.id, draft)) return refuse('stale')
+  // Was inzwischen bestätigt ist, auch ohne je gesichert zu sein, hebt danach niemand mehr heraus.
+  const rest = unconfirmed(db, id, draft)
+  if (rest.title === undefined && rest.changes.length === 0) {
+    if (isRow) deleteDraft(db, draft.id)
+    return refuse('stale')
+  }
+  if (row.isOwn) return writeRow(db, id, rest, row)
+  if (ownerOf(db, row.fallbackId)) return refuse('stale')
+  return writeDraft(db, id, { ...rest, id: row.fallbackId, saved: row.at })
+}
+
+const ownerOf = (db: DatabaseSync, draftId: string) =>
+  rowOf(ownerRow, db.prepare('SELECT contextId,saved FROM drafts WHERE draftId=?').get(draftId))
+
+type Texts = Pick<WorkContextDraftState, 'title' | 'changes'>
+/** Steht in der Zeile genau dieser Text? */
+const isStored = (db: DatabaseSync, draftId: string, { title, changes }: Texts) =>
+  db
+    .prepare('SELECT 1 FROM drafts WHERE draftId=? AND title IS ? AND changes=?')
+    .get(draftId, title ?? null, JSON.stringify(changes)) !== undefined
+
+/**
+ * Derselbe Text behält seinen Stand: Sonst gälte er einem anderen Fenster, das ihn zeigt, als neuere Fassung (118).
+ * Anderer Text steigt streng, auch in derselben Millisekunde; sonst glichen sich zwei Stände.
+ */
+const nextSaved = (db: DatabaseSync, saved: number, draft: Unsaved, at: number) =>
+  isStored(db, draft.id, draft) ? saved : Math.max(at, saved + 1)
+
+function writeDraft(db: DatabaseSync, id: string, draft: WorkContextDraftState) {
+  nextGeneration(db)
+  db.prepare('INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?,?,?,?)').run(
+    draft.id,
+    id,
+    draft.base,
+    draft.operationId,
+    draft.title ?? null,
+    draft.titleBase ?? null,
+    JSON.stringify(draft.changes),
+    draft.saved
+  )
+  return draft
+}
+
+function deleteDraft(db: DatabaseSync, draftId: string) {
+  nextGeneration(db)
+  db.prepare('DELETE FROM drafts WHERE draftId=?').run(draftId)
+}
+
+type Unsaved = Omit<WorkContextDraftState, 'saved'>
+/**
+ * Was aus dem Entwurf seit seiner Basis nicht genau so bestätigt ist. Ein neuer Eintrag, der schon bestätigt und danach weiter
+ * geändert ist, wird eine Bearbeitung auf seiner ersten Fassung: Ein zweites Anlegen wiese jede Bestätigung ab.
+ */
+function unconfirmed(db: DatabaseSync, id: string, draft: Unsaved): Unsaved {
+  const { title, titleBase, changes, ...rest } = draft
+  const written = db.prepare(
+    'SELECT 1 FROM entry_versions WHERE contextId=? AND entryId=? AND revision>? AND text IS ?'
+  )
+  const first = db.prepare('SELECT min(revision) AS revision FROM entry_versions WHERE contextId=? AND entryId=?')
+  const named = db.prepare('SELECT 1 FROM revisions WHERE contextId=? AND revision>? AND title=?')
+  const isNamed = title === undefined || named.get(id, titleBase ?? draft.base, title) !== undefined
+  const open = changes.flatMap((change): EntryChange[] => {
+    if (change.kind !== 'add') {
+      const text = change.kind === 'edit' ? change.text : null
+      return written.get(id, change.id, change.base ?? draft.base, text) ? [] : [change]
+    }
+    const { id: entryId, text } = change.entry
+    if (written.get(id, entryId, 0, text)) return []
+    const added = v.safeParse(revisionRow, first.get(id, entryId))
+    return [added.success ? { kind: 'edit', id: entryId, text, base: added.output.revision } : change]
+  })
+  return { ...rest, ...(!isNamed && { title, ...(titleBase !== undefined && { titleBase }) }), changes: open }
+}
+
+/** Verwirft nur die Fassung, die der Rufer nennt (118): Sicherte ein anderes Fenster sie weiter, bleibt dessen Text. */
+export function discardDraft(db: DatabaseSync, { projectId, id, draftId, draftSaved }: Op<'discard-draft'>) {
   return transaction(db, () => {
     if (!db.prepare('SELECT 1 FROM contexts WHERE projectId=? AND contextId=?').get(projectId, id))
       return refuse('not-found')
-    nextGeneration(db)
-    dropDraft(db, draftId, id)
+    const owner = ownerOf(db, draftId)
+    if (owner?.contextId !== id) return true
+    if (owner.saved !== draftSaved) return refuse('newer-draft')
+    deleteDraft(db, draftId)
     return true
   })
 }

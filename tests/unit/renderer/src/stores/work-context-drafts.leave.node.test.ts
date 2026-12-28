@@ -2,61 +2,26 @@
  * Ein Fenster schließt, während ein anderes denselben Entwurf offen hat (native-agent-sessions/105), bis zum echten Bestand:
  * Was es zeigt, steht danach in einer Zeile oder im bestätigten Inhalt, und Bestätigtes entsteht nicht noch einmal.
  */
-import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
-import { DRAFT_DELAY_MS, LEAVE_SAVE_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
-import { workContextStock } from '@tests/support/work-context-stock'
+import { LEAVE_SAVE_MS } from '@src/renderer/src/stores/work-context-drafts'
 import { fakeApi } from '../../../api-module'
+import { added, close, endPage, openWindow, saved, twoWindows } from './work-context-drafts.windows.testutil'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
 const { workContexts } = contract
-const added = (text: string) => ({ kind: 'add', entry: { id: crypto.randomUUID(), section: 'notes', text } }) as const
-const saved = () => vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS)
-
-function openWindow() {
-  setActivePinia(createPinia())
-  return useWorkContextDraftsStore()
-}
-type Drafts = ReturnType<typeof openWindow>
-
-/** Zwei Fenster am selben Stand; `rows` und `entries` sagen, welche Texte wo stehen. */
-async function twoWindows() {
-  const { id, store, projectId, provenance, rows, current } = await workContextStock()
-  const api = fakeApi()
-  api.answer(workContexts.read, () => store.read(projectId, id))
-  api.answer(workContexts.drafts, () => store.drafts(projectId, id))
-  const save = ({ draft }: { draft: Parameters<typeof store.saveDraft>[2] }) => store.saveDraft(projectId, id, draft)
-  api.answer(workContexts.saveDraft, save)
-  api.answer(workContexts.discardDraft, ({ draftId }) => store.discardDraft(projectId, id, draftId))
-  api.answer(workContexts.update, ({ id: _id, ...change }) => store.update(projectId, id, { ...change, provenance }))
-  const adopt = async (drafts: Drafts) => {
-    const [row] = (await drafts.loadStored(id)) ?? []
-    expect(await drafts.adopt(id, row!.id)).toBe(true)
-  }
-  const texts = async () =>
-    (await rows()).map(({ changes }) => changes.map((change) => (change.kind === 'add' ? change.entry.text : '')))
-  const entries = async () => (await current()).entries.map(({ text }) => text)
-  return { id, api, save, first: openWindow(), second: openWindow(), adopt, texts, entries }
-}
-
-async function close(drafts: Drafts) {
-  expect(await drafts.confirmLeave()).toBe(true)
-  drafts.leave()
-  await vi.advanceTimersByTimeAsync(0)
-}
 
 it('verwarf ein anderes Fenster die gemeinsame Zeile, steht der gezeigte Text nach dem Schließen wieder da', async () => {
   const { id, first, second, adopt, texts } = await twoWindows()
   first.change(id, 1, added('eins'))
   await saved()
-  await adopt(second)
   first.change(id, 1, added('zwei'))
   await saved()
-  // Es kennt nur „eins“; die Zeile verschwindet trotzdem ganz.
+  // Es zeigt beides; nach dem Verwerfen gibt es die Zeile nicht mehr.
+  await adopt(second)
   await second.discard(id)
   expect(await texts()).toEqual([])
   expect(first.unsaved).toEqual([])
@@ -117,19 +82,6 @@ it('lässt sich nicht nachsehen, wird im Zweifel noch einmal gesichert', async (
   await close(first)
   expect(await texts()).toEqual([['eins']])
 })
-
-type World = Awaited<ReturnType<typeof twoWindows>>
-
-/** Die Seite ist zu Ende: Was sie noch schickt, kommt an, aber keine Antwort erreicht sie mehr. */
-function endPage({ api, save }: Pick<World, 'api' | 'save'>, drafts: Drafts) {
-  api.answer(workContexts.saveDraft, (request) => {
-    void save(request)
-    return new Promise(() => undefined)
-  })
-  vi.mocked(api.workContexts.saveDraft).mockClear()
-  drafts.leave()
-  return vi.advanceTimersByTimeAsync(0)
-}
 
 it('endet die Seite ohne Rückfrage, geht auch Gesichertes noch einmal hinaus', async () => {
   const world = await twoWindows()

@@ -85,6 +85,14 @@ export const useEditingStore = defineStore('editing', () => {
     return () => leaveChecks.delete(check)
   }
 
+  const stays = new Set<() => void>()
+  /** Läuft, wenn das Fenster nach einer solchen Frage doch bleibt: Dann gilt auch kein „Verwerfen“ mehr daraus. */
+  function onStay(work: () => void): () => void {
+    stays.add(work)
+    return () => stays.delete(work)
+  }
+  const stay = () => stays.forEach((work) => work())
+
   /** Fenster schließen, App beenden: erst die weiteren Ansichten, dann die Dateien im Editor. */
   async function confirmWindowLeave(drafts: DraftReference[], revoke: () => void, requestId: number): Promise<boolean> {
     stopWaiting?.()
@@ -263,12 +271,15 @@ export const useEditingStore = defineStore('editing', () => {
       let approved = false
       function revoke() {
         revoked = true
-        if (approved) api.app.answerLeave({ requestId, allowed: false })
+        if (!approved) return
+        api.app.answerLeave({ requestId, allowed: false })
+        stay()
       }
       void confirmWindowLeave(drafts, revoke, requestId)
         .catch(() => false)
         .then((result) => {
           approved = result && !revoked
+          if (!approved) stay()
           api.app.answerLeave({ requestId, allowed: approved, ...(approved && drafts.length ? { drafts } : {}) })
         })
     })
@@ -340,6 +351,7 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    onStay,
     asking,
     register,
     unregister,
