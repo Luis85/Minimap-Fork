@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 235: Freigaben sagen in einem Satz, worum es geht, und sehen ruhig aus
 
 **What to build:** Eine Freigabe ist ein zusammenhängender Kasten: oben die Bitte des Agenten als verständlicher Satz, darunter bei Bedarf das Genaue, direkt daran die Knöpfe.
@@ -36,7 +40,7 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
   - Prüfung: standard · Unit-Test je Art
 - [x] Das Genaue bleibt vollständig erreichbar: Ein Befehl und eine Dateiänderung stehen ganz da und sind vor dem Erlauben zu sehen, nicht nur hinter einem Tipp.
   - Prüfung: critical · Komponententest
-- [ ] Texte vom Agenten oder von außen sind als solche zu erkennen und können den Satz von Minimap nicht nachahmen.
+- [x] Texte vom Agenten oder von außen sind als solche zu erkennen und können den Satz von Minimap nicht nachahmen.
   - Prüfung: critical · Unit- und Komponententest
 - [x] Der Knopf nennt, wie lange die Erlaubnis gilt. Der weitergehende Weg ist nie der auffälligere, und „Lauf anhalten“ steht getrennt von dem, was mehr erlaubt.
   - Prüfung: critical · Komponententest
@@ -64,3 +68,4 @@ Der Nutzer am 27.12.2026 zu einem Bildschirmfoto einer Freigabe: „die freigabe
   - Angesehen in Chromium bei 390, 320 und 844 px mit sieben Beispielen: Alle Antworten sind sichtbar und mindestens 44 px hoch. Bei 320 px und quer bleibt neben einem langen Kasten vom Verlauf fast nichts übrig. Am iPhone nicht geprüft.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 5, 7, 8 belegt. Offen: 4: Test, dass Text des Agenten am Handy als solcher gekennzeichnet ist. 6: Nutzer.
 - 28.12.2026, Umsetzung: Fehlende Tests ergänzt (`Approvals.test.ts`): Ein nachgeahmter Satz des Agenten steht beim Zweig unter „Text des Agenten“, bei einem Befehl Zeichen für Zeichen im Kasten. Als Name im Satz steht er in Anführungszeichen, einzeilig, gekürzt und ohne eigene Anführungszeichen (4). Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 4. Der Rest braucht das iPhone oder VoiceOver.

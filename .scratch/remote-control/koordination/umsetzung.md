@@ -12,11 +12,11 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Für den Nutzer am iPhone, jetzt möglich:** 327, im Backlog unter „Features“ die Sortierung „Meine Reihenfolge“ wählen und ein Feature ziehen, dazu „Nach ganz oben“ und „Rückgängig“. Es ändert `.minimap/workflow.json` am Rechner.
 
-**Gepusht, CI läuft:** das Restpaket.
+**Das Restpaket ist grün und läuft:** `5e255caf2c`. Belegte Kriterien sind abgehakt. Zu 133, Kriterium 2: Stände von Tickets stehen nur als Wort da, weil es die Spalten des Projekts sind. Genügt das?
 
-**#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Die Prüfung findet noch Typfehler, an denen ich arbeite. Beide Commits nenne ich nach dem Push.
+**#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Typfehler und gescheiterte Tests sind behoben, die letzten Teile der Prüfung laufen. Beide Commits nenne ich nach dem Push.
 
-**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Ohne Antwort lasse ich es so.
+**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Antwort vom 28.12., 12:36 Uhr gelesen: Der Nutzer entscheidet, bis dahin ändere ich nichts.
 
 ## 326 läuft in der App, 327 gepusht (28.12.2026)
 
