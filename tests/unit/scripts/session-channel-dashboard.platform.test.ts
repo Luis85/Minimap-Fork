@@ -106,7 +106,10 @@ it('ein Zwischenstand der Anlaufstelle beantwortet keine Frage, erst ihre Antwor
   await inbox.send('codex-1', 'info', 'Liegt beim Nutzer', '--zu', question)
   expect((await build(one)).text('h1')).toEqual(['1 Frage wartet auf dich'])
   await inbox.send('codex-1', 'antwort', 'Buche', '--zu', question)
-  expect((await build(one)).text('h1')).toEqual(['Keine unbeantwortete Frage im Kanal'])
+  await one.send('leitung', 'frage', 'Welcher Leim')
+  const { text } = await build(one)
+  expect(text('h1')).toEqual(['Keine unbeantwortete Frage an dich im Kanal'])
+  expect(text('#fragen .task > summary .what')).toEqual(['Welcher Leim'])
 })
 
 it('verschluckt nichts: Tabellenzellen, Code, gleiche Namen und Nachrichten von Hand', async () => {

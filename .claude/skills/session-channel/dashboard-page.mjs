@@ -126,7 +126,7 @@ function waitingPart({ hatAnlaufstelle, wartet }, draw) {
 
 const headline = ({ wartet, hatAnlaufstelle }) => {
   if (!hatAnlaufstelle) return 'Stand des Teams'
-  return wartet.length ? `${count(wartet.length, 'Frage wartet', 'Fragen warten')} auf dich` : 'Keine unbeantwortete Frage im Kanal'
+  return wartet.length ? `${count(wartet.length, 'Frage wartet', 'Fragen warten')} auf dich` : 'Keine unbeantwortete Frage an dich im Kanal'
 }
 
 const section = (id, title, note, content) =>
