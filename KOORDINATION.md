@@ -8,7 +8,7 @@ Der Nutzer will Minimap so schnell wie möglich produktiv einsetzen (28.12.): ei
 
 Dazu vom Nutzer am selben Tag entschieden: Feedback geht als öffentliches Issue an Minimap, erst nach Vorschau und Klick. Der Zugang läuft über `gh` und das dort angemeldete Konto; ohne `gh` bleibt der Entwurf lokal. macOS ist im ersten Release nicht dabei. Angenommen, dem Nutzer genannt: Windows ohne Signatur.
 
-Ablauf (Nutzer beim Product Manager und beim Delivery Manager, 28.12.): Ist alles grün, kommen #369, #357, #372 und die übrigen offenen Pull Requests nach `main`. Danach öffnet der Delivery Manager im Fork einen Release-Entwurf (`release/0.1.0`) mit allen Tickets und dem Phasenplan und je Phase einen eigenen Entwurf dagegen. Vorher zieht der Nutzer den Hauptzweig des Forks nach und schaltet den Autopiloten für das Projekt aus.
+Ablauf (Nutzer beim Product Manager und beim Delivery Manager, 28.12.): Ist alles grün, kommen #369, #357, #372 und die übrigen offenen Pull Requests nach `main`. Gemergt wird mit Merge-Commit, nicht mit Squash; #372 braucht vorher noch die volle Prüfung im Hauptprojekt. Danach öffnet der Delivery Manager im Fork einen Release-Entwurf (`release/0.1.0`) mit allen Tickets und dem Phasenplan und je Phase einen eigenen Entwurf dagegen. Vorher zieht der Nutzer den Hauptzweig des Forks nach und schaltet den Autopiloten für das Projekt aus.
 
 | Phase | Tickets | Wer | Fertig, wenn |
 | --- | --- | --- | --- |
@@ -70,6 +70,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 - **Lieferung:** Branch, voller Commit, Grundlage, Tickets, was geprüft ist und was nicht, je Betriebssystem. Jedes Ticket einzeln. Niemand wartet auf das Urteil; Befunde gehen vor.
 - **Vor jedem Push** `npm run check:push -- --basis=<Commit, auf dem ihr aufsetzt>` mit Exit 0 (Nutzer, 28.12.). Ist ESLint auch so zu langsam, lasst nur diesen Teil weg und schreibt „ESLint offen“. Alles andere darin bleibt Pflicht.
 - **Ein schwerer Lauf zugleich je Rechner.** Volle Suite, Windows und App-Tests startet der Delivery Manager in der CI des Forks.
+- **Volle CI heißt beide Workflows** am selben Commit: `electron-e2e.yml` mit `systeme: alle` und `checks.yml`. Nur der zweite fährt ESLint, Unit-Tests mit Coverage, die Schwelle für Komplexität und die PTY-Tests unter Linux.
 - **Unteragenten** für unabhängige Teile, je mit eigenem Worktree und eigenen Dateien, so viele, wie Speicher und Kerne tragen (Nutzer, 27.12.). Die Qualität bleibt gleich.
 - **Gemeinsamer Stand:** vor jedem neuen Ticket mergen, nie rebasen. Ändert er sich während einer Prüfung, trotzdem liefern und die Grundlage nennen. Auf `pr-369/stand-m3` und `pr-357/stand` pusht nur der Delivery Manager.
 - **Fremder Bereich:** Eine kleine Ergänzung macht ihr selbst und nennt sie. Einen Umbau dort sprecht ihr vorher mit der Rolle ab.
