@@ -170,5 +170,7 @@ it('gleicht im Kopf ab: zwei Knöpfe nur als Zeichen, während des Abgleichs ges
   release()
   await settle()
   expect(sync.attributes('disabled')).toBeUndefined()
+  // Es beendet noch seine Umdrehung (remote-control/355).
+  await settle(1000)
   expect(sync.html()).not.toContain('animate-spin')
 })

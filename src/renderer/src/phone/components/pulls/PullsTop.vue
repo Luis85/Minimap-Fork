@@ -8,6 +8,7 @@ import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useConnection } from '../../composables/use-connection'
 import { usePhone } from '../../composables/use-phone'
 import { useRemoteText } from '../../composables/use-remote-text'
+import { useTurning } from '../../composables/use-turning'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import type { foldState } from '../../tree-list'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -24,11 +25,16 @@ const props = defineProps<{
 }>()
 defineEmits<{ fold: [] }>()
 const { navigation, backlog } = usePhone()
-/** Der Abgleich, den jemand hier verlangte, läuft. */
-const { syncing } = backlog
+/** `syncing`: Der Abgleich, den jemand hier verlangte, läuft. */
+const { syncing, loading, failed } = backlog
 const t = useRemoteText()
 const messages = usePrMessages()
 const { online } = useConnection()
+/** Auch das Laden von selbst kündigt den neuen Stand an; Vorleser hören nur den verlangten Abgleich. */
+const turning = useTurning(
+  () => syncing.value || loading.value,
+  () => !online.value || (failed.value && !loading.value)
+)
 const create = useTemplateRef<{ $el: HTMLElement }>('create')
 useRowFocus(
   computed(() => create.value?.$el ?? null),
@@ -63,7 +69,7 @@ const toggle = computed(() => {
         color="neutral"
         variant="ghost"
         square
-        :ui="{ leadingIcon: syncing ? 'motion-safe:animate-spin' : '' }"
+        :ui="{ leadingIcon: turning ? 'motion-safe:animate-spin motion-reduce:opacity-50' : '' }"
         :aria-label="messages.pullRequests.sync(undefined)"
         :aria-busy="syncing"
         :disabled="syncing || !online"

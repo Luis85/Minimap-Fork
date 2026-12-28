@@ -93,10 +93,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const { rows, failed, refresh, count, nextAfter, archived, groups: list } = listed
   /** Ob das Haus einen Pull Request als letzte Stelle zeigt; `useLastPlace` braucht dafür selbst das Backlog. */
   const homePulls = ref(false)
-  const pulls = usePulls(() => {
-    const { tab, pull } = route.value
-    return tab === 'home' ? homePulls.value : tab === 'pulls' && (wide.value || !pull)
-  })
+  const pullsSeen = (): boolean => route.value.tab === 'pulls' && (wide.value || !route.value.pull)
+  const pulls = usePulls(() => (route.value.tab === 'home' ? homePulls.value : pullsSeen()), pullsSeen)
   const waitingPulls = useWaitingPulls(pulls.read)
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)

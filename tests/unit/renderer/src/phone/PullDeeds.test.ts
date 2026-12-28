@@ -12,7 +12,7 @@ let computer: ReturnType<typeof fakeComputer>
 let page: VueWrapper
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   localStorage.clear()
   sessionStorage.clear()
   narrow()
@@ -35,6 +35,7 @@ async function backlog(): Promise<void> {
 async function menu(title = 'CSV'): Promise<HTMLElement[]> {
   const trigger = page.get<HTMLElement>(`button[aria-label="Aktionen: ${title}"]`)
   await trigger.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
+  await trigger.trigger('pointerup', { button: 0, pointerType: 'mouse' })
   await trigger.trigger('click')
   await settle()
   return [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
@@ -72,6 +73,8 @@ describe('Menü an der Zeile', () => {
     await backlog()
     await pick('An Autopilot geben')
     expect(computer.sent.find(({ path }) => path === remotePaths.handover)?.body).toEqual({ pull: 'p', move: 'give' })
+    // Der neue Stand kommt, sobald das Menü zu ist (remote-control/354).
+    await settle(300)
     expect(page.get('.master [data-slot=row]').text()).toContain('Wartet auf Autopilot')
     expect(await words()).toEqual(['Vom Autopiloten zurücknehmen'])
   })
