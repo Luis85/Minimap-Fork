@@ -113,7 +113,6 @@ E366 und E384 (Inbox als Post, eine Session je Faden) stehen in keinem Schritt o
 
 Der Nutzer hat am 28. Dezember acht Fragen beantwortet (E395 bis E402), der Architekt die übrigen; die Antworten stehen in den Tickets. Noch beim Nutzer:
 
-- **Registerdatei nicht beschreibbar (105):** Was gilt dann für neue Starts? Empfehlung: nichts Neues starten, den Grund nennen, Laufendes läuft weiter. Nur 105 hängt davon ab, und mit ihm alles danach.
 - **Hält nichts auf:** Übernehmen am Handy (124), Cloud am Handy (114), wo er im Composer den Agenten wählt (120).
 
 Der Entwurf am Handy (E382) braucht ein eigenes Ticket im Bereich `remote-control`; 110 baut nur den Rechner.
