@@ -69,12 +69,14 @@ function run(args, { input, env } = {}) {
 /** Unter Windows sperren sich zwei Befehle im selben Klon kurz, wenn beide dasselbe Objekt ablegen. */
 const LOCKED = /unable to write file .*Permission denied/
 
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
 function git(args, options) {
   for (let attempt = 1; ; attempt += 1) {
     const { ok, out, err } = run(args, options)
     if (ok) return out.trim()
     if (!LOCKED.test(err) || attempt >= ATTEMPTS) refuse(`git ${args[0]}: ${err}`)
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * attempt)
+    pause(100 * attempt)
   }
 }
 
@@ -107,9 +109,19 @@ function openChannel({ repo, branch }) {
       git(['fetch', '-q', '--no-tags', '--no-write-fetch-head', '--refmap=', remote, `refs/heads/${branch}`])
     return head
   }
+  /**
+   * `undefined` nur, wenn es die Datei dort nicht gibt. Ein Lesen, das scheitert, etwa an einer Sperre unter Windows,
+   * gilt nie als leere Datei: Das nächste Anhängen überschriebe sonst, was darin steht.
+   */
   const read = (commit, path) => {
-    const { ok, out } = run(['show', `${commit}:${FOLDER}/${path}`])
-    return ok ? out : undefined
+    const file = `${FOLDER}/${path}`
+    for (let attempt = 1; ; attempt += 1) {
+      const { ok, out, err } = run(['show', `${commit}:${file}`])
+      if (ok) return out
+      if (!git(['ls-tree', '--name-only', commit, file])) return undefined
+      if (attempt >= ATTEMPTS) refuse(`git show: ${err}`)
+      pause(100 * attempt)
+    }
   }
   const list = (commit, folder) =>
     git(['ls-tree', '--name-only', commit, `${FOLDER}/${folder}/`])
