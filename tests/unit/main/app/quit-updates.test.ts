@@ -56,14 +56,14 @@ it.each([['minimap-inbox.exe'], [undefined]])(
     await service.check()
     port.windowsProcesses.mockResolvedValue(name ? [name] : undefined)
     const message = vi.fn(async () => 0)
-    await restartUpdate(service, { message }, flow)
+    await restartUpdate(service, { message }, () => flow)()
     expect(message).toHaveBeenCalledWith(
       null,
       expect.objectContaining({ detail: expect.stringContaining(name ?? ''), cancelId: 0 })
     )
     expect(service.restarting()).toBe(false)
     message.mockResolvedValue(1)
-    await restartUpdate(service, { message }, flow)
+    await restartUpdate(service, { message }, () => flow)()
     await vi.waitFor(() => expect(app.quitted()).toBe(true))
     expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
   }
@@ -103,8 +103,9 @@ it('lässt nur eine Neustartabfrage gleichzeitig zu und gibt sie nach Abbruch wi
   await service.check()
   port.windowsProcesses.mockResolvedValue(['minimap.exe'])
   const message = vi.fn(async () => 0)
-  await Promise.all([restartUpdate(service, { message }, flow), restartUpdate(service, { message }, flow)])
+  const restart = restartUpdate(service, { message }, () => flow)
+  await Promise.all([restart(), restart()])
   expect(message).toHaveBeenCalledOnce()
-  await restartUpdate(service, { message }, flow)
+  await restart()
   expect(message).toHaveBeenCalledTimes(2)
 })

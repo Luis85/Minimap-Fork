@@ -15,41 +15,43 @@ export function withReleaseNotes(port: Updater): Updater {
       const result = await port.check(prerelease)
       if ('reason' in result || !result.value) return result
       const { notes } = result.value
-      if (!/^\s*<(?:p|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b/i.test(notes)) return result
+      if (!/^\s*<(?:!--|(?:p|hr|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b)/i.test(notes)) return result
       return { value: { ...result.value, notes: fromHtml(notes) } }
     }
   }
 }
 
 // Auch zwei verschiedene Fenster dürfen nur einen Warndialog für dieselbe Installation öffnen.
-const pendingRestarts = new WeakSet<Updates>()
-
-export async function restartUpdate(
+export function restartUpdate(
   updates: Updates,
   dialog: Pick<DialogHost, 'message'>,
-  quit: Pick<ReturnType<typeof quitFlow>, 'request' | 'isQuitting' | 'isAsking'>
+  quitting: () => Pick<ReturnType<typeof quitFlow>, 'request' | 'isQuitting' | 'isAsking'>
 ) {
-  if (updates.state().status !== 'ready' || quit.isQuitting() || quit.isAsking()) return
-  if (pendingRestarts.has(updates)) return
-  pendingRestarts.add(updates)
-  try {
-    const active = await updates.windowsProcesses()
-    if (quit.isQuitting() || quit.isAsking() || updates.state().status !== 'ready') return
-    if (!active || active.length) {
-      const t = messages().dialogs.updateRestart
-      const answer = await dialog.message(null, {
-        kind: 'warning',
-        message: t.message,
-        detail: active ? t.processes(active.join(', ')) : t.unknown,
-        buttons: [t.cancel, t.message],
-        defaultId: 0,
-        cancelId: 0
-      })
-      if (answer !== 1) return
+  let pending = false
+  return async () => {
+    if (pending) return
+    const quit = quitting()
+    if (updates.state().status !== 'ready' || quit.isQuitting() || quit.isAsking()) return
+    pending = true
+    try {
+      const active = await updates.windowsProcesses()
+      if (quit.isQuitting() || quit.isAsking() || updates.state().status !== 'ready') return
+      if (!active || active.length) {
+        const t = messages().dialogs.updateRestart
+        const answer = await dialog.message(null, {
+          kind: 'warning',
+          message: t.message,
+          detail: active ? t.processes(active.join(', ')) : t.unknown,
+          buttons: [t.cancel, t.message],
+          defaultId: 0,
+          cancelId: 0
+        })
+        if (answer !== 1) return
+      }
+      if (!quit.isQuitting() && !quit.isAsking()) updates.requestRestart(quit.request)
+    } finally {
+      pending = false
     }
-    if (!quit.isQuitting() && !quit.isAsking()) updates.requestRestart(quit.request)
-  } finally {
-    pendingRestarts.delete(updates)
   }
 }
 
@@ -105,7 +107,7 @@ export function composeUpdates(
       return waitForUpdate(pending, parts.updateWait, log)
     },
     notifyMissed: () => void notifyMissed().catch((error) => log.error('updates.notice', error)),
-    restart: () => restartUpdate(updates, dialog, late.get('quitting'))
+    restart: restartUpdate(updates, dialog, () => late.get('quitting'))
   }
 }
 

@@ -9,6 +9,7 @@ useComposeFolder()
 function packaged() {
   const host = fakeShell()
   host.spy.info.mockReturnValue({ ...host.spy.info(), packaged: true })
+  host.shell.watchSessionEnd = () => ({ dispose: vi.fn() })
   return host
 }
 
@@ -119,6 +120,43 @@ it('wartet in will-quit die Windows-Prozessprüfung über die normale Schrittfri
     expect(registered().ipc).toBe(0)
   } finally {
     vi.useRealTimers()
+    app.dispose()
+  }
+})
+
+it('liefert dem Menü denselben Update-Dienst wie der App', async () => {
+  const { shell } = packaged()
+  const given = parts('win32')
+  const menu = vi.fn(given.menu)
+  const updater = fakeUpdater()
+  const app = compose({ ...given, menu, updater: () => updater }, shell)
+  try {
+    await settle()
+    const updates = menu.mock.calls[0]![0].updates!
+    expect(updates.state().status).toBe('ready')
+    expect(updates.snapshot().status).toBe('ready')
+    expect(updater.windowsProcesses).toHaveBeenCalledTimes(2)
+  } finally {
+    app.dispose()
+  }
+})
+
+it('überspringt die Installation ohne Empfänger für Abmeldeanfragen', async () => {
+  const { shell, emit } = packaged()
+  shell.watchSessionEnd = () => {
+    throw new Error('Empfänger fehlt')
+  }
+  const updater = fakeUpdater()
+  const app = compose({ ...parts('win32'), updater: () => updater }, shell)
+  try {
+    await settle()
+    const quit = { preventDefault: vi.fn() }
+    emit('before-quit', quit)
+    emit('will-quit', quit)
+    await settle()
+    expect(updater.download).toHaveBeenCalledOnce()
+    expect(updater.install).not.toHaveBeenCalled()
+  } finally {
     app.dispose()
   }
 })

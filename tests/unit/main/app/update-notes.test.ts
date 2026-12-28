@@ -47,3 +47,11 @@ it('reicht eine fehlende Aktualisierung und den Fehlergrund unverändert durch',
   expect(await updater.check(false)).toEqual({ value: null })
   expect(await updater.check(false)).toEqual({ reason: 'offline' })
 })
+
+it.each(['<!-- Änderung -->', '<hr>'])('erkennt GitHub-HTML nach %s', async (start) => {
+  const port = fakeUpdater()
+  port.check.mockResolvedValue({ value: { ...release, notes: start + '\n<p><strong>Neu</strong></p>' } })
+  expect(await withReleaseNotes(port).check(true)).toMatchObject({
+    value: { notes: expect.stringContaining('**Neu**') }
+  })
+})
