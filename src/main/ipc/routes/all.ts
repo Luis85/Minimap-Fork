@@ -55,6 +55,7 @@ import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { linkPlaces } from './link-places'
+import { backlogFeatures } from './backlog-features'
 import { mentionPlaces } from './mention-places'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
@@ -263,6 +264,7 @@ export function routeAll(
             serially: createSerially()
           },
           mentions: mentionPlaces({ ...parts, files }, parts.recentItems),
+          features: backlogFeatures({ ...parts, files }, Date.now),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
           ownerOf: startOwner(registry, parts.opener),

@@ -1,6 +1,6 @@
 /** Eine Geräteoperation darf nur in ihrem geprüften Projekt lesen. Die Kennungen gelten für diese Freigabe. */
 import type { RemoteArranged, RemoteArrangement, RemotePullList } from '../../shared/remote/pulls'
-import type { DevicePulls } from '../ports/device-pulls'
+import type { DevicePulls, PullListWish } from '../ports/device-pulls'
 import type { projectIds } from './phone-ids'
 import type { remotePulls } from './pulls'
 import type { pullSessionAccess } from './pull-sessions'
@@ -17,11 +17,11 @@ export function createPullBackend(
     return target && projects.idOf(target.root)
   }
 
-  async function list(project: string, past?: number): Promise<RemotePullList> {
+  async function list(project: string, { past, features }: PullListWish = {}): Promise<RemotePullList> {
     const root = await projects.checked(project)
     if (!root) return nothing()
     const value = await (past === undefined
-      ? pulls.listAt(root.path, root.name)
+      ? pulls.listAt(root.path, root.name, features)
       : pulls.pastAt(root.path, root.name, past))
     return (await projects.checked(project)) ? value : nothing()
   }

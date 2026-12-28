@@ -6,7 +6,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { listPulls, syncPulls } from '../api/pulls'
-import { noFilter, type PullFilter } from '../pulls/pull-list'
+import { isDone, noFilter, type PullFilter } from '../pulls/pull-list'
 import {
   agedPulls,
   forgetBacklog,
@@ -60,15 +60,20 @@ export function usePulls(wanted: () => boolean) {
   let running: Promise<void> | undefined
   const active = (): boolean => !disposed && paired.value && wanted()
 
-  const past = usePastPulls(() => active() && filter.value.stage === 'done')
+  const past = usePastPulls(() => active() && isDone(filter.value))
 
   async function load(): Promise<void> {
-    const read = await listPulls(send)
+    const read = await listPulls(send, filter.value.view === 'features')
     running = undefined
     if (!active()) return
-    failed.value = 'reason' in read
-    if (!('reason' in read)) {
-      answer.value = { list: read, at: Date.now() }
+    const gone = 'reason' in read
+    // Ohne Features ist die Ansicht dafür nicht gelesen, die Arbeit schon.
+    failed.value = gone || (filter.value.view === 'features' && !!read.projects.length && !read.features)
+    if (!gone) {
+      // Wer eben wechselte, sieht die Features von vorhin weiter, bis neue da sind.
+      const { epics, features } = answer.value?.list ?? {}
+      const list = { ...(epics && { epics }), ...(features && { features }), ...read }
+      answer.value = { list, at: Date.now() }
       storePulls(answer.value)
     }
     next = setTimeout(() => void refresh(), REFRESH_MS)
@@ -135,8 +140,11 @@ export function usePulls(wanted: () => boolean) {
     forgetBacklog()
   }
   function choose(next: PullFilter): void {
+    const more = next.view === 'features' && filter.value.view !== 'features'
     filter.value = next
     storeFilter(next)
+    // Eine Liste, die schon unterwegs ist, nennt die Features vielleicht nicht.
+    if (more && active()) void Promise.resolve(running).then(refresh)
   }
   return {
     list,

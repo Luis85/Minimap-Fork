@@ -23,3 +23,10 @@ export function featureFoldersOf(pull: Assigned, root: string, known?: ReadonlyS
   const folders = pull.features?.map((name) => (root ? `${root}/${name}` : name)) ?? pull.tickets.map(featureFolderOf)
   return [...new Set(folders)].filter((folder) => !known || known.has(folder))
 }
+
+/** Dieselben als Kennungen (`Feature.id`); ein Ticket außerhalb dieses Backlogs gehört hier zu keinem. */
+export const featureIdsOf = (pull: Assigned, root: string): string[] =>
+  featureFoldersOf(pull, root).flatMap((folder) => {
+    const name = nameIn(folder)
+    return name && folder === (root ? `${root}/${name}` : name) ? [name] : []
+  })

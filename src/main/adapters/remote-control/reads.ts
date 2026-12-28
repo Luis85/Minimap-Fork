@@ -261,6 +261,7 @@ export async function read(url: string, response: ServerResponse, scope: Request
   // Lesen darf das jedes gekoppelte Gerät, wie die Sessions.
   const { pulls, inbox, agents } = scope.chat
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)
+  if (url === remotePaths.pullFeatures) return readOffered(scope, pulls, pulls.withFeatures)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
   if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
   if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list())

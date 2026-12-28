@@ -405,6 +405,7 @@ export function createPullRequests(parts: PrParts) {
     isGone: live.isGone,
     /** Seine Tickets am Commit auf GitHub oder an der Spitze seines Branches. */
     ticketsAt: live.tickets,
+    featuresAt: live.features,
     /** Hält die Sperre des Projekts erst beim Übernehmen, nicht während des Abrufs. */
     sync: (root: AbsolutePath, signal: AbortSignal) =>
       guarded<PrSnapshot>(async () => {

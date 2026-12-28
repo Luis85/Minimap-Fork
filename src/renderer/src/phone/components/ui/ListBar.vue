@@ -12,12 +12,14 @@ defineProps<{
 }>()
 const sort = defineModel<Sort>('sort', { required: true })
 const on = defineModel<boolean>('on', { required: true })
-defineSlots<{ default?(): unknown }>()
+/** `first`: vor der Sortierung. */
+defineSlots<{ default?(): unknown; first?(): unknown }>()
 const t = useRemoteText()
 </script>
 
 <template>
   <div class="chips gap-[5px]! px-2.5!" role="group" :aria-label="t.pulls.filter.name">
+    <slot name="first" />
     <FilterChip
       :label="t.pulls.filter.sort"
       :value="sort"

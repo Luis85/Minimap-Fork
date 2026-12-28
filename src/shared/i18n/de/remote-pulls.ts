@@ -22,6 +22,23 @@ export const remotePulls = {
     done: 'Erledigt',
     clear: 'Filter zurücksetzen'
   },
+  /** Die zwei Ansichten (325); als Erstes in der Reihe. */
+  views: { name: 'Ansicht', work: 'Arbeit', features: 'Features' },
+  features: {
+    /** Arbeit an vier und mehr Features. */
+    across: 'Übergreifend',
+    loose: 'Ohne Epic',
+    count: (count: number): string => (count === 1 ? '1 Feature' : `${count} Features`),
+    inWork: (count: number): string => `${count} in Arbeit`,
+    /** Tickets. */
+    open: (count: number): string => `${count} offen`,
+    needs: (count: number): string => (count === 1 ? '1 braucht dich' : `${count} brauchen dich`),
+    chatWaits: 'Chat wartet auf deine Antwort',
+    more: (count: number): string => `${count} weitere anzeigen`,
+    less: 'Weniger anzeigen',
+    empty: 'Keine Features in diesem Projekt',
+    unread: 'Features nicht lesbar'
+  },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
     activity: { name: 'Letzte Aktivität', short: 'Aktivität' },

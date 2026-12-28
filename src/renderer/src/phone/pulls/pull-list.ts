@@ -15,13 +15,24 @@ export interface PullFilter {
   folds: TreeFolds
   /** Dasselbe für „Nach Aufbau“: Der Baum dort ist ein anderer. */
   stackFolds: TreeFolds
+  /** Statt der Arbeit für sich die Features mit ihr (`feature-tree.ts`); Stufe und Sortierung gelten dort nicht. */
+  view?: 'features' | undefined
+  /** Was dort von der Vorgabe abweicht. */
+  featureFolds: TreeFolds
 }
-export const noFilter = (): PullFilter => ({ sort: 'activity', folds: { shut: [] }, stackFolds: { shut: [] } })
+export const noFilter = (): PullFilter => ({
+  sort: 'activity',
+  folds: { shut: [] },
+  stackFolds: { shut: [] },
+  featureFolds: { shut: [] }
+})
 /** Eine flache Liste ohne Baum. */
-export const isFlat = ({ waiting, stage }: PullFilter): boolean => !!(waiting || stage)
+export const isFlat = ({ waiting, stage, view }: PullFilter): boolean => !!(waiting || (stage && !view))
+/** Statt der offenen Arbeit steht die erledigte da. */
+export const isDone = ({ stage, view }: PullFilter): boolean => stage === 'done' && !view
 
 /** Der Baum zeigt, was worauf aufbaut; er lässt sich nur lesen. */
-export const isStack = (filter: PullFilter): boolean => filter.sort === 'stack' && !isFlat(filter)
+export const isStack = (filter: PullFilter): boolean => filter.sort === 'stack' && !isFlat(filter) && !filter.view
 /** Was im Baum, der gerade gilt, zugeklappt ist, und derselbe Filter mit anderem. */
 export const foldsOf = (filter: PullFilter): TreeFolds => (isStack(filter) ? filter.stackFolds : filter.folds)
 export const withFolds = (filter: PullFilter, folds: TreeFolds): PullFilter =>

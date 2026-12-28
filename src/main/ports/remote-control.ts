@@ -115,6 +115,8 @@ export interface RemotePulls {
   /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
   available(): boolean
   list(): Promise<RemotePullList>
+  /** Dieselbe Liste mit Epics und Features (remote-control/325). */
+  withFeatures(): Promise<RemotePullList>
   /** Die erledigten der offenen Projekte, die neuesten zuerst: je Projekt eine Seite ab der Stelle `from` (remote-control/321). */
   past(from: number): Promise<RemotePullList>
   /** Welche auf eine Antwort warten. Dafür sieht der Rechner nur alle paar Minuten auf GitHub nach. */

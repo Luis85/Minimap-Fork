@@ -38,6 +38,7 @@ import { pullSessionAccess } from './pull-sessions'
 import { projectSwitcher } from './projects'
 import { decoratedHistory } from './decorated-history'
 import { remotePages } from './pages'
+import { pullFeatures } from './pull-features'
 import { remotePulls } from './pulls'
 import { createPullBackend } from './pull-backend'
 import { terminalService } from './screen'
@@ -138,6 +139,12 @@ export function directory(
     },
     handToAutopilot: (target, work) => pullSessions.handToAutopilot(target, work),
     chatsOn: (root) => pullSessions.chatsOn(root),
+    featuresIn: pullFeatures({
+      board: sources.features,
+      looseIn: (root) => pullSessions.looseIn(root),
+      ideaOf: (target) => chatAt(target)?.entry.idea,
+      ...{ remote, now }
+    }),
     own: sources.pullOrder,
     remote,
     current,

@@ -120,6 +120,8 @@ export function fakeComputer() {
     return Response.json(answer)
   }
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
+  /** Epics und Features; nur in der Liste, die nach ihnen fragt. */
+  const board: Pick<RemotePullList, 'epics' | 'features'> = {}
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   /** Erledigte, die neuesten zuerst; `PAST` auf einer Seite. */
   const pastPulls: RemotePull[] = []
@@ -289,6 +291,7 @@ export function fakeComputer() {
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (ofPull !== undefined) return readPullSessions(ofPull)
     if (path === remotePaths.pulls) return Response.json(pulls)
+    if (path === remotePaths.pullFeatures) return Response.json({ ...board, ...pulls })
     if (path === remotePaths.waiting) return readWaiting()
     const from = idIn(remoteItems.pastPulls, path)
     if (from !== undefined) return Response.json(pastPage(Number(from)))
@@ -407,6 +410,7 @@ export function fakeComputer() {
     closed,
     open,
     pulls,
+    board,
     pastPulls,
     pullViews,
     arranged,

@@ -34,6 +34,8 @@ export const remotePaths = {
   /** Was zum letzten Update der App zu sagen ist. */
   update: '/update',
   pulls: '/pulls',
+  /** Dieselbe Liste, dazu Epics und Features. */
+  pullFeatures: '/pull-features',
   /** Welche Pull Requests auf eine Antwort warten, für die Zahl am Reiter. */
   waiting: '/waiting',
   /** Gleicht das Backlog sofort mit GitHub ab. */

@@ -25,6 +25,7 @@ import type { OpenEnvironment } from '../ports/window-registry'
 import type { PullHandover, PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
 
+type PullFeatures = Required<Pick<RemotePullList, 'epics' | 'features'>>
 type Listed = Awaited<ReturnType<PullViews['list']>>
 type ProjectRow = Awaited<ReturnType<RemotePulls['list']>>['projects'][number]
 
@@ -40,6 +41,10 @@ interface PullsParts {
   handToAutopilot: (target: PullTarget, work: () => Promise<RemoteHanded>) => Promise<RemoteHanded>
   /** Wie es den Chats zu den Pull Requests einer Arbeitskopie geht, nach der Kennung des Rechners. */
   chatsOn: (root: AbsolutePath) => Promise<PullChats>
+  /** Die Epics und Features einer Arbeitskopie; `undefined`, wenn sie sich nicht lesen lassen. */
+  featuresIn?:
+    | ((environment: OpenEnvironment, rows: readonly RemotePull[]) => Promise<PullFeatures | undefined>)
+    | undefined
   /** Die eigene Ordnung je Projekt. */
   own: PullOrder
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
@@ -82,7 +87,7 @@ const LIST_FRESH_MS = 5_000
 const GLANCE_MS = 5 * 60_000
 
 export function remotePulls(parts: PullsParts) {
-  const { source, handover, renewed, handToAutopilot, chatsOn, own, remote, current, nameOf, now } = parts
+  const { source, handover, renewed, handToAutopilot, chatsOn, featuresIn, own, remote, current, nameOf, now } = parts
   const ids = new Map<string, string>()
   const copies = new Map<AbsolutePath, Copy>()
   const readAfresh = () => ({
@@ -204,7 +209,7 @@ export function remotePulls(parts: PullsParts) {
   }
 
   /** Die Liste einer Arbeitskopie. */
-  async function listAt(path: AbsolutePath, name: string): Promise<RemotePullList> {
+  async function listAt(path: AbsolutePath, name: string, withFeatures?: true): Promise<RemotePullList> {
     const offer = source()
     if (!offer || !current() || !remote.isOpen(path)) return nothing()
     const listed = await readList(offer, path)
@@ -228,9 +233,12 @@ export function remotePulls(parts: PullsParts) {
       const place = places.get(id)
       return { ...row, ...(chat && { chat }), ...(under && { under }), ...(place !== undefined && { place }) }
     })
+    const sorted = withFeatures && (await featuresIn?.({ path, name }, rows).catch(() => undefined))
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
     Object.assign(copyOf(path, project), { listed: known, unread: false })
     return {
       rows,
+      ...sorted,
       branches: branches.map((branch) => branchRow(name, branch, now())),
       projects: [projectRow(name, listed.value)]
     }
@@ -263,6 +271,8 @@ export function remotePulls(parts: PullsParts) {
       }
       result.rows.push(...value.rows)
       result.branches.push(...value.branches)
+      for (const key of ['epics', 'features'] as const)
+        if (value[key]) Object.assign(result, { [key]: [...(result[key] ?? []), ...value[key]] })
       result.projects.push(...value.projects)
     }
     return result
@@ -384,9 +394,9 @@ export function remotePulls(parts: PullsParts) {
     targetOf,
     at,
     /** Zeigt jemand die Liste, holt der Rechner für sie Neues. */
-    listAt(root: AbsolutePath, name: string) {
+    listAt(root: AbsolutePath, name: string, withFeatures?: true) {
       refresh([root])
-      return listAt(root, name)
+      return listAt(root, name, withFeatures)
     },
     pastAt,
     readAt,

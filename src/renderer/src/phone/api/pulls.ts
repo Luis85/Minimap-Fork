@@ -23,8 +23,10 @@ import {
 import { read, type Send, type Unread } from './sessions'
 import { patient } from './starts'
 
-export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
-  return read(remotePullList, await patient(() => send(remotePaths.pulls)))
+/** `features`: dazu Epics und Features. */
+export async function listPulls(send: Send, features: boolean): Promise<RemotePullList | Unread> {
+  const path = features ? remotePaths.pullFeatures : remotePaths.pulls
+  return read(remotePullList, await patient(() => send(path)))
 }
 
 /** Eine Seite der erledigten je Projekt, ab der Stelle `from`. */

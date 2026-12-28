@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /** Das Backlog: die Pull Requests des gewählten Projekts als Baum, gefiltert als flache Liste (remote-control/317). Wie alt der Abgleich ist, steht im Kopf. */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { ChevronsDownUp, ChevronsUpDown, GitPullRequest, Lightbulb, RefreshCw } from '@lucide/vue'
+import { ChevronsDownUp, ChevronsUpDown, GitPullRequest, Layers, Lightbulb, RefreshCw } from '@lucide/vue'
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
+import { useFeatureView } from '../../composables/use-feature-view'
 import { useHandover } from '../../composables/use-handover'
 import { usePhone } from '../../composables/use-phone'
 import { usePullMoves } from '../../composables/use-pull-moves'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
 import { chatOf, pullDeeds, sessionsOf } from '../../pulls/pull-deeds'
-import { foldsOf, isFlat, isStack, pullLines, pullsIn, withFolds } from '../../pulls/pull-list'
+import { foldsOf, isDone, isFlat, isStack, pullLines, pullsIn, withFolds } from '../../pulls/pull-list'
 import { pullWays } from '../../pulls/pull-order'
 import { pullsBelow, stacked, stackGroups } from '../../pulls/pull-stack'
 import { pullNumber } from '../../pulls/pull-words'
@@ -23,6 +24,7 @@ import LoadingState from '../ui/LoadingState.vue'
 import NoProject from '../ui/NoProject.vue'
 import TreeList from '../ui/TreeList.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
+import FeatureList from './FeatureList.vue'
 import MoveNote from './MoveNote.vue'
 import NestSheet from './NestSheet.vue'
 import PastPulls from './PastPulls.vue'
@@ -67,7 +69,16 @@ const ontoOf = ({ id, base }: RemotePull): string | undefined => {
   const under = below.value?.get(id)
   return below.value && ((under && pullNumber(under)) ?? base)
 }
-const done = computed(() => filter.value.stage === 'done')
+const done = computed(() => isDone(filter.value))
+const byFeature = computed(() => filter.value.view === 'features')
+const features = useFeatureView(
+  all,
+  () => list.value,
+  () => project.value,
+  filter
+)
+/** So viele Zeilen der Ansicht dich brauchen. */
+const needing = computed(() => (byFeature.value ? features.needing.value : all.value.filter(pullNeedsYou).length))
 const flat = computed(() => isFlat(filter.value))
 /** In einer flachen Liste: unter wem er sonst steht. */
 const aboveOf = ({ under }: RemotePull) => (flat.value && under ? all.value.find(({ id }) => id === under) : undefined)
@@ -97,11 +108,17 @@ async function handOver(pull: RemotePull, step: 'give' | 'take-back'): Promise<v
   if (problem.value) tell(t.value.autopilot.problem[problem.value])
 }
 /** Ohne Baum gibt es nichts zuzuklappen; der Knopf behält seinen Platz. */
-const folded = computed(() => (flat.value ? 'none' : foldState(inTree.value, foldsOf(filter.value))))
+const folded = computed(() => {
+  if (flat.value) return 'none'
+  return byFeature.value ? features.folded.value : foldState(inTree.value, foldsOf(filter.value))
+})
 const fold = (folds: TreeFolds): void => void (filter.value = withFolds(filter.value, folds))
+const foldAll = (): void =>
+  byFeature.value ? features.foldAll() : fold(foldedAll(inTree.value, foldsOf(filter.value)))
 /** Wartet hier nichts mehr, geht der Schalter aus: Sonst verschwände die Liste beim nächsten Mal von selbst. */
 watch(
-  () => !!filter.value.waiting && all.value.length > 0 && !all.value.some(pullNeedsYou),
+  () =>
+    !!filter.value.waiting && all.value.length > 0 && !needing.value && (!byFeature.value || !!features.lines.value),
   (done) => {
     if (done) filter.value = { ...filter.value, waiting: undefined }
   },
@@ -138,7 +155,7 @@ const elsewhere = computed(
             square
             :aria-label="folded === 'shut' ? t.pulls.unfold : t.pulls.foldAll"
             :disabled="folded === 'none'"
-            @click="fold(foldedAll(inTree, foldsOf(filter)))"
+            @click="foldAll"
           />
           <UButton
             :icon="RefreshCw"
@@ -163,13 +180,37 @@ const elsewhere = computed(
           />
         </template>
       </ScreenTop>
-      <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" />
+      <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" :waiting="needing" />
     </template>
     <ScreenContent :steady="list">
       <template v-if="list">
         <SyncProblems :projects="states" />
         <NoProject v-if="!list.projects.length" />
         <PastPulls v-else-if="done" />
+        <template v-else-if="byFeature">
+          <FeatureList
+            v-if="features.lines.value?.length"
+            :lines="features.lines.value"
+            :selected="selected"
+            @fold="features.fold"
+            @rest="features.rest"
+            @open="(pull, row) => navigation.go({ tab: 'pulls', pull, spot: row })"
+          >
+            <template #menu="{ pull }">
+              <PullMenu
+                :pull="pull"
+                :deeds="pullDeeds(pull, sessions.rows.value, device.start && online)"
+                @chat="toChat(pull)"
+                @hand="handOver(pull, $event)"
+              />
+            </template>
+          </FeatureList>
+          <ViewEmpty v-else-if="features.lines.value" :icon="Layers" :title="t.pulls.features.empty" />
+          <ViewEmpty v-else-if="failed" role="alert" :icon="Layers" :title="t.pulls.features.unread">
+            <UButton color="neutral" variant="outline" @click="backlog.refresh">{{ t.retry }}</UButton>
+          </ViewEmpty>
+          <LoadingState v-else />
+        </template>
         <ViewEmpty
           v-else-if="!lines.length && all.length"
           :icon="GitPullRequest"
@@ -183,7 +224,7 @@ const elsewhere = computed(
           >
         </ViewEmpty>
         <ViewEmpty v-else-if="!lines.length && known" :icon="GitPullRequest" :title="t.pulls.empty" />
-        <template v-for="group in done ? [] : groups" :key="group.base ?? ''">
+        <template v-for="group in done || byFeature ? [] : groups" :key="group.base ?? ''">
           <GroupTitle v-if="stack">{{ group.base ?? t.pulls.noBase }}</GroupTitle>
           <TreeList
             :rows="group.lines"

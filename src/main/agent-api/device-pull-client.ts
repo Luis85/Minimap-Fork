@@ -6,7 +6,7 @@ import { remoteProjects, type RemoteProject } from '../../shared/remote'
 import { arrangementRefusals, remotePullList, remoteInspection, type RemotePullList } from '../../shared/remote/pulls'
 import type { RemotePulls } from '../ports/remote-control'
 import type { DeviceConnection } from '../ports/device-gate'
-import type { DevicePulls } from '../ports/device-pulls'
+import type { DevicePulls, PullListWish } from '../ports/device-pulls'
 
 type ProjectResult = { project: string; value: RemotePullList } | { name: string; problem: 'unavailable' }
 
@@ -20,17 +20,17 @@ export function pullClient(
   gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
-): Pick<RemotePulls, 'available' | 'list' | 'past' | 'read' | 'sessions' | 'arrange'> {
-  async function listAt({ id: project, name }: RemoteProject, past?: number): Promise<ProjectResult> {
-    const reply = await gate?.call('pull-requests.list', { project, ...(past !== undefined && { past }) })
+): Pick<RemotePulls, 'available' | 'list' | 'withFeatures' | 'past' | 'read' | 'sessions' | 'arrange'> {
+  async function listAt({ id: project, name }: RemoteProject, wish: PullListWish): Promise<ProjectResult> {
+    const reply = await gate?.call('pull-requests.list', { project, ...wish })
     if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
       return { name, problem: 'unavailable' }
     }
     return { project, value: deviceList(read(reply, remotePullList)) }
   }
-  async function listAll(past?: number): Promise<RemotePullList> {
+  async function listAll(wish: PullListWish = {}): Promise<RemotePullList> {
     const projects = deviceList(read(await gate?.call('remote.projects', {}), remoteProjects))
-    const lists = await Promise.all(projects.map((project) => listAt(project, past)))
+    const lists = await Promise.all(projects.map((project) => listAt(project, wish)))
     // Der Abgleich der Arbeitskopien berücksichtigt nur noch offene Projekte.
     const result = backend.combine(lists.filter((part) => 'value' in part))
     for (const part of lists) if ('problem' in part) result.projects.push(part)
@@ -43,7 +43,8 @@ export function pullClient(
   return {
     available,
     list: () => listAll(),
-    past: (from) => listAll(from),
+    withFeatures: () => listAll({ features: true }),
+    past: (from) => listAll({ past: from }),
     read: async (id) => (await inspect(id))?.details,
     sessions: async (id) => (await inspect(id))?.sessions,
     async arrange(order, authorized) {

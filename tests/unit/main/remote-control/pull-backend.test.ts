@@ -194,19 +194,19 @@ it('beendet bei Entzug nur die eigene Ansicht und den Abruf erst nach dem letzte
 
 it('nennt Erledigtes seitenweise und je Projekt einmal; lesen lässt es sich danach wie ein offener', async () => {
   const { backend, first, copy, third, list, past, blocked } = setup()
-  const page = await backend.list(first, 0)
+  const page = await backend.list(first, { past: 0 })
   expect(page).toMatchObject({ rows: [{ done: 'merged' }], projects: [{ name: 'Projekt 0', next: 30 }] })
-  expect((await backend.list(first, 30)).projects).toEqual([{ name: 'Projekt 0' }])
+  expect((await backend.list(first, { past: 30 })).projects).toEqual([{ name: 'Projekt 0' }])
   expect(past.mock.calls).toEqual([[{ root: '/repo0', from: 0 }], [{ root: '/repo0', from: 30 }]])
   expect(list).not.toHaveBeenCalled()
   const joined = backend.combine([
     { project: first, value: page },
-    { project: copy, value: await backend.list(copy, 0) },
-    { project: third, value: await backend.list(third, 0) }
+    { project: copy, value: await backend.list(copy, { past: 0 }) },
+    { project: third, value: await backend.list(third, { past: 0 }) }
   ])
   expect(joined.projects.map(({ name }) => name)).toEqual(['Projekt 0', 'Projekt 2'])
   const { id } = page.rows[0]!
   expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
   blocked.add('/repo0')
-  expect((await backend.list(first, 0)).rows).toEqual([])
+  expect((await backend.list(first, { past: 0 })).rows).toEqual([])
 })

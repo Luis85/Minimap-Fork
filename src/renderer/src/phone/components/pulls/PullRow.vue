@@ -13,6 +13,7 @@ import { pullNote } from '../../pulls/pull-note'
 import { ciLook, pullNumber, pullStatus } from '../../pulls/pull-words'
 import AgeWord from '../ui/AgeWord.vue'
 import RowButton from '../ui/RowButton.vue'
+import RowNote from '../ui/RowNote.vue'
 import StateWord from '../ui/StateWord.vue'
 import PullStatus from './PullStatus.vue'
 import StageBadge from './StageBadge.vue'
@@ -29,20 +30,23 @@ const props = defineProps<{
   above?: RemotePull | undefined
   /** Worauf er aufbaut; steht statt der letzten Aktivität da. */
   onto?: string | undefined
+  /** Zu so vielen Features gehört er (325); steht statt der letzten Aktivität da. */
+  spans?: number | undefined
+  /** Die Kennung der Zeile, wenn er mehrmals dasteht. */
+  row?: string | undefined
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const count = computed(() => (props.carried ?? 0) || (props.hidden ?? []).length)
 const waitsBelow = computed(() => (props.hidden ?? []).filter(pullNeedsYou).length)
 const note = computed(() => pullNote(props.pull, messages.value.pullRequests, t.value.pulls, waitsBelow.value))
-const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted' }
 </script>
 
 <template>
   <!-- Das Ziel bleibt auch auf schmalem Schirm lesbar, dann in einer eigenen Zeile. -->
   <RowButton
     :title="pull.title"
-    :row="pull.id"
+    :row="row ?? pull.id"
     single
     plain
     class="aria-[current]:bg-elevated"
@@ -56,6 +60,7 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <StageBadge v-else-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
     <span v-if="onto" data-slot="row-onto" class="min-w-0 truncate">{{ t.pulls.row.onto(onto) }}</span>
+    <span v-else-if="spans" class="min-w-0 truncate">{{ t.pulls.features.count(spans) }}</span>
     <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->
     <AgeWord
       v-else-if="pull.quietMs !== undefined"
@@ -70,12 +75,7 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
           t.pulls.row.above(above.title)
         }}</span></span
       >
-      <span v-if="note" data-slot="row-note" class="mt-0.5 flex items-start gap-1.5 text-sm" :class="tones[note.tone]"
-        ><component :is="note.icon" class="mt-0.5 size-4 flex-none" aria-hidden="true" /><span
-          class="line-clamp-2 min-w-0 wrap-anywhere"
-          >{{ note.text }}</span
-        ></span
-      >
+      <RowNote v-if="note" :note="note" />
     </template>
   </RowButton>
 </template>

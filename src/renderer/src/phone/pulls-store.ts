@@ -44,7 +44,9 @@ const pullFilter = v.object({
   stage: v.fallback(v.optional(v.union([remotePull.entries.stage.wrapped, v.literal('done')])), undefined),
   sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
   folds,
-  stackFolds: folds
+  stackFolds: folds,
+  view: v.fallback(v.optional(v.literal('features')), undefined),
+  featureFolds: folds
 })
 
 export function storedFilter(): PullFilter {
@@ -82,6 +84,14 @@ function remove(key: string): void {
 export function agedPulls(list: RemotePullList, ms: number): RemotePullList {
   const later = (age: number | undefined) => (age === undefined ? undefined : age + Math.max(0, ms))
   return {
+    ...list,
+    ...(list.features && {
+      features: list.features.map((one) => ({
+        ...one,
+        waitingMs: later(one.waitingMs),
+        quietMs: later(one.quietMs)
+      }))
+    }),
     rows: list.rows.map((row) => ({ ...row, quietMs: later(row.quietMs) })),
     branches: list.branches.map((branch) => ({ ...branch, quietMs: later(branch.quietMs) })),
     projects: list.projects.map((project) => ({

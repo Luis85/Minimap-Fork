@@ -6,15 +6,8 @@ import { Bot, CircleAlert, CircleCheck, Clock, Lock } from '@lucide/vue'
 import type { PullRequestsMessages } from '../../../../shared/i18n/de/pull-requests'
 import type { RemoteText } from '../../../../shared/i18n/remote'
 import { pullWaits, type RemotePull } from '../../../../shared/remote/pulls'
-import type { StateLook } from '../state-looks'
+import type { RowNote } from '../row-note'
 import { damageWord } from './pull-words'
-
-interface PullNote {
-  text: string
-  icon: StateLook['icon']
-  /** Farbe hat nur, was auf dich wartet, und eine beschädigte Akte. */
-  tone: 'yours' | 'broken' | 'quiet'
-}
 
 type Noted = Parameters<typeof pullWaits>[0] & Pick<RemotePull, 'blockers' | 'damage'>
 
@@ -27,7 +20,7 @@ export function pullNote(
   { row, blocked, blockedBy }: RemoteText['pulls'],
   /** Wie viele unter ihm dich brauchen, solange er zugeklappt ist. */
   below = 0
-): PullNote | undefined {
+): RowNote | undefined {
   const waits = pullWaits(pull)
   if (below) {
     const words = [waits && row.waits[waits], row.waitsBelow(below)]

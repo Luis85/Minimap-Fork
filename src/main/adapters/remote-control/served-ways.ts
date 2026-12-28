@@ -5,8 +5,8 @@
  */
 import { idIn, remoteItems, remotePaths, type RemoteAction, type RemoteStart } from '../../../shared/remote'
 
-const { sessions, projects, switcher, pulls, waiting, prompt, start, action, outcome } = remotePaths
-const LISTS: readonly string[] = [sessions, projects, switcher, pulls, waiting]
+const { sessions, projects, switcher, pulls, pullFeatures, waiting, prompt, start, action, outcome } = remotePaths
+const LISTS: readonly string[] = [sessions, projects, switcher, pulls, pullFeatures, waiting]
 const ITEMS: readonly string[] = [
   remoteItems.events,
   remoteItems.chat,

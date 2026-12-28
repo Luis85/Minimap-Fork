@@ -71,7 +71,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     const under = routes[index - 1]
     if (under?.page || (under?.session && !under.pull))
       go(under, route.value.spot ?? (under.page && `#${route.value.pull?.number}`))
-    else go({ tab: 'pulls' }, id)
+    // Unter Features steht derselbe vielleicht mehrmals; `spot` nennt die Zeile, von der man kam.
+    else go({ tab: 'pulls' }, route.value.spot ?? id)
   }
   /** Wartet die Session auf eine Antwort, ist ihr Eingabefeld dafür da, nicht für den Vorschlag. */
   function openSession(row: RemoteRow, suggested?: string): void {

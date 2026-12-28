@@ -49,8 +49,12 @@ export const deviceInputs = Object.freeze({
   'sessions.timeline': one,
   'sessions.send': message,
   'sessions.steer': message,
-  // `past`: statt der offenen eine Seite der erledigten, ab dieser Stelle.
-  'pull-requests.list': v.strictObject({ project, past: v.exactOptional(pastFrom) }),
+  // `past`: statt der offenen eine Seite der erledigten, ab dieser Stelle. `features`: dazu Epics und Features.
+  'pull-requests.list': v.strictObject({
+    project,
+    past: v.exactOptional(pastFrom),
+    features: v.exactOptional(v.literal(true))
+  }),
   'pull-requests.inspect': v.strictObject({ project, id: project }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.screen': one,

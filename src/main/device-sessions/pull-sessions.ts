@@ -228,28 +228,37 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     return held.includes(true)
   }
 
+  /** Die Chats, die gerade arbeiten oder auf dich warten: je Pull Request, wie es ihnen geht, und die ohne einen. */
+  async function busyIn(root: AbsolutePath) {
+    const busy = [...(await remote.collect(root)).values()].filter(isBusy)
+    const chats = new Map<string, 'running' | 'waiting'>()
+    const offer = source()
+    if (!busy.length || !offer) return { chats, loose: busy }
+    const [located, listed] = await Promise.all([
+      allPlaces(root, () => offer.places({ root }).catch(() => unavailable)),
+      folders(root, () => sessions.folders(root).catch(() => unavailable))
+    ])
+    // Dann ist auch offen, welcher Chat zu keinem gehört.
+    if ('reason' in located) return { chats, loose: [] }
+    const loose = new Set(busy)
+    for (const place of located.value) {
+      const tree = treeOf(place, listed)
+      const found = busy.filter(belongsTo(place, tree, listed))
+      for (const one of found) loose.delete(one)
+      if (!found.length || (tree !== undefined && !(await remote.allowedProject(tree)))) continue
+      chats.set(place.id, found.some(({ session }) => session.status === 'needs-you') ? 'waiting' : 'running')
+    }
+    return { chats, loose: [...loose] }
+  }
+
   return {
     /**
      * Die Pull Requests, an denen gerade ein Chat arbeitet oder auf dich wartet. Arbeitet im Projekt keiner, liest der
      * Rechner dafür weder Orte noch Ordner.
      */
-    async chatsOn(root: AbsolutePath): Promise<PullChats> {
-      const busy = [...(await remote.collect(root)).values()].filter(isBusy)
-      const chats = new Map<string, 'running' | 'waiting'>()
-      const offer = source()
-      if (!busy.length || !offer) return chats
-      const [located, listed] = await Promise.all([
-        allPlaces(root, () => offer.places({ root }).catch(() => unavailable)),
-        folders(root, () => sessions.folders(root).catch(() => unavailable))
-      ])
-      for (const place of 'value' in located ? located.value : []) {
-        const tree = treeOf(place, listed)
-        const found = busy.filter(belongsTo(place, tree, listed))
-        if (!found.length || (tree !== undefined && !(await remote.allowedProject(tree)))) continue
-        chats.set(place.id, found.some(({ session }) => session.status === 'needs-you') ? 'waiting' : 'running')
-      }
-      return chats
-    },
+    chatsOn: async (root: AbsolutePath): Promise<PullChats> => (await busyIn(root)).chats,
+    /** Die Chats, die arbeiten oder auf dich warten und zu keinem offenen Pull Request gehören. */
+    looseIn: async (root: AbsolutePath): Promise<RemoteTarget[]> => (await busyIn(root)).loose,
     /** Führt `work` aus, wenn hier niemand mehr arbeitet und alles auf GitHub liegt; solange beginnt hier keine Session. */
     async handToAutopilot(target: PullTarget, work: () => Promise<RemoteHanded>): Promise<RemoteHanded> {
       const key = keyOf(target)

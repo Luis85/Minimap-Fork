@@ -149,6 +149,7 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
       id: 'pr-suche',
       description: 'Suche',
       platform: null,
+      features: ['suche'],
       tickets: [ticket, ticket.replace('04', '05')]
     })
     const refresh = vi.fn<NonNullable<PullRequestGit['refresh']>>(async () => ({
@@ -166,6 +167,8 @@ it('gleicht im Hintergrund ab, zählt die Tickets am Commit und lässt den Stand
     expect(listed).toMatchObject({ value: { syncedAt: Date.now() } })
     expect('value' in listed && listed.value.items.find(({ id }) => id === 'github-7')).toMatchObject({
       handover: 'queued',
+      // Die Akte liegt nur auf GitHub.
+      features: ['suche'],
       progress: { built: 1, total: 2 }
     })
     expect(core.prProfile.records.read()).toEqual(before)
@@ -385,4 +388,29 @@ it('nennt Erledigtes für sich, die neuesten zuerst in Seiten, ohne GitHub und o
   const open = await view()!.list({ root })
   expect(open).toMatchObject({ value: { items: [{ id: 'pr-csv' }, { id: 'pr-ohne' }] } })
   for (const call of Object.values(remote)) expect(call).not.toHaveBeenCalled()
+})
+
+it('nennt zu jeder Zeile ihre Features: aus der Akte, sonst aus ihren Tickets, nur aus diesem Backlog', async () => {
+  const record = newRecord('pr-mehr', {
+    ...{ title: 'Mehr', description: '', branch: 'mehr', base: 'main', contextId: 'a' },
+    tickets: [ticket]
+  })
+  const { view } = setup(null, {
+    '.minimap/pull-requests/pr-mehr.md': writeRecord({ ...record, features: ['suche', 'karten'] }),
+    '.minimap/pull-requests/pr-keins.md': writeRecord({ ...record, id: 'pr-keins', branch: 'keins', features: [] }),
+    '.minimap/pull-requests/pr-fremd.md': writeRecord({
+      ...{ ...record, id: 'pr-fremd', branch: 'fremd' },
+      features: undefined as never,
+      tickets: ['docs/anderswo/issues/01-a.md']
+    })
+  })
+  const listed = await view()!.list({ root })
+  const found = 'value' in listed ? listed.value.items.map(({ id, features }) => [id, features]) : []
+  expect(Object.fromEntries(found)).toEqual({
+    'pr-csv': ['export'],
+    'pr-ohne': ['export'],
+    'pr-mehr': ['suche', 'karten'],
+    'pr-keins': undefined,
+    'pr-fremd': undefined
+  })
 })

@@ -14,6 +14,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { CoreEvent } from '../../shared/contract/events'
+import type { BacklogFeatures } from '../ports/backlog-features'
 import type { LinkMarks, LinkPlaces } from '../ports/chat-links'
 import type { ChatWakes } from '../ports/chat-wakes'
 import type { EventJournal } from '../ports/event-journal'
@@ -182,6 +183,8 @@ export interface RemoteSources {
   links: { places: LinkPlaces; marks: LinkMarks; serially: Serially }
   /** Woraus die Suche nach Einträgen aus Minimap schöpft (246). */
   mentions: MentionPlaces
+  /** Die Features des Boards (325); ohne sie zeigt das Handy keine. */
+  features?: BacklogFeatures | undefined
   /** Was der Dienst beim Entwickeln zum letzten Update sagt (122); ohne ihn nichts. */
   updateNews?: (() => RemoteUpdate) | undefined
   /** Öffnet die App ihre Projekte nach einem Update selbst wieder (121): erfüllt, wenn das geschehen ist. */

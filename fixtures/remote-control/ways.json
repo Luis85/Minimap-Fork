@@ -118,6 +118,12 @@
       ]
     },
     {
+      "way": "GET /pull-features",
+      "operations": [
+        "pullRequests.list"
+      ]
+    },
+    {
       "way": "GET /past-pulls/",
       "operations": [
         "pullRequests.list"

@@ -41,6 +41,8 @@ export const prGlance = v.object({
   base: v.exactOptional(v.string()),
   /** Tickets in der Prüfspalte oder geschlossen, von allen. Fehlt ohne Tickets. */
   progress: v.exactOptional(v.object({ built: count, total: count })),
+  /** Zu welchen Features er gehört (`Feature.id`), auch solche, die es nicht gibt; fehlt ohne eines. */
+  features: v.exactOptional(v.array(v.string())),
   /** Wie weit der Autopilot mit ihm ist, wenn er ihm übergeben wurde. */
   handover: v.exactOptional(v.picklist(handovers)),
   /** Was der Autopilot wissen will, wie es im Ticket steht; fehlt, wenn dort nichts steht. */

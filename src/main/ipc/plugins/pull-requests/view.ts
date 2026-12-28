@@ -26,12 +26,14 @@ import {
   type createPullRequests,
   type PrParts
 } from '../../../pull-requests'
+import { featureIdsOf } from '../../../../shared/pull-request-features'
 import { workflowConfigOf } from '../../../workflow'
+import type { WorkflowConfig } from '../../../../shared/workflow/model'
 import type { PackageSources } from '../../routes/package-sources'
 
 type Service = Pick<
   ReturnType<typeof createPullRequests>,
-  'readingFor' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'handOver'
+  'readingFor' | 'refresh' | 'syncProblem' | 'fetched' | 'isGone' | 'ticketsAt' | 'featuresAt' | 'handOver'
 >
 type Parts = Pick<PrParts, 'git' | 'files'> &
   Pick<PackageSources, 'boardConfig'> & { workContexts: Pick<PrParts['workContexts'], 'projectId'> }
@@ -59,6 +61,17 @@ export function pullRequestViews(
     if (!seen) return []
     const shut = await Promise.all(published.map(({ path }) => seen.shutEntry(path)))
     return published.filter((_, index) => !shut[index])
+  }
+  /** Die Zeile eines offenen, mit seinen Features: aus der Akte auf dem Rechner, sonst aus der auf GitHub, sonst aus den Tickets. */
+  async function openRow(root: AbsolutePath, project: string, pr: PullRequest, config: WorkflowConfig) {
+    const tickets = await ticketsOf(root, project, pr)
+    const named = pr.features ?? service.featuresAt(project, pr)
+    const own = {
+      ...(named && { features: named }),
+      tickets: tickets.length ? tickets.map(({ path }) => path) : pr.tickets
+    }
+    const features = featureIdsOf(own, config.root)
+    return { ...glanceOf(pr, tickets, config), ...(features.length && { features }) }
   }
   /** Der Pull Request `id` im Stand auf dem Rechner. */
   async function pick(
@@ -96,9 +109,7 @@ export function pullRequestViews(
       const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
       const open = items.filter((pr) => !isSettled(pr) && !service.isGone(project.value, pr))
-      const glances = await Promise.all(
-        open.map(async (pr) => glanceOf(pr, await ticketsOf(root, project.value, pr), config))
-      )
+      const glances = await Promise.all(open.map((pr) => openRow(root, project.value, pr, config)))
       const git = service.fetched(project.value)
       const branches = unassigned.map(({ name, at, ahead, behind }) => ({ name, updatedAt: at, ahead, behind }))
       return {

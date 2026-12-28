@@ -31,10 +31,33 @@ const { updatedAt: _branchAt, ...branch } = branchGlance.entries
 const remoteBranch = v.object({ ...branch, project: v.string(), quietMs: ago })
 export type RemoteBranch = v.InferOutput<typeof remoteBranch>
 
+/** Ein Feature des Backlogs (remote-control/325). Welche Arbeit dazugehört, steht an ihr (`RemotePull.features`). */
+const remoteFeature = v.object({
+  id: v.string(),
+  project: v.string(),
+  title: v.string(),
+  /** Die Kennung eines Eintrags in `epics` desselben Projekts. */
+  epic: v.exactOptional(v.string()),
+  /** Tickets vor der Prüfspalte. */
+  open: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  /** Ein Chat daran, der zu keinem offenen Pull Request gehört, arbeitet oder wartet auf dich; wartet einer von mehreren, gilt das. */
+  chat: v.exactOptional(v.picklist(['running', 'waiting'])),
+  /** So lange wartet der älteste davon. */
+  waitingMs: ago,
+  /** So lange liegt die letzte Aktivität eines Chats daran zurück. */
+  quietMs: ago
+})
+export type RemoteFeature = v.InferOutput<typeof remoteFeature>
+const remoteEpic = v.object({ id: v.string(), project: v.string(), title: v.string() })
+export type RemoteEpic = v.InferOutput<typeof remoteEpic>
+
 export const remotePullList = v.object({
   rows: v.array(remotePull),
   /** Branches ohne Pull Request (remote-control/34). */
   branches: v.optional(v.array(remoteBranch), []),
+  /** Epics und Features in der Rangfolge des Boards; nur, wenn das Handy sie verlangt. */
+  epics: v.exactOptional(v.array(remoteEpic)),
+  features: v.exactOptional(v.array(remoteFeature)),
   /** Je offenem Projekt, wie alt sein Abgleich mit der Plattform ist; ohne `syncedMs` gab es noch keinen. `problem`: warum kein neuerer da ist. `fetchedMs` und `fetchFailed`: dasselbe für den Git-Server. */
   projects: v.array(
     v.object({

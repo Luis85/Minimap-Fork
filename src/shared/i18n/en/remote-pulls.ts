@@ -18,6 +18,20 @@ export const remotePulls: typeof german = {
     done: 'Done',
     clear: 'Clear filters'
   },
+  views: { name: 'View', work: 'Work', features: 'Features' },
+  features: {
+    across: 'Across features',
+    loose: 'No epic',
+    count: (count: number): string => (count === 1 ? '1 feature' : `${count} features`),
+    inWork: (count: number): string => `${count} in progress`,
+    open: (count: number): string => `${count} open`,
+    needs: (count: number): string => (count === 1 ? '1 needs you' : `${count} need you`),
+    chatWaits: 'Chat is waiting for your answer',
+    more: (count: number): string => `Show ${count} more`,
+    less: 'Show less',
+    empty: 'No features in this project',
+    unread: 'Features could not be read'
+  },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
     activity: { name: 'Last activity', short: 'Activity' },
