@@ -1,5 +1,5 @@
 /** Zu welchen Features ein Pull Request nach seinem Datensatz gehört (workflows/88). */
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createRecordFeatures } from '@src/main/pull-requests/record-features'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGit } from '@tests/fakes/git'
@@ -44,7 +44,11 @@ const record = (id: string, { branch, tickets, features, github, url = repositor
 const pathOf = (id: string) => `.minimap/pull-requests/${id}.md`
 
 /** `texts`: im geöffneten Ordner, `own`: im Worktree. */
-function setUp(texts: Record<string, string>, own: Record<string, string> = {}) {
+function setUp(
+  texts: Record<string, string>,
+  own: Record<string, string> = {},
+  backlogOf: () => Promise<string> = async () => '.scratch'
+) {
   const [main, other] = [memoryFiles(texts), memoryFiles(own)]
   const at = (folder: string) => (folder === tree ? other : main)
   const files: Pick<typeof main, 'list' | 'readText'> = {
@@ -55,7 +59,7 @@ function setUp(texts: Record<string, string>, own: Record<string, string> = {}) 
   const world = { trees: [`worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n`] }
   git.nativeFolders.list = async () => ({ value: [root, tree].map((path) => ({ key: path, path, busy: false })) })
   git.workflow.listWorktrees = async () => ({ value: world.trees.join('\n') })
-  const features = createRecordFeatures({ files, git, backlogOf: async () => '.scratch' })
+  const features = createRecordFeatures({ files, git, backlogOf })
   const read = (...pulls: ReturnType<typeof pull>[]) => features.refresh(root, { repository, pulls })
   return { files, world, read, of: (number: number) => features.of(root, number) }
 }
@@ -112,4 +116,20 @@ it('behält das zuletzt Gelesene, solange sich ein Datensatz nicht lesen lässt'
   files.readText = readText
   await read(pull(3))
   expect(of(2)).toEqual([])
+})
+
+it('kennt die Features aus Tickets auch ohne lesbare Konfiguration des Backlogs (remote-control/324)', async () => {
+  const tickets = record('pr-a', { branch: 'a', github: 2, tickets: ['eilig/issues/01-a'] })
+  const named = record('pr-b', { branch: 'b', github: 3, tickets: [], features: ['ruhig'] })
+  const backlogOf = vi.fn(async () => '.scratch')
+  const { read, of } = setUp({ [pathOf('pr-a')]: tickets, [pathOf('pr-b')]: named }, {}, backlogOf)
+  backlogOf.mockRejectedValueOnce(Error('nicht lesbar'))
+  await read(pull(2), pull(3))
+  expect(of(2)).toEqual(['.scratch/eilig'])
+  expect(of(3)).toEqual([])
+  await read(pull(2), pull(3))
+  expect(of(3)).toEqual(['.scratch/ruhig'])
+  backlogOf.mockRejectedValueOnce(Error('nicht lesbar'))
+  await read(pull(2), pull(3))
+  expect(of(3)).toEqual(['.scratch/ruhig'])
 })

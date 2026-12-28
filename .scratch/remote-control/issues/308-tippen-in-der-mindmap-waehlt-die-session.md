@@ -58,3 +58,4 @@ Der Nutzer: „Wenn ich auf einer minimap bin, tappe ich die einzelnen sessions,
   - Nimmt die Session nichts an, steht der Grund über dem Feld und daneben der Weg: „Anfrage ansehen“, „Antworten“, „Chat öffnen“, bei fehlendem Recht die Einstellungen, bei einer archivierten „Anderer Chat“. Bei 320 px weicht dort das Statuswort dem Namen; am Knoten steht es weiter.
   - Der frühere eigene Text der Mindmap gilt nur noch beim Zusammenführen. Ein vor dem Update dort angefangener Gedanke erscheint deshalb erst unter „Zusammenführen“.
   - Offen: Der Nutzer hat die Annahme „Senden schreibt in die Session“ noch nicht selbst bestätigt; VoiceOver und Bedienung am iPhone.
+- 28.12.2026, Entscheidung des Nutzers: Bilder angesehen und angenommen. Senden schreibt in die gewählte Session, ein zweiter Tipp öffnet sie, „Abzweigen“ ist der eigene Knopf daneben. Offen bleiben die Probe am iPhone und VoiceOver.

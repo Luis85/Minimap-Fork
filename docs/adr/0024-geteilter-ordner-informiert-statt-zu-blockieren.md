@@ -18,6 +18,14 @@ Mehrere Sessions in einem Ordner sind beim manuellen Start ein Zustand, über de
   - Umgekehrt teilt ein manueller Start keinen Ordner, den ein unbeaufsichtigter Schreiber hält. Geteilt wird nur mit Schreibern, die selbst `attended` sind und gerade teilen können (`canShare`).
 - **Die Buchführung bleibt.** Jeder Schreiber erhält weiter seinen eigenen Eintrag in `writers` und gibt ihn genau einmal frei. Die Belegung, die Workflows und das Aufräumen von Worktrees lesen, zählt manuelle Sessions also weiterhin.
 
+## Nachtrag: hinterlassene Nachrichten (28.12.2026, [remote-control/330](../../.scratch/remote-control/issues/330-wartende-nachricht-bei-belegtem-ordner.md))
+
+Schickt jemand während eines Laufs eine weitere Nachricht, geht sie erst nach dessen Ende ab. Bisher galt sie dann als unbeaufsichtigt und blieb liegen, sobald im selben Ordner ein anderer Chat arbeitete. „Jetzt senden“ schickte dieselbe Nachricht dagegen ohne Weiteres ab.
+
+- **Eine Nachricht, die ein Mensch für genau diesen Chat schrieb, gilt als beaufsichtigt**, auch wenn sie später von selbst abgeht. Sie teilt den Ordner nach denselben Regeln wie „Jetzt senden“. Das gilt für die Warteschlange des Handys und für die des Fensters (`startNative`). Ihre Rechte und Freigaben ändern sich dadurch nicht.
+- **Hält ein unbeaufsichtigter Schreiber den Ordner oder startet oder stoppt dort eine Session, wartet sie weiter** und geht ab, sobald er frei ist. Am Handy steht so lange „Wartet auf den Arbeitsordner“.
+- **Weckungen bleiben, wie sie sind:** Ein Chat, den Minimap auf Wunsch seines Nutzers weckt, teilt den Ordner weiterhin. Autopilot, Workflows, Hintergrundaufträge und Aufträge von Agenten bleiben unbeaufsichtigt.
+
 ## Folgen
 
 - Ein neuer Chat startet im Hauptordner ohne Unterbrechung. Das Risiko, dass sich zwei Sessions gegenseitig Änderungen überschreiben, trägt der Mensch, der den Ordner gewählt hat. Die Ordnerwahl hat es ihm vorher gezeigt.
