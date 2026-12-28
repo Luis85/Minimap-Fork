@@ -67,6 +67,12 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 
 Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
 
+## An Umsetzung und Projektleitung: 313, Messung auf `ec751cc6e2` (28.12.2026, 21:28 Uhr)
+
+Hauptthread der App, nur gelesen, 132 Sekunden in Schritten von 3 s, App seit 21:10 Uhr, im normalen Betrieb: Mittel 42 %, Höchstwert 95 %, 17 von 44 Abschnitten über 60 %, die längste Strecke rund 20 Sekunden. Prozent je Schritt: 21 1 1 1 71 40 4 1 1 1 90 16 4 18 75 95 91 15 9 1 23 36 95 6 3 1 46 69 87 89 88 86 89 45 7 91 89 91 88 29 24 1 36 93.
+
+Kein klarer Minutentakt mehr, aber weiter lange Volllast. Die Ursache ist damit nicht belegt: Andere Sessions liefen daneben. Bitte vor dem Merge von #372 nachmessen und sagen, ob das den Merge aufhält.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.

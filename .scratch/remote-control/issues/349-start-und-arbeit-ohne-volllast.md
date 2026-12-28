@@ -1,0 +1,41 @@
+# 349: Nach dem Start und während der Arbeit liest die App das Board zu oft
+
+**What to build:** Die App antwortet auch in den ersten Minuten nach dem Start und während Chats arbeiten sofort.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+Verwandt: 313 (Hauptprozess ausgelastet), 348 (Ladezeichen)
+
+## Was passiert
+
+Der Nutzer, 28.12.2026: „das hochfahren/laden einer session dauert auch auf dem pc sehr lange, die app sieht dann wie eingefroren aus“.
+
+## Ursache
+
+**Belegt** (App auf `ec751cc6e2`, rund 30 Worktrees, nur gelesen):
+
+- Laut Projektleitung liegt der Hauptthread in den ersten zwei Minuten nach dem Start bei 87 bis 96 Prozent.
+- Danach wird es ruhig: ab Minute 4,5 vier Minuten lang im Mittel 3 bis 6 Prozent. Die Spitze aus 313 zu jeder vollen Minute gibt es nicht mehr.
+- Ab Minute 9 schwankte es wieder zwischen 1 und 97 Prozent, im Mittel je Minute zwischen 19 und 55. In fünf weiteren Minuten waren dabei fast nur Dateien unter `.scratch` offen, gut zwei Drittel davon in Worktrees.
+- `native-sessions.json` (45 MB) zu lesen und zu zerlegen dauert zusammen 0,3 Sekunden. Die Prüfung mit Valibot ist nicht gemessen.
+
+**Vermutet, aus dem Code:**
+
+- Beim Start meldet sich je Worktree ein Wächter bereit, und jede Meldung lässt das Board neu lesen. Bis alle bereit sind, zählen dabei auch die übrigen Worktrees als unbekannt.
+- Leser mit eigenem Blick auf die Dateien halten je einen eigenen Stand: Jeder liest einmal alles.
+- Autopilot und Kosten lesen jedes Mal frisch (`boardOf` in `autopilot-parts.ts` und `cost-requests-parts.ts`).
+
+Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, Remote Control aus, danach löschen; dazu ein Zähler, wer wie oft liest.
+
+## Abnahmekriterien
+
+- [ ] Ein CPU-Profil der ersten drei Minuten nennt die größten Verursacher mit Anteil.
+  - Prüfung: critical · Messung
+- [ ] 30 Sekunden nach dem Start liegt der Hauptthread mit 30 Worktrees im Mittel unter 40 Prozent.
+  - Prüfung: critical · Messung in der laufenden App
+- [ ] Ändert sich ein Ticket im Hauptordner, liest kein Leser unberührte Worktrees neu.
+  - Prüfung: standard · Unit-Test
+
+## Comments

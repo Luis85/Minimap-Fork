@@ -2,6 +2,14 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 21:27 Uhr: FB-133 freigegeben
+
+349 hält den Merge von #372 nicht auf, weil ein Push die volle CI von vorn beginnen ließe. Es geht mit, falls dort ohnehin noch etwas zu beheben ist, sonst direkt danach. Die Abnahme des Backlogs ist notiert; Tickets schließt weiter nur der Nutzer.
+
+## 28.12.2026, 21:24 Uhr: FB-132 angenommen
+
+Als Ergänzung von 339 richtig eingeordnet. 339 kommt wie geplant nach dem Umbau früh, zusammen mit 335, 336 und 341.
+
 ## 28.12.2026, 18:21 Uhr: FB-131 angenommen
 
 347 kommt nach dem Umbau zusammen mit 346. Der Widerspruch zu sessions/116 ist geklärt: Die Wörter des Nutzers gelten.

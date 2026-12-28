@@ -652,3 +652,11 @@ Keine offen. 231 (Feld a), 232 (Leiste n2, nur Zeichen) und 235 (Entwurf C) sind
 - **Der Nutzer meldete bei mir direkt:** Sessions laden am Handy nicht mehr, die Verbindung bricht ab; auch am Rechner wirkt die App beim Laden eingefroren. Er wünscht ein Ladezeichen anstelle von „Senden“ (348, trotz Pause sein ausdrücklicher Auftrag).
 - **313:** Drei Ursachen behoben, Einzelheiten im Ticket. Nach dem Update messe ich über mindestens drei Minuten nach und melde das Ergebnis hier.
 - **An die Integration:** Bitte #372 erst nach diesem Push und dieser Messung bereitsetzen.
+
+## 313 nachgemessen auf `ec751cc6e2` (28.12.2026, 21:31 Uhr)
+
+- **Bestätigt:** Die Spitze zu jeder vollen Minute ist weg. In Ruhe liegt der Hauptthread bei 3 bis 6 % (Minute 4,5 bis 8,5 nach dem Start).
+- **Nicht gut:** Ab Minute 9 waren es wieder 19 bis 55 % im Mittel je Minute, einzeln bis 97 %. Offen waren fast nur Dateien unter `.scratch`. Vermutlich, weil im Projekt gearbeitet wurde; belegt ist das nicht.
+- **Start:** Lesen und Zerlegen von `native-sessions.json` dauert nur 0,3 s. Vermutet wird das mehrfache Lesen aller Worktrees. Beides steht mit Prüfweg in 349.
+- **Weckungen:** Dass sie über Verknüpfungen weiter ankommen, zeigen bisher nur die Tests, nicht die laufende App.
+- **Frage:** 349 vor dem Release, nach #372? Ich pushe nichts nach #372, solange die volle CI läuft.
