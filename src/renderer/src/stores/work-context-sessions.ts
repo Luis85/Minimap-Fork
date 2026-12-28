@@ -15,7 +15,10 @@ import type { DeletedRef } from '../../../shared/work-contexts/deletion'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
+import { latest } from '../util/latest'
 import { useWorkContextsStore } from './work-contexts'
+
+const LIST_WAIT_MS = 10_000
 
 /** Was die Vorschau eines Stands zeigt und bestätigen lässt; nur aktive Stände mit Inhalt. */
 export interface Preview {
@@ -25,6 +28,14 @@ export interface Preview {
   digest: string
   text: string
   grants: Grant[]
+}
+
+/** Erst nach der Schreibantwort kann eine neue Liste diese Wahl bestätigen. */
+interface LinkRequest {
+  id: string
+  sent: boolean
+  linked: boolean
+  finish?: (read: boolean) => void
 }
 
 /** Was am Eingabefeld einer Session steht. */
@@ -55,23 +66,56 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   const previews = shallowReactive(new Map<string, Preview | null>())
   const choices = shallowReactive(new Map<string, { ids: string[]; reason: SuggestionReason }>())
   /** Bis das Fenster die Verknüpfung wieder gelesen hat, steht die Wahl noch aus. */
-  const linking = shallowReactive(new Map<string, { id: string; sent: boolean; linked: boolean }>())
+  const linking = shallowReactive(new Map<string, LinkRequest>())
   /** Sessions, deren Auftrag mit Kontext gerade unterwegs ist: kein zweiter mit demselben Anhang. */
   const sending = shallowReactive(new Set<string>())
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
-  /** Liest Stand, Struktur und Rechte als Nutzer und baut daraus die Vorschau; nichts wird gesendet. */
-  async function preview(id: string): Promise<Preview | null> {
+  /** Liste und Meldungen zu Inhalt oder Rechten lesen denselben Stand. Nur die jüngste Vorschau zählt. */
+  /** null bedeutet leer, undefined bedeutet Lesefehler. Nur ein Vorschlag ohne Auftrag
+   * darf bei einem Lesefehler noch ein Schreibziel ohne Anhang vorbereiten. */
+  type PreviewReply = Preview | null | undefined
+  type Listener = (shown: PreviewReply) => void
+  const reading = new Map<string, { waiting: Set<Listener> }>()
+  function finishPreview(id: string, next: PreviewReply) {
+    const request = reading.get(id)
+    if (!request) return
+    reading.delete(id)
+    for (const resume of request.waiting) resume(next)
+  }
+  /** Eine Liste wartet nur auf ihre eigenen Anfragen. Sonst hält eine spätere
+   * Rechteabfrage in einem anderen Chat auch schon angenommene Aufträge auf. */
+  function updatePreview(id: string, waiting?: Listener) {
     const valid = contexts.stillPresent(id)
+    const request = { waiting: reading.get(id)?.waiting ?? new Set<Listener>() }
+    if (waiting) request.waiting.add(waiting)
+    reading.set(id, request)
+    return readPreview(id).then((next) => {
+      if (reading.get(id) !== request) return
+      const present = valid()
+      finishPreview(id, present ? next : null)
+      if (present) previews.set(id, next ?? null)
+      confirmLinks()
+    })
+  }
+  /** Wer den Inhalt übernimmt, braucht dagegen immer die jüngste Fassung. */
+  function latestPreview(id: string) {
+    return new Promise<PreviewReply>((resolve) => void updatePreview(id, resolve))
+  }
+  async function preview(id: string) {
+    return (await latestPreview(id)) ?? null
+  }
+  /** Liest Stand, Struktur und Rechte als Nutzer und baut daraus die Vorschau; nichts wird gesendet. */
+  async function readPreview(id: string): Promise<PreviewReply> {
     const [read, structure, access] = await Promise.all([
       safe(api.workContexts.read({ id })),
       safe(api.workContexts.structure({ id })),
       safe(api.workContexts.access({ id }))
     ])
-    if (!valid()) return null
+    if (!('value' in read && 'value' in structure && 'value' in access)) return undefined
     let next: Preview | null = null
-    if ('value' in read && 'value' in structure && 'value' in access && (read.value.state ?? 'active') === 'active') {
+    if ((read.value.state ?? 'active') === 'active') {
       const base = baseContext(read.value.entries, structure.value, access.value.sections)
       if (!emptyBase(base)) {
         const words = m().workContextStructure
@@ -84,12 +128,12 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
         next = { id, title, revision, digest: baseDigest(base), text, grants: access.value.grants }
       }
     }
-    previews.set(id, next)
     return next
   }
 
   /** Der Anhang und die Wahl verschwinden sofort. Bis zum Neulesen verlangt ein verlorenes Ziel eine Entscheidung. */
   function forget(id: string) {
+    finishPreview(id, null)
     previews.delete(id)
     for (const [session, choice] of choices) {
       if (!choice.ids.includes(id)) continue
@@ -100,7 +144,11 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     const lost = new Set(
       links.value.filter((link) => link.contextId === id && link.role === 'target').map((x) => x.session)
     )
-    for (const [session, request] of linking) if (request.id === id && request.linked) lost.add(session)
+    for (const [session, request] of linking) {
+      if (request.id !== id) continue
+      if (request.linked) lost.add(session)
+      request.finish?.(false)
+    }
     if (lost.size) {
       const missing = [...lost].filter(
         (session) =>
@@ -115,15 +163,15 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     uses.value = uses.value.filter((use) => use.contextId !== id)
   }
 
-  let pendingList: symbol | undefined
+  const nextList = latest()
+  let pendingList = false
   /** Die Meldung nach dem Löschen liest die Verknüpfungen neu. Keine ältere Liste darf den Anhang zurückholen. */
   function load(): Promise<void> {
-    const request = Symbol()
-    pendingList = request
+    const current = nextList()
+    pendingList = true
     return contexts.withDeletions(async (gone) => {
       const reply = await safe(api.workContexts.sessions())
-      if (pendingList !== request) return
-      pendingList = undefined
+      if (!current()) return
       const state = 'value' in reply ? reply.value : undefined
       links.value = state?.links.filter((link) => !gone.has(link.contextId)) ?? []
       uses.value = state?.uses.filter((use) => !gone.has(use.contextId)) ?? []
@@ -140,11 +188,24 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
         deleted.value = [...reported, ...kept]
       }
       const targets = new Set(links.value.filter((link) => link.role === 'target').map((link) => link.contextId))
-      await Promise.all([...targets].map((id) => preview(id)))
+      const updates = [...targets].map((id) => updatePreview(id))
+      if (current()) {
+        pendingList = false
+        confirmLinks()
+      }
+      await Promise.all(updates)
     })
   }
 
   const targetOf = (session: string) => links.value.find((link) => link.session === session && link.role === 'target')
+  /** Die Vorschau eines anderen Ziels darf die Bestätigung weder aufhalten noch auslösen. */
+  function confirmLinks() {
+    if (pendingList) return
+    for (const [session, request] of linking) {
+      const selected = targetOf(session)?.contextId === request.id
+      if (!selected || !reading.has(request.id)) request.finish?.(selected)
+    }
+  }
   function relation(link: SessionLink): Relation {
     const shown = previews.get(link.contextId) ?? undefined
     const attachable = shown && { revision: shown.revision, digest: shown.digest }
@@ -180,21 +241,33 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     await load()
     return 'value' in done
   }
+  /** Eine Meldung kann das Nachlesen überholen. Es zählt die jüngste übernommene Liste samt Vorschauen. */
+  function checkList(request: LinkRequest) {
+    return new Promise<boolean>((resolve) => {
+      request.finish = resolve
+      void load()
+    })
+  }
   /** Macht den Stand zum Schreibziel, mit Anhang, wenn sein Grundkontext etwas enthält. */
-  async function attach(session: string, id: string, origin: boolean) {
+  async function attach(session: string, id: string, origin: boolean, mode: 'choice' | 'suggestion' = 'choice') {
     const valid = contexts.stillPresent(id)
-    const request = { id, sent: false, linked: false }
+    const request: LinkRequest = { id, sent: false, linked: false }
+    linking.get(session)?.finish?.(false)
     linking.set(session, request)
     const current = () => valid() && linking.get(session) === request
     try {
-      const shown = await preview(id)
-      if (!current()) return false
+      const shown = await latestPreview(id)
+      if (!current() || (shown === undefined && mode !== 'suggestion')) return false
       const attached = shown ? { revision: shown.revision, digest: shown.digest } : undefined
       const input = { contextId: id, session, origin, ...(attached && { attached }) }
       request.sent = true
       request.linked = 'value' in (await safe(api.workContexts.attachSession(input)))
-      await load()
-      if (!request.linked || !current() || targetOf(session)?.contextId !== id) return false
+      if (!current()) {
+        void load()
+        return false
+      }
+      const read = await checkList(request)
+      if (!read || !request.linked || !current() || targetOf(session)?.contextId !== id) return false
       choices.delete(session)
       return true
     } finally {
@@ -203,13 +276,28 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   }
   /** Ein Vorschlag aktiviert nichts: Er bereitet höchstens einen entfernbaren Anhang vor. */
   async function begin(session: string, suggestion: ContextSuggestion) {
-    if (suggestion.kind === 'single') return attach(session, suggestion.id, true)
+    if (suggestion.kind === 'single') return attach(session, suggestion.id, true, 'suggestion')
     if (suggestion.kind === 'tie') choices.set(session, { ids: suggestion.ids, reason: suggestion.reason })
     return true
   }
   /** Hier gestartet ist nur, was eine Session als erste Verknüpfung bekommt (S-30). */
   const fresh = (session: string) => !links.value.some((link) => link.session === session)
   const choose = (session: string, id: string) => attach(session, id, fresh(session))
+  /** Zwischen Wahl und angezeigtem Chat kann eine Meldung die Rechte erneut abfragen.
+   * Bleibt die Antwort aus, verweigert chosenTarget den Start mit dem alten Anhang. */
+  function waitForPreview(id: string) {
+    const pending = reading.get(id)
+    if (!pending) return
+    return new Promise<void>((resolve) => {
+      const timer = setTimeout(finish, LIST_WAIT_MS)
+      function finish() {
+        clearTimeout(timer)
+        pending?.waiting.delete(finish)
+        resolve()
+      }
+      pending.waiting.add(finish)
+    })
+  }
   /** PR-Auftrag und Übergabe gehören nur zu genau dieser Zuordnung und diesem Anhang.
    * Solange die jüngste Liste aussteht, kann das angezeigte Ziel schon überholt sein (122). */
   function chosenTarget(session: string, id: string) {
@@ -219,7 +307,8 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     return () => {
       const current = targetOf(session)
       return (
-        pendingList === undefined &&
+        !pendingList &&
+        !reading.has(id) &&
         present() &&
         !sending.has(session) &&
         !blocks(session) &&
@@ -237,6 +326,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
   /** „Ohne Kontext“ oder Anhang entfernen: Startort bleibt, nichts wird belegt. */
   async function detach(session: string) {
     const pending = linking.get(session)
+    pending?.finish?.(false)
     linking.delete(session)
     choices.delete(session)
     if (!pending?.sent && !targetOf(session) && composer(session).kind !== 'removed') return true
@@ -266,7 +356,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     }
   }
 
-  const refresh = (id: string) => (previews.has(id) ? void preview(id) : undefined)
+  const refresh = (id: string) => (previews.has(id) || reading.has(id) ? void updatePreview(id) : undefined)
   const follow = followOnce(() => {
     void load()
     return [
@@ -294,6 +384,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     retarget,
     choose,
     chosenTarget,
+    waitForPreview,
     detach,
     recheck,
     send,

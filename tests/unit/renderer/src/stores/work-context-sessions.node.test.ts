@@ -1,5 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { effectScope } from 'vue'
+import { deferred } from '@tests/support/deferred'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import { sid } from '@tests/fakes/session-id'
@@ -7,7 +9,7 @@ import { contract } from '@src/shared/contract'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { SectionRight } from '@src/shared/work-contexts/access'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
-import { relationOf, type SessionLink } from '@src/shared/work-contexts/session-links'
+import { relationOf, type SessionLink, type SessionLinks } from '@src/shared/work-contexts/session-links'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -98,6 +100,43 @@ describe('Anhang und Versand des Grundkontexts im Fenster (Ticket 58)', () => {
     expect(start.mock.calls[1]?.[0].workContext).toBeUndefined()
   })
 
+  it('eine neue Rechteabfrage in einem anderen Chat hält den angenommenen Auftrag nicht auf (122)', async () => {
+    links = [link(), link({ session: 's2', contextId: other })]
+    const store = useWorkContextSessionsStore()
+    const scope = effectScope()
+    const older = deferred<void>()
+    const latest = deferred<void>()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => {
+      older.resolve()
+      latest.resolve()
+      scope.stop()
+      vi.useRealTimers()
+    })
+    scope.run(() => store.follow())
+    await store.load()
+    let queries = 0
+    api.answer(contract.workContexts.access, async (request) => {
+      if (request.id === other) await (++queries === 1 ? older : latest).promise
+      return { value: { sections: rights, grants: [] } }
+    })
+    const start = vi.fn(async () => {
+      links[0] = link({ attached: undefined })
+      return { value: true }
+    })
+    const accepted = vi.fn()
+    const sending = store.send(input(), start).then(accepted)
+    await vi.advanceTimersByTimeAsync(0)
+    api.emit('workContexts.accessChanged', { id: other, at: 2 })
+    expect(queries).toBe(2)
+    older.resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(accepted).toHaveBeenCalledExactlyOnceWith({ value: true })
+    expect(store.attachedFor('s1')).toBeUndefined()
+    latest.resolve()
+    await sending
+  })
+
   it('geänderter Inhalt sperrt den Versand bis „Neu prüfen“; dann die heutige Fassung', async () => {
     links = [link()]
     api.answer(contract.workContexts.read, () => ({ value: context(4, 'Neu') }))
@@ -115,12 +154,73 @@ describe('Anhang und Versand des Grundkontexts im Fenster (Ticket 58)', () => {
     expect(store.blocks('s1')).toBe(false)
   })
 
-  it('ein Widerruf sperrt den Versand, bis der Nutzer ohne Kontext weitergeht', async () => {
-    links = [link()]
+  function revoke() {
     const revoked = { id: other, scope: 'session', use: 'target', session: 's1', instance: 'codex' } as const
     api.answer(contract.workContexts.access, () => ({
       value: { sections: rights, grants: [{ ...revoked, agent: 'codex', account: 'konto-a', created: 1, revoked: 2 }] }
     }))
+  }
+
+  it.each(['Liste', 'Rechtemeldung'])('eine späte Vorschau hebt keinen Widerruf auf · %s (122)', async (event) => {
+    links = [link()]
+    const store = useWorkContextSessionsStore()
+    const scope = effectScope()
+    onTestFinished(() => scope.stop())
+    scope.run(() => store.follow())
+    await store.load()
+    const ready = deferred<void>()
+    const delayed = deferred<void>()
+    api.answer(contract.workContexts.access, async () => {
+      ready.resolve()
+      await delayed.promise
+      return { value: { sections: rights, grants: [] } }
+    })
+    const older = store.load()
+    await ready.promise
+    revoke()
+    if (event === 'Liste') await store.load()
+    else api.emit('workContexts.accessChanged', { id, at: 1 })
+    await vi.waitFor(() => expect(store.blocks('s1')).toBe(true))
+    delayed.resolve()
+    await older
+    expect(store.blocks('s1')).toBe(true)
+    expect(store.attachedFor('s1')).toBeUndefined()
+  })
+
+  it('beim erneuten Anhängen zählt die jüngste von drei überlappenden Vorschauen (122)', async () => {
+    links = [link()]
+    const store = useWorkContextSessionsStore()
+    await store.load()
+    const first = deferred<void>()
+    const middle = deferred<void>()
+    const access = { value: { sections: rights, grants: [] } }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => {
+      first.resolve()
+      middle.resolve()
+      vi.useRealTimers()
+    })
+    api.answer(contract.workContexts.attachSession, () => ({ value: true }))
+    api.answer(contract.workContexts.access, () => first.promise.then(() => access))
+    const choice = store.recheck('s1')
+    api.answer(contract.workContexts.access, () => middle.promise.then(() => access))
+    const older = store.load()
+    await vi.advanceTimersByTimeAsync(0)
+    first.resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.workContexts.attachSession).not.toHaveBeenCalled()
+    api.answer(contract.workContexts.access, () => access)
+    await store.load()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.workContexts.attachSession).toHaveBeenCalledOnce()
+    expect(await choice).toBe(true)
+    middle.resolve()
+    await older
+  })
+
+  it('ein Widerruf sperrt den Versand, bis der Nutzer ohne Kontext weitergeht', async () => {
+    links = [link()]
+    revoke()
     api.answer(contract.workContexts.detachSession, () => {
       links = [link({ role: 'none', attached: undefined })]
       return { value: true }
@@ -207,6 +307,72 @@ describe('Startort und Zielwechsel (S-30)', () => {
     const sessions = store()
     await sessions.choose('s1', other)
     expect(api.workContexts.attachSession).toHaveBeenCalledWith(expect.objectContaining({ origin: true }))
+  })
+})
+
+describe('Listenbestätigung nach der Wahl eines Arbeitsstands (122)', () => {
+  async function delayedChoice() {
+    const store = useWorkContextSessionsStore()
+    const scope = effectScope()
+    const older = deferred<{ value: SessionLinks }>()
+    const latest = deferred<{ value: SessionLinks }>()
+    const oldRead = vi.fn(() => older.promise)
+    const newRead = vi.fn(() => latest.promise)
+    const choice = vi.fn()
+    const releaseOlder = () => older.resolve({ value: { links: [], uses: [] } })
+    const releaseLatest = () => latest.resolve({ value: { links, uses: [] } })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(async () => {
+      scope.stop()
+      releaseOlder()
+      releaseLatest()
+      try {
+        await vi.advanceTimersByTimeAsync(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    api.answer(contract.workContexts.attachSession, (request) => {
+      links = [link({ contextId: request.contextId, attached: request.attached, origin: request.origin })]
+      return { value: true }
+    })
+    scope.run(() => store.follow())
+    await vi.advanceTimersByTimeAsync(0)
+    api.answer(contract.workContexts.sessions, oldRead)
+    void store.choose('s1', id).then(choice)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(oldRead).toHaveBeenCalledOnce()
+
+    const replaceList = () => {
+      api.answer(contract.workContexts.sessions, newRead)
+      api.emit('workContexts.sessionsChanged', { at: 1 })
+      expect(newRead).toHaveBeenCalledOnce()
+    }
+    return { store, choice, replaceList, releaseOlder, releaseLatest }
+  }
+
+  it.each([
+    { order: 'ältere Antwort zuerst', olderFirst: true },
+    { order: 'neueste Antwort zuerst', olderFirst: false }
+  ])('die Wahl wartet auf die Bestätigung der neuesten Liste ($order)', async ({ olderFirst }) => {
+    const { store, choice, replaceList, releaseOlder, releaseLatest } = await delayedChoice()
+    replaceList()
+    if (olderFirst) releaseOlder()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(choice).not.toHaveBeenCalled()
+
+    releaseLatest()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(choice).toHaveBeenCalledExactlyOnceWith(true)
+    const attached = { id, revision: 3, digest: digestOf() }
+    expect(store.attachedFor('s1')).toEqual(attached)
+    expect(store.blocks('s1')).toBe(false)
+
+    releaseOlder()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(store.attachedFor('s1')).toEqual(attached)
+    expect(api.native.start).not.toHaveBeenCalled()
   })
 })
 

@@ -1,9 +1,52 @@
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { deferred } from '@tests/support/deferred'
 import { contract } from '@src/shared/contract'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
-import { basis, bound, chat, contextId, continuationFixture, opened, source } from './native-continuation.testutil'
+import {
+  basis,
+  bound,
+  chat,
+  contextId,
+  continuationFixture,
+  opened,
+  prepared,
+  request,
+  source
+} from './native-continuation.testutil'
+
+it('bindet die Übergabe auch nach zwei Listen mit demselben Ziel und späterer Rechteantwort (122)', async () => {
+  const { api } = continuationFixture()
+  const { store, shown } = prepared()
+  const sessions = useWorkContextSessionsStore()
+  sessions.follow()
+  await flushPromises()
+  const first = deferred<void>()
+  const second = deferred<void>()
+  onTestFinished(() => {
+    first.resolve()
+    second.resolve()
+  })
+  let queries = 0
+  api.answer(contract.workContexts.access, async () => {
+    await (++queries === 1 ? first : second).promise
+    return { value: { sections: [], grants: [] } }
+  })
+  const opening = store.open(request)
+  await flushPromises()
+  expect(sessions.composer(opened)).toMatchObject({ kind: 'link', link: { contextId } })
+  api.emit('workContexts.sessionsChanged', { at: 2 })
+  await flushPromises()
+  expect(queries).toBe(2)
+  first.resolve()
+  await flushPromises()
+  expect(api.workContextContinuations.bind).not.toHaveBeenCalled()
+  second.resolve()
+  expect(await opening).toEqual({ session: opened })
+  expect(api.workContextContinuations.bind).toHaveBeenCalledOnce()
+  expect(shown).toHaveBeenCalledExactlyOnceWith(chat)
+  expect(api.native.start).not.toHaveBeenCalled()
+})
 
 it('bindet bei Rückwahl erst nach Klärung zweier überlappender Listen am bestätigten Schreibziel (122)', async () => {
   const { api, saved, submittedDialog } = continuationFixture()

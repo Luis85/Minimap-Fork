@@ -125,7 +125,9 @@ export const useNativeContinuationStore = defineStore('native-continuation', () 
     }
     // Auch beim erneuten Klick auf das angezeigte Ziel kann dessen letzte Meldung noch ausstehen.
     await contexts.load()
-    return linked && valid() ? contexts.chosenTarget(session, id) : undefined
+    const chosen = linked && valid() ? contexts.chosenTarget(session, id) : undefined
+    if (chosen) await contexts.waitForPreview(id)
+    return chosen
   }
   /** Öffnet nur am Ort des Quellchats und nur, wenn der Stand nach der Ordnerabfrage noch da ist. */
   async function openEmptyChat({ cwd, instance }: ContinuationRequest, valid: () => boolean) {

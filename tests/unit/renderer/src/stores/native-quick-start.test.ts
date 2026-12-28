@@ -12,7 +12,11 @@ import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-sett
 import { settingDefaults } from '@src/shared/settings'
 import type { SessionLink } from '@src/shared/work-contexts/session-links'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useWorkContextStart } from '@src/renderer/src/composables/use-work-context-start'
 import { useNativeQuickStartStore } from '@src/renderer/src/stores/native-quick-start'
+import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { usePersonalTargetStore } from '@src/renderer/src/stores/personal-target'
 import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
@@ -26,7 +30,14 @@ const opened = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
 const contextId = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
 const contextB = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f12'
 const contextA = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f13'
-const chat = session({ id: opened, kind: 'native', providerId: 'codex', status: 'free', cwd: '/umgebung' })
+const chat = session({
+  id: opened,
+  kind: 'native',
+  providerId: 'codex',
+  status: 'free',
+  location: 'app',
+  cwd: '/umgebung'
+})
 
 let api: FakeApi
 let links: SessionLink[]
@@ -128,6 +139,63 @@ describe('Nativer Schnellstart rechts ohne Dialog (Ticket 58, D47)', () => {
       expect.objectContaining({ contextId, session: opened, origin: true })
     )
     expect(api.native.start).not.toHaveBeenCalled()
+  })
+
+  it('öffnet bei fehlender Vorschau zum persönlichen Arbeitsstand nur einen Chat (122)', async () => {
+    vi.spyOn(usePersonalTargetStore(), 'destination').mockResolvedValue({ path: '/umgebung', contextId })
+    api.answer(contract.workContexts.read, ({ id }) => ({
+      value: {
+        id,
+        projectId: '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11',
+        title: 'A',
+        revision: 1,
+        created: 1,
+        updated: 1,
+        entries: [{ id: contextA, section: 'goal', text: 'Zielbeschreibung' }],
+        conflicts: []
+      }
+    }))
+    api.answer(contract.workContexts.access, () => ({
+      value: { sections: [{ section: 'goal', role: 'read', confirm: false, export: true }], grants: [] }
+    }))
+    api.answer(contract.workContexts.structure, () => {
+      api.answer(contract.workContexts.structure, () => ({
+        value: [{ section: 'goal', kind: 'goal', name: 'Ziel', hidden: false, base: true }]
+      }))
+      return { reason: 'storage' }
+    })
+    const quickStart = useNativeQuickStartStore()
+    const newSessions = useNewSessionStore()
+    newSessions.onNativeQuickStart(() => quickStart.start())
+    const startNewSession = newSessions.startNewSession
+    let fallback: Promise<void> | undefined
+    vi.spyOn(newSessions, 'startNewSession').mockImplementation((...args) => (fallback = startNewSession(...args)))
+
+    await useWorkContextStart()(contextId)
+    // Der Editor wartet nicht auf den Ausweichstart. Für die Zählung muss dieser beendet sein.
+    await fallback
+
+    expect(api.native.open).toHaveBeenCalledExactlyOnceWith({ providerId: 'codex', folder: 'f1' })
+    expect(api.native.start).not.toHaveBeenCalled()
+    expect(useRightSidebarStore().sessionId).toBe(opened)
+    expect(api.workContexts.attachSession).toHaveBeenCalledExactlyOnceWith({ contextId, session: opened, origin: true })
+    const contexts = useWorkContextSessionsStore()
+    expect(contexts.composer(opened)).toMatchObject({ kind: 'link', link: { contextId } })
+    expect(contexts.attachedFor(opened)).toBeUndefined()
+  })
+
+  it('zeigt bei abgewiesener Zuordnung den geöffneten Chat und startet keinen zweiten (122)', async () => {
+    vi.spyOn(usePersonalTargetStore(), 'destination').mockResolvedValue({ path: '/umgebung', contextId })
+    api.answer(contract.workContexts.attachSession, () => ({ reason: 'storage' }))
+    const { store, shown } = prepared()
+    expect(await store.start({ contextId })).toBe(true)
+    expect(api.native.open).toHaveBeenCalledOnce()
+    expect(api.native.start).not.toHaveBeenCalled()
+    expect(shown).toHaveBeenCalledExactlyOnceWith(chat)
+    expect(useNoticesStore().ofKind('window')).toMatchObject({
+      tone: 'error',
+      text: 'Zuordnung des Chats nicht bestätigt. Prüfe den Arbeitsstand vor dem Senden.'
+    })
   })
 
   it('bei Gleichstand bleibt die Wahl offen und nichts wird angehängt', async () => {

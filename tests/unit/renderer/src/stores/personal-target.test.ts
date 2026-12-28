@@ -1,8 +1,9 @@
+import { contract } from '@src/shared/contract'
 import { pullRequests } from '@src/shared/contract/pull-requests'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import PersonalWorkContext from '@src/renderer/src/components/work-contexts/PersonalWorkContext.vue'
 import { useCheckoutSelectionStore } from '@src/renderer/src/stores/checkout-selection'
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, onTestFinished, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
@@ -15,6 +16,8 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { messages } from '@src/shared/i18n/current'
 import type { PersonalTarget } from '@src/shared/pull-requests'
+import type { SessionLink } from '@src/shared/work-contexts/session-links'
+import { deferred } from '@tests/support/deferred'
 
 const openWorkContext = vi.hoisted(() => vi.fn())
 vi.mock('@src/renderer/src/composables/use-sidebar-actions', () => ({ useSidebarActions: () => ({ openWorkContext }) }))
@@ -52,6 +55,43 @@ beforeEach(() => {
   setActivePinia(createPinia())
   useEnvironmentStore().environment = { path: root, name: 'umgebung' }
 })
+function answerContextLinks() {
+  let links: SessionLink[] = []
+  api.answer(contract.workContexts.read, ({ id }) => ({
+    value: {
+      id,
+      title: 'Arbeitsstand',
+      revision: 1,
+      projectId: '0c1a5f2e-62d6-4f7b-9a26-0e0f7a6f5e11',
+      entries: [],
+      conflicts: [],
+      created: 1,
+      updated: 1
+    }
+  }))
+  api.answer(contract.workContexts.structure, () => ({ value: [] }))
+  api.answer(contract.workContexts.access, () => ({ value: { sections: [], grants: [] } }))
+  api.answer(contract.workContexts.attachSession, ({ session, contextId, origin, attached }) => {
+    links = [
+      {
+        session,
+        contextId,
+        origin,
+        attached,
+        role: 'target',
+        instance: 'codex',
+        account: 'one',
+        created: 1,
+        updated: 1
+      }
+    ]
+    return { value: true }
+  })
+  const list = () => ({ value: { links, uses: [] } })
+  api.answer(contract.workContexts.sessions, list)
+  return list
+}
+
 describe('Persönliche Arbeitskopie', () => {
   it('öffnet über den persönlichen Eintrag genau die zugehörige Arbeitskopie und den Arbeitsstand', async () => {
     api.answer(pullRequests.personal, () => ({ value: target }))
@@ -118,9 +158,7 @@ describe('Persönliche Arbeitskopie', () => {
     expect(await store.destination(undefined, contextId)).toMatchObject({ contextId, path })
   })
   it('verknüpft die neue Session nur mit einem weiterhin passenden PR', async () => {
-    const contexts = useWorkContextSessionsStore()
-    vi.spyOn(contexts, 'choose').mockResolvedValue(true)
-    vi.spyOn(contexts, 'blocks').mockReturnValue(false)
+    answerContextLinks()
     const prs = usePullRequestsStore()
     vi.spyOn(prs, 'load').mockResolvedValue(undefined)
     const change = vi.spyOn(prs, 'change').mockResolvedValue(true)
@@ -131,6 +169,50 @@ describe('Persönliche Arbeitskopie', () => {
     expect(change).toHaveBeenCalledWith({ kind: 'link-session', id: target.pr.id, session: 's' })
     expect(await store.attach('s', { ...destination, path: root })).toBe(false)
     expect(change).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    { selection: 'anderes Arbeitsziel', nextId: '94cf1389-0f47-4d34-a1df-2db1ced2b52b', expected: false },
+    { selection: 'bestätigtes Arbeitsziel', nextId: contextId, expected: true }
+  ])('prüft nach der persönlichen PR-Zuordnung erneut das Ziel ($selection, 122)', async ({ nextId, expected }) => {
+    const list = answerContextLinks()
+    const firstListRequested = deferred<void>()
+    const releaseFirstList = deferred<void>()
+    const linking = deferred<void>()
+    const releasePr = deferred<void>()
+    onTestFinished(() => {
+      releaseFirstList.resolve()
+      releasePr.resolve()
+    })
+    api.answer(contract.workContexts.sessions, async () => {
+      const first = list()
+      api.answer(contract.workContexts.sessions, list)
+      firstListRequested.resolve()
+      await releaseFirstList.promise
+      return first
+    })
+    const snapshot = { items: [target.pr], invalid: 0, syncedAt: null, revision: 1, login: null }
+    api.answer(pullRequests.list, () => ({ value: snapshot }))
+    api.answer(pullRequests.change, async () => {
+      linking.resolve()
+      await releasePr.promise
+      return { value: { ...snapshot, revision: 2, items: [{ ...target.pr, sessions: ['s'] }] } }
+    })
+    const contexts = useWorkContextSessionsStore()
+    const attaching = usePersonalTargetStore().attach('s', { contextId, path, prId: target.pr.id })
+    expect(await Promise.race([firstListRequested.promise.then(() => 'Liste angefragt'), attaching])).toBe(
+      'Liste angefragt'
+    )
+    await contexts.load()
+    expect(await Promise.race([linking.promise.then(() => 'PR-Zuordnung angefragt'), attaching])).toBe(
+      'PR-Zuordnung angefragt'
+    )
+    expect(contexts.composer('s')).toMatchObject({ kind: 'link', link: { contextId } })
+    if (nextId !== contextId) expect(await contexts.choose('s', nextId)).toBe(true)
+    releaseFirstList.resolve()
+    await flushPromises()
+    expect(contexts.composer('s')).toMatchObject({ kind: 'link', link: { contextId: nextId } })
+    releasePr.resolve()
+    expect(await attaching).toBe(expected)
   })
   it('übergibt die Kopie an Shell und Terminal und respektiert einen inzwischen abgebrochenen Start', async () => {
     api.answer(pullRequests.personal, () => ({ value: target }))

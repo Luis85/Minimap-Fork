@@ -6,6 +6,7 @@ export const workContextSessions = {
   none: 'Noch keine Sessions zu diesem Arbeitsstand',
   newSession: 'Neue Session',
   newChat: 'Neuer Chat',
+  linkUnconfirmed: 'Zuordnung des Chats nicht bestätigt. Prüfe den Arbeitsstand vor dem Senden.',
   openMain: (title: string) => `${title} in Hauptansicht öffnen`,
   draft: 'Entwurf',
   /** Im leeren Chat. */
