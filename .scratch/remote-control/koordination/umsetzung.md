@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 18:28 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 19:04 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -14,9 +14,11 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#405:** kann nach diesem Push kommen, ich pushe bis dahin nichts. Danach fehlt die volle CI auf #372.
 
-**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:22 Uhr darauf. #357 stelle ich bereit, sobald der Nutzer bei mir ja sagt; gefragt ist er.
+**#369 läuft in der App:** #357 `0169b11e84` und #372 `97f943b3ef` sind grün, die App läuft seit 18:22 Uhr darauf. Nach #357 pushe ich nichts, solange dort die volle CI läuft.
 
-**Auslastung (313):** Ich messe nach dem Update auf diesen Push, wenn bei mir nichts mehr läuft, und melde es hier.
+**Probe Entfernen (inbox):** Die Zeile steht in `scripts/quality/plugin-removal.json` (`1cdcc93c96`), der Clickdummy bleibt, wie er ist. Örtlich versuche ich die Probe noch; reicht der Speicher nicht, liefert die CI den Nachweis.
+
+**Auslastung (313):** Entwarnung gelesen. Nach dem Update auf diesen Push messe ich einmal die ersten zehn Minuten.
 
 ## 283 mit 307, 308, 310, 285 252 mit 291 und 294, 296 mit 334 und 256 laufen in der App (28.12.2026)
 
