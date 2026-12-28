@@ -23,7 +23,8 @@ function control(attached?: string) {
     (event) => (access.push(event), []),
     (event) => lifecycle.push(event),
     () => attached,
-    () => known
+    () => known,
+    () => {}
   )
   return { way, access, lifecycle }
 }

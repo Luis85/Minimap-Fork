@@ -62,7 +62,8 @@ export function terminalControl(
   dispatch: (event: AccessEvent) => readonly AccessEffect[],
   dispatchTerminal: (event: LifecycleEvent) => unknown,
   attachedConnection: (sessionId: SessionId) => string | undefined,
-  lifecycle: () => Lifecycle
+  lifecycle: () => Lifecycle,
+  closeTab: (owner: WindowConnection, shellId: string) => void
 ) {
   const resolve = (ref: TerminalRef): TerminalTarget | undefined => {
     const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
@@ -136,11 +137,7 @@ export function terminalControl(
       const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
       if (!target) return
       if (target.kind === 'shell') {
-        if (target.shellId.startsWith('agent-')) {
-          const open = Object.values(lifecycle().attached).find((item) => 'agent-' + item.sessionId === target.shellId)
-          if (open?.owner === owner.id) dispatchTerminal({ type: 'detach', sessionId: open.sessionId, owner: owner.id })
-          return
-        }
+        if (target.shellId.startsWith('agent-')) return closeTab(owner, target.shellId)
         return void dispatchTerminal({ type: 'shell-close', owner: owner.id, shellId: target.shellId })
       }
       if (target.kind === 'start')

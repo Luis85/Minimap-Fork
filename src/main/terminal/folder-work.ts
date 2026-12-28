@@ -16,7 +16,8 @@ type Inside = (folder: string) => boolean
 export function folderWork(
   state: () => SessionAccess,
   runtimes: ReadonlyMap<number, Runtime>,
-  dispatch: (event: LifecycleEvent) => void
+  dispatch: (event: LifecycleEvent) => void,
+  tabInfo?: Parameters<typeof shellAccess>[2]
 ) {
   const started = new Set<AttachId>()
 
@@ -31,7 +32,7 @@ export function folderWork(
     })
 
   return {
-    ...shellAccess(() => state().terminals.shells, runtimes),
+    ...shellAccess(() => state().terminals.shells, runtimes, tabInfo),
     /** Ein Start oder Fortsetzen durch Minimap; Anhängen an eine laufende Session zählt nicht. */
     noteStarted: (attachId: AttachId): void => void started.add(attachId),
     startedHere: (attachId: AttachId): boolean => started.has(attachId),

@@ -7,14 +7,18 @@ import type { WindowConnection } from '../ports/connection'
 import { openShellInfo, shellFoldersOf, shellProgramsOf, type ShellQuery } from './shell-queries'
 import type { Runtime } from './terminal-runtime'
 
-export function shellAccess(shells: () => Lifecycle['shells'], runtimes: ReadonlyMap<number, Runtime>) {
+export function shellAccess(
+  shells: () => Lifecycle['shells'],
+  runtimes: ReadonlyMap<number, Runtime>,
+  tabInfo?: (owner: WindowConnection, id: string) => Runtime['shellInfo']
+) {
   return {
     numberShell(owner: WindowConnection, shellId: string, number: number): void {
-      const info = openShellInfo(shells(), runtimes, owner, shellId)
+      const info = tabInfo?.(owner, shellId) ?? openShellInfo(shells(), runtimes, owner, shellId)
       if (info) info.number = number
     },
     renameShell(owner: WindowConnection, shellId: string, name: string): void {
-      const info = openShellInfo(shells(), runtimes, owner, shellId)
+      const info = tabInfo?.(owner, shellId) ?? openShellInfo(shells(), runtimes, owner, shellId)
       if (info) info.name = name
     },
     shellPrograms: (which: ShellQuery = {}) => shellProgramsOf(shells(), runtimes, which),

@@ -13,6 +13,8 @@ interface CoreTarget extends DirectCommand {
   environment: AbsolutePath
   folderUse?: AttachTarget['folderUse']
   tab?: WindowConnection
+  canShow?(owner: WindowConnection): boolean
+  taken?(): void
 }
 interface Parts {
   ptyParts: PtyParts
@@ -26,6 +28,7 @@ interface Parts {
 
 export function coreDirect(parts: Parts) {
   const { dispatch, ptyParts, runtime } = parts
+  const visible = new WeakMap<Runtime, (owner: WindowConnection) => boolean>()
   const core = streamConnectionId('core', 1)
   async function startCoreDirect(target: CoreTarget, lease?: WriterLease) {
     const { id, tab } = target
@@ -36,8 +39,11 @@ export function coreDirect(parts: Parts) {
         { type: 'attach', sessionId: id, owner: core, size: { cols: 100, rows: 30 }, direct: true },
         (effect) => {
           const own = openAttachPty(ptyParts, { ...target, onDiscovered: parts.changed }, effect, undefined, dispatch)
+          // Nach dem Spawn zählt nur noch der Prozessnachweis. Ein verlorener Host bestätigt keinen Fehlstart.
+          target.taken?.()
           started = own.pty.started
-          if (tab) {
+          if (tab && target.canShow) {
+            visible.set(own, target.canShow)
             own.shellId = 'agent-' + id
             own.tab = tab.id
             own.shellInfo = { shell: target.instanceId!, agent: target.instanceId!, folder: target.cwd }
@@ -60,10 +66,22 @@ export function coreDirect(parts: Parts) {
     if (tab) parts.watch(tab)
     return !!started && (await started)
   }
+  function tabInfo(owner: WindowConnection, shellId: string) {
+    for (const { sessionId } of Object.values(parts.lifecycle().attached)) {
+      const own = runtime(sessionId)
+      if (own?.tab === owner.id && own.shellId === shellId && visible.get(own)?.(owner)) return own.shellInfo
+    }
+    return undefined
+  }
+  function closeTab(owner: WindowConnection, shellId: string) {
+    if (!tabInfo(owner, shellId)) return
+    const open = Object.values(parts.lifecycle().attached).find((item) => 'agent-' + item.sessionId === shellId)
+    if (open && (open.away || open.owner === owner.id)) dispatch({ type: 'close', sessionId: open.sessionId })
+  }
   function tabs(owner: WindowConnection): ShellKept[] {
     return Object.values(parts.lifecycle().attached).flatMap(({ sessionId }) => {
       const own = runtime(sessionId)
-      if (own?.tab !== owner.id || !own.shellId || !own.shellInfo) return []
+      if (own?.tab !== owner.id || !own.shellId || !own.shellInfo || !visible.get(own)?.(owner)) return []
       return [{ ...own.shellInfo, shellId: own.shellId, terminalId: own.terminalId, ended: false }]
     })
   }
@@ -87,5 +105,5 @@ export function coreDirect(parts: Parts) {
     const tab = tabs(owner).find((item) => item.shellId === shellId)
     return tab?.agent ? [{ owner, shellId, program: { running: true as const, command: tab.agent } }] : []
   }
-  return { startCoreDirect, tabs, showTab, program }
+  return { startCoreDirect, tabs, showTab, program, tabInfo, closeTab }
 }

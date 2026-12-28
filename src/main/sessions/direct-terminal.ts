@@ -18,7 +18,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 
 interface ShellDependencies {
   direct?: DirectParts
-  terminals: Pick<Terminals, 'shellsOf'> & Partial<Pick<Terminals, 'startCoreDirect'>>
+  terminals: Partial<Pick<Terminals, 'startCoreDirect' | 'isDirectTerminal'>>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   files: Pick<EnvironmentFiles, 'kind' | 'resolve'>
@@ -28,7 +28,7 @@ interface ShellDependencies {
 
 export interface DirectParts {
   providers: Pick<ProviderRegistry, 'resolve'>
-  policy: Pick<ProviderPolicy, 'allows'>
+  policy: Pick<ProviderPolicy, 'allows'> & Partial<Pick<ProviderPolicy, 'attach'>>
   ownership: SessionOwnership
   nativeSessions: Pick<NativeFolders, 'claimWriter'>
 }
@@ -115,12 +115,13 @@ export async function startDirect(
   const id = sessionIdFrom(randomUUID())!
   const lease = direct.ownership.reserve(id, 'direct')
   if (!lease) return unavailable
+  let taken = false
   let started = false
   let use: Disposable | undefined
   try {
     const shellId = 'agent-' + id
     const agent = input.instanceId
-    const canShare = () => started && parts.terminals.shellsOf(page).some((s) => s.shellId === shellId && !s.ended)
+    const canShare = () => started && parts.terminals.isDirectTerminal?.(id) === true
     const owner: CheckoutWriter = { kind: 'direct', label: shellId, canShare }
     const reservation = await reserveDirect(direct, root, cwd, owner, handoff)
     if ('reason' in reservation) return reservation
@@ -131,7 +132,24 @@ export async function startDirect(
     if (handoff) use = handoff.takeWriter(owner)
     if (!parts.terminals.startCoreDirect) return unavailable
     started = await parts.terminals.startCoreDirect(
-      { environment: root, id, instanceId: agent, cwd, command: reply.value, folderUse: use, tab: page },
+      {
+        environment: root,
+        id,
+        instanceId: agent,
+        cwd,
+        command: reply.value,
+        folderUse: use,
+        tab: page,
+        canShow: (viewer) =>
+          !viewer.isClosed() &&
+          registry.environmentOf(viewer)?.path === root &&
+          direct.providers.resolve(agent)?.terminal === terminal &&
+          (direct.policy.attach?.(root, cwd, undefined, agent) ??
+            direct.policy.allows(root, { instanceId: agent, kind: 'terminal' }, cwd)),
+        taken: () => {
+          taken = true
+        }
+      },
       lease
     )
     if (!started) return unavailable
@@ -139,7 +157,7 @@ export async function startDirect(
   } catch {
     return unavailable
   } finally {
-    if (!started) {
+    if (!taken) {
       use?.dispose()
       lease.release(true)
     }

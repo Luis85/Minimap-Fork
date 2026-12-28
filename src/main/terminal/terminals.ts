@@ -239,7 +239,12 @@ export function createTerminals({
   /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
   const openStarts = createOpenStarts()
   /** Was Minimap in einem Ordner laufen hat und selbst startete (ADR 0048). */
-  const work = folderWork(() => state, runtimes, dispatchTerminal)
+  const work = folderWork(
+    () => state,
+    runtimes,
+    dispatchTerminal,
+    (owner, id) => direct.tabInfo(owner, id)
+  )
 
   /**
    * Ein Start einer neuen Session beginnt. Das Ergebnis beendet ihn; mit
@@ -386,7 +391,8 @@ export function createTerminals({
       dispatch,
       dispatchTerminal,
       (sessionId) => attachedRuntime(sessionId)?.connection,
-      () => state.terminals
+      () => state.terminals,
+      direct.closeTab
     ),
     /** Nach `/clear` (`clearedFrom`): Das `attach` der alten ID endet, bevor eines für `movedTo` startet (terminal/32). */
     clearedTerminal(sessionId: SessionId, movedTo: SessionId): void {

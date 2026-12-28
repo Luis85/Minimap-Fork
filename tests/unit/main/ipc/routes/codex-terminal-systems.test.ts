@@ -30,10 +30,10 @@ const systems = [
 const instanceId = targets.direct.instanceId
 const size = { cols: 90, rows: 30 }
 
-function setup({ id, path, file }: (typeof systems)[number]) {
+function setup({ id, path, file }: (typeof systems)[number], startedAtOnce = true) {
   const environment = { path: absolutePath(path), name: 'nordlicht' }
   const owner = fakePage(7)
-  const ptys = fakePtyPort({ startedAtOnce: true, onKill: (pty) => pty.exit({ killed: true }) })
+  const ptys = fakePtyPort({ startedAtOnce, onKill: (pty) => pty.exit({ killed: true }) })
   const scopes = createConnectionScopes(vi.fn())
   const { scopeOf } = scopes
   const terminals = createTerminals({ attachSession: vi.fn(), pty: ptys.port, log: { info: vi.fn() }, scopeOf })
@@ -48,12 +48,14 @@ function setup({ id, path, file }: (typeof systems)[number]) {
     occupied: async () => () => false,
     reserve: () => ({ dispose: vi.fn() })
   })
+  const environmentOf = vi.fn(() => environment)
+  const attach = vi.fn(() => true)
   const route = routeHarness<Page>((router) =>
     routeShell(router, {
       gate: terminalGate(),
       platform: { shellTerminal: () => command },
       terminals,
-      registry: { environmentOf: () => environment },
+      registry: { environmentOf },
       files: { kind: async () => 'folder', resolve: async () => ({ kind: 'outside' }) } as never,
       worktrees: {
         reserveShellFolder: () => ({ dispose() {} }),
@@ -63,11 +65,11 @@ function setup({ id, path, file }: (typeof systems)[number]) {
       },
       pathPlatform: pathPlatformFor(id),
       scopeOf,
-      direct: { providers, ownership: createSessionOwnership(), policy: { allows: () => true }, nativeSessions }
+      direct: { providers, ownership: createSessionOwnership(), policy: { allows: () => true, attach }, nativeSessions }
     })
   )
   const writer = () => nativeSessions.claimWriter(environment.path, environment.path, { kind: 'workflow' })
-  return { environment, owner, ptys, scopes, terminals, providers, route, writer }
+  return { environment, owner, ptys, scopes, terminals, providers, route, writer, environmentOf, attach }
 }
 
 it.each(systems)('unter $id: angeboten, gestartet, nach dem Neuladen dieselbe PTY, geschlossen', async (system) => {
@@ -103,4 +105,49 @@ it.each(systems)('unter $id: angeboten, gestartet, nach dem Neuladen dieselbe PT
   expect(pty.kills.length).toBeGreaterThan(0)
   expect(await writer()).toHaveProperty('value')
   scopes.dispose()
+})
+
+it('prüft Umgebung und Richtlinie erneut und schließt den eigenen Tab auch vor dem ersten Anhängen', async () => {
+  const { environment, owner, ptys, scopes, terminals, route, environmentOf, attach } = setup(systems[2])
+  try {
+    const reply = await route.call(shell.startAgent, { instanceId, prompt: '' }, owner)
+    if ('reason' in reply) throw new Error(reply.reason)
+    const { shellId } = reply.value
+    const pty = ptys.last()
+    terminals.numberShell(owner, shellId, 7)
+    terminals.renameShell(owner, shellId, 'Test')
+    expect(terminals.shellsOf(owner)).toMatchObject([{ shellId, number: 7, name: 'Test' }])
+    const open = () =>
+      route.call(
+        shell.open,
+        { shellId, retained: true, connection: '555b2a25-1a71-4b13-83e4-4d40e5463299', size },
+        owner
+      )
+    environmentOf.mockReturnValue({ ...environment, path: absolutePath('/other') })
+    expect(await open()).toHaveProperty('ok', false)
+    terminals.close({ kind: 'shell', shellId }, owner)
+    expect(pty.kills).toEqual([])
+    environmentOf.mockReturnValue(environment)
+    attach.mockReturnValue(false)
+    expect(await open()).toHaveProperty('ok', false)
+    expect(terminals.shellsOf(owner)).toEqual([])
+    attach.mockReturnValue(true)
+    terminals.close({ kind: 'shell', shellId }, owner)
+    await vi.waitFor(() => expect(pty.exited).toBe(true))
+  } finally {
+    scopes.dispose()
+  }
+})
+
+it('gibt die Ordnerbelegung nach einem verlorenen Start ohne Prozessnachweis nicht frei', async () => {
+  const { owner, ptys, scopes, route, writer } = setup(systems[2], false)
+  try {
+    const starting = route.call(shell.startAgent, { instanceId, prompt: '' }, owner)
+    await vi.waitFor(() => expect(ptys.spawned).toHaveLength(1))
+    ptys.last().exit({ kind: 'host-lost' })
+    expect(await starting).toEqual({ reason: 'unavailable' })
+    expect(await writer()).toEqual({ reason: 'busy' })
+  } finally {
+    scopes.dispose()
+  }
 })

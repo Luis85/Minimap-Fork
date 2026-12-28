@@ -21,7 +21,7 @@ export interface ShellDependencies {
   direct?: DirectParts
   platform: Pick<HostPlatform, 'shellTerminal'>
   terminals: Pick<Terminals, 'openShell' | 'close' | 'shellPrograms' | 'shellsOf' | 'numberShell' | 'renameShell'> &
-    Partial<Pick<Terminals, 'startCoreDirect'>>
+    Partial<Pick<Terminals, 'startCoreDirect' | 'isDirectTerminal'>>
   registry: Pick<WindowRegistry, 'environmentOf'>
   files: Pick<EnvironmentFiles, 'resolve' | 'kind'>
   scopeOf: ScopeOf
