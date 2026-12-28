@@ -24,8 +24,13 @@ interface LeavingFilesHost {
   stale(guard: EditGuard): boolean
   /** „Automatisch speichern“. */
   autoSave(): boolean
-  /** Eine Rückfrage für alle diese Dateien. `answered` läuft mit der Antwort, noch vor der nächsten Rückfrage. */
-  ask(open: readonly EditGuard[], answered: (choice: UnsavedChoice) => void): Promise<UnsavedChoice>
+  /**
+   * Eine Rückfrage für alle diese Dateien. `needed` fragt, sobald sie an der Reihe ist; gilt sie nicht mehr, kommt sie
+   * nicht. `answered` läuft nur mit einer Antwort des Nutzers, noch vor der nächsten Rückfrage.
+   */
+  ask(open: readonly EditGuard[], needed: () => boolean, answered: (choice: UnsavedChoice) => void): Promise<unknown>
+  /** Ruft `run`, sobald `isTrue` gilt, das an den Wächtern hängt; zurück kommt das Abmelden (`use-whenever.ts`). */
+  whenever(isTrue: () => boolean, run: () => void): () => void
   /** Ob gerade eine Rückfrage zu sehen ist. */
   asking(): boolean
 }
@@ -46,6 +51,24 @@ const SILENT_ROUNDS = 3
 /** Der Text im Editor. `undefined`: Er zeigt keinen bearbeitbaren Stand mehr. */
 const textOf = (guard: EditGuard | undefined): string | undefined => guard?.snapshot()?.draft
 
+/** Zählt je Datei mit; `sinceNow` sagt ab jetzt, ob etwas dazukam. */
+function pathCounter() {
+  const counts = new Map<string, number>()
+  const of = (path: string): number => counts.get(path) ?? 0
+  return {
+    add: (path: string): void => void counts.set(path, of(path) + 1),
+    sinceNow() {
+      const known = new Map(counts)
+      return {
+        has: (path: string): boolean => of(path) !== (known.get(path) ?? 0),
+        /** Eine neuere Antwort zur Datei gilt. */
+        renew: (path: string): void => void known.set(path, of(path))
+      }
+    }
+  }
+}
+type SinceNow = ReturnType<ReturnType<typeof pathCounter>['sinceNow']>
+
 /** Das laufende Schreiben, wenn es genau den Text im Editor sichert. */
 function matchingSave({ guard }: DirtyFile): Promise<unknown>[] {
   const held = guard.snapshot()
@@ -59,27 +82,43 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   const holderOf = (path: string): EditGuard | undefined =>
     [...guards.values()].find((guard) => guard.path === path && !host.stale(guard))
   /** Wie oft „Verwerfen“ je Datei schon galt. Ein anderer Weg, der sie noch auf seiner Liste hat, schreibt sie nicht mehr. */
-  const discards = new Map<string, number>()
-  type Discards = ReturnType<typeof discardsFromNow>
-  /** Sagt ab jetzt, ob ein Weg die Datei seither verwarf. */
-  function discardsFromNow() {
-    const known = new Map(discards)
-    return {
-      has: (path: string): boolean => (discards.get(path) ?? 0) !== (known.get(path) ?? 0),
-      /** Eine neuere Antwort zur Datei gilt. */
-      renew: (path: string): void => void known.set(path, discards.get(path) ?? 0)
+  const discards = pathCounter()
+  /** Wie oft „Speichern“ oder „Verwerfen“ je Datei schon galt. Fragt ein zweiter Weg nach ihr, wartet er deren Wirkung ab. */
+  const decisions = pathCounter()
+  /** Wie `dirtyIn`, sonst sähe ein überholter Weg dieselbe Datei immer wieder als offen und als erledigt. */
+  const isOpen = (path: string): boolean =>
+    [...guards.values()].some((guard) => guard.path === path && !host.stale(guard) && guard.isDirty())
+
+  /** Hält die Antwort fest. Nach „Abbrechen“ und „Verwerfen“ schreibt und fragt kein angestellter Auftrag der Dateien mehr. */
+  function settle(open: readonly EditGuard[], choice: UnsavedChoice): void {
+    for (const guard of open) {
+      if (choice !== 'cancel') decisions.add(guard.path)
+      if (choice === 'save') continue
+      if (choice === 'discard') discards.add(guard.path)
+      ;(holderOf(guard.path) ?? guard).withdraw?.(choice === 'discard' ? 'all' : 'leave')
     }
   }
 
-  /** Fragt. Nach „Abbrechen“ und „Verwerfen“ schreibt und fragt kein angestellter Auftrag der Dateien mehr. */
-  function askAbout(open: readonly EditGuard[]): Promise<UnsavedChoice> {
-    return host.ask(open, (choice) => {
-      if (choice === 'save') return
-      for (const guard of open) {
-        if (choice === 'discard') discards.set(guard.path, (discards.get(guard.path) ?? 0) + 1)
-        ;(holderOf(guard.path) ?? guard).withdraw?.(choice === 'discard' ? 'all' : 'leave')
-      }
+  /**
+   * Fragt. `'overtaken'`: Bis die Frage an die Reihe kam, galt für eine der Dateien schon die Antwort an einen anderen
+   * Weg, oder sie ist nicht mehr offen. Dann kam sie nicht, und der Weg sieht neu nach, was noch offen ist. Er wartet
+   * dafür höchstens so lange wie auf ein Schreiben, bis jene Antwort gewirkt hat.
+   */
+  async function askAbout(open: readonly EditGuard[]): Promise<UnsavedChoice | 'overtaken'> {
+    const decided = decisions.sinceNow()
+    const needed = (): boolean => open.every(({ path }) => isOpen(path) && !decided.has(path))
+    let answer: UnsavedChoice | undefined
+    await host.ask(open, needed, (choice) => {
+      answer = choice
+      settle(open, choice)
     })
+    if (answer) return answer
+    const waiting = open.filter(({ path }) => decided.has(path))
+    let stop: (() => void) | undefined
+    const isClear = (): boolean => !waiting.some(({ path }) => isOpen(path))
+    await limited(new Promise<void>((resolve) => (stop = host.whenever(isClear, resolve))))
+    stop?.()
+    return 'overtaken'
   }
 
   /** Schreibt gerade jemand genau den offenen Text, etwa nach Cmd+S, wartet der Weg darauf. `false`: Es dauert zu lange. */
@@ -89,7 +128,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   }
 
   /** Sichert still, auch was währenddessen dazukommt. Was danach offen ist, braucht eine Antwort. */
-  async function saveSilently(panes: PaneScope, discarded: Discards): Promise<void> {
+  async function saveSilently(panes: PaneScope, discarded: SinceNow): Promise<void> {
     for (let round = 0; round < SILENT_ROUNDS; round++) {
       const ready = dirtyIn(panes).filter(({ guard }) => guard.canAutoSave() && !discarded.has(guard.path))
       if (!ready.length) return
@@ -117,7 +156,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
 
   /** Speichert eine Datei nach der anderen, neueren und inzwischen verworfenen Text nicht. `false`: Eine scheiterte. */
   async function saveAnswered(answered: ReadonlyMap<string, string | undefined>): Promise<boolean | 'late'> {
-    const discarded = discardsFromNow()
+    const discarded = discards.sinceNow()
     for (const [path, text] of answered) {
       const holder = holderOf(path)
       if (!holder?.isDirty() || discarded.has(path) || textOf(holder) !== text) continue
@@ -167,13 +206,14 @@ export function createLeavingFiles(host: LeavingFilesHost) {
    * verloren.
    */
   async function confirm(panes: PaneScope, how: LeaveHow = {}): Promise<boolean> {
-    const discarded = discardsFromNow()
+    const discarded = discards.sinceNow()
     if ((await savesSettled(panes)) && host.autoSave()) await saveSilently(panes, discarded)
     for (;;) {
       const named = dirtyIn(panes).map(({ guard }) => guard)
       if (!named.length) return true
       how.beforeAsk?.()
       const choice = await askAbout(named)
+      if (choice === 'overtaken') continue
       if (choice === 'cancel') return false
       const answered = answeredTexts(named, panes)
       if (choice === 'discard') return discard(named, panes, answered, how)
@@ -190,17 +230,17 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     /** Der Text, für den eine Antwort gilt, und welche Dateien sie verwirft. */
     const answered = new Map<EditGuard, string | undefined>()
     const dropped = new Set<EditGuard>()
-    const discarded = discardsFromNow()
+    const discarded = discards.sinceNow()
 
-    /** `false`: „Abbrechen“. */
-    async function ask(files: readonly DirtyFile[]): Promise<boolean> {
+    async function ask(files: readonly DirtyFile[]): ReturnType<typeof askAbout> {
       const choice = await askAbout(files.map(({ guard }) => guard))
+      if (choice === 'overtaken') return choice
       for (const { guard } of files) {
         answered.set(guard, textOf(guard))
         discarded.renew(guard.path)
         if (choice === 'discard') dropped.add(guard)
       }
-      return choice !== 'cancel'
+      return choice
     }
 
     /** Ob der Wächter jetzt schreiben darf: Er hält die Datei noch, und nach der Antwort kam weder Text noch „Verwerfen“. */
@@ -214,7 +254,11 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     async function saveOrAsk(file: DirtyFile): Promise<boolean> {
       const saved = await limited(file.guard.autoSave())
       if (saved !== 'late') return saved
-      if (!maySave(file) || !(await ask([file]))) return false
+      if (!maySave(file)) return false
+      const choice = await ask([file])
+      if (choice === 'cancel') return false
+      // Ein anderer Weg hat sie inzwischen gesichert.
+      if (choice === 'overtaken' && isHeld(file) && !file.guard.isDirty()) return true
       return dropped.has(file.guard) || (maySave(file) && saveOrAsk(file))
     }
 
@@ -251,12 +295,16 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     if (!current()) return undefined
     const answers = pendingAnswers(panes)
     await savesSettled(panes)
-    if (!current()) return undefined
-    const dirty = dirtyIn(panes)
-    const automatic = dirty.filter(({ guard }) => host.autoSave() && guard.canAutoSave())
-    const open = dirty.filter((file) => !automatic.includes(file))
-    if (open.length && (!(await answers.ask(open)) || !current() || !open.every(isHeld))) return undefined
-    return [...[...automatic, ...open].map(answers.decide), { holds: answers.holds }]
+    while (current()) {
+      const dirty = dirtyIn(panes)
+      const automatic = dirty.filter(({ guard }) => host.autoSave() && guard.canAutoSave())
+      const open = dirty.filter((file) => !automatic.includes(file))
+      const choice = open.length ? await answers.ask(open) : undefined
+      if (choice === 'overtaken') continue
+      if (choice === 'cancel' || !current() || !open.every(isHeld)) return undefined
+      return [...[...automatic, ...open].map(answers.decide), { holds: answers.holds }]
+    }
+    return undefined
   }
 
   /** Die Texte, die beim Zustimmen offen waren; danach zählt jeder andere ungespeicherte Text als neuer. */
