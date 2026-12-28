@@ -109,7 +109,7 @@ it('ein Zwischenstand der Anlaufstelle beantwortet keine Frage, erst ihre Antwor
   await one.send('leitung', 'frage', 'Welcher Leim')
   const { text } = await build(one)
   expect(text('h1')).toEqual(['Keine unbeantwortete Frage an dich im Kanal'])
-  expect(text('#fragen .task > summary .what')).toEqual(['Welcher Leim'])
+  expect(text('#fragen > .task > summary .what')).toEqual(['Welcher Leim'])
 })
 
 it('verschluckt nichts: Tabellenzellen, Code, gleiche Namen und Nachrichten von Hand', async () => {
