@@ -72,7 +72,7 @@ Der Server für Remote Control (#384, remote-control/85 bis 94) kommt als Nächs
 
 | Linie | Branch | Commit |
 | --- | --- | --- |
-| Umbau (#369) | `pr-369/stand-m3` | **`b1abf98761`**, von Produkt, UX und Architektur frei, lokal alle Tore grün, volle CI läuft. **#369 im Hauptprojekt steht auf `144f46ff5b`** |
+| Umbau (#369) | `pr-369/stand-m3` | **`b1abf98761`**, von Produkt, UX und Architektur frei, lokal alle Tore grün, volle CI läuft. **#369 im Hauptprojekt steht auf `144f46ff5b`** · **Übertragspause:** Der Remote-Control-Strang führt #369 in #357 und #372 zusammen; der nächste Übertrag wartet auf seine zwei Commits |
 | App-Rahmen (#357) | `pr-357/stand` | **`31748e9572`** (#357 aus dem Hauptprojekt `dfac27b961` samt #110, dazu der Umbau bis `657c71c1bd`; Typen voll, `quality:static`, `check:push` und alle Unit-Tests grün, E2E nicht gelaufen) |
 
 Gerade vergebene Dateien, bitte sonst niemand ändern:
