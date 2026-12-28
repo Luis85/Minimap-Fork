@@ -130,6 +130,14 @@ describe('Weiterruf eines Handlers', () => {
     expect(above).toMatchObject(caller.kind === 'owner' ? { ok: true } : { reason: 'no-access' })
   })
 
+  it('ein Gedanke darf auch über die Erweiterung nicht steuern (E266)', async () => {
+    const { onward, seen } = granted('control')
+    const thought = { ...ownAgent, thought: true } as const
+    expect(await onward(thought, read.id)).toMatchObject({ ok: true })
+    expect(await onward(thought, write.id)).toEqual({ reason: 'no-access' })
+    expect(seen).toEqual([thought])
+  })
+
   it('außerhalb von `calls`, unbekannt, falsche Eingabe: je ein Grund des Tors, kein Handler läuft', async () => {
     const { onward, seen } = granted('control')
     expect(await onward(owner, unnamed.id)).toEqual(notNamed)

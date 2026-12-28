@@ -5,15 +5,15 @@
  * So behält ein Agent, der in einem Worktree arbeitet, seinen Zugang. Ordner werden in kanonischer Form (realpath)
  * verglichen; ein Aufruf aus einem fremden Ordner beendet das Token nicht. Ein dauerhaftes Token (Session im Terminal,
  * `claude --bg` oder Codex, Pro-Modus) gilt für die übrigen Operationen aus jedem Ordner. Bei `claude --bg` kennt es
- * seine Session erst nach dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Ein Token ohne Lauf hat keinen
- * Bereich, aber denselben Halt. Endet ein Token, brechen seine offenen Aufrufe über `ended` ab, und seine Ströme enden.
+ * seine Session erst nach dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Ein Gedanke (E266) gilt nur im
+ * Projektordner selbst. Endet ein Token, brechen seine offenen Aufrufe über `ended` ab, und seine Ströme enden.
  *
  * Das Tor (`./gate.ts`) fragt den Halt bei jedem Aufruf. Er hängt am erkannten Aufrufer, damit kein Gesicht ihn
  * vergisst, und geht nicht an Handler oder Register weiter.
  */
 import type { CallerRun } from '../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { containsPath, samePath, type PathPlatform } from '../../shared/path-containment'
 
 /** Wie Ordner verglichen werden: die kanonische Form (`undefined`, wenn es den Ordner nicht gibt) und das System. */
 export interface FolderForm {
@@ -25,11 +25,13 @@ export interface FolderForm {
 
 /** Was das Tor von einem Token wissen muss. */
 export interface TokenHold {
+  /** Ein Gedanke hat keinen eigenen Lauf und darf nur lesen. */
+  readonly thought?: true
   /** Bricht ab, sobald das Token endet. */
   readonly ended: AbortSignal
   /**
    * Gilt das Token aus dem Ordner des Aufrufs? `run`: nur aus dem Arbeitsordner des Laufs; `environment`: aus der
-   * Umgebung samt Worktrees. Ohne Ordner nie; ein Token ohne Lauf gilt überall.
+   * Umgebung samt Worktrees. Ein Gedanke gilt nur im Projektordner, ein Terminal ohne Lauf überall.
    */
   inside(folder: string | undefined, reach: 'run' | 'environment'): Promise<boolean>
   /**
@@ -52,7 +54,8 @@ export function createTokenHold(
     environment
   }: { run?: CallerRun | undefined; sessionId?: SessionId | undefined; environment: AbsolutePath },
   folders: FolderForm | undefined,
-  lasting: boolean
+  lasting: boolean,
+  thought = false
 ): OwnedHold {
   const life = new AbortController()
   type Named = { readonly sessionId?: SessionId }
@@ -61,24 +64,25 @@ export function createTokenHold(
   if (sessionId !== undefined) name({ sessionId })
   else if (!lasting) name({})
   // Beim Ausgeben gelesen: Ein Verweis, den der Lauf später umhängt, verschiebt den Bereich nicht.
-  const workdir = run && folders?.canonical(run.workdir).catch(() => undefined)
+  const root = thought ? environment : run?.workdir
+  const workdir = root && folders?.canonical(root).catch(() => undefined)
   /** Die Ordner, aus denen der Aufruf kommen darf; der Arbeitsordner gehört immer dazu. */
   const rootsFor = async (reach: 'run' | 'environment', { canonical, rootsOf }: FolderForm) => {
     const wider = reach === 'run' ? [] : [environment, ...(rootsOf?.(environment) ?? [])]
     return Promise.all([workdir, ...wider.map((root) => canonical(root).catch(() => undefined))])
   }
   return {
+    ...(thought && { thought: true as const }),
     ended: life.signal,
     async inside(folder, reach) {
-      if (!run || (lasting && reach === 'environment')) return true
+      if (!thought && (!run || (lasting && reach === 'environment'))) return true
       if (!folders || folder === undefined) return false
       const [roots, asked] = await Promise.all([
-        rootsFor(reach, folders),
+        thought ? [await workdir] : rootsFor(reach, folders),
         folders.canonical(folder).catch(() => undefined)
       ])
-      return (
-        asked !== undefined && roots.some((root) => root !== undefined && containsPath(root, asked, folders.platform))
-      )
+      const accepts = thought ? samePath : containsPath
+      return asked !== undefined && roots.some((root) => root !== undefined && accepts(root, asked, folders.platform))
     },
     async session(signal) {
       const stop = AbortSignal.any([signal, life.signal])

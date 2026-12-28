@@ -46,6 +46,7 @@ export function callerOfTokens(
       ...minimapAgentCaller(session.agentId, session.environment, session.agentRevision),
       ...(session.sessionId !== undefined && { sessionId: session.sessionId }),
       ...(session.run && { run: session.run }),
+      ...(session.hold.thought && { thought: true }),
       hold: session.hold
     }
   }

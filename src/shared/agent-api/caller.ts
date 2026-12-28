@@ -66,6 +66,8 @@ export type Caller =
       agentId: AgentId
       /** Nur intern: der beim Start verwendete Inhalt. Gehört weder zum Halter noch ins Protokoll. */
       agentRevision?: string
+      /** E266: nur Lesezugriff, auch bei Weiterrufen durch eine Erweiterung. */
+      thought?: true
       sessionId?: SessionId
       environment: AbsolutePath
       run?: CallerRun

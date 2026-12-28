@@ -42,6 +42,7 @@ export function denied(
 export function mayControl(peek: AskAccess, caller: Caller, scope: AccessScope<AbsolutePath | undefined>) {
   const { environment } = scope
   if (!hasHolder(caller) || !environment) return false
+  if (caller.kind === 'minimap-agent' && caller.thought) return false
   const verdict = peek({ ...scope, environment, caller, required: 'control' })
   return 'ok' in verdict && verdict.level === 'control'
 }

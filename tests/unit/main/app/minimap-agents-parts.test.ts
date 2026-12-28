@@ -44,7 +44,7 @@ import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { noServices } from '@tests/fakes/agent-board'
-import { noCatalog } from '@tests/fakes/agent-catalog'
+import type { OperationCatalog } from '@src/shared/agent-api/define-operation'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { windowlessCore } from '@tests/fakes/core-status'
@@ -77,7 +77,7 @@ function door() {
       ...noShow,
       ...{ views: windows.views, capture, ecsModel: noEcsModel, autopilots: noProposals, core: windowlessCore() },
       services: noServices,
-      catalog: noCatalog
+      catalog: { available: (caller): OperationCatalog => gate.available(caller) }
     }),
     access
   })
@@ -115,7 +115,7 @@ function setup({
   remembered?: AutomaticSessionsStore
   inbox?: boolean
 } = {}) {
-  const tokens = createSessionTokens()
+  const tokens = createSessionTokens(undefined, { canonical: async (path) => path, platform: 'posix' })
   const { gate, ...api } = door()
   const presented: string[] = []
   const seen: { args: readonly string[]; stdin: string; agent: unknown }[] = []
@@ -323,11 +323,11 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     contributions.windowOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.viewAndOffer(text, 'not-permitted'))
-    expect(answer).toHaveBeenCalledExactlyOnceWith({
-      operation: 'view.show',
-      caller: { kind: 'minimap-agent', agentId: SHIPPED_AGENT_ID, environment: root },
-      input: {}
-    })
+    const caller = { kind: 'minimap-agent', agentId: SHIPPED_AGENT_ID, environment: root }
+    expect(answer.mock.calls).toEqual([
+      [{ operation: 'catalog.list', caller, input: {} }],
+      [{ operation: 'view.show', caller, input: {} }]
+    ])
   })
 
   it('gibt dem Gedanken die gelesene Ansicht mit', async () => {
@@ -344,13 +344,14 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     contributions.windowOpened(root)
     await vi.waitFor(() => expect(replies).toHaveLength(1))
     expect(replies[0]!.text).toBe(messages().agentMessages.shipped.replies.unavailable('not-permitted'))
-    await expect(answer.mock.results[0]!.value).resolves.toEqual({ reason: 'no-access' })
+    expect(answer.mock.calls.map(([call]) => call.operation)).toEqual(['catalog.list', 'view.show'])
+    await expect(answer.mock.results[1]!.value).resolves.toEqual({ reason: 'no-access' })
   })
 
   it('trennt zwei Profilkennungen und die gewöhnliche Session im selben Ordner (E89)', async () => {
     const { gate, access, show } = door()
     show()
-    const tokens = createSessionTokens()
+    const tokens = createSessionTokens(undefined, { canonical: async (path) => path, platform: 'posix' })
     const parts = { sessions: tokens, clients: { recognize: () => undefined } }
     function issue(id?: string) {
       const variables = sessionVariables(tokens, () => root, id ? v.parse(profileAgentId, id) : undefined)
@@ -368,7 +369,8 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     const brain = minimapAgentCaller(agentId, root)
     expect([SHIPPED_AGENT_ID, SHIPPED_AGENT_NAME]).toEqual(['assistant', 'Minimap'])
     expect(v.is(profileAgentId, 'minimap')).toBe(false)
-    const capture = (caller: typeof chat | HeldCaller) => gate.answer({ operation: 'view.capture', caller, input: {} })
+    const capture = (caller: typeof chat | HeldCaller) =>
+      gate.answer({ operation: 'view.capture', caller, folder: root, input: {} })
     access.grant({ kind: 'agent', agentId: SESSION_AGENT_ID }, root, 'see')
     await expect(capture(chat)).resolves.toMatchObject({ ok: true })
     for (const other of [assistant, reviewer, brain])
@@ -396,7 +398,7 @@ describe('Das Mini-Brain am Tor der Agenten-API (agenten-zugriff/22)', () => {
     expect(new Set(sessions.map((caller) => 'sessionId' in caller && caller.sessionId)).size).toBe(2)
     const callers = [minimapAgentCaller(agentId, root), ...sessions]
     const look = (caller: (typeof sessions)[number] | HeldCaller) =>
-      gate.answer({ operation: 'view.capture', caller, input: {} })
+      gate.answer({ operation: 'view.capture', caller, folder: root, input: {} })
     const holder = { kind: 'agent', agentId } as const
 
     access.grant(holder, root, 'see')

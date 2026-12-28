@@ -7,7 +7,7 @@
  *    `CallerOf`, Ticket 15),
  *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): Operationen nur für eigene Läufe gelten aus seinem
  *    Arbeitsordner, die übrigen aus seiner Umgebung samt Worktrees; ein fremder Ordner ist `outside-scope`. Ein Token
- *    aus `claude --bg` wartet hier auf seine Session,
+ *    aus `claude --bg` wartet hier auf seine Session. Ein Gedanke darf nur im Projektordner lesen (E266),
  *    dann, ob die Operation für ihn gedacht ist (`callers`), gleich mit welcher Stufe und ohne Anfrage: eine nur für
  *    eigene Läufe (`no-access`) oder eine nur für den Menschen am Fenster (`human-only`, agenten-zugriff/44),
  *    dann öffnet ein Kern ohne Fenster die Umgebung eines Client-Tokens (`environmentOpen`, agenten-zugriff/47); geht das
@@ -164,12 +164,13 @@ type AnyCall = GateCall<RecognizedCaller | NoCaller | Owner>
  * Warum die Operation nicht für diesen Aufrufer gedacht ist, gleich mit welcher Stufe; `undefined`, wenn sie es ist. Ein
  * nicht erkannter ist weder ein eigener Lauf noch der Mensch.
  */
-function closedTo({ callers }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
-  if (callers === undefined) return undefined
+function closedTo({ callers, effect, access }: AgentOperation, caller: Caller | NoCaller): Refused | undefined {
   const known = 'kind' in caller ? caller : undefined
   if (callers === 'device') return known?.kind === 'device' ? undefined : notYours
   if (callers === 'human') return known?.kind === 'owner' ? undefined : humanOnly
-  return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
+  if (callers === 'own-runs') return known?.kind === 'minimap-agent' && known.run ? undefined : notYours
+  if (known?.kind !== 'minimap-agent' || !known.thought) return undefined
+  return effect === 'read' && access !== 'control' ? undefined : notYours
 }
 
 /** Die Einzelheit einer Ablehnung samt dem Abschnitt der Dokumentation, den die Operation dazu nennt. */
@@ -501,7 +502,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   /** Die eine Antwort auf einen Aufruf; ein Strom ist hier `unknown-operation`. */
-  const answer = (call: AnyCall): Promise<AgentApiAnswer> => through<AgentCall, AgentApiAnswer>(call, isCall, run)
+  const answer = (call: AnyCall): Promise<AgentApiAnswer> => {
+    const pending = through<AgentCall, AgentApiAnswer>(call, isCall, run)
+    const caller = call.caller
+    return 'kind' in caller && caller.kind === 'minimap-agent' && caller.hold?.thought
+      ? untilAborted<AgentApiAnswer>(pending, caller.hold.ended, revoked)
+      : pending
+  }
 
   /**
    * Abonniert einen Strom, oder ergibt den Grund; ein Aufruf ist hier `unknown-operation`. Der Strom endet mit genau

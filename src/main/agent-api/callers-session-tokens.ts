@@ -31,7 +31,7 @@ interface SessionBinding {
   readonly agentRevision?: string
   readonly environment: AbsolutePath
   readonly sessionId?: SessionId
-  /** Der Lauf, dessen Ordner das Token beschränken (`token-hold.ts`); ohne gilt es aus jedem Ordner. */
+  /** Ein Profil ohne Lauf kennzeichnet das Token eines Gedankens (E266). */
   readonly run?: CallerRun
 }
 
@@ -103,7 +103,8 @@ export function createSessionTokens(
     if (!lasting) for (const [hash, old] of byHash) if (replaces(binding, old)) retire(hash)
     const token = sessionTokenOf(random())
     const hash = hashOf(token)
-    const hold = createTokenHold(binding, folders, lasting)
+    const thought = binding.agentId !== SESSION_AGENT_ID && !binding.run
+    const hold = createTokenHold(binding, folders, lasting, thought)
     const held: Entry = { binding: { ...binding }, lasting, hold }
     byHash.set(hash, held)
     return {
