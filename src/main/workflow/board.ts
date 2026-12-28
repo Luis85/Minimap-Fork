@@ -152,7 +152,8 @@ export function createBoard({
      * Der Stand des Boards einer Umgebung ohne Fenster dazu, wie die Fenster ihn bekommen: mit den
      * geltenden Fassungen aus den aktiven Worktrees und demselben Gedächtnis (always-on-agents/04). `seen`: der
      * Datei-Port, wie ein Aufrufer ihn sieht (`agent-board.ts`). Das Gedächtnis verrät ihm nichts: Es antwortet nur für
-     * Dateien, die seine eigene Auflistung nennt.
+     * Dateien, denen seine eigene Auflistung einen Stempel gibt, und eine Datei, deren Inhalt für ihn zu ist, bekommt
+     * keinen (agenten-zugriff/78).
      */
     read: (environmentPath: AbsolutePath, root: string, seen: EnvironmentFiles = files): Promise<WorkflowSnapshot> =>
       readBoard(state.readWorkflow, seen, environmentPath, root, active(environmentPath), log)

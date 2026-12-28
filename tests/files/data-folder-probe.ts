@@ -11,6 +11,7 @@
  * Zugangsdaten“ (agenten-zugriff/73): Ihr Name darf dann in der Antwort stehen, ihr Inhalt nicht. So gilt die Prüfung für
  * jeden Eintrag, der hier läuft, ohne eigene Zeile. Dasselbe läuft mit ihrem Ordner in der Liste (E360).
  */
+import { vi } from 'vitest'
 import {
   contentsOf,
   DATA_NAME,
@@ -77,6 +78,9 @@ async function run(
   { open, credentials = [] }: { open: boolean; credentials?: readonly string[] }
 ): Promise<Outcome> {
   const world = await dataFolderWorld(situation, entry.stored, { open, credentials, beside: entry.beside ?? {} })
+  // Eben geschriebene Dateien haben keinen Stempel (`STAMP_SETTLE_MS`), und ohne ihn greift kein Gedächtnis: Hier sind sie alt.
+  const now = Date.now
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now() + 60_000)
   try {
     const before = await contentsOf(world.root)
     const text = told(await entry.call(world, caller))
@@ -86,6 +90,7 @@ async function run(
     for (const path of before.keys()) if (!after.has(path)) changes.set(path, undefined)
     return { text, changes }
   } finally {
+    clock.mockRestore()
     await world.dispose()
   }
 }

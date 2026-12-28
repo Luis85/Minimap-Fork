@@ -7,7 +7,7 @@ import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
 import { accountTurns } from '../providers'
 import type { AppCommands } from '../ports/menu-host'
-import { commitTurns } from '../sessions'
+import { commitTurns, isolatedAssistants } from '../sessions'
 import { rememberedAgentSessions } from './agent-sessions'
 import type { AppParts } from './app-parts'
 import { explorerParts } from './explorer-parts'
@@ -114,7 +114,8 @@ export function routeRequests(built: Built): void {
   window.connectPreviews(explorer.previews)
   const dependencies: RouteDependencies = {
     ...direct,
-    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount),
+    isolatedAssistants: isolatedAssistants(core.sessionRegister, (account) => core.providers.resolve(account)?.native),
+    commitTurns: commitTurns(core.sessionRegister, core.claudeCalls, core.unattendedAccount, policy.turnStop),
     preview: built.preview,
     cli: core.session.cli,
     data: core.session.data,

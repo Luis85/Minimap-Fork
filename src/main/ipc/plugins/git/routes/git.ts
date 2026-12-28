@@ -3,9 +3,10 @@
  * nur liest oder zeigt, steht in `git-look-ups.ts` und fragt seine Operation am Tor (git/12, git/13).
  */
 import { git } from '../../../../../shared/contract/git'
-import type { SetupApprovals, Worktrees } from '../../../../git'
+import type { AbsolutePath } from '../../../../../shared/brands'
+import type { PreparationRuns, SetupApprovals, Worktrees } from '../../../../git'
+import type { WindowConnection } from '../../../../ports/connection'
 import { publish } from '../../../../page/publish'
-import { startCancels } from '../../../routes/start-cancels'
 import type { WorktreeHoldChecks } from '../../../routes/worktree-holds'
 import type { ShellHost } from '../../../../ports/host-shell'
 import type { WindowRegistry } from '../../../../ports/window-registry'
@@ -20,13 +21,14 @@ export interface WorktreeRouteParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Was die Einträge, die nur lesen, dazu brauchen: ihre Operationen am Tor (git/12). */
   lookUps: Omit<GitLookUpParts, 'reviews'>
-  setupAllowed?: (root: string, folder: string, providerId?: string) => boolean
+  /** Die Vorbereitungen je Umgebung (git/11), geteilt mit jedem anderen Aufrufer. */
+  preparations: Pick<PreparationRuns, 'start' | 'follow' | 'cancel'>
   worktrees: Pick<Worktrees, 'fileIn' | 'discardIncomplete'>
   /**
-   * „Vorbereiten“ und was Worktrees hält (`worktreeHoldChecks`), geteilt mit der Erweiterung Worktrees (erweiterungen/08):
-   * Aufräumen dort wartet auf eine Vorbereitung hier. Der Zusammenbau gibt eine Instanz an beide.
+   * Was Worktrees hält (`worktreeHoldChecks`), geteilt mit der Erweiterung Worktrees (erweiterungen/08): Aufräumen dort und
+   * Verwerfen hier warten auf eine Vorbereitung. Der Zusammenbau gibt eine Instanz an beide.
    */
-  holds: WorktreeHoldChecks
+  holds: Pick<WorktreeHoldChecks, 'held'>
   shell: Pick<ShellHost, 'openPath'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Entziehen (worktree-management/19). */
   approvals: Pick<SetupApprovals, 'revoke'>
@@ -34,10 +36,12 @@ export interface WorktreeRouteParts {
 
 export function routeGit(
   router: AppRouter,
-  { reviewProfile, registry, lookUps, worktrees, holds, shell, approvals, setupAllowed }: WorktreeRouteParts
+  { reviewProfile, registry, lookUps, worktrees, holds, shell, approvals, preparations }: WorktreeRouteParts
 ): Disposable {
-  const { activity, prepareAgain, held } = holds
-  const preparations = startCancels()
+  const { held } = holds
+  /** Je Anfrage eines Fensters die Vorbereitung, die es startete: für „Abbrechen“. */
+  const started = new Map<string, { environment: AbsolutePath; id: string }>()
+  const asked = (sender: WindowConnection, requestId: number) => `${sender.id}:${requestId}`
   const reviews = reviewProfile.files
   return router.area(git, {
     ...gitLookUps({ ...lookUps, reviews }),
@@ -57,28 +61,25 @@ export function routeGit(
       return environment ? worktrees.discardIncomplete(environment.path, path, held) : { ok: false, reason: 'unknown' }
     },
     prepareWorktree: async ({ path, requestId, approved, chat }, sender) => {
-      const environment = registry.environmentOf(sender)
+      const environment = registry.environmentOf(sender)?.path
       if (!environment) return { ok: false, reason: 'unknown' }
-      const permitted = (folder: string) =>
-        !sender.isClosed() &&
-        registry.environmentOf(sender)?.path === environment.path &&
-        folder === path &&
-        (setupAllowed?.(environment.path, folder, chat?.providerId) ?? !chat)
-      if (!permitted(path)) return { ok: false, reason: 'denied' }
-      const running = preparations.begin(sender, requestId)
+      const { id, done } = preparations.start(environment, path, { approved, chat })
+      const tell = (phase: 'copying' | 'setup') => publish(sender, git.preparation, { requestId, phase })
+      const following = preparations.follow(environment, id, tell)
+      following?.steps.forEach(tell)
+      const key = asked(sender, requestId)
+      started.set(key, { environment, id })
       try {
-        return await prepareAgain.run(environment.path, path, activity, {
-          phase: (phase) => publish(sender, git.preparation, { requestId, phase }),
-          approved,
-          branch: chat?.branch,
-          permitted,
-          signal: running.signal
-        })
+        return await done
       } finally {
-        running.end()
+        following?.dispose()
+        if (started.get(key)?.id === id) started.delete(key)
       }
     },
-    cancelPreparation: async ({ requestId }, sender) => preparations.cancel(sender, requestId),
+    cancelPreparation: async ({ requestId }, sender) => {
+      const run = started.get(asked(sender, requestId))
+      if (run) preparations.cancel(run.environment, run.id)
+    },
     revokeSetupApproval: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
       return { ok: environment ? approvals.revoke(environment.path) : false }

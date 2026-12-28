@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createNativeFolders } from '@src/main/git/native-folders'
 import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns } from '@src/main/git/window-git-runs'
 import { gitWriterAuthorization } from '@src/main/ipc/plugins/git/routes/git-writer'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeWorktreeFiles } from '@tests/fakes/worktree-files'
@@ -34,7 +35,8 @@ function fixture() {
   })
   const ptys = fakePtyPort()
   const authorize = gitWriterAuthorization(folders, { message }, cli)
-  const actions = createGitActions({
+  const service = createGitActions({
+    authorize: async () => ({ dispose: () => undefined }),
     cli,
     files: {
       ...fakeWorktreeFiles('all'),
@@ -47,7 +49,8 @@ function fixture() {
     visible: { pty: ptys.port, gitTerminal: async () => ({ file: 'git', name: 'git', args: [], env: {} }) },
     refresh: vi.fn()
   })
-  const caller = { page: page.pageId, requestId: 1, prompt: vi.fn(), output: vi.fn() }
+  const actions = windowGitRuns(service)
+  const caller = { page: page.pageId, requestId: 1, current: () => true, prompt: vi.fn(), output: vi.fn() }
   const run = () =>
     actions.run(sub, action, {
       ...caller,
@@ -63,6 +66,7 @@ function fixture() {
     authorize,
     caller,
     page,
+    service,
     ptys,
     replace: () => {
       generation++
@@ -225,4 +229,44 @@ it('eine andere externe Session entwertet die Bestätigung auch bei gleicher Anz
   expect(await run()).toEqual({ ok: false, reason: 'busy' })
   expect(message).toHaveBeenCalledOnce()
   expect(cli.calls).toEqual([])
+})
+
+it('ohne Fenster ist ein Ordner mit einem anderen Schreiber belegt, und niemand wird gefragt (git/10)', async () => {
+  const { folders, service, authorize, message, cli } = fixture()
+  const hold = await folders.claimWriter(root, root, { kind: 'chat', canShare: () => true })
+  if ('reason' in hold) throw Error(hold.reason)
+  const run = () => service.start(sub, action, { authorize: (...args) => authorize(...args) }).done
+  expect(await run()).toEqual({ ok: false, reason: 'busy' })
+  expect(message).not.toHaveBeenCalled()
+  expect(cli.calls).toEqual([])
+  hold.value.dispose()
+  expect(await run()).toEqual({ ok: true })
+})
+
+it('nach einer Rückfrage gilt die Zustimmung weiter, solange Stand und Schreiber gleich sind (git/10)', async () => {
+  const { folders, actions, authorize, caller, page, message, cli } = fixture()
+  cli.guarded = () => cli
+  cli.editRevision = async () => gitOutput('')
+  await folders.claimWriter(root, root, { kind: 'chat', label: 'Agent', canShare: () => true })
+  message.mockResolvedValue(1)
+  const head = 'a'.repeat(40)
+  let status = gitOutput('# branch.oid ' + head + '\0# branch.head main\0')
+  cli.status = async () => status
+  const edit = { operation: 'branch', branch: 'main', head, name: 'neu', target: head } as const
+  const confirm = vi.fn(async () => true)
+  const run = () =>
+    actions.run(
+      root,
+      { kind: 'revision', edit },
+      { ...caller, confirm, authorize: (...args) => authorize(...args, page) }
+    )
+  expect(await run()).toEqual({ ok: true })
+  expect([message.mock.calls.length, confirm.mock.calls.length]).toEqual([1, 1])
+  // Ändert sich der Stand während der Rückfrage, fragt es wieder.
+  confirm.mockImplementationOnce(async () => {
+    status = gitOutput('# branch.oid ' + head + '\0# branch.head main\0? neu\0')
+    return true
+  })
+  await run()
+  expect(message).toHaveBeenCalledTimes(3)
 })

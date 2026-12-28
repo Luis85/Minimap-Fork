@@ -4,6 +4,7 @@ import type { StartedFromPairs } from '../../../shared/sessions/started-from'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { usableContent, writeFailure } from '../../ports/stored-content'
 import { sessionIdFrom } from '../../../shared/brands'
+import { asObject } from '../../../shared/util/as-object'
 
 /** So viele Paare bleiben gespeichert. Die ältesten fallen weg. */
 const STARTED_FROM_KEPT = 2000
@@ -27,6 +28,10 @@ export function pairsFrom(stored: unknown): StartedFromPairs {
   }
   return pairs
 }
+
+/** Was in der Datei steht und kein Paar ist: Das schrieb eine andere Fassung, und es bleibt stehen (sessions/102). */
+const foreignIn = (stored: unknown): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(asObject(stored)).filter(([, parent]) => sessionIdFrom(parent) === undefined))
 
 /**
  * Gibt es die Datei nicht oder enthält sie kein JSON, beginnt der Speicher leer.
@@ -54,7 +59,8 @@ export function createStartedFromStore(data: AppData, kept = STARTED_FROM_KEPT):
       // Neu Gefundenes ans Ende, damit das Kürzen zuerst die ältesten Paare trifft.
       const rest = Object.entries(known).filter(([child]) => !fresh.some(([key]) => key === child))
       const next = Object.fromEntries([...rest, ...fresh].slice(-kept))
-      if (writeFailure(data.update(APP_FILES.startedFrom, () => next))) return { reason: 'storage' }
+      if (writeFailure(data.update(APP_FILES.startedFrom, (stored) => ({ ...foreignIn(stored), ...next }))))
+        return { reason: 'storage' }
       pairs = next
       return true
     }

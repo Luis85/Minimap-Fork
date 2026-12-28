@@ -21,6 +21,8 @@ export const gitSync = {
   terminalLabel: 'Git-Terminal',
   /** Scheitert der Push nach „Commit & Push“, bleibt der Commit. */
   commitKept: 'Commit blieb bestehen',
+  /** Steht unter jeder Rückfrage vor „Commit & Push“, deren „Nein“ nur das Veröffentlichen meint. */
+  commitStays: 'Der Commit entsteht in jedem Fall.',
   changed: {
     title: 'Geänderten Commit geprüft?',
     body: (commit: string, target: string) =>

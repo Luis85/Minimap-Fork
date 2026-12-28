@@ -26,6 +26,8 @@ Kein Clickdummy (E63). Mit Schritt 7 wird die Ablage eine Einstellung mit dem Me
   - Prüfung: critical · Test zusammen mit agenten-zugriff/44 und agenten-zugriff/45 · manual
 - [ ] Einträge eines Agenten mit Profil in `agentApiAccess` entfallen einmalig, mit Sicherung der Datei (E102).
   - Prüfung: critical · Test mit einem Profil alter Form · manual
+- [ ] Umgeschaltet wird die Zustellung an Projektagenten erst, wenn die Laufzeit alles übernimmt, was die Inbox heute aus dem Profil weitergibt (`prepareTurnInput`): Rolle, Anbieter, Modell, Aufwand, Schreibrecht und Post zwischen Agenten. Bis dahin startet sie die Inbox.
+  - Prüfung: critical · Test je Angabe: Profil hinein, Startangaben heraus, vorher und nachher gleich
 - [ ] Texte nur aus dem Katalog `src/shared/i18n/`, Status als Wort, kein Hinweissatz.
   - Prüfung: review · Live-Prüfung in beiden Sprachen · manual
 

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { commitLocation } from '@src/main/git/commit-review'
 import { describe, expect, it, vi } from 'vitest'
-import { createGitActions, type ActionCaller } from '@src/main/git/git-actions'
+import { createGitActions } from '@src/main/git/git-actions'
+import { windowGitRuns, type WindowGitRequest } from '@src/main/git/window-git-runs'
 import type { GitCli, GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
@@ -47,16 +48,19 @@ function files(gitFile?: string): GitFiles {
 function setup(cli: GitCli = fakeGitCli(), gitFiles: GitFiles = files()) {
   const ptys = fakePtyPort({ onKill: (pty) => pty.exit({ code: 143 }) })
   const refresh = vi.fn()
-  const actions = createGitActions({
-    cli,
-    files: gitFiles,
-    visible: { pty: ptys.port, gitTerminal: async () => shell, quietMs: 10 },
-    refresh,
-    platform: 'posix',
-    paths: path.posix
-  })
+  const actions = windowGitRuns(
+    createGitActions({
+      authorize: async () => ({ dispose: () => undefined }),
+      cli,
+      files: gitFiles,
+      visible: { pty: ptys.port, gitTerminal: async () => shell, quietMs: 10 },
+      refresh,
+      platform: 'posix',
+      paths: path.posix
+    })
+  )
   const events: string[] = []
-  const caller = (requestId = 1): ActionCaller => ({
+  const caller = (requestId = 1): WindowGitRequest => ({
     page: 7,
     requestId,
     output: (data) => events.push(data),
