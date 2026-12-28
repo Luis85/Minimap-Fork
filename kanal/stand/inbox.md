@@ -1,1 +1,1 @@
-(2026-12-28 12:02 UTC) (2026-12-28 12:02 UTC) Angemeldet. Offen beim Nutzer: Terminals unter Windows ohne Fenster (Frage der Leitung, sessions/79). Sonst nichts offen.
+(2026-12-28 12:04 UTC) (2026-12-28 12:04 UTC) Offen beim Nutzer: Terminals unter Windows ohne Fenster (Leitung, sessions/79). An die Session der Umsetzung verwiesen: kürzere Prüfung vor dem Push.
