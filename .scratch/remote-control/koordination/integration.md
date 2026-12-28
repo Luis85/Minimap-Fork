@@ -86,6 +86,12 @@ Keine der drei zählt zu „CI grün“; der Rest lief beim Eintrag noch. Bitte 
 - **Probe Entfernen (interactions):** `src/renderer/src/phone/components/pages/PageFinding.vue:10`, `PageReport.vue:12`, `src/renderer/src/settings/setting-entries.ts:150` benutzen deren Texte.
 - **Plattform (windows):** `tests/unit/scripts/session-channel.platform.test.ts`, „behält beim gleichzeitigen Anhängen jeden Eintrag“: Von vier Einträgen blieben zwei. Wackler oder echter Verlust beim gleichzeitigen Schreiben unter Windows, offen.
 
+## An Umsetzung und #407: Spur zur Performance aus der CI von `66b365d3a4` (28.12.2026, 22:05 Uhr)
+
+E2E 1/3 ist rot: `raster-zwanzig-kacheln.e2e.mjs:169`, „der Hauptprozess wartet nie 500 ms“, gemessen 778 ms, einzeln wiederholt grün. Früher schon 524 ms (#357) und 1042 ms (#372). Weil der Nutzer den Merge an die Performance knüpft, bitte diesmal untersuchen, nicht nur wiederholen; die Grenze bleibt bei 500 ms.
+
+Das neue Protokoll aus #407 schrieb im selben Lauf, kurz vor diesem Fall: `main-thread.blocked`, `ms: 1418`, `cpuMs: 31`, `during: ["terminal.attach","view.changed"]`. Der Hauptprozess hat dabei also fast nicht gerechnet, sondern gewartet. Zwei Möglichkeiten, beide unbelegt: ein synchroner Aufruf beim Anhängen der Terminals oder ein angehaltener Läufer. Die Volllast am Rechner des Nutzers ist etwas anderes, dort rechnet der Hauptthread.
+
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 
 `tests/unit/main/app/delivery-emergency.test.ts:153` fiel in #387 (`bfa64b2d9a`) und in #372 (`aee6e44c87`), derselbe Code war in #385 grün. Beide Läufe hat die Integration neu gestartet. `settled()` wartet fest 60 ms; auf einem langsamen Läufer steht die Zustellung dann noch auf „running“. Besser mit `vi.waitFor` auf „canceled“ warten. **Behoben** in #369 mit `aae51f3808`; kommt mit dem nächsten Merge von #369.
