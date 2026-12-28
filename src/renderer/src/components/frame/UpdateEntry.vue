@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useUpdatesStore } from '../../stores/updates'
 
@@ -8,6 +8,12 @@ const UpdateDetails = defineAsyncComponent(() => import('../dialogs/UpdateDetail
 const updates = useUpdatesStore()
 const t = useMessages()
 const open = ref(false)
+watch(
+  () => updates.visible,
+  (visible) => {
+    if (!visible) open.value = false
+  }
+)
 const label = computed(() => {
   const words = t.value.dialogs.updates
   const state = updates.state
