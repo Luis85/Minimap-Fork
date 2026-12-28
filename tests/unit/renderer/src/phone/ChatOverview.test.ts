@@ -67,12 +67,12 @@ it('sagt, wenn der Rechner den Favoriten nicht annimmt, und zeigt wieder, was gi
   expect(await isStarred('Frei')).toBe('false')
 })
 
-it('zeigt ohne das Recht dazu kein Menü, aber die Favoriten', async () => {
+it('lässt ohne das Recht im Menü nur nachsehen, zeigt aber die Favoriten', async () => {
   computer.state.control = false
   computer.add({ id: 'a', title: 'Frei', favorite: true })
   page = await pairedPage()
   expect(headings()).toEqual(['Favoriten · 1'])
-  expect(page.find('button[aria-label^="Aktionen für"]').exists()).toBe(false)
+  expect((await rowMenu(page, 'Frei')).map(({ textContent }) => textContent.trim())).toEqual(['Umgebung'])
 })
 
 it('gruppiert und sortiert, wie man es wählt, auch nach dem Neuladen', async () => {

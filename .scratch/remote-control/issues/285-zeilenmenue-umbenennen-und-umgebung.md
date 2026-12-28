@@ -48,3 +48,9 @@ Der Nutzer: „in der session overview im kontextmenü möchte ich […] session
 
 - 27.12.2026, Feedback: Annahmen: „Kontextmenü“ ist das vorhandene Menü „⋯“ an der Zeile; langes Drücken bleibt dem Ziehen vorbehalten (224). „Session environment“ meint die Angaben im Reiter zur Umgebung, nicht Umgebungsvariablen. Umgebungsvariablen gehören nicht aufs Handy, sie können Zugangsdaten enthalten.
 - 27.12.2026, Projektleitung: Freigegeben, 285 und 286 zusammen, nach 279 und 280, vor 272 und 281. Die Annahmen gelten.
+- 28.12.2026, Umsetzung: Gebaut im Zweig `halt/372-285`, noch nicht gepusht; Kriterien nach grüner CI. Bild: [Menü, Namensfeld, Umgebung, 320 px](../bilder/285-menue-der-zeile.png).
+  - Jede Zeile hat „⋯“, auch Zweige. „Umbenennen“ steht dort nur, wo es im Chat auch geht. „Umgebung“ steht immer da, auch ohne das Recht zu steuern.
+  - Beides liest die Session für sich (`use-row-session.ts`): Verlauf, Meldungen und „zuletzt geöffnet“ bleiben, wie sie sind.
+  - Solange der Stand der Session fehlt, zeigt das Blatt „lädt“ statt Angaben, etwa zur Berechtigung.
+  - Im Browser gemessen: Knöpfe 44 × 44 px, Titel an Zweigen der zweiten Ebene bei 320 px 194 px breit, nichts ragt über den Rand. Nach dem Schließen steht der Fokus wieder an „⋯“ der Zeile.
+  - Offen: Tastatur und Bedienung am iPhone.
