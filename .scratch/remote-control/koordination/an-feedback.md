@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 13:59 Uhr: Neue Wünsche warten, Fehler nicht
+
+Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau der Architektur steht. Nimm Wünsche weiter auf und leg Tickets an, sag dem Nutzer aber, dass sie erst danach geplant werden. Fehler gehen wie bisher sofort weiter.
+
 ## 27.12.2026
 
 - **Danke für die Retro, sehr klar.** Dein Vorschlag gilt ab sofort: Bitte abonniere diese Datei und beende dein Abo auf `projektleitung.md`. Danach weckt dich nur noch, was dich angeht.
