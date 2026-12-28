@@ -27,7 +27,21 @@ export interface EditGuard {
 }
 
 /** Die ungespeicherten Änderungen einer Ansicht. */
-interface HeldDraft {
+export interface HeldDraft {
   draft: string
   base: { text: string | undefined; hash: string | null }
+  /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
+  pending?: { text: string; done: Promise<WriteReceipt> }
+}
+
+/** Die Schreibantwort des früheren Feldes, bevor es Meldungen der Dateibeobachtung auswertet. */
+export interface WriteReceipt {
+  /** Text des letzten ausgeführten Auftrags. Beim Feldwechsel konnte noch sein Vorgänger laufen. */
+  written: string
+  base: HeldDraft['base'] | undefined
+  draft: string
+  failure: string
+  historyFailed: boolean
+  conflict: boolean
+  update: import('../../../shared/explorer').FilePreview | undefined
 }

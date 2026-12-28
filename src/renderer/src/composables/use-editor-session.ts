@@ -62,7 +62,7 @@ export function createEditorSession(options: EditorSessionOptions) {
       autoSaver.cancel()
       return model.save({ silent: true })
     },
-    snapshot: () => (model.base.value ? { draft: model.draft.value, base: model.base.value } : undefined)
+    snapshot: model.snapshot
   }
 
   return {

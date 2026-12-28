@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { describe, expect, it, vi } from 'vitest'
 import type { FilePreview, FileSaveResult } from '@src/shared/explorer'
 import { createEditModel } from '@src/renderer/src/composables/use-edit-model'
@@ -316,6 +317,96 @@ describe('Speichern', () => {
     expect(saveFile).not.toHaveBeenCalled()
   })
 
+  it.each([true, false])('hält die Rücknahme bis zum Ergebnis des Schreibens fest (Erfolg: %s)', async (ok) => {
+    const write = deferred<FileSaveResult>()
+    const { model, saveFile } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    expect(saveFile).toHaveBeenCalledWith('a.txt', 'EINS', 'h1', false)
+    model.draft.value = 'x'
+    expect(model.dirty.value).toBe(true)
+    write.resolve(ok ? { ok: true, hash: 'h2' } : { ok: false, reason: 'failed', message: 'Keine Rechte' })
+    expect(await saved).toBe(ok)
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(ok)
+    expect(model.base.value?.text).toBe(ok ? 'EINS' : 'x')
+  })
+
+  it('das erste Lesen nach der Rückkehr darf nach der Rücknahme die Schreibantwort nicht ersetzen', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model: first } = setup(() => write.promise)
+    first.accept(text('x', 'h1'))
+    first.draft.value = 'EINS'
+    const saved = first.save()
+    await Promise.resolve()
+    first.draft.value = 'x'
+    const { model } = setup()
+    model.restore(first.snapshot()!)
+    model.accept(text('x', 'h1'))
+    write.resolve({ ok: true, hash: 'h2' })
+    expect(await saved).toBe(true)
+    await vi.waitFor(() => expect(model.saving.value).toBe(false))
+    expect(model.dirty.value).toBe(true)
+    expect(model.base.value).toEqual({ text: 'EINS', hash: 'h2' })
+    expect(model.notice.value).toBeUndefined()
+  })
+
+  it('verliert beim Feldwechsel weder spätere Eingaben noch einen fremden Stand während des Schreibens', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    model.draft.value = 'x'
+    const next = setup().model
+    next.restore(model.snapshot()!)
+    next.draft.value = 'drei'
+    next.accept(text('von außen', 'h3'))
+    write.resolve({ ok: true, hash: 'h2' })
+    await saved
+    await vi.waitFor(() => expect(next.saving.value).toBe(false))
+    expect(next.base.value).toEqual({ text: 'EINS', hash: 'h2' })
+    expect(next.draft.value).toBe('drei')
+    expect(next.dirty.value).toBe(true)
+    expect(next.notice.value).toBe('changed')
+  })
+
+  it('berücksichtigt eine fremde Rückkehr zum alten Text vor der Schreibantwort', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    model.accept(text('EINS', 'h2'))
+    model.accept(text('x', 'h1'))
+    write.resolve({ ok: true, hash: 'h2' })
+    expect(await saved).toBe(true)
+    expect(model.draft.value).toBe('x')
+    expect(model.base.value).toEqual({ text: 'x', hash: 'h1' })
+    expect(model.dirty.value).toBe(false)
+  })
+
+  it('behält beim gescheiterten Zusammenführen die Rücknahme vor einem weiteren fremden Stand', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    model.accept(text('fremd', 'h2'))
+    const saved = model.save({ merge: { mine: 'EINS', text: 'beide', hash: 'h2' } })
+    await Promise.resolve()
+    model.draft.value = 'x'
+    model.accept(text('fremd 2', 'h3'))
+    write.resolve({ ok: false, reason: 'changed', message: 'Konflikt' })
+    expect(await saved).toBe(false)
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(true)
+    expect(model.notice.value).toBe('changed')
+  })
+
   it('verschwindet das * auch, wenn man die Änderung von Hand rückgängig macht', () => {
     const { model } = edited('anders')
     expect(model.dirty.value).toBe(true)
@@ -325,6 +416,19 @@ describe('Speichern', () => {
 })
 
 describe('neue Datei (native-agent-sessions/57)', () => {
+  it('meldet beim Anlegen ohne Eingabe keine ungespeicherte Änderung', async () => {
+    const write = deferred<FileSaveResult>()
+    const { model } = setup(() => write.promise)
+    model.startNew()
+    const saved = model.save()
+    await Promise.resolve()
+    expect(model.saving.value).toBe(true)
+    expect(model.dirty.value).toBe(false)
+    write.resolve({ ok: true, hash: 'leer' })
+    expect(await saved).toBe(true)
+    expect(model.dirty.value).toBe(false)
+  })
+
   it('beginnt leer und erwartet beim Speichern keine Datei; über einen bekannten Stand nicht', async () => {
     const { model, saveFile } = setup()
     expect(model.startNew()).toBe(true)

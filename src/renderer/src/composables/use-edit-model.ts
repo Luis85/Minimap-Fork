@@ -5,6 +5,7 @@
  * Reine Logik ohne Oberfläche.
  */
 import { computed, ref, shallowRef } from 'vue'
+import type { HeldDraft, WriteReceipt } from '../explorer/edit-guard'
 import { toLf } from '../../../shared/text-shape'
 import type { FilePreview, FileSaveResult } from '../../../shared/explorer'
 
@@ -66,17 +67,25 @@ export function createEditModel(options: EditModelOptions) {
   const notice = ref<Notice>()
   /** Der Grund, warum das Speichern scheiterte. */
   const failure = ref('')
-  const saving = ref(false)
+  /** Der Text des laufenden Schreibens. Auch eine Rücknahme auf den alten Stand muss ihn überstehen. */
+  const writing = ref<string>()
+  const saving = computed(() => writing.value !== undefined)
   const historyFailed = ref(false)
   /** Der jüngste Stand, den die Datei meldete, auch wenn die Ansicht ihn nicht zeigt. */
   const latest = shallowRef<FilePreview>()
   /** Ein Stand kam, während gespeichert wurde. Er gilt erst danach. */
   let deferred = false
+  let sawWritten = false
+  // Bei der Übergabe an ein anderes Feld zählt zunächst nur die Antwort auf den eigenen Auftrag.
+  let receipt: WriteReceipt
   let chain: Promise<unknown> = Promise.resolve()
 
   /** Die Datei ist bearbeitbar und der Editor zeigt sie. */
   const editing = computed(() => base.value !== undefined)
-  const dirty = computed(() => !!base.value && (base.value.text === undefined || draft.value !== base.value.text))
+  // Erst die Antwort entscheidet, welcher der beiden Stände auf der Platte steht.
+  const dirty = computed(
+    () => !!base.value && (draft.value !== base.value.text || (saving.value && draft.value !== writing.value))
+  )
   /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
   const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
 
@@ -98,12 +107,23 @@ export function createEditModel(options: EditModelOptions) {
     return true
   }
 
+  function deferUpdate(preview: FilePreview): void {
+    // Ein Wechsel des Zeitstempels kann den alten Stand erneut melden, noch bevor die Datei ersetzt ist.
+    // War der geschriebene Text schon zu sehen, ist die Rückkehr zum alten Stand eine echte Änderung.
+    if (!isEditable(preview)) {
+      deferred = true
+      return
+    }
+    sawWritten ||= toLf(preview.text) === writing.value
+    deferred = sawWritten || preview.hash !== base.value?.hash
+  }
+
   function acceptState(preview: FilePreview): void {
     latest.value = preview
     // Beim Speichern ändert sich der Stand der Datei selbst. Erst danach lässt
     // sich sagen, ob ein Stand von außen kommt.
     if (saving.value) {
-      deferred = true
+      deferUpdate(preview)
       return
     }
     const current = base.value
@@ -186,30 +206,56 @@ export function createEditModel(options: EditModelOptions) {
     const result = await options.save(options.path, text, hash, false)
     if (result.ok || result.reason !== 'changed') return result
     // Ein veralteter Vergleich und die Automatik dürfen nie still überschreiben.
-    if (!ask) {
+    if (!ask || !(await options.confirmOverwrite())) {
       notice.value = 'changed'
       return undefined
     }
-    if (!(await options.confirmOverwrite())) return undefined
     return options.save(options.path, text, hash, true)
   }
 
-  function finishSaving(): void {
-    saving.value = false
-    if (deferred && latest.value) {
-      deferred = false
-      acceptState(latest.value)
+  /**
+   * Auch zwei passende Meldungen können beide von einem anderen Schreiber stammen, während der eigene Auftrag
+   * noch wartet. Den neueren Entwurf bestätigt erst das Nachlesen nach der Antwort (`use-preview-feed`).
+   */
+  function unconfirmedDraft(written: string, update: FilePreview | undefined): boolean {
+    return (
+      base.value?.text === written && draft.value !== written && isEditable(update) && toLf(update.text) === draft.value
+    )
+  }
+
+  function finishSaving(written: string): void {
+    const current = base.value
+    const update = deferred ? latest.value : undefined
+    const conflict = notice.value === 'changed'
+    receipt = {
+      written,
+      base: current,
+      draft: draft.value,
+      failure: failure.value,
+      historyFailed: historyFailed.value,
+      conflict,
+      update
     }
+    // Ein abgewiesener Auftrag bestätigt den alten Text nicht, wenn sich die Datei inzwischen geändert hat.
+    // Bis zur Prüfung des neuen Stands bleibt die Rücknahme eine eigene Änderung.
+    if ((update || conflict) && current && draft.value === current.text && draft.value !== written) {
+      base.value = { hash: current.hash, text: undefined }
+    }
+    const verify = unconfirmedDraft(written, update)
+    writing.value = undefined
+    deferred = false
+    sawWritten = false
+    if (update && !verify) acceptState(update)
   }
 
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
     if (!current || !needsSave.value) return true
-    saving.value = true
+    const text = merge?.text ?? draft.value
+    writing.value = text
     failure.value = ''
     try {
-      const text = merge?.text ?? draft.value
       const result = await write(text, merge?.hash ?? current.hash, !silent && !merge)
       if (!result) return false
       if (!result.ok) {
@@ -225,7 +271,7 @@ export function createEditModel(options: EditModelOptions) {
       failure.value = error instanceof Error ? error.message : String(error)
       return false
     } finally {
-      finishSaving()
+      finishSaving(text)
     }
   }
 
@@ -240,10 +286,35 @@ export function createEditModel(options: EditModelOptions) {
     return result
   }
 
+  /** Beim Wechsel des Feldes kommt auch ein laufendes Schreiben mit, einschließlich schon angestellter Aufträge. */
+  function snapshot(): HeldDraft | undefined {
+    if (!base.value) return undefined
+    const held: HeldDraft = { draft: draft.value, base: base.value }
+    if (writing.value !== undefined) {
+      held.pending = { text: writing.value, done: chain.then(() => receipt) }
+    }
+    return held
+  }
+
   /** Der Editor nimmt einen gesicherten Stand wieder auf, etwa den Entwurf nach dem Neustart (`use-markdown-draft`). */
-  function restore(held: { draft: string; base: Base }): void {
+  function restore(held: HeldDraft): void {
     base.value = held.base
     draft.value = held.draft
+    if (!held.pending) return
+    writing.value = held.pending.text
+    chain = held.pending.done.then((saved) => {
+      base.value = saved.base
+      if (draft.value === held.draft) draft.value = saved.draft
+      failure.value = saved.failure
+      historyFailed.value = saved.historyFailed
+      if (saved.conflict) notice.value = 'changed'
+      // Meldungen gehören zum gerade sichtbaren Entwurf. Die jüngste des neuen Feldes hat Vorrang.
+      if (saved.update && !latest.value) {
+        latest.value = saved.update
+        deferred = true
+      }
+      finishSaving(saved.written)
+    })
   }
 
   return {
@@ -261,6 +332,7 @@ export function createEditModel(options: EditModelOptions) {
     reload,
     keep,
     save,
+    snapshot,
     restore
   }
 }

@@ -83,8 +83,12 @@ Das Zeitfenster ist so lang wie das Sichern. Sicher trifft es ein Test, der das 
   - Prüfung: standard · Test mit einer echten Änderung von außen im selben Ablauf · manual
 - [ ] „Abbrechen“ und „Verwerfen“ in der ersten Rückfrage lassen einen schon gesicherten neueren Text in der Datei stehen, wie heute.
   - Prüfung: standard · Test je Antwort · manual
+- [ ] Läuft beim Schließen ohne „Automatisch speichern“ noch ein Sichern mit Cmd+S oder Strg+S und gleicht der Text dem Schreibauftrag, wartet Minimap vor der Rückfrage auf die Antwort. Bei Erfolg und unverändertem Text schließt die Datei ohne Rückfrage. Scheitert das Sichern oder kam inzwischen anderer Text hinzu, bleibt Ungespeichertes geschützt.
+  - Prüfung: review · Test mit angehaltenem Schreiben, Erfolg, Fehler und weiterer Eingabe während des Wartens, jeweils mit unverändertem und zurückgenommenem Text · manual
 
 ## Comments
+
+27.12.2026 · Ergänzung nach Rücksprache mit der Leitung zu [99](99-zurueckgenommene-aenderung-kommt-wieder.md). Den gleichen Text vor der Rückfrage abzuwarten gehört zur Arbeit an den Wächtern in diesem Ticket.
 
 26.12.2026 · P0 (Datenverlust) nach dem Review. Befund ENTWURF-1 aus `.scratch/architecture/reviews/entwuerfe-aus-main.md` (Branch `pr-369/reviews`), gefunden bei der Prüfung von oberflaechen-architektur/23. Der Fehler steckt schon in `main` und bekommt nach Entscheidung E279 ein eigenes Ticket. Die Freigabe des Tickets bleibt beim Nutzer.
 

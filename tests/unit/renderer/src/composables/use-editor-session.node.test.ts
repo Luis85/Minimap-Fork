@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FilePreview, FileSaveResult } from '@src/shared/explorer'
 import { AUTO_SAVE_DELAY_MS } from '@src/renderer/src/preview/auto-saver'
@@ -143,4 +144,27 @@ describe('createEditorSession', () => {
     await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS * 2)
     expect(save).toHaveBeenCalledOnce()
   })
+})
+
+it('ein unveränderter Lesestand darf nach der Rücknahme die Antwort des Schreibens nicht ersetzen', async () => {
+  const write = deferred<FileSaveResult>()
+  const { session, save } = setup()
+  const { model } = session
+  save.mockReturnValueOnce(write.promise)
+  model.accept(text('x', 'h1'))
+  session.input('EINS')
+  const saved = session.saveNow()
+  await Promise.resolve()
+  session.input('x')
+  // Etwa bei einer Änderung nur des Zeitstempels vor dem atomaren Ersetzen.
+  model.accept(text('x', 'h1'))
+  model.accept(text('x', 'h1'))
+  write.resolve({ ok: true, hash: 'h2' })
+  expect(await saved).toBe(true)
+  expect(model.dirty.value).toBe(true)
+  expect(model.base.value).toEqual({ text: 'EINS', hash: 'h2' })
+  expect(model.notice.value).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  expect(save).toHaveBeenLastCalledWith({ path: 'a.txt', text: 'x', expectedHash: 'h2', overwrite: false })
+  expect(model.dirty.value).toBe(false)
 })
