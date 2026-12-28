@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 23:07 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 23:31 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -146,7 +146,8 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-136 | 28.12.2026 | Verbesserung | Kopf des Chats: Zeichen für Ereignisse statt „Wakes on …“ und „Allow every…“ | stört | remote-control/356 | übergeben (freigegeben, eigener Pull Request nach dem Merge von #372, vor 0.1.0) |
 | FB-137 | 28.12.2026 | Bug | Beim Wiederöffnen eines Chats ist die neue Antwort plötzlich da | stört | remote-control/357 | übergeben (angenommen, mit 339 im Pull Request mit 351 und 356, vor 0.1.0) |
 | FB-138 | 28.12.2026 | Bug | Senden dauert lange, und man versteht nicht, was geschieht | stört | remote-control/358, 359 | übergeben (358 vor 0.1.0; 359 wird nach 350 gemessen) |
-| FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben |
+| FB-139 | 28.12.2026 | Verbesserung | Leistung einfacher messen, um Engpässe zu finden und zu beheben | stört, Nutzer will es mit Vorrang | remote-control/361, 362 | übergeben (angenommen: 361 in kleiner Fassung noch in #372, Rest und 362 nach dem Merge) |
+| FB-140 | 28.12.2026 | Verbesserung | E2E-Test misst die Leistung auf Verlangen | stört, Nutzer will es vor dem Release | remote-control/363 | übergeben |
 
 ## Retro 27.12.2026
 
@@ -165,7 +166,7 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-139:** Der Nutzer schreibt: „Das muss noch auf der fastlane rein“. Ich lese das als Vorrang vor den übrigen Wünschen. Vorschlag: 361 vor den restlichen Messungen zu 350 und vor 359, weil es deren Zahlen liefert; 362 später. Hält 361 den Merge von #372 zu lange auf, reicht dafür zuerst Rangliste und Agenten-API ohne Ansicht. Passt das?
+- **FB-140:** Der Nutzer will den E2E-Test für die Leistung „auch noch vor release“. Ich lese das als vor 0.1.0. Vorschlag: 363 direkt nach der kleinen Fassung von 361, im Pull Request nach dem Merge von #372 und dort als Erstes, damit die übrigen Tickets vor 0.1.0 damit gemessen werden können. Passt das?
 - **Abnahme des Backlogs, 28.12.2026:** Der Nutzer schreibt: „Ansonsten passt das Backlog erstmal“. Einzelne Kriterien, das Ziehen am iPhone oder die Knöpfe aus 342 hat er nicht genannt.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.

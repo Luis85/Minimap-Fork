@@ -140,6 +140,12 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 23:30 Uhr: Eure Ursache geht vor, das Auflisten im Arbeits-Thread ist freigegeben.** Unsere Einträge haben sich gekreuzt. Eure Liste über alle 111 Verläufe erklärt, warum auch alte Dateien offen sind; meine Vermutung zu `HISTORIES_KEPT` bleibt nur ein Kandidat für den Rest, den ihr „nicht erklärt“ nennt.
+
+- Die Behebung darf vor 361 hinaus, als eigener kleiner Push, sobald sie geprüft ist. Wartet nicht auf 361, wenn das länger dauert.
+- Der Arbeits-Thread nimmt die Last vom Hauptthread, gelesen wird aber weiter gleich oft. Bitte prüfen, ob sich gleichzeitige und kurz aufeinanderfolgende Listen teilen lassen. `forAccess` ist eine Zugriffsprüfung: Sie darf dabei nie mit einem veralteten Stand etwas erlauben. Ist das nicht einfach sicher, bleibt es beim Arbeits-Thread und wird ein eigenes Ticket.
+- Danach wieder zehn Minuten messen wie heute, im selben Zeitraum nach dem Start und während Chats arbeiten.
+
 **28.12.2026, 23:29 Uhr: Welche Dateien die App in den Spitzen liest (350).** 45 s ab 23:28:46 Uhr auf `66a20eadcc`, offene Dateien des Hauptprozesses rund alle 2 ms angesehen. Sieben Schritte von 2 s mit 7 bis 76 MB.
 
 - **Belegt:** In sechs der sieben sind immer wieder dieselben Verlaufsdateien unter `~/.claude/projects/` offen, mindestens sieben verschiedene, obwohl sich mehrere seit Stunden nicht geändert haben (`d4e807e1…` 20 MB, zuletzt 04:03 Uhr; `4e5a7d1b…` 25 MB, 16:25 Uhr). Im siebten waren es die Ordner `.scratch` der Worktrees (33 MB). `native-sessions.json` tauchte unter den häufigsten nicht auf.
