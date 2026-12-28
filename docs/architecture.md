@@ -246,6 +246,12 @@ Der Zusammenbau erstellt nach der Einzelinstanzprüfung einmal das Register in `
 
 `nextAccess` entscheidet weiterhin über Eingaben. Tasten während einer automatischen Anweisung werden an die bestätigte PTY gebunden. Nach dem Enter prüft der Lebenszyklus die Berechtigung erneut und gibt die Tasten in der ursprünglichen Reihenfolge aus. Die Warteschlange bleibt im Speicher.
 
+### Sessions im Katalog (sessions/72)
+
+Ab API 1.9 lesen `sessions.list`, `sessions.get`, `sessions.read` und `sessions.watch` ab Stufe `see` die Umgebung des Aufrufers. Die Liste sortiert nach stabiler Kennung. Der Cursor ist die letzte gelieferte Kennung und gilt mit denselben Filtern. Der Strom liefert den Stand und danach je Änderung den betroffenen Eintrag. Der gemeinsame Strom des Tors prüft den Zugriff weiter und erneuert bei Rückstand den Stand.
+
+Der Verlauf kommt über `historyInEnvironment` aus dem nativen Gespräch oder dem Transkript der aktuellen Anbieterkennung. `limit` begrenzt die letzten Beiträge, `length` die Länge je Beitrag. `more` meldet ausgelassene ältere Beiträge und `truncated` gekürzten Text. Für Shells und fehlende Verläufe gilt `no-history`. Kein Handler liest den Bildschirm.
+
 ## Kernteile im laufenden System
 
 Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.

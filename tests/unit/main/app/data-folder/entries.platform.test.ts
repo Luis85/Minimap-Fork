@@ -126,7 +126,7 @@ describe('„keine Dateien“ ruft keinen Port für Dateien', () => {
   it.each(only(KERNEL_ROWS, 'none', 'input'))('%s', LIMIT, async (id, row) => {
     const touched: string[] = []
     const { input } = row as { input: unknown }
-    const { answer } = await gateOver({ environment: root, files: nowhere(touched) }).answer(id, input)
+    const { answer } = await gateOver({ environment: root, files: nowhere(touched) }).answer(id.split('#')[0]!, input)
     reached(answer)
     expect(touched).toEqual([])
   })

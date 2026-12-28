@@ -9,8 +9,8 @@ import { cwd, identifier, sequence } from './native-values'
 export const sessionKind = v.picklist(['native', 'terminal', 'shell'])
 export const sessionActivity = v.picklist(['running', 'needs-you', 'free', 'unknown'])
 export const sessionLifecycle = v.picklist(['starting', 'live', 'detached', 'ended', 'lost', 'unreconciled', 'unclear'])
-export const sessionEndReason = v.picklist(['exited', 'closed', 'stopped', 'failed', 'connection-lost', 'core-ended'])
-export const sessionRecord = v.strictObject({
+const sessionEndReason = v.picklist(['exited', 'closed', 'stopped', 'failed', 'connection-lost', 'core-ended'])
+const sessionRecord = v.strictObject({
   id: sessionIdSchema,
   kind: sessionKind,
   backend: v.strictObject({

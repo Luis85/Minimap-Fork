@@ -1,4 +1,8 @@
 /** Session-Register auf der Profilnaht, ohne Backend und ohne Fenster. */
+import { createSessionEvents } from '@src/main/sessions/session-events'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { describe, expect, it, vi } from 'vitest'
 import { createSessionRegister } from '@src/main/sessions'
 import { createSessionOwnership } from '@src/main/providers'
@@ -57,12 +61,13 @@ describe('Register im Kern', () => {
     const { book } = setup()
     const { id } = book.start(input)
     const ownership = createSessionOwnership(book, (a, b) => a.split(':')[0] === b.split(':')[0])
-    const first = ownership.reserve(id, undefined, 'owner:1')!
+    const first = ownership.reserve(id, 'owner:1')!
     expect(ownership.request(id, 'agent')).toEqual({ reason: 'session-busy' })
     const waiting = ownership.request(id, 'owner:2')
     const last = ownership.request(id, 'owner:3')
     first.release(true)
     const second = await waiting.waiting!
+    expect(book.get(id)?.writer?.by).toBe('owner:2')
     expect(ownership.accepts(id, first.fence)).toBe(false)
     first.release(true)
     expect(second.current()).toBe(true)
@@ -75,11 +80,11 @@ describe('Register im Kern', () => {
   it('blockiert den Schreiber nach unbestätigtem Prozessende auch nach Neustart', async () => {
     const { book, open } = setup()
     const { id } = book.start(input)
-    createSessionOwnership(book).reserve(id)!.release(false)
+    createSessionOwnership(book).reserve(id, 'test')!.release(false)
     await Promise.resolve()
     const next = open()
     expect(next.get(id)).toMatchObject({ lifecycle: 'unclear', reason: 'connection-lost' })
-    expect(createSessionOwnership(next).reserve(id)).toBeUndefined()
+    expect(createSessionOwnership(next).reserve(id, 'test')).toBeUndefined()
   })
 
   it('ignoriert verspätete Meldungen der alten Kennung nach /clear', () => {
@@ -101,4 +106,87 @@ describe('Register im Kern', () => {
     old.end('ended')
     expect(book.get(handle)).toMatchObject({ lifecycle: 'unclear', activity: 'unknown', observers: [] })
   })
+})
+
+it('behält beim Schreiben die Änderungen eines zweiten Kerns und vergisst entfernte Ordner', () => {
+  const { book, open, file } = setup()
+  const other = open()
+  const a = book.start(input)
+  const b = other.start(input)
+  book.shutdown()
+  other.shutdown()
+  expect(
+    open()
+      .snapshot()
+      .records.map((row) => row.id)
+  ).toEqual([a.id, b.id])
+  file.update(() => ({ format: 1, byEnvironment: {} }))
+  book.change(a.id, { title: 'nach dem Entfernen' })
+  book.shutdown()
+  expect(open().snapshot().records).toEqual([])
+})
+
+it('lässt die Prüfung einer externen Session nach Neustart zu und erfindet kein Ende', () => {
+  const { book, open } = setup()
+  const row = { id: sid('external'), cwd: place.cwd, status: 'free', lastActivity: 1, archived: false } as const
+  book.project(place.environment, row)
+  book.shutdown()
+  const again = open()
+  expect(createSessionOwnership(again).reserve(row.id, 'terminal')).toBeDefined()
+  again.finish(row.id, 'exited')
+  expect(again.project(place.environment, { ...row, status: undefined }).status).toBeUndefined()
+  expect(again.get(row.id)?.activity).toBe('unknown')
+})
+
+it('lässt einen freien nativen Chat nach zwei geordneten Neustarts wieder schreiben', async () => {
+  const { open } = setup()
+  const history = nativeAppData()
+  function restart() {
+    const book = open()
+    const sessions = createSessionEvents({ sessionRegister: book, sink: undefined, environments: () => [] })
+    const chats = testSessions(
+      history,
+      fakeNativeProvider('complete'),
+      fakeNativeFolders(),
+      undefined,
+      undefined,
+      createSessionOwnership(book),
+      [],
+      { sessions, sessionRegister: book }
+    )
+    return {
+      book,
+      chats,
+      async close() {
+        await chats.shutdown()
+        chats.dispose()
+        book.shutdown()
+        book.dispose()
+      }
+    }
+  }
+  const first = restart()
+  const opened = await first.chats.open(place.environment)
+  if ('reason' in opened) throw new Error(opened.reason)
+  const id = opened.value.snapshot.sessionId
+  expect(first.book.get(id)?.writer).toMatchObject({ fence: 1, by: 'native' })
+  await first.close()
+  for (const commandId of ['eins', 'zwei']) {
+    const next = restart()
+    expect(next.book.get(id)?.lifecycle).toBe('unreconciled')
+    const found = next.chats.find(place.environment, id)
+    if ('reason' in found) throw new Error(found.reason)
+    expect(await found.value.resume()).toHaveProperty('value')
+    expect(
+      await found.value.start({
+        commandId,
+        sessionId: id,
+        prompt: 'Hallo',
+        references: [],
+        options: { profile: 'read-only', effort: null, model: 'm' }
+      })
+    ).toHaveProperty('value')
+    await vi.waitFor(() => expect(found.value.snapshot.phase).toBe('free'))
+    await next.close()
+  }
 })

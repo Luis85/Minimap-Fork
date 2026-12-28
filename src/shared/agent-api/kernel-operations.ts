@@ -9,6 +9,7 @@
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
+import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
 import {
   goBack,
@@ -54,7 +55,11 @@ export const KERNEL_OPERATIONS = [
   boardShow,
   boardCreateTicket,
   boardMoveTicket,
-  accessJournal
+  accessJournal,
+  sessionsList,
+  sessionsGet,
+  sessionsRead,
+  sessionsWatch
 ] as const satisfies readonly AgentOperation[]
 
 export type KernelOperations = typeof KERNEL_OPERATIONS

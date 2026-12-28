@@ -124,15 +124,20 @@ export function composeSurface(
       workflow: { files, board, boardConfig, appFiles, log },
       ...(serve && {
         served: () => {
-          if (platform.id === 'darwin')
+          if (platform.id === 'darwin') {
             logout = own(
               logoutWork(held, core.sessionRegister, () =>
                 JSON.stringify([opener.openEnvironments(), registry.environmentPages().map(({ page }) => page.id)])
               )
             )
+            const logoutStatus = logout
+            own(sessions.onStatusChecked(() => void logoutStatus.refresh()))
+            sessions.watchStatus()
+          }
           if (platform.id !== 'darwin' && shell.watchSessionEnd)
             own(shell.watchSessionEnd(platform.id, quitting.sessionEnd))
-          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) =>
+          void Promise.all([openServed(serve.folders), hosted.waitingForTrust()]).then(([, waiting]) => {
+            void logout?.refresh()
             serve.ready({
               held,
               waiting,
@@ -145,7 +150,7 @@ export function composeSurface(
               serverOn: settings.get('mcpServerMinimap'),
               requests: own(window.agentApi.accessRequests())
             })
-          )
+          })
         },
         // macOS meldet `activate` auch beim Start selbst: Vor „bereit“ wollte niemand ein Fenster.
         activating() {

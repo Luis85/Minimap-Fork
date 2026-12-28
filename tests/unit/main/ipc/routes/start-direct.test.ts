@@ -89,7 +89,7 @@ it.each([
       if ('reason' in reply) throw new Error(reply.reason)
       const { shellId } = reply.value
       const id = sessionIdFrom(shellId.slice('agent-'.length))!
-      expect(ownership.reserve(id)).toBeUndefined()
+      expect(ownership.reserve(id, 'test')).toBeUndefined()
       const listed = await folders.list(environment.path)
       if (!('value' in listed)) throw Error(listed.reason)
       const checkout = listed.value.find((f) => f.path === (worktree ?? environment.path))!
@@ -144,7 +144,7 @@ it.each([
         canShare: () => true
       })
       expect(chat).toHaveProperty('value')
-      expect(ownership.reserve(id)).toBeDefined()
+      expect(ownership.reserve(id, 'test')).toBeDefined()
       expect(await reconnect(current)).toEqual(cancelled)
       expect(ptys.spawned).toHaveLength(1)
       expect(await start()).toHaveProperty('value')

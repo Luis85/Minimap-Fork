@@ -396,13 +396,13 @@ describe('Sessions des Agenten', () => {
     const log = { error: vi.fn() }
     const ownership = createSessionOwnership()
     const session = sid('aaaaaaaa-0000-4000-8000-000000000001')
-    const other = ownership.reserve(session)!
+    const other = ownership.reserve(session, 'test')!
     const contributions = createPluginContributions({ error: vi.fn() })
     const own = rememberedAgentSessions({ store: { ids: () => new Set(), add }, ownership, contributions, log })
-    expect(own.ownership.reserve(session)).toBeUndefined()
+    expect(own.ownership.reserve(session, 'test')).toBeUndefined()
     expect(add).not.toHaveBeenCalled()
     other.release(true)
-    expect(own.ownership.reserve(session)).toBeDefined()
+    expect(own.ownership.reserve(session, 'test')).toBeDefined()
     expect(add).toHaveBeenCalledWith(session)
     expect(log.error).toHaveBeenCalledWith('agents.sessions', 'storage')
   })

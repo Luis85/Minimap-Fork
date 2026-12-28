@@ -58,6 +58,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 }
 
 interface AgentApiSources {
+  sessionReaders?: Parameters<typeof composeAgentApi>[0]['sessionReaders']
   endpoint: Pick<McpEndpoint, 'mount'>
   sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
@@ -192,6 +193,7 @@ export function composeAgentApiWiring(
     })
   const { gate } = sources.own(
     composeAgentApi({
+      sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,
       settings: sources.settings,
       access: composed.access,

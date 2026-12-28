@@ -151,10 +151,11 @@ export function createSessions({
   const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, openEnvironments, () => watchedActivity().wake())
 
   // Ohne offene Umgebung, ohne Startseite, ohne Freigabe und ohne Autopilot ruht die Abfrage.
+  const checked = createStateSource<[]>()
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
-        { cli, data, log, background, events: sessionSource },
+        { cli, data, log, background, events: sessionSource, checked: checked.emit },
         () => hasSubscribers() && enabled(),
         schedulePush,
         isAttached,
@@ -513,6 +514,7 @@ export function createSessions({
     invalidateSessionMetadata,
     pushNow,
     onListed,
+    onStatusChecked: checked.on,
     statusKnown,
     /** Was über den Status nicht bekannt ist; `undefined`: Noch fragte niemand. */
     statusGaps: () => activity?.gaps(),

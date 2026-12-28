@@ -38,6 +38,7 @@ const UNREADABLE = { ok: false, reason: 'io' } as const
 const SHARED: ReadonlySet<AppFile> = new Set([
   'autopilot.json',
   'autopilot-runs.json',
+  'session-register.json',
   'autopilot-run-counts.json',
   'worktrees.json'
 ])

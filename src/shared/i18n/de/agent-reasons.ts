@@ -58,6 +58,7 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'feature-sunset': 'Feature eingestellt',
   'write-failed': 'nicht gespeichert',
   'journal-unreadable': 'Journal nicht lesbar',
+  'no-history': 'Kein Verlauf',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }
