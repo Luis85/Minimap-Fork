@@ -63,7 +63,7 @@ it('Windows erhält session-end auch ohne Browserfenster und gibt den Empfänger
 it('meldet beim Beenden bereits die Anfrage zur Abmeldung ohne auf session-end zu warten', () => {
   const query = vi.fn()
   const end = vi.fn()
-  const watch = electronAppShell.watchSessionEnd!('win32',end,query)
+  const watch = electronAppShell.watchSessionEnd!('win32', end, query)
   BaseWindow.getAllWindows().at(-1)!.emit('query-session-end', {})
   watch.dispose()
   expect(query).toHaveBeenCalledOnce()

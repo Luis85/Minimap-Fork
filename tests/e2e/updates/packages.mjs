@@ -48,7 +48,7 @@ export function buildPackages({ folder, profile, project, url }) {
   config.publish = { provider: 'generic', url, useMultipleRangeRequest: false }
   // Unveränderter Ausschnitt aus https://github.com/MichaelKayos/Minimap/releases.atom,
   // Eintrag v0.1.0-beta.9, content nach dem XML-Lesen. Der Test selbst bleibt offline.
-  config.releaseInfo = { releaseNotes: readFileSync(join(import.meta.dirname, 'beta-9.html'), 'utf8') }
+  config.releaseInfo = { releaseNotes: readFileSync(join(import.meta.dirname, 'beta-9.txt'), 'utf8') }
   const { main } = JSON.parse(readFileSync('package.json', 'utf8'))
   accessSync(main)
   const entry = 'out/main/update-probe.mjs'

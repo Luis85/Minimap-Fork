@@ -21,26 +21,36 @@ export function withReleaseNotes(port: Updater): Updater {
   }
 }
 
+// Auch zwei verschiedene Fenster dürfen nur einen Warndialog für dieselbe Installation öffnen.
+const pendingRestarts = new WeakSet<Updates>()
+
 export async function restartUpdate(
   updates: Updates,
   dialog: Pick<DialogHost, 'message'>,
   quit: Pick<ReturnType<typeof quitFlow>, 'request' | 'isQuitting' | 'isAsking'>
 ) {
   if (updates.state().status !== 'ready' || quit.isQuitting() || quit.isAsking()) return
-  const active = await updates.windowsProcesses()
-  if (!active || active.length) {
-    const t = messages().dialogs.updateRestart
-    const answer = await dialog.message(null, {
-      kind: 'warning',
-      message: t.message,
-      detail: active ? t.processes(active.join(', ')) : t.unknown,
-      buttons: [t.cancel, t.message],
-      defaultId: 0,
-      cancelId: 0
-    })
-    if (answer !== 1) return
+  if (pendingRestarts.has(updates)) return
+  pendingRestarts.add(updates)
+  try {
+    const active = await updates.windowsProcesses()
+    if (quit.isQuitting() || quit.isAsking() || updates.state().status !== 'ready') return
+    if (!active || active.length) {
+      const t = messages().dialogs.updateRestart
+      const answer = await dialog.message(null, {
+        kind: 'warning',
+        message: t.message,
+        detail: active ? t.processes(active.join(', ')) : t.unknown,
+        buttons: [t.cancel, t.message],
+        defaultId: 0,
+        cancelId: 0
+      })
+      if (answer !== 1) return
+    }
+    if (!quit.isQuitting() && !quit.isAsking()) updates.requestRestart(quit.request)
+  } finally {
+    pendingRestarts.delete(updates)
   }
-  if (!quit.isQuitting() && !quit.isAsking()) updates.requestRestart(quit.request)
 }
 
 export function composeUpdates(
@@ -87,6 +97,8 @@ export function composeUpdates(
   }
   return {
     ...updates,
+    unpacked:
+      !port && !serve && parts.platform.id === 'linux' && appFiles.info().packaged && parts.releaseBuild?.() === true,
     finish: () => {
       const pending = updates.finish()
       if (!pending || updates.restarting() || parts.platform.id !== 'win32' || !parts.updateWait) return pending

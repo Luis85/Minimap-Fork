@@ -27,6 +27,7 @@ export const dialogs = {
     download: 'Auf GitHub herunterladen',
     nextQuit:
       'Minimap installiert das Update beim nächsten Beenden, sobald kein anderes Programm aus dem Installationsordner mehr läuft.',
+    unpacked: 'aus (kein AppImage)',
     off: 'aus (lokaler Build)',
     cached: (reason?: string) =>
       reason ? `Update geladen, noch nicht geprüft: ${reason}` : 'Update geladen, noch nicht geprüft',

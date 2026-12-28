@@ -391,13 +391,12 @@ describe('Updates im Menü (updates/04)', () => {
     await vi.waitFor(() => expect(message).toHaveBeenCalledTimes(2))
     expect(snapshot).toHaveBeenCalledTimes(2)
     expect(check).not.toHaveBeenCalled()
-    for (const [, options] of message.mock.calls)
-      expect(options.detail ?? options.message).toContain('liefen noch')
+    for (const [, options] of message.mock.calls) expect(options.detail ?? options.message).toContain('liefen noch')
     menu.dispose()
   })
 
   it('erklärt in Über, warum die entpackte Linux-Fassung keine Updates erhält', async () => {
-    const { run, message, menu } = withUpdates({status:'off'},true)
+    const { run, message, menu } = withUpdates({ status: 'off' }, true)
     run('about')
     await vi.waitFor(() => expect(message).toHaveBeenCalledOnce())
     expect(message.mock.calls[0]![1].detail).toContain('Updates: aus (kein AppImage)')
