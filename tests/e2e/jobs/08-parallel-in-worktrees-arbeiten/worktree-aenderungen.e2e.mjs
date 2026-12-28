@@ -25,7 +25,8 @@ const commit = 'b'.repeat(40)
 const read = ['--no-optional-locks', '--no-replace-objects']
 const options = ['--no-color', '--no-ext-diff', '--no-textconv']
 const merges = ['-c', 'log.diffMerges=separate']
-const show = ['show', ...options, '--no-show-signature', '--root', '-m', '--first-parent']
+const fixed = ['--submodule=short', '--src-prefix=a/', '--dst-prefix=b/']
+const show = ['show', ...options, ...fixed, '--no-show-signature', '--root', '-m', '--first-parent']
 
 /**
  * Ein Commit voraus, der `src/karte.ts` ändert und `src/alt.ts` umbenennt; im Branch dazu `src/weg.ts`
@@ -48,7 +49,16 @@ const answers = () => [
       '0\t1\tsrc/weg.ts\0'
   },
   {
-    args: ['--literal-pathspecs', 'diff', ...options, '-M', `main...${branch}`, '--', 'src/karte.ts'],
+    args: [
+      '--literal-pathspecs',
+      'diff',
+      ...options,
+      '--submodule=short',
+      '-M',
+      `main...${branch}`,
+      '--',
+      'src/karte.ts'
+    ],
     cwd: project,
     stdout:
       'diff --git a/src/karte.ts b/src/karte.ts\nindex 1111111..2222222 100644\n' +

@@ -72,6 +72,12 @@ export const sessionEvents = forCallers([
       costUSD: measurement,
       steered: occurred,
       resolved: occurred,
+      // Frühere Journale kennen nur steered und resolved. Fehlende Angaben bleiben unbekannt.
+      redacted: v.optional(occurred),
+      tightened: v.optional(occurred),
+      answered: v.optional(occurred),
+      queued: v.optional(occurred),
+      stopSuggested: v.optional(occurred),
       stepLimit: occurred,
       timeLimit: occurred,
       costLimit: occurred
@@ -87,6 +93,11 @@ export const sessionEvents = forCallers([
       costUSD: 'unknown',
       steered: 'yes',
       resolved: 'no',
+      redacted: 'yes',
+      tightened: 'no',
+      answered: 'no',
+      queued: 'yes',
+      stopSuggested: 'no',
       stepLimit: 'yes',
       timeLimit: 'no',
       costLimit: 'no'

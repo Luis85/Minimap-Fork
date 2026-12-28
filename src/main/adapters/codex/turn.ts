@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import type { Disposable } from '../../ports/disposable'
-import type { NativeStart } from '../../../shared/sessions/native-provider'
+import { addUsage, type Measured } from './turn-usage'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { identifier } from '../../../shared/sessions/native-values'
 import { asObject } from '../../../shared/util/as-object'
@@ -9,7 +9,7 @@ import { codexSteerText } from '../../../shared/prompts/encode/codex'
 import { createToolStream } from './tool-stream'
 import { approvals, isAsked } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
-import type { MailToolHandler } from '../../ports/native-agent-provider'
+import type { MailToolHandler, NativeRunInput } from '../../ports/native-agent-provider'
 import { mailRequests } from './mail-tools'
 import { codexTurnPolicy } from '../../../shared/cli-calls/codex'
 import { reasoningStream } from './reasoning'
@@ -22,7 +22,7 @@ const reading = v.object({
 const compaction = v.object({ type: v.literal('contextCompaction') })
 
 export function createTurn(
-  input: NativeStart,
+  input: NativeRunInput,
   rpc: Rpc,
   threadId: string,
   known: Map<string, string>,
@@ -31,6 +31,7 @@ export function createTurn(
   finish: () => void,
   mail?: MailToolHandler
 ) {
+  let sum: Measured | undefined | null
   let turnId: string | undefined
   let writer: Disposable | undefined
   let failure: NativeReason | undefined
@@ -43,6 +44,7 @@ export function createTurn(
     if (turn['error']) failure = classify(turn['error'])
     const status = turn['status']
     tools.end(status === 'interrupted')
+    if (sum) emit({ kind: 'usage', ...sum })
     if (failure) emit({ kind: 'failed', reason: failure, reusable: true })
     else if (status === 'interrupted') emit({ kind: 'interrupted' })
     else if (status === 'completed' && !decisions.waiting()) emit({ kind: 'completed' })
@@ -83,6 +85,9 @@ export function createTurn(
   function observe(method: string, params: Record<string, unknown>) {
     switch (method) {
       case 'thread/tokenUsage/updated': {
+        sum = addUsage(sum, params['tokenUsage'])
+        // Auch beim Verbindungsverlust bleibt der letzte Stand erhalten. Eine Lücke entwertet die ganze Summe.
+        input.measured?.(sum ?? {})
         const parsed = v.safeParse(reading, params['tokenUsage'])
         if (parsed.success) {
           const { last, modelContextWindow } = parsed.output
@@ -141,6 +146,10 @@ export function createTurn(
     const context = await codexInputs(input, rpc, known)
     if (preparing?.aborted) return { reason: 'time-limit' } as const
     if ('reason' in context) return context
+    // Den absoluten Pfad kennen wir erst nach der Auflösung. Ein geschwärzter Pfad wäre ein anderes Ziel.
+    const redact = input.harness?.redact
+    if (redact && context.value.some((item) => item.type === 'skill' && redact(item.path) !== item.path))
+      return { reason: 'invalid-input' } as const
     // Vor der ersten möglichen Schreibwirkung. Bei Kanalverlust oder unklarer
     // Annahme entfernt ausschließlich das belegte Prozessende den Eintrag.
     if (input.config.profile !== 'read-only') {

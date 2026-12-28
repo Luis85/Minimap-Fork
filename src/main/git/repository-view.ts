@@ -9,7 +9,7 @@ import { isOwner } from '../../shared/agent-api/caller'
 import { gitCommonDirOf, locateGit, mainFolderOf } from '../../shared/git/git-location'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
-import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { DataFolder, NamesFrom, PathCaller } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
 import {
   WHOLE_REPOSITORY,
@@ -83,6 +83,13 @@ export async function repositoryView(
   const located = await placesOf(environment, sources, shutFolder)
   if (!located) return undefined
   const { top, places } = located
+  /** Dieselbe Umgebung in einem anderen Checkout, wenn sie nur ein Unterordner des Repositorys ist. */
+  const inTop = paths.relative(top, environment)
+  const isPart = containsPath(top, environment, sources.platform) && inTop !== ''
+  const measured = (folder: string): NamesFrom => ({
+    folder,
+    projects: isPart ? [folder, paths.join(folder, inTop)] : [folder]
+  })
   const gitFolders = await createGitFolders(located.gitFolders, sources)
   /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
   function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
@@ -97,7 +104,8 @@ export async function repositoryView(
       const closed = rule ? await closedPaths(left, folders, rule, viewer) : []
       return new Set([...shutNow, ...closed])
     }
-    const credentials: CredentialRows = async (files) => (rule ? credentialRows(files, folders, rule, viewer) : [])
+    const from = folders.map(measured)
+    const credentials: CredentialRows = async (files) => (rule ? credentialRows(files, from, rule, viewer) : [])
     return { shut, shutAmong, credentials }
   }
   const inGitFolder = await gitFolders.under(top)
@@ -106,11 +114,19 @@ export async function repositoryView(
     (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
   )
   const closed = await gitFolders.closedIn(environment)
+  const { projects } = measured(top)
   const { credentials } = main
-  const isCredential = rule?.credentialNames(viewer) ?? (() => false)
+  const isCredentialIn = (folder: string) => rule?.credentialNames(viewer, measured(folder)) ?? (() => false)
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
     if (folder === null)
-      return { shut: main.shut, open: (files) => patchableOf(files, main.shutAmong), credentials, isCredential, closed }
+      return {
+        shut: main.shut,
+        open: (files) => patchableOf(files, main.shutAmong),
+        credentials,
+        isCredential: isCredentialIn(top),
+        closed,
+        projects
+      }
     if (await shutFolder(folder)) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
     const tree = seenAt([folder, ...places], await gitFolders.under(folder))
@@ -119,8 +135,9 @@ export async function repositoryView(
       shut: tree.shut,
       open,
       credentials: tree.credentials,
-      isCredential,
-      closed: await gitFolders.closedIn(folder)
+      isCredential: isCredentialIn(folder),
+      closed: await gitFolders.closedIn(folder),
+      projects: measured(folder).projects
     }
   }
   const shutEntry = (entry: string): Promise<boolean> =>
@@ -128,5 +145,5 @@ export async function repositoryView(
   const open: OpenRows = (files) => openOf(files, main.shutAmong)
   const naming: RepositoryView['naming'] = async (folder) =>
     (await rule?.namedIn([environment, ...places, ...(folder === null ? [] : [folder])], viewer)) ?? (() => false)
-  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, credentials, at, closed }
+  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, credentials, at, closed, projects }
 }

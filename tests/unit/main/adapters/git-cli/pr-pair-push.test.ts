@@ -2,7 +2,7 @@ import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { describe, it, expect, vi } from 'vitest'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 
@@ -112,6 +112,7 @@ describe('Bestätigter Push und Zuordnung zum GitHub-PR', () => {
   })
   it('prüft vor jedem Push Hooks, Ziel und aktives Konto und pusht nur den bestätigten Commit', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'git-push-check-'))
+    await mkdir(join(folder, '.git'))
     try {
       const { send, pushes, status } = setup(folder)
       status.forbidden = true

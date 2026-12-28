@@ -6,7 +6,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, truncate, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { guardedDoor, watchedDoor } from '@src/main/adapters/node-files/door'
+import { guardedDoor, watchedDoor, type Door } from '@src/main/adapters/node-files/door'
 import { environmentFiles, filesThrough } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createSerially, type BoardState } from '@src/main/workflow/board'
@@ -183,13 +183,15 @@ describe('Ein Weg hinaus (workflow-board/74)', () => {
             await hooks.after?.()
             return answer
           })
-          return filesThrough({
-            ...inner,
+          const hooked = (own: Door): Door => ({
+            ...own,
+            within: (project) => hooked(own.within(project)),
             async read(target, step) {
               await hooks.before?.()
-              return inner.read(target, step)
+              return own.read(target, step)
             }
           })
+          return filesThrough(hooked(inner))
         }
       })
 

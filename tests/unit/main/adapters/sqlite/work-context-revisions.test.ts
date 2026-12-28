@@ -125,14 +125,15 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', { timeout: 30_000 },
       operationId: uuid(),
       changes: [{ kind: 'edit', id: ziel.id, text: 'mein Ziel' }, added('neu')]
     }
-    await a.saveDraft(projectId, id, draft as never)
+    const { saved: draftSaved } = value(await a.saveDraft(projectId, id, draft as never))
     await b.update(projectId, id, change(1, [added('fremd')], agentB))
     await b.update(projectId, id, change(2, [{ kind: 'edit', id: ziel.id, text: 'fremdes Ziel' }], agentB))
     expect(value(await (await restarted()).drafts(projectId, id))).toEqual([{ ...draft, saved: expect.any(Number) }])
     const saved = value(
       await a.update(projectId, id, {
         ...change(1, draft.changes as EntryChange[], fensterA, draft.operationId),
-        draftId: draft.id
+        draftId: draft.id,
+        draftSaved
       })
     )
     expect(saved.entries.map(({ text }) => text)).toEqual(['fremdes Ziel', 'fremd', 'neu'])
@@ -165,12 +166,15 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', { timeout: 30_000 },
       return { reason: 'storage' }
     })
     const draft = { id: uuid(), base: 1, operationId: uuid(), changes: [added('einmal')] }
-    await flaky.saveDraft(projectId, id, draft)
-    const once = { ...change(1, draft.changes, fensterA, draft.operationId), draftId: draft.id }
+    const first = value(await flaky.saveDraft(projectId, id, draft))
+    const once = {
+      ...change(1, draft.changes, fensterA, draft.operationId),
+      ...{ draftId: draft.id, draftSaved: first.saved }
+    }
     expect(await flaky.update(projectId, id, once)).toEqual({ reason: 'storage' })
-    // Wer die Antwort nicht bekam, sichert den Entwurf erneut; der Abgleich beendet ihn trotzdem.
-    await flaky.saveDraft(projectId, id, draft)
-    expect(value(await flaky.update(projectId, id, once))).toMatchObject({ revision: 2 })
+    // Wer die Antwort nicht bekam, sichert den Entwurf erneut; der Abgleich beendet ihn trotzdem, mit neuem Sicherungsstand.
+    const { saved: draftSaved } = value(await flaky.saveDraft(projectId, id, draft))
+    expect(value(await flaky.update(projectId, id, { ...once, draftSaved }))).toMatchObject({ revision: 2 })
     expect(value(await a.history(projectId, id))).toHaveLength(2)
     expect(value(await a.drafts(projectId, id))).toEqual([])
     await flaky.close()
@@ -239,14 +243,18 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', { timeout: 30_000 },
   })
   it('verwirft einen Entwurf nur ausdrücklich und nur im eigenen Stand', async () => {
     const draft = { id: uuid(), base: 1, operationId: uuid(), title: 'Neuer Titel', changes: [] }
-    expect(value(await a.saveDraft(projectId, id, draft))).toEqual({ ...draft, saved: expect.any(Number) })
+    const kept = value(await a.saveDraft(projectId, id, draft))
+    expect(kept).toEqual({ ...draft, saved: expect.any(Number) })
     const other = value(
       await a.create(projectId, { operationId: uuid(), title: 'Anderer', entries: [], provenance: fensterA })
     )
     expect(await a.saveDraft(projectId, other.id, draft)).toEqual({ reason: 'invalid' })
     expect(await a.saveDraft(projectId, id, { ...draft, base: 9 })).toEqual({ reason: 'invalid' })
     expect(await a.discardDraft(crypto.randomUUID(), id, draft.id)).toEqual({ reason: 'not-found' })
-    expect(value(await a.discardDraft(projectId, id, draft.id))).toBe(true)
+    // Im falschen Stand bleibt er, im eigenen geht er.
+    expect(value(await a.discardDraft(projectId, other.id, draft.id, kept.saved))).toBe(true)
+    expect(value(await a.drafts(projectId, id))).toEqual([kept])
+    expect(value(await a.discardDraft(projectId, id, draft.id, kept.saved))).toBe(true)
     expect(value(await a.drafts(projectId, id))).toEqual([])
     const raw = new DatabaseSync(path)
     raw.prepare('INSERT INTO drafts VALUES(?,?,1,?,NULL,NULL,?,0)').run(uuid(), id, uuid(), '{kaputt')

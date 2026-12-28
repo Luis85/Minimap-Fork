@@ -83,7 +83,7 @@ interface WorkContextView extends DerivationAccess {
   update(environment: string, id: string, change: WorkContextChange): Access<WorkContext>
   drafts(environment: string, id: string): Access<WorkContextDraftState[]>
   saveDraft(environment: string, id: string, draft: DraftInput): Access<WorkContextDraftState>
-  discardDraft(environment: string, id: string, draftId: string): Access<true>
+  discardDraft(environment: string, id: string, draftId: string, draftSaved?: number): Access<true>
   /** Versionen (Ticket 56): Meilensteine benennt nur der Nutzer; Wiederherstellen ist eine Änderung. */
   milestones(environment: string, id: string): Access<Milestone[]>
   mark(environment: string, id: string, revision: number, name: string): Access<Milestone[]>
@@ -215,8 +215,8 @@ export function createWorkContexts(
       saveDraft: ownerOnly(recipient, (projectId, id: string, draft: DraftInput) =>
         store.saveDraft(projectId, id, draft)
       ),
-      discardDraft: ownerOnly(recipient, (projectId, id: string, draftId: string) =>
-        store.discardDraft(projectId, id, draftId)
+      discardDraft: ownerOnly(recipient, (projectId, id: string, draftId: string, draftSaved?: number) =>
+        store.discardDraft(projectId, id, draftId, draftSaved)
       ),
       milestones: inProject((projectId, id: string) => store.milestones(projectId, id, as())),
       mark: ownerOnly(recipient, (projectId, id: string, revision: number, name: string) =>

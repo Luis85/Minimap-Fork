@@ -1,3 +1,5 @@
+import type { NativeStart } from '../../shared/sessions/native-provider'
+
 /** E153: Wörtliche Muster für eine Kopie des Textes. Nie nacheinander ersetzen: Treffer können sich überdecken. */
 type Patterns = readonly string[] | undefined
 
@@ -88,4 +90,14 @@ export function redactionStream(patterns: Patterns) {
 export function redact(text: string, patterns: Patterns): string {
   const stream = redactionStream(patterns)
   return stream.push(text) + stream.finish()
+}
+
+/** Die Kodierer senden auch das Verweisziel als Text. Ein geschwärztes Ziel könnte eine andere Datei
+ * oder einen anderen Skill bezeichnen. In der Ablage entfällt der Verweis, beim Start bleibt er gesperrt. */
+export function visibleTarget(ref: NativeStart['references'][number], mask: (text: string) => string) {
+  if ('version' in ref && ref.version && mask(ref.version) !== ref.version) return false
+  if ('entry' in ref) return mask(ref.entry) === ref.entry
+  if (ref.kind === 'attachment') return mask(ref.name) === ref.name
+  if (ref.kind === 'skill') return mask(ref.id) === ref.id
+  return true
 }

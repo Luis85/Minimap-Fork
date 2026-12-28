@@ -1,3 +1,4 @@
+import { entryPath } from '@src/shared/brands'
 import { parse } from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
@@ -150,4 +151,25 @@ it('zählt auch eine Schwärzung ausschließlich in der offenen Vorschau und ver
   patterns = undefined
   expect(next.current?.()).toBe(false)
   expect(save.read([entry])).toEqual({ reason: 'storage' })
+})
+
+it('entfernt vertrauliche Verweisziele nur in der Protokollkopie und behält andere Verweise', () => {
+  const store = jsonNativeHistory(nativeAppData())
+  const save = createJournalWriter(store, () => ({ limits: {}, patterns: ['privat'] }))
+  const entry = active()
+  entry.conversation.history[0]!.references = [
+    { kind: 'attachment', name: 'privat.txt' },
+    { kind: 'file', entry: entryPath('privat/test.ts') },
+    { kind: 'skill', id: 'privat' },
+    { kind: 'quote', text: 'privat' },
+    { kind: 'attachment', name: 'offen.txt' }
+  ]
+  expect(save([entry], false)).toEqual({ value: true })
+  const saved = store.load()
+  if ('reason' in saved) throw Error(saved.reason)
+  expect(saved.value[0]?.conversation.history[0]?.references).toEqual([
+    { kind: 'quote', text: '██████' },
+    { kind: 'attachment', name: 'offen.txt' }
+  ])
+  expect(entry.conversation.history[0]!.references).toHaveLength(5)
 })

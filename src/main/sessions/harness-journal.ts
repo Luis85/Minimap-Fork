@@ -6,7 +6,7 @@ import type { NativeReply } from '../ports/native-agent-provider'
 import type { AbsolutePath } from '../../shared/brands'
 import type { NativeHistory } from '../ports/native-history'
 import { retainTimings, type NativeEntry } from './native-store'
-import { readablePatterns, redact } from './harness-redaction'
+import { readablePatterns, redact, visibleTarget } from './harness-redaction'
 import type { RulesFor } from './harness-native'
 import { rulesFor } from './harness-scope'
 import { afterTurn } from './harness-interceptors'
@@ -15,7 +15,7 @@ type Mask = (text: string) => string
 
 /** Nach mehreren Änderungen kann die Session mehr Muster kennen als eine einzelne Einstellung.
  * Treffer aller Gruppen am Original bestimmen, damit auch überlappende Treffer erhalten bleiben. */
-function journalMask(patterns: string[]): Mask {
+export function journalMask(patterns: string[]): Mask {
   if (patterns.length <= 64) return (text) => afterTurn(text, patterns).journal
   const groups: string[][] = []
   for (let i = 0; i < patterns.length; i += 64) groups.push(patterns.slice(i, i + 64))
@@ -130,7 +130,10 @@ function maskMail(entry: NativeEntry, mask: Mask) {
 function maskTurn(turn: NativeEntry['conversation']['history'][number], mask: Mask) {
   turn.prompt = mask(turn.prompt)
   if (turn.promptPrefix) turn.promptPrefix = mask(turn.promptPrefix)
-  for (const ref of turn.references ?? []) if ('text' in ref) ref.text = mask(ref.text)
+  if (turn.references) {
+    turn.references = turn.references.filter((ref) => visibleTarget(ref, mask))
+    for (const ref of turn.references) if ('text' in ref) ref.text = mask(ref.text)
+  }
   maskChunks(
     turn.events.filter((e) => e.kind === 'text-delta'),
     mask

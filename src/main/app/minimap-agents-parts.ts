@@ -33,9 +33,12 @@ import type { MinimapAgents } from '../ports/minimap-agents'
 import type { UnattendedAccount } from '../ports/unattended-account'
 import { withCode, type WriteFailure } from '../ports/write-failure'
 import type { Prompts } from '../prompts'
+import type { SessionRegister } from '../sessions'
+import { agentJournalMask } from './agent-journal-mask'
 import { accountTurns, type ProviderPolicy, type SessionOwnership } from '../providers'
 
 interface MinimapAgentsSources {
+  rules?: SessionRegister['rules']
   files: EnvironmentFiles
   log: Pick<Logger, 'error'>
   /** Das Geheimnis dieses Rechners für die Namen der Journale (`src/main/agents/journal.ts`). */
@@ -134,6 +137,7 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
   const runtime = createAgentRuntime({
     chats: () => contributions.agentChats(),
     files: sources.files,
+    journalMask: agentJournalMask(sources.rules),
     journalName: journalNames(sources.key, sources.log),
     operations: operationsAt(sources.gate),
     thoughts: {

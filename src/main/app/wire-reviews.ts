@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import type { BoardConfig } from '../ports/board-config'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
@@ -122,6 +122,12 @@ export function wireReviews(parts: Parts) {
       if (!original) return
       const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
       if (typeof path !== 'string') return
+      /** Wie Git die Dateien nennt; ist die Umgebung ein Unterordner des Hauptordners, zählt die Liste auch ab ihr. */
+      const namesIn = (folder: string, mainFolder: string | undefined) => {
+        const inTree = mainFolder === undefined ? '' : relative(mainFolder, root)
+        const projects = inTree === '' || inTree.startsWith('..') ? [folder] : [folder, join(folder, inTree)]
+        return parts.files.dataFolder?.credentialNames(RECIPIENT, { folder, projects }) ?? (() => false)
+      }
       return reviewMaterial(root, { ...item, worktree: path }, original, {
         reviewRead: git.review.read,
         async closed(file, mainFolder) {
@@ -129,9 +135,9 @@ export function wireReviews(parts: Parts) {
           if (!dataFolder) return false
           return mainFolder === undefined || dataFolder.closedInRepository(mainFolder, file, RECIPIENT)
         },
-        credentials: (file) => parts.files.dataFolder?.credentialNames(RECIPIENT)(file) === true,
+        credentials: (file, mainFolder) => namesIn(path, mainFolder)(file),
         sourceCredentials: async (file) =>
-          (await parts.files.dataFolder?.credentials(join(root, file), RECIPIENT)) === true
+          (await parts.files.dataFolder?.credentials(join(root, file), RECIPIENT, { projects: [root] })) === true
       })
     },
     notify(root, path) {

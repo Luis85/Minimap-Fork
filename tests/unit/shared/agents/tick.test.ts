@@ -66,6 +66,17 @@ describe('Takt des mitgelieferten Agenten', () => {
     expect(replay(journal.map((entry) => JSON.parse(JSON.stringify(entry)) as JournalEntry))).toEqual(world)
   })
 
+  it('vermerkt eine direkte Antwort und schlägt bei einer wartenden Nachricht den Stopp nur vor', () => {
+    const direct = play(cases[0]!.steps)
+    expect(direct.seen[1]?.interventions).toEqual(['answered'])
+    const pending = cases.find(({ name }) => name.startsWith('z7:'))!
+    const { world, seen } = play(pending.steps.slice(0, 4))
+    expect(seen[3]).toMatchObject({ effects: [], interventions: ['queued', 'stop-suggested'] })
+    expect(world.chats['c1']?.thoughts).toMatchObject([{ message: 'm1', state: 'running' }])
+    expect(world.chats['c1']?.messages.at(-1)).toMatchObject({ id: 'm2', state: 'unanswered' })
+    expect(play(pending.steps).seen[4]?.interventions).toBeUndefined()
+  })
+
   it('nennt für „Warum?“ nur die Schritte des Astes, der entschied, und behält sie beim Warten', () => {
     const { world } = play(cases[0]!.steps)
     expect(world.why).toEqual({

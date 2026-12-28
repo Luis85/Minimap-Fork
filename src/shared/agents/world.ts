@@ -108,7 +108,8 @@ const chatSchema = v.object({
 })
 export type ChatWorld = v.InferOutput<typeof chatSchema>
 
-const whySchema = v.object({ at: v.number(), steps: v.array(agentStepSchema) })
+const interventions = v.optional(v.array(v.picklist(['redacted', 'answered', 'queued', 'stop-suggested'])))
+const whySchema = v.object({ at: v.number(), steps: v.array(agentStepSchema), interventions })
 /** Kann der Agent in einer Umgebung denken, und wenn nicht, warum? */
 const connectionSchema = v.object({ brain: v.boolean(), stop: v.optional(brainStopSchema) })
 const worldSchema = v.object({
@@ -160,6 +161,7 @@ export const journalEntrySchema = v.variant('kind', [
     at,
     input: inputSchema,
     effects: v.array(effectSchema),
+    interventions,
     steps: v.array(agentStepSchema)
   }),
   /**
@@ -303,7 +305,7 @@ function applyTick(world: World, entry: EntryOf<'tick'>): World {
   const next = applyInput(world, entry.input)
   const chat = next.chats[entry.input.chat]
   if (chat) for (const effect of entry.effects) applyEffect(chat, effect)
-  const why = { at: entry.at, steps: entry.steps }
+  const why = { at: entry.at, steps: entry.steps, ...(entry.interventions && { interventions: entry.interventions }) }
   return decides(why) ? { ...next, why } : next
 }
 

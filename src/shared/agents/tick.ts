@@ -18,7 +18,11 @@ import { applyInput, connectionOf, type AgentInput, type ChatWorld, type Planned
 
 type Status = 'success' | 'failure' | 'running'
 
+type Intervention = 'queued' | 'stop-suggested' | 'answered'
+
 interface AgentTick {
+  /** E42: Nur fürs Journal. Kein Vorschlag ist ein Auftrag an die Laufzeit. */
+  interventions?: Intervention[]
   /** Was ausgeführt werden soll. */
   effects: PlannedEffect[]
   /** Die Schritte des Astes, der entschied, für „Warum?“. */
@@ -26,6 +30,7 @@ interface AgentTick {
 }
 
 interface Evaluation {
+  readonly interventions: Intervention[]
   readonly input: AgentInput
   readonly world: World
   readonly chat: ChatWorld
@@ -85,6 +90,7 @@ function reply(template: ReplyTemplate, effectId: string, message: string, e: Ev
   if (template === 'view-and-offer' && view === undefined) return 'failure'
   if (template === 'answer' && thought?.answer === undefined) return 'failure'
   if (template === 'thought-failed' && thought?.fault === undefined) return 'failure'
+  if (!thought) e.interventions.push('answered')
   plan(e, {
     kind: 'write-reply',
     effectId,
@@ -100,7 +106,11 @@ function reply(template: ReplyTemplate, effectId: string, message: string, e: Ev
 
 function think(effectId: string, message: string, e: Evaluation): Status {
   if (!connected(e).brain) return 'failure'
-  if (e.chat.thoughts.some(({ state }) => state === 'running')) return 'running'
+  if (e.chat.thoughts.some(({ state }) => state === 'running')) {
+    // Die nächste Nachricht wartet. Ob sie den laufenden Gedanken unterbrechen soll, entscheidet nur der Nutzer.
+    e.interventions.push('queued', 'stop-suggested')
+    return 'running'
+  }
   const view = viewOf(e)
   return plan(e, { kind: 'start-thought', effectId, message, ...(view !== undefined && { view }) })
 }
@@ -139,7 +149,7 @@ export function tick(behavior: BehaviorNode, world: World, input: AgentInput): A
   const next = applyInput(world, input)
   const chat = next.chats[input.chat]
   if (!chat) return { effects: [], steps: [] }
-  const e: Evaluation = { input, world: next, chat, effects: [], steps: [], subject: undefined }
+  const e: Evaluation = { interventions: [], input, world: next, chat, effects: [], steps: [], subject: undefined }
   // „Warum?“ zeigt nur den Ast, der entschied: Vor jedem Ast der Wurzel beginnen die Schritte neu.
   const branches = behavior.type === 'selector' ? behavior.children : [behavior]
   for (const branch of branches) {
@@ -147,5 +157,5 @@ export function tick(behavior: BehaviorNode, world: World, input: AgentInput): A
     e.subject = undefined
     if (evaluate(branch, e) !== 'failure') break
   }
-  return { effects: e.effects, steps: e.steps }
+  return { effects: e.effects, steps: e.steps, ...(e.interventions.length && { interventions: e.interventions }) }
 }

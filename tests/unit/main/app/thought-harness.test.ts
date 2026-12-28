@@ -22,12 +22,12 @@ const account = parse(instanceId, 'claude')
 const message = { chat: 'c1', id: 'm1', text: 'Frage Vertraulich' }
 const mask = { limits: {}, patterns: ['Vertraulich'] }
 
-async function setup(rules: HarnessRules, connected = true) {
+async function setup(rules: HarnessRules, connected = true, pending = [message]) {
   const log = { error: vi.fn() }
   const replies: (AgentChatReply & { agentId: string })[] = []
   const chats: AgentChats = {
     rootOf: async () => ROOT,
-    open: async () => [message],
+    open: async () => pending,
     reply: async (_root, agentId, reply) => {
       replies.push({ ...reply, agentId })
       return { ok: true }
@@ -115,4 +115,33 @@ it('lässt die direkte Antwort ohne Modell und ohne Sessionlauf zu', async () =>
   expect(received).not.toHaveBeenCalled()
   expect(book.snapshot().records).toEqual([])
   expect(replies).toMatchObject([{ message: message.id, agentId: 'assistant' }])
+})
+
+it('führt nach dem Nutzerstopp nur den vorgemerkten Gedanken durch dieselben Regeln', async () => {
+  const next = { ...message, id: 'm2', text: 'Nachfrage Vertraulich' }
+  const { runtime, book, received } = await setup(mask, true, [message, next])
+  const work = async () => (await runtime.overview(ROOT))[0]?.work
+  await vi.waitFor(async () =>
+    expect(await work()).toMatchObject([
+      { message: message.id, state: 'running' },
+      { message: next.id, state: 'queued' }
+    ])
+  )
+  expect(received).toHaveBeenCalledOnce()
+  const stop = (id: string) => runtime.stop(ROOT, { agent: 'assistant', chat: message.chat, message: id })
+  expect(stop(message.id)).toBe(true)
+  expect(received.mock.calls[0]![1].aborted).toBe(true)
+  await vi.waitFor(() => expect(received).toHaveBeenCalledTimes(2))
+  const [prompt, signal] = received.mock.calls[1]!
+  expect(prompt).toContain('Nachfrage')
+  expect(prompt).not.toContain('Vertraulich')
+  expect(signal.aborted).toBe(false)
+  expect(stop(message.id)).toBe(false)
+  expect(stop(next.id)).toBe(true)
+  await vi.waitFor(() => {
+    const rows = book.snapshot().records
+    expect(rows).toHaveLength(2)
+    for (const row of rows)
+      expect(book.evaluations(row)).toMatchObject([{ result: 'interrupted', interventions: ['redacted'] }])
+  })
 })

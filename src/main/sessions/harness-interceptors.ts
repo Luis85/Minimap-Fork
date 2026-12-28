@@ -32,16 +32,14 @@ interface PromptInput {
   /** Bei steer bereits die neue Nachricht des Nutzers. */
   readonly prompt: string
   readonly user?: { readonly action?: 'steer' | 'send'; readonly limits?: RunLimits }
-  readonly ownAgent?: boolean
-  readonly brain?: 'answer' | 'queue' | 'suggest-stop'
 }
 
 type PromptDecision = { interventions: Intervention[] } & (
   | { reason: HarnessRefusal }
-  | { prompt: string; limits: RunLimits; action: 'send' | 'answer' | 'queue' }
+  | { prompt: string; limits: RunLimits }
 )
 
-/** Die App setzt die Schranken. Innerhalb der Schranken hat die Person Vorrang vor dem eigenen Mini-Brain. */
+/** Die App setzt die Schranken. Der Agentenbaum entscheidet vor dem Modelllauf über seine eigenen Nachrichten. */
 export function beforePrompt(rules: HarnessRules, supported: readonly LimitKind[], input: PromptInput): PromptDecision {
   const interventions: Intervention[] = []
   if (!readablePatterns(rules.patterns)) return { reason: 'redaction-unavailable', interventions }
@@ -52,15 +50,8 @@ export function beforePrompt(rules: HarnessRules, supported: readonly LimitKind[
   const prompt = redact(input.prompt, rules.patterns)
   if (prompt !== input.prompt) interventions.push('redacted')
   if (dimensions.some(([field]) => limits[field] !== rules.limits[field])) interventions.push('tightened')
-  const decision = { prompt, limits, interventions }
   if (input.user?.action === 'steer') interventions.push('steered')
-  if (input.user?.action || !input.ownAgent) return { ...decision, action: 'send' }
-  if (input.brain === 'answer' || input.brain === 'queue') {
-    interventions.push(input.brain === 'answer' ? 'answered' : 'queued')
-    return { ...decision, action: input.brain }
-  }
-  if (input.brain === 'suggest-stop') interventions.push('stop-suggested')
-  return { ...decision, action: 'send' }
+  return { prompt, limits, interventions }
 }
 
 /** Nur die Person antwortet. Das bestehende Rechteprofil ist die Obergrenze. */

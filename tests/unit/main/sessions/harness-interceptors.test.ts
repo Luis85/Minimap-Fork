@@ -44,7 +44,7 @@ it.each([
 it('lässt ohne gesetzte Grenzen auch ein Backend ohne Messwerte zu', () => {
   const allowed = fakeBackend(unconstrained, [])
   expect(allowed.start).toHaveBeenCalledWith({})
-  expect(allowed.result).toEqual({ prompt, limits: {}, action: 'send', interventions: [] })
+  expect(allowed.result).toEqual({ prompt, limits: {}, interventions: [] })
 })
 
 it('nimmt je Grenze das Minimum und weitet auch bei einem späteren Wunsch nichts', () => {
@@ -66,37 +66,17 @@ it.each([0, -1, 1.5, Infinity, NaN])('reicht ungültige Schrittzahl %s nie als o
   expect(denied.start).not.toHaveBeenCalled()
 })
 
-it('ordnet Regeln, Person und Mini-Brain und protokolliert ausschließlich Eingriffswörter', () => {
+it('wendet die Regeln auch auf eine neue Nachricht der Person an und protokolliert ausschließlich Eingriffswörter', () => {
   const rules = { limits, patterns: ['Geheimnis'] }
   const result = beforePrompt(rules, supported, {
     prompt,
-    ownAgent: true,
-    user: { limits: { steps: 2 }, action: 'steer' },
-    brain: 'answer'
+    user: { limits: { steps: 2 }, action: 'steer' }
   })
   expect(result).toMatchObject({
-    action: 'send',
     limits: { ...limits, steps: 2 },
     interventions: ['redacted', 'tightened', 'steered']
   })
   expect(JSON.stringify(result)).not.toContain('Geheimnis')
-  const ask = { prompt, ownAgent: true, brain: 'answer' as const }
-  expect(beforePrompt(rules, supported, ask)).toMatchObject({
-    action: 'answer',
-    interventions: ['redacted', 'answered']
-  })
-  expect(beforePrompt(rules, supported, { ...ask, brain: 'queue' })).toMatchObject({
-    action: 'queue',
-    interventions: ['redacted', 'queued']
-  })
-  expect(beforePrompt(rules, supported, { ...ask, ownAgent: false })).toMatchObject({
-    action: 'send',
-    interventions: ['redacted']
-  })
-  expect(beforePrompt(rules, supported, { ...ask, brain: 'suggest-stop' })).toMatchObject({
-    action: 'send',
-    interventions: ['redacted', 'stop-suggested']
-  })
 })
 
 it('lässt bei Freigaben nur die Antwort der Person im bestehenden Rechteprofil zu', () => {

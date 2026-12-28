@@ -209,7 +209,7 @@ function conversation(
   }
 
   async function run(
-    input: NativeStart,
+    input: NativeRunInput,
     next: Awaited<ReturnType<typeof connect>>,
     preparing?: AbortSignal
   ): Promise<NativeReply<true>> {
@@ -361,6 +361,7 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
   return {
     id,
     open,
+    supportsMeasurements: true,
     supportsMail: (key) => !!handler && !!conversations.get(key)?.supportsMail(),
     bindMail(next) {
       handler = next
