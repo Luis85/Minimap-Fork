@@ -18,6 +18,10 @@ Bezug: [Spezifikation](../spec.md); `tests/e2e/`, `.github/workflows/electron-e2
 - [ ] Ein Build ohne Release-Kennung fragt den Feed nie an.
 - [ ] Der macOS-Weg (nur Hinweis) ist mindestens als Unit- oder Komponententest abgedeckt.
 - [ ] Windows: Update mit einer laufenden Claude-Session, die den Server `minimap` nutzt; das Ergebnis entspricht der Entscheidung in 03.
+- [ ] Unter Windows lässt normales Beenden einen laufenden Agentenserver und die alte Installation bestehen. Ohne Agentenserver installiert NSIS beim Beenden die neue Fassung.
+- [ ] Unter Linux startet das aktualisierte AppImage selbstständig. Nach dem Ende der alten Fassung bleibt das neue Fenster im selben Profil bedienbar und zeigt die Zielversion.
+- [ ] Nach einem Aufschub startet die alte Fassung im selben Profil. Erst eine erneute Prüfung am Feed gibt das zwischengespeicherte Paket frei. Die anschließende Installation und die Versionsanzeige gelingen im selben Durchlauf.
+- [ ] Bricht die Verbindung während der Übertragung von Paketdaten ab, meldet die App den Fehler und bleibt auf der alten Version. Eine erneute Prüfung mit vollständiger Übertragung gelingt.
 
 ## Comments
 

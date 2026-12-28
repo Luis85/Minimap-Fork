@@ -21,6 +21,8 @@ if (windows) assert.equal(entry(), undefined)
 const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'updates-')))
 const { profile, project, bin, claudeHome } = workFolders(folder)
 seedSmokeProfile(profile, project)
+// Die Prüfung von Hand erlaubt einen eindeutigen Blick auf den ungeprüften Cache nach dem Aufschub.
+writeFileSync(join(profile, 'setting-values.json'), JSON.stringify({ version: 1, 'core.updateAutomatically': false }))
 execFileSync('git', ['init', '-q', project])
 const env = {
   ...process.env,
@@ -46,7 +48,8 @@ async function waitFor(label, read) {
   }
   throw new Error('Zeit abgelaufen: ' + label)
 }
-const signal = (name) => waitFor(name, () => existsSync(join(folder, name)))
+const signal = (name) =>
+  waitFor(name, () => existsSync(join(folder, name)) && readFileSync(join(folder, name), 'utf8').length > 0)
 
 function install(file) {
   if (!windows) return { exe: file, remove: async () => {} }
@@ -62,14 +65,68 @@ function install(file) {
   }
 }
 
-async function run(file, probe) {
-  const installed = install(file)
-  const child = spawn(installed.exe, [], { env, stdio: 'inherit' })
+function alive(pid) {
   try {
-    await probe(installed.exe)
-    await waitFor('Prozessende', () => child.exitCode !== null || child.signalCode !== null)
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error
+    return false
+  }
+}
+
+async function ended(child) {
+  await waitFor('Prozessende', () => child.exitCode !== null || child.signalCode !== null)
+  assert.equal(child.exitCode, 0)
+}
+
+async function launch(exe, action, probe) {
+  const child = spawn(exe, [], { env: { ...env, TEST_UPDATE_ACTION: action }, stdio: 'inherit' })
+  try {
+    await probe(child)
+    await ended(child)
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill()
+  }
+}
+
+async function run(file, probe) {
+  const installed = install(file)
+  try {
+    await launch(installed.exe, 'restart', (child) => probe(installed.exe, child))
+  } finally {
+    await installed.remove()
+  }
+}
+
+// Beide Starts nutzen dieselbe NSIS-Installation, dasselbe Profil und denselben Cache.
+async function deferredInstallation(packages) {
+  const installed = install(packages.old)
+  const { exe } = installed
+  try {
+    await launch(exe, 'defer', async (child) => {
+      await signal('defer-ready')
+      const agent = await claudeServer(exe)
+      try {
+        writeFileSync(join(folder, 'defer-quit'), 'ok')
+        await ended(child)
+        assert.ok(alive(agent.pid), 'Der Installer hat den Agentenserver beendet')
+        assert.equal(entry()?.values.DisplayVersion, '0.1.1')
+      } finally {
+        await agent.stop()
+      }
+    })
+    const before = feed.manifests()
+    await launch(exe, 'recheck', async () => {
+      await signal('recheck-ready')
+      assert.ok(feed.manifests() > before, 'Der Neustart muss den Feed erneut prüfen')
+      writeFileSync(join(folder, 'recheck-quit'), 'ok')
+    })
+    await waitFor('NSIS-Installation beim Beenden', () => entry()?.values.DisplayVersion === packages.target)
+    await launch(exe, 'normal-result', () => signal('normal-updated'))
+    assert.equal(readFileSync(join(folder, 'normal-updated'), 'utf8'), packages.target)
+    console.log('Aufschub mit Server und Installation beim Beenden ohne Server bestätigt.')
+  } finally {
     await installed.remove()
   }
 }
@@ -84,9 +141,13 @@ try {
   feed.serve(next, true)
   await run(packages.local, () => signal('local'))
   assert.equal(feed.requests(), 0)
-  await run(packages.old, async (exe) => {
+  await run(packages.old, async (exe, child) => {
     await signal('checksum')
     assert.ok(feed.requests() > 0)
+    feed.serve(next, false, true)
+    writeFileSync(join(folder, 'interrupt'), 'ok')
+    await signal('interrupted')
+    assert.ok(feed.interruptions() > 0, 'Der Abbruch muss Nutzdaten des Pakets betreffen')
     gate = Promise.withResolvers()
     feed.serve(next, false)
     writeFileSync(join(folder, 'retry'), 'ok')
@@ -97,13 +158,23 @@ try {
     try {
       writeFileSync(join(folder, 'install'), 'ok')
       await signal('confirmed')
+      await ended(child)
+      const old = Number(readFileSync(join(folder, 'original'), 'utf8'))
+      assert.ok(Number.isSafeInteger(old) && old > 0)
+      await waitFor('Ende des alten Hauptprozesses', () => !alive(old))
+      await signal('arrived')
+      const pid = Number(readFileSync(join(folder, 'arrived'), 'utf8'))
+      assert.ok(Number.isSafeInteger(pid) && pid > 0 && pid !== old && alive(pid))
+      writeFileSync(join(folder, 'old-ended'), 'ok')
       await signal('updated')
       assert.equal(readFileSync(join(folder, 'updated'), 'utf8'), packages.target)
+      await waitFor('Ende der aktualisierten App', () => !alive(pid))
     } finally {
-      agent?.kill()
+      await agent?.stop()
     }
   })
   console.log('Update über die Rückfrage installiert. Neue Version in „Über Minimap“ bestätigt.')
+  if (windows) await deferredInstallation(packages)
 } finally {
   gate?.resolve()
   await feed.close()
@@ -123,10 +194,21 @@ async function claudeServer(exe) {
   try {
     await waitFor(
       'Claude mit MCP-Server minimap',
-      () => answer.includes('Rauchzeichen') && answer.includes('MCP verbunden')
+      () => answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
     )
     assert.equal(session.exitCode, null)
-    return session
+    const pid = Number(/MCP verbunden (\d+)/.exec(answer)[1])
+    assert.ok(alive(pid))
+    return {
+      pid,
+      async stop() {
+        if (session.stdin.writable) session.stdin.end()
+        await waitFor(
+          'Ende des Agentenservers',
+          () => !alive(pid) && (session.exitCode !== null || session.signalCode !== null)
+        )
+      }
+    }
   } catch (error) {
     session.kill()
     throw error

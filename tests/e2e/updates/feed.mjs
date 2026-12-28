@@ -51,6 +51,9 @@ function rangeOf(header, size) {
 
 export async function startFeed(beforePackage = async () => {}) {
   let count = 0
+  let interruptions = 0
+  let manifests = 0
+  let interrupt = false
   let paths = new Map()
   const server = createServer(async (request, response) => {
     count++
@@ -79,8 +82,22 @@ export async function startFeed(beforePackage = async () => {}) {
     response.setHeader('Content-Length', end - start + 1)
     response.setHeader('Content-Type', file.bytes ? 'application/yaml' : 'application/octet-stream')
     if (request.method === 'HEAD' || !file.size) response.end()
-    else if (file.bytes) response.end(file.bytes.subarray(start, end + 1))
-    else
+    else if (file.bytes) {
+      manifests++
+      response.end(file.bytes.subarray(start, end + 1))
+    } else if (interrupt && !file.path.endsWith('.blockmap') && end > start) {
+      // Keine vollständige Antwort, auch beim Rückfall auf den ganzen Installer.
+      // Die echte Länge bleibt angekündigt. Erst nach den ersten Nutzdaten die Verbindung trennen.
+      const source = createReadStream(file.path, { start, end: start + Math.min(65535, Math.floor((end - start) / 2)) })
+      source.on('error', () => response.destroy())
+      source.once('data', (chunk) => {
+        source.destroy()
+        response.write(chunk, (error) => {
+          if (!error) interruptions++
+          response.destroy()
+        })
+      })
+    } else
       pipeline(createReadStream(file.path, range), response, () => {
         /* pipeline schließt beide Seiten auch beim Abbruch des Downloads. */
       })
@@ -91,10 +108,13 @@ export async function startFeed(beforePackage = async () => {}) {
   if (!address || typeof address === 'string') throw new Error('Keine lokale Adresse für den Update-Feed')
   return {
     url: `http://127.0.0.1:${address.port}/`,
-    serve(folder, broken) {
+    serve(folder, broken, cut = false) {
+      interrupt = cut
       paths = routes(folder, broken)
     },
     requests: () => count,
+    manifests: () => manifests,
+    interruptions: () => interruptions,
     async close() {
       const closed = once(server, 'close')
       server.close()
