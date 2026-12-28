@@ -7,13 +7,15 @@
  * `failed` und hat nichts geschrieben; sonst schreibt er zu Ende.
  *
  * Wer nicht der Besitzer ist, importiert nur aus der Umgebung und ihren Worktrees (workflow-board/84). Gelesen wird dann
- * der aufgelöste Ordner, den der Dienst geprüft hat, bei jedem Aufruf neu, und ohne das, was in Minimaps Datenordner liegt.
+ * der aufgelöste Ordner, den der Dienst geprüft hat, bei jedem Aufruf neu, und ohne das, was in Minimaps Datenordner oder im
+ * Git-Ordner liegt (E330).
  * Gehalten wird für ihn nichts: Er hat keinen Dialog, der die Quelle beim Schließen freigibt, und rechnete sonst noch mit
  * altem Text, lange nachdem sich die Dateien geändert haben.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { isOwner } from '../../shared/agent-api/caller'
 import type { Refused } from '../../shared/file-problem'
+import { outsideGitFolder } from '../../shared/git/explore'
 import { processLanguage } from '../../shared/i18n/current'
 import { containsPath, samePath, type PathPlatform } from '../../shared/path-containment'
 import { createStateSource } from '../page/state-source'
@@ -22,7 +24,14 @@ import type { ServiceViewer, SharedService } from '../ports/environment-services
 import type { ImportProgress, RequirementsImport } from '../ports/requirements-import'
 import type { Board } from './board'
 import { createHeldSources } from './import-sources'
-import { openImportSource, previewImport, recountImportSource, runImport, type ImportStepParts } from './import-steps'
+import {
+  openImportSource,
+  previewImport,
+  recountImportSource,
+  runImport,
+  type Hidden,
+  type ImportStepParts
+} from './import-steps'
 
 interface RequirementsImportParts extends ImportStepParts {
   board: ImportStepParts['board'] & { watch: Pick<Board['watch'], 'refresh'> }
@@ -35,9 +44,8 @@ type Outside = Refused<'outside-scope'>
 const outside: Outside = { reason: 'outside-scope' }
 
 /** Eine Quelle, die der Aufrufer öffnen darf, und was er darin nicht sieht. */
-interface Placed {
+interface Placed extends Hidden {
   source: string
-  closed?: ((entry: string) => boolean) | undefined
 }
 
 /** Ergibt den Dienst je Umgebung. */
@@ -51,18 +59,37 @@ export function createRequirementsImports(
    */
   const writing = new Set<AbsolutePath>()
 
-  /** Liegt der Ordner, aufgelöst, in der Umgebung oder einem ihrer Worktrees und nicht in Minimaps Datenordner? */
+  /** Liegt der Ordner, aufgelöst, in der Umgebung oder einem ihrer Worktrees und weder im Git- noch in Minimaps Datenordner? */
   async function inside(environment: AbsolutePath, viewer: ServiceViewer, source: string): Promise<Placed | Outside> {
     const { dataFolder } = parts.files
     const real = await markdownSource.realFolder(source)
     if (real === undefined || (await dataFolder?.closed(real, viewer))) return outside
     const roots = [environment, ...(await parts.worktreesOf(environment))]
     const realRoots = await Promise.all(roots.map((root) => markdownSource.realFolder(root)))
-    if (!realRoots.some((root) => root !== undefined && containsPath(root, real, pathPlatform))) return outside
-    if (!dataFolder) return { source: real }
-    // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73).
-    const [hidden, isListed] = [await dataFolder.closedUnder(real, viewer), dataFolder.credentialNames(viewer)]
-    return { source: real, closed: (entry) => hidden(entry) || isListed(`${real}/${entry}`) }
+    /** Nur die Ordner, in denen die Quelle liegt, wie genannt oder wirklich: Jeden sieht die Regel je Datei nach. */
+    const projects = roots.filter((root, at) =>
+      [
+        [root, source],
+        [realRoots[at], real]
+      ].some(([folder, path]) => folder !== undefined && containsPath(folder, path!, pathPlatform))
+    )
+    const isOpen = realRoots.some(
+      (root) =>
+        root !== undefined && containsPath(root, real, pathPlatform) && outsideGitFolder(real.slice(root.length))
+    )
+    if (!isOpen) return outside
+    const hidden = await dataFolder?.closedUnder(real, viewer)
+    return {
+      source: real,
+      closed: (entry) => !outsideGitFolder(entry) || hidden?.(entry) === true,
+      // Auch eine Datei der Liste „Dateien mit Zugangsdaten“ liest nur der Besitzer ein (agenten-zugriff/73). Es zählt
+      // auch der Pfad, wie der Aufrufer ihn nennt: Ein Verweis `secrets` führt sonst an der Liste vorbei.
+      isSecret:
+        dataFolder &&
+        (async (entry) =>
+          (await dataFolder.credentials(`${source}/${entry}`, viewer, { projects })) ||
+          dataFolder.credentials(`${real}/${entry}`, viewer, { projects }))
+    }
   }
 
   return (environment) => {
@@ -82,7 +109,7 @@ export function createRequirementsImports(
       function from<Answer>(source: string, run: (ref: Ref) => Promise<Answer>): Promise<Answer | Outside> {
         const read = (at: Placed) => ({
           ...{ holder, source: at.source },
-          read: () => openImportSource(seen, environment, at.source, pathPlatform, at.closed)
+          read: () => openImportSource(seen, environment, at.source, pathPlatform, at)
         })
         if (isOwner(viewer)) return run(read({ source }))
         return inside(environment, viewer, source).then<Answer | Outside>((at) => ('reason' in at ? at : run(read(at))))

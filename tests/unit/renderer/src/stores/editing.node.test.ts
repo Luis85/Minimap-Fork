@@ -37,7 +37,7 @@ describe('Rückfrage vor dem Überschreiben', () => {
   })
 })
 
-/** Eine offene Datei, wie `FilePreview` sie meldet. */
+/** Eine offene Datei, wie `FilePreview` sie meldet: Nach gelungenem Speichern ist nichts mehr ungespeichert. */
 function fakeGuard(
   name: string,
   overrides: Partial<EditGuard> = {}
@@ -45,15 +45,20 @@ function fakeGuard(
   save: Mock<() => Promise<boolean>>
   autoSave: Mock<() => Promise<boolean>>
 } {
+  let dirty = true
+  const saved = async () => {
+    dirty = false
+    return true
+  }
   return {
     path: name,
     name,
-    isDirty: () => true,
+    isDirty: () => dirty,
     canAutoSave: () => true,
     snapshot: () => undefined,
     ...overrides,
-    save: vi.fn(() => Promise.resolve(true)),
-    autoSave: vi.fn(() => Promise.resolve(true))
+    save: vi.fn(saved),
+    autoSave: vi.fn(saved)
   } as never
 }
 

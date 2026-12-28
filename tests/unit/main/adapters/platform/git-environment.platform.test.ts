@@ -44,6 +44,20 @@ it('P1-D: Git schreibt trotz geerbter Umleitung nur in den Index der geprüften 
   expect(inherited.GIT_DIR).toBe(foreign)
 })
 
+/** Die Einstellung, mit der Git nach unseren Aufrufen keinen Worktree wegräumt (worktree-management/36), nach `count` geerbten. */
+const appended = (count: number) => ({
+  GIT_CONFIG_COUNT: String(count + 1),
+  [`GIT_CONFIG_KEY_${count}`]: 'maintenance.worktree-prune.auto',
+  [`GIT_CONFIG_VALUE_${count}`]: '0'
+})
+
+it('hängt sie nur einmal an und zählt auch in der Schreibung von Windows weiter', () => {
+  const once = gitEnvironment({ git_config_count: '1', GIT_CONFIG_KEY_0: 'http.proxy', GIT_CONFIG_VALUE_0: 'p' })
+  expect(once).toMatchObject({ GIT_CONFIG_KEY_0: 'http.proxy', ...appended(1) })
+  expect(once).not.toHaveProperty('git_config_count')
+  expect(gitEnvironment(once)).toEqual(once)
+})
+
 it('P1-D: Keine pfadbezogenen oder indirekten Git-Vorgaben, auch bei Windows-Schreibweise', () => {
   const keep = { SSH_AUTH_SOCK: '/agent', GIT_ASKPASS: 'ask', GIT_CONFIG_GLOBAL: 'user' }
   const inherited = {
@@ -54,8 +68,13 @@ it('P1-D: Keine pfadbezogenen oder indirekten Git-Vorgaben, auch bei Windows-Sch
     GIT_DISCOVERY_ACROSS_FILESYSTEM: '1',
     GIT_CEILING_DIRECTORIES: 'fremd'
   }
-  expect(gitTerminalCommand('git', inherited)?.env).toEqual(keep)
-  expect(gitEnvironment(inherited)).toEqual({ ...keep, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' })
+  expect(gitTerminalCommand('git', inherited)?.env).toEqual({ ...keep, ...appended(0) })
+  expect(gitEnvironment(inherited)).toEqual({
+    ...keep,
+    ...appended(0),
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_OPTIONAL_LOCKS: '0'
+  })
 })
 
 it.each([
@@ -77,7 +96,7 @@ it('Geerbte HTTP- und Anmeldeeinstellungen bleiben verfügbar', async () => {
     GIT_CONFIG_KEY_1: 'http.followRedirects',
     GIT_CONFIG_VALUE_1: 'false'
   }
-  expect(gitTerminalCommand('git', config)?.env).toEqual(config)
+  expect(gitTerminalCommand('git', config)?.env).toEqual({ ...config, ...appended(2) })
   const result = await spawnGit(process.execPath, ['--version'], { env: gitEnvironment(config), timeoutMs: 5000 })
   expect(result).toMatchObject({ exitCode: 0 })
 })
