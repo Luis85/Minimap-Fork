@@ -56,7 +56,7 @@ flowchart LR
 
 ## Offen
 
-- K1 entscheidet der Nutzer: ob er im Kanal eine eigene Stimme bekommt.
+- K1 ist entschieden: Der Nutzer bekommt im Kanal eine eigene Stimme. Sie ist nie eine Freigabe.
 - Der Weg braucht einen ADR und das Gegenlesen des Solution Architekten; er berührt #388 im Hauptprojekt.
 - Gebaut wird nichts vor dem ersten Release. 26 bis 30 warten auf den Session-Kern und #372.
 

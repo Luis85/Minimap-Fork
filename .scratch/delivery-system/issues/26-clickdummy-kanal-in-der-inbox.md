@@ -12,7 +12,7 @@ Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
 
 **Anforderungen:** A1, A3, A5, A6, A9
 
-Mit Ticket 14 abstimmen: Beide zeigen dasselbe Team. K1 muss vorher entschieden sein.
+Mit Ticket 14 abstimmen: Beide zeigen dasselbe Team. Nach K1 schreibt der Nutzer mit eigener Stimme; der Entwurf zeigt, dass das keine Freigabe ist.
 
 ## Abnahmekriterien
 

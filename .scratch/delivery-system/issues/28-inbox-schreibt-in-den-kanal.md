@@ -12,7 +12,7 @@ Plan: [Kanal in der Inbox](../specs/kanal-in-der-inbox.md)
 
 **Anforderungen:** A3, A7, A8, A9
 
-Wer als Absender dasteht, sagt K1.
+Der Nutzer steht als eigener Absender da (K1). Dafür braucht der Kanal eine Kennung für ihn, die keine Rolle benutzen darf; sie kommt mit 22 und 25.
 
 ## Abnahmekriterien
 
