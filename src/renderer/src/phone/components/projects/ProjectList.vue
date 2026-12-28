@@ -23,6 +23,9 @@ const { place, resume } = last
 const { known, failed, open, closed, name: chosen, opening, problem, choose, refresh } = projects
 const waiting = computed(() => treesOf(sessions.rows.value ?? []).filter(({ front }) => front.status === 'needs-you'))
 const waitingIn = (name: string): number => waiting.value.filter(({ front }) => front.project === name).length
+const problemOf = (id: string) => (problem.value?.id === id ? problem.value.reason : undefined)
+/** Es ist gewählt, und kein offenes heißt ebenso. */
+const isChosen = (name: string): boolean => name === chosen.value && !open.value.some((one) => one.name === name)
 
 async function pick(id: string): Promise<void> {
   // Wer beim Öffnen schon weiterging, bleibt dort.
@@ -63,7 +66,7 @@ async function pick(id: string): Promise<void> {
             :calm="t.projects.calm"
             :disabled="!!opening"
             :opening="opening === id"
-            :problem="problem?.id === id ? problem.reason : undefined"
+            :problem="problemOf(id)"
             @pick="pick(id)"
           />
         </ul>
@@ -79,11 +82,11 @@ async function pick(id: string): Promise<void> {
             :key="id"
             :name="name"
             :icon="Folder"
-            :chosen="name === chosen && !open.some((one) => one.name === name)"
+            :chosen="isChosen(name)"
             :calm="t.projects.onTap"
             :disabled="!online || !!opening"
             :opening="opening === id"
-            :problem="problem?.id === id ? problem.reason : undefined"
+            :problem="problemOf(id)"
             @pick="pick(id)"
           />
         </ul>

@@ -2,6 +2,14 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 18:21 Uhr: FB-131 angenommen
+
+347 kommt nach dem Umbau zusammen mit 346. Der Widerspruch zu sessions/116 ist geklärt: Die Wörter des Nutzers gelten.
+
+## 28.12.2026, 18:12 Uhr: FB-130 angenommen
+
+346 kommt nach dem Umbau, für Rechner und Handy zusammen. Das Wort des Nutzers gilt; den Widerspruch zu sessions/116 kläre ich mit Produkt und Cloud-Factory.
+
 ## 28.12.2026, 17:37 Uhr: 345 entschieden
 
 Beim Abo zählt nur der Gegenwert nach API-Preisen (a). Steht im Ticket; bitte nicht noch einmal fragen.

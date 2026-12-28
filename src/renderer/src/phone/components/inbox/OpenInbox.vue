@@ -34,6 +34,9 @@ const scrolled = useFollowEnd(
   useTemplateRef<{ $el: HTMLElement }>('content'),
   () => `${chat.value?.messages.at(-1)?.id} ${chat.value?.orders.length}`
 )
+const locked = computed(() => acting.value || !online.value)
+/** Was dieses Gerät an der Unterhaltung ändern darf; im Archiv nichts. */
+const allowed = computed(() => device.value.start && !!chat.value && !chat.value.row.archived)
 /** Die gewählte Möglichkeit gilt nur für ihre Frage. */
 const option = ref('')
 watch(
@@ -69,13 +72,13 @@ async function archive(): Promise<void> {
         <span class="truncate">{{ context }}</span>
         <template #end>
           <UButton
-            v-if="device.start && chat && !chat.row.archived"
+            v-if="allowed"
             square
             :icon="Archive"
             color="neutral"
             variant="ghost"
             :aria-label="t.inbox.archiveIt"
-            :disabled="acting || !online"
+            :disabled="locked"
             @click="archive"
           />
         </template>
@@ -83,14 +86,7 @@ async function archive(): Promise<void> {
     </template>
     <ScreenContent ref="content" chat @scroll.passive="scrolled">
       <LoadingState v-if="!chat" :failed="failed" @retry="refresh" />
-      <InboxThread
-        v-else
-        v-model:option="option"
-        :chat="chat"
-        :allowed="device.start && !chat.row.archived"
-        :locked="acting || !online"
-        @order="act"
-      />
+      <InboxThread v-else v-model:option="option" :chat="chat" :allowed="allowed" :locked="locked" @order="act" />
     </ScreenContent>
     <template v-if="chat" #footer>
       <ScreenNotice alert :text="problem && t.inbox.problem[problem]" />
@@ -98,7 +94,7 @@ async function archive(): Promise<void> {
         v-if="asked"
         :question="t.inbox.confirm[asked.action](asked.order.agent)"
         :action="t.inbox.action[asked.action]"
-        :locked="acting || !online"
+        :locked="locked"
         @confirm="confirm"
         @cancel="asked = undefined"
       />

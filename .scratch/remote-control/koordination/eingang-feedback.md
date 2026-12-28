@@ -130,3 +130,14 @@
   - Ausgeschlossen: Der Verlauf wird nicht bei jedem Lesen ganz neu berechnet, fertige Runden sind zwischengespeichert.
   - Offen: Wo die Sekunden wirklich entstehen. Dauern je Anfrage stehen nicht im Protokoll. Es fehlt eine Messung vom Tipp bis zur Anzeige, getrennt nach Handy, Netz, Rechner und Anbieter, ohne Inhalte.
 - Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer gemeldet, Messung von mir.
+
+### 28.12.2026, 18:20 · Integration Manager · Zahl am Reiter „Chats“ für ungelesene Antworten
+- Art: Verbesserung
+- Was ist passiert, was hast du erwartet? Der Nutzer schreibt wörtlich: „ungelesene antworten werden als nummer am chat nav button angezeigt“. Ich lese es als Wunsch: Der Reiter „Chats“ in der Navigation am Handy zeigt die Zahl der ungelesenen Antworten.
+- Schritte, Werkzeug und genaue Fehlermeldung: Keine.
+- Wie oft, und was hat es dich gekostet? Unbekannt.
+- Belegt oder vermutet? Wortlaut belegt, die Deutung als Wunsch ist eine Annahme. Heute zählt der Reiter, was „braucht dich“ (gesehen in einem Testbild vom 28.12.); 294 ließ diese Zahl ausdrücklich unverändert. Entschieden vom Nutzer am 28.12.2026: beides zusammen, jeder Chat einmal, der ungelesen ist oder „braucht dich“. Damit ist auch bestätigt, dass es ein Wunsch ist. Verwandt: 294, 346.
+- Vom Nutzer gewünscht oder deine eigene Beobachtung? Vom Nutzer, im Chat der Integration.
+
+### 28.12.2026, 18:50 · Integration Manager · Nachtrag zu FB-131, remote-control/347
+- Entscheidung des Nutzers: Die Zahl am Reiter „Chats“ zählt beides zusammen, jeden Chat einmal, der ungelesen ist oder „braucht dich“. Bitte ins Ticket übernehmen.

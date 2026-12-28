@@ -31,6 +31,12 @@ const reason = computed(() => {
   const old = props.tab !== 'changes' && props.answer.agoMs !== undefined
   return problem && (absent.value || old) ? t.value.pulls.problem[problem] : undefined
 })
+/** Was unter dem Grund steht: der Reiter, solange nichts sagt, warum er fehlt, oder dass er noch lädt. */
+const shown = computed(() => {
+  if (!absent.value) return props.tab
+  if (reason.value) return undefined
+  return props.loading ? 'loading' : props.tab
+})
 /**
  * Prüfungen und Diskussion gibt es nur bei der Plattform; dort weicht nichts ab. Ältere Fassungen nennen sie nicht: Dann
  * ist es GitHub, wie bei der Nummer.
@@ -54,11 +60,9 @@ const apart = usePrApart(() =>
   />
   <template v-else>
     <PartState v-if="reason" :reason="reason" :loading="loading" @retry="$emit('retry')" />
-    <LoadingState v-if="absent && loading && !reason" />
-    <template v-else-if="!absent || !reason">
-      <PullChanges v-if="tab === 'changes'" :files="view.files" />
-      <PullChecks v-else-if="tab === 'checks'" :checks="view.checks" :fix="fix" @fix="$emit('fix')" />
-      <PullDiscussion v-else :comments="view.comments" />
-    </template>
+    <LoadingState v-if="shown === 'loading'" />
+    <PullChanges v-else-if="shown === 'changes'" :files="view.files" />
+    <PullChecks v-else-if="shown === 'checks'" :checks="view.checks" :fix="fix" @fix="$emit('fix')" />
+    <PullDiscussion v-else-if="shown" :comments="view.comments" />
   </template>
 </template>

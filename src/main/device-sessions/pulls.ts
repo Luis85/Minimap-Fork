@@ -263,18 +263,21 @@ export function remotePulls(parts: PullsParts) {
     return { ...nothing(), rows, projects: [{ name, ...(next !== undefined && { next }) }] }
   }
 
+  /** Das Projekt der Arbeitskopie, wenn sich ihre letzte Liste lesen ließ. */
+  function readRepo(root: AbsolutePath): string | undefined {
+    const copy = copies.get(root)
+    return copy?.unread ? undefined : copy?.repo
+  }
+
   /** Mehrere Arbeitskopien desselben Projekts ergeben auf dem Handy nur einen Eintrag, auch wenn ihre Listen leer sind. */
   function combine(lists: readonly { root: AbsolutePath; value: RemotePullList }[]): RemotePullList {
     const seen = new Set<string>()
     const result = nothing()
     for (const { root, value } of lists) {
       if (!current() || !remote.isOpen(root) || !value.projects.length) continue
-      const copy = copies.get(root)
-      const repo = copy?.unread ? undefined : copy?.repo
-      if (repo !== undefined) {
-        if (seen.has(repo)) continue
-        seen.add(repo)
-      }
+      const repo = readRepo(root)
+      if (repo !== undefined && seen.has(repo)) continue
+      if (repo !== undefined) seen.add(repo)
       result.rows.push(...value.rows)
       result.branches.push(...value.branches)
       for (const key of ['epics', 'features'] as const)

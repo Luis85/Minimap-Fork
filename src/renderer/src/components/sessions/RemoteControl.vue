@@ -39,6 +39,8 @@ const stock = ref<RemoteStock>({})
 const unsaved = computed(() => stock.value.unsaved)
 /** Wie es um das Einschalten mit der App steht, solange die Freigabe aus ist. */
 const launch = ref<RemoteLaunch>()
+const connecting = computed(() => !share.value && (pending.value || launch.value === 'waiting'))
+const launchProblem = computed(() => (launch.value === 'waiting' ? undefined : launch.value))
 type Reply = Awaited<ReturnType<typeof store.remote>>
 function show(reply: Reply) {
   stock.value = {
@@ -130,8 +132,8 @@ async function keepFocus() {
     <b>{{ t.title }}</b>
     <RemotePanel v-if="share" :share="share" :stock="stock" :pending="pending" @change="change" />
     <RemoteOff v-else :stock="stock" :pending="pending" :ends="!autoStart" @change="change" />
-    <p v-if="!share && (pending || launch === 'waiting')" role="status">{{ t.pairing }}</p>
-    <p v-else-if="launch && launch !== 'waiting'" role="alert">{{ t[launch] }}</p>
+    <p v-if="connecting" role="status">{{ t.pairing }}</p>
+    <p v-else-if="launchProblem" role="alert">{{ t[launchProblem] }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="unsaved" role="alert">{{ t[unsaved] }}</p>
     <label class="auto-start"><input v-model="autoStart" type="checkbox" />{{ t.autoStart }}</label>

@@ -24,6 +24,14 @@ interface Followed {
   resend?: () => Promise<Answer>
 }
 
+/** Meldet die Schritte aus einer Antwort und nennt den laufenden; `undefined`, wenn sie keine nennt. */
+function told(text: string, onProgress: Followed['onProgress']): StartProgress['running'] | undefined {
+  const progress = v.safeParse(progressJson, text)
+  if (!progress.success) return undefined
+  onProgress?.(progress.output)
+  return progress.output.running
+}
+
 async function follow(
   send: Send,
   request: string,
@@ -33,16 +41,11 @@ async function follow(
   let seen: StartProgress['running'] | undefined
   let answer = first
   for (;;) {
+    if ('reason' in answer ? left <= 0 : answer.status !== 202) return answer
     if ('reason' in answer) {
-      if (left <= 0) return answer
       left -= 1
       await pause()
-    } else if (answer.status !== 202) return answer
-    else {
-      const progress = v.safeParse(progressJson, answer.text)
-      seen = progress.success ? progress.output.running : undefined
-      if (progress.success) onProgress?.(progress.output)
-    }
+    } else seen = told(answer.text, onProgress)
     // Mit dem gezeigten Schritt antwortet der Rechner, sobald der nächste beginnt.
     answer = await send(remotePaths.outcome, { request, ...(seen && { seen }) })
     if (resend && 'status' in answer && answer.status === 404) answer = await resend()

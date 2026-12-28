@@ -37,6 +37,10 @@ export interface RemoteTarget {
   origins?: NativeOrigin[]
 }
 
+/** Das Projekt der Session, wenn es ein Fenster hat. */
+export const openRootOf = (target: RemoteTarget | undefined): AbsolutePath | undefined =>
+  target?.open ? target.environment.path : undefined
+
 /**
  * Ob ein Gerät diesen Ordner sehen darf. Auch eine Umgebung über dem Datenordner kann einzelne gesperrte Sessions
  * enthalten. Nur die zentrale Regel kennt die Ausnahmen und löst Verweise auf (E267, E278).

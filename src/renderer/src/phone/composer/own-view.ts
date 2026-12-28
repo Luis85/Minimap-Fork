@@ -56,34 +56,44 @@ function spotAbove({ page, ticket, link, session }: Route): Spot | undefined {
   return { place: { page: itemPages[kind], item: item(kind, link.id, link.id) }, ...(project && { project }) }
 }
 
-function spotOpened({ route, titles, projects }: Seen): Spot | undefined {
-  const { session, map, draft, inbox, agents, agent, pages, pull, part, feature } = route
-  if (session) {
-    const place = { page: map ? 'mindmap' : 'session', item: item('session', session.id, session.title) } as const
-    const project = { id: session.projectId, name: session.project }
-    return { place: { ...place, ...(draft && !map && { tab: 'draft' }) }, project }
+function spotOfSession({ map, draft }: Route, session: NonNullable<Route['session']>): Spot {
+  const place = { page: map ? 'mindmap' : 'session', item: item('session', session.id, session.title) } as const
+  const project = { id: session.projectId, name: session.project }
+  return { place: { ...place, ...(draft && !map && { tab: 'draft' }) }, project }
+}
+
+function spotOfPull({ part }: Route, { id, title, number, branch, project }: NonNullable<Route['pull']>): Spot {
+  const own = {
+    ...item('pull-request', id, title),
+    ...(number !== undefined && { number }),
+    ...(branch && branch.length <= TITLE && { branch })
   }
+  return { place: { page: 'pull', tab: part ?? 'overview', item: own }, project: { name: project } }
+}
+
+/** In den Einstellungen: ein Agent, ihre Liste oder die Berichte. */
+function spotOfSettings({ route: { agent, agents, pages }, titles, projects }: Seen): Spot | undefined {
   if (agent?.id !== undefined) {
     const name = projects.find(({ id }) => id === agent.project)?.name ?? agent.project
     const place = { page: 'agent', item: item('agent', agent.id, titles.agent ?? agent.id) } as const
     return { place, project: { id: agent.project, name } }
   }
   if (agents) return { place: { page: 'agents' } }
-  if (pages) return { place: { page: 'reports' } }
+  return pages ? { place: { page: 'reports' } } : undefined
+}
+
+function spotOpened(seen: Seen): Spot | undefined {
+  const { route, titles } = seen
+  const { session, inbox, pull, feature } = route
+  if (session) return spotOfSession(route, session)
+  const settings = spotOfSettings(seen)
+  if (settings) return settings
   if (inbox)
     return {
       place: { page: 'conversation', item: item('conversation', inbox.id, inbox.title) },
       project: { name: inbox.project }
     }
-  if (pull) {
-    const { id, title, number, branch, project } = pull
-    const own = {
-      ...item('pull-request', id, title),
-      ...(number !== undefined && { number }),
-      ...(branch && branch.length <= TITLE && { branch })
-    }
-    return { place: { page: 'pull', tab: part ?? 'overview', item: own }, project: { name: project } }
-  }
+  if (pull) return spotOfPull(route, pull)
   if (feature)
     return {
       place: { page: 'feature', item: item('feature', feature.id, titles.feature ?? feature.id) },

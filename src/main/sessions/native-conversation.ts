@@ -175,30 +175,27 @@ export function createNativeConversation(
     attached = true
     void reconnect(interrupted, true)
   }
+  /** Gehört nicht zum erwarteten oder laufenden Auftrag, oder der verbindet sich gerade neu. */
+  function strays(event: NativeEvent, state: NativeSnapshot): boolean {
+    if (event.kind === 'started' && event.runId !== expected) return true
+    if (state.phase !== 'active') return false
+    return ('runId' in event && event.runId !== state.runId) || state.control === 'reconnecting'
+  }
   function receive(raw: NativeEvent, source = 0): void {
     if (!attached || source !== generation) return
     const event = answers.arriving(raw)
     const state = current()
-    if (event.kind === 'started' && event.runId !== expected) return
-    if ('runId' in event && state.phase === 'active' && event.runId !== state.runId) return
-    if (state.phase === 'active' && state.control === 'reconnecting') return
+    if (strays(event, state)) return
     if (event.kind === 'completed') answers.withdraw()
     const next = applyNativeEvent(current(), event)
     if ('reason' in next) {
       if (next.reason === 'gap') lost()
       return
     }
-    if (
-      state.phase === 'active' &&
-      event.kind === 'connection-lost' &&
-      provider.recover &&
-      !state.control &&
-      !closing
-    ) {
-      return void reconnect(state)
-    }
-    if (state.phase === 'active' && state.control === 'interrupting' && event.kind === 'completed') {
-      return lost()
+    if (state.phase === 'active') {
+      if (event.kind === 'connection-lost' && provider.recover && !state.control && !closing)
+        return void reconnect(state)
+      if (event.kind === 'completed' && state.control === 'interrupting') return lost()
     }
     advance(event, next)
   }

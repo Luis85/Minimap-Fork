@@ -42,24 +42,28 @@ export function useLastPlace({ opened, rows, pulls, letters, projects, go }: Par
     { immediate: true }
   )
 
-  /** Der Weg zur Stelle; `undefined`, bis ihre Liste da ist, `null`, wenn es sie dort nicht mehr gibt. */
-  const way = computed((): Route | null | undefined => {
-    if (!kept.value) return null
-    const { kind, id } = kept.value
-    if (kind === 'session') {
+  const ways: Record<LastPlace['kind'], (id: string) => Route | null | undefined> = {
+    session(id) {
       if (!rows.value) return undefined
       const session = rows.value.find((row) => row.id === id)
       return session && !session.closed ? { tab: 'chats', session } : null
-    }
-    if (kind === 'pull') {
+    },
+    pull(id) {
       if (!device.value.pulls) return null
       const list = pulls()
       const pull = list?.find((row) => row.id === id)
       return list && (pull ? { tab: 'pulls', pull } : null)
+    },
+    inbox(id) {
+      if (!device.value.inbox) return null
+      const inbox = letters.value?.find((row) => row.id === id)
+      return letters.value && (inbox ? { tab: 'inbox', inbox } : null)
     }
-    if (!device.value.inbox) return null
-    const inbox = letters.value?.find((row) => row.id === id)
-    return letters.value && (inbox ? { tab: 'inbox', inbox } : null)
+  }
+  /** Der Weg zur Stelle; `undefined`, bis ihre Liste da ist, `null`, wenn es sie dort nicht mehr gibt. */
+  const way = computed((): Route | null | undefined => {
+    if (!kept.value) return null
+    return ways[kept.value.kind](kept.value.id)
   })
   /** Die Zeile am Haus; ohne sie steht dort nichts. */
   const last = computed(() => {

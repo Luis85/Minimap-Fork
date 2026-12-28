@@ -195,57 +195,6 @@ async function allowPages(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pages.allow(order.output, authorized))
 }
 
-export async function post(request: IncomingMessage, scope: RequestScope) {
-  const { chat, allowed, finish } = scope
-  if (request.headers['content-type'] !== 'application/json') return finish(403)
-  // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
-  const mayStart = () => scope.devices.starts(scope.token)
-  const mayChangeAgents = () => mayStart() && scope.devices.controls(scope.token)
-  if (request.url === remotePaths.start && !mayStart()) {
-    await chat.refused('start')
-    return finish(403)
-  }
-  if (request.url === remotePaths.agents && !mayChangeAgents()) return finish(403)
-  const input = await body(request)
-  if (!allowed()) return finish(401)
-  if (request.url === remotePaths.action) return act(input, scope)
-  if (request.url === remotePaths.groups) return orderGroups(input, scope)
-  if (request.url === remotePaths.pages) return allowPages(input, scope)
-  if (request.url === remotePaths.arrange) return arrange(input, scope)
-  if (request.url === remotePaths.rank) return rank(input, scope)
-  if (request.url === remotePaths.sight) return show(input, scope)
-  if (request.url === remotePaths.seen) return markRead(input, scope)
-  if (request.url === remotePaths.outcome) return askOutcome(input, scope)
-  if (request.url === remotePaths.sync) return syncPulls(scope)
-  if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, async (order, authorized, { report, cancelled }) => {
-      if (!attachesFew(order)) return { reason: 'changed' }
-      const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
-      let step: StartStep | undefined
-      const value = await chat.starts.start(
-        order,
-        () => authorized() && approves(),
-        (progress) => {
-          step = progress.running
-          report(progress)
-        },
-        cancelled
-      )
-      return 'reason' in value && step ? { ...value, step } : value
-    })
-  if (request.url === remotePaths.switcher) return begin(remoteProjectOpen, input, scope, chat.projects.open)
-  if (request.url === remotePaths.publish) return begin(remotePublish, input, scope, chat.ideas.publish)
-  if (request.url === remotePaths.publishWork) return begin(remoteWorkOrder, input, scope, chat.works.publish)
-  if (request.url === remotePaths.handover) return begin(remoteHandover, input, scope, chat.pulls.hand)
-  if (request.url === remotePaths.inbox) return begin(remoteInboxOrder, input, scope, chat.inbox.act)
-  // Bestimmt, was künftige Läufe dürfen: Das braucht beide Rechte.
-  if (request.url === remotePaths.agents)
-    return begin(remoteAgentOrder, input, scope, (order, authorized) =>
-      chat.agents.order(order, () => authorized() && mayChangeAgents())
-    )
-  return request.url === remotePaths.prompt ? sendPrompt(input, scope) : finish(404)
-}
-
 /** Eine Nachricht an eine Session. */
 async function sendPrompt(input: unknown, scope: RequestScope) {
   const { chat, allowed, finish, token, outcomes: kept } = scope
@@ -258,4 +207,68 @@ async function sendPrompt(input: unknown, scope: RequestScope) {
     return 'value' in receipt ? { status: 204 } : { status: 409, data: JSON.stringify(receipt) }
   }
   await settle(scope, kept.find(token, request) ?? kept.keep(token, request, deliver()))
+}
+
+const mayStart = ({ devices, token }: RequestScope) => devices.starts(token)
+/** Ein Agent bestimmt, was künftige Läufe dürfen: Das braucht beide Rechte. */
+const mayChangeAgents = (scope: RequestScope) => mayStart(scope) && scope.devices.controls(scope.token)
+
+/** Eine neue Session. */
+function startSession(input: unknown, scope: RequestScope) {
+  return begin(remoteStart, input, scope, async (order, authorized, { report, cancelled }) => {
+    if (!attachesFew(order)) return { reason: 'changed' }
+    const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
+    let step: StartStep | undefined
+    const value = await scope.chat.starts.start(
+      order,
+      () => authorized() && approves(),
+      (progress) => {
+        step = progress.running
+        report(progress)
+      },
+      cancelled
+    )
+    return 'reason' in value && step ? { ...value, step } : value
+  })
+}
+
+const orderAgents = (input: unknown, scope: RequestScope) =>
+  begin(remoteAgentOrder, input, scope, (order, authorized) =>
+    scope.chat.agents.order(order, () => authorized() && mayChangeAgents(scope))
+  )
+
+type Way = (input: unknown, scope: RequestScope) => Promise<void> | void
+const ways: ReadonlyMap<string | undefined, Way> = new Map<string, Way>([
+  [remotePaths.action, act],
+  [remotePaths.groups, orderGroups],
+  [remotePaths.pages, allowPages],
+  [remotePaths.arrange, arrange],
+  [remotePaths.rank, rank],
+  [remotePaths.sight, show],
+  [remotePaths.seen, markRead],
+  [remotePaths.outcome, askOutcome],
+  [remotePaths.sync, (_input, scope) => syncPulls(scope)],
+  [remotePaths.start, startSession],
+  [remotePaths.switcher, (input, scope) => begin(remoteProjectOpen, input, scope, scope.chat.projects.open)],
+  [remotePaths.publish, (input, scope) => begin(remotePublish, input, scope, scope.chat.ideas.publish)],
+  [remotePaths.publishWork, (input, scope) => begin(remoteWorkOrder, input, scope, scope.chat.works.publish)],
+  [remotePaths.handover, (input, scope) => begin(remoteHandover, input, scope, scope.chat.pulls.hand)],
+  [remotePaths.inbox, (input, scope) => begin(remoteInboxOrder, input, scope, scope.chat.inbox.act)],
+  [remotePaths.agents, orderAgents],
+  [remotePaths.prompt, sendPrompt]
+])
+
+export async function post(request: IncomingMessage, scope: RequestScope) {
+  const { chat, allowed, finish } = scope
+  if (request.headers['content-type'] !== 'application/json') return finish(403)
+  // Vor dem Lesen: Ohne das Recht nimmt der Rechner auch keine Anhänge entgegen.
+  if (request.url === remotePaths.start && !mayStart(scope)) {
+    await chat.refused('start')
+    return finish(403)
+  }
+  if (request.url === remotePaths.agents && !mayChangeAgents(scope)) return finish(403)
+  const input = await body(request)
+  if (!allowed()) return finish(401)
+  const way = ways.get(request.url)
+  return way ? way(input, scope) : finish(404)
 }

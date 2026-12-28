@@ -5,7 +5,7 @@
  * den Chat. Angaben zum Chat stehen in `ChatSheet.vue`.
  */
 import { Archive, Bell, CalendarClock, FileClock, GitPullRequest, Network, Pencil } from '@lucide/vue'
-import { computed, type Component } from 'vue'
+import { computed } from 'vue'
 import { MAX_NAME } from '../../../../../shared/contract/values'
 import type { RemoteRow, RemoteView } from '../../../../../shared/remote'
 import { useConnection } from '../../composables/use-connection'
@@ -13,9 +13,9 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import type { MenuStep } from '../../route'
 import BottomSheet from '../frame/BottomSheet.vue'
 import ConfirmDock from './ConfirmDock.vue'
-import EventWakes from './EventWakes.vue'
+import MenuGroup from './MenuGroup.vue'
+import MenuWakes from './MenuWakes.vue'
 import NameDock from './NameDock.vue'
-import WakeDock from './WakeDock.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -45,16 +45,7 @@ const { online } = useConnection()
 /** Ein nativer Chat eines offenen Projekts, den dieses Gerät ändern darf. */
 const native = computed(() => !!props.view?.control && !props.view.closed && props.session.kind === 'native')
 
-interface Entry {
-  key: string
-  title: string
-  icon: Component
-  /** Der Stand, etwa „08:00“. */
-  state?: string | undefined
-  /** Warum es gerade nicht geht. */
-  refused?: string | undefined
-  run: () => void
-}
+type Entry = InstanceType<typeof MenuGroup>['$props']['entries'][number]
 const lead = (to: MenuStep) => () => void (step.value = to)
 const cut = computed(() => {
   if (!online.value) return t.value.menu.offline
@@ -64,6 +55,8 @@ const unfinished = computed(() => {
   if (props.status === 'running') return t.value.menu.running
   return props.status === 'needs-you' ? t.value.menu.asks : undefined
 })
+/** Warum er sich gerade nicht archivieren lässt. */
+const stopped = computed(() => cut.value ?? unfinished.value)
 const wakes = computed((): Entry[] => {
   if (!native.value) return []
   const { menu } = t.value
@@ -115,7 +108,7 @@ const groups = computed((): { title?: string; entries: Entry[] }[] => {
       : [
           {
             ...{ key: 'archive', title: tree.archive(branches), icon: Archive, run: lead('archive') },
-            refused: refused ?? unfinished.value
+            refused: stopped.value
           }
         ]
   return [
@@ -143,36 +136,18 @@ async function save(work: Promise<boolean>): Promise<void> {
   <BottomSheet v-if="step" :title="title" @close="close">
     <p v-if="problem" class="m-0 px-4 py-1 text-error" role="alert">{{ problem }}</p>
     <div v-if="step === 'list'" class="px-4">
-      <section
+      <MenuGroup
         v-for="group in groups"
-        :key="group.entries[0]?.key"
-        class="border-t border-default py-1 first:border-t-0"
-        :aria-label="group.title"
-      >
-        <h3 v-if="group.title" class="m-0 pt-1 text-xs font-medium text-muted">{{ group.title }}</h3>
-        <button
-          v-for="entry in group.entries"
-          :key="entry.key"
-          type="button"
-          data-slot="way"
-          class="flex min-h-11 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-0 py-1 text-left text-[15px] text-default aria-disabled:cursor-default"
-          :aria-disabled="entry.refused ? true : undefined"
-          @click="entry.refused || entry.run()"
-        >
-          <component :is="entry.icon" class="size-5 flex-none text-muted" aria-hidden="true" />
-          <span class="min-w-0 flex-1" :class="{ 'text-muted': entry.refused }">
-            <span data-slot="way-title" class="wrap-anywhere">{{ entry.title }}</span>
-            <small v-if="entry.refused" class="block text-xs">{{ entry.refused }}</small>
-          </span>
-          <span v-if="entry.state" class="max-w-[45%] truncate text-sm text-muted tabular-nums">{{ entry.state }}</span>
-        </button>
-      </section>
+        :key="group.entries[0]?.key ?? ''"
+        :title="group.title"
+        :entries="group.entries"
+      />
     </div>
     <ConfirmDock
       v-else-if="step === 'archive' && branches !== undefined"
       :question="`${t.tree.archive(branches)}?`"
       :action="t.tree.archive(0)"
-      :locked="!!(cut ?? unfinished)"
+      :locked="!!stopped"
       @cancel="close"
       @confirm="$emit('archive')"
     />
@@ -186,30 +161,17 @@ async function save(work: Promise<boolean>): Promise<void> {
       @close="close"
       @save="save(props.rename($event))"
     />
-    <WakeDock
-      v-else-if="step === 'wake'"
-      by="file"
+    <MenuWakes
+      v-else
+      :step="step"
       :title="title"
-      :wake="view?.wake && { ...view.wake, when: view.wake.file }"
+      :view="view"
+      :set-wake="setWake"
+      :set-daily="setDaily"
+      :set-events="setEvents"
       :locked="locked"
       @close="close"
-      @set="save(props.setWake($event && { file: $event.when, text: $event.text }))"
-    />
-    <WakeDock
-      v-else-if="step === 'daily'"
-      by="time"
-      :title="title"
-      :wake="view?.daily && { ...view.daily, when: view.daily.time }"
-      :locked="locked"
-      @close="close"
-      @set="save(props.setDaily($event && { time: $event.when, text: $event.text }))"
-    />
-    <EventWakes
-      v-else-if="step === 'events' && view?.events"
-      :events="view.events"
-      :locked="locked"
-      @close="close"
-      @change="(change, subscription) => void props.setEvents(change, subscription)"
+      @save="save"
     />
   </BottomSheet>
 </template>

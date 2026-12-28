@@ -60,7 +60,7 @@ async function tap(page: VueWrapper, at: number): Promise<void> {
 async function mapped(): Promise<VueWrapper> {
   const page = await pairedPage()
   await open(page)
-  await page.get('.view .phone-composer .way').trigger('click')
+  await page.get('.view .phone-composer .beside .way').trigger('click')
   await settle()
   return page
 }
@@ -96,14 +96,14 @@ describe('Wählen', () => {
 
   it('öffnet den gewählten Chat mit dem Knopf im Feld oder einem zweiten Tipp', async () => {
     const page = await mapped()
-    const way = () => page.get('.view .phone-composer .way')
+    const way = () => page.get('.view .phone-composer .beside .way')
     expect(way().attributes('aria-label')).toBe('Zurück zum Chat: Export')
     await tap(page, 1)
     expect(way().attributes('aria-label')).toBe('Chat öffnen: Format')
     await way().trigger('click')
     await settle()
     expect([heading(page), nodes(page).length]).toEqual(['Format', 0])
-    await page.get('.view .phone-composer .way').trigger('click')
+    await page.get('.view .phone-composer .beside .way').trigger('click')
     await settle()
     await tap(page, 2)
     await tap(page, 2)

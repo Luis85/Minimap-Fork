@@ -3,7 +3,7 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** #369 ist in `main` (Merge-Commit `fc55628566`, Ja des Nutzers, 28.12.2026, 17:48 Uhr). Die Integration wartet auf die CI von `main`.
+**In Arbeit:** #369 ist in `main` (`fc55628566`), dessen CI ist grün. #357 ist auf `0169b11e84` bereitgesetzt (Ja des Nutzers, 28.12.2026), die volle CI läuft; bitte bis zum Ergebnis nichts nach #357 pushen. Den Merge gibt der Nutzer einzeln frei.
 **Bezugspunkt:** `main` auf `fc556285660316c0d9772aef103f167f98d94164`, inhaltlich gleich `5cb9607a57`. Der Branch von #369 ist gelöscht; #357, #396, #406, #392, #394 und #395 zeigen jetzt auf `main`.
 **Übertragspause:** beendet am 27.12.2026.
 
@@ -66,6 +66,10 @@ Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des
 ## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
 
 Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
+
+## An die Umsetzung: #357, „Probe Entfernen (inbox)“ ist rot (28.12.2026, 19:05 Uhr)
+
+Echter Befund auf `0169b11e84`, kein Wackler, in #369 war die Probe grün. Der Clickdummy `.scratch/composer/prototype/aktueller-stand/` (`Composer.vue`, `inbox-daten.ts`) importiert Teile der Inbox und bricht, wenn die Erweiterung fehlt. Er steckt auch in #372. Die Probe berät nur und zählt nicht zu „CI grün“. Vorschlag: im nächsten ohnehin fälligen Push nach #372 beheben, den Clickdummy ohne diese Importe bauen, die Duldungsliste nicht erweitern. **Bitte nicht nach #357 pushen,** dort läuft die volle CI für den Merge.
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

@@ -48,7 +48,7 @@ import { projectReferences } from './references'
 import { sessionRows } from './rows'
 import type { NativeItem, RemoteSources } from './sources'
 import { remoteStarts } from './starts'
-import { remoteSessions, type RemoteTarget } from './visible-sessions'
+import { openRootOf, remoteSessions, type RemoteTarget } from './visible-sessions'
 import { startWaiting } from './waiting-start'
 import { chatWakes, type Wakes } from './wakes'
 import type { BesideGate } from './ways'
@@ -336,9 +336,7 @@ export function directory(
       return current() && targetOf(id) ? shown : undefined
     },
     async find(scope, query) {
-      const target = 'session' in scope ? targetOf(scope.session) : undefined
-      const root =
-        'session' in scope ? target?.open && target.environment.path : projects.projectOf(scope.project)?.path
+      const root = 'session' in scope ? openRootOf(targetOf(scope.session)) : projects.projectOf(scope.project)?.path
       if (!root || !current() || !remote.isOpen(root)) return undefined
       const found = await mentions.find(root, query)
       return current() && remote.isOpen(root) ? found : undefined

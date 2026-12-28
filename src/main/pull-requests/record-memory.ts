@@ -36,6 +36,23 @@ interface Stamped {
   known: Known
 }
 
+/** Was ohne Lesen feststeht: Es ist keine Datei, oder sie ist unverändert. */
+function atOnce(kind: string, stamp: string | undefined, last: Stamped | undefined) {
+  if (kind !== 'file') return { reason: 'not-a-file' as const }
+  return stamp && last?.stamp === stamp ? last.known : undefined
+}
+
+/** Eine Akte, die sich nicht lesen ließ; nichts, wenn die Datei keine sein muss. */
+function unreadCopy(
+  reason: FileReason,
+  place: { id: string; file: string },
+  root: AbsolutePath,
+  path: EntryPath | undefined
+): UnreadCopy | undefined {
+  const unread = unreadFile(reason, place)
+  return unread && { ...unread, root, path }
+}
+
 export function recordMemory(files: Files) {
   const seen = agentView(files)
   const inTurn = createSerially()
@@ -102,31 +119,24 @@ export function recordMemory(files: Files) {
     }
     const before = folders.get(root)
     const now = new Map<string, Stamped>()
-    const found: (ReadRecord | UnreadCopy)[] = []
+    const found: (ReadRecord | UnreadCopy | undefined)[] = []
     for (const { name, kind, stamp } of list) {
       const id = name.slice(0, -'.md'.length)
       if (!name.endsWith('.md') || !wanted(id)) continue
       const path = childEntry(folder, name)
-      const last = before?.get(name)
-      const known = !path
-        ? { reason: 'failed' as const }
-        : kind !== 'file'
-          ? { reason: 'not-a-file' as const }
-          : last && stamp && last.stamp === stamp
-            ? last.known
-            : await knownAt(root, path, name)
-      if ('reason' in known || !path) {
-        const reason = 'reason' in known ? known.reason : 'failed'
-        const unread = unreadFile(reason, { id, file: path ?? `${folder}/${name}` })
-        if (unread) found.push({ ...unread, root, path })
+      if (!path) {
+        found.push(unreadCopy('failed', { id, file: `${folder}/${name}` }, root, path))
         continue
       }
-      now.set(name, { stamp, known })
-      const copy = copyOf(known, root, path)
-      if (copy) found.push(copy)
+      const known = atOnce(kind, stamp, before?.get(name)) ?? (await knownAt(root, path, name))
+      if ('reason' in known) found.push(unreadCopy(known.reason, { id, file: path }, root, path))
+      else {
+        now.set(name, { stamp, known })
+        found.push(copyOf(known, root, path))
+      }
     }
     folders.set(root, now)
-    return found
+    return found.filter((copy) => copy !== undefined)
   }
 
   return { read, tidy }

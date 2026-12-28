@@ -26,19 +26,27 @@ export function usePullMoves(
     const item = all.value.find(({ id }) => id === pull)
     if (!item) return
     const before = filter.value
-    // Wer etwas neben etwas stellt, legt eine Reihenfolge fest: Die ist dann auch zu sehen.
-    const sort = spot.how === 'before' || spot.how === 'after' ? 'own' : before.sort
+    const { sort, folds } = shownAfter(before, spot)
     const seen = sort === 'own' ? treeRows(all.value, before.sort, { shut: [] }).map(({ item: { id } }) => id) : []
-    const above = spot.how === 'into' ? spot.at : spot.how === 'top' ? undefined : aboveOf(spot.at)
-    const folds =
-      spot.how === 'into' && before.folds.shut.includes(spot.at) ? toggled(before.folds, spot.at) : before.folds
     if (sort !== before.sort || folds !== before.folds) filter.value = { ...before, sort, folds }
-    const words = t.value.pulls.order
-    const text =
-      above === aboveOf(pull) ? words.moved : above === undefined ? words.freed : words.nested(titleOf(above) ?? '')
+    const text = wordsFor(pull, spot)
     const arranged = { pull, spot, seen: seen.slice(0, MOST_SEEN) }
     const refused = await run({ text, back: () => undo(pull, before) }, () => arrange(arranged))
     if (refused) restore(before)
+  }
+  /** Sortierung und Aufgeklapptes, mit denen die neue Stelle zu sehen ist. */
+  function shownAfter({ sort, folds }: PullFilter, spot: TreeSpot): Pick<PullFilter, 'sort' | 'folds'> {
+    // Wer etwas neben etwas stellt, legt eine Reihenfolge fest: Die ist dann auch zu sehen.
+    if (spot.how === 'before' || spot.how === 'after') return { sort: 'own', folds }
+    const opens = spot.how === 'into' && folds.shut.includes(spot.at)
+    return { sort, folds: opens ? toggled(folds, spot.at) : folds }
+  }
+  /** Die Meldung: nur verschoben, von etwas gelöst oder unter etwas gestellt. */
+  function wordsFor(pull: string, spot: TreeSpot): string {
+    const words = t.value.pulls.order
+    const above = spot.how === 'into' ? spot.at : spot.how === 'top' ? undefined : aboveOf(spot.at)
+    if (above === aboveOf(pull)) return words.moved
+    return above === undefined ? words.freed : words.nested(titleOf(above) ?? '')
   }
   /** Unter wem er in der Liste steht. */
   function aboveOf(id: string): string | undefined {

@@ -68,6 +68,23 @@ function placeOf(folder: RemoteStart['folder'], idea: NativeIdea | undefined) {
   return { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
 }
 
+/** Was die gewählte Stelle für den neuen Chat bedeutet. */
+interface Purpose {
+  pull: PullStart | undefined
+  /** Er beantwortet eine Frage des Autopiloten in `pull`. */
+  answers: PullStart | undefined
+  idea: NativeIdea | undefined
+}
+
+/** Ob sich Ort, Herkunft und Profil widersprechen. */
+function contradicts({ profile, folder, branches, source }: RemoteStart, { pull, answers, idea }: Purpose): boolean {
+  // Der Agent einer Idee schreibt Plan und Tickets, der einer Antwort das Ticket; nur lesend entstünde nichts.
+  if ((idea || answers) && profile === 'read-only') return true
+  // Ein Zweig arbeitet im Ordner seines Vorgängers; mehrere haben keinen gemeinsamen.
+  if (folder === 'branch' && branches?.length !== 1) return true
+  return !!branches && !!(pull || source)
+}
+
 type Connections = Pick<RemoteProvider, 'id' | 'state'>[]
 
 export function remoteStarts(parts: StartsParts): DeviceStarts {
@@ -143,6 +160,33 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
       return { ...first, value: composeIdea(first.value, idea.area, sources.promptText) }
     }
 
+  function purposeOf(input: RemoteStart, root: AbsolutePath): Purpose {
+    const { folder } = input
+    if (typeof folder === 'object') {
+      const pull = inPull(folder.pull, root, folder.question)
+      return { pull, answers: folder.question === undefined ? undefined : pull, idea: undefined }
+    }
+    const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input)) } : undefined
+    return { pull: undefined, answers: undefined, idea }
+  }
+
+  /** Der Ordner des Vorgängers `session`, solange neben ihm jemand beginnen darf. */
+  const besidePlace = (session: string, near: BesideStart | undefined) => async () => {
+    const refused = await near?.refusal()
+    if (refused) return refused
+    const value = folderOf(session)
+    return value ? { value } : ({ reason: 'changed' } as const)
+  }
+
+  /** Wo er beginnt, und wer diesen Ordner bis dahin für ihn hält. */
+  function placed({ folder, branches }: RemoteStart, { pull, answers, idea }: Purpose) {
+    if (pull) return { place: { kind: 'existing', find: pull.find, alone: !!answers }, holder: pull } as const
+    if (folder !== 'branch') return { place: placeOf(folder, idea), holder: undefined }
+    const session = branches?.[0]?.session ?? ''
+    const near = besideOf(session)
+    return { place: { kind: 'existing', find: besidePlace(session, near) }, holder: near } as const
+  }
+
   async function start(
     input: RemoteStart,
     authorized: () => boolean,
@@ -151,42 +195,23 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
   ): Promise<RemoteStarted> {
     const environment = await projects.checked(input.project)
     if (!environment) return { reason: 'closed' }
-    const { request, provider, model, effort, profile, folder, images, files } = input
+    const { request, provider, model, effort, profile, images, files } = input
     const root = environment.path
-    const pull = typeof folder === 'object' ? inPull(folder.pull, root, folder.question) : undefined
-    const answers = typeof folder === 'object' && folder.question !== undefined ? pull : undefined
-    const idea = folder === 'idea' ? { area: ideaArea(input.prompt, markOf(input)) } : undefined
-    // Der Agent einer Idee schreibt Plan und Tickets, der einer Antwort das Ticket; nur lesend entstünde nichts.
-    if ((idea || answers) && profile === 'read-only') return { reason: 'changed' }
-    // Ein Zweig arbeitet im Ordner seines Vorgängers; mehrere haben keinen gemeinsamen.
-    if (folder === 'branch' && input.branches?.length !== 1) return { reason: 'changed' }
-    if (input.branches && (pull || input.source)) return { reason: 'changed' }
-    const near = folder === 'branch' ? besideOf(input.branches?.[0]?.session ?? '') : undefined
-    const beside = async () => {
-      const refused = await near?.refusal()
-      if (refused) return refused
-      const value = folderOf(input.branches?.[0]?.session ?? '')
-      return value ? { value } : ({ reason: 'changed' } as const)
-    }
-    const place = pull
-      ? ({ kind: 'existing', find: pull.find, alone: !!answers } as const)
-      : folder === 'branch'
-        ? ({ kind: 'existing', find: beside } as const)
-        : placeOf(folder, idea)
-    const prompt = messageOf(root, input, idea, answers)
-    const choice = { provider, model, effort, profile, images, files }
-    const items = () => mentions.resolve(root, input.mentions)
+    const purpose = purposeOf(input, root)
+    if (contradicts(input, purpose)) return { reason: 'changed' }
+    const { pull, answers, idea } = purpose
+    const { place, holder } = placed(input, purpose)
     const order = {
-      ...choice,
+      ...{ provider, model, effort, profile, images, files },
       request,
       root,
       place,
       tree: !pull && !input.source,
-      prompt,
-      mentions: items,
+      prompt: messageOf(root, input, idea, answers),
+      mentions: () => mentions.resolve(root, input.mentions),
       link: pull?.link
     }
-    const release = (pull ?? near)?.hold()
+    const release = holder?.hold()
     const started = await starter.begin(order, authorized, report, cancelled).finally(() => release?.())
     if ('reason' in started) return started
     const row = await begun(environment, started.value)

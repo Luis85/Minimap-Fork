@@ -107,6 +107,9 @@ function trusted(request: IncomingMessage, host: string) {
   return request.method !== 'POST' || request.headers.origin === 'https://' + host
 }
 
+const tokenOf = ({ authorization }: IncomingMessage['headers']): string =>
+  authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
+
 async function respond(
   request: IncomingMessage,
   response: ServerResponse,
@@ -127,8 +130,8 @@ async function respond(
   const { patienceMs = PATIENCE_MS, outcomes: kept, cards, version, served = false } = serving
   if (method === 'GET' && drawn && !served) return readDraft(url, { cards, chat, devices, finish })
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
-  const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
-  const scope = {
+  const token = tokenOf(headers)
+  return answer(request, response, {
     token,
     // Ab hier sieht und ändert die Anfrage nur, was das Tor diesem Token erlaubt.
     chat: chat.withToken(token),
@@ -140,7 +143,13 @@ async function respond(
     version,
     served,
     allowed: () => chat.current() && devices.allows(token)
-  }
+  })
+}
+
+/** Beantwortet, was nur mit einem Token geht: das Koppeln und danach jeden Weg der Handyseite. */
+async function answer(request: IncomingMessage, response: ServerResponse, scope: RequestScope) {
+  const { method, url = '' } = request
+  const { finish, served } = scope
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
   if (served && !servedWay(method, url)) return finish(404, NOT_SERVED, 'application/json')

@@ -25,19 +25,17 @@ const feature = (id: string, epic?: string, part: Partial<RemoteFeature> = {}): 
 const epics = ['bau', 'wege', 'still'].map((id) => ({ id, project: 'minimap', title: id }))
 const none: TreeFolds = { shut: [] }
 
+function nameOf(item: ReturnType<typeof featureLines>[number]['item']): string {
+  if (item.kind === 'group') return `${typeof item.of === 'string' ? item.of : item.of.title} (${item.count})`
+  if (item.kind === 'rest') return item.shown ? 'weniger' : `${item.count} weitere`
+  if (item.kind === 'pull') return item.pull.id + (item.spans ? ` an ${item.spans}` : '')
+  return item.feature.id
+}
 function lines(pulls: RemotePull[], features: RemoteFeature[], marks = none, waiting?: true, sort?: 'own') {
   const rows = featureLines(featureBacklog(pulls, epics, features), marks, waiting, sort)
   return rows.map((row) => {
     const { item, depth, shut } = row
-    const name =
-      item.kind === 'group'
-        ? `${typeof item.of === 'string' ? item.of : item.of.title} (${item.count})`
-        : item.kind === 'rest'
-          ? `${item.shown ? 'weniger' : item.count + ' weitere'}`
-          : item.kind === 'pull'
-            ? item.pull.id + (item.spans ? ` an ${item.spans}` : '')
-            : item.feature.id
-    return `${'-'.repeat(depth)}${name}${shut ? ' zu' : ''}`
+    return `${'-'.repeat(depth)}${nameOf(item)}${shut ? ' zu' : ''}`
   })
 }
 

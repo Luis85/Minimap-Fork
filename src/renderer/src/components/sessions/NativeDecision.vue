@@ -9,7 +9,7 @@ import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
 import type { MenuItem } from '../../menus/menu-items'
-import MenuArrow from '../ui/MenuArrow.vue'
+import NativeConsent from './NativeConsent.vue'
 import NativeQuestionInput from './NativeQuestionInput.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot }>()
@@ -30,6 +30,8 @@ const question = computed(() => request.value?.kind === 'question')
 const branch = computed(() => request.value?.kind === 'branch')
 // Das Abonnieren gilt für den ganzen Chat (remote-control/138), Berichte für alle Chats des Projekts (143).
 const lasting = computed(() => !!request.value && lastingAsk(request.value.kind))
+/** Ihre Aufgabe ist Text, kein Code, und gehört zu keinem Ordner. */
+const prose = computed(() => branch.value || lasting.value)
 const command = computed(() => request.value?.kind === 'command')
 // Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
 const toolCall = computed(() => {
@@ -40,7 +42,6 @@ const toolCall = computed(() => {
 })
 const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : request.value?.subject))
 const warningId = useId()
-const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
 useShownSurface(() => request.value && shownRequest(folder.value, request.value, active.value?.providerId))
 const primary = computed(() => {
@@ -49,6 +50,12 @@ const primary = computed(() => {
   if (active.value?.config.profile === 'approval' || branch.value || lasting.value)
     return { decision: 'approve' as const, disabled: locked.value }
   return undefined
+})
+/** Was auf dem Knopf steht, der zustimmt. */
+const consent = computed(() => {
+  const words = t.value.nativeDecision
+  if (lasting.value) return words[request.value?.kind === 'events' ? 'session' : 'allow']
+  return primary.value && words[primary.value.decision]
 })
 // „Für diese Session erlauben“ nur neben „Einmal erlauben“ und nur, wo die Anfrage eine Erlaubnis kennt (G3).
 // Ein Werkzeug je Name (ollama-integration/11): Der Hinweis nennt, für welches die Erlaubnis gilt.
@@ -155,10 +162,10 @@ function rejected(decision: string, reason: NativeReason) {
     :aria-label="t.nativeDecision[request.kind]"
   >
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
-    <div v-if="!branch && !lasting" class="folder">{{ folder }}</div>
+    <div v-if="!prose" class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
     <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
-    <pre :class="{ task: branch || lasting }" tabindex="0">{{ subject }}</pre>
+    <pre :class="{ task: prose }" tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -170,29 +177,16 @@ function rejected(decision: string, reason: NativeReason) {
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
         {{ t.nativeDecision.deny }}
       </button>
-      <div v-if="primary" class="split-button">
-        <button
-          type="button"
-          class="button primary"
-          :class="{ main: wider.length }"
-          :aria-describedby="description"
-          :disabled="primary.disabled"
-          @click="decide(primary.decision)"
-        >
-          {{
-            lasting
-              ? t.nativeDecision[request.kind === 'events' ? 'session' : 'allow']
-              : t.nativeDecision[primary.decision]
-          }}
-        </button>
-        <MenuArrow
-          v-if="wider.length"
-          :items="wider"
-          :label="t.nativeDecision.more"
-          :disabled="locked"
-          :aria-describedby="warningId"
-        />
-      </div>
+      <NativeConsent
+        v-if="primary"
+        :word="consent"
+        :disabled="primary.disabled"
+        :wider="wider"
+        :locked="locked"
+        :warning="warningId"
+        :dangerous="command"
+        @decide="decide(primary.decision)"
+      />
     </div>
   </section>
 </template>

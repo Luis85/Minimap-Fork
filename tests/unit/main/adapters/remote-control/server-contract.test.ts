@@ -19,15 +19,18 @@ const ACTIONS = ['list', 'read', 'watch', 'order', 'start', 'answer']
 /** Welches Recht eine Handlung braucht; Lesen und Aufträge vergibt der Servermodus zusammen. */
 const RIGHT: Record<string, string> = { order: 'orders', start: 'start', answer: 'control' }
 
+/** Aus der Ferne gilt nur, was für dieses Projekt vergeben ist. */
+function remotely(grants: Record<string, string[]>, project: string, right: string): string {
+  const grant = grants[project]
+  if (!grant || !(access.modes.remote.selected as string[]).includes(project)) return 'hidden'
+  return grant.includes(right) ? 'allow' : 'no-right'
+}
+
 /** Was E1, E3 und E4 für eine Kombination verlangen, unabhängig von der Tabelle aufgeschrieben. */
 function decided(mode: Mode, name: DeviceName, project: string, action: string): string {
   const device = access.devices[name]
   const right = RIGHT[action]
-  if (mode === 'remote') {
-    const grant = (device.grants as Record<string, string[]>)[project]
-    if (!grant || !(access.modes.remote.selected as string[]).includes(project)) return 'hidden'
-    return grant.includes(right ?? 'orders') ? 'allow' : 'no-right'
-  }
+  if (mode === 'remote') return remotely(device.grants, project, right ?? 'orders')
   if (device.pairedAt !== 'window') return 'no-caller'
   if (!right) return 'allow'
   if (!(device.rights as string[]).includes(right)) return 'no-right'

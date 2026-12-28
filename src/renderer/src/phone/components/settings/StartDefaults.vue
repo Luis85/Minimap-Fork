@@ -40,6 +40,11 @@ const shown = computed(() => {
   return { offer: from, choice, provider, graded: efforts.length > 0 }
 })
 const folder = computed(() => (shown.value?.choice.folder === 'worktree' ? 'worktree' : 'main'))
+const place = computed(() =>
+  shown.value
+    ? { value: folder.value, shown: t.value.folders[folder.value], disabled: !shown.value.offer.worktree }
+    : { value: '', shown: NOTHING, disabled: true }
+)
 /** Warum die Felder gesperrt sind. */
 const why = computed(() => hint.value ?? (shown.value ? undefined : t.value.noProvider))
 /** Dass geladen wird, sagt neben den alten Werten nur der Vorleser. */
@@ -88,9 +93,7 @@ function changeEffort(effort: string | null): void {
       <FormField :label="t.folder">
         <ComposerChoice
           :label="t.folder"
-          :value="shown ? folder : ''"
-          :shown="shown ? t.folders[folder] : NOTHING"
-          :disabled="!shown?.offer.worktree"
+          v-bind="place"
           field
           @pick="change({ folder: $event === 'worktree' ? 'worktree' : 'main' })"
         >

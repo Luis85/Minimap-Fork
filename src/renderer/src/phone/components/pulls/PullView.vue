@@ -132,7 +132,9 @@ const answerIn = computed(() => (row.value.handover === 'question' && !working.v
 /** Solange der Autopilot ihn hat, beginnt hier sonst nichts. */
 const beginIn = computed(() => (row.value.handover || done.value ? undefined : startIn.value))
 const chat = computed(() => chatOf(sessions.value))
-const giving = computed(() => !!row.value.ready && mayHand.value)
+const giving = computed(() => !!row.value.ready && mayHand.value && overview.value)
+/** Die Antwort auf die Frage steht hinter einem Knopf: in einem anderen Reiter oder statt der verknüpften Session. */
+const asks = computed(() => !!answerIn.value && (props.linked || !overview.value))
 const { fix, solve, suggestFix, suggestSolution } = useCheckFix({
   failed: () => failedChecks.value,
   chat: () => chat.value,
@@ -208,7 +210,7 @@ const unread = computed(() => {
       <LoadingState v-else-if="loading" />
     </ScreenContent>
     <template #footer>
-      <ScreenDock v-if="answerIn && (linked || !overview)" choice>
+      <ScreenDock v-if="asks" choice>
         <UButton class="flex-1" @click="answerHere">{{ t.reply }}</UButton>
       </ScreenDock>
       <PullDock
@@ -223,7 +225,7 @@ const unread = computed(() => {
         @device="$emit('device')"
       />
       <template v-else>
-        <ScreenDock v-if="giving && overview" choice>
+        <ScreenDock v-if="giving" choice>
           <UButton class="flex-1" color="neutral" variant="outline" :disabled="locked" @click="hand(row.id, 'give')">{{
             t.autopilot.give
           }}</UButton>

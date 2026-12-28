@@ -32,6 +32,9 @@ const handed = computed(() => props.pull?.handover && { id: props.pull.id, state
 /** Der Pull Request, wenn er sich übergeben lässt. */
 const ready = computed(() => (!open.value && props.pull?.ready ? props.pull : undefined))
 const offer = computed(() => (allowed.value ? t.value.autopilot.tickets(props.draft.tickets.length) : t.value.noRight))
+const look = computed(() =>
+  props.main ? ({ color: 'primary', variant: 'solid' } as const) : ({ color: 'neutral', variant: 'outline' } as const)
+)
 const shown = computed(() => !!handed.value || !!open.value || !!ready.value || !!problem.value)
 </script>
 
@@ -50,13 +53,7 @@ const shown = computed(() => !!handed.value || !!open.value || !!ready.value || 
     <template v-else-if="ready">
       <span>{{ offer }}</span>
       <UButton v-if="!allowed" color="neutral" variant="outline" @click="$emit('device')">{{ t.toDevice }}</UButton>
-      <UButton
-        v-else
-        :color="main ? 'primary' : 'neutral'"
-        :variant="main ? 'solid' : 'outline'"
-        :disabled="locked || busy"
-        @click="hand(ready.id, 'give')"
-      >
+      <UButton v-else v-bind="look" :disabled="locked || busy" @click="hand(ready.id, 'give')">
         {{ t.autopilot.give }}
       </UButton>
     </template>

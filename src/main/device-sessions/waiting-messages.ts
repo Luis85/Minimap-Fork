@@ -106,6 +106,8 @@ const failedTwice = (item: NativeItem): boolean => {
   const last = item.entry.conversation.history.slice(-2)
   return last.length === 2 && last.every(({ events }) => events.some(({ kind }) => kind === 'failed'))
 }
+const missingIn = (outcome: WaitingOutcome): ReadonlySet<string> =>
+  new Set(typeof outcome === 'object' ? outcome.missing.map(mentionKey) : [])
 const standOf = ({ snapshot }: NativeItem): string => `${snapshot.phase} ${snapshot.lastRun?.runId}`
 
 /** Was davon einen Neustart überlebt. */
@@ -220,8 +222,7 @@ export function waitingMessages(
     else held.update(item, heldOf(first, outcome === 'unclear'))
     // Inzwischen endete die Freigabe.
     if (queues.get(item) !== queue) return
-    const missing = typeof outcome === 'object' ? outcome.missing : []
-    first.missing = new Set(missing.map(mentionKey))
+    first.missing = missingIn(outcome)
     if (outcome === 'sent') shift(item, queue)
     if (outcome === 'revoked') {
       first.expired?.()
@@ -229,19 +230,23 @@ export function waitingMessages(
       changed()
       return next(item, queue, alone)
     }
-    const state = item.snapshot
-    const sent = outcome === 'sent'
-    // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.
-    if (sent || (outcome === 'early' && state.phase === 'active'))
-      queue.after = state.phase === 'active' ? state.runId : state.lastRun?.runId
-    else if (outcome === 'occupied') awaitFolder(item, queue)
-    else if (typeof outcome === 'object') pause(queue, 'missing')
-    else block(item, queue, outcome, delayAfter(queue, outcome))
-    if (sent) queue.declines = 0
+    goAfter(item, queue, outcome)
+    if (outcome === 'sent') queue.declines = 0
     if (outcome !== 'occupied') queue.shut = 0
     queue.unclear = outcome === 'unclear'
     follow(item, queue)
     changed()
+  }
+  /** Worauf die nächste jetzt wartet. */
+  function goAfter(item: NativeItem, queue: Queue, outcome: Exclude<WaitingOutcome, 'revoked'>): void {
+    const { snapshot } = item
+    const running = snapshot.phase === 'active' ? snapshot.runId : undefined
+    // Kam ihr jemand mit einem eigenen Auftrag zuvor, wartet sie auch den ab.
+    if (outcome === 'sent' || (outcome === 'early' && running !== undefined))
+      queue.after = running ?? snapshot.lastRun?.runId
+    else if (outcome === 'occupied') awaitFolder(item, queue)
+    else if (typeof outcome === 'object') pause(queue, 'missing')
+    else block(item, queue, outcome, delayAfter(queue, outcome))
   }
   /** Wann es der nächste Versuch wert ist; `undefined`: nicht von selbst. */
   function delayAfter(queue: Queue, outcome: WaitingOutcome): number | undefined {

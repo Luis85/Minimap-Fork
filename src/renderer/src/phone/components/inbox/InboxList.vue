@@ -1,7 +1,6 @@
 <script setup lang="ts">
 /** Die Inbox: Unterhaltungen mit Agenten, zuerst, was dich braucht. Das Archiv steht nur zur Wahl, wenn etwas darin liegt. */
-import UButton from '@nuxt/ui/components/Button.vue'
-import { Archive, Inbox } from '@lucide/vue'
+import { Archive } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { usePhone } from '../../composables/use-phone'
@@ -11,15 +10,12 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 import FilterChip from '../ui/FilterChip.vue'
-import GroupTitle from '../ui/GroupTitle.vue'
-import NoProject from '../ui/NoProject.vue'
 import LoadingState from '../ui/LoadingState.vue'
-import ViewEmpty from '../ui/ViewEmpty.vue'
-import InboxRow from './InboxRow.vue'
+import InboxGroup from './InboxGroup.vue'
+import InboxNone from './InboxNone.vue'
 
-const { navigation, opened, inbox, project } = usePhone()
+const { navigation, inbox, project } = usePhone()
 const { list, failed } = inbox
-const { selected } = opened
 const t = useRemoteText()
 const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
 const own = computed(() => (list.value?.rows ?? []).filter((row) => row.project === project.value))
@@ -43,7 +39,13 @@ const words = computed(() => ({
 }))
 const projects = computed(() => (list.value?.projects ?? []).filter(({ name }) => name === project.value))
 const unread = computed(() => projects.value.filter(({ contacts }) => !contacts))
-const reachable = computed(() => projects.value.some(({ contacts }) => contacts?.length))
+/** Warum hier nichts steht; ließ sich ein Projekt nicht lesen, sagt das schon die Zeile darüber. */
+const empty = computed(() => {
+  if (groups.value.length) return undefined
+  if (!projects.value.length) return 'closed'
+  if (unread.value.length) return undefined
+  return projects.value.some(({ contacts }) => contacts?.length) ? 'quiet' : 'alone'
+})
 </script>
 
 <template>
@@ -71,30 +73,8 @@ const reachable = computed(() => projects.value.some(({ contacts }) => contacts?
         <p v-for="{ id } in unread" :key="id" class="m-0 py-2 text-sm text-warning" role="status">
           {{ t.inbox.unread }}
         </p>
-        <section v-for="group in groups" :key="group.kind" class="-mx-2">
-          <GroupTitle :class="{ 'text-warning': group.kind === 'needsYou' }"
-            >{{ words[group.kind] }} · {{ group.rows.length }}</GroupTitle
-          >
-          <ul class="m-0 list-none p-0">
-            <li v-for="row in group.rows" :key="row.id">
-              <InboxRow
-                :row="row"
-                :aria-current="row.id === selected || undefined"
-                @click="navigation.openInbox(row)"
-              />
-            </li>
-          </ul>
-        </section>
-        <NoProject v-if="!groups.length && !projects.length" />
-        <ViewEmpty
-          v-else-if="!groups.length && !unread.length"
-          :icon="Inbox"
-          :title="reachable ? t.inbox.empty : t.inbox.noAgent"
-        >
-          <UButton v-if="!reachable" color="neutral" variant="outline" @click="navigation.openAgents()">{{
-            t.agents.title
-          }}</UButton>
-        </ViewEmpty>
+        <InboxGroup v-for="group in groups" :key="group.kind" :title="words[group.kind]" :group="group" />
+        <InboxNone v-if="empty" :why="empty" @agents="navigation.openAgents()" />
       </template>
     </ScreenContent>
   </ScreenView>

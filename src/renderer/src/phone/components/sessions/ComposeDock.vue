@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Das Eingabefeld eines Chats, mit „PR erstellen“ neben „Senden“ und der Mindmap neben dem Plus. Lässt sich im Lauf nichts abschicken, bleibt der Text für danach stehen. */
+/** Das Eingabefeld eines Chats, vor „Senden“ mit dem Weg zur Mindmap und links davon „PR erstellen“. Lässt sich im Lauf nichts abschicken, bleibt der Text für danach stehen. */
 import { computed } from 'vue'
 import { Network } from '@lucide/vue'
 import { useMessages } from '../../../composables/use-i18n'

@@ -11,10 +11,10 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
-import FactRow from '../ui/FactRow.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import PageAccess from './PageAccess.vue'
+import PageRetention from './PageRetention.vue'
 import PageRow from './PageRow.vue'
 
 const t = useRemoteText()
@@ -30,6 +30,8 @@ const rows = computed(() =>
 const projects = computed(() =>
   (list.value?.projects ?? []).filter(({ name }) => !chosen.value || name === chosen.value)
 )
+const locked = computed(() => saving.value || !online.value)
+const problemOf = (project: string) => (problem.value?.project === project ? problem.value.reason : undefined)
 </script>
 
 <template>
@@ -55,17 +57,12 @@ const projects = computed(() =>
             :key="project.id"
             :project="project"
             :changeable="device.control"
-            :locked="saving || !online"
-            :problem="problem?.project === project.id ? problem.reason : undefined"
+            :locked="locked"
+            :problem="problemOf(project.id)"
             @allow="allow(project.id, $event)"
           />
         </section>
-        <dl v-if="list.retention" class="mx-1 mt-6 mb-0 text-sm">
-          <FactRow :name="t.reports.retention">
-            <span class="block">{{ t.reports.retentionChoice[list.retention] }}</span>
-            <span class="block">{{ t.reports.retentionPlace }}</span>
-          </FactRow>
-        </dl>
+        <PageRetention :retention="list.retention" />
       </template>
     </ScreenContent>
   </ScreenView>
