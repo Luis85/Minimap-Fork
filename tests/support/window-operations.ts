@@ -16,6 +16,7 @@ import { ticketCopyHandlers } from '@src/main/agent-api/board/ticket-copy-handle
 import { boardWatchHandlers } from '@src/main/agent-api/board/watch-handlers'
 import { workflowAssistantHandlers } from '@src/main/agent-api/workflows/assistant-handlers'
 import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-handlers'
+import { workflowSkillHandlers } from '@src/main/agent-api/workflows/skill-handlers'
 import { workflowWritingHandlers } from '@src/main/agent-api/workflows/writing-handlers'
 import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
 import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
@@ -40,6 +41,7 @@ import * as setUp from '@src/shared/agent-api/operations/set-up-the-board'
 import * as starts from '@src/shared/agent-api/operations/start-a-workflow'
 import * as steer from '@src/shared/agent-api/operations/steer-a-workflow-run'
 import * as watch from '@src/shared/agent-api/operations/watch-the-board'
+import * as skills from '@src/shared/agent-api/operations/write-workflows-as-skills'
 import * as library from '@src/shared/agent-api/operations/write-the-workflows'
 import * as write from '@src/shared/agent-api/operations/write-the-review'
 import * as work from '@src/shared/agent-api/operations/work-with-the-board'
@@ -76,7 +78,8 @@ const operations = [
   ...[workflows.workflowsInspect, workflows.workflowsExportFile, workflows.workflowsSkillState],
   ...[library.workflowsCreate, library.workflowsSave, library.workflowsCopy, library.workflowsRename],
   ...[library.workflowsArchive, library.workflowsRemove, library.workflowsPublish, library.workflowsRestore],
-  ...[library.workflowsImportDraft],
+  ...[library.workflowsImportDraft, skills.workflowsSkillWrite],
+  ...[skills.workflowsSkillRename, skills.workflowsSkillRemove],
   ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
   ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
   ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate],
@@ -114,6 +117,7 @@ export function gateOfBoard(
       ...workflowReadingHandlers({ services }),
       ...workflowAssistantHandlers({ services }),
       ...workflowWritingHandlers({ services }),
+      ...workflowSkillHandlers({ services }),
       ...workflowRunHandlers({ services }),
       ...workflowRightsHandlers({ services }),
       ...workflowStartHandlers({ services }),
