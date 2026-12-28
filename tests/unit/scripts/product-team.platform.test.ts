@@ -213,6 +213,30 @@ it('ein kleines Team ohne Product Manager schickt Wünsche an die Leitung', () =
   expect(brief).toContain('Ein neuer Wunsch geht an `delivery-manager`')
 })
 
+it('nur mit einem Product Owner für das Delivery System nennen die Aufträge ihn', () => {
+  const brief = (role: string) => {
+    git('fetch', '-q', repo, BRANCH)
+    return git('show', `FETCH_HEAD:kanal/auftraege/${role}.md`)
+  }
+  expect(team('einrichten', '--team', teamFile())).toMatchObject({ code: 0, err: '' })
+  for (const role of ['coach', 'delivery-manager']) expect(brief(role)).not.toContain('`delivery-system`')
+  expect(brief('coach')).toContain('geht als belegter Vorschlag an `delivery-manager`')
+
+  // Genau der Eintrag, den der Skill zum Ergänzen nennt.
+  const skill = readFileSync(join(SKILLS, 'product-team', 'SKILL.md'), 'utf8')
+  const owner = JSON.parse(/\{ "id": "delivery-system".*\}/.exec(skill)?.[0] ?? '{}') as Role
+  expect(
+    team(
+      'erneuern',
+      '--team',
+      teamFile((file) => file.rollen.push(owner))
+    )
+  ).toMatchObject({ code: 0, err: '' })
+  expect(brief('coach')).toContain('geht als belegter Vorschlag an `delivery-system`')
+  expect(brief('delivery-system')).toContain('Dein direkter Kunde ist `delivery-manager`')
+  expect(heads()).toContain('arbeit/kasse/delivery-system')
+})
+
 it('erneuern nimmt aus der laufenden Teamdatei eine weitere Rolle auf', () => {
   team('einrichten', '--team', teamFile())
   const path = join(root, 'wieder.json')

@@ -43,6 +43,7 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 
 - **Kanal:** `warten` weckt nur noch bei Frage, Auftrag, Antwort und Lieferung. Infos liegen beim nächsten Lesen gesammelt bereit.
 - **Version:** Kanal und Aufträge nennen sie. Benutzt eine Session einen anderen Kanal-Befehl als den auf dem Branch, sagt `lesen` das. `prompt` gibt den Startprompt nur noch aus dem Skill und nur geprüft aus.
+- **Team:** Delivery Manager und Agile Coach sind so beschrieben, wie der Nutzer sie geklärt hat. Einen Product Owner für das Delivery System gibt es als Zusatz, den der Skill nicht von sich aus vorschlägt.
 - **Windows:** Der Kanal-Befehl bricht nicht mehr ab, wenn zwei Befehle im selben Klon zugleich dasselbe Git-Objekt holen.
 - **Tickets:** `slice-tickets` fragt bei einem abgelösten Weg, was dabei verloren gehen könnte.
 - **Cloud-Sessions:** Rauchtest im Browser und Bilder vom Clickdummy laufen nach Anleitung.

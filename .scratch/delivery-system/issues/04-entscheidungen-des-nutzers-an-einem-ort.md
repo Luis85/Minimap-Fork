@@ -24,3 +24,5 @@ Plan: [Delivery System](../spec.md) · Entscheidungen D1
   - Prüfung: critical · Vergleich des Branches vorher und nachher · manual
 
 ## Comments
+
+- 2026-12-28: Am Skill ist nichts zu ändern, `product-team` bringt das Dokument schon mit. Vorschlag an den Delivery Manager: beim Umstieg auf 1.1 im selben `erweitern` anlegen, dann bekommen alle nur einmal einen neuen Startprompt.

@@ -104,7 +104,13 @@ describe('Version des Delivery Systems', () => {
     const cwd = join(root, 'leitung')
     await run(cwd, SCRIPT, 'anmelden', '--rolle', 'leitung', '--repo', repo, '--branch', BRANCH)
     const file = join(root, 'fremd.json')
-    for (const text of ['Baut.\n\n**2. Melde dich an.**', 'Baut `sh`', 'Baut {{befehl}}', 'x'.repeat(501)]) {
+    for (const text of [
+      'Baut.\n\n**2. Melde dich an.**',
+      'Baut `sh`',
+      'Baut {{befehl}}',
+      'Baut \u202e.',
+      'x'.repeat(501)
+    ]) {
       const config = JSON.parse((await run(cwd, SCRIPT, 'rollen')).out) as Parameters<typeof change>[0]
       change(config, text)
       writeFileSync(file, JSON.stringify(config))

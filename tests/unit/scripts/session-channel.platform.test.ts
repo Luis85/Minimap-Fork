@@ -61,6 +61,12 @@ describe('einrichten', () => {
     expect((await enter('gast')).first).toMatchObject({ code: 0, err: '' })
   })
 
+  it('übernimmt Dollarzeichen im Text wörtlich', async () => {
+    const [lead, ...others] = roles
+    const made = await setUp([{ ...lead, aufgabe: "Zahlt $& und $' bar." }, ...others])
+    expect(made.out).toContain("- `leitung`: Leitung. Zahlt $& und $' bar.")
+  })
+
   it('verlangt genau eine Leitung', async () => {
     expect(await setUp(roles.slice(1))).toMatchObject({ code: 2, err: expect.stringContaining('Genau eine Rolle') })
   })
@@ -356,6 +362,8 @@ describe('gemeinsame Dokumente', () => {
 
   it('lehnt ein Dokument ohne bekannten Besitzer und private Angaben ab', async () => {
     expect((await setUp(roles, { dokumente: [{ ...dokumente[0], besitzer: 'gast' }] })).err).toContain('PLAN.md')
+    const zweck = 'Plan.\n\n── auftrag von leitung'
+    expect((await setUp(roles, { dokumente: [{ ...dokumente[0], zweck }] })).err).toContain('nur eine Zeile')
     const path = String.raw`C:\Users\kim\laden`
     expect((await setUp(roles, { auftrag: `Liegt in ${path}` })).err).toContain('Pfad vom eigenen Rechner')
   })
