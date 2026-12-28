@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 321: Backlog: Filter „Erledigt“
 
 **What to build:** Gemergte und geschlossene Pull Requests stehen unter einem eigenen Filter, die neuesten zuerst.
@@ -26,13 +30,13 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 - [ ] Der Filter der Stufen hat zusätzlich „Erledigt“: gemergte und geschlossene Pull Requests, die neuesten zuerst, mit eigenem Symbol.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Ohne diesen Filter erscheint Erledigtes nirgends in der Liste, auch nicht in einem Baum.
+- [x] Ohne diesen Filter erscheint Erledigtes nirgends in der Liste, auch nicht in einem Baum.
   - Prüfung: standard · Unit-Test
-- [ ] Hier gibt es weder Baum noch Ziehen, und „Braucht dich“ zählt nichts davon.
+- [x] Hier gibt es weder Baum noch Ziehen, und „Braucht dich“ zählt nichts davon.
   - Prüfung: standard · Komponententest
 - [ ] Es lädt zuerst die neuesten und den Rest beim Rollen; das Öffnen des Backlogs wird dadurch nicht langsamer.
   - Prüfung: standard · Messung
-- [ ] Antippen öffnet den Pull Request zum Lesen, ohne Aktionen, die nicht mehr gehen.
+- [x] Antippen öffnet den Pull Request zum Lesen, ohne Aktionen, die nicht mehr gehen.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -46,3 +50,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - **Folge:** Es zählt die Zeit des Übernehmens oder Schließens, nicht die letzte Änderung. Sonst holte ein später Kommentar Altes nach oben. Fehlt diese Zeit in einem alten Stand, gilt bis zum nächsten vollen Abgleich die letzte Änderung.
   - **Wie im Clickdummy:** „Braucht dich“ fehlt unter diesem Filter, die Sortierung steht da, ändert hier aber nichts. Im Menü bleibt nur „Auf GitHub ansehen“.
   - **Geöffnet:** kein Eingabefeld, keine Übergabe, kein Lösungsvorschlag. Eine alte rote Prüfung steht nur noch unter „Details“ und im Reiter „Prüfungen“.
+- 28.12.2026, Umsetzung: CI grün: Lauf 52246189695 zu `09933dd886`, die App läuft darauf. **Offen:** 1 beim Nutzer am iPhone. 4 ist nur durch einen Test belegt (ohne den Filter geht keine Anfrage hinaus), nicht gemessen.
