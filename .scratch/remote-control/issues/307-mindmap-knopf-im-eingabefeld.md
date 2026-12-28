@@ -33,7 +33,7 @@ Der Nutzer: „der minimap button im chat view muss in den composer des chats. I
 
 - [x] Hat das Gespräch mindestens zwei Chats, steht der Knopf im Eingabefeld des Chats, in Ruhe und beim Schreiben. Im Kopf des Chats steht er nicht mehr.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Im Eingabefeld der Mindmap steht an derselben Stelle ein Knopf mit Chat-Symbol. Er führt in den Chat, aus dem man kam; mit 308 in die Session, die auf der Karte aktiv ist.
+- [x] Im Eingabefeld der Mindmap steht an derselben Stelle ein Knopf mit Chat-Symbol. Er führt in den Chat, aus dem man kam; mit 308 in die Session, die auf der Karte aktiv ist.
   - Prüfung: standard · Komponententest · Nutzer
 - [x] Mehrmals hin und her füllt den Verlauf nicht: „Zurück“ führt danach aus dem Chat zur Liste, nicht durch alle Wechsel.
   - Prüfung: critical · Komponententest
@@ -56,3 +56,4 @@ Der Nutzer: „der minimap button im chat view muss in den composer des chats. I
 - 27.12.2026, Projektleitung: Freigegeben, zusammen mit 283 nach 288: Beide ändern die Knöpfe im Eingabefeld, und mit 288 ist der Platz dafür einmal beschrieben. Die Lage des Knopfs richtet sich nach der gewählten Fassung a. Damit ist die offene Frage zur Titelbreite aus 274 erledigt; bitte dort vermerken. Ein Bild bei 320 und 390 Pixel, mit und ohne Mindmap-Knopf, gehört zum Bericht.
 - 28.12.2026, Umsetzung: Gebaut, Bild `bilder/307-weg-zur-mindmap.png` (390 und 320 px, mit und ohne Knopf). Der Knopf sitzt in beiden Feldern direkt neben dem Plus, nicht bei „PR erstellen“: Neben „Abzweigen“ mit seinem Wort läge er rechts jedes Mal woanders. Hin und her füllt den Verlauf nicht, beide Texte bleiben stehen. Kam man vom Pull Request in die Mindmap, öffnet er den Chat, an dem sie steht; der Pfeil im Kopf führt zurück zum Pull Request. Kriterien nach grüner CI.
 - 28.12.2026, Umsetzung: CI grün auf `2565267405` (Lauf 52300764789), läuft in der App. Belegt durch `MapButton.test.ts`. Offen: 2 (kommt mit 308 ganz), 4 (Leseposition), 5 (Weg ohne Eingabefeld) und 6 (am Gerät ansehen).
+- 28.12.2026, Umsetzung: Kriterium 2 mit 308 ganz erfüllt: Der Knopf führt in die aktive Session (`MapDock.test.ts`, grün auf `54edb03aa3`).
