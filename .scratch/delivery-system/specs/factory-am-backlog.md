@@ -19,13 +19,14 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 - **A9** · muss · Pausieren hält neue Arbeit an und bricht laufende nicht ab. Der Zustand steht als Wort da; Fortsetzen macht dort weiter.
 - **A10** · muss · Ändern wirkt auf Rollen, Grenzen und Version und zeigt vorher, was sich ändert.
 - **A11** · muss · Das Handy braucht für Einrichten, Pausieren und Ändern ein eigenes erteiltes Recht. Lesen darf jedes gekoppelte Gerät.
+- **A13** · muss · Ein Team mischt lokale Sessions, Cloud-Sessions und mehrere Anbieter. Einrichtung, Fortschritt, Pause und Ändern gelten für alle gleich; was sich bei einer Rolle nicht durchsetzen lässt, steht als Wort dabei.
 - **A12** · soll · Eingerichtete Factory und Fortschritt sind auch ohne Minimap aus den Dateien des Projekts lesbar.
 
 ## Was es schon gibt
 
 | Baustein | Heute | Lücke |
 | --- | --- | --- |
-| Einrichten | `team.mjs pruefen`, `einrichten`, `erneuern` legen Branches, Aufträge, Dokumente und Kanal aus einer Teamdatei an, wiederholbar und ohne Agent. | Startet Sessions nur in der Cloud oder über kopierte Prompts, nicht in Minimap auf dem Rechner. Noch nie mit echten Sessions erprobt. |
+| Einrichten | `team.mjs pruefen`, `einrichten`, `erneuern` legen Branches, Aufträge, Dokumente und Kanal aus einer Teamdatei an, wiederholbar und ohne Agent. | Kennt je Rolle Cloud oder kopierten Prompt, aber keine lokale Session in Minimap. Noch nie mit echten Sessions erprobt. |
 | Workflow-System | Feste Schritte, Laufjournal, Pause, Wiederholen, veröffentlichte Fassungen. | Es gibt keinen Workflow, der ein Team einrichtet. Ob sich ein Lauf vom Handy starten lässt, ist nicht geprüft. |
 | Handy | Backlog mit offenen Pull Requests; Sessions starten und Inbox mit eigenem Recht. | Kein Knopf, keine Factory-Ansicht. Merge geht dort bewusst nicht. |
 | Abarbeiten | Autopiloten übernehmen Pull Requests; ein Anspruch je Rechner verhindert doppelte Arbeit (ADR 0052). | Factory und Autopilot dürfen sich nicht denselben Pull Request nehmen. |
@@ -34,13 +35,18 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 
 - **F1 · Mergen durch das Team** · Nutzer, 28.12.2026 („mach freigabe“ auf die Frage, ob das Team nach diesen Regeln selbst nach `main` mergen darf): Das Team einer Factory mergt nach `main`, wenn die CI grün ist, jemand anderes unabhängig geprüft hat und alle Abnahmekriterien belegt sind. Änderungen an Rechten, Datenformaten und Veröffentlichung legt es dem Nutzer vor. Der Nutzer schaltet das beim Einrichten je Projekt ein. Es gilt für die künftige Factory, nicht für laufende Teams; bis dahin bleibt die Regel in `AGENTS.md` unverändert.
 - **F2 · Schließen durch das Team** · Nutzer, 28.12.2026 („ja“): Tickets schließt das Team, sobald ihre Arbeit nach F1 gemergt und jedes Kriterium belegt ist. Pull Requests ohne Merge schließt es nur, wenn sie nachweislich überholt sind (doppelt oder schon in `main` enthalten), mit Grund; der Branch bleibt erhalten. Alles andere legt es dem Nutzer gesammelt vor. Die Factory-Ansicht nennt, was seit seinem letzten Besuch geschlossen wurde. Gilt wie F1 nur für die künftige Factory.
+- **F3 · Gemischtes Team** · Nutzer, 28.12.2026: „die factory soll genau das system unterstützen das wir jetzt gerade einsetzen, mischung aus cloud sessions, lokalen sessions und providern.“ Je Rolle steht in der Teamdatei, wo und mit welchem Anbieter sie läuft. Daraus folgt:
+  - Gemeinsam ist allen nur der Kanal über Git. Auftrag, Stand, Pause und Fortschritt laufen darüber, nie über einen Weg, den nur ein Anbieter kennt.
+  - Lokale Sessions startet Minimap. Für jede andere hält der Workflow den geprüften Startprompt bereit und wartet, bis die Rolle sich im Kanal angemeldet hat. Ob Minimap Cloud-Sessions selbst starten kann, ist nicht geprüft.
+  - Die Pause steht als Zustand im Kanal. Jede Rolle beachtet sie vor dem nächsten Auftrag; bei lokalen Sessions kann Minimap sie zusätzlich durchsetzen.
 - **Hinweis zur Oberfläche** · Session `remote-control`, 28.12.2026: Die obere Zeile des Backlogs wird umgebaut (remote-control/336, 341, 342); bei 320 Pixel ist dort kaum Platz. Der Entwurf nutzt die gemeinsame Stelle für Werkzeuge der Seite aus 336 und geht vor der Abnahme dort zum Gegenlesen.
 
 ## Offene Entscheidungen
 
-1. **Wo laufen die Sessions des Teams?** In Minimap auf dem gekoppelten Rechner oder in der Cloud.
-2. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
-3. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
+1. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
+2. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
+
+Abgleich nötig: Die Roadmap führt „Sessions in der Cloud“ unter „Nicht“, weil in Version 1 alles auf dem eigenen Rechner läuft. F3 verlangt nicht, dass Minimap sie betreibt, nur dass ein Team sie mitnutzt. Ob die Roadmap das klarstellen soll, entscheidet der Nutzer.
 
 ## Vorschlag für den Schnitt
 
