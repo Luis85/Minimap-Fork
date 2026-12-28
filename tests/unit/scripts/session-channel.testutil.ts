@@ -1,6 +1,6 @@
 /** Mehrere Sessions mit echtem Git für die Tests von `.claude/skills/session-channel/channel.mjs`: ein Remote, je Rolle ein Klon. */
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -55,6 +55,22 @@ export async function enter(role: string) {
   const send = (an: string, art: string, betreff: string, ...more: string[]) =>
     call('senden', '--an', an, '--art', art, '--betreff', betreff, '--text', `Text zu ${betreff}`, ...more)
   return { cwd, first, call, send }
+}
+/**
+ * Ein `git` davor, bei dem der Aufruf `call` (Muster der Shell) mit `message` scheitert, bis die Datei `fertig` liegt;
+ * beim ersten Mal legt es sie an, wenn `once`.
+ */
+export function failingGit(call: string, message: string, once: boolean) {
+  const folder = join(root, 'bin')
+  mkdirSync(folder)
+  const done = join(root, 'fertig')
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+  const script = `#!/bin/sh
+case " $* " in ${call}) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
+exec '${real}' "$@"
+`
+  writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+  return `${folder}:${process.env['PATH']}`
 }
 export const idOf = (out: string) => /Gesendet: (\S+)/.exec(out)?.[1] ?? ''
 
