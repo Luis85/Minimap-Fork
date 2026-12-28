@@ -156,3 +156,15 @@ it('meldet eine gescheiterte Sicherung des Endes und schreibt nach dem Start zue
   data.update = () => ({ ok: false, reason: 'io' })
   expect(history.replace(entries, new Set(entries))).toEqual({ reason: 'storage' })
 })
+
+it('liest den ganzen Bestand auch mit einem Verweis, den erst eine neuere App kennt; nur dieser fällt weg', () => {
+  const entries = [chat(0, 1), chat(1, 2)]
+  const { data, loaded } = setup(entries)
+  const quote = { kind: 'quote' as const, text: 'Zitat' }
+  const known = structuredClone(entries)
+  known[0]!.conversation.history[0]!.references = [quote]
+  const stored = structuredClone(known)
+  stored[0]!.conversation.history[0]!.references!.push({ kind: 'aus-der-zukunft', id: 1 } as unknown as typeof quote)
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: stored }))
+  expect(loaded()).toEqual(known)
+})
