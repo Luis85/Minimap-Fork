@@ -252,12 +252,19 @@ it('der Integration Manager kommt mit seiner Akte dazu; ohne ihn bleibt der Stap
   }
   expect(team('einrichten', '--team', teamFile())).toMatchObject({ code: 0, err: '' })
   expect(brief('delivery-manager')).toContain('hält `delivery-manager` sie von unten nach oben aktuell')
-  expect(brief('architekt')).toContain('Pushen darfst du auf `arbeit/kasse/architekt`')
+  const architect = brief('architekt')
+  expect(architect).toContain('Du verantwortest das Architekturdokument')
+  expect(architect).toContain('einmal in der Woche')
+  expect(architect).toContain('keinen Code')
+  expect(architect).toContain('Pushen darfst du auf `arbeit/kasse/architekt`')
+  expect(brief('delivery-manager')).toContain('braucht ein eigenes Ja des Nutzers in der Session, die pusht')
 
   // Genau die Einträge, die der Skill zum Ergänzen nennt.
   const skill = readFileSync(join(SKILLS, 'product-team', 'SKILL.md'), 'utf8')
   const role = JSON.parse(/\{ "id": "integration".*\}/.exec(skill)?.[0] ?? '{}') as Role
   const record: unknown = JSON.parse(/\{ "name": "INTEGRATION.md".*\}/.exec(skill)?.[0] ?? '{}')
+  const bare = teamFile((one) => one.rollen.push(role))
+  expect(team('pruefen', '--team', bare)).toMatchObject({ code: 2, err: expect.stringContaining('INTEGRATION.md') })
   const file = teamFile((one) => {
     one.rollen.push(role)
     one['dokumente'] = [...(one['dokumente'] as unknown[]), record]
@@ -266,6 +273,7 @@ it('der Integration Manager kommt mit seiner Akte dazu; ohne ihn bleibt der Stap
   expect(brief('delivery-manager')).toContain('hält `integration` sie von unten nach oben aktuell')
   expect(brief('integration')).toContain('`INTEGRATION.md` (integration)')
   expect(brief('integration')).toContain('Aufträge verteilt nur `delivery-manager`')
+  expect(brief('integration')).toContain('pushst du nur nach einem eigenen Ja des Nutzers in deiner Session')
   expect(heads()).not.toContain('arbeit/kasse/integration')
 })
 

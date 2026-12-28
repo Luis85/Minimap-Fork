@@ -46,3 +46,4 @@ Plan: [Delivery System](../spec.md)
 
 - Für den, der #406 und #396 mergt: Sie stoßen in `docs/wertstrom/skills.md` und `AGENTS.md` aufeinander. Mit beiden sind es sechs Agenten statt „Five agents“ und 60 Skills statt 59; auch `kanal.md`, `product-manager.md`, `delivery-manager.md` und `package.json` ändern beide.
 - Im laufenden Team gibt es schon einen Architekten, und die Session für Remote Control hat einen eigenen Integration Manager. Wer die Rollen dort übernimmt, planen Delivery Manager und Nutzer nach dem ersten Release.
+- 2026-12-28, Prüfung des Delivery Managers an 40c7ff8bf7: ein P2, sechs P3, alle behoben. P2: Das Ja des Nutzers galt nur für den Übertrag aus einem Fork. Jetzt braucht es jeder Push auf den Branch eines Pull Requests, in beiden Vorlagen und in der Zeile zum Pushen. Dazu: Rolle ohne `INTEGRATION.md` wird abgelehnt, Umstieg nennt `aufgabe` und den Delivery Manager, der Test prüft auch den Inhalt des Architekten-Auftrags.
