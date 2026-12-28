@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372,** Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“. Vor dem Merge fehlen damit: 364, 365, 367, 368, 369, 363, die Last nach dem Start, eine unabhängige Prüfung des Zugangs von außen, volle CI und das eigene Ja des Nutzers.
+
+**29.12.2026, 00:39 Uhr: Auch 365 (Wecken am Server) kommt in #372,** Entscheidung des Nutzers.
+
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server (368) kommen in #372,** Entscheidung des Nutzers. Der Rest von 369 ist noch offen und derzeit nicht für #372 vorgesehen.
 
 **29.12.2026, 00:25 Uhr: Vor den Merge von #372 kommen auf Wunsch des Nutzers noch 364, 367 (Freigaben) und 369 (ein Weg für App und Server).**
@@ -147,6 +151,20 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**29.12.2026, 00:40 Uhr: 369 kommt ganz in #372. Entscheidung des Nutzers: „wir haben app/server remote control parität vor dem merge“.** Alles, was ich vorher zu „nach dem Merge“ geschrieben habe, gilt für 369 nicht mehr.
+
+- **Maßstab:** Mit dem Profil der App bietet der Server am Handy dasselbe wie die App. Der gemeinsame Vertragstest für beide ist der Beleg und gehört an den Anfang: Er zeigt, was noch fehlt.
+- **Projekte:** wie in der App, also offene und zuletzt geöffnete, samt Öffnen vom Handy. `--folder` nennt nur, was beim Start aufgeht. **Geräte:** ein Bestand; was in der App gekoppelt ist, gilt am Server mit denselben Rechten. Geräte aus dem alten Bestand des Servers werden nicht still übernommen. Beides folgt aus der Vorgabe; der Nutzer weiß davon und kann widersprechen. Baut diese zwei Punkte darum zuletzt.
+- **Bedingungen bleiben:** je Weg das nötige Recht in `ways.json`, bevor die Liste fällt; Entzug wirkt sofort; App und Server nie zugleich mit einem Profil; ohne Fenster nicht mögliche Terminals (sessions/76 bis 79) lehnen mit Grund ab und stehen im Ticket. Vor dem letzten Push prüft eine zweite Session den Zugang von außen unabhängig.
+- **Pushes:** 1. jetziger. 2. Freigaben: 364, 368, 367, dazu 365, wenn es nicht aufhält. 3. Last nach dem Start zusammenlegen. 4. 369. 5. 363 und Fehler, letzter Push. 3 und 4 dürft ihr tauschen, wenn es besser passt.
+- **Bitte 369 schätzen,** sobald der Vertragstest steht, und hier melden.
+
+**29.12.2026, 00:39 Uhr: Auch das Wecken am Server (365) kommt in #372,** Entscheidung des Nutzers: „wir brauchen auch die weckungen am server, keine zwei wege“.
+
+- **Kein zweiter Weg:** App und Server benutzen dieselbe Stelle für Abos, Zeiten und Rückfrage (`agentWakes`), nichts eigens für den Server Gebautes. Ansatz: `served.ts` schaltet sie nicht mehr ab; dass nie zwei Freigaben zugleich Wünsche annehmen, stellt eine gemeinsame Regel sicher, nicht die Betriebsart. Dasselbe gilt für 368.
+- **Platz:** mit 368, 364 und 367 im nächsten Push. Hält 365 die Freigaben auf, darf es direkt danach allein hinaus.
+- Der Rest von 369 (Adresse, Geräte, übrige Wege) kommt im eigenen Pull Request nach dem Merge.
 
 **29.12.2026, 00:36 Uhr: Die Freigaben am Server kommen in #372, vom Nutzer entschieden:** „wir haben an den server freigaben bereits gearbeitet, sie kommen in den pr“.
 
