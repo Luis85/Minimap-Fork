@@ -127,13 +127,18 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     }
   })
   /**
-   * Zeigt der Prüftab eine Datei aus Minimaps Datenordner, gibt es ihn für den Agenten nicht (agenten-zugriff/65): Was
+   * Zeigt der Prüftab eine Datei aus Minimaps Datenordner oder eine mit Zugangsdaten, gibt es ihn für den Agenten nicht (agenten-zugriff/65): Was
    * auf ihr steht, käme sonst über Ausschnitt und Erwartung hinaus. Das Fenster zeigt sie weiter.
    */
   async function showsClosedFile(tabId: string): Promise<boolean> {
     const tab = browser.checkTab(tabId)
     if (tab?.source?.kind !== 'file' || tab.root === undefined) return false
-    return (await files.dataFolder?.closed(join(tab.root, tab.source.path), RECIPIENT)) === true
+    const { dataFolder } = files
+    const path = join(tab.root, tab.source.path)
+    return (
+      !!dataFolder &&
+      ((await dataFolder.closed(path, RECIPIENT)) || dataFolder.credentials(path, RECIPIENT, { projects: [tab.root] }))
+    )
   }
   const checks = createCheckApprovals({
     tool,

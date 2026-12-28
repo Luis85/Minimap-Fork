@@ -94,7 +94,7 @@ export interface PackageDrafts {
  * genau einen Gast, nie ein Pfad. Gründe: `outside` (Verweis auf dem Weg, mehrere harte Links, kein normaler
  * Ordner, oder die Datei ist nicht mehr dieselbe wie bei der Freigabe), `missing`, `too-large`, `failed`.
  */
-type FileCopyReason = 'outside' | 'missing' | 'too-large' | 'failed'
+type FileCopyReason = 'outside' | 'credential-file' | 'missing' | 'too-large' | 'failed'
 
 export interface InteractionFileCopies {
   /**
@@ -102,7 +102,10 @@ export interface InteractionFileCopies {
    * Identität (Gerät und Inode) und dem SHA-256 ihres Inhalts als ein Text. Ändert sich Ziel, Datei oder Inhalt,
    * ändert sich der Text.
    */
-  locate(workdir: string, path: string): Promise<string | Refused<'outside' | 'missing' | 'too-large'>>
+  locate(
+    workdir: string,
+    path: string
+  ): Promise<string | Refused<'outside' | 'credential-file' | 'missing' | 'too-large'>>
   /**
    * Kopiert die Datei für die Instanz, wenn sie noch `target` ist (`locate`), in deren Ordner der Kopien; gibt
    * diesen Ordner zurück. Gelesen wird genau die geprüfte Datei.

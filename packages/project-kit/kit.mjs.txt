@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: c4842fac4f7811bf7f3a33586968411cae89def30b287ba26157a579270996bb
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 24f72a349e913d939b1f9ac763dd1a070f30df2497658f91bc01291d142f6cbf
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2202,6 +2202,7 @@ const FILE_REASONS = [
 	"denied",
 	"no-space",
 	"read-only",
+	"credential-file",
 	"failed"
 ];
 
@@ -10777,6 +10778,7 @@ const PROMPT_TEXT_SPECS = {
 	"ollama.result.reason.denied": { placeholders: [] },
 	"ollama.result.reason.no-space": { placeholders: [] },
 	"ollama.result.reason.read-only": { placeholders: [] },
+	"ollama.result.reason.credential-file": { placeholders: [] },
 	"ollama.result.reason.failed": { placeholders: [] },
 	"ollama.result.reason.unknown-tool": { placeholders: [] },
 	"ollama.result.reason.invalid-input": { placeholders: [] },
@@ -11807,6 +11809,10 @@ const prInspectionSchema = object({
 	/** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
 	incomplete: exactOptional(literal(true)),
 	files: exactOptional(array(prFileSchema)),
+	/**
+	* Dateien mit Zugangsdaten (agenten-zugriff/73): Für jeden außer dem Besitzer steht in `diff` und `files` nur ihr Name.
+	*/
+	credentialFiles: exactOptional(array(string())),
 	runs: exactOptional(array(prRunSchema)),
 	messages: exactOptional(array(prMessageSchema)),
 	apart: exactOptional(prApartSchema),

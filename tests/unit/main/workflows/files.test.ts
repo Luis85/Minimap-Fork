@@ -57,8 +57,9 @@ describe('Projektdateien für Workflows', () => {
     expect(await store.read(name)).toEqual(outside)
     expect(await store.create(name, xml)).toEqual(outside)
     expect(await store.save(name, xml, version)).toEqual(outside)
-    expect(await store.rename(from, name, version)).toEqual(outside)
-    expect(await store.rename(name, to, version)).toEqual(outside)
+    // Beim Umbenennen nennt die Ablehnung die Datei, an der es lag (workflow-board/85).
+    expect(await store.rename(from, name, version)).toEqual({ ...outside, entry: name })
+    expect(await store.rename(name, to, version)).toEqual({ ...outside, entry: name })
     expect(kind).not.toHaveBeenCalled()
   })
 
@@ -71,17 +72,17 @@ describe('Projektdateien für Workflows', () => {
     expect(await store.read(from)).toEqual(outside)
     expect(await store.save(from, 'neu', version)).toEqual(outside)
     expect(await store.create(from, xml)).toEqual(outside)
-    expect(await store.rename(from, to, version)).toEqual(outside)
+    expect(await store.rename(from, to, version)).toEqual({ ...outside, entry: from })
     if (link !== source) expect(await store.list()).toEqual(outside)
   })
 
   it('bewahrt vorhandene Ziele und verweigert veraltete Änderungen', async () => {
     const { store, version } = setup({ [target]: 'fremd' })
     expect(await store.create(to, xml)).toEqual({ reason: 'exists' })
-    expect(await store.rename(from, to, version)).toEqual({ reason: 'exists' })
+    expect(await store.rename(from, to, version)).toEqual({ reason: 'exists', entry: to })
     expect(await store.save(from, 'neu', version)).toMatchObject({ text: 'neu' })
     expect(await store.save(from, 'alt', version)).toEqual({ reason: 'changed' })
-    expect(await store.rename(from, 'neu.bpmn', version)).toEqual({ reason: 'changed' })
+    expect(await store.rename(from, 'neu.bpmn', version)).toEqual({ reason: 'changed', entry: from })
     expect(await store.read(from)).toMatchObject({ text: 'neu' })
     expect(await store.read(to)).toMatchObject({ text: 'fremd' })
   })
@@ -110,7 +111,7 @@ describe('Projektdateien für Workflows', () => {
       await write(env, path, 'extern', 'any')
       return result
     }
-    expect(await store.rename(from, to, version)).toEqual({ reason: 'changed', created: to })
+    expect(await store.rename(from, to, version)).toEqual({ reason: 'changed', entry: to, created: to })
     expect(await store.read(from)).toEqual({ text: xml, version })
     expect(await store.read(to)).toMatchObject({ text: 'extern' })
   })
@@ -118,7 +119,7 @@ describe('Projektdateien für Workflows', () => {
   it('respektiert den Schreibschutz auch beim Umbenennen', async () => {
     const { store, version } = setup({}, [source])
     expect(await store.save(from, 'neu', version)).toEqual({ reason: 'read-only' })
-    expect(await store.rename(from, to, version)).toEqual({ reason: 'read-only' })
+    expect(await store.rename(from, to, version)).toEqual({ reason: 'read-only', entry: from })
     expect(await store.list()).toEqual([from])
   })
 
@@ -129,7 +130,7 @@ describe('Projektdateien für Workflows', () => {
       await files.update(env, path, () => 'extern')
       return { reason: 'changed' }
     }
-    expect(await store.rename(from, to, version)).toEqual({ reason: 'changed', created: to })
+    expect(await store.rename(from, to, version)).toEqual({ reason: 'changed', entry: from, created: to })
     expect(await store.read(from)).toMatchObject({ text: 'extern' })
     expect(await store.read(to)).toEqual({ text: xml, version })
   })

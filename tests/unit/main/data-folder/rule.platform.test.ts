@@ -1,4 +1,5 @@
 // Die eine Frage nach Minimaps Datenordner (agenten-zugriff/65) gegen echte Ordner und Verweise.
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { mkdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -185,7 +186,8 @@ describe('viele Dateien eines Ordners im Repository', () => {
     const placeOf = vi.fn(realPlaces.placeOf)
     const linksIn = vi.fn(realPlaces.linksIn)
     const rule = createDataFolder({
-      ...{ places: { placeOf, linksIn }, platform: pathPlatform, personalFiles: [] },
+      credentialFiles: () => CREDENTIAL_FILES,
+      ...{ places: { ...realPlaces, placeOf, linksIn }, platform: pathPlatform, personalFiles: [] },
       ...{ folder: data, sandboxes }
     })
     const ask = await rule.closedInRepositoryFolder(environment, 'neu', RECIPIENT)
@@ -199,6 +201,7 @@ describe('viele Dateien eines Ordners im Repository', () => {
     const { environment, data, sandboxes } = await worldOf('above', STORED)
     await linkTo(data, join(environment, 'hinein'))
     const rule = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
       ...{ places: { ...realPlaces, linksIn: async () => undefined }, platform: pathPlatform, personalFiles: [] },
       ...{ folder: data, sandboxes }
     })
@@ -258,6 +261,7 @@ describe('die Schreibung', () => {
     const { realPlaces } = await import('@src/main/adapters/node-files/real-places')
     const { pathPlatform } = await import('@src/main/adapters/platform')
     const rule = createDataFolder({
+      credentialFiles: () => CREDENTIAL_FILES,
       personalFiles: [],
       places: realPlaces,
       platform: pathPlatform,
@@ -281,8 +285,13 @@ describe('die Schreibung', () => {
 describe('ohne Kennungen des Dateisystems', () => {
   const place = (path: string, missing = 0): RealPlace => ({ path, ids: [undefined], missing })
   const rule = createDataFolder({
+    credentialFiles: () => CREDENTIAL_FILES,
     personalFiles: [],
-    places: { placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)), linksIn: async () => [] },
+    places: {
+      ...realPlaces,
+      placeOf: async (path) => (path.includes('unklar') ? undefined : place(path)),
+      linksIn: async () => []
+    },
     platform: 'darwin',
     folder: '/Users/a/Minimap',
     sandboxes: '/Users/a/Minimap/Sandboxes'

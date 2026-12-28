@@ -35,7 +35,7 @@ const NOTHING_WRONG: SettingsStanding = { unreadable: [], secrets: { moved: true
 /** Werte je Ordner, die das Fenster mit dem bekommt, was Worktrees erben. */
 const APPLIED = ['markdownImageAccess', 'ollamaFolderMcpServers'] as const
 /** Werte, zu denen zählt, was die Fenster zu sehen bekamen (`shown`). */
-const SHOWN = [...APPLIED, 'ollamaMcpServers', 'pluginSwitches'] as const
+const SHOWN = [...APPLIED, 'ollamaMcpServers', 'pluginSwitches', 'credentialFiles'] as const
 type ShownKey = (typeof SHOWN)[number]
 const isShown = (key: SettingKey): key is ShownKey => (SHOWN as readonly SettingKey[]).includes(key)
 

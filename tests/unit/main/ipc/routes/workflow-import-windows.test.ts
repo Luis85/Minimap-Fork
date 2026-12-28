@@ -13,6 +13,7 @@ import { fakePage, type FakePage } from '@tests/fakes/connection'
 import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { memoryMarkdownSource } from '@tests/fakes/markdown-source'
 import { importParts, servicesWithImport } from '@tests/fakes/requirements-import'
+import { windowOperations } from '@tests/support/window-operations'
 import { routeHarness } from '@tests/support/route-harness'
 import { environment, useWorkflowEnvironment } from '../../workflow/workflow.testutil'
 
@@ -22,22 +23,30 @@ const FEATURE = '---\ntype: Feature\n---\n'
 
 function setup() {
   let reading = Promise.resolve()
+  const reads = vi.fn()
   let chosen = '/a'
   const source = memoryMarkdownSource({ '/a/Suche.md': FEATURE, '/b/Ausleihe.md': FEATURE })
   const planner = memoryImportPlanner()
   const parts = importParts(environmentFiles, {
     importPlanner: planner,
-    markdownSource: { ...source, readMarkdown: (...args) => reading.then(() => source.readMarkdown(...args)) }
+    markdownSource: {
+      ...source,
+      readMarkdown: (...args) => {
+        reads()
+        return reading.then(() => source.readMarkdown(...args))
+      }
+    }
   })
   const other = join(environment, 'anders') as AbsolutePath
   const shown = new Map<string, AbsolutePath>()
   const scopes = createConnectionScopes(() => {})
-  const watch = { refresh: vi.fn() }
+  const services = servicesWithImport(parts, () => [environment, other])
+  const registry = {
+    environmentOf: ({ id }: { id: string }) => ({ path: shown.get(id) ?? environment, name: 'env' })
+  }
   const route = routeHarness((router) =>
     routeWorkflowImport(router, {
-      services: servicesWithImport(parts, () => [environment, other]),
-      registry: { environmentOf: ({ id }) => ({ path: shown.get(id) ?? environment, name: 'env' }) },
-      board: { watch } as never,
+      ...{ services, registry, operations: windowOperations(services, registry, scopes.scopeOf) },
       log: { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} },
       scopes,
       system: { dialog: { chooseFolder: async () => chosen } }
@@ -50,6 +59,8 @@ function setup() {
   }
   return {
     ...{ route, planner, scopes, choose, other },
+    /** Der Dienst liest gerade. */
+    begun: () => vi.waitFor(() => expect(reads).toHaveBeenCalled()),
     pick: (path: string) => void (chosen = path),
     move: (page: FakePage, to: AbsolutePath) => void shown.set(page.id, to),
     slow() {
@@ -78,19 +89,19 @@ it('schließt ein Fenster, ist seine Quelle frei, die des anderen bleibt', async
 })
 
 it('schließt es, während der Dienst noch liest, bleibt nichts zurück', async () => {
-  const { route, planner, choose, close, slow } = setup()
+  const { route, planner, choose, close, slow, begun } = setup()
   const [page, before] = [fakePage(1), fakePage(2)]
   const go = slow()
   const choosing = route.call(workflowImport.choose, undefined, page)
-  await Promise.resolve()
+  await begun()
   close(page)
   go()
   await choosing
   expect(planner).toMatchObject({ opened: 0, released: 1 })
-  // Auch ein Fenster, das schon beim Dialog weg war.
+  // Für ein Fenster, das schon beim Dialog weg war, wird gar nicht erst gelesen.
   before.close()
-  await choose(before)
-  expect(planner).toMatchObject({ opened: 0, released: 2 })
+  await expect(choose(before)).rejects.toThrow()
+  expect(planner).toMatchObject({ opened: 0, released: 1 })
 })
 
 it('wählt es nach einem Wechsel des Ordners neu, gibt es die Quelle der ersten Umgebung frei', async () => {
