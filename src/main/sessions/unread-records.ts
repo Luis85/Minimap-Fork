@@ -6,7 +6,7 @@
  */
 import * as v from 'valibot'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
-import { absolutePath, absolutePathSchema, sessionIdFrom, type SessionId } from '../../shared/brands'
+import { absolutePathSchema, sessionIdFrom, type SessionId } from '../../shared/brands'
 import { identifier, sequence } from '../../shared/sessions/native-values'
 import { sessionKind, type SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
@@ -25,7 +25,7 @@ export function standInOf(root: string, raw: unknown): SessionRecord | undefined
   const [id] = handles
   if (id === undefined) return undefined
   const row = asObject(raw)
-  const environment = v.parse(v.fallback(absolutePathSchema, absolutePath('/')), root)
+  const environment = v.parse(v.fallback(absolutePathSchema, v.parse(absolutePathSchema, '/')), root)
   const kind = v.parse(v.fallback(sessionKind, 'native'), row['kind'])
   return {
     id,
