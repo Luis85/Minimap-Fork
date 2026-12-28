@@ -44,7 +44,7 @@ Das Zeichen steht in der zweiten Zeile bei Nummer, Stufe und Alter, ohne Wort: H
   - Prüfung: standard · Test im Browser
 - [x] Ändert sich der Stand, stimmt das Zeichen nach dem nächsten Abgleich, ohne dass die Zeile springt.
   - Prüfung: standard · Komponententest
-- [ ] Rot allein heißt nicht „Braucht dich“: Schalter, Zahl und dritte Zeile folgen weiter nur den Regeln aus 316.
+- [x] Rot allein heißt nicht „Braucht dich“: Schalter, Zahl und dritte Zeile folgen weiter nur den Regeln aus 316.
   - Prüfung: critical · Komponententest
 
 ## Comments
@@ -56,3 +56,4 @@ Das Zeichen steht in der zweiten Zeile bei Nummer, Stufe und Alter, ohne Wort: H
   - Bis 316 gelten für „Braucht dich“ noch die heutigen Regeln: Eine fehlgeschlagene Prüfung, an der niemand arbeitet, steht also weiter dort. Das Zeichen ändert daran nichts.
 - 28.12.2026, Umsetzung: Gepusht, zusammen mit `main` über #357. Die CI läuft.
 - 28.12.2026, Umsetzung: CI grün auf `aee6e44c87` (Lauf 52193456807, zweiter Versuch; im ersten fiel nur der wacklige Test aus #369), läuft in der App. 1 und 3 warten auf den Blick des Nutzers am iPhone, 7 wird mit 316 abgehakt.
+- 28.12.2026, Umsetzung: Mit 316 gilt auch das letzte Kriterium: Schalter, Zahl und dritte Zeile folgen derselben Regel, Rot allein genügt nicht, solange jemand daran arbeitet.
