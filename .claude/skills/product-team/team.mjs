@@ -80,6 +80,7 @@ function checkTeam(team) {
   if (!Array.isArray(team.rollen) || !Array.isArray(team.grenzen)) refuse('Die Teamdatei braucht „rollen“ und „grenzen“ als Listen.')
   checkBranch(team.basis)
   if (team.stand !== undefined) checkBranch(team.stand)
+  if (team.version !== undefined && !/^\d+\.\d+$/.test(team.version)) refuse('„version“ ist keine Version wie 1.0.')
   if (team.stand === team.basis) refuse('„stand“ darf nicht die Basis sein: Dorthin pusht der Delivery Manager.')
   checkRoles(team)
 }
@@ -88,7 +89,10 @@ function checkTeam(team) {
 function readTeam(file) {
   const team = JSON.parse(readFileSync(file ?? refuse('Es fehlt --team.'), 'utf8'))
   checkTeam(team)
-  return { ...team, branch: `koordination/${team.thema}`, stand: team.stand ?? `stand/${team.thema}` }
+  // Der Kanal trägt dieselbe Version ein. Ohne eine fehlt das Feld, auch wenn die Datei noch eine alte nennt.
+  const { ok, out, err } = run(process.execPath, [CHANNEL, 'version'])
+  const version = ok ? out.trim() || undefined : refuse(err)
+  return { ...team, branch: `koordination/${team.thema}`, stand: team.stand ?? `stand/${team.thema}`, version }
 }
 
 const assignersOf = ({ rollen }) =>
@@ -108,6 +112,7 @@ function valuesOf(team, role) {
     ...{ thema, vorhaben, auftrag, repo, basis, stand, branch, pruefen, sparsam },
     ...{ rolle: role.id, name: role.name, arbeit: branchOf(team, role), schreiben: writes },
     verteilen: assignersOf(team),
+    version: team.version ? `Das Team arbeitet mit dem Delivery System, Version ${team.version}. ` : '',
     // Ohne Agile Coach führt die Leitung auch das Improvement Backlog.
     kvp: (team.rollen.find((one) => one.vorlage === 'coach') ?? team.rollen.find((one) => one.leitung)).id,
     leitung: team.rollen.find((one) => one.leitung).id,
