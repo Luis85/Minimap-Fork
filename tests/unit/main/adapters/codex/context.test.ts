@@ -7,6 +7,7 @@ import { parse } from 'valibot'
 import { codexInputs } from '@src/main/adapters/codex/context'
 import type { Rpc } from '@src/main/adapters/codex/rpc'
 import { nativeStart } from '@src/shared/sessions/native-provider'
+import { setup, open, config } from './test-server'
 
 const cwd = 'C:/code'
 const skillPath = 'C:/code/.agents/skills/review/SKILL.md'
@@ -55,4 +56,24 @@ describe('codexInputs', () => {
     expect(await result).toEqual({ value: [{ type: 'text', text: 'x' }] })
     expect(call).not.toHaveBeenCalled()
   })
+})
+
+it('lehnt einen geschützten absoluten Skill-Pfad trotz harmloser Kennung vor dem Schreibzugriff ab', async () => {
+  const { provider, runtime, emit, latest } = setup(true)
+  const mark = vi.fn(async () => ({ dispose: vi.fn() }))
+  runtime.markWriter = mark
+  await provider.open(open, emit)
+  expect(await provider.skills?.(open.sessionId)).toEqual({ value: ['example'] })
+  const input = parse(nativeStart, {
+    sessionId: open.sessionId,
+    runId: 'lauf',
+    prompt: 'Test',
+    config: { ...config, profile: 'approval' },
+    references: [{ kind: 'skill', id: 'example' }]
+  })
+  const redact = (text: string) => text.replace('.agents', '***')
+  expect(await provider.start({ ...input, harness: { redact } })).toEqual({ reason: 'invalid-input' })
+  expect(mark).not.toHaveBeenCalled()
+  expect(latest().sent.some((item) => item['method'] === 'turn/start')).toBe(false)
+  provider.dispose()
 })
