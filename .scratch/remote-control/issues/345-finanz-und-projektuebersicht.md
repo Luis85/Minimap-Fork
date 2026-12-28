@@ -26,9 +26,9 @@ Der Nutzer am 28.12.2026: „Wir wollen […] Finance und Projekt Breakdowns anb
 - Export gibt es als CSV je Seite.
 - Beträge sind geschätzt nach API-Preisen oder vom Anbieter gemeldet. Wer ein Abo nutzt, zahlt diesen Betrag nicht; die tatsächlichen Kosten eines Abos kennt Minimap nicht.
 
-## Offene Entscheidung
+## Entscheidung
 
-Was gilt bei einem Abo als Kosten? **a)** nur der Gegenwert nach API-Preisen, deutlich so benannt; **b)** zusätzlich der bezahlte Monatsbetrag, den der Nutzer einträgt und der nach Verbrauch auf die Projekte verteilt wird. Annahme bis zur Antwort: a.
+Der Nutzer am 28.12.2026: Bei einem Abo zeigt die Übersicht nur den Gegenwert nach API-Preisen, deutlich so benannt. Einen bezahlten Monatsbetrag einzutragen und zu verteilen gehört nicht dazu.
 
 ## Abnahmekriterien
 
