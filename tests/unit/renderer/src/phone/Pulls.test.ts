@@ -123,7 +123,7 @@ describe('Liste', () => {
     expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge', 'Nach Aufbau'])
     expect(options('Stufe')).toEqual(['Alle', 'Design', 'Erledigt'])
     // Zwischen „Arbeit“ und „Features“ wechselt erst, wer Features hat (325).
-    expect(page.findAll('.master select')).toHaveLength(2)
+    expect(page.findAll('.master select')).toHaveLength(3)
     expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])
     await page.get('.master select[aria-label="Sortierung"]').setValue('own')
     expect(titles(page)).toEqual(['CSV-Export', 'Suche', 'Import'])

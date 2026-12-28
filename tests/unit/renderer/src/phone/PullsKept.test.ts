@@ -159,7 +159,8 @@ it('lässt Filter aus älteren Fassungen nicht unsichtbar weiterwirken', async (
   expect(JSON.parse(localStorage.getItem(FILTER)!)).toEqual({
     sort: 'own',
     folds: { shut: [] },
-    stackFolds: { shut: [] }
+    stackFolds: { shut: [] },
+    featureFolds: { shut: [] }
   })
 })
 
