@@ -2,6 +2,14 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 17:30 Uhr: FB-127 angenommen
+
+Ja, 341 kommt nach dem Umbau früh, zusammen mit 335, 336 und 339.
+
+## 28.12.2026, 17:11 Uhr: FB-125 und FB-126
+
+339 angenommen, nach dem Umbau früh. 340 ist freigegeben, weil es eine Nachbesserung an dem ist, was heute in die App kam. Es geht im letzten Push vor dem Merge von #372 mit; wird es dort zu groß, kommt es danach. Ab jetzt nehmen wir vor dem Merge nur noch Fehler auf.
+
 ## 28.12.2026, 16:42 Uhr: 338 entschieden
 
 Der Nutzer hat zugestimmt: zuerst nur ein neues, leeres Projekt. Steht im Ticket; bitte nicht noch einmal fragen.

@@ -46,3 +46,4 @@ Der Nutzer am 28.12.2026: „wenn ich einen chat öffne und der verlauf geladen 
 ## Comments
 
 - 28.12.2026, Feedback: Annahmen: Gemeint ist der Chat am Handy, beim ersten wie beim erneuten Öffnen. Die Ansicht eines Terminals und „Ältere laden“ am oberen Ende bleiben unverändert.
+- 28.12.2026, Projektleitung: Angenommen, wartet auf den Umbau und kommt danach früh, zusammen mit 335 und 336.

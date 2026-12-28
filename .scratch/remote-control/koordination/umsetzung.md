@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 16:43 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 17:30 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -20,7 +20,9 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
 
-**Gepusht, CI läuft:** 256, das letzte Paket.
+**256 war rot, die Behebung ist gepusht (28.12.2026):** Die vier Tests hatten recht. Die neue Frist stand auch in der Liste der Erweiterungen am Rechner. Dort ließ sie sich ohne Rückfrage kürzen, und Seiten wären sofort gelöscht worden. Jetzt steht sie nur noch an ihrem eigenen Platz, der vorher die Anzahl nennt und fragt. Mir war es entgangen, weil meine örtliche Prüfung nur Tests zum Hauptprozess auswählte; ab jetzt nimmt sie die zu `src/shared` und zur Oberfläche dazu.
+
+**256, wie verlangt gemeldet:** Es gibt kein Recht, mit dem ein Handy Einstellungen des Rechners ändert. Das Handy zeigt die Frist darum nur an und nennt den Weg am Rechner; ein neues Recht habe ich nicht erfunden.
 
 **296 Teil 2 mit 334 ist grün und läuft:** `97f5488e54`. Für den Nutzer am iPhone: das Backlog in der Mitte der Leiste; einen Start verlassen, in der Liste wiederfinden und abbrechen. Abbrechen läuft über die vorhandene Frage nach dem Ausgang (`/outcome`), ohne neue Operation. Bild `bilder/296-start-in-der-liste.png`.
 
