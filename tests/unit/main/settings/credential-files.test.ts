@@ -2,10 +2,13 @@
  * Die Liste „Dateien mit Zugangsdaten“ im Profil (agenten-zugriff/73, E331): Nur der Mensch im Fenster ändert sie, eine
  * Änderung gilt ab der nächsten Frage auch in einem zweiten Minimap, und unlesbar heißt Vorgabe, nie leer.
  */
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { credentialFilesAt } from '@src/main/adapters/app-data/setting-values'
 import { CREDENTIAL_FILES, type CredentialFiles } from '@src/shared/credential-files'
 import type { SettingCaller } from '@src/main/ports/settings-store'
+import { credentialFilesSetting } from '@src/shared/setting-definitions/credential-files'
+import { readSetting } from '@src/shared/setting-definitions/read'
 import type { SettingChange } from '@src/shared/settings'
 import { ownWindow, settingsProfile } from '@tests/unit/main/settings/settings-profile.testutil'
 
@@ -51,7 +54,7 @@ describe('wer sie ändert', () => {
   })
 
   it.each([
-    { patterns: ['config/.env'], exceptions: [] },
+    { patterns: ['/config/.env'], exceptions: [] },
     { patterns: ['*'], exceptions: [] },
     { patterns: ['.env'], exceptions: ['*'] },
     { patterns: '.env', exceptions: [] },
@@ -111,12 +114,41 @@ describe('eine Wahl, die sich nicht speichern ließ', () => {
   })
 })
 
+describe('Ordner und Pfade (E360)', () => {
+  const withFolders = { patterns: ['.env', 'secrets/', '.aws\\credentials'], exceptions: ['secrets/beispiel.json'] }
+
+  it('speichert sie wie Namen, und sie gelten in jedem Prozess ab der nächsten Frage', () => {
+    choose(profile.start(), withFolders)
+    expect(listed()).toEqual(withFolders)
+  })
+
+  it('eine ältere App hält eine solche Liste für unlesbar, und es gilt dort die Vorgabe', () => {
+    // Das Muster von vor E360, ohne Schrägstrich.
+    const item = { ...credentialFilesSetting.fields.patterns.item, pattern: '^(?=.*[^*?. ])(?! )[^/\\\\:\\r\\n]*[^/\\\\:. \\r\\n]$' } // prettier-ignore
+    const { patterns, exceptions } = credentialFilesSetting.fields
+    const older = { ...credentialFilesSetting, fields: { patterns: { ...patterns, item }, exceptions: { ...exceptions, item } } } // prettier-ignore
+    expect(readSetting(older, { value: own })).toEqual({ value: own, source: 'stored' })
+    expect(readSetting(older, { value: withFolders })).toMatchObject({ value: CREDENTIAL_FILES, invalid: true })
+  })
+
+  it('eine unlesbare Liste bleibt stehen, wenn sich eine andere Einstellung ändert', () => {
+    // Für diese App unlesbar, wie ein Ordner für eine ältere.
+    const newer = { patterns: ['.env', '{neu}//x'], exceptions: [] }
+    profile.write(FILE, { [KEY]: newer })
+    const settings = profile.start()
+    expect(settings.get('credentialFiles')).toEqual(CREDENTIAL_FILES)
+    settings.fromWindow({ key: 'autoSave', value: true } as SettingChange, ownWindow, undefined)
+    void settings.shutdown()
+    expect(JSON.parse(readFileSync(profile.at(FILE), 'utf8'))).toMatchObject({ [KEY]: newer, 'core.autoSave': true })
+  })
+})
+
 describe('unlesbar', () => {
   it.each<[string, unknown]>([
     ['die Datei ist kaputt', '{ kaputt'],
     ['die Datei ist neuer', { version: 99, [KEY]: own }],
     ['der Wert ist keine Gruppe', { [KEY]: [] }],
-    ['ein Muster ist ungültig', { [KEY]: { patterns: ['.env', 'a/b'], exceptions: [] } }],
+    ['ein Muster ist ungültig', { [KEY]: { patterns: ['.env', 'a//b'], exceptions: [] } }],
     ['eine Liste fehlt', { [KEY]: { patterns: [] } }],
     ['ein fremdes Feld steht darin', { [KEY]: { ...own, dazu: true } }],
     ['`null`', { [KEY]: null }]

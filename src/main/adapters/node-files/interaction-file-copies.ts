@@ -94,8 +94,10 @@ export function interactionFileCopies(
   const rootOf = (instance: string) => join(folder, '.copies', instance)
   const door = dataFolder ? guardedDoor(closedAt(dataFolder, RECIPIENT)) : openDoor
   // Vorweg für alles, was fehlt oder kein Lesen ist: Auch davon erfährt die Seite nichts.
-  const inspect = async (workdir: string, path: string) =>
-    (await contentRefusal(door, join(workdir, path))) ?? inspectAt(door, workdir, path)
+  const inspect = async (workdir: string, path: string) => {
+    const own = door.within(workdir)
+    return (await contentRefusal(own, join(workdir, path))) ?? inspectAt(own, workdir, path)
+  }
   return {
     async locate(workdir, path) {
       const found = await inspect(workdir, path)

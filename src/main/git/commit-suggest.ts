@@ -49,18 +49,26 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
   }
 
   /** Der vorgemerkte Diff oder warum es keinen gibt. */
-  async function stagedDiff(repo: string, signal: AbortSignal): Promise<string | CommitSuggestOutcome> {
+  async function stagedDiff(
+    repo: string,
+    folder: AbsolutePath,
+    signal: AbortSignal
+  ): Promise<string | CommitSuggestOutcome> {
     const diffRun = await parts.cli.stagedDiff(repo)
     if (signal.aborted) return fail('cancelled')
     if ('reason' in diffRun || diffRun.exitCode !== 0) return fail('failed')
     if (diffRun.stdout.trim() === '') return fail('nothing-staged')
     // Der Diff geht an ein Modell: Von einer Datei mit Zugangsdaten bleibt nur, dass sie sich änderte (agenten-zugriff/73).
-    const isListed = parts.files.dataFolder?.credentialNames(RECIPIENT)
+    const isListed = parts.files.dataFolder?.credentialNames(RECIPIENT, { folder: repo, projects: [repo, folder] })
     return isListed ? withoutCredentials(diffRun.stdout, isListed) : diffRun.stdout
   }
 
-  async function runInRepo(turn: CommitTurn, repo: string, signal: AbortSignal): Promise<CommitSuggestOutcome> {
-    const diff = await stagedDiff(repo, signal)
+  async function runInRepo(
+    turn: CommitTurn,
+    { repo, folder }: { repo: string; folder: AbsolutePath },
+    signal: AbortSignal
+  ): Promise<CommitSuggestOutcome> {
+    const diff = await stagedDiff(repo, folder, signal)
     if (typeof diff !== 'string') return diff
 
     return turn(parse(absolutePathSchema, repo), buildCommitSuggestPrompt(diff, parts.promptText), signal)
@@ -80,7 +88,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
     try {
       const root = await checkoutRoot(folder)
       if (root === 'no-repo' || root === 'worktree') return fail(root)
-      return await runInRepo(turn, root, controller.signal)
+      return await runInRepo(turn, { repo: root, folder }, controller.signal)
     } catch {
       return fail('failed')
     } finally {

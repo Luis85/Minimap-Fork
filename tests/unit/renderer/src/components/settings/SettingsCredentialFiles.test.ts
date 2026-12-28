@@ -19,7 +19,7 @@ async function shown(credentialFiles: CredentialFiles = credentialFilesDefault()
     unreadable: isUnreadable ? [{ key: 'credentialFiles' as const }] : [],
     secrets: { moved: true as const }
   }))
-  const { wrapper } = mountWithApp(SettingsCredentialFiles, { api, language: 'de' })
+  const { wrapper } = mountWithApp(SettingsCredentialFiles, { api, language: 'de', attach: true })
   mounted = wrapper
   useSettingsStore().follow()
   await flushPromises()
@@ -57,11 +57,65 @@ it('ergänzt, ändert und entfernt je Liste, sofort gespeichert; die andere blei
   expect(state()).toBe('Angepasst')
 })
 
+describe('mehrere Muster nacheinander', () => {
+  /** Tippt in das Feld mit dem Fokus und schließt mit der Eingabetaste ab: erst `change`, dann das Absenden. */
+  async function typed(text: string) {
+    const input = document.activeElement as HTMLInputElement
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await flushPromises()
+  }
+
+  it('jedes wird ein eigener Eintrag, und der Fokus bleibt im leeren Feld', async () => {
+    const { field, stored, values } = await shown({ patterns: ['.env'], exceptions: [] })
+    field('patterns', 1).element.focus()
+    await typed('eins/')
+    await typed('zwei/')
+    expect(stored().patterns).toEqual(['.env', 'eins/', 'zwei/'])
+    expect(values('patterns')).toEqual(['.env', 'eins/', 'zwei/', ''])
+    expect(document.activeElement).toBe(field('patterns', 3).element)
+  })
+
+  it('nach Tab oder Klick auf „Hinzufügen“ bleibt der Fokus auf dem Knopf', async () => {
+    const { field, wrapper } = await shown({ patterns: ['.env'], exceptions: [] })
+    const add = wrapper.get<HTMLButtonElement>('button[type=submit]')
+    expect(add.attributes('aria-disabled')).toBe('true')
+    field('patterns', 1).element.value = 'eins/'
+    await field('patterns', 1).trigger('input')
+    expect(add.attributes('aria-disabled')).toBeUndefined()
+    add.element.focus()
+    await field('patterns', 1).trigger('change')
+    expect(document.activeElement).toBe(add.element)
+  })
+
+  it('ein Doppelklick auf „Hinzufügen“ trägt ein und entfernt nicht gleich wieder', async () => {
+    const { field, stored, wrapper } = await shown({ patterns: ['.env'], exceptions: [] })
+    const remove = (name: string) => wrapper.get(`button[aria-label="${name} entfernen"]`)
+    await field('patterns', 1).setValue('eins/')
+    await field('patterns', 1).trigger('change')
+    await remove('eins/').trigger('click', { detail: 2 })
+    await remove('eins/').trigger('click', { detail: 3 })
+    expect(stored().patterns).toEqual(['.env', 'eins/'])
+    // Wer schnell hintereinander entfernt, meint jeden Klick.
+    await remove('eins/').trigger('click', { detail: 1 })
+    await remove('.env').trigger('click', { detail: 2 })
+    expect(stored().patterns).toEqual([])
+  })
+})
+
 it.each([
-  ['config/.env', 'Nur ein Dateiname, ohne Ordner'],
+  ['/etc/geheim', 'Nur ein Pfad ab dem Projektordner'],
+  ['../secrets/', 'Kein „.“ oder „..“ als Ordner'],
+  ['app//secrets', 'Zwei Schrägstriche hintereinander'],
   ['*', 'Trifft jede Datei'],
   ['.env:x', 'Kein Doppelpunkt'],
   ['a.', 'Kein Leerzeichen am Rand, kein Punkt am Ende'],
+  [
+    '**/secrets/',
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
+  ],
   ['.env', 'Steht schon in der Liste']
 ])('%s nennt seinen Grund und wird nicht gespeichert', async (pattern, word) => {
   const { field, stored, wrapper, api } = await shown()
@@ -81,6 +135,35 @@ it('ein geleertes Muster bleibt gespeichert und sagt, dass etwas fehlt', async (
   await field('patterns', 0).trigger('change')
   expect(stored()).toEqual(credentialFilesDefault())
   expect(wrapper.get('.credential-name .state.error').text()).toBe('Fehlt')
+})
+
+it('ein schon gespeichertes `**` nennt seinen Grund, gilt weiter und hält andere Änderungen nicht auf', async () => {
+  const { field, stored, wrapper } = await shown({ patterns: ['**/secrets/', '.env'], exceptions: [] })
+  expect(wrapper.findAll('.credential-name .state.error').map((one) => one.text())).toEqual([
+    '„**“ gilt nicht für jede Tiefe. Ein Name allein gilt in jedem Ordner, ein Ordner braucht je Ebene ein Muster, etwa „*/secrets/“'
+  ])
+  await field('patterns', 2).setValue('*.pem')
+  await field('patterns', 2).trigger('change')
+  expect(stored().patterns).toEqual(['**/secrets/', '.env', '*.pem'])
+  await field('patterns', 0).setValue('*/secrets/')
+  await field('patterns', 0).trigger('change')
+  expect(stored().patterns).toEqual(['*/secrets/', '.env', '*.pem'])
+  expect(wrapper.find('.credential-name .state.error').exists()).toBe(false)
+})
+
+it('nimmt auch Ordner und Pfade; die Hilfe nennt je ein Beispiel', async () => {
+  const { field, stored, wrapper } = await shown({ patterns: ['secrets/'], exceptions: [] })
+  expect(wrapper.get('p.settings-line').text()).toBe(
+    'Ein Name wie „.env“ gilt in jedem Ordner. Ein Ordner wie „secrets/“ gilt ab dem Projektordner und sperrt alles darin. „*“ steht für einen Teil eines Namens oder einen Ordner. Tiefere Ordner brauchen je Ebene ein Muster, etwa „*/secrets/“.'
+  )
+  await field('patterns', 1).setValue('secrets\\')
+  await field('patterns', 1).trigger('change')
+  expect(wrapper.get('.credential-name .state.error').text()).toBe('Steht schon in der Liste')
+  await field('patterns', 1).setValue('.aws/credentials')
+  await field('patterns', 1).trigger('change')
+  await field('exceptions', 0).setValue('secrets/beispiel.json')
+  await field('exceptions', 0).trigger('change')
+  expect(stored()).toEqual({ patterns: ['secrets/', '.aws/credentials'], exceptions: ['secrets/beispiel.json'] })
 })
 
 describe('Vorgabe wiederherstellen', () => {

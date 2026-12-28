@@ -39,6 +39,28 @@ function checkoutEnvironment(env: Environment): Environment {
   return Object.fromEntries(Object.entries(env).filter(([name]) => !LOCAL_GIT.has(name.toUpperCase())))
 }
 
+/**
+ * Neues Git (hier geprüft: 2.56) räumt nach `fetch`, `merge` oder `commit` von selbst auf und nimmt dabei den Eintrag eines
+ * Worktrees, dessen `gitdir` gerade nicht lesbar ist, sofort weg; danach gilt sein Branch als frei
+ * (worktree-management/36). Was Minimap startet, löst das nicht aus. Die übrige Pflege des Repositorys bleibt an.
+ */
+const KEEPS_WORKTREES = 'maintenance.worktree-prune.auto'
+
+/** Hängt die Einstellung an; eine Umgebung, mit der kein Start erlaubt ist, bleibt, wie sie ist. */
+function keepingWorktrees(env: Environment): Environment {
+  if (hasGitOverrides(env)) return env
+  const isCount = (name: string) => name.toUpperCase() === 'GIT_CONFIG_COUNT'
+  const given = Object.entries(env)
+  if (given.some(([, value]) => value === KEEPS_WORKTREES)) return env
+  const count = Number(given.find(([name]) => isCount(name))?.[1] ?? 0)
+  return {
+    ...Object.fromEntries(given.filter(([name]) => !isCount(name))),
+    GIT_CONFIG_COUNT: String(count + 1),
+    [`GIT_CONFIG_KEY_${count}`]: KEEPS_WORKTREES,
+    [`GIT_CONFIG_VALUE_${count}`]: '0'
+  }
+}
+
 /** Aufrufbezogene Konfiguration kann sowohl core.worktree als auch Vorgaben
  * zu Hooks oder Signaturen enthalten. Dann keinen Start statt stillen Entfernens. */
 export function hasGitOverrides(env: Environment): boolean {
@@ -48,7 +70,8 @@ export function hasGitOverrides(env: Environment): boolean {
   if (!Number.isSafeInteger(count) || count < 0 || count > values.size) return true
   // Desktop-Umgebungen reichen Anmeldehelfer und HTTP-Optionen auf diesem Weg durch.
   for (let i = 0; i < count; i++) {
-    if (!/^(credential|http)\./i.test(values.get('GIT_CONFIG_KEY_' + i) ?? '')) return true
+    const key = values.get('GIT_CONFIG_KEY_' + i) ?? ''
+    if (key !== KEEPS_WORKTREES && !/^(credential|http)\./i.test(key)) return true
   }
   return false
 }
@@ -117,12 +140,12 @@ export async function findPosixGit(
  */
 export function gitTerminalCommand(file: string, env: Environment): ShellCommand | undefined {
   if (hasGitOverrides(env)) return undefined
-  return { file, args: [], env: checkoutEnvironment(env), name: 'git' }
+  return { file, args: [], env: keepingWorktrees(checkoutEnvironment(env)), name: 'git' }
 }
 
 /** Die Umgebung für `git`: Es fragt nie im Terminal nach und sperrt den Index nicht. */
 export function gitEnvironment(base: Record<string, string | undefined>): Record<string, string | undefined> {
-  return { ...checkoutEnvironment(base), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }
+  return { ...keepingWorktrees(checkoutEnvironment(base)), GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' }
 }
 
 /** Die erste Datei `name` in den Ordnern; nur absolute Ordner, der Arbeitsordner kann fremd sein. */

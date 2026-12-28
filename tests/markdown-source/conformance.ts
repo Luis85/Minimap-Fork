@@ -44,10 +44,62 @@ export function markdownSourceConformance(name: string, create: MarkdownSourceFa
       })
     })
 
+    it('was der Aufrufer nicht sehen darf, wird weder gelesen noch genannt oder gezählt', async () => {
+      const setup = await create({
+        'src/a.md': 'A',
+        'src/profil/geheim.md': 'nein',
+        'src/profil/tief/gross.md': 'x'.repeat(1001),
+        'src/profil-nicht.md': 'P'
+      })
+      const closed = (entry: string) => entry === 'profil' || entry.startsWith('profil/')
+      expect(await setup.source.readMarkdown(setup.at('src'), { ...limits, maxFiles: 2 }, closed)).toEqual({
+        files: [
+          { path: 'a.md', text: 'A' },
+          { path: 'profil-nicht.md', text: 'P' }
+        ],
+        skipped: []
+      })
+    })
+
+    it('eine Datei mit Zugangsdaten wird nicht gelesen, genannt oder gezählt; gefragt wird mit dem Namen der Platte', async () => {
+      const office = 'Bu\u0308ro'
+      const setup = await create({
+        'src/a.md': 'A',
+        [`src/${office}/offen.md`]: 'O',
+        [`src/${office}/geheim.md`]: 'nein',
+        [`src/${office}/gross.md`]: 'x'.repeat(1001),
+        [`src/${office}/kein-text.md`]: new Uint8Array([0])
+      })
+      const open = ['a.md', `${office}/offen.md`]
+      const read = await setup.source.readMarkdown(setup.at('src'), { ...limits, maxFiles: 2 }, undefined, async (entry) => !open.includes(entry)) // prettier-ignore
+      expect(read).toEqual({
+        files: [
+          { path: 'B\u00fcro/offen.md', text: 'O' },
+          { path: 'a.md', text: 'A' }
+        ],
+        skipped: []
+      })
+    })
+
     it('Pfade in NFC, auch wenn das System die Namen in NFD liefert', async () => {
       const setup = await create({ ['src/Dom\u0061\u0308ne/Leser.md']: 'L' })
       const read = await setup.source.readMarkdown(setup.at('src'), limits)
       expect(read).toEqual({ files: [{ path: 'Dom\u00e4ne/Leser.md', text: 'L' }], skipped: [] })
+    })
+
+    it('gefragt wird nach dem Namen, wie ihn das System liefert, auch in NFD', async () => {
+      const office = 'Bu\u0308ro'
+      const setup = await create({
+        'src/a.md': 'A',
+        [`src/${office}/geheim.md`]: 'nein',
+        [`src/tief/${office}/geheim.md`]: 'nein',
+        [`src/tief/${office}/gross.md`]: 'x'.repeat(1001)
+      })
+      const shut = [office, `tief/${office}`]
+      expect(await setup.source.readMarkdown(setup.at('src'), limits, (entry) => shut.includes(entry))).toEqual({
+        files: [{ path: 'a.md', text: 'A' }],
+        skipped: []
+      })
     })
 
     it('eine zu große oder nicht lesbare Datei steht mit Grund daneben, der Rest wird gelesen', async () => {

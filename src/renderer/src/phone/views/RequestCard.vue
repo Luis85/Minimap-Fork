@@ -22,12 +22,20 @@ const change = computed(() => {
     }
   )
 })
+/** Warum der Inhalt fehlt. Bei mehreren Dateien steht dabei, welche sperren; eine allein nennt schon der Betreff. */
+const held = computed(() => {
+  const found = props.request.held
+  if (!found) return undefined
+  const names = props.request.subject.includes('\n') ? found.files.join(', ') : ''
+  return t.value.held[found.reason](found.files.length, names)
+})
 </script>
 
 <template>
   <section class="request">
     <h2>{{ t[request.kind] }}</h2>
     <p class="subject" :class="{ code: request.kind !== 'question' }">{{ request.subject }}</p>
+    <p v-if="held" class="held">{{ held }}</p>
     <template v-if="change">
       <h2 class="change">{{ change.title }}</h2>
       <div class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
@@ -68,6 +76,11 @@ const change = computed(() => {
 
 .code {
   font: var(--text-m) / 1.5 var(--mono);
+}
+
+.held {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
 }
 
 .patch {

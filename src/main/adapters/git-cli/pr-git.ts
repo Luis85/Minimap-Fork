@@ -94,7 +94,7 @@ export function createPullRequestGit(
     if (action.id !== pr.id || !paired(pr)) return { reason: 'invalid' }
     if (blocked(pr)) return { reason: 'blocked' }
     if (!pr.local) return remoteOnly(env, pr, action)
-    const fresh = await compare(run, env, pr, platforms(env))
+    const fresh = await compare(run, env, pr, platforms(env), 'write')
     if ('reason' in fresh) return fresh
     const refusal = inspectWrite(fresh.value, action)
     if (refusal) return refusal
