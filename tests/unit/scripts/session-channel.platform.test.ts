@@ -258,6 +258,21 @@ exec '${real}' "$@"
     expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Kasse steht') })
   })
 
+  it('lässt sich das Lesezeichen nicht setzen, endet warten trotzdem und zeigt die Frage einmal', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    await lead.send('codex-1', 'frage', 'Wie weit')
+    const hook = join(root, 'laden.git', 'hooks', 'pre-receive')
+    mkdirSync(join(hook, '..'), { recursive: true })
+    writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    const woken = await one.call('warten', '--minuten', '0.05', '--takt', '0.2')
+    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Lesezeichen fehlt') })
+    expect(woken.out.split('Text zu Wie weit')).toHaveLength(2)
+    rmSync(hook)
+    expect((await one.call('lesen')).out).toContain('Text zu Wie weit')
+  })
+
   it('Frage, Auftrag, Antwort und Lieferung wecken', async () => {
     await setUp()
     const lead = await enter('leitung')
@@ -316,6 +331,34 @@ describe('Version des Delivery Systems', () => {
       code: 2,
       err: expect.stringContaining('delivery-system.md')
     })
+  })
+
+  it('gibt den Startprompt nur aus dem Skill und nur, wenn auf dem Branch nichts ausgetauscht ist', async () => {
+    const made = await setUp()
+    const lead = await enter('leitung')
+    const fromSkill = () => run(lead.cwd, SCRIPT, 'prompt')
+    await run(lead.cwd, SCRIPT, 'anmelden', '--rolle', 'leitung', '--repo', repo, '--branch', BRANCH)
+    const shown = await fromSkill()
+    expect(shown).toMatchObject({ code: 0, err: '' })
+    expect(made.out).toContain(shown.out.trim())
+    expect(await lead.call('prompt')).toMatchObject({
+      code: 2,
+      out: '',
+      err: expect.stringContaining('session-channel')
+    })
+
+    const one = await enter('codex-1')
+    git(one.cwd, 'fetch', '-q', repo, BRANCH)
+    git(one.cwd, 'checkout', '-q', '--detach', 'FETCH_HEAD')
+    const folder = join(one.cwd, 'kanal')
+    const old = git(one.cwd, 'rev-parse', 'HEAD:kanal/kanal.mjs')
+    writeFileSync(join(folder, 'kanal.mjs'), 'process.exit(0)\n')
+    const fresh = git(one.cwd, 'hash-object', join(folder, 'kanal.mjs'))
+    const prompt = join(folder, 'PROMPT.md')
+    writeFileSync(prompt, readFileSync(prompt, 'utf8').replaceAll(old, fresh))
+    git(one.cwd, 'commit', '-q', '-am', 'fremd')
+    git(one.cwd, 'push', '-q', repo, `HEAD:refs/heads/${BRANCH}`)
+    expect(await fromSkill()).toMatchObject({ code: 2, out: '', err: expect.stringContaining('passt nicht') })
   })
 
   it('zeigt vom Branch nur eine Version, keinen Text an ihrer Stelle', async () => {

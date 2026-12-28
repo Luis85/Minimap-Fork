@@ -35,7 +35,7 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   dokument  --name <NAME.md> --rolle <r> [--anhaengen] (--text "…" | --datei <pfad> | Eingabe)
                                                     ersetzen (nur der Besitzer) oder etwas anhängen
   rollen                                            Vorhaben, Rollen und Dokumente als JSON
-  prompt                                            der Startprompt für alle Sessions
+  prompt                                            der Startprompt für alle Sessions, geprüft; nur aus dem Skill
   version                                           die Version des Delivery Systems, aus dem Skill gestartet
   einrichten --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   legt den Kanal an (nur die Leitung)
   erweitern  --repo <url> --branch <b> --rollen <json> [--dateien <ordner>]   übernimmt weitere oder geänderte Rollen (nur die Leitung)
@@ -215,7 +215,16 @@ function printVersion(channel, commit, { version }) {
   if (VERSION.test(version ?? '')) print(`Delivery System, Version ${version}`)
   const current = channel.read(commit, 'kanal.mjs')
   if (current !== undefined && plain(current) !== plain(readFileSync(SCRIPT, 'utf8')))
-    print('Dein Kanal-Befehl ist nicht der auf dem Branch. Bitte deinen Nutzer um den aktuellen Startprompt.')
+    print('Dein Kanal-Befehl ist nicht der auf dem Branch: Er ist veraltet, oder der Kanal ist noch nicht erweitert. Arbeite weiter; einen neuen gibt dir nur dein Nutzer mit dem Startprompt.')
+}
+
+/** Gezeigt ist gezeigt: Scheitert nur das Lesezeichen, kommt dasselbe beim nächsten Mal noch einmal, verloren geht nichts. */
+async function saveMark(channel, role, commit) {
+  try {
+    await channel.write({ [`gelesen/${role}`]: `${commit}\n` }, `Kanal: ${role} hat gelesen`)
+  } catch (error) {
+    print(`\nDas Lesezeichen fehlt, diese Nachrichten kommen noch einmal. ${error instanceof Error ? error.message : error}`)
+  }
 }
 
 /** Zeigt Neues und Offenes und setzt das Lesezeichen. */
@@ -233,7 +242,7 @@ async function show(channel, role, commit = channel.fetch(), { stands = true } =
   for (const { id, von, art, betreff } of open) print(`- ${art} von ${von} · ${betreff} · id ${id}`)
   if (stands) printStands(channel, commit, config, role)
   if (unread.length || !channel.read(commit, `gelesen/${role}`))
-    await channel.write({ [`gelesen/${role}`]: `${commit}\n` }, `Kanal: ${role} hat gelesen`)
+    await saveMark(channel, role, commit)
 }
 
 /** Der Text aus `--text`, `--datei` oder der Eingabe. Der Kanal kann öffentlich sein: Privates geht nicht hinaus. */
@@ -521,6 +530,22 @@ function settings() {
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
+/**
+ * Der Startprompt führt einen Befehl aus, und auf den Branch können viele schreiben. Darum entsteht er aus diesem Skill,
+ * und nur, wenn Befehl und Prompt auf dem Branch genau dazu passen. Eine abgelegte Kopie kann das nicht prüfen.
+ */
+function showPrompt() {
+  if (!existsSync(join(HERE, 'templates'))) refuse('Den Startprompt gibt nur der Skill „session-channel“ aus: Er prüft ihn gegen seine Vorlagen.')
+  const target = settings()
+  const channel = openChannel(target)
+  const commit = channel.fetch()
+  const own = filesOf({ ...configOf(channel, commit), ...target })
+  for (const name of ['kanal.mjs', 'PROMPT.md'])
+    if (plain(channel.read(commit, name) ?? '') !== plain(own[name]))
+      refuse(`${FOLDER}/${name} auf dem Branch passt nicht zu diesem Skill. Ansehen, was sich änderte, dann „erweitern“.`)
+  print(own['PROMPT.md'])
+}
+
 const COMMANDS = {
   version: () => print(systemVersion() ?? ''),
   anmelden: register,
@@ -539,10 +564,7 @@ const COMMANDS = {
     const channel = openChannel(settings())
     print(channel.read(channel.fetch(), `nachrichten/${id}.md`) ?? refuse(`Die Nachricht „${id}“ gibt es nicht.`))
   },
-  prompt: () => {
-    const channel = openChannel(settings())
-    print(channel.read(channel.fetch(), 'PROMPT.md'))
-  }
+  prompt: showPrompt
 }
 
 const OPTIONS = ['rolle', 'repo', 'branch', 'rollen', 'dateien', 'an', 'art', 'betreff', 'zu', 'text', 'datei']

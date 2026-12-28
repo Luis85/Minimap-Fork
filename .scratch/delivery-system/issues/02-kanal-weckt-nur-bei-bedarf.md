@@ -47,3 +47,6 @@ Plan: [Delivery System](../spec.md) · Entscheidungen D6
 - Am Prompt und an der Vorlage der Aufträge ist je ein Halbsatz geändert. Die Rolle der Inbox brauchte keine Änderung.
 - Mit diesem Inkrement steigt die Version auf 1.1.
 - Nicht geprüft: Windows, macOS und die Wirkung im Betrieb. Die misst der Agile Coach nach drei Arbeitstagen.
+- 2026-12-28, unabhängige Prüfung über den Delivery Manager: A und B frei, vor dem Umstieg ein P2 und drei P3. Behoben:
+  - P2: `prompt` erzeugt den Startprompt aus dem Skill und lehnt ab, wenn Befehl oder Prompt auf dem Branch nicht dazu passen; die abgelegte Kopie gibt keinen mehr aus. Namen und Aufgaben der Rollen kommen weiter vom Branch, darum verlangt SKILL.md, sie vor dem Weitergeben zu lesen.
+  - P3: Der Hinweis auf einen anderen Befehl nennt beide Richtungen. Regeln, Skill und Umstieg sagen, was als Auftrag oder Antwort zu schicken ist, weil eine Info niemanden weckt. Lässt sich das Lesezeichen nicht setzen, endet `warten` trotzdem mit 0 und zeigt die Nachricht einmal; `lesen` endet dann ebenfalls mit 0 und nennt den Grund.
