@@ -143,4 +143,84 @@ describe.each([false, true])('Datei zieht in ein neues Feld, Ansicht mit leave: 
     expect(w.editing.takeParked(path)?.draft).toBe('Entwurf')
     expect(old.discarded).toEqual([])
   })
+
+  /** Der neue Workspace verschwindet vor dem Zeichnen wieder hinter dem alten. Der Entwurf bleibt geparkt. */
+  async function parkedBehind() {
+    await w.viewTabs.openInNewTab({ content: file(path) })
+    const before = w.viewTabs.paneOfFile(path)!
+    const old = typedFile(path, 'Entwurf')
+    w.editing.register(before, old.guard)
+    await w.viewTabs.openWorkspaceTab('alt', single('p1', file('b.txt')))
+    const other = w.viewTabs.frontTab!.id
+    expect(w.editing.park(before, old.guard, () => w.viewTabs.paneOfFile(path) !== undefined)).toBe(true)
+    const opening = w.viewTabs.openWorkspaceTab('neu', single('p1', file(path)))
+    const target = w.viewTabs.frontTab!.id
+    const returning = w.viewTabs.showTab(other)
+    expect(await opening).toBe(true)
+    expect(await returning).toBe(true)
+    expect(w.viewTabs.mountedTabs.map(({ id }) => id)).toEqual([other])
+    expect(w.viewTabs.paneOfFile(path)).not.toBe(before)
+    return { old, other, target }
+  }
+
+  it('im anderen Workspace kann man das Feld teilen, einen Tab öffnen und den Workspace schließen', async () => {
+    const { old, other } = await parkedBehind()
+    expect(await w.view.navigate({ type: 'split', edge: 'right', content: file('c.txt') })).toBe(true)
+    expect(await w.viewTabs.openInNewTab({ content: file('d.txt') })).toBe(true)
+    expect(await w.viewTabs.closeTab(other)).toBe(true)
+    expect(w.editing.asking).toBeUndefined()
+    expect(w.editing.takeParked(path)?.draft).toBe('Entwurf')
+    expect(old.discarded).toEqual([])
+  })
+
+  it('beim Schließen des anderen Workspace fragt und speichert nur dessen Datei', async () => {
+    const { old, other } = await parkedBehind()
+    const second = typedFile('b.txt', 'Zweiter Entwurf')
+    w.editing.register(w.viewTabs.paneOfFile('b.txt')!, second.guard)
+    const closing = w.viewTabs.closeTab(other)
+    await settle()
+    expect(w.editing.asking?.message).toContain('b.txt')
+    await w.answer('save')
+    expect(await closing).toBe(true)
+    expect(second.disk).toBe('Zweiter Entwurf')
+    expect(w.editing.takeParked(path)?.draft).toBe('Entwurf')
+    expect(old.disk).toBe('')
+    expect(old.discarded).toEqual([])
+  })
+
+  it('„Andere Tabs schließen“ würde das alte leere Feld schließen und wartet auf die Übernahme', async () => {
+    const { old, target } = await parkedBehind()
+    expect(await w.viewTabs.closeOtherTabs(target)).toBe(false)
+    expect(w.editing.asking).toBeUndefined()
+    expect(w.editing.takeParked(path)?.draft).toBe('Entwurf')
+    expect(old.discarded).toEqual([])
+  })
+
+  it('der verdeckte Ziel-Workspace fragt nach seinem geparkten Entwurf und speichert ihn', async () => {
+    const { old, target } = await parkedBehind()
+    const closing = w.viewTabs.closeTab(target)
+    await settle()
+    expect(w.editing.asking?.message).toContain(path)
+    await w.answer('save')
+    expect(await closing).toBe(true)
+    expect(old.disk).toBe('Entwurf')
+    expect(w.viewTabs.paneOfFile(path)).toBeUndefined()
+  })
+
+  it('eine neue Eingabe am Ziel nach „Verwerfen“ hält den Workspace offen', async () => {
+    const { old, target } = await parkedBehind()
+    const closing = w.viewTabs.closeTab(target)
+    await settle()
+    expect(w.editing.asking?.message).toContain(path)
+    expect(await w.viewTabs.showTab(target)).toBe(true)
+    const moved = typedFile(path, w.editing.takeParked(path)!.draft, old)
+    w.editing.register(w.viewTabs.paneOfFile(path)!, moved.guard)
+    w.editing.asking!.resolve('discard')
+    moved.text = 'Neue Eingabe'
+    expect(await closing).toBe(false)
+    expect(w.viewTabs.frontTab?.id).toBe(target)
+    expect(moved.text).toBe('Neue Eingabe')
+    expect(moved.discarded).toEqual([])
+    expect(old.discarded).toEqual([])
+  })
 })
