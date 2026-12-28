@@ -69,6 +69,8 @@ github:
 
 **Outcome:** Annahme: Sessions in der App benutzen dieselben Programme wie ein Terminal des Nutzers. Zu erkennen daran, dass die Zeile `PATH` der Unit nach dem Einrichten keine Ordner von npm enthält.
 
+Dazu sind 11 lange Funktionen des Dienstes und der Speichergrenze geteilt, ohne geändertes Verhalten. „Coverage und fallow“ wird erst grün, wenn auch die übrigen 75 Funktionen aus #372 in der Basis sind.
+
 **Vorhaben:** Von unterwegs weiterarbeiten
 
 ## Tickets

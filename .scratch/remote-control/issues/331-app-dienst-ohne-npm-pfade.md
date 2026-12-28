@@ -41,3 +41,5 @@ In der Unit steht derselbe `PATH`, gleich ob das Skript über `npm run` oder dir
 **28.12.2026:** Gefunden bei 329.
 
 **28.12.2026:** `Entwurf grün` auf 2c2212e7c5 (#405).
+
+**28.12.2026:** Dazu die 11 Funktionen über der Schwelle in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` geteilt (b6df940084), Aufteilung mit #372. Mit gemessener Coverage meldet `fallow health` dort nichts mehr. Verhalten unverändert: Eine Probe mit Attrappen für systemd, GitHub und App (Einrichten, Entfernen, Update, Absturz mit Rückfall, stumme App) gab davor und danach dasselbe aus. „Coverage und fallow“ wird erst grün, wenn auch die 75 Funktionen aus #372 in der Basis sind.
