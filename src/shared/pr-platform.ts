@@ -9,7 +9,9 @@ export const reviewSignals = v.object({
   requested: v.boolean(),
   changesRequested: v.boolean(),
   unresolved: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  partial: v.boolean()
+  partial: v.boolean(),
+  /** Ob er mit seiner Basis im Konflikt steht; fehlt, solange die Plattform es nicht weiß. */
+  conflict: v.exactOptional(v.boolean())
 })
 export const prPlatformSchema = v.object({
   kind: v.picklist(['github', 'azure-devops']),

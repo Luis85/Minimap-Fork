@@ -15,6 +15,7 @@
     "remote.input (order)": "paired",
     "sessions.answer": "control",
     "remote.input (key, text)": "control",
+    "remote.arrange-pull": "control",
     "sessions.interrupt": "control or start",
     "sessions.start": "start",
     "native.connection": "start",
@@ -321,6 +322,11 @@
       "way": "POST /handover",
       "refused": true,
       "why": "Schreibt Arbeit in Git oder auf die Plattform; kein Eintrag in der Liste je Gerät (E4)."
+    },
+    {
+      "way": "POST /arrange",
+      "refused": true,
+      "why": "Die eigene Ordnung des Backlogs gehört auf den Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
     },
     {
       "way": "GET /pages",

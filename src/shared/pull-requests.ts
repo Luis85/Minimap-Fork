@@ -134,6 +134,8 @@ export const pullRequestSchema = v.object({
   commit: v.exactOptional(v.string()),
   /** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
   damage: v.exactOptional(prDamageSchema),
+  /** Der Ziel-Branch laut Plattform, wenn der Datensatz einen anderen nennt; `base` bleibt, was in der Datei steht. */
+  target: v.exactOptional(v.string()),
   /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
   updatedAt: v.exactOptional(v.number())
 })

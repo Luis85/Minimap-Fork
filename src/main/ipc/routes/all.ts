@@ -274,6 +274,7 @@ export function routeAll(
           favorites: parts.sessionFavorites,
           groups: parts.chatGroups,
           order: parts.chatOrder,
+          pullOrder: parts.pullOrder,
           heldMessages: parts.heldMessages,
           phoneKey: parts.phoneKey,
           wakes: parts.chatWakes,

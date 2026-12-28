@@ -23,6 +23,7 @@ export function profileRoutes(profile: Profile, log: Logger): ProfileRoutes {
     sessionFavorites: profile.sessionFavorites,
     chatGroups: profile.chatGroups,
     chatOrder: profile.chatOrder,
+    pullOrder: profile.pullOrder,
     heldMessages: profile.heldMessages,
     phoneKey: profile.phoneKey,
     chatWakes: profile.chatWakes,

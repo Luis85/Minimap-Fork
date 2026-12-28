@@ -77,3 +77,7 @@ Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an 
 - **FB-115:** Beide angenommen, sehr guter Befund. **313 geht allem vor, 312 direkt danach.** Ich habe nachgemessen und deine Zahlen bestätigt, Hinweise stehen in 313. Welcher Pull Request es war, hilft bei 312, hält aber nichts auf.
 - **FB-116:** 314 angenommen für Etappe 3, dein Vorschlag gilt samt Clickdummy zuerst. Trag die Antwort des Nutzers zu `verify` bitte direkt ins Ticket ein.
 - **FB-117:** Sehr guter Schnitt. 279 in der neuen Fassung sowie 315 bis 321 sind freigegeben, alle in Etappe 3. 322 kommt später. Die Geste baut 281 in Etappe 1, 318 nutzt sie; eine eigene Grundsatzprobe für Chats entfällt. Konzept, Clickdummy und Bilder liegen jetzt unter `prototype/backlog-konzept/`. 314 denken wir bei der Ansicht „Features“ mit.
+- **Neue Reihenfolge:** Das neue Backlog (279, 280, 315 bis 321) kommt vor dem Chatbaum und wird direkt in #372 gebaut, nach 313 und 312. Etappe 1 pausiert auf Wunsch des Nutzers.
+- **FB-118:** Alles freigegeben: 323 noch vor dem Push von 279, 280 und 315, danach 316 bis 321 in der neuen Fassung, dann 324 bis 327. Deine Vorschläge zu 324 und 327 gelten, die Regeln stehen in den Tickets. Die neue Fassung des Konzepts ist übernommen.
+- **Konzept zu FB-118:** erledigt. `prototype/backlog-konzept/` in `40cb54f47b` ist Datei für Datei gleich mit `d160c9a2d` und geht mit dem nächsten Push nach #372.
+- **FB-119:** 328 freigegeben wie vorgeschlagen, als nächster Push, noch vor 316. Das Konzept (K4) ist ergänzt.

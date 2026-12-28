@@ -47,3 +47,4 @@ Der Nutzer am 27.12.2026: „wenn ich auf den create PR button clicke soll es im
 - 27.12.2026, Feedback: Vom Nutzer entschieden: Ohne Änderungen entsteht kein leerer Pull Request. Das Blatt öffnet und sagt, dass noch nichts da ist.
 - 27.12.2026, Projektleitung: freigegeben nach 249, mit eigenem Push.
 - 27.12.2026, Feedback: Bei schon offenem Pull Request beginnt der weitere über das Menü „⋯“ statt über das Eingabefeld (270, 249).
+- 27.12.2026, Projektleitung: **Sprache, vom Nutzer entschieden:** Auch in Chat und Mindmap heißt es „Arbeit“ statt „PR“ oder „Pull Request“, wie im Backlog (323). Das gilt für alle Beschriftungen aus diesem Ticket; Wörter in Anführungszeichen oben sind entsprechend zu lesen. Den genauen Wortlaut zeigt der Clickdummy.

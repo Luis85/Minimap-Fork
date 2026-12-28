@@ -28,6 +28,7 @@ import { deviceOperations, deviceViews } from './devices/views'
 import { deviceSessionOperations, deviceSessionHandlers } from './devices/session-views'
 import { deviceWriteOperations, deviceWriteHandlers } from './devices/write-sessions'
 import type { probeOperations } from './probe-operations'
+import { arrangePullHandler } from './devices/arrange-pull-handler'
 import { projectHandlers } from './devices/project-handlers'
 import { remoteTerminalHandlers } from './devices/remote-terminal-handlers'
 import { deviceHandlers, type DeviceHandlerParts } from './devices/handlers'
@@ -129,6 +130,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...deviceHandlers(parts),
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
+      ...arrangePullHandler(),
       ...eventHandlers(parts),
       ...projectKitHandlers(parts)
     },

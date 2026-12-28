@@ -39,7 +39,7 @@ export interface BoardFolderParts {
 export class BoardFolders implements Disposable {
   private readonly parts: BoardFolderParts
   private readonly environment: AbsolutePath
-  private readonly tell: (touch: BoardTouch) => void
+  private readonly tell: (touch: BoardTouch, worktree?: string) => void
   private root: string | undefined
   private watching: FileWatch | undefined
   /** Je aktivem Worktree der Wächter seines Basisordners; `undefined`, solange er aufgelöst wird. */
@@ -48,7 +48,11 @@ export class BoardFolders implements Disposable {
   private readonly marks = new Map<string, object>()
   private closed = false
 
-  constructor(parts: BoardFolderParts, environment: AbsolutePath, tell: (touch: BoardTouch) => void) {
+  constructor(
+    parts: BoardFolderParts,
+    environment: AbsolutePath,
+    tell: (touch: BoardTouch, worktree?: string) => void
+  ) {
     this.parts = parts
     this.environment = environment
     this.tell = tell
@@ -137,7 +141,7 @@ export class BoardFolders implements Disposable {
   }
 
   private events(root: string, target: string, worktree?: string) {
-    const changed = changedOn(target, () => this.tell('touched'), this.parts.log)
+    const changed = changedOn(target, () => this.tell('touched', worktree), this.parts.log)
     return (event: WatchEvent) => {
       if (this.closed || root !== this.root) return
       this.mark(worktree, event)

@@ -18,15 +18,18 @@ import {
   sessionsAnswer
 } from '@src/shared/agent-api/operations/native-turns'
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
+import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
 import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
 import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
+import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
 import { jsonChatWakes } from '@src/main/adapters/app-data/chat-wakes'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
+import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
@@ -108,6 +111,7 @@ export function nativeComputer({
     remoteScreen,
     remoteInput,
     remoteProjects,
+    remoteArrangePull,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -125,6 +129,7 @@ export function nativeComputer({
     {
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
+      ...arrangePullHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -181,6 +186,7 @@ export function nativeComputer({
     },
     groups: jsonChatGroups(memoryAppData().appData),
     order: jsonChatOrder(memoryAppData().appData),
+    pullOrder: jsonPullOrder(memoryAppData().appData),
     heldMessages: jsonHeldMessages(memoryAppData().appData),
     profile: 'test',
     pathPlatform: 'posix',

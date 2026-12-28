@@ -51,8 +51,12 @@ export const nativeHistoryEntry = v.strictObject({
 })
 export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry>
 
-/** Ein vollständiger Stand pro Profil. Das Register bestätigt einen Checkpoint erst nach dem Speichern. */
+/** Ein Stand pro Profil. Das Register bestätigt einen Checkpoint erst nach dem Speichern. */
 export interface NativeHistory {
   load(): NativeReply<NativeEntry[]>
-  replace(entries: NativeEntry[]): NativeReply<true>
+  /**
+   * Sichert den Stand. `changed`: Nur diese Einträge sind anders als beim letzten Mal; der Speicher darf dann zunächst nur
+   * sie schreiben. Ohne Angabe schreibt er alles.
+   */
+  replace(entries: NativeEntry[], changed?: ReadonlySet<NativeEntry>): NativeReply<true>
 }

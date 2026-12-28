@@ -52,6 +52,8 @@ describe('Zeile', () => {
       review: false,
       blocked: true,
       blockers: ['#9'],
+      branch: 'csv',
+      base: 'main',
       ci: 'failed',
       updatedAt: 5
     })

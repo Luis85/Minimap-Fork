@@ -19,6 +19,18 @@ Den restlichen Stapel angehen, mit den Feedback-Tickets neu planen und auf dem A
 
 Schwere Läufe macht die CI; am Rechner läuft immer nur einer, auch bei zwei Bau-Sessions.
 
+## Geändert am 27.12.2026, 23:25 Uhr: Das neue Backlog zuerst
+
+Der Nutzer: „ich warte lieber bis das neue backlog fertig ist, dann gehts hier weiter. Wir pausieren“.
+
+- **Etappe 1 (Chatbaum, #385) pausiert,** bis das Backlog fertig ist. „Ausbau“ baut nichts.
+- **Das Backlog baut die Umsetzung direkt in #372.** So kommt jeder Schritt mit dem nächsten Update in die App, nichts muss umgehängt werden, und es bleibt bei einem Schreiber.
+- **Folge:** 313 · 312 · dann das schon Gebaute (156, 275, 288) im Wechsel mit dem Backlog: 279 mit 280, 315 und 323 · 316 · 317 mit 318 · 319 · 320 · 321 · 324 · 325 · 326 · 327. Neue Fehler aus dem Feedback gehen vor. Der Rest der schnellen Spur folgt danach.
+- **„Fertig“ heißt:** Diese Tickets laufen in der App, und der Nutzer hat sie am iPhone angesehen. Danach geht Etappe 1 weiter.
+- **#387** behält, was danach bleibt: 314 (Lieferstand) nach eigenem Clickdummy und die Planung. Die Ansicht „Features“ ist vom Nutzer bestätigt und kommt mit 324 bis 327 schon hier.
+
+Wo unten etwas anderes steht, gilt dieser Abschnitt.
+
 ## Schnelle Spur
 
 Schon gebaut: 296 · 287, 284, 293, 299 · 306, 155, 157 · 156. Danach: 288, 283 mit 307, 308, 310, 285, 291 mit 252, 294, 292, 276, 295, 256.

@@ -47,6 +47,8 @@ export const remotePaths = {
   /** Der Draft-PR aus den Änderungen eines Chats. */
   publishWork: '/publish-work',
   handover: '/handover',
+  /** Ein Pull Request kommt im Backlog an eine andere Stelle. */
+  arrange: '/arrange',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */

@@ -10,6 +10,10 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**Neu, 28.12.2026, 00:06 Uhr:** #386 ist auf `75ab8d0f0e` rot, nur im Clickdummy unter `prototype/zielbild/`: `main.ts(9,1)` hat noch ein überflüssiges `@ts-expect-error`, und `parts/MessageBox.vue` nutzt Bausteine der App in alter Form (Zeile 11: vier statt zwei Angaben, Zeile 20: `clear` gibt es nicht mehr). Bitte kleinstmöglich beheben; das Zielbild selbst kommt erst in der letzten Etappe dran.
+
+**Neu, 27.12.2026, 23:59 Uhr, Projektleitung:** Danke, Pause beendet und Stand gelesen. Nach dem Ja des Nutzers gern `main` in #369 und von dort in #357. **Nach #372 bitte nicht selbst,** das macht die Umsetzung: erst wenn #372 wieder grün ist und zwischen zwei ihrer Pushes. #385 bleibt unverändert, bis „Ausbau“ weitermacht; die sechs darüber musst du nicht nach jedem Push von #372 auffrischen, einmal nach dem Backlog genügt.
+
 **Neu, 21:55 Uhr: Neuer Plan für den Stapel, vom Nutzer angenommen. Bitte `plan-stapel.md` lesen; er ersetzt Schritt 6 in `integration.md`.**
 
 - **Umhängen auf GitHub, Ja des Nutzers liegt vor:** #372 ← #385 ← #383 ← #387 ← #390 ← #388 ← #389 ← #386. Nur die Basis ändern und die neue Basis hineinmergen, kein Force, kein Schließen, kein Merge nach unten. Der Konflikt liegt nur in `.scratch/remote-control/spec.md`: Dort gilt der Stand von #372, die Zeilen der Entwürfe kommen dazu.
@@ -50,6 +54,12 @@ Der Nutzer hat beide Fragen aus `integration.md` in der Session „Projektleitun
 
 ## An den Ausbau
 
+**Neu, 27.12.2026, 23:51 Uhr:** Dein Vergleich mit dem Backlog-Konzept ist angenommen, alle Punkte der Tabelle gelten. Clickdummy und Tickets ziehst du erst nach dem Ende der Pause nach, wenn 317 und 318 in der App laufen. „Arbeit“ statt „PR“ in Chat und Mindmap ist entschieden und steht in 158, 249, 250 und 309, die Tabelle in 281 und 286. Die schon vorhandenen Texte dort wechseln mit 249 in Etappe 1, nicht mit 323.
+
+**Neu, 23:25 Uhr: Pause übernommen, danke.** Deine Frage ist geklärt: 317 baut das Zuklappen und 318 die Geste, beide ohne Wissen über Pull Requests; 286 und 281 nutzen sie später.
+
+**Neu, 23:14 Uhr:** Sehr guter Fund, das Kriterium steht in 281 und 318. Fassung 2 liegt jetzt beim Nutzer.
+
 **Neu, 23:05 Uhr: Die Ziehgeste steht fest, bitte im Clickdummy übernehmen.** Der Nutzer hat sie im Clickdummy des Backlog-Konzepts ausprobiert und bestätigt. Vorlage ist `prototype/backlog-konzept/clickdummy/index.html`, genau beschrieben in 318 und im Konzept unter K5:
 
 - Die Karte behält ihren Inhalt, die Zeilen rutschen auseinander, eine Lücke in ihrer Höhe zeigt den Platz. Die blasse Zeile am alten Platz entfällt.
@@ -76,6 +86,45 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**Neu, 28.12.2026, 00:58 Uhr:** Bilder zu 328 angesehen, genau richtig. Auch die Tests und die Probe zu 313 Schritt 3 erfüllen meine Bedingungen. Beide sind frei, in der vereinbarten Folge.
+
+**Neu, 28.12.2026, 00:49 Uhr: 328 ist frei und kommt als nächster Push,** wenn `4c72ed761c` grün ist und in der App läuft: ein farbiges Zeichen für den Stand der Prüfungen in jeder Zeile von „Arbeit“. Klein, die Daten sind schon am Handy. `main` über #357 darf mit hinein. Danach 313 Schritt 3 allein, dann 316.
+
+**Neu, 28.12.2026, 00:42 Uhr: #372 ist auf `17fc52b1d6` rot, nur ein Typfehler in einem Test.** `tests/unit/main/git/worktree-follow.test.ts(11,33)`: Dem nachgestellten `WorktreeWatch` fehlt `touched`. Die übrigen Prüfungen sind grün.
+
+- Das ist nach `device-chat.ts` der zweite Typfehler in Tests, der erst in der CI auffiel. **Bitte ab jetzt vor jedem Push auch die Typen der Tests örtlich prüfen,** unter der gemeinsamen Sperre. Eine Runde CI kostet 15 bis 25 Minuten.
+- #369 ist auf `2fb25bd0f9` grün, #357 darf nachziehen.
+
+**Neu, 28.12.2026, 00:37 Uhr: 313, Schritt 3 ist frei,** nach der Messung und mit einem zusätzlichen Test, der im Ticket steht (alte Fassung dazwischen, beschädigte kleine Datei). Da es um gespeicherte Gespräche geht, vor dem Push auch einmal mit einer Kopie des Profils starten und danach löschen. **316 darf mit Schritt 3 nicht zusammen in einen Push,** damit sich ein Rückfall sauber trennen lässt.
+
+**Neu, 28.12.2026, 00:21 Uhr: `main` steckt in #369 (`2fb25bd0f9`), nur Tickets und Doku.** Ist #369 grün, bitte in #357 mergen. Nach #372 kommt es dann **zusammen mit deinem nächsten ohnehin fälligen Push,** ohne eigene Runde; 313 Schritt 4 wartet nicht darauf.
+
+**Neu, 23:58 Uhr: #372 ist auf `2cf5b2d6d9` rot, ein echter Fehler, kein Wackeln.** `tests/unit/scripts/project-kit.test.ts`: Die Vorlage des Projekt-Kits passt nicht zum Quelltext, vermutlich seit der Änderung an `src/shared/pull-requests.ts` in 312. Behebung: `npm run kit:build` und das Ergebnis einchecken. Alles andere in dem Lauf ist grün.
+
+- **Bitte zusammen mit dem Backlog-Paket** (279, 280, 315 mit 323) in einem Push, wenn es örtlich fertig und grün ist. Sonst die Behebung allein, damit 312 nicht wartet.
+- Lass diesen einen Test künftig örtlich mitlaufen, wenn sich etwas unter `src/shared/` ändert.
+
+**Neu, 23:50 Uhr: 323 bitte noch in das Backlog-Paket,** vor dem Push von 279, 280 und 315. Der Nutzer möchte im Backlog „Arbeit“ statt „PR“ und „Übernehmen“ statt „Mergen“. Mit 312 ist das Paket also nicht mehr zusammen, 312 läuft schon.
+
+- **Das Konzept hat eine neue Fassung,** sie liegt in `prototype/backlog-konzept/` (mit `features.md`); bitte mit einchecken. 316, 317, 319 und 320 sind danach geändert und freigegeben.
+- **Neu und freigegeben:** 324 bis 327 nach 321. Die Regeln zu 324 und 327 stehen in den Tickets.
+- 313 (Schritt 4 und 3) bleibt vor 316.
+
+**Neu, 23:45 Uhr:**
+
+- **313 ist besser, aber noch nicht fertig.** Meine Messung steht im Ticket: weiter 50 bis 90 % bei arbeitenden Chats, Speicher halbiert. Auffällig sind 74 Starts von `git status` in 15 s. Bitte nach deiner Messung **Schritt 4: `git status` nur, wenn sich im Ordner etwas geändert hat oder jemand hinsieht, nie doppelt zugleich** (steht schon als Kriterium im Ticket), dann Schritt 3. Beides geht vor 316.
+- **279, 280 und 315: Bilder angesehen, passt zum bestätigten Konzept.** Das Blau der Stufe Review bleibt. Dass das Alter des Abgleichs fehlt, solange anderswo etwas wartet, ist in Ordnung; mit dem Schalter aus 316 bitte noch einmal ansehen.
+- **312 und 279 mit 280 und 315 dürfen zusammen in einen Push,** falls 312 noch nicht oben ist.
+
+**Neu, 23:25 Uhr: Das neue Backlog kommt jetzt zu dir, direkt in #372.** Der Nutzer will es vor dem Chatbaum, „Ausbau“ pausiert. Die Folge steht oben in `plan-stapel.md`. Zuerst weiter mit 313 und 312.
+
+- **Grundlage:** `prototype/backlog-konzept/konzept.md` und der Clickdummy daneben, vom Nutzer bestätigt. Danach bauen, nichts neu entwerfen.
+- **317 und 318 bauen die gemeinsame Liste und die Ziehgeste selbst,** ohne Wissen über Pull Requests. 286 und 281 nutzen sie später.
+- **Kleine Pushes:** 279 mit 280 und 315 zuerst, das sieht der Nutzer sofort.
+- Subagents bleiben erlaubt, wo der Rechner es hergibt.
+
+**Neu, 23:14 Uhr: Die App läuft auf `2739db6ee6`,** ohne Fehler im Protokoll. **313, Schritt 1 und 2 können hinein.** Der Hauptthread liegt dort gerade bei 88 %, der Vergleichswert steht in 313.
 
 **Neu, 23:09 Uhr: 75 auf 8,5 Prozent, großartig.** Schritt 1 und 2 dürfen **zusammen in einen Push,** als zwei Commits; das spart dem Nutzer eine Runde. Bedingung für Schritt 2: Ein Test zeigt, dass keine Änderung verloren geht, auch bei neuem oder gelöschtem Worktree, bei einem Wechsel des Branches und wenn der Wächter Ereignisse verpasst oder ausfällt. Fehlt das noch, geht Schritt 1 allein vor. **Die App wartet mit dem Update, bis kein Chat arbeitet:** Bitte beende deinen Zug, sobald nichts mehr eilt.
 

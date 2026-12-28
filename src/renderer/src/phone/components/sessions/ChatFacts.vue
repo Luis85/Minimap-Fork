@@ -105,7 +105,7 @@ const facts = computed(() =>
   factsOf(
     {
       ...{ session: props.session, about: about.value, allowsAll: props.allowsAll },
-      ...{ words: t.value.about, pullWord: t.value.pulls.one },
+      ...{ words: t.value.about, pullWord: t.value.linked.kinds['pull-request'] },
       // Als Arbeitsstand oder unter den Verknüpfungen steht er schon.
       pull: about.value?.work || links.value.some(({ kind }) => kind === 'pull-request') ? undefined : props.pull
     },
