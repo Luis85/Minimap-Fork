@@ -128,3 +128,40 @@ it.each([['minimap-inbox.exe'], [undefined]])(
     expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
   }
 )
+
+it('erlaubt nach einer abgebrochenen Abmeldung wieder den Neustart', async () => {
+  const { port, service, app, flow, ask } = setup()
+  await service.check()
+  ask.mockResolvedValueOnce(false)
+  app.passes('query-session-end')
+  await vi.waitFor(() => expect(flow.isAsking()).toBe(false))
+  service.requestRestart(flow.request)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
+})
+
+it('verwirft eine fertige Vorabversion nach dem Wechsel auf stabile Releases', async () => {
+  const { port, service, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValueOnce({ value: { ...release, version: '0.3.0-beta.1' } })
+  await service.check()
+  prereleases.mockReturnValue(false)
+  service.channelChanged()
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+  expect(await service.check()).toEqual({ status: 'ready', release })
+})
+
+it('verwirft eine Vorabversion auch bei Wechsel während des Ladens', async () => {
+  const { port, service, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValueOnce({ value: { ...release, version: '0.3.0-beta.1' } })
+  port.download.mockImplementationOnce(async () => {
+    prereleases.mockReturnValue(false)
+    service.channelChanged()
+    return { value: true }
+  })
+  expect(await service.check()).toEqual({ status: 'idle', checked: false })
+  await service.finish()
+  expect(port.install).not.toHaveBeenCalled()
+})

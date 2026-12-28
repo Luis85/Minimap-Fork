@@ -2,6 +2,7 @@ import type { UpdateReason, UpdateRelease, UpdateState } from './types'
 
 type Action =
   | { type: 'check' }
+  | { type: 'stableOnly' }
   | { type: 'found'; release: UpdateRelease }
   | { type: 'current' }
   | { type: 'download' }
@@ -11,6 +12,8 @@ type Action =
 /** Ein fertiger Download bleibt bis zum Beenden erhalten. Verspätete Ergebnisse ändern nichts. */
 export function transition(state: UpdateState, action: Action): UpdateState {
   switch (action.type) {
+    case 'stableOnly':
+      return 'release' in state && state.release.version.includes('-') ? { status: 'idle', checked: false } : state
     case 'check':
       return state.status === 'idle' || state.status === 'failed' || state.status === 'notice'
         ? { status: 'checking' }

@@ -42,7 +42,7 @@ interface AppQuitParts {
   log: Ask['log'] & Parameters<typeof quitFlow>[1]['log']
   /** Die Schritte nach der Rückfrage, erst beim Beenden gelesen (`Lifecycle.quitSteps`). */
   steps(): readonly QuitStep[]
-  systemEnding?(): void
+  systemEnding?(ending: boolean): void
   /** Nur bei `minimap serve` (`ServeRun.quitAsked`). */
   withoutWindow?(): boolean
   systemQuiet?(): boolean | undefined

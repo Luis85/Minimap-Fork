@@ -38,11 +38,18 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     if (!result.value) return send({ type: 'current' })
     const release = result.value
     send({ type: 'found', release })
-    if (release.mode === 'notice') return
+    if (discardPrerelease() || release.mode === 'notice') return
     send({ type: 'download' })
     const downloaded = await port.download(release.version)
     if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
     else send({ type: 'downloaded' })
+  }
+
+  function discardPrerelease() {
+    if (prereleases() || !('release' in state) || !state.release.version.includes('-')) return false
+    restart = false
+    send({ type: 'stableOnly' })
+    return true
   }
 
   function check(byHand = true): Promise<UpdateState> {
@@ -89,11 +96,12 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     requestRestart,
     restarting: () => restart,
     windowsProcesses: () => updater?.windowsProcesses(),
-    sessionEnd() {
-      ending = true
+    channelChanged: discardPrerelease,
+    sessionEnd(value: boolean) {
+      ending = value
     },
     finish() {
-      if (!ending && updater && state.status === 'ready') return install(updater)
+      if (!ending && updater && state.status === 'ready' && !discardPrerelease()) return install(updater)
       return undefined
     },
     dispose() {
