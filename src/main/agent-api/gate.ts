@@ -123,6 +123,8 @@ interface GateParts<C extends OperationCatalog> extends DeviceParts {
   isOpen?: ((environment: AbsolutePath) => boolean) | undefined
   /** Nur im Kern aus `minimap serve`; ohne gilt jede Umgebung als offen. */
   environmentOpen?: OpensEnvironment | undefined
+  /** Führt einen Handler als benannten Vorgang aus (`MainThreadWatch.during`, remote-control/313). */
+  during?: (<T>(operation: string, run: () => T) => T) | undefined
   /** So viel hält ein Strom ungelesen; im Test klein. */
   streamBufferBytes?: number
 }
@@ -339,7 +341,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     const done = new AbortController()
     const answer = await whileOn(operation.id, request, async (until) => {
       const further = onwardOf(operation, request.caller, AbortSignal.any([until, done.signal]))
-      return handler.run({ ...request, ...further, signal: until, scope })
+      const answered = () => handler.run({ ...request, ...further, signal: until, scope })
+      return parts.during ? parts.during(operation.id, answered) : answered()
     }).finally(() => done.abort())
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)

@@ -159,6 +159,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
+      during: base.mainThread.during,
       endpoint: base.mcpEndpoint,
       sessionReaders: {
         list: (root) => late.get('sessions').environmentList(root),

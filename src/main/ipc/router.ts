@@ -101,8 +101,8 @@ function checked(channel: string, schema: v.GenericSchema, args: unknown[]): Adm
   return { input: result.output }
 }
 
-/** Führt `run` als Vorgang mit der Kennung `id` aus (`createRequestContext` in `../diagnostics`). */
-type WithRequest = <T>(id: string, run: () => T) => T
+/** Führt `run` als Vorgang mit der Kennung `id` aus (`createRequestContext` in `../diagnostics`); `channel` benennt ihn. */
+type WithRequest = <T>(id: string, run: () => T, channel: string) => T
 
 /** Kurz genug zum Lesen, lang genug, dass sie sich in einem Protokoll nicht wiederholt. */
 const requestId = (): string => crypto.randomUUID().slice(0, 8)
@@ -182,10 +182,10 @@ export function createRouter<Event extends IpcEventLike>(
   function handleChecked(entry: RequestEntry<v.GenericSchema, unknown>, handler: Handler): Disposable {
     const { channel } = entry
     ipc.handle(channel, (event, ...args) =>
-      withRequest(requestId(), () => answer(event.sender, admit(entry, event, args)))
+      withRequest(requestId(), () => answer(event.sender, admit(entry, event, args)), channel)
     )
     streamRequests.set(channel, (sender, input) =>
-      withRequest(requestId(), () => answer(sender as Event['sender'], admitKind(entry, sender, [input])))
+      withRequest(requestId(), () => answer(sender as Event['sender'], admitKind(entry, sender, [input])), channel)
     )
     async function answer(sender: Event['sender'], admitted: Admission) {
       if ('rejected' in admitted) {
@@ -246,10 +246,14 @@ export function createRouter<Event extends IpcEventLike>(
       }
     }
     const tagged = (event: Event, ...args: unknown[]): void =>
-      withRequest(requestId(), () => receive(event.sender, admit(entry, event, args), true))
+      withRequest(requestId(), () => receive(event.sender, admit(entry, event, args), true), channel)
     ipc.on(channel, tagged)
     streamMessages.set(channel, (sender, input) =>
-      withRequest(requestId(), () => receive(sender as Event['sender'], admitKind(entry, sender, [input]), false))
+      withRequest(
+        requestId(),
+        () => receive(sender as Event['sender'], admitKind(entry, sender, [input]), false),
+        channel
+      )
     )
     return {
       dispose: () => {
