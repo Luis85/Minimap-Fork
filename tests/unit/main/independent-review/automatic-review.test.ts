@@ -290,6 +290,26 @@ it('meldet einen nicht lesbaren Schalter mit Grund', () => {
   vi.spyOn(appData, 'read').mockReturnValue({ ok: false, reason: 'io' })
   expect(service.set(root, true)).toEqual({ reason: 'unreadable' })
 })
+it.each<[string, (world: ReturnType<typeof setup>) => void]>([
+  [
+    'ist die Datei unlesbar',
+    ({ appData }) => void vi.spyOn(appData, 'read').mockReturnValue({ ok: false, reason: 'corrupt' })
+  ],
+  [
+    'steht etwas anderes als ja oder nein darin',
+    ({ files }) => void files.set('independent-reviews.json', { [root]: 'true' })
+  ]
+])('%s, gilt „aus“, und kein Prüflauf startet (workflow-board/86, E133)', async (_name, spoil) => {
+  const world = setup()
+  const { service, observe, review, later } = world
+  service.set(root, true)
+  await observe(build)
+  spoil(world)
+  later(1_000)
+  await observe()
+  expect(review).not.toHaveBeenCalled()
+  expect(await service.read(root, ready.path)).toMatchObject({ enabled: false })
+})
 it('nennt nicht gezeigte binäre Dateien immer als ungeprüft', async () => {
   const { service, observe, material } = setup()
   material.mockResolvedValue({ brief: 'A', revision: 'c'.repeat(40), head: 'c'.repeat(40), binary: ['logo.png'] })

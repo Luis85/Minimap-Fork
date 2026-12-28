@@ -27,7 +27,7 @@ const target = v.object({
   requestId,
   subject,
   kind: v.picklist(['command', 'file']),
-  files: v.optional(v.array(subject))
+  files: v.optional(v.array(v.object({ path: subject, previous: v.optional(subject) })))
 })
 /**
  * Die Rückfrage, mit der Codex ein MCP-Werkzeug ohne `readOnlyHint` freigeben lässt (agenten-zugriff/10). `turnId` darf
@@ -74,37 +74,33 @@ function inside(cwd: string, path: string) {
   const target = win32.resolve(cwd, path)
   return containsPath(cwd, target, 'win32') && !sameFolder(cwd, target, 'win32')
 }
-/** Ein genannter Pfad relativ zum Arbeitsordner, Zeichen für Zeichen; nichts, wo ein System ihn anders läse. */
-function entryOf(cwd: string, path: string): string | undefined {
-  if (cwd.startsWith('/') && path.includes('\\')) return
-  const relative = [`${cwd}/`, `${cwd}\\`].some((start) => path.startsWith(start)) ? path.slice(cwd.length + 1) : path
-  return /^(?:[a-z]:|[\\/])/i.test(relative) ? undefined : relative.replaceAll('\\', '/')
-}
-function fileProposal(cwd: string, changes: v.InferOutput<typeof files>['changes']) {
+type Proposal = Required<Pick<v.InferOutput<typeof target>, 'subject' | 'files'>>
+
+/** Namen und Diffs als ein Text für die Anzeige, dazu die Dateien: Am Text allein ist kein Name sicher zu erkennen. */
+function fileProposal(cwd: string, changes: v.InferOutput<typeof files>['changes']): Proposal | undefined {
   const lines: string[] = []
-  const named: (string | undefined)[] = []
+  const named: Proposal['files'] = []
   for (const { path, diff, kind } of changes) {
     const destination = kind?.move_path ?? kind?.movePath
     if (!inside(cwd, path) || (destination && !inside(cwd, destination))) return
     if (kind?.move_path && kind.movePath && kind.move_path !== kind.movePath) return
-    named.push(entryOf(cwd, path), ...(destination ? [entryOf(cwd, destination)] : []))
     lines.push(destination ? path + ' → ' + destination : path, diff)
+    named.push(destination ? { path: destination, previous: path } : { path })
   }
-  const entries = named.filter((entry) => entry !== undefined)
-  return { subject: lines.join('\n'), ...(entries.length === named.length && { files: entries }) }
+  return { subject: lines.join('\n'), files: named }
 }
 
 export function approvals(input: NativeStart, rpc: Rpc, emit: Emit) {
   const { cwd, profile } = input.config
-  const proposed = new Map<string, { subject: string; files?: string[] }>()
+  const proposed = new Map<string, Proposal>()
   const pending = new Map<string, Binding>()
   const seen = new Set<string>()
   function proposal(item: unknown) {
     const parsed = v.safeParse(files, item)
     if (!parsed.success) return
     const { id, changes } = parsed.output
-    const change = fileProposal(cwd, changes)
-    if (change) proposed.set(id, change)
+    const proposal = fileProposal(cwd, changes)
+    if (proposal) proposed.set(id, proposal)
     else proposed.delete(id)
   }
   function request({ id, method, params }: Message) {

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 242: „Mehr zum Chat“ zeigt, was die Session alles getan hat
 
 **What to build:** Das Blatt „Mehr zum Chat“ nennt zusätzlich, wie viele Werkzeuge, Unteragenten und abgezweigte Sessions der Chat genutzt hat und welche Ereignisse er abonniert hat.
@@ -33,13 +37,13 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
 
 - [x] Ein Abschnitt „Aktivität“ nennt Werkzeugaufrufe gesamt und je Art, davon gescheitert oder abgelehnt, dazu Unteragenten, abgezweigte Sessions, Freigaben, Verdichtungen, aktive Abos und Weckungen.
   - Prüfung: standard · Unit-Test je Zahl
-- [ ] Jeder Werkzeugaufruf zählt einmal, auch solange er läuft und nach Neustart oder Fortsetzen.
+- [x] Jeder Werkzeugaufruf zählt einmal, auch solange er läuft und nach Neustart oder Fortsetzen.
   - Prüfung: critical · Unit-Test
-- [ ] Bei einem Zweig zählt der geerbte Verlauf nicht mit, wie bei „Aufträge“ (221).
+- [x] Bei einem Zweig zählt der geerbte Verlauf nicht mit, wie bei „Aufträge“ (221).
   - Prüfung: critical · Unit-Test
-- [ ] Was der Anbieter nicht meldet, steht als „unbekannt“ da, nie als 0. Unteragenten zählen erst, wenn sie belegt sind.
+- [x] Was der Anbieter nicht meldet, steht als „unbekannt“ da, nie als 0. Unteragenten zählen erst, wenn sie belegt sind.
   - Prüfung: critical · Unit-Test je Anbieter
-- [ ] Ein Tipp auf abgezweigte Sessions oder Abos führt dorthin. Sessions, die dieses Gerät nicht sehen darf, werden nicht geöffnet und nicht benannt.
+- [x] Ein Tipp auf abgezweigte Sessions oder Abos führt dorthin. Sessions, die dieses Gerät nicht sehen darf, werden nicht geöffnet und nicht benannt.
   - Prüfung: critical · Unit-Test
 - [x] Ans Handy gehen nur Zahlen und feste Arten, keine Befehle, Pfade oder Eingaben.
   - Prüfung: critical · Unit-Test
@@ -59,3 +63,4 @@ Der Nutzer am 27.12.2026: „Im modal selber möchte ich nur weitere metriken er
   - 4000 Ereignisse zählt der Rechner im Unit-Test in weniger als 200 ms. Das Öffnen des Blatts am Gerät habe ich nicht gemessen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 6 belegt. Offen: 2: Test für Neustart und Fortsetzen. 3: geerbter Verlauf. 4: je Anbieter. 5: Tipp und Berechtigung. 8: Zeit beim Öffnen. 7: Nutzer.
 - 28.12.2026, Umsetzung: Fehlende Tests ergänzt: Aufrufe zählen einmal, während sie laufen, nach Neustart und Fortsetzen (2), und am Zweig ohne den geerbten Verlauf (3), beides in `chat-doings.test.ts`. Der Tipp führt zu Abos und Mindmap; ein Chat, den dieses Gerät nicht sieht, erscheint dort nicht (5, `ChatSheet.test.ts`). „Unbekannt“ steht für Unteragenten fest da, unabhängig vom Anbieter (4). Offen: 8, Zeit am Gerät. Kriterien nach grüner CI.
+- 28.12.2026, Umsetzung: Restpaket grün auf `5e255caf2c` (Lauf 52286597472) und in der App. Abgehakt: Kriterium 2,3,4,5. Der Rest braucht das iPhone oder VoiceOver.

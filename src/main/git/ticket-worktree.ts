@@ -13,11 +13,21 @@ import { ticketLocation } from '../../shared/workflow/markdown'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
-import { listOf } from './worktree-list'
+import { listOf, NOT_MAIN, worktreesAvailable } from './worktree-list'
 import type { WorktreeMemory } from './worktree-memory'
 
 /** Warum `ticketWorktree` keinen Ordner nennt, obwohl es einen geben kann. */
-type TicketWorktreeReason = 'worktree-missing' | 'git-unavailable'
+type TicketWorktreeReason = 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable'
+
+/** Der Ordner, ein Grund oder nichts. */
+type Found = string | { reason: TicketWorktreeReason } | undefined
+
+interface TicketSources {
+  cli: Pick<GitCli, 'listWorktrees' | 'version' | 'head'>
+  files: WorktreeFiles
+  platform: PathPlatform
+  now?: () => number
+}
 
 /**
  * Der Ordner des Worktrees, der dem Ticket `ticket` (relativ zur Umgebung)
@@ -26,22 +36,44 @@ type TicketWorktreeReason = 'worktree-missing' | 'git-unavailable'
  * neueste). Wann Minimap einen zuerst sah, steht im Gedächtnis wie für den
  * Reiter „Worktrees“ (`seenSince`); einer, den noch keiner sah, zählt ab jetzt.
  * `worktree-missing`: Git führt ihn, sein Ordner fehlt; der Start legt dann
- * keinen zweiten an (always-on-agents Q77). `git-unavailable`: Git sagt
- * nichts Lesbares (Fehler, unlesbare Liste, nicht der Hauptordner); das zählt
- * nie als „keiner“, damit kein zweiter Worktree entsteht und ein Fehlstart
- * nicht wegfällt (Q84). `undefined`: Git nennt keinen, oder der Pfad ist kein
- * Ticket. Nie eine Ausnahme.
+ * keinen zweiten an (always-on-agents Q77). `git-unavailable`: Git taugt hier
+ * nicht für Worktrees (fehlt, kein Repository, nicht der Hauptordner).
+ * `worktrees-unreadable`: Es taugt, antwortete aber gerade nicht lesbar, oder es
+ * verschweigt einen Worktree und keiner in der Liste gehört dem Ticket
+ * (worktree-management/36). Beides zählt nie als „keiner“, damit kein zweiter
+ * Worktree entsteht und ein Fehlstart nicht wegfällt (Q84). `undefined`: Git
+ * nennt keinen, oder der Pfad ist kein Ticket. Nie eine Ausnahme.
  */
 export async function ticketWorktree(
   environmentPath: string,
   ticket: string,
-  sources: { cli: Pick<GitCli, 'listWorktrees'>; files: WorktreeFiles; platform: PathPlatform; now?: () => number },
+  sources: TicketSources,
   memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
-): Promise<string | { reason: TicketWorktreeReason } | undefined> {
+): Promise<Found> {
   const location = ticketLocation(ticket)
   if (!location) return undefined
+  const look = () => lookFor(environmentPath, location, sources, memory)
+  const found = await look()
+  if (found !== 'incomplete') return found
+  // Eben kann ein anderer Start einen Worktree angelegt haben: Den nennt schon die nächste Liste.
+  const again = await look()
+  return again === 'incomplete' ? { reason: 'worktrees-unreadable' } : again
+}
+
+/** Ein Blick; `incomplete`: Keiner in der Liste gehört dem Ticket, aber Git nannte nicht jeden. */
+async function lookFor(
+  environmentPath: string,
+  location: NonNullable<ReturnType<typeof ticketLocation>>,
+  sources: TicketSources,
+  memory: Pick<WorktreeMemory, 'recall' | 'seenSince'>
+): Promise<Found | 'incomplete'> {
   const list = await listOf(environmentPath, sources)
-  if (typeof list !== 'object') return { reason: 'git-unavailable' }
+  if (list === NOT_MAIN) return { reason: 'git-unavailable' }
+  if (!list)
+    return {
+      reason:
+        (await worktreesAvailable(environmentPath, sources)) === false ? 'git-unavailable' : 'worktrees-unreadable'
+    }
   const since = memory.seenSince(
     environmentPath,
     list.linked.map(({ path }) => path),
@@ -62,6 +94,6 @@ export async function ticketWorktree(
     })
   )
   const chosen = ticketWorktreeAmong(owned, location)
-  if (!chosen) return undefined
+  if (!chosen) return (await list.complete()) ? undefined : 'incomplete'
   return chosen.state === null ? chosen.path : { reason: 'worktree-missing' }
 }

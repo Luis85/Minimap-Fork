@@ -27,6 +27,7 @@ export const nativeMedia = {
     type: 'Invalid format',
     missing: 'File missing',
     'not-a-file': 'Not a file',
+    'credential-file': 'File with credentials',
     outside: 'Outside the environment',
     'too-large': 'Too large to preview',
     failed: 'Unreadable'

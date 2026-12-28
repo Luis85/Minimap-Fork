@@ -14,7 +14,9 @@ export async function visibleRequest(caller: Caller, files: SessionReaders['file
   const rule = files?.dataFolder
   if (!rule || /[\r\n]/.test(request.subject) || request.subject.includes(' → ')) return false
   const path = resolve(cwd, request.subject)
-  return !(await rule.closed(path, caller)) && !(await rule.closed(path, caller, { follow: false }))
+  if ((await rule.closed(path, caller)) || (await rule.closed(path, caller, { follow: false }))) return false
+  // Der Diff einer Datei mit Zugangsdaten nennt ihren Inhalt (agenten-zugriff/73).
+  return !(await rule.credentials(path, caller, { projects: [cwd, caller.environment] }))
 }
 
 export async function pendingFor(

@@ -33,7 +33,7 @@ const fileItem = schemaOf<FileAccessItem>()(
     path: v.pipe(v.string(), v.maxLength(1_024)),
     purpose: v.pipe(v.string(), v.maxLength(200)),
     decision: v.picklist([...FILE_DECISIONS, 'ask']),
-    target: v.picklist(['ok', 'outside', 'missing', 'too-large'])
+    target: v.picklist(['ok', 'outside', 'credential-file', 'missing', 'too-large'])
   })
 )
 const fileRefused = v.object({ reason: v.picklist(INTERACTION_REASONS) })

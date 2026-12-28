@@ -12,6 +12,8 @@
  * `unsupported` und fehlt in get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
+import * as v from 'valibot'
+import { interactionIdSchema } from '../../shared/interactions/ids'
 import { carryView } from '../../shared/interactions/draft-carry'
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
@@ -179,6 +181,12 @@ export function createStoredController(parts: ControllerParts, store: Interactio
       const at = answered.get(key) ?? store.answeredAt(owner.environmentId, id, eventId)
       if (at !== undefined) answered.set(key, at)
       return at
+    },
+    /** Lässt sich der Speicher lesen und kennt die Interaktion nicht, etwa nach `RETENTION_MS`? */
+    isGone: (environmentId: string, id: string): boolean => {
+      const known = v.safeParse(interactionIdSchema, id)
+      const latest = known.success && store.latest(environmentId, known.output)
+      return latest !== false && 'reason' in latest && latest.reason === 'missing'
     }
   })
 }

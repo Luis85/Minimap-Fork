@@ -1,4 +1,5 @@
 import { createEnvironmentServices } from '@src/main/environment'
+import type { BoardDecisions } from '@src/main/ports/board-decisions'
 import type { BoardFeatures } from '@src/main/ports/board-features'
 import type { BoardFeed } from '@src/main/ports/board-feed'
 import type { BoardLookup } from '@src/main/ports/board-lookup'
@@ -13,6 +14,7 @@ import type {
   SharedService
 } from '@src/main/ports/environment-services'
 import type { FileWatcher } from '@src/main/ports/file-watcher'
+import type { MarkdownSource } from '@src/main/ports/markdown-source'
 import type { ProjectKit } from '@src/main/ports/project-kit'
 import type { ProjectMap } from '@src/main/ports/project-map'
 import type { QuickAcceptance } from '@src/main/ports/quick-acceptance'
@@ -22,28 +24,39 @@ import type { ReviewReading } from '@src/main/ports/review-reading'
 import type { ReviewWriting } from '@src/main/ports/review-writing'
 import type { WorkflowReading } from '@src/main/ports/workflow-reading'
 import type { WorkflowRuns } from '@src/main/ports/workflow-runs'
+import type { WorkflowWriting } from '@src/main/ports/workflow-writing'
 import { createProjectMaps, type ProjectMapParts } from '@src/main/project-map'
 import {
   createAgentBoard,
   createAssignments,
   createBoard,
+  createBoardDecisions,
   createBoardFeatures,
   createBoardFeeds,
   createBoardLookups,
   createBoardSettings,
   createQuickAcceptances,
+  createRequirementsImports,
   createReviewReadings,
   createReviewWriting,
   createTicketImages,
   workflowDefaults,
   type ReviewSources
 } from '@src/main/workflow'
-import { createWorkflowAssistants, createWorkflowReadings, type AssistantRuntime } from '@src/main/workflows'
+import {
+  createWorkflowAssistants,
+  createWorkflowReadings,
+  createWorkflowWritings,
+  type AssistantRuntime
+} from '@src/main/workflows'
+import { createSerially, type Serially } from '@src/shared/util/serially'
 import type { BoardState } from '@src/main/workflow/board'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { ViewWithChanges } from '@src/shared/workflow/worktree-tickets'
 import { fakeFileWatcher } from './file-watcher'
 import { fakeGit } from './git'
+import { memoryImportPlanner } from './import-planner'
+import { memoryMarkdownSource } from './markdown-source'
 import { kitService } from './project-kit'
 import { workflowStores } from './workflow-profile'
 
@@ -122,7 +135,12 @@ const noQuick: QuickAcceptance = { accept: unasked, undo: unasked }
 /** Kein Test über diesem Auflöser schreibt an Features. */
 const noFeatures: BoardFeatures = {
   ...{ worktreesKnown: refuse, create: unasked, edit: unasked, assignEpic: unasked, sunset: unasked },
-  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse }
+  ...{ revive: unasked, linkSession: unasked, unlinkSessions: unasked, linkEpicSession: refuse },
+  mark: unasked
+}
+/** Kein Test über diesem Auflöser entscheidet über Tickets. */
+const noDecisions: BoardDecisions = {
+  ...{ decide: unasked, acceptQuickly: unasked, adoptReview: unasked, setIndependentReview: refuse }
 }
 /** Kein Test über diesem Auflöser folgt dem Board oder schlägt etwas nach. */
 const noFeed: BoardFeed = { board: refuse, config: refuse, templates: refuse }
@@ -151,6 +169,11 @@ const noReviewWriting: ReviewWriting = {
 /** Kein Test über diesem Auflöser liest Workflows. */
 const noWorkflows: WorkflowReading = {
   ...{ list: unasked, open: unasked, version: unasked, inspect: refuse, exportFile: unasked, skillState: unasked }
+}
+/** Kein Test über diesem Auflöser schreibt Workflows. */
+const noWorkflowWriting: WorkflowWriting = {
+  ...{ create: unasked, save: unasked, copy: unasked, rename: unasked, archive: unasked, remove: unasked },
+  ...{ publish: unasked, restore: unasked, importDraft: unasked }
 }
 const noMap: ProjectMap = { map: refuse, plans: unasked }
 const noKit: ProjectKit = { status: unasked, preview: unasked, write: unasked, remove: unasked }
@@ -192,6 +215,7 @@ export const servicesOf = (
   createEnvironmentServices<KernelServices>({
     services: {
       board: { create: () => ({ for: noBoard }) },
+      boardDecisions: { create: () => ({ for: () => noDecisions }) },
       boardFeatures: { create: () => ({ for: () => noFeatures }) },
       boardFeed: { create: () => ({ for: () => noFeed }) },
       boardLookup: { create: () => ({ for: () => noLookup }) },
@@ -205,6 +229,7 @@ export const servicesOf = (
       quickAcceptance: { create: () => ({ for: () => noQuick }) },
       workflowAssistant: { create: () => ({ for: () => ({ ask: unasked }) }) },
       workflowReading: { create: () => ({ for: () => noWorkflows }) },
+      workflowWriting: { create: () => ({ for: () => noWorkflowWriting }) },
       workflowRuns: { create: noWorkflowRuns },
       ...given
     },
@@ -225,11 +250,20 @@ export const boardServicesOver = (
       review?: ReviewSources
       /** Womit der Assistent der Workflows ein Modell fragt; ohne ist er `unavailable`. */
       assistant?: AssistantRuntime
+      /** Die Warteschlange je Projekt, wenn der Test sie teilt. */
+      projectWrites?: Serially
+      /** Was ein Import liest; ohne ist jede Quelle leer. */
+      markdownSource?: MarkdownSource
       /** Die Uhr der Rücknahmen, sonst die des Systems. */
       clock?: Parameters<typeof createQuickAcceptances>[1]
     }
 ): ServicesOfTest => ({
   board: { create: () => ({ for: createAgentBoard(parts) }) },
+  boardDecisions: {
+    create: (environment) => ({
+      for: createBoardDecisions({ ...parts, reviewSources: () => parts.review }, environment)
+    })
+  },
   boardFeatures: { create: (environment) => ({ for: createBoardFeatures(parts, environment) }) },
   boardFeed: { create: createBoardFeeds(parts) },
   boardLookup: { create: createBoardLookups(parts) },
@@ -242,6 +276,14 @@ export const boardServicesOver = (
     })
   },
   quickAcceptance: { create: createQuickAcceptances(parts, parts.clock) },
+  requirementsImport: {
+    create: createRequirementsImports({
+      ...parts,
+      markdownSource: parts.markdownSource ?? memoryMarkdownSource({}),
+      importPlanner: memoryImportPlanner(),
+      worktreesOf: async () => []
+    })
+  },
   images: { create: (environment) => ({ for: createTicketImages(parts, environment) }) },
   workflowAssistant: {
     create: createWorkflowAssistants({
@@ -250,7 +292,14 @@ export const boardServicesOver = (
       hasAgent: async () => false
     })
   },
-  workflowReading: { create: createWorkflowReadings(parts) }
+  workflowReading: { create: createWorkflowReadings(parts) },
+  workflowWriting: {
+    create: createWorkflowWritings({
+      files: parts.files,
+      projectWrites: parts.projectWrites ?? createSerially(),
+      hasAgent: async () => false
+    })
+  }
 })
 
 const silent = () => ({ dispose: () => {} })

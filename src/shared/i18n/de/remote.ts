@@ -60,6 +60,12 @@ export const remote = {
   recommended: 'Empfohlen',
   deny: 'Ablehnen',
   approve: 'Einmal erlauben',
+  /** Warum eine Änderung ohne Inhalt dasteht; Namen nur, wenn nicht alle Dateien der Anfrage gemeint sind. */
+  held: {
+    'credential-file': (count: number, names: string) =>
+      `Inhalt nicht angezeigt: ${count === 1 ? 'Datei' : 'Dateien'} mit Zugangsdaten${names && ` (${names})`}. Am Rechner prüfen und freigeben.`,
+    'unclear-files': () => 'Inhalt nicht angezeigt: Betroffene Dateien unklar. Am Rechner prüfen und freigeben.'
+  },
   pairing: 'Lokales Netzwerk wird geprüft …',
   custom: 'Eigenes Zertifikat. Adresse und Aussteller am Handy prüfen.',
   self: 'Lokales Zertifikat. Vor dem Vertrauen diesen Fingerabdruck mit dem Zertifikat im Browser vergleichen.',

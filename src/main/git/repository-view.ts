@@ -2,28 +2,28 @@
  * Was ein Aufrufer in einem Repository sehen darf (git/08, agenten-zugriff/65, E278). Der Besitzer sieht alles. Für jeden
  * anderen fehlt, was in Minimaps Datenordner liegt, auch in einem früheren Stand, am Ort im Hauptordner und unter dem
  * alten Namen einer Umbenennung, dazu die Git-Ordner selbst, gleich wie sie heißen, und alles außerhalb seiner Umgebung:
- * Ist sie nur ein Unterordner des Repositorys, gilt seine Stufe nicht für den Rest.
+ * Ist sie nur ein Unterordner des Repositorys, gilt seine Stufe nicht für den Rest. Eine Datei mit Zugangsdaten bleibt
+ * dagegen in jeder Liste stehen; nur ihren Inhalt gibt es nicht (`credentials`, agenten-zugriff/73).
  */
 import { isOwner } from '../../shared/agent-api/caller'
 import { gitCommonDirOf, locateGit, mainFolderOf } from '../../shared/git/git-location'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
-import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { DataFolder, NamesFrom, PathCaller } from '../ports/data-folder'
 import type { GitFiles } from '../ports/git-files'
 import {
   WHOLE_REPOSITORY,
   type CheckoutView,
+  type CredentialRows,
   type NamedFile,
   type OpenRows,
   type RepositoryView
 } from '../ports/repository-view'
-import { closedPaths } from './closed-paths'
+import { closedPaths, credentialRows, namesOf } from './closed-paths'
 import { createGitFolders } from './git-folders'
 
 /** Die Pfade aus einer Liste, die zu sind. */
 type ShutAmong = (paths: readonly string[]) => Promise<ReadonlySet<string>>
-
-const namesOf = ({ path, from }: NamedFile): string[] => (from ? [path, from] : [path])
 
 /** Die Dateien, von denen kein Name zu ist. */
 async function openOf<T extends NamedFile>(files: readonly T[], shutAmong: ShutAmong): Promise<T[]> {
@@ -83,6 +83,13 @@ export async function repositoryView(
   const located = await placesOf(environment, sources, shutFolder)
   if (!located) return undefined
   const { top, places } = located
+  /** Dieselbe Umgebung in einem anderen Checkout, wenn sie nur ein Unterordner des Repositorys ist. */
+  const inTop = paths.relative(top, environment)
+  const isPart = containsPath(top, environment, sources.platform) && inTop !== ''
+  const measured = (folder: string): NamesFrom => ({
+    folder,
+    projects: isPart ? [folder, paths.join(folder, inTop)] : [folder]
+  })
   const gitFolders = await createGitFolders(located.gitFolders, sources)
   /** Die Sicht auf einen Checkout: `folders` sind die Orte seiner Dateien, `barred` sagt ohne Nachsehen, was zu ist. */
   function seenAt(folders: readonly string[], barred: (path: string) => boolean) {
@@ -97,7 +104,9 @@ export async function repositoryView(
       const closed = rule ? await closedPaths(left, folders, rule, viewer) : []
       return new Set([...shutNow, ...closed])
     }
-    return { shut, shutAmong }
+    const from = folders.map(measured)
+    const credentials: CredentialRows = async (files) => (rule ? credentialRows(files, from, rule, viewer) : [])
+    return { shut, shutAmong, credentials }
   }
   const inGitFolder = await gitFolders.under(top)
   const main = seenAt(
@@ -105,18 +114,36 @@ export async function repositoryView(
     (path) => !containsPath(environment, paths.join(top, path), sources.platform) || inGitFolder(path)
   )
   const closed = await gitFolders.closedIn(environment)
+  const { projects } = measured(top)
+  const { credentials } = main
+  const isCredentialIn = (folder: string) => rule?.credentialNames(viewer, measured(folder)) ?? (() => false)
   async function at(folder: string | null): Promise<CheckoutView | undefined> {
-    if (folder === null) return { shut: main.shut, open: (files) => patchableOf(files, main.shutAmong), closed }
+    if (folder === null)
+      return {
+        shut: main.shut,
+        open: (files) => patchableOf(files, main.shutAmong),
+        credentials,
+        isCredential: isCredentialIn(top),
+        closed,
+        projects
+      }
     if (await shutFolder(folder)) return undefined
     // Dieselbe Datei eines Worktrees zählt auch an ihrem Ort im Hauptordner. Der Hauptordner hat dazu seine Grenze.
     const tree = seenAt([folder, ...places], await gitFolders.under(folder))
     const open: OpenRows = (files) => patchableOf(files, tree.shutAmong)
-    return { shut: tree.shut, open, closed: await gitFolders.closedIn(folder) }
+    return {
+      shut: tree.shut,
+      open,
+      credentials: tree.credentials,
+      isCredential: isCredentialIn(folder),
+      closed: await gitFolders.closedIn(folder),
+      projects: measured(folder).projects
+    }
   }
   const shutEntry = (entry: string): Promise<boolean> =>
     main.shut(paths.relative(top, paths.join(environment, entry)).split(paths.sep).join('/'))
   const open: OpenRows = (files) => openOf(files, main.shutAmong)
   const naming: RepositoryView['naming'] = async (folder) =>
     (await rule?.namedIn([environment, ...places, ...(folder === null ? [] : [folder])], viewer)) ?? (() => false)
-  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, at, closed }
+  return { whole: false, shut: main.shut, shutEntry, shutFolder, naming, open, credentials, at, closed, projects }
 }
