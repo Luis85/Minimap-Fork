@@ -50,3 +50,8 @@ Der Nutzer: „wir brauchen einen timestamp bei den jeweiligen turns im chat. au
 
 - 27.12.2026, Feedback: Annahmen: Uhrzeit statt „vor 5 Minuten“, damit nichts laufend umspringt, und beim Agenten der Beginn der Antwort, weil der Name oben steht.
 - 27.12.2026, Projektleitung: Freigegeben, nach 308, als eigener Push. 293 legt vorher die Zeile unter wartenden Nachrichten neu; 310 baut darauf auf. Der Zeitpunkt darf als feste Uhrzeit vom Rechner kommen, angezeigt in der Zeitzone des Handys; geht dessen Uhr falsch, zählt der Rechner.
+- 28.12.2026, Umsetzung: Gebaut im Zweig `halt/372-310-neu`, noch nicht gepusht; Kriterien nach grüner CI. Bild: [390 und 320 px](../bilder/310-uhrzeit.png).
+  - Der Rechner schickt je Nachricht seinen festgehaltenen Zeitpunkt (`at`), das Handy zeigt ihn in seiner Zeitzone. Kennt nur ein späteres Stück einer Antwort seine Zeit, steht keine da.
+  - Im Browser gemessen (390 und 320 px, Deutsch und Englisch, dazu 320 px mit anderthalbfacher Schrift): Höhe und Lage aller Nachrichten sind mit und ohne Zeit gleich, die Zeile unter der eigenen Nachricht bleibt 44 px hoch. Beim Senden, beim Erscheinen und beim Wachsen der Antwort bewegt sich keine frühere Nachricht. Ein langer Name wird gekürzt, die Zeit bleibt einzeilig.
+  - Grenze: Zeiten haben nur Chats, die Minimap selbst führt. Bei Sessions aus fremden Terminals bleibt die Stelle leer.
+  - Offen: VoiceOver und der Blick am iPhone.

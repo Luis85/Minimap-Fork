@@ -19,7 +19,10 @@ it('liest nach dem Schließen des letzten Fensters weiter und verweigert am Tor 
     history: { entries: [{ role: 'user', text: 'Test' }, { role: 'assistant' }] }
   })
   expect(await chat.list()).toMatchObject([{ id: row.id, closed: true }])
-  expect(await chat.earlier(row.id, 1)).toEqual({ from: 0, entries: [{ kind: 'message', role: 'user', text: 'Test' }] })
+  expect(await chat.earlier(row.id, 1)).toEqual({
+    from: 0,
+    entries: [{ kind: 'message', role: 'user', text: 'Test', at: expect.any(Number) }]
+  })
   const connection = deviceGate.mock.results[0]
   if (connection?.type !== 'return') throw new Error('Gerätezugang fehlt')
   const timeline = await connection.value.subscribe('sessions.timeline', { session: row.id })

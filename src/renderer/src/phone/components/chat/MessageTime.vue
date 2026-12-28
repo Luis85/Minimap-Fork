@@ -14,7 +14,10 @@ const shown = computed(() => formatMoment(at, now.value))
 </script>
 
 <template>
-  <time :datetime="new Date(at).toISOString()" class="flex-none text-xs whitespace-nowrap text-muted">
+  <time
+    :datetime="new Date(at).toISOString()"
+    class="flex-none text-(length:--text-s) leading-[normal] whitespace-nowrap text-muted"
+  >
     <span v-if="!spoken" aria-hidden="true" class="inline-block first-letter:uppercase">{{ shown }}</span>
     <span class="visually-hidden">{{ formatTime(at) }}</span>
   </time>
