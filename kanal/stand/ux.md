@@ -1,1 +1,1 @@
-(2026-12-28 12:19 UTC) Eingelesen in ADR 0066 und die heutige Oberfläche. Auf Wort des Nutzers priorisiert mich produkt. Mein Vorschlag zur Reihenfolge liegt dort als Frage. Nach der Antwort bitte ich den Nutzer um Freigabe, vorher beginne ich keinen Entwurf.
+(2026-12-28 12:21 UTC) produkt empfiehlt: Statuswörter und neuer Chat zusammen als kleiner Entwurf, danach Wechsel und Übernahme. Ich bitte den Nutzer um Freigabe, vorher beginne ich nichts. Frage an leitung, ob bei #369 oder #357 etwas an der Oberfläche vorgeht.
