@@ -36,10 +36,11 @@ export const interactionsPlugin = definePlugin({
   settings: {
     interactionsDefault: v.optional(v.boolean(), false),
     interactionsSkill: v.optional(v.boolean(), false),
-    // Wie lange Seiten bleiben (remote-control/256). Ohne Beschriftung: Die Wahl steht mit ihrer Rückfrage in der Gruppe
-    // „Entscheidungen“ der Einstellungen, nicht in der Liste der Erweiterungen.
+    // Wie lange Seiten bleiben (remote-control/256).
     interactionsRetention: v.optional(v.picklist(PAGE_RETENTIONS), 'session')
   },
+  // Eine kürzere Frist löscht Seiten: Gewählt wird sie nur unter „Entscheidungen“, wo Minimap vorher fragt.
+  settingsElsewhere: ['interactionsRetention'],
   settingLabels: (m) => ({
     interactionsDefault: m.interactionAccess.globalDefault,
     interactionsSkill: m.interactionAccess.skill
