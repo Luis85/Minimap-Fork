@@ -89,7 +89,7 @@ function setup() {
     idOf: ids.idOf,
     projectOf: projects.idOf
   })
-  const backend = createPullBackend(pulls, access, projects)
+  const backend = createPullBackend(pulls, access, projects, undefined)
   const [first, copy, third] = projects.list().map((p) => p.id) as [string, string, string]
   return { backend, first, copy, third, list, past, read, place, local, elsewhere, blocked, pages }
 }
