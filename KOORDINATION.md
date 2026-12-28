@@ -57,7 +57,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
 | Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `5cb9607a57`, Linux und Windows voll grün, am 28.12. nach #369 übertragen |
-| App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste ist `802d53230a` auf `arbeit/leitung-rahmen` (enthält `767f0cf2c9` und `5cb9607a57`), volle CI läuft |
+| App-Rahmen (#357) | im Hauptprojekt | Factory Remote Control führt `5cb9607a57` ohne neuen Inhalt nach und nennt den Commit. Ansichtsregister, ViewHost und Kern-Erweiterungen (oberflaechen-architektur/21, 22, 26) kommen nach dem Release, gesichert auf `arbeit/leitung-rahmen`, `802d53230a` |
 | Hauptprojekt | – | #369 `5cb9607a57`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
 ## Vergebene Dateien
