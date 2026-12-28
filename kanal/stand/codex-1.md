@@ -1,1 +1,1 @@
-(2026-12-28 15:48 UTC) Koordination c70c4f9451. Updates 03 Nacharbeit zuerst. Sieben rote Regressionstests reproduziert, jetzt 43/43 grün. Ergänze Verdrahtungstests. 04 bis Release-Ablauf bleiben lokal.
+(2026-12-28 15:55 UTC) Koordination c81b011cfb. Nacharbeit 03 lokal d2b9536d2d. 21 Dienst- und Beendentests nach Trennung grün. quality:static bestätigt die drei Testgrenzen und findet in der zweiten Konfiguration die fehlende Zone für updates. Zone ohne Abhängigkeiten ergänzt, Wiederholung und check:push stehen an.
