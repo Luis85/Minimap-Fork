@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Ein neuer Chat, noch leer, wie auf der gebauten Handyseite; auch als Fortsetzung einer Session, die nur lesbar ist. */
 import { computed, reactive, ref } from 'vue'
-import StartDock from '@src/renderer/src/phone/components/start/StartDock.vue'
+import ComposerDock from '@src/renderer/src/phone/components/composer/ComposerDock.vue'
 import StartOptions from '@src/renderer/src/phone/components/start/StartOptions.vue'
 import StartPlace from '@src/renderer/src/phone/components/start/StartPlace.vue'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
@@ -45,16 +45,17 @@ function cancel(): void {
         >
       </fieldset>
     </div>
-    <StartDock
+    <ComposerDock
+      at="form"
       v-model="text"
       :allowed="rights.start"
       :ready="!offline && !!text.trim() && !!choice"
-      :starting="starting"
+      :locked="starting"
       :focused="false"
       @device="go({ tab: 'device' })"
       @send="submit"
     >
-      <template #place>
+      <template #folder>
         <StartPlace
           :projects="source ? [] : projects"
           :project="project"
@@ -64,8 +65,8 @@ function cancel(): void {
           @pick="pick"
         />
       </template>
-      <template #options><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
-    </StartDock>
+      <template #start><StartOptions :offer="offer" :choice="choice" @pick="pick" /></template>
+    </ComposerDock>
   </article>
 </template>
 
