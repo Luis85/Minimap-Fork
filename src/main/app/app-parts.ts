@@ -99,6 +99,7 @@ export interface ClaudeTurnParts {
 }
 
 export interface AppParts {
+  recoverUpdate?(): void
   updater?(): import('../ports/updater').Updater | undefined
   runtimeInventory?: (
     read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']

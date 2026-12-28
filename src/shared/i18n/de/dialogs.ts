@@ -33,7 +33,14 @@ export const dialogs = {
     failed: (reason: string) => `Update gescheitert: ${reason}`,
     retry: 'Erneut versuchen',
     close: 'Schließen',
+    deferredBusy: 'Minimap-Programme laufen noch. Beim Beenden prüft Minimap erneut, ob die Installation möglich ist.',
+    deferredUnknown:
+      'Die laufenden Programme ließen sich nicht prüfen. Ohne erfolgreiche Prüfung wird die Installation beim Beenden verschoben.'
+  },
+  updateFailure: {
+    restart: 'Update fehlgeschlagen. Die bisherige Version startet erneut.',
     reasons: {
+      'no-release': 'Noch kein Release veröffentlicht',
       offline: 'Keine Internetverbindung',
       unreachable: 'GitHub nicht erreichbar',
       'rate-limited': 'Zu viele Anfragen an GitHub',

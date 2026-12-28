@@ -3,7 +3,7 @@ import type { Messages } from '../i18n'
 import type { UpdateReason, UpdateState } from './types'
 
 export function updateReason(reason: UpdateReason, text: Messages): string {
-  return text.dialogs.updates.reasons[reason]
+  return text.dialogs.updateFailure.reasons[reason]
 }
 
 export function updateStatus(state: UpdateState, text: Messages): string {
@@ -22,8 +22,11 @@ export function updateStatus(state: UpdateState, text: Messages): string {
       return words.available(state.release.version)
     case 'downloading':
       return words.downloading(state.release.version)
-    case 'ready':
-      return words.ready(state.release.version)
+    case 'ready': {
+      const ready = words.ready(state.release.version)
+      if (!state.deferred) return ready
+      return ready + ' ' + (state.deferred === 'busy' ? words.deferredBusy : words.deferredUnknown)
+    }
     case 'failed':
       return words.failed(updateReason(state.reason, text))
   }

@@ -1,9 +1,10 @@
 /** NSIS beendet auch die laufenden Helfer anderer Programme im Installationsordner (updates/03). */
 import { execFile } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { win32 } from 'node:path'
 import { promisify } from 'node:util'
 import * as v from 'valibot'
-import { cwdMatches } from '../../../shared/path-containment'
+import { containsPath } from '../../../shared/path-containment'
 
 // Geschützte Systemprozesse geben ihren Pfad nicht preis. Ein fehlender Pfad ist nur
 // dann entscheidend, wenn ein Programm dieses Namens zum Paket gehören könnte.
@@ -25,30 +26,59 @@ const snapshot = v.object({
   )
 })
 
-export function programsInPackage(raw: unknown, executable: string, pid: number): readonly string[] | undefined {
+type ResolvePath = (path: string) => string | undefined
+
+/** CIM und der Aufruf der App können dieselbe Datei über Kurznamen oder Junctions erreichen. */
+function canonicalPath(path: string): string | undefined {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    return undefined
+  }
+}
+
+export function programsInPackage(
+  raw: unknown,
+  executable: string,
+  pid: number,
+  own: readonly number[] = [],
+  resolve: ResolvePath = (path) => path
+): readonly string[] | undefined {
   const result = v.safeParse(snapshot, raw)
   if (!result.success) return undefined
-  const root = win32.dirname(executable)
+  const app = resolve(executable)
+  if (!app) return undefined
+  const root = win32.dirname(app)
   const { files, processes } = result.output
   const packaged = new Set(files.map((file) => file.toLowerCase()))
-  if (!packaged.has(win32.basename(executable).toLowerCase())) return undefined
+  if (!packaged.has(win32.basename(app).toLowerCase())) return undefined
   const owner = processes.find((item) => item.ProcessId === pid)
-  if (owner?.ExecutablePath?.toLowerCase() !== executable.toLowerCase()) return undefined
+  if (!owner?.ExecutablePath || !win32.isAbsolute(owner.ExecutablePath)) return undefined
+  if (resolve(owner.ExecutablePath)?.toLowerCase() !== app.toLowerCase()) return undefined
   const running = new Set<string>()
+  const electron = new Set(own)
+  // Auch eine gekürzte Datei wie MINIMA~1.EXE könnte ein Helfer sein.
+  const possible = (name: string) => packaged.has(name.toLowerCase()) || /~\d+\.exe$/i.test(name)
   for (const item of processes) {
     if (item === owner) continue
     const path = item.ExecutablePath
     if (!path || !win32.isAbsolute(path)) {
-      if (packaged.has(item.Name.toLowerCase())) return undefined
+      if (possible(item.Name)) return undefined
       continue
     }
-    if (cwdMatches(root, path, 'win32')) running.add(win32.basename(path))
+    // Nur mögliche Paketprogramme auf der Platte nachschlagen, nicht jeden fremden Systemprozess.
+    if (!possible(item.Name) && !possible(win32.basename(path)) && !containsPath(root, path, 'win32')) continue
+    const real = resolve(path)
+    if (!real) return undefined
+    // Ein Agentenserver unter resources/bin heißt ebenfalls minimap.exe. Die PID allein genügt nicht.
+    if (electron.has(item.ProcessId) && real.toLowerCase() === app.toLowerCase()) continue
+    if (containsPath(root, real, 'win32')) running.add(win32.basename(real))
   }
   return [...running].sort()
 }
 
 /** Pro Entscheidung eine neue Momentaufnahme. Bei fehlenden Rechten oder Zeitüberschreitung bleibt das Update liegen. */
-export async function windowsProcesses(): Promise<readonly string[] | undefined> {
+export async function windowsProcesses(own: () => readonly number[]): Promise<readonly string[] | undefined> {
   try {
     const shell = win32.join(
       process.env['SystemRoot'] || 'C:\\Windows',
@@ -63,7 +93,7 @@ export async function windowsProcesses(): Promise<readonly string[] | undefined>
       encoding: 'utf8',
       timeout: 5000
     })
-    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid)
+    return programsInPackage(JSON.parse(stdout), process.execPath, process.pid, own(), canonicalPath)
   } catch {
     return undefined
   }
