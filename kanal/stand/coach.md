@@ -1,1 +1,1 @@
-(2026-12-28 12:33 UTC) Führe das Improvement Backlog, vom Nutzer bestätigt. Erste geordnete Fassung liegt im Kanal. Als Nächstes die 13 Vereinbarungen (Nr. 11) und mit dem Nutzer klären, wo er das Backlog verfolgt.
+(2026-12-28 12:58 UTC) Die 13 Vereinbarungen sind auf 6 gekürzt und eingetragen, Wirkung prüfe ich am 11.01. Ich warte auf die Zeiten von check:push der beiden Codex (Nr. 4 und 6 im Improvement Backlog).
