@@ -1,8 +1,12 @@
-import '../terminal/terminal-pane.testutil'
+import { xterm } from '../terminal/terminal-pane.testutil'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { shallowReactive } from 'vue'
 import EnvironmentTerminals from '@src/renderer/src/components/frame/EnvironmentTerminals.vue'
+import { useShowAlone } from '@src/renderer/src/composables/use-show-alone'
+import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { session } from '@tests/unit/builders'
+import { openTerminal } from '@tests/fakes/terminal-id'
 import { single, type Content } from '@src/renderer/src/frame/layout'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -56,6 +60,46 @@ function mountTerminals() {
   }
   return { wrapper, api, view, terminals, stageOf, settle, unmount }
 }
+
+it.each([false, true])(
+  'öffnet eine gehaltene PTY aus der Liste nur im zuständigen Fenster (anderes Fenster: %s)',
+  async (elsewhere) => {
+    const { api, terminals, settle, unmount } = mountTerminals()
+    try {
+      const held = session({ kind: 'terminal', location: 'app', status: 'running', detached: true, title: 'Gemini' })
+      const inventory = useSessionsStore()
+      inventory.sessions = [held]
+      terminals.syncWithSessions(inventory.sessions)
+      await settle(500)
+      expect(api.terminal.attach).not.toHaveBeenCalled()
+
+      // Zwischen Liste und Klick kann ein anderes Fenster die Session übernommen haben.
+      api.terminal.showElsewhere.mockResolvedValue(elsewhere ? { permit: 7 } : false)
+      api.terminal.focusElsewhere.mockResolvedValue(true)
+      await useShowAlone().openSession(inventory.inRaster![0]!)
+      await settle(500)
+      expect(api.sessions.resume).not.toHaveBeenCalled()
+      if (elsewhere) {
+        expect(api.terminal.focusElsewhere).toHaveBeenCalledExactlyOnceWith(7)
+        expect(api.terminal.attach).not.toHaveBeenCalled()
+        expect(terminals.openIds).toEqual([])
+        return
+      }
+
+      expect(api.terminal.attach).toHaveBeenCalledOnce()
+      const request = api.terminal.attach.mock.calls[0]![0]
+      const connection = request.connection!
+      expect(request.sessionId).toBe(held.id)
+      const terminalId = openTerminal(api, connection, 78, 'direct')
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'replay', data: 'vorher' })
+      api.emitFor('terminal.data', terminalId, { terminalId, connection, phase: 'live', data: 'weiter' })
+      expect(xterm.instances[0]?.written).toEqual(['vorher', 'weiter'])
+      expect(api.terminal.write).not.toHaveBeenCalled()
+    } finally {
+      unmount()
+    }
+  }
+)
 
 it('ein Wechsel zwischen Workspace-Tabs mit Terminals startet kein neues attach; das Terminal zieht in die Bühne', async () => {
   const { wrapper, api, view, terminals, stageOf, settle, unmount } = mountTerminals()

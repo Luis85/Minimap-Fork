@@ -267,6 +267,7 @@ export const environment = {
     status: 'Status',
     location: 'Ort',
     lastActivity: 'Letzte Aktivität',
+    detached: 'Ohne Fenster',
     otherWindow: 'In einem anderen Fenster offen.',
     /** Auf der Terminal-Fläche, wenn das Anhängen vor dem ersten Bild scheitert. */
     connectFailed: 'Verbinden gescheitert',

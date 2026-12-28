@@ -208,6 +208,7 @@ export const environment: EnvironmentMessages = {
     status: 'Status',
     location: 'Location',
     lastActivity: 'Last activity',
+    detached: 'No window attached',
     otherWindow: 'Open in another Minimap window.',
     connectFailed: 'Could not connect',
     runsInHostApp: (hostApp) => `Running ${hostApps[hostApp]}. You can only read along here.`,

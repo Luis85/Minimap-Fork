@@ -85,6 +85,13 @@ describe('SessionTree', () => {
     expect(html).not.toContain('Neue Session')
   })
 
+  it('nennt im Baum auch ohne Transkript den Zustand des gehaltenen Terminals', async () => {
+    useSessionsStore().sessions = [session('kern', { kind: 'terminal', location: 'app', detached: true })]
+    const row = rowHtml(await render(), 'data-key="s:kern"')
+    expect(row).toContain('Titel kern')
+    expect(row).toContain('<span class="row-status">läuft</span>')
+  })
+
   it('zeigt Ticket, Sessions, „Ohne Ticket“ und „n beendet“ als Baum', async () => {
     board.features = [{ id: 'baum', title: 'Baum' }]
     board.tickets = [

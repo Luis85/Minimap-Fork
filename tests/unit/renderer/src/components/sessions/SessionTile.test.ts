@@ -265,6 +265,16 @@ describe('SessionTile', () => {
     expect(wrapper.get('h2').attributes('title')).toBe(title)
   })
 
+  it('zeigt ein laufendes Terminal ohne Transkript und unterscheidet den Fensterwechsel', async () => {
+    const held = session({ kind: 'terminal', location: 'app', status: 'running', detached: true, title: 'Codex' })
+    const { wrapper } = tile(held)
+    expect(wrapper.get('.status-word').text()).toBe('läuft')
+    expect(wrapper.get('.summary .elsewhere').text()).toBe('Ohne Fenster')
+    expect(wrapper.find('.summary .transcript').exists()).toBe(false)
+    await wrapper.setProps({ session: { ...held, detached: undefined } })
+    expect(wrapper.get('.summary .elsewhere').text()).toBe('In einem anderen Fenster offen.')
+  })
+
   it('ohne Terminal sagt sie, wo die Session läuft, oder zeigt ihre letzten Nachrichten', () => {
     const elsewhere = tile(session({ title: 'Woanders', status: 'free', location: 'terminal' })).wrapper
     expect(elsewhere.get('.summary .elsewhere').text()).toBe('Läuft in einem Terminal.')
