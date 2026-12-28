@@ -8,6 +8,8 @@ import type { StoredRead, StoredWrite } from './stored-content'
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  /** Rückmeldungen zu Minimap, unabhängig vom geöffneten Projekt (release/08). */
+  feedbackDrafts: 'feedback-drafts.json',
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',

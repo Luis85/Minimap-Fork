@@ -55,6 +55,7 @@ Beim Abgleich mit main kamen 17 weitere feste Dateien hinzu. Auch sie werden üb
 | Datei | JSON-Adapter |
 | --- | --- |
 | `review-history.json` | [review-history](../../../src/main/adapters/app-data/review-history.ts) |
+| `feedback-drafts.json` | [Entwürfe und Versandstand für das ganze Profil](../../../src/main/adapters/app-data/profile.ts) (release/08) |
 | `review-history-off.json` | [review-history](../../../src/main/adapters/app-data/review-history.ts) |
 | `review-times.json` | [review-profile](../../../src/main/adapters/app-data/review-profile.ts) |
 | `workflow-assignments.json` | [assignments-review](../../../src/main/adapters/app-data/assignments-review.ts) |

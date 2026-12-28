@@ -21,6 +21,8 @@ import { folderKey, pathPlatformFor } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'
 import { sid } from '@tests/fakes/session-id'
 import { contentIn } from '@tests/fakes/app-data'
+import { createFeedbackDrafts } from '@src/main/feedback/drafts'
+import { fields, valueOf } from '../../feedback/feedback.testutil'
 
 const platform = pathPlatformFor(process.platform)
 const sha = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -275,6 +277,15 @@ describe('Daten zu verschwindenden Ordnern', () => {
     expect(await readFile(file('layouts.json'), 'utf8')).toBe('{ kaputt')
     expect(contentIn(all.data, 'window-state.json')).toEqual({})
     expect(all.profile.recents.environments.list()).toEqual({ value: [] })
+  })
+
+  it('behält Rückmeldungen zur App auch beim Löschen einer Sandbox', async () => {
+    const { profile, folders } = stores()
+    const drafts = createFeedbackDrafts(profile.feedbackDrafts, new Set())
+    const draft = valueOf(drafts.save({ fields }))
+    const forget = await folders.plan([absolutePath(join(temp, 'sandbox'))])
+    expect(await forget()).toEqual({ failed: [] })
+    expect(createFeedbackDrafts(stores().profile.feedbackDrafts, new Set()).read(draft.id)).toEqual({ value: draft })
   })
 
   it('schreibt nichts, wenn zu dem Ordner nichts da ist', async () => {

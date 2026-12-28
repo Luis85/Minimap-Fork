@@ -1,0 +1,92 @@
+/** Lokales Sichern, erneutes Öffnen und der Abgleich zwischen Fenstern (release/08). */
+import { readFileSync, writeFileSync } from 'node:fs'
+import * as v from 'valibot'
+import { expect, it } from 'vitest'
+import { createFeedbackDrafts } from '@src/main/feedback/drafts'
+import { feedbackEdit, refOf } from '@src/shared/feedback'
+import { feedbackProfile, fields, issue, post, valueOf } from './feedback.testutil'
+
+function windows() {
+  const { open, path } = feedbackProfile()
+  const active = new Set<string>()
+  const start = () => createFeedbackDrafts(open(), active)
+  return { first: start(), second: start(), active, start, path }
+}
+
+it('speichert auch eine leere Idee, jeden Zwischenschritt und einen zweiten Entwurf getrennt im Profil', () => {
+  const { first, start, path } = windows()
+  expect(first.list()).toEqual({ value: [] })
+  const blank = { ...fields, kind: 'idea' as const, title: '', description: '', steps: '' }
+  const a = valueOf(first.save({ fields: blank }))
+  expect(valueOf(start().read(a.id)).fields).toEqual(blank)
+  const b = valueOf(first.save({ fields }))
+  const next = valueOf(first.save({ ref: refOf(a), fields: { ...blank, title: 'Ä' } }))
+  expect(start().read(a.id)).toEqual({ value: next })
+  expect(start().read(b.id)).toEqual({ value: b })
+  expect(next.revision).toBe(a.revision + 1)
+  expect(valueOf(start().list())).toHaveLength(2)
+  expect(readFileSync(path, 'utf8')).toMatch(/"version":\s*1/)
+})
+
+it('schützt die neuere Eingabe vor verspätetem Schreiben, Löschen und Wiederanlegen', () => {
+  const { first, second, start } = windows()
+  const old = valueOf(first.save({ fields }))
+  const current = valueOf(second.save({ ref: refOf(old), fields: { ...fields, description: 'Zweite Fassung' } }))
+  expect(first.save({ ref: refOf(old), fields })).toEqual({ reason: 'feedback-changed' })
+  expect(first.remove(old)).toEqual({ reason: 'feedback-changed' })
+  expect(start().read(old.id)).toEqual({ value: current })
+  expect(second.remove(current)).toEqual({ value: true })
+  expect(first.save({ ref: refOf(current), fields })).toEqual({ reason: 'feedback-missing' })
+  expect(first.remove(current)).toEqual({ reason: 'feedback-missing' })
+  expect(start().list()).toEqual({ value: [] })
+})
+
+it('behält nach Neustart den offenen Versuch und später den Link, ohne das Konto in der Liste zu zeigen', () => {
+  const { first, second, active, start } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const sent = valueOf(first.transition(draft, { kind: 'unclear', post }))
+  active.add(draft.id)
+  expect(second.remove(sent)).toEqual({ reason: 'feedback-busy' })
+  expect(second.save({ ref: refOf(sent), fields })).toEqual({ reason: 'feedback-locked' })
+  expect(start().read(draft.id)).toEqual({ value: sent })
+  active.clear()
+  const done = valueOf(second.transition(sent, { kind: 'published', post, issue }))
+  expect(start().read(done.id)).toEqual({ value: done })
+  expect(first.save({ ref: refOf(done), fields })).toEqual({ reason: 'feedback-locked' })
+  expect(first.transition(done, { kind: 'unclear', post })).toEqual({ reason: 'feedback-locked' })
+  expect(valueOf(start().list())).toEqual([
+    { ...refOf(done), updatedAt: done.updatedAt, title: fields.title, state: 'published' }
+  ])
+})
+
+it('nimmt vom Fenster weder Versanddaten noch fremde Felder für die Sicherung an', () => {
+  expect(v.is(feedbackEdit, { fields })).toBe(true)
+  for (const extra of [{ status: { kind: 'published', issue } }, { author: post.author }, { url: issue.url }]) {
+    expect(v.is(feedbackEdit, { fields, ...extra })).toBe(false)
+    expect(v.is(feedbackEdit, { fields: { ...fields, ...extra } })).toBe(false)
+  }
+})
+
+it.each(['{kaputt', '{"version":2,"drafts":[]}', '{"version":1,"drafts":[{}]}'])(
+  'ersetzt einen unlesbaren oder neueren Bestand nicht durch eine leere Liste (%s)',
+  (raw) => {
+    const { path, first } = windows()
+    writeFileSync(path, raw)
+    expect(first.list()).toHaveProperty('reason')
+    expect(first.save({ fields })).toHaveProperty('reason')
+    expect(readFileSync(path, 'utf8')).toBe(raw)
+  }
+)
+
+it('verweigert mehrdeutige IDs und den falschen Link aus einer veränderten Profildatei', () => {
+  const { first, path } = windows()
+  const draft = valueOf(first.save({ fields }))
+  const foreign = { ...draft, status: { kind: 'published', post, issue: { ...issue, number: 13 } } }
+  for (const drafts of [[draft, draft], [foreign]]) {
+    const raw = JSON.stringify({ version: 1, drafts })
+    writeFileSync(path, raw)
+    expect(first.list()).toEqual({ reason: 'feedback-corrupt' })
+    expect(first.remove(draft)).toEqual({ reason: 'feedback-corrupt' })
+    expect(readFileSync(path, 'utf8')).toBe(raw)
+  }
+})

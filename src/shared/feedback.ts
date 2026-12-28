@@ -22,3 +22,54 @@ export type FeedbackIssue = v.InferOutput<typeof feedbackIssue>
 /** In der Vorschau und bei der späteren Suche steht derselbe Wortlaut wie beim Senden. */
 export const feedbackPost = v.strictObject({ author: feedbackAccount, title: v.string(), body: v.string() })
 export type FeedbackPost = v.InferOutput<typeof feedbackPost>
+
+export const feedbackId = v.pipe(v.string(), v.uuid())
+export const feedbackRef = v.strictObject({ id: feedbackId, revision: positive })
+export type FeedbackRef = v.InferOutput<typeof feedbackRef>
+
+/** Titel und Beschreibung dürfen beim Schreiben und lokalen Sichern noch leer sein. */
+export const feedbackFields = v.strictObject({
+  kind: v.picklist(['problem', 'idea']),
+  title: v.string(),
+  description: v.string(),
+  steps: v.string(),
+  includeVersion: v.boolean(),
+  includeSystem: v.boolean()
+})
+export type FeedbackFields = v.InferOutput<typeof feedbackFields>
+
+/** Nur ohne Bezug entsteht eine neue Rückmeldung. ID, Versandstand und Link vergibt die App. */
+export const feedbackEdit = v.strictObject({ ref: v.optional(feedbackRef), fields: feedbackFields })
+export type FeedbackEdit = v.InferOutput<typeof feedbackEdit>
+
+const updatedAt = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const status = v.variant('kind', [
+  v.strictObject({ kind: v.literal('draft') }),
+  v.strictObject({ kind: v.literal('unclear'), post: feedbackPost }),
+  v.strictObject({ kind: v.literal('published'), post: feedbackPost, issue: feedbackIssue })
+])
+export const feedbackDraft = v.strictObject({ ...feedbackRef.entries, updatedAt, fields: feedbackFields, status })
+export type FeedbackDraft = v.InferOutput<typeof feedbackDraft>
+
+/** Die Liste überträgt weder die Beschreibungen noch die Konten aller früheren Rückmeldungen. */
+export const feedbackSummary = v.strictObject({
+  ...feedbackRef.entries,
+  updatedAt,
+  title: v.string(),
+  state: v.picklist(['draft', 'unclear', 'published'])
+})
+export type FeedbackSummary = v.InferOutput<typeof feedbackSummary>
+
+export const FEEDBACK_DRAFT_FAILURES = [
+  'feedback-storage',
+  'feedback-corrupt',
+  'feedback-changed',
+  'feedback-missing',
+  'feedback-locked',
+  'feedback-busy'
+] as const
+export type FeedbackDraftFailure = (typeof FEEDBACK_DRAFT_FAILURES)[number]
+
+export function refOf({ id, revision }: FeedbackRef): FeedbackRef {
+  return { id, revision }
+}

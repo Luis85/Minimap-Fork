@@ -1,0 +1,105 @@
+/** Feedback bleibt im Profil. Alle Fenster ändern eine einzelne Fassung auf demselben Speicher (release/08). */
+import { randomUUID } from 'node:crypto'
+import type {
+  FeedbackDraft,
+  FeedbackDraftFailure,
+  FeedbackEdit,
+  FeedbackRef,
+  FeedbackSummary
+} from '../../shared/feedback'
+import type { FeedbackDraftStore } from '../ports/feedback-drafts'
+
+type Reply<T> = { value: T } | { reason: FeedbackDraftFailure }
+type DraftReply = Reply<FeedbackDraft>
+type Change = (draft: FeedbackDraft) => DraftReply
+
+function failure(reason: 'unavailable' | 'corrupt'): { reason: FeedbackDraftFailure } {
+  return { reason: reason === 'corrupt' ? 'feedback-corrupt' : 'feedback-storage' }
+}
+
+function summary({ id, revision, updatedAt, fields, status }: FeedbackDraft): FeedbackSummary {
+  return { id, revision, updatedAt, title: fields.title, state: status.kind }
+}
+
+/** Ist eine Antwort noch unterwegs, darf kein Fenster den einzigen Beleg für die Suche löschen. */
+export function createFeedbackDrafts(store: FeedbackDraftStore, active: ReadonlySet<string>) {
+  function list(): Reply<FeedbackSummary[]> {
+    const data = store.read()
+    if ('reason' in data) return failure(data.reason)
+    const rows = data.value?.drafts ?? []
+    return { value: rows.map(summary).sort((a, b) => b.updatedAt - a.updatedAt) }
+  }
+
+  function read(id: string): DraftReply {
+    const data = store.read()
+    if ('reason' in data) return failure(data.reason)
+    const value = data.value?.drafts.find((row) => row.id === id)
+    return value ? { value } : { reason: 'feedback-missing' }
+  }
+
+  function write(apply: (rows: FeedbackDraft[]) => DraftReply): DraftReply {
+    let reply: DraftReply = failure('unavailable')
+    const result = store.change((file) => {
+      const drafts = file?.drafts ?? []
+      reply = apply(drafts)
+      return 'value' in reply ? { drafts } : undefined
+    })
+    if (result === 'unavailable' || result === 'corrupt') return failure(result)
+    return reply
+  }
+
+  /** Vergleich und Ersetzen gehören in dieselbe Änderung. Fehlt die ID, wird nichts neu angelegt. */
+  function revise(ref: FeedbackRef, change: Change | 'remove'): DraftReply {
+    return write((rows) => {
+      const index = rows.findIndex(({ id }) => id === ref.id)
+      const row = rows[index]
+      if (!row) return { reason: 'feedback-missing' }
+      if (row.revision !== ref.revision) return { reason: 'feedback-changed' }
+      if (change === 'remove') {
+        if (active.has(row.id)) return { reason: 'feedback-busy' }
+        rows.splice(index, 1)
+        return { value: row }
+      }
+      const next = change(row)
+      if ('reason' in next) return next
+      const value = { ...next.value, revision: row.revision + 1, updatedAt: Date.now() }
+      rows[index] = value
+      return { value }
+    })
+  }
+
+  function save({ ref, fields }: FeedbackEdit): DraftReply {
+    if (ref) {
+      return revise(ref, (row) =>
+        row.status.kind === 'draft' ? { value: { ...row, fields } } : { reason: 'feedback-locked' }
+      )
+    }
+    return write((rows) => {
+      const value: FeedbackDraft = {
+        id: randomUUID(),
+        revision: 1,
+        updatedAt: Date.now(),
+        fields,
+        status: { kind: 'draft' }
+      }
+      rows.push(value)
+      return { value }
+    })
+  }
+
+  function remove(ref: FeedbackRef): Reply<true> {
+    const result = revise(ref, 'remove')
+    return 'reason' in result ? result : { value: true }
+  }
+
+  /** Der Versand belegt einen Entwurf. Nur ein belegter Entwurf kann einen Ausgang erhalten. */
+  function transition(ref: FeedbackRef, status: FeedbackDraft['status']): DraftReply {
+    const from = status.kind === 'unclear' ? 'draft' : 'unclear'
+    return revise(ref, (row) =>
+      row.status.kind === from ? { value: { ...row, status } } : { reason: 'feedback-locked' }
+    )
+  }
+  return { list, read, save, remove, transition }
+}
+
+export type FeedbackDrafts = ReturnType<typeof createFeedbackDrafts>
