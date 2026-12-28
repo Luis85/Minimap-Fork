@@ -302,7 +302,7 @@ export function routeAll(
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runs,
       routeWorkflowRuns(router, operations),
-      routeWorkflows(router, files, operations, parts.projectWrites),
+      routeWorkflows(router, operations),
       routeWorkflowImport(router, { ...parts, operations }),
       // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
       routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),

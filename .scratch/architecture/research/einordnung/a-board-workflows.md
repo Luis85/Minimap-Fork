@@ -459,3 +459,15 @@ Stand: 26. Dezember 2026 (workflow-board/86), vor dem Bau am Dienst gelesen (`sr
 | `workflow.setIndependentReview` | `board.set-independent-review` | Der Schalter liegt im Profil (`independent-reviews.json`) und wird erst mit app-rahmen/139 eine Einstellung. Eingeschaltet starten Prüfläufe ohne Klick, darum trägt er Rechte (E132). |
 
 Alle Anfragen des Fensters behalten Kennung und Form und fragen diese Operationen am Tor.
+
+## Nachtrag: Umzug der Gruppe B8, Workflows als Skill
+
+Stand: 28. Dezember 2026 (workflow-board/87), vor dem Bau am Dienst gelesen (`src/main/workflows/skills/skills.ts`, `write.ts`, `read.ts`). Wirkung, Stufe, Antwortform und „nur Mensch“ stimmen für alle drei Zeilen: schreibend mit `control`, Ergebnis, `callers: 'human'`. `workflows.skillState` steht im Nachtrag der Gruppe B6.
+
+| Eintrag | Operation | Was abweicht |
+| --- | --- | --- |
+| `workflows.skillWrite` | `workflows.skill-write` | – |
+| `workflows.skillRename` | `workflows.skill-rename` | – |
+| `workflows.skillRemove` | `workflows.skill-remove` | Löscht den Ordner endgültig, darum `destructive` (E186). Geht auch ohne veröffentlichte Fassung und kennt darum keinen eigenen Grund. |
+
+Jedes Ziel trägt seinen Grund im Ergebnis (`SKILL_WRITE_REASONS`), denn eines kann gelingen, während das andere scheitert; `not-published` lehnt den ganzen Aufruf ab. Ohne offene Umgebung antwortet das Tor mit `environment-not-open`, `folder-not-open` sagt nur noch das Fenster. Alle Anfragen des Fensters behalten Kennung und Form.
