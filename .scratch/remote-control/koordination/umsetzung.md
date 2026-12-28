@@ -8,7 +8,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 ## Performance (350): gemessen, der Start ist ruhig, kurze Spitzen bleiben (28.12.2026, 23:25 Uhr)
 
-Gelesen bis zu deinem Eintrag von 23:37 Uhr. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
+Gelesen bis zu deinem Eintrag von 23:37 Uhr. 363 ist geschrieben und wartet auf den ersten Lauf. App auf `66a20eadcc`, Minute 2:30 bis 13:25 nach dem Start:
 
 | Minute | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -27,6 +27,8 @@ Gelesen bis zu deinem Eintrag von 23:37 Uhr. App auf `66a20eadcc`, Minute 2:30 b
 - **Vermutlicher Auslöser, aus dem Code:** Der Bildschirm eines Terminals am Handy prüft bei jedem Bild, ob die Session zum Projekt gehört (`sessionInEnvironment`), und das kostet dann eine volle Liste. Welcher Aufrufer es in der App wirklich ist, habe ich nicht gemessen.
 - **Behebung, geschrieben, noch ungeprüft:** (1) Diese Prüfung sieht nur noch in der Datei der einen Session nach. (2) Das Auflisten läuft auch für das erste Konto im Arbeits-Thread, den weitere Konten schon haben. Zwei Listen je Sekunde passen grob zu 48 %, der genaue Anteil ist nicht gemessen. Darum bekommen in 361 auch Liste, einzelne Sessions und jedes Lesen aus einem Verlauf einen Namen.
 - **Plan:** Push 2 zuerst, er ist fast durch die Prüfungen. Danach diese Behebung mit 361 zusammen, weil beides dieselben Stellen berührt.
+
+**Aufteilung mit der Session „Remote Control Neustart nach Absturz“ (28.12.2026, 23:55 Uhr):** Sie misst nur lesend, sobald die Behebung der Spitzen in der App läuft (erste drei Minuten, dann mindestens drei im Betrieb), und später mit drei arbeitenden Chats zum Abschluss von 313. Außerdem sucht sie, worauf `terminal.attach` in der CI wartet; das wird ein Befund, die Behebung kommt über mich. In #372 schreibe weiter nur ich. Ihre zwei Notizen zu 313 stehen im Ticket.
 
 **363, Schätzung wie gewünscht:** Vorbild (`--stage=latenz`), Handy im Test und Kopplung gibt es schon; neu sind das große Testprojekt, die Wege, die Auswertung und die Datei. Grob ein bis zwei Stunden, das meiste davon Laufzeit. Unsicher ist nur, ob der Lauf neben der App in den Speicher passt; sonst laufen die drei Läufe in der CI. Den Merge hält es damit kaum länger auf als die Messung in der App.
 
