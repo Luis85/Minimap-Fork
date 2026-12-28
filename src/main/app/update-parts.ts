@@ -1,4 +1,4 @@
-import { fromHtml } from '../azure-devops'
+import { fromHtml } from '../../shared/markdown/from-html'
 import type { Updater } from '../ports/updater'
 import { updates as contract } from '../../shared/contract/updates'
 import { messages } from '../../shared/i18n/current'
