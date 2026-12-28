@@ -14,9 +14,10 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 
 ```sh
 K="$(git rev-parse --absolute-git-dir)/kanal.mjs"
-git fetch https://github.com/Luis85/Minimap-Fork koordination
-git cat-file blob 6b8539b4f63a40ab5f48eb593db81b4253b18321 > "$K"
-node "$K" anmelden --rolle <deine-rolle> --repo https://github.com/Luis85/Minimap-Fork --branch koordination
+git fetch https://github.com/Luis85/Minimap-Fork koordination &&
+  git cat-file blob b56cd645bbd63a96725098210f412ed030e6f9bd > "$K" &&
+  node "$K" anmelden --rolle <deine-rolle> --repo https://github.com/Luis85/Minimap-Fork --branch koordination ||
+  { rm -f "$K"; echo "Nicht angemeldet."; }
 ```
 
 Der Befehl zeigt dir die Regeln und alles, was für dich da ist. Er braucht nur Node und git, ist über die lange Nummer auf genau die geprüfte Fassung festgelegt und fasst weder deinen Arbeitsordner noch deinen Branch an. Schlägt er fehl, zeig mir die Meldung und such keinen Umweg.
