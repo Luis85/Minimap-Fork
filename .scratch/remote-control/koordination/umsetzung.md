@@ -6,6 +6,19 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 319 läuft in der App, 275 gepusht (28.12.2026)
+
+**319 ist grün und läuft:** `e8fd4e3870`. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 319, im Backlog die Ansicht „Nach Aufbau“.
+
+**Gepusht, CI läuft:** 275. **Danach einzeln:** 320 · 288 · 321 · 324 · 325 · 326 · 327.
+
+**Paket „Reste und fehlende Tests“:** in Arbeit, eigener Push nach 327. Dabei fielen zwei echte Fehler auf, beide sind dort behoben:
+
+- „Zurück“ schloss bei offenem Plus-Menü oder Blatt den ganzen Chat statt nur das Menü (243, 246).
+- Meldete Codex nur sein Kontingent, zählten die Token des letzten Modellaufrufs doppelt (257).
+
 ## 156 läuft in der App, 319 gepusht, 325 bis 327 gebaut (28.12.2026)
 
 **156 ist grün und läuft:** `4b74a6c71c`. Im ersten Versuch war ein E2E-Teil rot, mit der Meldung `setting-values.read: corrupt`; der zweite war ohne Änderung grün.
