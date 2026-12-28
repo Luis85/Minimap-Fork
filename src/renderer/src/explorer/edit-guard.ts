@@ -46,6 +46,8 @@ export interface HeldDraft {
   base: { text: string | undefined; hash: string | null }
   /** Der Schreibfehler zu genau diesem Entwurf. Die Rückkehr in den Tab ist keine neue Eingabe. */
   failure?: string
+  /** Der Nutzer hat genau diesen Text verworfen, sein Tab blieb aber offen: Von selbst sichert ihn das neue Feld nicht. */
+  discarded?: true
   /** Nur beim Feldwechsel im selben Fenster. Das neue Feld wartet vor dem nächsten Schreiben auf den neuen Stand. */
   pending?: { text: string; done: Promise<WriteReceipt>; withdraw?: Withdraw }
 }

@@ -1,11 +1,13 @@
 import { expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { whenever } from '@src/renderer/src/composables/use-whenever'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
 import { createParkedDrafts } from '@src/renderer/src/explorer/parked-drafts'
 import type { PaneId } from '@src/shared/pane'
 import { deferred } from '@tests/support/deferred'
 
 /** Eine abgehängte Datei mit „ALT“, deren Schreiben der Test beendet. */
-function parkedFile() {
+function parkedFile(held = () => true) {
   const written = deferred<boolean>()
   const origin = {
     path: 'c.md',
@@ -18,9 +20,9 @@ function parkedFile() {
     discardDraft: vi.fn()
   } satisfies EditGuard
   const guards = new Map<PaneId, EditGuard>()
-  const parked = createParkedDrafts(guards)
-  parked.park('p1', origin, () => true)
-  return { origin, parked, written, guard: guards.get('p1')! }
+  const parked = createParkedDrafts(guards, whenever)
+  parked.park('p1', origin, held)
+  return { origin, parked, written, guards, guard: guards.get('p1')! }
 }
 
 it('ein abgelöster Wächter schreibt nicht mehr (dateien/98)', async () => {
@@ -39,4 +41,12 @@ it.each([true, false])('räumt nach dem Schreiben nur die eigene lokale Sicherun
   written.resolve(true)
   expect(await saving).toBe(true)
   expect(origin.discardDraft).toHaveBeenCalledTimes(taken ? 0 : 1)
+})
+
+it('schließt der Tab, ist der Entwurf weg, auch wenn die Datei gleich wieder aufgeht', () => {
+  const isOpen = ref(true)
+  const { parked, guards } = parkedFile(() => isOpen.value)
+  for (const now of [false, true]) isOpen.value = now
+  expect(guards.size).toBe(0)
+  expect(parked.take('c.md')).toBeUndefined()
 })

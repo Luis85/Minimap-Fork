@@ -53,9 +53,12 @@ export function createEditorSession(options: EditorSessionOptions) {
 
   /** Die Ansicht ist weg; ihr Wächter kann noch gelten (`parked-drafts.ts`), von selbst sichert er nicht mehr. */
   let disposed = false
+  /** Der verworfene Text einer Datei, die doch offen blieb (dateien/98): Von selbst sichert ihn erst die nächste Eingabe. */
+  let discarded: string | undefined
+  const isDiscarded = (): boolean => discarded === model.draft.value
 
   function schedule(): void {
-    if (model.readyForAutoSave()) autoSaver.touch()
+    if (model.readyForAutoSave() && !isDiscarded()) autoSaver.touch()
     else autoSaver.cancel()
   }
 
@@ -89,12 +92,14 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     withdraw(what) {
       orders.withdraw(what)
+      if (what === 'all') discarded = model.draft.value
       // Die Datei bleibt offen: Für „Automatisch speichern“ zählt die offene Eingabe wieder.
       if (what === 'leave' && !disposed) schedule()
       else autoSaver.cancel()
     },
     snapshot() {
       const held = model.snapshot()
+      if (held && isDiscarded()) held.discarded = true
       return held?.pending ? { ...held, pending: { ...held.pending, withdraw: orders.withdraw } } : held
     }
   }
@@ -107,9 +112,11 @@ export function createEditorSession(options: EditorSessionOptions) {
     restore(held: HeldDraft): void {
       orders.follow(held.pending?.withdraw)
       model.restore(held)
+      discarded = held.discarded && held.draft
     },
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
+      discarded = undefined
       model.input(text)
       schedule()
     },
@@ -120,6 +127,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     },
     /** „Meine Fassung behalten“: Die Wahl ist getroffen, das automatische Speichern darf wieder. */
     keepMine(): void {
+      discarded = undefined
       model.keep()
       schedule()
     },
