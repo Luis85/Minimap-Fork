@@ -6,6 +6,18 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 317 mit 318 läuft in der App, 156 folgt (28.12.2026)
+
+**317 und 318 sind grün und laufen:** `8d0fcb8532`. Der erste Push war rot, weil Testbeispiele der neuen Geräteoperation kein gültiges Projekt nannten; am Produktcode lag es nicht. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 318, Ziehen mit dem Finger: Karte, Lücke, kurze Pause zum Unterordnen, Rand der Liste.
+
+**Nächste Pushes, einzeln:** 156 · 319 · 275 · 320 · 288 · 321 · 324. Alle gebaut und örtlich geprüft.
+
+**325, Ansicht „Features“:** gebaut, die Prüfungen laufen noch. Die Zahl offener Tickets ist bis zu eine Minute alt, damit das Board nicht alle 15 Sekunden gelesen wird (313). Das Menü an Epics und Features und das geöffnete Feature kommen mit 326 und 327.
+
+**Weiter offen, bitte bestätigen:** `remote.arrange-pull` mit dem Recht „Steuern“ und ohne MCP-Werkzeug, siehe unten.
+
 ## 316 läuft in der App, 317 mit 318 gepusht (28.12.2026)
 
 **316 ist grün und läuft:** `5727d64fa6`. Der erste Push war rot, ein echter Fehler von mir: Der Prüfchat lieferte noch die alten Namen, und mein Typlauf sah nur Tests. Er prüft jetzt auch die Quellen des Hauptprozesses, die ein geändertes Modul nutzen, und hat damit schon zwei weitere Fehler vor dem Push gefunden.
