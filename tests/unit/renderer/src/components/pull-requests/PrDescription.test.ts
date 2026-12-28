@@ -2,17 +2,18 @@
 import { expect, it, vi } from 'vitest'
 import PrDescription from '@src/renderer/src/components/pull-requests/PrDescription.vue'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
-import { newRecord } from '@src/main/pull-requests/records'
+import type { PullRequest } from '@src/shared/pull-requests'
 import { mountWithApp } from '@tests/unit/mount'
 
 const ticket = '.scratch/kosten/issues/01-a.md'
-const pr = newRecord('csv', {
-  ...{ title: 'CSV', description: 'Text', base: 'main', branch: 'feature/csv', contextId: 'a' },
-  tickets: [ticket]
-})
-const { features: _features, ...old } = pr
+const old: PullRequest = {
+  ...{ id: 'csv', title: 'CSV', description: 'Text', stage: 'design', branch: 'feature/csv', base: 'main' },
+  ...{ worktree: null, contextId: 'a', platform: null, merged: false, closed: false, local: true },
+  ...{ blockers: [], tickets: [ticket], favorite: false, notes: [], approval: null, assignees: [] }
+}
+const pr = { ...old, features: ['kosten'] }
 
-async function editor(item: typeof pr) {
+async function editor(item: PullRequest) {
   const { wrapper } = mountWithApp(PrDescription, { props: { pr: item } })
   const change = vi.spyOn(usePullRequestsStore(), 'change').mockResolvedValue(true)
   await wrapper.get('button').trigger('click')
