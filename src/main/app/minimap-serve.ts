@@ -103,7 +103,9 @@ function heard(event: CoreEvent | undefined, watched: Watched, say: ServeParts['
     case 'remote-state':
       watched.devices?.heard(event)
       return watched.questions?.rest()
-    default:
+    case 'access-asked':
+    case 'access-answered':
+    case 'access-closed':
       return watched.questions?.heard(event)
   }
 }
