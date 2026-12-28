@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 318: Backlog: Pull Requests durch Ziehen ordnen und unterordnen
 
 **What to build:** Langes Drücken hebt einen Pull Request samt Kindern an. Loslassen sortiert ihn, eine kurze Pause über einer anderen Zeile ordnet ihn dort unter.
@@ -31,19 +35,19 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - Prüfung: standard · Komponententest, am iPhone · Nutzer
 - [ ] Sortieren geht an jeder Stelle, auch über der Mitte einer Zeile. Unterordnen braucht dort eine Pause von etwa einer halben Sekunde; dann hebt sich die Zeile hervor, und die Karte rückt ein.
   - Prüfung: critical · Komponententest mit gestellter Uhr, am iPhone · Nutzer
-- [ ] Die Lücke liegt auf der Ebene, auf der die Karte landet. Zwischen zwei Ebenen entscheidet, ob sie von oben oder unten kommt. Wechselt der übergeordnete Pull Request, steht „Unterordnen“ oder „Herauslösen“ an der Karte.
+- [x] Die Lücke liegt auf der Ebene, auf der die Karte landet. Zwischen zwei Ebenen entscheidet, ob sie von oben oder unten kommt. Wechselt der übergeordnete Pull Request, steht „Unterordnen“ oder „Herauslösen“ an der Karte.
   - Prüfung: critical · Unit-Test
-- [ ] Das Ziel richtet sich nach den Plätzen beim Anheben. Bei ruhigem Finger springt die Lücke nicht.
+- [x] Das Ziel richtet sich nach den Plätzen beim Anheben. Bei ruhigem Finger springt die Lücke nicht.
   - Prüfung: critical · Unit-Test
-- [ ] Wer in „Letzte Aktivität“ eine Rangfolge legt, landet in „Meine Reihenfolge“; beim ersten Mal beginnt sie mit der Folge, die gerade zu sehen war. In gefilterten Listen geht kein Ziehen.
+- [x] Wer in „Letzte Aktivität“ eine Rangfolge legt, landet in „Meine Reihenfolge“; beim ersten Mal beginnt sie mit der Folge, die gerade zu sehen war. In gefilterten Listen geht kein Ziehen.
   - Prüfung: standard · Komponententest
 - [ ] Jeder Schritt lässt sich direkt rückgängig machen. Unterordnen, Herauslösen und Nach-ganz-oben gehen auch ohne Ziehen über „⋯“.
   - Prüfung: standard · Komponententest, VoiceOver · manual
 - [ ] Rollen, Antippen und die Wischgesten gehen wie bisher.
   - Prüfung: critical · vorhandene Tests, am iPhone · Nutzer
-- [ ] Die Geste gibt es im Code nur einmal, für Pull Requests und Chats.
+- [x] Die Geste gibt es im Code nur einmal, für Pull Requests und Chats.
   - Prüfung: critical · review
-- [ ] Anheben und Loslassen ohne Bewegung ändert nichts, auch nicht beim letzten Kind einer Gruppe.
+- [x] Anheben und Loslassen ohne Bewegung ändert nichts, auch nicht beim letzten Kind einer Gruppe.
   - Prüfung: critical · Unit- und Komponententest
 
 ## Comments
@@ -57,3 +61,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - **Rückgängig** rechnet der Rechner und nimmt genau den letzten Schritt je Projekt zurück. Hat inzwischen ein anderes Gerät etwas umgestellt, bleibt dessen Stand, und das Handy sagt es.
   - **Neu am Gerätetor:** `remote.arrange-pull`, nur für Geräte mit „Steuern“, kein MCP-Werkzeug. Am Server gesperrt.
   - **Für 281:** Wer unter ein Element gezogen wird, steht dort zuoberst, weil sich dort die Lücke öffnet.
+- 28.12.2026, Umsetzung: `Entwurf grün` für `8d0fcb8532` (Lauf 52216187496), die App läuft darauf. Offen ist, was nur am iPhone zu prüfen ist: Karte am Finger, Lücke, die Pause vor dem Unterordnen, Rollen und Wischen, dazu VoiceOver.
