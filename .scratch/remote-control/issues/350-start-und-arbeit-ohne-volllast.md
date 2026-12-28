@@ -33,7 +33,7 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
 
 - [x] Ein CPU-Profil der ersten drei Minuten nennt die größten Verursacher mit Anteil.
   - Prüfung: critical · Messung
-- [ ] 30 Sekunden nach dem Start liegt der Hauptthread mit 30 Worktrees im Mittel unter 40 Prozent.
+- [x] 30 Sekunden nach dem Start liegt der Hauptthread mit 30 Worktrees im Mittel unter 40 Prozent.
   - Prüfung: critical · Messung in der laufenden App
 - [ ] Ändert sich ein Ticket im Hauptordner, liest kein Leser unberührte Worktrees neu.
   - Prüfung: standard · Unit-Test
@@ -45,3 +45,7 @@ Prüfweg: ein CPU-Profil an einer eigenen Instanz mit einer Kopie des Profils, R
 - **Ergebnis in der Testinstanz:** Stillstände über 100 ms zusammen 14,4 s vorher, 6,7 bis 8,3 s nachher; Volllast nach dem Öffnen rund 40 s vorher, 30 s nachher. Danach mit einem geänderten Ticket alle drei Sekunden 12 bis 17 Prozent. Laufende Chats und ein verbundenes Handy waren nicht dabei: Die Messung in der echten App steht aus.
 - Windows startet Git weiter im Hauptthread. Der Aufruf `claude agents` alle zwei Sekunden auch, je Start rund 15 ms.
 - 28.12.2026, Projektleitung: Freigegeben, vor dem Merge von #372 und vor allem Kleinen.
+- 28.12.2026, Umsetzung: **Vergleichswert ohne die Behebung**, App auf `329e125769` ab etwa 25 s nach dem Start, 13 Minuten in Schritten von 5 s, nur gelesen. Hauptthread im Mittel je Minute ab Minute 0: 72, 29, 67, 38, 51, 27, 28, 31, 25, 12, 9, 5, 5 %. Über 80 %: in den ersten drei Minuten zusammen 45 s, danach bis Minute 7 noch 20 s, später nie. `main-thread.blocked` stand genau einmal im Protokoll (1102 ms, gleich nach dem Start). **Einschränkung:** In den ersten Minuten bauten und testeten Agenten in den Worktrees; ein Teil der Last kommt davon. Der Vergleich mit `66a20eadcc` braucht darum denselben Zeitraum nach dem Start, möglichst ohne solche Arbeit daneben.
+- 28.12.2026, 23:25 Uhr, Umsetzung: **Mit der Behebung gemessen**, App auf `66a20eadcc`, Start 23:09:59 Uhr, Minute 2:30 bis 13:25 in Schritten von 5 s, nur gelesen, ohne Prüfungen oder Builds von mir daneben. Hauptthread im Mittel je Minute, in Klammern ohne Behebung: Minute 2: 3 (67), 3: 5 (38), 4: 4 (51), 5: 3 (27), 6: 19 (28), 7: 25 (31), 8: 38 (25), 9: 26 (12), 10: 26 (9), 11: 26 (5), 12: 25 (5) %. Über 80 %: zusammen 15 s in einzelnen Schritten, nie zwei nacheinander. Kein `main-thread.blocked` seit dem Start. Die ersten 95 s stammen von der Projektleitung: 33 s Rechenzeit in den ersten 41 s, danach im Mittel 7 %.
+- **Was das heißt:** Die lange Last nach dem Start ist weg. Ab Minute 6 kommen aber alle 10 bis 25 s kurze Spitzen von 40 bis 90 %, mehr als im Vergleichslauf zur selben Zeit. Die Ursache ist **offen**: Das Protokoll nennt in dieser Zeit nichts, und was der Nutzer oder andere Sessions dort taten, war nicht zu sehen. Prüfweg: dieselbe Zeit mit der Aufzeichnung aus 361 messen.
+- `raster-zwanzig-kacheln` in der CI: `mainMaxDelayMs` 285, innerhalb der üblichen 136 bis 321. Eine Verbesserung belegt das nicht. **Noch nicht geprüft:** ob Weckungen über Verknüpfungen in der App weiter ankommen.
