@@ -69,6 +69,59 @@ async function events(
   return values
 }
 
+describe('Messwerte eines Claude-Einzelturns', () => {
+  async function measured(fields: object) {
+    const print: NonNullable<ClaudeProcess['printClaude']> = async (args, _options, stdout) => {
+      if (args.includes('auth')) stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }))
+      else {
+        stdout(JSON.stringify({ type: 'system', subtype: 'init', session_id: sessionId }) + '\n')
+        stdout(
+          JSON.stringify({
+            type: 'result',
+            session_id: sessionId,
+            is_error: false,
+            structured_output: { kind: 'no_reply' },
+            ...fields
+          })
+        )
+      }
+      return { exitCode: 0, stderr: '' }
+    }
+    return (await events({}, undefined, claudeTurns(cliCallsOver(print), policy))).slice(2)
+  }
+
+  it.each([
+    [
+      { usage: { input_tokens: 2, output_tokens: 3 }, total_cost_usd: 0.02 },
+      { inputTokens: 2, outputTokens: 3, costUSD: 0.02 }
+    ],
+    [{ usage: { input_tokens: 0 } }, { inputTokens: 0 }],
+    [{ usage: { input_tokens: -1, output_tokens: 7 }, total_cost_usd: -1 }, { outputTokens: 7 }],
+    [{ total_cost_usd: 0 }, { costUSD: 0 }]
+  ])('übernimmt aus %j nur bestätigte Werte und jeden genau einmal', async (fields, expected) => {
+    expect(await measured(fields)).toStrictEqual([
+      { kind: 'usage', ...expected },
+      { kind: 'result', decision: { kind: 'no_reply' } }
+    ])
+  })
+
+  it('lässt einen gültigen Turn auch ohne verwertbare Messung abschließen', async () => {
+    expect(await measured({ usage: { input_tokens: 1.5 }, total_cost_usd: null })).toEqual([
+      { kind: 'result', decision: { kind: 'no_reply' } }
+    ])
+  })
+
+  it('ordnet Kosten nur der bestätigten Session zu, auch bei Fehlschlag', async () => {
+    expect(await measured({ is_error: true, total_cost_usd: 0.1 })).toEqual([
+      { kind: 'usage', costUSD: 0.1 },
+      { kind: 'failure', reason: 'unclear' }
+    ])
+    expect(await measured({ session_id: crypto.randomUUID(), total_cost_usd: 0.1 })).toEqual([
+      { kind: 'failure', reason: 'invalid-result' }
+    ])
+  })
+})
+
 describe('Claude-Turn mit Ersatz-CLI', () => {
   it.each([
     ['read-only', 'plan', 'Read,Glob,Grep'],
