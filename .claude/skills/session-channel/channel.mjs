@@ -435,9 +435,11 @@ const SILENT_HOURS = 3
  */
 function isResting({ stand, mark }, pause) {
   if (!pause) return false
-  if (mark !== undefined) return mark.trim() === markOf(pause)
   const [, since] = /^\((\d{4}-\d\d-\d\d \d\d:\d\d) UTC\) ruht(?::|\.?$)/m.exec(stand) ?? []
-  return since !== undefined && since >= minute(pause.seit)
+  if (since === undefined) return false
+  if (mark?.trim() === markOf(pause)) return true
+  // Eine Marke aus einer früheren Pause: Nur ein Stand, der sicher nach diesem Anhalten kam, zählt.
+  return mark === undefined ? since >= minute(pause.seit) : since > minute(pause.seit)
 }
 
 /** Woran eine Rolle zuletzt zu sehen war, auf die Minute, wie der Stand sie nennt. Eine Zeit aus der Zukunft zählt nicht. */
@@ -448,13 +450,19 @@ function lastSign(stand, sent, now) {
   return [since, ...spoken].filter((one) => one <= latest).toSorted().at(-1)
 }
 
-/** Wer schweigt, obwohl nichts offen ist, hat keinen Auftrag; sonst fehlt ein Zeichen. */
-function stateOf(found, { sent, offen, pause, now }) {
+/** Aufträge, auf die noch keine Lieferung kam. Eine Antwort wie „übernommen“ erledigt die Frage, nicht die Arbeit. */
+function undeliveredOf(role, messages) {
+  const done = new Set(messages.filter((one) => one.von === role && one.art === 'lieferung').map(({ zu }) => zu))
+  return messages.filter((one) => one.art === 'auftrag' && isFor(role)(one) && !done.has(one.id))
+}
+
+/** Nur, was der Kanal weiß: Wer schweigt und noch etwas schuldet, gibt kein Zeichen; sonst ist nichts offen. */
+function stateOf(found, { sent, schuldet, pause, now }) {
   const seit = lastSign(found.stand, sent, now)
   if (isResting(found, pause)) return { zustand: 'ruht', seit }
   const isRecent = seit && now - Date.parse(`${seit.replace(' ', 'T')}:00Z`) <= SILENT_HOURS * 3_600_000
   if (isRecent) return { zustand: 'arbeitet', seit }
-  return { zustand: offen.length ? 'kein Zeichen' : 'ohne Auftrag', seit }
+  return { zustand: schuldet ? 'kein Zeichen' : 'schweigt, nichts offen', seit }
 }
 
 /** Nur, was im Kanal steht. Tickets und Pull Requests zeigt das Projekt-Kit. */
@@ -466,9 +474,11 @@ function progressOf(channel, commit, now = Date.now()) {
   const rollen = config.rollen.map(({ id, name, anlaufstelle }) => {
     const sent = messages.filter(({ von }) => von === id)
     const stand = channel.read(commit, `stand/${id}.md`)?.trim() ?? ''
-    const offen = openOf(id, messages).map(({ id: message, art, von, betreff, zeit }) => ({ id: message, art, von, betreff, zeit }))
+    const short = ({ id: message, art, von, betreff, zeit }) => ({ id: message, art, von, betreff, zeit })
+    const offen = openOf(id, messages).map(short)
+    const angenommen = undeliveredOf(id, messages).filter((one) => !offen.some((open) => open.id === one.id)).map(short)
     const lieferungen = sent.filter(({ art }) => art === 'lieferung').map(({ id: message, betreff, zeit }) => ({ id: message, betreff, zeit }))
-    return { id, name, anlaufstelle: anlaufstelle === true, ...stateOf({ stand, mark: channel.read(commit, `ruht/${id}`) }, { sent, offen, pause, now }), offen, lieferungen, stand }
+    return { id, name, anlaufstelle: anlaufstelle === true, ...stateOf({ stand, mark: channel.read(commit, `ruht/${id}`) }, { sent, schuldet: offen.length + angenommen.length > 0, pause, now }), offen, angenommen, lieferungen, stand }
   })
   return { version: config.version ?? null, pause: pause ?? null, rollen }
 }
@@ -478,10 +488,11 @@ function showProgress(channel, { json }) {
   if (json) return print(JSON.stringify(found, null, 2))
   print('Aus dem Kanal gelesen. Angaben anderer Sessions, keine geprüften Ergebnisse.')
   if (found.pause) print(`\n${pauseLine(found.pause)}\n${quoted(found.pause.grund)}`)
-  for (const { id, name, anlaufstelle, zustand, seit, offen, lieferungen, stand } of found.rollen) {
+  for (const { id, name, anlaufstelle, zustand, seit, offen, angenommen, lieferungen, stand } of found.rollen) {
     const since = seit && `${zustand === 'arbeitet' ? ', zuletzt gemeldet' : ' seit'} ${seit} UTC`
     print(`\n${name} (${id}): ${zustand}${since ?? ''}`)
     for (const { art, von, betreff } of offen) print(`- ${anlaufstelle ? 'wartet auf den Nutzer' : 'offen'}: ${art} von ${von} · ${betreff}`)
+    for (const { von, betreff } of angenommen) print(`- beantwortet, nicht geliefert: auftrag von ${von} · ${betreff}`)
     if (lieferungen.length) print(`- Lieferungen: ${lieferungen.length}, zuletzt ${lieferungen.at(-1).betreff}`)
     if (stand) print(quoted(stand))
   }

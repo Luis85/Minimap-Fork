@@ -1,5 +1,5 @@
 /** Pause und Fortschritt des Teams über den Kanal (delivery-system/12), wo immer seine Sessions laufen. */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BRANCH, closeShop, enter, git, idOf, openShop, repo, roles, setUp } from './session-channel.testutil'
@@ -13,7 +13,14 @@ const team = [...roles, { id: 'inbox', name: 'Inbox', aufgabe: 'Spricht mit dem 
 
 interface Progress {
   pause: { von: string; grund: string } | null
-  rollen: { id: string; zustand: string; anlaufstelle: boolean; offen: { betreff: string }[]; lieferungen: unknown[] }[]
+  rollen: {
+    id: string
+    zustand: string
+    anlaufstelle: boolean
+    offen: { betreff: string }[]
+    angenommen: { betreff: string }[]
+    lieferungen: unknown[]
+  }[]
 }
 const progressOf = async (one: Awaited<ReturnType<typeof enter>>) => {
   const found = JSON.parse((await one.call('fortschritt', '--json')).out) as Progress
@@ -75,12 +82,12 @@ it('nur Leitung und Anlaufstelle halten an und setzen fort, und nur, wenn es etw
   expect((await one.send('alle', 'weiter', 'Weiter')).err).toContain('Unbekannte Art')
 })
 
-it('der Fortschritt nennt je Rolle, ob sie arbeitet, ruht, schweigt oder keinen Auftrag hat, was offen ist und was auf den Nutzer wartet', async () => {
+it('der Fortschritt nennt je Rolle, ob sie arbeitet, ruht, schweigt, was offen ist und was auf den Nutzer wartet', async () => {
   await setUp(team)
   const lead = await enter('leitung')
   const one = await enter('codex-1')
   await lead.send('codex-1', 'auftrag', 'Lager bauen')
-  expect((await progressOf(lead)).role('codex-2')).toMatchObject({ zustand: 'ohne Auftrag', offen: [] })
+  expect((await progressOf(lead)).role('codex-2')).toMatchObject({ zustand: 'schweigt, nichts offen', offen: [] })
   await lead.send('codex-2', 'auftrag', 'Bon bauen')
   await lead.send('inbox', 'frage', 'Welche Farbe')
   await one.send('leitung', 'lieferung', 'Regal fertig')
@@ -97,6 +104,36 @@ it('der Fortschritt nennt je Rolle, ob sie arbeitet, ruht, schweigt oder keinen 
   expect(out).toMatch(/Codex 1 \(codex-1\): ruht seit /)
   expect(out).toContain('- wartet auf den Nutzer: frage von leitung · Welche Farbe')
   expect(out).toContain('│ ')
+})
+
+it('wer einen Auftrag annimmt und verstummt, gibt kein Zeichen; erst eine Lieferung beendet ihn', async () => {
+  await setUp(team)
+  const lead = await enter('leitung')
+  const one = await enter('codex-1')
+  /** Schiebt alles, was die Rolle gesagt hat, um einen Tag zurück. */
+  const age = () => {
+    git(one.cwd, 'fetch', '-q', repo, BRANCH)
+    git(one.cwd, 'checkout', '-q', '--detach', 'FETCH_HEAD')
+    const folder = join(one.cwd, 'kanal', 'nachrichten')
+    for (const name of readdirSync(folder)) {
+      const text = readFileSync(join(folder, name), 'utf8')
+      if (text.includes('von: codex-1'))
+        writeFileSync(join(folder, name), text.replace(/^zeit: .*$/m, 'zeit: 2026-01-01T00:00:00.000Z'))
+    }
+    git(one.cwd, 'commit', '-q', '-am', 'älter')
+    git(one.cwd, 'push', '-q', repo, `HEAD:refs/heads/${BRANCH}`)
+  }
+  const task = idOf((await lead.send('codex-1', 'auftrag', 'Lager bauen')).out)
+  await one.send('leitung', 'antwort', 'Übernommen', '--zu', task)
+  age()
+  const silent = { zustand: 'kein Zeichen', offen: [], angenommen: [{ betreff: 'Lager bauen' }] }
+  expect((await progressOf(lead)).role('codex-1')).toMatchObject(silent)
+  expect((await lead.call('fortschritt')).out).toContain(
+    '- beantwortet, nicht geliefert: auftrag von leitung · Lager bauen'
+  )
+  await one.send('leitung', 'lieferung', 'Lager fertig', '--zu', task)
+  age()
+  expect((await progressOf(lead)).role('codex-1')).toMatchObject({ zustand: 'schweigt, nichts offen', angenommen: [] })
 })
 
 it('„ruht“ gilt nur in der Pause, in der es gemeldet wurde', async () => {
@@ -134,7 +171,7 @@ it('zeigt keine Steuerzeichen vom Branch, zählt keine Zeit aus der Zukunft und 
   const { out } = await lead.call('lesen')
   expect(out).toContain('Holz')
   for (const sign of ['\r', '\u001B']) expect(out).not.toContain(sign)
-  expect((await progressOf(lead)).role('codex-2')).toMatchObject({ zustand: 'ohne Auftrag' })
+  expect((await progressOf(lead)).role('codex-2')).toMatchObject({ zustand: 'schweigt, nichts offen' })
   expect((await setUp([...roles, { ...team[3], anlaufstelle: 'false' }])).err).toContain('anlaufstelle')
 })
 
