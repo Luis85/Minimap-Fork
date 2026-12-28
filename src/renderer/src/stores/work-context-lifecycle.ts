@@ -25,24 +25,29 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
 
-  async function loadArchive() {
-    const listed = contexts.settle(await safe(api.workContexts.archive()))
-    if (listed) {
-      archived.value = listed
-      archiveLoaded.value = true
-      contexts.knowArchived(listed.map(({ id }) => id))
-    }
-    return listed
-  }
+  const loadArchive = () =>
+    contexts.withDeletions(async (deleted) => {
+      const listed = contexts.settle(await safe(api.workContexts.archive()))?.filter(({ id }) => !deleted.has(id))
+      if (listed) {
+        archived.value = listed
+        archiveLoaded.value = true
+        contexts.knowArchived(listed.map(({ id }) => id))
+      }
+      return listed
+    })
   /** Ohne geladenes Archiv nur die Kennungen: Zurück und Vor erreichen archivierte Stände (P1-10). */
-  async function noteArchive() {
-    const reply = await safe(api.workContexts.archive())
-    if ('value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id))
-  }
+  const noteArchive = () =>
+    contexts.withDeletions(async (deleted) => {
+      const reply = await safe(api.workContexts.archive())
+      if ('value' in reply) contexts.knowArchived(reply.value.map(({ id }) => id).filter((id) => !deleted.has(id)))
+    })
 
   /** Nach einem Wechsel stehen Liste und Archiv richtig: Archivierte nur im Archiv. */
   async function setState(id: string, action: LifecycleAction) {
-    const changed = contexts.settle(await safe(api.workContexts.setState({ id, action })))
+    const valid = contexts.stillPresent(id)
+    const reply = await safe(api.workContexts.setState({ id, action }))
+    if (!valid()) return false
+    const changed = contexts.settle(reply)
     if (!changed) return false
     contexts.show(changed)
     if (changed.state === 'archived') {
@@ -54,7 +59,9 @@ export const useWorkContextLifecycleStore = defineStore('work-context-lifecycle'
 
   async function loadLinks(id: string) {
     // Lesen ohne Grund im Editor: Ohne Verknüpfungen bleibt der Stand voll nutzbar.
+    const valid = contexts.stillPresent(id)
     const reply = await safe(api.workContexts.links({ id }))
+    if (!valid()) return undefined
     if ('value' in reply) links.value = { ...links.value, [id]: reply.value }
     return 'value' in reply ? reply.value : undefined
   }

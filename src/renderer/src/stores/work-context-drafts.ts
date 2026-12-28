@@ -160,6 +160,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   const writing = new Map<string, { draft: LocalDraft; saved: Promise<number | undefined> }>()
   /** Schickt den Entwurf an den Bestand und merkt den Stand seiner Zeile. */
   async function write(id: string, draft: LocalDraft, fallbackId?: string) {
+    const valid = contexts.stillPresent(id)
     const stamp = known.get(draft.id)?.saved
     // Steht das vorige Sichern schon in der Zeile, ist es die eigene Fassung und keine fremde.
     const previous = writing.get(draft.id)?.draft
@@ -184,7 +185,7 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const isReopened = now?.id === draft.id && !isFrom(now, draft)
     // Überholte ein späteres Sichern diese Antwort, gilt dessen Stand.
     const isLatest = 'value' in reply && (known.get(draft.id)?.saved ?? 0) <= reply.value.saved
-    if (isLatest && !isReopened) known.set(draft.id, { saved: reply.value.saved, draft })
+    if (valid() && isLatest && !isReopened) known.set(draft.id, { saved: reply.value.saved, draft })
     return reply
   }
   /** `fallbackId`: Die Seite endet und hört keine Antwort mehr; statt `stale` legt der Bestand den Entwurf dort an. */
@@ -252,12 +253,14 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Ein einzelner Vorgang. Ein zweiter Klick kann ihn schon abgeglichen haben. */
   async function confirm(id: string, draft: LocalDraft) {
+    const valid = contexts.stillPresent(id)
     sent.set(id, draft)
     const draftSaved = confirmed(draft)
     const open = { draft, reply: send(id, draft, draftSaved) }
     confirming.set(id, open)
     const reply = await open.reply
     if (confirming.get(id) === open) confirming.delete(id)
+    if (!valid()) return undefined
     if ('reason' in reply) return refused(id, reply, draft)
     // Bei einer Wiederholung zeigt der Editor den heutigen Stand. Die nächste Änderung beruht aber
     // auf dem eigenen Vorgang, nicht auf einer inzwischen fremden Änderung (121).
@@ -371,7 +374,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Übernimmt nach Neustart den zuletzt gesicherten Entwurf, wenn hier keiner offen ist; über `newer` entscheidet der Nutzer. */
   async function restore(id: string) {
+    const valid = contexts.stillPresent(id)
     const stored = await loadStored(id)
+    if (!valid()) return undefined
     const latest = stored?.findLast((row) => !newer.value.includes(row.id))
     if (!latest || drafts.value[id]) return drafts.value[id]
     const draft = opened(latest)
@@ -393,8 +398,11 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
 
   /** Liest die gesicherten Entwürfe eines Stands, auch die anderer Fenster. */
   async function loadStored(id: string) {
+    const valid = contexts.stillPresent(id)
     const before = confirmations.get(id)
-    const stored = contexts.settle(await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const })))
+    const reply = await api.workContexts.drafts({ id }).catch(() => ({ reason: 'storage' as const }))
+    if (!valid()) return undefined
+    const stored = contexts.settle(reply)
     // Vor einer Bestätigung gefragt, nennt die Antwort vielleicht noch, was es nicht mehr gibt.
     if (stored && confirmations.get(id) !== before) return loadStored(id)
     if (stored) storedDrafts.value = { ...storedDrafts.value, [id]: stored }
@@ -408,7 +416,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
   async function adopt(id: string, draftId: string): Promise<boolean> {
     const chosen = storedDrafts.value[id]?.find((draft) => draft.id === draftId)
     if (!chosen) return false
+    const valid = contexts.stillPresent(id)
     if (drafts.value[id] && !(await persist(id))) return false
+    if (!valid()) return false
     clearTimeout(timers.get(id))
     clicks.cancel(id)
     drafts.value = { ...drafts.value, [id]: opened(chosen) }

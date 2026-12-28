@@ -22,8 +22,8 @@ import { useWorkContextsStore } from './work-contexts'
  */
 export const useWorkContextDeletionStore = defineStore('work-context-deletion', () => {
   const contexts = useWorkContextsStore()
-  /** Der gezeigte Umfang, solange die Bestätigung offen ist. */
-  const scope = ref<{ id: string; value: DeletionScope } | null>(null)
+  /** Der gezeigte Umfang geht bei der Bestätigung unverändert und ohne Vue-Proxy zurück an den Bestand. */
+  const scope = shallowRef<{ id: string; value: DeletionScope } | null>(null)
   /** Der Umfang hat sich seit der Anzeige geändert und wurde neu gelesen. */
   const changed = ref(false)
   /** Stände, deren Löschung dieses Fenster gerade bestätigt. */
@@ -38,13 +38,21 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     info.value = 'value' in reply ? reply.value : undefined
   }
 
+  let asking: symbol | undefined
   async function ask(id: string) {
+    const request = Symbol()
+    asking = request
+    if (scope.value?.id !== id) scope.value = null
+    const valid = contexts.stillPresent(id)
     changed.value = false
-    const read = contexts.settle(await safe(api.workContextDeletion.scope({ id })))
+    const reply = await safe(api.workContextDeletion.scope({ id }))
+    if (request !== asking || !valid()) return undefined
+    const read = contexts.settle(reply)
     scope.value = read ? { id, value: read } : null
     return read
   }
   function cancel() {
+    asking = undefined
     scope.value = null
     changed.value = false
   }
@@ -52,14 +60,12 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
   /** Nimmt den Stand aus allem, was dieses Fenster zeigt; der Editor kehrt zur Übersicht. */
   function purge(id: string) {
     const lifecycle = useWorkContextLifecycleStore()
-    contexts.contexts = contexts.contexts.filter((item) => item.id !== id)
+    contexts.forget(id)
     lifecycle.archived = lifecycle.archived.filter((item) => item.id !== id)
-    contexts.knowArchived(contexts.archivedIds.filter((item) => item !== id))
     if (id in lifecycle.links) {
       const { [id]: _gone, ...rest } = lifecycle.links
       lifecycle.links = rest
     }
-    if (contexts.current?.id === id) contexts.current = null
     const drafts = useWorkContextDraftsStore()
     const open = drafts.drafts[id]
     // Ein offener Entwurf geht mit dem Stand (ADR 0028), aber nie still (S-62); ohne Namen, nur mit Kennung.
@@ -87,13 +93,13 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     const shown = scope.value
     if (!shown) return false
     // Das Ereignis der Löschung kann vor der Antwort eintreffen.
+    const valid = contexts.stillPresent(shown.id)
     confirming.add(shown.id)
     const reply = await safe(api.workContextDeletion.remove({ id: shown.id, scope: shown.value })).finally(() =>
       confirming.delete(shown.id)
     )
     if ('reason' in reply && reply.reason === 'stale') {
-      await ask(shown.id)
-      changed.value = true
+      if (valid() && scope.value === shown && (await ask(shown.id))) changed.value = true
       return false
     }
     if (!contexts.settle(reply)) return false
