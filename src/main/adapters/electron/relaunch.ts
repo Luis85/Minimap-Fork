@@ -1,8 +1,8 @@
 /**
- * Neu starten mit oder ohne Erweiterungen von Nutzern (erweiterungen/12, Q23): merkt sich den neuen Start bei
- * Electron (`app.relaunch`); er beginnt erst, wenn die App über den Ablauf zum Beenden endet.
+ * Neu starten mit oder ohne Erweiterungen von Nutzern (erweiterungen/12, Q23): erst am Ende des normalen Ablaufs.
  */
-import { isAbsolute } from 'node:path'
+import { spawn } from 'node:child_process'
+import { dirname, isAbsolute } from 'node:path'
 import { ownAppImage } from '../electron-updater'
 import type { PlatformId } from '../../ports/host-platform'
 import { app } from 'electron'
@@ -21,5 +21,14 @@ export function relaunchApp(safeMode: boolean, platform: PlatformId): void {
     platform === 'linux' && image && isAbsolute(image) && ownAppImage(process.env['APPDIR'], process.execPath)
       ? image
       : undefined
-  app.relaunch({ ...(execPath && { execPath }), args: relaunchArgs(process.argv, safeMode) })
+  const args = relaunchArgs(process.argv, safeMode)
+  if (!execPath) return app.relaunch({ args })
+  // Der Electron-Helfer liegt im verschwindenden Mount. Beim endgültigen Beenden
+  // die Profilsperre freigeben und die eigenständige Datei direkt starten.
+  app.once('quit', () => {
+    app.releaseSingleInstanceLock()
+    const child = spawn(execPath, args, { cwd: dirname(execPath), detached: true, stdio: 'ignore' })
+    child.once('error', () => process.emitWarning('AppImage restart failed'))
+    child.unref()
+  })
 }

@@ -3,9 +3,14 @@ import { expect, it, vi } from 'vitest'
 import { SAFE_MODE_SWITCH } from '@src/shared/extension-api/host-process'
 import { parts } from './compose-fakes'
 
-const { app, createUpdater } = vi.hoisted(() => ({
-  app: { getAppMetrics: vi.fn(), relaunch: vi.fn() },
+const { app, createUpdater, spawn } = vi.hoisted(() => ({
+  spawn: vi.fn(() => ({ once: vi.fn(), unref: vi.fn() })),
+  app: { once: vi.fn(), releaseSingleInstanceLock: vi.fn(), getAppMetrics: vi.fn(), relaunch: vi.fn() },
   createUpdater: vi.fn<typeof import('@src/main/adapters/electron-updater').createUpdater>()
+}))
+vi.mock('node:child_process', async (original) => ({
+  ...(await original<typeof import('node:child_process')>()),
+  spawn
 }))
 vi.mock('electron', () => ({
   ...Object.fromEntries(
@@ -52,12 +57,18 @@ it('nimmt für Update-Rückkehr und Erweiterungsneustart dieselbe AppImage-Datei
     app.relaunch.mockClear()
     host.recoverUpdate?.()
     host.extensionHost?.relaunch(true)
-    expect(app.relaunch).toHaveBeenCalledTimes(2)
-    expect(app.relaunch).toHaveBeenNthCalledWith(1, expect.objectContaining({ execPath: image }))
-    expect(app.relaunch).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ execPath: image, args: expect.arrayContaining([SAFE_MODE_SWITCH]) })
-    )
+    expect(app.relaunch).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
+    expect(app.once).toHaveBeenCalledTimes(2)
+    for (const [event, start] of app.once.mock.calls) {
+      expect(event).toBe('quit')
+      start()
+    }
+    expect(app.releaseSingleInstanceLock).toHaveBeenCalledTimes(2)
+    expect(app.releaseSingleInstanceLock).toHaveBeenCalledBefore(spawn)
+    const options = { cwd: directory, detached: true, stdio: 'ignore' }
+    expect(spawn).toHaveBeenNthCalledWith(1, image, expect.any(Array), options)
+    expect(spawn).toHaveBeenNthCalledWith(2, image, expect.arrayContaining([SAFE_MODE_SWITCH]), options)
     vi.stubEnv('APPDIR', join(directory, 'nicht-eingehängt'))
     host.extensionHost?.relaunch(false)
     expect(app.relaunch).toHaveBeenLastCalledWith({ args: expect.any(Array) })
