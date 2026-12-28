@@ -1,3 +1,6 @@
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { withDirectSessions } from '@src/main/sessions/direct-list'
 import { expect, it, vi } from 'vitest'
 import { createSessionOwnership } from '@src/main/providers'
@@ -71,10 +74,9 @@ it('meldet Shell und direktes Terminal an dasselbe Register, ohne Eingabe oder G
 
 it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das neue Fenster schreiben', async () => {
   const root = absolutePath('/repo')
-  const book = createSessionRegister(
-    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
-    { error: vi.fn() }
-  )
+  const file = storedFile(memoryAppData().appData, APP_FILES.sessionRegister)
+  const open = () => createSessionRegister(file, { error: vi.fn() })
+  const book = open()
   const ptys = fakePtyPort()
   const scopes = createConnectionScopes(vi.fn())
   const first = fakePage(1),
@@ -111,6 +113,12 @@ it('hält die PTY nach Fensterschluss, übergibt den Puffer und lässt nur das n
     expect(withDirectSessions(book, [], root)).toMatchObject([{ id, location: 'app', status: 'running' }])
     expect(withDirectSessions(book, [], absolutePath('/other'))).toEqual([])
     expect(terminals.hasDirectSessions()).toBe(true)
+    await Promise.resolve()
+    // Ein weiterer Kern sieht nach einem Absturz nur den gespeicherten Stand, keinen Prozessnachweis.
+    const restarted = open()
+    expect(restarted.get(id)).toMatchObject({ lifecycle: 'unclear', observers: [] })
+    expect(createSessionOwnership(restarted).reserve(id, 'resume')).toBeUndefined()
+    expect(pty.written).toEqual([])
     expect(terminals.heldDirect(id, stranger)).toBeUndefined()
     expect(pty.kills).toEqual([])
     expect(pty.resized).toEqual([])
