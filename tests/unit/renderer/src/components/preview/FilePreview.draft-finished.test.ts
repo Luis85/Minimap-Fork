@@ -131,14 +131,8 @@ it('meldet einen zweiten Konflikt beim Neuanlegen und liest die fremde Fassung a
   expect(stored()).toEqual(foreign)
 })
 
-it.each([
-  { name: 'bei einem Lesefehler vor der Rückkehr', late: false },
-  { name: 'bei zwei Lesefehlern und zweimaliger Rückkehr', late: false, twice: true },
-  { name: 'bei einer späten Übergabe des Abgleichs', late: true },
-  { name: 'bei einer späten Übergabe nach Rücknahme', late: true, undo: true },
-  { name: 'bei einem Lesefehler vor der Rückkehr mit fremder Revision', late: false, foreign: true },
-  { name: 'bei einer späten Übergabe des Abgleichs mit fremder Revision', late: true, foreign: true }
-])('beachtet die gewählte Sicherung $name', async ({ late, foreign = false, undo, twice }) => {
+/** Die Sicherung ist schon im Editor. Erst bei der Rückkehr antwortet der noch offene Abgleich. */
+async function chosenDraft(late: boolean) {
   const first = await openDraft(path)
   await first.input('EINS')
   first.wrapper.unmount()
@@ -152,7 +146,7 @@ it.each([
       return { draft: chosen }
     })
   const old = late ? await open(text('x'), options) : undefined
-  let { wrapper } = await open(text('x'), options)
+  const { wrapper } = await open(text('x'), options)
   const reading = deferred<void>()
   first.api.preview.readMarkdownDraft.mockImplementationOnce(async () => {
     await reading.promise
@@ -163,6 +157,35 @@ it.each([
   expect(editor.state.doc.toString()).toBe('EINS')
   vi.useFakeTimers()
   const input = (insert: string) => editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert } })
+
+  async function returnToFile(twice = false) {
+    let current = wrapper
+    if (old) old.wrapper.unmount()
+    else {
+      wrapper.unmount()
+      if (twice) first.api.preview.readMarkdownDraft.mockResolvedValueOnce({ reason: 'unavailable' })
+      current = (await open(text('x'), options)).wrapper
+    }
+    initial.resolve()
+    reading.resolve()
+    await flushPromises()
+    if (!twice) return current
+    expect(current.find('.draft-failure').exists()).toBe(true)
+    current.unmount()
+    return (await open(text('x'), options)).wrapper
+  }
+  return { first, chosen, input, returnToFile }
+}
+
+it.each([
+  { name: 'bei einem Lesefehler vor der Rückkehr', late: false },
+  { name: 'bei zwei Lesefehlern und zweimaliger Rückkehr', late: false, twice: true },
+  { name: 'bei einer späten Übergabe des Abgleichs', late: true },
+  { name: 'bei einer späten Übergabe nach Rücknahme', late: true, undo: true },
+  { name: 'bei einem Lesefehler vor der Rückkehr mit fremder Revision', late: false, foreign: true },
+  { name: 'bei einer späten Übergabe des Abgleichs mit fremder Revision', late: true, foreign: true }
+])('beachtet die gewählte Sicherung $name', async ({ late, foreign = false, undo, twice }) => {
+  const { first, chosen, input, returnToFile } = await chosenDraft(late)
   input(undo ? 'x' : 'NEU')
   await flushPromises()
   if (foreign)
@@ -172,20 +195,7 @@ it.each([
       draft: { text: 'EINS', baseHash: 'h1', baseText: 'x' }
     })
   const before = first.stored()
-  if (old) old.wrapper.unmount()
-  else {
-    wrapper.unmount()
-    if (twice) first.api.preview.readMarkdownDraft.mockResolvedValueOnce({ reason: 'unavailable' })
-    wrapper = (await open(text('x'), options)).wrapper
-  }
-  initial.resolve()
-  reading.resolve()
-  await flushPromises()
-  if (twice) {
-    expect(wrapper.find('.draft-failure').exists()).toBe(true)
-    wrapper.unmount()
-    wrapper = (await open(text('x'), options)).wrapper
-  }
+  const wrapper = await returnToFile(twice)
   if (undo) {
     expect(wrapper.find('.dirty').exists()).toBe(false)
     input('NEU')
