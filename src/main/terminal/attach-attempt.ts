@@ -80,7 +80,10 @@ export function attachAttempt({ attempt, steps, dispatch, forget, admit, busy }:
   let run!: AttemptRun
   const result = new Promise<AttachSessionResult>((resolve, reject) => {
     let target: { generation: number; context: AttachTarget } | undefined
+    let finished = false
     const finish = (outcome: () => void): void => {
+      finished = true
+      target?.context.reservation?.dispose()
       forget()
       dispatch({ type: 'attach-end', attempt })
       outcome()
@@ -101,7 +104,12 @@ export function attachAttempt({ attempt, steps, dispatch, forget, admit, busy }:
           (checked) => {
             if (!checked) return failed('checked', generation, () => resolve(notAttached))
             if ('kind' in checked) return failed('checked', generation, () => resolve({ ok: false, failure: checked }))
-            if (!target || target.generation < generation) target = { generation, context: checked }
+            if (finished || (target && target.generation >= generation)) {
+              checked.reservation?.dispose()
+              return
+            }
+            target?.context.reservation?.dispose()
+            target = { generation, context: checked }
             dispatch({ type: 'checked', attempt, generation })
           },
           (error: unknown) => failed('checked', generation, () => reject(error))
