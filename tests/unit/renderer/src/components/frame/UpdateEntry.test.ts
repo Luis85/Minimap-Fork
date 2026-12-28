@@ -1,0 +1,146 @@
+/** Vom Stand des Hauptprozesses bis zu den Aktionen in den Update-Details (updates/05). */
+import { flushPromises } from '@vue/test-utils'
+import { effectScope, nextTick } from 'vue'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import UpdateEntry from '@src/renderer/src/components/frame/UpdateEntry.vue'
+import { useUpdatesStore } from '@src/renderer/src/stores/updates'
+import type { UpdateRelease, UpdateState } from '@src/shared/updates/types'
+
+const release: UpdateRelease = {
+  version: '0.2.0',
+  date: '2026-12-15T12:00:00Z',
+  url: 'https://github.com/MichaelKayos/Minimap/releases/tag/v0.2.0',
+  notes: '**Neu** mit [Anleitung](https://example.org/hilfe)\n\n<script>unerwünscht</script>',
+  mode: 'download'
+}
+const ready: UpdateState = { status: 'ready', release }
+const notice: UpdateState = { status: 'notice', release: { ...release, mode: 'notice' } }
+
+function mountEntry(initial: UpdateState, host: 'win32' | 'darwin' | 'linux' = 'win32', language: 'de' | 'en' = 'de') {
+  const { wrapper, api } = mountWithApp(UpdateEntry, { attach: true, api: { host: { id: host } }, language })
+  api.updates.state.mockResolvedValue(initial)
+  api.updates.check.mockResolvedValue({ status: 'idle', checked: true })
+  api.updates.restart.mockResolvedValue(undefined)
+  const store = useUpdatesStore()
+  const scope = effectScope()
+  scope.run(() => store.follow())
+  onTestFinished(() => {
+    scope.stop()
+    wrapper.unmount()
+  })
+  async function details() {
+    await wrapper.get('button.update-entry').trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    return wrapper.get('dialog')
+  }
+  return { wrapper, api, details, scope, store }
+}
+
+describe('Update-Eintrag im Kopf', () => {
+  it('bleibt beim Prüfen, Laden und nach einem automatischen Fehler still', async () => {
+    const { wrapper, api } = mountEntry({ status: 'off' })
+    await flushPromises()
+    expect(wrapper.find('button.update-entry').exists()).toBe(false)
+    const hidden: UpdateState[] = [
+      { status: 'idle', checked: false },
+      { status: 'checking' },
+      { status: 'idle', checked: true },
+      { status: 'available', release },
+      { status: 'downloading', release },
+      { status: 'failed', reason: 'offline', manual: false }
+    ]
+    for (const state of hidden) {
+      api.emit('updates.changed', state)
+      await nextTick()
+      expect(wrapper.find('button.update-entry, dialog').exists(), state.status).toBe(false)
+    }
+    expect(api.updates.check).not.toHaveBeenCalled()
+    expect(api.updates.restart).not.toHaveBeenCalled()
+  })
+
+  it('behält das neuere Ereignis trotz später Startantwort und meldet sich wieder ab', async () => {
+    const { wrapper, api, scope, store } = mountEntry({ status: 'off' })
+    scope.run(() => store.follow())
+    api.emit('updates.changed', ready)
+    await flushPromises()
+    expect(api.updates.state).toHaveBeenCalledOnce()
+    expect(wrapper.get('button.update-entry').text()).toBe('Update bereit · 0.2.0')
+    expect(api.listeners('updates.changed')).toBe(1)
+    scope.stop()
+    expect(api.listeners('updates.changed')).toBe(0)
+  })
+
+  it('zeigt bereinigtes Markdown und das Datum, öffnet Links extern und startet nur auf Wunsch neu', async () => {
+    const { wrapper, api, details } = mountEntry(ready)
+    await flushPromises()
+    expect(wrapper.get('button.update-entry').attributes('aria-haspopup')).toBe('dialog')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    const dialog = await details()
+    expect(dialog.get('h1').text()).toContain(release.version)
+    expect(dialog.get('time').attributes('datetime')).toBe(release.date)
+    expect(dialog.get('time').text()).toContain('2026')
+    expect(dialog.get('article.markdown-view strong').text()).toBe('Neu')
+    expect(dialog.find('script').exists()).toBe(false)
+    await dialog.get('article a').trigger('click')
+    expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: 'https://example.org/hilfe' })
+    await dialog.get(`a[href="${release.url}"]`).trigger('click')
+    expect(api.app.openExternal).toHaveBeenLastCalledWith({ url: release.url })
+    expect(api.updates.restart).not.toHaveBeenCalled()
+    const restart = dialog.get('button.primary')
+    expect(restart.text()).toBe('Neu starten und aktualisieren')
+    await restart.trigger('click')
+    expect(api.updates.restart).toHaveBeenCalledOnce()
+    expect(wrapper.find('dialog').exists()).toBe(false)
+  })
+
+  it.each(['darwin', 'linux'] as const)('bietet bei einem Hinweis auf %s nur den Download an', async (host) => {
+    const english = host === 'darwin'
+    const { wrapper, api, details } = mountEntry(notice, host, english ? 'en' : 'de')
+    await flushPromises()
+    expect(wrapper.get('button.update-entry').text()).toBe(
+      english ? 'Update available · 0.2.0' : 'Update verfügbar · 0.2.0'
+    )
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    const dialog = await details()
+    expect(dialog.find('button.primary').exists()).toBe(false)
+    const link = dialog.get(`a[href="${release.url}"]`)
+    expect(link.text()).toBe(english ? 'Download on GitHub' : 'Auf GitHub herunterladen')
+    await link.trigger('click')
+    expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: release.url })
+    await dialog.trigger('cancel')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(api.updates.restart).not.toHaveBeenCalled()
+  })
+
+  it('erklärt den Fehler nach einer Prüfung von Hand und erlaubt einen neuen Versuch', async () => {
+    const { wrapper, api, details } = mountEntry({ status: 'failed', manual: true, reason: 'incomplete' })
+    await flushPromises()
+    expect(wrapper.get('button.update-entry').text()).toBe('Update gescheitert')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    const dialog = await details()
+    expect(dialog.get('h1').text()).toContain('Download unvollständig')
+    const retry = dialog.get('button.primary')
+    expect(retry.text()).toBe('Erneut versuchen')
+    await retry.trigger('click')
+    expect(api.updates.check).toHaveBeenCalledOnce()
+    expect(wrapper.find('dialog').exists()).toBe(false)
+  })
+
+  it('bietet bei einem ungeprüften Paket nur die Prüfung an und öffnet die Details nach einem Wechsel nicht von selbst', async () => {
+    const { wrapper, api, details } = mountEntry({ status: 'cached', reason: 'offline' })
+    await flushPromises()
+    const dialog = await details()
+    expect(dialog.get('h1').text()).toContain('Keine Internetverbindung')
+    expect(dialog.get('button.primary').text()).toBe('Nach Updates suchen …')
+    api.emit('updates.changed', { status: 'checking' })
+    await nextTick()
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    api.emit('updates.changed', ready)
+    await flushPromises()
+    expect(wrapper.get('button.update-entry').text()).toBe('Update bereit · 0.2.0')
+    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(api.updates.restart).not.toHaveBeenCalled()
+  })
+})
