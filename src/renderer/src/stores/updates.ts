@@ -7,11 +7,11 @@ import { followOnce } from '../composables/use-followers'
 
 export const useUpdatesStore = defineStore('updates', () => {
   const state = shallowRef<UpdateState>({ status: 'off' })
-  const follow = followOnce(() => [
-    followValue(api.updates.onChanged, api.updates.state, (next) => {
-      state.value = next
-    })
-  ])
+  // Eine Vorschau kann den Kanal kennen, aber keine Antwort für ihn hinterlegt haben.
+  function accept(next: UpdateState | undefined) {
+    state.value = next ?? { status: 'off' }
+  }
+  const follow = followOnce(() => [followValue(api.updates.onChanged, api.updates.state, accept)])
   const visible = computed(() => {
     const value = state.value
     return (
@@ -25,7 +25,7 @@ export const useUpdatesStore = defineStore('updates', () => {
     if (state.value.status !== 'ready') return
     const before = state.value
     const current = await api.updates.state()
-    if (state.value === before) state.value = current
+    if (state.value === before) accept(current)
   }
   // Nur eine Prozessprüfung und Rückfrage je Fenster, auch wenn die Titelzeile inzwischen neu entsteht.
   const restarting = shallowRef(false)
