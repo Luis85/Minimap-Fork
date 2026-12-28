@@ -44,6 +44,8 @@ export type { StartInput }
 
 /** Was der Start von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface NewSessionDependencies extends ManualWriter, StartToolParts {
+  /** Der Dialog darf erst durch das Tor starten. Die Startsperre gilt bereits, während das Tor prüft. */
+  throughWindow?: (launch: () => Promise<StartedOutcome>) => Promise<StartedOutcome>
   literalPrompt?: boolean
   /** Liest `{{branch}}` und `{{base}}` außerhalb eines Worktrees (cli-aufrufe/36); ohne ihn bleiben sie dort leer. */
   gitCli?: BranchReads | undefined
@@ -451,7 +453,8 @@ export function startNewSession(
   const notes: StartNotes = {}
   const report = { progress, output, signal, copyNote, hold: done.hold }
   const place = () => placeWithWorktree(dependencies, environmentPath, worktree, report, notes)
-  return start(dependencies, environmentPath, input, progress, viaTerminal, place)
+  const launch = () => start(dependencies, environmentPath, input, progress, viaTerminal, place)
+  return (dependencies.throughWindow ? dependencies.throughWindow(launch) : launch())
     .finally(() => notes.folderUse?.dispose())
     .then(
       (result): StartSessionResult => {

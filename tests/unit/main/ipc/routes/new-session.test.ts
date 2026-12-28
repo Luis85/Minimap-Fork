@@ -3,6 +3,8 @@ import { newSession } from '@src/shared/contract/new-session'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc/routes/new-session'
 import { routeHarness } from '@tests/support/route-harness'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { terminalGate } from './terminal-gate'
 import { fakePage } from '@tests/fakes/connection'
 
 it('verwendet für einen gewählten Commit die bestätigte Vorschau ohne Anbieter oder Sessionstart', async () => {
@@ -95,56 +97,97 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
   }
 )
 
-it('löst beim Schnellstart ohne Dialog den verfügbaren Anbieter auf und entfernt ein inkompatibles Claude-Modell', async () => {
-  const startCommand = vi.fn(async (_input: Record<string, unknown>) => ({
-    ok: true as const,
-    value: { file: '/opt/homebrew/bin/agy', args: [], env: {}, startMarker: null }
-  }))
-  const dependencies = {
-    registry: { environmentOf: () => ({ path: '/repo' }) },
-    cli: {},
-    platform: { id: 'darwin' },
-    files: { kind: async () => 'folder' },
-    sessionChoices: {
-      load: () => ({ value: { folder: '', model: 'sonnet' } }),
-      save: vi.fn()
-    },
-    settings: { get: () => 'claude' },
-    providersStatus: {
-      status: () => ({
-        providers: [
-          { id: 'claude', state: 'unavailable' },
-          { id: 'gemini', state: 'ready' }
-        ],
-        anyReady: true
+it.each(['Schnellstart', 'Dialog', 'Tor verweigert', 'Abbruch'])(
+  'führt einen direkten Start über sessions.start (%s)',
+  async (mode) => {
+    const registry = { environmentOf: () => ({ path: '/repo' }) }
+    const done = Object.assign(vi.fn(), { hold: vi.fn() })
+    const beginStart = vi.fn(() => done)
+    const gate = terminalGate()
+    const answer = vi.spyOn(gate, 'answer')
+    if (mode === 'Tor verweigert') answer.mockResolvedValueOnce({ reason: 'unavailable' })
+    const dispose = vi.fn()
+    const claimWriter = vi.fn(async () => ({ value: { dispose } }))
+    const startCommand = vi.fn(async (_input: Record<string, unknown>) => ({
+      ok: true as const,
+      value: { file: '/opt/homebrew/bin/agy', args: [], env: {}, startMarker: null }
+    }))
+    const dependencies = {
+      registry,
+      operations: { registry, gate, scopeOf: createConnectionScopes(vi.fn()).scopeOf },
+      checkout: { nativeSessions: { claimWriter } },
+      cli: {},
+      platform: { id: 'darwin' },
+      files: { kind: async () => 'folder' },
+      sessionChoices: {
+        load: () => ({ value: { folder: '', model: 'sonnet' } }),
+        save: vi.fn()
+      },
+      settings: { get: () => 'claude' },
+      providersStatus: {
+        status: () => ({
+          providers: [
+            { id: 'claude', state: 'unavailable' },
+            { id: 'gemini', state: 'ready' }
+          ],
+          anyReady: true
+        })
+      },
+      directTerminalFor: (providerId?: string) =>
+        providerId === 'gemini'
+          ? {
+              startCommand,
+              resumeCommand: vi.fn()
+            }
+          : undefined,
+      terminals: { beginStart },
+      worktrees: {
+        rootsOf: () => [],
+        locationFolderOf: () => undefined,
+        agentWorktreeOf: vi.fn(),
+        reserveShellFolder: async () => ({ dispose: vi.fn() }),
+        reserveWorktreeShell: async () => ({ dispose: vi.fn() })
+      }
+    } as unknown as NewSessionRouteDependencies
+
+    const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+    const page = { ...fakePage(1), isClosed: () => false, send: vi.fn() } as unknown as Page
+    const quick = mode === 'Schnellstart'
+    const request = { name: '', folder: '', providerId: 'gemini', prompt: 'Hallo', remember: false } as const
+    const pending = route.call(newSession.start, { requestId: 2, ...(!quick && { request }) }, page)
+    if (!quick) expect(beginStart).toHaveBeenCalledOnce()
+    if (mode === 'Abbruch') await route.call(newSession.cancel, { requestId: 2 }, page)
+    const result = await pending
+    expect(answer).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        operation: 'sessions.start',
+        caller: expect.objectContaining({ environment: '/repo', window: page.id }),
+        input: { kind: 'terminal', provider: 'gemini', prompt: quick ? '' : 'Hallo', directory: '' }
       })
-    },
-    directTerminalFor: (providerId?: string) =>
-      providerId === 'gemini'
-        ? {
-            startCommand,
-            resumeCommand: vi.fn()
-          }
-        : undefined,
-    terminals: { beginStart: () => Object.assign(vi.fn(), { hold: vi.fn() }) },
-    worktrees: {
-      rootsOf: () => [],
-      locationFolderOf: () => undefined,
-      agentWorktreeOf: vi.fn(),
-      reserveShellFolder: async () => ({ dispose: vi.fn() }),
-      reserveWorktreeShell: async () => ({ dispose: vi.fn() })
+    )
+    expect(beginStart).toHaveBeenCalledBefore(answer)
+    expect(done).toHaveBeenCalledOnce()
+    if (mode === 'Tor verweigert' || mode === 'Abbruch') {
+      expect(result).toMatchObject({ ok: false })
+      expect(done).toHaveBeenCalledWith()
+      expect(claimWriter).not.toHaveBeenCalled()
+      expect(startCommand).not.toHaveBeenCalled()
+      return
     }
-  } as unknown as NewSessionRouteDependencies
-
-  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
-  const page = { ...fakePage(1), isClosed: () => false, send: vi.fn() } as unknown as Page
-  const result = await route.call(newSession.start, { requestId: 2 }, page)
-
-  expect(result).toMatchObject({ ok: true })
-  expect(startCommand).toHaveBeenCalledOnce()
-  expect(startCommand.mock.calls[0]?.[0]).toMatchObject({ providerId: 'gemini' })
-  expect(startCommand.mock.calls[0]?.[0]).not.toHaveProperty('model')
-})
+    expect(result).toMatchObject({ ok: true })
+    expect(done).toHaveBeenCalledWith(
+      expect.objectContaining({
+        direct: true,
+        directCommand: expect.objectContaining({ instanceId: 'gemini' })
+      })
+    )
+    expect(claimWriter).toHaveBeenCalledOnce()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(startCommand).toHaveBeenCalledOnce()
+    expect(startCommand.mock.calls[0]?.[0]).toMatchObject({ providerId: 'gemini' })
+    expect(startCommand.mock.calls[0]?.[0]).not.toHaveProperty('model')
+  }
+)
 
 it('legt für das Arbeitspaket einen Worktree auf der Vorgabe des Projekts an', async () => {
   const create = vi.fn(async () => ({

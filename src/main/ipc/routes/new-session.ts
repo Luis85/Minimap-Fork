@@ -42,6 +42,9 @@ import { publish } from '../../page/publish'
 import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
+import { failureOf } from '../../../shared/failure'
+import { messages } from '../../../shared/i18n/current'
+import { startWindowTerminal, type AgentOperationParts } from './agent-operations'
 import { startCancels } from './start-cancels'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
@@ -149,6 +152,7 @@ function providerChoices(choices: NewSessionChoices, resolved: AgentProviderId) 
 }
 
 export interface NewSessionRouteDependencies extends NewSessionDependencies {
+  operations: AgentOperationParts
   checkout?: ManualCheckout
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   settings?: Pick<Settings, 'get'>
@@ -192,6 +196,42 @@ function manualStart(
       () => !signal.aborted && windowStillIn(parts.registry, page, root),
       label
     )
+  }
+}
+
+/** Der Befehl für das spätere Anhängen bleibt im Kern. Das Tor bekommt nur die Kennung. */
+function dialogStart(
+  parts: NewSessionRouteDependencies,
+  root: AbsolutePath,
+  page: WindowConnection,
+  signal: AbortSignal,
+  input: StartInput
+): NewSessionDependencies {
+  const manual = manualStart(parts, root, page, signal, input.name)
+  const provider = input.providerId
+  if (!provider || !parts.directTerminalFor?.(provider)) return { ...manual, directTerminalFor: undefined }
+  const scope = parts.operations.scopeOf(page)
+  const current = () => scope.alive && !signal.aborted && windowStillIn(parts.registry, page, root)
+  return {
+    ...manual,
+    canLaunch: async () => (!manual.canLaunch || (await manual.canLaunch())) && current(),
+    async throughWindow(launch) {
+      let result: Awaited<ReturnType<typeof launch>> | undefined
+      const accepted = await startWindowTerminal(
+        parts.operations,
+        page,
+        { provider, prompt: input.prompt ?? '', directory: input.folder },
+        signal,
+        async () => {
+          if (!current()) return { reason: 'unavailable' }
+          result = await launch().catch((error: unknown) => ({ failure: failureOf(error) }))
+          if ('failure' in result) return { reason: 'unavailable' }
+          return { ok: true, value: { session: result.sessionId } }
+        }
+      )
+      if (result && ('failure' in result || (accepted && current()))) return result
+      return { failure: { kind: 'gone', message: messages().failures.common.launchDenied } }
+    }
   }
 }
 
@@ -263,7 +303,7 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         }
         const running = cancels.begin(sender, requestId)
         return startNewSession(
-          manualStart(dependencies, path, sender, running.signal, request?.name),
+          dialogStart(dependencies, path, sender, running.signal, input),
           path,
           input,
           sender,
