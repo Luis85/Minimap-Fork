@@ -42,6 +42,7 @@
   gap: 4px;
   flex-wrap: wrap;
 }
+.remote.dock .options > .create-pull,
 .remote.dock .actions > :is(.attach-button, .button, .create-pull) {
   display: grid;
   place-items: center;
@@ -56,7 +57,7 @@
   color: var(--ui-text);
 }
 /* Im älteren Composer haben die Zeichen noch unterschiedliche Maße (267). */
-.remote.dock form.phone-composer .actions > :is(.attach-button, .create-pull, .send) > :is(svg, .iconify) {
+.remote.dock form.phone-composer :is(.options, .actions) > :is(.attach-button, .create-pull, .send) > :is(svg, .iconify) {
   width: 20px;
   height: 20px;
 }

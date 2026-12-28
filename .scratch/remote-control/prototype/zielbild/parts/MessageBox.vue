@@ -21,21 +21,24 @@ const props = defineProps<{
   access?: string | undefined
 }>()
 const emit = defineEmits<{ send: [text: string]; stop: [] }>()
-const images = useImages(
-  () => props.place,
-  () => true
-)
+const images = useImages(() => props.place, () => true)
 const text = computed({
   get: () => s.drafts[props.place] ?? '',
   set: (value: string) => (s.drafts[props.place] = value)
 })
 function submit() {
-  const sent = text.value.trim()
-  if (!sent) return
   if (props.blocked) return say(props.blocked)
   if (s.is.offline && !s.chats.some((chat) => chat.id === props.place)) return say('Getrennt. Dein Text bleibt stehen.')
-  if (!props.keep) text.value = ''
-  if (props.attach && !props.keep) images.clear(props.place)
+  if (props.keep || !props.attach) {
+    const value = text.value.trim()
+    if (!value) return
+    if (!props.keep) text.value = ''
+    return emit('send', value)
+  }
+  const sent = text.value.trim()
+  if (!sent) return
+  text.value = ''
+  images.clear(props.place)
   emit('send', sent)
 }
 </script>
@@ -56,7 +59,7 @@ function submit() {
       @interrupt="emit('stop')"
     >
       <template #options>
-        <AttachmentMenu :images="attach ? images : undefined" />
+        <AttachmentMenu v-if="'clear' in images" :images="attach ? images : undefined" />
         <span v-if="access" class="choice text-sm text-muted">{{ access }}</span>
         <TargetChoice v-if="selectTarget" :label="label" compact />
         <slot name="tools" />

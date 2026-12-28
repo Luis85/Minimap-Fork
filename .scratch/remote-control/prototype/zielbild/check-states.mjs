@@ -163,15 +163,15 @@ export async function checkStates({
 
   // Am echten Feld aus #386 die sichtbaren Zeichen messen, auch nach Umbruch und beim Stoppen (267).
   const checkSymbols = async (expected) => {
-    const actual = await page.locator('.remote.dock .actions').evaluate((actions) =>
-      Array.from(actions.querySelectorAll(':scope > button')).flatMap((button) => {
+    const actual = await page.locator('.remote.dock .phone-composer').evaluate((actions) =>
+      Array.from(actions.querySelectorAll('.actions > button, .options > button, :scope > button.round')).flatMap((button) => {
         const area = button.getBoundingClientRect()
         if (!area.width || !area.height) return []
         const icon = button.querySelector('svg, .iconify')?.getBoundingClientRect()
         if (!icon) return [{ name: button.getAttribute('aria-label') }]
         return [
           {
-            name: button.getAttribute('aria-label'),
+            name: button.getAttribute('aria-label')?.replace(/^Hinzufügen$/, 'Anhängen'),
             size: [area.width, area.height],
             icon: [icon.width, icon.height],
             x: Math.abs(icon.x + icon.width / 2 - area.x - area.width / 2),

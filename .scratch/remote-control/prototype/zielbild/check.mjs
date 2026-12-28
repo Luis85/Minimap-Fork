@@ -47,7 +47,12 @@ assert.deepEqual(failures, [])
 /** Prüft auch Zustände zwischen den Ansichten, etwa das Blatt über der Unterhaltung. */
 async function check(page, width) {
   const role = (type, name) => page.getByRole(type, { name, exact: typeof name === 'string' })
-  const button = (name) => role('button', name)
+  // Je nach Stand von #386 stammt das Menü vom Composer selbst oder aus dem Slot.
+  const button = (name) => {
+    if (name === 'Anhängen') return role('button', /^(Anhängen|Hinzufügen)$/)
+    if (name === 'Foto oder Datei' || name === 'Einfügen') return role('button', name).or(role('menuitem', name))
+    return role('button', name)
+  }
   const tap = (name) => button(name).tap()
   const field = (name) => role('textbox', name)
   const text = (value) => page.getByText(value, { exact: true }).filter({ visible: true }).first().waitFor()
