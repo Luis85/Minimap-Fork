@@ -64,7 +64,7 @@ export async function messeRechner(lauf: SystemLauf = systemLauf): Promise<Rechn
 }
 
 type TicketDatei = { pfad: string; text: string } | undefined
-async function ticketDatei(root: string, id: string): Promise<TicketDatei> {
+export async function ticketDatei(root: string, id: string): Promise<TicketDatei> {
   const [bereich = '', nummer = ''] = id.split('/')
   const ordner = `.scratch/${bereich}/issues`
   const datei = (await readdir(join(root, ordner)).catch(() => [])).find((name) => name.startsWith(`${nummer}-`))

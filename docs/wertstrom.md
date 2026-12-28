@@ -94,7 +94,7 @@ Ein ausgelassenes Gate steht mit „übersprungen“ und Grund unter `## Gates`.
 | Product Management | `intake-work`, `frame-problem`, `feature-discovery-research`, `continuous-product-intelligence`, `evaluate-outcome` | Mensch: G1, G2, G11 |
 | Requirements Engineering | `define-requirements`, `slice-tickets`, `trace-value` | Mensch: G3, G6 |
 | UX und UI | `map-user-journey`, `ui-clickdummy`, `design-system-audit`, `live-check` | Mensch: G4 |
-| Architektur | `technical-discovery`, `foundation-review` | Mensch: G5 |
+| Architektur | `steer-architecture`, `target-architecture`, `technical-discovery`, `foundation-review` | Mensch: G5 |
 | Entwicklung | `implement-ticket`, `implement-feature` | keine |
 | Qualitätssicherung | `testing`, `review-plan`, `integration-review`, `product-review`, `prove-pr-done` | Mensch: G7, G8, G9 |
 | Sicherheit | `review-quality-attributes` | Mensch, zusammen mit G5, G9, G10 |

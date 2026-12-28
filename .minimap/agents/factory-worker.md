@@ -11,6 +11,7 @@ allowed_targets:
   - human:owner
   - agent:product-manager
   - agent:delivery-manager
+  - agent:solution-architect
 capability_profile: workspace
 max_concurrent_runs: 1
 capabilities: []

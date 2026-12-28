@@ -378,6 +378,14 @@ _Avoid_: Fabrik, Schwarm
 Die Sitzung, die einen großen oder kritischen Pull Request bis zum Merge nach `main` führt und den Nutzer dabei berät (Skill `deliver-pr`). Sie klärt Abhängigkeiten, lässt *Inkremente* bauen und prüfen und ist dafür der einzige Ansprechpartner des Nutzers. Normale Features führt das Produktmanagement mit eigenem Team selbst. Bei großen Vorhaben schneidet sie mit dem Skill `factory` *Pakete* für *Umsetzer*. Ziele, Bereitsetzen und Merge entscheidet der Nutzer. Nur in Skills und Doku.
 _Avoid_: Haupt-Orchestrator
 
+**Solution Architekt**:
+Die Sitzung, die das Architekturdokument mit seinen ADRs und Plänen verantwortet (Skill `steer-architecture`). Sie hält den Code regelmäßig gegen die Zielarchitektur (*Konformitätsprüfung*), schreibt den Verbesserungsplan und lässt das Ziel in *Inkrementen* von *Umsetzern* bauen. Das Ziel selbst entscheidet der Nutzer. Nur in Skills und Doku.
+_Avoid_: Architekt allein, Chefarchitekt
+
+**Konformitätsprüfung**:
+Der regelmäßige Vergleich des Codes mit der Zielarchitektur an einem genannten Commit. Ergebnis ist ein Bericht `docs/review/architektur-soll-ist-<Datum>.md` mit Verbesserungsplan. `npm run architektur` sagt, wann die nächste fällig ist. Nur in Skills und Doku.
+_Avoid_: Architektur-Audit, *Fundament-Review* (der prüft die ganze Codebasis, nicht nur das Ziel)
+
 **Paket**:
 Eine Gesamtlieferung der *Factory*: mehrere Tickets mit einem Ziel, eigenem Branch und einem *Umsetzer*. Nur in Skills und Doku.
 _Avoid_: Arbeitspaket-Ticket
