@@ -1,5 +1,4 @@
 /** Übersetzt den v7-Updater in den Port. Nur ein geprüfter und vollständig geladener Stand darf zur Installation. */
-import { fromHtml } from '../../azure-devops/markdown-text'
 import type { AppUpdater } from 'electron-updater'
 import * as v from 'valibot'
 import type { UpdateReason, UpdateRelease } from '../../../shared/updates/types'
@@ -8,7 +7,7 @@ import { compareVersions } from '../../../shared/util/semver'
 import type { Updater } from '../../ports/updater'
 import { updateFailure } from './errors'
 
-interface Client extends Pick<AppUpdater, 'crossOriginHeaders'> {
+interface Client extends Pick<AppUpdater, 'crossOriginHeaders' | 'requestHeaders'> {
   autoDownload: boolean
   autoRunAppAfterInstall: boolean
   autoInstallEvent: 'manual' | 'onQuit' | 'onNextLaunch'
@@ -21,6 +20,7 @@ interface Client extends Pick<AppUpdater, 'crossOriginHeaders'> {
 }
 
 interface Options {
+  expected?: { remember(version: string): void; clear(): void }
   current: string
   mode: UpdateRelease['mode']
   load(): Promise<Client>
@@ -33,11 +33,6 @@ const info = v.object({
   releaseNotes: v.nullish(v.string())
 })
 
-/** Der Atom-Feed von GitHub liefert HTML, ein Manifest kann bereits Markdown enthalten. */
-function releaseText(text: string) {
-  return /^\s*<(?:p|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b/i.test(text) ? fromHtml(text) : text
-}
-
 function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], prerelease: boolean) {
   const result = v.safeParse(info, data)
   if (!result.success || !isReleaseVersion(result.output.version)) return { reason: 'invalid' } as const
@@ -48,13 +43,13 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
       version,
       mode,
       date: typeof releaseDate === 'string' ? releaseDate : releaseDate.toISOString(),
-      notes: releaseText(releaseNotes ?? ''),
+      notes: releaseNotes ?? '',
       url: 'https://github.com/MichaelKayos/Minimap/releases/tag/v' + version
     }
   }
 }
 
-export function updateClient({ current, mode, load, windowsProcesses }: Options): Updater {
+export function updateClient({ current, mode, load, windowsProcesses, expected }: Options): Updater {
   let client: Client | undefined
   let available: UpdateRelease | undefined
   let ready = false
@@ -66,6 +61,8 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
     next.autoInstallEvent = 'manual'
     // GitHub leitet Downloads weiter. v7 verlangt eine ausdrückliche Auswahl der eigenen Kopfzeilen.
     next.crossOriginHeaders = () => []
+    // Auch beim Ursprung keine dauerhafte Kennung aus dem Benutzerprofil mitsenden.
+    next.requestHeaders = { 'x-user-staging-id': '00000000-0000-0000-0000-000000000000' }
     next.autoRunAppAfterInstall = false
     next.autoDownload = false
     next.allowDowngrade = false
@@ -117,7 +114,7 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
     },
     async install(restart, cancelled) {
       if (busy) return { reason: 'busy' }
-      if (!ready || !client?.installAsync) return { reason: 'install' }
+      if (!ready || !available || !client?.installAsync) return { reason: 'install' }
       busy = true
       try {
         if (!restart) {
@@ -129,9 +126,14 @@ export function updateClient({ current, mode, load, windowsProcesses }: Options)
         errorReason = undefined
         ready = false
         // installAsync übergibt das Paket. Nur die App selbst löst das Beenden aus.
-        if (!(await client.installAsync(true, restart))) return { reason: errorReason ?? 'install' }
+        expected?.remember(available.version)
+        if (!(await client.installAsync(true, restart))) {
+          expected?.clear()
+          return { reason: errorReason ?? 'install' }
+        }
         return { value: true }
       } catch (error) {
+        expected?.clear()
         return { reason: updateFailure(error, 'install') }
       } finally {
         busy = false

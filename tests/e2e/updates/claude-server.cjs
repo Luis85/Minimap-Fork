@@ -9,7 +9,7 @@ if (process.env.TEST_MINIMAP_SERVER && process.argv[2] === 'attach') {
     const reply = JSON.parse(line)
     if (reply.id === 1 && reply.result?.serverInfo?.name === 'minimap') {
       server.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
-      console.log('MCP verbunden')
+      console.log('MCP verbunden ' + server.pid)
     }
   })
   server.stdin.write(

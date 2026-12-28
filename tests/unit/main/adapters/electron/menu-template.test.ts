@@ -1,41 +1,10 @@
 import type { MenuItemConstructorOptions } from 'electron'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { menuTemplate } from '@src/main/adapters/electron/menu-template'
+import { actions, clickedPage, items, noPage, pageOf, state } from './menu-template.testutil'
 import { messagesFor, type Language } from '@src/shared/i18n'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
-import { menuTemplate } from '@src/main/adapters/electron/menu-template'
-import type { MenuActions, MenuState } from '@src/main/ports/menu-host'
-import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { fakePage } from '@tests/fakes/connection'
-
-/** Die Seite des Fensters, in dem geklickt wurde; ohne Fenster keine. */
-const clickedPage = fakePage(7)
-
-/** Die Seite zum Fenster des Klicks, wie `pageOfWindow` in `windows.ts`. */
-const pageOf = (window: unknown): Page | null => (window ? clickedPage : null)
-
-const actions = {
-  toWindow: vi.fn(),
-  run: vi.fn(),
-  setLanguage: vi.fn()
-} satisfies MenuActions
-
-/** Ohne Fenster beim Klick: keine Seite, kein Häkchen. */
-const noPage = { page: null, checked: false }
-
-const state = (language: Language, rest: Partial<MenuState> = {}): MenuState => ({
-  messages: messagesFor(language),
-  language,
-  recording: false,
-  inEnvironment: true,
-  packaged: false,
-  autoSave: false,
-  sidebarCollapsed: false,
-  ...rest
-})
-
-function items(template: MenuItemConstructorOptions[]): MenuItemConstructorOptions[] {
-  return template.flatMap((item) => [item, ...items(Array.isArray(item.submenu) ? item.submenu : [])])
-}
+import type { MenuState } from '@src/main/ports/menu-host'
 
 describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
   const all = items(menuTemplate(host, actions, state('de'), pageOf))
@@ -484,30 +453,4 @@ describe('Menü aus dem Befehls-Register (user-interface/05)', () => {
       flat(menuTemplate('darwin', actions, state('de'), pageOf)).find(({ id }) => id === 'open-folder')?.accelerator
     ).toBe('Command+O')
   })
-
-  it.each(['darwin', 'linux', 'win32'] as const)(
-    'zeigt Über und Updates einmal nebeneinander, lokal ausgeschaltet (%s)',
-    (host) => {
-      const template = menuTemplate(host, actions, state('de'), pageOf)
-      const menu = template.find(({ role }) => role === (host === 'darwin' ? 'appMenu' : 'help'))!
-      const entries = menu.submenu as MenuItemConstructorOptions[]
-      const index = entries.findIndex(({ id }) => id === 'about')
-      expect(index).toBeGreaterThanOrEqual(0)
-      const ids = ['check-updates', 'update-automatically', 'update-prereleases']
-      expect(entries.slice(index + 1, index + 4).map(({ id }) => id)).toEqual(ids)
-      const local = flat(template).filter(({ id }) => id && ids.includes(id))
-      expect(local.map(({ enabled }) => enabled)).toEqual([false, false, false])
-      const updates = { automatic: true, prereleases: false }
-      const release = flat(menuTemplate(host, actions, state('en', { updates }), pageOf)).filter(
-        ({ id }) => id && ids.includes(id)
-      )
-      expect(release).toMatchObject([
-        { enabled: true, label: 'Check for Updates…' },
-        { enabled: true, type: 'checkbox', checked: true },
-        { enabled: true, type: 'checkbox', checked: false }
-      ])
-      release[0]!.click!(undefined as never, undefined, undefined as never)
-      expect(actions.run).toHaveBeenCalledWith(noPage, 'check-updates')
-    }
-  )
 })

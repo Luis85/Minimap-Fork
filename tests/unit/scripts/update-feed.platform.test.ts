@@ -117,3 +117,19 @@ describe('Lokaler Update-Feed', () => {
     }
   })
 })
+
+it('trennt eine begonnene Paketübertragung und erlaubt eine vollständige Wiederholung', async () => {
+  const { target, name, manifest } = fixture('win32')
+  const feed = await startFeed()
+  try {
+    feed.serve(target, false, true)
+    await (await fetch(feed.url + manifest)).text()
+    expect(feed.manifests()).toBe(1)
+    await expect(fetch(feed.url + name).then((response) => response.arrayBuffer())).rejects.toThrow()
+    expect(feed.interruptions()).toBe(1)
+    feed.serve(target, false)
+    expect(Buffer.from(await (await fetch(feed.url + name)).arrayBuffer())).toEqual(bytes)
+  } finally {
+    await feed.close()
+  }
+})

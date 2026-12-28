@@ -1,9 +1,25 @@
+import { fromHtml } from '../azure-devops'
+import type { Updater } from '../ports/updater'
 import { updates as contract } from '../../shared/contract/updates'
 import { messages } from '../../shared/i18n/current'
 import { updateService, type Updates } from '../updates'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Base, Start } from './phases/base'
 import type { quitFlow } from './quit-flow'
+
+/** Atom liefert HTML, ein Manifest kann schon Markdown enthalten. Beide gehen als Markdown ans Fenster. */
+export function withReleaseNotes(port: Updater): Updater {
+  return {
+    ...port,
+    async check(prerelease) {
+      const result = await port.check(prerelease)
+      if ('reason' in result || !result.value) return result
+      const { notes } = result.value
+      if (!/^\s*<(?:p|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b/i.test(notes)) return result
+      return { value: { ...result.value, notes: fromHtml(notes) } }
+    }
+  }
+}
 
 export async function restartUpdate(
   updates: Updates,
@@ -29,11 +45,20 @@ export async function restartUpdate(
 
 export function composeUpdates(
   { parts, serve, late }: Pick<Start, 'parts' | 'serve' | 'late'>,
-  { appFiles, broadcast, dialog, log, own, settings }: Base
+  { appFiles, broadcast, dialog, log, own, settings, system }: Base
 ) {
+  const port =
+    !serve && appFiles.info().packaged
+      ? parts.updater?.(appFiles.file(), (reason) => log.warn('updates.processes', { reason }))
+      : undefined
   const updates = own(
     updateService({
-      updater: !serve && appFiles.info().packaged ? parts.updater?.() : undefined,
+      updater: port && withReleaseNotes(port),
+      recovery(reason) {
+        const words = messages().dialogs.updateFailure
+        parts.recoverUpdate?.()
+        dialog.fatal(words.restart, words.reasons[reason])
+      },
       automatic: () => settings.get('updateAutomatically'),
       prereleases: () => settings.get('updatePrereleases'),
       changed: (state) => broadcast(contract.changed, state),
@@ -46,5 +71,44 @@ export function composeUpdates(
       if (key === 'updatePrereleases') updates.channelChanged()
     })
   })
-  return { ...updates, restart: () => restartUpdate(updates, dialog, late.get('quitting')) }
+  async function notifyMissed() {
+    const version = port?.missedVersion
+    if (!version) return
+    const t = messages().dialogs.updates
+    const answer = await dialog.message(null, {
+      kind: 'warning',
+      message: t.missed,
+      detail: t.missedDetail(version),
+      buttons: [t.close, t.release],
+      defaultId: 0,
+      cancelId: 0
+    })
+    if (answer === 1) await system.shell.openUrl('https://github.com/MichaelKayos/Minimap/releases/tag/v' + version)
+  }
+  return {
+    ...updates,
+    finish: () => {
+      const pending = updates.finish()
+      if (!pending || updates.restarting() || parts.platform.id !== 'win32' || !parts.updateWait) return pending
+      return waitForUpdate(pending, parts.updateWait, log)
+    },
+    notifyMissed: () => void notifyMissed().catch((error) => log.error('updates.notice', error)),
+    restart: () => restartUpdate(updates, dialog, late.get('quitting'))
+  }
+}
+
+/** Kurze Abfragen bleiben unsichtbar. Nur das normale Beenden wartet auf die Windows-Prozessliste. */
+export function waitForUpdate(
+  pending: Promise<void>,
+  show: (message: string, signal: AbortSignal) => Promise<void>,
+  log: Pick<Base['log'], 'warn'>
+) {
+  const hint = new AbortController()
+  const timer = setTimeout(() => {
+    void show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
+  }, 1200)
+  return pending.finally(() => {
+    clearTimeout(timer)
+    hint.abort()
+  })
 }

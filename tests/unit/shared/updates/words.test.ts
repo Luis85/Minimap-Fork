@@ -25,4 +25,9 @@ describe('Worte zum Stand des Updates', () => {
       'Update failed: Checksum mismatch'
     )
   })
+  it('erklärt, warum die Installation beim Beenden warten kann', () => {
+    expect(updateStatus({ status: 'ready', release, deferred: 'busy' }, de)).toContain('liefen noch')
+    expect(updateStatus({ status: 'ready', release, deferred: 'unknown' }, en)).toContain('could not check')
+    expect(updateStatus({ status: 'failed', manual: true, reason: 'no-release' }, de)).toContain('Noch kein Release')
+  })
 })

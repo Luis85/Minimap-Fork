@@ -32,3 +32,11 @@ it('lässt nach Fehler oder Hinweis erneut prüfen, aber nicht installieren', ()
     expect(transition(state, { type: 'check' })).toEqual(checking)
   }
 })
+
+it('ändert nur den Aufschub eines fertigen Downloads, auch wenn ein altes Ergebnis eintrifft', () => {
+  const ready: UpdateState = { status: 'ready', release, deferred: 'busy' }
+  const loading: UpdateState = { status: 'downloading', release }
+  expect(transition(ready, { type: 'downloaded' })).toBe(ready)
+  expect(transition(loading, { type: 'processes' })).toBe(loading)
+  expect(transition(ready, { type: 'processes' })).toEqual({ status: 'ready', release })
+})

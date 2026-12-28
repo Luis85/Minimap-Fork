@@ -1,35 +1,25 @@
+import { deferred } from '@tests/support/deferred'
 import { afterEach, expect, it, vi } from 'vitest'
 import { updateService } from '@src/main/updates'
-import { restartUpdate } from '@src/main/app/update-parts'
-import { quitFlow, quitTimeouts } from '@src/main/app/quit-flow'
 import { readSettings } from '@src/shared/settings'
 import { fakeUpdater, release } from '@tests/fakes/updater'
-import { fakeApp } from '../app/quit-flow.testutil'
 
-function setup(enabled = true, cached = false, quiet = false) {
+function setup(enabled = true, cached = false) {
   const port = fakeUpdater()
+  const recovery = vi.fn()
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const changed = vi.fn()
   const automatic = vi.fn(() => true)
   const prereleases = vi.fn(() => false)
   const service = updateService({
     updater: enabled ? { ...port, cached } : undefined,
+    recovery,
     automatic,
     prereleases,
     changed,
     log
   })
-  const app = fakeApp()
-  const ask = vi.fn(async () => true)
-  const flow = quitFlow(app.app, {
-    ...quitTimeouts,
-    ask,
-    quiet: () => quiet,
-    log,
-    systemEnding: service.sessionEnd,
-    steps: () => [{ name: 'updates.install', run: service.finish }]
-  })
-  return { service, port, log, changed, automatic, prereleases, app, ask, flow }
+  return { recovery, service, port, log, changed, automatic, prereleases }
 }
 
 afterEach(() => {
@@ -95,57 +85,6 @@ it('lädt im Hinweis-Modus nichts', async () => {
   expect(port.download).not.toHaveBeenCalled()
 })
 
-it('vergisst beim Abbruch den Neustart und installiert beim nächsten Beenden still', async () => {
-  const { port, service, flow, ask, app } = setup()
-  await service.check()
-  expect(port.install).not.toHaveBeenCalled()
-  ask.mockResolvedValueOnce(false)
-  service.requestRestart(flow.request)
-  await vi.waitFor(() => expect(service.restarting()).toBe(false))
-  app.requestQuit()
-  await vi.waitFor(() => expect(app.quitted()).toBe(true))
-  expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
-})
-
-it.each(['session-end', 'query-session-end'] as const)('installiert bei %s nicht', async (event) => {
-  const { port, service, app } = setup()
-  await service.check()
-  app.passes(event)
-  await vi.waitFor(() => expect(app.quitted()).toBe(true))
-  expect(port.install).not.toHaveBeenCalled()
-})
-
-it.each([['minimap-inbox.exe'], [undefined]])(
-  'warnt vor dem Update bei laufenden oder unbekannten Prozessen (%s)',
-  async (name) => {
-    const { port, service, app, flow } = setup()
-    await service.check()
-    port.windowsProcesses.mockResolvedValue(name ? [name] : undefined)
-    const message = vi.fn(async () => 0)
-    await restartUpdate(service, { message }, flow)
-    expect(message).toHaveBeenCalledWith(
-      null,
-      expect.objectContaining({ detail: expect.stringContaining(name ?? ''), cancelId: 0 })
-    )
-    expect(service.restarting()).toBe(false)
-    message.mockResolvedValue(1)
-    await restartUpdate(service, { message }, flow)
-    await vi.waitFor(() => expect(app.quitted()).toBe(true))
-    expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
-  }
-)
-
-it('erlaubt nach einer abgebrochenen Abmeldung wieder den Neustart', async () => {
-  const { port, service, app, flow, ask } = setup()
-  await service.check()
-  ask.mockResolvedValueOnce(false)
-  app.passes('query-session-end')
-  await vi.waitFor(() => expect(flow.isAsking()).toBe(false))
-  service.requestRestart(flow.request)
-  await vi.waitFor(() => expect(app.quitted()).toBe(true))
-  expect(port.install).toHaveBeenCalledWith(true, expect.any(Function))
-})
-
 it('verwirft eine fertige Vorabversion nach dem Wechsel auf stabile Releases', async () => {
   const { port, service, prereleases } = setup()
   prereleases.mockReturnValue(true)
@@ -205,11 +144,44 @@ it('verwendet nur die neuere Version aus dem Feed', async () => {
   expect(port.download).toHaveBeenCalledWith(newer.version)
 })
 
-it('bleibt offen für ein normales Beenden, wenn Windows die Abmeldung nicht bestätigt', async () => {
-  const { port, service, app } = setup(true, false, true)
+it.each(['busy', 'unknown'])('meldet den voraussichtlichen Aufschub (%s) bereits vor dem Beenden', async (reason) => {
+  const { service, port } = setup()
+  port.windowsProcesses.mockResolvedValue(reason === 'busy' ? ['server.exe'] : undefined)
+  expect(await service.check()).toEqual({ status: 'ready', release, deferred: reason })
+})
+
+it('aktualisiert den Aufschub vor der Anzeige ohne erneute Suche oder zweiten Download', async () => {
+  const { service, port, changed } = setup()
+  port.windowsProcesses.mockResolvedValueOnce(['server.exe'])
+  expect(await service.check()).toMatchObject({ deferred: 'busy' })
+  expect(await service.displayState()).toEqual({ status: 'ready', release })
+  expect(changed).toHaveBeenLastCalledWith({ status: 'ready', release })
+  port.windowsProcesses.mockResolvedValue(undefined)
+  expect(await service.check()).toMatchObject({ deferred: 'unknown' })
+  expect(port.check).toHaveBeenCalledOnce()
+  expect(port.download).toHaveBeenCalledOnce()
+})
+
+it('holt eine verworfene Vorabversion nach verspäteter Prozessprüfung nicht zurück', async () => {
+  const { service, port, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValue({ value: { ...release, version: '1.0.0-beta.1' } })
   await service.check()
-  expect(app.passes('query-session-end')).toBe(true)
-  app.requestQuit()
-  await vi.waitFor(() => expect(app.quitted()).toBe(true))
-  expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
+  port.windowsProcesses.mockResolvedValue(undefined)
+  const pending = service.displayState()
+  prereleases.mockReturnValue(false)
+  service.channelChanged()
+  expect(await pending).toEqual({ status: 'idle', checked: false })
+})
+
+it('liefert sofort den bekannten Stand und reicht eine gemeinsame Prozessmessung nach', async () => {
+  const { port, service, changed } = setup()
+  const ready = await service.check()
+  const held = deferred<readonly string[]>()
+  port.windowsProcesses.mockClear().mockReturnValue(held.promise)
+  expect(service.snapshot()).toBe(ready)
+  expect(service.snapshot()).toBe(ready)
+  expect(port.windowsProcesses).toHaveBeenCalledOnce()
+  held.resolve(['minimap.exe'])
+  await vi.waitFor(() => expect(changed).toHaveBeenLastCalledWith({ status: 'ready', release, deferred: 'busy' }))
 })

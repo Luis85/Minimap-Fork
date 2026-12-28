@@ -1,4 +1,5 @@
-import type { UpdateState } from '../../shared/updates/types'
+/** Prüft den Release-Feed beim Start und alle sechs Stunden. Installiert erst im Beenden-Ablauf der App. */
+import type { UpdateState, UpdateReason } from '../../shared/updates/types'
 import { transition } from '../../shared/updates/state'
 import type { Logger } from '../ports/logger'
 import type { Updater } from '../ports/updater'
@@ -7,13 +8,14 @@ const SIX_HOURS = 6 * 60 * 60 * 1000
 
 interface Options {
   updater: Updater | undefined
+  recovery(reason: UpdateReason): void
   automatic(): boolean
   prereleases(): boolean
   changed(state: UpdateState): void
   log: Pick<Logger, 'info' | 'warn'>
 }
 
-export function updateService({ updater, automatic, prereleases, changed, log }: Options) {
+export function updateService({ updater, recovery, automatic, prereleases, changed, log }: Options) {
   let cached = updater?.cached === true
   let state: UpdateState = cached
     ? { status: 'cached' }
@@ -37,6 +39,32 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     changed(state)
   }
 
+  let refreshing: Promise<UpdateState> | undefined
+
+  async function delayReason(port: Updater) {
+    const active = await port.windowsProcesses()
+    if (!active) return 'unknown' as const
+    return active.length ? ('busy' as const) : undefined
+  }
+
+  /** Vor der Anzeige nur die Prozesse prüfen. Der Download bleibt unverändert. */
+  function displayState(): Promise<UpdateState> {
+    if (!updater || stopped || state.status !== 'ready') return Promise.resolve(state)
+    if (refreshing) return refreshing
+    const ready = state
+    refreshing = delayReason(updater)
+      .then((deferred) => {
+        if (!stopped && state === ready && ready.deferred !== deferred) {
+          send({ type: 'processes', ...(deferred && { deferred }) })
+        }
+        return state
+      })
+      .finally(() => {
+        refreshing = undefined
+      })
+    return refreshing
+  }
+
   async function run(port: Updater) {
     const result = await port.check(prereleases())
     if (stopped) return
@@ -52,7 +80,10 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     send({ type: 'download' })
     const downloaded = await port.download(release.version)
     if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
-    else send({ type: 'downloaded' })
+    else {
+      const deferred = await delayReason(port)
+      send({ type: 'downloaded', ...(deferred && { deferred }) })
+    }
   }
 
   function discardPrerelease() {
@@ -63,7 +94,7 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
   }
 
   function check(byHand = true): Promise<UpdateState> {
-    if (!updater || stopped || state.status === 'ready') return Promise.resolve(state)
+    if (!updater || stopped || state.status === 'ready') return displayState()
     if (running) {
       manual ||= byHand
       return running
@@ -94,13 +125,21 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
   }
 
   async function install(port: Updater) {
-    const result = await port.install(restart, () => ending)
-    if ('reason' in result) log.warn('updates.deferred', { reason: result.reason })
-    else log.info('updates.install', { restart })
+    const result = await port.install(restart, () => ending || stopped)
+    if ('reason' in result) {
+      log.warn('updates.deferred', { reason: result.reason })
+      if (restart && !ending && !stopped) recovery(result.reason)
+    } else log.info('updates.install', { restart })
   }
 
   return {
     state: () => state,
+    // Die IPC-Antwort wartet nicht auf PowerShell. Änderungen erreichen alle Fenster über changed.
+    snapshot() {
+      if (state.status === 'ready') void displayState().catch(() => log.warn('updates.processes', {}))
+      return state
+    },
+    displayState,
     check,
     schedule,
     requestRestart,

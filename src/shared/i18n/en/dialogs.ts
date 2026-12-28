@@ -13,6 +13,11 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    waiting:
+      'Before installing the update, Minimap is checking for programs still running from the installation folder.',
+    missed: 'Update not installed',
+    missedDetail: (version) =>
+      `Minimap is still running the previous version. You can download version ${version} from GitHub and install it manually.`,
     entryReady: (version) => `Update ready · ${version}`,
     entryNotice: (version) => `Update available · ${version}`,
     entryFailed: 'Update failed',
@@ -33,7 +38,15 @@ export const dialogs: DialogsMessages = {
     failed: (reason) => `Update failed: ${reason}`,
     retry: 'Try again',
     close: 'Close',
+    deferredBusy:
+      'Minimap programs were still running at the last check. Minimap will check again before installing on quit.',
+    deferredUnknown:
+      'Minimap could not check running programs. Installation on quit will be postponed unless the check succeeds.'
+  },
+  updateFailure: {
+    restart: 'Update failed. The current version will restart.',
     reasons: {
+      'no-release': 'No release has been published yet',
       offline: 'No internet connection',
       unreachable: 'GitHub is unreachable',
       'rate-limited': 'Too many requests to GitHub',

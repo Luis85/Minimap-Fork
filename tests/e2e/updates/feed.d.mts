@@ -1,6 +1,8 @@
 export declare function startFeed(beforePackage?: () => Promise<void>): Promise<{
   url: string
-  serve(folder: string, broken: boolean): void
+  serve(folder: string, broken: boolean, cut?: boolean): void
   requests(): number
+  manifests(): number
+  interruptions(): number
   close(): Promise<void>
 }>

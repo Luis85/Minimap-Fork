@@ -1,10 +1,11 @@
 /** Das installierte Paket bestimmt, ob Updates möglich sind. Lokale Builds laden nicht einmal die Bibliothek. */
-import { accessSync, constants, readFileSync } from 'node:fs'
-import { dirname, isAbsolute, join } from 'node:path'
+import { accessSync, constants, readFileSync, realpathSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import * as v from 'valibot'
 import { isReleaseVersion } from '../../../shared/releases/version'
 import type { PlatformId } from '../../ports/host-platform'
-import type { Updater } from '../../ports/updater'
+import type { ProcessFailure, Updater } from '../../ports/updater'
+import { expectedUpdate } from './expected'
 import { cachedInstaller } from './cache'
 import { updateClient } from './client'
 import { windowsProcesses } from './windows-processes'
@@ -52,18 +53,42 @@ async function updaterFor(platform: PlatformId) {
   return client
 }
 
-export function createUpdater(platform: PlatformId, read = installedMetadata): Updater | undefined {
+export function ownAppImage(directory: string | undefined, executable: string): boolean {
+  if (!directory || !isAbsolute(directory) || !isAbsolute(executable)) return false
+  try {
+    // APPDIR kann den Link aus TMPDIR enthalten, process.execPath bereits das aufgelöste Ziel.
+    const mount = realpathSync.native(directory)
+    if (dirname(mount) === mount) return false
+    const path = relative(mount, realpathSync.native(executable))
+    return !!path && path !== '..' && !path.startsWith('..' + sep) && !isAbsolute(path)
+  } catch {
+    return false
+  }
+}
+
+export function createUpdater(
+  platform: PlatformId,
+  read = installedMetadata,
+  own: () => readonly number[] = () => [],
+  folder?: string,
+  report?: (reason: ProcessFailure) => void
+): Updater | undefined {
   const current = installedVersion(read)
   if (!current) return undefined
+  // APPIMAGE und APPDIR können aus dem Terminal einer anderen Anwendung stammen.
+  if (platform === 'linux' && !ownAppImage(process.env['APPDIR'], process.execPath)) return undefined
   const mode = updateMode(platform, process.env['APPIMAGE'])
   if (!mode) return undefined
+  const expected = folder && mode === 'download' ? expectedUpdate(folder) : undefined
   return {
+    missedVersion: expected?.missed(current),
     cached: platform === 'win32' && cachedInstaller(current),
     ...updateClient({
+      ...(expected && { expected }),
       current,
       mode,
       load: () => updaterFor(platform),
-      windowsProcesses: platform === 'win32' ? windowsProcesses : async () => []
+      windowsProcesses: platform === 'win32' ? () => windowsProcesses(own, report) : async () => []
     })
   }
 }
