@@ -1,4 +1,5 @@
 /** Je Aufruf genau ein geprüftes Projekt. Weitere Worktrees dürfen die Prüfung nicht ausweiten. */
+import { noCredentials } from '@tests/fakes/no-credentials'
 import { expect, it, vi } from 'vitest'
 import { phoneNames, projectIds, sessionIds } from '@src/main/device-sessions/phone-ids'
 import { createPullBackend } from '@src/main/device-sessions/pull-backend'
@@ -39,7 +40,7 @@ function setup() {
   }))
   sources.registry = { environmentPages: () => pages }
   const blocked = new Set<string>()
-  sources.dataFolder = { closed: async (path) => blocked.has(path) }
+  sources.dataFolder = { ...noCredentials, closed: async (path) => blocked.has(path) }
   const list = vi.fn<PullViews['list']>(async ({ root }) => ({
     value: { project: root === '/repo2' ? 'other' : 'same', items: [glance], syncedAt: null }
   }))

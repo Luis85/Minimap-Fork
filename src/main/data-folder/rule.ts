@@ -6,12 +6,17 @@
  *
  * Verglichen wird wie im Dateisystem: an den Kennungen der Ordner (`ports/real-places.ts`), nicht an der Schreibung.
  * Nur was es noch nicht gibt, hat keine; dort zählt der Name, im Zweifel als gesperrt.
+ *
+ * Daneben steht die zweite Frage: Enthält eine Datei Zugangsdaten (agenten-zugriff/73, E331)? Welche das sind, sagt die
+ * Liste des Nutzers, bei jeder Frage neu gelesen (`credentials.ts`). Hier hat nur der Besitzer eine Ausnahme.
  */
 import { basename, dirname, join } from 'node:path'
 import { isOwner } from '../../shared/agent-api/caller'
+import type { CredentialFiles } from '../../shared/credential-files'
 import { containsPath, entryInside, samePath, type PathPlatform } from '../../shared/path-containment'
 import type { ClosedOptions, DataFolder, PathCaller } from '../ports/data-folder'
 import type { RealPlace, RealPlaces } from '../ports/real-places'
+import { credentialRule } from './credentials'
 import { namedIn } from './named'
 import { viewOf } from './view'
 
@@ -24,6 +29,8 @@ interface DataFolderParts {
   folder: string
   /** Der Ordner der Sandboxes (`SandboxPlace.root`), im Datenordner oder daneben. */
   sandboxes: string
+  /** Welche Dateien Zugangsdaten enthalten, wie es jetzt gespeichert ist; unlesbar heißt: die Vorgabe. */
+  credentialFiles(): CredentialFiles
 }
 
 /** Die Whiteboards, die nur der Nutzer sieht: Ordner, Index und Ansichten; eine Sicherung hängt ihren Namen an. */
@@ -44,7 +51,14 @@ const lastNames = (path: string, count: number): string[] =>
         .filter((name) => name !== '')
         .slice(-count)
 
-export function createDataFolder({ places, platform, folder, sandboxes, personalFiles }: DataFolderParts): DataFolder {
+export function createDataFolder({
+  places,
+  platform,
+  folder,
+  sandboxes,
+  personalFiles,
+  credentialFiles
+}: DataFolderParts): DataFolder {
   /** Ein Name, wie ihn das Dateisystem meist vergleicht; nur für Namen, zu denen es keine Kennung gibt. */
   const plain = (name: string): string =>
     platform === 'posix' ? name : (platform === 'darwin' ? name.normalize('NFC') : name).toLowerCase()
@@ -136,6 +150,7 @@ export function createDataFolder({ places, platform, folder, sandboxes, personal
 
   const rule: DataFolder = {
     closed,
+    ...credentialRule(places, credentialFiles),
     closedUnder,
     namedIn: namedUnder,
     async closedInRepository(mainFolder, path, caller) {

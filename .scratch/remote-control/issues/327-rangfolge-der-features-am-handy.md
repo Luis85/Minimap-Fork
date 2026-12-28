@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 327: Rangfolge von Epics und Features am Handy ändern
 
 **What to build:** In „Meine Reihenfolge“ ordnet Ziehen Epics untereinander und Features in ihrem Epic. Es ist dieselbe Rangfolge wie am Rechner.
@@ -26,21 +30,21 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 
 ## Abnahmekriterien
 
-- [ ] Vor dem Bau legt die Projektleitung fest, was mit der uncommitteten Änderung an `.minimap/workflow.json` geschieht.
+- [x] Vor dem Bau legt die Projektleitung fest, was mit der uncommitteten Änderung an `.minimap/workflow.json` geschieht.
   - Prüfung: critical · review
 - [ ] „Meine Reihenfolge“ zeigt die Rangfolge vom Rechner. Eine Änderung hier erscheint dort und umgekehrt.
   - Prüfung: critical · Test am Hauptprozess · Nutzer
-- [ ] Ziehen geht nur für Epics untereinander und Features in ihrem Epic. Lücken öffnen sich nur an erlaubten Stellen, das Epic wechselt nie.
+- [x] Ziehen geht nur für Epics untereinander und Features in ihrem Epic. Lücken öffnen sich nur an erlaubten Stellen, das Epic wechselt nie.
   - Prüfung: critical · Unit-Test
-- [ ] „Übergreifend“, „Ohne Epic“ und Arbeit unter einem Feature lassen sich nicht ziehen.
+- [x] „Übergreifend“, „Ohne Epic“ und Arbeit unter einem Feature lassen sich nicht ziehen.
   - Prüfung: standard · Komponententest
 - [ ] Danach steht da: „Rangfolge geändert. Gilt auch am Rechner und für den Autopiloten.“ mit „Rückgängig“.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Hat sich die Datei inzwischen geändert, überschreibt das Handy nichts und sagt es. Das gilt auch für „Rückgängig“.
+- [x] Hat sich die Datei inzwischen geändert, überschreibt das Handy nichts und sagt es. Das gilt auch für „Rückgängig“.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Ändern braucht dasselbe Recht wie am Rechner; ohne es ist die Liste nur zu lesen.
+- [x] Ändern braucht dasselbe Recht wie am Rechner; ohne es ist die Liste nur zu lesen.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] „Nach ganz oben“ im Menü tut dasselbe ohne Ziehen.
+- [x] „Nach ganz oben“ im Menü tut dasselbe ohne Ziehen.
   - Prüfung: standard · Komponententest
 
 ## Comments
@@ -54,3 +58,4 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
   - **Sortierung:** „Meine Reihenfolge“ gibt es jetzt auch bei den Features; die Wahl teilen sich beide Ansichten. In „Letzte Aktivität“ sagt ein langer Druck, wo Ziehen geht. „Nach ganz oben“ geht aus beiden und zeigt danach die Rangfolge.
   - **Nicht zu ordnen:** „Übergreifend“, „Ohne Epic“ samt den Features darin, Arbeit, und Epics ohne Eintrag in der Konfiguration samt ihren Features, wie am Rechner.
   - **Grenze:** Eine Änderung am Rechner steht am Handy nach höchstens rund einer Minute da. Wer vorher zieht, bekommt die Meldung und sieht dann den neuen Stand.
+- 28.12.2026, Umsetzung: Grün auf `42636e9eb4` (Lauf 52282833292) und in der App. Kriterien 2 und 5 prüft noch der Nutzer am iPhone.
