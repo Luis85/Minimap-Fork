@@ -96,9 +96,14 @@ export const claudeCase = {
   commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'commitTurns'>) =>
     createCommitSuggest({
       ...parts,
-      commitTurns: commitTurns(undefined, cliCallsOn(platform), {
-        of: () => targets.background.instanceId,
-        stopIn: () => undefined
-      })
+      commitTurns: commitTurns(
+        undefined,
+        cliCallsOn(platform),
+        {
+          of: () => targets.background.instanceId,
+          stopIn: () => undefined
+        },
+        () => undefined
+      )
     }).start(absolutePath('/repo')).done
 }

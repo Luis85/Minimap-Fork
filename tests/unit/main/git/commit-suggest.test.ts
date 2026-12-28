@@ -38,6 +38,7 @@ const createCommitSuggest = ({ print, now = Date.now, timeoutMs = 60_000, ...par
           undefined,
           cliCallsOver(print),
           { of: () => targets.background.instanceId, stopIn: () => undefined },
+          () => undefined,
           { now, timeoutMs }
         )
       : () => undefined

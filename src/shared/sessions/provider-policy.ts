@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import type { ProjectStop } from '../cli-calls/types'
 import type { ProviderOffer, OfferRequest } from './provider-offer'
 import { instanceId } from './provider-target'
 import { identifier, type profile } from './native-values'
@@ -14,6 +15,9 @@ export const environmentPolicy = v.strictObject({
   handoffs: v.optional(v.boolean())
 })
 export type EnvironmentPolicy = v.InferOutput<typeof environmentPolicy>
+
+/** Warum die Freigabe einen Turn ablehnt. */
+export type TurnStop = ProjectStop | 'git-unusable' | 'provider-off' | 'not-permitted'
 
 export interface ProviderUse {
   instanceId: string

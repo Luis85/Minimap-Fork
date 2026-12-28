@@ -173,7 +173,8 @@ const noWorkflows: WorkflowReading = {
 /** Kein Test über diesem Auflöser schreibt Workflows. */
 const noWorkflowWriting: WorkflowWriting = {
   ...{ create: unasked, save: unasked, copy: unasked, rename: unasked, archive: unasked, remove: unasked },
-  ...{ publish: unasked, restore: unasked, importDraft: unasked }
+  ...{ publish: unasked, restore: unasked, importDraft: unasked },
+  ...{ skillWrite: unasked, skillRename: unasked, skillRemove: unasked }
 }
 const noMap: ProjectMap = { map: refuse, plans: unasked }
 const noKit: ProjectKit = { status: unasked, preview: unasked, write: unasked, remove: unasked }
