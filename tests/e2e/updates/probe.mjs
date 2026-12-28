@@ -195,7 +195,7 @@ async function exercise(win) {
     return
   }
   if (stage === 'new') return about(win)
-  const action = process.env.TEST_UPDATE_ACTION
+  const action = process.env.TEST_UPDATE_ACTION ?? ''
   if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
     return oldVersion(evaluate, 'returned')
   if (['first-start', 'second-start', 'during-install'].includes(action)) return oldVersion(evaluate, action)

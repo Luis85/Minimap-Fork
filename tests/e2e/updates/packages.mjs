@@ -53,7 +53,7 @@ export function buildPackages({ folder, profile, project, url }) {
   accessSync(main)
   const entry = 'out/main/update-probe.mjs'
   const setup = 'out/main/probe.json'
-  const packages = {}
+  const packages = { local: '', old: '', new: '' }
   copyFileSync(join(import.meta.dirname, 'probe.mjs'), entry)
   try {
     for (const stage of ['local', 'old', 'new']) {
@@ -64,9 +64,9 @@ export function buildPackages({ folder, profile, project, url }) {
       config.directories.output = output
       writeFileSync(file, stringify(config))
       writeFileSync(setup, JSON.stringify({ folder, profile, project, stage, target, main }))
-      const args = builderArgs(platform, version, sha).filter(
-        (arg) => stage !== 'local' || !arg.includes('minimapRelease')
-      )
+      const command = builderArgs(platform, version, sha)
+      if (!command) throw new Error('Unbekannte Plattform: ' + platform)
+      const args = command.filter((arg) => stage !== 'local' || !arg.includes('minimapRelease'))
       execFileSync(
         process.execPath,
         [resolve('node_modules/electron-builder/cli.js'), ...args, '--config', file, '-c.extraMetadata.main=' + entry],

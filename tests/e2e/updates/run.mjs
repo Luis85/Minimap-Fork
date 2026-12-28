@@ -85,7 +85,7 @@ function alive(pid) {
     process.kill(pid, 0)
     return true
   } catch (error) {
-    if (error.code !== 'ESRCH') throw error
+    if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
     return false
   }
 }
@@ -128,7 +128,8 @@ const read = (name) => readFileSync(join(folder, name), 'utf8')
 function withdraw(resources, file) {
   const { updaterCacheDirName } = parse(readFileSync(join(resources, 'app-update.yml'), 'utf8'))
   assert.match(updaterCacheDirName, /^[a-zA-Z0-9_-]+$/)
-  const base = windows ? env.LOCALAPPDATA : env.XDG_CACHE_HOME || join(homedir(), '.cache')
+  const base = windows ? process.env.LOCALAPPDATA : process.env.XDG_CACHE_HOME || join(homedir(), '.cache')
+  assert.ok(base)
   const pending = join(base, updaterCacheDirName, 'pending')
   const info = JSON.parse(readFileSync(join(pending, 'update-info.json'), 'utf8'))
   assert.equal(info.fileName, basename(file))
@@ -278,9 +279,17 @@ async function deferredInstallation(packages) {
   }
 }
 
-let gate
+function downloadGate() {
+  let resolve = () => {}
+  const promise = new Promise((done) => {
+    resolve = () => done(undefined)
+  })
+  return { resolve, promise }
+}
+/** @type {{current?: ReturnType<typeof downloadGate>}} */
+const gate = {}
 const feed = await startFeed(async () => {
-  if (gate) await gate.promise
+  await gate.current?.promise
 })
 try {
   const packages = buildPackages({ folder, project, profile, url: feed.url })
@@ -304,7 +313,7 @@ try {
   await cleanup(() => preserveEvidence(folder, profile))
   throw error
 } finally {
-  gate?.resolve()
+  gate.current?.resolve()
   await cleanup(() => feed.close())
   await cleanup(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }))
 }
@@ -342,11 +351,11 @@ async function checksumAndRetry(packages, next) {
       writeFileSync(join(folder, 'interrupt'), 'ok')
       await signal('interrupted')
       assert.ok(feed.interruptions() > 0, 'Der Abbruch muss Nutzdaten des Pakets betreffen')
-      gate = Promise.withResolvers()
+      gate.current = downloadGate()
       feed.serve(next, false)
       writeFileSync(join(folder, 'retry'), 'ok')
       await signal('loading')
-      gate.resolve()
+      gate.current.resolve()
       await signal('ready')
       const agent = windows ? await claudeServer(exe) : undefined
       try {
@@ -388,7 +397,8 @@ async function claudeServer(exe) {
       () => answer.includes('Rauchzeichen') && /MCP verbunden \d+\r?\n/.test(answer)
     )
     assert.equal(session.exitCode, null)
-    const pid = Number(/MCP verbunden (\d+)/.exec(answer)[1])
+    const pid = Number(/MCP verbunden (\d+)/.exec(answer)?.[1])
+    assert.ok(Number.isSafeInteger(pid) && pid > 0)
     assert.ok(alive(pid))
     return {
       pid,
