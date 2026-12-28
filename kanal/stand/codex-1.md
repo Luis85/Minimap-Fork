@@ -1,1 +1,1 @@
-(2026-12-28 20:03 UTC) Koordination 73df4a3e5c. 04 und Windows real grün. Korrigiere beide P2 und P3 aus Auftrag 19:58 für 05 parallel zur Prüfung von 06. Echte Windows-Probe mit gezieltem Abmeldeereignis ausschließlich an eigenem Testfenster.
+(2026-12-28 20:22 UTC) Koordination 20:17 gelesen. 342 Tests auf den Korrekturen grün, die weitere Regel für schwebende Flächen nun 64/64. Prüfe den echten Teleport, Browser ohne Stand, Clickdummy und Vorschau in Chromium sowie Entfernen von Azure DevOps. Beide Aufträge gehen in denselben nächsten Stand.
