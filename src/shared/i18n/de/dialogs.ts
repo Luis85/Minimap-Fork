@@ -13,6 +13,7 @@ export const dialogs = {
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
   updates: {
+    waiting: 'Minimap prüft vor der Installation, ob noch Programme aus dem Installationsordner laufen.',
     missed: 'Update nicht installiert',
     missedDetail: (version: string) =>
       `Minimap läuft noch in der bisherigen Fassung. Du kannst Version ${version} auf GitHub herunterladen und von Hand installieren.`,

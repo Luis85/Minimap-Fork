@@ -3,6 +3,8 @@ import type { UpdateReason, UpdateRelease } from '../../shared/updates/types'
 
 type Result<T> = Promise<{ value: T } | { reason: UpdateReason }>
 
+export type ProcessFailure = 'timeout' | 'unreadable' | 'failed'
+
 export interface Updater {
   readonly missedVersion?: string | undefined
   readonly cached?: boolean

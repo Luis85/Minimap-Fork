@@ -28,6 +28,7 @@ import type { Logger } from '../ports/logger'
 export interface QuitStep {
   /** Steht im Protokoll, wenn der Schritt scheitert, etwa `diagnostics.stop`. */
   name: string
+  limitMs?: number
   run(): Promise<void> | void
 }
 
@@ -132,12 +133,13 @@ type Phase = 'idle' | 'asking' | 'allowed' | 'running' | 'done'
 function stepRunner(steps: readonly QuitStep[], { log, stepLimitMs }: Pick<QuitFlowOptions, 'log' | 'stepLimitMs'>) {
   /** Wartet auf den Schritt, höchstens `stepLimitMs`. Wird nie abgelehnt. */
   function bounded(step: QuitStep, running: Promise<void>): Promise<void> {
+    const duration = step.limitMs ?? stepLimitMs
     let timer: ReturnType<typeof setTimeout> | undefined
     const limit = new Promise<void>((resolve) => {
       timer = setTimeout(() => {
-        log.error(step.name, `Beenden: nach ${stepLimitMs} ms nicht fertig, es geht ohne weiter`)
+        log.error(step.name, `Beenden: nach ${duration} ms nicht fertig, es geht ohne weiter`)
         resolve()
-      }, stepLimitMs)
+      }, duration)
     })
     const done = running.catch((error: unknown) => log.error(step.name, error))
     return Promise.race([done, limit]).finally(() => clearTimeout(timer))

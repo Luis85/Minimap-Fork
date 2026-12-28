@@ -13,6 +13,8 @@ export const dialogs: DialogsMessages = {
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
   updates: {
+    waiting:
+      'Before installing the update, Minimap is checking for programs still running from the installation folder.',
     missed: 'Update not installed',
     missedDetail: (version) =>
       `Minimap is still running the previous version. You can download version ${version} from GitHub and install it manually.`,
