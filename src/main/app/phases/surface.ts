@@ -82,7 +82,7 @@ export function composeSurface(
         const steps = lifecycle.quitSteps()
         // Nach dem Abbau der Dienste, solange das System noch eine Abmeldung melden kann.
         if (!hosted.restarting() && updates.state().status === 'ready')
-          steps.splice(-1, 0, { name: 'updates.install', run: updates.finish })
+          steps.splice(-1, 0, { name: 'updates.install', limitMs: 20_000, run: updates.finish })
         return steps
       },
       openEnvironments: opener.openEnvironments,

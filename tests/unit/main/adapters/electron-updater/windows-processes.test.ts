@@ -160,3 +160,58 @@ it('zählt eine fremde Instanz mit der früheren PID eines Electron-Kindes', () 
     programsInPackage({ files, processes: [owner, other] }, app, owner.ProcessId, [], undefined, [other.ProcessId])
   ).toEqual([owner.Name])
 })
+
+// Windows PowerShell, ConvertTo-Json -Compress: ohne else liefert die berechnete Spalte {}.
+// Beispiel der Messung mit verkürzten Pfaden und ersetzten PIDs, der Absturzmelder hatte PID 1772.
+function powershellOutput(empty: '{}' | 'null') {
+  return String.raw`{"files":["Minimap.exe"],"processes":[
+    {"ProcessId":${process.pid},"ParentProcessId":600,"Name":"Minimap.exe","ExecutablePath":"C:\\Programme\\Minimap\\Minimap.exe","CommandLine":${empty}},
+    {"ProcessId":1772,"ParentProcessId":${process.pid},"Name":"Minimap.exe","ExecutablePath":"C:\\Programme\\Minimap\\Minimap.exe","CommandLine":"\"C:\\Programme\\Minimap\\Minimap.exe\" --type=crashpad-handler"},
+    {"ProcessId":4,"ParentProcessId":0,"Name":"System","ExecutablePath":null,"CommandLine":${empty}}
+  ]}`
+}
+
+function answer(stdout: string) {
+  execFile.mockImplementationOnce((_file, _args, _options, done) => done(null, { stdout }))
+}
+
+it('gibt für ausgeblendete Befehlszeilen ausdrücklich null zurück und lässt dem ersten Abruf 15 Sekunden', async () => {
+  answer(powershellOutput('null'))
+  const report = vi.fn()
+  const onNull = vi.fn()
+  expect(await windowsProcesses(() => [], report, onNull)).toEqual([])
+  expect(onNull).toHaveBeenCalledExactlyOnceWith()
+  expect(report).not.toHaveBeenCalled()
+  const [, args, options] = execFile.mock.lastCall!
+  expect(args.at(-1)).toMatch(/else\s*\{\s*\$null\s*\}/)
+  expect(options.timeout).toBe(15_000)
+})
+
+it('meldet die frühere Ausgabe mit {} und andere unlesbare Antworten ohne Inhalte', async () => {
+  for (const raw of [powershellOutput('{}'), 'kein JSON', '{"files":[],"processes":[]}']) {
+    answer(raw)
+    const report = vi.fn()
+    const onNull = vi.fn()
+    expect(await windowsProcesses(() => [], report, onNull)).toBeUndefined()
+    expect(report).toHaveBeenCalledExactlyOnceWith('unreadable')
+    expect(onNull).not.toHaveBeenCalled()
+  }
+})
+
+it('wertet ein fehlendes Feld nicht als Nachweis eines ausdrücklich gesetzten null', async () => {
+  answer(JSON.stringify({ files, processes: [{ ...owner, ProcessId: process.pid }] }))
+  const onNull = vi.fn()
+  expect(await windowsProcesses(() => [], undefined, onNull)).toEqual([])
+  expect(onNull).not.toHaveBeenCalled()
+})
+
+it.each([
+  [true, 'timeout'],
+  [false, 'failed']
+] as const)('meldet beim Abbruch (killed=%s) nur den Grund %s', async (killed, reason) => {
+  const error = Object.assign(new Error(app), { killed, cmd: crashpad.CommandLine })
+  execFile.mockImplementationOnce((_file, _args, _options, done) => done(error))
+  const report = vi.fn()
+  expect(await windowsProcesses(() => [], report)).toBeUndefined()
+  expect(report).toHaveBeenCalledExactlyOnceWith(reason)
+})

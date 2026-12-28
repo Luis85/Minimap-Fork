@@ -47,7 +47,10 @@ export function composeUpdates(
   { parts, serve, late }: Pick<Start, 'parts' | 'serve' | 'late'>,
   { appFiles, broadcast, dialog, log, own, settings, system }: Base
 ) {
-  const port = !serve && appFiles.info().packaged ? parts.updater?.(appFiles.file()) : undefined
+  const port =
+    !serve && appFiles.info().packaged
+      ? parts.updater?.(appFiles.file(), (reason) => log.warn('updates.processes', { reason }))
+      : undefined
   const updates = own(
     updateService({
       updater: port && withReleaseNotes(port),
@@ -84,7 +87,28 @@ export function composeUpdates(
   }
   return {
     ...updates,
+    finish: () => {
+      const pending = updates.finish()
+      if (!pending || updates.restarting() || parts.platform.id !== 'win32' || !parts.updateWait) return pending
+      return waitForUpdate(pending, parts.updateWait, log)
+    },
     notifyMissed: () => void notifyMissed().catch((error) => log.error('updates.notice', error)),
     restart: () => restartUpdate(updates, dialog, late.get('quitting'))
   }
+}
+
+/** Kurze Abfragen bleiben unsichtbar. Nur das normale Beenden wartet auf die Windows-Prozessliste. */
+export function waitForUpdate(
+  pending: Promise<void>,
+  show: (message: string, signal: AbortSignal) => Promise<void>,
+  log: Pick<Base['log'], 'warn'>
+) {
+  const hint = new AbortController()
+  const timer = setTimeout(() => {
+    void show(messages().dialogs.updates.waiting, hint.signal).catch(() => log.warn('updates.wait', {}))
+  }, 1200)
+  return pending.finally(() => {
+    clearTimeout(timer)
+    hint.abort()
+  })
 }

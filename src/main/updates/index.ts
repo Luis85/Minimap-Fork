@@ -125,10 +125,10 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
   }
 
   async function install(port: Updater) {
-    const result = await port.install(restart, () => ending)
+    const result = await port.install(restart, () => ending || stopped)
     if ('reason' in result) {
       log.warn('updates.deferred', { reason: result.reason })
-      if (restart && !ending) recovery(result.reason)
+      if (restart && !ending && !stopped) recovery(result.reason)
     } else log.info('updates.install', { restart })
   }
 

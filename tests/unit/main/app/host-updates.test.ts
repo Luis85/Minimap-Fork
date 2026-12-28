@@ -22,8 +22,9 @@ vi.mock('@src/main/adapters/electron-updater', async (original) => ({
 const { hostParts } = await import('@src/main/app/host-parts')
 
 it('liefert dem Windows-Updater für jede Messung die aktuellen Electron-PIDs', () => {
-  hostParts(parts('win32').platform).updater?.('profil')
-  expect(createUpdater).toHaveBeenCalledWith('win32', undefined, expect.any(Function), 'profil')
+  const report = vi.fn()
+  hostParts(parts('win32').platform).updater?.('profil', report)
+  expect(createUpdater).toHaveBeenCalledWith('win32', undefined, expect.any(Function), 'profil', report)
   const own = createUpdater.mock.calls[0]?.[2]
   app.getAppMetrics.mockReturnValueOnce([{ pid: 33 }, { pid: 79 }]).mockReturnValueOnce([{ pid: 33 }])
   expect(own?.()).toEqual([33, 79])

@@ -183,10 +183,11 @@ async function shutdown() {
     () => true,
     () => false
   )
-  const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
+  const shutdownMs = process.spawnargs.includes('--measure-update-processes') ? 25_000 : 15_000
+  const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), shutdownMs))])
   if (inTime || hasEnded(process)) return
   // Nur im Protokoll: Mit Tray und laufender Shell geschieht das auch im gewollten Ablauf (Journey „Fenster schließen“).
-  console.warn('[harness] Die App endete nicht binnen 15 s und wird hart beendet.')
+  console.warn('[harness] Die App endete nicht rechtzeitig und wird hart beendet.')
   await freeProfile(hardEnd(() => app))
 }
 

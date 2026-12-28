@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import * as v from 'valibot'
 import { isReleaseVersion } from '../../../shared/releases/version'
 import type { PlatformId } from '../../ports/host-platform'
-import type { Updater } from '../../ports/updater'
+import type { ProcessFailure, Updater } from '../../ports/updater'
 import { expectedUpdate } from './expected'
 import { cachedInstaller } from './cache'
 import { updateClient } from './client'
@@ -70,7 +70,8 @@ export function createUpdater(
   platform: PlatformId,
   read = installedMetadata,
   own: () => readonly number[] = () => [],
-  folder?: string
+  folder?: string,
+  report?: (reason: ProcessFailure) => void
 ): Updater | undefined {
   const current = installedVersion(read)
   if (!current) return undefined
@@ -87,7 +88,7 @@ export function createUpdater(
       current,
       mode,
       load: () => updaterFor(platform),
-      windowsProcesses: platform === 'win32' ? () => windowsProcesses(own) : async () => []
+      windowsProcesses: platform === 'win32' ? () => windowsProcesses(own, report) : async () => []
     })
   }
 }
