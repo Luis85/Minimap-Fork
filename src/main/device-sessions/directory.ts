@@ -140,10 +140,7 @@ export function directory(
       ...{ remote, chatAt, knownId, now }
     }),
     own: sources.pullOrder,
-    remote,
-    current,
-    nameOf,
-    now
+    ...{ remote, current, nameOf, now }
   })
   const workOf = chatWork({ source: () => sources.pullSessions(), pulls })
   const pullsOf = pullLinks({
@@ -207,14 +204,7 @@ export function directory(
   const projectsChanged = sessions.overview.onChanged(wakes.sync)
   wakes.sync()
   const starts = remoteStarts({
-    sessions,
-    sources,
-    remote,
-    projects,
-    mentions,
-    current,
-    gate,
-    begun,
+    ...{ sessions, sources, remote, projects, mentions, current, gate, begun },
     continued: remoteContinuation(sources, remote, targetOf),
     branched: remoteBranches(sessions, sources.promptText, targetOf),
     folderOf: (id) => folderOf(sessions, targetOf(id)),

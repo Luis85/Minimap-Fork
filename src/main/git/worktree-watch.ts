@@ -25,6 +25,7 @@ import { mapLimited } from '../../shared/util/map-limited'
 import { createNextLooks } from './next-look'
 import { createWorktreeUse } from './worktree-use'
 import { createWorktreeMemory, type WorktreeMemory } from './worktree-memory'
+import { silentFolders } from './silent-worktrees'
 import {
   committedIn,
   everyLinkedFolder,
@@ -211,23 +212,6 @@ async function featureCommits(
   if (root === undefined) return undefined
   const issues = [root, owner.feature, 'issues', ''].join('/')
   return committedIn(using.environmentPath, entry, { base, folder: issues }, using.cli, using.cache)
-}
-
-/**
- * Fehlt ein bekannter Worktree in der Liste (worktree-management/36)? Nur dann fragt der Blick, ob Git jeden nannte. Ist
- * sie vollständig, vergisst das Gedächtnis ihn. Sonst bleiben die Ordner, die der vorige Blick kannte: Ihre Sessions
- * gehören weiter zur Umgebung.
- */
-async function silentFolders(
-  environmentPath: string,
-  list: { linked: readonly WorktreeEntry[]; complete(): Promise<boolean> },
-  memory: WorktreeMemory,
-  last: LookMemo['last']
-): Promise<string[] | undefined> {
-  const paths = list.linked.map((entry) => entry.path)
-  if (!memory.knowsOther(environmentPath, paths)) return undefined
-  if (await list.complete()) return void memory.keepOnly(environmentPath, paths)
-  return Object.keys(last).filter((path) => !paths.includes(path) && memory.knows(environmentPath, path))
 }
 
 const sameLooks = (a: WorktreeLook, b: WorktreeLook): boolean => JSON.stringify(a) === JSON.stringify(b)
