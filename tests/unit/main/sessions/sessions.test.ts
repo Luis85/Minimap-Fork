@@ -158,6 +158,29 @@ it('eine Session in einem Worktree neben dem Ordner gehört zur Umgebung: Anhän
   }
 })
 
+it('prüft die Zugehörigkeit nach jeder neuen Zeile nur an der einen Session, ohne alle aufzulisten (remote-control/350)', async () => {
+  const environment = absolutePath(resolve('/demo'))
+  const listed = [
+    { sessionId: sid('hier'), cwd: environment, summary: 'Hier', lastModified: 1 },
+    { sessionId: sid('fremd'), cwd: absolutePath(resolve('/fremd')), summary: 'Fremd', lastModified: 1 }
+  ]
+  const load = vi.fn(async () => listed)
+  const { sessions, transcripts, changed } = sessionsWithFakes(undefined, load)
+  try {
+    await sessions.sessionInEnvironment(environment, sid('hier'))
+    vi.mocked(transcripts.canReadSingle).mockResolvedValue(true)
+    load.mockClear()
+    for (let line = 0; line < 5; line++) {
+      changed({ kind: 'append', sessionId: sid('hier') })
+      expect(await sessions.sessionInEnvironment(environment, sid('hier'))).toBe(true)
+    }
+    expect(load).not.toHaveBeenCalled()
+    expect(await sessions.sessionInEnvironment(environment, sid('fremd'))).toBe(false)
+  } finally {
+    sessions.dispose()
+  }
+})
+
 it('meldet auch, wenn eine Session im Worktree ihren Status wechselt, nicht bei einer im Ordner selbst (worktree-management/21)', async () => {
   vi.useFakeTimers()
   const environment = { path: absolutePath(resolve('/demo')), name: 'demo' }

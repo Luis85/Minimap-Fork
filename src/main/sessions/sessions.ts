@@ -203,13 +203,18 @@ export function createSessions({
     return watchedActivity().whereabouts(sessionId)
   }
 
+  /** Diese eine Session frisch aus ihrer Datei; nichts, wenn nur die ganze Liste sicher sagt, welche gilt. */
+  async function singleInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
+    const watched = await transcripts
+    if (!watched || !(await watched.canReadSingle(sessionId))) return undefined
+    const info = await data.getSessionInfo(sessionId).catch(() => undefined)
+    return info?.sessionId === sessionId ? info : undefined
+  }
+
   /** Die Leseansicht fragt bei jeder neuen Nachricht. Niemals den zwischengespeicherten Ordner verwenden. */
   async function freshInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
-    const watched = await transcripts
-    if (watched && (await watched.canReadSingle(sessionId))) {
-      const info = await data.getSessionInfo(sessionId).catch(() => undefined)
-      if (info?.sessionId === sessionId) return info
-    }
+    const single = await singleInfo(sessionId)
+    if (single) return single
     return (await sessionList.fresh()).find((listed) => listed.sessionId === sessionId)
   }
 
@@ -300,13 +305,16 @@ export function createSessions({
   }
 
   /**
-   * Gehört die Session zur Umgebung? Erst aus der zwischengespeicherten Liste,
-   * sonst frisch: Eine eben gestartete steht oft noch nicht darin.
+   * Gehört die Session zur Umgebung? Zuerst nur aus ihrer eigenen Datei: Der Bildschirm eines Terminals am Handy fragt
+   * das bei jedem Bild, und die ganze Liste öffnet jeden Verlauf (remote-control/350). Sagt die Datei nicht Ja, zählt
+   * die zwischengespeicherte Liste, sonst eine frische: Eine eben gestartete steht oft noch nicht darin.
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
     if (folders.hiddenSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
+    const single = await singleInfo(sessionId)
+    if (single && isSessionInside(folders, sessionId, [single], liveActivity)) return true
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
       isSessionInside(folders, sessionId, await sessionList.fresh(), liveActivity)
