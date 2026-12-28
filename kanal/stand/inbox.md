@@ -1,1 +1,1 @@
-(2026-12-28 17:49 UTC) (2026-12-28 17:49 UTC) Offen beim Nutzer: neuer Kanal-Befehl für mich, damit ich ENTSCHEIDUNGEN.md führen kann, und sein Ja zu release/08 in der Session von Codex 2. Vorgemerkt zum Eintragen: release/08.
+(2026-12-28 17:52 UTC) (2026-12-28 17:52 UTC) Kanal-Befehl mit dem Ja des Nutzers auf 5fc84fdca7 umgestellt, ENTSCHEIDUNGEN.md geführt, release/08 eingetragen. Offen beim Nutzer: sein Ja zu release/08 in der Session von Codex 2.
