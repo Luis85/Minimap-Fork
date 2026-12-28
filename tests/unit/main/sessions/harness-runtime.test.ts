@@ -1,3 +1,4 @@
+import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import { accountId } from '@src/shared/sessions/native-values'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
@@ -40,6 +41,39 @@ it.each(['claude', 'codex', 'ollama'])(
       runtime.changed(opened.value)
       await vi.advanceTimersByTimeAsync(3000)
       expect(lost).not.toHaveBeenCalled()
+    } finally {
+      runtime.dispose()
+      vi.useRealTimers()
+    }
+  }
+)
+
+it.each([undefined, 1000, 400])(
+  'rechnet vor dem Neustart verstrichene Zeit gegen die wirksame Grenze (%s)',
+  async (limit) => {
+    const snapshot = parse(nativeSnapshot, {
+      sessionId: '11111111-1111-4111-8111-111111111111',
+      runId: '22222222-2222-4222-8222-222222222222',
+      phase: 'active',
+      providerId: 'claude',
+      accountId: 'local',
+      threadId: 'thread',
+      config: { profile: 'read-only', effort: null, model: 'm', cwd: '/repo' },
+      sequence: 1,
+      lastRun: null,
+      pending: []
+    })
+    if (snapshot.phase !== 'active') throw Error('Lauf fehlt')
+    vi.useFakeTimers()
+    const provider = fakeNativeProvider('wait', 'claude')
+    const interrupt = vi.spyOn(provider, 'interrupt')
+    const runtime = harnessRuntime(provider, vi.fn(), 500)
+    try {
+      runtime.resume(snapshot, limit, Date.now() - 300)
+      await vi.advanceTimersByTimeAsync(limit === 400 ? 99 : 199)
+      expect(interrupt).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(interrupt).toHaveBeenCalledExactlyOnceWith({ sessionId: snapshot.sessionId, runId: snapshot.runId })
     } finally {
       runtime.dispose()
       vi.useRealTimers()
