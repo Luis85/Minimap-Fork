@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { effectiveDisabled, startOrder, switchedOff, switchedOrder } from '@src/shared/plugins/order'
+import { effectiveDisabled, startOrder, stoppingWith, switchedOff, switchedOrder } from '@src/shared/plugins/order'
 
 // Probe-Erweiterungen nur mit dem, was die Folge braucht (erweiterungen/05, Q22).
 const plugin = <const Id extends string, const U extends readonly string[]>(id: Id, uses: U) =>
@@ -54,6 +54,24 @@ describe('Abhängigkeiten zwischen Erweiterungen (erweiterungen/05, Q22)', () =>
 })
 
 describe('Abgeschaltete Erweiterungen (erweiterungen/07, Q11)', () => {
+  it('fragt vor dem Abschalten auch nach den mittelbar endenden Erweiterungen, jede nur einmal', () => {
+    const list = [
+      plugin('bericht', ['ideen', 'interviews']),
+      plugin('ideen', ['studio']),
+      plugin('interviews', ['studio']),
+      plugin('studio', []),
+      plugin('andere', []),
+      plugin('schon-gestoppt', ['studio', 'fehlt'])
+    ]
+    expect(stoppingWith(list, 'studio')).toEqual(['bericht', 'interviews', 'ideen', 'studio'])
+    expect(stoppingWith(list, 'ideen')).toEqual(['bericht', 'ideen'])
+    expect(stoppingWith(list, 'fehlt')).toEqual([])
+  })
+
+  it('das wirkungslose Abschalten einer festen Erweiterung beendet auch ihre Nutzer nicht', () => {
+    expect(stoppingWith([fixed('kern'), plugin('nutzer', ['kern'])], 'kern')).toEqual([])
+  })
+
   it('eine abgeschaltete steht als „aus“ und startet nicht; die übrigen starten wie ohne Schalter', () => {
     const order = switchedOrder([plugin('a', []), plugin('b', [])], ['a'])
     expect(order.start).toEqual(['b'])

@@ -95,6 +95,17 @@ export function switchedOrder(
   return { start: order.start, states }
 }
 
+/**
+ * Was beim Abschalten von `id` mit endet, in der Reihenfolge des Beendens. Die Rückfrage muss
+ * dieselben Abhängigkeiten berücksichtigen wie der Schalter. Jedes Fenster gibt seine laufende Liste an.
+ */
+export function stoppingWith(list: readonly Node[], id: string): readonly string[] {
+  const after = switchedOrder(list, [id])
+  return startOrder(list)
+    .start.filter((key) => after.states.get(key)?.state !== 'ready')
+    .reverse()
+}
+
 /** Der Schalter je Erweiterung (erweiterungen/37): ausdrücklich an oder aus; ohne Eintrag gilt die Vorgabe. */
 export type PluginSwitches = Readonly<Record<string, 'on' | 'off'>>
 
