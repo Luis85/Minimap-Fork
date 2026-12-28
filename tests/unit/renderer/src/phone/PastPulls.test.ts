@@ -138,6 +138,7 @@ it('öffnet ihn nur zum Lesen: kein Eingabefeld, keine Übergabe, keine Lösung 
   await page.get('.master [data-slot=row]').trigger('click')
   await settle()
   expect(page.get('.view [data-slot=pull-state]').text()).toContain('Übernommen')
+  expect(page.get('.view [data-slot=pull-state]').text()).not.toContain('fehlgeschlagen')
   expect(page.get('.view').text()).toContain('Exportiert Listen.')
   expect(page.find('.view textarea').exists()).toBe(false)
   expect(page.get('.view').text()).not.toMatch(/Autopilot|vorschlagen/)

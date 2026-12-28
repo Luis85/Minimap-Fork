@@ -156,7 +156,7 @@ const unread = computed(() => {
   <ScreenView>
     <template #header>
       <ScreenTop :title="row.title" whole @back="$emit('back')">
-        <PullHead :pull="row" :ci="now.ci" :ago-ms="answer?.agoMs" />
+        <PullHead :pull="row" :ci="done ? undefined : now.ci" :ago-ms="answer?.agoMs" />
         <template #end
           ><MapButton :chats="sessions.map(({ id }) => id)" :rows="rows" @open="$emit('map', $event)"
         /></template>
