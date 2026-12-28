@@ -40,6 +40,7 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 | **Architekt** (Claude, Cloud) | zeichnet Soll/Ist je Teil der Zielarchitektur, berät Nutzer und Leitung | liest nur, ändert nichts am Code, an Tickets oder am Plan |
 | **Product Manager** (Claude, Cloud) | plant mit dem Nutzer die nächsten Prioritäten | liest nur, vergibt keine Aufträge; Änderungen der Reihenfolge kommen über die Leitung |
 | **UX Designer** (Claude, Cloud) | entwirft und prüft Oberfläche, Abläufe und Texte, baut Clickdummies | `.scratch/<bereich>/prototype/`, eigene Branches `arbeit/ux-…`; kein Produktcode |
+| **Inbox** (Claude, Cloud) | Anlaufstelle des Nutzers: verteilt seine Anliegen, holt Entscheidungen und Antworten ein | nur Kanal; baut und entscheidet nichts |
 | **Übertrag** (Nutzer) | holt und pusht nur | #369 im Hauptprojekt steht auf `7190728d5b`, dem erwarteten Ziel des nächsten Übertrags |
 
 **Noch nicht verteilt:** 15 Verwaltung, 16 Host-Dienste, danach 14 Agenten-Ausbau und 17 Sonderrechte (brauchen die Pakete davor); 18 und 19 warten auf eine Entscheidung des Nutzers (oberflaechen-architektur/39). Wer mit seiner Spur fertig ist, fragt hier nach dem Nächsten und nimmt sich nichts selbst.
