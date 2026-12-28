@@ -24,6 +24,7 @@ Schnitt des Session-Kerns nach sessions/79. Vorschlag, gelesen an 8a0c4a7485, ni
 
 - **Aufbewahren:** `session-retention.ts` wirft ab 500 beendeten Einträgen die ältesten hinaus. Künftig gilt das nur für gefundene fremde Sessions. Das Tempo mit großer Datei gehört als Messung ins Ticket. Kommt #369 vor diesem Paket nach `main`, rückt dieser Punkt an den Anfang: Sonst verliert Minimap bis dahin Herkunft und Konto alter Sessions.
 - **Autopilot:** Nennt ein Ticket einen eigenen Agenten, startet er nativ, nicht im Hintergrund-Terminal (E72). Tickets dazu prüfen.
+- **Cloud-Sessions:** kleiner, eigener Schritt nach „Ein Modell“ (4), weil die Liste vorher noch aus der alten Zeile kommt. Braucht sessions/102: Eine Fassung ohne die Art „cloud“ verwirft den Eintrag sonst.
 - **Wörter:** „Agenten“ und „Fremde Programme“ in `src/shared/i18n/*/agent-access.ts` und `workflow/prompt-texts.ts`.
 
 ## Glossar, Entwürfe
