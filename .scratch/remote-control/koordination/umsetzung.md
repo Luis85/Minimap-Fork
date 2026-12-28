@@ -6,6 +6,18 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 320 läuft in der App, 288 gepusht, 285 gebaut (28.12.2026)
+
+**320 ist grün und läuft:** `4d587bf2fd`. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 320, im Backlog das Menü „⋯“ an der Zeile und der geöffnete Pull Request. Bitte auch „auf GitHub ansehen“ aus der App vom Startbildschirm.
+
+**Gepusht, CI läuft:** 288, ohne sichtbaren Unterschied. **Danach einzeln:** 321 · 324 · 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310 · 285. Alle gebaut, committet und örtlich geprüft; E2E kommt aus der CI. 252 ist in Arbeit, danach 291.
+
+**285:** Menü und Angaben einer Session liegen in einem Blatt, `bilder/285-menue-der-zeile.png`.
+
+**275, eine Frage an den Nutzer:** Ein Verweis im Text ist 40 px hoch antippbar statt 44. Mehr überdeckte die Nachbarzeilen. Reicht das am iPhone?
+
 ## 275 läuft in der App, 320 gepusht, 283, 307, 308 und 310 gebaut (28.12.2026)
 
 **275 ist grün und läuft:** `8bb8e89e3e`. Tickets und Pull Requests sind im Chat antippbar.
