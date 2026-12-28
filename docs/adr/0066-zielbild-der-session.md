@@ -20,7 +20,7 @@ Status: angenommen vom Nutzer, 28. Dezember 2026. Der Abschnitt „Entscheidung�
 - **Lauf und Terminal sind eigene Objekte (E368, E369).** Eine Session hat beliebig viele Läufe; ein Lauf kann ohne Session stehen. Eine Shell ist ein Terminal ohne Session.
 - **Genau ein Agent, fest (E370).** Ohne Wahl ist es der Standardagent mit der Kennung `minimap`; Erteilungen an `minimap` bleiben. Bestehende Sessions bekommen ihn beim Umzug. Der mitgelieferte Agent bleibt davon getrennt und erbt nichts (E89). Eine fremde Session hat keinen Agenten, bis der Nutzer sie übernimmt. Agenten mit eigenem Profil gibt es nur nativ; im Terminal arbeitet nur der Standardagent, und ein Chat mit eigenem Agenten lässt sich nicht ins Terminal umschalten.
 - **Kinder und Nachfolger (E371, E372).** Ein Kind hat eine andere Session beauftragt: Hält der Nutzer die Eltern-Session an, hält es mit an, und es zählt zur Gruppe. Endet ihre Arbeit von selbst, arbeitet es zu Ende. Ein Nachfolger entsteht durch Abzweigen oder Wechsel des Anbieters, lebt für sich und zeigt nur die Herkunft. Eine Routine startet unabhängige Chats.
-- **Starter und Agent sind getrennt.** Autopilot, Workflow und Routine stehen als Herkunft am Chat und dürfen nur starten. Gearbeitet wird mit den Rechten des Agenten, den Ticket oder Workflow nennt, sonst mit denen von `minimap`.
+- **Starter und Agent sind getrennt.** Autopilot, Workflow und Routine stehen als Herkunft am Chat. Sie dürfen starten und anhalten, was sie selbst gestartet haben, solange der Nutzer dort nicht geschrieben hat (Nachtrag). Gearbeitet wird mit den Rechten des Agenten, den Ticket oder Workflow nennt, sonst mit denen von `minimap`.
 - **Ein Chat endet nicht von selbst (E374).** Er arbeitet, wartet oder ruht. Archivieren und Löschen nur durch den Nutzer; Minimap vergisst keinen eigenen Chat, bis er ihn löscht. Aufgeräumt werden nur gefundene fremde Sessions. Beim Löschen bleiben Kinder und verlieren nur die Verknüpfung; das Gespräch beim Anbieter löscht Minimap nur, wenn der Nutzer es ausdrücklich mit auswählt.
 - **Alle Angemeldeten sehen, einer schreibt (E373).** Fenster und Geräte zählen als der Nutzer, ihre Nachrichten reihen sich ein; er kann immer übernehmen. Ein anderer Aufrufer bekommt `session-busy`.
 - **Cloud-Sessions sind ein Verweis.** Der Nutzer legt sie von Hand an, um den Überblick zu behalten: Titel, Adresse, Notiz, Datum, Verknüpfung mit Ticket oder Pull Request, offen oder erledigt. Der Eintrag liegt in seinem Profil beim Projekt, nie in Git. Minimap fragt die Cloud nie ab. Was eine Art kann, steht einmal je Art, nicht als Ausnahme an jeder Stelle; eine Cloud-Session hat keinen Agenten, Lauf, Schreiber und keine Kinder, „erledigt“ ist archiviert. Nur der Mensch legt sie an und ändert sie, Agenten sehen Titel und Art, nicht die Adresse. Nur `https`, geöffnet im Browser des Systems.
@@ -81,3 +81,12 @@ Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhinde
 - **Cloud-Verweise als eigenes Objekt oder im Projekt:** Der Nutzer will eine Liste, und eine Adresse gehört nicht in Git.
 
 Der Schnitt in Schritte steht im [Paket 20](../../.scratch/architecture/pakete/20-session-kern-zielbild.md).
+
+## Nachtrag vom 28.12.2026
+
+Der Nutzer hat acht offene Punkte entschieden (E395 bis E402 im [Plan](../../.scratch/architecture/specs/zielarchitektur.md)). Zwei davon ändern diesen Beschluss:
+
+- **Starter halten auch an,** aber nur Chats, die sie selbst gestartet haben und in die der Nutzer nicht geschrieben hat (E397). Ein Workflow schreibt weiter in einen ausgewählten Chat, nur nach Bestätigung und mit den Rechten des Agenten dieses Chats (E398).
+- **Eine zweite Ausnahme von „nie zwei Schreiber“:** Ist ein Chat nach einem Absturz unklar und lässt sich nicht belegen, ob der alte Prozess noch läuft, gibt das Ja des Nutzers ihn frei (E395). Läuft der alte Prozess doch, schreiben kurz zwei. Darum prüft Minimap vorher Prozessnummer und Startzeit, bietet bei einem laufenden Prozess nur das Beenden an und sagt bei der Frage, was das Risiko ist. Außer dem Nutzer kann das niemand bestätigen.
+
+Der Aufbau des Session-Dienstes steht im [Entwurf](../../.scratch/architecture/specs/session-dienst.md).
