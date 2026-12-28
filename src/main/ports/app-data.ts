@@ -36,6 +36,8 @@ export const APP_FILES = {
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
   nativeSessions: 'native-sessions.json',
+  /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
+  nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
   nativeAutomations: 'native-automations.json',

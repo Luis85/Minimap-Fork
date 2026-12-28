@@ -92,7 +92,7 @@ export function jsonProfile(
     chatLinks: jsonChatLinks(data),
     boardSessions: jsonBoardSessions(data, paths),
     settings: jsonSettings(data),
-    history: jsonNativeHistory(data),
+    history: jsonNativeHistory(data, log),
     recents: jsonRecents(data),
     openProjects: jsonOpenProjects(data),
     lastStand: jsonLastStand(data),

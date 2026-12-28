@@ -2,10 +2,12 @@ import { lastKnown } from '../../../shared/sessions/native-context-usage'
 import { restoredCompactions } from '../../../shared/sessions/native-compaction'
 import { renameStoredProfiles } from '../../../shared/sessions/native-values'
 import * as v from 'valibot'
-import { APP_FILES, type AppData } from '../../ports/app-data'
+import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import type { Logger } from '../../ports/logger'
 import { writeFailure } from '../../ports/stored-content'
 import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../ports/native-history'
 import type { NativeReply } from '../../ports/native-agent-provider'
+import { createTail, withTail, type StoredEntry } from './native-history-tail'
 import { ownerOptionsFile } from './native-owner-options'
 
 const file = v.strictObject({ format: v.literal(1), entries: v.array(nativeHistoryEntry) })
@@ -53,32 +55,75 @@ export function decodeNative(value: unknown): NativeReply<NativeEntry[]> {
   return { value: parsed.output.entries }
 }
 
-export function nativeStore(data: Pick<AppData, 'read'>): NativeReply<NativeEntry[]> {
-  const read = data.read(APP_FILES.nativeSessions)
-  if (!read.ok) return { reason: read.reason === 'io' ? 'storage' : read.reason }
-  return decodeNative(read.value)
-}
-
-export function saveNative(data: Pick<AppData, 'update'>, entries: NativeEntry[]): NativeReply<true> {
-  // Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht.
-  const stored = entries.map(({ ownerOptions: _own, ...entry }) => entry)
-  const failure = writeFailure(data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: stored })))
+function save(data: Pick<AppData, 'update'>, file: AppFile, content: unknown): NativeReply<true> {
+  const failure = writeFailure(data.update(file, () => content))
   if (!failure) return { value: true }
   return { reason: failure === 'io' ? 'storage' : failure }
 }
 
-export function jsonNativeHistory(data: Pick<AppData, 'read' | 'update'>): NativeHistory {
+/** Ohne `ownerOptions`: Sie stehen in ihrer eigenen Datei, das strenge Schema älterer Fassungen kennt sie nicht. */
+const withoutOwners = (entries: readonly NativeEntry[]): StoredEntry[] =>
+  entries.map(({ ownerOptions: _own, ...entry }) => entry)
+
+/** Die Verläufe in ihrer Datei und, was seit deren letzter Fassung dazukam, in einer kleinen daneben (`native-history-tail.ts`). */
+export function jsonNativeHistory(
+  data: Pick<AppData, 'read' | 'update'>,
+  log?: Pick<Logger, 'error'>,
+  now?: () => number
+): NativeHistory {
   const owners = ownerOptionsFile(data)
+  const tail = createTail(now)
+  /** Ob in der kleinen Datei etwas stehen kann. */
+  let isTailed = true
+
+  function stored(): NativeReply<NativeEntry[]> {
+    const read = data.read(APP_FILES.nativeSessions)
+    if (!read.ok) return { reason: read.reason === 'io' ? 'storage' : read.reason }
+    const end = data.read(APP_FILES.nativeSessionsTail)
+    const joined = end.ok ? withTail(read.value, end.value) : { reason: end.reason }
+    const whole = joined && 'value' in joined ? decodeNative(joined.value) : joined
+    if (whole && 'value' in whole) {
+      // Nach einem Abbruch steht so gleich wieder alles in der großen Datei, auch für eine ältere App. Scheitert das,
+      // gelten beide Dateien weiter wie zuvor.
+      saveAll(withoutOwners(whole.value))
+      return whole
+    }
+    // Die große Datei gilt weiter; ohne diese Zeile wüsste niemand, warum die letzten Minuten fehlen.
+    if (whole) log?.error('native-history.tail-ignored', whole.reason)
+    return decodeNative(read.value)
+  }
+
+  /** Zuerst die große Datei: Danach passt das Ende nicht mehr dazu und zählt nicht, auch wenn Minimap gleich abbricht. */
+  function saveAll(entries: StoredEntry[]): NativeReply<true> {
+    tail.forget()
+    const saved = save(data, APP_FILES.nativeSessions, { format: 1, entries })
+    if ('reason' in saved) return saved
+    tail.follows(entries)
+    // Darin stünde sonst weiter, was der Nutzer gelöscht hat.
+    if (isTailed) isTailed = 'reason' in save(data, APP_FILES.nativeSessionsTail, { format: 1, base: '', entries: [] })
+    return saved
+  }
+
   return {
     load() {
-      const read = nativeStore(data)
+      const read = stored()
       if ('value' in read) owners.restore(read.value)
       return read
     },
     // Zuerst die Wahl: Endet Minimap dazwischen, gilt sie schon, und der Auftrag dazu fehlt nur im Verlauf.
-    replace(entries) {
+    replace(entries, changed) {
       const kept = owners.save(entries)
-      return 'reason' in kept ? kept : saveNative(data, entries)
+      if ('reason' in kept) return kept
+      const rows = withoutOwners(entries)
+      const end =
+        changed &&
+        tail.of(
+          rows,
+          Array.from(changed, (entry) => entry.conversation.snapshot.sessionId)
+        )
+      if (!end) return saveAll(rows)
+      isTailed = true
+      return save(data, APP_FILES.nativeSessionsTail, end)
     }
   }
 }

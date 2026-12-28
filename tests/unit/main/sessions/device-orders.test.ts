@@ -192,7 +192,9 @@ it('speichert einen wartenden Auftrag nicht: Mit dem Ende der App ist er weg', a
   expect(await phone.send('Nur im Speicher', (await phone.read())!.sequence)).toEqual({ value: true })
   registry.dispose()
   expect(start).toHaveBeenCalledOnce()
-  expect(JSON.stringify(data.read('native-sessions.json'))).not.toContain('Nur im Speicher')
+  expect(JSON.stringify([data.read('native-sessions.json'), data.read('native-sessions-tail.json')])).not.toContain(
+    'Nur im Speicher'
+  )
 })
 
 it('behält beim Unterbrechen des eigenen Laufs einen bereits angenommenen Auftrag des zweiten Geräts', async () => {
