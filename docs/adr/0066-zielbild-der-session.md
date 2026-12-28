@@ -54,7 +54,7 @@ Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhinde
 
 **Folgen für gespeicherte Daten.**
 
-- Das Register bekommt neue Felder und Wörter. Heute verwirft es Zeilen, die es nicht kennt, und schreibt den Ordner ohne sie zurück. Vor der ersten ausgelieferten Fassung muss es Unbekanntes erhalten, sonst löscht ein Rückweg Einträge.
+- Das Register bekommt neue Felder und Wörter. Seit sessions/102 bewahrt es, was es nicht kennt; vorher löschte ein Rückweg solche Einträge. Zwei Grenzen bleiben: `format: 1` und je Ordner eine Liste von Zeilen (sessions/102, 105).
 - Entwürfe liegen heute am Eintrag des Chats. Sie ziehen an einen eigenen Platz; der alte Stand bleibt als Sicherung.
 - Tickets und Akten nennen Kennungen des Anbieters. Sie werden nicht umgeschrieben; beide Kennungen bleiben auffindbar.
 - Einzelläufe im Register werden nicht umgezogen.
