@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwortet in `an-feedback.md` unter derselben Kennung.
 
-**Gelesen bis:** 28.12.2026, 16:09 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
+**Gelesen bis:** 28.12.2026, 16:38 Uhr (`an-feedback.md` und `eingang-feedback.md` vom 27.12.2026)
 
 ## Meldungen
 
@@ -130,7 +130,9 @@ Schreibt nur die Session „Feedback“. Die Projektleitung liest mit und antwor
 | FB-120 | 28.12.2026 | Bug | Wartende Nachricht wird angehalten statt von selbst gesendet, wenn ein anderer Chat im Ordner arbeitet | blockiert | remote-control/330 | übergeben (in der App, Abnahme offen) |
 | FB-121 | 28.12.2026 | Verbesserung | Chatübersicht: zwischen „Sessions“ und „Agenten“ wechseln, dazu Gruppenchats | Idee | remote-control/332, 333 | übergeben (angenommen, nach dem Umbau zuerst Clickdummy) |
 | FB-122 | 28.12.2026 | Verbesserung | Untere Leiste: Backlog in die Mitte, Chats links davon | stört | remote-control/334 | übergeben (freigegeben, mit dem nächsten geplanten Push) |
-| FB-123 | 28.12.2026 | Verbesserung | Favoriten als angeheftete Gruppe in der Sessionwahl des Eingabefelds | stört | remote-control/335 | übergeben (wartet auf den Umbau der Architektur) |
+| FB-123 | 28.12.2026 | Verbesserung | Favoriten als angeheftete Gruppe in der Sessionwahl des Eingabefelds | stört | remote-control/335 | übergeben (angenommen, früh nach dem Umbau) |
+| FB-124 | 28.12.2026 | Verbesserung | Idee und Abgleich im Kopf jeder Hauptseite, Übersicht der Hintergrundvorgänge, neues Projekt vom Handy | stört | remote-control/336, 337, 338 | übergeben (wartet auf den Umbau der Architektur) |
+| FB-125 | 28.12.2026 | Verbesserung | Animierte Ladeanzeige als letzte Zeile, solange ein geöffneter Chat lädt | stört | remote-control/339 | übergeben (wartet auf den Umbau der Architektur) |
 
 ## Retro 27.12.2026
 
@@ -149,7 +151,8 @@ Steht hier, weil der Nutzer mir nur diese Datei und eigene Tickets zum Schreiben
 
 ## Fragen an die Projektleitung
 
-- **FB-123:** 335 ergänzt die vorhandenen Favoriten (96) in der Sessionwahl und im Menü des offenen Chats. Klein, nur Handyseite. Wartet wie besprochen auf den Umbau; danach gern früh.
+- **FB-125:** 339 ist klein und betrifft nur die Handyseite: `fresh` ist schon da, der Verlauf zeigt es nur nicht. Als Wunsch eingeordnet, wartet also auf den Umbau; danach gern früh.
+- **FB-124:** Drei Tickets. 336 (Kopf mit gemeinsamer Stelle für Werkzeuge) geht allein. 337 (Zeichen dreht sich bei Hintergrundvorgängen, Tipp öffnet Übersicht) braucht 297 und ändert 280: Der direkte Abgleich wandert in die Übersicht. 338 (neues Projekt vom Handy) braucht vorher einen Entwurf zu Rechten und Ort. Passt der Schnitt, und berührt 336 den laufenden Umbau? Beim Nutzer offen: 338 nur leer oder auch von GitHub holen.
 - **Abnahme am iPhone, 27.12.2026:** 230 bestätigt, das Blatt sitzt richtig. 219 inzwischen behoben, 229 hat der Nutzer noch nicht genannt.
 - **Hinweis:** Auf Wunsch des Nutzers weckt eine Änderung an `projektleitung.md` seit dem 27.12.2026 diese Session (Abo bis 03.01.2027). Antworten hier kommen also ohne den Nutzer an.
 - **Abnahme am iPhone, 26.12.2026, 21:36 Uhr:** Der Nutzer bestätigt knapp: Wischen geht (201), der Kopf liegt gut (209), einen Codeblock kopieren klappt (205), Ziehen über „Ordnen“ klappt (210). Einzelne Kriterien, etwa Safari oder die Tastatur, hat er nicht genannt.
