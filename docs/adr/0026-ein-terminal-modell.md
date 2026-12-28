@@ -2,7 +2,7 @@
 
 Entschieden im Grilling vom 15./16. Dezember 2026 (Q37–Q42), zusammen mit [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md). Plan: [Ein Terminal-Modell](../../.scratch/terminal/specs/ein-terminal-modell.md). Ergänzt [ADR 0008](0008-ein-pty-helfer-fuer-alle-terminals-unter-windows.md) und [ADR 0018](0018-der-prozessbaum-eines-terminals-endet-ganz.md); beide gelten weiter.
 
-**Ausgangslage.** Unten ist Minimap schon einheitlich: ein PTY-Port (`src/main/ports/pty.ts`) mit einem Unix-Adapter (node-pty, Prozessbaum über `ps`) und einem Windows-Adapter (ein Helfer als `utilityProcess` für alle Terminals, Job-Objekt-Addon je Terminal), und ein Lebenszyklus (`next` in `src/shared/terminal/terminal-lifecycle.ts`, ausgeführt von `createTerminals`) für vier Arten: `claude attach` einer Session, Start-Terminal (`claude --bg`), direktes Terminal eines Anbieters ohne Attach (Codex, Gemini, `direct-commands.ts`) und Shell. Darüber laufen die Wege auseinander:
+**Ausgangslage am 15. Dezember 2026.** Unten ist Minimap schon einheitlich: ein PTY-Port (`src/main/ports/pty.ts`) mit einem Unix-Adapter (node-pty, Prozessbaum über `ps`) und einem Windows-Adapter (ein Helfer als `utilityProcess` für alle Terminals, Job-Objekt-Addon je Terminal), und ein Lebenszyklus (`next` in `src/shared/terminal/terminal-lifecycle.ts`, ausgeführt von `createTerminals`) für vier Arten: `claude attach` einer Session, Start-Terminal (`claude --bg`), direktes Terminal eines Anbieters ohne Attach (Codex, Gemini, `direct-commands.ts`) und Shell. Darüber laufen die Wege auseinander:
 
 - zwei Vertragsbereiche mit parallelen Einträgen: `terminal.*` (nach `sessionId` und Verbindungs-UUID) und `shell.*` (nach der Nummer der Shell);
 - Flusskontrolle (`shell.ack`, `output-flow.ts`) und Puffer fürs Neuladen (`shell-replay.ts`) nur für Shells;
@@ -15,10 +15,10 @@ Entschieden im Grilling vom 15./16. Dezember 2026 (Q37–Q42), zusammen mit [ADR
 - **Eine Kennung, ein Vertrag (Q37).** Jedes Terminal hat eine `TerminalId` (Marke, vom Kern vergeben) und eine Art `kind: 'attach' | 'start' | 'direct' | 'shell'`. `shell.*` geht in `terminal.*` auf: ein `write`, `resize`, `ack`, `data`, `exit`, `close`, alle nach `TerminalId`. Einträge nur für Sessions (`attach`, `showElsewhere`, `focusElsewhere`) und nur für Shells (`numbered`, `rename`, `kept`, `program`) bleiben eigene Einträge über dieselbe Kennung. Die alten Kanäle entfallen.
 - **Flusskontrolle für alle, Puffer und Halten nach Art (Q38, Q42).** Die Quittung gilt für jede Art. Beim Neuladen des Fensters:
 
-  | Art | gehalten (Frist `RECONNECT_WITHIN_MS`) | Weg zurück zum Bild |
+  | Art | gehalten | Weg zurück zum Bild |
   |---|---|---|
-  | Shell | ja | Rohpuffer wie heute |
-  | direkt | **ja, neu** | derselbe Rohpuffer |
+  | System-Shell | ja, bis `RECONNECT_WITHIN_MS` | Rohpuffer im selben Fenster |
+  | direkt | ja, ohne Frist (Nachtrag sessions/77) | Rohpuffer auch für ein anderes berechtigtes Fenster derselben Umgebung |
   | `attach` | nein, Claude Code hält die Session | `claude attach` zeichnet neu |
   | Start | nein | kurzlebig |
 
@@ -42,6 +42,10 @@ Entschieden im Grilling vom 15./16. Dezember 2026 (Q37–Q42), zusammen mit [ADR
 
 ## Nachtrag zum Besitz direkter Sessions (sessions/77)
 
-Eine direkte PTY gehört bis zum Prozessende dem Kern. Beim Schließen, Absturz oder Neuladen des Fensters setzt `next` die Ansicht auf `away`. Die PTY liest weiter. Der Replay-Puffer sammelt die Ausgabe, Eingabe und Größenänderungen ruhen. Die Frist `RECONNECT_WITHIN_MS` gilt nur für System-Shells beim Neuladen.
+Bei einer direkten Session läuft der Agent selbst in der PTY. Die Umgebung im Kern hält diese PTY über Schließen, Absturz und Neuladen des Fensters hinweg. Das gilt auch für Codex im Agenten-Tab. Die Ansicht darf wechseln, der Prozess und seine Startparameter bleiben erhalten. Es gibt keinen zusätzlichen Terminal-Dienst.
 
-Über `terminal.attach` kann ein Fenster derselben Umgebung die Ansicht übernehmen. `nextAccess` vergibt sie einmal. Der Ausführer in `createTerminals` wechselt das Ziel vor dem Replay. Explizites Schließen des Terminals, das Prozessende und der Abbau des Kerns beenden die Session. Ein `claude attach` und ein Start-Terminal enden weiterhin mit dem Bereich des Fensters.
+Ohne Fenster bleibt die PTY lesbar und puffert die jüngste Ausgabe. Eingabe und Größenänderung ruhen. `nextAccess` und `next` lassen nur eine aktive Ansicht zu. Beim Wiederanhängen erhält die berechtigte Verbindung erst den Puffer und dann die laufende Ausgabe. Die Frist aus Q38/Q42 gilt nur noch für System-Shells.
+
+Die letzte direkte PTY hält den Kern nach Schließen des letzten Fensters am Leben. Sobald sie endet, prüft die App über das lokale Ereignis `terminal.ended` erneut, ob sie automatisch beenden darf. Ein neues Fenster, `minimap serve`, der macOS-Dockbetrieb, das Verbergen im Tray oder eine Erweiterung können sie weiter offen halten. Das ausdrückliche Beenden bleibt möglich.
+
+Die direkte Session endet durch den Prozess selbst, Schließen des Terminals, `sessions.end` oder den Abbau des Kerns. Beim Abbau gelten `beginQuit` und `shutdown` des PTY-Ports für den Prozessbaum `session` (ADR 0018). Ein verlorener Host belegt das Ende der Prozesse nicht. In diesem Fall zeigt das Register `unclear` mit dem Grund `connection-lost`.
