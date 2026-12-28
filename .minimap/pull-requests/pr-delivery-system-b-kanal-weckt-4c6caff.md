@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-delivery-system-b-kanal-weckt-4c6caff"
 title: "Delivery System B: Kanal weckt nur bei Bedarf"
-stage: "refinement"
+stage: "in-review"
 assignees: []
 claim:
   status: "open"
@@ -18,19 +18,19 @@ branch: "delivery-system/b-kanal-weckt-bei-bedarf"
 base: "delivery-system/v1"
 worktree: null
 created_at: "2026-12-28T13:59:37.115Z"
-updated_at: "2026-12-28T13:59:37.529Z"
+updated_at: "2026-12-28T14:46:47.265Z"
 github: null
 ---
 
 # Delivery System B: Kanal weckt nur bei Bedarf
 
-`pr-delivery-system-b-kanal-weckt-4c6caff` · noch nicht auf GitHub · Stufe: refinement
+`pr-delivery-system-b-kanal-weckt-4c6caff` · noch nicht auf GitHub · Stufe: in-review
 
 ## Worum es geht
 
-**Was:** Wartende Sessions wachen nur noch auf, wenn sie etwas tun müssen. Reine Informationen liegen beim nächsten Lesen gesammelt bereit.
+**Was:** Wartende Sessions wachen nur noch auf, wenn sie etwas tun müssen. Reine Informationen liegen beim nächsten Lesen gesammelt bereit. Damit entsteht Version 1.1 des Delivery Systems.
 
-**Nutzen:** Jede geweckte Session verbraucht Kontingent. Am 28.12. war fast die Hälfte der 248 Nachrichten reine Information.
+**Nutzen:** Jede geweckte Session verbraucht Kontingent. Am 28.12. war fast die Hälfte der rund 250 Nachrichten reine Information.
 
 **Outcome:** Annahme: deutlich weniger geweckte Sessions, ohne dass eine Frage länger liegt. Der Agile Coach vergleicht nach drei Arbeitstagen.
 
@@ -38,27 +38,28 @@ github: null
 
 ## Tickets
 
-- `.scratch/delivery-system/issues/02-kanal-weckt-nur-bei-bedarf.md` · offen
-
-**Erster Schritt:** Ticket 02, sobald 01 (Inkrement A) gebaut ist.
+- `.scratch/delivery-system/issues/02-kanal-weckt-nur-bei-bedarf.md` · Nachprüfen
 
 ## Von Hand prüfen
 
-Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
+nichts
 
 ## Offen
 
-- Wartet auf Inkrement A, weil beide dieselbe Datei ändern.
-- Wie viele Sessions heute tatsächlich gerade warteten, ist nicht gemessen.
+- Enthält Inkrement A (#5); zuerst A übernehmen.
+- Wirkt erst, wenn die laufenden Sessions den neuen Startprompt haben.
+- Windows und macOS sind nicht geprüft.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-- Bisher nur die Akte dieses Pull Requests. Die Tickets liegen auf dem Basis-Branch `delivery-system/v1`.
-- Plan: `.scratch/delivery-system/spec.md`
-- Keine Änderung an `src/` vorgesehen.
+- `channel.mjs`: `warten` endet nur bei Frage, Auftrag, Antwort und Lieferung; `--alles` wie bisher bei jeder Nachricht.
+- Eine Info gilt erst als gelesen, wenn sie gezeigt wurde. Nach der Frist nennt `warten` die Zahl der ungelesenen.
+- Regeln, Startprompt, Auftrag und Skill nennen das neue Verhalten.
+- `.minimap/delivery-system.md`: Version 1.1 mit Verlauf und Umstieg.
+- `src/` ist unverändert.
 
 </details>
 
@@ -67,10 +68,10 @@ Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] Tests beider Skills gegen echtes Git unter Linux: bestanden
+- [x] `npm run typecheck`, `npm run quality:change` und `npm run check:push`: bestanden
+- [ ] CI auf dem letzten Commit
+- [ ] Unabhängige Prüfung
 
 </details>
 
