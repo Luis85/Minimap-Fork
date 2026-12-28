@@ -24,6 +24,8 @@ const props = withDefaults(
     at: ComposerPlaceName
     ready: boolean
     locked?: boolean
+    /** Was hier schreibt, lädt noch. */
+    waits?: boolean
     allowed?: boolean
     words?: Partial<ComposerWords> | undefined
     images?: ImageInput | undefined
@@ -78,6 +80,7 @@ function parts() {
       :rests="place.rests"
       :ready="ready"
       :locked="locked"
+      :waits="waits"
       :focused="focused"
       :images="attachable"
       :images-wait="imagesWait"

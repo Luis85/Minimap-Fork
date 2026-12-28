@@ -26,6 +26,16 @@ it('sendet mit dem Knopf, nicht solange nichts bereit oder etwas unterwegs ist',
   expect(view.get(send).attributes('disabled')).toBeDefined()
 })
 
+it('zeigt statt des Pfeils ein Ladezeichen, solange der Chat lädt oder etwas unterwegs ist', async () => {
+  const view = composer({ waits: true, ready: false })
+  const busy = () => view.get(send).attributes('aria-busy')
+  expect([busy(), view.get(send).attributes('title')]).toEqual(['true', 'Lädt …'])
+  await view.setProps({ waits: false, ready: true, locked: true })
+  expect(busy()).toBe('true')
+  await view.setProps({ locked: false })
+  expect(busy()).toBeUndefined()
+})
+
 it('zeigt im Lauf an einem Platz „Unterbrechen“ oder, sobald jemand im Feld schreibt, „Senden“', async () => {
   vi.useFakeTimers()
   const view = composer({ interruptible: true, modelValue: 'Weiter' })

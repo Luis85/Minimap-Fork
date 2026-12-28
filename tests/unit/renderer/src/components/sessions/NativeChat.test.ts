@@ -114,6 +114,32 @@ it('zeigt beim Beobachten weder Eingabe noch Warteschlange und prüft den Zugrif
   expect(start).not.toHaveBeenCalled()
 })
 
+it('zeigt statt „Senden“ ein Ladezeichen, bis die Session den Auftrag angenommen hat', async () => {
+  const { wrapper, start } = await open(initial)
+  const busy = () => wrapper.get('.send').attributes('aria-busy')
+  expect(busy()).toBeUndefined()
+  let taken = (_: unknown) => {}
+  start.mockReturnValue(new Promise((resolve) => (taken = resolve)))
+  await wrapper.get('textarea').setValue('Start')
+  await wrapper.get('textarea').trigger('keydown', { key: 'Enter' })
+  expect([busy(), wrapper.find('.send .spinner').exists()]).toEqual(['true', true])
+  taken({ value: running })
+  await flushPromises()
+  expect(busy()).toBeUndefined()
+  expect(wrapper.find('.interrupt').exists()).toBe(true)
+})
+
+it('dreht das Ladezeichen schon, während das Gespräch noch lädt', async () => {
+  const fresh = mountWithApp(NativeChat, {
+    attach: true,
+    props: { sessionId: initial.snapshot.sessionId, title: 'Test' },
+    api: { native: { snapshot: () => new Promise(() => {}) } }
+  })
+  mounts.push(fresh.wrapper)
+  await flushPromises()
+  expect(fresh.wrapper.get('.send').attributes('aria-busy')).toBe('true')
+})
+
 it('sendet nur mit Enter außerhalb der Komposition und wartet auf die Bestätigung', async () => {
   const { wrapper, start, interrupt } = await open(initial)
   const field = wrapper.get('textarea')
