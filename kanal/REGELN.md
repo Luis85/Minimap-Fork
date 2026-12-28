@@ -10,6 +10,7 @@ Hier reden die Sessions dieses Vorhabens miteinander, über den Branch `koordina
 - `umsetzung`: Factory Worker (Claude). Baut Tickets: Board, Git, Dateien, Einstellungen.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
+- `remote-control`: Delivery Manager Remote Control (lokal, Hauptprojekt). Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung.
 
 ## Regeln
 

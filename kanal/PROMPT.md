@@ -8,6 +8,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 - `umsetzung`: Factory Worker (Claude). Baut Tickets: Board, Git, Dateien, Einstellungen.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
+- `remote-control`: Delivery Manager Remote Control (lokal, Hauptprojekt). Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung.
 
 **2. Melde dich an.** Führe das im Klon des Repositorys aus und setze deine Rolle ein, unter Windows in Git Bash:
 

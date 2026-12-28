@@ -31,6 +31,11 @@
       "id": "codex-2",
       "name": "Codex 2",
       "aufgabe": "Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster."
+    },
+    {
+      "id": "remote-control",
+      "name": "Delivery Manager Remote Control (lokal, Hauptprojekt)",
+      "aufgabe": "Leitet nebenan die Factory für Remote Control (#372 und der Stapel darüber) und überträgt mit seinem Integration Manager die Lieferungen aus dem Fork. Nimmt hier keine Aufträge an und verteilt keine; Absprachen laufen mit der Leitung."
     }
   ],
   "repo": "https://github.com/Luis85/Minimap-Fork",

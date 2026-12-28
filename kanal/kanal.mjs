@@ -30,7 +30,8 @@ const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   stand     --rolle <r> (--text "…" | --datei <pfad> | Eingabe)   ersetzt deinen Stand
   zeigen    --id <id>                               eine Nachricht
   prompt                                            der Startprompt für alle Sessions
-  einrichten --repo <url> --branch <b> --rollen <json>   legt den Kanal an (nur die Leitung)`
+  einrichten --repo <url> --branch <b> --rollen <json>   legt den Kanal an (nur die Leitung)
+  erweitern  --repo <url> --branch <b> --rollen <json>   übernimmt weitere oder geänderte Rollen (nur die Leitung)`
 
 const FORBIDDEN = [
   [/[\w.+-]+@(?!users\.noreply\.)[\w-]+\.[a-z]{2,}/i, 'eine E-Mail-Adresse'],
@@ -301,24 +302,46 @@ function checkConfig(config) {
   if (config.rollen.filter(({ leitung }) => leitung).length !== 1) refuse('Genau eine Rolle trägt „leitung“: true.')
 }
 
-async function setUp({ repo, branch, rollen }) {
-  if (!repo || !branch || !rollen) refuse('Es fehlen --repo, --branch oder --rollen.')
-  const config = { ...JSON.parse(readFileSync(rollen, 'utf8')), repo, branch }
-  checkConfig(config)
-  const channel = openChannel(config)
-  if (channel.remoteHead() && channel.read(channel.fetch(), 'kanal.json')) refuse('Auf dem Branch liegt schon ein Kanal.')
+/** Was aus Rollen und Vorlagen folgt; `erweitern` schreibt dasselbe noch einmal. */
+function filesOf(config) {
   const template = (name) => fill(readFileSync(join(HERE, 'templates', name), 'utf8'), promptOf(config))
   const text = `${JSON.stringify(config, null, 2)}\n`
   checkPublic(text)
-  const files = {
+  return {
     'kanal.json': text,
     'kanal.mjs': readFileSync(fileURLToPath(import.meta.url), 'utf8'),
     'REGELN.md': template('REGELN.md'),
-    'PROMPT.md': template('PROMPT.md'),
-    'nachrichten/README.md': 'Je Nachricht eine Datei. Geschrieben wird mit `kanal.mjs senden`, geändert wird nichts.\n'
+    'PROMPT.md': template('PROMPT.md')
   }
+}
+
+function readConfig({ repo, branch, rollen }) {
+  if (!repo || !branch || !rollen) refuse('Es fehlen --repo, --branch oder --rollen.')
+  const config = { ...JSON.parse(readFileSync(rollen, 'utf8')), repo, branch }
+  checkConfig(config)
+  return config
+}
+
+async function setUp(options) {
+  const config = readConfig(options)
+  const channel = openChannel(config)
+  if (channel.remoteHead() && channel.read(channel.fetch(), 'kanal.json')) refuse('Auf dem Branch liegt schon ein Kanal.')
+  const readme = 'Je Nachricht eine Datei. Geschrieben wird mit `kanal.mjs senden`, geändert wird nichts.\n'
+  const files = { ...filesOf(config), 'nachrichten/README.md': readme }
   await channel.write(files, `Kanal: eingerichtet für ${config.vorhaben}`)
-  print(`Eingerichtet auf ${branch}. Der Prompt für alle Sessions:\n\n${files['PROMPT.md']}`)
+  print(`Eingerichtet auf ${config.branch}. Der Prompt für alle Sessions:\n\n${files['PROMPT.md']}`)
+}
+
+/** Nimmt weitere Rollen auf. Keine darf dabei verschwinden: Ihre Nachrichten hätten sonst keinen Absender mehr. */
+async function extend(options) {
+  const config = readConfig(options)
+  const channel = openChannel(config)
+  const ids = config.rollen.map(({ id }) => id)
+  const lost = configOf(channel, channel.fetch()).rollen.filter(({ id }) => !ids.includes(id))
+  if (lost.length) refuse(`Es fehlen Rollen, die es schon gibt: ${lost.map(({ id }) => id).join(', ')}`)
+  const files = filesOf(config)
+  await channel.write(files, `Kanal: Rollen ${ids.join(', ')}`)
+  print(`Übernommen. Der Prompt für neue Sessions:\n\n${files['PROMPT.md']}`)
 }
 
 async function register({ rolle, repo, branch }) {
@@ -339,6 +362,7 @@ function settings() {
 const COMMANDS = {
   anmelden: register,
   einrichten: setUp,
+  erweitern: extend,
   lesen: (options) => show(openChannel(settings()), options.rolle),
   warten: (options) => wait(openChannel(settings()), options),
   senden: (options) => send(openChannel(settings()), options),
