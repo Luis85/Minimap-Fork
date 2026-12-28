@@ -12,6 +12,8 @@ Plan: [Delivery System](../spec.md) · Entscheidungen D1, D5
 
 - `factory`, `product-team` und `session-channel` überschneiden sich: drei Wege, mehrere Sessions über einen Git-Branch zu führen. Der Delivery Manager nennt `factory` den Vorgänger der beiden anderen.
 - „Delivery Manager“ heißt dreierlei: wer einen Pull Request zum Merge führt (`deliver-pr`), wer Pakete eines Vorhabens steuert (`factory`) und wer ein stehendes Team leitet (`product-team`). `GLOSSARY.md` kennt die dritte Bedeutung nicht.
+- Regeln des laufenden Teams stehen an vier Orten: `REGELN.md`, `KOORDINATION.md`, `VERBESSERUNGEN.md` und in den Aufträgen. Sie mussten am 28.12. laut Delivery Manager fünfmal gemeinsam nachgezogen werden.
+- Der Kanal und die Agent-Inbox (dazu #388 im Hauptprojekt) lösen womöglich dieselbe Aufgabe zweimal.
 - `docs/wertstrom/skills.md` nennt 58 Skills, vorhanden sind 60.
 
 **Fehlt:** Welche Skills in echten Sessions liefen. Eine Quelle könnte Ticket 12 im Pull Request 1 sein. Ohne diesen Beleg wird nichts gestrichen.
