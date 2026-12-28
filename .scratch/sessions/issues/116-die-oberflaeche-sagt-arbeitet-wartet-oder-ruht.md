@@ -34,3 +34,5 @@ Betroffen sind `src/shared/i18n/de/status.ts` und `en/status.ts`, Liste, Raster,
 ## Comments
 
 - 2026-12-28 (Entwurf des Session-Dienstes): Die Frage zu „frei“ beantwortet ADR 0066 (Architekt). Das Ticket besteht aus neuen Wörtern und parkt darum, bis die UX weitermacht; kein anderes wartet darauf.
+
+- 2026-12-28, neue Festlegung des Nutzers (gegenüber Factory Remote Control, remote-control/346), gebaut nach dem ersten Release: „Eine Session sollte im status waiting sein wenn der user die letzte nachricht gelesen hat und es nichts weiter zu tun gibt. Der status ist dann grau. Ready ist wenn der User die letzte Antwort noch nicht gelesen hat.“ Damit: braucht dich (gelb), läuft (blau), bereit (grün, ungelesen), wartet (grau, gelesen), beendet. Das ersetzt die Wörter aus E365 und E374; dieses Ticket, ADR 0066 und das Glossar werden vor dem Bau zusammen nachgezogen. Zu klären: was als gelesen gilt.
