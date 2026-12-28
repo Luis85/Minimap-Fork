@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { describe, expect, it, vi } from 'vitest'
 import type { FilePreview, FileSaveResult } from '@src/shared/explorer'
 import { createEditModel } from '@src/renderer/src/composables/use-edit-model'
@@ -314,6 +315,23 @@ describe('Speichern', () => {
     model.accept(text('eins', 'h1'))
     expect(await model.save()).toBe(true)
     expect(saveFile).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])('hält die Rücknahme bis zum Ergebnis des Schreibens fest (Erfolg: %s)', async (ok) => {
+    const write = deferred<FileSaveResult>()
+    const { model, saveFile } = setup(() => write.promise)
+    model.accept(text('x', 'h1'))
+    model.draft.value = 'EINS'
+    const saved = model.save()
+    await Promise.resolve()
+    expect(saveFile).toHaveBeenCalledWith('a.txt', 'EINS', 'h1', false)
+    model.draft.value = 'x'
+    expect(model.dirty.value).toBe(true)
+    write.resolve(ok ? { ok: true, hash: 'h2' } : { ok: false, reason: 'failed', message: 'Keine Rechte' })
+    expect(await saved).toBe(ok)
+    expect(model.draft.value).toBe('x')
+    expect(model.dirty.value).toBe(ok)
+    expect(model.base.value?.text).toBe(ok ? 'EINS' : 'x')
   })
 
   it('verschwindet das * auch, wenn man die Änderung von Hand rückgängig macht', () => {

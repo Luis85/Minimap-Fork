@@ -1,0 +1,143 @@
+/** Eine Rücknahme während des Schreibens muss auch über die Wächter einer abgehängten Vorschau erhalten bleiben. */
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, expect, it, vi } from 'vitest'
+import { deferred } from '@tests/support/deferred'
+import { mountWithApp } from '@tests/unit/mount'
+import LayoutArea from '@src/renderer/src/components/frame/LayoutArea.vue'
+import { AUTO_SAVE_DELAY_MS } from '@src/renderer/src/preview/auto-saver'
+import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { text } from './file-preview.testutil'
+
+vi.mock('@src/renderer/src/preview/renderer', async () => (await import('./file-preview-worker.testutil')).rendererMock)
+afterEach(() => vi.useRealTimers())
+
+const path = 'c.txt'
+const exits = ['Tab dahinter', 'Tab vorn', 'Feld', 'Fenster', 'Workspace'] as const
+type Exit = (typeof exits)[number]
+
+async function undoDuringWrite(autoSave: boolean) {
+  const { wrapper, api } = mountWithApp(LayoutArea, { props: { sessions: [] }, stubs: { EdgeDropZones: true } })
+  const editing = useEditingStore()
+  const view = useViewStore()
+  const tabs = useViewTabsStore()
+  useSettingsStore().set('autoSave', autoSave)
+  await tabs.showWorkspace()
+  await useViewOpenStore().open({ kind: 'file', path })
+  expect(tabs.frontTab?.kind).toBe('workspace')
+  const tab = tabs.frontTab!.id
+  const pane = tabs.paneOfFile(path)!
+  await flushPromises()
+  api.emit('preview.update', { slot: pane, path, preview: text('x') })
+  await flushPromises()
+  const disk = { text: 'x', hash: 'h1' }
+  const first = deferred<boolean>()
+  api.preview.save.mockImplementation(async (request) => {
+    if (request.expectedHash !== disk.hash) return { ok: false, reason: 'changed', message: 'Geändert' }
+    if (disk.hash === 'h1' && !(await first.promise)) return { ok: false, reason: 'failed', message: 'Fehler' }
+    disk.text = request.text
+    disk.hash = disk.hash === 'h1' ? 'h2' : 'h3'
+    return { ok: true, hash: disk.hash }
+  })
+  vi.useFakeTimers()
+  const area = wrapper.get('textarea')
+  await area.setValue('EINS')
+  if (autoSave) await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  else api.emit('app.commandRequested', 'save')
+  await flushPromises()
+  expect(api.preview.save).toHaveBeenCalledWith({ path, text: 'EINS', expectedHash: 'h1', overwrite: false })
+  await area.setValue('x')
+  const finish = async (ok = true) => {
+    first.resolve(ok)
+    await flushPromises()
+  }
+  async function behind(wait = true) {
+    await tabs.newWorkspaceTab()
+    await flushPromises()
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    expect(editing.asking).toBeUndefined()
+    if (wait) await finish()
+  }
+  function leave(exit: Exit) {
+    if (exit === 'Feld') return view.navigate({ type: 'close-pane', pane })
+    if (exit === 'Workspace') return view.switchWorkspace(undefined)
+    if (exit === 'Fenster') return editing.confirmLeave('all')
+    return tabs.closeTab(tab)
+  }
+  async function showAgain() {
+    await tabs.showTab(tab)
+    await flushPromises()
+    api.emit('preview.update', { slot: pane, path, preview: text(disk.text, disk.hash) })
+    await flushPromises()
+  }
+  return { wrapper, editing, disk, finish, leave, api, behind, showAgain }
+}
+
+it.each(exits)('Automatik sichert die Rücknahme ohne Frage beim Verlassen über %s', async (exit) => {
+  const { editing, disk, finish, leave, api, behind } = await undoDuringWrite(true)
+  if (exit === 'Tab dahinter') await behind()
+  const left = leave(exit)
+  await flushPromises()
+  expect(editing.asking).toBeUndefined()
+  await finish()
+  expect(await left).toBe(true)
+  expect(api.preview.save).toHaveBeenCalledTimes(2)
+  expect(disk.text).toBe('x')
+})
+
+for (const choice of ['save', 'cancel'] as const) {
+  it.each(exits)('fragt nach Cmd+S beim Verlassen über %s und beachtet „' + choice + '“', async (exit) => {
+    const { wrapper, editing, disk, finish, leave, behind, showAgain } = await undoDuringWrite(false)
+    if (exit === 'Tab dahinter') await behind()
+    const left = leave(exit)
+    await flushPromises()
+    expect(editing.asking?.message).toContain(path)
+    editing.asking!.resolve(choice)
+    await finish()
+    expect(await left).toBe(choice === 'save')
+    if (choice === 'save') {
+      expect(disk.text).toBe('x')
+    } else {
+      expect(disk.text).toBe('EINS')
+      expect(editing.hasUnsaved()).toBe(true)
+      if (exit === 'Tab dahinter') await showAgain()
+      await flushPromises()
+      expect(wrapper.get('textarea').element.value).toBe('x')
+    }
+  })
+}
+
+it('zeigt den Stern und sichert ohne weitere Eingabe nach einer abgelaufenen Frist nach', async () => {
+  const { wrapper, api, finish, disk } = await undoDuringWrite(true)
+  expect(wrapper.get('.preview-name .dirty').text()).toBe('*')
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS + 1)
+  expect(api.preview.save).toHaveBeenCalledOnce()
+  await finish()
+  expect(api.preview.save).toHaveBeenCalledTimes(2)
+  expect(disk.text).toBe('x')
+  expect(wrapper.find('.dirty').exists()).toBe(false)
+})
+
+it('fragt nach gescheitertem Schreiben des zurückgenommenen Texts nicht mehr', async () => {
+  const { wrapper, editing, finish, leave, disk } = await undoDuringWrite(false)
+  await finish(false)
+  expect(wrapper.find('.dirty').exists()).toBe(false)
+  expect(editing.hasUnsaved()).toBe(false)
+  expect(await leave('Tab vorn')).toBe(true)
+  expect(disk.text).toBe('x')
+})
+
+it('behält die Rücknahme beim sofortigen Zurückwechseln bis zum Ende des Schreibens', async () => {
+  const { wrapper, behind, showAgain, disk, finish, api } = await undoDuringWrite(true)
+  await behind(false)
+  await showAgain()
+  expect(wrapper.get('.preview-name .dirty').text()).toBe('*')
+  await finish()
+  await vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS)
+  expect(api.preview.save).toHaveBeenLastCalledWith({ path, text: 'x', expectedHash: 'h2', overwrite: false })
+  expect(disk.text).toBe('x')
+  expect(wrapper.find('.dirty').exists()).toBe(false)
+})
