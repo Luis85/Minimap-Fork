@@ -68,7 +68,7 @@ describe('deletePlanned: welcher Weg den Branch löscht', () => {
   })
 
   it('ohne Squash mit branch -d', async () => {
-    const cli = fakeGitCli({ deleteBranch: gitOutput('') })
+    const cli = fakeGitCli({ listWorktrees: listing(), deleteBranch: gitOutput('') })
     await deletePlanned('/repo', { ...squash, squash: false }, sourcesOf(cli))
     expect(deletions(cli).map(({ command }) => command)).toEqual(['deleteBranch'])
   })

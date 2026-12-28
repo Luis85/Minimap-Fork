@@ -42,11 +42,14 @@ const runSchema = v.object({
 const sameRun = (left: AutopilotDecisionRequest, right: AutopilotDecisionRequest) =>
   left.sessionId === right.sessionId && left.interactionId === right.interactionId && left.startedAt === right.startedAt
 
-/** Was frühere Läufe derselben Interaktion verbraucht haben: ihre Freigaben und deren eigene verbrauchte. */
+/**
+ * Was frühere Läufe derselben Interaktion verbraucht haben: ihre Freigaben, deren eigene verbrauchte und was ihnen ein anderer
+ * nahm, denn der kann schon aus dem Speicher gefallen sein (E358).
+ */
 function spentBy(runs: readonly AutopilotDecisionRun[], interactionId: string): string[] {
   const ids = runs
     .filter((run) => run.interactionId === interactionId)
-    .flatMap((run) => [...(run.spent ?? []), ...(run.released ? [run.released.eventId] : [])])
+    .flatMap((run) => [...(run.spent ?? []), ...(run.taken ?? []), ...(run.released ? [run.released.eventId] : [])])
   return [...new Set(ids)]
 }
 

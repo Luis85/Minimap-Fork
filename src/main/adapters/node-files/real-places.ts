@@ -88,7 +88,45 @@ async function heldPlace(base: string, name: string | undefined): Promise<RealPl
   return { path: join(path, name), ids: [`${entry.dev}:${entry.ino}`, ...folder.ids], missing: 0 }
 }
 
+async function holds(folder: string, [first, ...rest]: readonly ((name: string) => boolean)[]): Promise<boolean> {
+  if (!first) return true
+  try {
+    for (const name of await readdir(folder)) if (first(name) && (await holds(join(folder, name), rest))) return true
+    return false
+  } catch (error) {
+    return !isMissing(error)
+  }
+}
+
+/** Der Ordner und alle darin, bis zum ersten Treffer. */
+async function checkoutBelow(folder: string, lists: Parameters<RealPlaces['checkoutHolds']>[1]): Promise<boolean> {
+  try {
+    const entries = await readdir(folder, { withFileTypes: true })
+    if (entries.some(({ name }) => name.toLowerCase() === '.git'))
+      for (const names of lists) if (await holds(folder, names)) return true
+    for (const entry of entries)
+      if (entry.isDirectory() && (await checkoutBelow(join(folder, entry.name), lists))) return true
+    return false
+  } catch (error) {
+    return !isMissing(error)
+  }
+}
+
 export const realPlaces: RealPlaces = {
+  holds,
+  async checkoutHolds(folder, lists) {
+    if (lists.length === 0) return false
+    try {
+      return (await lstat(folder)).isDirectory() && (await checkoutBelow(folder, lists))
+    } catch (error) {
+      return !isMissing(error)
+    }
+  },
+  isCheckout: (folder) =>
+    lstat(`${folder}/.git`).then(
+      () => true,
+      (error: unknown) => (isMissing(error) ? false : undefined)
+    ),
   async linksIn(folder) {
     try {
       const entries = await readdir(folder, { withFileTypes: true })
@@ -100,7 +138,7 @@ export const realPlaces: RealPlaces = {
   async placeOf(path, { follow = true } = {}) {
     try {
       const open = follow ? undefined : heldParts(path)
-      if (open) return await heldPlace(open.base, open.name)
+      if (open) return { ...(await heldPlace(open.base, open.name)), held: true }
       return isAbsolute(path) ? await placeAt(resolve(path), follow, MAX_LINKS) : undefined
     } catch {
       return undefined

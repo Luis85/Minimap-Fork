@@ -20,7 +20,7 @@ import {
   type ImportMapping,
   type ImportTicketType
 } from '../../../shared/workflow/import/mapping'
-import type { ImportPreview } from '../../../shared/workflow/import/preview'
+import type { ImportPreview } from '../../../shared/workflow/import/preview-model'
 import { mappedStatusCounts, type ImportSurvey } from '../../../shared/workflow/import/survey-model'
 import type { TriageStatus } from '../../../shared/workflow/model'
 

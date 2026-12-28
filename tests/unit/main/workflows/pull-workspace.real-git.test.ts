@@ -3,11 +3,13 @@
  * und beim zweiten Schritt, dazu der Abgleich mit `origin`. Alles in Wegwerf-Repositories; `origin` ist ein lokales
  * Bare-Repository, in dem ein anderer Rechner committet hat.
  */
-import { realpath, writeFile } from 'node:fs/promises'
+import { mkdir, realpath, rename, rmdir, writeFile } from 'node:fs/promises'
 import * as v from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { sha256OfText } from '@src/main/adapters/node-hash'
+import { pathPlatform } from '@src/main/adapters/platform'
 import { gitWorkflow } from '@src/main/git'
 import { createWorkflowGit } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
@@ -70,7 +72,7 @@ async function setup() {
     return 'exitCode' in run && run.exitCode === 0 ? { path: made, branch: pull.branch } : undefined
   })
   const { prepareWorkspace } = createWorkflowGit({
-    git: gitWorkflow(cli),
+    git: gitWorkflow(cli, { files: nodeGitFiles, platform: pathPlatform }),
     data: jsonWorkflows(memoryAppData().appData),
     create,
     remove: async () => false,
@@ -111,6 +113,27 @@ it('nimmt den vorhandenen sauberen Worktree des Branches und behält ihn trotz e
   // Für einen anderen Lauf sind es fremde Änderungen.
   expect(await prepare('b')).toEqual({ reason: 'worktree-changed' })
   expect(create).not.toHaveBeenCalled()
+})
+
+it('verschweigt Git einen Worktree, legt es keinen zweiten an und bewegt den Branch nicht (worktree-management/36)', async () => {
+  const { repo, git, create, prepare, pushed, tipOf } = await setup()
+  const tree = repo + '-da'
+  await git('worktree', 'add', '-b', 'feature/2', tree)
+  const before = await tipOf('feature/2')
+  const gitdir = repo + '/.git/worktrees/repo-da/gitdir'
+  await rename(gitdir, gitdir + '-alt')
+  await mkdir(gitdir)
+  await pushed()
+  expect(await prepare('a')).toEqual({ reason: 'worktree-missing' })
+  expect(create).not.toHaveBeenCalled()
+  expect(await tipOf('feature/2')).toBe(before)
+  await rmdir(gitdir)
+  await rename(gitdir + '-alt', gitdir)
+  // Ein anderer verschwiegener hält ihn nicht auf, solange seiner in der Liste steht.
+  await git('worktree', 'add', '-b', 'anderer', repo + '-anderer')
+  await rename(repo + '/.git/worktrees/repo-anderer/gitdir', gitdir + '-alt')
+  await mkdir(repo + '/.git/worktrees/repo-anderer/gitdir')
+  expect(await prepare('a')).toEqual({ reason: 'branch-behind' })
 })
 
 it('rührt einen Branch im Haupt-Checkout nicht an', async () => {
