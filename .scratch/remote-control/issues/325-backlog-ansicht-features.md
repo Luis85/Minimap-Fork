@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 325: Backlog: Ansicht „Features“
 
 **What to build:** Neben „Arbeit“ gibt es im Backlog die Ansicht „Features“: Epics, darunter ihre Features, darunter deren offene Arbeit.
@@ -25,29 +29,29 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 
 ## Abnahmekriterien
 
-- [ ] Ein Pill-Knopf wechselt zwischen „Arbeit“ und „Features“. Er ist der erste in der Reihe über der Liste; das Gerät merkt sich die Wahl.
+- [x] Ein Pill-Knopf wechselt zwischen „Arbeit“ und „Features“. Er ist der erste in der Reihe über der Liste; das Gerät merkt sich die Wahl.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Die Liste zeigt Epics, darunter Features, darunter offene Arbeit. „Übergreifend“ und danach „Ohne Epic“ stehen ganz unten. Sie nutzt die Komponente aus 317.
+- [x] Die Liste zeigt Epics, darunter Features, darunter offene Arbeit. „Übergreifend“ und danach „Ohne Epic“ stehen ganz unten. Sie nutzt die Komponente aus 317.
   - Prüfung: standard · Komponententest, review
-- [ ] Zuerst stehen nur aktive Features da: mit offener Arbeit, mit einem Chat oder Autopiloten daran, oder wenn etwas den Nutzer braucht. „n weitere anzeigen“ holt die übrigen, „Weniger anzeigen“ blendet sie aus.
+- [x] Zuerst stehen nur aktive Features da: mit offener Arbeit, mit einem Chat oder Autopiloten daran, oder wenn etwas den Nutzer braucht. „n weitere anzeigen“ holt die übrigen, „Weniger anzeigen“ blendet sie aus.
   - Prüfung: critical · Unit-Test je Fall · Nutzer
-- [ ] Ein Epic ohne aktives Feature ist zuerst zugeklappt und nennt die Zahl seiner Features.
+- [x] Ein Epic ohne aktives Feature ist zuerst zugeklappt und nennt die Zahl seiner Features.
   - Prüfung: standard · Komponententest
-- [ ] Arbeit an zwei oder drei Features steht unter jedem. Ab vier steht sie nur unter „Übergreifend“ mit deren Zahl und macht sie nicht zu aktiven. Ohne Feature steht sie nur unter „Arbeit“.
+- [x] Arbeit an zwei oder drei Features steht unter jedem. Ab vier steht sie nur unter „Übergreifend“ mit deren Zahl und macht sie nicht zu aktiven. Ohne Feature steht sie nur unter „Arbeit“.
   - Prüfung: critical · Unit-Test mit 0, 1, 3 und 4 Features
-- [ ] Ein Feature zeigt Name, „n in Arbeit“, offene Tickets und letzte Aktivität. Eine dritte Zeile gibt es nur bei Besonderem: braucht dich, sonst arbeitet ein Chat oder der Autopilot.
+- [x] Ein Feature zeigt Name, „n in Arbeit“, offene Tickets und letzte Aktivität. Eine dritte Zeile gibt es nur bei Besonderem: braucht dich, sonst arbeitet ein Chat oder der Autopilot.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Zugeklapptes nennt, wie viel darunter den Nutzer braucht, auch „Übergreifend“.
+- [x] Zugeklapptes nennt, wie viel darunter den Nutzer braucht, auch „Übergreifend“.
   - Prüfung: standard · Komponententest
-- [ ] Ein Feature braucht den Nutzer, wenn eine Arbeit darin ihn braucht (316) oder ein Chat dazu ohne Pull Request auf Antwort oder Freigabe wartet. Wartende Tickets zählen nicht.
+- [x] Ein Feature braucht den Nutzer, wenn eine Arbeit darin ihn braucht (316) oder ein Chat dazu ohne Pull Request auf Antwort oder Freigabe wartet. Wartende Tickets zählen nicht.
   - Prüfung: critical · Unit-Test
-- [ ] Der Schalter „Braucht dich“ zeigt nur diese Features, das am längsten Wartende zuerst, ohne Epics. Seine Zahl stimmt mit den markierten Zeilen überein.
+- [x] Der Schalter „Braucht dich“ zeigt nur diese Features, das am längsten Wartende zuerst, ohne Epics. Seine Zahl stimmt mit den markierten Zeilen überein.
   - Prüfung: critical · Komponententest
-- [ ] Vorgabe ist „Letzte Aktivität“. „Nach Aufbau“ und den Filter nach Stufe gibt es hier nicht. „Alles zuklappen“ hat hier seinen eigenen Stand.
+- [x] Vorgabe ist „Letzte Aktivität“. „Nach Aufbau“ und den Filter nach Stufe gibt es hier nicht. „Alles zuklappen“ hat hier seinen eigenen Stand.
   - Prüfung: standard · Komponententest
-- [ ] Arbeit sieht aus wie in ihrer eigenen Ansicht. Ein Tipp öffnet sie, „Zurück“ führt an die Stelle, von der man kam.
+- [x] Arbeit sieht aus wie in ihrer eigenen Ansicht. Ein Tipp öffnet sie, „Zurück“ führt an die Stelle, von der man kam.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Der Hauptprozess wird durch das Zählen der Tickets nicht spürbar belastet (313).
+- [x] Der Hauptprozess wird durch das Zählen der Tickets nicht spürbar belastet (313).
   - Prüfung: critical · Messung
 
 ## Comments
@@ -61,3 +65,4 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
   - **Chats an einem Feature** erkennt die Liste an der Verknüpfung mit dem Feature, einem seiner Tickets oder der Idee. Ein Chat ohne Verknüpfung zählt bei keinem.
   - **Eingestellte Features** stehen nur da, solange an ihnen gearbeitet wird.
   - **Ein Tipp auf ein Feature** klappt es auf. Die geöffnete Ansicht kommt mit 326, „⋯“ mit 327.
+- 28.12.2026, Umsetzung: Grün auf `0f605a6ca9` (Lauf 52274767967) und in der App. Die Messung zum letzten Kriterium steht oben, sie lief außerhalb der App. Offen: Blick des Nutzers am iPhone.
