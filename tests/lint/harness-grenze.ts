@@ -336,8 +336,12 @@ function nativeLaunch(file: string, node: ts.Node, name: string) {
 
 export function bypasses(file: string, text: string) {
   if (!file.startsWith(main)) return []
+  const cli =
+    /(?:claude|codex|antigravity)\.|runClaudePrint|runPrint|spawn|execFile/.test(text) ||
+    (file.startsWith('src/main/app/') && text.includes('adapters'))
   if (
-    !/claude|codex|antigravity|adapters|CliCalls|NativeAgentProvider|OllamaApi|providerFor|startTurn|runPrint|spawn|execFile|native|backend|chat|calls|cliCalls/i.test(
+    !cli &&
+    !/adapters|CliCalls|NativeAgentProvider|OllamaApi|providerFor|startTurn|\b(?:native|backend|chat|calls|claudeCalls|cliCalls)\b/.test(
       text
     )
   )
@@ -345,7 +349,7 @@ export function bypasses(file: string, text: string) {
   const relative = file.slice(main.length)
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
   const typed = receivers(source)
-  const found = cliBypasses(source)
+  const found = cli ? cliBypasses(source) : []
   function visit(node: ts.Node) {
     bindReceiver(typed, node)
     const target = imported(node)

@@ -10,10 +10,11 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { withReviewReading } from '@tests/support/review-route'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { withReviewReading, type ReviewRouteParts } from '@tests/support/review-route'
 import { routeHarness } from '@tests/support/route-harness'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
+import { routeWorkflow } from '@src/main/ipc/routes/workflow'
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { createWorkflowRuns } from '@src/main/workflows'
 import type { UncommittedFile } from '@src/shared/git/worktree-details'
@@ -89,13 +90,15 @@ function setup(depth = 'standard') {
         details
       }
     }
-  } as unknown as WorkflowParts
-  const route = routeHarness<Page>((router) =>
-    routeWorkflow(
-      router,
-      withReviewReading(parts, () => [root, other])
-    )
-  )
+  } as unknown as ReviewRouteParts
+  const scopes = createConnectionScopes(() => {})
+  const whole = withReviewReading(parts, () => [root, other], scopes.scopeOf)
+  const route = routeHarness<Page>((router) => routeWorkflow(router, whole))
+  /** Wie in der App: Die Seite ist fort, und mit ihr endet der Bereich ihres Fensters. */
+  function closeWindow() {
+    sender.close()
+    scopes.endScopeOf(sender)
+  }
   const request = { path, hash, head, worktree, runs: ['run'] }
   function finish() {
     const box = { x: 0, y: 0, width: 20, height: 30 }
@@ -128,7 +131,7 @@ function setup(depth = 'standard') {
       runs.apply({ kind: 'complete', runId: 'run', revision: command.revision, invocationId: command.invocationId }, 1)
     ).not.toHaveProperty('reason')
   }
-  return { request, finish, sender, route, details, info, files, parts }
+  return { request, finish, sender, route, details, info, files, parts, whole, closeWindow }
 }
 it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur in derselben Umgebung', async () => {
   const { route, request, finish, sender, files } = setup()
@@ -144,6 +147,27 @@ it('verlangt den echten aktuellen Lauf und erlaubt die Rücknahme nur in derselb
     ticket: { status: 'ready-for-agent' }
   })
   expect(await files.readText(root, path)).toMatchObject({ text: template })
+})
+it('das Token der Operation gilt für die Rücknahme am Fenster, einmal (workflow-board/86)', async () => {
+  const { route, request, finish, sender, files, whole } = setup()
+  const { hash, ...shown } = request
+  const input = { ticket: path, revision: hash, head: shown.head, worktree: shown.worktree, runs: shown.runs }
+  const ask = () =>
+    whole.operations.gate.answer({
+      operation: 'board.quick-accept-ticket',
+      caller: { kind: 'owner', environment: root, window: sender.id },
+      input
+    })
+  expect(await ask()).toEqual({ reason: 'not-verified' })
+  finish()
+  const answer = await ask()
+  if ('reason' in answer) throw Error(answer.reason)
+  const { token, expiresAt, ...accepted } = answer.value as { token: string; expiresAt: number }
+  expect(accepted).toMatchObject({ ticket: path, status: 'resolved' })
+  expect(expiresAt).toBeGreaterThan(Date.now())
+  expect(await route.call(workflow.undoQuick, token, sender)).toMatchObject({ ticket: { status: 'ready-for-agent' } })
+  expect(await files.readText(root, path)).toMatchObject({ text: template })
+  expect(await route.call(workflow.undoQuick, token, sender)).toEqual({ reason: 'expired' })
 })
 it('schließt das Fenster, das abnahm, nimmt ein anderes derselben Umgebung mit dem Token zurück (workflow-board/75)', async () => {
   const { route, request, finish, sender, files } = setup()
@@ -161,11 +185,11 @@ it('schließt das Fenster, das abnahm, nimmt ein anderes derselben Umgebung mit 
 
 it('schließt das Fenster während der Prüfung oder zeigt es einen anderen Ordner, nimmt niemand ab (workflow-board/75)', async () => {
   for (const leave of ['schließen', 'wechseln']) {
-    const { route, request, finish, sender, files, details, info, parts } = setup()
+    const { route, request, finish, sender, files, details, info, parts, closeWindow } = setup()
     finish()
     // Erst bei der letzten Lesung, unmittelbar vor dem Schreiben.
     details.mockResolvedValueOnce(info).mockImplementation(async () => {
-      if (leave === 'schließen') sender.close()
+      if (leave === 'schließen') closeWindow()
       else parts.registry.environmentOf = () => ({ path: other, name: 'Anders' })
       return info
     })

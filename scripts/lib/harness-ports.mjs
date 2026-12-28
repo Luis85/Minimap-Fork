@@ -8,7 +8,7 @@ const allowed = new Map([
   ['AgentTurns.startTurn', ['ports/harness-turn.ts']],
   ['OllamaApi.chat', ['adapters/ollama/run.ts', 'adapters/ollama/agent-turns.ts']]
 ])
-const methods = new Set(['start', 'review', 'startTurn', 'chat', 'prepare', 'run'])
+const methods = new Set(['start', 'review', 'startTurn', 'chat'])
 const modelPath =
   /^(?:claude\.(?:commit-suggestion|chat|sealed-review|turn|autopilot)|codex\.(?:turn|chat)|antigravity\.turn)$/
 const routes = new Map([
@@ -28,7 +28,7 @@ function selection(node) {
 function methodOf(checker, key) {
   if (ts.isComputedPropertyName(key)) return literal(checker, key.expression)
   if (ts.isElementAccessExpression(key.parent)) return literal(checker, key)
-  return ts.isIdentifier(key) ? key.text : undefined
+  return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : undefined
 }
 
 /** @param {ts.TypeChecker} checker @param {ts.Node} node */
@@ -52,10 +52,20 @@ function ports(checker, owner, method) {
   return new Set(property?.declarations?.map(portName))
 }
 
-/** @param {ts.TypeChecker} checker @param {ts.Node} node @param {string} file */
-function cli(checker, node, file) {
-  const call = node.parent
-  if (!ts.isCallExpression(call) || call.expression !== node || !call.arguments[0]) return
+/** Auch umbenannte oder aus dem Port gelöste Aufrufe behalten die Signatur ihrer Methode.
+ * @param {ts.TypeChecker} checker @param {ts.CallExpression} call */
+function cliMethod(checker, call) {
+  const declaration = checker.getResolvedSignature(call)?.declaration
+  if (!declaration || !ts.isMethodSignature(declaration)) return
+  if (portName(declaration) !== 'CliCalls') return
+  return declaration.name.getText()
+}
+
+/** @param {ts.TypeChecker} checker @param {ts.CallExpression} call @param {string} file */
+function cli(checker, call, file) {
+  if (!call.arguments[0]) return
+  const method = cliMethod(checker, call)
+  if (!method || !['start', 'run', 'prepare'].includes(method)) return
   const path = literal(checker, call.arguments[0])
   if (path && modelPath.test(path) && routes.get(path) !== file) return 'CliCalls.' + path
 }
@@ -71,12 +81,12 @@ function availability(node, name) {
 
 /** @param {ts.TypeChecker} checker @param {ts.Node} node @param {string} file */
 function violation(checker, node, file) {
+  if (ts.isCallExpression(node)) return cli(checker, node, file)
   const selected = selection(node)
   if (!selected) return
   const method = methodOf(checker, selected.key)
   if (!method || !methods.has(method)) return
   for (const port of ports(checker, selected.owner, method)) {
-    if (port === 'CliCalls') return cli(checker, node, file)
     const name = port + '.' + method
     const paths = allowed.get(name)
     if (paths && !paths.includes(file) && !availability(node, name)) return name
@@ -85,7 +95,7 @@ function violation(checker, node, file) {
 
 /** @param {ts.TypeChecker} checker @param {ts.SourceFile} file @returns {ts.Diagnostic[]} */
 export function harnessErrors(checker, file) {
-  const part = file.fileName.replaceAll('\\', '/').split('/src/main/')[1]
+  const part = file.fileName.replaceAll('\\', '/').split('/src/main/')[1] ?? ''
   if (!part || file.isDeclarationFile) return []
   /** @type {ts.Diagnostic[]} */
   const errors = []

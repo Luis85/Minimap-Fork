@@ -1,4 +1,5 @@
-/** Die neun Einstellungen des Kerns mit Rechten (app-rahmen/133): Merkmal, strengster Wert, Geltung und dieselben Grenzen. */
+/** Die neun Einstellungen des Kerns mit Rechten (app-rahmen/133) und die Liste der Zugangsdaten (agenten-zugriff/73): Merkmal, strengster Wert, Geltung und dieselben Grenzen. */
+import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { coreSettings } from '@src/shared/setting-definitions/core'
@@ -40,6 +41,25 @@ const CASES: Partial<Record<SettingKey, { strictest: unknown; yes: unknown[]; no
     ],
     no: [holder('agent:Reviewer'), holder('agent:a-'), holder(`agent:${'a'.repeat(101)}`), holder('client:'), holder(`client:${'a'.repeat(65)}`), holder('human:a'), { 'client:a': 'alles' }, 5] // prettier-ignore
   },
+  credentialFiles: {
+    strictest: CREDENTIAL_FILES,
+    yes: [
+      { patterns: [], exceptions: [] },
+      { patterns: ['.env.*', 'ä ?*.x', 'a'.repeat(100)], exceptions: ['*.pub'] },
+      { patterns: ['secrets/', '.aws\\credentials', 'a/b'], exceptions: ['secrets/a.json'] }
+    ],
+    no: [
+      {},
+      [],
+      ...['', '*', '/a', '\\a', 'C:/a', '~/a', '../a', 'a//b', '*/', 'a:b', ' a', 'a.', 'a\nb', 'a'.repeat(101)].map(
+        (one) => ({
+          patterns: [one],
+          exceptions: []
+        })
+      ),
+      { patterns: Array.from({ length: 201 }, (_, index) => `a${index}`), exceptions: [] }
+    ]
+  },
   ollamaMcpServers: { strictest: [], yes: [[], [stdio()], [stdio({ KEY: ref })]], no: [[stdio({ KEY: 'geheim' })], [stdio({ '1K': ref })], [{ name: 'a__b', transport: stdio().transport }], {}] }, // prettier-ignore
   ollamaFolderMcpServers: {
     folder: true,
@@ -52,10 +72,10 @@ const CASES: Partial<Record<SettingKey, { strictest: unknown; yes: unknown[]; no
 const names = Object.keys(CASES) as SettingKey[]
 const definitionOf = (name: string) => coreSettings[`core.${name}` as keyof typeof coreSettings] as Exclude<SettingDefinition, { kind: 'secret' }> // prettier-ignore
 
-it('sind genau die neun aus dem Ticket', () => {
+it('sind genau die neun aus dem Ticket und die Liste der Zugangsdaten', () => {
   const withRights = Object.entries(coreSettings).flatMap(([key, one]) => ('rights' in one ? [key] : []))
   expect(withRights.sort()).toEqual(names.map((name) => `core.${name}`).sort())
-  expect(names).toHaveLength(9)
+  expect(names).toHaveLength(10)
 })
 
 it('nimmt eine Liste nie als Objekt, anders als das Schema von `SETTINGS`: Sie gälte als leer statt als unlesbar', () => {

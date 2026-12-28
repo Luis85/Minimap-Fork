@@ -26,6 +26,14 @@ const declarationErrors = (files: string[], options: ts.CompilerOptions) => {
     .flatMap((file) => program.getSemanticDiagnostics(file))
     .map(({ code, file }) => `${file?.fileName} TS${code}`)
 }
+
+/**
+ * Nur solche Texte zerlegt der Test, alle Tausende wären zu langsam. Im Zweifel ja: ohne Import oder Export am Zeilenanfang
+ * oder mit einem der Wörter, auch in Text und Kommentar. Jeden Teil prüft außerdem der Lauf selbst (`globalTypeErrors`).
+ */
+const mayBeGlobal = (text: string) =>
+  !/^(?:import|export)\b/m.test(text) || /\bdeclare\s+(?:global|module)\b|^\s*\/\/\/\s*<reference/m.test(text)
+
 const ids = PROJECTS['tsconfig.node.json'].parts.map(({ id }) => id)
 
 describe('partOf', () => {
@@ -79,12 +87,18 @@ describe.each(['tsconfig.node.json', 'tsconfig.web.json'] as const)('Aufteilung 
     for (const { roots } of parts) expect(roots.length).toBeGreaterThan(100)
   })
 
-  it('hat globale Typen und Erweiterungen fremder Module nur in .d.ts, und die widersprechen sich nicht', () => {
+  it('hat globale Typen und Erweiterungen fremder Module nur in .d.ts', () => {
     // Eine `.vue` prüft der Lauf selbst, hier gäbe es nur ihr Markup.
     const wrong = files
       .filter((file) => file.endsWith('.ts') && !file.endsWith('.d.ts'))
-      .filter((file) => globalTypesIn(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023)))
+      .filter((file) => {
+        const text = readFileSync(file, 'utf8')
+        return mayBeGlobal(text) && globalTypesIn(ts.createSourceFile(file, text, ts.ScriptTarget.ES2023))
+      })
     expect(wrong).toEqual([])
+  }, 60_000)
+
+  it('hat .d.ts, die sich nicht widersprechen', () => {
     expect(files.some((file) => file.endsWith('/src/main/build-env.d.ts'))).toBe(true)
     expect(declarationErrors(files, options)).toEqual([])
   }, 60_000)
@@ -113,6 +127,7 @@ describe('globale Typen', () => {
     ['Verweis auf eine Bibliothek', '/// <reference lib="dom" />\nexport {}\n']
   ])('erkennt: %s', (_form, text) => {
     expect(globalTypesIn(parse(text))).toBeDefined()
+    expect(mayBeGlobal(text)).toBe(true)
   })
 
   it.each([
@@ -181,6 +196,8 @@ describe('typecheck-part.mjs', () => {
       import { route } from '../route'
       import type { CliCalls } from '../ports/agent-cli'
       declare const calls: CliCalls
+      const { start: execute } = calls
+      execute(route)
       calls.start(route)
       calls.start('codex.probe')
       interface Special extends Model {}
@@ -197,6 +214,7 @@ describe('typecheck-part.mjs', () => {
       let next: Model
       next = get()
       const { start: launch } = next
+      const { 'start': run } = next
       const alias = next.start
       const other = { start(x: string) { return x } }
       other.start('ok')
@@ -209,10 +227,10 @@ describe('typecheck-part.mjs', () => {
       export function run(engine: Engine) { engine.start('ok') }
     `
     )
-    const result = check('quellen')
-    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(7)
-    expect(result.out).toContain('CliCalls.claude.turn')
-    expect(result.files).toEqual(Array(8).fill('src/main/app/model.ts'))
+    const result = check('quellen', '--lib', 'es2015')
+    expect(result.out.match(/NativeAgentProvider\.(?:start|review)/g), result.out).toHaveLength(8)
+    expect(result.out.match(/CliCalls\.claude\.turn/g)).toHaveLength(2)
+    expect(result.files).toEqual(Array(10).fill('src/main/app/model.ts'))
   })
 
   it('meldet in jedem Teil nur dessen Fehler, auch in einer Testdatei an einem neuen Ort', () => {
