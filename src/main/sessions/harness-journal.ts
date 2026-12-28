@@ -15,7 +15,7 @@ type Mask = (text: string) => string
 
 /** Nach mehreren Änderungen kann die Session mehr Muster kennen als eine einzelne Einstellung.
  * Treffer aller Gruppen am Original bestimmen, damit auch überlappende Treffer erhalten bleiben. */
-function journalMask(patterns: string[]): Mask {
+export function journalMask(patterns: string[]): Mask {
   if (patterns.length <= 64) return (text) => afterTurn(text, patterns).journal
   const groups: string[][] = []
   for (let i = 0; i < patterns.length; i += 64) groups.push(patterns.slice(i, i + 64))
