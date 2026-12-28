@@ -100,6 +100,13 @@
   --ui-border: #2b333e;
   --ui-border-muted: #2b333e;
   --ui-border-accented: #414c5f;
+  /* Die Leseschrift des mobilen Zielbilds wächst mit der Standardschrift im Browser. */
+  --phone-text: 0.9375rem;
+  --field-edge: #69788d;
+  --question-bg: var(--color-amber-minimap-900);
+  --question-text: #ffe2b8;
+  --spacing: min(0.25rem, 4px);
+  scrollbar-color: var(--ui-border-accented) transparent;
 }
 
 html,
@@ -116,9 +123,14 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Lange Titel kürzen sich im Raster, statt die Seite zu verbreitern. */
+/* Lange Titel dürfen im Raster umbrechen. */
 .grid > * {
   min-width: 0;
+}
+
+/* Vaul fügt seinen Griff erst beim Öffnen mit eigenen Stilen ein. */
+[data-vaul-handle] {
+  opacity: 1 !important;
 }
 
 :focus-visible {
@@ -126,11 +138,552 @@ body {
   outline-offset: 2px;
 }
 
+/* Gleicher Fuß wie im vorhandenen PhoneComposer. Das Nuxt-Theme liefert Farbe und Schrift. */
+.surface > .dock.form-actions {
+  --text-m: 0.875rem;
+  display: grid;
+  align-items: stretch;
+  grid-auto-columns: minmax(0, 1fr);
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+/* Ziel, Leserkreis und Basis vor dem Teilen sowie in den Angaben am PR. */
+.publication-facts {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-lg);
+  background: var(--ui-bg-elevated);
+}
+.publication-facts dt {
+  color: var(--ui-text-muted);
+}
+
+/* Der Rahmen darf bei hoher Schrift rollen. Die Navigation behält ihren Platz. */
+.surface > .screen-body {
+  min-height: 48px;
+}
+/* Im reinen Lesemodus bleibt der Tastaturfokus innerhalb des sichtbaren Ausschnitts. */
+.surface > .screen-body:focus-visible {
+  outline-offset: -2px;
+}
+.surface > .touch-none {
+  min-height: 160px;
+}
+/* Auf der Karte bleiben Lesen und Öffnen auch bei großer Schrift außerhalb der verschiebbaren Fläche. */
+.surface > .dock.map-actions {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 8px 12px 12px;
+}
+.surface:has(> .map-actions) {
+  scroll-padding-bottom: 64px;
+}
+.surface > :is(.grid, .approval) {
+  flex-shrink: 0;
+}
+.surface > header {
+  min-width: 0;
+}
+/* Sprungziele für Vorleser erhalten keinen Rahmen wie ein bedienbares Element (258). */
+.surface :where(h1, [data-question], section[aria-live], .messages > :last-child)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+#phone .notices {
+  max-height: 26dvh;
+}
+#phone .surface > :has(> .remote.dock) {
+  flex-shrink: 0;
+}
+#phone .surface > .remote.dock {
+  flex-shrink: 0;
+}
+#phone .surface > .dock:has([data-next]) {
+  max-height: 42dvh;
+}
+.surface :is(.screen-body, .dock, .approval) {
+  scroll-padding-block: 4px;
+}
+.review textarea,
+.pin-code input {
+  --ui-border-accented: var(--field-edge);
+}
+.pin-code input {
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+.pin-code input:focus {
+  box-shadow: inset 0 0 0 2px var(--ui-primary);
+}
+:root {
+  scroll-padding-block: 8px;
+}
 @media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  .screen-body,
+  .surface,
+  .sheet,
+  .sheet > div,
+  .surface * {
+    scroll-behavior: auto !important;
+  }
+  .surface :is(.chat-row, button, input, textarea, select, [role='tab'], [data-slot='thumb'], [data-slot='indicator']),
+  [data-vaul-drawer],
+  [data-vaul-overlay],
+  .sheet *,
+  footer * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Die sichtbare Fläche bleibt klein, die gesamte Taste reagiert auf Berührung. */
+[data-slot='container']:has(> button:is([role='checkbox'], [role='switch'])) {
+  min-height: 44px;
+}
+button:is([role='checkbox'], [role='switch']) {
+  width: 44px;
+  height: 44px;
+  background-clip: content-box;
+  border: 12px solid transparent;
+  position: relative;
+  box-shadow: none;
+}
+button[role='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ui-text-muted);
+  border-radius: 4px;
+}
+button[role='switch'] {
+  border-inline-width: 4px;
+}
+button[role='switch'] [data-slot='thumb'] {
+  margin-left: 2px;
+}
+button[role='switch']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  border: 1px solid var(--ui-text-muted);
+}
+button,
+[role='menuitem'],
+[role='option'] {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app {
+  overflow-wrap: anywhere;
+}
+/* Auch in den schmalen Absätzen gehören die letzten Wörter zusammen. */
+#app :is(p, dd, dt, [data-slot='description']) {
+  text-wrap-style: pretty;
+}
+#app :is(h1, h2, h3) {
+  text-wrap-style: balance;
+}
+#phone header h1,
+#phone header h1 + div {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+#phone header h1 + div .truncate {
+  white-space: normal;
+}
+#phone .pull-parts [role='tab'][aria-selected='true'] {
+  border-radius: 12px;
+  background: var(--ui-bg-accented);
+}
+#phone .path-map {
+  max-width: 52%;
+}
+#phone .surface > header {
+  max-height: 32dvh;
+  overflow-y: auto;
+}
+#phone header > button {
+  flex-shrink: 0;
+}
+#phone [data-slot='trigger'] {
+  white-space: normal;
+}
+#phone [role='tab'] [data-slot='label'] {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+#phone dd {
+  min-width: 0;
+}
+#phone .grid > :is(button, [role='combobox']) {
+  min-width: 44px;
+}
+#phone .pull-parts [role='tablist'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+}
+@media (min-width: 380px) and (min-width: 23rem) {
+  #phone .pull-parts [role='tablist'] {
+    display: flex;
+  }
+}
+
+/* Die Schrift trägt die Hierarchie, Status und Aktionen behalten ihre eigenen Farben. */
+:root {
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--ui-primary);
+}
+::selection {
+  background: var(--ui-primary);
+  color: var(--ui-text-inverted);
+}
+#phone :is(button, input, textarea, select, [role='tab']) {
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+#phone [data-slot='base']:disabled {
+  cursor: default;
+}
+#phone :is(button, a):focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+/* Auch gefüllte Aktionen behalten innen eine kontrastreiche Tastaturmarkierung. */
+#phone button:is(.bg-primary, .bg-error, .bg-warning, .bg-success):focus-visible {
+  outline-color: var(--ui-text-inverted);
+}
+#phone [data-slot='root'] {
+  scroll-margin-block: 8px;
+}
+#phone [role='tab'][aria-selected='true'] {
+  font-weight: 650;
+}
+#phone .project-row button {
+  padding: 10px 12px;
+}
+#phone .project-row button > span:nth-child(2) > span:first-child {
+  font-size: var(--text-lg);
+}
+#phone .project-row button > span:first-child {
+  width: 24px;
+  height: 24px;
+}
+#phone .project-row + .project-row {
+  border-top: 1px solid var(--ui-border);
+}
+#phone .chat-row {
+  -webkit-touch-callout: none;
+}
+#phone .waiting-question {
+  margin-block: 4px;
+  padding: 8px 10px;
+  background: var(--question-bg);
+  border-radius: var(--ui-radius);
+  font-size: var(--phone-text);
+  line-height: 1.4;
+  color: var(--question-text);
+}
+
+/* Ein Kreis, ohne Platzhalter für die Zahl. Bei 0 % bleibt die Spur des Kreises stehen. */
+.context-ring {
+  --stroke: 2.75px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ui-text-highlighted);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+.context-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(currentColor var(--share), var(--field-edge) 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - var(--stroke)), black calc(100% - var(--stroke) + 0.5px));
+}
+.context-ring[data-state='unknown']::before {
+  background: none;
+  mask: none;
+  border: 2px dashed var(--ui-text-muted);
+}
+.context-ring[data-state='past'] {
+  --stroke: 1.75px;
+}
+.context-ring[data-state='high'] {
+  color: var(--ui-warning);
+}
+.context-ring[data-state='high']::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.context-ring[data-state='full'] {
+  color: var(--ui-error);
+}
+
+@media (max-height: 640px) {
+  #phone .messages {
+    padding-block: 8px;
+  }
+  #phone .surface:has(> .approval) .messages {
+    padding-bottom: 4px;
+  }
+  #phone .surface:has(> .approval) .messages p {
+    line-height: 1.4;
+  }
+  #phone .surface:has(> .approval) > header {
+    padding-block: 4px;
+  }
+  #phone .surface:has(> .approval) > .screen-body {
+    min-height: 44px;
+  }
+  #phone .approval fieldset button {
+    padding-block: 4px;
+  }
+  #phone .approval > div:first-child {
+    padding-block: 8px;
+  }
+}
+
+/* Bei vergrößerter Standardschrift erhält Inhalt Vorrang vor starren Spalten. */
+@media (width < 18rem) {
+  /* Bei großer Schrift ein einziger Lesefluss zwischen Leiste und Testrahmen. */
+  #phone .surface {
+    display: block;
+  }
+  /* Die eingebettete App nutzt den freien Platz und darf im Rahmen des PR nach oben rollen. */
+  #phone .surface:has(> iframe) {
+    display: flex;
+  }
+  #phone .surface > :is(header, .screen-body, .notices, .approval, .dock),
+  #phone .surface > .approval > div:first-child {
+    max-height: none;
+    overflow: visible;
+  }
+  #phone .surface .map-preview {
+    max-height: none;
+    overflow: visible;
+  }
+  /* Baumgröße und Filter erhalten eigene Zeilen. Der gewählte Zettel bleibt oberhalb der Aktionen lesbar. */
+  #phone header.map-top {
+    display: grid;
+    grid-template-columns: auto minmax(3rem, 1fr) auto auto;
+    padding-block: 4px;
+  }
+  #phone header.map-top > div {
+    display: contents;
+  }
+  #phone header.map-top h1 + div {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: center;
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    margin-top: 0;
+  }
+  #phone header.map-top > button[aria-pressed] {
+    padding: 3px 4px;
+    line-height: 1.12;
+  }
+  #phone .surface > .touch-none {
+    height: clamp(216px, 40dvh, 360px);
+  }
+  #phone .surface > .map-actions button {
+    flex-basis: 100%;
+    justify-content: center;
+    line-height: 1.2;
+    padding-block: 6px;
+  }
+  #phone .surface:has(> .map-actions) {
+    scroll-padding-bottom: 5rem;
+  }
+  #phone .surface > .screen-body {
+    min-height: 48px;
+  }
+  #phone .surface :is(.notices > div, header, .chat-tools) {
+    flex-wrap: wrap;
+  }
+  #phone .surface .notices > div {
+    gap: 4px;
+    padding-block: 4px;
+  }
+  #phone .surface .notices > div p {
+    flex-basis: 54%;
+  }
+  #phone .surface .notices > div + div p {
+    flex-basis: 100%;
+  }
+  #phone .surface .chat-tools > button {
+    justify-content: start;
+  }
+  #phone .surface :is(.chat-row .inline-flex, [class*='shrink-0'].inline-flex) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  #phone .surface .screen-body .inline-flex {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+  #phone .surface .screen-body button.inline-flex {
+    min-width: 44px;
+  }
+  #phone .surface .screen-body > * {
+    min-width: 0;
+  }
+  #phone .surface .screen-body [data-return] span {
+    white-space: normal;
+  }
+  #phone .surface .screen-body [data-return] {
+    align-items: flex-start;
+  }
+  #phone .surface .screen-body [data-return] > span:first-child:not(.flex-1) {
+    margin-top: 6px;
+  }
+  #phone .surface .screen-body [data-return] > span:last-child:not(.flex-1) {
+    margin-top: 6px;
+  }
+  #phone .surface .screen-body .text-xs {
+    white-space: normal;
+  }
+  #phone .surface [data-slot='label'] {
+    overflow-wrap: anywhere;
+  }
+  /* Die Trefferfläche bleibt beim Fokussieren unter dem Finger, auch wenn die Rechte eine eigene Zeile brauchen. */
+  #phone .surface > .dock {
+    --reading-inset: 8px;
+  }
+  #phone .surface > .dock .phone-composer .actions .choice {
+    display: block;
+    order: -2;
+    flex-basis: 100%;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #phone .surface > .dock .phone-composer .actions .grow-spacer {
+    display: block;
+  }
+  #phone .surface > .dock .phone-composer.rests {
+    display: block;
+  }
+  #phone .surface > .dock .phone-composer.rests .actions {
+    display: flex;
+  }
+  #phone .surface .phone-composer textarea:placeholder-shown {
+    min-height: 2.5lh;
+  }
+  #phone .surface .phone-composer textarea::placeholder {
+    white-space: normal;
+  }
+  #phone header,
+  .sheet header {
+    flex-wrap: wrap;
+  }
+  #phone header > div.min-w-0 {
+    flex-basis: 60%;
+  }
+  #phone .path-map {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+  #phone .surface :is(dl.grid, .grid-cols-2:not(.pin-code)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #phone dl.grid dt {
+    font-weight: 600;
+  }
+  #phone [role='tablist'],
+  [role='dialog'] [role='tablist'] {
+    flex-wrap: wrap;
+  }
+  #phone [role='tablist'] [role='tab'],
+  [role='dialog'] [role='tablist'] [role='tab'] {
+    flex: 1 1 120px;
+  }
+  /* Im Prüfmenü verteilt Nuxt die Reiter bei großer Schrift auf zwei Zeilen. */
+  #prototype-menu [role='tab'] {
+    flex: 1 1 max-content;
+    padding-inline: 5px;
+  }
+  #prototype-menu [data-slot='indicator'] {
+    display: none;
+  }
+  #prototype-menu [role='tab'][aria-selected='true'] {
+    background: var(--ui-primary);
+    color: var(--ui-text-inverted);
+  }
+  #prototype-menu :is(.flow-choice, .view-choice) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 6px;
+  }
+  #prototype-menu :is(.flow-choice, .view-choice) > :first-child {
+    width: auto;
+    white-space: nowrap;
+  }
+  #prototype-menu .flow-choice > :nth-child(2) {
+    grid-column: 1;
+  }
+  #prototype-menu .flow-choice > :last-child {
+    grid-area: 1 / 2 / 3;
+  }
+  #prototype-menu .view-choice > :nth-child(2) {
+    grid-area: 2 / 1 / auto / 3;
+  }
+  #prototype-menu .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #prototype-menu [data-slot='wrapper'] {
+    min-width: 0;
+  }
+  #prototype-menu [data-slot='label'] {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  #phone [role='tab'] [data-slot='label'] {
+    overflow-wrap: anywhere;
+  }
+  #phone .pull-parts [role='tablist'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #phone [data-slot='indicator'] {
+    display: none;
+  }
+  #phone [role='tab'][aria-selected='true'] {
+    background: var(--ui-bg-accented);
+  }
+  .sheet header {
+    max-height: 32dvh;
+    overflow-y: auto;
+  }
+}
+@media (max-height: 610px) {
+  #phone .home h2 {
+    padding-block: 8px 4px;
+  }
+  #phone .home .project-row button {
+    padding-block: 6px;
+  }
+  #phone .home > div:not(.project-row) button {
+    min-height: 44px;
+    padding-block: 4px;
   }
 }
