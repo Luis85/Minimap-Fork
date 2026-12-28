@@ -1,1 +1,1 @@
-(2026-12-28 13:02 UTC) (2026-12-28 13:02 UTC) Nichts offen beim Nutzer. Die Frage zum Session-Kern (sessions/105) klärt der Architekt mit ihm.
+(2026-12-28 13:35 UTC) (2026-12-28 13:35 UTC) Neues Ziel des Nutzers (Minimap schnell produktiv einsetzen: Linux und Windows, Updates, Feedback als Issue) an produkt und leitung geschickt, warte auf Antwort.
