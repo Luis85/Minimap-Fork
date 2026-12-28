@@ -2,8 +2,9 @@
 /** Ein geöffneter Bericht oder eine eigene Seite eines Agenten. Eine neue Fassung erscheint von selbst. */
 import { Monitor } from '@lucide/vue'
 import { computed } from 'vue'
-import { providePageLinks, usePage } from '../../composables/use-pages'
+import { usePage } from '../../composables/use-pages'
 import { usePhone } from '../../composables/use-phone'
+import { provideReferences } from '../../composables/use-references'
 import { useRemoteText } from '../../composables/use-remote-text'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
@@ -26,7 +27,7 @@ const {
   navigation.lost(under, t.value.reports.gone)
 })
 const row = computed(() => page.value?.row ?? opened)
-providePageLinks(computed(() => page.value?.links ?? {}))
+provideReferences(computed(() => page.value?.links ?? {}))
 </script>
 
 <template>

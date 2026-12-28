@@ -81,6 +81,7 @@ import { routePrompts } from './prompts'
 import { routeCliCalls } from './cli-calls'
 import { routeTemplateVariables } from './template-variables'
 import { currentBranchOf } from '../../../shared/git/worktree-output'
+import { repositoryOf } from '../../../shared/sessions/native-folder-facts'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -302,6 +303,10 @@ export function routeAll(
           publishWork: parts.workPublish,
           quota: parts.providers.quota.ofChat,
           branchOf: async (cwd) => currentBranchOf(await parts.gitCli.currentBranch(cwd)),
+          repositoryOf: async (root) => {
+            const origin = await parts.gitCli.pushUrls(root, 'origin', false)
+            return repositoryOf('reason' in origin ? undefined : origin.stdout.split('\n')[0])?.url
+          },
           branches: parts.handedPulls,
           log,
           host: parts.remote,

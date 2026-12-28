@@ -143,6 +143,8 @@ Der Reiter **Inbox** zeigt die Unterhaltungen mit den Agenten der offenen Projek
 - Ein neuer oder geänderter Agent steht als **Nicht freigegeben** da und beginnt nichts, bis du ihn mit **Freigeben** freigibst, am Handy oder am Rechner. Die Freigabe gilt genau der gezeigten Fassung und auch Aufträgen, die schon auf ihn warten.
 - Zeichen und Farbe eines Agenten ändern und einen Agenten löschen geht nur am Rechner.
 
+**Verweise öffnen:** Nennt eine Nachricht ein Ticket (`remote-control/143`, sein Pfad oder „Ticket 143“) oder einen Pull Request (`#372` oder seine Adresse bei GitHub), öffnet ein Tipp darauf das Ziel in Minimap; **Zurück** führt an dieselbe Stelle. Antippbar ist nur, was es im Projekt gibt. „Ticket 143“ gilt für den Bereich, mit dem der Chat verknüpft ist. Andere Links bleiben Text.
+
 ## Berichte
 
 Legt ein Agent einen Bericht an, erscheint im Chat eine Karte, die ihn öffnet. Alle Berichte der offenen Projekte stehen unter **Projekte**, **Berichte**, die neuesten zuerst, auch die beendeter Chats. Ändert der Agent den Bericht, zeigt die offene Ansicht den neuen Stand mit Uhrzeit. Nennt der Text ein Ticket des Projekts (`remote-control/143`) oder einen Pull Request aus dem Backlog (`#372`), öffnet ihn ein Tipp; alles andere bleibt Text. Fragen und Quiz beantwortest du am Rechner.

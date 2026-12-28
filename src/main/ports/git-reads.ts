@@ -10,3 +10,6 @@ export type BranchReads = Pick<GitCli, 'currentBranch' | 'listBranches' | 'remot
 
 /** Dazu die Worktrees, für die Beispielwerte im Katalog der Vorlagenvariablen. */
 export type ExampleReads = BranchReads & Pick<GitCli, 'listWorktrees'>
+
+/** Dazu die Adressen eines Remotes, für Verweise auf Pull Requests im Chat (remote-control/275). */
+export type RouteReads = ExampleReads & Pick<GitCli, 'pushUrls'>

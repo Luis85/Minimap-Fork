@@ -223,7 +223,7 @@ export interface RouteDependencies
   /** Das Programm je Anbieter (cli-aufrufe/07, 10): gewählt und geprüft, sonst automatisch. */
   programs: import('../../cli-calls').ProgramLookup
   /** Nur lesend: Branch, Basis und Worktrees für die Vorlagenvariablen der Starts (cli-aufrufe/35, 38). */
-  gitCli: import('../../ports/git-reads').ExampleReads
+  gitCli: import('../../ports/git-reads').RouteReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings & SettingsRouteParts & { extensions: ExtensionSettings }
