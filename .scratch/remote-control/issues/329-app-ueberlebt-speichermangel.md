@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -36,19 +36,33 @@ Ein Lint-Lauf, dem der Speicher ausgeht, scheitert für sich. Die App und Remote
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt das Ende nach `oom-kill` mit Code 0 nach und ist nach dem Fix grün.
+- [x] Ein Test stellt das Ende nach `oom-kill` mit Code 0 nach und ist nach dem Fix grün.
   - Prüfung: standard · Unit-Test zu `keepRunning`, vorher rot · manual
+  - Beleg: test · tests/unit/scripts/app-dienst.test.ts, vorher rot, danach 37 grün · f35b1fe15d
 - [ ] Wird ein Kindprozess der App aus Speichermangel beendet, läuft die App weiter, oder der Dienst startet sie ohne Zutun neu, und Remote Control antwortet wieder.
   - Prüfung: critical · Probe mit einem Prozess in einem Scope mit kleiner Speichergrenze, nie durch Füllen des ganzen Rechners · manual
-- [ ] Beendet der Nutzer die App selbst, startet der Dienst sie weiterhin nicht neu.
+- [x] Beendet der Nutzer die App selbst, startet der Dienst sie weiterhin nicht neu.
   - Prüfung: critical · Unit-Test · manual
-- [ ] Nach drei erfolglosen Versuchen gibt der Dienst auf und nennt den Speichermangel als Grund im Protokoll.
+  - Beleg: test · tests/unit/scripts/app-dienst.test.ts, „startet nach dem Beenden durch den Nutzer nicht neu“ grün · f35b1fe15d
+- [x] Nach drei erfolglosen Versuchen gibt der Dienst auf und nennt den Speichermangel als Grund im Protokoll.
   - Prüfung: standard · Unit-Test · manual
-- [ ] Typbasiertes Lint über die Prüfbefehle des Repositorys läuft auf einem kleinen Rechner unter Linux mit einer Speichergrenze. Reicht sie nicht, scheitert nur dieser Befehl, mit einer Meldung, die den Grund nennt.
+  - Beleg: test · tests/unit/scripts/app-dienst.test.ts, „gibt nach dreimal Speichermangel auf und nennt ihn als Grund“ grün · f35b1fe15d
+- [x] Typbasiertes Lint über die Prüfbefehle des Repositorys läuft auf einem kleinen Rechner unter Linux mit einer Speichergrenze. Reicht sie nicht, scheitert nur dieser Befehl, mit einer Meldung, die den Grund nennt.
   - Prüfung: review · Lauf mit absichtlich kleiner Grenze · manual
-- [ ] `docs/howto/app-dienst.md` beschreibt das Verhalten bei Speichermangel.
+  - Beleg: befehl · MINIMAP_SPEICHERGRENZE=1200 mit echtem oxlint und tsgolint über schwer.mjs: zweimal Abbruch nach 12 und 17 s mit dem Grund, App und Remote Control liefen weiter · 11d118ad3f
+- [x] `docs/howto/app-dienst.md` beschreibt das Verhalten bei Speichermangel.
   - Prüfung: standard · Durchsicht · manual
+  - Beleg: commit · Abschnitt „Was er tut“ in docs/howto/app-dienst.md · f35b1fe15d
 
 ## Comments
 
 **28.12.2026:** Verwandt: 121 (der Dienst), dessen Kriterium zum Start nach einem Absturz noch offen ist. Die App lief nach `systemctl --user start minimap-app.service` um 01:07 Uhr wieder.
+
+**28.12.2026, Umsetzung:** Gebaut in `f35b1fe15d`.
+
+- `tsgolint` startete aus `npm run check:push` einer anderen Session, also über die Warteschlange. Es belegte 5,2 GB Speicher und dazu 4,2 GB Auslagerung.
+- Probe mit kleinen Scopes (80 MB): Ohne Ergänzung bekommt der Elternprozess SIGTERM, endet mit Code 0, und der Scope nennt `Result=oom-kill`. Mit `OOMPolicy=continue` über den Ordner nach Namensanfang läuft er weiter.
+- Probe der Grenze: `MINIMAP_SPEICHERGRENZE=200` bei 800 MB Bedarf bricht nur den Befehl ab, Code 1, mit dem Grund. Mit 1200 läuft er durch. Andere Endcodes kommen unverändert an.
+- Offen: Die Probe an der App selbst. Sie braucht ein erneutes `einrichten` und einen Neustart der App.
+- Nachtrag `11d118ad3f`: Feste 60 % waren neben der App zu viel; ein `check:push` wurde deshalb mangels Speicher abgebrochen, ohne Schaden für die App. Die Grenze richtet sich jetzt auch nach dem freien Speicher. An der Grenze stand `tsgolint` bis über 200 s, ohne zu enden; `schwer.mjs` beendet einen solchen Befehl nach 15 s.
+- Folge: Das typbasierte `oxlint` über das ganze Repository wurde mit 3 GB nicht fertig. Neben der App prüft es auf diesem Rechner oft nur die CI.
