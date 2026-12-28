@@ -16,16 +16,21 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 - **Ein Chat ist genau eine Session (E365).** „Chat“ sagt die Oberfläche, „Session“ der Code. Die Inbox wird Post: Fäden zwischen dem Nutzer und Agenten, geantwortet wird aus der Session des Agenten (E366).
 - **Feste Kennung, ein Anbieter (E372).** Die Kennung vergibt Minimap; die Kennungen des Anbieters sind eine Eigenschaft. Nach `/clear` bleibt es dieselbe Session. Ein anderer Anbieter ergibt eine neue, verknüpfte Session.
 - **Drei Arten: nativ, Terminal, fremd.** Nativ und Terminal dürfen beim selben Anbieter wechseln, wenn nichts läuft. Leitplanken und Freigaben des Harness gelten nur nativ; im Terminal greift er nicht ein (E374).
-- **Eine Session entsteht mit dem ersten Senden (E367).** Davor gibt es einen Entwurf ohne Session. Session und Auftrag entstehen zusammen oder gar nicht.
+- **Eine Session entsteht mit dem ersten Senden (E367).** Davor gibt es einen Entwurf ohne Session. Session und Auftrag entstehen zusammen oder gar nicht. Stürzt der Kern dabei ab, bleibt der Chat mit der Nachricht als „unklar“ stehen; der Nutzer entscheidet über erneutes Senden, Minimap sendet nie von selbst noch einmal.
 - **Lauf und Terminal sind eigene Objekte (E368, E369).** Eine Session hat beliebig viele Läufe; ein Lauf kann ohne Session stehen. Eine Shell ist ein Terminal ohne Session.
 - **Genau ein Agent, fest (E370).** Ohne Wahl ist es der Standardagent mit der Kennung `minimap`; Erteilungen an `minimap` bleiben. Bestehende Sessions bekommen ihn beim Umzug. Der mitgelieferte Agent bleibt davon getrennt und erbt nichts (E89). Eine fremde Session hat keinen Agenten, bis der Nutzer sie übernimmt.
 - **Eltern und Kinder (E371).** Hält der Nutzer eine Session an, halten auch ihre Kinder. Endet ihre Arbeit von selbst, arbeiten die Kinder zu Ende.
 - **Ein Chat endet nicht von selbst (E374).** Er arbeitet, wartet oder ruht. Archivieren und Löschen nur durch den Nutzer. Beim Löschen bleiben Kinder und verlieren nur die Verknüpfung; das Gespräch beim Anbieter löscht Minimap nur, wenn der Nutzer es ausdrücklich mit auswählt.
 - **Alle Angemeldeten sehen, einer schreibt (E373).** Fenster und Geräte zählen als der Nutzer, ihre Nachrichten reihen sich ein; er kann immer übernehmen. Ein anderer Aufrufer bekommt `session-busy`.
 - **Fremde Sessions melden sich an (E373).** Ohne Anmeldung sind sie sichtbar und nur lesbar. Der Nutzer lässt ein Programm einmal je Projekt zu; dessen Sessions melden sich über MCP selbst an und beginnen mit Lesen. Übernimmt er eine, bleibt es derselbe Eintrag.
+- **Wörter.** Alle Agenten, die Minimap ausführt, heißen in Oberfläche und Glossar „Agenten“; Programme von außen heißen „Fremde Programme“. „Minimap-Agent“ ist nur noch der Name des mitgelieferten Agenten (E380). Die Art `minimap-agent` im Tor bleibt.
 - **Kostengrenze einer Gruppe.** Der Nutzer setzt sie an der Hauptsession (E343). Ist sie erreicht, startet nichts Neues, Laufendes arbeitet zu Ende. Sie ist freiwillig, ohne Vorgabe (E379).
 
-**Verantwortung.** Vorschlag des Architekten, im Schnitt schon genannt: Ein Session-Dienst im Kern ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht. Alle Aufrufer erreichen ihn über das Tor. Das Register hält den Stand, der Harness führt Läufe, die Terminal-Verwaltung hält Terminals.
+**Verantwortung.** Der Session-Dienst im Kern ist die einzige Stelle, die Sessions anlegt, fortsetzt, anhält, archiviert und löscht. Er vergibt das Schreibrecht und reiht Nachrichten ein. Läufe führt der Harness, Terminals hält die Terminal-Verwaltung; beide melden ihren Zustand an den Dienst. Alle Starts gehen durch das Tor, auch die von Autopilot, Workflows und Handy; dafür haben sie eine eigene Kennung und feste Rechte.
+
+Das Register ist das Gedächtnis des Dienstes: Nur er schreibt hinein, alle lesen daraus (Vorschlag des Architekten). Heute schreiben sieben Dateien unter `src/main` hinein, und sieben Stellen starten Sessions am Tor vorbei.
+
+Der Umbau geht Schritt für Schritt über dem heutigen Code. Eine Regel verhindert neue Umwege, die Liste der alten wird nur kürzer.
 
 **Warum.**
 
@@ -42,7 +47,7 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 | Glossar: „Ein Chat ist keine Session“; Chats laufen in einer oder mehreren Sessions (ADR 0034, Q1) | Ein Chat ist genau eine Session. Das Gespräch der Inbox heißt Faden. |
 | E41: Jeder Lauf ist ein Eintrag im Session-Kern | Nur Sessions stehen dort. Läufe sind ein eigenes Objekt. |
 | E89: Sessions ohne Agenten bleiben `minimap` | Die Kennung bleibt, `minimap` ist jetzt selbst ein Agent. |
-| E89: Der mitgelieferte Agent hat den Anzeigenamen „Minimap“ | Er heißt „Minimap-Agent“ (E380). |
+| E89: Der mitgelieferte Agent hat den Anzeigenamen „Minimap“ | Er heißt „Minimap-Agent“ (E380); die Gruppe heißt „Agenten“. |
 | ADR 0020: Anbieterwechsel ergibt eine neue Session | Gilt weiter. |
 
 **Folgen für gespeicherte Daten.**
@@ -67,9 +72,5 @@ Status: Entwurf, 28. Dezember 2026. Der Abschnitt „Entscheidung“ gibt Entsch
 - **Einzelläufe als versteckte Sessions:** Jede Liste müsste filtern.
 - **Der mitgelieferte Agent als Vorgabe:** Erteilungen an `minimap` gingen verloren, und jeder Chat liefe unter einem Agenten, der von sich aus handeln kann.
 - **Jede fremde Session einzeln bestätigen; jeder im Ordner darf sich anmelden:** das eine fragt ständig, das andere öffnet jedem Programm die Tür.
-
-**Offen.**
-
-- Das Wort für die Gruppe. Der mitgelieferte Agent heißt „Minimap-Agent“, seine Kennung bleibt `assistant` (E380). `minimap-agent` ist im Tor schon die Art jedes eigenen Aufrufers (`src/shared/agent-api/caller.ts`), und Glossar und Oberfläche nennen alle eigenen Agenten „Minimap-Agenten“. Vorschlag: Die Art im Code bleibt; Glossar und Oberfläche sagen für die Gruppe künftig „Eigene Agenten“.
 
 Der Schnitt in Schritte steht im [Paket 20](../../.scratch/architecture/pakete/20-session-kern-zielbild.md).
