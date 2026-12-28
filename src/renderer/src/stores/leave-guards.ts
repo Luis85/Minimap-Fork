@@ -6,6 +6,7 @@ import { reportError } from '../errors/report-error'
 import { m } from '../composables/use-i18n'
 import { answersTo, unsavedOf, type GuardRequest, type UnsavedHere, type UnsavedState } from '../frame/leave-answers'
 import { createViewLeaving, type GuardDecision, type GuardPreparation } from '../frame/leaving'
+import type { CheckFiles } from '../frame/leaving-plan'
 import { fileOf } from '../frame/content-queries'
 import { panes } from '../frame/layout'
 import { heldLayoutsOf, type Frame } from '../frame/main-view'
@@ -225,9 +226,13 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
 
   /** Wie `confirm`, nur wirken die Antworten zu den Dateien erst, wenn der Aufrufer sie ausführt; `onAsk` vor ihrer Frage. */
-  async function decide(panes: readonly PaneId[], onAsk?: () => void): Promise<GuardDecision[] | undefined> {
+  async function decide(
+    panes: readonly PaneId[],
+    onAsk?: () => void,
+    checkFiles?: CheckFiles
+  ): Promise<GuardDecision[] | undefined> {
     const answers = await mayLeave(panes, onAsk && { asking: onAsk, window: false })
-    const files = answers && (await editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }) }))
+    const files = answers && (await editing.askLeave(guarded(panes), { ...(onAsk && { onAsk }), checkFiles }))
     return files && [...answers, ...files]
   }
 
@@ -243,7 +248,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   async function prepare(
     panes: readonly PaneId[],
     current: () => boolean,
-    onAsk?: () => void
+    onAsk?: () => void,
+    checkFiles?: CheckFiles
   ): Promise<GuardDecision[] | undefined> {
     const decisions: GuardDecision[] = []
     const asked = guarded(panes)
@@ -255,7 +261,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!decision) return undefined
       decisions.push(decision)
     }
-    const files = await editing.prepareLeave(asked, current, onAsk)
+    const files = await editing.prepareLeave(asked, current, onAsk, checkFiles)
     return files && [...decisions, ...files]
   }
 

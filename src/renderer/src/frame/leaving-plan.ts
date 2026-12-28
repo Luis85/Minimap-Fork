@@ -24,14 +24,22 @@ export interface NavigationGuards {
   /** Was in den Feldern ungespeichert ist, je Wächter mit seinem Stand. */
   unsaved(panes: readonly PaneId[]): UnsavedState
   /** `asking` läuft, bevor eine Rückfrage steht. */
-  prepare(panes: readonly PaneId[], current: () => boolean, asking?: () => void): Promise<GuardDecision[] | undefined>
+  prepare(
+    panes: readonly PaneId[],
+    current: () => boolean,
+    asking?: () => void,
+    checkFiles?: CheckFiles
+  ): Promise<GuardDecision[] | undefined>
   /** Fragt die Wächter und Dateien, ohne ihre Antworten schon auszuführen. */
-  decide(panes: readonly PaneId[], asking?: () => void): Promise<GuardDecision[] | undefined>
+  decide(panes: readonly PaneId[], asking?: () => void, checkFiles?: CheckFiles): Promise<GuardDecision[] | undefined>
   /** Die Rückfragen der Ansichten aus dem Register (oberflaechen-architektur/23). */
   views: ViewLeaving
   /** Der Weg brach ab: Ein „Verwerfen“, das ein Wächter sich schon gemerkt hat, gilt nicht mehr. */
   stayed(): void
 }
+
+/** Merkt die Dateien, nach denen wirklich gefragt wird. Gehen noch alle mit diesem Wechsel? */
+export type CheckFiles = (paths: readonly string[]) => boolean
 
 /** Was die alten Seitenwächter gesagt haben und wozu. */
 export interface PageAnswer {
@@ -142,13 +150,25 @@ export async function leaveWithViews(
   let page = plan.page
   /** Die Felder, nach denen die alten Wächter gefragt haben. */
   let asked: readonly PaneId[] = []
-  // Ein gespeicherter Workspace kann dieselbe Datei in ein neues Feld übernehmen. Eine Antwort
-  // zum alten, nun leeren Feld darf die Sicherung am neuen Ort nicht verwerfen.
-  let askedContents: readonly HeldContent[] = []
+  // Eine Datei kann erst während einer anderen Frage schmutzig werden. Ihr bisheriges Feld kann schon
+  // leer sein, obwohl der neue Halter den geparkten Entwurf erst noch übernimmt.
+  const askedFiles = new Set<string>()
+
+  function filesLeave(): boolean {
+    return (
+      !askedFiles.size ||
+      !heldOf(now.planned()).some(({ content }) => content?.kind === 'file' && askedFiles.has(content.path))
+    )
+  }
 
   function current(): boolean {
     if (revoked || (plan.workspace && !sameFrame(start, frameNow()))) return false
-    return now.stands(page, asked) && !askedContents.some(now.stays)
+    return now.stands(page, asked) && filesLeave()
+  }
+
+  function checkFiles(paths: readonly string[]): boolean {
+    for (const path of paths) askedFiles.add(path)
+    return current()
   }
 
   /** Fragt die Seitenwächter, wenn ihre Antwort noch fehlt; `false`: Einer sagt Nein. */
@@ -164,8 +184,9 @@ export async function leaveWithViews(
     const leaving = now.leaving()
     asked = leaving.filter((pane) => guards.hasUnsaved([pane]))
     if (!asked.length) return []
-    askedContents = heldOf(frameNow()).filter(({ pane }) => pane !== undefined && asked.includes(pane))
-    return plan.workspace ? guards.prepare(leaving, current, asking) : guards.decide(leaving, asking)
+    return plan.workspace
+      ? guards.prepare(leaving, current, asking, checkFiles)
+      : guards.decide(leaving, asking, checkFiles)
   }
 
   return leave({

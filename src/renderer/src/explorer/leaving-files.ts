@@ -6,6 +6,7 @@
  */
 import type { PaneId, PaneScope } from '../../../shared/pane'
 import type { GuardDecision } from '../frame/leaving'
+import type { CheckFiles } from '../frame/leaving-plan'
 import type { EditGuard } from './edit-guard'
 import type { UnsavedState } from '../frame/leave-answers'
 import { fileAnswer, fileDecision, fileState, unchanged } from './file-answers'
@@ -46,6 +47,7 @@ interface LeaveHow {
   /** Die Sicherungen fallen erst beim Schließen des Fensters weg. */
   window?: boolean
   onAsk?: () => void
+  checkFiles?: CheckFiles | undefined
 }
 
 /** So oft sichert das Verlassen still nach, wenn währenddessen neuer Text kommt. Danach fragt es. */
@@ -108,13 +110,21 @@ export function createLeavingFiles(host: LeavingFilesHost) {
    * Weg, oder sie ist nicht mehr offen. Dann kam sie nicht, und der Weg sieht neu nach, was noch offen ist. Er wartet
    * dafür höchstens so lange wie auf ein Schreiben, bis jene Antwort gewirkt hat.
    */
-  async function askAbout(files: readonly DirtyFile[], onAsk?: () => void) {
+  async function askAbout(files: readonly DirtyFile[], { onAsk, checkFiles }: LeaveHow) {
     const open = files.map(({ guard }) => guard)
+    const paths = open.map(({ path }) => path)
+    const cancel = (): Reply => ({ choice: 'cancel', files: [], discarded: discards.sinceNow() })
+    if (checkFiles?.(paths) === false) return cancel()
     const decided = decisions.sinceNow()
-    const needed = (): boolean => open.every(({ path }) => isOpen(path) && !decided.has(path))
+    const needed = (): boolean => paths.every((path) => isOpen(path) && !decided.has(path))
     let answer: Reply | undefined
     onAsk?.()
     await host.ask(open, needed, (choice) => {
+      // Noch vor dem Widerruf laufender Aufträge prüfen, dass die Antwort keinen neuen Halter trifft.
+      if (checkFiles?.(paths) === false) {
+        answer = cancel()
+        return
+      }
       const clicked = files.map((file) => fileAnswer({ pane: file.pane, guard: holder(file) ?? file.guard }))
       settle(
         clicked.map(({ guard }) => guard),
@@ -215,8 +225,9 @@ export function createLeavingFiles(host: LeavingFilesHost) {
       ...(current && { current }),
       discarded: discarded.has,
       async again(file: ReturnType<typeof fileAnswer>): Promise<UnsavedChoice | 'overtaken'> {
-        const answer = await askAbout([file], how.onAsk)
+        const answer = await askAbout([file], how)
         if (answer === 'overtaken') return answer
+        if (answer.choice === 'cancel') return 'cancel'
         const clicked = answer.files[0]!
         if (!unchanged(clicked, holder(file) ?? file.guard)) return 'cancel'
         discarded.renew(file.guard.path)
@@ -253,7 +264,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     for (;;) {
       const open = dirty().filter(({ guard }) => !saved.has(guard.path) || !automatic(guard))
       if (!open.length) return []
-      const answer = await askAbout(open, how.onAsk)
+      const answer = await askAbout(open, how)
       if (answer === 'overtaken') continue
       return decide(answer, how)
     }
@@ -272,7 +283,7 @@ export function createLeavingFiles(host: LeavingFilesHost) {
         const saved = await silent(file, discarded, current)
         if (saved !== 'late') return saved
         if (!maySave(file, current)) return false
-        const answer = await askAbout([file], how.onAsk)
+        const answer = await askAbout([file], how)
         if (answer === 'overtaken') return isHeld(file) && !file.guard.isDirty()
         if (!maySave(file, current)) return false
         next = (await decide(answer, how, current))?.[0]
@@ -291,17 +302,18 @@ export function createLeavingFiles(host: LeavingFilesHost) {
   async function prepare(
     panes: readonly PaneId[],
     current: () => boolean,
-    onAsk?: () => void
+    onAsk?: () => void,
+    checkFiles?: CheckFiles
   ): Promise<GuardDecision[] | undefined> {
     if (!current()) return undefined
-    const how = onAsk ? { onAsk } : {}
+    const how = { ...(onAsk && { onAsk }), checkFiles }
     const discarded = discards.sinceNow()
     await savesSettled(dirtyIn(panes))
     while (current()) {
       const dirty = dirtyIn(panes)
       const quiet = dirty.filter(({ guard }) => automatic(guard) && !discarded.has(guard.path))
       const open = dirty.filter((file) => !quiet.includes(file))
-      const answer = open.length ? await askAbout(open, onAsk) : undefined
+      const answer = open.length ? await askAbout(open, how) : undefined
       if (answer === 'overtaken') continue
       if (!current() || !open.every(isHeld)) return undefined
       const decisions = quiet.map((file) => automaticDecision(file, discarded, current, how))
