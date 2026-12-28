@@ -1,20 +1,31 @@
 /** Eine CLI kann vor dem ersten Transkript laufen. Für solche PTYs liefert der Kern selbst die Zeile. */
-import type { AbsolutePath } from '../../shared/brands'
+import type { SessionRecord } from '../../shared/sessions/session-record'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
 import type { SessionRegister } from './session-register'
 
-export function withDirectSessions(book: SessionRegister, rows: Session[], environment?: AbsolutePath): Session[] {
+export function visibleDirect(row: SessionRecord, environment?: AbsolutePath, hidden?: ReadonlySet<SessionId>) {
+  return (
+    row.kind === 'terminal' &&
+    row.holder === 'core' &&
+    !!row.backend.terminalId &&
+    (!environment || row.place.environment === environment) &&
+    !hidden?.has(row.id) &&
+    !row.backend.handles.some((handle) => hidden?.has(handle)) &&
+    (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
+  )
+}
+
+export function withDirectSessions(
+  book: SessionRegister,
+  rows: Session[],
+  environment?: AbsolutePath,
+  hidden?: ReadonlySet<SessionId>
+): Session[] {
   const active = new Map(
     book
       .snapshot()
-      .records.filter(
-        (row) =>
-          row.kind === 'terminal' &&
-          row.holder === 'core' &&
-          row.backend.terminalId &&
-          (!environment || row.place.environment === environment) &&
-          (row.lifecycle === 'live' || row.lifecycle === 'detached' || row.lifecycle === 'starting')
-      )
+      .records.filter((row) => visibleDirect(row, environment, hidden))
       .map((row) => [row.id, row] as const)
   )
   if (!active.size) return rows

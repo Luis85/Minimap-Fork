@@ -1,5 +1,5 @@
 import { sessionListDelivery } from './session-list-delivery'
-import { withDirectSessions } from './direct-list'
+import { visibleDirect, withDirectSessions } from './direct-list'
 import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -107,12 +107,13 @@ export function createSessions({
     cli
   )
   async function listedSessions(...args: Parameters<typeof fromProvider>) {
-    const rows = await fromProvider(...args)
+    const { rows, hidden } = await fromProvider(...args)
     if (!sessionRegister || disposed) return rows
     return withDirectSessions(
       sessionRegister,
       rows.map((row) => sessionRegister.project(args[0], row)),
-      args[0]
+      args[0],
+      hidden
     )
   }
 
@@ -308,9 +309,17 @@ export function createSessions({
    * Gehört die Session zur Umgebung? Erst aus der zwischengespeicherten Liste,
    * sonst frisch: Eine eben gestartete steht oft noch nicht darin.
    */
-  async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
+  async function sessionInEnvironment(
+    environmentPath: AbsolutePath,
+    sessionId: SessionId,
+    purpose?: 'focus'
+  ): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
     if (folders.hiddenSessionIds?.has(sessionId)) return false
+    // Nur der Fensterwechsel darf sich auf die gebundene PTY vor dem ersten Transkript stützen.
+    const direct = purpose === 'focus' && sessionRegister?.get(sessionId)
+    if (direct && direct.id === sessionId && visibleDirect(direct, environmentPath, folders.hiddenSessionIds))
+      return true
     const liveActivity = watchedActivity()
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
@@ -321,10 +330,11 @@ export function createSessions({
   /** Die Sessions aller offenen Umgebungen, auch ohne Fenster; ohne `fresh` aus dem vorhandenen Inventar. */
   async function openWindowSessions({ fresh = true }: { fresh?: boolean } = {}): Promise<Session[]> {
     const open = openEnvironments()
-    if (!open.length) return sessionRegister ? withDirectSessions(sessionRegister, []) : []
+    if (!open.length)
+      return sessionRegister ? withDirectSessions(sessionRegister, [], undefined, await hiddenSessionIds()) : []
     const read = await readings(fresh ? sessionList.fresh : sessionList.read)
     const rows = (await Promise.all(open.map((path) => listedSessions(path, ...read)))).flat()
-    return sessionRegister ? withDirectSessions(sessionRegister, rows) : rows
+    return sessionRegister ? withDirectSessions(sessionRegister, rows, undefined, await hiddenSessionIds()) : rows
   }
 
   /** Die Pfade sind gespeichert, wie das Öffnen sie aufgelöst hat (`open-environment.ts`), markiert beim Lesen. */
