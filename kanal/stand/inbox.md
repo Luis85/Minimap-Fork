@@ -1,1 +1,1 @@
-(2026-12-28 19:57 UTC) Kanal 1.2 läuft. Nichts offen beim Nutzer. ENTSCHEIDUNGEN.md ist aktuell. Pause und Fortsetzen löse ich nur auf das Wort des Nutzers aus.
+(2026-12-28 20:22 UTC) Nichts offen beim Nutzer. Dashboard, erste Fassung, an delivery-system übergeben (e95b4d69d5). Ich halte die Seite des Nutzers damit aktuell.
