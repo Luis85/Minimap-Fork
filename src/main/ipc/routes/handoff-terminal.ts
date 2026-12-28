@@ -1,15 +1,14 @@
+/** Übergibt die laufende Session an die CLI im Fenster und überträgt dabei den Schreibzugriff. */
 import * as v from 'valibot'
 import type { WindowConnection } from '../../ports/connection'
-import { startNewSession, type LaunchHandoff } from '../../sessions'
+import { startDirect, startNewSession, type LaunchHandoff, type NewSessionDependencies } from '../../sessions'
 import { isClaudeInstance, isFurtherAccount } from '../../../shared/accounts/instance'
 import { instanceId } from '../../../shared/sessions/provider-target'
 import { targets } from '../../../shared/provider-settings'
 import { terminalPrompt } from '../../../shared/sessions/native-handoff'
 import { isCallRefusal } from '../../../shared/cli-calls/types'
 import { sessionIdFrom } from '../../../shared/brands'
-import type { NewSessionDependencies } from '../../sessions'
 import type { ShellDependencies } from './shell'
-import { startDirect } from './start-direct'
 export type LaunchTransfer = (page: WindowConnection) => LaunchHandoff
 
 async function directTransfer(

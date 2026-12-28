@@ -96,16 +96,12 @@ function checkDirectAttach(
       launch?.model,
       prepared.instanceId
     )
-  return (
-    permission() ?? {
-      id: sessionId,
-      command: prepared.command,
-      instanceId: prepared.instanceId,
-      cwd: prepared.cwd,
-      permission,
-      ...(prepared.discoverSessionId && { discoverSessionId: prepared.discoverSessionId })
-    }
-  )
+  const refused = permission()
+  if (refused) {
+    prepared.reservation?.dispose()
+    return refused
+  }
+  return { ...prepared, id: sessionId, permission }
 }
 
 async function checkBackgroundAttach(

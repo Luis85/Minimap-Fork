@@ -18,15 +18,24 @@ Rest der Gruppe SS1 der [Einordnung der Sessions](../../architecture/research/ei
 
 ## Abnahmekriterien
 
-- [ ] Für einen Anbieter mit direktem Start (`terminal.strategy: 'direct'`) geht `sessions.start` (73) den Weg, den heute `startDirect` in `src/main/ipc/routes/start-direct.ts` geht: Richtlinie des Ordners prüfen, Schreiber reservieren, mit dem ersten Prompt starten. Die Prüfungen stehen danach an einer Stelle, nicht in der Route.
+- [x] Für einen Anbieter mit direktem Start (`terminal.strategy: 'direct'`) geht `sessions.start` (73) den Weg, den heute `startDirect` in `src/main/ipc/routes/start-direct.ts` geht: Richtlinie des Ordners prüfen, Schreiber reservieren, mit dem ersten Prompt starten. Die Prüfungen stehen danach an einer Stelle, nicht in der Route.
   - Prüfung: standard · Test mit dem Fake-Anbieter: Eintrag im Register, Reservierung gehalten; die bestehenden Tests von `startDirect` laufen gegen den Handler · manual
-- [ ] Die Route `shell.startAgent` ruft diese Operation durch das Tor und hängt die PTY danach als Shell-Tab des Fensters an; der Vertragseintrag bleibt `window` (E117). Der Start über `newSession.start`, der einen `directCommand` liefert, geht denselben Weg. Für den Nutzer ändert sich nichts.
+- [x] Die Route `shell.startAgent` ruft diese Operation durch das Tor und hängt die PTY danach als Shell-Tab des Fensters an; der Vertragseintrag bleibt `window` (E117). Der Start über `newSession.start`, der einen `directCommand` liefert, geht denselben Weg. Für den Nutzer ändert sich nichts.
   - Prüfung: standard · Bestehende Tests von `shell.startAgent` laufen; die betroffenen E2E-Journeys · manual
-- [ ] Kommt der Aufruf nicht von einem Fenster, antwortet `sessions.start` für einen solchen Anbieter mit `no-window` (E117): Nichts startet, keine Reservierung und kein Eintrag bleibt. 79 hebt das auf.
+- [x] Kommt der Aufruf nicht von einem Fenster, antwortet `sessions.start` für einen solchen Anbieter mit `no-window` (E117): Nichts startet, keine Reservierung und kein Eintrag bleibt. 79 hebt das auf.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster; Test mit `external` neben einem offenen Fenster · manual
-- [ ] Die Gründe sind eine geschlossene Menge: die heutigen (`no-environment`, `unavailable`, `permission-required`, `no-folder`) und `no-window`. Spricht die Richtlinie des Ordners oder das Konto gegen den Start, startet nichts.
+- [x] Die Gründe sind eine geschlossene Menge: die heutigen (`no-environment`, `unavailable`, `permission-required`, `no-folder`) und `no-window`. Spricht die Richtlinie des Ordners oder das Konto gegen den Start, startet nichts.
   - Prüfung: standard · Test je Grund · manual
-- [ ] Scheitert der Start nach der Reservierung, gibt der Weg sie frei; während des Starts bis zur laufenden PTY hält nur ein Start den Ordner als Schreiber. Danach dürfen betreute Starts den Ordner gemäß ADR 0024 teilen.
+- [x] Scheitert der Start nach der Reservierung, gibt der Weg sie frei; während des Starts bis zur laufenden PTY hält nur ein Start den Ordner als Schreiber. Danach dürfen betreute Starts den Ordner gemäß ADR 0024 teilen.
   - Prüfung: critical · Test mit zwei gleichzeitigen Starts in denselben Ordner; Test mit Abbruch nach der Reservierung · manual
 
 ## Comments
+
+### Prüfstand am 28.12.2026
+
+- Die fachliche Prüfung der Shell-Route liegt in `src/main/sessions/direct-terminal.ts`. Die Fensterfunktion ist in `agent-api/window-context.ts` auf den Besitzer und auf den passenden Aufruf beschränkt. `start-direct.test.ts` und `codex-terminal-systems.test.ts` prüfen Richtlinie, Reihenfolge und Aufruf des Programms.
+- Die App-Suite [52272076918](https://github.com/Luis85/Minimap-Fork/actions/runs/52272076918) zum ersten Stand `7105d8fc23` lief unter Linux und Windows grün. Die Nacharbeit an der Übergabe braucht einen eigenen Lauf. macOS ist offen.
+- `catalog-session-commands.test.ts` deckt den Aufruf ohne Fenster und den externen Aufrufer bei offenem Fenster ab. In beiden Fällen bleibt es bei `no-window`. Der spätere Start aus dem Kern gehört zu /79.
+- `agent-operations-terminal.test.ts` und `new-session-worktree-gate.test.ts` prüfen die Ablehnungen und den tatsächlich angeforderten Arbeitsordner. Die Eingabe akzeptiert denselben Basis-Ref wie der Dialog mit bis zu 255 Zeichen.
+- `new-session-direct.test.ts` prüft zwei konkurrierende Dialogstarts, einen automatischen Schreiber und den Abbruch während der Vorbereitung. `direct-reservation.test.ts` prüft das Ende mit dem Fensterbereich, das Neuladen und die Übernahme durch die PTY. Ein nicht abgeholter Befehl verfällt nach der bestehenden Wiederverbindungsfrist von 60 Sekunden. Nach dem Spawn zählt nur der Prozessnachweis.
+- Lokaler Lauf mit 96 bestandenen Tests in zehn Dateien, darunter die Dialog- und Reservierungsfälle. Die gesonderten Grenztests für Worktrees und die erneute App-Suite sind davon getrennt.

@@ -35,6 +35,8 @@ const reasons = {
   'no-worktree': 'absent'
 } as const
 export type SessionStartReason = keyof typeof reasons
+// Basis des Worktrees wie im Dialog (contract/new-session): Branch oder Commit, keine Anbieterkennung.
+const refName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(255))
 export const sessionsStart = defineOperation({
   ...write,
   id: 'sessions.start',
@@ -46,7 +48,7 @@ export const sessionsStart = defineOperation({
     directory: v.optional(path, ''),
     model: v.optional(identifier),
     source: v.optional(sessionIdSchema),
-    worktree: v.optional(v.strictObject({ base: identifier, short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)) })),
+    worktree: v.optional(v.strictObject({ base: refName, short: v.pipe(v.string(), v.regex(/^[0-9a-z]{1,12}$/)) })),
     pullRequest: v.optional(identifier)
   }),
   output: v.strictObject({ session: sessionIdSchema, unlinked: v.optional(v.literal(true)) }),
