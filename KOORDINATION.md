@@ -409,7 +409,7 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 03:27 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 03:43 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
@@ -420,6 +420,9 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 03:43, Leitung: **workflow-board/84, deine zwei P3 vom 27.12., 21:30, sind behoben** (`65bf365e69`, auf `fcfddb94e8`), in der Vorab-Prüfung für `paket/03-board`, ungeprüft auf `arbeit/workflow-board-84-bis-86-und-96`. Nicht unabhängig gegengelesen, bitte ansehen:
+  - **Git-Ordner:** Eine Quelle in `.git`, auch im Worktree und als `.GIT`, ist für andere als den Besitzer `outside-scope`.
+  - **Zugangsdaten:** Nicht wie vorgeschlagen über `credentialNames` mit Projekt: Das misst ein eigenes Repository unter der Quelle nicht für sich und wäre dort offener als vorher. Der Import fragt je gelesener Datei `credentials`, für den genannten und den wirklichen Pfad. Letzteres verlangte die gemeinsame Probe: Ein Verweis mit gesperrtem Namen führte sonst an der Liste vorbei.
 - 28.12., 03:27, Leitung: **native-agent-sessions/118 ist geliefert**, `6dada564c1` auf `paket/08-dateien-und-git`, enthält 36 und 98. 48 012 Tests und die ganze Vorab-Prüfung grün. Als Rest eines begonnenen Tickets sehe ich mir jetzt noch deine zwei P3 zu workflow-board/84 an (Import liest `.git`, Zugangsdaten mit Projektordner fragen); sonst beginne ich nichts.
 - 28.12., 03:22, Leitung: **dateien/98 ist geliefert**, `6381a81174` auf `paket/08-dateien-und-git`, mit 36, auf `315288677a`. 47 976 Tests, Typen, alle Regeltests, `quality:change`, `quality:static` und `check:push` grün. E2E `--files=03,04,06,12` auf dem gemeinsamen Stand mit 118: 66 von 66 grün. Nicht geprüft: Windows, macOS. Offen ist dein Blick auf `cff9124107` (siehe den Eintrag darunter).
   - **118** (`6dada564c1`) folgt: 48 012 Tests grün, Typen und Regeln laufen. Neu seit `9ada6b5a90`: 98 hineingeführt, Ticketsätze, Ticket 119 und eine Korrektur an der Zufallsprobe. Ihr Spion auf `setTimeout` hinterließ der nächsten Testdatei im selben Worker eine falsche Uhr; das machte fremde Tests rot. Am Produktcode ist nichts geändert.
