@@ -27,7 +27,7 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 ## Abnahmekriterien
 
-- [ ] Die Ansicht heißt „Arbeit“, auf Englisch „Work“.
+- [x] Die Ansicht heißt „Arbeit“, auf Englisch „Work“.
   - Prüfung: standard · Komponententest · Nutzer
 - [x] Beschriftungen, Hinweise und Texte für Vorleser des Backlogs enthalten auf Deutsch und Englisch weder „PR“ noch „Pull Request“. Von Menschen oder Agenten geschriebene Titel und Beschreibungen bleiben unverändert.
   - Prüfung: standard · Test über die Texte
@@ -49,3 +49,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
   - **Name der Ansicht:** Tab und Kopf heißen weiter „Backlog“. „Arbeit“ als Name braucht das Gegenstück „Features“ und kommt mit dem Pill-Knopf aus 325. Soll es schon vorher so heißen, bitte sagen.
   - **Grenze:** Chat und Mindmap nennen weiter „Pull Request“, wie festgelegt.
 - 28.12.2026, Umsetzung: Gepusht mit `aeea5bf88c`, `Entwurf grün` im Lauf 52185262537, die App läuft darauf. Offen: der Name der Ansicht (325) und die Wörter, die mit 316 und 319 kommen.
+- 28.12.2026, Umsetzung: Der Name der Ansicht ist mit 325 da: Der Knopf wechselt zwischen „Arbeit“ und „Features“ (`0f605a6ca9`).
