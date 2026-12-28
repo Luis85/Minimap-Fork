@@ -103,18 +103,10 @@ export function nativeAnswers({
       if (!sameAnswer(sent.input, input)) return { reason: 'busy' }
       return stillAllowed() ? sent.result : { reason: 'permission-required' }
     }
-    const { promise, resolve, reject } = Promise.withResolvers<NativeReply<true>>()
-    // Wer nicht teilt, hört auch einen Fehler nicht: Ihn bekommt der erste Aufrufer unten.
-    promise.catch(() => undefined)
-    answering.set(input.requestId, { input, result: promise })
-    try {
-      const result = await send(input, checked.value, stillAllowed)
-      resolve(result)
-      return result
-    } catch (error) {
-      reject(error)
-      throw error
-    }
+    // Vorgemerkt, bevor `send` beginnt: Schon dessen erste Schritte fragen, was unterwegs ist.
+    const result = Promise.resolve().then(() => send(input, checked.value, stillAllowed))
+    answering.set(input.requestId, { input, result })
+    return result
   }
 
   async function send(input: NativeAnswer, pending: Pending, stillAllowed: () => boolean): Reply {
