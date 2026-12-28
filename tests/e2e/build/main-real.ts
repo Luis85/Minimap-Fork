@@ -4,6 +4,7 @@
 // Shell sind die echten, aber für den Treiber ersetzbar (architecture/47).
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
+import './update-processes'
 import { observableBrowserHost } from './browser-host'
 import { isolatedRemote } from './remote-host'
 import { compose } from '../../../src/main/app/compose'

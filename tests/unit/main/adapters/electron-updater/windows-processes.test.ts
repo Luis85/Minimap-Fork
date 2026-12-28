@@ -1,6 +1,6 @@
 /** Die Windows-Prüfung mit den Feldern der CIM-Aufnahme, auch auf anderen Systemen. */
 import { expect, it, vi } from 'vitest'
-import { programsInPackage } from '@src/main/adapters/electron-updater/windows-processes'
+import { programsInPackage, windowsProcesses } from '@src/main/adapters/electron-updater/windows-processes'
 import { ownUpdateProcesses } from '@src/main/adapters/electron/update-processes'
 
 const app = 'C:\\Programme\\Minimap\\Minimap.exe'
@@ -97,4 +97,66 @@ it('fragt die PIDs der eigenen Electron-Instanz für jede Prüfung neu ab', () =
     .mockReturnValueOnce([{ pid: 7, type: 'Browser' }])
   expect(ownUpdateProcesses()).toEqual([7, 11, 12])
   expect(ownUpdateProcesses()).toEqual([7])
+})
+
+const crashpad = {
+  ...owner,
+  ProcessId: 16,
+  ParentProcessId: owner.ProcessId,
+  CommandLine: `"${app}" --type=crashpad-handler --database="C:\\App Data\\Crashpad"`
+}
+
+it('erkennt den eigenen Crashpad-Prozess auch ohne Eintrag in getAppMetrics', () => {
+  expect(known(crashpad)).toEqual([])
+  expect(known({ ...crashpad, CommandLine: `"${app}" "--type=crashpad-handler"` }, helper)).toEqual([helper.Name])
+})
+
+it('zählt fremde Crashpad-Prozesse, andere Argumente und den Agentenserver weiter', () => {
+  expect(known({ ...crashpad, ParentProcessId: 99 })).toEqual([owner.Name])
+  for (const CommandLine of [
+    null,
+    `"${app}" --type=crashpad-handler-test`,
+    `"${app}" "--note=Text --type=crashpad-handler "`,
+    `"${app}" -- --type=crashpad-handler`
+  ]) {
+    expect(known({ ...crashpad, CommandLine })).toEqual([owner.Name])
+  }
+  expect(known({ ...crashpad, ExecutablePath: 'C:\\Programme\\Minimap\\resources\\bin\\minimap.exe' })).toEqual([
+    'minimap.exe'
+  ])
+})
+
+const execFile = vi.hoisted(() => vi.fn())
+vi.mock('node:child_process', () => ({ execFile }))
+vi.mock('node:fs', async (original) => ({
+  ...(await original<object>()),
+  realpathSync: { native: (path: string) => (path === process.execPath ? app : path) }
+}))
+
+it('liest die PIDs vor und nach CIM, damit gerade beendete und neu gestartete Kinder nicht blockieren', async () => {
+  const calls: string[] = []
+  const before = process.pid + 1
+  const after = process.pid + 2
+  const child = (ProcessId: number) => ({ ...owner, ProcessId, ParentProcessId: process.pid })
+  const processes = [{ ...owner, ProcessId: process.pid }, child(before), child(after)]
+  execFile.mockImplementationOnce((_file, _args, _options, done) => {
+    calls.push('CIM')
+    done(null, { stdout: JSON.stringify({ files, processes }) })
+  })
+  const running = await windowsProcesses(() => {
+    calls.push('Electron')
+    return calls.length === 1 ? [before] : [after]
+  })
+  expect(calls).toEqual(['Electron', 'CIM', 'Electron'])
+  expect(running).toEqual([])
+  const script = execFile.mock.calls[0]![1].at(-1)
+  expect(script).toContain('ParentProcessId')
+  expect(script).toContain('CommandLine')
+})
+
+it('zählt eine fremde Instanz mit der früheren PID eines Electron-Kindes', () => {
+  const other = { ...owner, ProcessId: 20, ParentProcessId: 123 }
+  expect(
+    programsInPackage({ files, processes: [owner, other] }, app, owner.ProcessId, [], undefined, [other.ProcessId])
+  ).toEqual([owner.Name])
 })

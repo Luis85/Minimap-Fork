@@ -1,0 +1,82 @@
+// updates/03: Der NSIS-Installer trifft auch gleichnamige Agentenserver. Die echte Prozessaufnahme läuft
+// in will-quit der App mit Fenstern und lokalem Crashpad. Die CI fährt diesen Fall in der Stufe real.
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { cp, mkdir, readFile, rename, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { basename, dirname, join, resolve } from 'node:path'
+import { definedEnvironment } from '../support/app-process.mjs'
+import { e2eRoot, expect, restartApp, test } from '../support/harness.mjs'
+
+const bin = join(e2eRoot, 'update-bin')
+const program = join(bin, 'Minimap.exe')
+const report = join(e2eRoot, 'profile', 'will-quit.json')
+const measuring = { args: ['--measure-update-processes'] }
+
+/** Der zweite Testbau enthält denselben stdio-Einstieg wie das Paket (wie in serve-terminal.mjs). */
+async function agentServer() {
+  const root = join(e2eRoot, 'update-agent')
+  const profile = join(root, 'profile')
+  await mkdir(profile, { recursive: true })
+  const client = new Client({ name: 'update-probe', version: '1.0.0' })
+  const transport = new StdioClientTransport({
+    command: program,
+    args: [
+      resolve(import.meta.dirname, '../../../out-e2e/main/index.js'),
+      '--minimap-mcp-server=minimap',
+      '--user-data-dir=' + profile
+    ],
+    env: { ...definedEnvironment(), MINIMAP_E2E_ROOT: root }
+  })
+  try {
+    await client.connect(transport)
+    expect(client.getServerVersion()?.name).toBe('minimap')
+    return { client, transport }
+  } catch (error) {
+    await client.close()
+    throw error
+  }
+}
+
+/** @param {string[]} expected */
+async function verify(expected) {
+  const result = JSON.parse(await readFile(report, 'utf8'))
+  await rm(report)
+  console.log('Windows will-quit', result)
+  expect(result.error).toBeUndefined()
+  expect(result.handlers).toEqual(expect.arrayContaining([expect.any(Number)]))
+  expect(result.foreign).toEqual(expected)
+}
+
+test(
+  'Minimap beenden › Windows unterscheidet den eigenen Absturzmelder vom Agentenserver',
+  { tag: '@nur-windows' },
+  async () => {
+    // Drei Neustarts, davon zwei mit PowerShell in will-quit und einer nach der Terminal-Session aus start.e2e.
+    test.setTimeout(120_000)
+    const electron = String(createRequire(import.meta.url)('electron'))
+    await rm(bin, { recursive: true, force: true, maxRetries: 5 })
+    await rm(report, { force: true })
+    await cp(dirname(electron), bin, { recursive: true })
+    await rename(join(bin, basename(electron)), program)
+    await restartApp(measuring)
+    await test.step('Ohne Agentenserver bleibt kein fremdes Programm übrig', async () => {
+      await restartApp(measuring)
+      await verify([])
+    })
+    await test.step('Ein laufender Server derselben Minimap.exe bleibt als einziges Hindernis übrig', async () => {
+      const { client, transport } = await agentServer()
+      try {
+        const pid = transport.pid
+        expect(pid).toBeGreaterThan(0)
+        await restartApp()
+        await client.ping()
+        expect(transport.pid).toBe(pid)
+        await verify(['Minimap.exe'])
+      } finally {
+        await client.close()
+      }
+    })
+    await rm(bin, { recursive: true, force: true, maxRetries: 5 })
+  }
+)
