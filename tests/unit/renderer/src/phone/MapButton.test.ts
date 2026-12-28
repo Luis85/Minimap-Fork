@@ -39,12 +39,40 @@ async function back(page: VueWrapper): Promise<void> {
   await settle()
 }
 
-const way = (page: VueWrapper) => page.find('.view .phone-composer .way')
+const way = (page: VueWrapper) => page.find('.view .phone-composer .beside .way')
 const field = (page: VueWrapper) => page.get<HTMLTextAreaElement>('.view textarea')
 async function cross(page: VueWrapper): Promise<void> {
   await way(page).trigger('click')
   await settle()
 }
+
+/** Die Knöpfe des Eingabefelds, wie Vorleser und Tab-Taste sie treffen. */
+const row = (page: VueWrapper) =>
+  page
+    .get('.view .phone-composer')
+    .findAll('button, select')
+    .map((one) => one.attributes('aria-label')?.replace(/[:,].*/, ''))
+
+it('steht direkt vor „Senden“, „PR erstellen“ und „Abzweigen“ davor', async () => {
+  chat(P, 'Export')
+  Object.assign(computer.state, { control: true })
+  computer.places.set(P, { repository: 'example/minimap', isPublic: true })
+  computer.works.set(P, { title: 'Export', files: ['a.ts'], total: 1, version: 'a'.repeat(64) })
+  computer.histories.set(P, [{ kind: 'message', role: 'assistant', text: 'Fertig.' }])
+  const page = await pairedPage()
+  await open(page)
+  await settle()
+  expect(row(page).slice(-2)).toEqual(['PR erstellen', 'Senden'])
+  chat('b', 'Format', P)
+  computer.changed()
+  await settle(10_000)
+  expect(row(page).slice(-3)).toEqual(['PR erstellen', 'Mindmap', 'Senden'])
+  await field(page).trigger('focusin')
+  await field(page).setValue('Weiter')
+  expect(row(page).slice(-3)).toEqual(['PR erstellen', 'Mindmap', 'Senden'])
+  await cross(page)
+  expect(row(page).slice(-3)).toEqual(['Abzweigen', 'Zurück zum Chat', 'Senden'])
+})
 
 it('steht im Eingabefeld des Chats erst da, wenn sein Gespräch mehrere Chats hat, und führt hin und zurück', async () => {
   chat('a', 'Export')

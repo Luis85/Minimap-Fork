@@ -56,11 +56,10 @@ export const remotePulls = {
       failed: 'Rangfolge nicht gespeichert.'
     }
   },
-  /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
-    activity: { name: 'Letzte Aktivität', short: 'Aktivität' },
-    own: { name: 'Meine Reihenfolge', short: 'Eigene' },
-    stack: { name: 'Nach Aufbau', short: 'Aufbau' }
+    activity: 'Letzte Aktivität',
+    own: 'Meine Reihenfolge',
+    stack: 'Nach Aufbau'
   },
   /** Überschrift in „Nach Aufbau“, wenn niemand den Ziel-Branch kennt. */
   noBase: 'Ziel unbekannt',

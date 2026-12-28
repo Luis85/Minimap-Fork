@@ -73,13 +73,15 @@ it('nimmt ohne einen Baum keinen Platz für den Pfeil', () => {
   expect(page.get('li').element.children).toHaveLength(2)
 })
 
-it('nennt im Knopf den kurzen Namen der Sortierung, in der Auswahl den ganzen, und den Schalter nur, wenn etwas wartet', async () => {
+it('nennt im Knopf die Sortierung mit ganzem Namen und den Schalter nur, wenn etwas wartet, beide mit Zeichen', async () => {
   const sorts = [
-    { value: 'reif', name: 'Nach Reife', short: 'Reife' },
-    { value: 'name', name: 'Nach Namen', short: 'Name' }
+    { value: 'reif', name: 'Nach Reife' },
+    { value: 'name', name: 'Nach Namen' }
   ]
   const page = mount(ListBar, { props: { sorts, waiting: 2, sort: 'reif', on: false } })
-  expect(page.get('select').element.parentElement?.textContent).toMatch(/^Reife/)
+  expect(page.get('select').element.parentElement?.textContent).toMatch(/^Nach Reife/)
+  expect(page.find('[role=group] > span > svg').exists()).toBe(true)
+  expect(page.find('button svg').exists()).toBe(true)
   expect(page.findAll('option').map((option) => option.text())).toEqual(['Nach Reife', 'Nach Namen'])
   await page.get('select').setValue('name')
   expect(page.emitted('update:sort')).toEqual([['name']])

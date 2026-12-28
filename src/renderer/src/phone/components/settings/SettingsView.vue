@@ -3,7 +3,6 @@
  * Einstellungen in zwei Teilen: was zum Projekt gehört (die Agenten) und was nur dieses Gerät betrifft (womit neue Chats beginnen,
  * Mitteilungen, Verbindung, Rechte, Version, Abmelden). Die Rechte vergibt nur der Rechner.
  */
-import { ref } from 'vue'
 import { Bot } from '@lucide/vue'
 import SwitchButton from '../../../components/ui/SwitchButton.vue'
 import { useChosenProject } from '../../composables/use-chosen-project'
@@ -19,7 +18,6 @@ import UpdateNews from './UpdateNews.vue'
 import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
-import ProbeView from '../probe/ProbeView.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import RowButton from '../ui/RowButton.vue'
 
@@ -28,13 +26,10 @@ const t = useRemoteText()
 const chosen = useChosenProject(() => [])
 const { device } = useConnection()
 const { available, checked, on, denied, toggle } = useNotifications()
-/** Die Proben vor 276, 292 und 295. */
-const probing = ref(false)
 </script>
 
 <template>
-  <ProbeView v-if="probing" @close="probing = false" />
-  <ScreenView v-else>
+  <ScreenView>
     <template #header>
       <ScreenTop :title="t.tabs.device" root />
     </template>
@@ -70,7 +65,6 @@ const probing = ref(false)
           </div>
           <DeviceFacts />
           <DeviceExit />
-          <RowButton :title="t.probe.title" @click="probing = true" />
           <UpdateNews />
         </section>
       </div>

@@ -50,6 +50,7 @@ const props = defineProps<{
   imagesWait?: boolean
 }>()
 const emit = defineEmits<{ send: []; interrupt: [] }>()
+/** `way`: der Weg zwischen Chat und Mindmap, direkt vor „Senden“. */
 const slots = defineSlots<{ way?(): unknown; place?(): unknown; options?(): unknown }>()
 const text = defineModel<string>({ required: true })
 const t = useRemoteText()
@@ -194,7 +195,6 @@ onMounted(() => {
     >
       <Plus aria-hidden="true" />
     </button>
-    <div v-if="slots.way" class="beside"><slot name="way" /></div>
     <AttachMenu
       v-if="menu"
       :anchor="menu.anchor"
@@ -221,6 +221,7 @@ onMounted(() => {
       <slot name="options" />
       <small v-if="length" class="length">{{ length }}</small>
     </div>
+    <div v-if="slots.way" class="beside"><slot name="way" /></div>
     <GoButton
       :stops="stops"
       :silent="silent"
@@ -244,7 +245,7 @@ onMounted(() => {
   flex: 1 1 100%;
   grid-template:
     'notes notes notes notes notes' auto
-    'add beside text options go' auto / auto auto minmax(0, 1fr) auto auto;
+    'add text options beside go' auto / auto minmax(0, 1fr) auto auto auto;
   align-content: end;
   align-items: end;
   box-sizing: border-box;
@@ -268,7 +269,7 @@ onMounted(() => {
     'notes notes notes notes notes' auto
     'place place place place place' auto
     'text text text text text' auto
-    'add beside options options go' auto / auto auto minmax(0, 1fr) auto auto;
+    'add options options beside go' auto / auto minmax(0, 1fr) auto auto auto;
 }
 
 /* Beim Tippen genügt die Schreibmarke; wer mit der Tab-Taste kommt, sieht das Feld deutlich. */

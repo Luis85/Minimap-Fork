@@ -122,6 +122,9 @@ describe('Liste', () => {
         .map((item) => item.text())
     expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge', 'Nach Aufbau'])
     expect(options('Stufe')).toEqual(['Alle', 'Design', 'Erledigt'])
+    const chips = page.findAll('.master .chips > *')
+    expect(chips.map((chip) => chip.find('svg').exists())).toEqual(chips.map(() => true))
+    expect(chips[1]!.get('span').text()).toBe('Letzte Aktivität')
     // Davor steht der Wechsel zwischen „Arbeit“ und „Features“ (325).
     expect(page.findAll('.master select')).toHaveLength(3)
     expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])

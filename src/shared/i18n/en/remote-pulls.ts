@@ -46,11 +46,10 @@ export const remotePulls: typeof german = {
       failed: 'Priority not saved.'
     }
   },
-  /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
-    activity: { name: 'Last activity', short: 'Activity' },
-    own: { name: 'My order', short: 'Own' },
-    stack: { name: 'By structure', short: 'Structure' }
+    activity: 'Last activity',
+    own: 'My order',
+    stack: 'By structure'
   },
   noBase: 'Target unknown',
   noneDone: 'Nothing done yet',

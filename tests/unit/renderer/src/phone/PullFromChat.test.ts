@@ -1,4 +1,4 @@
-/** „PR erstellen“ neben „Senden“ (remote-control/212): was vor der Bestätigung dasteht, wann es gesperrt ist, und Fehler. */
+/** „PR erstellen“ vor „Senden“ (remote-control/212): was vor der Bestätigung dasteht, wann es gesperrt ist, und Fehler. */
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { remoteItems } from '@src/shared/remote'

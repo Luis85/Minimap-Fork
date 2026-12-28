@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Ansicht, Sortierung, Schalter und Stufe über dem Backlog. Zur Wahl stehen die Stufen, die in der Liste vorkommen, und Erledigtes. */
+import { Flag, Gift, GitPullRequest } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
@@ -30,7 +31,7 @@ const views = computed(() => {
 const sorts = computed(() =>
   (filter.value.view ? (['activity', 'own'] as const) : treeSorts).map((value) => ({
     value,
-    ...t.value.pulls.sorts[value]
+    name: t.value.pulls.sorts[value]
   }))
 )
 /** Was vorkommt, und was gewählt ist, auch wenn es inzwischen nicht mehr vorkommt. */
@@ -54,22 +55,24 @@ const change = (part: Partial<PullFilter>): void => void (filter.value = { ...fi
   >
     <template #first>
       <FilterChip
-        tight
         always
         named
         :label="t.pulls.views.name"
         :value="filter.view ?? 'work'"
         :options="views"
         @pick="change({ view: $event === 'features' ? $event : undefined })"
-      />
+      >
+        <template #icon><component :is="filter.view ? Gift : GitPullRequest" :size="16" aria-hidden="true" /></template>
+      </FilterChip>
     </template>
     <FilterChip
       v-if="!filter.view"
-      tight
       :label="t.pulls.filter.stage"
       :value="filter.stage"
       :options="stages"
       @pick="change($event === 'done' ? { stage: $event, waiting: undefined } : { stage: $event })"
-    />
+    >
+      <template #icon><Flag :size="16" aria-hidden="true" /></template>
+    </FilterChip>
   </ListBar>
 </template>
