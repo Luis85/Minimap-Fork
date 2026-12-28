@@ -114,6 +114,23 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(wrapper.get('.meta').text()).toBe('Aktiv · Bestätigt · Version 2')
   })
 
+  it('der sichtbare Knopf bestätigt den gezeigten Text, auch wenn der Store vor dem nächsten Bild weiter ist', async () => {
+    const { wrapper, api } = await editor(a)
+    await editNotes(wrapper)
+    await textarea(wrapper).setValue('Gezeigt')
+    const confirm = wrapper.get<HTMLButtonElement>('.actions .button.primary')
+    const drafts = useWorkContextDraftsStore()
+    drafts.change(a, 1, { kind: 'edit', id: entryA, text: 'Danach' })
+    expect(textarea(wrapper).element.value).toBe('Gezeigt')
+    confirm.element.click()
+    await flushPromises()
+    expect(api.workContexts.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: a, changes: [expect.objectContaining({ id: entryA, text: 'Gezeigt' })] })
+    )
+    expect(textarea(wrapper).element.value).toBe('Danach')
+    expect(drafts.drafts[a]?.changes).toEqual([{ kind: 'edit', id: entryA, text: 'Danach', base: 2 }])
+  })
+
   it('Einträge anlegen und entfernen, Namen ändern: alles im Entwurf, bis bestätigt', async () => {
     const { wrapper } = await editor(a)
     await editNotes(wrapper)
