@@ -123,8 +123,10 @@ export function ruleKeeps(rule: WatchRule, parts: readonly string[]): boolean {
   const { skip, prune } = rule
   if (skip && parts.some((name) => skip.includes(name))) return false
   if (prune && parts.slice(0, -1).some((name) => prune.includes(name))) return false
+  const { keep: kept } = rule
+  if (!kept) return true
   return parts.every((name, depth) => {
-    const rules = rule.keep?.filter((keep) => keep.depth === depth) ?? []
+    const rules = kept.filter((keep) => keep.depth === depth)
     return (
       rules.length === 0 ||
       rules.some(
