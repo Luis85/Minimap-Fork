@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 252: Ein Agent sieht, in welcher Session der Nutzer gerade ist, auch am Handy
 
 **What to build:** Ein Agent fragt über die Werkzeuge von Minimap, welche Session der Nutzer gerade offen hat. Die Antwort stimmt am Rechner und am Handy und nennt, wo und seit wann.
@@ -28,17 +32,17 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
 
 ## Abnahmekriterien
 
-- [ ] Hat der Nutzer am Handy einen Chat offen und die App ist sichtbar, nennt das Werkzeug genau diese Session mit Kennung, Titel, Status, Ort „Handy“ und Zeitpunkt.
+- [x] Hat der Nutzer am Handy einen Chat offen und die App ist sichtbar, nennt das Werkzeug genau diese Session mit Kennung, Titel, Status, Ort „Handy“ und Zeitpunkt.
   - Prüfung: standard · Integrationstest · Nutzer
-- [ ] Sind Rechner und Handy offen, stehen beide in der Antwort, das zuletzt benutzte zuerst. Ein Agent erkennt, wenn die Angabe alt oder nicht eindeutig ist.
+- [x] Sind Rechner und Handy offen, stehen beide in der Antwort, das zuletzt benutzte zuerst. Ein Agent erkennt, wenn die Angabe alt oder nicht eindeutig ist.
   - Prüfung: standard · Unit-Test
-- [ ] Ist das Handy gesperrt, die App im Hintergrund, die Verbindung weg oder die Freigabe beendet, gilt dort keine Session mehr als offen. Zeigt das Handy eine Liste oder eine andere Seite, wird keine Session geraten.
+- [x] Ist das Handy gesperrt, die App im Hintergrund, die Verbindung weg oder die Freigabe beendet, gilt dort keine Session mehr als offen. Zeigt das Handy eine Liste oder eine andere Seite, wird keine Session geraten.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Ein Agent erfährt nur Sessions seines eigenen Projekts. Ist der Nutzer woanders, sagt die Antwort nur das, ohne Namen.
+- [x] Ein Agent erfährt nur Sessions seines eigenen Projekts. Ist der Nutzer woanders, sagt die Antwort nur das, ohne Namen.
   - Prüfung: critical · Unit-Test mit zwei Projekten
-- [ ] Der Nutzer kann das Mitteilen für das Handy abschalten, wie „Seite mitsenden“ am Fenster. Inhalte des Chats oder des Eingabefelds stehen nie in der Antwort.
+- [x] Der Nutzer kann das Mitteilen für das Handy abschalten, wie „Seite mitsenden“ am Fenster. Inhalte des Chats oder des Eingabefelds stehen nie in der Antwort.
   - Prüfung: critical · Unit-Test, Komponententest
-- [ ] `view_show` ohne Handy antwortet wie heute.
+- [x] `view_show` ohne Handy antwortet wie heute.
   - Prüfung: standard · Unit-Test
 
 ## Comments
@@ -52,3 +56,4 @@ Der Nutzer am 27.12.2026: „Ich möchte, dass Agents über das tooling sehen k�
   - **Schalter:** Einstellungen, „Offene Session mitteilen“, je Gerät, von Anfang an ein.
   - **Grenzen:** Ist am Rechner kein Fenster des Projekts offen, antwortet `view_show` weiter mit `no-window`, auch wenn das Handy eine Session zeigt. Ist dort „Seite mitsenden“ aus, bleibt die ganze Ansicht verweigert.
   - **Am iPhone ansehen:** ob die Meldung beim Sperren noch hinausgeht. Kommt sie nicht an, endet die Angabe nach 50 Sekunden.
+- 28.12.2026, Umsetzung: CI grün auf `a4c0f32717`, läuft in der App. Belegt durch `phone-views.test.ts`, `sight.test.ts` und `Sight.test.ts`. Am iPhone offen: ob die Meldung beim Sperren noch hinausgeht.

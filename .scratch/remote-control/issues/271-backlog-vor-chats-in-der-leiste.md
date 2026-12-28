@@ -37,3 +37,4 @@ Der Nutzer am 27.12.2026: „Chats und Backlog nav items gehören getauscht“
 
 - 27.12.2026, Projektleitung: Freigegeben, mit dem Push von 259 und 270.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3 belegt.
+- 28.12.2026, Feedback: Der Nutzer möchte das Backlog in der Mitte (FB-122). 334 nimmt diese Reihenfolge zurück; hier ist nichts mehr abzunehmen.
