@@ -31,6 +31,7 @@ const { updatedAt: _branchAt, ...branch } = branchGlance.entries
 const remoteBranch = v.object({ ...branch, project: v.string(), quietMs: ago })
 export type RemoteBranch = v.InferOutput<typeof remoteBranch>
 
+const tickets = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /** Ein Feature des Backlogs (remote-control/325). Welche Arbeit dazugehört, steht an ihr (`RemotePull.features`). */
 const remoteFeature = v.object({
   id: v.string(),
@@ -38,8 +39,12 @@ const remoteFeature = v.object({
   title: v.string(),
   /** Die Kennung eines Eintrags in `epics` desselben Projekts. */
   epic: v.exactOptional(v.string()),
-  /** Tickets vor der Prüfspalte. */
-  open: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  /** Der Anfang seiner Beschreibung. */
+  text: v.exactOptional(v.string()),
+  /** Seine Tickets, ohne geschlossene; jedes zählt einmal: offen, gebaut zur Prüfung, wartet auf einen Menschen. */
+  tickets: v.object({ open: tickets, built: tickets, human: tickets }),
+  /** Die Kennungen seiner letzten Chats, zuerst wartende und arbeitende. */
+  chats: v.exactOptional(v.array(v.string())),
   /** Ein Chat daran, der zu keinem offenen Pull Request gehört, arbeitet oder wartet auf dich; wartet einer von mehreren, gilt das. */
   chat: v.exactOptional(v.picklist(['running', 'waiting'])),
   /** So lange wartet der älteste davon. */

@@ -1,7 +1,9 @@
 // Epics und Features im Backlog des Handys (remote-control/325): was der Rechner über Chats daran sagt.
 import { expect, it, vi } from 'vitest'
 import type { BacklogFeature, BacklogFeatures } from '@src/main/ports/backlog-features'
-import type { PullSessions, PullViews } from '@src/main/device-sessions/sources'
+import { pullFeatures } from '@src/main/device-sessions/pull-features'
+import type { NativeItem, PullSessions, PullViews } from '@src/main/device-sessions/sources'
+import type { RemoteTarget } from '@src/main/device-sessions/visible-sessions'
 import type { Session } from '@src/shared/session'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { noPast } from '@tests/fakes/pull-views'
@@ -10,8 +12,9 @@ import { absolutePath } from '@src/shared/brands'
 import { inTerminal, root, shared } from './computer'
 
 const branch = absolutePath('/root/.claude/worktrees/pr-1')
+const tickets = { open: 2, built: 1, human: 0 }
 const feature = (id: string, sessions: string[] = [], part: Partial<BacklogFeature> = {}): BacklogFeature => ({
-  ...{ id, title: id, open: 2, sessions: new Set(sessions.map(sid)) },
+  ...{ id, title: id, tickets, sessions: new Set(sessions.map(sid)) },
   ...part
 })
 
@@ -54,7 +57,7 @@ async function computer(features: BacklogFeature[], named: string[] = []) {
 }
 
 it('nennt an einem Feature seinen Chat ohne Pull Request; wartet einer, gilt das, mit der längsten Wartezeit', async () => {
-  const { addChat, list } = await computer([
+  const { addChat, list, ...parts } = await computer([
     feature('wartet', ['a', 'b', 'c'], { epic: 'bau' }),
     feature('läuft', ['d']),
     feature('ruht', ['e']),
@@ -65,8 +68,19 @@ it('nennt an einem Feature seinen Chat ohne Pull Request; wartet einer, gilt das
   addChat('c', 'needs-you', 9_000)
   addChat('d', 'running', 2_000)
   addChat('e', 'free', 60_000)
-  const base = { project: 'A', open: 2 }
-  expect(await list()).toEqual([
+  const base = { project: 'A', tickets }
+  const { chat } = parts
+  await chat.list()
+  const found = await list()
+  const names = new Map((await chat.list()).map(({ id, title }) => [id, title]))
+  // Zuerst, was wartet, dann, was arbeitet, je das Neueste zuerst (326).
+  expect(found?.map(({ chats }) => chats?.map((id) => names.get(id)))).toEqual([
+    ['b', 'c', 'a'],
+    ['d'],
+    ['e'],
+    undefined
+  ])
+  expect(found?.map(({ chats: _chats, ...rest }) => rest)).toEqual([
     { ...base, id: 'wartet', title: 'wartet', epic: 'bau', chat: 'waiting', waitingMs: 9_000, quietMs: 1_000 },
     { ...base, id: 'läuft', title: 'läuft', chat: 'running', quietMs: 2_000 },
     { ...base, id: 'ruht', title: 'ruht', quietMs: 60_000 },
@@ -101,4 +115,26 @@ it('liest das Board nur für die Ansicht „Features“; lässt es sich nicht le
   const without = await chat.pulls.withFeatures()
   expect(without.rows).toHaveLength(plain.rows.length)
   expect(without).not.toHaveProperty('features')
+})
+
+it('rechnet einen Chat zu dem Feature, das an seiner ersten Nachricht hing oder aus dessen Idee er kam', async () => {
+  const targets = ['idee', 'angehängt', 'später', 'ohne'].map((id) => ({
+    session: { id: sid(id), status: 'free', lastActivity: 0 }
+  })) as unknown as RemoteTarget[]
+  const ref = { kind: 'minimap-item', item: 'feature', id: 'export' }
+  const entries = [
+    { idea: { area: 'export' }, conversation: { history: [] } },
+    { conversation: { history: [{ references: [ref] }] } },
+    { conversation: { history: [{}, { references: [ref] }] } },
+    { conversation: { history: [{ references: [{ ...ref, item: 'ticket' }] }] } }
+  ]
+  const read = pullFeatures({
+    board: { read: async () => ({ epics: [], features: [feature('export')] }) },
+    remote: { collect: async () => new Map(targets.map((target) => [target.session.id, target])) },
+    looseIn: async () => [],
+    chatAt: (target) => ({ entry: entries[targets.indexOf(target)] }) as unknown as NativeItem,
+    knownId: ({ id }) => id,
+    now: () => 0
+  })
+  expect((await read({ path: root, name: 'A' }, []))?.features[0]?.chats).toEqual([sid('idee'), sid('angehängt')])
 })

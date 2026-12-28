@@ -136,8 +136,7 @@ export function directory(
     featuresIn: pullFeatures({
       board: sources.features,
       looseIn: (root) => pullSessions.looseIn(root),
-      ideaOf: (target) => chatAt(target)?.entry.idea,
-      ...{ remote, now }
+      ...{ remote, chatAt, knownId, now }
     }),
     own: sources.pullOrder,
     remote,

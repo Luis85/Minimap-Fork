@@ -22,14 +22,15 @@ afterEach(() => {
   localStorage.clear()
 })
 
+const PROJECT = '00000000-0000-4000-8000-00000000000a'
 const feature = (id: string, part: Partial<RemoteFeature> = {}): RemoteFeature => ({
-  ...{ id, title: id, project: 'minimap', open: 3 },
+  ...{ id, title: id, project: 'minimap', tickets: { open: 3, built: 0, human: 0 } },
   ...part
 })
 function fill(): void {
   computer.board.epics = ['Bau', 'Still'].map((id) => ({ id, project: 'minimap', title: id }))
   computer.board.features = [
-    feature('Export', { epic: 'Bau', open: 62 }),
+    feature('Export', { epic: 'Bau', tickets: { open: 62, built: 4, human: 2 } }),
     feature('Suche', { epic: 'Bau', chat: 'waiting', waitingMs: 9_000_000, quietMs: 3_600_000 }),
     feature('Kosten', { epic: 'Bau' }),
     feature('Karten', { epic: 'Still' }),
@@ -55,6 +56,11 @@ const text = (row: { text(): string }) => row.text().replace(/\s+/g, ' ')
 const titles = (page: VueWrapper) => page.findAll('.master [data-slot=row-title]').map((row) => row.text())
 const rowOf = (page: VueWrapper, title: string) =>
   page.findAll('.master [data-slot=row]').find((row) => row.get('[data-slot=row-title]').text() === title)!
+/** Der Pfeil davor. */
+const unfold = async (page: VueWrapper, title: string): Promise<void> => {
+  await page.get(`.master [data-slot=fold][aria-label="Unter ${title}"]`).trigger('click')
+  await settle()
+}
 const tap = async (page: VueWrapper, title: string): Promise<void> => {
   await rowOf(page, title).trigger('click')
   await settle()
@@ -113,7 +119,7 @@ describe('Zeilen', () => {
   })
   it('klappen auf und holen auf Wunsch die übrigen Features dazu', async () => {
     const page = await features()
-    await tap(page, 'Export')
+    await unfold(page, 'Export')
     expect(titles(page).slice(0, 5)).toEqual(['Bau', 'Export', 'csv', 'pdf', 'Suche'])
     await click(page, '1 weitere anzeigen')
     expect(titles(page)).toContain('Kosten')
@@ -148,13 +154,13 @@ it('zeigt mit „Braucht dich“ nur diese Features, das am längsten Wartende z
 it('öffnet Arbeit mit einem Tipp und kehrt zu genau der Zeile zurück, von der man kam', async () => {
   narrow()
   const page = await features()
-  await tap(page, 'Export')
-  await tap(page, 'Suche')
+  await unfold(page, 'Export')
+  await unfold(page, 'Suche')
   const same = () => page.findAll('.master [data-slot=row]').filter((row) => text(row).startsWith('csv'))
   expect(same()).toHaveLength(2)
   await same()[1]!.trigger('click')
   await settle()
-  expect(page.get('.detail').text()).toContain('csv')
+  expect(page.get('.view').text()).toContain('csv')
   await click(page, 'Zurück')
   expect(document.activeElement).toBe(same()[1]!.element)
 })
@@ -167,4 +173,114 @@ it('sagt, wenn sich die Features nicht lesen lassen, und die Arbeit bleibt da', 
   expect(page.get('.master [role=alert]').text()).toContain('Features nicht lesbar')
   await view(page, 'work')
   expect(titles(page)).toEqual(['csv'])
+})
+
+describe('Ein geöffnetes Feature (326)', () => {
+  const heads = (page: VueWrapper) => page.findAll('.view h2').map((one) => one.text())
+  const inside = (page: VueWrapper) => page.findAll('.view [data-slot=row-title]').map((one) => one.text())
+  async function opened(): Promise<VueWrapper> {
+    narrow()
+    computer.state.start = true
+    computer.add({ id: 'frage', title: 'Wie suchen?', status: 'needs-you', quietMs: 60_000 })
+    computer.add({ id: 'alt', title: 'Suche entworfen', quietMs: 90_000 })
+    const page = await features()
+    computer.board.features = computer.board.features!.map((one) =>
+      one.id === 'Suche'
+        ? { ...one, chats: ['frage', 'fort', 'alt'], text: 'Findet alles.', tickets: { open: 5, built: 7, human: 2 } }
+        : one
+    )
+    await settle(15_000)
+    await tap(page, 'Suche')
+    return page
+  }
+
+  it('zeigt zuerst, was dich braucht, dann Arbeit, Chats, Tickets, „Betroffen von“ und die Beschreibung', async () => {
+    computer.addPull({ id: 'index', number: 3, features: ['Suche'] })
+    const page = await opened()
+    expect(page.get('.view h1').text()).toBe('Suche')
+    expect(page.get('.view header').text()).toContain('Bau')
+    expect(page.get('.view [data-slot=need]').text()).toContain('Chat wartet auf deine Antwort')
+    expect(heads(page)).toEqual([
+      ...['Braucht dich', 'Außerdem in Arbeit', 'Chats', 'Tickets', 'Betroffen von', 'Beschreibung']
+    ])
+    expect(inside(page)).toEqual(['csv', 'index', 'Wie suchen?', 'Suche entworfen', 'groß'])
+    expect(page.findAll('.view [data-slot=fact]').map((one) => one.text())).toEqual([
+      ...['Offen5', 'Gebaut, zur Prüfung7', 'Warten auf einen Menschen2']
+    ])
+    await click(page, 'Antworten')
+    expect(page.get('.view h1').text()).toBe('Wie suchen?')
+    await click(page, 'Zurück')
+    expect(page.get('.view h1').text()).toBe('Suche')
+  })
+
+  it('lässt weg, was leer ist', async () => {
+    narrow()
+    fill()
+    computer.board.features!.push(feature('Leer', { epic: 'Bau', tickets: { open: 0, built: 0, human: 0 } }))
+    const page = await pairedPage()
+    await openTab(page, 'Backlog')
+    await view(page, 'features')
+    await click(page, '2 weitere anzeigen')
+    await tap(page, 'Leer')
+    expect(heads(page)).toEqual([])
+    expect(page.find('.view [data-slot=need]').exists()).toBe(false)
+  })
+
+  it('führt aus seiner Arbeit zurück zu ihm und aus ihm zu seiner Zeile', async () => {
+    const page = await opened()
+    const csv = () => page.findAll('.view [data-slot=row]').find((row) => text(row).startsWith('csv'))!
+    await csv().trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toBe('csv')
+    await click(page, 'Zurück')
+    expect(page.get('.view h1').text()).toBe('Suche')
+    expect(document.activeElement).toBe(csv().element)
+    await click(page, 'Zurück')
+    expect(document.activeElement).toBe(rowOf(page, 'Suche').element)
+  })
+
+  it('steht nach dem Neuladen wieder da', async () => {
+    const page = await opened()
+    page.unmount()
+    const again = await openPage()
+    await settle()
+    expect(again.get('.view h1').text()).toBe('Suche')
+  })
+
+  it('sagt, wenn es das Feature nicht mehr gibt, aber nicht schon, wenn die Liste einmal fehlt', async () => {
+    const page = await opened()
+    const all = computer.board.features!
+    computer.board.features = undefined as never
+    await settle(15_000)
+    expect(page.get('.view h1').text()).toBe('Suche')
+    computer.board.features = all.filter(({ id }) => id !== 'Suche')
+    await settle(15_000)
+    await settle(2_000)
+    expect(page.find('.view h1').exists()).toBe(false)
+    expect(page.text()).toContain('Dieses Feature gibt es nicht mehr')
+  })
+
+  it('beginnt über „⋯“ einen Chat, an dem es hängt, auch aus der Liste', async () => {
+    computer.projects.push({ id: PROJECT, name: 'minimap' })
+    const page = await opened()
+    const begin = async (at: string) => {
+      const menu = page.get(`${at} [aria-label="Aktionen: Suche"]`)
+      await menu.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
+      await menu.trigger('click')
+      await settle()
+      const item = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((one) =>
+        one.textContent?.includes('Chat beginnen')
+      )
+      item!.click()
+      await settle()
+    }
+    await begin('.view')
+    expect(page.get('.view h1').text()).toBe('Neue Session')
+    expect(page.get('.view').text()).toContain('Suche')
+    await click(page, 'Zurück')
+    expect(page.get('.view h1').text()).toBe('Suche')
+    await click(page, 'Zurück')
+    await begin('.master')
+    expect(page.get('.view h1').text()).toBe('Neue Session')
+  })
 })

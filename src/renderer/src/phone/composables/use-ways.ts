@@ -32,8 +32,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   const { suggest, withdraw } = useSuggestion()
   /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
   function origin(): Route {
-    const { tab, pull, part } = route.value
-    return { tab, ...(pull && { pull }), ...(pull && part && { part }) }
+    const { tab, feature, pull, part } = route.value
+    return { tab, ...(feature && { feature }), ...(pull && { pull }), ...(pull && part && { part }) }
   }
   /** Was am Geöffneten zu sehen ist; der Weg dorthin bleibt derselbe. */
   function show({ part, draft }: Pick<Route, 'part' | 'draft'>): void {
@@ -55,8 +55,8 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
   const part = computed(() => route.value.part ?? 'overview')
   /** Zurück zu dem, worüber das Formular liegt. */
   function closeForm(): void {
-    const { session, pull } = route.value
-    go({ ...origin(), ...(session && { session }) }, session || pull ? undefined : createRow)
+    const { session, pull, feature } = route.value
+    go({ ...origin(), ...(session && { session }) }, session || pull || feature ? undefined : createRow)
   }
   /** Der Pull Request einer Session; bis ihn jemand gelesen hat (`known`: die Session selbst), öffnet sich nur die Liste. */
   function openPull(project: string, number: number | undefined, known?: RemotePull, spot?: string): void {
@@ -65,8 +65,10 @@ export function useWays({ route, trail, move, go, drafts, orders, rows, pulls, l
     if (pull) go({ tab: 'pulls', pull, ...(spot !== undefined && { spot }) }, undefined, !route.value.menu)
     else go({ tab: 'pulls' })
   }
-  /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, sonst in die Liste. */
+  /** Zurück in das Gespräch oder den Bericht, aus dem er aufging, in sein Feature, sonst in die Liste. */
   function closePull(id: string): void {
+    const { feature } = route.value
+    if (feature) return go({ tab: 'pulls', feature }, id)
     const { routes, index } = trail.value
     const under = routes[index - 1]
     if (under?.page || (under?.session && !under.pull))

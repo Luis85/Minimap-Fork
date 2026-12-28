@@ -1,6 +1,16 @@
 /** Die Features des Boards für das Backlog am Handy (remote-control/325): zu welchem Epic sie gehören und wie viele Tickets offen sind. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
+/** Jedes offene Ticket zählt in genau einer davon, geschlossene in keiner. */
+export interface FeatureTickets {
+  /** Vor der Prüfspalte, und niemand wird dafür gebraucht. */
+  open: number
+  /** In der Prüfspalte. */
+  built: number
+  /** Es braucht einen Menschen, bevor es weitergeht: eine Auskunft oder die Arbeit selbst. */
+  human: number
+}
+
 export interface BacklogFeature {
   /** Der Name seines Ordners; so nennen ihn auch die Akten der Pull Requests. */
   id: string
@@ -9,8 +19,9 @@ export interface BacklogFeature {
   epic?: string
   /** Eingestellt: Es zählt nur noch, wenn jemand daran arbeitet. */
   sunset?: true
-  /** Tickets vor der Prüfspalte. */
-  open: number
+  /** Seine Beschreibung aus der `spec.md`; fehlt ohne eine. */
+  text?: string
+  tickets: FeatureTickets
   /** Die Sessions an ihm und an seinen Tickets. */
   sessions: ReadonlySet<SessionId>
 }

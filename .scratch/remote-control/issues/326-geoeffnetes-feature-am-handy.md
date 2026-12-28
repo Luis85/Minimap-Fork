@@ -40,3 +40,8 @@ Ansicht „Features“ (`prototype/backlog-konzept/features.md`), vom Nutzer am 
 - 27.12.2026, Feedback: „Nach ganz oben“ kommt erst mit 327.
 - 27.12.2026, Feedback: Dass kein Ticket doppelt zählt, habe ich ergänzt: Manche tragen `ready-for-human` und zugleich `stage: verify`. Vorschlag: Sie zählen als „gebaut, zur Prüfung“.
 - 27.12.2026, Projektleitung: Freigegeben, nach 325. `ready-for-human` mit `stage: verify` zählt als „gebaut, zur Prüfung“, wie vorgeschlagen.
+- 28.12.2026, Umsetzung: Gebaut, noch nicht gepusht; Kriterien hake ich nach grüner CI ab. Bild: `bilder/326-feature.png` (Liste, geöffnet bei 390 px, Englisch bei 320 px).
+  - **Zählung:** Jedes offene Ticket zählt genau einmal, geschlossene nicht. `needs-info` wartet immer auf einen Menschen, `ready-for-human` nur, solange `stage` keine Prüfspalte nennt. Die Zahl „offen“ in der Liste ist jetzt dieselbe: Tickets, die auf einen Menschen warten, zählen dort nicht mehr mit.
+  - **Chats:** höchstens fünf, wartende zuerst, dann arbeitende. Neu zählt auch ein Chat, an dessen erster Nachricht das Feature hing, denn so beginnt „Chat beginnen“.
+  - **Tippen:** Der Name öffnet das Feature, der Pfeil klappt es auf. Vorher klappte beides auf.
+  - **Grenzen:** Die Beschreibung ist die kurze aus der `spec.md`, höchstens 600 Zeichen. Die Zahlen sind bis zu 60 s alt.

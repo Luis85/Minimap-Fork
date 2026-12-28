@@ -4,7 +4,9 @@
  * reichen nichts durch.
  */
 import { computed, inject, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
-import { markGone } from '../mentions-store'
+import { attach, markGone } from '../mentions-store'
+import type { RemoteFeature } from '../../../../shared/remote/pulls'
+import { featureRow } from '../pulls/feature-tree'
 import { forgetPlace, storedPlace, storePlace } from '../place-store'
 import { forgetBacklog } from '../pulls-store'
 import { home, samePlace, type Route } from '../route'
@@ -70,6 +72,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
       before.page?.id ??
       before.session?.id ??
       before.pull?.id ??
+      (before.feature && featureRow(before.feature)) ??
       before.inbox?.id ??
       (before.agent && agentKey(before.agent))
     settle(before.form ? (over ? undefined : createRow) : over)
@@ -90,7 +93,13 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   const inbox = useInbox(() => route.value.tab === 'inbox' && (wide.value || !route.value.inbox))
   const agents = useAgents(() => !!route.value.agents)
   const waiting = computed(() => ({ chats: count.value, inbox: inbox.count.value, pulls: waitingPulls.value }))
-  const opened = useOpened({ route, rows, pulls: () => pulls.list.value?.rows, letters: inbox.rows })
+  const opened = useOpened({
+    route,
+    rows,
+    pulls: () => pulls.list.value?.rows,
+    features: () => pulls.list.value?.features,
+    letters: inbox.rows
+  })
   const { detail, writing } = opened
   const locked = computed(() => !paired.value || pairing.value)
   /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
@@ -201,6 +210,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
   async function arrange(id: string, place: Beside): Promise<void> {
     if (!(await listed.move(id, place))) news.value = t.value.chats.unmoved
   }
+  /** Ein neuer Chat zu diesem Feature: Es hängt an seiner Nachricht. */
+  function beginAt({ id, title, project }: RemoteFeature): void {
+    const at = projects.open.value.find(({ name }) => name === project)
+    if (at) attach(mentions, startPlace(''), { project: at.id }, { kind: 'feature', id, title })
+    go({ ...origin(), form: true })
+  }
   const groups = useGroups({ list, refresh, refused: (reason) => (news.value = t.value.groups.reason[reason]) })
   /** Breit steht das Backlog daneben und zeigt den neuen Stand. */
   const handed = (): void => void (wide.value && pulls.refresh())
@@ -292,6 +307,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
         openMap,
         closeMap,
         suggestStart,
+        beginAt,
         openInbox,
         openAgents,
         openAgent,

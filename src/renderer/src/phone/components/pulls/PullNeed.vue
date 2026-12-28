@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Oben am geöffneten Pull Request: warum er auf dich wartet, daneben der eine Schritt dazu (remote-control/320). */
+/** Oben an einem geöffneten Pull Request oder Feature: warum es auf dich wartet, daneben der eine Schritt dazu (remote-control/320). */
 import { CircleAlert, CircleCheck } from '@lucide/vue'
 
 defineProps<{

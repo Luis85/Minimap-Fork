@@ -25,6 +25,7 @@ import NoProject from '../ui/NoProject.vue'
 import TreeList from '../ui/TreeList.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import FeatureList from './FeatureList.vue'
+import FeatureMenu from './FeatureMenu.vue'
 import MoveNote from './MoveNote.vue'
 import NestSheet from './NestSheet.vue'
 import PastPulls from './PastPulls.vue'
@@ -194,6 +195,7 @@ const elsewhere = computed(
             :selected="selected"
             @fold="features.fold"
             @rest="features.rest"
+            @feature="({ project: name, id }) => navigation.go({ tab: 'pulls', feature: { project: name, id } })"
             @open="(pull, row) => navigation.go({ tab: 'pulls', pull, spot: row })"
           >
             <template #menu="{ pull }">
@@ -204,6 +206,7 @@ const elsewhere = computed(
                 @hand="handOver(pull, $event)"
               />
             </template>
+            <template #deeds="{ feature }"><FeatureMenu class="mt-1.5" :feature="feature" /></template>
           </FeatureList>
           <ViewEmpty v-else-if="features.lines.value" :icon="Layers" :title="t.pulls.features.empty" />
           <ViewEmpty v-else-if="failed" role="alert" :icon="Layers" :title="t.pulls.features.unread">

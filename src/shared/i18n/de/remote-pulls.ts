@@ -37,7 +37,16 @@ export const remotePulls = {
     more: (count: number): string => `${count} weitere anzeigen`,
     less: 'Weniger anzeigen',
     empty: 'Keine Features in diesem Projekt',
-    unread: 'Features nicht lesbar'
+    unread: 'Features nicht lesbar',
+    /** Am geöffneten Feature (326). */
+    one: 'Feature',
+    gone: 'Dieses Feature gibt es nicht mehr',
+    yours: 'Braucht dich',
+    work: 'In Arbeit',
+    besides: 'Außerdem in Arbeit',
+    tickets: { open: 'Offen', built: 'Gebaut, zur Prüfung', human: 'Warten auf einen Menschen' },
+    /** Arbeit an vier und mehr Features, auch an diesem. */
+    affected: 'Betroffen von'
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {

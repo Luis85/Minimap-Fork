@@ -30,7 +30,14 @@ export const remotePulls: typeof german = {
     more: (count: number): string => `Show ${count} more`,
     less: 'Show less',
     empty: 'No features in this project',
-    unread: 'Features could not be read'
+    unread: 'Features could not be read',
+    one: 'Feature',
+    gone: 'This feature no longer exists',
+    yours: 'Needs you',
+    work: 'In progress',
+    besides: 'Also in progress',
+    tickets: { open: 'Open', built: 'Built, to verify', human: 'Waiting for a person' },
+    affected: 'Affected by'
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {

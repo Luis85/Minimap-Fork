@@ -51,6 +51,9 @@ interface FeatureBacklog {
 }
 
 const keyOf = (project: string, id: string): string => `${project}/${id}`
+/** Die Kennung seiner Zeile; dorthin kehrt die geöffnete Ansicht zurück. */
+export const featureRow = ({ project, id }: Pick<RemoteFeature, 'project' | 'id'>): string =>
+  `feature/${keyOf(project, id)}`
 /** Das Jüngste davon; `undefined`, wenn von keinem etwas bekannt ist. */
 function youngest(items: readonly { quietMs?: number | undefined }[]): number | undefined {
   const age = Math.min(...items.map(({ quietMs }) => quietMs ?? Infinity))
@@ -70,27 +73,36 @@ function groupOf(id: string, of: GroupLine['of'], features: FeatureLine[]): Grou
   return [{ line, features, active: active.length > 0 }]
 }
 
-/** Ordnet die Arbeit ihren Features zu. Namen, die es nicht gibt, zählen nicht; ohne Feature fehlt sie hier. */
-export function featureBacklog(
-  pulls: readonly RemotePull[],
-  epics: readonly RemoteEpic[],
-  features: readonly RemoteFeature[]
-): FeatureBacklog {
-  const inside = new Map<string, RemotePull[]>(features.map(({ project, id }) => [keyOf(project, id), []]))
+/**
+ * Welche Arbeit zu welchem Feature gehört, nach dessen Zeile, und was an vier und mehr ist. Namen, die es nicht gibt,
+ * zählen nicht; Arbeit ohne Feature fehlt.
+ */
+function assigned(pulls: readonly RemotePull[], features: readonly RemoteFeature[]) {
+  const inside = new Map<string, RemotePull[]>(features.map((feature) => [featureRow(feature), []]))
   const across: PullLine[] = []
   for (const pull of pulls) {
     const own = [...new Set(pull.features)].flatMap((id) => {
-      const list = inside.get(keyOf(pull.project, id))
+      const list = inside.get(featureRow({ project: pull.project, id }))
       return list ? [list] : []
     })
     if (own.length < ACROSS) for (const list of own) list.push(pull)
     else across.push({ kind: 'pull', id: `across/${pull.id}`, pull, spans: own.length, quietMs: pull.quietMs })
   }
+  return { inside, across }
+}
+
+/** Ordnet Arbeit und Features unter die Epics. */
+export function featureBacklog(
+  pulls: readonly RemotePull[],
+  epics: readonly RemoteEpic[],
+  features: readonly RemoteFeature[]
+): FeatureBacklog {
+  const { inside, across } = assigned(pulls, features)
   const lines = features.map((feature): FeatureLine => {
-    const key = keyOf(feature.project, feature.id)
-    const own = inside.get(key) ?? []
+    const id = featureRow(feature)
+    const own = inside.get(id) ?? []
     const needing = own.filter(pullNeedsYou).length
-    return { kind: 'feature', id: `feature/${key}`, feature, pulls: own, needing, quietMs: youngest([feature, ...own]) }
+    return { kind: 'feature', id, feature, pulls: own, needing, quietMs: youngest([feature, ...own]) }
   })
   const groups = epics.flatMap(({ project, id, title }) =>
     groupOf(
@@ -101,6 +113,23 @@ export function featureBacklog(
   )
   const loose = lines.filter(({ feature }) => feature.epic === undefined)
   return { across, groups: [...groups, ...groupOf('loose', 'loose', loose)] }
+}
+
+/** Die Arbeit an einem Feature, wie es sie geöffnet zeigt (326). `across`: an vier und mehr, auch an ihm. */
+export function workOn(
+  feature: RemoteFeature,
+  pulls: readonly RemotePull[],
+  features: readonly RemoteFeature[]
+): Record<'yours' | 'other' | 'across', RemotePull[]> {
+  const { inside, across } = assigned(pulls, features)
+  const own = inside.get(featureRow(feature)) ?? []
+  return {
+    yours: own.filter(pullNeedsYou),
+    other: own.filter((pull) => !pullNeedsYou(pull)),
+    across: across.flatMap(({ pull }) =>
+      pull.project === feature.project && pull.features?.includes(feature.id) ? [pull] : []
+    )
+  }
 }
 
 /** Die Features, die dich brauchen, das am längsten Wartende zuerst. */

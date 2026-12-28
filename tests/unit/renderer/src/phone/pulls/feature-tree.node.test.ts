@@ -18,7 +18,7 @@ const pull = (id: string, features: string[] = [], part: Partial<RemotePull> = {
   ...part
 })
 const feature = (id: string, epic?: string, part: Partial<RemoteFeature> = {}): RemoteFeature => ({
-  ...{ id, title: id, project: 'minimap', open: 1 },
+  ...{ id, title: id, project: 'minimap', tickets: { open: 1, built: 0, human: 0 } },
   ...(epic && { epic }),
   ...part
 })
@@ -90,7 +90,12 @@ describe('Aktiv ist ein Feature', () => {
     ['mit einem Chat daran', [], { chat: 'running' as const }, true],
     ['mit einem Chat, der auf dich wartet', [], { chat: 'waiting' as const }, true],
     ['mit dem Autopiloten an seiner Arbeit', [pull('p', ['a'], { handover: 'running' })], {}, true],
-    ['nicht wegen offener Tickets oder früherer Chats', [], { open: 9, quietMs: 1 }, false]
+    [
+      'nicht wegen offener Tickets oder früherer Chats',
+      [],
+      { tickets: { open: 9, built: 9, human: 9 }, quietMs: 1 },
+      false
+    ]
   ])('%s', (_name, pulls, part, active) => {
     expect(at(pulls, part)[0]).toBe(active ? 'bau (1)' : 'bau (1) zu')
     expect(at(pulls, part).some((line) => line.startsWith('-a'))).toBe(active)
@@ -122,7 +127,7 @@ describe('„Braucht dich“', () => {
       feature('arbeit', 'bau'),
       feature('chat', undefined, { chat: 'waiting', waitingMs: 50, quietMs: 1 }),
       feature('läuft', 'bau', { chat: 'running', quietMs: 90 }),
-      feature('tickets', 'wege', { open: 30 })
+      feature('tickets', 'wege', { tickets: { open: 30, built: 0, human: 0 } })
     ]
     const pulls = [pull('p', ['arbeit'], { ...failed, quietMs: 20 }), pull('q', ['arbeit', 'läuft'], { quietMs: 99 })]
     expect(lines(pulls, features, none, true)).toEqual(['chat', 'arbeit zu'])

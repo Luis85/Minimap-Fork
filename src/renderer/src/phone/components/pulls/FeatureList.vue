@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Das Backlog nach Features (remote-control/325). Was sich mit der Arbeit darin tun lässt, kommt von außen: Es ist dasselbe wie in ihrer eigenen Liste. */
 import UButton from '@nuxt/ui/components/Button.vue'
-import type { RemotePull } from '../../../../../shared/remote/pulls'
+import type { RemoteFeature, RemotePull } from '../../../../../shared/remote/pulls'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { needingBelow, type BacklogLine } from '../../pulls/feature-tree'
 import type { TreeRow } from '../../tree-list'
@@ -12,8 +12,13 @@ import PullRow from './PullRow.vue'
 
 defineProps<{ lines: TreeRow<BacklogLine>[]; selected?: string | undefined }>()
 /** `row`: die Zeile, zu der es von `pull` zurückgeht; dieselbe Arbeit steht vielleicht unter mehreren Features. */
-defineEmits<{ fold: [id: string]; rest: [group: string]; open: [pull: RemotePull, row: string] }>()
-defineSlots<{ menu(line: { pull: RemotePull }): unknown }>()
+defineEmits<{
+  fold: [id: string]
+  rest: [group: string]
+  open: [pull: RemotePull, row: string]
+  feature: [feature: RemoteFeature]
+}>()
+defineSlots<{ menu(line: { pull: RemotePull }): unknown; deeds(line: { feature: RemoteFeature }): unknown }>()
 const t = useRemoteText()
 function nameOf(line: BacklogLine): string {
   if (line.kind === 'pull') return line.pull.title
@@ -37,8 +42,8 @@ function nameOf(line: BacklogLine): string {
       <FeatureRow
         v-else-if="line.item.kind === 'feature'"
         :line="line.item"
-        :aria-expanded="line.below.length ? !line.shut : undefined"
-        @click="$emit('fold', line.item.id)"
+        :aria-current="selected === line.item.id || undefined"
+        @click="$emit('feature', line.item.feature)"
       />
       <UButton
         v-else-if="line.item.kind === 'rest'"
@@ -57,6 +62,11 @@ function nameOf(line: BacklogLine): string {
         @click="$emit('open', line.item.pull, line.item.id)"
       />
     </template>
-    <template #menu="{ item }"><slot v-if="item.kind === 'pull'" name="menu" :pull="item.pull" /></template>
+    <template #menu="{ item }"
+      ><slot v-if="item.kind === 'pull'" name="menu" :pull="item.pull" /><slot
+        v-else-if="item.kind === 'feature'"
+        name="deeds"
+        :feature="item.feature"
+    /></template>
   </TreeList>
 </template>

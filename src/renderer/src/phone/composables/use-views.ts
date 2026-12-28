@@ -12,7 +12,9 @@ import OpenPage from '../components/pages/OpenPage.vue'
 import OpenLink from '../components/pages/OpenLink.vue'
 import OpenTicket from '../components/pages/OpenTicket.vue'
 import PageList from '../components/pages/PageList.vue'
+import OpenFeature from '../components/pulls/OpenFeature.vue'
 import OpenPull from '../components/pulls/OpenPull.vue'
+import { featureRow } from '../pulls/feature-tree'
 import PullList from '../components/pulls/PullList.vue'
 import OpenMap from '../components/sessions/OpenMap.vue'
 import OpenSession from '../components/sessions/OpenSession.vue'
@@ -62,6 +64,13 @@ const details: { view: Component; key: (place: Place) => string | undefined }[] 
   },
   { view: OpenSession, key: ({ opened }) => opened.session.value?.id },
   { view: OpenPull, key: ({ opened }) => opened.pull.value?.id },
+  {
+    view: OpenFeature,
+    key: ({ navigation }) => {
+      const { feature } = navigation.route.value
+      return feature && featureRow(feature)
+    }
+  },
   { view: OpenInbox, key: ({ opened }) => opened.inbox.value?.id },
   {
     view: OpenAgent,
