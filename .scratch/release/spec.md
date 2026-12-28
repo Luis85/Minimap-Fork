@@ -32,6 +32,7 @@ Umfang und Kriterien als Release: [releases/plan/0.1.0.md](../releases/plan/0.1.
 | R09 | Stabil mit 1, 5 und 10 Sessions; Grenzen veröffentlicht | `terminal/17` bis `terminal/21` |
 | R10 | Probleme sicher melden: Vorlagen, FAQ, Diagnose-Export mit Vorschau; Tastatur, Kontrast, DPI, Sprache im Smoke-Satz | [06](issues/06-fehler-melden.md), [08](issues/08-feedback-als-github-issue.md); `app-rahmen/53`, `reliability/11`, `app-rahmen/17`, `app-rahmen/19` |
 | Usability | Externe Nutzer erledigen die Kernaufgabe | [07](issues/07-probe-mit-externen-nutzern.md) |
+| Erstes Release | Altes Profil zieht um, Rückweg ist beschrieben, Pakete sind abgenommen | [09](issues/09-profil-umzug-an-einer-kopie.md), [10](issues/10-rueckweg-und-release-notes.md), [11](issues/11-pakete-abnehmen.md) |
 
 ## Offene Entscheidungen (Kapitel 14 der Recherche)
 
