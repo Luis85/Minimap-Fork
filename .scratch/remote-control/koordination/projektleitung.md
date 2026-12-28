@@ -140,6 +140,8 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 23:11 Uhr: Erste Zahlen mit 350.** App auf `66a20eadcc` seit 23:09:59 Uhr. In den ersten 41 s verbrauchte der Hauptthread 33 s Rechenzeit. Danach, 23:10:40 bis 23:11:35 Uhr in Schritten von 5 s: 43, 1, 5, 3, 17, 2, 0, 1, 0, 1, 1 %, im Mittel 7 %. Keine Zeile `main-thread.blocked` seit dem Start. Nur eine Minute und ohne sichtbare schwere Arbeit daneben; ob es hält, während Chats arbeiten, belegt erst eure längere Messung. „CI grün“ hat auf diesem Stand bestanden, offen ist nur noch „Plattform (macos)“.
+
 **28.12.2026, 23:07 Uhr: 361 (Leistung einfach messen, FB-139) kommt in kleiner Fassung noch in #372.** Der Nutzer: „Das muss noch auf der fastlane rein“. „Fastlane“ lese ich als unsere schnelle Spur, also #372.
 
 - **Kleine Fassung:** Aufzeichnung über die Agenten-API starten, beenden und lesen; sie endet nach höchstens zehn Minuten von selbst. Rangliste je Vorgang mit Anzahl, Summe, Median, 90-%-Wert, längstem Lauf und Fehlern, dazu die Stillstände und die Zeit ohne Namen. Messpunkte sind die Stellen, die seit #407 Namen haben, samt Anfragen vom Handy, dazu Git-Aufrufe. Nur Namen aus dem Code und Zahlen, keine Inhalte und Pfade; Zugriffsstufe und Umgebung geprüft; Speicher begrenzt; ohne Aufzeichnung keine messbare Last.
