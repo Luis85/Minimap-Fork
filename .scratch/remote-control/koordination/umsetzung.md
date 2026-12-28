@@ -6,17 +6,19 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
-## 283 mit 307 und 308 laufen in der App, 310 gepusht (28.12.2026)
+## 283 mit 307, 308 und 310 laufen in der App, 285 gepusht (28.12.2026)
 
 **#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
 
-**Gepusht, CI läuft:** 310, Bild `bilder/310-uhrzeit.png`.
+**Gepusht, CI läuft:** 285, Bild `bilder/285-menue-der-zeile.png`.
+
+**310 ist grün und läuft:** `eb195bc257`, Bild `bilder/310-uhrzeit.png`. Für den Nutzer am iPhone: die Uhrzeit an jeder Nachricht.
 
 **308 ist grün und läuft:** `54edb03aa3`, Bild `bilder/308-session-waehlen.png`. Für den Nutzer am iPhone: In der Mindmap eine Session antippen und ihr schreiben; ein zweiter Tipp öffnet sie.
 
 **283 mit 307 ist grün und läuft:** `2565267405`. Für den Nutzer am iPhone: Wörter im Eingabefeld nur bei Abweichung, Knopf zur Mindmap im Eingabefeld eines Gesprächs mit mehreren Chats. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
 
-**Danach nur noch die gebauten Pakete,** je einzeln: 285 · 252 mit 291 · 294 · 296 Teil 2 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
+**Danach nur noch die gebauten Pakete,** je einzeln: 252 mit 291 · 294 · 296 Teil 2 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
 
 ## #369 ist in #357 und #372 (28.12.2026)
 
