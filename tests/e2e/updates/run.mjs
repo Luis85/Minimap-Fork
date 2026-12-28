@@ -30,7 +30,12 @@ const env = {
 }
 if (windows) {
   writeFileSync(join(bin, 'claude.cmd'), '@ECHO off\r\nnode "%~dp0\\claude.js" %*\r\n')
-  writeFileSync(join(bin, 'claude.js'), fakeClaude({ project, breakTerminal: false }))
+  writeFileSync(
+    join(bin, 'claude.js'),
+    fakeClaude({ project, breakTerminal: false }) +
+      '\n' +
+      readFileSync(join(import.meta.dirname, 'claude-server.cjs'), 'utf8')
+  )
 }
 async function waitFor(label, read) {
   const limit = Date.now() + 180000
@@ -69,7 +74,10 @@ async function run(file, probe) {
   }
 }
 
-const feed = await startFeed()
+let gate
+const feed = await startFeed(async () => {
+  if (gate) await gate.promise
+})
 try {
   const packages = buildPackages({ folder, project, profile, url: feed.url })
   const next = dirname(packages.new)
@@ -79,8 +87,11 @@ try {
   await run(packages.old, async (exe) => {
     await signal('checksum')
     assert.ok(feed.requests() > 0)
+    gate = Promise.withResolvers()
     feed.serve(next, false)
     writeFileSync(join(folder, 'retry'), 'ok')
+    await signal('loading')
+    gate.resolve()
     await signal('ready')
     const agent = windows ? await claudeServer(exe) : undefined
     try {
@@ -94,33 +105,30 @@ try {
   })
   console.log('Update über die Rückfrage installiert. Neue Version in „Über Minimap“ bestätigt.')
 } finally {
+  gate?.resolve()
   await feed.close()
   rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 })
 }
 
-/** Derselbe stdio-Server wie bei Claude, mit eigener Testidentität und offener Verbindung. */
+/** Das nachgebildete Claude hält beim Anhängen den echten Server minimap über stdio offen. */
 async function claudeServer(exe) {
-  const program = join(dirname(exe), 'resources', 'bin', 'minimap-inbox.exe')
-  const args = ['--environment', project]
-  const client = execFileSync(program, ['provision', ...args], { env, encoding: 'utf8' }).trim()
-  const child = spawn(program, ['inbox', ...args], { env: { ...env, MINIMAP_INBOX_CLIENT: client } })
+  const session = spawn(process.execPath, [join(bin, 'claude.js'), 'attach', 'smoke001'], {
+    cwd: project,
+    env: { ...env, TEST_MINIMAP_SERVER: exe, TEST_MCP_PROFILE: join(folder, 'server') }
+  })
   let answer = ''
-  child.stdout.on('data', (data) => {
+  session.stdout.on('data', (data) => {
     answer += data
   })
-  child.stdin.write(
-    JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'claude', version: '1' } }
-    }) + '\n'
-  )
   try {
-    await waitFor('MCP-Server', () => answer.includes('minimap-inbox'))
-    return child
+    await waitFor(
+      'Claude mit MCP-Server minimap',
+      () => answer.includes('Rauchzeichen') && answer.includes('MCP verbunden')
+    )
+    assert.equal(session.exitCode, null)
+    return session
   } catch (error) {
-    child.kill()
+    session.kill()
     throw error
   }
 }

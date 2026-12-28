@@ -49,10 +49,10 @@ function rangeOf(header, size) {
   if (start <= end) return { start, end }
 }
 
-export async function startFeed() {
+export async function startFeed(beforePackage = async () => {}) {
   let count = 0
   let paths = new Map()
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     count++
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' }).end()
@@ -63,6 +63,7 @@ export async function startFeed() {
       response.writeHead(404).end()
       return
     }
+    if (!file.bytes && request.method === 'GET') await beforePackage()
     const range = rangeOf(request.headers.range, file.size)
     response.setHeader('Accept-Ranges', 'bytes')
     response.setHeader('Cache-Control', 'no-store')

@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 const { folder, profile, project, stage, target } = JSON.parse(
   readFileSync(new URL('./probe.json', import.meta.url), 'utf8')
 )
-app.setPath('userData', profile)
+const mcp = process.argv.includes('--minimap-mcp-server=minimap')
+if (!mcp) app.setPath('userData', profile)
 const signal = (name, value = 'ok') => writeFileSync(join(folder, name), value)
 const observed = []
 dialog.showMessageBox = async (...args) => {
@@ -72,16 +73,16 @@ async function exercise(win) {
   assert.equal(await evaluate("Boolean(document.querySelector('.update-details'))"), false)
   signal('checksum')
   await until('gültiger Feed', () => existsSync(join(folder, 'retry')))
-  await evaluate(`window.minimap.updates.onChanged(s=>{
- if(s.status==='downloading')window.updateLoading=true
- if(s.status==='ready')window.updateTooEarly=Boolean(document.querySelector('.update-entry'))
- }); void window.minimap.updates.check(); true`)
+  await evaluate('void window.minimap.updates.check();true')
+  await until('Ladevorgang', async () => (await state()).status === 'downloading')
+  await evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+  assert.equal(await evaluate("Boolean(document.querySelector('.update-entry'))"), false)
+  signal('loading')
   await until('Download', async () => {
     const next = await state()
     if (next.status === 'failed') throw new Error(next.reason)
     return next.status === 'ready'
   })
-  assert.equal(await evaluate('window.updateLoading && !window.updateTooEarly'), true)
   // Eine offene Umgebung führt den Neustart durch die normale Rückfrage.
   await evaluate('void window.minimap.environments.open(' + JSON.stringify(project) + '); true')
   const environment = await windowReady(win)
@@ -98,16 +99,17 @@ async function exercise(win) {
   await page("document.querySelector('.update-details button.primary').click()")
   await until('Rückfrage', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
   if (process.platform === 'win32') {
-    assert.ok(observed.some((options) => options.detail?.includes('minimap-inbox.exe')))
+    assert.ok(observed.some((options) => options.detail?.toLowerCase().includes('minimap.exe')))
   }
   signal('confirmed')
   await page("document.querySelector('.quit-question .keep').click()")
 }
 
 await import('./index.js')
-windowReady()
-  .then(exercise)
-  .catch((error) => {
-    signal('error', String(error.stack))
-    app.exit(1)
-  })
+if (!mcp)
+  windowReady()
+    .then(exercise)
+    .catch((error) => {
+      signal('error', String(error.stack))
+      app.exit(1)
+    })
