@@ -65,11 +65,12 @@ Die Roadmap führt „Sessions in der Cloud“ unter „Nicht“, weil in Versio
 | --- | --- | --- | --- |
 | 1 | [05](../issues/05-probelauf-mit-echten-sessions.md) Probelauf mit echten Sessions | Belegt die riskanteste Annahme, bevor eine Oberfläche entsteht | ohne Code |
 | 2 | [12](../issues/12-pause-und-fortschritt-im-kanal.md) Pause und Fortschritt im Kanal | Hilft schon dem heutigen Team, auch ohne Minimap | Skills |
-| 3 | [13](../issues/13-teamdatei-mit-ort-und-rechten.md) Teamdatei mit Ort und Rechten | Gemischte Teams und F1, F2 stehen als Daten fest | Skills |
+| 3 | [13](../issues/13-teamdatei-mit-ort-und-rechten.md) Teamdatei mit Ort und Anbieter | Gemischte Teams stehen als Daten fest | Skills |
 | 4 | [14](../issues/14-clickdummy-factory.md) Clickdummy Factory | Du siehst den Ablauf, bevor ihn jemand baut | Prototyp |
 | 5 | [15](../issues/15-workflow-factory-einrichten.md) Workflow „Factory einrichten“ | Ein Team entsteht nachvollziehbar, am Rechner gestartet | App |
 | 6 | [16](../issues/16-factory-ansicht-lesen.md) Factory-Ansicht, nur lesend | Fortschritt unterwegs sehen | App |
 | 7 | [17](../issues/17-knopf-einrichten-und-erster-auftrag.md) Knopf, Einrichtung, erster Auftrag | Der gewünschte Ablauf von Anfang bis Ende | App |
 | 8 | [18](../issues/18-pausieren-und-aendern.md) Pausieren und Ändern | Eingreifen, ohne an den Rechner zu gehen | App |
+| 9 | [19](../issues/19-mergen-und-schliessen-durch-das-team.md) Mergen und Schließen durch das Team | Das Backlog leert sich ohne einzelne Klicks; abschaltbar, mit eigener Abnahme | Skills |
 
-2 und 3 können neben dem Release entstehen. 5 bis 8 ändern die App und kommen nach dem ersten Release. Ein Team mit den Rechten aus F1 und F2 geht erst in Betrieb, wenn 1 gelungen ist.
+Einordnung des Product Managers (28.12.2026): 2 vor dem Release, 3 und 4 danach, 1 und 5 bis 9 nach dem Session-Kern. 5 bis 8 ändern die App. Ein Team mit den Rechten aus F1 und F2 geht erst in Betrieb, wenn 1 gelungen ist.

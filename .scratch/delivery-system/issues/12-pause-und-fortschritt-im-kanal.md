@@ -47,7 +47,10 @@ Plan: [Factory am Backlog](../specs/factory-am-backlog.md) · Entscheidungen F3
 - 2026-12-28: Gebaut vom Product Owner des Delivery Systems, der Nutzer hat es erlaubt. Unabhängige Prüfung steht aus.
 - Abweichung: Der Fortschritt liest nur den Kanal. Tickets und Pull Requests zeigt schon das Projekt-Kit; beides zusammen bringt die Factory-Ansicht (16).
 - Wer für den Nutzer spricht, steht als `anlaufstelle` in der Teamdatei. Daran hängen das Recht zum Anhalten und „wartet auf den Nutzer“.
-- „Kein Zeichen“ gilt nach drei Stunden ohne Stand und Nachricht. Das ist eine Beobachtung: Ein langer Lauf schweigt auch.
+- „Kein Zeichen“ gilt nach drei Stunden ohne Stand und Nachricht, wenn noch etwas offen ist, sonst „ohne Auftrag“. Das ist eine Beobachtung: Ein langer Lauf schweigt auch.
 - Ein beschädigter Eintrag zählt als Pause, weil Anhalten die sichere Seite ist. Die Leitung hebt ihn mit `fortsetzen` auf.
 - Mit dabei sind drei P3 aus der Prüfung von C: Hinweis auf unsichtbare Zeichen, Texte für ein Team ohne Agile Coach (zwei Stellen).
 - Nicht geprüft: Windows, macOS, echte Sessions.
+- 2026-12-28, unabhängige Prüfung über den Delivery Manager: frei für `delivery-system/v1`, vor dem Umstieg ein P2 und fünf P3. Behoben: „ruht“ gehört jetzt zu genau einer Pause (`ruht/<rolle>`), ein Stand von Hand zählt nur mit „ruht:“ oder „ruht“ allein; `anlaufstelle` muss true sein; Steuerzeichen vom Branch werden nicht gezeigt, Zeiten aus der Zukunft zählen nicht; Umstieg und Vorlage berichtigt.
+- Bekannt: Wer pushen darf, kann die Dateien des Kanals auch ohne den Befehl ändern. Das galt schon vorher und steht jetzt in SKILL.md.
+- Unter Windows ist `fortschritt` vermutlich langsam, weil jede Nachricht ein eigener Git-Aufruf ist: Ticket 20.

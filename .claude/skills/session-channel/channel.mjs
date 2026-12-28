@@ -154,10 +154,13 @@ function openChannel({ repo, branch }) {
   return { fetch, read, list, write, remoteHead }
 }
 
+/** Ohne Steuerzeichen: Ein Wagenrücklauf oder ein Farbcode vom Branch könnte Zeilen überdecken. */
+const visible = (text) => text.replaceAll(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, '')
+
 /** Kopf und Text einer Nachricht. */
 function parseMessage(id, text) {
   const [, head = '', body = ''] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? []
-  const fields = Object.fromEntries(head.split('\n').map((line) => line.split(/: (.*)/s).slice(0, 2)))
+  const fields = Object.fromEntries(head.split('\n').map((line) => visible(line).split(/: (.*)/s).slice(0, 2)))
   return { id, ...fields, an: (fields.an ?? '').split(', '), body: body.trim() }
 }
 
@@ -188,7 +191,7 @@ function openOf(role, messages) {
 const print = (text) => process.stdout.write(`${text}\n`)
 
 /** Fremder Text trägt vor jeder Zeile einen Strich: So kann er keine zweite Nachricht vortäuschen. */
-const quoted = (text) => text.replaceAll(/^/gm, '│ ')
+const quoted = (text) => visible(text).replaceAll(/^/gm, '│ ')
 
 function printMessage({ id, von, an, art, betreff, zu, body }) {
   print(`\n── ${art} von ${von} an ${an.join(', ')} · ${betreff}\n   id ${id}${zu ? ` · zu ${zu}` : ''}\n${quoted(body)}`)
@@ -238,6 +241,9 @@ function pauseOf(channel, commit, { rollen }) {
   }
   return { seit: '', von: 'unbekannt', grund: 'Der Eintrag „pause.json“ ist nicht lesbar.' }
 }
+
+/** Woran eine Pause zu erkennen ist; auch eine unlesbare hat eine Marke. */
+const markOf = ({ seit }) => seit || 'unlesbar'
 
 const pauseLine = ({ seit, von }) => `== PAUSE${seit ? ` seit ${minute(seit)} UTC` : ''}, von ${von}`
 
@@ -352,7 +358,7 @@ async function setPause(channel, options, pausiert) {
   const { rolle } = options
   const config = configOf(channel, channel.fetch())
   const own = roleIn(config, rolle)
-  if (!own.leitung && !own.anlaufstelle) refuse('Anhalten und fortsetzen dürfen nur die Leitung und die Anlaufstelle des Nutzers. Schick eine Frage.')
+  if (!own.leitung && own.anlaufstelle !== true) refuse('Anhalten und fortsetzen dürfen nur die Leitung und die Anlaufstelle des Nutzers. Schick eine Frage.')
   const grund = pausiert || options.text || options.datei ? textOf(options, LIMITS.stand) : 'Es geht weiter.'
   const betreff = pausiert ? 'Das Team pausiert' : 'Die Pause ist vorbei'
   const advice = 'Beginn nichts Neues. Sichere, woran du arbeitest, und setz deinen Stand mit „--ruht“ (kennt dein Befehl das nicht, beginne ihn mit „ruht“). Dann warte.'
@@ -365,11 +371,17 @@ async function setPause(channel, options, pausiert) {
   print(`${betreff}.`)
 }
 
+/** `ruht/<rolle>` nennt die Pause, zu der die Ruhe gehört. Jeder andere Stand und jede neue Pause beenden sie. */
 async function saveStand(channel, options) {
-  roleIn(configOf(channel, channel.fetch()), options.rolle)
+  const commit = channel.fetch()
+  const config = configOf(channel, commit)
+  roleIn(config, options.rolle)
+  const pause = pauseOf(channel, commit, config)
+  if (options.ruht && !pause) refuse('Das Team pausiert nicht. Setz deinen Stand ohne „--ruht“.')
   const time = new Date().toISOString().slice(0, 16).replace('T', ' ')
   const text = `(${time} UTC) ${options.ruht ? 'ruht: ' : ''}${textOf(options, LIMITS.stand)}\n`
-  await channel.write({ [`stand/${options.rolle}.md`]: text }, `Kanal: Stand von ${options.rolle}`)
+  const rests = options.ruht ? markOf(pause) : ''
+  await channel.write({ [`stand/${options.rolle}.md`]: text, [`ruht/${options.rolle}`]: `${rests}\n` }, `Kanal: Stand von ${options.rolle}`)
   print('Stand gespeichert.')
 }
 
@@ -417,14 +429,32 @@ async function shareDocument(channel, options) {
 /** Ab wann ohne Stand und Nachricht „kein Zeichen“ gilt. Es ist eine Beobachtung, kein Vorwurf: Ein langer Lauf schweigt auch. */
 const SILENT_HOURS = 3
 
-/** Woran eine Rolle zuletzt zu sehen war, auf die Minute, wie der Stand sie nennt. „ruht“ gilt, bis sie sich danach wieder meldet. */
-function stateOf(stand, sent, now) {
-  const [, since = '', rests] = /^\((\d{4}-\d\d-\d\d \d\d:\d\d) UTC\) (ruht\b)?/.exec(stand) ?? []
+/**
+ * Ob eine Rolle in dieser Pause ruht. Ein älterer Befehl kennt `--ruht` nicht; dann gilt ein Stand, der nach dem Anhalten
+ * mit „ruht:“ oder nur „ruht“ beginnt.
+ */
+function isResting({ stand, mark }, pause) {
+  if (!pause) return false
+  if (mark !== undefined) return mark.trim() === markOf(pause)
+  const [, since] = /^\((\d{4}-\d\d-\d\d \d\d:\d\d) UTC\) ruht(?::|\.?$)/m.exec(stand) ?? []
+  return since !== undefined && since >= minute(pause.seit)
+}
+
+/** Woran eine Rolle zuletzt zu sehen war, auf die Minute, wie der Stand sie nennt. Eine Zeit aus der Zukunft zählt nicht. */
+function lastSign(stand, sent, now) {
+  const [, since = ''] = /^\((\d{4}-\d\d-\d\d \d\d:\d\d) UTC\)/.exec(stand) ?? []
   const spoken = sent.filter(({ zeit }) => ISO.test(zeit)).map(({ zeit }) => minute(zeit))
-  const last = [since, ...spoken].toSorted().at(-1)
-  if (rests && since === last) return { zustand: 'ruht', seit: since }
-  const isSilent = !last || now - Date.parse(`${last.replace(' ', 'T')}:00Z`) > SILENT_HOURS * 3_600_000
-  return { zustand: isSilent ? 'kein Zeichen' : 'arbeitet', seit: last }
+  const latest = minute(new Date(now + 5 * 60_000).toISOString())
+  return [since, ...spoken].filter((one) => one <= latest).toSorted().at(-1)
+}
+
+/** Wer schweigt, obwohl nichts offen ist, hat keinen Auftrag; sonst fehlt ein Zeichen. */
+function stateOf(found, { sent, offen, pause, now }) {
+  const seit = lastSign(found.stand, sent, now)
+  if (isResting(found, pause)) return { zustand: 'ruht', seit }
+  const isRecent = seit && now - Date.parse(`${seit.replace(' ', 'T')}:00Z`) <= SILENT_HOURS * 3_600_000
+  if (isRecent) return { zustand: 'arbeitet', seit }
+  return { zustand: offen.length ? 'kein Zeichen' : 'ohne Auftrag', seit }
 }
 
 /** Nur, was im Kanal steht. Tickets und Pull Requests zeigt das Projekt-Kit. */
@@ -432,14 +462,15 @@ function progressOf(channel, commit, now = Date.now()) {
   const config = configOf(channel, commit)
   checkConfig(config)
   const messages = readMessages(channel, commit)
+  const pause = pauseOf(channel, commit, config)
   const rollen = config.rollen.map(({ id, name, anlaufstelle }) => {
     const sent = messages.filter(({ von }) => von === id)
     const stand = channel.read(commit, `stand/${id}.md`)?.trim() ?? ''
     const offen = openOf(id, messages).map(({ id: message, art, von, betreff, zeit }) => ({ id: message, art, von, betreff, zeit }))
     const lieferungen = sent.filter(({ art }) => art === 'lieferung').map(({ id: message, betreff, zeit }) => ({ id: message, betreff, zeit }))
-    return { id, name, anlaufstelle: anlaufstelle === true, ...stateOf(stand, sent, now), offen, lieferungen, stand }
+    return { id, name, anlaufstelle: anlaufstelle === true, ...stateOf({ stand, mark: channel.read(commit, `ruht/${id}`) }, { sent, offen, pause, now }), offen, lieferungen, stand }
   })
-  return { version: config.version ?? null, pause: pauseOf(channel, commit, config) ?? null, rollen }
+  return { version: config.version ?? null, pause: pause ?? null, rollen }
 }
 
 function showProgress(channel, { json }) {
@@ -538,6 +569,8 @@ function checkConfig(config) {
   checkPlain(config.vorhaben, '„vorhaben“')
   for (const { id, name, aufgabe } of config.rollen) for (const text of [name, aufgabe]) checkPlain(text, `Rolle „${id}“`)
   if (config.rollen.filter(({ leitung }) => leitung).length !== 1) refuse('Genau eine Rolle trägt „leitung“: true.')
+  for (const { id, anlaufstelle } of config.rollen)
+    if (![undefined, true, false].includes(anlaufstelle)) refuse(`„anlaufstelle“ der Rolle „${id}“ ist true oder fehlt.`)
   const ids = config.rollen.map(({ id }) => id)
   for (const { id, beauftragt = [] } of config.rollen)
     if (!Array.isArray(beauftragt) || beauftragt.some((one) => one === id || !ids.includes(one)))
