@@ -8,7 +8,7 @@ import { sid } from '@tests/fakes/session-id'
 
 const name = 'session.run-evaluated'
 const root = absolutePath('/demo')
-const session = { id: sid('session'), place: { environment: root, cwd: root } }
+const session = { id: sid('session'), origin: {}, place: { environment: root, cwd: root } }
 const runId = '1c2a0792-e2ae-4ad3-af94-652d0a6ae950'
 
 it('unterscheidet auch bei den Kosten null von einem echten Nullwert', () => {
@@ -48,6 +48,25 @@ it('lässt keine Werkzeugausgabe als Laufkennung passieren', () => {
     interventions: [],
     limits: []
   })
+  expectNoEvent(sink, name)
+})
+
+it.each([runId, 'SYNTHETIC_SECRET'])('meldet keine fremde oder ungültige Kennung eines Einzellaufs (%s)', (foreign) => {
+  const sink = recordingEvents()
+  publishEvaluation(
+    sink,
+    { ...session, id: sid('44589833-9feb-4fa9-9b83-2a7f64ea0214'), origin: { singleTurn: 'review' } },
+    {
+      runId: foreign,
+      result: 'unknown',
+      durationMs: null,
+      inputTokens: null,
+      outputTokens: null,
+      costUSD: null,
+      interventions: [],
+      limits: []
+    }
+  )
   expectNoEvent(sink, name)
 })
 

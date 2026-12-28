@@ -35,6 +35,6 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 ### 28.12.2026 · Laufkennung und Zuordnung nach E368
 
-- `afe5f689d2` speichert je Umgebung einen Eintrag unter der Laufkennung. Bei Gesprächen steht die Sessionkennung im Eintrag. Einzelturns benötigen sie nicht. Die Leseoperation und das Ereignis behalten ihre bisherige Form.
+- `afe5f689d2` speichert je Umgebung einen Eintrag unter der Laufkennung. Bei Gesprächen steht die Sessionkennung im Eintrag. Einzelturns benötigen sie nicht. Die Leseoperation behält ihre Form. Das Ereignis führt bei Einzelturns nur die Laufkennung, ohne Sessionkennung.
 - Die frühere Liste je Session bleibt lesbar und wird beim nächsten Schreiben übernommen. Für einen Chat bleiben die letzten 100 Auswertungen. Auch nach dem Speichern kann ein verspätetes Ergebnis einen gelöschten Verlauf nicht wiederherstellen.
 - Die Nacharbeit aus /18 liegt im selben Zweig. Die Regeln für direkte CLI-Aufrufe nutzen eine gemeinsame Tabelle. Die Architekturprüfung erfasst auch indirekte Aufrufe über Wortschlüssel und dokumentiert ihre Grenzen. Das alte Claude-Programm wird bei unbekannter Option und Fehlercode als inkompatibel gemeldet.
