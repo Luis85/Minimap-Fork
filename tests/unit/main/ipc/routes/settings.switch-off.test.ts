@@ -25,7 +25,7 @@ async function ready() {
   const registry = {
     environmentPages: () =>
       pages.map((page) => ({ page, environment: { name: 'Probe', path: absolutePath('/probe') } })),
-    environmentOf: () => undefined,
+    environmentOf: () => null,
     focusPage: vi.fn()
   }
   const control = createSwitchOff({
@@ -78,7 +78,7 @@ describe('settings.set nimmt genau den bestätigten Schalter an', () => {
     route.send(settings.set, change, second)
     route.send(settings.set, { ...change, round: change.round + 10 }, first)
     expect(trace).toEqual([])
-    expect(values.get('pluginSwitches').probe).toBeUndefined()
+    expect(values.get('pluginSwitches')['probe']).toBeUndefined()
     route.send(settings.set, change, first)
     expect(trace).toEqual(['finish1', 'finish2', 'Hörer'])
   })
@@ -86,11 +86,11 @@ describe('settings.set nimmt genau den bestätigten Schalter an', () => {
   it('die veraltete Wahl lässt den inzwischen gesetzten anderen Schalter und alle Entwürfe stehen', async () => {
     const { trace, route, change, first, second, values } = await ready()
     route.send(settings.set, { key: 'pluginSwitches', value: { andere: 'off' } }, second)
-    expect(values.get('pluginSwitches').andere).toBe('off')
+    expect(values.get('pluginSwitches')['andere']).toBe('off')
     route.send(settings.set, change, first)
     expect(trace).toEqual(['Hörer', 'abort1', 'abort2'])
-    expect(values.get('pluginSwitches').probe).toBeUndefined()
-    expect(values.get('pluginSwitches').andere).toBe('off')
+    expect(values.get('pluginSwitches')['probe']).toBeUndefined()
+    expect(values.get('pluginSwitches')['andere']).toBe('off')
   })
 
   it('verweigert die Einstellung die Annahme, verwirft keines der beiden Fenster', async () => {
@@ -98,6 +98,6 @@ describe('settings.set nimmt genau den bestätigten Schalter an', () => {
     vi.spyOn(values, 'fromWindow').mockImplementationOnce(() => undefined)
     route.send(settings.set, change, first)
     expect(trace).toEqual(['abort1', 'abort2'])
-    expect(values.get('pluginSwitches').probe).toBeUndefined()
+    expect(values.get('pluginSwitches')['probe']).toBeUndefined()
   })
 })

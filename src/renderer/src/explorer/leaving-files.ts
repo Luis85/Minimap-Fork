@@ -34,7 +34,12 @@ interface LeavingFilesHost {
    * Eine Rückfrage für alle diese Dateien. `needed` fragt, sobald sie an der Reihe ist; gilt sie nicht mehr, kommt sie
    * nicht. `answered` läuft nur mit einer Antwort des Nutzers, noch vor der nächsten Rückfrage.
    */
-  ask(open: readonly EditGuard[], needed: () => boolean, answered: (choice: UnsavedChoice) => void): Promise<unknown>
+  ask(
+    open: readonly EditGuard[],
+    needed: () => boolean,
+    answered: (choice: UnsavedChoice) => void,
+    signal?: AbortSignal
+  ): Promise<unknown>
   /** Ruft `run`, sobald `isTrue` gilt, das an den Wächtern hängt; zurück kommt das Abmelden (`use-whenever.ts`). */
   whenever(isTrue: () => boolean, run: () => void): () => void
   /** Ob gerade eine Rückfrage zu sehen ist. */
@@ -42,6 +47,7 @@ interface LeavingFilesHost {
 }
 
 interface LeaveHow {
+  signal?: AbortSignal | undefined
   /** Felder, für die die Ansicht aus dem Register antwortet. */
   except?: ReadonlySet<PaneId>
   /** Die Sicherungen fallen erst beim Schließen des Fensters weg. */
@@ -110,29 +116,34 @@ export function createLeavingFiles(host: LeavingFilesHost) {
    * Weg, oder sie ist nicht mehr offen. Dann kam sie nicht, und der Weg sieht neu nach, was noch offen ist. Er wartet
    * dafür höchstens so lange wie auf ein Schreiben, bis jene Antwort gewirkt hat.
    */
-  async function askAbout(files: readonly DirtyFile[], { onAsk, checkFiles }: LeaveHow) {
+  async function askAbout(files: readonly DirtyFile[], { onAsk, checkFiles, signal }: LeaveHow) {
     const open = files.map(({ guard }) => guard)
     const paths = open.map(({ path }) => path)
     const cancel = (): Reply => ({ choice: 'cancel', files: [], discarded: discards.sinceNow() })
-    const stillLeaves = (): boolean => checkFiles?.(paths) !== false
+    const stillLeaves = (): boolean => !signal?.aborted && checkFiles?.(paths) !== false
     if (!stillLeaves()) return cancel()
     const decided = decisions.sinceNow()
     const needed = (): boolean => stillLeaves() && paths.every((path) => isOpen(path) && !decided.has(path))
     let answer: Reply | undefined
     onAsk?.()
-    await host.ask(open, needed, (choice) => {
-      // Noch vor dem Widerruf laufender Aufträge prüfen, dass die Antwort keinen neuen Halter trifft.
-      if (!stillLeaves()) {
-        answer = cancel()
-        return
-      }
-      const clicked = files.map((file) => fileAnswer({ pane: file.pane, guard: holder(file) ?? file.guard }))
-      settle(
-        clicked.map(({ guard }) => guard),
-        choice
-      )
-      answer = { choice, files: clicked, discarded: discards.sinceNow() }
-    })
+    await host.ask(
+      open,
+      needed,
+      (choice) => {
+        // Noch vor dem Widerruf laufender Aufträge prüfen, dass die Antwort keinen neuen Halter trifft.
+        if (!stillLeaves()) {
+          answer = cancel()
+          return
+        }
+        const clicked = files.map((file) => fileAnswer({ pane: file.pane, guard: holder(file) ?? file.guard }))
+        settle(
+          clicked.map(({ guard }) => guard),
+          choice
+        )
+        answer = { choice, files: clicked, discarded: discards.sinceNow() }
+      },
+      signal
+    )
     if (answer) return answer
     if (!stillLeaves()) return cancel()
     const waiting = open.filter(({ path }) => decided.has(path))
@@ -305,10 +316,11 @@ export function createLeavingFiles(host: LeavingFilesHost) {
     panes: readonly PaneId[],
     current: () => boolean,
     onAsk?: () => void,
-    checkFiles?: CheckFiles
+    checkFiles?: CheckFiles,
+    signal?: AbortSignal
   ): Promise<GuardDecision[] | undefined> {
     if (!current()) return undefined
-    const how = { ...(onAsk && { onAsk }), checkFiles }
+    const how = { ...(onAsk && { onAsk }), checkFiles, signal }
     const discarded = discards.sinceNow()
     await savesSettled(dirtyIn(panes))
     while (current()) {

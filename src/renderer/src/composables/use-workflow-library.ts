@@ -18,13 +18,14 @@ function useWorkflowLeave() {
   const store = useWorkflowsStore()
   const t = useMessages()
   const protects = () => (store.dirty || store.busy) && { state: store.draft, base: store.busy }
-  async function ask(acknowledge?: () => void) {
+  async function ask(acknowledge?: () => void, signal?: AbortSignal) {
     if (store.busy) return false
     if (!store.dirty) return true
     const asked = store.draft
     const l = t.value.workflows.library
     acknowledge?.()
-    const discard = await dialogs.confirm({ title: l.leave, body: asked?.name, action: l.discard, destructive: true })
+    const question = { title: l.leave, body: asked?.name, action: l.discard, destructive: true }
+    const discard = await (signal ? dialogs.confirm(question, signal) : dialogs.confirm(question))
     return discard && asked === store.draft && !store.busy
   }
   onScopeDispose(
@@ -38,10 +39,10 @@ function useWorkflowLeave() {
     )
   )
   onScopeDispose(
-    guards.guardPage((next) => {
+    guards.guardPage((next, _keeps, signal) => {
       if (!protects()) return
       if (next.kind === 'workflows' && next.definition === store.base?.file) return
-      return ask()
+      return ask(undefined, signal)
     }, protects)
   )
 }

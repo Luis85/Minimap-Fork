@@ -7,6 +7,7 @@ import { api } from '../app/api'
 import type { PreparedLeave } from '../frame/leaving'
 
 export interface SwitchQuestion {
+  readonly signal: AbortSignal
   current(): boolean
   asking(): void
   revoke(): void
@@ -23,9 +24,10 @@ export function listenForSwitchOff(ask: Ask): () => void {
   const answer = (requestId: number, allowed: boolean) => api.app.answerPluginLeaving({ requestId, allowed })
 
   function begin(plugin: string, first: number, marked: boolean) {
+    const prompts = new AbortController()
     let open = true
-    let waiting = false
-    let saving = false
+    let waiting: number | undefined
+    let saving: number | undefined
     let plan: PreparedLeave | undefined
     let stop: (() => void) | undefined
     let release: ((allowed: boolean) => void) | undefined
@@ -41,6 +43,7 @@ export function listenForSwitchOff(ask: Ask): () => void {
         accepted = finish && !!plan?.finish()
       } finally {
         open = false
+        prompts.abort()
         release?.(accepted)
       }
     }
@@ -52,8 +55,8 @@ export function listenForSwitchOff(ask: Ask): () => void {
     }
 
     async function save(requestId: number) {
-      if (!plan || saving || requestId === first) return answer(requestId, false)
-      saving = true
+      if (!plan || saving !== undefined || requestId === first) return answer(requestId, false)
+      saving = requestId
       try {
         const saved = await plan.save()
         if (!open) return
@@ -76,12 +79,18 @@ export function listenForSwitchOff(ask: Ask): () => void {
     }
 
     const question: SwitchQuestion = {
+      signal: prompts.signal,
       current: () => open,
       revoke,
       asking() {
-        if (!marked || waiting || !open || plan) return
-        waiting = true
-        api.app.answerPluginLeaving({ requestId: first, allowed: false, phase: 'waiting' })
+        const requestId = saving ?? first
+        if (!marked || !open || waiting === requestId || (plan && saving === undefined)) return
+        waiting = requestId
+        api.app.answerPluginLeaving({
+          requestId,
+          allowed: false,
+          phase: saving === undefined ? 'waiting' : 'save-question'
+        })
       },
       async decide(prepared) {
         if (!open) return false

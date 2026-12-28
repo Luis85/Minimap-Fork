@@ -18,7 +18,8 @@ import { dataKey, readNamed, readView } from './view-showing'
 export function identityOf(view: RegisteredView, params: unknown): string {
   const { identity } = view.spec
   const source: object = Object(params)
-  const value: unknown = identity && Object.hasOwn(source, identity.param) ? Reflect.get(source, identity.param) : undefined
+  const value: unknown =
+    identity && Object.hasOwn(source, identity.param) ? Reflect.get(source, identity.param) : undefined
   return identity && value !== undefined && value !== null
     ? dataKey([identity.of, value])
     : dataKey([view.type, params, null])

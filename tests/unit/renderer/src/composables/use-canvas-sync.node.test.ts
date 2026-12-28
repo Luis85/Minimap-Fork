@@ -23,7 +23,6 @@ const image = (url: string): CanvasFilePreview => ({ path: url, preview: { kind:
 function setup() {
   const leave = {
     confirmLeave: vi.fn(async () => true),
-    takeDiscard: vi.fn(() => false),
     hasUnsaved: vi.fn(() => false),
     prepareLeave: vi.fn(async () => undefined),
     onUnload: vi.fn(),

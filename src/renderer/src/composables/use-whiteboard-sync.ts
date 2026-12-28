@@ -22,7 +22,7 @@ interface WhiteboardSync {
   files: ShallowRef<Record<string, CanvasFilePreview>>
   /** Meldet dem Hauptprozess die Dateien im Ausschnitt; `true` sofort. */
   sendWatched: (now: boolean) => void
-  leave: ReturnType<typeof useCanvasLeave>
+  leave: Omit<ReturnType<typeof useCanvasLeave>, 'takeDiscard'>
 }
 
 /**

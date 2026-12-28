@@ -52,6 +52,40 @@ function closeFiles() {
 }
 
 describe('Abschalten mit geparktem Text in einem verdeckten Workspace (erweiterungen/100)', () => {
+  it('der Widerruf aus einem anderen Fenster schließt nur die eigene Frage, die nächste bleibt offen', async () => {
+    const { tabs, editing, target, draft } = await parkedBehind()
+    api.emit('app.pluginLeaving', { plugin: 'probe', requestId: 1, step: { kind: 'ask' } })
+    await settle()
+    const old = editing.asking!
+    expect(old.message).toContain(path)
+    const otherQuestion = editing.askUnsaved(other)
+    api.emit('app.pluginLeaving', { plugin: 'probe', requestId: 1, step: { kind: 'abort', first: 1 } })
+    await settle()
+    const next = editing.asking!
+    expect(next.message).toContain(other)
+    old.resolve('discard')
+    expect(editing.asking?.id).toBe(next.id)
+    next.resolve('cancel')
+    expect(await otherQuestion).toBe('cancel')
+    expect(tabs.paneOfFile(path)).toBe(target)
+    expect(draft.discarded).toEqual([])
+    expect(draft.disk).toBe('')
+    expect(editing.takeParked(path)?.draft).toBe('Entwurf')
+  })
+
+  it('ein nach der Freigabe geänderter Text erbt kein Verwerfen', async () => {
+    const { tabs, editing, target, draft } = await parkedBehind()
+    const pending = off(1)
+    await settle()
+    editing.asking!.resolve('discard')
+    expect(await pending).toBe(true)
+    draft.text = 'Nachtrag'
+    closeFiles()
+    expect(tabs.paneOfFile(path)).toBe(target)
+    expect(editing.takeParked(path)?.draft).toBe('Nachtrag')
+    expect(draft.discarded).toEqual(['Entwurf'])
+  })
+
   it.each(['save', 'discard', 'cancel'] as const)('fragt nur nach dem betroffenen Pfad (%s)', async (choice) => {
     const { tabs, editing, register, before, target, draft, note } = await parkedBehind()
     const unrelated = vi.fn(async () => false)

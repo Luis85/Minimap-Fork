@@ -10,6 +10,8 @@ import type { createCanvasDocument } from './use-canvas-document'
 import type { useCanvasLeave } from './use-canvas-leave'
 import { useDomEvent } from './use-dom-event'
 
+type CanvasLeave = ReturnType<typeof useCanvasLeave>
+
 interface CanvasSync {
   pane: PaneId
   path: string
@@ -17,7 +19,8 @@ interface CanvasSync {
   files: ShallowRef<Record<string, CanvasFilePreview>>
   /** Meldet dem Hauptprozess die Dateien im Ausschnitt; `true` sofort. */
   sendWatched: (now: boolean) => void
-  leave: ReturnType<typeof useCanvasLeave>
+  /** Ohne Übernahme durch den neuen Besitzer bleibt eine alte Rückfrage ohne Wirkung. */
+  leave: Omit<CanvasLeave, 'takeDiscard'> & Partial<Pick<CanvasLeave, 'takeDiscard'>>
 }
 
 /** Hauptprozess und Wächter fürs Verlassen; ohne Angabe die App-API und der Store `leave-guards`. */

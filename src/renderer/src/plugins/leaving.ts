@@ -92,9 +92,9 @@ export function useAnswerPluginLeaving(): void {
     async function older(): Promise<readonly GuardDecision[] | undefined> {
       const leaving = panes()
       if (leaving.length && guards.unsavedOff(leaving).length) api.app.focusWindow()
-      const decisions = leaving.length ? await guards.prepareOff(leaving, current, asking) : []
+      const decisions = leaving.length ? await guards.prepareOff(leaving, current, asking, question.signal) : []
       if (!decisions || !current() || !ownsPage(ending)) return decisions
-      const answer = guards.preparePageOff({ kind: 'grid' })
+      const answer = guards.preparePageOff({ kind: 'grid' }, question.signal)
       if (!answer) return decisions
       api.app.focusWindow()
       asking()
@@ -106,7 +106,7 @@ export function useAnswerPluginLeaving(): void {
     try {
       const plan = await prepareLeaving({
         questions,
-        hold: { asking, revoke: question.revoke },
+        hold: { asking, revoke: question.revoke, signal: question.signal },
         older,
         current,
         unsaved: () => [...guards.unsavedOff(panes()), ...(ownsPage(ending) ? guards.pageUnsaved() : [])],

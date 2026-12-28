@@ -159,11 +159,13 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
     }
   }
 
-  async function prepareLeave(): Promise<GuardDecision | undefined> {
+  async function prepareLeave(signal?: AbortSignal): Promise<GuardDecision | undefined> {
     const ownsChanges = () => hasUnsaved(false, 'view')
     if (!ownsChanges()) return { holds: () => !ownsChanges() }
     const stand = standNow()
-    const choice = await editing.askUnsaved(path.slice(path.lastIndexOf('/') + 1))
+    const name = path.slice(path.lastIndexOf('/') + 1)
+    const choice = await (signal ? editing.askUnsaved(name, signal) : editing.askUnsaved(name))
+    if (signal?.aborted) return undefined
     if (!isNow(stand)) return undefined
     switch (choice) {
       case 'cancel':
@@ -290,6 +292,9 @@ export function useCanvasLeave({ pane, path, usable, canvas, edit, release }: Ca
   }
 
   // Ein anderer Weg hat die Rückfrage schon beantwortet, kann aber noch an einer Datei scheitern.
-  const prepare: GuardPreparation = Object.assign(prepareLeave, { pendingDiscard: isDropped })
+  const prepare: GuardPreparation = Object.assign(() => prepareLeave(), {
+    withSignal: prepareLeave,
+    pendingDiscard: isDropped
+  })
   return { hasUnsaved, confirmLeave, takeDiscard, prepareLeave: prepare, onUnload, close }
 }

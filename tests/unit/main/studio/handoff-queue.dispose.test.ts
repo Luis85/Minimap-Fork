@@ -82,7 +82,16 @@ function setup() {
     log: { error: vi.fn() }
   })
   function held() {
-    journal.put(env, { id, prototype, session, state: 'held', notes: [note], path, where: 'window', updatedAt: createdAt })
+    journal.put(env, {
+      id,
+      prototype,
+      session,
+      state: 'held',
+      notes: [note],
+      path,
+      where: 'window',
+      updatedAt: createdAt
+    })
   }
   const send = () => queue.send(env, { id, prototype, items, instruction: 'Abstand ändern.' }, session)
   const deliver = () => queue.deliver(env, id)
@@ -117,33 +126,36 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it.each(['send', 'deliver'] as const)('%s zählt schon beim Prüfen der Session und endet mit dem Studio', async (action) => {
-  const test = setup()
-  const { queue, sessionsOf, journal, files, inactive } = test
-  if (action === 'deliver') test.held()
-  const before = journal.of(env)
-  const check = deferred<typeof recipients>()
-  sessionsOf.mockReturnValue(check.promise)
-  const first = test[action]()
-  const keys = queue.runningKeys()
-  const second = test[action]()
-  expect(sessionsOf).toHaveBeenCalledOnce()
-  expect(keys).toHaveLength(1)
-  expect(queue.runningKeys()).toEqual(keys)
-  expect(queue.running()).toBe(1)
-  expect(queue.pending(env, prototype, session)).toBe(true)
-  queue.dispose()
-  inactive()
-  check.resolve(recipients)
-  expect(await Promise.all([first, second])).toEqual([stopped, stopped])
-  inactive()
-  expect(test.changed).not.toHaveBeenCalled()
-  expect(test.listedNow).not.toHaveBeenCalled()
-  expect(test.beginTyping).not.toHaveBeenCalled()
-  expect(test.written).toEqual([])
-  expect(journal.of(env)).toEqual(before)
-  expect(files.contents().has(path)).toBe(false)
-})
+it.each(['send', 'deliver'] as const)(
+  '%s zählt schon beim Prüfen der Session und endet mit dem Studio',
+  async (action) => {
+    const test = setup()
+    const { queue, sessionsOf, journal, files, inactive } = test
+    if (action === 'deliver') test.held()
+    const before = journal.of(env)
+    const check = deferred<typeof recipients>()
+    sessionsOf.mockReturnValue(check.promise)
+    const first = test[action]()
+    const keys = queue.runningKeys()
+    const second = test[action]()
+    expect(sessionsOf).toHaveBeenCalledOnce()
+    expect(keys).toHaveLength(1)
+    expect(queue.runningKeys()).toEqual(keys)
+    expect(queue.running()).toBe(1)
+    expect(queue.pending(env, prototype, session)).toBe(true)
+    queue.dispose()
+    inactive()
+    check.resolve(recipients)
+    expect(await Promise.all([first, second])).toEqual([stopped, stopped])
+    inactive()
+    expect(test.changed).not.toHaveBeenCalled()
+    expect(test.listedNow).not.toHaveBeenCalled()
+    expect(test.beginTyping).not.toHaveBeenCalled()
+    expect(test.written).toEqual([])
+    expect(journal.of(env)).toEqual(before)
+    expect(files.contents().has(path)).toBe(false)
+  }
+)
 
 it('zählt beim erneuten Prüfen eines wartenden Auftrags dieselbe Kennung nur einmal', async () => {
   const { queue, send, deliver, listedNow, sessionsOf, inactive, written } = setup()
@@ -175,57 +187,63 @@ it('nimmt nach dem Abschalten auch zu einer bekannten Kennung keine Aktion mehr 
   inactive()
 })
 
-it.each(['vor', 'nach'] as const)('Abschalten %s dem exklusiven Anlegen hinterlässt keine verwaiste Datei', async (when) => {
-  const { files, queue, send, journal, written, changed, inactive } = setup()
-  const ready = deferred<void>()
-  const resume = deferred<void>()
-  const create = files.createExclusive
-  files.createExclusive = async (folder, entry, text, canPublish) => {
-    const saved = when === 'nach' ? await create(folder, entry, text) : undefined
-    ready.resolve()
-    await resume.promise
-    if (saved) return saved
-    return canPublish && !(await canPublish()) ? { reason: 'changed' } : create(folder, entry, text)
+it.each(['vor', 'nach'] as const)(
+  'Abschalten %s dem exklusiven Anlegen hinterlässt keine verwaiste Datei',
+  async (when) => {
+    const { files, queue, send, journal, written, changed, inactive } = setup()
+    const ready = deferred<void>()
+    const resume = deferred<void>()
+    const create = files.createExclusive
+    files.createExclusive = async (folder, entry, text, canPublish) => {
+      const saved = when === 'nach' ? await create(folder, entry, text) : undefined
+      ready.resolve()
+      await resume.promise
+      if (saved) return saved
+      return canPublish && !(await canPublish()) ? { reason: 'changed' } : create(folder, entry, text)
+    }
+    const sending = send()
+    expect(await Promise.race([ready.promise, sending])).toBeUndefined()
+    expect(queue.running()).toBe(1)
+    queue.dispose()
+    resume.resolve()
+    expect(await sending).toEqual(stopped)
+    expect(files.contents().has(path)).toBe(when === 'nach')
+    expect(journal.of(env)).toMatchObject(when === 'nach' ? [{ id, path, state: 'held', notes: [note] }] : [])
+    expect(changed).not.toHaveBeenCalled()
+    expect(written).toEqual([])
+    inactive()
   }
-  const sending = send()
-  expect(await Promise.race([ready.promise, sending])).toBeUndefined()
-  expect(queue.running()).toBe(1)
-  queue.dispose()
-  resume.resolve()
-  expect(await sending).toEqual(stopped)
-  expect(files.contents().has(path)).toBe(when === 'nach')
-  expect(journal.of(env)).toMatchObject(when === 'nach' ? [{ id, path, state: 'held', notes: [note] }] : [])
-  expect(changed).not.toHaveBeenCalled()
-  expect(written).toEqual([])
-  inactive()
-})
+)
 
-it.each(['Verweis', 'Enter'] as const)('Abschalten vor dem %s beendet die Eingabe ohne weitere Tasten', async (step) => {
-  const { queue, held, deliver, written, beginTyping, endTyping, listedAfresh, pause, inactive } = setup()
-  held()
-  const entered = deferred<void>()
-  const resume = deferred<void>()
-  const wait = () => {
-    entered.resolve()
-    return resume.promise
+it.each(['Verweis', 'Enter'] as const)(
+  'Abschalten vor dem %s beendet die Eingabe ohne weitere Tasten',
+  async (step) => {
+    const { queue, held, deliver, written, beginTyping, endTyping, listedAfresh, pause, inactive } = setup()
+    held()
+    const entered = deferred<void>()
+    const resume = deferred<void>()
+    const wait = () => {
+      entered.resolve()
+      return resume.promise
+    }
+    if (step === 'Verweis') {
+      listedAfresh.mockImplementation(async () => {
+        await wait()
+        return free
+      })
+    } else pause.mockImplementation(wait)
+    const sending = deliver()
+    expect(await Promise.race([entered.promise, sending])).toBeUndefined()
+    expect(beginTyping).toHaveBeenCalledExactlyOnceWith(session)
+    queue.dispose()
+    resume.resolve()
+    expect(await sending).toEqual(stopped)
+    expect(written).toEqual(step === 'Verweis' ? [] : [prompt])
+    expect(queue.of(env)).toMatchObject([{ id, state: 'held' }])
+    expect(endTyping).toHaveBeenCalledExactlyOnceWith(session)
+    inactive()
   }
-  if (step === 'Verweis') {
-    listedAfresh.mockImplementation(async () => {
-      await wait()
-      return free
-    })
-  } else pause.mockImplementation(wait)
-  const sending = deliver()
-  expect(await Promise.race([entered.promise, sending])).toBeUndefined()
-  expect(beginTyping).toHaveBeenCalledExactlyOnceWith(session)
-  queue.dispose()
-  resume.resolve()
-  expect(await sending).toEqual(stopped)
-  expect(written).toEqual(step === 'Verweis' ? [] : [prompt])
-  expect(queue.of(env)).toMatchObject([{ id, state: 'held' }])
-  expect(endTyping).toHaveBeenCalledExactlyOnceWith(session)
-  inactive()
-})
+)
 
 it('nach Enter bleibt die Zustellung verbucht, auch wenn die Freigabe der Eingabe das Studio abbaut', async () => {
   const { queue, send, endTyping, written, journal, inactive } = setup()
@@ -248,24 +266,27 @@ it('ohne Abschalten geht ein doppelt angeforderter Auftrag genau einmal hinaus',
   inactive()
 })
 
-it.each(['hold', 'discard'] as const)('%s beendet auch die laufende Vorprüfung eines wartenden Auftrags', async (action) => {
-  const { queue, send, deliver, listedNow, sessionsOf, written, beginTyping, inactive } = setup()
-  listedNow.mockResolvedValue({ status: 'running', location: 'background' })
-  expect(await send()).toEqual({ ok: true, state: 'waiting' })
-  const check = deferred<typeof recipients>()
-  sessionsOf.mockReturnValue(check.promise)
-  const sending = deliver()
-  const state = action === 'hold' ? 'held' : 'discarded'
-  expect(queue[action](env, id)).toEqual({ ok: true, state })
-  inactive()
-  listedNow.mockResolvedValue(free)
-  check.resolve(recipients)
-  expect(await sending).toEqual({ ok: true, state })
-  expect(queue.of(env)).toMatchObject([{ id, state }])
-  expect(beginTyping).not.toHaveBeenCalled()
-  expect(written).toEqual([])
-  inactive()
-})
+it.each(['hold', 'discard'] as const)(
+  '%s beendet auch die laufende Vorprüfung eines wartenden Auftrags',
+  async (action) => {
+    const { queue, send, deliver, listedNow, sessionsOf, written, beginTyping, inactive } = setup()
+    listedNow.mockResolvedValue({ status: 'running', location: 'background' })
+    expect(await send()).toEqual({ ok: true, state: 'waiting' })
+    const check = deferred<typeof recipients>()
+    sessionsOf.mockReturnValue(check.promise)
+    const sending = deliver()
+    const state = action === 'hold' ? 'held' : 'discarded'
+    expect(queue[action](env, id)).toEqual({ ok: true, state })
+    inactive()
+    listedNow.mockResolvedValue(free)
+    check.resolve(recipients)
+    expect(await sending).toEqual({ ok: true, state })
+    expect(queue.of(env)).toMatchObject([{ id, state }])
+    expect(beginTyping).not.toHaveBeenCalled()
+    expect(written).toEqual([])
+    inactive()
+  }
+)
 
 it('die alte Vorprüfung entfernt beim Aufräumen nicht den nächsten Klick', async () => {
   const { queue, send, deliver, listedNow, sessionsOf, written, inactive } = setup()
@@ -294,7 +315,8 @@ it('die alte Vorprüfung entfernt beim Aufräumen nicht den nächsten Klick', as
 })
 
 it.each(['Verweis', 'Enter'] as const)('erneutes Senden vor dem %s wartet auf die vorige Eingabe', async (step) => {
-  const { queue, held, deliver, listedNow, listedAfresh, pause, changed, beginTyping, endTyping, written, inactive } = setup()
+  const { queue, held, deliver, listedNow, listedAfresh, pause, changed, beginTyping, endTyping, written, inactive } =
+    setup()
   held()
   const entered = deferred<void>()
   const release = deferred<void>()

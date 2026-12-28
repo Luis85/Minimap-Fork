@@ -46,7 +46,7 @@ describe('useExtensionList: Einstellungen einer Erweiterung speichern (erweiteru
     await list.toggle('probe', false)
     const value = { probe: 'off' as const }
     expect(windowApi.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value, round: 7 })
-    expect(settings.values.pluginSwitches.probe).toBeUndefined()
+    expect(settings.values.pluginSwitches['probe']).toBeUndefined()
     windowApi.emit('settings.changed', { key: 'pluginSwitches', value })
     expect(settings.values.pluginSwitches).toEqual(value)
   })
