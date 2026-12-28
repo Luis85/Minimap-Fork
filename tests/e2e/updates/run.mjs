@@ -1,7 +1,7 @@
 // Nur auf dem frischen CI-Rechner. Die Paketprobe nutzt die echten Installer und ihren Cache.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   copyFileSync,
   existsSync,
@@ -17,7 +17,7 @@ import { basename, delimiter, dirname, join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { parse } from 'yaml'
 import { workFolders, seedSmokeProfile, fakeClaude } from '../../../scripts/lib/smoke.mjs'
-import { minimapUninstall, quietUninstall, uninstallEntries } from '../../../scripts/lib/win-install.mjs'
+import { queriedMinimap, quietUninstall } from '../../../scripts/lib/win-install.mjs'
 import { cleanup, preserveEvidence } from './evidence.mjs'
 import { startFeed } from './feed.mjs'
 import { buildPackages } from './packages.mjs'
@@ -28,7 +28,7 @@ assert.ok(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMEN
 assert.ok(windows || process.platform === 'linux')
 function entry() {
   const path = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
-  return minimapUninstall(uninstallEntries(execFileSync('reg', ['query', path, '/s'], { encoding: 'utf8' })))
+  return queriedMinimap(spawnSync('reg', ['query', path, '/s'], { encoding: 'utf8' }))
 }
 if (windows) assert.equal(entry(), undefined)
 const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'updates-')))
