@@ -41,6 +41,7 @@ import {
 } from '../../shared/agents/world'
 import { CLIP_MARK } from '../../shared/prompts/clip'
 import { parsedJson } from '../../shared/workflow/repo-config'
+import { journalCopy, rememberEnvironments, type JournalMask } from './journal-copy'
 import { agentView } from '../ports/data-folder'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
 
@@ -167,7 +168,8 @@ export async function openAgentJournal(
   root: AbsolutePath,
   agentId: string,
   name: string,
-  origin: AgentDefinition['origin'] = 'project'
+  origin: AgentDefinition['origin'] = 'project',
+  journalMask?: JournalMask
 ): Promise<AgentJournal | JournalRefusal> {
   // Das Weltbild geht in jeden Gedanken: Minimaps Datenordner liegt auch hier außerhalb (agenten-zugriff/65).
   const files = agentView(given)
@@ -218,12 +220,21 @@ export async function openAgentJournal(
   const entries = 'text' in read ? entriesOf(read.text) : []
   if (!entries) return unreadable
 
+  const environments = new Set([root])
+  const resolveMask = journalMask?.()
+  for (const entry of entries) rememberEnvironments(entry, environments)
+  const initial = resolveMask?.(environments)
+  if (initial === 'unavailable') return { reason: 'journal-unavailable' }
+  let writtenMask: typeof initial
   return {
-    world: replay(entries),
+    world: replay(entries.map((entry) => journalCopy(entry, initial))),
     async append(given, before) {
-      const entry = checked(given)
-      if (!entry) return 'unreadable'
+      rememberEnvironments(given, environments)
       if (!(await prepared(childEntry(own, '.gitignore')))) return 'failed'
+      const mask = resolveMask?.(environments)
+      if (mask === 'unavailable') return 'failed'
+      const entry = checked(journalCopy(given, mask))
+      if (!entry) return 'unreadable'
       const message = entry.kind === 'tick' && entry.input.type === 'message' ? entry.input : undefined
       if (message && !endsFit(before, message)) return 'full'
       let full = false
@@ -231,8 +242,14 @@ export async function openAgentJournal(
         root,
         file,
         (text = '') => {
-          if (bytesOf(text) < COMPACT_AT) return text + lineOf(entry)
-          const start = checked({ kind: 'world', at: entry.at, world: pruned(before) })
+          if (bytesOf(text) < COMPACT_AT) {
+            if (mask === writtenMask) return text + lineOf(entry)
+            // Eine weitere Arbeitskopie oder eine neue Regel kann auch frühere Zeilen betreffen.
+            const previous = entriesOf(text)
+            if (!previous) return undefined
+            return previous.map((item) => lineOf(journalCopy(item, mask))).join('') + lineOf(entry)
+          }
+          const start = checked(journalCopy({ kind: 'world', at: entry.at, world: pruned(before) }, mask))
           if (!start) return undefined
           const next = fitting(start, entry, message ? MESSAGES_UNTIL : maxBytes, !message)
           full = next === undefined
@@ -242,7 +259,9 @@ export async function openAgentJournal(
       )
       if (full) return 'full'
       if ('reason' in result) return LASTING.includes(result.reason) ? 'unreadable' : 'failed'
-      return result.written ? 'written' : 'unreadable'
+      if (!result.written) return 'unreadable'
+      writtenMask = mask
+      return 'written'
     }
   }
 }

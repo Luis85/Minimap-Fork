@@ -72,6 +72,7 @@ function minimapAgentsOf({ parts, base, core, window }: Built) {
   own(remembered)
   return own(
     composeMinimapAgents({
+      rules: core.sessionRegister.rules,
       files: parts.files,
       log,
       key: parts.agentJournalKey(appFiles),

@@ -82,6 +82,7 @@ interface AgentRuntimeParts {
   files: Parameters<typeof openAgentJournal>[0] & Pick<EnvironmentFiles, 'hash'>
   /** Der Name des Journals auf diesem Rechner, für niemanden sonst zu erraten; ohne ihn ruht der Agent. */
   journalName(root: AbsolutePath, agentId: string): Promise<string | undefined>
+  journalMask?: Parameters<typeof openAgentJournal>[5]
   operations: AgentOperations
   thoughts: AgentThoughts
   /** Die Agenten einer Umgebung; bis agents-actors-and-personas/75 nur der mitgelieferte. */
@@ -127,7 +128,7 @@ function createInstance(
     async open() {
       const name = await parts.journalName(root, agent.id)
       if (name === undefined) return { reason: 'journal-unavailable' }
-      return openAgentJournal(parts.files, root, agent.id, name, agent.origin)
+      return openAgentJournal(parts.files, root, agent.id, name, agent.origin, parts.journalMask)
     }
   })
   /** Zählt Weckrufe und Notstopps: Kommt einer, während `perform` fragt, ob es warten muss, fragt es neu. */
@@ -184,9 +185,9 @@ function createInstance(
       const rests = held === 'inactive' && input.type !== 'message'
       if (!behavior || (held && !rests)) return false
       if (input.type === 'message' && knowsMessage(memory.world, input.chat, input.message)) return true
-      const { effects, steps } = rests ? { effects: [], steps: [] } : tick(behavior, memory.world, input)
-      if (!(await memory.record({ kind: 'tick', at: parts.now(), input, effects, steps }))) return false
-      for (const effect of effects) run({ chat: input.chat, effect })
+      const decision = rests ? { effects: [], steps: [] } : tick(behavior, memory.world, input)
+      if (!(await memory.record({ kind: 'tick', at: parts.now(), input, ...decision }))) return false
+      for (const effect of decision.effects) run({ chat: input.chat, effect })
       if (input.type !== 'message') freed(input)
       return true
     })

@@ -41,9 +41,14 @@ function heldTurns(turns: Turn[]): AgentTurns {
 }
 
 export function agentBench({
+  journalMask,
   agents = [shippedAgent],
   files = memoryFiles({ 'README.md': '# Demo' })
-}: { agents?: readonly AgentDefinition[]; files?: ReturnType<typeof memoryFiles> } = {}) {
+}: {
+  journalMask?: Parameters<typeof createAgentRuntime>[0]['journalMask']
+  agents?: readonly AgentDefinition[]
+  files?: ReturnType<typeof memoryFiles>
+} = {}) {
   const open: AgentChatMessage[] = []
   const replies: (AgentChatReply & { agentId: string })[] = []
   const turns: Turn[] = []
@@ -117,6 +122,7 @@ export function agentBench({
       chats: () => (state.chats ? chats : undefined),
       files,
       journalName: async () => state.journalName,
+      journalMask,
       operations: { read },
       thoughts: {
         async connected(at) {
