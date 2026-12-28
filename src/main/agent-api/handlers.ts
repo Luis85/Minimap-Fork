@@ -9,10 +9,12 @@ import { sessionCommands } from './sessions/commands'
  */
 import { sessionHandlers, type SessionReaders } from './sessions/handlers'
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
+import { boardImportHandlers, type BoardImportHandlerParts } from './board/import-handlers'
 import { accessHandlers, type AccessHandlerParts } from './access/handlers'
 import { autopilotHandlers, type AutopilotHandlerParts } from './autopilots/handlers'
 import { boardChangeHandlers, type BoardChangeHandlerParts } from './board/change-handlers'
 import { boardHandlers, type BoardHandlerParts } from './board/handlers'
+import { boardDecisionHandlers, type BoardDecisionHandlerParts } from './board/decision-handlers'
 import { boardFeatureHandlers, type BoardFeatureHandlerParts } from './board/feature-handlers'
 import { boardLookUpHandlers, type BoardLookUpHandlerParts } from './board/look-up-handlers'
 import { boardReviewHandlers, type BoardReviewHandlerParts } from './board/review-handlers'
@@ -45,6 +47,7 @@ import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
 import { workflowReadingHandlers, type WorkflowReadingHandlerParts } from './workflows/reading-handlers'
+import { workflowWritingHandlers, type WorkflowWritingHandlerParts } from './workflows/writing-handlers'
 import { workflowRightsHandlers } from './workflows/rights-handlers'
 import type { WorkflowRunHandlerParts } from './workflows/ask-runs'
 import { workflowRunHandlers } from './workflows/run-handlers'
@@ -70,18 +73,21 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   CatalogHandlerParts &
   BoardHandlerParts &
   BoardChangeHandlerParts &
+  BoardDecisionHandlerParts &
   BoardFeatureHandlerParts &
   BoardSettingsHandlerParts &
   EventHandlerParts &
   ProjectKitHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
+  BoardImportHandlerParts &
   BoardReviewHandlerParts &
   BoardReviewWriteHandlerParts &
   TicketCopyHandlerParts &
   WorkflowReadingHandlerParts &
   WorkflowRunHandlerParts &
   WorkflowAssistantHandlerParts &
+  WorkflowWritingHandlerParts &
   AccessHandlerParts &
   DeviceHandlerParts & {
     sessionReaders?: SessionReaders | undefined
@@ -118,9 +124,11 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...boardHandlers(parts),
       ...boardChangeHandlers(parts),
       ...boardFeatureHandlers(parts),
+      ...boardDecisionHandlers(parts),
       ...boardSettingsHandlers(parts),
       ...boardWatchHandlers(parts),
       ...boardLookUpHandlers(parts),
+      ...boardImportHandlers(parts),
       ...boardReviewHandlers(parts),
       ...boardReviewWriteHandlers(parts),
       ...ticketCopyHandlers(parts),
@@ -130,6 +138,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...workflowStartHandlers(parts),
       ...workflowSteerHandlers(parts),
       ...workflowAssistantHandlers(parts),
+      ...workflowWritingHandlers(parts),
       ...accessHandlers(parts),
       ...deviceHandlers(parts),
       ...remoteTerminalHandlers(),

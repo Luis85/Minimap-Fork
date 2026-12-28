@@ -24,7 +24,8 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
   let dropped = false
 
   // Weiterarbeiten widerruft „Verwerfen“; bis dahin gilt es für alle, die auf demselben Weg noch fragen.
-  watch([canvas.doc, edit.editing], () => (dropped = false), { flush: 'sync' })
+  // Auch wenn ein bestätigtes Verwerfen am Ende nichts schloss, etwa weil ein anderes Fenster ablehnte.
+  watch([canvas.doc, edit.editing], () => (dropped = discard = false), { flush: 'sync' })
 
   const hasUnsaved = (): boolean => !dropped && usable() && (canvas.dirty.value || edit.hasUnsaved())
 

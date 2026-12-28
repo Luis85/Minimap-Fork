@@ -96,7 +96,7 @@ type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }
 type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
 
 /** Der Worktree eines Tickets aus einem frischen `git worktree list` (always-on-agents/03), oder warum nicht. */
-type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
+type TicketWorktree = string | { reason: 'worktree-missing' | 'worktrees-unreadable' | 'git-unavailable' } | undefined
 
 /** Wofür ein Worktree entsteht. `fromMain`: Er beginnt beim Hauptbranch statt beim Stand des Hauptordners. */
 export interface WorktreeSubject {
@@ -114,6 +114,8 @@ export interface GitWorktrees {
   reserveShellFolder(cwd: string): Disposable | undefined
   reserveWorktreeShell(path: string): Promise<Disposable | undefined>
   linkedFolders(root: string): Promise<string[]>
+  /** Jeder Worktree; `undefined`, wenn das gerade offen ist (worktree-management/36). Dann heißt Fehlen nicht „keiner“. */
+  everyLinkedFolder(root: string): Promise<string[] | undefined>
   /** An den Sessions in diesen Ordnern hat sich etwas geändert (ohne Angabe: überall): Die Beobachter sehen gleich nach. */
   sessionsChanged(environmentPath: string, folders?: readonly string[]): void
   /** In diesem Worktree hat sich etwas getan, etwa an einem Ticket: Der nächste Blick fragt dort nach dem Status. */
@@ -122,6 +124,8 @@ export interface GitWorktrees {
   /** Die zuletzt gemeldeten Worktrees je Umgebung, für Board und Autopilot. */
   viewsOf(environmentPath: string): readonly ViewWithChanges[]
   hasViews(environmentPath: string): boolean
+  /** Fehlt in `viewsOf` ein bekannter Worktree, nur weil Git nicht jeden nannte (worktree-management/36)? */
+  viewsIncomplete(environmentPath: string): boolean
   onViewsChanged(listener: (environmentPath: string) => void): Disposable
   /** Liest und beobachtet die Worktrees der Umgebung, auch ohne Fenster, bis `dispose` (workflow-board/71). */
   follow(environmentPath: string): Disposable

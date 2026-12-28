@@ -60,7 +60,8 @@ export const settingsPage: SettingsPageMessages = {
     extensions: 'Your extensions off',
     images: 'No host allowed',
     access: 'Nothing granted in advance',
-    ollamaServers: 'No servers of your own'
+    ollamaServers: 'No servers of your own',
+    credentials: 'Default applies'
   },
   secretMove: {
     plain: 'In plain text',
@@ -83,6 +84,36 @@ export const settingsPage: SettingsPageMessages = {
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
   noImages: 'No permissions',
+  credentials: {
+    title: 'Files with credentials',
+    keywords: 'credentials folder path secret key password .env',
+    description: 'Minimap gives the content of these files to no agent, client, device or extension.',
+    help: 'A name such as “.env” applies in every folder. A folder such as “secrets/” is relative to the project folder and locks everything inside. “*” stands for part of a name or for one folder. Deeper folders need one pattern per level, such as “*/secrets/”.',
+    patterns: 'Patterns',
+    exceptions: 'Exceptions',
+    none: { patterns: 'No patterns: every file is readable', exceptions: 'No exceptions' },
+    newName: { patterns: 'New pattern', exceptions: 'New exception' },
+    add: 'Add',
+    removeName: (name) => `Remove ${name}`,
+    isDefault: 'Default',
+    isChanged: 'Changed',
+    restore: 'Restore default',
+    preset: (names) => `Default: ${names}`,
+    problems: {
+      empty: 'Missing',
+      'too-long': 'Too long',
+      absolute: 'Only a path relative to the project folder',
+      dots: 'No “.” or “..” as a folder',
+      'empty-part': 'Two slashes in a row',
+      character: 'No colon',
+      'only-wildcards': 'Matches every file',
+      'any-depth':
+        '“**” does not cover every depth. A name alone applies in every folder, a folder needs one pattern per level, such as “*/secrets/”',
+      edge: 'No space at the edges, no dot at the end',
+      duplicate: 'Already in the list',
+      full: 'List full'
+    }
+  },
   contextHints: 'Context alerts',
   contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' }
 }

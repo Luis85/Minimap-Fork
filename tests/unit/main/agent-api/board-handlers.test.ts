@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { boardChangeHandlers } from '@src/main/agent-api/board/change-handlers'
+import { boardDecisionHandlers } from '@src/main/agent-api/board/decision-handlers'
 import { boardFeatureHandlers } from '@src/main/agent-api/board/feature-handlers'
 import { boardHandlers } from '@src/main/agent-api/board/handlers'
 import { boardReviewWriteHandlers } from '@src/main/agent-api/board/review-write-handlers'
@@ -15,10 +16,11 @@ import { workflowDefaults } from '@src/main/workflow/config-store'
 import type { Caller } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
+import { decisionExamples } from '@tests/support/decision-examples'
 
 const target = absolutePath('/projekte/ziel')
 const own = absolutePath('/projekte/aufrufer')
-type Asked = 'board' | 'boardFeatures' | 'boardSettings' | 'reviewWriting' | 'quickAcceptance'
+type Asked = 'board' | 'boardDecisions' | 'boardFeatures' | 'boardSettings' | 'reviewWriting' | 'quickAcceptance'
 
 const callers: Caller[] = [
   { kind: 'owner', environment: own },
@@ -101,7 +103,8 @@ const INPUTS = {
   'board.remove-review-note': ONE_NOTE,
   'board.hand-off-review-notes': NOTES,
   'board.confirm-review-notes': NOTES,
-  'board.reopen-confirmed-notes': NOTES
+  'board.reopen-confirmed-notes': NOTES,
+  ...decisionExamples(AT)
 } as const
 
 describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
@@ -120,6 +123,7 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
         ...boardHandlers({ services }),
         ...boardChangeHandlers({ services }),
         ...boardFeatureHandlers({ services }),
+        ...boardDecisionHandlers({ services }),
         ...boardSettingsHandlers({ services }),
         ...boardReviewWriteHandlers({ services })
       }[id]
@@ -127,8 +131,10 @@ describe.each(Object.keys(INPUTS) as (keyof typeof INPUTS)[])('%s', (id) => {
       const request = { caller, scope, input: INPUTS[id], signal: new AbortController().signal }
       expect(await handler.run(request as never)).toEqual({ reason: 'environment-not-open' })
       const owners: [Asked, object][] = [
-        ['quickAcceptance', { 'board.undo-quick-acceptance': true }],
+        ['quickAcceptance', { 'board.undo-quick-acceptance': true, 'board.quick-accept-ticket': true }],
+        ['boardFeatures', { 'board.set-feature-autopilot': true, 'board.set-feature-fastlane': true }],
         ['boardFeatures', boardFeatureHandlers({ services })],
+        ['boardDecisions', boardDecisionHandlers({ services })],
         ['boardSettings', boardSettingsHandlers({ services })],
         ['reviewWriting', boardReviewWriteHandlers({ services })]
       ]
@@ -142,6 +148,7 @@ it.each([
   'handlers.ts',
   'change-handlers.ts',
   'feature-handlers.ts',
+  'decision-handlers.ts',
   'settings-handlers.ts',
   'review-write-handlers.ts',
   'ticket-change.ts'

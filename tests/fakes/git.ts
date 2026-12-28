@@ -24,11 +24,13 @@ function emptyWorktrees(): GitWorktrees {
     reserveShellFolder: () => undefined,
     reserveWorktreeShell: async () => undefined,
     linkedFolders: async () => [],
+    everyLinkedFolder: async () => [],
     sessionsChanged: () => undefined,
     touched: () => undefined,
     noteUsed: () => undefined,
     viewsOf: () => [],
     hasViews: () => false,
+    viewsIncomplete: () => false,
     onViewsChanged: () => ({ dispose: () => undefined }),
     follow: () => ({ dispose: () => undefined }),
     looked: async () => undefined,
@@ -107,6 +109,7 @@ export function fakeGit(scene: GitScene = {}): Git {
             : { value: changed.map((path) => ({ path, change: 'added', added: 1, removed: 0 })) as never },
       status: async () => missing,
       listWorktrees: async () => missing,
+      listsAll: async () => true,
       listIgnored: async () => missing
     },
     nativeFolders: {

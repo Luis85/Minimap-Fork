@@ -241,6 +241,10 @@ export const prInspectionSchema = v.object({
   /** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
   incomplete: v.exactOptional(v.literal(true)),
   files: v.exactOptional(v.array(prFileSchema)),
+  /**
+   * Dateien mit Zugangsdaten (agenten-zugriff/73): Für jeden außer dem Besitzer steht in `diff` und `files` nur ihr Name.
+   */
+  credentialFiles: v.exactOptional(v.array(v.string())),
   runs: v.exactOptional(v.array(prRunSchema)),
   messages: v.exactOptional(v.array(prMessageSchema)),
   apart: v.exactOptional(prApartSchema),

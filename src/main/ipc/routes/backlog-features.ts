@@ -7,7 +7,6 @@ import type { Ticket, WorkflowConfig, WorkflowSnapshot } from '../../../shared/w
 import { priorityOrder } from '../../../shared/workflow/priority'
 import type { BacklogBoard, BacklogFeatures, FeatureTickets } from '../../ports/backlog-features'
 import { backlogRanking, revisedConfig } from '../../workflow'
-import type { WorkflowParts } from './workflow'
 
 /** Die Handyseite fragt alle 15 Sekunden; eine Zahl offener Tickets darf älter sein (313). */
 const FRESH_MS = 60_000
@@ -60,10 +59,7 @@ function counted({ tickets, features }: WorkflowSnapshot, config: WorkflowConfig
   }
 }
 
-export function backlogFeatures(
-  parts: Pick<WorkflowParts, 'board' | 'boardConfig' | 'files' | 'appFiles'>,
-  now: () => number
-): BacklogFeatures {
+export function backlogFeatures(parts: Parameters<typeof backlogRanking>[0], now: () => number): BacklogFeatures {
   const readAfresh = () => shortMemory<BacklogBoard>(() => FRESH_MS, now)
   let memory = readAfresh()
   const rank = backlogRanking(parts)

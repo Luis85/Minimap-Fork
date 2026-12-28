@@ -260,7 +260,7 @@ it('bindet vor der Dateiantwort nur vorgeschlagene Ziele im Arbeitsordner', asyn
   change(78, 'file')
   expect(events.at(-1)).toMatchObject({
     kind: 'requested',
-    request: { kind: 'file', subject: 'file\n+x', files: ['file'] }
+    request: { kind: 'file', subject: 'file\n+x', files: [{ path: 'file' }] }
   })
 })
 

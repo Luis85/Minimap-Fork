@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 133: Die Liste der Chats nach dem Zielbild
 
 **What to build:** Die Chatliste und die Mindmap benutzen die Bausteine des Design-Systems, und jeder Stand steht als Wort aus einer festen Liste da.
@@ -21,7 +25,7 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
 
 - [ ] Zeile, Gruppe, Favoriten, Filter, Umbenennen und Sortieren sehen aus wie in `#C1` des Clickdummys.
   - Prüfung: review · Bilder · manual
-- [ ] Chats heißen überall „braucht dich“, „läuft“, „bereit“ oder „beendet“. Wörter, Farben und Symbole für Chat, Pull Request, Prüfung, Ticket und Agent stehen in einer Liste, und keine Farbe steht ohne Wort.
+- [x] Chats heißen überall „braucht dich“, „läuft“, „bereit“ oder „beendet“. Wörter, Farben und Symbole für Chat, Pull Request, Prüfung, Ticket und Agent stehen in einer Liste, und keine Farbe steht ohne Wort.
   - Prüfung: standard · Unit-Test der Liste, Komponententest
 - [x] Ein leerer Bereich nennt, was dort stehen würde, und den ersten Schritt; fehlt ein Recht, nennt er das Recht und den Weg am Rechner.
   - Prüfung: standard · Komponententest
@@ -43,3 +47,5 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - Geänderte Erwartungen in den Tests: Der Kopf nennt das Projekt, darunter „Chats“. Ohne Chats steht dort, was hier stünde, und bei fehlendem Recht dessen Name. In der Zeile kommt das Alter vor Projekt und Ort, die offene Frage zuletzt. Die Knöpfe für Favorit und Gruppe sind Einträge im Menü. Selektoren greifen über `data-slot`; auch die noch nicht umgestellten Zeilen von Backlog, Inbox und Agenten tragen diese Namen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3 belegt. Offen: 2: Die Stände der Tickets fehlen in der gemeinsamen Liste der Zeichen, sie hat auch keinen eigenen Test. 5: Kontrast nicht gemessen. 4: E2E und Handprobe. 1, 6: Bilder, Durchsicht.
 - 28.12.2026, Umsetzung: Test für die gemeinsame Liste der Stände ergänzt (`state-looks.node.test.ts`): Zu jedem Zeichen gehört in beiden Sprachen ein eigenes Wort (2). **An die Projektleitung:** Stände von Tickets stehen weiter nur als Wort da, weil es die Spalten des Projekts sind. Die Zeichen des Pull Requests stehen seit 279 in `PullStatus.vue`. Genügt das für 2? Kriterien nach grüner CI.
+- 28.12.2026, Projektleitung: Genügt für Kriterium 2. Stände von Tickets sind frei benannte Spalten des Projekts; sie stehen als Wort ohne Farbe und Zeichen da.
+- 28.12.2026, Umsetzung: Kriterium 2 abgehakt nach der Antwort der Projektleitung, belegt durch `state-looks.node.test.ts` (grün auf `5e255caf2c`).
