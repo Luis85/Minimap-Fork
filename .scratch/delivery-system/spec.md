@@ -39,6 +39,10 @@ Die Buchstaben sind Namen, die Reihenfolge steht unter der Tabelle. D, A und B b
 
 Planung des Delivery Managers vom 28.12.2026: zuerst D, dann A und B, danach C; E bis G nach dem ersten Release. Das Release von Minimap geht vor: Bis dahin binden die Inkremente Codex 1 und 2 nicht (Product Manager, 28.12.2026). Keines der Inkremente ändert `src/`.
 
+## Pläne
+
+- [Factory am Backlog](specs/factory-am-backlog.md): Delivery System vom Handy aus einrichten, beobachten, pausieren und ändern. Entwurf, vier Entscheidungen offen.
+
 ## Noch nicht umsetzbar
 
 | Ticket | Was fehlt |
