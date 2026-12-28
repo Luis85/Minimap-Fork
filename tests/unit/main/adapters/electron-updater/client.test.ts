@@ -197,3 +197,14 @@ it('erkennt nur vorhandene neuere Windows-Pakete als ungeprüft', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+it('wandelt die HTML-Notizen des GitHub-Feeds in Markdown für die Vorschau um', async () => {
+  const { port, client } = setup()
+  client.checkForUpdates.mockResolvedValueOnce({
+    isUpdateAvailable: true,
+    updateInfo: { ...updateInfo, releaseNotes: '<p><strong>Neu</strong> <a href="https://example.org/a">Hilfe</a></p>' }
+  })
+  const result = await port.check(false)
+  expect(result).toMatchObject({ value: { notes: expect.stringContaining('**Neu**') } })
+  expect(result).toMatchObject({ value: { notes: expect.stringContaining('[Hilfe]') } })
+})
