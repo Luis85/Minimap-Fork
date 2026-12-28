@@ -36,7 +36,7 @@ export function openAbove({ under }: OwnOrder, id: string, isOpen: (id: string) 
 }
 
 /** `before` und `after`: neben `at`, auf dessen Ebene. `into`: unter `at`, zuoberst. `top`: auf die oberste Ebene, ganz oben. */
-export type OwnSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
+type OwnSpot = { how: 'before' | 'after' | 'into'; at: string } | { how: 'top' }
 
 /**
  * Die Ordnung danach; `undefined`, wenn er unter sich selbst stünde. `seen`: die Folge, die auf dem Gerät gerade zu sehen

@@ -390,7 +390,7 @@ describe('über den Server', () => {
     let changed = () => {}
     const chat = fakeRemoteChat({
       id: 'profil',
-      pulls: { ...parts.pulls, sessions: async () => undefined },
+      pulls: { ...parts.pulls, sessions: async () => undefined, arrange: async () => ({}) },
       watch: (_id, listener) => {
         changed = listener
         return { dispose: () => {} }

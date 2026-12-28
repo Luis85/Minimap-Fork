@@ -5,7 +5,7 @@
  */
 
 /** Eine Zeile, wie sie beim Anheben stand. */
-export interface RowPlace {
+interface RowPlace {
   top: number
   height: number
   /** 0 für die oberste Ebene, wie überall in einer flachen Liste. */
