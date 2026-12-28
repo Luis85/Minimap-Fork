@@ -8,12 +8,11 @@ import type { LimitReport } from '../../../shared/provider-quota'
 import { FORBIDDEN_REASONS } from '../../../shared/local-agent/tools'
 import { asObject } from '../../../shared/util/as-object'
 import { failure, type TurnEvents } from '../turn-events'
+import { addUsage, type Measured } from './turn-usage'
 import { turnReason } from './agent-thread'
 import { readableText, readDecision } from '../decision-text'
 import { classify, connectionError, type Message, type Rpc } from './rpc'
 
-const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
-const usage = v.object({ last: v.object({ inputTokens: tokens, outputTokens: tokens }) })
 const finished = v.object({ id: v.string(), status: v.string(), error: v.nullish(v.unknown()) })
 const answer = v.object({ type: v.literal('agentMessage'), text: v.string() })
 const delta = v.object({ itemId: v.string(), delta: v.string() })
@@ -52,19 +51,6 @@ interface WatchedRights {
   shell: boolean
   /** Nennt die Werkzeuge, mit denen der Turn schreibt, für den Namen ihres Servers; ohne sie liest er nur. */
   writeTools?: ((server: string) => string) | undefined
-}
-
-type Measured = v.InferOutput<typeof usage>['last']
-
-/** Vor der ersten Messung ist die Summe undefined, bei einer Lücke bleibt sie bis zum Ende null. */
-function addUsage(sum: Measured | undefined | null, update: unknown): Measured | null {
-  const read = v.safeParse(usage, update)
-  if (sum === null || !read.success) return null
-  const { last } = read.output
-  if (!sum) return last
-  const inputTokens = sum.inputTokens + last.inputTokens
-  const outputTokens = sum.outputTokens + last.outputTokens
-  return Number.isSafeInteger(inputTokens) && Number.isSafeInteger(outputTokens) ? { inputTokens, outputTokens } : null
 }
 
 /** Codex erreichte den Dienst nicht: Verbindungsfehler ohne Antwort eines Servers. */
