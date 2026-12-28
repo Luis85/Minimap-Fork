@@ -19,6 +19,8 @@ export const prGlance = v.object({
   id: v.string(),
   /** Fehlt, solange der PR nur auf dem Rechner liegt. */
   number: v.exactOptional(count),
+  /** Seine Seite bei der Plattform. */
+  url: v.exactOptional(v.pipe(v.string(), v.startsWith('https://'))),
   /** Wo er liegt; bestimmt, wie die Nummer aussieht. Ältere Fassungen schicken es nicht. */
   platform: v.exactOptional(prPlatformSchema.entries.kind),
   title: v.string(),

@@ -7,10 +7,12 @@ import { pullNeedsYou, type RemotePull } from '../../../../../shared/remote/pull
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useChosenProject } from '../../composables/use-chosen-project'
 import { useConnection } from '../../composables/use-connection'
+import { useHandover } from '../../composables/use-handover'
 import { usePhone } from '../../composables/use-phone'
 import { usePullMoves } from '../../composables/use-pull-moves'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
+import { chatOf, pullDeeds, sessionsOf } from '../../pulls/pull-deeds'
 import { foldsOf, isFlat, isStack, pullLines, pullsIn, withFolds } from '../../pulls/pull-list'
 import { pullWays } from '../../pulls/pull-order'
 import { pullsBelow, stacked, stackGroups } from '../../pulls/pull-stack'
@@ -32,7 +34,7 @@ import ScreenContent from '../frame/ScreenContent.vue'
 import ScreenTop from '../frame/ScreenTop.vue'
 import ScreenView from '../frame/ScreenView.vue'
 
-const { navigation, opened, backlog, project } = usePhone()
+const { navigation, opened, backlog, project, sessions } = usePhone()
 /**
  * Ohne `list` ist die erste noch unterwegs, mit `failed` ließ sie sich nicht lesen. `syncing`: Der Abgleich, den jemand
  * hier verlangte, läuft.
@@ -80,6 +82,17 @@ function nest(at: string): void {
   const own = nesting.value?.pull.id
   nesting.value = undefined
   if (own !== undefined) void move(own, { how: 'into', at })
+}
+/** Öffnet den Chat dazu; ohne einen beginnt er am geöffneten Pull Request. */
+function toChat(pull: RemotePull): void {
+  const chat = chatOf(sessionsOf(sessions.rows.value, pull.id))
+  if (chat) navigation.openSession(chat)
+  else navigation.go({ tab: 'pulls', pull })
+}
+const { problem, hand } = useHandover(backlog.refresh)
+async function handOver(pull: RemotePull, step: 'give' | 'take-back'): Promise<void> {
+  await hand(pull.id, step)
+  if (problem.value) tell(t.value.autopilot.problem[problem.value])
 }
 /** Ohne Baum gibt es nichts zuzuklappen; der Knopf behält seinen Platz. */
 const folded = computed(() => (flat.value ? 'none' : foldState(inTree.value, foldsOf(filter.value))))
@@ -193,9 +206,11 @@ const elsewhere = computed(
             </template>
             <template #menu="{ item }">
               <PullMenu
-                v-if="ways"
                 :pull="item"
-                :ways="ways.get(item.id)"
+                :ways="ways?.get(item.id)"
+                :deeds="pullDeeds(item, sessions.rows.value, device.start && online)"
+                @chat="toChat(item)"
+                @hand="handOver(item, $event)"
                 @move="move(item.id, $event)"
                 @nest="nesting = { pull: item, choices: ways?.get(item.id)?.choices() ?? [] }"
               />

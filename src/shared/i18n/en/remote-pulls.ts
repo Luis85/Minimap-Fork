@@ -36,8 +36,16 @@ export const remotePulls: typeof german = {
     waitsBelow: (count: number): string => (count === 1 ? '1 below needs you' : `${count} below need you`),
     above: (title: string): string => `Under ${title}`
   },
+  menu: {
+    name: (title: string): string => `Actions: ${title}`,
+    open: 'Open chat',
+    begin: 'Start chat',
+    takeBack: 'Take back from Autopilot'
+  },
+  openAt: { github: 'View on GitHub', 'azure-devops': 'View in Azure DevOps' },
+  acceptAt: { github: 'Accept on GitHub', 'azure-devops': 'Accept in Azure DevOps' },
+  family: { above: 'Above', below: 'Below' },
   order: {
-    menu: (title) => `Arrange: ${title}`,
     toTop: 'Move to top',
     choose: 'Put under …',
     nest: 'Put under',
@@ -61,7 +69,7 @@ export const remotePulls: typeof german = {
   synced: 'Synced',
   built: ({ built, total }: { built: number; total: number }): string => `${built} of ${total} tickets built`,
   one: 'Work',
-  sessions: 'Sessions',
+  sessions: 'Chats',
   noWorktree: 'None',
   unlinked: 'Session started but not linked to the work.',
   empty: 'No work in the open projects',
@@ -97,6 +105,7 @@ export const remotePulls: typeof german = {
   /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
   suggestFix: 'Suggest a prompt',
   fixChecks: (names: string): string => `Fix the failed checks: ${names}`,
+  fixConflict: (base: string | undefined): string => `Resolve the conflict with ${base ?? 'the target branch'}.`,
   noChecks: 'No checks',
   noComments: 'No comments',
   noDiff: 'No diff available',

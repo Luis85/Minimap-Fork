@@ -7,6 +7,7 @@ import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePullSessions } from '../../../../shared/remote/pulls'
 import { readPullSessions } from '../api/pulls'
 import { oneAtATime } from '../one-at-a-time'
+import { sessionsOf } from '../pulls/pull-deeds'
 import { useConnection } from './use-connection'
 
 export function usePullSessions(id: string, rows: () => RemoteRow[] | undefined) {
@@ -24,7 +25,11 @@ export function usePullSessions(id: string, rows: () => RemoteRow[] | undefined)
   watch(rows, () => void loadLatest(), { immediate: true })
   onScopeDispose(() => left.abort())
   return {
-    sessions: computed(() => rows()?.filter((row) => answer.value?.sessions.includes(row.id)) ?? []),
+    // Bis der Rechner antwortet, gilt die Zuordnung der Liste: So rückt darunter nichts nach.
+    sessions: computed(() => {
+      const known = answer.value?.sessions
+      return known ? (rows()?.filter((row) => known.includes(row.id)) ?? []) : sessionsOf(rows(), id)
+    }),
     noWorktree: computed(() => answer.value?.worktree === false),
     /** Das Projekt für eine neue Session; fehlt ohne Worktree und ohne das Recht. */
     startIn: computed(() => (device.value.start ? answer.value?.startIn : undefined))

@@ -190,7 +190,7 @@ describe('Ziehen', () => {
 describe('über das Menü', () => {
   /** Öffnet das Menü einer Zeile und nennt, was es bietet; ein zweiter Druck schließt es wieder. */
   async function menu(title: string): Promise<HTMLElement[]> {
-    const trigger = page.get<HTMLElement>(`button[aria-label="Ordnen: ${title}"]`)
+    const trigger = page.get<HTMLElement>(`button[aria-label="Aktionen: ${title}"]`)
     await trigger.trigger('pointerdown', { button: 0, pointerType: 'mouse' })
     await trigger.trigger('click')
     await settle()

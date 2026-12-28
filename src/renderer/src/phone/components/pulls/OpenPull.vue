@@ -21,6 +21,7 @@ function suggest(pull: string, text: string): void {
 <template>
   <PullView
     v-if="pull"
+    :key="pull.id"
     :pull="pull"
     :rows="rows"
     :linked="!!linked"

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /** Die Eckdaten eines Pull Requests: Projekt, wer daran arbeitet, seine Branches und wie groß er ist. */
 import { computed } from 'vue'
-import type { RemotePullView } from '../../../../../shared/remote/pulls'
+import type { RemotePull, RemotePullView } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
 import { useRemoteText } from '../../composables/use-remote-text'
 
 const props = defineProps<{
   view: RemotePullView['view']
   project: string
+  ci?: RemotePull['ci']
   /** Sein Branch liegt auf dem Rechner in keinem Worktree. */
   noWorktree?: boolean
 }>()
@@ -37,6 +38,10 @@ const size = computed(() => {
       <template v-if="view.branch">
         <dt>{{ t.pulls.branch }}</dt>
         <dd>{{ view.branch }}<template v-if="view.base"> → {{ view.base }}</template></dd>
+      </template>
+      <template v-if="ci">
+        <dt>{{ messages.pullRequests.checks }}</dt>
+        <dd>{{ t.pulls.ci[ci] }}</dd>
       </template>
       <template v-if="noWorktree">
         <dt>{{ t.pulls.worktree }}</dt>

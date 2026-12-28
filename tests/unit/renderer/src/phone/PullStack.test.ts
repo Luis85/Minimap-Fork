@@ -62,9 +62,9 @@ it('zeigt je Ziel den Baum und nennt statt der Aktivität, worauf jeder aufbaut'
 
 it('hebt nichts an und sagt nach langem Drücken, warum; ordnen geht auch über kein Menü', async () => {
   await backlog()
-  expect(page.findAll('button[aria-label^="Ordnen:"]').length).toBeGreaterThan(0)
+  expect(page.findAll('button[aria-label^="Aktionen:"]').length).toBeGreaterThan(0)
   await sortBy('stack')
-  expect(page.findAll('button[aria-label^="Ordnen:"]')).toHaveLength(0)
+  expect(page.findAll('button[aria-label^="Aktionen:"]')).toHaveLength(0)
   rows()[0]!.get('[data-slot=row]').element.dispatchEvent(finger('pointerdown'))
   await vi.advanceTimersByTimeAsync(500)
   expect(note().text()).toContain('Ziehen geht in den anderen Sortierungen')

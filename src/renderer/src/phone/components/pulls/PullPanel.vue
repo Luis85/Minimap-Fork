@@ -49,6 +49,7 @@ const apart = usePrApart(() =>
     :view="view"
     :project="row.project"
     :progress="row.progress"
+    :ci="row.ci"
     :no-worktree="noWorktree"
   />
   <template v-else>

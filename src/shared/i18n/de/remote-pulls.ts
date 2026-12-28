@@ -52,8 +52,19 @@ export const remotePulls = {
     above: (title: string): string => `Unter ${title}`
   },
   /** Umstellen durch Ziehen oder über das Menü der Zeile (318). */
+  /** „⋯“ an einer Zeile. */
+  menu: {
+    name: (title: string): string => `Aktionen: ${title}`,
+    open: 'Chat öffnen',
+    begin: 'Chat beginnen',
+    takeBack: 'Vom Autopiloten zurücknehmen'
+  },
+  openAt: { github: 'Auf GitHub ansehen', 'azure-devops': 'In Azure DevOps ansehen' },
+  /** Übernehmen geht am Handy noch nicht. */
+  acceptAt: { github: 'Auf GitHub übernehmen', 'azure-devops': 'In Azure DevOps übernehmen' },
+  /** Im geöffneten: wer im eigenen Baum über und unter ihm steht. */
+  family: { above: 'Übergeordnet', below: 'Untergeordnet' },
   order: {
-    menu: (title: string): string => `Ordnen: ${title}`,
     toTop: 'Nach ganz oben',
     choose: 'Unterordnen …',
     /** Steht beim Ziehen an der Karte. */
@@ -83,7 +94,7 @@ export const remotePulls = {
   built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} Tickets gebaut`,
   one: 'Arbeit',
   // Sessions zu einem Pull Request (remote-control/13).
-  sessions: 'Sessions',
+  sessions: 'Chats',
   noWorktree: 'Keiner',
   unlinked: 'Session gestartet, aber nicht mit der Arbeit verknüpft.',
   empty: 'Keine Arbeit in den offenen Projekten',
@@ -122,6 +133,7 @@ export const remotePulls = {
   /** Legt `fixChecks` in das Eingabefeld, ohne zu senden. */
   suggestFix: 'Auftrag vorschlagen',
   fixChecks: (names: string): string => `Behebe die fehlgeschlagenen Prüfungen: ${names}`,
+  fixConflict: (base: string | undefined): string => `Löse den Konflikt mit ${base ?? 'dem Ziel-Branch'}.`,
   noChecks: 'Keine Prüfungen',
   noComments: 'Keine Kommentare',
   noDiff: 'Kein Diff verfügbar',

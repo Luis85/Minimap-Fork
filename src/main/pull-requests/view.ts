@@ -88,6 +88,7 @@ export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: 
   return {
     id: pr.id,
     ...(platform && { number: platform.number, platform: platform.kind }),
+    ...(platform?.url.startsWith('https://') && { url: platform.url }),
     title: name(pr.title),
     stage: pr.stage,
     draft: platform?.draft ?? false,
