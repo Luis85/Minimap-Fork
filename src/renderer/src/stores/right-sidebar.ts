@@ -122,7 +122,7 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   async function showSession(session: Session): Promise<void> {
     const current = nextMove()
     if (!canMoveSession(session)) return
-    if (!isHere(session) && (await terminals.showElsewhere(session.id))) return
+    if (!isHere(session) && (await terminals.showElsewhere(session.id)) !== 'unavailable') return
     if (!current()) return
     const updated = sessions.sessions ? sessionByAnyId(sessions.sessions, session.id) : session
     if (updated) moveSession(updated)

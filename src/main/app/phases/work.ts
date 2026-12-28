@@ -49,7 +49,7 @@ export function composeWorkPhase(
       images.rootsChanged()
       late.get('sessions').schedulePush()
     },
-    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows)
+    occupied: nativeOccupancy(platform, () => late.get('sessions'), terminals, profile.workflows, core.sessionRegister)
   })
   const { git } = own(gitService)
   const { usageFolders } = providers

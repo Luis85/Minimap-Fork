@@ -28,8 +28,15 @@ const pidOf = async () => /PTY-(\d+)-0/.exec(await output())?.[1]
 
 // Die PID belegt die Antwort desselben Prozesses. Das Protokoll erfasst auch einen zweiten, nicht angezeigten Start.
 async function directStarts(since) {
-  const log = await readFile(join(await host.paths.logs(), 'main.log'), 'utf8')
-  return log
+  // Der Hauptprozess wechselt bei 1 MiB die Datei, auch mitten in dieser Journey.
+  const logs = await host.paths.logs()
+  const previous = await readFile(join(logs, 'main.previous.log'), 'utf8').catch((error) => {
+    if (error.code === 'ENOENT') return ''
+    throw error
+  })
+  const current = await readFile(join(logs, 'main.log'), 'utf8')
+  return [previous, current]
+    .join('\n')
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line))
