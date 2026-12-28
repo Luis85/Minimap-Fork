@@ -56,9 +56,9 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht 
 
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
-| Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `5cb9607a57`, Linux und Windows voll grün, Übertrag nach #369 liegt beim Nutzer |
-| App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste folgt nach dem Umbau, mit #357 aus dem Hauptprojekt (`767f0cf2c9`) |
-| Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
+| Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `5cb9607a57`, Linux und Windows voll grün, am 28.12. nach #369 übertragen |
+| App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste ist `802d53230a` auf `arbeit/leitung-rahmen` (enthält `767f0cf2c9` und `5cb9607a57`), volle CI läuft |
+| Hauptprojekt | – | #369 `5cb9607a57`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
 ## Vergebene Dateien
 
