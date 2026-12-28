@@ -10,9 +10,9 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | --- | --- | --- |
 | 1 | Mögliche Datenverluste: dateien/99, native-agent-sessions/120, 121, dateien/101, native-agent-sessions/122 | Codex 2 |
 | 1 | sessions/76 (geprüft und frei, CI läuft), 77 mit 125, 78, 79 | Codex 1 |
-| 2 | #369, #357 und #372 im Hauptprojekt zusammenführen. Bis beide als grün gemeldet sind, kommt nichts Neues für #369 | Factory Remote Control |
+| 2 | #369, #357 und #372 im Hauptprojekt zusammenführen. **Erledigt am 28.12.**, #357 und #372 sind grün. Als Nächstes unsere Lieferung für #369, sobald ihre CI grün ist | Factory Remote Control |
 | 2, vor dem Merge von #369 | Rote Nachtläufe im Hauptprojekt sichten: je Meldung ein Urteil (echter Fehler, Wackler, schon behoben, nicht mehr gültig). Issues schließt nur der Nutzer. **Erledigt am 28.12.**, [Ergebnis](pruefungen/nachtlaeufe-2026-12-28.md): nichts hält #369 auf | Delivery Manager |
-| 3 | Session-Kern, Paket 20: sessions/103 bis 108 streng nacheinander, ein Schreiber. Vorher Entwurf des Session-Dienstes vom Architekten | Codex 1 |
+| 3 | Session-Kern, Paket 20: sessions/103 bis 108 streng nacheinander, ein Schreiber. Der [Entwurf des Session-Dienstes](https://github.com/Luis85/Minimap-Fork/blob/arbeit/leitung-stand-naechster/.scratch/architecture/specs/session-dienst.md) gilt (Nutzer, E403) | Codex 1 |
 | 4, neben 3 | agent-harness/15 und 17 (gebaut, zuerst liefern), dann agents/75 bis 78 | Codex 1, zweiter Schreiber |
 | 4, neben 3 | oberflaechen-architektur/23, dateien/95 und 96, native-pull-requests/33 bis 37 und 39, dann die geplanten Ansichten des App-Rahmens | Codex 2 |
 | 5 | Tor und Katalog | offen |
@@ -37,8 +37,8 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
 | Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `b1abf98761` |
-| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `024e82762a`, geprüft und frei, volle CI läuft |
-| App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste ist `715609c3db` auf `arbeit/leitung-rahmen`, CI läuft |
+| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `856ae87a43`, Tore und volle CI laufen; `024e82762a` ist überholt (Fehler in sessions/102 behoben) |
+| App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste folgt nach dem Umbau, mit #357 aus dem Hauptprojekt (`767f0cf2c9`) |
 | Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
 ## Vergebene Dateien
@@ -54,7 +54,7 @@ Was gerade jemand behebt und sonst niemand ändern soll: zurzeit nichts.
 - **Gemeinsamer Stand:** vor jedem neuen Ticket mergen, nie rebasen. Ändert er sich während einer Prüfung, trotzdem liefern und die Grundlage nennen. Auf `pr-369/stand-m3` und `pr-357/stand` pusht nur der Delivery Manager.
 - **Fremder Bereich:** Eine kleine Ergänzung macht ihr selbst und nennt sie. Einen Umbau dort sprecht ihr vorher mit der Rolle ab.
 - **Dateien, die alle ändern** (`docs/architecture.md`, `docs/breaking-changes.md`, Kataloge der Texte, `tests/lint/core-glieder-erlaubt.ts`, `tests/unit/main/app/face-examples.testutil.ts`, `tests/files/data-folder-operations.ts`): nur eigene Zeilen ergänzen, nichts umsortieren.
-- **Nummern:** Entscheidungen (E…) und ADR vergibt nur der Delivery Manager, nächste freie sind E395 und ADR 0067. Tickets nehmen die nächste freie Nummer ihres Bereichs. `AGENT_API_VERSION` ändert nur er.
+- **Nummern:** Entscheidungen (E…) und ADR vergibt nur der Delivery Manager, nächste freie sind E404 und ADR 0067. Tickets nehmen die nächste freie Nummer ihres Bereichs. `AGENT_API_VERSION` ändert nur er.
 - **Qualität vor Tempo:** Alle Befunde werden behoben, auch kleine. Keine Regel wird gelockert, keine Erlaubnisliste verlängert.
 - **Nur der Nutzer** gibt Übertrag, Mergen, Bereitsetzen, Veröffentlichen, Schließen von Tickets, Rechte, Push-Ziele und Geld frei, selbst in der Session, die es ausführt.
 - **Öffentlich:** Der Fork ist für alle lesbar. Keine Zugangsdaten, privaten Angaben oder Pfade vom eigenen Rechner.
