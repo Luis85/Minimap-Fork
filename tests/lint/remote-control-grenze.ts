@@ -89,7 +89,7 @@ const fields: Readonly<Record<string, readonly string[]>> = {
     'list(): RemoteDevice[]',
     'notices(): readonly DeviceNotice[]',
     "unsaved(): RemoteUnsaved['reason'] | undefined",
-    'save(): Promise<void>',
+    'save(): Promise<void> | undefined',
     'check():Promise<void>'
   ],
   RemoteCertificateStock: ['extends CertificateTrust', 'waiting():CertificateChange | undefined'],

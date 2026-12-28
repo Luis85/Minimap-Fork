@@ -50,6 +50,8 @@ Abgleich, Frist und Umzug gegen den Code von heute und von #358: [Erhebung](../.
   - Prüfung: standard · Test bei ausgeschaltetem Server; Test: Strom endet beim Entzug · manual
   - Beleg: test · `tests/unit/main/remote-control/shares.test.ts` grün: auflisten, Rechte ändern, entfernen ohne Server; `tests/unit/main/adapters/remote-control/starts.test.ts` grün: offener Strom endet bei Rechtewechsel und Entfernen · ae2218b3
   - Beleg: test · `tests/unit/main/remote-control/unread-devices.test.ts` grün: Entfernen und Entziehen über `shares.change` mit echten Dateien, während Bestand oder Journal nicht lesbar ist · 8113ccfbf
+  - Beleg: test · `tests/unit/main/remote-control/unread-devices.test.ts` und `tests/unit/main/agent-api/paired-devices.unread.test.ts` grün: Ist nur das Journal unlesbar, gilt der Entzug auch nach einem Neustart · af44c68f8
+  - Beleg: test · dieselben zwei Dateien grün: „Alle Geräte entfernen“ während eines Abgleichs bei unlesbarem Journal gilt auch nach einem Neustart · 9d87af3fa
 - [ ] Den Bestand kann nur das Konto des Nutzers lesen und schreiben (A26): unter macOS und Linux mit den Rechten `0600` im Ordner `0700`; unter Windows, wo diese Rechte nichts bewirken, über die Zugriffsliste, die die Datei vom Profilordner erbt, ohne Eintrag für „Jeder“ oder „Benutzer“.
   - Prüfung: standard · Test je System (`*.platform.test.ts`): Rechte der Datei nach dem Anlegen; unter Windows liest der Test die Zugriffsliste · manual
 
@@ -75,3 +77,19 @@ Abgleich, Frist und Umzug gegen den Code von heute und von #358: [Erhebung](../.
   - **P2-2, Grund im Protokoll:** Jede Datei über `src/main/adapters/private-file.ts`, die ein Port meldet, nennt jetzt den Fehlercode des Systems, etwa `write-failed (ENOSPC)`: Geräte, Umzug des alten Bestands, Zertifikat und Fingerabdruck, Client-Tokens (bisher ohne Zeile), Token des MCP-Endpunkts und das Geheimnis der Journalnamen. Nie die Meldung, denn sie nennt den Pfad. Antworten der Operationen bleiben unverändert.
   - **Grenzen:** Endet Minimap, bevor das Journal wieder lesbar war, ist der vorgemerkte Entzug verloren; der Text im Fenster sagt es. Ein gescheitertes Schreiben des Journals selbst und der Body für `az` (kein Protokoll an dieser Stelle) nennen weiter keinen Code.
   - **Nicht geprüft:** E2E, die laufende App, Windows und macOS. Kriterium 8 bleibt offen.
+- 2026-12-27 (Behebung nach der Nachprüfung von Paket 13, af44c68f8):
+  - **P2-1, Entzug beim Neustart verloren:** Ist nur das Journal unlesbar, schreibt Minimap den gelesenen Bestand ohne das entfernte Gerät zurück, bei einem Rechteentzug nur mit diesem Recht auf `false`. Das geschieht nur, wenn jede Kennung darin steht, die noch fehlt; sonst bleibt die Datei stehen, und der Entzug heißt ungespeichert. Die Vormerkung fürs Journal bleibt, bis es wieder lesbar ist. Damit ist die erste Grenze der Behebung 8113ccfbf überholt.
+  - **Folge:** Ein solcher Entzug heißt nicht mehr „nicht gespeichert“, denn der Bestand hat ihn. Drei Tests aus 8113ccfbf und d4b350ba, die das Gegenteil festhielten, nennen jetzt das neue Verhalten.
+  - **Dasselbe für ein Gerät, das in diesem Lauf galt:** Konnte Minimap den Entzug zuerst nirgends schreiben, geht er ebenso in den Bestand, sobald nur noch das Journal fehlt.
+  - **P3-1:** Ein Fall blieb, nämlich ein Entzug, der sich erst kurz vor dem Beenden wieder speichern ließe. Darum gibt es beim Beenden den Schritt `devices.save`; ohne offenen Entzug tut er nichts.
+  - **P3-2:** Die Texte `removal-unsaved` und `right-unsaved` sagen jetzt, was nach einem Neustart gilt (deutsch und englisch).
+  - **P3-3:** Wechselt am Geheimnis der Journalnamen nur der Fehlercode, steht eine neue Zeile im Protokoll.
+  - **Grenze:** Sind Bestand und Journal bis nach dem Beenden nicht zu schreiben, gilt nach dem Neustart der alte Stand. Endet Minimap vor der Zeile im Journal, fehlt sie dort: Wer das Gerät danach von Hand oder aus einer Sicherung wieder in die Datei einträgt, macht es wieder gültig.
+  - **Nicht geprüft:** E2E, die laufende App, Windows und macOS. Kriterium 8 bleibt offen.
+- 2026-12-27 (Behebung nach der dritten Prüfung von Paket 13, 9d87af3fa): Der Befund (P2) stimmte und ist behoben.
+  - **„Alle Geräte entfernen“ während eines Abgleichs:** Kam es bei unlesbarem Journal, während Minimap den Bestand las, schrieb der Abgleich ihn mit allen Geräten zurück und meldete Erfolg. Jetzt schreibt er den leeren Bestand. Lässt der sich nicht schreiben, heißt der Entzug ungespeichert.
+  - **Dieselbe Schwäche beim Koppeln, mit behoben:** Las eine Kopplung gerade einen kaputten Bestand neu, stand ihr Gerät nach „Alle Geräte entfernen“ in der Datei und im Fenster als fremder Eintrag. Gültig war es nicht. Jetzt endet sie vor jeder Zeile mit `not-saved`.
+  - **Anders als vorgeschlagen:** `amend` prüft nicht eigens auf eine leere Liste. Offen ohne einzelnen Entzug ist nur „alle entfernt“, und dann läuft es nicht mehr.
+  - **Grenze:** Leert „Alle Geräte entfernen“ den Bestand bei unlesbarem Journal, fehlen die Zeilen dort auch später: Wer die Geräte danach von Hand oder aus einer Sicherung wieder einträgt, macht sie wieder gültig.
+  - **Nicht geprüft:** E2E, die laufende App, Windows und macOS. Kriterium 8 bleibt offen.
+- 2026-12-27, vor der Lieferung gefunden und behoben: Der neue Schritt `devices.save` hielt jedes Beenden der App kurz an, auch wenn nichts zu speichern war (`compose.test.ts`, `serve-core.test.ts` rot). `save()` antwortet jetzt nur mit einem Versprechen, wenn ein Entzug noch fehlt; sonst endet die App sofort wie vorher.

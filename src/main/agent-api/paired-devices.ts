@@ -9,13 +9,14 @@
  *   gewinnt gegen jede Kopplung und Erteilung, die währenddessen noch geschrieben wird. Für den nächsten Start genügt eines
  *   von beidem, Zeile oder Datei; fehlt beides, nennt es `unsaved`.
  * - **Was nimmt, solange der Bestand nicht bekannt ist**, etwa aus einem Fenster mit einer älteren Liste: Es bleibt für die
- *   Kennung vorgemerkt (`owed`), heißt so lange ungespeichert, und der nächste Abgleich, der das Journal lesen kann, trägt
- *   es ein, bevor ein Gerät gilt.
+ *   Kennung vorgemerkt (`owed`), heißt ungespeichert, und der nächste Abgleich, der das Journal lesen kann, trägt
+ *   es ein, bevor ein Gerät gilt. Ist nur das Journal nicht lesbar, geht der Entzug bis dahin in den gelesenen Bestand, und
+ *   dort nur er; ab dann ist er gespeichert, und die Vormerkung fürs Journal bleibt.
  * - **Abgleich** (`check`): beim Start und bei jedem Einschalten gilt vom Bestand nur, was das Journal deckt
  *   (`src/shared/agent-api/device-stand.ts`). Lässt sich eines von beiden nicht lesen, gilt kein Gerät.
  * - **Nie über Ungelesenes hinweg:** Solange der Bestand hier nicht bekannt ist, ersetzt ihn niemand: Es koppelt keines, und
- *   ein ungespeicherter Entzug wartet auf den nächsten Abgleich. Ausgenommen sind ein kaputter Bestand, den ohnehin niemand
- *   mehr liest (er bleibt als Sicherung), und „Alle Geräte entfernen“.
+ *   ein ungespeicherter Entzug wartet auf den nächsten Abgleich, der ihn lesen kann. Ausgenommen sind ein kaputter
+ *   Bestand, den ohnehin niemand mehr liest (er bleibt als Sicherung), und „Alle Geräte entfernen“.
  *
  * Die Grenze steht in ADR 0054: Journal und Bestand liegen im selben Profil. Der Abgleich macht einen fremden Eintrag
  * unwirksam und sichtbar, er schützt nicht vor einem Prozess im Konto, der beide fälscht (E84).
@@ -54,6 +55,14 @@ type FactsOf = (device: { device: string; hash: string }) => GrantFact[]
 /** Was gilt, aber den nächsten Start nicht überlebte. */
 type Withdrawal = 'removal-unsaved' | 'right-unsaved'
 
+/** Was einem Gerät genommen wird; `change` gibt seinen Eintrag danach, bei einem entfernten Gerät keinen. */
+interface Loss {
+  readonly id: string
+  readonly reason: Withdrawal
+  readonly change: (device: StoredDevice) => StoredDevice[]
+  readonly factsOf: FactsOf
+}
+
 interface DeviceParts {
   file: DeviceFile
   /** Das Journal der Erteilungen; an ihm hängt, was gilt. */
@@ -69,7 +78,14 @@ const EXPIRY_CHECK_MS = 60_000
 
 const ok = { ok: true } as const
 const hashOf = (token: string): Buffer => createHash('sha256').update(token, 'utf8').digest()
-const without = (devices: readonly StoredDevice[], id: string) => devices.filter((device) => device.id !== id)
+/** Die Liste, nachdem `loss` darin steht; jeder andere Eintrag bleibt, wie er ist. */
+const after = (devices: readonly StoredDevice[], loss: Loss): readonly StoredDevice[] =>
+  devices.flatMap((device) => (device.id === loss.id ? loss.change(device) : [device]))
+const removal = (id: string): Loss => ({
+  ...{ id, reason: 'removal-unsaved' },
+  change: () => [],
+  factsOf: (device) => [{ kind: 'device-removed', ...device }]
+})
 const about = ({ id, hash }: Pick<StoredDevice, 'id' | 'hash'>) => ({ device: id, hash })
 
 /** Was nicht mehr zu sagen ist, sobald ein neues Gerät gespeichert ist. */
@@ -114,7 +130,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
    */
   let cleared: 'recorded' | 'unrecorded' | undefined
   /** Was einem Gerät genommen wurde, das hier nicht bekannt war; der nächste Abgleich mit Journal trägt es ein. */
-  const owed: { id: string; factsOf: FactsOf }[] = []
+  const owed: Loss[] = []
+  /** Was seit dem letzten gelungenen Schreiben genommen wurde und in der Datei noch fehlt. */
+  const unwritten: Loss[] = []
+  /** Kennungen, die im Bestand standen und deren Entzug hineinkam, während das Journal nicht lesbar war. */
+  const amended = new Set<string>()
   /** Zählt jeden Widerruf und Entzug: Was vorher begann, gibt danach nichts mehr. */
   let withdrawals = 0
   let removedAll = 0
@@ -132,6 +152,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     const at = now()
     const ended = devices.filter(({ until }) => until <= at)
     if (!ended.length) return false
+    for (const { id } of ended) unwritten.push(removal(id))
     const facts = ended.map((device) => ({ kind: 'device-removed' as const, ...about(device) }))
     withdraw(
       devices.filter(({ until }) => until > at),
@@ -187,7 +208,10 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
       log.error(OPERATION, withCode('write-failed', written))
       return false
     }
-    if (before === withdrawals) lag = cleared = undefined
+    if (before === withdrawals) {
+      lag = cleared = undefined
+      unwritten.length = 0
+    }
     return true
   }
 
@@ -208,14 +232,16 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     apply(next)
   }
 
-  /** Nimmt dem Gerät `id` etwas; `next` ist der Stand danach. Kennt der Bestand es nicht, weil er ungelesen ist, vorgemerkt. */
-  async function takeFrom(id: string, reason: Withdrawal, next: () => readonly StoredDevice[], factsOf: FactsOf) {
+  /** Nimmt einem Gerät etwas. Kennt der Bestand es nicht, weil er ungelesen ist, vorgemerkt. */
+  async function takeFrom(loss: Loss) {
+    const { id, reason, factsOf } = loss
     const device = find(id)
     if (!device && ground === 'read') return { reason: 'not-found' } as const
-    if (!device) owed.push({ id, factsOf })
-    withdraw(next(), reason, device ? factsOf(about(device)) : [])
+    if (!device) owed.push(loss)
+    unwritten.push(loss)
+    withdraw(after(devices, loss), reason, device ? factsOf(about(device)) : [])
     const settled = await settle()
-    return 'reason' in settled || known.has(id) ? settled : ({ reason: 'not-found' } as const)
+    return 'reason' in settled || known.has(id) || amended.has(id) ? settled : ({ reason: 'not-found' } as const)
   }
 
   const unsaved = (): Withdrawal | undefined =>
@@ -249,6 +275,26 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     journal.take(...facts)
   }
 
+  /**
+   * Nur das Journal ist nicht lesbar: Der Entzug geht in den Bestand, wie er eben gelesen wurde. Fehlt darin eine der
+   * Kennungen, ist es nicht der, den der Nutzer vor sich hatte, und er bleibt stehen.
+   */
+  async function amend(stored: readonly StoredDevice[]): Promise<void> {
+    const losses = [...unwritten]
+    const isListed = ({ id }: Loss) => amended.has(id) || stored.some((device) => device.id === id)
+    if (!losses.every(isListed) || !(await write(losses.reduce(after, stored)))) return
+    for (const { id } of losses) amended.add(id)
+  }
+
+  /**
+   * War der Bestand vorher nicht bekannt, geht der Entzug erst jetzt hinein: in das eben Gelesene. Kam währenddessen „Alle
+   * Geräte entfernen“, bleibt davon nichts; zurückgeschrieben gälte jedes Gerät wieder.
+   */
+  async function carry(stored: Awaited<ReturnType<DeviceFile['read']>>): Promise<void> {
+    if (ground === 'read' || cleared) await write(active())
+    else if (!('reason' in stored)) await amend(stored)
+  }
+
   async function reconcile(): Promise<void> {
     journal.take()
     const isKnown = ground === 'read' || cleared !== undefined
@@ -267,8 +313,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     notices = [...covered.notices.filter(isForeign), ...(pairsAgain(old, stand) ? [OLD_DEVICES] : [])]
     if (notices.length > 0) log.warn(OPERATION, { notices: notices.map(({ kind }) => kind) })
     apply(covered.devices)
-    // War der Bestand vorher nicht bekannt, geht der Entzug erst jetzt hinein: in das eben Gelesene.
-    if (lag && !isKnown && ground === 'read') await write(active())
+    if (lag && !isKnown) await carry(stored)
   }
 
   /** Gibt ein Recht, wenn seit `since` niemand diesem Gerät etwas nahm. */
@@ -292,7 +337,8 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
   /** `since`: So oft hatte der Nutzer alle Geräte entfernt, als die Kopplung begann. */
   async function add(name: string, since: number): ReturnType<PairedDevices['pair']> {
     if (ground !== 'read') await reconcile()
-    if (ground === 'unread') return { reason: 'not-saved' }
+    // Sind inzwischen alle entfernt, kommt es gar nicht erst in die Datei: Der Entzug gälte sonst als geschrieben.
+    if (ground === 'unread' || since !== removedAll) return { reason: 'not-saved' }
     if (active().length >= MAX_DEVICES) return { reason: 'full' }
     const token = randomBytes(32).toString('hex')
     const pairedAt = now()
@@ -363,10 +409,13 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     /** Was gilt, aber weder im Journal noch in der Datei steht: Nach einem Neustart gälte wieder der alte Stand. */
     unsaved,
 
-    /** Schreibt den Entzug, der in Journal und Datei noch fehlt; jedes andere Gerät bleibt im Bestand. */
-    async save(): Promise<void> {
+    /**
+     * Schreibt den Entzug, der in Journal oder Datei noch fehlt; jedes andere Gerät bleibt im Bestand. Fehlt nichts, ist
+     * die Antwort kein Versprechen: Beim Beenden wartete Minimap sonst jedes Mal darauf.
+     */
+    save(): Promise<void> | undefined {
       journal.take()
-      if (lag) await settle()
+      return lag || owed.length > 0 ? settle().then(() => undefined) : undefined
     },
 
     /** Ändert die genannten Rechte; ein Entzug gilt mit dem Aufruf, eine Erteilung erst gespeichert. */
@@ -381,10 +430,11 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
       if (taken.length > 0) {
         withdrawn.set(id, (withdrawn.get(id) ?? 0) + 1)
         const off = Object.fromEntries(taken.map((right) => [right, false]))
-        const next = () => devices.map((one) => (one.id === id ? { ...one, ...off } : one))
-        settled = takeFrom(id, 'right-unsaved', next, (device) =>
-          taken.map((right) => ({ kind: 'device-right-withdrawn', ...device, right }))
-        )
+        settled = takeFrom({
+          ...{ id, reason: 'right-unsaved' },
+          change: (device) => [{ ...device, ...off }],
+          factsOf: (device) => taken.map((right) => ({ kind: 'device-right-withdrawn', ...device, right }))
+        })
       }
       const since = withdrawn.get(id)
       for (const right of given) {
@@ -395,13 +445,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
     },
 
     /** Entfernt ein Gerät: Sein Token ergibt ab sofort keinen Aufrufer, seine Ströme enden. */
-    revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> =>
-      takeFrom(
-        id,
-        'removal-unsaved',
-        () => without(devices, id),
-        (device) => [{ kind: 'device-removed', ...device }]
-      ),
+    revoke: (id: string): Promise<{ ok: true } | { reason: 'not-found' | 'write-failed' }> => takeFrom(removal(id)),
 
     /** Entfernt alle, auch ein Gerät, das nur noch das Journal kennt: Von Hand eingetragen gälte es sonst wieder. */
     async revokeAll(): Promise<{ ok: true } | { reason: 'write-failed' }> {
@@ -409,7 +453,7 @@ export function createDevices({ file, journal, now, log, changes }: DeviceParts)
       const stand = standNow()
       cleared = 'reason' in stand ? 'unrecorded' : 'recorded'
       notices = []
-      owed.length = 0
+      owed.length = unwritten.length = 0
       withdraw([], 'removal-unsaved', removals(stand))
       return settle()
     }

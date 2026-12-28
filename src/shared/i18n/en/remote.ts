@@ -71,8 +71,8 @@ export const remote = {
     accept: 'Accept certificate and turn on'
   },
   network: 'Could not start HTTPS. Check your network address and whether port 47831 is in use.',
-  'removal-unsaved': 'Disconnected, but not saved: access stays revoked only until Minimap restarts.',
-  'right-unsaved': 'Permission revoked, but not saved: it stays revoked only until Minimap restarts.',
+  'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the device is paired again.',
+  'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
