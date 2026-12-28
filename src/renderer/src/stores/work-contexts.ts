@@ -30,8 +30,11 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   let wanted: string | null | undefined
   /** Archivierte Stände dieses Projekts, soweit bekannt: Zurück und Vor öffnen sie lesend (P1-10). */
   const archivedIds = ref<string[]>([])
+  let latestList: symbol | undefined
   function knowArchived(ids: readonly string[]) {
     archivedIds.value = [...ids]
+    const archived = new Set(ids)
+    contexts.value = contexts.value.filter(({ id }) => !archived.has(id))
   }
 
   /**
@@ -74,10 +77,12 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return reply.value
   }
   /** Übernimmt einen bestätigten Stand; ein älterer als der geöffnete ersetzt ihn nicht. */
-  function show(value: WorkContextUpdate | undefined) {
+  function show(value: WorkContextUpdate | undefined, source: 'content' | 'lifecycle' = 'content') {
     if (!value) return undefined
     // Zur Wiederholung gehören Angaben über den Vorgang, die weder im Editor noch in der Liste stehen (121).
     const { operationRevision: _revision, operationConflicts: _conflictsAtWrite, ...context } = value
+    // Archivieren hebt die Inhaltsrevision nicht an. Eine alte Schreibantwort ist keine Wiederherstellung.
+    if (source === 'content' && context.state !== 'archived' && archivedIds.value.includes(context.id)) return context
     const open = current.value
     // Eine überholte Antwort darf auch die Liste nicht auf den alten Stand zurücksetzen.
     if (open?.id === context.id && open.revision > context.revision) return context
@@ -98,10 +103,22 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
 
   const load = () =>
     withDeletions(async (deleted) => {
-      const listed = settle(await api.workContexts.list())?.filter(({ id }) => !deleted.has(id))
+      const request = Symbol()
+      latestList = request
+      const archived = new Set(archivedIds.value)
+      const reply = await api.workContexts.list()
+      if (latestList !== request && loaded.value) return contexts.value
+      const nowArchived = new Set(archivedIds.value)
+      const listed = settle(reply)?.filter(({ id }) => !deleted.has(id) && (archived.has(id) || !nowArchived.has(id)))
       if (listed) {
         // Während die Liste unterwegs war, kann eine Bestätigung oder ein erneutes Lesen sie überholt haben.
         const known = new Map(contexts.value.map((entry) => [entry.id, entry]))
+        const received = new Set(listed.map(({ id }) => id))
+        // Nur die inzwischen wiederhergestellte Zeile fehlt. Die frischen Angaben zu anderen Ständen gelten.
+        for (const id of archived) {
+          const restored = known.get(id)
+          if (restored && !deleted.has(id) && !nowArchived.has(id) && !received.has(id)) listed.push(restored)
+        }
         contexts.value = listed.map((entry) => {
           const newer = known.get(entry.id)
           return newer && newer.revision > entry.revision ? newer : entry
@@ -156,10 +173,16 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     wanted = id
     return reread(id)
   }
+  /** Die Meldung geht dem gewählten Stand nach. Sie ist selbst keine Navigation. */
+  function refresh(id: string) {
+    if ((wanted ?? current.value?.id) === id) return reread(id)
+    return undefined
+  }
   async function reread(id: string) {
     const valid = stillPresent(id)
     let requested = 0
     for (;;) {
+      const archived = archivedIds.value.includes(id)
       const reply = await api.workContexts.read({ id })
       if (!valid()) return undefined
       const listed = contexts.value.find((entry) => entry.id === id)
@@ -170,8 +193,12 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
       }
       const context = settle(reply)
       const open = current.value
+      // Bei einem Zustandswechsel während des Lesens noch einmal nachsehen, auch bei gleicher Revision.
+      if (context && archived !== archivedIds.value.includes(id) && (context.state === 'archived') === archived)
+        continue
       // Beim Zurückwechseln kann die Liste schon neuer sein. Je höherer Revision höchstens einmal nachlesen.
-      if (!context || !listed || listed.revision <= Math.max(context.revision, requested)) return show(context)
+      if (!context || !listed || listed.revision <= Math.max(context.revision, requested))
+        return show(context, 'lifecycle')
       if (open?.id === id && open.revision >= listed.revision) return open
       requested = listed.revision
     }
@@ -210,6 +237,7 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     create,
     add,
     open,
+    refresh,
     exists,
     follow
   }

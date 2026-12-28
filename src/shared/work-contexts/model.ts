@@ -20,7 +20,8 @@ export const WORK_CONTEXT_LIMITS = { title: 200 } as const
  * Datei oder Zeilen passen nicht zum Schema; `unsupported-version`: eine neuere Fassung
  * der App schrieb den Bestand, er bleibt unberührt; `storage`: sonst nicht nutzbar;
  * `operation-reused`: dieselbe Vorgangs-ID kam schon mit anderem Inhalt (Ticket 50);
- * `newer-draft`: der zu verwerfende Entwurf hat eine andere Fassung als die genannte, sie bleibt (Ticket 118).
+ * `newer-draft`: Beim Verwerfen bleibt die neuere Fassung stehen (118). Beim Sichern ist genau dieser
+ * Vorgang schon bestätigt und eine neuere Änderung oder Entfernung der Zeile bleibt wirksam (121).
  */
 export const WORK_CONTEXT_REASONS = [
   'invalid',

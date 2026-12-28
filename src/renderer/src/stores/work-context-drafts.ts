@@ -148,10 +148,8 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     const previous = writing.get(draft.id)?.draft
     const more = {
       ...(stamp !== undefined && { known: stamp }),
-      ...(stamp !== undefined &&
-        !fallbackId &&
-        sent.get(id) === draft &&
-        !isConfirming(id) && { retry: true as const }),
+      // Auch die Antwort auf das erste Sichern kann verloren gegangen sein (121).
+      ...(!fallbackId && sent.get(id) === draft && !isConfirming(id) && { retry: true as const }),
       ...(previous && isFrom(draft, previous) && { pending: previous }),
       ...(fallbackId !== undefined && { fallbackId })
     }
@@ -174,7 +172,9 @@ export const useWorkContextDraftsStore = defineStore('work-context-drafts', () =
     if (!draft) return true
     const reply = await write(id, draft, fallbackId)
     if ('reason' in reply && reply.reason === 'stale') return fork(id, draft)
-    const saved = 'value' in reply
+    // Beim Sichern meldet nur der exakte Treffer eines schon bestätigten Vorgangs eine neuere
+    // Entscheidung über die Zeile. Das gilt auch nach erneutem Öffnen ohne Sendemerkmal (121).
+    const saved = 'value' in reply || reply.reason === 'newer-draft'
     if (drafts.value[id] === draft) mark(id, saved)
     // Inzwischen bestätigt oder verworfen: Dann ist nichts mehr offen.
     return !drafts.value[id] || (saved && drafts.value[id] === draft)

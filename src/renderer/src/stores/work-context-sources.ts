@@ -14,6 +14,15 @@ import { orStorage as safe, type ContextProblem as Problem } from '../work-conte
 
 const empty: SourcesView = { sources: [], uses: [], candidates: [] }
 
+function without(view: SourcesView, gone: ReadonlySet<string>): SourcesView {
+  if (!gone.size) return view
+  return {
+    sources: view.sources.filter((source) => !gone.has(source.contextId)),
+    uses: view.uses.filter((use) => !gone.has(use.contextId)),
+    candidates: view.candidates.filter((candidate) => !gone.has(candidate.id))
+  }
+}
+
 /**
  * Wissensquellen der gewählten Session (M15, Ticket 63). Verknüpfen, Versionswahl, Widerruf und das
  * Bestätigen einer Auswahl ändern nur den Bestand; übermittelt wird erst mit dem nächsten gesendeten
@@ -25,20 +34,27 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
   const preview = shallowRef<SourcePreview>()
   const problem = shallowRef<Problem | null>(null)
   const busy = ref(false)
+  let reading: { id: string } | undefined
+  let listing: Set<string> | undefined
 
   async function load(): Promise<void> {
     const current = session.value
+    const gone = new Set<string>()
+    listing = gone
     if (!current) {
+      listing = undefined
       view.value = empty
       return
     }
     const reply = await safe(api.workContextSources.list({ session: current }))
-    if (session.value !== current) return
-    view.value = 'value' in reply ? reply.value : empty
+    if (listing !== gone || session.value !== current) return
+    listing = undefined
+    view.value = 'value' in reply ? without(reply.value, gone) : empty
     problem.value = 'value' in reply ? null : reply
   }
   /** Wechselt die Zielsession; eine offene Vorschau gehört zur bisherigen und entfällt. */
   async function choose(next: string | undefined): Promise<void> {
+    reading = undefined
     session.value = next
     preview.value = undefined
     problem.value = null
@@ -64,7 +80,11 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
 
   /** Öffnet die Vorschau der maßgeblichen Fassung; vorausgewählt ist nichts. */
   async function openPreview(contextId: string): Promise<void> {
+    const request = { id: contextId }
+    reading = request
     const reply = await safe(api.workContextSources.preview(at(contextId)))
+    if (reading !== request) return
+    reading = undefined
     preview.value = 'value' in reply ? reply.value : undefined
     problem.value = 'value' in reply ? null : reply
   }
@@ -79,6 +99,14 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
     return done
   }
 
+  /** Eine alte Antwort darf weder den Quellnamen noch den bereits entfernten Inhalt wieder zeigen. */
+  function forget(id: string) {
+    if (reading?.id === id) reading = undefined
+    if (preview.value?.contextId === id) preview.value = undefined
+    listing?.add(id)
+    view.value = without(view.value, new Set([id]))
+  }
+
   /** Andere Fenster, neue Fassungen, Rechte und Zustände ändern, was hier steht. */
   const follow = followOnce(() => [
     api.workContextSources.onChanged(({ session: changed }) => void (changed === session.value && load())),
@@ -88,7 +116,7 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
     api.workContexts.onMilestonesChanged(() => void load()),
     // Eine gelöschte Quelle: die offene Vorschau mit ihrem Inhalt schließen und neu lesen (Ticket 72).
     api.workContextDeletion.onDeleted(({ id }) => {
-      if (preview.value?.contextId === id) preview.value = undefined
+      forget(id)
       void load()
     })
   ])
@@ -100,6 +128,7 @@ export const useWorkContextSourcesStore = defineStore('work-context-sources', ()
     problem,
     busy,
     load,
+    forget,
     choose,
     link,
     unlink,

@@ -232,7 +232,29 @@ export function updateWithin(db: DatabaseSync, request: Op<'update'>, revive: re
 
 const revisionRow = v.object({ revision: v.number() })
 const ownerRow = v.object({ contextId: v.string(), saved: v.number() })
-export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'save-draft'>) {
+
+/** Wie die Bestätigung am Port, einschließlich der damaligen Zeile. Die Vorgangs-ID allein genügt
+ * nicht: Ein anderes Fenster kann denselben Entwurf inzwischen verändert haben. */
+function confirmedDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'save-draft'>) {
+  const { operationId, base, title, titleBase, changes } = draft
+  const previous = known(db, {
+    op: 'update',
+    projectId,
+    id,
+    at,
+    operationId,
+    base,
+    title: title?.trim(),
+    titleBase: title !== undefined && titleBase !== base ? titleBase : undefined,
+    changes,
+    provenance: { origin: 'user' },
+    draftId: draft.id
+  })
+  return previous !== undefined && 'revision' in previous
+}
+
+export function saveDraft(db: DatabaseSync, request: Op<'save-draft'>) {
+  const { projectId, id, draft, at } = request
   return transaction(db, () => {
     const now = rowOf(
       revisionRow,
@@ -243,20 +265,17 @@ export function saveDraft(db: DatabaseSync, { projectId, id, draft, at }: Op<'sa
     const { known, pending, fallbackId, retry, ...stored } = draft
     const owner = ownerOf(db, draft.id)
     if (owner && owner.contextId !== id) return refuse('invalid')
-    // Nach einer verlorenen Antwort kann der eigene Vorgang diese Zeile bereits beendet haben (121).
-    // Nur einen freien Platz erneut belegen. Ein älteres Verwerfen darf die neue Sicherung nicht treffen.
-    if (
-      retry &&
-      !owner &&
-      known !== undefined &&
-      known < Number.MAX_SAFE_INTEGER &&
-      !fallbackId &&
-      db.prepare('SELECT 1 FROM operations WHERE contextId=? AND operationId=?').get(id, draft.operationId)
-    )
-      return writeDraft(db, id, { ...stored, saved: Math.max(at, known + 1) })
     // Zwei Fenster überschreiben nie gegenseitig ihren Entwurf (P1-7): nur über den zuletzt gekannten Stand.
     // Oder über sein eigenes voriges Sichern, dessen Antwort es noch nicht hat.
     const isOwn = owner?.saved === known || (pending !== undefined && isStored(db, draft.id, pending))
+    if (!isOwn && !fallbackId && confirmedDraft(db, request)) {
+      // Nach einem Neustart kennt das Fenster den offenen Ausgang nicht mehr. Die Bestätigung
+      // selbst bleibt nachweisbar. Ein neuer Vorgang könnte jetzt eine fremde Änderung überschreiben.
+      // Nur bei noch offenem Ausgang eine freie Zeile zum erneuten Abgleich anlegen (121).
+      if (owner || !retry) return refuse('newer-draft')
+      if (known === undefined || known === Number.MAX_SAFE_INTEGER) return refuse('invalid')
+      return writeDraft(db, id, { ...stored, saved: Math.max(at, known + 1) })
+    }
     const row = { isOwn, saved: owner?.saved, at }
     if (fallbackId !== undefined) return saveLast(db, id, stored, { ...row, fallbackId })
     return isOwn ? writeRow(db, id, stored, row) : refuse('stale')

@@ -71,7 +71,8 @@ describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () =>
     expect(copy.saved).toBeGreaterThan(saved)
     expect(await store.discardDraft(projectId, id, mine.id, saved)).toEqual({ reason: 'newer-draft' })
     const other = valueOf(await store.saveDraft(projectId, id, { ...draftOf(mine.id, 'Fenster 2'), known: copy.saved }))
-    expect(await store.saveDraft(projectId, id, request)).toEqual({ reason: 'stale' })
+    expect(await store.saveDraft(projectId, id, { ...request, title: 'Andere Eingabe' })).toEqual({ reason: 'stale' })
+    expect(await store.saveDraft(projectId, id, request)).toEqual({ reason: 'newer-draft' })
     expect(valueOf(await store.drafts(projectId, id))).toEqual([other])
   })
 
