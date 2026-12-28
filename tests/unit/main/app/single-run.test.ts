@@ -54,7 +54,7 @@ function setup() {
   const standard = (source: 'thought' | 'assistant') =>
     accountTurns({ of: () => account }, () => ({ turns }), policy, source)
   const abort = new AbortController()
-  return { book, open, policy, turns, standard, abort, signal: abort.signal }
+  return { book, file, open, policy, turns, standard, abort, signal: abort.signal }
 }
 
 it('erhält Antworten je Weg und speichert je Lauf nur seine Herkunft und sein Ende', async () => {
@@ -215,3 +215,21 @@ it.each(['fehlend', 'doppelt', 'fremd'])(
     expect(book.snapshot().records).toMatchObject([{ reason: 'failed' }])
   }
 )
+
+it('bewahrt Teilmessungen eines Claude-Einzelturns genau einmal im Laufjournal', async () => {
+  const { book, file, policy, signal } = setup()
+  const turns: AgentTurns = {
+    async *startTurn(request) {
+      yield { kind: 'session-bound', sessionId: request.session.id }
+      yield { kind: 'usage', outputTokens: 0, costUSD: 0.02 }
+      yield { kind: 'result', decision }
+    }
+  }
+  expect(await collectTurn(policy.turns(turns, account), input, signal, vi.fn())).toMatchObject({ decision })
+  const id = book.snapshot().records[0]!.id
+  book.dispose()
+  const saved = file.read()
+  expect(saved.ok && saved.value?.['runJournal']).toEqual({
+    [cwd]: { [id]: [expect.objectContaining({ runId: id, inputTokens: null, outputTokens: 0, costUSD: 0.02 })] }
+  })
+})

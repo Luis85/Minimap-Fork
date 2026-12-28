@@ -147,3 +147,16 @@ it('beendet die Wartezeit in der Vorbereitung und startet einen verspäteten Auf
   await ended
   expect(called).not.toHaveBeenCalled()
 })
+
+it('übernimmt nur bestätigte Einzelwerte und Kosten des Claude-Abschlusses', async () => {
+  const values = { inputTokens: 0, costUSD: 0.12 }
+  expect(await run('claude', { kind: 'usage', ...values }, done)).toStrictEqual([['exited', values]])
+  expect(await run('claude', { kind: 'usage', costUSD: 0 }, done)).toStrictEqual([['exited', { costUSD: 0 }]])
+  expect(await run('claude', { kind: 'usage' }, done)).toEqual([['failed']])
+})
+
+it('meldet die erreichte Kostengrenze auch bei nur teilweise bestätigtem Verbrauch', async () => {
+  const values = { outputTokens: 7, costUSD: 0.12 }
+  const stopped = await run('claude', { kind: 'usage', ...values }, { kind: 'failure', reason: 'cost-limit' })
+  expect(stopped).toStrictEqual([['failed', values, 'cost']])
+})

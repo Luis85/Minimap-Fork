@@ -10,7 +10,7 @@ import type { AgentTurns } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought'
 type TurnLimit = 'steps' | 'time' | 'cost'
-type TurnUsage = { inputTokens: number; outputTokens: number }
+type TurnUsage = Omit<Extract<TurnEvent, { kind: 'usage' }>, 'kind'>
 export type BeginTurn = (
   source: TurnSource,
   provider: string,
@@ -30,13 +30,22 @@ function turnUsage(provider: string, end: ReturnType<BeginTurn>) {
     record(event: TurnEvent) {
       if (event.kind === 'failure' && v.is(turnEventSchema, event)) reached ??= limitOf(event)
       if (event.kind !== 'usage' || invalid) return
-      if (!v.is(turnEventSchema, event)) {
+      const parsed = v.safeParse(turnEventSchema, event)
+      if (!parsed.success || parsed.output.kind !== 'usage') {
         invalid = true
         return
       }
-      const previous = provider === targets.ollama.instanceId ? total : undefined
-      const inputTokens = event.inputTokens + (previous?.inputTokens ?? 0)
-      const outputTokens = event.outputTokens + (previous?.outputTokens ?? 0)
+      const { kind: _kind, ...measurement } = parsed.output
+      if (provider !== targets.ollama.instanceId) {
+        total = measurement
+        return
+      }
+      if (measurement.inputTokens === undefined || measurement.outputTokens === undefined) {
+        invalid = true
+        return
+      }
+      const inputTokens = measurement.inputTokens + (total?.inputTokens ?? 0)
+      const outputTokens = measurement.outputTokens + (total?.outputTokens ?? 0)
       invalid = !Number.isSafeInteger(inputTokens) || !Number.isSafeInteger(outputTokens)
       total = { inputTokens, outputTokens }
     },
