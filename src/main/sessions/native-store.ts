@@ -5,6 +5,15 @@ import { applyNativeEvent, type NativeSnapshot, type NativeEvent } from '../../s
 import type { parentLink } from '../../shared/sessions/native-team'
 import type { NativeEntry } from '../ports/native-history'
 export type { NativeEntry } from '../ports/native-history'
+/** Alte Einträge kennen nur den letzten Lauf. Vor dem nächsten fremden Auftrag sichern wir diese Wahl. */
+export function ownerOptions(entry: NativeEntry): NativeEntry['ownerOptions'] {
+  if (entry.ownerOptions) return entry.ownerOptions
+  const last = entry.conversation.snapshot.lastRun?.config
+  if (!last) return
+  const { model, effort, profile, shell } = last
+  return { model, effort, profile, ...(shell && { shell }) }
+}
+
 /** Das normale Journal behält alle Nachrichten. Nur die zusätzlichen Zeitreihen rollen aus.
  * Eine einmal aufbewahrte Messung bleibt bis zum Löschen der Session erhalten. */
 export function retainTimings(entry: NativeEntry, keep: boolean) {
@@ -50,8 +59,8 @@ export function newEntry(
 
 /** Der Puffer hält die unveränderten Ereignisse, der Anzeigeverlauf nur kompakte Werkzeugdaten. */
 export function display(event: NativeEvent): NativeEvent {
-  if (event.kind === 'requested' && event.request.change) {
-    const { change: _change, ...request } = event.request
+  if (event.kind === 'requested') {
+    const { change: _change, files: _files, ...request } = event.request
     return { ...event, request }
   }
   if (event.kind !== 'tool') return event

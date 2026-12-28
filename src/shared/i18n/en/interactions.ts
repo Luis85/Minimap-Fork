@@ -80,6 +80,12 @@ export const interactions: InteractionMessages = {
   sendOwn: 'Send own answer',
   cancel: 'Cancel',
   sent: 'Sent',
+  again: {
+    status: 'Run waiting',
+    waits:
+      'A run is waiting for a new answer. It receives the previous one again, and the session receives it as a correction.',
+    release: 'Release again'
+  },
   notSent: 'Not sent',
   outdated: 'Outdated',
   limitReached: 'Limit reached',

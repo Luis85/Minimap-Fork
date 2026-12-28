@@ -2,7 +2,8 @@
 /**
  * Abschnitt „Allgemein“ der Seite Einstellungen (app-rahmen/85, Entwurf aus app-rahmen/83), für alle Ordner und
  * sofort: Sprache, Fenster schließen und Automatisch speichern, die alle der Wahl im Menü folgen; darunter das Ribbon
- * (`SettingsRibbonRows.vue`), die Kontexthinweise des nativen Chats (`SettingsContextHints.vue`, M15, D41) und,
+ * (`SettingsRibbonRows.vue`), die Kontexthinweise des nativen Chats (`SettingsContextHints.vue`, M15, D41), die
+ * Dateien mit Zugangsdaten (`SettingsCredentialFiles.vue`, agenten-zugriff/73) und,
  * solange die Inbox läuft, „Austausch und globale Vorlagen“ (Entscheidung 14).
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
@@ -17,6 +18,7 @@ import { shownCloseButton } from '../../settings/close-button'
 import { useSettingsStore } from '../../stores/settings'
 import SettingsRibbonRows from './SettingsRibbonRows.vue'
 import SettingsContextHints from './SettingsContextHints.vue'
+import SettingsCredentialFiles from './SettingsCredentialFiles.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
@@ -88,6 +90,8 @@ const closeButton = computed({
   <SettingsRibbonRows />
 
   <SettingsContextHints />
+
+  <SettingsCredentialFiles />
 
   <component v-if="plugins.panes.inboxExchange" :is="plugins.panes.inboxExchange" />
 </template>

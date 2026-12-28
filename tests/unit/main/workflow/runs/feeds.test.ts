@@ -1,4 +1,5 @@
 /** Läufe, Auslöser und Stapel als Stand mit Änderungen (workflow-board/88): was darin steht und wann er sich meldet. */
+import * as v from 'valibot'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DataFolder } from '@src/main/ports/data-folder'
 import type { RunsChange } from '@src/main/ports/workflow-runs'
@@ -7,7 +8,7 @@ import { viewsSeenBy } from '@src/main/workflow/runs/library-seen'
 import { absolutePath } from '@src/shared/brands'
 import type { MonitoredRun } from '@src/shared/contract/workflow-runs'
 import type { BackgroundStatus } from '@src/shared/workflow/repeat-check'
-import type { TriggersView } from '@src/shared/workflows/runs-view'
+import { triggersViewSchema, type TriggersView } from '@src/shared/workflows/runs-view'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -21,6 +22,7 @@ function setup() {
   const ticks = new Set<() => void>()
   const state = {
     listed: { items: [run('b'), run('a')] } as Awaited<ReturnType<Parameters<typeof createRunFeeds>[0]['list']>>,
+    triggers: { reason: 'unavailable' } as Awaited<ReturnType<Parameters<typeof createRunFeeds>[0]['triggers']>>,
     halted: false
   }
   const listen = <T>(set: Set<T>, one: T) => {
@@ -46,7 +48,7 @@ function setup() {
     environment: here,
     registry: { environmentPages: () => [] },
     list,
-    triggers: async () => ({ reason: 'unavailable' }),
+    triggers: async () => state.triggers,
     watch: (changed) => listen(listeners, changed),
     overview,
     log: { error: vi.fn() },
@@ -132,6 +134,15 @@ it('nicht lesbare Auslöser sagen warum, statt still leer zu sein', async () => 
   const feed = setup().feeds.triggers(everything)
   feed.subscribe(() => {})
   expect((await feed.snapshot()).value).toEqual({ actor: null, entries: [], problem: 'unavailable' })
+})
+
+it('unlesbare Freigaben stehen neben den Auslösern, damit keiner als startbereit gilt (app-rahmen/143)', async () => {
+  const { feeds, state } = setup()
+  state.triggers = { actor: 'human:a', entries: [], grantsUnreadable: true }
+  const feed = feeds.triggers(everything)
+  feed.subscribe(() => {})
+  expect((await feed.snapshot()).value).toEqual({ actor: 'human:a', entries: [], grantsUnreadable: true })
+  expect(v.parse(triggersViewSchema, (await feed.snapshot()).value)).toHaveProperty('grantsUnreadable', true)
 })
 
 it('der Besitzer sieht den Stapel aller Ordner, jeder andere nur, was in seinem liegt', async () => {

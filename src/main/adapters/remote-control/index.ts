@@ -1,3 +1,4 @@
+import { commandReceipts } from './command-receipts'
 import { remoteText } from '../../../shared/i18n/remote'
 import { X509Certificate } from 'node:crypto'
 import { processLanguage } from '../../../shared/i18n/current'
@@ -17,14 +18,15 @@ import { manifest, worker } from './install'
 import type { RemoteLog } from './pairing-log'
 import { limitPerSender } from './sender-limit'
 import { stream } from './stream'
-import { addresses, identity, pairing, privateAddress } from './identity'
+import { addresses, identity, privateAddress } from './identity'
+import { pairing } from './pairing'
 import { createServer } from 'node:https'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import type { PlatformId } from '../../ports/host-platform'
-import type { RemoteChat, RemoteControl } from '../../ports/remote-control'
+import type { CertificateTrust, PairedDevices, RemoteChat, RemoteControl } from '../../ports/remote-control'
 import { pageFiles, personalized, type PageFiles } from './page-files'
 
 type Icons = (size: number) => Buffer
@@ -49,7 +51,10 @@ const CONTENT_SECURITY_POLICY =
 const PATIENCE_MS = 6000
 
 /** Der Wert, oder nichts, wenn er nach `patienceMs` nicht da ist; die Arbeit läuft weiter. */
-async function soon<T>({ patienceMs }: RequestScope, work: Promise<T>): Promise<{ value: T } | undefined> {
+async function soon<T>(
+  { patienceMs }: Pick<RequestScope, 'patienceMs'>,
+  work: Promise<T>
+): Promise<{ value: T } | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => resolve(undefined), patienceMs)
@@ -82,9 +87,10 @@ function finishResponse(response: ServerResponse) {
     response.end(data)
   }
 }
-type Devices = Awaited<ReturnType<typeof pairing>>
+type Devices = ReturnType<typeof pairing>
 type Finish = (status: number, data?: string | Buffer, kind?: string) => void
 interface RequestScope {
+  receipts: ReturnType<typeof commandReceipts>
   token: string
   chat: RemoteChat
   devices: Devices
@@ -121,6 +127,8 @@ async function pair({ headers, socket }: IncomingMessage, { chat, devices, token
   const name = headers['user-agent']?.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/i)?.[0] ?? ''
   const credential = await devices.exchange(token, name, socket.remoteAddress)
   if (!credential || !chat.current()) return finish(401)
+  // Ohne Antwort: Der Code stimmte, das Handy soll nicht „Zugangscode prüfen“ sagen.
+  if (typeof credential !== 'string') return void socket.destroy()
   finish(200, credential)
 }
 
@@ -172,8 +180,8 @@ async function readSession(id: string, scope: RequestScope) {
 async function readStarts(scope: RequestScope, project?: string) {
   const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
+  if (project === undefined) return reply(scope, await starts.projects())
   if (!devices.starts(token)) return finish(403)
-  if (project === undefined) return reply(scope, starts.projects())
   const offer = await soon(scope, starts.offer(project))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
@@ -209,7 +217,10 @@ async function start(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
   const authorized = () => allowed() && devices.starts(token)
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(order.output)
+    return finish(403)
+  }
   const started = await soon(scope, chat.starts.start(order.output, authorized))
   if (!allowed()) return finish(401)
   if (!started) return finish(202)
@@ -258,7 +269,10 @@ async function act(input: unknown, scope: RequestScope) {
   if (!action.success) return finish(400)
   const { decision } = action.output
   const authorized = () => allowed() && (decision === 'interrupt' ? mayInterrupt(scope) : devices.controls(token))
-  if (!authorized()) return finish(403)
+  if (!authorized()) {
+    await chat.refused(action.output)
+    return finish(403)
+  }
   received(scope, await chat.act(action.output, authorized))
 }
 
@@ -272,8 +286,16 @@ async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url !== remotePaths.prompt) return finish(404)
   const parsed = v.safeParse(remoteCommand, input)
   if (!parsed.success) return finish(400)
-  const { id, prompt, sequence } = parsed.output
-  received(scope, await chat.send(id, prompt, sequence, allowed))
+  const { id, prompt, sequence, commandId, lookup } = parsed.output
+  const send = (expired: () => void) => chat.send(id, prompt, sequence, allowed, expired)
+  const work = scope.receipts(scope.token, commandId, [id, sequence, prompt], lookup ? undefined : send)
+  const receipt =
+    work instanceof Promise ? (await soon({ patienceMs: Math.min(150, scope.patienceMs) }, work))?.value : work
+  if (!allowed()) return finish(401)
+  if (receipt === 'unknown') return finish(404)
+  if (receipt === 'expired') return finish(410)
+  if (!receipt) return finish(202)
+  received(scope, receipt)
 }
 
 function trusted(request: IncomingMessage, host: string) {
@@ -288,7 +310,7 @@ async function respond(
   response: ServerResponse,
   chat: RemoteChat,
   devices: Devices,
-  serving: Serving
+  serving: Serving & Pick<RequestScope, 'receipts'>
 ) {
   const finish = finishResponse(response)
   const { headers, socket, method, url = '' } = request
@@ -298,10 +320,22 @@ async function respond(
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
   const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
   const { patienceMs = PATIENCE_MS } = serving
-  const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
+  const scope = {
+    receipts: serving.receipts,
+    token,
+    chat: chat.withToken(token),
+    devices,
+    finish,
+    patienceMs,
+    allowed: () => chat.current() && devices.allows(token)
+  }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)
   if (!scope.allowed()) return finish(401)
-  if (method === 'GET') return read(url, response, scope)
+  if (method === 'GET')
+    return read(url, response, scope).catch(() => {
+      if (response.headersSent) return response.destroy()
+      finish(scope.allowed() ? 503 : 401)
+    })
   if (method === 'POST') return post(request, scope)
   finish(405)
 }
@@ -309,15 +343,46 @@ async function respond(
 export interface RemotePlace {
   /** Der Ordner der gebauten Seite; ohne sie führte der QR-Code ins Leere. */
   pageRoot: string
-  /** Zertifikat und Kopplungen. */
+  /** Zertifikat und Schlüssel. */
   folder: string
   /** Die Adressen zur Wahl, die beste zuerst. */
   addresses: string[]
   port: number
 }
 
+/**
+ * Das Zertifikat, wenn der Kern den Start damit erlaubt. Ein neues legt der Kern über `keep` ab, auch wenn es auf die
+ * Bestätigung wartet: Sonst läge beim nächsten Einschalten wieder ein anderes vor.
+ */
+async function approved(trust: CertificateTrust, folder: string, ips: string[]) {
+  const presented = await identity(folder, ips)
+  if (!presented) return { reason: 'certificate' } as const
+  const { fingerprint, custom, replaces, keep } = presented
+  const answer = await trust.check({
+    ...{ fingerprint, custom },
+    ...(replaces !== undefined && { replaces }),
+    ...(keep && { keep })
+  })
+  return 'reason' in answer ? answer : presented
+}
+
+/** Die letzte Prüfung eines Zertifikats; siehe `inTurn`. */
+let lastCheck: Promise<unknown> = Promise.resolve()
+
+/**
+ * Nacheinander: Wer aus- und gleich wieder einschaltet, hat zwei Starts zugleich. Erzeugten beide ein Zertifikat, läge am
+ * Ende das eine im Ordner und das andere wäre bekannt.
+ */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lastCheck.then(work)
+  lastCheck = turn.catch(() => undefined)
+  return turn
+}
+
 export async function serveRemote(
   chat: RemoteChat,
+  paired: PairedDevices,
+  trust: CertificateTrust,
   icons: Icons,
   platform: PlatformId,
   place: Partial<RemotePlace> = {},
@@ -330,9 +395,9 @@ export async function serveRemote(
     if (!page) return { reason: 'unbuilt' }
     const ips = place.addresses ?? addresses()
     if (!ips.length) return { reason: 'network' }
-    const credentials = await identity(folder, ips)
-    if (!credentials) return { reason: 'certificate' }
-    devices = await pairing(folder, chat.id, log)
+    const credentials = await inTurn(() => approved(trust, folder, ips))
+    if ('reason' in credentials) return credentials
+    devices = pairing(paired, chat.id, log)
     return await listen(chat, credentials, devices, { icons, page }, port, platform)
   } catch {
     // Wirft schon das Anlegen des Servers, gab es kein `dispose`; die Einladung liefe ohne Freigabe weiter.
@@ -344,22 +409,23 @@ export async function serveRemote(
 export function listen(
   chat: RemoteChat,
   { key, cert, address, custom = false }: { key: string; cert: string; address: string; custom?: boolean },
-  devices: Awaited<ReturnType<typeof pairing>>,
+  devices: Devices,
   serving: Serving,
   port = PORT,
   platform?: PlatformId
 ): ReturnType<RemoteControl> {
+  const settings = { ...serving, receipts: commandReceipts(chat.receipts) }
   const server = createServer(
     { key, cert, minVersion: 'TLSv1.2', requestTimeout: 10000, headersTimeout: 5000, handshakeTimeout: 5000 },
     (req, res) => {
-      void respond(req, res, chat, devices, serving).catch(() => res.destroy())
+      void respond(req, res, chat, devices, settings).catch(() => res.destroy())
     }
   )
   server.maxConnections = 64
   limitPerSender(server)
   server.setTimeout(15000)
-  function dispose() {
-    devices.close()
+  function dispose(cause?: 'forgotten') {
+    devices.close(cause)
     server.close()
     server.closeAllConnections()
   }
@@ -389,16 +455,11 @@ export function listen(
           }
           resolve({
             url,
-            details: () => ({ fingerprint, custom, checked, firewall: rule, devices: devices.devices() }),
-            manage: devices.manage,
+            details: () => ({ fingerprint, custom, checked, firewall: rule }),
             invite: devices.invite,
             get code() {
               return devices.invitation()
             },
-            remembered: devices.remembered,
-            forget: devices.forget,
-            unsaved: devices.unsaved,
-            save: devices.save,
             dispose
           })
         },

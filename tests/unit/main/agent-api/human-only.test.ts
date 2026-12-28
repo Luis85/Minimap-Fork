@@ -20,6 +20,7 @@ import { cliWordsOf } from '@src/shared/agent-api/cli-face'
 import { messagesFor } from '@src/shared/i18n'
 import { counterStream } from '@tests/fakes/agent-stream'
 import { expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { decisionExamples } from '@tests/support/decision-examples'
 import { codex, echo, follow, ownAgent, owner, U } from '@tests/support/agent-api-example'
 
 const HUMAN_ONLY = KERNEL_OPERATIONS.filter((operation) => traitsOf(operation).humanOnly)
@@ -28,16 +29,24 @@ const watched = { ...follow, callers: 'human' } as const
 const ownRun = { ...ownAgent, run: { provider: 'claude', workdir: U, runId: 'r1' } } as const
 const refused = { reason: 'human-only' }
 
+const DEVICE = '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60'
+const FINGERPRINT = 'AB:'.repeat(31) + 'AB'
 const holder = { kind: 'client', clientId: 'codex-1' }
+const DECISIONS = decisionExamples({ ticket: '.scratch/a/issues/01-a.md', revision: 'a' })
 /** Passende Eingaben je Operation, dazu welche, die zu keiner passen. */
 const INPUTS: readonly unknown[] = [
   {},
   { name: 'Neu' },
   { clientId: 'codex-1' },
+  { device: DEVICE },
+  { id: DEVICE },
+  { fingerprint: FINGERPRINT },
+  { device: DEVICE, control: true, start: true },
   { holder, level: 'control' },
   { holder, level: 'control', duration: 'app' },
   { action: 'write' },
   { token: 'a'.repeat(64), replace: true },
+  ...Object.values(DECISIONS),
   { limit: 'viele', name: 3, environment: '/fremd' },
   undefined,
   null,
@@ -129,6 +138,7 @@ describe('das Fenster', () => {
     const { access, gate, ran } = setup()
     const check = vi.spyOn(access, 'check')
     const inputs: Record<string, object> = {
+      ...DECISIONS,
       'workflows.grant': { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } },
       'workflows.revoke': { file: 'a.bpmn' },
       'workflows.save-secret': { name: 'registry', value: 'geheim' },
@@ -138,6 +148,11 @@ describe('das Fenster', () => {
       'access.pre-grant': { holder, level: 'see' },
       'client-tokens.create': { name: 'Neu' },
       'client-tokens.revoke': { clientId: 'codex-1' },
+      'devices.set-rights': { device: DEVICE, control: true },
+      'devices.revoke': { device: DEVICE },
+      'devices.revoke-all': {},
+      'devices.accept-certificate': { fingerprint: FINGERPRINT },
+      'devices.activity': { id: DEVICE },
       'project-kit.preview': { action: 'write' },
       'project-kit.write': { token: 'a'.repeat(64), replace: true },
       'project-kit.remove': { token: 'a'.repeat(64), replace: true }
@@ -151,6 +166,7 @@ describe('das Fenster', () => {
   it('nennt nie eine Umgebung: Ein Feld dafür ist ungültig', async () => {
     const { gate, ran } = setup()
     for (const [operation, input] of [
+      ...Object.entries(DECISIONS),
       ['workflows.grant', { right: { kind: 'interceptor', runId: 'lauf', sequence: 1, interceptor: 'wache' } }],
       ['workflows.revoke', { file: 'a.bpmn' }],
       ['workflows.save-secret', { name: 'registry', value: 'geheim' }],
@@ -158,6 +174,11 @@ describe('das Fenster', () => {
       ['access.pre-grant', { holder, level: 'see' }],
       ['client-tokens.create', { name: 'Neu' }],
       ['client-tokens.revoke', { clientId: 'codex-1' }],
+      ['devices.set-rights', { device: DEVICE, control: true }],
+      ['devices.revoke', { device: DEVICE }],
+      ['devices.revoke-all', {}],
+      ['devices.accept-certificate', { fingerprint: FINGERPRINT }],
+      ['devices.activity', { id: DEVICE }],
       ['project-kit.preview', { action: 'write' }],
       ['project-kit.write', { token: 'a'.repeat(64), replace: true }],
       ['project-kit.remove', { token: 'a'.repeat(64), replace: true }]

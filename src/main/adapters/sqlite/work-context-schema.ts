@@ -150,13 +150,7 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE INDEX continuations_by_owner ON continuations(owner)'
   ],
   // Die Herkunft bleibt auch nach Umbenennen und Wechsel der Arbeitskopie erhalten.
-  ['ALTER TABLE contexts ADD COLUMN purpose TEXT'],
-  // Auch eine nach dem Löschen wiederverwendete Entwurfs-ID erhält eine neue Fassung.
-  // Nur der höchste vergebene Sicherungsstand bleibt erhalten, ohne Kennung oder Inhalt.
-  [
-    'ALTER TABLE store ADD COLUMN lastDraftSaved INTEGER NOT NULL DEFAULT -1',
-    'UPDATE store SET lastDraftSaved=coalesce((SELECT max(saved) FROM drafts),-1)'
-  ]
+  ['ALTER TABLE contexts ADD COLUMN purpose TEXT']
 ]
 
 const codes: Partial<Record<number, WorkContextReason>> = {

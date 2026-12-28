@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { WorkContextDraftState } from '@src/shared/work-contexts/entries'
 import { DRAFT_DELAY_MS, useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { workContexts as englishWorkContexts } from '@src/shared/i18n/en/work-contexts'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import WorkContextPage from '@src/renderer/src/components/work-contexts/WorkContextPage.vue'
 
@@ -174,6 +175,47 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     expect(textarea(wrapper).element.value).toBe('fremd')
   })
 
+  it.each([
+    ['Übernehmen', 'neu'],
+    ['Verwerfen', undefined]
+  ])(
+    'sagt nach dem Verwerfen, dass eine neuere Fassung blieb, und lässt den Nutzer entscheiden: %s',
+    async (choice, shown) => {
+      const row = { id: other, base: 1, operationId: other, saved: 5 }
+      const texted = (text: string) => ({ ...row, changes: [{ kind: 'edit' as const, id: entryA, text, base: 1 }] })
+      const stored: Record<string, WorkContextDraftState[]> = { [a]: [texted('alt')] }
+      const { wrapper, api } = await editor(a, stored)
+      vi.mocked(api.workContexts.discardDraft).mockImplementation(({ draftSaved }) => {
+        if (draftSaved !== stored[a]![0]!.saved) return Promise.resolve({ reason: 'newer-draft' })
+        stored[a] = []
+        return Promise.resolve({ value: true })
+      })
+      // Ein anderes Fenster schreibt weiter; dieses kennt nur „alt“.
+      stored[a] = [{ ...texted('neu'), saved: 6 }]
+      await wrapper.get('.actions .button:not(.primary)').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('.meta [role="status"]').text()).toBe('Neuere Fassung aus anderem Fenster')
+      const offered = wrapper.findAll('.others li')
+      expect(offered).toHaveLength(1)
+      expect(offered[0]!.text()).toMatch(/^Neuere Fassung aus anderem Fenster · .+Übernehmen\s*Verwerfen$/)
+      const buttons = offered[0]!.findAll('button')
+      await buttons.find((button) => button.text() === choice)!.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.others').exists()).toBe(false)
+      expect(useWorkContextDraftsStore().drafts[a]?.changes[0]).toEqual(shown && texted(shown).changes[0])
+      expect(wrapper.get('.meta').text()).not.toContain('Neuere Fassung')
+    }
+  )
+
+  it('nennt die neuere Fassung auch englisch', () => {
+    const { newerDraft, newerFrom, discardNewer } = englishWorkContexts.editor
+    expect([newerDraft, newerFrom('10:00'), discardNewer]).toEqual([
+      'Newer version from another window',
+      'Newer version from another window · 10:00',
+      'Discard'
+    ])
+  })
+
   it('ohne ID die Übersicht mit Anlegen; ein Stand führt in den Editor', async () => {
     const { wrapper } = await editor(undefined)
     expect(wrapper.get('h1').text()).toBe('Arbeitsstände')
@@ -185,37 +227,5 @@ describe('Editor eines Arbeitsstands im Hauptbereich (M15, Ticket 53)', () => {
     await wrapper.get('.back-link').trigger('click')
     await flushPromises()
     expect(useViewStore().view).toEqual({ kind: 'workContext' })
-  })
-
-  it('übergibt beim Verwerfen die gespeicherte Fassung des angezeigten Entwurfs', async () => {
-    const saved = { id: other, operationId: other, base: 1, saved: 5, title: 'Ausgang', changes: [] }
-    const { wrapper, api } = await editor(a, { [a]: [saved] })
-    await wrapper.get('.actions .button:not(.primary)').trigger('click')
-    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id: a, draftId: other, known: 5 })
-  })
-
-  it('kennt vor dem ersten Sichern keine zu löschende Fassung', async () => {
-    const { wrapper, api } = await editor(a)
-    await editNotes(wrapper)
-    await textarea(wrapper).setValue('Noch nicht gespeichert')
-    const draftId = useWorkContextDraftsStore().drafts[a]!.id
-    await wrapper.get('.actions .button:not(.primary)').trigger('click')
-    expect(api.workContexts.discardDraft).toHaveBeenCalledWith({ id: a, draftId, known: null })
-  })
-
-  it('verwirft über den alten Knopf weder vor dem Zeichnen noch nach dem Abbau eine neue Eingabe', async () => {
-    const saved = { id: other, operationId: other, base: 1, saved: 5, title: 'Ausgang', changes: [] }
-    const { wrapper, api } = await editor(a, { [a]: [saved] })
-    const button = wrapper.get('.actions .button:not(.primary)')
-    const store = useWorkContextDraftsStore()
-    store.rename(a, 1, 'Neu')
-    await button.trigger('click')
-    expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
-    expect(store.drafts[a]?.title).toBe('Neu')
-    wrapper.unmount()
-    mounted = undefined
-    await button.trigger('click')
-    expect(api.workContexts.discardDraft).not.toHaveBeenCalled()
-    expect(store.drafts[a]?.title).toBe('Neu')
   })
 })

@@ -43,6 +43,7 @@ import {
 import { hostedImports, SHARED_HOST, sharedModuleSource, targetOf } from '../../../shared/extension-api/hosting'
 import { MANIFEST_BYTES, MANIFEST_FILE, type ExtensionManifest } from '../../../shared/extension-api/manifest'
 import { trustState, USER_DATA, type TrustedHashes, type TrustOwner } from '../../../shared/extension-api/trust'
+import { CORE_OWNER } from '../../../shared/setting-definitions/key'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { ExtensionProfile } from '../../ports/extension-profile'
 import type { SchemeResponse } from '../../ports/app-shell'
@@ -387,7 +388,7 @@ export function createUserExtensions(options: Options): UserExtensions {
       environment ? scan(environment, IN_FOLDER, 'folder') : []
     ])
     return resolveExtensions([...user, ...folder], {
-      reserved: [...reserved, SHARED_HOST],
+      reserved: [...reserved, SHARED_HOST, CORE_OWNER],
       reservedFiles,
       appVersion
     })

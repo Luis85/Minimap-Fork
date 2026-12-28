@@ -64,3 +64,7 @@ Der Nachtrag ersetzt den früheren Satz „Keine Operation schreibt in ein Termi
 Mit `control` können Aufrufer Nachrichten an native Sessions ihrer Umgebung senden. Das Register prüft den Schreiber und den Stand vor der Zustellung. Ein fremder Schreiber erhält `session-busy`. Das Fenster kann einen laufenden Auftrag unterbrechen. Die Zeitleiste erfordert `see`.
 
 Die Eingabe in eine laufende Terminal-Session bleibt dem angehängten Fenster vorbehalten. Der erste Auftrag einer neuen Terminal-Session ist ein Argument des Starts.
+
+### Nachtrag zu Terminaleingaben gekoppelter Geräte (agenten-zugriff/60)
+
+Nur ein gekoppeltes Gerät kann `remote.screen` und `remote.input` aufrufen. Das Fenster darf die beiden Operationen im Katalog sehen. Für einen Auftrag in einer freien Session genügt die Kopplung, für Text und Tasten braucht das Gerät zusätzlich „Zusatzrechte“. Terminal, Fenster und Richtlinie des Anbieters müssen passen. Das Gerät teilt sich die Schreibreservierung mit dem Fenster. Die Regeln für Fassung und Unterbrechung stehen in ADR 0054.

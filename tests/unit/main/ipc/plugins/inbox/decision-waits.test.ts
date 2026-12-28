@@ -84,6 +84,8 @@ describe('Blockierende Frage des Agenten eines Autopilot-Laufs (Q94)', () => {
         startedAt: 500,
         cwd: worktree,
         release: { anyAnswer: true },
+        waitingSince: expect.any(Number),
+        dueAt: app.decisions.current().expiresAt,
         phase: 'active'
       }
     ])

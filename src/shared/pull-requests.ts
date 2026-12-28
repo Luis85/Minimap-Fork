@@ -175,6 +175,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /** Eine Datei aus GitHub in der Folge von `diff`: dort erst ihr Pfad, dann `lines` Zeilen Patch. */
 const prFileSchema = v.object({
   path: v.string(),
+  /** Der frühere Name einer umbenannten Datei. */
+  from: v.exactOptional(v.string()),
   added: count,
   removed: count,
   lines: count,
@@ -222,6 +224,10 @@ export const prInspectionSchema = v.object({
   /** `diff` zeigt nicht alles, was die Plattform nennt. Auf diesem Stand gibt es keine Freigabe. */
   incomplete: v.exactOptional(v.literal(true)),
   files: v.exactOptional(v.array(prFileSchema)),
+  /**
+   * Dateien mit Zugangsdaten (agenten-zugriff/73): Für jeden außer dem Besitzer steht in `diff` und `files` nur ihr Name.
+   */
+  credentialFiles: v.exactOptional(v.array(v.string())),
   runs: v.exactOptional(v.array(prRunSchema)),
   messages: v.exactOptional(v.array(prMessageSchema)),
   /** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */

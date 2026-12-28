@@ -99,16 +99,32 @@ export function switchedOrder(
 export type PluginSwitches = Readonly<Record<string, 'on' | 'off'>>
 
 /**
+ * `'off'` unter diesem Namen schaltet jede Nutzer-Erweiterung ohne eigenen Eintrag aus (app-rahmen/133, E133): Ist die
+ * Einstellung unlesbar, weiß niemand, welche der Nutzer abgeschaltet hatte. Eine Kern-Erweiterung gilt dann nach ihrer
+ * Vorgabe. Schaltet der Nutzer eine ein, bleiben die übrigen aus.
+ */
+export const USER_EXTENSIONS = '*'
+
+/**
  * Die abgeschalteten Erweiterungen (erweiterungen/37, Q11): jede `id` mit `'off'`, dazu jede der Liste mit Vorgabe
- * `defaultSwitch: 'off'` ohne ausdrückliches `'on'`. Eine `id` ohne Eintrag in der Liste (eine Nutzer-Erweiterung,
- * die dieser Leser nicht kennt) zählt nur mit `'off'`. Eine feste der Liste (`switch: 'fixed'`, architecture/130)
- * ist nie aus. Jeder Leser des Schalters geht über diese Funktion.
+ * `defaultSwitch: 'off'` ohne ausdrückliches `'on'`, und jede Nutzer-Erweiterung der Liste, wenn `USER_EXTENSIONS` aus
+ * ist. Eine `id` ohne Eintrag in der Liste (eine Nutzer-Erweiterung, die dieser Leser nicht kennt) zählt nur mit
+ * `'off'`; wer nur die Liste des Kerns hat, fragt `isSwitchedOff`. Eine feste der Liste (`switch: 'fixed'`,
+ * architecture/130) ist nie aus. Jeder Leser des Schalters geht über diese Funktionen.
  */
 export function switchedOff(
-  list: readonly Pick<Plugin, 'id' | 'defaultSwitch' | 'switch'>[],
+  list: readonly Pick<Plugin, 'id' | 'defaultSwitch' | 'switch' | 'origin'>[],
   switches: PluginSwitches
 ): string[] {
-  const off = Object.entries(switches).flatMap(([id, state]) => (state === 'off' ? [id] : []))
-  const byDefault = list.filter(({ id, defaultSwitch }) => defaultSwitch === 'off' && switches[id] === undefined)
+  const off = Object.entries(switches).flatMap(([id, state]) => (state === 'off' && id !== USER_EXTENSIONS ? [id] : []))
+  const isOffByDefault = ({ defaultSwitch, origin }: (typeof list)[number]) =>
+    defaultSwitch === 'off' || (origin === 'user' && switches[USER_EXTENSIONS] === 'off')
+  const byDefault = list.filter((plugin) => switches[plugin.id] === undefined && isOffByDefault(plugin))
   return [...effectiveDisabled(list, off), ...byDefault.map(({ id }) => id)]
+}
+
+/** Ist `id` abgeschaltet? `core` sind die Kern-Erweiterungen; jede andere ist eine des Nutzers. */
+export function isSwitchedOff(id: string, core: Parameters<typeof switchedOff>[0], switches: PluginSwitches): boolean {
+  const list = core.some((plugin) => plugin.id === id) ? core : [...core, { id, origin: 'user' as const }]
+  return switchedOff(list, switches).includes(id)
 }

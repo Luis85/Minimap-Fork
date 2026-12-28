@@ -2,20 +2,45 @@ import type { HarnessRuntime } from '../ports/harness-runtime'
 import { randomUUID } from 'node:crypto'
 import { parse } from 'valibot'
 import type { NativeDraft } from '../../shared/contract/native'
-import { runId } from '../../shared/sessions/native-values'
+import { isUnattended, runId } from '../../shared/sessions/native-values'
 import type { NativeInterrupt } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { acceptsPlan, recordPrompt, checkCommand, refusedStart } from './native-commands'
 import type { createReview } from './native-review'
-import type { NativeEntry } from './native-store'
+import { ownerOptions, type NativeEntry } from './native-store'
 import type { nativeWriter } from './native-writer'
 import type { nativeFirstMessage } from './native-first-message'
 import type { conversationAccess } from './native-access'
 import { startAllowed } from './native-recovery'
 
 type Conversation = NativeEntry['conversation']
+interface Turn {
+  fence: number
+  owner: NativeDraft['options']
+}
+
+/** Nur der Besitzer legt das Profil fest. Ohne bisherige Wahl bleiben Folgeaufträge im Lesemodus. */
+function turnOptions(
+  entry: NativeEntry,
+  draft: NativeDraft,
+  by: string | undefined,
+  profileSource?: 'device' | 'preserve'
+): NativeDraft['options'] {
+  if (by === 'interactive' && !profileSource && !draft.after && !draft.planAction) return draft.options
+  return ownerOptions(entry) ?? { model: draft.options.model, effort: null, profile: 'read-only' }
+}
+
+function deliveryDraft(
+  draft: NativeDraft,
+  { model, effort, profile }: NativeDraft['options'],
+  source?: 'device' | 'preserve'
+): NativeDraft {
+  if (source !== 'device') return draft
+  return { ...draft, options: { model, effort, profile: isUnattended(profile) ? 'read-only' : profile } }
+}
+
 interface Parts extends ReturnType<typeof conversationAccess> {
   entry: NativeEntry
   harness: HarnessRuntime
@@ -82,7 +107,8 @@ export function nativeTurns({
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource,
-    by?: string
+    by?: string,
+    profileSource?: 'device' | 'preserve'
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -99,7 +125,17 @@ export function nativeTurns({
       const repeated = checkCommand(entry, draft)
       if (repeated) return repeated
       if (!ready()) return { reason: 'busy' }
-      return await dispatch(draft, turn.fence, guard, attended, currentPermission, handover, glance)
+      const owner = turnOptions(entry, draft, by, profileSource)
+      const delivery = deliveryDraft(draft, owner, profileSource)
+      return await dispatch(
+        delivery,
+        { fence: turn.fence, owner },
+        guard,
+        attended,
+        currentPermission,
+        handover,
+        glance
+      )
     } finally {
       finishIdle(turn.fence)
     }
@@ -107,7 +143,7 @@ export function nativeTurns({
 
   async function dispatch(
     draft: NativeDraft,
-    fence: number,
+    turn: Turn,
     guard: (() => Promise<boolean>) | undefined,
     attended: boolean,
     currentPermission?: () => boolean,
@@ -126,14 +162,14 @@ export function nativeTurns({
         release()
         return allowed(draft.options) ? { reason: 'permission-required' } : denied()
       }
-      return await send(draft, fence, currentPermission, handover, glance)
+      return await send(draft, turn, currentPermission, handover, glance)
     } finally {
       starting(false)
     }
   }
   async function send(
     draft: NativeDraft,
-    fence: number,
+    { fence, owner }: Turn,
     currentPermission?: () => boolean,
     handover?: () => void,
     glance?: GlanceSource
@@ -162,8 +198,11 @@ export function nativeTurns({
     const expected = parse(runId, randomUUID())
     expectRun(expected)
     const sent = recordPrompt(history, draft)
+    const previous = entry.ownerOptions
+    entry.ownerOptions = owner
     const saved = save()
     if ('reason' in saved) {
+      entry.ownerOptions = previous
       history.pop()
       release()
       return saved
@@ -182,6 +221,7 @@ export function nativeTurns({
       const refusal = refusedStart(entry, result.reason)
       if (refusal.reason === 'unclear') lost()
       else {
+        entry.ownerOptions = previous
         release()
         save()
       }

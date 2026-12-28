@@ -8,6 +8,7 @@ export declare function affectedSpecs(
 ): { scope: 'all'; path: string } | { scope: 'core' } | { scope: 'files'; files: string[] }
 export declare const CI_PARTS: number
 export declare const CI_PART_SECONDS: number
+export declare const LONGEST_PART_SECONDS: number
 type CiSelection = { scope: 'all' | 'core' | 'files'; reason?: string; files: string[]; parts: number }
 export declare function ciSelection(
   changed: readonly string[],

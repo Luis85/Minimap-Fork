@@ -226,3 +226,24 @@ Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Route (`plugins/git/rout
 | `git.showWorktreeFile` | `git.show-worktree-file` | navigate, Ergebnis, nimmt `slot` | **abweichend:** Stufe `view` statt des Vorschlags `control` (E121): Sie öffnet kein Feld und unterbricht niemanden. Sie tauscht den Inhalt eines Feldes, das schon da ist; für jeden außer dem Fenster muss es diese Datei schon zeigen, sonst `not-visible`. Kennt heute nur Worktrees, die ein Beobachter schon sah, und wartet dessen ersten Blick nicht ab |
 
 `git.openWorktreeFile` und `worktrees.openFolder` bleiben fensterprivat (E116), wie die Zeilen oben sagen.
+
+## Nachtrag: am Dienst bestätigt für git/14 (Pull Requests lesen)
+
+Stand: 26. Dezember 2026, vor dem Bau gelesen: Vertrag, Haupt-Teil (`plugins/pull-requests/index.ts`, `events.ts`), Dienste (`src/main/pull-requests/index.ts`, `files.ts`, `checks.ts`, `reads.ts`, `source-platform.ts`, `watch.ts`, `claims.ts`), Adapter (`git-cli/pr-git.ts`, `pr-local.ts`, `github-cli/actions.ts`, `pr-remote.ts`) und `src/main/azure-devops/pull-requests.ts`. Die Operationen heißen nach der Kennung der Erweiterung `pull-requests.*`: E146 nimmt das Präfix aus der Kennung der Kern-Erweiterung, und eine Erweiterung kann keine andere beitragen. `pullRequests.*` im Ticket ist die Schreibweise des Fenstervertrags.
+
+| Eintrag | Operation | Bestätigt | Was die Tabelle nicht sagt |
+| --- | --- | --- | --- |
+| `pullRequests.list` | `pull-requests.list` | lesend, `see`, Ergebnis | fragt keine Plattform; liest die Datensätze aller Worktrees und nennt deren Ordner und Tickets |
+| `pullRequests.inspect` | `pull-requests.inspect` | lesend, `see`, Ergebnis | nennt Dateien im Diff, in `files`, an Kommentaren und an Prüfungen der Tickets, auch frühere Namen |
+| `pullRequests.workflows`, `op: list` | `pull-requests.workflow-runs` | lesend, `see`, Ergebnis | **abweichend:** nimmt die Kennung des Pull Requests statt Repository und Nummer: Sonst ließe sich nach einem ohne Plattform nicht fragen. Sagt ohne Netz heute `forbidden` |
+| `pullRequests.workflows`, `op: logs` | `pull-requests.workflow-logs` | lesend, `see`, Ergebnis | wie `workflow-runs`; das Protokoll geht schon heute durch `maskText` |
+| `pullRequests.workflows`, `op: rerun`, `failed` | – | schreibend, `control` | git/20 |
+| `pullRequests.cancel` | – | keine Operation | Abbrechen des Aufrufs; der Eintrag bleibt dem Fenster für den Abgleich und seine Abrufe |
+| `pullRequests.watchState` (#333) | `pull-requests.watch-state` | lesend, `see`, **Strom** | ein Strom für die Anfrage und das Ereignis `watch-changed`; berührt keine Datei |
+| `pullRequests.claims` (#333) | `pull-requests.watch-claims` | lesend, `see`, **Strom** | ein Strom für die Anfrage und das Ereignis `claims-changed`. Das Fenster sieht alle offenen Ordner, jeder andere nur seinen |
+| `pullRequests.claim` (#333) | `pull-requests.claim` | lesend, `see`, Ergebnis | fragt GitHub bei jedem Aufruf |
+| `pullRequests.readNow` (#333) | – | **schreibend**, `control` | nicht lesend: Es schreibt den gemerkten Stand und meldet Ereignisse, die Autopiloten wecken; git/20 |
+| `pullRequests.releaseClaim` (#333) | – | schreibend, nur Mensch (Vorschlag) | löscht eine Markierung auf GitHub, auch eine fremde; ADR `0052` sagt „nur ein Mensch gibt ihn frei“; git/20 |
+| `pullRequests.setFastlane` (#333) | – | schreibend, nur Mensch (E264) | git/21 |
+
+Die zwei Fähigkeiten aus #358 (`pull-request-view`, `pull-request-sessions`) sind keine Einträge des Fenstervertrags, sondern der Weg von Remote Control; sie fallen mit agenten-zugriff/53 auf `pull-requests.list` und `pull-requests.inspect`.

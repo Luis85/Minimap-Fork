@@ -102,7 +102,17 @@ const draft = v.object({
    * Der Sicherungsstand der Zeile, den das Fenster zuletzt kannte (P1-7); ohne ihn darf es keine Zeile geben.
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
-  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+  known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /**
+   * Das vorige Sichern desselben Entwurfs, dessen Antwort noch fehlt: Steht genau das in der Zeile, ist es die eigene
+   * Fassung und wird trotz abweichendem `known` überschrieben (native-agent-sessions/118).
+   */
+  pending: v.optional(v.object({ title: v.optional(title), changes })),
+  /**
+   * Vom Ende der Seite, die keine Antwort mehr hört: Statt `stale` steht der Entwurf danach unter dieser neuen ID, außer
+   * er steht schon genau so in der Zeile oder ist bestätigt (native-agent-sessions/118). Was daraus schon bestätigt ist, bleibt weg.
+   */
+  fallbackId: v.optional(idSchema)
 })
 
 export const workContexts = {
@@ -133,7 +143,7 @@ export const workContexts = {
   }),
   /**
    * Ändert gegen die gelesene Revision (`base`) und führt je Eintrag zusammen; Widersprüche
-   * bleiben als Konflikt. Mit `draftId` entfällt der bestätigte Entwurf in derselben Transaktion.
+   * bleiben als Konflikt. Mit `draftId` und `draftSaved` entfällt der bestätigte Entwurf in derselben Transaktion.
    */
   update: request('work-contexts.update', {
     in: v.object({
@@ -144,6 +154,11 @@ export const workContexts = {
       titleBase: v.optional(revisionSchema),
       changes,
       draftId: v.optional(idSchema),
+      /**
+       * Der Sicherungsstand der Zeile, den diese Änderung bestätigt. Sicherte ein anderes Fenster sie seither neu, bleibt sie;
+       * ohne ihn bleibt sie immer (native-agent-sessions/105).
+       */
+      draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
       /** Konflikte, die diese Änderung entscheidet, und abgelehnte, die sie wieder öffnet (55). */
       resolve: v.optional(conflictIds),
       reopen: v.optional(conflictIds)
@@ -160,11 +175,15 @@ export const workContexts = {
     out: access<WorkContextDraftState>(draftSchema)
   }),
   /**
-   * Im Editor und beim Schließen gilt die zuletzt gesehene Fassung. `known: null` bedeutet,
-   * dass keine Sicherung bekannt war. Ohne Angabe verwirft der Aufrufer ausdrücklich nach ID.
+   * Verwirft den Entwurf in der Fassung `draftSaved`, die das Fenster kennt. Steht eine andere da oder fehlt die Angabe,
+   * bleibt er: `newer-draft` (native-agent-sessions/118). Ein schon fehlender gilt als verworfen.
    */
   discardDraft: request('work-contexts.discard-draft', {
-    in: v.object({ id: idSchema, draftId: idSchema, known: v.exactOptional(v.nullable(draftSchema.entries.saved)) }),
+    in: v.object({
+      id: idSchema,
+      draftId: idSchema,
+      draftSaved: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+    }),
     out: access<true>(v.literal(true))
   }),
   /** Abschnittsrechte und alle Freigaben eines Stands, auch widerrufene (Ticket 51). */

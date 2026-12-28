@@ -64,6 +64,9 @@ describe('Token-Datei', () => {
   it('meldet einen Fehler beim Schreiben als write-failed', async () => {
     const blocker = join(root, 'datei')
     await writeFile(blocker, '')
-    expect(await nodeMcpTokenFile(join(blocker, 'token')).write('mm_drei')).toEqual({ reason: 'write-failed' })
+    expect(await nodeMcpTokenFile(join(blocker, 'token')).write('mm_drei')).toEqual({
+      reason: 'write-failed',
+      code: expect.stringMatching(/^E[A-Z]+$/)
+    })
   })
 })

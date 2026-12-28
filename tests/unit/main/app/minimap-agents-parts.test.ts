@@ -30,6 +30,7 @@ import { localEvents } from '@src/main/page/local-events'
 import { createStateSource } from '@src/main/page/state-source'
 import { createSessionOwnership, type ProviderPolicy } from '@src/main/providers'
 import type { Logger } from '@src/main/ports/logger'
+import type { McpTokenFile } from '@src/main/ports/mcp-endpoint'
 import type { AutomaticSessionsStore } from '@src/main/ports/session-origins'
 import type { AccountHold } from '@src/main/ports/unattended-account'
 import * as v from 'valibot'
@@ -455,6 +456,29 @@ describe('Namen der Journale', () => {
     key.failReads = false
     expect(await names(root, 'assistant')).toBe(before)
     expect(key.writes).toEqual([])
+  })
+
+  it('nennt im Protokoll den Fehlercode, wenn sich ein neues nicht schreiben lässt', async () => {
+    const key = memoryTokenFile()
+    key.failWrites = true
+    const log = { error: vi.fn() }
+    expect(await journalNames(key, log)(root, 'assistant')).toBeUndefined()
+    expect(log.error.mock.calls).toEqual([['agents.journal-key', 'write-failed (ENOSPC)']])
+  })
+
+  it('nennt einen neuen Fehlercode, auch wenn der Grund gleich bleibt, und denselben nur einmal', async () => {
+    const codes = ['ENOSPC', 'ENOSPC', 'EACCES']
+    const key: McpTokenFile = {
+      read: async () => undefined,
+      write: async () => ({ reason: 'write-failed', code: codes.shift()! })
+    }
+    const log = { error: vi.fn() }
+    const names = journalNames(key, log)
+    for (let attempt = 0; attempt < 3; attempt++) await names(root, 'assistant')
+    expect(log.error.mock.calls).toEqual([
+      ['agents.journal-key', 'write-failed (ENOSPC)'],
+      ['agents.journal-key', 'write-failed (EACCES)']
+    ])
   })
 
   it.each([

@@ -4,13 +4,15 @@
  * umordnet, sieht es hier. Dazu der Start, bei dem ein Teil einen späteren zu früh fragt.
  */
 import { expect, it, vi } from 'vitest'
+import type { QuitStep } from '@src/main/app/quit-flow'
+import { deferred } from '@tests/support/deferred'
 import { compose } from '@src/main/app/compose'
 import { fakeShell, parts, settle, useComposeFolder } from './compose-fakes'
 
 useComposeFolder()
 
 /** Der Bereich des Zusammenbaus, wie ihn `compose` zurückgibt. */
-type Composed = ReturnType<typeof compose> & { quitSteps(): { name?: string }[] }
+type Composed = ReturnType<typeof compose> & { quitSteps(): QuitStep[] }
 
 it('beendet in fester Reihenfolge: Terminals, dann Sandboxes, dann Einstellungen und Endpunkt, zuletzt der Abbau', async () => {
   const composed = compose(parts('win32'), fakeShell().shell) as Composed
@@ -27,6 +29,8 @@ it('beendet in fester Reihenfolge: Terminals, dann Sandboxes, dann Einstellungen
     'sandboxes.delete',
     'extensions.relaunch',
     'native.stop',
+    'devices.save',
+    'device-journal.save',
     'settings',
     'sessions.register',
     'mcp-endpoint.stop',
@@ -49,4 +53,21 @@ it('fragt ein Teil einen späteren schon beim Bauen, endet der Start mit dessen 
   )
   expect(spy.exit).toHaveBeenCalledWith(1)
   printed.mockRestore()
+})
+
+it('wartet beim Beenden auf die offenen Zeilen des Geräteprotokolls', async () => {
+  const given = parts('win32')
+  const pending = deferred<void>()
+  const save = vi.fn(() => pending.promise)
+  const deviceJournal = () => ({ seen() {}, record() {}, read: async () => ({}), save })
+  const composed = compose({ ...given, deviceJournal }, fakeShell().shell) as Composed
+  try {
+    await settle()
+    const step = composed.quitSteps().find(({ name }) => name === 'device-journal.save')
+    expect(step?.run()).toBe(pending.promise)
+    expect(save).toHaveBeenCalledOnce()
+  } finally {
+    pending.resolve()
+    composed.dispose()
+  }
 })

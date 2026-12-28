@@ -60,6 +60,7 @@ import type { ClosedAt, KnowsDataFolder } from './data-folder'
  * - `denied`: Der App fehlen die Rechte, an der Datei oder an ihrem Ordner.
  * - `no-space`: Auf dem Laufwerk ist kein Platz mehr.
  * - `read-only`: Das Laufwerk ist nur lesbar, oder die Datei selbst ist schreibgeschützt (`update`).
+ * - `credential-file`: Die Datei enthält nach der Liste des Nutzers Zugangsdaten; der Aufrufer ist nicht der Besitzer (agenten-zugriff/73).
  * - `failed`: sonst; die Ursache steht nicht im Ergebnis.
  * Die drei Gründe zu Rechten und Laufwerk kommen nur beim Ändern vor (architecture/54).
  * Die Liste steht in `shared/file-problem.ts`: Über den Vertrag geht ein Grund
@@ -78,7 +79,7 @@ export interface TextVersion {
 }
 
 /** Warum eine Textdatei nicht lesbar ist, ganz oder als Ausschnitt. */
-type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'credential-file' | 'failed'
 
 export type ReadTextResult = TextVersion | Refused<TextReason>
 
@@ -115,6 +116,7 @@ export type WriteTextResult =
       | 'denied'
       | 'no-space'
       | 'read-only'
+      | 'credential-file'
       | 'failed'
     >
 
@@ -207,7 +209,7 @@ export interface FileBytes {
 }
 
 /** Warum `readBytes` keine Bytes liefert. */
-export type BytesRefusal = Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'failed'>
+export type BytesRefusal = Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'credential-file' | 'failed'>
 
 /**
  * Was über einen vorhandenen Eintrag bekannt ist, nach seinem Verweis:
@@ -398,5 +400,5 @@ export interface EnvironmentFiles extends KnowsDataFolder {
   readTextAt(target: AbsolutePath, maxBytes: number, options?: { follow?: boolean }): Promise<string | undefined>
   /** Ob an einem Pfad außerhalb der Umgebung ein Ordner liegt, auch über einen Verweis (Arbeitsordner einer Session). */
   folderAt(path: AbsolutePath): Promise<boolean>
-  guarded?(closed: ClosedAt): EnvironmentFiles
+  guarded?(closed: ClosedAt, projects?: readonly string[]): EnvironmentFiles
 }

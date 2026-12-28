@@ -14,6 +14,7 @@ import type { WorkflowAuthority } from '../policy/plan'
 import type { Interceptors } from '../intercept/registry'
 import type { RunPlaces } from './job-window'
 import type { FactSources } from '../triggers/facts-wait'
+import type { AwaitingEnvironments } from '../triggers/awaited-answers'
 import type { DecisionSource } from '../triggers/decision-wait'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 
@@ -24,6 +25,8 @@ export interface MonitorParts extends FactSources, ClaimSource, RunPlaces {
   claimTicket: ClaimTicket
   /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
   decisions?: DecisionSource | undefined
+  /** Lebt länger als ein Monitor (workflow-board/94); ohne sie merkt er sich nur, was er selbst meldete. */
+  awaiting?: AwaitingEnvironments | undefined
   data: WorkflowProfile
   environment: AbsolutePath
   library: Pick<Library, 'version' | 'list'>

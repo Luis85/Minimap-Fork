@@ -17,6 +17,15 @@ export const assignment = v.object({
 })
 export type Assignment = v.InferOutput<typeof assignment>
 
+/** Der Auftrag, in dem von den Dateien unter `paths` nur der Name steht, wie bei einer unlesbaren (agenten-zugriff/73). */
+export function withoutSources(original: Assignment, paths: readonly string[]): Assignment {
+  if (!paths.length) return original
+  const sources = original.sources.map((item) =>
+    paths.includes(item.path) ? { path: item.path, hash: null, text: null } : item
+  )
+  return { ...original, sources }
+}
+
 interface Difference {
   field: string
   kind: 'added' | 'removed' | 'changed' | 'ambiguous'

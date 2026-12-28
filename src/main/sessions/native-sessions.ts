@@ -375,7 +375,8 @@ export function createNativeSessions(
       providerFor,
       files,
       (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
-      promptText
+      promptText,
+      sessionRegister
     ),
     shutdown,
     stop,

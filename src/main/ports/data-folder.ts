@@ -6,8 +6,12 @@
  * Wer Dateien einem anderen als dem Besitzer gibt, liest und schreibt über `agentView(files)`: derselbe Port, für den
  * ein gesperrter Pfad außerhalb des Ordners liegt (`outside`). Das gilt auch, wenn Minimap einem Agenten von sich aus
  * etwas in Worktree, Auftrag oder Systemprompt legt: Dann zählt der Empfänger, nicht wer geklickt hat.
+ *
+ * Dieselbe Stelle sagt, welche Dateien Zugangsdaten enthalten (agenten-zugriff/73, E331). Anders als beim Datenordner darf
+ * jeder wissen, dass es sie gibt; nur ihr Inhalt bleibt dem Besitzer. Der Grund heißt darum `credential-file`.
  */
 import type { Caller } from '../../shared/agent-api/caller'
+import type { CREDENTIAL_FILE } from '../../shared/credential-files'
 
 /**
  * Wer fragt. `owner` (aus `Caller`): das Fenster am Tor. Minimaps eigene Dienste und der Fenster-Teil vertrauter
@@ -33,6 +37,30 @@ export interface ClosedOptions {
   tree?: boolean
 }
 
+/** Ab welchen Ordnern ein Pfadmuster der Liste zählt (E360): die Umgebung, ihr Worktree, der Ordner einer Session. */
+interface CredentialOptions extends ClosedOptions {
+  /** Voll; ohne einen zählt das Muster überall im Pfad, denn dann steht nicht fest, wo das Projekt beginnt. */
+  projects?: readonly string[]
+}
+
+/** Die Frage eines Ports für Dateien. `content`: Der Inhalt der Datei geht heraus oder ändert sich, nicht nur ihr Name. */
+interface AccessOptions extends CredentialOptions {
+  content?: boolean
+}
+
+/** Ob etwas zu ist; `credential-file`: Den Namen darf der Aufrufer kennen, den Inhalt nicht. */
+export type Closed = boolean | typeof CREDENTIAL_FILE
+
+/** Welche Dateien Zugangsdaten enthalten, wie die Liste es jetzt sagt. */
+export type CredentialNames = (path: string) => boolean
+
+/** Woran Pfade ohne Nachsehen gemessen werden. */
+export interface NamesFrom {
+  /** Der volle Ordner, ab dem die Pfade zählen. */
+  folder: string
+  projects: readonly string[]
+}
+
 export interface DataFolder {
   /**
    * Ist `path` (voller Pfad) für `caller` zu? Es zählt das aufgelöste Ziel; gibt es das noch nicht, sein tiefster
@@ -40,23 +68,58 @@ export interface DataFolder {
    */
   closed(path: string, caller: PathCaller, options?: ClosedOptions): Promise<boolean>
   /**
+   * Enthält die Datei `path` (voller Pfad) Zugangsdaten, die `caller` nicht bekommt (agenten-zugriff/73, E331)? Es zählt
+   * ihr Name nach der Liste des Nutzers und ihr Pfad ab `projects`, wie genannt und am aufgelösten Ziel. Wer Inhalt
+   * herausgibt, fragt das neben `closed`; der Name der Datei darf heraus. `tree`: auch, wenn sie als Ordner etwas aus
+   * einem Pfad der Liste enthält. Wirft nie.
+   */
+  credentials(path: string, caller: PathCaller, options?: CredentialOptions): Promise<boolean>
+  /**
+   * Dasselbe allein nach dem Pfad, für viele Dateien und frühere Stände: einmal je Liste geholt, dann ohne Warten. Die
+   * Pfade kommen aus Git oder zählen danach noch einzeln: Einen Worktree zwischen `folder` und der Datei sieht es nicht.
+   */
+  credentialNames(caller: PathCaller, from?: NamesFrom): CredentialNames
+  /**
    * Dasselbe für einen Pfad im Repository, auch für einen früheren Stand und eine gelöschte Datei: Es zählt sein Ort im
    * Hauptordner, gleich in welchem Worktree er gelesen wird.
    */
   closedInRepository(mainFolder: string, path: string, caller: PathCaller): Promise<boolean>
   /**
-   * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`. Für
-   * eine Suche, die ihre Funde ohne Warten meldet.
+   * `closedInRepository` für viele Dateien eines Ordners, einmal je Ordner gefragt: `folder` ab dem Hauptordner, dann
+   * jeder Name darin. Ein Versprechen gibt nur ein Name, zu dem es einen eigenen Blick braucht, etwa ein Verweis.
+   */
+  closedInRepositoryFolder(
+    mainFolder: string,
+    folder: string,
+    caller: PathCaller
+  ): Promise<(name: string) => boolean | Promise<boolean>>
+  /**
+   * Die Antwort für alle Funde einer Suche unter `root`, die Verweisen nicht folgt: relativ zu `root`, mit `/`, die
+   * Namen wie auf der Platte (unter Linux sind NFC und NFD zwei Namen). Für eine Suche, die ihre Funde ohne
+   * Warten meldet.
    */
   closedUnder(root: string, caller: PathCaller): Promise<(entry: string) => boolean>
+  /**
+   * Ob ein freier Text den gesperrten Ordner nennt, auch mit Leerzeichen im Pfad: als vollen Pfad oder ab einem Ordner
+   * aus `roots`. Einen Verweis mit anderem Namen erkennt nur die Frage nach dem einzelnen Pfad.
+   */
+  namedIn(roots: readonly string[], caller: PathCaller): Promise<(text: string) => boolean>
   /** Gehört `path` zu den persönlichen Whiteboards, samt Sicherungen? Gilt für jeden, auch den Besitzer. */
   personalWhiteboard(path: string): Promise<boolean>
   /** Der Port `files`, wie `caller` ihn sieht. */
   view<F extends object>(files: F, caller: PathCaller): F
 }
 
-/** Die Frage der Regel für einen festen Aufrufer (`DataFolder.closed`). */
-export type ClosedAt = (path: string, options?: ClosedOptions) => Promise<boolean>
+/** Die Frage der Regel für einen festen Aufrufer, wie ein Port für Dateien sie stellt. */
+export type ClosedAt = (path: string, options?: AccessOptions) => Promise<Closed>
+
+/** `ClosedAt` aus der Regel: der Datenordner immer, die Liste der Zugangsdaten nur, wo Inhalt herausgeht. */
+export const closedAt =
+  (rule: Pick<DataFolder, 'closed' | 'credentials'>, caller: PathCaller): ClosedAt =>
+  async (path, { content = false, ...options } = {}) => {
+    if (await rule.closed(path, caller, options)) return true
+    return content && (await rule.credentials(path, caller, options)) ? 'credential-file' : false
+  }
 
 /** Ein Port für Dateien, der seinen Datenordner kennt. Nur Attrappen und einzelne Adapter kommen ohne. */
 export interface KnowsDataFolder {
@@ -64,10 +127,20 @@ export interface KnowsDataFolder {
   /**
    * Derselbe Port für jemanden, dem nicht jeder Ort offen steht (M2-68): Er löst einmal auf, fragt `closed` nach genau
    * diesem wirklichen Ziel und handelt genau dort. Was zu ist, ist `outside`. Aufrufer nehmen `agentView`. Wie weit
-   * das je System trägt, steht am Adapter (`adapters/node-files/door.ts`).
+   * das je System trägt, steht am Adapter (`adapters/node-files/door.ts`). Trägt der Port schon eine Regel, gelten beide,
+   * und `projects` sind weitere Projekte, ab denen die erste misst (`bothClosed`).
    */
-  guarded?(closed: ClosedAt): object
+  guarded?(closed: ClosedAt, projects?: readonly string[]): object
 }
+
+/**
+ * Zwei Regeln hintereinander: Zu ist, was eine sperrt, und der Grund der ersten geht vor. Die erste misst dazu ab
+ * `projects`, in derselben Frage: Eine Ausnahme als Pfad gilt ab jedem Projekt, zwei Antworten mit ODER sperrten sie.
+ */
+export const bothClosed =
+  (first: ClosedAt | undefined, second: ClosedAt, projects: readonly string[] = []): ClosedAt =>
+  async (path, options = {}) =>
+    (await first?.(path, { ...options, projects: [...(options.projects ?? []), ...projects] })) || second(path, options)
 
 /**
  * Ein Ausschnitt des Ports (`Pick`, `CoreFields`), der die Regel mitnimmt, muss auch `guarded` mitnehmen: Allein fragte

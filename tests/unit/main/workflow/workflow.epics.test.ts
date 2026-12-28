@@ -203,10 +203,10 @@ describe('Epics zuordnen (workflow-board/50)', () => {
 describe('Einstellungen je Umgebung', () => {
   it('speichert und lädt je Umgebung', async () => {
     const file = jsonBoardConfig(createAppData((name) => join(temp, name)))
-    expect(workflowConfig(file, absolutePath('/a'), 'en').columns[0]!.title).toBe('Inbox')
+    expect(workflowConfig(file, absolutePath('/a'), 'en').config.columns[0]!.title).toBe('Inbox')
     saveWorkflowConfig(file, absolutePath('/a'), { ...config, root: 'docs/features' }, 'de')
-    expect(workflowConfig(file, absolutePath('/a'), 'de').root).toBe('docs/features')
-    expect(workflowConfig(file, absolutePath('/b'), 'de').root).toBe('.scratch')
+    expect(workflowConfig(file, absolutePath('/a'), 'de').config.root).toBe('docs/features')
+    expect(workflowConfig(file, absolutePath('/b'), 'de').config.root).toBe('.scratch')
   })
 })
 

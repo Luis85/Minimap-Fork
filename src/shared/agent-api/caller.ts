@@ -12,7 +12,8 @@
  * - `owner`: der Nutzer selbst an einem Fenster von Minimap (agenten-zugriff/43, E86), gebunden an die Umgebung dieses
  *   Fensters. Er hat kein Token und keinen Halter: Das Register der Zugriffe kennt ihn nicht, und für ihn entsteht nie
  *   eine Anfrage. Nur die Route eines Fensters erzeugt ihn (`src/main/ipc/routes/agent-operations.ts`).
- *   Auf der Startseite hat er keine Umgebung (E217).
+ *   Auf der Startseite hat er keine Umgebung (E217). `window` ist die Verbindung seines Fensters: Daran trennt ein Dienst,
+ *   was er für zwei Fenster hält (workflow-board/84); über den Zugriff sagt sie nichts.
  * - `plugin`: eine Erweiterung (agenten-zugriff/48, E161): ein Nutzer-Plugin immer, eine Kern-Erweiterung nur für Arbeit
  *   ohne Anfrage. `id` nennt die Instanz: `<id>`, aus einem Ordner `<id>.<scope>`, denn zwei Ordner können gleichnamige
  *   Erweiterungen mit verschiedenen Rechten haben. Sie hat keinen Halter; was sie rufen darf, nennt ihr Feld `calls`. Die Umgebung nennt jeder Aufruf
@@ -20,7 +21,7 @@
  */
 import * as v from 'valibot'
 import { profileIdSchema } from '../agent-profiles/model'
-import type { AbsolutePath, SessionId } from '../brands'
+import type { AbsolutePath, ConnectionId, SessionId } from '../brands'
 
 /** Die Kennung eines Minimap-Agenten: die ID seines Agentenprofils (`.minimap/agents/<id>.md`). */
 export const agentIdSchema = v.pipe(profileIdSchema, v.brand('AgentId'))
@@ -50,10 +51,20 @@ export interface CallerRun {
   readonly runId: string
 }
 
+/** Die Kopplung gilt dem Profil. Nur das Tor bestimmt das Ziel aus der Kennung im einzelnen Aufruf. */
+export interface DeviceCaller {
+  kind: 'device'
+  id: string
+  control: boolean
+  start: boolean
+  environment?: AbsolutePath | undefined
+}
+
 export type Caller =
+  | DeviceCaller
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath; run?: CallerRun }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
-  | { kind: 'owner'; environment?: AbsolutePath | undefined }
+  | { kind: 'owner'; environment?: AbsolutePath | undefined; window?: ConnectionId | undefined }
   | { kind: 'plugin'; id: string; environment?: AbsolutePath | undefined }
 
 /** Der Nutzer an einem Fenster; er hat keinen Halter. */
@@ -66,7 +77,7 @@ export type PluginCaller = Extract<Caller, { kind: 'plugin' }>
 export type CallerInEnvironment = Caller & { environment: AbsolutePath }
 
 /** Ein Aufrufer mit Halter im Register: ein Agent oder ein Client, erkannt an einem Token. */
-export type HeldCaller = Exclude<Caller, Owner | PluginCaller>
+export type HeldCaller = Extract<Caller, { kind: 'minimap-agent' | 'external' }>
 
 /**
  * Ist es der Nutzer an einem Fenster? Auch für Fragen, die weitere Arten kennen (`ports/data-folder.ts`). Der Vergleich

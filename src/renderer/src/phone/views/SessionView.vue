@@ -12,6 +12,7 @@ import { isAtEnd } from '../../sessions/reading'
 import { sessionStatusWord, statusClass } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
+import type { useOrders } from '../composables/use-orders'
 import { useSession } from '../composables/use-session'
 import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
@@ -26,6 +27,7 @@ import TerminalScreen from './TerminalScreen.vue'
 import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
+  orders: ReturnType<typeof useOrders>
   session: RemoteRow
   /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
   delivered: (id: string, text: string) => void
@@ -41,7 +43,8 @@ const { view, history, loading, loadEarlier, busy, refused, prompt, decide, repl
   useSession(
     props.session.id,
     () => emit('gone'),
-    () => atEnd.value
+    () => atEnd.value,
+    props.orders
   )
 
 const status = computed(() => view.value?.status ?? props.session.status)
@@ -50,7 +53,14 @@ const readOnly = computed(() => readOnlyReason(dock.value))
 const place = computed(() => view.value?.place ?? props.session.place)
 /** Ein Chat, den der Rechner bedient. Alles andere liest das Handy nur, als Verlauf. */
 const writes = computed(() => props.session.kind === 'native' && !view.value?.closed)
+const pending = computed(() => props.orders.pending(props.session.id))
 const locked = computed(() => busy.value || !online.value)
+const terminalLocked = computed(() => locked.value || pending.value)
+const writable = computed(() => !!view.value?.writable && !pending.value)
+function stopRun() {
+  const runId = view.value?.runId
+  if (runId) void interrupt(runId)
+}
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
 const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
@@ -129,6 +139,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
         <AppIcon name="down" />{{ messages.files.reading.toEnd }}
       </button>
     </div>
+    <p v-if="pending" class="notice" role="status">{{ t.orderPending }}</p>
     <p v-if="problem" class="notice" role="alert">{{ problem }}</p>
     <DecisionDock
       v-if="dock === 'decision' && request"
@@ -143,20 +154,20 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       v-else-if="dock === 'terminal' && view"
       v-model="draft"
       :view="view"
-      :locked="locked"
+      :locked="terminalLocked"
       @press="press"
       @type="sendDraft(type)"
-      @send="sendDraft(prompt)"
+      @send="prompt(draft)"
     />
     <ComposeDock
       v-else-if="dock === 'compose' && view"
       v-model="draft"
-      :writable="view.writable"
+      :writable="writable"
       :running="view.status === 'running'"
       :interruptible="!!view.runId"
       :locked="locked"
-      @send="sendDraft(prompt)"
-      @interrupt="view.runId && interrupt(view.runId)"
+      @send="prompt(draft)"
+      @interrupt="stopRun"
     />
     <ReadOnlyDock
       v-else-if="readOnly"

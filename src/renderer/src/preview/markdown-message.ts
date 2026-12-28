@@ -31,7 +31,11 @@ function inlineText(token: Token, imageLabel?: string): string {
     (token.children ?? [])
       .map((child) => {
         if (child.type === 'softbreak' || child.type === 'hardbreak') return ' '
-        if (child.type === 'text' && imageLabel) return child.content.replace(/<img\s+[^>]*(?:>|$)/gi, imageLabel)
+        if (child.type === 'text' && imageLabel)
+          // Ein Versuch je `<img`, ohne Rückverfolgung: Der Text kann von einem Agenten kommen und lang sein.
+          return child.content.replace(/<img\s[^>]*(?:>|$)/gi, (tag) =>
+            tag.endsWith('>') || /\ssrc=["']/i.test(tag) ? imageLabel : tag
+          )
         if (child.type === 'image') return child.content.trim() || imageLabel
         if (child.markup === '__') return child.markup
         return child.content
