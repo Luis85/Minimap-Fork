@@ -378,6 +378,37 @@ describe('Beim Beenden zählt jeder laufende Speicherauftrag', () => {
     expect(allowed()).toEqual([success])
   })
 
+  it('nach erfolgreicher Wiederholung bleibt ein weiterer Strich auf der Seite flüchtig', async () => {
+    const host = await savingPages()
+    const allowed = host.leaveWindow()
+    await host.settle()
+    await host.complete('Sessions')
+    expect(host.editing.asking?.detail).toBe(problem)
+    await host.answer('save')
+    expect(host.requests[2]?.board.strokes).toHaveLength(1)
+    await host.drag([0, 0], [88, 88])
+    await host.finish(2, entry('Archiv'))
+    expect(host.word()).toBe('Nicht gespeichert')
+    expect(host.editing.asking).toBeUndefined()
+    expect(allowed()).toEqual([true])
+  })
+
+  it.each(['discard', 'save'])('ein neuer Auftrag hat seine eigene Frage, alte Antwort %s', async (choice) => {
+    const host = await savingPages()
+    const allowed = host.leaveWindow()
+    await host.settle()
+    await host.complete('Sessions')
+    expect(host.editing.asking?.detail).toBe(problem)
+    await host.start()
+    await host.finish(2, { reason: 'failed' })
+    await host.answer(choice)
+    expect(host.requests).toHaveLength(3)
+    expect(allowed()).toEqual([])
+    expect(host.editing.asking?.detail).toBe('Das ging nicht.')
+    await host.answer('cancel')
+    expect(allowed()).toEqual([false])
+  })
+
   it('ein zweiter Tastendruck während des Schreibens braucht nur eine Antwort zum Fehler', async () => {
     const host = await savingPages()
     await host.finish(0, entry('Sessions'))
@@ -404,6 +435,23 @@ describe('Beim Beenden zählt jeder laufende Speicherauftrag', () => {
     await host.finish(0, entry('Sessions'))
     expect(host.editing.asking).toBeUndefined()
     expect(allowed()).toEqual([true])
+  })
+
+  it('ein neuer Speicherfehler der Skizze während der Frage ist vom Verwerfen nicht gedeckt', async () => {
+    const host = await savingPages()
+    await host.sketch()
+    const allowed = host.leaveWindow()
+    await host.settle()
+    expect(host.editing.asking).toBeDefined()
+    await host.start()
+    await host.finish(2, full)
+    await host.complete('Sessions')
+    await host.answer('discard')
+    expect(host.editing.asking?.detail).toBe(problem)
+    await host.answer('discard')
+    expect(host.editing.asking?.detail).toBe(problem)
+    await host.answer('cancel')
+    expect(allowed()).toEqual([false])
   })
 
   it('nach dem Verwerfen scheitert ein neuer Speicherauftrag für die Skizze', async () => {

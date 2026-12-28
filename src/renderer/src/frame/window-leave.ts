@@ -30,9 +30,17 @@ type LaterInput = 'revokes' | (() => UnsavedState)
 
 const unsavedAt = (later: LaterInput | undefined): UnsavedState => (typeof later === 'function' ? later() : [])
 
+interface Registration {
+  /** Bei später Anmeldung zählt nur, was beim Schließen gefragt würde. Ohne Argument die ganze Auskunft für E263. */
+  unsaved: (observingWindow?: boolean) => boolean
+  later: LaterInput | undefined
+  /** Hält laufende Arbeit schon fest, während andere Bereiche noch fragen. */
+  begin: (() => () => void) | undefined
+}
+
 interface WindowLeaveParts {
   /** Anmeldungen im Fenster. Die Beobachtung muss auch neu hinzugekommene Bereiche sehen. */
-  checks: Map<LeaveCheck, { unsaved: () => boolean; later: LaterInput | undefined }>
+  checks: Map<LeaveCheck, Registration>
   answer(answer: { requestId: number; allowed: boolean; drafts?: LeaveDraft[] }): void
   /** Eine Rückfrage steht: Das System fragt nicht dazwischen (`app.checkingLeave`). */
   asking(requestId: number): void
@@ -54,6 +62,7 @@ interface Round {
   revoked: boolean
   approved: boolean
   drafts: LeaveDraft[]
+  ends: Map<Registration, () => void>
 }
 
 export function createWindowLeave({ checks, answer, asking, files, unsavedFiles, ended, observe }: WindowLeaveParts) {
@@ -90,6 +99,25 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
     for (const requestId of round.ids) answer({ requestId, allowed: false })
   }
 
+  function begin(round: Round, entry: Registration): void {
+    if (!entry.begin || round.ends.has(entry)) return
+    try {
+      round.ends.set(entry, entry.begin())
+    } catch {
+      revoke(round)
+    }
+  }
+
+  function end(round: Round, entry: Registration): void {
+    const stop = round.ends.get(entry)
+    round.ends.delete(entry)
+    try {
+      stop?.()
+    } catch {
+      revoke(round)
+    }
+  }
+
   function decide(round: Round): Promise<boolean> {
     const hold = { asking: () => acknowledge(round), revoke: () => revoke(round) }
     const ask = async (check: LeaveCheck) => (await check(hold.revoke, hold.asking, round.reloads)) || undefined
@@ -97,7 +125,7 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
     const asked: WindowLeaveParts['checks'] = new Map()
     let complete = false
     const covered = () =>
-      !complete || [...checks].every(([check, entry]) => asked.get(check) === entry || !entry.unsaved())
+      !complete || [...checks].every(([check, entry]) => asked.get(check) === entry || !entry.unsaved(true))
     const unsaved = () => [
       ...[...checks.values()].flatMap(({ later }) => unsavedAt(later)),
       ...unsavedFiles(answered())
@@ -138,6 +166,14 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
     })
   }
 
+  async function start(round: Round): Promise<boolean> {
+    for (const entry of checks.values()) begin(round, entry)
+    if (round.revoked) return false
+    // Steht die Rückfrage eines anderen Weges, wartet diese auf ihre Antwort und sagt es. Hängt er nur, fragt das System.
+    const waits = (): void => acknowledge(round)
+    return views?.atWindow().length ? views.queued(() => decide(round), waits) : decide(round)
+  }
+
   function request(requestId: number): void {
     const reloads = announcedReload === requestId
     if (reloads) announcedReload = undefined
@@ -149,15 +185,20 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
       return
     }
     stopObserving()
-    const round: Round = { ids: [requestId], reloads, asking: false, revoked: false, approved: false, drafts: [] }
-    const asked = !!views?.atWindow().length
+    const round: Round = {
+      ids: [requestId],
+      reloads,
+      asking: false,
+      revoked: false,
+      approved: false,
+      drafts: [],
+      ends: new Map()
+    }
     running = round
-    // Steht die Rückfrage eines anderen Weges, wartet diese auf ihre Antwort und sagt es. Hängt er nur, fragt das System.
-    const waits = (): void => acknowledge(round)
-    const decided = asked && views ? views.queued(() => decide(round), waits) : decide(round)
-    void decided
+    void start(round)
       .catch(() => false)
       .then((result) => {
+        for (const entry of round.ends.keys()) end(round, entry)
         if (running === round) running = undefined
         round.approved = result && !round.revoked
         if (round.approved) approval = round
@@ -170,9 +211,22 @@ export function createWindowLeave({ checks, answer, asking, files, unsavedFiles,
 
   return {
     /** Fragt `check` vor dem Schließen des Fensters und dem Beenden, vor den offenen Dateien; zurück kommt das Abmelden. */
-    addCheck(check: LeaveCheck, unsaved: () => boolean, later?: LaterInput): () => void {
-      checks.set(check, { unsaved, later })
-      return () => checks.delete(check)
+    addCheck(
+      check: LeaveCheck,
+      unsaved: Registration['unsaved'],
+      later?: LaterInput,
+      beginCheck?: Registration['begin']
+    ): () => void {
+      const previous = checks.get(check)
+      if (running && previous) end(running, previous)
+      const entry = { unsaved, later, begin: beginCheck }
+      checks.set(check, entry)
+      if (running) begin(running, entry)
+      return () => {
+        if (checks.get(check) !== entry) return
+        checks.delete(check)
+        if (running) end(running, entry)
+      }
     },
     /** Eine reine Auskunft vor der Entscheidung, ob das Fenster offen bleiben soll (E263). */
     unsaved(): boolean {

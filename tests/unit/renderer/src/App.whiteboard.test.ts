@@ -7,6 +7,8 @@ import App from '@src/renderer/src/App.vue'
 import AskDialog from '@src/renderer/src/components/dialogs/AskDialog.vue'
 import { useFollowers } from '@src/renderer/src/composables/use-followers'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
+import { useLeaveGuardsStore } from '@src/renderer/src/stores/leave-guards'
+import { board as sketch, entry } from './components/whiteboard/WhiteboardHost.testutil'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWindowReloadStore } from '@src/renderer/src/stores/window-reload'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
@@ -318,5 +320,104 @@ describe('Erstes Whiteboard nach der Zustimmung zum Beenden', () => {
     expect(wrapper.get('dialog.ask-dialog').text()).toContain('Es ist kein Speicherplatz mehr frei.')
     await choose('Abbrechen')
     expect(answers()).toEqual([yes, no, { requestId: 2, allowed: false }])
+  })
+})
+
+describe('Schließen, während eine andere Ansicht noch fragt oder sichert', () => {
+  async function project() {
+    const mounted = await mountApp({ name: 'Nordlicht', path: '/p/Nordlicht' })
+    const editing = useEditingStore()
+    useViewStore()
+    editing.follow()
+    const answers = () => mounted.api.app.answerLeave.mock.calls.map(([reply]) => reply.allowed)
+    return { ...mounted, editing, answers }
+  }
+
+  it.each(['vorher', 'währenddessen', 'danach'])('die Sicherung der Seite scheitert %s', async (when) => {
+    const { api, click, wrapper, editing, answers } = await project()
+    useLeaveGuardsStore().registerLeaveGuard(
+      'p1',
+      async (request) => {
+        request?.asking()
+        return (await editing.askUnsaved('Anderer Entwurf')) === 'discard'
+      },
+      () => true
+    )
+    await click()
+    await wrapper.get('button[aria-label="Stift"]').trigger('click')
+    useWhiteboardStore().draw('{"kind":"grid"}', sketch('A'))
+    const writing = deferred<{ reason: 'no-space' }>()
+    api.whiteboards.save.mockReturnValueOnce(writing.promise)
+    await wrapper.get('section.whiteboard').trigger('keydown', { key: 's', ctrlKey: true })
+    await flushPromises()
+    expect(api.whiteboards.save).toHaveBeenCalledOnce()
+    async function fail() {
+      writing.resolve({ reason: 'no-space' })
+      await flushPromises()
+    }
+    if (when === 'vorher') await fail()
+    api.emit('app.leaveRequested', 1)
+    await flushPromises()
+    expect(editing.asking?.message).toContain('Anderer Entwurf')
+    if (when === 'währenddessen') await fail()
+    expect(answers()).toEqual([])
+    editing.asking!.resolve('discard')
+    await flushPromises()
+    if (when === 'vorher') {
+      expect(answers()).toEqual([true])
+      return
+    }
+    expect(answers()).toEqual([])
+    if (when === 'danach') await fail()
+    expect(editing.asking?.detail).toBe('Es ist kein Speicherplatz mehr frei.')
+    editing.asking!.resolve('cancel')
+    await flushPromises()
+    expect(answers()).toEqual([false])
+  })
+
+  it.each(['Seite', 'Datei vor dem Ja', 'Datei nach dem Ja'])('erstes Whiteboard im Fenster, %s', async (what) => {
+    const { api, click, wrapper, editing, answers } = await project()
+    const writing = deferred<boolean>()
+    const save = vi.fn(() => writing.promise)
+    editing.addLeaveCheck(
+      async () => [{ save }],
+      () => false,
+      'revokes'
+    )
+    api.emit('app.leaveRequested', 1)
+    await flushPromises()
+    expect(save).toHaveBeenCalledOnce()
+    const finish = async () => {
+      writing.resolve(true)
+      await flushPromises()
+      expect(answers()).toEqual([true])
+    }
+    if (what === 'Datei nach dem Ja') await finish()
+    const store = useWhiteboardStore()
+    if (what === 'Seite') {
+      await click()
+      store.draw('{"kind":"grid"}', sketch('A'))
+      await flushPromises()
+      api.emit('app.unsavedQuestion', 2)
+      expect(api.app.answerUnsaved).toHaveBeenCalledWith({ requestId: 2, unsaved: true })
+      await finish()
+      return
+    }
+    const file = entry('Skizze')
+    api.whiteboards.listProject.mockResolvedValueOnce({ files: [file], unreadable: [] })
+    api.whiteboards.open.mockResolvedValueOnce({ file, board: sketch('A') })
+    await wrapper.get('button[aria-label="Neues Whiteboard"]').trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    await wrapper.get('button[aria-label="Whiteboard öffnen"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('dialog .file').trigger('click')
+    await flushPromises()
+    expect(store.drawingOf('blank')?.saved?.file.name).toBe('Skizze')
+    if (what === 'Datei vor dem Ja') await finish()
+    expect(answers()).toEqual([true])
+    store.draw('blank', sketch('A', 'B'))
+    await flushPromises()
+    expect(answers()).toEqual([true, false])
   })
 })

@@ -85,6 +85,17 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     return write(drawing, base ? { ...target, base: plain(base) } : target)
   }
 
+  /** Auch ein Fehler vor unserer eigenen Frage gehört zum laufenden Fensterschluss. */
+  let collecting: Map<Drawing, Attempt> | undefined
+  function beginWindow(): () => void {
+    leaving = undefined
+    const pending = new Map(running)
+    collecting = pending
+    return () => {
+      if (collecting === pending) collecting = undefined
+    }
+  }
+
   /** Jede Prüfung gilt nur bis zur nächsten Eingabe, die sie nicht mehr berücksichtigt. */
   let leaving: WindowCheck | undefined
   // Lädt das Whiteboard erst nach dem Ja des Fensters, hat es noch keinen eigenen Widerruf.
@@ -107,7 +118,8 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     const attempt: Attempt = { run, result }
     running.set(drawing, attempt)
-    pending?.set(drawing, attempt)
+    const tracked = pending ?? collecting
+    tracked?.set(drawing, attempt)
     return result
   }
 
@@ -152,11 +164,26 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   }
 
   /**
+   * Nur die fehlgeschlagene Sicherung wiederholen. Weitere Striche auf einer Seite bleiben flüchtig (Entscheidung 8).
+   * Ein inzwischen neuer Auftrag hat seine eigene Antwort.
+   */
+  async function retry(current: WindowCheck, drawing: Drawing, run: Attempt['run']): Promise<boolean> {
+    const now = store.today(drawing)
+    if (!isUnsaved(now)) return true
+    const choice = await ask(now.problem ?? now.loadProblem)
+    if (leaving !== current) return false
+    if (choice !== 'save') return choice === 'discard'
+    return current.pending?.has(drawing) || save(drawing, run)
+  }
+
+  /**
    * Während eine Zeichnung noch schreibt oder die Fläche fragt, können andere Aufträge schon aus `running`
    * verschwinden. Darum behält jede Fensterfrage ihre eigenen Aufträge bis zur Entscheidung über deren Ergebnis.
    */
   async function checkWindow(revoke: () => void, acknowledge: () => void): Promise<boolean> {
-    const pending = new Map(running)
+    const pending = collecting
+    if (!pending) return false
+    collecting = undefined
     const current: WindowCheck = { revoke, surfaceChecked: false, pending }
     unaskedChange.value = false
     leaving = current
@@ -164,15 +191,16 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
       acknowledge()
       // Nur zur leeren Fläche fragt die Oberfläche selbst. Sie übernimmt dabei sofort die offene Notiz.
       const shown = surface && store.blank && store.drawingOf(BLANK_PAGE)
+      const before = shown && pending.get(shown)
       if (surface && !(await surface.confirmLeave())) return false
       current.surfaceChecked = true
-      if (shown && !running.has(shown)) pending.delete(shown)
+      if (shown && pending.get(shown) === before) pending.delete(shown)
 
       // Vor dem Warten herausnehmen. Ein neuer Versuch derselben Zeichnung reiht sich dann hinten ein.
       for (const [drawing, { run, result }] of pending) {
         pending.delete(drawing)
         if ((await result) || pending.has(drawing)) continue
-        if (!(await confirm(drawing, run))) return false
+        if (!(await retry(current, drawing, run))) return false
       }
       return leaving === current
     } finally {
@@ -183,8 +211,10 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
   editing.addLeaveCheck(
     checkWindow,
     // Ist das Whiteboard aus, hat der Nutzer über die gezeigte Zeichnung schon entschieden.
-    () => running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
-    () => unsavedOf(store, () => unaskedChange.value)
+    (observingWindow) =>
+      observingWindow ? unaskedChange.value : running.size > 0 || (!!surface && store.everyDrawing().some(isUnsaved)),
+    () => unsavedOf(store, () => unaskedChange.value),
+    beginWindow
   )
   /**
    * Vor dem Neuladen des Fensters (erweiterungen/96, E273), auch mit ausgeschaltetem Whiteboard: Zeichnungen auf Seiten
@@ -215,12 +245,13 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     })
     return choice === 'discard'
   })
+  // Beim Öffnen kommen Zeichnung und Dateistand nacheinander an. Erst zusammen ist erkennbar, ob etwas fehlt.
   watch(
     () => store.boardOf(BLANK_PAGE),
     () => {
-      if (!leaving || leaving.surfaceChecked) withdraw()
-    },
-    { flush: 'sync' }
+      const blank = store.drawingOf(BLANK_PAGE)
+      if (blank && isUnsaved(blank) && (!leaving || leaving.surfaceChecked)) withdraw()
+    }
   )
 
   watch(
