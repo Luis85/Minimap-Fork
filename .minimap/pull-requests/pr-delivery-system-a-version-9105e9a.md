@@ -2,29 +2,29 @@
 schema_version: 3
 id: "pr-delivery-system-a-version-9105e9a"
 title: "Delivery System A: Version sichtbar"
-stage: "refinement"
+stage: "in-review"
 assignees: []
-collaborators: []
 claim:
   status: "open"
   since: null
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "delivery-system/a-version-sichtbar"
 base: "delivery-system/v1"
 worktree: null
 created_at: "2026-12-28T13:59:36.541Z"
-updated_at: "2026-12-28T13:59:36.541Z"
+updated_at: "2026-12-28T14:46:46.592Z"
 github: null
 ---
 
 # Delivery System A: Version sichtbar
 
-`pr-delivery-system-a-version-9105e9a` · noch nicht auf GitHub · Stufe: refinement
+`pr-delivery-system-a-version-9105e9a` · noch nicht auf GitHub · Stufe: in-review
 
 ## Worum es geht
 
-**Was:** Kanal und Team-Aufträge nennen die Version des Delivery Systems. Benutzt eine Session einen älteren Kanal-Befehl, erfährt sie es beim Lesen.
+**Was:** Kanal und Team-Aufträge nennen die Version des Delivery Systems. Benutzt eine Session einen anderen Kanal-Befehl als den auf dem Branch, erfährt sie es beim Lesen.
 
 **Nutzen:** Heute merkt niemand, wenn Sessions mit verschiedenen Fassungen arbeiten. Danach sagt es der Kanal selbst.
 
@@ -34,26 +34,27 @@ github: null
 
 ## Tickets
 
-- `.scratch/delivery-system/issues/01-version-im-laufenden-team.md` · offen
-
-**Erster Schritt:** Ticket 01, es wartet auf nichts.
+- `.scratch/delivery-system/issues/01-version-im-laufenden-team.md` · Nachprüfen
 
 ## Von Hand prüfen
 
-Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
+nichts
 
 ## Offen
 
-- Gehört mit B und C zu Version 1.1: dieselben Dateien, ein Schreiber, am Ende nur ein neuer Startprompt für alle.
+- Sessions von heute bekommen den Hinweis erst, wenn sie einmal den neuen Startprompt erhalten.
+- Windows und macOS sind nicht geprüft.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
-- Bisher nur die Akte dieses Pull Requests. Die Tickets liegen auf dem Basis-Branch `delivery-system/v1`.
-- Plan: `.scratch/delivery-system/spec.md`
-- Keine Änderung an `src/` vorgesehen.
+- `channel.mjs`: neuer Befehl `version`, Feld `version` in `kanal.json`, Hinweis in `lesen`. Ein Kanal ohne das Feld läuft weiter.
+- Niemand lädt einen neuen Befehl von selbst: Er kommt nur über den Startprompt des Nutzers.
+- Die Angabe vom Branch wird nur gezeigt, wenn sie wie eine Version aussieht.
+- `team.mjs`, `AUFTRAG.md`: Der Auftrag nennt die Version.
+- `src/` ist unverändert.
 
 </details>
 
@@ -62,10 +63,10 @@ Noch nichts gebaut. Was zu prüfen ist, steht je Kriterium in den Tickets.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:fast`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
+- [x] Tests beider Skills gegen echtes Git unter Linux: bestanden
+- [x] `npm run typecheck`, `npm run quality:change` und `npm run check:push`: bestanden
+- [ ] CI auf dem letzten Commit
+- [ ] Unabhängige Prüfung
 
 </details>
 
