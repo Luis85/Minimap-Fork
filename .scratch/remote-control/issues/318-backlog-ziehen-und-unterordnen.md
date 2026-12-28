@@ -52,3 +52,8 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Freigegeben für Etappe 3, zusammen mit 317. **Die Geste baut Etappe 1 mit 281** nach den Kriterien hier, ohne Wissen über Chats; hier wird sie nur verwendet.
 - 27.12.2026, Projektleitung: Kriterium zum Loslassen ohne Bewegung ergänzt (Befund von Ausbau: In der Vorlage löste sich dabei das letzte Kind heraus).
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr. **Die Geste baut jetzt dieses Ticket,** ohne Wissen über Pull Requests; 281 nutzt sie später. Muster ist `prototype/chatbaum/index.html` auf #385, Abschnitt „Ziehen“, weil dort das Loslassen ohne Bewegung schon stimmt.
+- 28.12.2026, Umsetzung: Gebaut. Bilder: `bilder/318-ziehen.png`, `bilder/318-menue.png` (mit Fingerereignissen im Browser aufgenommen, nicht am iPhone).
+  - **Eine Geste:** `row-drag.ts` rechnet, `use-row-drag.ts` folgt dem Finger; Backlog und Chats nutzen dieselbe, die Chats ohne Unterordnen. Die alte Rechnung der Chats ist entfernt, ihre Tests sind unverändert grün.
+  - **Rückgängig** rechnet der Rechner und nimmt genau den letzten Schritt je Projekt zurück. Hat inzwischen ein anderes Gerät etwas umgestellt, bleibt dessen Stand, und das Handy sagt es.
+  - **Neu am Gerätetor:** `remote.arrange-pull`, nur für Geräte mit „Steuern“, kein MCP-Werkzeug. Am Server gesperrt.
+  - **Für 281:** Wer unter ein Element gezogen wird, steht dort zuoberst, weil sich dort die Lücke öffnet.

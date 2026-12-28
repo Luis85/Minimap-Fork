@@ -60,3 +60,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr. **Zuklappen baut dieses Ticket selbst,** als Teil der gemeinsamen Liste ohne Wissen über Pull Requests; 286 nutzt es später.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Pill-Knopf statt Reiter, dazu „Alles zuklappen“ und kurze Namen der Sortierung.
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: Gebaut, geht zusammen mit 318 hinaus. Bild: `bilder/317-baum.png`. Die Liste (`tree-list.ts`, `TreeList.vue`) weiß nichts über Pull Requests; am Rechner liegt die Ordnung je Projekt in `pull-order.json`.
