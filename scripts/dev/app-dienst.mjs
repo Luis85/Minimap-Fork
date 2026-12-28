@@ -18,6 +18,7 @@ import {
   keepRunning,
   nextVersion,
   opensOwnFolder,
+  pathWithoutNpm,
   scopeRule,
   sessionEnvironment,
   unitOf,
@@ -73,7 +74,7 @@ function setUp() {
   const branches = ['--worktree', worktree, '--branch', values.branch, '--local', stdout.trim()]
   const command = [process.execPath, script, 'lauf', ...branches]
   mkdirSync(join(unitFile, '..'), { recursive: true })
-  writeFileSync(unitFile, unitOf({ worktree, command, path: process.env.PATH ?? '' }))
+  writeFileSync(unitFile, unitOf({ worktree, command, path: pathWithoutNpm(process.env.PATH ?? '') }))
   mkdirSync(scopeFolder, { recursive: true })
   writeFileSync(join(scopeFolder, scopeRule.file), scopeRule.text)
   control('daemon-reload')

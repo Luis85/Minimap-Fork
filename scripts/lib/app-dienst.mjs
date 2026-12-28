@@ -249,6 +249,17 @@ export async function keepRunning(parts) {
 const quoted = (text) => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('%', '%%')}"`
 const argument = (text) => quoted(text).replaceAll('$', '$$$$')
 
+/**
+ * Der `PATH` des Nutzers ohne die Ordner, die `npm run` voranstellt: `node_modules/.bin` jedes Ordners aufwärts, zuletzt
+ * `node-gyp-bin`. Sonst fänden Agenten in der App zuerst die Programme von Minimap (remote-control/331). Hinter
+ * `node-gyp-bin` steht nur, was der Nutzer selbst eingetragen hat.
+ */
+export function pathWithoutNpm(path) {
+  const folders = path.split(':')
+  const last = folders.findLastIndex((folder) => folder.endsWith('/node-gyp-bin'))
+  return folders.filter((folder, at) => at > last || !/\/(node_modules\/\.bin|node-gyp-bin)$/.test(folder)).join(':')
+}
+
 /** Die systemd-Unit im Benutzerkonto. */
 export const unitOf = ({ worktree, command, path }) => `[Unit]
 Description=Minimap aus dem Quelltext, auf dem letzten geprüften Stand
