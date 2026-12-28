@@ -17,6 +17,7 @@ name: Electron E2E
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 on:
+  # pakete.yml wählt release für Linux und Windows. Die Prüfungen aus checks.yml laufen dort bereits.
   workflow_call:
     inputs:
       systeme:
@@ -119,7 +120,7 @@ jobs:
     needs: schnellpruefung
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.systeme == 'alle' || inputs.systeme == 'release')) ||
       (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
         (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
         (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
@@ -240,7 +241,7 @@ jobs:
     needs: schnellpruefung
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.systeme == 'alle' || inputs.systeme == 'release')) ||
       (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
         (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
         (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))

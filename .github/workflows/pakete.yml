@@ -1,7 +1,7 @@
 name: Pakete
 
 # Baut installierbare Pakete für Windows x64, macOS arm64 und Linux x64, startet jedes auf seinem Runner und legt sie
-# samt SHA256SUMS.txt als Artefakt ab (release-workflow/02). Zwei Arten, nur von Hand (Entscheidungen 2, 3 und 19):
+# samt SHA256SUMS.txt als Artefakt ab (release-workflow/02). Drei Arten, nur von Hand (Entscheidungen 2, 3 und 19):
 # - Test-Build: Version `<package.json>-ci.<Lauf>`, nur Artefakte, kein Release.
 # - Beta-Release (release-workflow/06, 07): Der Commit muss in main liegen. Vor den Bau-Jobs mit Version
 #   `<package.json>-beta.<Lauf>` laufen am selben Commit die Prüfungen, aufgeteilt nach System (Entscheidung 26): die
@@ -91,9 +91,14 @@ jobs:
   release-checks:
     needs: version
     if: needs.version.outputs.kind == 'release'
+    # Nur die beiden Release-Ziele. Der Teil windows umfasst auch die beiden Unit-Shards.
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [linux, windows]
     uses: ./.github/workflows/checks.yml
     with:
-      teil: alle
+      teil: ${{ matrix.teil }}
 
   release-e2e:
     needs: version
@@ -103,7 +108,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/electron-e2e.yml
     with:
-      systeme: alle
+      systeme: release
 
   # Nur bei einer Beta, am selben Commit (Entscheidungen 23 und 26). Ein Aufrufer kann nur auf einen ganzen aufgerufenen
   # Workflow warten, darum je System ein eigener Aufruf. Die Schnellprüfung läuft einmal, im Teil linux; Plattform und

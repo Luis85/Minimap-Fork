@@ -14,6 +14,7 @@ const step = v.object({
   with: v.optional(v.record(v.string(), v.unknown()))
 })
 const job = v.object({
+  strategy: v.optional(v.unknown()),
   needs: v.optional(v.union([v.string(), v.array(v.string())])),
   if: v.optional(v.string()),
   uses: v.optional(v.string()),
@@ -230,19 +231,20 @@ describe('Sicherheit der Schritte', () => {
   })
 })
 
-it('prüft den gewählten Commit und ruft vor beiden Paketen beide vollständigen Workflows auf', () => {
+it('prüft den gewählten Commit und ruft vor beiden Paketen beide Workflows für die Zielsysteme auf', () => {
   expect(
     jobs['version']?.steps.some(({ run }) => run?.includes('release-candidate.mjs validate "$SELECTED" "$VERSION"'))
   ).toBe(true)
   expect(jobs['release-checks']).toMatchObject({
     needs: 'version',
     uses: './.github/workflows/checks.yml',
-    with: { teil: 'alle' }
+    strategy: { 'fail-fast': false, matrix: { teil: ['linux', 'windows'] } },
+    with: { teil: '${{ matrix.teil }}' }
   })
   expect(jobs['release-e2e']).toMatchObject({
     needs: 'version',
     uses: './.github/workflows/electron-e2e.yml',
-    with: { systeme: 'alle' }
+    with: { systeme: 'release' }
   })
   const steps = jobs['release']?.steps ?? []
   const prepared = steps.findIndex(({ run }) => run?.includes('release-candidate.mjs prepare'))
@@ -254,4 +256,14 @@ it('prüft den gewählten Commit und ruft vor beiden Paketen beide vollständige
   expect(steps[tag]?.if).toBe("env.KIND == 'release'")
   expect(steps[tag]?.run).toContain('--draft --verify-tag')
   expect(steps[tag]?.run).toContain('if [[ "$VERSION" == *-* ]]')
+})
+
+it('prüft bei Release beide Update-Pakete und vermeidet zusätzliche macOS-Bauten', () => {
+  const e2e = v.parse(workflow, read('electron-e2e.yml')).jobs
+  for (const name of ['windows', 'update']) expect(e2e[name]?.if).toContain("inputs.systeme == 'release'")
+  for (const name of ['macos', 'pruefungen', 'browser']) {
+    expect(e2e[name]?.if).toContain("inputs.systeme == 'alle'")
+    expect(e2e[name]?.if).not.toContain("inputs.systeme == 'release'")
+  }
+  expect(e2e['linux']?.if).toBe("github.event_name != 'pull_request'")
 })
