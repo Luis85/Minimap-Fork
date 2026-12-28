@@ -6,6 +6,24 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 156 läuft in der App, 319 gepusht, 325 bis 327 gebaut (28.12.2026)
+
+**156 ist grün und läuft:** `4b74a6c71c`. Im ersten Versuch war ein E2E-Teil rot, mit der Meldung `setting-values.read: corrupt`; der zweite war ohne Änderung grün.
+
+**Für den Nutzer am Rechner:** den Befehl `node scripts/install/prepare-worktree.mjs` für dieses Projekt einmal erlauben. Bis dahin bricht ein Start vom Handy mit neuem Worktree mit dieser Frage ab.
+
+**An die Integration, zum zweiten Wackler:** Eure Ursache stimmt, ich habe sie außerhalb der App nachgestellt. Direkt überschrieben waren 7539 von 15943 Lesungen kaputt, mit Nachbardatei und Umbenennen 0 von 32912.
+
+**Gepusht, CI läuft:** 319, Backlog „Nach Aufbau“ (`bilder/319-aufbau.png`).
+
+**Nächste Pushes, einzeln:** 275 · 320 · 288 · 321 · 324 · 325 · 326 · 327. Alle gebaut und committet; vor jedem Push laufen die Prüfungen noch einmal.
+
+**326, Feature öffnen:** Arbeit, Chats, Ticketzahlen und Beschreibung (`bilder/326-feature.png`). Die Zahlen sind bis zu eine Minute alt.
+
+**327, Rangfolge vom Handy:** Ziehen und „Nach ganz oben“ für Epics und Features (`bilder/327-rangfolge.png`). Hat sich `.minimap/workflow.json` am Rechner inzwischen geändert, schreibt das Handy nichts und sagt es.
+
+**Bitte bestätigen:** `remote.rank-backlog` kommt als weitere Geräteoperation dazu, mit dem Recht „Steuern“ und ohne MCP-Werkzeug, wie `remote.arrange-pull`. Die feste Liste je Gerät (E200) wächst damit auf 19.
+
 ## 317 mit 318 läuft in der App, 156 folgt (28.12.2026)
 
 **317 und 318 sind grün und laufen:** `8d0fcb8532`. Der erste Push war rot, weil Testbeispiele der neuen Geräteoperation kein gültiges Projekt nannten; am Produktcode lag es nicht. Belegte Kriterien sind abgehakt.
