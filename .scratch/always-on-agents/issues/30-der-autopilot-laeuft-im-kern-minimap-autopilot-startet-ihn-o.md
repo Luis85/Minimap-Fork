@@ -35,3 +35,11 @@ Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff
 
 - 2026-12-25 (Entscheidung des Nutzers, `autopilot-haelt-kern`): E285. Vorletztes Kriterium neu, die übrigen unverändert: Sonst liefe Minimap unbemerkt weiter, nur weil irgendwo ein Autopilot an ist.
 - 2026-12-25 (Entscheidung des Nutzers, `serve-als-root`): E286 gilt für Minimap ohne Fenster insgesamt, also auch für den Start über `minimap autopilot`. Letztes Kriterium neu; dazu blockiert von agenten-zugriff/66, das den Grund anlegt.
+
+### N5 · Zwei Prozesse am selben Profil (28.12.2026)
+
+Die Gegenprobe mit zwei Node-Prozessen zeigt die Grenze der lokalen Schreibrechte. Beide öffnen mit `createSessionRegister` und `createSessionOwnership` denselben zuvor gespeicherten Hintergrund-Eintrag einer temporären JSON-Datei. Ein Testadapter liest und schreibt synchron. Das Kind meldet nach dem Einlesen Bereitschaft. Dann reserviert der Elternprozess als Fenster und schreibt mit `shutdown()` den Stand zurück. Erst auf sein Signal reserviert das Kind dieselbe ID als Autopilot. Beide erhalten `fence = 1` und beide Rechte melden gleichzeitig `current() === true`. Die Probe erzwingt die gemeinsame ID unterhalb der CLI.
+
+Der heutige Befehl startet in `autopilot/start-ticket.ts` über `ticketTurn` oder `startNewSession` neue Jobs. Die wiedergefundenen Sessions verzögern in `autopilot-parts.ts` den Start. Ein zweiter Eingabeweg der CLI in dieselbe bestehende App-Session war dabei nicht erreichbar.
+
+- [ ] Die Probe mit zwei echten Prozessen als Regressionstest über den Befehl wiederholen. Bei laufendem Kern schaltet der zweite Prozess den Autopiloten dort ein. Er öffnet kein zweites Register. Eine belegte ID bleibt für einen zweiten Schreiber gesperrt. Auch zwei gleichzeitige Starts am leeren Profil dürfen nur einen Kern erzeugen.
