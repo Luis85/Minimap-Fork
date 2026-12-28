@@ -15,6 +15,7 @@ export const sessionKind = v.picklist(['native', 'terminal', 'shell'])
 export const sessionActivity = v.picklist(['running', 'needs-you', 'free', 'unknown'])
 export const sessionLifecycle = v.picklist(['starting', 'live', 'detached', 'ended', 'lost', 'unreconciled', 'unclear'])
 const sessionEndReason = v.picklist(['exited', 'closed', 'stopped', 'failed', 'connection-lost', 'core-ended'])
+const writerSchema = v.object({ fence: sequence, by: identifier })
 const sessionRecord = v.object({
   id: sessionIdSchema,
   kind: sessionKind,
@@ -47,7 +48,7 @@ const sessionRecord = v.object({
   activity: sessionActivity,
   source: v.picklist(['harness', 'provider-poll']),
   fence: sequence,
-  writer: v.nullable(v.object({ fence: sequence, by: identifier })),
+  writer: v.nullable(writerSchema),
   observers: v.array(identifier)
 })
 export type SessionRecord = v.InferOutput<typeof sessionRecord>
@@ -70,6 +71,13 @@ export const readSessionRecords = (rows: unknown): SessionRecord[] =>
 const unknownIn = (stored: unknown, known: object): Record<string, unknown> =>
   Object.fromEntries(Object.entries(asObject(stored)).filter(([key]) => !Object.hasOwn(known, key)))
 
+/** Was die Datei über den Schreiber mehr sagt, gilt nur, solange es derselbe ist. */
+function writerWithUnknown(stored: unknown, writer: SessionRecord['writer']): SessionRecord['writer'] {
+  const before = asObject(stored)
+  if (!writer || before['fence'] !== writer.fence || before['by'] !== writer.by) return writer
+  return { ...writer, ...unknownIn(before, writerSchema.entries) }
+}
+
 /** `row`, wie es in die Datei geht: mit den Feldern, die `stored` dort trägt und diese Fassung nicht kennt, je Ebene. */
 export function withUnknown(stored: unknown, row: SessionRecord): SessionRecord {
   const { entries } = sessionRecord
@@ -79,6 +87,7 @@ export function withUnknown(stored: unknown, row: SessionRecord): SessionRecord 
     ...unknownIn(before, entries),
     backend: { ...row.backend, ...unknownIn(before['backend'], entries.backend.entries) },
     place: { ...row.place, ...unknownIn(before['place'], entries.place.entries) },
-    origin: { ...row.origin, ...unknownIn(before['origin'], entries.origin.entries) }
+    origin: { ...row.origin, ...unknownIn(before['origin'], entries.origin.entries) },
+    writer: writerWithUnknown(before['writer'], row.writer)
   }
 }

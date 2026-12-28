@@ -61,6 +61,19 @@ function setup(byEnvironment: Record<string, unknown>, more: Record<string, unkn
 const settle = () => Promise.resolve()
 
 describe('eine Zeile mit unbekannten Feldern', () => {
+  it('behält, was die Datei über den Schreiber mehr sagt, solange es derselbe ist', async () => {
+    const writer = { fence: 3, by: 'native', host: 'neu' }
+    const held = line('gehalten', { lifecycle: 'live', reason: undefined, fence: 3, writer })
+    const { book, rows } = setup({ [place.environment]: [held, line('andere')] })
+    const writerIn = () => rows().map((row) => asObject(row)['writer'])
+    book.change(sid('andere'), { title: 'Umbenannt' })
+    await settle()
+    expect(writerIn()).toEqual([writer, null])
+    createSessionOwnership(book).reserve(sid('andere'), 'test')
+    await settle()
+    expect(writerIn()[1]).toEqual({ fence: 1, by: 'test' })
+  })
+
   const future = line('neuer', {
     mode: { kind: 'plan' },
     backend: { provider: 'claude', handles: [sid('neuer')], region: 'eu' },
