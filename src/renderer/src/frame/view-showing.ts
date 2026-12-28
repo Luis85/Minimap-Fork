@@ -4,6 +4,7 @@
  * nur diese Ansicht aus, nicht die Region.
  */
 import * as v from 'valibot'
+import type { ViewRegion } from '../../../shared/extension-api/api'
 import type { Messages } from '../../../shared/i18n'
 import type { NavigationStep } from './main-view'
 import { isSimplePage } from './pages'
@@ -168,13 +169,14 @@ export function readNamed(register: ViewRegister, name: string, params: unknown)
   return 'type' in named ? readView(register, named.type, params) : named
 }
 
-/** Warum ein Inhalt dich braucht (`attention` aus `describe`), leer für nein; ein Wurf ist kein Grund. */
-export function attentionOfNamed(register: ViewRegister, name: string, params: unknown): string {
+/** Warum ein Inhalt dich in seiner Region braucht (`attention` aus `describe`); leer für nein oder bei einem Wurf. */
+export function attentionOfNamed(register: ViewRegister, name: string, params: unknown, region?: ViewRegion): string {
   try {
     const named = typeOfNamed(register, name, params, 'running')
     if (!('type' in named)) return ''
     const read = readView(register, named.type, params)
-    return 'view' in read ? (read.view.describe?.(read.params).attention ?? '') : ''
+    if (!('view' in read) || (region !== undefined && !read.view.spec.regions.includes(region))) return ''
+    return read.view.describe?.(read.params).attention ?? ''
   } catch {
     return ''
   }
