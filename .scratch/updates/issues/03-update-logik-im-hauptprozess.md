@@ -21,5 +21,11 @@ Bezug: [Spezifikation](../spec.md) Entscheidungen 1–5, 7, 13–15; [ADR 0020](
 - [ ] Ohne Kennung aus 02 ist der Updater aus und fragt GitHub nie an.
 - [ ] Kein Überspringen einer Version, kein Downgrade.
 - [ ] Der Zustand erreicht die Oberfläche über IPC; ein Fake des Ports unter `tests/fakes/`.
+- [ ] Lage nach der Zielarchitektur: Zustände und Übergänge rein in `src/shared/updates/`, Port `src/main/ports/updater.ts`, die Bibliothek nur in `src/main/adapters/electron-updater/`, Dienst mit Zeitplan in `src/main/updates/`, Zusammenbau in `src/main/app/`. Teil des Kerns, keine Erweiterung.
+- [ ] `autoInstallEvent` steht auf „manual“; installiert wird als letzter Schritt des eigenen Beendens (Muster `extensions.relaunch`): vormerken, `quit().request()`, beim Abbruch vergessen. Beim Abmelden oder Herunterfahren nie. Tests belegen beides.
+- [ ] Die zwei Häkchen stehen in `src/shared/setting-definitions/core.ts`.
+- [ ] Ohne Fenster (`minimap serve`) prüft und installiert die App im ersten Release nicht.
 
 ## Comments
+
+- 2026-12-28, vom Solution Architekt am Umbau-Stand gegengelesen (app-builder-lib 27.0.0-alpha.17, electron-updater 7.0.0-alpha.17), nichts gebaut. `autoInstallOnAppQuit` gibt es in Version 7 nicht mehr; das Kriterium oben meint das Verhalten. **Offen, Entscheidung des Nutzers:** Der NSIS-Installer beendet jeden Prozess aus dem Installationsordner (`allowOnlyOneInstallerInstance.nsh`), auch `resources/bin/minimap.exe` und `minimap-inbox.exe`, die Server laufender Agenten. Vorschlag: Beim Beenden nur installieren, wenn nichts mehr von dort läuft, sonst beim nächsten Beenden; „Neu starten und aktualisieren“ nennt vorher, was endet. Das schränkte Entscheidung 7 der Spezifikation ein.

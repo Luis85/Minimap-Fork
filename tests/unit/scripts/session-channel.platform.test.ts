@@ -2,80 +2,30 @@
  * Der Befehl des Skills `session-channel` als Prozess gegen echtes Git: Mehrere Sessions schreiben zugleich, keine
  * Nachricht geht verloren, und Arbeitsordner und Branch einer Session bleiben, wie sie sind.
  */
-import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  BRANCH,
+  SCRIPT,
+  closeShop,
+  enter,
+  env,
+  git,
+  idOf,
+  openShop,
+  repo,
+  roles,
+  root,
+  run,
+  setUp
+} from './session-channel.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
-const SCRIPT = join(process.cwd(), '.claude', 'skills', 'session-channel', 'channel.mjs')
-const BRANCH = 'koordination'
-const env = {
-  ...process.env,
-  ...{ GIT_CONFIG_GLOBAL: join(tmpdir(), 'gibt-es-nicht'), GIT_CONFIG_NOSYSTEM: '1' },
-  ...{ GIT_AUTHOR_NAME: 'Kim', GIT_AUTHOR_EMAIL: 'kim@example.com' },
-  ...{ GIT_COMMITTER_NAME: 'Kim', GIT_COMMITTER_EMAIL: 'kim@example.com' }
-}
-const roles = [
-  { id: 'leitung', name: 'Leitung', aufgabe: 'Verteilt.', leitung: true },
-  { id: 'codex-1', name: 'Codex 1', aufgabe: 'Baut das Lager.' },
-  { id: 'codex-2', name: 'Codex 2', aufgabe: 'Baut den Bon.' }
-]
-
-let root = ''
-let repo = ''
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, encoding: 'utf8', env, stdio: 'pipe' }).trim()
-
-function run(cwd: string, script: string, ...args: string[]) {
-  return new Promise<{ code: number | null; out: string; err: string }>((resolve, reject) => {
-    const child = spawn(process.execPath, [script, ...args], { cwd, env })
-    const ran = { out: '', err: '' }
-    child.stdout.on('data', (part) => (ran.out += String(part)))
-    child.stderr.on('data', (part) => (ran.err += String(part)))
-    child.on('error', reject)
-    child.on('close', (code) => resolve({ code, ...ran }))
-  })
-}
-
-const setUp = (rollen: unknown = roles, more: object = {}, ...args: string[]) => {
-  const file = join(root, 'rollen.json')
-  writeFileSync(file, JSON.stringify({ vorhaben: 'Umbau Kasse', rollen, ...more }))
-  const target = ['--repo', repo, '--branch', BRANCH, '--rollen', file]
-  return run(join(root, 'leitung'), SCRIPT, 'einrichten', ...target, ...args)
-}
-
-/** Eine Session, angemeldet wie im Prompt: mit dem Befehl vom Branch, abgelegt im Git-Ordner ihres Klons. */
-async function enter(role: string) {
-  const cwd = join(root, role)
-  if (role !== 'leitung') git(root, 'clone', '-q', repo, role)
-  git(cwd, 'fetch', '-q', repo, BRANCH)
-  const blob = /git cat-file blob (\w{40}) /.exec(git(cwd, 'show', 'FETCH_HEAD:kanal/PROMPT.md'))?.[1] ?? 'fehlt'
-  const script = join(git(cwd, 'rev-parse', '--absolute-git-dir'), 'kanal.mjs')
-  writeFileSync(script, git(cwd, 'cat-file', 'blob', blob))
-  const first = await run(cwd, script, 'anmelden', '--rolle', role, '--repo', repo, '--branch', BRANCH)
-  const call = (command: string, ...args: string[]) => run(cwd, script, command, '--rolle', role, ...args)
-  const send = (an: string, art: string, betreff: string, ...more: string[]) =>
-    call('senden', '--an', an, '--art', art, '--betreff', betreff, '--text', `Text zu ${betreff}`, ...more)
-  return { cwd, first, call, send }
-}
-const idOf = (out: string) => /Gesendet: (\S+)/.exec(out)?.[1] ?? ''
-
-beforeEach(() => {
-  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-kanal-')))
-  const bare = join(root, 'laden.git')
-  repo = pathToFileURL(bare).href
-  git(root, 'init', '-q', '--bare', '-b', 'main', bare)
-  git(root, 'clone', '-q', repo, 'leitung')
-  writeFileSync(join(root, 'leitung', 'app.txt'), 'eins\n')
-  git(join(root, 'leitung'), 'add', '-A')
-  git(join(root, 'leitung'), 'commit', '-q', '-m', 'eins')
-  git(join(root, 'leitung'), 'push', '-q', 'origin', 'HEAD:refs/heads/main')
-})
-afterEach(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+beforeEach(openShop)
+afterEach(closeShop)
 
 describe('einrichten', () => {
   it('legt den Kanal an und gibt einen Prompt für alle aus, ohne den Arbeitsordner anzufassen', async () => {
@@ -155,6 +105,44 @@ describe('reden', () => {
     expect(both.map(({ cwd }) => git(cwd, 'status', '--porcelain'))).toEqual(['', ''])
   })
 
+  /** Ein `git` davor, dessen `fetch` mit `message` scheitert, bis die Datei `fertig` liegt; beim ersten Mal legt es sie an, wenn `once`. */
+  function failingFetch(message: string, once: boolean) {
+    const folder = join(root, 'bin')
+    mkdirSync(folder)
+    const done = join(root, 'fertig')
+    const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim()
+    const script = `#!/bin/sh
+case " $* " in *" fetch "*) if [ ! -e '${done}' ]; then ${once ? `: > '${done}'` : `echo x >> '${done}s'`}; echo '${message}' >&2; exit 128; fi;; esac
+exec '${real}' "$@"
+`
+    writeFileSync(join(folder, 'git'), script, { mode: 0o755 })
+    return `${folder}:${process.env['PATH']}`
+  }
+
+  // Gestellt mit einem Shell-Skript. Unter Windows fällt der echte Fall beim gleichzeitigen Senden oben an.
+  it.skipIf(process.platform === 'win32')(
+    'ist ein Objekt gerade gesperrt, holt es noch einmal; ein anderer Fehler gilt sofort',
+    async () => {
+      await setUp()
+      const lead = await enter('leitung')
+      const one = await enter('codex-1')
+      await one.send('leitung', 'info', 'Regal')
+      const path = env['PATH']
+      try {
+        env['PATH'] = failingFetch('error: unable to write file .git/objects/21/5e: Permission denied', true)
+        expect(await lead.call('lesen')).toMatchObject({ code: 0, err: '', out: expect.stringContaining('Regal') })
+        await one.send('leitung', 'info', 'Kasse')
+        rmSync(join(root, 'bin'), { recursive: true })
+        rmSync(join(root, 'fertig'))
+        env['PATH'] = failingFetch('fatal: Could not read from remote repository.', false)
+        expect(await lead.call('lesen')).toMatchObject({ code: 2, err: expect.stringContaining('Could not read') })
+        expect(readFileSync(join(root, 'fertigs'), 'utf8')).toBe('x\n')
+      } finally {
+        env['PATH'] = path
+      }
+    }
+  )
+
   it('drei gleiche Nachrichten in derselben Sekunde kommen alle an, und Text täuscht keine Nachricht vor', async () => {
     await setUp()
     const lead = await enter('leitung')
@@ -177,6 +165,80 @@ describe('reden', () => {
     const waiting = one.call('warten', '--minuten', '1', '--takt', '0.2')
     await lead.send('codex-1', 'frage', 'Wie weit')
     expect(await waiting).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Wie weit') })
+  })
+
+  it('eine Info allein weckt nicht und bleibt ungelesen; mit der nächsten Frage kommt beides', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    const short = ['--minuten', '0.02', '--takt', '0.2']
+    await lead.send('codex-1', 'info', 'Regal steht')
+    await lead.send('alle', 'info', 'Kasse steht')
+    const idle = await one.call('warten', ...short)
+    expect(idle).toMatchObject({ code: 3, err: '', out: expect.stringContaining('Ungelesene Infos: 2') })
+    expect(idle.out).not.toContain('Regal steht')
+
+    const waiting = one.call('warten', '--minuten', '1', '--takt', '0.2')
+    await lead.send('codex-1', 'frage', 'Wie weit')
+    const woken = await waiting
+    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Regal steht') })
+    expect(woken.out).toContain('Text zu Wie weit')
+    expect(await one.call('warten', ...short)).toMatchObject({ code: 3, out: 'Nichts Neues.\n' })
+  })
+
+  it('nach einem Warten nur mit Infos zeigt lesen sie; mit --alles weckt auch eine Info', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    await lead.send('codex-1', 'info', 'Regal steht')
+    expect((await one.call('warten', '--minuten', '0')).code).toBe(3)
+    expect((await one.call('lesen')).out).toContain('Text zu Regal steht')
+    await lead.send('codex-1', 'info', 'Kasse steht')
+    const woken = await one.call('warten', '--minuten', '0', '--alles')
+    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Kasse steht') })
+  })
+
+  /** Ab jetzt lehnt das Repository jeden Push ab; der Rückgabewert hebt das wieder auf. */
+  function lock() {
+    const hook = join(root, 'laden.git', 'hooks', 'pre-receive')
+    mkdirSync(join(hook, '..'), { recursive: true })
+    writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    return () => rmSync(hook)
+  }
+
+  it('lässt sich das Lesezeichen nicht setzen, zeigt warten die Frage einmal und rät vom Neustart ab', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    await lead.send('codex-1', 'frage', 'Wie weit')
+    const unlock = lock()
+    const woken = await one.call('warten', '--minuten', '0.05', '--takt', '0.2')
+    expect(woken).toMatchObject({ code: 2, err: expect.stringContaining('starte „warten“ nicht neu') })
+    expect(woken.out.split('Text zu Wie weit')).toHaveLength(2)
+    expect((await one.call('lesen')).code).toBe(2)
+    unlock()
+    expect(await one.call('lesen')).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Wie weit') })
+  })
+
+  it('ohne das Recht zu pushen gilt eine Anmeldung nicht als gelungen', async () => {
+    await setUp()
+    lock()
+    expect((await enter('codex-1')).first).toMatchObject({ code: 2, err: expect.stringContaining('Push scheiterte') })
+  })
+
+  it('Frage, Auftrag, Antwort und Lieferung wecken', async () => {
+    await setUp()
+    const lead = await enter('leitung')
+    const one = await enter('codex-1')
+    const now = ['--minuten', '0']
+    const asked = idOf((await one.send('leitung', 'frage', 'Welches Holz')).out)
+    expect((await lead.call('warten', ...now)).out).toContain('Text zu Welches Holz')
+    await lead.send('codex-1', 'antwort', 'Buche', '--zu', asked)
+    expect((await one.call('warten', ...now)).out).toContain('Text zu Buche')
+    const task = idOf((await lead.send('codex-1', 'auftrag', 'Lager bauen')).out)
+    expect((await one.call('warten', ...now)).out).toContain('Text zu Lager bauen')
+    await one.send('leitung', 'lieferung', 'Lager fertig', '--zu', task)
+    expect((await lead.call('warten', ...now)).out).toContain('Text zu Lager fertig')
   })
 })
 
