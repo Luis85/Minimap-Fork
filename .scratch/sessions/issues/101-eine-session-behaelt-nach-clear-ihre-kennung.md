@@ -27,3 +27,4 @@ Nach `/clear` behält das Register die erste Kennung und hängt die neue an `bac
 ## Comments
 
 - 2026-12-28: Angelegt nach dem Bericht des Architekten. Soll vor 97 geklärt sein.
+- 2026-12-28: Entschieden: Nach `/clear` bleibt es dieselbe Session mit fester Kennung (E372).

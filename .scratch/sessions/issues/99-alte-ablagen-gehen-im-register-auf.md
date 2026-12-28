@@ -30,3 +30,4 @@ Fünf alte Ablagen liegen seit sessions/70 als eigene Tabellen unter `links` in 
 - 2026-12-28: Angelegt nach dem Soll/Ist des Architekten. Offen für die Triage: ein Ticket oder zwei (Ablagen, Ereignisse).
 - 2026-12-28, Ergänzung des Architekten zu den Ereignissen: Direkte Terminals von Codex und Gemini und Shells stehen im Register, lösen aber kein `session.*` aus. `session.run-finished` nennt keine Kennung des Laufs. Ein Ereignis für den Start gibt es nicht; das wäre neu. Das Modell der Session steht in 100, die Kennung nach `/clear` in 101.
 - 2026-12-28: `lost` geprüft von Codex 1: kein Setzer in `src` und `tests`; `session-record.ts` erlaubt ihn, `session-retention.ts:45` bewahrt ihn, `providers/ownership.ts:86` sperrt ihn nicht.
+- 2026-12-28: Reihenfolge nach E375: Teil des Session-Kerns, nach 79. Läufe und Terminals ohne Session bekommen eigene Objekte (E368, E369); die Ablagen danach aufteilen.

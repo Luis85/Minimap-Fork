@@ -24,3 +24,4 @@ Heute: `SESSION_AGENT_ID` in `src/shared/agent-api/caller-tokens.ts`; `minimapAg
   - Prüfung: standard · Bestehende Tests der Tokens je Session laufen · manual
 
 ## Comments
+- 2026-12-28: E370 widerspricht „Sessions ohne Agenten laufen unverändert unter `minimap`“: Jede Session hat einen Agenten, ohne Wahl den mitgelieferten. Dieser eine Punkt wartet auf den Nutzer (als wer rufen sie, was wird aus bestehenden Erteilungen); der Rest geht weiter.
