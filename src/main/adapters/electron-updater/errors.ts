@@ -6,8 +6,10 @@ export function updateFailure(error: unknown, fallback: UpdateReason): UpdateRea
   const code = 'code' in error && typeof error.code === 'string' ? error.code : ''
   const message = 'message' in error && typeof error.message === 'string' ? error.message : ''
   const status = 'statusCode' in error ? error.statusCode : undefined
-  const detail = code + ' ' + message
-  if (status === 429 || /HTTP_ERROR_429|rate limit|too many requests/i.test(detail)) return 'rate-limited'
+  if (code === 'ERR_UPDATER_NO_PUBLISHED_VERSIONS') return 'no-release'
+  // Nur die Fehlerkennung oder die erste Zeile, niemals den eingebetteten Release-Text.
+  const detail = code || message.split('\n', 1)[0] || ''
+  if (status === 429 || /HTTP_ERROR_429|^rate limit|^too many requests/i.test(detail)) return 'rate-limited'
   if (/ERR_INTERNET_DISCONNECTED|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(detail)) return 'offline'
   if (/CHECKSUM_MISMATCH|checksum mismatch|ERR_UPDATER_NO_CHECKSUM|ERR_UPDATER_UPDATE_FILE_CHANGED/i.test(detail))
     return 'checksum'

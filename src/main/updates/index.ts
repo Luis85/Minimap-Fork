@@ -1,4 +1,4 @@
-import type { UpdateState } from '../../shared/updates/types'
+import type { UpdateState, UpdateReason } from '../../shared/updates/types'
 import { transition } from '../../shared/updates/state'
 import type { Logger } from '../ports/logger'
 import type { Updater } from '../ports/updater'
@@ -7,13 +7,14 @@ const SIX_HOURS = 6 * 60 * 60 * 1000
 
 interface Options {
   updater: Updater | undefined
+  recovery(reason: UpdateReason): void
   automatic(): boolean
   prereleases(): boolean
   changed(state: UpdateState): void
   log: Pick<Logger, 'info' | 'warn'>
 }
 
-export function updateService({ updater, automatic, prereleases, changed, log }: Options) {
+export function updateService({ updater, recovery, automatic, prereleases, changed, log }: Options) {
   let cached = updater?.cached === true
   let state: UpdateState = cached
     ? { status: 'cached' }
@@ -52,7 +53,11 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
     send({ type: 'download' })
     const downloaded = await port.download(release.version)
     if ('reason' in downloaded) send({ type: 'failed', reason: downloaded.reason, manual })
-    else send({ type: 'downloaded' })
+    else {
+      const active = await port.windowsProcesses()
+      const deferred = !active ? 'unknown' : active.length ? 'busy' : undefined
+      send({ type: 'downloaded', ...(deferred && { deferred }) })
+    }
   }
 
   function discardPrerelease() {
@@ -95,8 +100,10 @@ export function updateService({ updater, automatic, prereleases, changed, log }:
 
   async function install(port: Updater) {
     const result = await port.install(restart, () => ending)
-    if ('reason' in result) log.warn('updates.deferred', { reason: result.reason })
-    else log.info('updates.install', { restart })
+    if ('reason' in result) {
+      log.warn('updates.deferred', { reason: result.reason })
+      if (restart && !ending) recovery(result.reason)
+    } else log.info('updates.install', { restart })
   }
 
   return {

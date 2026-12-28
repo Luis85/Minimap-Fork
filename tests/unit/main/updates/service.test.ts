@@ -8,14 +8,15 @@ import { fakeApp } from '../app/quit-flow.testutil'
 
 function setup(enabled = true, cached = false, quiet = false) {
   const port = fakeUpdater()
-  const recovery=vi.fn()
+  const recovery = vi.fn()
   const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
   const changed = vi.fn()
   const automatic = vi.fn(() => true)
   const prereleases = vi.fn(() => false)
   const service = updateService({
     updater: enabled ? { ...port, cached } : undefined,
-    recovery,automatic,
+    recovery,
+    automatic,
     prereleases,
     changed,
     log
@@ -30,7 +31,7 @@ function setup(enabled = true, cached = false, quiet = false) {
     systemEnding: service.sessionEnd,
     steps: () => [{ name: 'updates.install', run: service.finish }]
   })
-  return { recovery,service, port, log, changed, automatic, prereleases, app, ask, flow }
+  return { recovery, service, port, log, changed, automatic, prereleases, app, ask, flow }
 }
 
 afterEach(() => {
@@ -215,11 +216,11 @@ it('bleibt offen für ein normales Beenden, wenn Windows die Abmeldung nicht bes
   expect(port.install).toHaveBeenCalledWith(false, expect.any(Function))
 })
 
-it('startet bei gescheitertem ausdrücklichem Neustart die alte Version mit Grund',async()=>{
- const {service,port,recovery,app,flow}=setup()
- port.install.mockResolvedValueOnce({reason:'checksum'})
- await service.check()
- service.requestRestart(flow.request)
- await vi.waitFor(()=>expect(app.quitted()).toBe(true))
- expect(recovery).toHaveBeenCalledWith('checksum')
+it('startet bei gescheitertem ausdrücklichem Neustart die alte Version mit Grund', async () => {
+  const { service, port, recovery, app, flow } = setup()
+  port.install.mockResolvedValueOnce({ reason: 'checksum' })
+  await service.check()
+  service.requestRestart(flow.request)
+  await vi.waitFor(() => expect(app.quitted()).toBe(true))
+  expect(recovery).toHaveBeenCalledWith('checksum')
 })

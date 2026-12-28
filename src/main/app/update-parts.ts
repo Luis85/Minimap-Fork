@@ -34,6 +34,11 @@ export function composeUpdates(
   const updates = own(
     updateService({
       updater: !serve && appFiles.info().packaged ? parts.updater?.() : undefined,
+      recovery(reason) {
+        const words = messages().dialogs.updateFailure
+        parts.recoverUpdate?.()
+        dialog.fatal(words.restart, words.reasons[reason])
+      },
       automatic: () => settings.get('updateAutomatically'),
       prereleases: () => settings.get('updatePrereleases'),
       changed: (state) => broadcast(contract.changed, state),

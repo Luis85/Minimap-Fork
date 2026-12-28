@@ -19,7 +19,7 @@ function setup(mode: 'notice' | 'download' = 'download') {
   let emitError: (error: Error) => void = () => {}
   const client = {
     autoDownload: true,
-    requestHeaders: null as null | Record<string,string>,
+    requestHeaders: null as null | Record<string, string>,
     crossOriginHeaders: null as null | ((names: string[]) => string[]),
     autoInstallEvent: 'onQuit' as const,
     autoRunAppAfterInstall: true,
@@ -210,21 +210,25 @@ it('konfiguriert vor der ersten Prüfung die v7-Weiterleitung ohne eigene Kopfze
   expect(client.crossOriginHeaders?.(['x-request-id', 'x-client'])).toEqual([])
 })
 
-it('überschreibt die benutzerspezifische Kennung bereits am Ursprung',async()=>{
- const {port,client}=setup()
- await port.check(false)
- expect(client.requestHeaders?.['x-user-staging-id']).toBe('00000000-0000-0000-0000-000000000000')
+it('überschreibt die benutzerspezifische Kennung bereits am Ursprung', async () => {
+  const { port, client } = setup()
+  await port.check(false)
+  expect(client.requestHeaders?.['x-user-staging-id']).toBe('00000000-0000-0000-0000-000000000000')
 })
 
-it('lässt geerbte AppImage-Variablen eines fremden Programms unangetastet',()=>{
- vi.stubEnv('APPIMAGE','/opt/Fremd.AppImage')
- vi.stubEnv('APPDIR','/tmp/.mount_Fremd')
- try{
- expect(createUpdater('linux',()=>({version,minimapRelease:'github'}))).toBeUndefined()
- }finally{vi.unstubAllEnvs()}
+it('lässt geerbte AppImage-Variablen eines fremden Programms unangetastet', () => {
+  vi.stubEnv('APPIMAGE', '/opt/Fremd.AppImage')
+  vi.stubEnv('APPDIR', '/tmp/.mount_Fremd')
+  try {
+    expect(createUpdater('linux', () => ({ version, minimapRelease: 'github' }))).toBeUndefined()
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
 
-it('wertet keinen Fehlertext aus den Release-Notizen als GitHub-Limit',()=>{
- expect(updateFailure({code:'ERR_UPDATER_INVALID_VERSION',message:'bad feed: releaseNotes: rate limit'},'unknown')).toBe('invalid')
- expect(updateFailure({code:'ERR_UPDATER_NO_PUBLISHED_VERSIONS'},'unreachable')).toBe('no-release')
+it('wertet keinen Fehlertext aus den Release-Notizen als GitHub-Limit', () => {
+  expect(
+    updateFailure({ code: 'ERR_UPDATER_INVALID_VERSION', message: 'bad feed: releaseNotes: rate limit' }, 'unknown')
+  ).toBe('invalid')
+  expect(updateFailure({ code: 'ERR_UPDATER_NO_PUBLISHED_VERSIONS' }, 'unreachable')).toBe('no-release')
 })

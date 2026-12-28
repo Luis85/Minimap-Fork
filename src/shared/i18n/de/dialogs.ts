@@ -12,6 +12,21 @@ export const dialogs = {
     folderFailed: 'Der Diagnoseordner ließ sich nicht öffnen.',
     crashFolderFailed: 'Der Ordner der Absturzberichte ließ sich nicht öffnen.'
   },
+  updateFailure: {
+    restart: 'Update fehlgeschlagen. Die bisherige Version startet erneut.',
+    reasons: {
+      'no-release': 'Noch kein Release veröffentlicht',
+      offline: 'Keine Internetverbindung',
+      unreachable: 'GitHub nicht erreichbar',
+      'rate-limited': 'Zu viele Anfragen an GitHub',
+      incomplete: 'Download unvollständig',
+      checksum: 'Prüfsumme stimmt nicht überein',
+      invalid: 'Ungültiges Update',
+      install: 'Installation fehlgeschlagen',
+      busy: 'Ein laufender Vorgang blockiert das Update',
+      unknown: 'Unbekannter Fehler'
+    }
+  },
   updateRestart: {
     message: 'Neu starten und aktualisieren',
     processes: (names: string) =>

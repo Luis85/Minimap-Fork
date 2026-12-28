@@ -12,6 +12,21 @@ export const dialogs: DialogsMessages = {
     folderFailed: 'Could not open the diagnostics folder.',
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
+  updateFailure: {
+    restart: 'Update failed. The current version will restart.',
+    reasons: {
+      'no-release': 'No release has been published yet',
+      offline: 'No internet connection',
+      unreachable: 'GitHub is unreachable',
+      'rate-limited': 'Too many requests to GitHub',
+      incomplete: 'Incomplete download',
+      checksum: 'Checksum mismatch',
+      invalid: 'Invalid update',
+      install: 'Installation failed',
+      busy: 'An active process is blocking the update',
+      unknown: 'Unknown error'
+    }
+  },
   updateRestart: {
     message: 'Restart and update',
     processes: (names) =>
