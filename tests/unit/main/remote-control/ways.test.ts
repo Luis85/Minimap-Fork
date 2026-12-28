@@ -22,6 +22,7 @@ const atGate: Record<string, string> = {
   'starts.offer': 'providers.capabilities',
   'starts.start': 'sessions.start',
   'pulls.list': 'pull-requests.list',
+  'pulls.past': 'pull-requests.list',
   'pulls.read': 'pull-requests.inspect',
   'pulls.sessions': 'pull-requests.inspect',
   'pulls.arrange': 'remote.arrange-pull'

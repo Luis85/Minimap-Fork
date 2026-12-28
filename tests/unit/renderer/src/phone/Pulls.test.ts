@@ -121,7 +121,7 @@ describe('Liste', () => {
         .findAll('option')
         .map((item) => item.text())
     expect(options('Sortierung')).toEqual(['Letzte Aktivität', 'Meine Reihenfolge', 'Nach Aufbau'])
-    expect(options('Stufe')).toEqual(['Alle', 'Design'])
+    expect(options('Stufe')).toEqual(['Alle', 'Design', 'Erledigt'])
     // Zwischen „Arbeit“ und „Features“ wechselt erst, wer Features hat (325).
     expect(page.findAll('.master select')).toHaveLength(2)
     expect(titles(page)).toEqual(['Import', 'Suche', 'CSV-Export'])

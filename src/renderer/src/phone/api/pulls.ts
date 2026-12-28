@@ -27,6 +27,11 @@ export async function listPulls(send: Send): Promise<RemotePullList | Unread> {
   return read(remotePullList, await patient(() => send(remotePaths.pulls)))
 }
 
+/** Eine Seite der erledigten je Projekt, ab der Stelle `from`. */
+export async function listPastPulls(send: Send, from: number): Promise<RemotePullList | Unread> {
+  return read(remotePullList, await patient(() => send(remoteItems.pastPulls + from)))
+}
+
 /** Welche auf eine Antwort warten; dafür liest der Rechner kaum etwas von GitHub. */
 export async function listWaiting(send: Send): Promise<RemoteWaiting | Unread> {
   return read(remoteWaiting, await patient(() => send(remotePaths.waiting)))

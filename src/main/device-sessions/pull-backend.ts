@@ -17,10 +17,12 @@ export function createPullBackend(
     return target && projects.idOf(target.root)
   }
 
-  async function list(project: string): Promise<RemotePullList> {
+  async function list(project: string, past?: number): Promise<RemotePullList> {
     const root = await projects.checked(project)
     if (!root) return nothing()
-    const value = await pulls.listAt(root.path, root.name)
+    const value = await (past === undefined
+      ? pulls.listAt(root.path, root.name)
+      : pulls.pastAt(root.path, root.name, past))
     return (await projects.checked(project)) ? value : nothing()
   }
 

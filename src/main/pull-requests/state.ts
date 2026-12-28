@@ -204,9 +204,11 @@ export function combine(state: ProjectState, local: PullRequest[], unread: reado
     joinIdentity(state, p)
     remember(state, p)
     const updatedAt = Math.max(p.updatedAt ?? 0, linked.updatedAt ?? 0)
+    const endedAt = linked.endedAt ?? (linked.mergedAt ? Date.parse(linked.mergedAt) : p.endedAt)
     return {
       ...p,
       ...(updatedAt > 0 && { updatedAt }),
+      ...(endedAt !== undefined && { endedAt }),
       // Azure DevOps kennt keine Zuweisungen: Die lokalen bleiben.
       assignees: linked.platform?.kind === 'azure-devops' ? p.assignees : linked.assignees,
       platform: linked.platform,

@@ -18,6 +18,8 @@ export const remotePulls = {
     sort: 'Sortierung',
     waiting: 'Braucht dich',
     stage: 'Stufe',
+    /** Übernommen oder geschlossen. */
+    done: 'Erledigt',
     clear: 'Filter zurücksetzen'
   },
   /** `short` steht im Knopf, `name` in der Auswahl. */
@@ -28,6 +30,7 @@ export const remotePulls = {
   },
   /** Überschrift in „Nach Aufbau“, wenn niemand den Ziel-Branch kennt. */
   noBase: 'Ziel unbekannt',
+  noneDone: 'Noch nichts erledigt',
   foldAll: 'Alles zuklappen',
   unfold: 'Wieder aufklappen',
   /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */

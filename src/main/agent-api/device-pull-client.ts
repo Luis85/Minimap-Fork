@@ -20,13 +20,21 @@ export function pullClient(
   gate: DeviceConnection | undefined,
   available: () => boolean,
   backend: Pick<DevicePulls, 'project' | 'combine'>
-): Pick<RemotePulls, 'available' | 'list' | 'read' | 'sessions' | 'arrange'> {
-  async function listAt({ id: project, name }: RemoteProject): Promise<ProjectResult> {
-    const reply = await gate?.call('pull-requests.list', { project })
+): Pick<RemotePulls, 'available' | 'list' | 'past' | 'read' | 'sessions' | 'arrange'> {
+  async function listAt({ id: project, name }: RemoteProject, past?: number): Promise<ProjectResult> {
+    const reply = await gate?.call('pull-requests.list', { project, ...(past !== undefined && { past }) })
     if (reply && 'reason' in reply && (reply.reason === 'outside-scope' || reply.reason === 'no-window')) {
       return { name, problem: 'unavailable' }
     }
     return { project, value: deviceList(read(reply, remotePullList)) }
+  }
+  async function listAll(past?: number): Promise<RemotePullList> {
+    const projects = deviceList(read(await gate?.call('remote.projects', {}), remoteProjects))
+    const lists = await Promise.all(projects.map((project) => listAt(project, past)))
+    // Der Abgleich der Arbeitskopien berücksichtigt nur noch offene Projekte.
+    const result = backend.combine(lists.filter((part) => 'value' in part))
+    for (const part of lists) if ('problem' in part) result.projects.push(part)
+    return result
   }
   async function inspect(id: string) {
     const project = backend.project(id)
@@ -34,14 +42,8 @@ export function pullClient(
   }
   return {
     available,
-    async list() {
-      const projects = deviceList(read(await gate?.call('remote.projects', {}), remoteProjects))
-      const lists = await Promise.all(projects.map(listAt))
-      // Der Abgleich der Arbeitskopien berücksichtigt nur noch offene Projekte.
-      const result = backend.combine(lists.filter((part) => 'value' in part))
-      for (const part of lists) if ('problem' in part) result.projects.push(part)
-      return result
-    },
+    list: () => listAll(),
+    past: (from) => listAll(from),
     read: async (id) => (await inspect(id))?.details,
     sessions: async (id) => (await inspect(id))?.sessions,
     async arrange(order, authorized) {

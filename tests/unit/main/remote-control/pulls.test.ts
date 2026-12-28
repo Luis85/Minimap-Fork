@@ -2,6 +2,7 @@
  * Pull Requests auf dem Handy (remote-control/12): was der Hauptprozess selbst prüft und was über den lokalen Server mit
  * gültigem Zugang geht. Der Anbieter ist nachgestellt; nichts hier fragt GitHub.
  */
+import { noPast } from '@tests/fakes/pull-views'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
@@ -63,7 +64,7 @@ function computer() {
   const chatsOn = vi.fn<Parts['chatsOn']>(async () => new Map())
   const own = jsonPullOrder(memoryAppData().appData)
   const pulls = remotePulls({
-    source: () => (state.on ? { list, read, refresh } : undefined),
+    source: () => (state.on ? { list, past: noPast, read, refresh } : undefined),
     handover: () => (state.on ? { hand, asked } : undefined),
     renewed,
     handToAutopilot,

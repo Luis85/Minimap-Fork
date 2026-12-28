@@ -235,6 +235,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const { body, sections } = recordTexts(parts.text)
   const merged = isMerged(meta)
   const updatedAt = Date.parse(meta.updated_at ?? '')
+  const endedAt = Date.parse(meta.local_merged_at || meta.github?.merged_at || meta.azure_devops?.merged_at || '')
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -255,6 +256,7 @@ export function parseRecord(source: string): RecordContent | undefined {
     notes: [],
     favorite: false,
     approval: null,
+    ...(!Number.isNaN(endedAt) && { endedAt }),
     ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   const blockers = meta.blocked_by.map((blocker) => v.parse(blockerSchema, blocker))

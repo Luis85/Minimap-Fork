@@ -356,3 +356,33 @@ it('bietet nach dem Abschalten nichts mehr an', () => {
   off()
   expect([view(), sessions(), handover()]).toEqual([undefined, undefined, undefined])
 })
+
+it('nennt Erledigtes für sich, die neuesten zuerst in Seiten, ohne GitHub und ohne etwas, das noch zu tun wäre', async () => {
+  const day = (at: number) => new Date(Date.UTC(2026, 0, at)).toISOString()
+  const more: Record<string, string> = {}
+  for (let at = 1; at <= 30; at++) {
+    const record = newRecord('alt-' + at, {
+      ...{ title: 'Alt ' + at, description: '', branch: 'alt-' + at, base: 'main', tickets: [], contextId: null }
+    })
+    const text = writeRecord({ ...record, stage: 'in-review', closed: true, merged: true, mergedAt: day(at) })
+    more[`.minimap/pull-requests/alt-${at}.md`] = text
+  }
+  const { view, remote } = setup(null, more)
+  const first = await view()!.past({ root, from: 0 })
+  expect(first).toMatchObject({ value: { project: 'projekt', next: 30 } })
+  const { items } = (first as Extract<typeof first, { value: unknown }>).value
+  expect(items).toHaveLength(30)
+  // `pr-alt` schrieb der Aufbau eben erst als übernommen.
+  expect(items.slice(0, 3)).toMatchObject([
+    { id: 'pr-alt' },
+    { title: 'Alt 30', updatedAt: Date.parse(day(30)), done: 'merged' },
+    { title: 'Alt 29' }
+  ])
+  expect(items.every(({ done, handover, ready, review }) => done && !handover && !ready && !review)).toBe(true)
+  const rest = await view()!.past({ root, from: 30 })
+  expect(rest).toHaveProperty('value.items.length', 1)
+  expect(rest).not.toHaveProperty('value.next')
+  const open = await view()!.list({ root })
+  expect(open).toMatchObject({ value: { items: [{ id: 'pr-csv' }, { id: 'pr-ohne' }] } })
+  for (const call of Object.values(remote)) expect(call).not.toHaveBeenCalled()
+})

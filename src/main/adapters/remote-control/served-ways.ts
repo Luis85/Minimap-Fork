@@ -15,6 +15,7 @@ const ITEMS: readonly string[] = [
   remoteItems.about,
   remoteItems.aboutAtOnce,
   remoteItems.offer,
+  remoteItems.pastPulls,
   remoteItems.pull,
   remoteItems.pullAtOnce,
   remoteItems.pullSessions

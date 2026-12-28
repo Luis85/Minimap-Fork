@@ -26,6 +26,8 @@ export const prGlance = v.object({
   title: v.string(),
   stage: v.nullable(v.picklist(prStages)),
   draft: v.boolean(),
+  /** Übernommen oder ohne das geschlossen; fehlt, solange er offen ist. */
+  done: v.exactOptional(v.picklist(['merged', 'closed'])),
   review: v.boolean(),
   blocked: v.boolean(),
   /** Worauf er wartet, etwa `#12`. Leer, wenn nur das Label ihn als blockiert nennt. */

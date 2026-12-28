@@ -1,4 +1,5 @@
 /** Baum und eigene Reihenfolge der Pull Requests (remote-control/317), wie sie der Rechner dem Handy schickt und ändert. */
+import { noPast } from '@tests/fakes/pull-views'
 import { expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { PrGlance } from '@src/shared/pull-request-view'
@@ -27,6 +28,7 @@ async function computer(appData = memoryAppData().appData) {
   const source = {
     list: async () => ({ value: { project: 'shop', items: [...items], syncedAt: 400_000 } }),
     read: async () => ({ reason: 'missing' as const }),
+    past: noPast,
     refresh: async () => ({ value: {} })
   }
   const pulls = remotePulls({

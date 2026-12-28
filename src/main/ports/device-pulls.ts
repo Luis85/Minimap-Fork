@@ -8,8 +8,8 @@ import type {
 } from '../../shared/remote/pulls'
 
 export interface DevicePulls {
-  /** Das Tor lässt jede Abfrage nur im geprüften Projekt zu. */
-  list(project: string): Promise<RemotePullList>
+  /** Das Tor lässt jede Abfrage nur im geprüften Projekt zu. `past`: die erledigten ab dieser Stelle statt der offenen. */
+  list(project: string, past?: number): Promise<RemotePullList>
   inspect(
     project: string,
     id: string,

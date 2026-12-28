@@ -69,6 +69,8 @@ export const remoteItems = {
   place: '/place/',
   /** Was aus den Änderungen eines Chats hineinkäme. */
   work: '/work/',
+  /** Erledigte Pull Requests, ab dieser Stelle. */
+  pastPulls: '/past-pulls/',
   pull: '/pull/',
   /** Derselbe Pull Request, ohne auf die Plattform zu warten. */
   pullAtOnce: '/pull-at-once/',

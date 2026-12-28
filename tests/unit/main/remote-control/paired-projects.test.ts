@@ -1,4 +1,5 @@
 /** Vom gekoppelten Handy durch das echte Tor bis zu den Fähigkeiten der Erweiterung (agenten-zugriff/53). */
+import { noPast } from '@tests/fakes/pull-views'
 import { expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import type { PullViews } from '@src/main/device-sessions/sources'
@@ -37,7 +38,7 @@ it('nennt ohne Zusatzrechte nur offene Projekte, ihre Pull Requests, Checks, Tic
   const read = vi.fn<PullViews['read']>(async ({ root }) => ({ value: { glance: glance(root), view } }))
   const { chat, sources, windows, other, shares, deviceGate } = await shared({
     sources: {
-      pulls: () => ({ list, read, refresh: async () => ({ value: {} }) }),
+      pulls: () => ({ list, read, past: noPast, refresh: async () => ({ value: {} }) }),
       pullSessions: () => ({
         place: async ({ root }) => ({ value: { worktree: root, branch: 'thema', sessions: [] } }),
         places: async () => ({ value: [] }),
@@ -111,6 +112,7 @@ it('unterscheidet leere Listen von einem Fehler oder einer Ablehnung am Tor', as
       pulls: () => ({
         list: async ({ root }) => ({ value: { project: root, items: [], syncedAt: null } }),
         read: async () => ({ reason: 'missing' }),
+        past: noPast,
         refresh: async () => ({ value: {} })
       })
     }
@@ -155,7 +157,7 @@ it.each(['geschlossen', 'gesperrt'])(
     const { chat, shares, windows, other, deviceGate } = await shared({
       sources: {
         dataFolder: { closed: async (path) => blocked && path === '/other' },
-        pulls: () => ({ list, read: vi.fn(), refresh: async () => ({ value: {} }) })
+        pulls: () => ({ list, read: vi.fn(), past: noPast, refresh: async () => ({ value: {} }) })
       }
     })
     const cleanups: (() => unknown)[] = [() => shares.dispose()]
@@ -196,6 +198,7 @@ it('ordnet Pull Requests nur mit dem Recht zu steuern, über das Tor und nur in 
       pulls: () => ({
         list: async () => ({ value: { project: 'shop', items, syncedAt: null } }),
         read: async () => ({ reason: 'missing' }),
+        past: noPast,
         refresh: async () => ({ value: {} })
       })
     }

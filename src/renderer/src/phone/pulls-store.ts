@@ -41,7 +41,7 @@ const folds = v.fallback(
 /** Was sich nicht lesen lässt oder nicht mehr gibt, gilt wie nicht gewählt. */
 const pullFilter = v.object({
   waiting: v.fallback(v.optional(v.literal(true)), undefined),
-  stage: v.fallback(v.optional(remotePull.entries.stage.wrapped), undefined),
+  stage: v.fallback(v.optional(v.union([remotePull.entries.stage.wrapped, v.literal('done')])), undefined),
   sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
   folds,
   stackFolds: folds

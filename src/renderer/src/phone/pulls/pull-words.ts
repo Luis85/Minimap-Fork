@@ -42,14 +42,20 @@ export const missingParts = ({
   ...(comments ? [] : (['discussion'] as const))
 ]
 
-type Pull = Pick<RemotePull, 'draft' | 'number' | 'ci' | 'damage'>
+type Pull = Pick<RemotePull, 'draft' | 'done' | 'number' | 'ci' | 'damage'>
 
 /** Trotz dieser Angabe zur Akte ist ihr Inhalt gelesen. */
 const readable: readonly Pull['damage'][] = [undefined, 'unsavable', 'copies']
 
 /** Wo er steht. `unknown`: Seine Akte ließ sich nicht lesen, und eine Nummer hat er nicht. */
 export type PullStatus = 'open' | 'draft' | 'unpublished' | 'merged' | 'closed' | 'unknown'
-export function pullStatus({ number, draft, damage }: Pick<Pull, 'number' | 'draft' | 'damage'>): PullStatus {
+export function pullStatus({
+  number,
+  draft,
+  done,
+  damage
+}: Pick<Pull, 'number' | 'draft' | 'done' | 'damage'>): PullStatus {
+  if (done) return done
   if (number !== undefined) return draft ? 'draft' : 'open'
   return readable.includes(damage) ? 'unpublished' : 'unknown'
 }

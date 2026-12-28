@@ -7,6 +7,8 @@ import { handoverMoves, handoverRefusals } from '../pull-request-handover'
 import { branchGlance, prGlance, prView, syncProblems } from '../pull-request-view'
 
 const uuid = v.pipe(v.string(), v.uuid())
+/** Ab welcher Stelle eine Seite des Erledigten beginnt. */
+export const pastFrom = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999))
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries
 
@@ -40,7 +42,9 @@ export const remotePullList = v.object({
       syncedMs: ago,
       problem: v.optional(v.picklist(['busy', ...syncProblems])),
       fetchedMs: ago,
-      fetchFailed: v.optional(v.literal(true))
+      fetchFailed: v.optional(v.literal(true)),
+      /** Nur bei Erledigtem: ab welcher Stelle es weitergeht; fehlt am Ende. */
+      next: v.optional(pastFrom)
     })
   )
 })
@@ -68,7 +72,7 @@ const remotePullView = v.object({
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
 /** Was die Regel „Braucht dich“ von einem Pull Request wissen muss. */
-type Waitable = Pick<RemotePull, 'handover' | 'chat' | 'ci' | 'conflict' | 'stage' | 'blocked' | 'draft'>
+type Waitable = Pick<RemotePull, 'done' | 'handover' | 'chat' | 'ci' | 'conflict' | 'stage' | 'blocked' | 'draft'>
 
 /**
  * Worauf er bei dir wartet (remote-control/316), der erste Grund in dieser Folge: `answer`: Autopilot oder Chat wartet auf
@@ -76,7 +80,8 @@ type Waitable = Pick<RemotePull, 'handover' | 'chat' | 'ci' | 'conflict' | 'stag
  * `review` und `merge`: fertig, als Entwurf oder nicht. Ein unbekannter Konflikt ist kein Grund, und „fertig“ gilt dann nicht.
  */
 export function pullWaits(pull: Waitable): 'answer' | 'ci' | 'conflict' | 'review' | 'merge' | undefined {
-  const { handover, chat, ci, conflict, stage, blocked, draft } = pull
+  const { done, handover, chat, ci, conflict, stage, blocked, draft } = pull
+  if (done) return undefined
   if (handover === 'question' || chat === 'waiting') return 'answer'
   if (handover || chat) return undefined
   if (ci === 'failed') return 'ci'

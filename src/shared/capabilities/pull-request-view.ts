@@ -34,6 +34,16 @@ export const pullRequestView = defineCapability({
         sync: false
       }),
       /**
+       * Übernommene und geschlossene, die neuesten zuerst, ohne Netz: eine Seite ab der Stelle `from`. `next`: ab wo es
+       * weitergeht; fehlt am Ende. Ihre Tickets bleiben ungelesen.
+       */
+      past: method({
+        input: v.object({ root, from: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }),
+        output: v.object({ project: v.string(), items: v.array(prGlance), next: v.exactOptional(v.number()) }),
+        reasons: ['busy'],
+        sync: false
+      }),
+      /**
        * Holt die Branches vom Git-Server, dann die offenen Pull Requests von GitHub, höchstens alle 25 Sekunden je Projekt, mit `now` sofort; `list` nennt
        * danach den neuen Stand. Ändert nur `refs/remotes/origin`.
        */

@@ -17,6 +17,8 @@ import {
 } from '../../../../shared/pull-requests'
 import {
   glanceOf,
+  isSettled,
+  lastDone,
   MAX_TICKETS,
   prTickets,
   questionIn,
@@ -40,6 +42,8 @@ const refusal = (reason: PrReason | 'outside-scope') =>
   ({ reason: reason === 'busy' ? 'busy' : 'unavailable' }) as const
 /** Gelesen wird für ein Gerät: Was dafür zu ist, fehlt überall. */
 const viewer = { kind: 'device' } as const
+/** So viele erledigte nennt eine Seite. */
+const PAST = 30
 
 export function pullRequestViews(
   parts: Parts,
@@ -91,7 +95,7 @@ export function pullRequestViews(
       if ('reason' in listed) return refusal(listed.reason)
       const { items, syncedAt, unassigned } = listed.value
       const problem = service.syncProblem(project.value)
-      const open = items.filter((pr) => !pr.closed && !pr.merged && !service.isGone(project.value, pr))
+      const open = items.filter((pr) => !isSettled(pr) && !service.isGone(project.value, pr))
       const glances = await Promise.all(
         open.map(async (pr) => glanceOf(pr, await ticketsOf(root, project.value, pr), config))
       )
@@ -107,6 +111,19 @@ export function pullRequestViews(
           ...(git && { git })
         }
       }
+    },
+    async past({ root, from }) {
+      const [project, listed, config] = await Promise.all([
+        parts.workContexts.projectId(root),
+        reading(root).list(),
+        workflowConfigOf(parts, root)
+      ])
+      if (!('value' in project)) return refusal('unavailable')
+      if ('reason' in listed) return refusal(listed.reason)
+      const done = lastDone(listed.value.items)
+      const next = from + PAST
+      const items = done.slice(from, next).map((pr) => glanceOf(pr, [], config))
+      return { value: { project: project.value, items, ...(next < done.length && { next }) } }
     },
     async refresh({ root, now }) {
       const done = await service.refresh(root, now)

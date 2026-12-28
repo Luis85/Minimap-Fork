@@ -25,6 +25,7 @@ import TreeList from '../ui/TreeList.vue'
 import ViewEmpty from '../ui/ViewEmpty.vue'
 import MoveNote from './MoveNote.vue'
 import NestSheet from './NestSheet.vue'
+import PastPulls from './PastPulls.vue'
 import PullFilters from './PullFilters.vue'
 import PullMenu from './PullMenu.vue'
 import PullRow from './PullRow.vue'
@@ -66,6 +67,7 @@ const ontoOf = ({ id, base }: RemotePull): string | undefined => {
   const under = below.value?.get(id)
   return below.value && ((under && pullNumber(under)) ?? base)
 }
+const done = computed(() => filter.value.stage === 'done')
 const flat = computed(() => isFlat(filter.value))
 /** In einer flachen Liste: unter wem er sonst steht. */
 const aboveOf = ({ under }: RemotePull) => (flat.value && under ? all.value.find(({ id }) => id === under) : undefined)
@@ -161,12 +163,13 @@ const elsewhere = computed(
           />
         </template>
       </ScreenTop>
-      <PullFilters v-if="list && (list.rows.length || flat)" v-model:filter="filter" :rows="all" />
+      <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" />
     </template>
     <ScreenContent :steady="list">
       <template v-if="list">
         <SyncProblems :projects="states" />
         <NoProject v-if="!list.projects.length" />
+        <PastPulls v-else-if="done" />
         <ViewEmpty
           v-else-if="!lines.length && all.length"
           :icon="GitPullRequest"
@@ -180,7 +183,7 @@ const elsewhere = computed(
           >
         </ViewEmpty>
         <ViewEmpty v-else-if="!lines.length && known" :icon="GitPullRequest" :title="t.pulls.empty" />
-        <template v-for="group in groups" :key="group.base ?? ''">
+        <template v-for="group in done ? [] : groups" :key="group.base ?? ''">
           <GroupTitle v-if="stack">{{ group.base ?? t.pulls.noBase }}</GroupTitle>
           <TreeList
             :rows="group.lines"

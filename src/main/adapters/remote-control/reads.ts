@@ -113,6 +113,13 @@ async function readOffered(scope: RequestScope, offer: { available(): boolean },
   reply(scope, offer.available() ? answer?.value : undefined)
 }
 
+/** `rest`: ab welcher Stelle. */
+function readPast(rest: string, scope: RequestScope) {
+  if (!/^\d{1,9}$/.test(rest)) return scope.finish(400)
+  const { pulls } = scope.chat
+  return readOffered(scope, pulls, () => pulls.past(Number(rest)))
+}
+
 /** `rest`: Projekt und Agent, wie `agentPath` sie schreibt. */
 async function readAgent(rest: string, scope: RequestScope) {
   const [, project, id] = rest.match(/^([0-9a-f-]{36})\/([a-z0-9-]{1,100})$/) ?? []
@@ -193,6 +200,7 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
     offer,
     place: target,
     work,
+    pastPulls,
     pull,
     pullAtOnce,
     pullSessions,
@@ -236,6 +244,8 @@ async function readItem(url: string, response: ServerResponse, scope: RequestSco
   if (wanted !== undefined) return readFound(wanted, scope)
   const sent = idIn(image, url)
   if (sent !== undefined) return readImage(sent, scope)
+  const past = idIn(pastPulls, url)
+  if (past !== undefined) return readPast(past, scope)
   const atOnce = idIn(pullAtOnce, url)
   if (atOnce !== undefined) return readOffered(scope, scope.chat.pulls, () => scope.chat.pulls.readAtOnce(atOnce))
   const id = idIn(pull, url)

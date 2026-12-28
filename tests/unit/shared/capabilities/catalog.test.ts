@@ -71,7 +71,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     const spec = capabilities['pull-request-view'] as CapabilitySpec
     expect(spec).toMatchObject({ rule: 'one', main: expect.any(Object) })
     expect(OFFERED_BY['pull-request-view']).toBe('core')
-    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'refresh', 'read'])
+    expect(Object.keys(spec.main!.methods)).toEqual(['list', 'past', 'refresh', 'read'])
     for (const { sync, writes } of Object.values(spec.main!.methods)) expect([sync, writes]).toEqual([false, undefined])
   })
 

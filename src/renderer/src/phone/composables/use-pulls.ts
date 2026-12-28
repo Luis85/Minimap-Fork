@@ -17,6 +17,7 @@ import {
   storePulls
 } from '../pulls-store'
 import { useConnection } from './use-connection'
+import { usePastPulls } from './use-past-pulls'
 import { usePullOrder } from './use-pull-order'
 import { useReturn } from './use-return'
 
@@ -59,6 +60,8 @@ export function usePulls(wanted: () => boolean) {
   let running: Promise<void> | undefined
   const active = (): boolean => !disposed && paired.value && wanted()
 
+  const past = usePastPulls(() => active() && filter.value.stage === 'done')
+
   async function load(): Promise<void> {
     const read = await listPulls(send)
     running = undefined
@@ -94,7 +97,7 @@ export function usePulls(wanted: () => boolean) {
     await syncPulls(send)
     // Eine Liste, die schon unterwegs war, kennt den neuen Stand vielleicht noch nicht.
     await running
-    if (active()) await refresh()
+    if (active()) await Promise.all([refresh(), past.renew()])
     syncing.value = false
   }
 
@@ -122,6 +125,7 @@ export function usePulls(wanted: () => boolean) {
     answer.value = undefined
     checked.clear()
     order.forget()
+    past.reset()
     forgetPulls()
   }
   /** Das Gerät ist abgemeldet: Auch die Wahl des Filters ist weg. */
@@ -134,5 +138,19 @@ export function usePulls(wanted: () => boolean) {
     filter.value = next
     storeFilter(next)
   }
-  return { list, filter, choose, read, failed, refresh, syncing, sync, arrange: order.arrange, noteCi, reset, forget }
+  return {
+    list,
+    past,
+    filter,
+    choose,
+    read,
+    failed,
+    refresh,
+    syncing,
+    sync,
+    arrange: order.arrange,
+    noteCi,
+    reset,
+    forget
+  }
 }

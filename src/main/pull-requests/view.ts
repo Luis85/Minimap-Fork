@@ -77,7 +77,41 @@ function branchesOf(pr: PullRequest): Pick<PrGlance, 'branch' | 'base'> {
   return { ...(pr.branch && !pr.platform?.fork && { branch: pr.branch }), ...(base && { base }) }
 }
 
+/** Wann er übernommen oder geschlossen wurde; ohne diese Angabe seine letzte Änderung. */
+function endOf({ endedAt, mergedAt, updatedAt }: PullRequest): number | undefined {
+  // Azure DevOps nennt die Zeit nur als Text.
+  const merged = Date.parse(mergedAt ?? '')
+  return endedAt ?? (Number.isNaN(merged) ? updatedAt : merged)
+}
+export const isSettled = ({ merged, closed }: PullRequest): boolean => merged || closed
+/** Die neuesten zuerst; wovon keine Zeit bekannt ist, am Ende. */
+export const lastDone = (items: readonly PullRequest[]): PullRequest[] =>
+  items.filter(isSettled).toSorted((a, b) => (endOf(b) ?? 0) - (endOf(a) ?? 0))
+
+/** Was von einem erledigten noch gilt: Was jemand tun müsste oder könnte, fehlt. */
+function doneGlance(pr: PullRequest, open: PrGlance): PrGlance {
+  const { id, number, platform, url, title, stage, branch, base, progress, damage } = open
+  const at = endOf(pr)
+  return {
+    ...{ id, title, stage, draft: false, review: false, blocked: false, blockers: [] },
+    done: pr.merged ? 'merged' : 'closed',
+    ...(number !== undefined && { number }),
+    ...(platform && { platform }),
+    ...(url && { url }),
+    ...(branch && { branch }),
+    ...(base && { base }),
+    ...(progress && { progress }),
+    ...(damage && { damage }),
+    ...(at !== undefined && { updatedAt: at })
+  }
+}
+
 export function glanceOf(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
+  const open = openGlance(pr, tickets, config)
+  return isSettled(pr) ? doneGlance(pr, open) : open
+}
+
+function openGlance(pr: PullRequest, tickets: readonly PrTicket[], config: WorkflowConfig): PrGlance {
   const { platform, updatedAt } = pr
   const { ci, conflict } = platform?.signals ?? {}
   const handover = handoverOf(pr)

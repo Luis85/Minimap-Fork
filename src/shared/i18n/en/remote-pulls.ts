@@ -10,7 +10,14 @@ export const remotePulls: typeof german = {
     unknown: 'Unknown'
   },
   /** Über dem Backlog (`PullFilters.vue`). */
-  filter: { name: 'Filter and sort', sort: 'Sort', waiting: 'Needs you', stage: 'Stage', clear: 'Clear filters' },
+  filter: {
+    name: 'Filter and sort',
+    sort: 'Sort',
+    waiting: 'Needs you',
+    stage: 'Stage',
+    done: 'Done',
+    clear: 'Clear filters'
+  },
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
     activity: { name: 'Last activity', short: 'Activity' },
@@ -18,6 +25,7 @@ export const remotePulls: typeof german = {
     stack: { name: 'By structure', short: 'Structure' }
   },
   noBase: 'Target unknown',
+  noneDone: 'Nothing done yet',
   foldAll: 'Collapse all',
   unfold: 'Expand again',
   row: {

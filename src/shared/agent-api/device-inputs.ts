@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { remoteAction, remoteCommand, remoteStart, remoteTerminalKey, remoteTerminalText } from '../remote'
-import { remoteArrangement } from '../remote/pulls'
+import { pastFrom, remoteArrangement } from '../remote/pulls'
 
 const profile = v.strictObject({})
 const session = sessionIdSchema
@@ -49,7 +49,8 @@ export const deviceInputs = Object.freeze({
   'sessions.timeline': one,
   'sessions.send': message,
   'sessions.steer': message,
-  'pull-requests.list': inProject,
+  // `past`: statt der offenen eine Seite der erledigten, ab dieser Stelle.
+  'pull-requests.list': v.strictObject({ project, past: v.exactOptional(pastFrom) }),
   'pull-requests.inspect': v.strictObject({ project, id: project }),
   'remote.arrange-pull': v.strictObject({ project, ...remoteArrangement.entries }),
   'remote.screen': one,

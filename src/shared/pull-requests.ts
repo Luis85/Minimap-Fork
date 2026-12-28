@@ -118,6 +118,8 @@ export const pullRequestSchema = v.object({
   closed: v.boolean(),
   /** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
   mergedAt: v.exactOptional(v.string()),
+  /** Wann er übernommen oder geschlossen wurde (ms seit 1970), aus dem Datensatz oder von GitHub; nur zum Anzeigen. */
+  endedAt: v.exactOptional(v.number()),
   blockers: v.array(v.string()),
   tickets: v.array(v.string()),
   scheduledTickets: v.exactOptional(v.array(v.string())),

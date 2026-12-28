@@ -51,7 +51,9 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <template #mark><PullStatus :status="pullStatus(pull)" /></template>
     <span v-if="named" class="min-w-0 truncate">{{ pull.project }}</span>
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
-    <StageBadge v-if="pull.stage" :stage="pull.stage" />
+    <!-- Das Zeichen davor sagt es Vorlesern. -->
+    <span v-if="pull.done" class="flex-none" aria-hidden="true">{{ t.pulls.status[pull.done] }}</span>
+    <StageBadge v-else-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
     <span v-if="onto" data-slot="row-onto" class="min-w-0 truncate">{{ t.pulls.row.onto(onto) }}</span>
     <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->

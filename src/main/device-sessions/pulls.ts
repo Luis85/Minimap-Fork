@@ -236,6 +236,19 @@ export function remotePulls(parts: PullsParts) {
     }
   }
 
+  /** Eine Seite der erledigten einer Arbeitskopie. Ohne Abgleich und ohne Gedächtnis: Danach fragt nur, wer sie sehen will. */
+  async function pastAt(path: AbsolutePath, name: string, from: number): Promise<RemotePullList> {
+    const offer = source()
+    if (!offer || !current() || !remote.isOpen(path)) return nothing()
+    const read = await offer.past({ root: path, from }).catch(() => unavailable)
+    if (!current() || !source() || !remote.isOpen(path)) return nothing()
+    if ('reason' in read) return { ...nothing(), projects: [{ name, problem: read.reason }] }
+    const { project, items, next } = read.value
+    const { past } = copyOf(path, project)
+    const rows = items.map((one) => rowOf(project, { path, name }, one, past))
+    return { ...nothing(), rows, projects: [{ name, ...(next !== undefined && { next }) }] }
+  }
+
   /** Mehrere Arbeitskopien desselben Projekts ergeben auf dem Handy nur einen Eintrag, auch wenn ihre Listen leer sind. */
   function combine(lists: readonly { root: AbsolutePath; value: RemotePullList }[]): RemotePullList {
     const seen = new Set<string>()
@@ -375,6 +388,7 @@ export function remotePulls(parts: PullsParts) {
       refresh([root])
       return listAt(root, name)
     },
+    pastAt,
     readAt,
     combine,
     available: () => current() && !!source(),

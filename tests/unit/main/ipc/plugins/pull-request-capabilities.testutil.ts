@@ -18,7 +18,8 @@ import { startSwitched } from '@tests/support/switched-plugins'
 export const root = absolutePath('/shop')
 export const ticket = '.scratch/export/issues/04-csv.md'
 
-export function setup(platform: PullRequest['platform'] = null) {
+/** `more`: weitere Datensätze, Inhalt je Datei. */
+export function setup(platform: PullRequest['platform'] = null, more: Record<string, string> = {}) {
   const record = newRecord('pr-csv', {
     title: 'CSV-Export',
     description: 'Exportiert Listen.',
@@ -48,6 +49,7 @@ export function setup(platform: PullRequest['platform'] = null) {
       '.minimap/pull-requests/pr-csv.md': writeRecord(pr),
       '.minimap/pull-requests/pr-ohne.md': writeRecord(without),
       '.minimap/pull-requests/pr-alt.md': writeRecord(done),
+      ...more,
       [ticket]: '# 04: CSV schreiben\n\n**Status:** resolved\n'
     }),
     prProfile: jsonPullRequests(appData),

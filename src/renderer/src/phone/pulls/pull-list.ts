@@ -9,7 +9,8 @@ import { treeRows, type TreeFolds, type TreeRow, type TreeSort } from '../tree-l
 export interface PullFilter {
   /** Nur, was auf dich wartet, das älteste zuerst. */
   waiting?: true | undefined
-  stage?: NonNullable<RemotePull['stage']> | undefined
+  /** `done`: statt der offenen die erledigten (`use-past-pulls.ts`). */
+  stage?: NonNullable<RemotePull['stage']> | 'done' | undefined
   sort: TreeSort
   folds: TreeFolds
   /** Dasselbe für „Nach Aufbau“: Der Baum dort ist ein anderer. */

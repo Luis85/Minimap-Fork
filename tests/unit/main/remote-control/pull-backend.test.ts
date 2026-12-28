@@ -43,6 +43,13 @@ function setup() {
   const list = vi.fn<PullViews['list']>(async ({ root }) => ({
     value: { project: root === '/repo2' ? 'other' : 'same', items: [glance], syncedAt: null }
   }))
+  const past = vi.fn<PullViews['past']>(async ({ root, from }) => ({
+    value: {
+      project: root === '/repo2' ? 'other' : 'same',
+      items: [{ ...glance, id: 'alt' + from, done: 'merged' }],
+      ...(from === 0 && { next: 30 })
+    }
+  }))
   const read = vi.fn<PullViews['read']>(async () => ({ value: { glance, view } }))
   const place = vi.fn<PullSessions['place']>(async ({ root }) => ({
     value: { worktree: root, branch: 'feature', sessions: [] }
@@ -60,7 +67,7 @@ function setup() {
   const current = () => true
   const projects = projectIds(remote, current, phoneNames('schluessel'))
   const pulls = remotePulls({
-    source: () => ({ list, read, refresh: async () => ({ value: {} }) }),
+    source: () => ({ list, past, read, refresh: async () => ({ value: {} }) }),
     handover: () => undefined,
     renewed: async () => undefined,
     handToAutopilot: async (_target, work) => work(),
@@ -84,7 +91,7 @@ function setup() {
   })
   const backend = createPullBackend(pulls, access, projects)
   const [first, copy, third] = projects.list().map((p) => p.id) as [string, string, string]
-  return { backend, first, copy, third, list, read, place, local, elsewhere, blocked, pages }
+  return { backend, first, copy, third, list, past, read, place, local, elsewhere, blocked, pages }
 }
 
 it('liest nur in der zum Projekt gehörenden Arbeitskopie und zeigt dort Checks, Tickets und Sessions', async () => {
@@ -183,4 +190,23 @@ it('beendet bei Entzug nur die eigene Ansicht und den Abruf erst nach dem letzte
   waiting.resolve()
   expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
   expect(read).toHaveBeenCalledTimes(2)
+})
+
+it('nennt Erledigtes seitenweise und je Projekt einmal; lesen lässt es sich danach wie ein offener', async () => {
+  const { backend, first, copy, third, list, past, blocked } = setup()
+  const page = await backend.list(first, 0)
+  expect(page).toMatchObject({ rows: [{ done: 'merged' }], projects: [{ name: 'Projekt 0', next: 30 }] })
+  expect((await backend.list(first, 30)).projects).toEqual([{ name: 'Projekt 0' }])
+  expect(past.mock.calls).toEqual([[{ root: '/repo0', from: 0 }], [{ root: '/repo0', from: 30 }]])
+  expect(list).not.toHaveBeenCalled()
+  const joined = backend.combine([
+    { project: first, value: page },
+    { project: copy, value: await backend.list(copy, 0) },
+    { project: third, value: await backend.list(third, 0) }
+  ])
+  expect(joined.projects.map(({ name }) => name)).toEqual(['Projekt 0', 'Projekt 2'])
+  const { id } = page.rows[0]!
+  expect(await backend.inspect(first, id, new AbortController().signal)).toHaveProperty('details.row.id', id)
+  blocked.add('/repo0')
+  expect((await backend.list(first, 0)).rows).toEqual([])
 })

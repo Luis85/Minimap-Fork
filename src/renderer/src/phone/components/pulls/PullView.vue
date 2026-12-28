@@ -106,7 +106,9 @@ const now = computed((): RemotePull => ({ ...row.value, ...(checked.value && { c
 watch(answer, () => {
   if (checked.value) emit('ci', checked.value)
 })
-const failedChecks = computed(() => failedNames(view.value?.checks))
+/** An einem erledigten gibt es nichts mehr zu tun; er steht nur zum Lesen da. */
+const done = computed(() => !!row.value.done)
+const failedChecks = computed(() => (done.value ? [] : failedNames(view.value?.checks)))
 /** Rot ist die CI schon nach der Liste: Ihr Platz steht dann fest, bevor die Namen da sind. */
 const failing = computed(() => {
   if (failedChecks.value.length) return failedChecks.value
@@ -128,7 +130,7 @@ watch(
 /** Das Projekt, in dem die Antwort auf die Frage des Autopiloten eine Session beginnt. */
 const answerIn = computed(() => (row.value.handover === 'question' && !working.value ? startIn.value : undefined))
 /** Solange der Autopilot ihn hat, beginnt hier sonst nichts. */
-const beginIn = computed(() => (row.value.handover ? undefined : startIn.value))
+const beginIn = computed(() => (row.value.handover || done.value ? undefined : startIn.value))
 const chat = computed(() => chatOf(sessions.value))
 const giving = computed(() => !!row.value.ready && mayHand.value)
 const { fix, solve, suggestFix, suggestSolution } = useCheckFix({

@@ -24,6 +24,7 @@ const pull = v.object({
   draft: v.boolean(),
   state: v.picklist(['open', 'closed']),
   merged_at: v.nullable(v.string()),
+  closed_at: v.nullish(v.string()),
   updated_at: v.nullish(v.string()),
   user: v.nullable(user),
   assignees: v.optional(v.array(user), []),
@@ -45,6 +46,7 @@ export function api(gh: GitHubCall, path: string, ...args: string[]) {
 export function item(repository: string, p: Entry): PullRequest {
   const labels = p.labels.map((l) => l.name)
   const updatedAt = timeOf(p.updated_at)
+  const endedAt = timeOf(p.merged_at ?? p.closed_at)
   return {
     ...fromPlatform(labels),
     id: 'github-' + repository.toLowerCase().replace('/', '--') + '-' + p.number,
@@ -66,6 +68,7 @@ export function item(repository: string, p: Entry): PullRequest {
     },
     merged: p.merged_at !== null,
     closed: p.state === 'closed',
+    ...(endedAt !== undefined && { endedAt }),
     ...(updatedAt !== undefined && { updatedAt })
   }
 }
@@ -83,7 +86,7 @@ export async function list(
       gh,
       'repos/' + repository + '/pulls?state=' + state + '&sort=created&direction=asc&per_page=50&page=' + page,
       '--jq',
-      'map({number,title,body,draft,state,merged_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
+      'map({number,title,body,draft,state,merged_at,closed_at,updated_at,user:{login:.user.login},assignees:[.assignees[]|{login}],labels:[.labels[]|{name}],head:{ref:.head.ref,sha:.head.sha,repo:.head.repo|if . then {full_name} else null end},base:{ref:.base.ref,sha:.base.sha,repo:{full_name:.base.repo.full_name}}})'
     )
     const pulls = v.safeParse(v.array(pull), result)
     if (!pulls.success) return { reason: 'offline' }

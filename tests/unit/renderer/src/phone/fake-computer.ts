@@ -49,6 +49,8 @@ const NOTHING: RemoteFound = { sessions: [], tickets: [], files: [], more: [] }
 /** So viele Einträge schickt dieser Rechner auf einmal. */
 export const PAGE = 4
 
+const PAST = 2
+
 export function fakeComputer() {
   const rows: RemoteRow[] = []
   const views = new Map<string, RemoteView>()
@@ -119,6 +121,8 @@ export function fakeComputer() {
   }
   const pulls: RemotePullList = { rows: [], branches: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
+  /** Erledigte, die neuesten zuerst; `PAST` auf einer Seite. */
+  const pastPulls: RemotePull[] = []
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
   /** Was der Rechner ohne die Plattform hat; ohne Eintrag kann er das gerade nicht lesen. */
   const pullsAtOnce = new Map<string, RemotePullAnswer>()
@@ -275,12 +279,19 @@ export function fakeComputer() {
       others: pulls.rows.flatMap((pull) => (pull.handover !== 'question' && pullNeedsYou(pull) ? [pull.id] : []))
     })
   }
+  function pastPage(from: number): RemotePullList {
+    const next = from + PAST < pastPulls.length ? from + PAST : undefined
+    const projects = pulls.projects.map(({ name }) => ({ name, ...(next !== undefined && { next }) }))
+    return { rows: pastPulls.slice(from, from + PAST), branches: [], projects }
+  }
   function readPulls(path: string): Response {
     if (!state.pulls) return new Response('', { status: 404 })
     const ofPull = idIn(remoteItems.pullSessions, path)
     if (ofPull !== undefined) return readPullSessions(ofPull)
     if (path === remotePaths.pulls) return Response.json(pulls)
     if (path === remotePaths.waiting) return readWaiting()
+    const from = idIn(remoteItems.pastPulls, path)
+    if (from !== undefined) return Response.json(pastPage(Number(from)))
     const atOnce = idIn(remoteItems.pullAtOnce, path)
     if (atOnce !== undefined) return Response.json(pullsAtOnce.get(atOnce) ?? { reason: 'unavailable' })
     const view = pullViews.get(idIn(remoteItems.pull, path) ?? '')
@@ -395,6 +406,7 @@ export function fakeComputer() {
     closed,
     open,
     pulls,
+    pastPulls,
     pullViews,
     arranged,
     pullsAtOnce,
