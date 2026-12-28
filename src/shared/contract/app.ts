@@ -310,11 +310,16 @@ export const app = {
     { role: 'command' }
   ),
   /**
-   * `waiting` meldet eine offene Rückfrage, `prepared` ein Ja unter Vorbehalt.
+   * `waiting` meldet eine offene Rückfrage, `prepared` ein Ja unter Vorbehalt. Fragt eine Datei nach
+   * dem Beginn des Schreibens erneut, gehört `save-question` nur zur Nummer dieses Schreibauftrags.
    * Ein späteres Nein zur ersten Frage widerruft auch dieses Ja.
    */
   answerPluginLeaving: message('app.answer-plugin-leaving', {
-    in: v.object({ requestId, allowed: v.boolean(), phase: v.optional(v.picklist(['waiting', 'prepared'])) })
+    in: v.object({
+      requestId,
+      allowed: v.boolean(),
+      phase: v.optional(v.picklist(['waiting', 'prepared', 'save-question']))
+    })
   }),
   /**
    * Öffnet einen Link im Browser. Der Hauptprozess prüft ihn (nur http und

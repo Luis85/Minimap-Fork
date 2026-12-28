@@ -102,5 +102,5 @@ it.each(['Nein', 'Fehler', 'Runde'])('der erneute Start wartet auf die Freigabe 
     })
   } else expect(api.settings.set).not.toHaveBeenCalled()
   expect(reportError).toHaveBeenCalledTimes(answer === 'Fehler' ? 1 : 0)
-  expect(useSettingsStore().values.pluginSwitches.zeichnung).toBe('on')
+  expect(useSettingsStore().values.pluginSwitches['zeichnung']).toBe('on')
 })

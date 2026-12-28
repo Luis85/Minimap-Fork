@@ -133,6 +133,8 @@ export interface GuardDecision extends LeaveDecision {
 /** Ein vorläufiges Verwerfen auf einem anderen Weg gilt nie für das Abschalten einer Erweiterung. */
 export interface GuardPreparation<Args extends unknown[] = []> {
   (...args: Args): Promise<GuardDecision | undefined>
+  /** Eine sichtbare Frage gehört ihrer Runde, auch wenn ein anderes Fenster abbricht. */
+  withSignal?(signal: AbortSignal, ...args: Args): Promise<GuardDecision | undefined>
   pendingDiscard?(): boolean
 }
 

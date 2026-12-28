@@ -58,7 +58,7 @@ function windows(before: SettingValue<typeof key> = initial) {
     return { key, value: { ...read(), zeichnung: 'off' }, round: granted.round } as const
   }
   store.onSet((changed) => {
-    if (changed === key) trace.push(String(read().zeichnung))
+    if (changed === key) trace.push(String(read()['zeichnung']))
   })
   return { profile, store, route, a, b, read, grant, trace }
 }
@@ -103,7 +103,7 @@ it('eine leere Wahl mit Nummer bricht nur die Runde ab und gibt den nächsten Ve
   expect(trace).toEqual(['abort1', 'abort2'])
   expect(read()).toEqual(initial)
   route.send(settings.set, await grant(), a)
-  expect(read().zeichnung).toBe('off')
+  expect(read()['zeichnung']).toBe('off')
 })
 
 it.each(['Fehler', 'Ablehnung'])('kein späteres Ein nach dem Abbruch des Wiederanlaufs (%s)', async (reason) => {

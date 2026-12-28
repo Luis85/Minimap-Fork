@@ -44,10 +44,11 @@ const changeOf = (keys: readonly SettingKey[], fromWindow = false) =>
       v.object({
         key: v.literal(key),
         value: fromWindow && key === 'pluginSwitches' ? switchChoice : SETTINGS[key],
-        ...(fromWindow && key === 'pluginSwitches' && {
-          round: v.exactOptional(v.pipe(requestId, v.minValue(1))),
-          retry: v.exactOptional(v.literal(true))
-        })
+        ...(fromWindow &&
+          key === 'pluginSwitches' && {
+            round: v.exactOptional(v.pipe(requestId, v.minValue(1))),
+            retry: v.exactOptional(v.literal(true))
+          })
       })
     )
   ) as unknown

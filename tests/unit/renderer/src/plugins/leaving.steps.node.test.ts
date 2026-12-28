@@ -98,6 +98,27 @@ describe('Verwerfen und Speichern warten auf die übrigen Fenster', () => {
     expect(useViewStore().page).toBe('probe.a')
   })
 
+  it('eine erneute Frage während des Schreibens gehört nur zum Schreibauftrag', async () => {
+    await page()
+    const slow = slowSave(() => a.discard({}).finish!())
+    a.respond = async () => [slow.decision]
+    ask()
+    await settle()
+    const hold = a.hold()
+    expect(hold.signal?.aborted).toBe(false)
+    save()
+    await settle()
+    hold.asking()
+    hold.asking()
+    expect(answers()).toEqual([prepared, { requestId: 4, allowed: false, phase: 'save-question' }])
+    end('abort')
+    expect(hold.signal?.aborted).toBe(true)
+    slow.done()
+    await settle()
+    expect(answers()).toHaveLength(2)
+    expect(useViewStore().page).toBe('probe.a')
+  })
+
   it('falsche Nummer, fremde Erweiterung und zweite Runde erben die Antwort nicht', async () => {
     await page()
     a.respond = async (contents) => contents.map(a.discard)

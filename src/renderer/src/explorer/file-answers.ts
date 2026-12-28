@@ -59,9 +59,12 @@ export async function fileDecision(
   const { current, holder, limited } = actions
   const drafts: LeaveDraft[] = []
   let discard = choice === 'discard'
+  let applied = false
   const holds = (): boolean => {
     const now = holder(answer)
-    if (current && (!current() || now !== guard)) return false
+    // Nach der Freigabe endet die Rückfrage. Beim Schließen der Felder muss das Ja noch für
+    // genau diesen Wächter und diese Fassung gelten, ohne eine weiter laufende Runde zu verlangen.
+    if (current && ((!applied && !current()) || now !== guard)) return false
     return !now || unchanged(answer, now)
   }
   async function drop(): Promise<void> {
@@ -69,7 +72,9 @@ export async function fileDecision(
     if (actions.window) await remember(holder(answer) ?? guard, drafts, actions)
   }
   function finish(): void {
-    if (discard && !actions.window && holds()) holder(answer)?.discardDraft?.()
+    if (!discard || actions.window || !holds()) return
+    holder(answer)?.discardDraft?.()
+    applied = true
   }
   async function write(): Promise<boolean | 'late'> {
     const now = holder(answer)

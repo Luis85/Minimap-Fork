@@ -203,6 +203,26 @@ describe('Erst alle Antworten, dann speichern, erst beim Abschalten verwerfen', 
 })
 
 describe('Eine veraltete oder fremde Antwort schaltet nichts ab', () => {
+  it('nur der Gefragte kann eine Rückfrage zum laufenden Schreiben offenhalten', async () => {
+    const { a, b, trace, mayDisable, panesAnswered, prepare, save } = setUp()
+    const result = mayDisable(plugin, a)
+    const first = await prepare(a)
+    const second = await prepare(b)
+    const requestId = last(a).requestId
+    const prompt = { requestId, allowed: false, phase: 'save-question' } as const
+    expect(v.parse(app.answerPluginLeaving.input, prompt)).toEqual(prompt)
+    panesAnswered(requestId, false, a, prompt.phase)
+    await vi.advanceTimersByTimeAsync(2 * QUESTION_TIMEOUT_MS)
+    expect(trace).toEqual(['ask1', 'ask2', 'Arbeit', 'save1'])
+    await save(a, first)
+    expect(last(b).step).toEqual({ kind: 'save', first: second })
+    panesAnswered(last(b).requestId, false, a, prompt.phase)
+    await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS)
+    await expect(result).resolves.toBe(false)
+    expect(trace.slice(-2)).toEqual(['abort1', 'abort2'])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('nur der Gefragte darf den Dialog quittieren, ohne Antwort geht der Abbruch auch an ihn', async () => {
     const { a, b, trace, mayDisable, panesAnswered, prepare } = setUp()
     const result = mayDisable(plugin, a)

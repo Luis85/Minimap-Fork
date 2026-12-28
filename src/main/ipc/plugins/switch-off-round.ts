@@ -99,11 +99,22 @@ export function switchOffRound(
     return true
   }
 
-  function answer(requestId: number, allowed: boolean, from: WindowConnection, phase?: 'waiting' | 'prepared'): void {
+  function answer(
+    requestId: number,
+    allowed: boolean,
+    from: WindowConnection,
+    phase?: 'waiting' | 'prepared' | 'save-question'
+  ): void {
     const member = members.find(({ page }) => page.id === from.id)
     if (!member || ended || !member.scope.alive || scopeOf(from) !== member.scope) return
     if (requestId === member.first && !allowed && !phase) return end('abort')
     if (pending?.requestId !== requestId || pending.member !== member) return
+    // Nach einer langsamen Sicherung kann die Datei noch einmal nachfragen. Die vorige Quittung
+    // gilt dafür nicht. Auch diese neue Quittung ersetzt keine Antwort.
+    if (phase === 'save-question') {
+      if (!allowed && member.first !== requestId && member.reply === 'prepared') questions.acknowledged(requestId, from)
+      return
+    }
     if (member.first === requestId) {
       if (!confirm(member, requestId, allowed, phase)) return
     } else if (phase) return

@@ -6,26 +6,26 @@ import { useLeaveGuardsStore } from '../stores/leave-guards'
 import { useDialogsStore } from '../stores/dialogs'
 import { m } from './use-i18n'
 
-async function askAfterFailure(leaving: boolean) {
+async function askAfterFailure(leaving: boolean, signal?: AbortSignal) {
   const { draftFailure, draftLeave } = m().browser
   let discard = false
-  const retry = await useDialogsStore().confirm(
-    leaving
-      ? {
-          ...draftFailure,
-          name: 'studio-draft-leave',
-          body: draftLeave.body,
-          cancel: draftLeave.keep,
-          preferCancel: true,
-          alternative: {
-            label: draftLeave.discard,
-            choose: () => {
-              discard = true
-            }
+  const question = leaving
+    ? {
+        ...draftFailure,
+        name: 'studio-draft-leave',
+        body: draftLeave.body,
+        cancel: draftLeave.keep,
+        preferCancel: true,
+        alternative: {
+          label: draftLeave.discard,
+          choose: () => {
+            discard = true
           }
         }
-      : draftFailure
-  )
+      }
+    : draftFailure
+  const dialogs = useDialogsStore()
+  const retry = await (signal ? dialogs.confirm(question, signal) : dialogs.confirm(question))
   return retry ? 'retry' : discard ? 'discard' : 'cancel'
 }
 
@@ -75,17 +75,22 @@ export function createDraftPersistence(
   }
 
   /** Erst die bestätigte Fassung darf den Tab verlassen. Bei späterer Eingabe erneut sichern. */
-  async function protectDraft(leaving = false, onSaved?: (draft: CommentDraft) => void): Promise<boolean> {
+  async function protectDraft(
+    leaving = false,
+    onSaved?: (draft: CommentDraft) => void,
+    signal?: AbortSignal
+  ): Promise<boolean> {
     while (draft.value) {
+      if (signal?.aborted) return false
       const current = draft.value
       const saved = await persist()
-      if (!draft.value) return false
+      if (signal?.aborted || !draft.value) return false
       if (current !== draft.value) continue
       if (saved) {
         onSaved?.(current)
         return true
       }
-      const decision = await askAfterFailure(leaving)
+      const decision = await askAfterFailure(leaving, signal)
       if (decision !== 'retry') return decision === 'discard' && current === draft.value
     }
     return true
@@ -120,8 +125,8 @@ export function createDraftPersistence(
         { flush: 'sync' }
       ),
       useLeaveGuardsStore().guardPage(
-        (next, keeps) => {
-          if (protects() && next.kind !== STUDIO_PAGE) return protectDraft(false, (state) => keeps({ state }))
+        (next, keeps, signal) => {
+          if (protects() && next.kind !== STUDIO_PAGE) return protectDraft(false, (state) => keeps({ state }), signal)
         },
         () => protects() && { state: draft.value }
       )

@@ -104,6 +104,8 @@ export interface LeaveDraft {
 
 /** Was eine Ansicht dem Rahmen melden kann, solange `leave` läuft und danach. */
 export interface LeaveHold {
+  /** Beim Abschalten endet mit der Runde auch eine gerade sichtbare Rückfrage dieser Ansicht. */
+  readonly signal?: AbortSignal
   /**
    * Eine Rückfrage steht, oder stilles Sichern dauert länger. Bei `window` fragt das System dann nicht dazwischen; das
    * gilt auch für ein Fenster, das auf die Rückfrage eines anderen Anlasses wartet. Ohne diese Meldung fragt nach zehn

@@ -49,7 +49,11 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
    * Seiten ohne Feld haben keine PaneId. Ein Ja gilt dem Stand bei Aufruf. Bei stiller Sicherung nennt
    * `keeps` die Fassung, die nach einem Ja bleiben darf. Bei `false` muss dann alles gesichert oder verworfen sein.
    */
-  type PageGuard = (next: View, keeps: (at: ReturnType<UnsavedHere>) => void) => Promise<boolean> | undefined
+  type PageGuard = (
+    next: View,
+    keeps: (at: ReturnType<UnsavedHere>) => void,
+    signal?: AbortSignal
+  ) => Promise<boolean> | undefined
   type PreparePage = GuardPreparation<[next: View]>
   interface PageRegistration {
     protects: UnsavedHere
@@ -81,10 +85,12 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     guard: PageGuard,
     registration: PageRegistration,
     next: View,
-    record?: (of: UnsavedState) => void
+    record?: (of: UnsavedState) => void,
+    signal?: AbortSignal
   ) {
     let of = unsavedOf(registration, registration.protects)
-    const pending = guard(next, (at) => (of = unsavedOf(registration, () => at)))
+    const keeps = (at: ReturnType<UnsavedHere>) => (of = unsavedOf(registration, () => at))
+    const pending = signal ? guard(next, keeps, signal) : guard(next, keeps)
     if (!pending) {
       record?.(of)
       return
@@ -118,18 +124,26 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
 
   /** Beim Abschalten: sofort `undefined` ohne Rückfrage, nach dem Warten bei Abbruch. Noch wirkt keine vorbereitete Wahl. */
-  function preparePageOff(next: View): Promise<readonly GuardDecision[] | undefined> | undefined {
+  function preparePageOff(next: View, signal?: AbortSignal): Promise<readonly GuardDecision[] | undefined> | undefined {
     const answers: GuardDecision[] = []
     function ask(guard: PageGuard, registration: PageRegistration) {
+      if (signal?.aborted) return Promise.resolve(false)
       const { prepare, protects } = registration
       if (!prepare)
-        return confirmOne(guard, registration, next, (of) => {
-          // Eine inzwischen verlassene Seite ohne aufgeschobene Wirkung braucht keine Antwort mehr.
-          if (pageGuards.get(guard) === registration) answers.push(pageDecision(guard, registration, of, {}))
-        })
+        return confirmOne(
+          guard,
+          registration,
+          next,
+          (of) => {
+            // Eine inzwischen verlassene Seite ohne aufgeschobene Wirkung braucht keine Antwort mehr.
+            if (pageGuards.get(guard) === registration) answers.push(pageDecision(guard, registration, of, {}))
+          },
+          signal
+        )
       const of = unsavedOf(registration, protects)
       if (!of.length) return
-      return prepare(next).then((decision) => {
+      const pending = signal && prepare.withSignal ? prepare.withSignal(signal, next) : prepare(next)
+      return pending.then((decision) => {
         if (!decision || pageGuards.get(guard) !== registration) return false
         answers.push(pageDecision(guard, registration, of, decision))
         return true
@@ -237,10 +251,19 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
   }
 
   /** Fragt den Wächter eines Felds; `undefined`: Es bleibt, oder das Feld hat inzwischen einen anderen. */
-  async function askGuard(pane: PaneId, guard: FieldGuard, onAsk?: () => void): Promise<GuardDecision | undefined> {
+  async function askGuard(
+    pane: PaneId,
+    guard: FieldGuard,
+    onAsk?: () => void,
+    signal?: AbortSignal
+  ): Promise<GuardDecision | undefined> {
     const { ask, unsaved, prepare } = guard
     if (prepare) onAsk?.()
-    const decision = prepare ? await prepare() : (await ask()) ? {} : undefined
+    const decision = prepare
+      ? await (signal && prepare.withSignal ? prepare.withSignal(signal) : prepare())
+      : (await ask())
+        ? {}
+        : undefined
     return decision && leaveGuards.get(pane) === guard ? { ...decision, of: unsavedOf(ask, unsaved) } : undefined
   }
 
@@ -250,7 +273,8 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     current: () => boolean,
     onAsk?: () => void,
     checkFiles?: CheckFiles,
-    editors?: readonly PaneId[]
+    editors?: readonly PaneId[],
+    signal?: AbortSignal
   ): Promise<GuardDecision[] | undefined> {
     const decisions: GuardDecision[] = []
     const asked = guarded(panes)
@@ -258,11 +282,11 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       if (!current()) return undefined
       const guard = leaveGuards.get(pane)
       if (!guard || guard.unsaved?.() === false) continue
-      const decision = await askGuard(pane, guard, onAsk)
+      const decision = await askGuard(pane, guard, onAsk, signal)
       if (!decision) return undefined
       decisions.push(decision)
     }
-    const files = await editing.prepareLeave(editors ?? asked, current, onAsk, checkFiles)
+    const files = await editing.prepareLeave(editors ?? asked, current, onAsk, checkFiles, signal)
     return files && [...decisions, ...files]
   }
 
@@ -284,7 +308,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
     return [...editing.unsaved([...editors.keys()]), ...unsavedGuards(guarded(affected))]
   }
 
-  function prepareOff(affected: readonly PaneId[], current: () => boolean, onAsk: () => void) {
+  function prepareOff(affected: readonly PaneId[], current: () => boolean, onAsk: () => void, signal?: AbortSignal) {
     const editors = editorsOff(affected)
     // Ein inzwischen anders belegtes Feld darf weder eine Frage noch einen Schreibauftrag erben.
     const valid = () => {
@@ -293,7 +317,7 @@ export const useLeaveGuardsStore = defineStore('leaveGuards', () => {
       for (const [pane, path] of editors) if (now.get(pane) !== path) return false
       return true
     }
-    return prepare(affected, valid, onAsk, valid, [...editors.keys()])
+    return prepare(affected, valid, onAsk, valid, [...editors.keys()], signal)
   }
 
   /** Etwa ein Workspace-Wechsel, der noch auf eine Datei wartet. Seine Antwort gehört nur ihm. */
