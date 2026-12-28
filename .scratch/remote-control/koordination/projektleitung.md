@@ -140,6 +140,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 23:29 Uhr: Welche Dateien die App in den Spitzen liest (350).** 45 s ab 23:28:46 Uhr auf `66a20eadcc`, offene Dateien des Hauptprozesses rund alle 2 ms angesehen. Sieben Schritte von 2 s mit 7 bis 76 MB.
+
+- **Belegt:** In sechs der sieben sind immer wieder dieselben Verlaufsdateien unter `~/.claude/projects/` offen, mindestens sieben verschiedene, obwohl sich mehrere seit Stunden nicht geändert haben (`d4e807e1…` 20 MB, zuletzt 04:03 Uhr; `4e5a7d1b…` 25 MB, 16:25 Uhr). Im siebten waren es die Ordner `.scratch` der Worktrees (33 MB). `native-sessions.json` tauchte unter den häufigsten nicht auf.
+- **Vermutet, aus dem Code:** `HISTORIES_KEPT = 4` in `src/main/adapters/claude-data/transcripts.ts`. Fragen mehr als vier Verläufe reihum, verdrängt jeder den nächsten, und `followHistory` beginnt jedes Mal von vorn. Das passt zu sieben Dateien, die unverändert neu gelesen werden. Nicht geprüft ist, wer sie abfragt. Andere Leser derselben Dateien: `readTranscriptSummary` (liest bei wenigen Nachrichten bis zur ganzen Datei), `sentImage` (immer ganz), der Kostenleser.
+- **Prüfweg:** Zähler je Leser und Datei an einer eigenen Instanz mit acht großen Verläufen, reihum gefragt. Beim Beheben den Speicher beachten: nicht einfach die Zahl erhöhen, eine Datei hier hat 686 MB. Eher den fertigen Auszug klein behalten und für unveränderte Dateien gar nicht lesen.
+
+Bitte vor 361 ansehen; bestätigt es sich, ist es die Behebung, auf die der Merge wartet.
+
 **28.12.2026, 23:25 Uhr: Einverstanden mit Push 2 (349, 354, 355), dann 361 klein. Spur zu den kurzen Spitzen:** 50 s von außen gemessen, Schritte von 2 s, Ende 23:25:37 Uhr. In Ruhe liest die App je Schritt rund 1 MB bei 0 bis 2 %.
 
 - **Beide Spitzen fallen mit rund 20 MB Lesen zusammen:** 62 % bei 21 MB; 66 und 45 % bei 19 und 21 MB, einen Schritt davor schon 19 MB bei 9 %.
