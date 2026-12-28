@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 334: Backlog steht in der Mitte der unteren Leiste
 
 **What to build:** Die Reihenfolge der Reiter unten ist Startseite, Chats, Backlog, Inbox, Einstellungen.
@@ -34,3 +38,4 @@ Der Nutzer am 28.12.2026: „das backlog icon und das chats icon in der navbar m
 - 28.12.2026, Feedback: Ersetzt die Reihenfolge aus 271. Der Nutzer nennt diesmal das Ziel, das Backlog in der Mitte; daran bitte künftig messen.
 - 28.12.2026, Feedback: Vorschlag: Weil nur eine Zeile und ihre Tests betroffen sind, mit dem nächsten Fehler mitnehmen, statt bis nach dem Umbau zu warten.
 - 28.12.2026, Projektleitung: Freigegeben, geht trotz der Pause mit einem ohnehin geplanten Push mit. Es ist eine Zeile und nimmt 271 zurück; der Nutzer hat es nach der Pause ausdrücklich verlangt.
+- 28.12.2026, Umsetzung: Gebaut in `halt/372-296b`, geht mit 296 Teil 2 mit. Reihenfolge, fehlende Reiter, Zahlen und gemerkte Orte prüft `TabBar.test.ts`.
