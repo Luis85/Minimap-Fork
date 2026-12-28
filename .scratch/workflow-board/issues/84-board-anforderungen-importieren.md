@@ -75,3 +75,4 @@ Einträge (4): `workflowImport.choose`, `workflowImport.survey`, `workflowImport
   - **Umlaute:** Ein zerlegt geschriebener Ordnername (NFD) führte in einem eigenen Repository an `secrets/` vorbei.
   - **Ohne Hinweis:** Gesperrte Dateien stehen auch dann nicht in `skipped`, wenn sie zu groß, kein Text oder ein Verweis sind, und zählen nicht zu den Grenzen des Imports.
   - **Dauer:** Gemessen wird nur ab den Ordnern, in denen die Quelle liegt, statt je Datei ab jedem Worktree.
+- 2026-12-28, **Grenze** (Prüfung der Leitung): Ein beschädigter Worktree ohne `.git` unter der Quelle zählt nicht als eigenes Projekt; ein Pfad der Liste wie `secrets/` gilt dort nur ab dem Projekt darüber.

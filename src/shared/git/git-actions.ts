@@ -132,6 +132,8 @@ export function needsSessionGuard(kind: GitActionKind): boolean {
  * - `refused`: nicht gestartet, ein Name oder Pfad hätte als Option oder Muster gegolten, oder nichts zu tun;
  * - `busy`: In diesem Ordner läuft schon eine schreibende Aktion;
  * - `missing`: kein nutzbares Git oder kein Repo;
+ * - `unreadable-worktree`: Git verschweigt einen Worktree, weil sich sein Eintrag nicht lesen lässt, oder das steht nicht
+ *   fest; der Branch könnte dort ausgecheckt sein (worktree-management/36);
  * - `worktree`: Der Ordner ist ein Worktree, keine Aktionen dort (I12);
  * - `failed`: Git endete mit einem Fehler, der keiner der folgenden ist;
  * - `rejected`: Der Remote wies den Push ab (nicht vorspulbar, I22);
@@ -147,6 +149,7 @@ export const GIT_ACTION_REASONS = [
   'busy',
   'missing',
   'worktree',
+  'unreadable-worktree',
   'failed',
   'rejected',
   'conflict',

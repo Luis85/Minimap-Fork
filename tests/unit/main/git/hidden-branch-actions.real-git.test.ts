@@ -11,7 +11,7 @@ import { hiddenWorktreeRepo } from './hidden-worktree.testutil'
 
 vi.setConfig({ testTimeout: 60_000 })
 
-const REFUSED = { ok: false, reason: 'refused' }
+const REFUSED = { ok: false, reason: 'unreadable-worktree' }
 const ACTIONS: [string, GitAction][] = [
   ['branch -d', { kind: 'delete-branch', branch: 'test' }],
   ['branch -D', { kind: 'delete-branch', branch: 'test', force: true }],

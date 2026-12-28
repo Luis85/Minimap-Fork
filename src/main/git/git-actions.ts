@@ -262,7 +262,7 @@ export function createGitActions(parts: GitActionParts) {
     // Einen verschwiegenen Worktree sähe auch Git selbst nicht (worktree-management/36).
     const settled = await worktreesSettled(run, action, paths, parts.platform)
     if (!request.current()) return fail('cancelled')
-    if (!settled) return fail('refused')
+    if (!settled) return fail('unreadable-worktree')
     return quiet(run.target.root, action, request, run.validate)
   }
 
