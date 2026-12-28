@@ -18,6 +18,11 @@
       "aufgabe": "Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets."
     },
     {
+      "id": "ux",
+      "name": "UX Designer (Claude)",
+      "aufgabe": "Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode."
+    },
+    {
       "id": "umsetzung",
       "name": "Factory Worker (Claude)",
       "aufgabe": "Baut Tickets: Board, Git, Dateien, Einstellungen."

@@ -5,6 +5,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 - `leitung`: Delivery Manager (Claude). Verteilt Aufträge, prüft Lieferungen, führt zusammen, legt dem Nutzer Entscheidungen vor.
 - `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten. Liest nur, ändert keinen Code und keine Tickets.
 - `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets.
+- `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode.
 - `umsetzung`: Factory Worker (Claude). Baut Tickets: Board, Git, Dateien, Einstellungen.
 - `codex-1`: Codex 1. Baut Tickets: Harness, Agenten, Sessions und Terminals, Tor und Geräte.
 - `codex-2`: Codex 2. Baut Tickets: App-Rahmen im Fenster, Pull-Request-Akten, Inbox, Entwürfe und Dateien im Fenster.
