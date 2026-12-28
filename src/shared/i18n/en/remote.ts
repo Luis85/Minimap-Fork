@@ -35,6 +35,7 @@ export const remote = {
   notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
   whileOpen: 'While the page is open',
+  sight: { title: 'View', tell: 'Share the open session' },
   notAllowed: 'Not allowed in the browser',
   reconnecting: 'Reconnecting',
   installHelp:
@@ -187,6 +188,8 @@ export const remote = {
   next: (title: string): string => `Next: ${title}`,
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  unseen: 'Unread',
+  unseenBelow: 'Unread branches',
   earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
@@ -321,6 +324,7 @@ export const remote = {
     'no-item': 'An attached item is no longer there.',
     github: 'GitHub is not responding.',
     slow: 'One step did not respond in time.',
+    cancelled: 'The start was cancelled.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
   },

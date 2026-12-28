@@ -20,10 +20,14 @@ import {
 import { deviceViews, deviceOperations } from '@src/main/agent-api/devices/views'
 import { arrangePullHandler } from '@src/main/agent-api/devices/arrange-pull-handler'
 import { rankBacklogHandler } from '@src/main/agent-api/devices/rank-backlog-handler'
+import { markReadHandler } from '@src/main/agent-api/devices/mark-read-handler'
+import { reportViewHandler } from '@src/main/agent-api/devices/report-view-handler'
+import { createPhoneViews } from '@src/main/agent-api/view/phone-views'
 import { projectHandlers } from '@src/main/agent-api/devices/project-handlers'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { vi } from 'vitest'
 import { jsonChatGroups } from '@src/main/adapters/app-data/chat-groups'
+import { jsonChatReads } from '@src/main/adapters/app-data/chat-reads'
 import { jsonChatOrder } from '@src/main/adapters/app-data/chat-order'
 import { jsonPullOrder } from '@src/main/adapters/app-data/pull-order'
 import { jsonHeldMessages } from '@src/main/adapters/app-data/held-messages'
@@ -32,6 +36,8 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { remoteTerminalHandlers } from '@src/main/agent-api/devices/remote-terminal-handlers'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
+import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
@@ -40,7 +46,7 @@ import type { FolderFactsReader } from '@src/main/ports/native-folder-facts'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
 import type { DeviceAdmin } from '@src/main/remote-control'
-import { eitherStock, type RemoteSources, type ServedPairing } from '@src/main/device-sessions'
+import { createChatReads, eitherStock, type RemoteSources, type ServedPairing } from '@src/main/device-sessions'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -115,6 +121,8 @@ export function nativeComputer({
     remoteProjects,
     remoteArrangePull,
     remoteRankBacklog,
+    remoteReportView,
+    remoteMarkRead,
     sessionsList,
     sessionsWatch,
     sessionsGet,
@@ -128,12 +136,15 @@ export function nativeComputer({
     providersConnection,
     providersCapabilities
   ] as const
+  const phones = createPhoneViews(() => new Date(clock.now()))
   const handlers = withViews<typeof operations, typeof deviceOperations>(
     {
       ...remoteTerminalHandlers(),
       ...projectHandlers(),
       ...arrangePullHandler(),
       ...rankBacklogHandler(),
+      ...reportViewHandler(phones),
+      ...markReadHandler(),
       ...sessionHandlers(),
       ...turnHandlers(),
       ...sessionCommands(),
@@ -188,6 +199,7 @@ export function nativeComputer({
       has: (session) => favorites.has(session),
       mark: (session, on) => (on ? !!favorites.add(session) : favorites.delete(session))
     },
+    reads: createChatReads(jsonChatReads(memoryAppData().appData, clock.now)),
     groups: jsonChatGroups(memoryAppData().appData),
     order: jsonChatOrder(memoryAppData().appData),
     pullOrder: jsonPullOrder(memoryAppData().appData),
@@ -204,7 +216,7 @@ export function nativeComputer({
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     start: {
       account: () => 'claude',
-      worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }
+      worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }), leave: async () => {} }
     },
     pulls: () => undefined,
     pullSessions: () => undefined,
@@ -235,5 +247,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data, stock, deviceGate, phones }
 }

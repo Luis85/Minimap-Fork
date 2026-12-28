@@ -238,6 +238,8 @@ export const native = {
   allowAll: request('native.allow-all', { in: v.strictObject({ sessionId, on: v.boolean() }), out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
+  /** Bis zu diesem Ereignis war der Chat im Fenster zu sehen (remote-control/294); für die Handys gilt er damit als gelesen. */
+  seen: message('native.seen', { in: v.object({ sessionId, sequence }) }),
   /** Nur eine beendete Session; `busy` sonst, `gone`, wenn es sie in dieser Umgebung nicht gibt. */
   archive: request('native.archive', { in: sessionId, out: shelved }),
   unarchive: request('native.unarchive', { in: sessionId, out: shelved }),

@@ -24,7 +24,7 @@ import FactRow from '../ui/FactRow.vue'
 import GroupTitle from '../ui/GroupTitle.vue'
 import RowButton from '../ui/RowButton.vue'
 
-const { navigation, installation } = usePhone()
+const { navigation, installation, telling } = usePhone()
 const { installed, needsHelp, install } = installation
 const t = useRemoteText()
 const chosen = useChosenProject(() => [])
@@ -88,6 +88,12 @@ async function ask(open: boolean): Promise<void> {
               <p v-else class="m-0 pt-1 text-sm text-muted">{{ t.trust }}</p>
             </div>
             <p v-if="denied" class="m-0 text-sm text-error" role="alert">{{ t.notAllowed }}</p>
+          </div>
+          <div v-if="!device.served" class="px-3 pt-5">
+            <h3 class="m-0 text-base font-semibold text-highlighted">{{ t.sight.title }}</h3>
+            <div class="min-h-11">
+              <SwitchButton class="notify" :on="telling" :label="t.sight.tell" @toggle="telling = !telling" />
+            </div>
           </div>
           <dl class="mx-3 mt-5 mb-0 grid gap-3 rounded-xl border border-default bg-elevated px-4 py-3">
             <FactRow :name="t.computer">{{ computer }}</FactRow>

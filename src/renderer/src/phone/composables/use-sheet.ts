@@ -24,9 +24,13 @@ export function useSheet({ rows, opened, project, start }: Sheet) {
     return own.value ? start.problem.value : undefined
   })
   const startingHere = computed(() => own.value && start.starting.value)
+  /** Wer weggeht oder die App neu öffnet, findet ihn in der Liste wieder. */
+  const startingElsewhere = computed(() =>
+    start.starting.value && !own.value ? (start.drafts.get(start.form.value) ?? '').trim() : undefined
+  )
   /** Der nicht abgeschickte Auftrag eines Formulars. */
   const written = (id: string): string => start.drafts.get(id) ?? ''
   /** Das Eingabefeld unter jeder Liste; mit der der Sessions steht auch das Projekt fest, mit dem es beginnt. */
   const composing = computed(() => !!rows.value && !opened.detail.value)
-  return { composing, named, problemHere, startingHere, written }
+  return { composing, named, problemHere, startingHere, startingElsewhere, written }
 }

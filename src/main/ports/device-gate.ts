@@ -22,6 +22,8 @@ export interface DeviceTargets {
   terminal?: import('./device-terminal').DeviceTerminal
   /** Nur für das Protokoll im Kern, nie für die Antwort ans Gerät. */
   sessionId?(id: string): string | undefined
+  /** Bis hierhin war der Chat am Gerät zu sehen; `undefined`: Es gibt ihn dort nicht. */
+  seen?(seen: import('../../shared/remote/seen').RemoteSeen): boolean | undefined
   session(id: string): AbsolutePath | undefined
   project(id: string): AbsolutePath | undefined
   hasWindow(root: AbsolutePath): boolean
@@ -43,6 +45,8 @@ export interface DeviceConnection {
       deviceCurrent?: (() => boolean) | undefined
       /** Erfährt die Schritte eines Starts. */
       onProgress?: ((progress: StartProgress) => void) | undefined
+      /** Bricht einen Start ab. */
+      cancelled?: AbortSignal | undefined
     }
   ): Promise<AgentApiAnswer>
   subscribe(

@@ -1,16 +1,15 @@
 <script setup lang="ts">
 /**
- * Die Rückfrage beim Abschalten eines Anbieters, direkt unter seiner Zeile (app-rahmen/86, Entscheidung 4): Beim
- * Erscheinen hat „Abbrechen“ den Fokus, damit nichts abschaltet, ohne dass jemand bestätigt; Esc bricht ab. Geht sie
- * zu, während der Fokus in ihr steht, bekommt ihn der Haken der Zeile darüber zurück.
+ * Eine Rückfrage direkt unter ihrer Zeile der Einstellungen (app-rahmen/86, Entscheidung 4), etwa beim Abschalten eines
+ * Anbieters: Beim Erscheinen hat „Abbrechen“ den Fokus, damit nichts gilt, ohne dass jemand bestätigt; Esc bricht ab.
+ * Geht sie zu, während der Fokus in ihr steht, bekommt ihn das Bedienelement der Zeile darüber zurück.
  */
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 
-defineProps<{ question: string; saving: boolean }>()
+defineProps<{ question: string; action: string; saving: boolean }>()
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 const t = useMessages()
-const words = computed(() => t.value.providerSettings)
 const box = useTemplateRef<HTMLElement>('box')
 const cancelButton = useTemplateRef<HTMLButtonElement>('cancel-button')
 
@@ -22,7 +21,7 @@ onBeforeUnmount(() => {
   const root = box.value
   const active = document.activeElement
   if (!root || (active && active !== document.body && !root.contains(active))) return
-  root.previousElementSibling?.querySelector<HTMLInputElement>('input')?.focus()
+  root.previousElementSibling?.querySelector<HTMLElement>('input, select')?.focus()
 })
 </script>
 
@@ -33,7 +32,7 @@ onBeforeUnmount(() => {
       {{ t.sessionDialogs.cancel }}
     </button>
     <button class="button danger confirm" type="button" :disabled="saving" @click="emit('confirm')">
-      {{ words.confirm }}
+      {{ action }}
     </button>
   </div>
 </template>

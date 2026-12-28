@@ -4,6 +4,7 @@ import type { Messages } from './i18n'
 import type { SessionId } from './brands'
 import type { SetupOrigin } from './git/worktree-setup'
 import type { MinimapItemKind } from './sessions/minimap-item'
+import type { ViewPlace } from './sessions/minimap-view'
 import type { WokenBy } from './sessions/woken-by'
 
 /** Die vier Status, der dringendste zuerst. */
@@ -184,6 +185,14 @@ export interface OpenQuestion {
   options: { label: string; description?: string | undefined }[]
 }
 
+/** Ein Eintrag aus Minimap an einer Nachricht; ohne `id` ist nicht bekannt, wo es ihn zu sehen gibt. `view` nur an der Ansicht. */
+interface SentItem {
+  kind: MinimapItemKind | 'view'
+  id?: string | undefined
+  title: string
+  view?: ViewPlace | undefined
+}
+
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
   /** `images`: so viele Bilder trug die Nachricht. `woken`: Kein Mensch schrieb sie, Minimap weckte den Chat. */
@@ -196,8 +205,8 @@ export type HistoryEntry =
       images?: number | undefined
       files?: string[] | undefined
       woken?: WokenBy[] | undefined
-      /** Einträge aus Minimap, die der Nutzer anhängte; ohne `id` ist nicht bekannt, wo es sie zu sehen gibt. */
-      mentions?: { kind: MinimapItemKind; id?: string | undefined; title: string }[] | undefined
+      /** Einträge aus Minimap und die Ansicht am Handy, die der Nutzer anhängte. */
+      mentions?: SentItem[] | undefined
     }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder

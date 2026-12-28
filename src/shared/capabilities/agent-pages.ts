@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
 import { PURPOSES } from '../interactions/purposes'
+import { PAGE_RETENTIONS } from '../interactions/retention'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { defineCapability, method } from './define'
 
@@ -30,6 +31,12 @@ const glance = v.object({
 })
 export type PageGlance = v.InferOutput<typeof glance>
 
+const remains = v.object({
+  ...v.pick(glance, ['id', 'purpose', 'session', 'createdAt', 'savedAt']).entries
+})
+/** Was von einer entfernten Seite bleibt, ohne Titel und Inhalt. */
+export type PageRemains = v.InferOutput<typeof remains>
+
 const drawn = v.object({ version: v.number(), entry: v.string() })
 
 export const agentPages = defineCapability({
@@ -39,7 +46,14 @@ export const agentPages = defineCapability({
     methods: {
       list: method({
         input: v.object({ root: path }),
-        output: v.object({ access, pages: v.array(glance) }),
+        output: v.object({
+          access,
+          pages: v.array(glance),
+          /** Was die Aufbewahrungsfrist entfernt hat, solange es seinen Chat noch gibt (remote-control/256). */
+          gone: v.array(remains),
+          /** Die Frist für alle Projekte dieses Rechners; fehlt sie, ließ sie sich nicht lesen. */
+          retention: v.optional(v.picklist(PAGE_RETENTIONS))
+        }),
         reasons: [],
         sync: false
       }),

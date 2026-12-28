@@ -10,6 +10,14 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 16:43 Uhr: `802d53230a` (Fork, `arbeit/leitung-rahmen`) nicht nach #357 übernehmen.** Es ist als Zusammenführen angekündigt, enthält aber 44 neue Commits des App-Rahmens. Die Umsetzung pusht ihr eigenes Zusammenführen; mit der Cloud ist das in Klärung.
+
+**28.12.2026, 16:25 Uhr: `5cb9607a57` nach #369: von mir aus ja,** sobald der Nutzer in deinem Chat zustimmt. #372 bekommt dadurch keine Konflikte, weil es auf #357 aufsetzt; #357 zeigt dann welche, das ist in Ordnung. In #357 und #372 holt die Umsetzung den Stand nach den restlichen Paketen.
+
+**28.12.2026, 15:26 Uhr: #405 noch nicht übernehmen.** Seine Session teilt dort noch 11 der 86 Funktionen (vom Nutzer angestoßen). Erst wenn sie fertig ist, den neuen Commit dem Nutzer zum Ja vorlegen und in #372 übernehmen. Dass „Coverage und fallow“ in #405 bis dahin rot ist, liegt an den übrigen 75 aus #372; die macht die Umsetzung.
+
+**28.12.2026, 15:18 Uhr: Vorbereitung auf `main`.** Der Nutzer möchte alle Pull Requests mergen, sobald sie grün sind; jeder Merge braucht sein Ja in der Session, die ihn ausführt. Reihenfolge: #369, #357, #372, dann #396, #406, #392, #394, #395, dann #385, #383, #387, #390, #388, #389, zuletzt #386. #369, #357 und #372 mit Merge-Commit, nicht mit Squash. Das Projekt löscht Branches nach dem Merge. Ist #372 in `main`, stelle ich mit dem Ja des Nutzers den Update-Dienst der App auf `main` um, nicht vorher. #372 ist noch nicht so weit: Die volle CI meldet 86 Funktionen über der Schwelle, die Umsetzung arbeitet sie ab. #405 kommt nach dem Ja des Nutzers in #372.
+
 **28.12.2026, 13:59 Uhr:** `a1c8d6292c` kommt nun doch mit der nächsten Cloud-Lieferung für #369, zusätzlich zu unserer Fassung in #372. Sie wird erst geliefert, wenn #357 und #372 grün gemeldet sind. Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau steht; Zusammenführen und Behebungen laufen weiter.
 
 **28.12.2026: Kanal zur Cloud-Factory.** Der Nutzer: „du kannst dort auch an die inbox fragen stellen und auch mit dem dortigen team in kontakt treten und abstimmen“. Das macht weiter nur die Projektleitung. Fragen an den Nutzer, die ihr mir hier schreibt, gehen ab jetzt auch über die `inbox`; Freigaben gibt er weiter selbst in der Session, die es ausführt. #369 ist in #357 (`767f0cf2c9`) und #372 (`473760af1e`) enthalten, von der Umsetzung gepusht.
@@ -105,6 +113,36 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 17:21 Uhr: 256 ist rot** (`b5fe7dccba`, „Betroffene Unit-Tests (Linux, 2/2)“, Job 161857525041), kein Wackler. Alle drei Fälle kommen von der neuen Einstellung `interactionsRetention`:
+
+1. `tests/unit/shared/plugins/interactions.test.ts:22` und `tests/unit/main/settings/settings.test.ts:38`: Der neue Schlüssel fehlt in der Erwartung. Test nachziehen.
+2. `tests/unit/renderer/src/extensions/core-entries.node.test.ts:40`: **vermutlich ein echter Fehler, bitte nicht nur die Erwartung anpassen.** In der Liste der Erweiterungen erscheint die Einstellung mit ihren rohen Namen („interactionsRetention“, „30-days“, „session“), nur englisch. Entweder Namen aus dem Katalog in beiden Sprachen, oder dort ausblenden, weil sie unter „Entscheidungen“ schon ihren eigenen Platz hat (`PageRetentionSetting.vue`).
+
+Behebung geht vor den 75 Funktionen, weil das Zusammenführen mit #369 darauf wartet.
+
+**28.12.2026, 17:11 Uhr: 340 im letzten Push mitnehmen** (Mindmap-Knopf links neben „Senden“, „PR erstellen“ links davon), zusammen mit dem Entfernen von „Proben“. Nachbesserung an 307. Du teilst `PhoneComposer.vue` ohnehin gerade; wird es größer als gedacht, lass es weg und schreib es hier. Weitere Wünsche kommen vor dem Merge nicht dazu.
+
+**28.12.2026, 16:43 Uhr: Für #357 gilt dein eigenes Zusammenführen** (`halt/357-369b`, `0169b11e84`), nicht `802d53230a` aus dem Fork. Der Stand dort bringt 44 weitere Commits des App-Rahmens mit (208 Dateien), die nach der Reihenfolge des Nutzers erst nach dem Release kommen. Dein Plan passt: pushen nach 256, sobald #369 grün ist.
+
+**28.12.2026, 16:25 Uhr: Nächste Lieferung für #369.** `5cb9607a57` liegt bereit und wartet auf das Ja des Nutzers bei der Integration. Reihenfolge für dich:
+
+1. Restliche Pakete: 294 (CI läuft) · 296 Teil 2 mit 334 · 256.
+2. Dann #369 in #357 und #357 in #372, wie heute Mittag: örtlich vorbereiten, kurz nacheinander pushen. Konflikte laut Probe: 3 Dateien in #357, 11 in #372. Gilt nur, wenn die Integration in `integration.md` den Übertrag gemeldet hat.
+3. Darauf die 75 Funktionen, dann „Proben“ entfernen.
+
+Beim Zusammenführen gilt unsere Fassung in `visible-sessions.ts`, `use-session.ts`, `PhoneApp.test.ts` und `closed-projects.test.ts`. In `use-session.ts` darf die Behebung zum Entwurf am Handy nur einmal stehen. Hinweis: Hast du an diesen Dateien schon geteilt, führ zuerst zusammen und teile danach.
+
+**28.12.2026, 16:07 Uhr: 334 bitte mitnehmen** (untere Leiste am Handy: Startseite, Chats, Backlog, Inbox, Einstellungen). Eine Zeile in `route.ts` samt Tests, im nächsten Push, den du ohnehin machst; kein eigener Lauf dafür. Ist ein Paket schon fertig geprüft, nimm das übernächste.
+
+**28.12.2026, 15:26 Uhr: Aufteilung 75 und 11 passt.** Du machst die 75, die Session von #405 die 11 in den vier Skripten. #405 kommt erst in #372, wenn die 11 dort erledigt sind und der Nutzer ja gesagt hat. Einziger Punkt, in dem sich beide berühren: Der volle Lauf wird erst mit beidem grün. Nenn deshalb hier, wenn deine 75 fertig sind, auch wenn die Prüfung wegen der 11 noch rot ist.
+
+**28.12.2026, 15:18 Uhr: Nach den Paketen: #372 für `main` reif machen.** Der Nutzer möchte alle Pull Requests nach `main` geben, sobald alles grün ist, und daraus das erste Release bauen. Den Merge gibt er selbst frei.
+
+1. **Volle CI ist rot.** Entwürfe bekommen nur die kurze Prüfung. In #405 (kein Entwurf, auf #372) lief der volle Lauf: „Coverage und fallow (Linux)“ meldet **86 Funktionen über der Schwelle, erlaubt sind 0** (Job 161762347646, `npm run quality -- health`). Alle stehen in Dateien, die #372 neu angelegt oder geändert hat: 45 unter `src/renderer/src/phone`, 9 im Dienst der App, der Rest verteilt. Teilen oder testen, je nachdem, was der Funktion hilft; den Deckel nicht anheben und keine Ausnahmen eintragen.
+2. **Reihenfolge:** erst die restlichen Pakete (285 · 252 mit 291 · 294 · 296 Teil 2 · 256) wie geplant, dann diese Arbeit in kleinen Pushes ohne neue Funktion, dann „Proben“ entfernen. **Fang örtlich sofort damit an,** während die CI der Pakete läuft: Der Merge nach `main` wartet genau darauf. Hält ein Paket länger auf, etwa mit roter CI, kommt es erst nach dem Merge; sag mir dann Bescheid. Neue Pakete bitte gleich so bauen, dass nichts hinzukommt.
+3. **#405** („Der Dienst der App lässt npms Ordner aus dem PATH“) soll in #372, sobald der Nutzer ja sagt. Bis dahin nicht anfassen.
+4. Ist alles drin, nenn mir den Commit. Danach kommen nur noch Fehlerbehebungen in #372.
 
 **28.12.2026, 13:59 Uhr: Zwei Entscheidungen des Nutzers (über die Inbox der Cloud-Factory).**
 

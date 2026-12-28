@@ -53,6 +53,10 @@ export const remotePaths = {
   arrange: '/arrange',
   /** Ein Epic oder ein Feature kommt in der Rangfolge des Boards an eine andere Stelle. */
   rank: '/rank',
+  /** Welche Session das Handy gerade zeigt (`./sight`). */
+  sight: '/sight',
+  /** Bis wohin ein Chat zu sehen war (`./seen`). */
+  seen: '/seen',
   /** Die Unterhaltungen lesen; was jemand darin tut, geht an dieselbe Adresse. */
   inbox: '/inbox',
   /** Ebenso die Agenten der Projekte. */
@@ -149,7 +153,12 @@ export const remoteCommand = v.strictObject({
   mentions: remoteMentionRefs
 })
 /** `seen`: der Schritt eines Starts, den das Handy schon zeigt; beginnt der nächste, kommt die Antwort sofort. */
-export const remoteOutcome = v.strictObject({ request: v.pipe(v.string(), v.uuid()), seen: v.optional(startStep) })
+export const remoteOutcome = v.strictObject({
+  request: v.pipe(v.string(), v.uuid()),
+  seen: v.optional(startStep),
+  /** Bricht den eigenen Start ab, solange der Auftrag noch nicht beim Agenten ist; danach geht er weiter. */
+  cancel: v.optional(v.literal(true))
+})
 /** Eine Uhrzeit, `HH:MM` in 24 Stunden. */
 export const wakeTime = v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/))
 const wakeFile = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(1000))
@@ -293,6 +302,8 @@ export const remoteRow = v.object({
   favorite: v.optional(v.literal(true)),
   /** Die eigene Gruppe, in der sie liegt (`RemoteGroup`). */
   group: v.optional(v.string()),
+  /** Der Agent schrieb oder fragte, seit zuletzt jemand das Ende sah (remote-control/294). */
+  unread: v.optional(v.literal(true)),
   /** Der offene Pull Request, zu dem sie gehört. */
   pull: v.optional(remotePull),
   /** Der Ordnername ihres Worktrees, nie sein Pfad; fehlt im Hauptordner (remote-control/237). */

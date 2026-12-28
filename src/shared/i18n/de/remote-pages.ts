@@ -1,3 +1,5 @@
+import { retentionChoice } from './page-retention'
+
 /** Berichte auf der Handyseite (Teil von `remote.ts`). */
 export const remotePages = {
   title: 'Berichte',
@@ -15,6 +17,12 @@ export const remotePages = {
   openOne: (kind: string, title: string): string => `${kind} öffnen${title ? `: ${title}` : ''}`,
   several: (count: number): string => `${count} Berichte öffnen`,
   all: (count: number): string => `Alle ${count} anzeigen`,
+  /** Die Frist hat die Seite entfernt (remote-control/256). */
+  notKept: 'Nicht mehr aufbewahrt',
+  /** Wie lange der Rechner Berichte aufbewahrt, und wo es sich ändern lässt. */
+  retention: 'Aufbewahrung',
+  retentionChoice,
+  retentionPlace: 'Ändern am Rechner: Einstellungen, „Entscheidungen“',
   /** Ob die Chats eines Projekts Berichte anlegen dürfen. */
   access: 'Chats dürfen Berichte anlegen',
   on: 'Erlaubt',

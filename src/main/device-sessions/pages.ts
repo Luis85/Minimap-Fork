@@ -4,7 +4,7 @@
  * im Projekt der Seite gibt.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { PageGlance } from '../../shared/capabilities/agent-pages'
+import type { PageGlance, PageRemains } from '../../shared/capabilities/agent-pages'
 import { linksIn } from '../../shared/interactions/report-links'
 import type { RemotePageRow } from '../../shared/remote/page-row'
 import type { RemotePageDone, RemotePageTicket } from '../../shared/remote/pages'
@@ -57,6 +57,11 @@ export function remotePages({
     changedMs: Math.max(0, now() - changedAt),
     ...(revised && { revised: true as const })
   })
+  const goneRow = ({ id, purpose, savedAt }: PageRemains, project: string): RemotePageRow => ({
+    ...{ id, title: '', purpose, project },
+    changedMs: Math.max(0, now() - (savedAt.at(-1) ?? 0)),
+    gone: true
+  })
   const listed = async (root: AbsolutePath) => {
     const answer = await source()
       ?.list({ root })
@@ -69,7 +74,9 @@ export function remotePages({
       (current() ? remote.openProjects() : []).map(async (project) => ({ project, value: await listed(project.path) }))
     )
     const pages = read.flatMap(({ project: { name }, value }) => (value?.pages ?? []).map((page) => ({ page, name })))
+    const retention = read.find(({ value }) => value?.retention)?.value?.retention
     return {
+      ...(retention && { retention }),
       rows: pages
         .sort((one, other) => other.page.changedAt - one.page.changedAt)
         .map(({ page, name }) => rowOf(page, name)),
@@ -139,13 +146,19 @@ export function remotePages({
         .catch(() => ({ reason: 'unsaved' }) as const)
       return !done ? unavailable : 'reason' in done ? { reason: done.reason } : {}
     },
-    /** Was der Agent dieses Chats angelegt hat, die zuletzt geänderten zuerst. */
+    /** Was der Agent dieses Chats angelegt hat, die zuletzt geänderten zuerst; danach, was die Frist entfernt hat (`gone`). */
     async ofChat({ path, name }: Pick<Project, 'path' | 'name'>, session: SessionId): Promise<ChatPage[]> {
-      const { pages = [] } = (await listed(path)) ?? {}
-      return pages
+      const { pages = [], gone = [] } = (await listed(path)) ?? {}
+      const removed = gone.filter((page) => page.session === session)
+      const kept = pages
         .filter((page) => page.session === session)
         .sort((one, other) => other.changedAt - one.changedAt)
         .map((page) => ({ createdAt: page.createdAt, savedAt: page.savedAt, page: rowOf(page, name) }))
+      // Ohne `savedAt`: Am Ende eines Auftrags steht nur, was sich öffnen lässt.
+      return [
+        ...kept,
+        ...removed.map((page) => ({ createdAt: page.createdAt, savedAt: [], page: goneRow(page, name) }))
+      ]
     },
     /** Neue Seiten, und ein Projekt geht auf oder zu: Nur ein offenes zeigt seine Seiten, auch nach einem Neustart. */
     onChanged(changed: () => void): Disposable {

@@ -571,8 +571,8 @@ const allowedCalls = {
     globals: ['localStorage', 'sessionStorage', 'indexedDB'],
     in: ['src/renderer/**'],
     // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort ihren Zugang (remote-control/03)
-    // ihre Vorgaben für neue Chats (remote-control/45), ihre letzte Arbeit (remote-control/131) und, nur für den Tab, wo
-    // sie stand (remote-control/18).
+    // ihre Vorgaben für neue Chats (remote-control/45), ihre letzte Arbeit (remote-control/131), einen laufenden
+    // Start (remote-control/296) und, nur für den Tab, wo sie stand (remote-control/18).
     allowed: [
       'token-store',
       'defaults-store',
@@ -580,6 +580,7 @@ const allowedCalls = {
       'pulls-store',
       'last-store',
       'target-store',
+      'start-store',
       'frame/keyboard-store'
     ].map((name) => `src/renderer/src/phone/${name}.ts`),
     message: (name) =>

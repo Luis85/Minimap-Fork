@@ -30,6 +30,7 @@ import { jsonBoardSessions } from './board-sessions'
 import { jsonChatLinks } from './chat-links'
 import { jsonChatWakes } from './chat-wakes'
 import { jsonHeldMessages } from './held-messages'
+import { jsonChatReads } from './chat-reads'
 import { jsonSessionFavorites } from './session-favorites'
 import { jsonChatGroups } from './chat-groups'
 import { jsonChatOrder } from './chat-order'
@@ -83,6 +84,7 @@ export function jsonProfile(
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
     sessionFavorites: jsonSessionFavorites(data),
+    chatReads: jsonChatReads(data),
     chatGroups: jsonChatGroups(data),
     chatOrder: jsonChatOrder(data),
     pullOrder: jsonPullOrder(data),

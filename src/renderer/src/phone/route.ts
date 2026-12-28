@@ -5,7 +5,7 @@ import type { RemotePull } from '../../../shared/remote/pulls'
 import type { LinkRef } from '../../../shared/sessions/chat-links'
 
 /** Die Reiter am unteren Rand, in ihrer Reihenfolge; `home` ist die Wahl des Projekts. */
-export const tabs = ['home', 'pulls', 'chats', 'inbox', 'device'] as const
+export const tabs = ['home', 'chats', 'pulls', 'inbox', 'device'] as const
 export type Tab = (typeof tabs)[number]
 /** Womit die Seite beginnt. */
 export const home = (): Route => ({ tab: 'home' })
@@ -116,6 +116,11 @@ export const depthOf = (route: Route): number =>
     route.link,
     route.picture
   ].filter(Boolean).length
+
+/** Die Session, die gerade zu lesen ist; verdeckt eine andere Seite sie, keine (remote-control/252). */
+export function sessionInSight({ session, form, page, ticket, link }: Route): string | undefined {
+  return form || page || ticket || link ? undefined : session?.id
+}
 
 /** Ob über den Listen etwas offen ist. */
 export const isOpen = (route: Route): boolean => depthOf({ ...route, tab: 'home' }) > 0

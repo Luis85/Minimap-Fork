@@ -3,8 +3,8 @@
 Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von Remote Control mergebar und überträgt die Lieferungen der Cloud-Sitzung (Zielarchitektur, Fork) nach #369. Den Weg unten hat der Nutzer am 27.12.2026 angenommen.
 
 **#385 übergeben** an „Ausbau“, 27.12.2026: `cd320d3bd6` auf dem Stand `81b2c7b844` von #372. Ab jetzt schreibt dort nur noch „Ausbau“.
-**In Arbeit:** nichts bei der Integration. #369 steckt in #357 (`767f0cf2c9`) und #372 (`473760af1e`), beide grün. Als Nächstes: die nächste Cloud-Lieferung für #369.
-**Bezugspunkt:** #369 auf `144f46ff5b333f9e1a54f25d7b4f67e176004d70` (28.12.2026), enthält `main` bis `6d46a03022`, die Testreparatur und die Lieferung vom 28.12. Als Entwurf grün.
+**In Arbeit:** #369 ist auf `5cb9607a57` bereitgesetzt (Ja des Nutzers, 28.12.2026), die volle CI läuft. Bitte bis zum Ergebnis nichts nach #369 pushen. Den Merge nach `main` gibt der Nutzer einzeln frei.
+**Bezugspunkt:** #369 auf `5cb9607a575a83de3f08c45a7d1450340bc21106` (28.12.2026), enthält `main` bis `6d46a03022`. Als Entwurf grün.
 **Übertragspause:** beendet am 27.12.2026.
 
 ## Reihenfolge
@@ -28,7 +28,7 @@ Schreibt nur die Session „Integration Manager“. Sie hält den PR-Stapel von 
 
 | Pull Request | Lieferant | Zuletzt übertragen | Wartet |
 | --- | --- | --- | --- |
-| #369 | Cloud, `pr-369/uebertrag` | `144f46ff5b` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `144f46ff5b` aufbauen. Mit #372 30 Dateien im Konflikt, mit #357 keine |
+| #369 | Cloud, `pr-369/uebertrag` | `5cb9607a57` (Ja des Nutzers, 28.12.2026) | keine. Neue Lieferungen müssen auf `5cb9607a57` aufbauen |
 | #386 | Cloud, `pr-386/uebertrag` | `223eac8ce7` | keine. #386 steht jetzt auf `0ae34077b9`; neue Lieferungen müssen darauf aufbauen |
 
 **Keine Einzelübertragung nach #369** (Absprache der Projektleitung mit der Cloud, 28.12.2026): Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil kommt mit #372. `a1c8d6292c` (154) kommt nun doch mit der nächsten Cloud-Lieferung (Projektleitung, 13:59 Uhr). Nach jedem Übertrag und jeder eigenen Änderung an #369 oder #357 nennt die Integration hier den Commit, die Projektleitung meldet ihn der Cloud.
@@ -47,11 +47,25 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 `aae51f3808` enthält `main` bis `6d46a03022`, die Cloud-Lieferung `315288677a` und die Testreparatur.
 
 - **Umsetzung: erledigt** am 28.12.2026 bis `144f46ff5b`: #357 `767f0cf2c9`, #372 `473760af1e`, nachgeprüft: beide enthalten ihre Basis ganz, ohne Konflikt. `main` weiter nirgends einzeln holen.
-- **Cloud:** Die nächste Lieferung für #369 muss auf `144f46ff5b` aufbauen.
+- **Cloud:** Die nächste Lieferung für #369 muss auf `5cb9607a57` aufbauen.
+- **Umsetzung, neue Runde:** `5cb9607a57` in #357 (3 Dateien im Konflikt) und #372 (11 Dateien). Bitte wie zuletzt: erst #369 grün und das Zeichen der Projektleitung abwarten, beide örtlich lösen, dann beide direkt nacheinander pushen, sonst bekommt #372 keinen CI-Lauf. `a1c8d6292c` kommt hier als `8811422fc7` ein zweites Mal an.
 
 ## #404 „Die App übersteht Speichermangel“ (28.12.2026)
 
 **Erledigt:** #404 steckt mit `9a5db25750` in #372 (Ja des Nutzers), grün, und läuft seit 10:00 Uhr in der App.
+
+## Vorbereitung auf `main` (28.12.2026, 15:30 Uhr)
+
+Reihenfolge der Projektleitung gelesen. Jeder Schritt braucht ein eigenes Ja des Nutzers.
+
+- **#369 zuerst.** `144f46ff5b` hat im Fork die volle Linux-CI grün (ESLint, Coverage, alle Unit-Tests), dazu Windows; macOS ist ungeprüft. Empfehlung: die nächste Cloud-Lieferung abwarten, dann bereitsetzen, volle CI im Hauptprojekt, dann das Ja zum Merge.
+- **Löscht GitHub den Branch von #369,** hängt es #357, #396, #406, #392, #394 und #395 selbst auf `main` um. Die Integration prüft die Basen nach jedem Merge.
+- **#406 ist rot** (`37ee9c7b80`): fallow meldet in der Schnellprüfung ein doppeltes Codepaar.
+- **#405 ist rot** (`b0d7e3b8d4`): „Coverage und fallow“. Es ist bereitgesetzt und fährt darum die volle CI. Vermutlich die bekannten 86 Funktionen aus #372; geprüft hat die Integration das nicht.
+
+## An die Umsetzung: #372 ist auf `b5fe7dccba` rot, echter Fehler (28.12.2026, 17:25 Uhr)
+
+Drei Unit-Tests vergleichen ganze Listen, in denen jetzt ein Eintrag mehr steht, vermutlich die neue Einstellung aus 256: `tests/unit/main/settings/settings.test.ts`, `tests/unit/shared/plugins/interactions.test.ts`, `tests/unit/renderer/src/extensions/core-entries.node.test.ts`. Neustarten hilft nicht. Auch Teil 1/2 ist rot: `FAIL   node  tests/unit/shared/settings.test.ts > Liste der Einstellungen (app-rahmen/50) > Vorgaben: alles aus, ohne Wahl, Board, Sprache des Systems, Angebot der Einrichtung an`
 
 ## Wackliger Unit-Test, gehört nach #369 (28.12.2026)
 

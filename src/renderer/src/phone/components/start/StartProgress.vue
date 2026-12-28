@@ -31,7 +31,7 @@ defineSlots<{
   default?(): unknown
 }>()
 const t = useRemoteText()
-const { progress } = usePhone().starts
+const { progress, cancel, stopping } = usePhone().starts
 
 const why = computed(() => props.problem && startProblemText(props.problem, t.value))
 /** Der Grund gehört zu einem Schritt; ein zweiter Start begann gar nicht erst. */
@@ -91,6 +91,9 @@ onScopeDispose(() => clearTimeout(timer))
       </li>
     </ol>
     <p v-if="slow" class="slow" role="status">{{ t.startSteps.slow }}</p>
+    <UButton v-if="starting" color="neutral" variant="outline" :disabled="stopping" @click="cancel">{{
+      stopping ? t.startSteps.stopping : t.cancel
+    }}</UButton>
     <div v-if="failed" class="why">
       <span role="alert">{{ why }}</span>
       <UButton color="neutral" variant="outline" @click="$emit('retry')">{{ t.retry }}</UButton>

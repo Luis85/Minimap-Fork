@@ -24,8 +24,22 @@ function probeDevices() {
 /** Die Probe hat weder Bilder noch Projekte, Ideen, Inbox oder Berichte; hier nimmt sie nichts an und liefert nichts. */
 const nothing: Pick<
   RemoteChat,
-  'image' | 'find' | 'abouts' | 'projects' | 'groups' | 'update' | 'inbox' | 'agents' | 'pages' | 'ideas' | 'works'
+  | 'show'
+  | 'markRead'
+  | 'image'
+  | 'find'
+  | 'abouts'
+  | 'projects'
+  | 'groups'
+  | 'update'
+  | 'inbox'
+  | 'agents'
+  | 'pages'
+  | 'ideas'
+  | 'works'
 > = {
+  show: async () => true,
+  markRead: async () => true,
   image: async () => undefined,
   find: async () => undefined,
   abouts: { read: async () => undefined, readAtOnce: async () => undefined, linked: async () => undefined },

@@ -15,6 +15,8 @@ import type { DeviceRights } from '../../shared/agent-api/devices'
 import type { RemoteAbout, RemoteLinked } from '../../shared/remote/about'
 import type { LinkRef } from '../../shared/sessions/chat-links'
 import type { FindScope, RemoteFound } from '../../shared/remote/mentions'
+import type { RemoteSeen } from '../../shared/remote/seen'
+import type { RemoteSight } from '../../shared/remote/sight'
 import type { RemoteAttached, RemoteImage } from '../../shared/remote/images'
 import type {
   RemoteAgentAnswer,
@@ -61,11 +63,12 @@ export interface RemoteStarts {
   projects(): RemoteProject[] | Promise<RemoteProject[]>
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
-  /** `report` erfährt jeden Schritt; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
+  /** `report` erfährt jeden Schritt, `cancelled` bricht ihn ab; ein zweiter Aufruf mit derselben Kennung wartet nur mit. */
   start(
     input: RemoteStart,
     authorized: () => boolean,
-    report?: (progress: StartProgress) => void
+    report?: (progress: StartProgress) => void,
+    cancelled?: AbortSignal
   ): Promise<RemoteStarted>
 }
 /** Die Projektauswahl (remote-control/83). */
@@ -190,6 +193,10 @@ export interface RemoteChat {
     request?: string
   ): Promise<RemoteReceipt>
   act(input: RemoteAction, authorized: () => boolean): Promise<RemoteReceipt>
+  /** Welche Session das Gerät gerade zeigt (252); ob es ankam: Ohne Kopplung nimmt das Tor nichts. */
+  show(sight: RemoteSight): Promise<boolean>
+  /** Bis hierhin war ein Chat zu sehen (294); ob es ankam. */
+  markRead(seen: RemoteSeen): Promise<boolean>
   projects: RemoteProjects
   groups: RemoteGroups
   /** Was zum letzten Update der App zu sagen ist (remote-control/122); beim Entwickeln, sonst leer. */

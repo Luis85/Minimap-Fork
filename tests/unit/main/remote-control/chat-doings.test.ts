@@ -15,7 +15,7 @@ async function machine(data = nativeAppData(), made: { id: string; session: Sess
   const agentPages: RemoteSources['agentPages'] = () => ({
     list: async () => {
       const kept = { purpose: 'report' as const, createdAt: 1, changedAt: 1, revised: false, savedAt: [1] }
-      return { value: { access: 'on', pages: made.map((page) => ({ ...kept, title: page.id, ...page })) } }
+      return { value: { access: 'on', gone: [], pages: made.map((page) => ({ ...kept, title: page.id, ...page })) } }
     },
     read: async () => ({ reason: 'missing' }),
     file: async () => ({ reason: 'missing' }),

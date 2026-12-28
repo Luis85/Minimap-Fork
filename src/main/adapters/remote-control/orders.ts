@@ -23,6 +23,8 @@ import type { StartStep } from '../../../shared/remote/start-steps'
 import { remoteWorkOrder } from '../../../shared/remote/work'
 import { remoteArrangement, remoteHandover } from '../../../shared/remote/pulls'
 import { remoteRanking } from '../../../shared/remote/ranking'
+import { remoteSeen } from '../../../shared/remote/seen'
+import { remoteSight } from '../../../shared/remote/sight'
 import { progressOf, type Outcome, type OrderProgress } from './outcomes'
 import { mayInterrupt, reply, soon, type RequestScope } from './scope'
 import { servedDecision, servedStart } from './served-ways'
@@ -80,10 +82,12 @@ async function settle(scope: RequestScope, work: Promise<Outcome>, shown: Shown 
 async function askOutcome(input: unknown, scope: RequestScope) {
   const asked = v.safeParse(remoteOutcome, input)
   if (!asked.success) return scope.finish(400)
-  const { request, seen } = asked.output
+  const { request, seen, cancel } = asked.output
   const work = scope.outcomes.find(scope.token, request)
   if (!work) return scope.finish(404)
-  return settle(scope, work, { progress: scope.outcomes.progressIn(scope.token, request), seen })
+  const progress = scope.outcomes.progressIn(scope.token, request)
+  if (cancel) progress?.cancel()
+  return settle(scope, work, { progress, seen })
 }
 
 /** Ein Auftrag, der das Recht zu starten braucht und länger dauern kann. */
@@ -91,7 +95,7 @@ async function begin<T extends object>(
   schema: v.GenericSchema<unknown, T>,
   input: unknown,
   scope: RequestScope,
-  work: (order: T, authorized: () => boolean, report: OrderProgress['report']) => Promise<object>
+  work: (order: T, authorized: () => boolean, progress: OrderProgress) => Promise<object>
 ) {
   const { allowed, devices, token, finish } = scope
   const order = v.safeParse(schema, input)
@@ -99,7 +103,7 @@ async function begin<T extends object>(
   const authorized = () => allowed() && devices.starts(token)
   if (!authorized()) return finish(403)
   const progress = progressOf()
-  const done = work(order.output, authorized, progress.report).then((value) => ({
+  const done = work(order.output, authorized, progress).then((value) => ({
     status: 200,
     data: JSON.stringify(value)
   }))
@@ -164,6 +168,24 @@ async function arrange(input: unknown, scope: RequestScope) {
   reply(scope, await scope.chat.pulls.arrange(order.output, authorized))
 }
 
+/** Bis wohin ein Chat am Handy zu sehen war (294): Dafür genügt die Kopplung. */
+async function markRead(input: unknown, scope: RequestScope) {
+  const seen = v.safeParse(remoteSeen, input)
+  if (!seen.success) return scope.finish(400)
+  const kept = await scope.chat.markRead(seen.output)
+  if (!scope.allowed()) return scope.finish(401)
+  scope.finish(kept ? 204 : 404)
+}
+
+/** Was das Handy gerade zeigt (252): Dafür genügt die Kopplung. */
+async function show(input: unknown, scope: RequestScope) {
+  const sight = v.safeParse(remoteSight, input)
+  if (!sight.success) return scope.finish(400)
+  const kept = await scope.chat.show(sight.output)
+  if (!scope.allowed()) return scope.finish(401)
+  scope.finish(kept ? 204 : 404)
+}
+
 /** Ob die Chats eines Projekts Berichte anlegen dürfen: eine Freigabe, wie sie sonst im Chat erteilt wird. */
 async function allowPages(input: unknown, scope: RequestScope) {
   const order = v.safeParse(remotePageOrder, input)
@@ -191,10 +213,12 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
   if (request.url === remotePaths.pages) return allowPages(input, scope)
   if (request.url === remotePaths.arrange) return arrange(input, scope)
   if (request.url === remotePaths.rank) return rank(input, scope)
+  if (request.url === remotePaths.sight) return show(input, scope)
+  if (request.url === remotePaths.seen) return markRead(input, scope)
   if (request.url === remotePaths.outcome) return askOutcome(input, scope)
   if (request.url === remotePaths.sync) return syncPulls(scope)
   if (request.url === remotePaths.start)
-    return begin(remoteStart, input, scope, async (order, authorized, report) => {
+    return begin(remoteStart, input, scope, async (order, authorized, { report, cancelled }) => {
       if (!attachesFew(order)) return { reason: 'changed' }
       const approves = () => servedStart(order) || (!scope.served && scope.devices.controls(scope.token))
       let step: StartStep | undefined
@@ -204,7 +228,8 @@ export async function post(request: IncomingMessage, scope: RequestScope) {
         (progress) => {
           step = progress.running
           report(progress)
-        }
+        },
+        cancelled
       )
       return 'reason' in value && step ? { ...value, step } : value
     })

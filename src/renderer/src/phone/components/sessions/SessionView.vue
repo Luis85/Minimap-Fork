@@ -4,7 +4,7 @@
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
 import UButton from '@nuxt/ui/components/Button.vue'
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import type { RemoteRow, RemoteQueued } from '../../../../../shared/remote'
 import { X } from '@lucide/vue'
@@ -13,6 +13,7 @@ import { useRemoteText } from '../../composables/use-remote-text'
 import { useAsked } from '../../composables/use-asked'
 import { useChatMenu } from '../../composables/use-chat-menu'
 import { useBranches } from '../../composables/use-branches'
+import { useChatSeen } from '../../composables/use-chat-seen'
 import { useChatScroll } from '../../composables/use-chat-scroll'
 import { useIdeaDraft } from '../../composables/use-idea-draft'
 import { useRefusal } from '../../composables/use-refusal'
@@ -43,6 +44,8 @@ import ScreenView from '../frame/ScreenView.vue'
 
 const props = defineProps<{
   session: RemoteRow
+  /** Eine andere Seite liegt darüber. */
+  covered?: boolean
   /** Die Sessions der Liste: Ein Chat und seine Zweige führen zueinander. */
   rows?: readonly RemoteRow[] | undefined
   /** Die nächste Session, die wartet. */
@@ -130,15 +133,14 @@ const unwritten = computed(() => !draft.value.trim())
 const occupied = computed(() => status.value === 'running' || !!request.value)
 const problem = useRefusal(refused)
 
-const { unseen, requestBelow, onScroll, toEnd, toRequest } = useChatScroll({
+const { unseen, requestBelow, offersEnd, onScroll, toEnd, toRequest } = useChatScroll({
   atEnd,
   view,
   history,
   requestKey,
-  sending
+  sending,
+  showsDraft
 })
-/** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
-const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !request.value))
 watch(requestKey, (_now, before) => {
   choice.value = ''
   // Was für die vorige Frage gedacht war, passt nicht zur nächsten.
@@ -147,11 +149,8 @@ watch(requestKey, (_now, before) => {
 async function withdraw(message: RemoteQueued['messages'][number]): Promise<void> {
   if (await orders.withdraw(message.id)) dock.value?.regain(message)
 }
+useChatSeen(props, { view, fresh, status, atEnd, over: [showsDraft, about, menu] })
 const finished = useSpokenAnswer(status, history)
-watch(showsDraft, async (shown) => {
-  await nextTick()
-  if (!shown) (request.value ? toRequest : toEnd)()
-})
 </script>
 
 <template>

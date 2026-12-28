@@ -38,6 +38,8 @@ export const remote = {
   notifications: 'Benachrichtigen',
   /** Der Schalter dazu: Ohne offene Seite kommt nichts. */
   whileOpen: 'Bei offener Seite',
+  /** Der Schalter dafür, dass ein Agent erfährt, welche Session am Handy offen ist (252). */
+  sight: { title: 'Ansicht', tell: 'Offene Session mitteilen' },
   notAllowed: 'Im Browser nicht erlaubt',
   reconnecting: 'Verbinde erneut',
   installHelp:
@@ -200,6 +202,10 @@ export const remote = {
   next: (title: string): string => `Nächste: ${title}`,
   closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
+  /** Ein Chat mit einer Antwort oder Frage, die noch niemand sah; nur für Vorleser, sonst sagt es der kräftige Titel. */
+  unseen: 'Ungelesen',
+  /** Ungelesenes in einem seiner Zweige, die die Liste gerade nicht zeigt. */
+  unseenBelow: 'Zweige mit Ungelesenem',
   earlier: 'Ältere laden',
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
@@ -339,6 +345,7 @@ export const remote = {
     'no-item': 'Ein angehängter Eintrag ist nicht mehr da.',
     github: 'GitHub antwortet nicht.',
     slow: 'Ein Schritt antwortete nicht rechtzeitig.',
+    cancelled: 'Der Start ist abgebrochen.',
     occupied: remoteStarting.busy,
     unconfirmed: 'Start unbestätigt.'
   },

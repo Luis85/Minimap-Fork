@@ -37,6 +37,8 @@ import {
 import type { RemoteRanking } from '@src/shared/remote/ranking'
 import { ranksAfter } from '@src/renderer/src/phone/pulls/feature-order'
 import type { RemoteKnownProject, RemoteProjectOpen, RemoteProjectOpened } from '@src/shared/remote/projects'
+import type { RemoteSeen } from '@src/shared/remote/seen'
+import type { RemoteSight } from '@src/shared/remote/sight'
 import type { RemoteUpdate } from '@src/shared/remote/update'
 import { fakeInbox } from './fake-inbox'
 import { fakePages } from './fake-pages'
@@ -56,6 +58,8 @@ const PAST = 2
 export function fakeComputer() {
   const rows: RemoteRow[] = []
   const views = new Map<string, RemoteView>()
+  /** Was die Seite über das Geöffnete meldete; kein Auftrag, darum nicht in `sent`. */
+  const [sights, seen]: [RemoteSight[], RemoteSeen[]] = [[], []]
   /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
   const histories = new Map<string, RemoteHistory['entries']>()
   /** Fertige Aufträge, das Eigene eines Zweigs und die Berichte je Session, mit Stellen im ganzen Verlauf. */
@@ -400,6 +404,8 @@ export function fakeComputer() {
     if (path === remotePaths.pair) return pair(token)
     if (token !== state.token) return new Response('', { status: 401 })
     if (path.startsWith(remoteItems.events)) return events(init.signal)
+    const told = path === remotePaths.sight ? sights : path === remotePaths.seen ? seen : undefined
+    if (told) return new Response(String(told.push(JSON.parse(String(init.body)))))
     if (init.method === 'POST') return receive(path, JSON.parse(String(init.body)))
     const answer = read(path)
     if (answer.status === 202) await held(init.signal)
@@ -418,6 +424,7 @@ export function fakeComputer() {
     arrived,
     waits,
     sent,
+    ...{ sights, seen },
     state,
     inbox,
     pages,

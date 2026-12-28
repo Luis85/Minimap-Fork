@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { MinimapItem } from '../sessions/minimap-item'
+import type { MinimapView } from '../sessions/minimap-view'
 import { attachmentName, imageFile, officeFile } from '../sessions/native-context'
 import type { RemoteMentionRef } from './mentions'
 
@@ -64,9 +65,12 @@ export const attachesFew = ({ images = [], files = [] }: RemoteAttached): boolea
 
 /**
  * Die Anhänge eines Auftrags, Bilder benannt nach ihrer Stelle; den Inhalt prüft der Chat wie jede Datei. `items`: die
- * gefundenen Einträge aus Minimap.
+ * gefundenen Einträge aus Minimap und die Ansicht.
  */
-export function attachmentsOf({ images = [], files = [] }: RemoteAttached, items: readonly MinimapItem[] = []) {
+export function attachmentsOf(
+  { images = [], files = [] }: RemoteAttached,
+  items: readonly (MinimapItem | MinimapView)[] = []
+) {
   const pictures = images.map((text, index) => ({ name: `bild-${index + 1}.${DATA_URL.exec(text)?.[1]}`, text }))
   const attachments = [...pictures, ...files]
   const references = [...attachments.map(({ name }) => ({ kind: 'attachment' as const, name })), ...items]

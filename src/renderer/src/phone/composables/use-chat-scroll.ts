@@ -23,6 +23,8 @@ interface Shown {
   requestKey: Readonly<Ref<string>>
   /** Die eigene Nachricht, solange sie unterwegs ist. */
   sending: Readonly<Ref<object | undefined>>
+  /** Statt des Gesprächs steht der Entwurf da. */
+  showsDraft: Readonly<Ref<boolean>>
 }
 
 /** Ändert sich, sobald unten etwas dazukommt, auch wenn nur die letzte Antwort wächst. */
@@ -33,7 +35,7 @@ function lastOf(history: RemoteHistory | undefined): string {
 }
 
 /** Braucht in der Ansicht die Referenzen `scroller` und `card`. */
-export function useChatScroll({ atEnd, view, history, requestKey, sending }: Shown) {
+export function useChatScroll({ atEnd, view, history, requestKey, sending, showsDraft }: Shown) {
   const content = useTemplateRef<{ $el: HTMLElement }>('scroller')
   const scroller = computed(() => content.value?.$el)
   const card = useTemplateRef<{ $el: HTMLElement }>('card')
@@ -173,5 +175,11 @@ export function useChatScroll({ atEnd, view, history, requestKey, sending }: Sho
     else toEnd()
   })
 
-  return { unseen, requestBelow, onScroll: scrolled, toEnd, toRequest }
+  /** Liegt die offene Anfrage im Bild, ist sie das Ziel, nicht das Ende darunter. */
+  const offersEnd = computed(() => !atEnd.value && (requestBelow.value || !requestKey.value))
+  watch(showsDraft, async (shown) => {
+    await nextTick()
+    if (!shown) (requestKey.value ? toRequest : toEnd)()
+  })
+  return { unseen, requestBelow, offersEnd, onScroll: scrolled, toEnd, toRequest }
 }

@@ -40,6 +40,7 @@ import type { WorkPublish } from '../ports/work-publish'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { Terminals } from '../terminal'
 import type { AskForPages } from './agent-pages'
+import type { ChatReads } from './chat-reads'
 import type { LinkOwnChat } from './chat-links'
 import type { AgentWakes } from './wake-subscribe'
 
@@ -84,6 +85,8 @@ export interface ChatWorktrees {
       preparing?: () => void
     }
   ): Promise<NewChatWorktree>
+  /** Der angelegte Worktree blieb unbenutzt; der nächste Start am selben Ort nimmt ihn, solange ihn niemand anfasst. */
+  leave(root: AbsolutePath, unused: { path: string; branch: string }, idea?: NativeIdea): Promise<void>
 }
 
 /** Die Aufgabe, die ein Agent aus seinem eigenen Chat auslagert (remote-control/211). */
@@ -134,6 +137,8 @@ export interface RemoteSources {
   screenChanges(): { on(listener: () => void): { dispose(): void }; emit(): void }
   clock: Clock
   favorites: SessionFavorites
+  /** Bis wohin jeder Chat gelesen ist, am Handy oder am Rechner. */
+  reads: ChatReads
   groups: ChatGroups
   order: ChatOrder
   /** Die eigene Ordnung der Pull Requests. */

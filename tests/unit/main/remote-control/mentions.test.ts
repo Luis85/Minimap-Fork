@@ -1,12 +1,13 @@
 /** Einträge aus Minimap an einer Nachricht vom Handy (remote-control/246): suchen, prüfen, übergeben und zeigen. */
 import { describe, expect, it, vi } from 'vitest'
 import { findPath, type RemoteStart } from '@src/shared/remote'
-import type { RemoteMentionRef } from '@src/shared/remote/mentions'
+import { refOf, viewMention, type RemoteMentionRef } from '@src/shared/remote/mentions'
+import type { PhoneView } from '@src/shared/sessions/minimap-view'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { memoryMentions } from '@tests/fakes/mention-places'
 import { feature, ticket } from '@tests/unit/builders'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
-import { route, shared, startable } from './computer'
+import { root, route, shared, startable } from './computer'
 
 const twin = (area: string) =>
   ticket({ path: `.scratch/${area}/issues/01-suche.md`, feature: area, number: '01', title: 'Suche' })
@@ -223,4 +224,80 @@ it('nimmt über den Server nur Kennungen an, höchstens zehn und keine doppelt',
   start.mockClear()
   expect(await post('/prompt', await order([alpha]))).toBe(204)
   expect(start).toHaveBeenCalledTimes(1)
+})
+
+// remote-control/291
+describe('Die Ansicht am Handy', () => {
+  const at = Date.parse('2026-12-28T08:00:00.000Z')
+  const seen = (view: Omit<PhoneView, 'at' | 'title'>): RemoteMentionRef =>
+    refOf(viewMention({ title: 'Backlog', at, ...view }))
+  const backlog = { page: 'backlog', filter: { stage: 'in-review' }, sort: 'own' } as const
+
+  it('kommt mit Seite, Eintrag, Filter und Zeitpunkt beim Agenten an, die Session unter ihrer echten Kennung', async () => {
+    const { begun, send, given, project, chat, sessions } = await setup()
+    const id = await begun()
+    const [own] = sessions.overview.list(root).sessions
+    const here = { id: project, name: 'A' }
+    expect(await send(id, [seen({ ...backlog, project: here })])).toEqual({ value: true })
+    expect(given()).toEqual([
+      {
+        ...{ kind: 'minimap-view', device: 'phone', title: 'Backlog', ...backlog },
+        ...{ seenAt: '2026-12-28T08:00:00.000Z', project: '/root' }
+      }
+    ])
+    await send(id, [seen({ page: 'mindmap', item: { kind: 'session', id, title: 'Alt' }, project: here })])
+    expect(given()).toMatchObject([{ page: 'mindmap', item: { id: own!.id } }])
+    // Zurück ans Handy geht nur dessen Kennung, und kein Ordner.
+    const { entries } = (await chat.read(id))!.history!
+    expect(entries.findLast((entry) => 'mentions' in entry)).toMatchObject({
+      mentions: [{ kind: 'view', title: 'Backlog', view: { page: 'mindmap', item: { id } } }]
+    })
+    expect(JSON.stringify(entries)).not.toMatch(/\/root|seenAt/)
+  })
+
+  it('nennt aus einem anderen Projekt weder Kennung noch Ordner und öffnet es dem Agenten nicht', async () => {
+    const { begun, send, given, chat, project } = await setup()
+    const id = await begun()
+    const other = (await chat.starts.projects()).find((one) => one.id !== project)!
+    const item = { kind: 'pull-request', id: 'pr-7', title: 'Fremde Arbeit', number: 7, branch: 'geheim' } as const
+    await send(id, [seen({ page: 'pull', item, project: { id: other.id, name: 'Laden' } })])
+    expect(given()).toEqual([
+      {
+        ...{ kind: 'minimap-view', device: 'phone', title: 'Backlog', page: 'pull' },
+        item: { kind: 'pull-request', title: 'Fremde Arbeit' },
+        ...{ seenAt: '2026-12-28T08:00:00.000Z', otherProject: 'Laden' }
+      }
+    ])
+    // Eine erfundene Kennung und ein bloßer Name gelten nicht als das eigene.
+    for (const claimed of [{ id: 'erfunden', name: 'A' }, { name: 'A' }]) {
+      await send(id, [seen({ page: 'pull', item, project: claimed })])
+      expect(JSON.stringify(given())).not.toMatch(/pr-7|geheim|\/other|\/root/)
+    }
+  })
+
+  it('hält eine Nachricht nicht auf, wenn es die gezeigte Session nicht mehr gibt', async () => {
+    const { begun, send, given, project } = await setup()
+    const id = await begun()
+    const item = { kind: 'session', id: crypto.randomUUID(), title: 'Fort' } as const
+    expect(await send(id, [seen({ page: 'session', item, project: { id: project, name: 'A' } })])).toEqual({
+      value: true
+    })
+    expect(given()).toMatchObject([{ item: { kind: 'session', title: 'Fort' } }])
+    expect(JSON.stringify(given())).not.toContain(item.id)
+  })
+
+  it('nimmt der Server nur in dieser Form und nur einmal an', async () => {
+    const { chat, begun } = await setup()
+    const id = await begun()
+    const { post } = await route(chat)
+    const order = async (mentions: object[]) => ({
+      ...{ id, sequence: (await chat.read(id))!.sequence, prompt: 'Und?', mentions }
+    })
+    const view = seen(backlog)
+    expect(await post('/prompt', await order([{ kind: 'view', id: '1' }]))).toBe(400)
+    expect(await post('/prompt', await order([{ ...alpha, view: view.view }]))).toBe(400)
+    expect(await post('/prompt', await order([view, { ...view, id: '2' }]))).toBe(400)
+    expect(await post('/prompt', await order([{ ...view, view: { ...view.view, text: 'Aus dem Chat' } }]))).toBe(400)
+    expect(await post('/prompt', await order([view]))).toBe(204)
+  })
 })

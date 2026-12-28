@@ -240,7 +240,9 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'remote.input',
       'remote.projects',
       'remote.arrange-pull',
-      'remote.rank-backlog'
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read'
     ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
@@ -265,6 +267,7 @@ describe('defineOperation (agenten-zugriff/14)', () => {
       'devices.accept-certificate',
       'devices.activity',
       'remote.projects',
+      'remote.report-view',
       'git.watch-requirement'
     ])
     expect(REASON_EXIT_CODES[reasonClass(AGENT_OPERATIONS, 'environment-not-open')]).toBe(4)

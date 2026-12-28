@@ -18,6 +18,7 @@ function paired(gate: AgentApiGate, environment: AbsolutePath) {
     project: (id) => (id === PROJECT ? environment : undefined),
     projects: () => [{ id: PROJECT, name: 'Probe' }],
     hasWindow: (root) => root === environment,
+    seen: () => true,
     pulls: {
       list: async () => ({ rows: [], branches: [], projects: [] }),
       inspect: async () => undefined,
@@ -84,6 +85,8 @@ export function deviceRows<T>(none: (input?: unknown) => T) {
       spot: { how: 'top' },
       revision: 'r1'
     }),
+    'remote.report-view': none({ shown: true, step: 1 }),
+    'remote.mark-read': none({ session: 's1', sequence: 1 }),
     'remote.screen': none({ session: 's1' }),
     'remote.input#prompt': none({ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }),
     'remote.input#key': none({ session: 's1', kind: 'key', key: 'enter', sequence: 1 }),

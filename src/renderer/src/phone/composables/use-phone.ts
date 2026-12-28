@@ -24,6 +24,7 @@ import { useLastChat } from './use-last-chat'
 import { useLastPlace } from './use-last-place'
 import { useNewSession } from './use-new-session'
 import { useOpened } from './use-opened'
+import { provideOwnView } from './use-own-view'
 import { useProjectGate } from './use-project-gate'
 import { providePage } from './use-page'
 import { provideProjects } from './use-projects'
@@ -33,8 +34,10 @@ import { usePulls } from './use-pulls'
 import { useRemoteText } from './use-remote-text'
 import { useRoute } from './use-route'
 import { useSessions } from './use-sessions'
+import { useSight } from './use-sight'
 import { useSheet } from './use-sheet'
 import { useTarget } from './use-target'
+import { storeStart } from '../start-store'
 import { useTreeStart } from './use-tree-start'
 import { createRow, useViewFocus } from './use-view-focus'
 import { useWaitingPulls } from './use-waiting-pulls'
@@ -50,6 +53,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   if (!paired.value && !pairing.value) {
     forgetPlace()
     forgetBacklog()
+    storeStart()
   }
   const kept = storedPlace()
   for (const [place, held] of kept.mentions) mentions.set(place, held)
@@ -83,6 +87,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     over
   )
   const wide = useWide()
+  const { telling } = useSight(route)
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
   const { installed, needsHelp, install } = useInstall()
@@ -127,6 +132,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
     kept.orders,
     (places, missing) => markGone(mentions, places, missing)
   )
+  if (paired.value) void start.resume()
   const begin = useTreeStart(start.start, defaults)
   const {
     origin,
@@ -181,7 +187,7 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   })
   const target = useTarget({ route, opened, rows, openAside })
   watch(needsPulls, (needed) => (homePulls.value = needed), { immediate: true })
-  const { composing, named, problemHere, startingHere, written } = useSheet({
+  const { composing, named, problemHere, startingHere, startingElsewhere, written } = useSheet({
     rows,
     opened,
     project: projects.name,
@@ -350,6 +356,10 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         again: start.again,
         /** Ob die Session des Formulars beginnt, das gerade zu sehen ist, und wie weit sie ist. */
         starting: startingHere,
+        /** Der Text eines Starts, dessen Formular gerade nicht zu sehen ist. */
+        elsewhere: startingElsewhere,
+        cancel: start.cancel,
+        stopping: start.stopping,
         progress: start.progress,
         problem: problemHere,
         understood() {
@@ -361,6 +371,8 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
         written,
         write: (form: string, text: string) => start.drafts.set(form, text)
       },
+      /** Ob ein Agent erfahren darf, welche Session hier offen ist. */
+      telling,
       installation: { installed, needsHelp, install }
     }
   }
@@ -377,6 +389,7 @@ export function providePhone(panes: Readonly<Ref<HTMLElement | null>>, over: Ove
   const { phone, frame } = createPhone(panes, over)
   provide(phoneKey, phone)
   provideOpening(phone.navigation.openReference)
+  provideOwnView(phone)
   return { ...frame, phone }
 }
 

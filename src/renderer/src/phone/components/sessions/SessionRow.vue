@@ -17,6 +17,8 @@ const props = defineProps<{
   selected?: boolean
   /** Das nennt schon die Überschrift oder die Ansicht. */
   without?: readonly ('project' | 'pull')[]
+  /** Unter ihm steht Ungelesenes, das die Liste gerade nicht zeigt. */
+  hides?: boolean
   /** Der Titel des Chats, aus dem dieser abzweigte, wenn sie unter ihm steht. */
   origin?: string
 }>()
@@ -38,11 +40,13 @@ const waiting = computed(() => waitingText(props.row, t.value))
     :title="row.title"
     :row="row.id"
     plain
+    :tone="row.unread || hides ? 'new' : 'seen'"
     class="aria-[current]:bg-elevated"
     :aria-current="selected || undefined"
     @click="$emit('open')"
   >
     <span v-if="origin !== undefined" class="sr-only">{{ t.tree.of(origin) }}</span>
+    <span v-if="row.unread || hides" class="sr-only">{{ row.unread ? t.unseen : t.unseenBelow }}</span>
     <StateWord :look="chatLooks[row.status]" :text="word" />
     <AgeWord v-if="row.quietMs !== undefined" :ms="row.quietMs" />
     <span v-if="!without?.includes('pull') && row.pull?.number !== undefined">{{ pullNumber(row.pull) }}</span>

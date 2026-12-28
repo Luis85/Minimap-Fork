@@ -15,6 +15,7 @@ import {
   reviseInteraction,
   type Interaction
 } from '@src/shared/interactions/interaction'
+import type { PageRetention } from '@src/shared/interactions/retention'
 import { submitResponse, type Submitted } from '@src/shared/interactions/responses'
 import { sid } from '../fakes/session-id'
 
@@ -26,6 +27,10 @@ export interface StoreHarness {
   advance(ms: number): void
   /** Die Session, aus der die Interaktionen kommen, gibt es noch oder wurde gelöscht; ohne Aufruf gelöscht. */
   keepSession(on: boolean): void
+  /** Die Wahl des Nutzers, wie lange Seiten bleiben; `undefined`: nicht lesbar. Ohne Aufruf `session`. */
+  keepFor(retention: PageRetention | undefined): void
+  /** Was der Speicher als entfernt gemeldet hat. */
+  removed: readonly string[]
 }
 
 export const ENV = '/projekte/alpha'
@@ -243,7 +248,7 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         expect(store.latest(ENV, iid('fremd'))).toEqual({ reason: 'missing' })
         expect(store.markAttempt(ENV, iid('fremd'), eid('e1'))).toEqual({ reason: 'missing' })
         expect(store.acknowledge(ENV, iid('fremd'), 0)).toEqual({ reason: 'missing' })
-        expect(store.load(ENV)).toEqual({ interactions: [], pending: [], losses: [] })
+        expect(store.load(ENV)).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
       })
     })
 
@@ -320,7 +325,7 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
       it('hält Umgebungen getrennt', () => {
         const { store } = make()
         commitAnswer(store)
-        expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [] })
+        expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [], gone: [] })
       })
     })
 

@@ -17,6 +17,8 @@ const matrix = [
   ['remote.projects', 'profile', 'paired', undefined],
   ['remote.arrange-pull', 'project', 'control', undefined],
   ['remote.rank-backlog', 'project', 'control', undefined],
+  ['remote.report-view', 'profile', 'paired', undefined],
+  ['remote.mark-read', 'read', 'paired', undefined],
   ['remote.screen', 'session', 'paired', undefined],
   ['remote.input', 'session', 'paired', 'prompt'],
   ['remote.input', 'session', 'control', 'key'],

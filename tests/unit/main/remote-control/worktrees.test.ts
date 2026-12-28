@@ -89,6 +89,16 @@ describe('Neuer Worktree für einen Start vom Handy (remote-control/10)', () => 
     releaseNewSessionsOf(sender)
   })
 
+  it('nimmt einen fertigen, aber unbenutzten Worktree beim nächsten Start (remote-control/296)', async () => {
+    const { trees, start, create, again, expected, sender } = prepared()
+    await trees.create(folder, start)
+    await trees.leave(folder, expected)
+    again.mockResolvedValue({ ok: false, reason: 'prepared' })
+    expect(await trees.create(folder, start)).toEqual(expected)
+    expect(create).toHaveBeenCalledOnce()
+    releaseNewSessionsOf(sender)
+  })
+
   it.each(['missing', 'unknown', 'held'] as const)(
     'legt neu an, wenn der frühere Worktree nicht taugt: %s',
     async (reason) => {

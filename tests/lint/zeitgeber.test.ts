@@ -41,6 +41,8 @@ const TIMERS: Record<string, string> = {
     'Quelle von git.* für den Hauptordner (architecture/131): Sie liest den Stand von Git.',
   'src/main/git/worktree-watch.ts':
     'Quelle von worktrees.* und git.* der verknüpften Arbeitskopien: Sie liest die Liste von Git.',
+  'src/main/interaction-mcp/retention.ts':
+    'Räumt Seiten auf, deren Frist um ist (remote-control/256); dass Zeit vergeht, meldet kein Ereignis.',
   'src/main/ipc/plugins/canvas/watch.ts':
     'Stand der offenen Canvas und ihrer Dateiknoten im ganzen Vault, auch bei Ersetzen und Verweisen (wie die Vorschau).',
   'src/main/ipc/plugins/core-context.ts':
@@ -73,6 +75,8 @@ const TIMERS: Record<string, string> = {
     'Bild der Vorschau einer nativen Session, solange sie offen ist und nachsehen darf.',
   'src/renderer/src/phone/components/chat/ChatActivity.vue':
     'Uhr am Handy, wie lange der laufende Auftrag schon dauert; sie zählt nur und fragt nichts ab.',
+  'src/renderer/src/phone/composables/use-sight.ts':
+    'Meldet alle 20 s, welche Session das Handy zeigt, solange die Seite zu sehen ist; bleibt es still, verfällt es am Rechner (remote-control/252).',
   'src/renderer/src/composables/use-git-bar-refresh.ts':
     'Stashes alle 5 s, solange der Abschnitt offen ist; git.* meldet Branch, Stand und Arbeitskopien, keinen Stash.',
   'src/renderer/src/composables/use-now.ts': 'Die eine Uhr der Oberfläche für relative Zeiten.',

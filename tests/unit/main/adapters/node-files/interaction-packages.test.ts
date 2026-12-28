@@ -87,6 +87,20 @@ describe('Stand eines Pakets', () => {
   })
 })
 
+it('vergisst alle Stände einer Interaktion und lässt die anderen (remote-control/256)', async () => {
+  const [first, second] = [await snapshot(1), await snapshot(2)]
+  const other = await packages().snapshot({ ...request(), interactionId: 'i2' })
+  if ('reason' in other) throw new Error(other.reason)
+  await packages().forget('i1')
+  for (const { root } of [first, second]) expect(await text(root, index)).toEqual({ reason: 'missing' })
+  expect(await text(other.root, index)).toBe('<h1>A</h1>')
+  // Eine Kennung, die ein Weg wäre, löscht nichts; ein zweites Mal ist kein Fehler.
+  await packages().forget('../i2')
+  await packages().forget('..')
+  await packages().forget('i1')
+  expect(await text(other.root, index)).toBe('<h1>A</h1>')
+})
+
 describe('Unvollständiges Paket', () => {
   it('legt keinen Stand an, solange der Einstieg fehlt; danach dieselbe Fassung vollständig', async () => {
     await rm(join(workdir, 'fragen', 'index.html'))

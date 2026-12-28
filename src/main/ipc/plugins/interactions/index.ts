@@ -73,8 +73,8 @@ interface InteractionParts {
   /** Gibt es ihn, kann dieser Build den Server `minimap` für eigene Sessions starten. */
   sessionServerFiles?: Pick<SessionServerFiles, 'start'> | undefined
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  /** Die globale Vorgabe `interactionsDefault` (Ticket 10) und die geltende Liste der Dateien mit Zugangsdaten. */
-  settings: Pick<OpenedSettings, 'get' | 'onSet' | 'credentialFiles'>
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10), die Fristen und die geltende Liste der Dateien mit Zugangsdaten. */
+  settings: Pick<OpenedSettings, 'get' | 'onSet' | 'set' | 'readAsStored' | 'isSaved' | 'credentialFiles'>
   /**
    * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
    * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
@@ -104,6 +104,8 @@ function noticesOf(scope: PluginScope<typeof interactionsWithContract>) {
   }
 }
 
+const RETENTION = 'interactionsRetention'
+
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
 function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof interactionsWithContract>) {
   const { own } = scope
@@ -131,6 +133,12 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
         }),
       library,
       lives: (id) => parts.nativeSessions.exists(id),
+      retention: {
+        get: () => parts.settings.get(RETENTION),
+        set: (value) => parts.settings.set(RETENTION, value),
+        wasRead: () => parts.settings.readAsStored(RETENTION),
+        isSaved: () => parts.settings.isSaved(RETENTION)
+      },
       credentialFiles: () => parts.settings.credentialFiles()
     }
   )
@@ -210,7 +218,7 @@ function provideInteractions(parts: InteractionParts, scope: PluginScope<typeof 
     architecture,
     rules,
     exporter,
-    agentPages: agentPagesOf(composed.controller, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
+    agentPages: agentPagesOf(composed, access, parts.ports.interactionSnapshots?.(parts.appFiles)),
     workflowDecisions: createWorkflowDecisions({
       interactionsOf: (id) => composed.controller.interactionsOf(id),
       answeredAt: (interaction, eventId) => composed.controller.answeredAt(interaction, eventId),
@@ -241,7 +249,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     agentRuns: true,
     sessionServerFiles: { start: true },
     scopes: { scopeOf: true },
-    settings: { get: true, onSet: true, credentialFiles: true },
+    settings: { get: true, onSet: true, set: true, readAsStored: true, isSaved: true, credentialFiles: true },
     files: {
       readText: true,
       update: true,
@@ -279,6 +287,7 @@ export const interactionsMain = defineMainPlugin(interactionsWithContract, {
     interactionAccess: routeInteractionAccess(router, {
       ...core,
       access: provided.access,
+      retention: provided.retention,
       fileGrants: provided.fileGrants,
       networkGrants: provided.networkGrants,
       interactionOf: (id) => provided.controller.book().interactions[id]

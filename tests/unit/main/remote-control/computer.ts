@@ -108,6 +108,6 @@ export async function route(chat: RemoteChat) {
     get: (path: string) => call(path),
     rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
     read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),
-    post: async (path: '/prompt' | '/action' | '/start', body: object) => (await call(path, body)).status
+    post: async (path: '/prompt' | '/action' | '/start' | '/seen', body: object) => (await call(path, body)).status
   }
 }

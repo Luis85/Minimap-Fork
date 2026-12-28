@@ -314,6 +314,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   )
   return {
     snapshot,
+    /** Bis hierhin war der Verlauf im Fenster zu sehen (remote-control/294). */
+    seen: (sequence: number) => store.seen(sessionId, sequence),
     draftConflict: feed.persisted.conflict,
     observing: feed.observing,
     draft,

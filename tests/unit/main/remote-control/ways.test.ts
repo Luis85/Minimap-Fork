@@ -27,7 +27,9 @@ const atGate: Record<string, string> = {
   'pulls.read': 'pull-requests.inspect',
   'pulls.sessions': 'pull-requests.inspect',
   'pulls.arrange': 'remote.arrange-pull',
-  'pulls.rank': 'remote.rank-backlog'
+  'pulls.rank': 'remote.rank-backlog',
+  show: 'remote.report-view',
+  markRead: 'remote.mark-read'
 }
 /** Nennt nichts aus einem Projekt: ob die Freigabe läuft, ob es den Bereich gibt, der Zugang selbst und ein schon abgewiesener Versuch fürs Protokoll. */
 const harmless = ['current', 'withToken', 'pulls.available', 'refused']

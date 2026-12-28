@@ -6,6 +6,7 @@ export interface ProfileRoutes extends Pick<
   | 'automations'
   | 'sessionChoices'
   | 'sessionFavorites'
+  | 'chatReads'
   | 'chatGroups'
   | 'chatOrder'
   | 'pullOrder'

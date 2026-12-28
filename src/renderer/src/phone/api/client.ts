@@ -30,6 +30,14 @@ export async function request(token: string, path: string, body?: unknown, left?
   }
 }
 
+/** Sagt dem Rechner etwas, auf das niemand wartet, auch noch beim Verlassen der Seite. */
+export function tell(token: string, path: string, body: unknown): void {
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+  const message = { method: 'POST', headers, body: JSON.stringify(body), keepalive: true }
+  // Ging es verloren, kommt gleich die nächste Meldung.
+  fetch(path, { ...common, ...message }).catch(() => {})
+}
+
 /** Was der Rechner beim Öffnen des Stroms über dieses Gerät sagt. */
 interface DeviceInfo {
   label: string

@@ -4,7 +4,7 @@
  */
 import { computed, inject, ref, type InjectionKey } from 'vue'
 import { NOT_SERVED, remotePaths } from '../../../../shared/remote'
-import { follow, request, type Answer } from '../api/client'
+import { follow, request, tell, type Answer } from '../api/client'
 import type { Invitation } from '../pairing/invitation'
 import { storedDevice, storedToken, storeDevice, storeToken } from '../token-store'
 
@@ -141,6 +141,10 @@ export function createConnection(scope: string, version = '') {
     start,
     pair,
     send,
+    /** Ohne Antwort und ohne Folgen für `online`: Darauf wartet niemand. */
+    tell(path: string, body: unknown): void {
+      if (token.value) tell(token.value, path, body)
+    },
     follow: followTopic
   }
 }

@@ -92,6 +92,7 @@ export function chatWorktrees(
   }
   return {
     available: async (root) => !!(await shown(root)),
+    leave: (root, { path, branch }, idea) => keep(root, slot(root, idea), path, branch),
     async create(root, { providerId, owner, current, idea, pull, signal = new AbortController().signal, preparing }) {
       const phase = (step: StartPhase) => {
         if (step === 'setup') preparing?.()

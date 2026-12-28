@@ -31,6 +31,7 @@ export function fakePackageDrafts(packages: Record<string, Record<string, string
       bound.push({ draftId, interactionId, version })
       return { root: `/staende/${interactionId}/v${version}`, digest: '0'.repeat(64) }
     },
+    async forget() {},
     async discard(draftId) {
       discarded.push(draftId)
     },

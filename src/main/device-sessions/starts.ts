@@ -146,7 +146,8 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
   async function start(
     input: RemoteStart,
     authorized: () => boolean,
-    report?: (progress: StartProgress) => void
+    report?: (progress: StartProgress) => void,
+    cancelled?: AbortSignal
   ): Promise<RemoteStarted> {
     const environment = await projects.checked(input.project)
     if (!environment) return { reason: 'closed' }
@@ -186,7 +187,7 @@ export function remoteStarts(parts: StartsParts): DeviceStarts {
       link: pull?.link
     }
     const release = (pull ?? near)?.hold()
-    const started = await starter.begin(order, authorized, report).finally(() => release?.())
+    const started = await starter.begin(order, authorized, report, cancelled).finally(() => release?.())
     if ('reason' in started) return started
     const row = await begun(environment, started.value)
     return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }

@@ -5,21 +5,32 @@ import { isMcpTool, traitsOf } from '@src/shared/agent-api/define-operation'
 import { remoteProjectsOperation as remoteProjects } from '@src/shared/agent-api/operations/remote-projects'
 import { remoteArrangePull } from '@src/shared/agent-api/operations/remote-arrange-pull'
 import { remoteRankBacklog } from '@src/shared/agent-api/operations/remote-rank-backlog'
+import { remoteMarkRead } from '@src/shared/agent-api/operations/remote-mark-read'
+import { remoteReportView } from '@src/shared/agent-api/operations/remote-report-view'
 import { remoteInput, remoteScreen } from '@src/shared/agent-api/operations/remote-terminal'
 import { remoteRefused, remoteView } from '@src/shared/remote'
 
 const target = { session: 's', sequence: 10 }
 const send = (input: unknown) => v.safeParse(remoteInput.input, input)
 
-it('beschränkt Terminal, offene Projekte und die Ordnung der Pull Requests auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
+it('beschränkt Terminal, offene Projekte die Ordnung der Pull Requests und die gezeigte Session auf Geräte und bietet sie nicht als MCP-Werkzeuge an', () => {
   expect(AGENT_OPERATIONS.filter((operation) => operation.callers === 'device')).toEqual([
     remoteScreen,
     remoteInput,
     remoteProjects,
     remoteArrangePull,
-    remoteRankBacklog
+    remoteRankBacklog,
+    remoteReportView,
+    remoteMarkRead
   ])
-  for (const operation of [remoteScreen, remoteInput, remoteProjects, remoteArrangePull, remoteRankBacklog]) {
+  for (const operation of [
+    remoteScreen,
+    remoteInput,
+    remoteProjects,
+    remoteArrangePull,
+    remoteRankBacklog,
+    remoteReportView
+  ]) {
     expect(isMcpTool(operation)).toBe(false)
     expect(traitsOf(operation).stability).toBe('experimental')
     if (operation === remoteScreen || operation === remoteInput)

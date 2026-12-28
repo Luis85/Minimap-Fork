@@ -11,6 +11,8 @@
     "pullRequests.list": "paired",
     "pullRequests.inspect": "paired",
     "remote.projects": "paired",
+    "remote.report-view": "paired",
+    "remote.mark-read": "paired",
     "remote.screen": "paired",
     "remote.input (order)": "paired",
     "sessions.answer": "control",
@@ -284,7 +286,7 @@
       "way": "POST /outcome",
       "refused": true,
       "why": "Der Ausgang eines Auftrags hat noch keine Kennung; Ticket 89 braucht dafür einen Vertrag (E4, E5).",
-      "shortPath": "Sagt einem Gerät nur, wie sein eigener Auftrag ausging; ohne ihn bliebe jeder langsame Start ungewiss."
+      "shortPath": "Sagt einem Gerät nur, wie sein eigener Auftrag ausging, und bricht seinen eigenen Start ab; ohne ihn bliebe jeder langsame Start ungewiss."
     },
     {
       "way": "GET /groups",
@@ -345,6 +347,16 @@
       "way": "POST /rank",
       "refused": true,
       "why": "Die Rangfolge der Features gehört auf den Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
+    },
+    {
+      "way": "POST /sight",
+      "refused": true,
+      "why": "Welche Session das Handy zeigt, nennt `view_show` nur neben einem Fenster; am Server gibt es keines (E4)."
+    },
+    {
+      "way": "POST /seen",
+      "refused": true,
+      "why": "Der Gelesen-Stand gehört zu den Chats auf dem Rechner des Nutzers, nicht auf den kurzen Weg des Servers (E4)."
     },
     {
       "way": "GET /pages",

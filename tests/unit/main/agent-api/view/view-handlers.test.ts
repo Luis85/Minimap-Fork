@@ -131,7 +131,11 @@ describe('view.show (agenten-zugriff/08)', () => {
 
   it('das Schema der Antwort hat kein Feld für Inhalte und nimmt keins an', () => {
     expect(Object.keys(viewSnapshotSchema.entries).sort()).toEqual(
-      ['environment', 'observedAt', 'panes', 'subject', 'text', 'visibility', 'window'].sort()
+      [
+        ...['environment', 'observedAt', 'panes', 'subject', 'text', 'visibility', 'window'],
+        // Was Handys zeigen (remote-control/252): Kennung, Titel und Status, kein Inhalt.
+        ...['ambiguous', 'latest', 'phones']
+      ].sort()
     )
     const value = {
       window: { kind: 'window', windowId: 'w' },

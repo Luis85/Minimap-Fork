@@ -12,7 +12,6 @@ import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer
 import { attachmentsOf } from '../../shared/remote/images'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeOrigin } from '../../shared/sessions/native-branch'
-import type { MinimapItem } from '../../shared/sessions/minimap-item'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
@@ -34,6 +33,9 @@ type StartPlace =
   | { kind: 'main' }
   | { kind: 'new-worktree'; idea?: NativeIdea }
   | { kind: 'existing'; alone?: boolean; find: PullStart['find'] }
+
+/** Die gefundenen Einträge aus Minimap und die Ansicht am Handy. */
+type Items = Extract<Mentioned, { value: object }>['value']['items']
 
 /** Die erste Nachricht; `origins`: die Chats, aus denen sie abzweigt oder die sie zusammenführt (remote-control/67). */
 export interface FirstMessage {
@@ -60,7 +62,7 @@ interface SessionStart extends RemoteChoice {
 }
 
 type Started = { value: SessionId; unlinked?: true } | RemoteStartRefusal
-type Opened = { key: string | undefined; branch?: string }
+type Opened = { key: string | undefined; branch?: string; path?: string }
 
 interface StartParts {
   sessions: NativeSessions
@@ -157,7 +159,7 @@ export function sessionStarter({
     const left = created.branch === undefined ? {} : { worktree: created.branch }
     if ('reason' in created) return { reason: created.reason, ...left }
     const key = await keyOf(root, created.path)
-    return key ? { key, branch: created.branch } : { reason: 'worktree', ...left }
+    return key ? { key, branch: created.branch, path: created.path } : { reason: 'worktree', ...left }
   }
 
   /** Was der Chat ist und woher er kommt, vor dem ersten Auftrag: Der speichert ihn. */
@@ -181,7 +183,7 @@ export function sessionStarter({
   /** Öffnet den Chat und schickt den Auftrag. Nimmt ihn niemand an, bleibt auch kein leerer Chat. */
   async function launch(
     input: SessionStart,
-    { value: prompt, origins = [], items }: FirstMessage & { items: MinimapItem[] },
+    { value: prompt, origins = [], items }: FirstMessage & { items: Items },
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
     valid: () => boolean,
@@ -239,7 +241,7 @@ export function sessionStarter({
       if (!ownerOf(root)) return { reason: 'closed' }
       if (!authorized()) return { reason: 'right' }
       // Was schon beim Agenten ist, läuft weiter.
-      return watch.signal.aborted && !alreadyStarted(root, input.request) ? { reason: 'slow' } : undefined
+      return watch.signal.aborted && !alreadyStarted(root, input.request) ? { reason: watch.reason() } : undefined
     }
     const owner = ownerOf(root)
     const before = stopped()
@@ -265,7 +267,7 @@ export function sessionStarter({
   /** Nach der Wahl des Anbieters den Arbeitsordner bestimmen und auch bei einem Fehler den neuen Branch nennen. */
   async function launchAt(
     input: SessionStart,
-    first: FirstMessage & { items: MinimapItem[] },
+    first: FirstMessage & { items: Items },
     instance: NativeSnapshot['providerId'],
     owner: Connection,
     stopped: () => RemoteStartRefusal | undefined,
@@ -280,13 +282,17 @@ export function sessionStarter({
         failed(error, first.value)
       ))
     if ('value' in result) return result
+    // Der fertige Ordner blieb leer: Der nächste Versuch nimmt ihn, statt noch einen anzulegen.
+    const { path, branch } = place
+    if (watch.signal.aborted && path !== undefined && branch !== undefined && input.place.kind === 'new-worktree')
+      await worktrees.leave(input.root, { path, branch }, input.place.idea)
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
   }
 
   /** Ein Schritt antwortete nicht. Kam der Auftrag schon beim Agenten an, bleibt der Chat und zeigt, wie es weitergeht. */
-  function unanswered({ root, request }: SessionStart): Started {
+  function unanswered({ root, request }: SessionStart, watch: StartWatch): Started {
     const value = alreadyStarted(root, request)
-    return value ? { value } : { reason: 'slow' }
+    return value ? { value } : { reason: watch.reason() }
   }
 
   async function linked({ link }: SessionStart, started: Started): Promise<Started> {
@@ -305,14 +311,15 @@ export function sessionStarter({
     begin(
       input: SessionStart,
       authorized: () => boolean,
-      report?: (progress: StartProgress) => void
+      report?: (progress: StartProgress) => void,
+      cancelled?: AbortSignal
     ): Promise<Started> {
       const running = requests.get(input.request)
       if (running) return running.root === input.root ? running.started : Promise.resolve({ reason: 'changed' })
-      const watch = startWatch(firstSteps(input.place.kind === 'new-worktree'), report)
+      const watch = startWatch(firstSteps(input.place.kind === 'new-worktree'), report, cancelled)
       const started = watch
         .outcome(run(input, authorized, watch))
-        .then((result): Started => result ?? unanswered(input))
+        .then((result): Started => result ?? unanswered(input, watch))
         .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
         .finally(() => {

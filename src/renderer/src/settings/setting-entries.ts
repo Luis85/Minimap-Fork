@@ -142,11 +142,12 @@ function inboxEntries(t: ReturnType<typeof inboxLabels>): SettingEntry[] {
   ]
 }
 
-/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner. */
+/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner und die Aufbewahrung. */
 function interactionEntries(t: Messages): SettingEntry[] {
   return [
     { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
-    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' },
+    { label: t.interactionAccess.retention.label, section: 'interactions', setting: 'interactions-retention' }
   ]
 }
 

@@ -19,6 +19,7 @@ export type DevicePass = Exclude<Admission, { reason: string }> & {
   targets: DeviceTargets
   current?: (() => boolean) | undefined
   onProgress?: OnwardOptions['onProgress']
+  cancelled?: OnwardOptions['cancelled']
   expired?: (session: string) => void
 }
 
@@ -92,6 +93,7 @@ export function deviceEntrance(devices: DeviceRegister | undefined, routes: Rout
               targets,
               current: options?.deviceCurrent,
               onProgress: options?.onProgress,
+              cancelled: options?.cancelled,
               ...(queued && { expired })
             },
             observed

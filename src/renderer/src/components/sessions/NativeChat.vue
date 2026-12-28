@@ -8,6 +8,7 @@ import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
+import { isInFront, useEndSeen } from '../../composables/use-end-seen'
 import { useNativeMail } from '../../composables/use-native-mail'
 import { useNativeReading } from '../../composables/use-native-reading'
 import { useNativeReview } from '../../composables/use-native-review'
@@ -126,6 +127,16 @@ watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => 
   browsing.value = false
 })
 const reading = useNativeReading(props.sessionId, history, { searching, snapshot, rows, activePane, mail })
+
+useEndSeen(
+  {
+    sequence: () => (disconnected.value ? undefined : snapshot.value?.sequence),
+    atEnd: () => reading.atEnd && !reading.held && !inspecting.value,
+    writes: () => snapshot.value?.phase === 'active' && !snapshot.value.pending.length,
+    inFront: () => isInFront(history.value)
+  },
+  chat.seen
+)
 
 function quote(text: string) {
   draft.quote = text

@@ -216,10 +216,8 @@ describe('Start', () => {
     computer.starts.push('lost', { reason: 'busy' }, { reason: 'busy' })
     const page = await form()
     await submit(page)
-    expect(page.get('.start [role="alert"]').text()).toBe('Start unbestätigt.')
-    // Bis der Rechner wieder antwortet, ist der Start gesperrt.
+    // Nach dem Abriss geht derselbe Aufruf von selbst noch einmal hinaus.
     await settle(15_000)
-    await submit(page)
     expect(page.get('[role="alert"]').text()).toBe('Arbeitsordner belegt.')
     await submit(page)
     const [first, second, third] = orders().map(({ request }) => request)
