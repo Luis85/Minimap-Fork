@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 319: Backlog: Ansicht „Nach Aufbau“
 
 **What to build:** Eine dritte Sortierung zeigt den Baum aus Git: Jeder Pull Request steht unter dem, in dessen Branch er geht. Sie ist nur zum Lesen.
@@ -25,19 +29,19 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 
 ## Abnahmekriterien
 
-- [ ] Jeder Pull Request steht unter dem offenen Pull Request, dessen Quell-Branch sein Ziel-Branch ist.
+- [x] Jeder Pull Request steht unter dem offenen Pull Request, dessen Quell-Branch sein Ziel-Branch ist.
   - Prüfung: critical · Unit-Test
-- [ ] Wer in einen Branch ohne offenen Pull Request geht, steht oben unter dem Namen dieses Branches, etwa „main“. Ein Kreis führt nicht zu einer Endlosschleife oder fehlenden Einträgen.
+- [x] Wer in einen Branch ohne offenen Pull Request geht, steht oben unter dem Namen dieses Branches, etwa „main“. Ein Kreis führt nicht zu einer Endlosschleife oder fehlenden Einträgen.
   - Prüfung: critical · Unit-Test
 - [ ] Die zweite Zeile nennt statt der Aktivität das Ziel: „auf #372“ oder „auf main“. Ab der sechsten Ebene wächst der Einzug nicht weiter.
   - Prüfung: standard · Komponententest · Nutzer
-- [ ] Geschwister stehen nach letzter Aktivität. Auf- und Zugeklapptes merkt sich diese Ansicht getrennt vom eigenen Baum.
+- [x] Geschwister stehen nach letzter Aktivität. Auf- und Zugeklapptes merkt sich diese Ansicht getrennt vom eigenen Baum.
   - Prüfung: standard · Komponententest
-- [ ] Kein Ziehen und kein Unterordnen; langes Drücken sagt, warum. Nichts hier ändert Ziel oder Branch.
+- [x] Kein Ziehen und kein Unterordnen; langes Drücken sagt, warum. Nichts hier ändert Ziel oder Branch.
   - Prüfung: critical · Komponententest
-- [ ] Eigener Baum und eigene Reihenfolge bleiben beim Wechseln unverändert.
+- [x] Eigener Baum und eigene Reihenfolge bleiben beim Wechseln unverändert.
   - Prüfung: standard · Komponententest
-- [ ] Weichen Datensatz und GitHub ab, gilt GitHub. Ändert sich ein Ziel, stimmt der Baum nach dem nächsten Abgleich.
+- [x] Weichen Datensatz und GitHub ab, gilt GitHub. Ändert sich ein Ziel, stimmt der Baum nach dem nächsten Abgleich.
   - Prüfung: critical · Unit-Test
 
 ## Comments
@@ -47,3 +51,4 @@ Backlog-Konzept (`prototype/backlog-konzept/konzept.md`), vom Nutzer am 27.12.20
 - 27.12.2026, Projektleitung: Vorgezogen: Der Nutzer will das neue Backlog vor dem Chatbaum. Gebaut von der Umsetzung direkt in #372, nach 313 und 312; Etappe 2 ist keine Bedingung mehr.
 - 27.12.2026, Feedback: **Nach der Freigabe geändert** (erweitertes Konzept, FB-118): Die Ansicht heißt „Nach Aufbau“. Inhalt unverändert, nur der Dateiname nennt noch den alten Namen.
 - 27.12.2026, Projektleitung: Die Änderung nach FB-118 ist freigegeben.
+- 28.12.2026, Umsetzung: `Entwurf grün` auf `e8fd4e3870` (Lauf 52224741202), läuft in der App. Belegt: 1, 2, 4, 5, 6, 7 (`pull-stack.node.test.ts`, `stack-target.test.ts`, `PullStack.test.ts`). Offen: 3 am iPhone, auch die Ebenen ab der sechsten.
