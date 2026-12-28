@@ -56,6 +56,22 @@ function crashpadHandler(command: string | null | undefined): boolean {
   return false
 }
 
+type Entry = v.InferOutput<typeof snapshot>['processes'][number]
+
+/** null schließt ein fremdes Programm aus, undefined lässt die Prüfung offen. */
+function candidate(item: Entry, root: string, possible: (name: string) => boolean, resolve: ResolvePath) {
+  const path = item.ExecutablePath
+  if (!path || !win32.isAbsolute(path)) return possible(item.Name) ? undefined : null
+  if (!possible(item.Name) && !possible(win32.basename(path)) && !containsPath(root, path, 'win32')) return null
+  return resolve(path)
+}
+
+function ownChild(item: Entry, pid: number, own: readonly number[], previous: readonly number[]) {
+  if (own.includes(item.ProcessId)) return true
+  // Bei inzwischen beendeten Kindern keine fremde Instanz mit neu vergebener PID ausnehmen.
+  return item.ParentProcessId === pid && (previous.includes(item.ProcessId) || crashpadHandler(item.CommandLine))
+}
+
 export function programsInPackage(
   raw: unknown,
   executable: string,
@@ -75,28 +91,29 @@ export function programsInPackage(
   const owner = processes.find((item) => item.ProcessId === pid)
   if (!owner?.ExecutablePath || !win32.isAbsolute(owner.ExecutablePath)) return undefined
   if (resolve(owner.ExecutablePath)?.toLowerCase() !== app.toLowerCase()) return undefined
+  return runningPrograms(processes, owner, { root, app, packaged, resolve, own, previous })
+}
+
+interface Inventory {
+  root: string
+  app: string
+  packaged: Set<string>
+  resolve: ResolvePath
+  own: readonly number[]
+  previous: readonly number[]
+}
+
+function runningPrograms(processes: Entry[], owner: Entry, { root, app, packaged, resolve, own, previous }: Inventory) {
   const running = new Set<string>()
-  const electron = new Set(own)
   // Auch eine gekürzte Datei wie MINIMA~1.EXE könnte ein Helfer sein.
   const possible = (name: string) => packaged.has(name.toLowerCase()) || /~\d+\.exe$/i.test(name)
   for (const item of processes) {
     if (item === owner) continue
-    const path = item.ExecutablePath
-    if (!path || !win32.isAbsolute(path)) {
-      if (possible(item.Name)) return undefined
-      continue
-    }
-    // Nur mögliche Paketprogramme auf der Platte nachschlagen, nicht jeden fremden Systemprozess.
-    if (!possible(item.Name) && !possible(win32.basename(path)) && !containsPath(root, path, 'win32')) continue
-    const real = resolve(path)
+    const real = candidate(item, root, possible, resolve)
+    if (real === null) continue
     if (!real) return undefined
     // Ein Agentenserver unter resources/bin heißt ebenfalls minimap.exe. Die PID allein genügt nicht.
-    if (real.toLowerCase() === app.toLowerCase()) {
-      if (electron.has(item.ProcessId)) continue
-      // Bei inzwischen beendeten Kindern keine fremde Instanz mit neu vergebener PID ausnehmen.
-      if (item.ParentProcessId === pid && (previous.includes(item.ProcessId) || crashpadHandler(item.CommandLine)))
-        continue
-    }
+    if (real.toLowerCase() === app.toLowerCase() && ownChild(item, owner.ProcessId, own, previous)) continue
     if (containsPath(root, real, 'win32')) running.add(win32.basename(real))
   }
   return [...running].sort()

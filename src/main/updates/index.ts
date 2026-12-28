@@ -55,7 +55,7 @@ export function updateService({ updater, recovery, automatic, prereleases, chang
     refreshing = delayReason(updater)
       .then((deferred) => {
         if (!stopped && state === ready && ready.deferred !== deferred) {
-          send({ type: 'downloaded', ...(deferred && { deferred }) })
+          send({ type: 'processes', ...(deferred && { deferred }) })
         }
         return state
       })
