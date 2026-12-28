@@ -124,13 +124,13 @@ function openChannel({ repo, branch }) {
     for (let attempt = 1; ; attempt += 1) {
       const { ok, out, err } = run(['show', `${commit}:${file}`])
       if (ok) return out
-      if (!git(['ls-tree', '--name-only', commit, file])) return undefined
+      if (!git(['ls-tree', '--full-tree', '--name-only', commit, file])) return undefined
       if (attempt >= ATTEMPTS) refuse(`git show: ${err}`)
       pause(100 * attempt)
     }
   }
   const list = (commit, folder) =>
-    git(['ls-tree', '--name-only', commit, `${FOLDER}/${folder}/`])
+    git(['ls-tree', '--full-tree', '--name-only', commit, `${FOLDER}/${folder}/`])
       .split('\n')
       .filter(Boolean)
       .map((path) => path.slice(FOLDER.length + folder.length + 2))
@@ -190,7 +190,7 @@ const isFor = (role) => (message) =>
 /** Was seit dem Lesezeichen dazukam. Zählt nach Commit statt nach Uhrzeit: Uhren gehen auseinander. */
 function unreadOf(channel, commit, role, messages) {
   const mark = channel.read(commit, `gelesen/${role}`)?.trim()
-  const known = mark && run(['ls-tree', '--name-only', mark, `${FOLDER}/nachrichten/`])
+  const known = mark && run(['ls-tree', '--full-tree', '--name-only', mark, `${FOLDER}/nachrichten/`])
   const before = new Set(known?.ok ? known.out.split('\n') : [])
   return messages.filter((one) => isFor(role)(one) && !before.has(`${FOLDER}/nachrichten/${one.id}.md`))
 }
