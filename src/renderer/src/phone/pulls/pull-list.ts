@@ -12,19 +12,28 @@ export interface PullFilter {
   stage?: NonNullable<RemotePull['stage']> | undefined
   sort: TreeSort
   folds: TreeFolds
+  /** Dasselbe für „Nach Aufbau“: Der Baum dort ist ein anderer. */
+  stackFolds: TreeFolds
 }
-export const noFilter = (): PullFilter => ({ sort: 'activity', folds: { shut: [] } })
+export const noFilter = (): PullFilter => ({ sort: 'activity', folds: { shut: [] }, stackFolds: { shut: [] } })
 /** Eine flache Liste ohne Baum. */
 export const isFlat = ({ waiting, stage }: PullFilter): boolean => !!(waiting || stage)
+
+/** Der Baum zeigt, was worauf aufbaut; er lässt sich nur lesen. */
+export const isStack = (filter: PullFilter): boolean => filter.sort === 'stack' && !isFlat(filter)
+/** Was im Baum, der gerade gilt, zugeklappt ist, und derselbe Filter mit anderem. */
+export const foldsOf = (filter: PullFilter): TreeFolds => (isStack(filter) ? filter.stackFolds : filter.folds)
+export const withFolds = (filter: PullFilter, folds: TreeFolds): PullFilter =>
+  isStack(filter) ? { ...filter, stackFolds: folds } : { ...filter, folds }
 
 /** Die Pull Requests des Projekts (leer: aller). */
 export const pullsIn = (rows: readonly RemotePull[], project: string): RemotePull[] =>
   rows.filter((pull) => !project || pull.project === project)
 
-/** Die Zeilen der Liste. Wovon keine Änderung bekannt ist, steht am Ende. */
+/** Die Zeilen der Liste; für „Nach Aufbau“ sind `rows` schon so eingeordnet (`stacked`). Wovon keine Änderung bekannt ist, steht am Ende. */
 export function pullLines(rows: readonly RemotePull[], filter: PullFilter): TreeRow<RemotePull>[] {
-  const { waiting, stage, sort, folds } = filter
-  if (!isFlat(filter)) return treeRows(rows, sort, folds)
+  const { waiting, stage, sort } = filter
+  if (!isFlat(filter)) return treeRows(rows, sort, foldsOf(filter))
   const chosen = rows
     .filter((pull) => (!waiting || pullNeedsYou(pull)) && (!stage || pull.stage === stage))
     .toSorted((a, b) => {

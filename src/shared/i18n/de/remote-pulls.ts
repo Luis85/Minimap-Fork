@@ -23,13 +23,18 @@ export const remotePulls = {
   /** `short` steht im Knopf, `name` in der Auswahl. */
   sorts: {
     activity: { name: 'Letzte Aktivität', short: 'Aktivität' },
-    own: { name: 'Meine Reihenfolge', short: 'Eigene' }
+    own: { name: 'Meine Reihenfolge', short: 'Eigene' },
+    stack: { name: 'Nach Aufbau', short: 'Aufbau' }
   },
+  /** Überschrift in „Nach Aufbau“, wenn niemand den Ziel-Branch kennt. */
+  noBase: 'Ziel unbekannt',
   foldAll: 'Alles zuklappen',
   unfold: 'Wieder aufklappen',
   /** In einer Zeile des Backlogs: ohne Nummer, und warum einer auf dich wartet (`pull-note.ts`). */
   row: {
     noNumber: 'Ohne Nummer',
+    /** Worauf er aufbaut: Nummer oder Branch. */
+    onto: (target: string): string => `auf ${target}`,
     /** Warum einer auf dich wartet (`pullWaits`). */
     waits: {
       answer: 'Wartet auf deine Antwort',
@@ -57,6 +62,8 @@ export const remotePulls = {
     /** Über der Auswahl; darunter steht, was untergeordnet wird. */
     under: 'Unterordnen unter',
     moved: 'Verschoben',
+    /** Nach langem Druck in „Nach Aufbau“. */
+    fixed: 'Diese Ordnung ergibt sich daraus, was worauf aufbaut. Ziehen geht in den anderen Sortierungen.',
     nested: (above: string): string => `Steht jetzt unter „${above}“`,
     freed: 'Steht jetzt für sich',
     undo: 'Rückgängig',

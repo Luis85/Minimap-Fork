@@ -13,7 +13,8 @@ export interface TreeItem {
   /** So lange liegt seine letzte Aktivität zurück; ohne steht er am Ende. */
   quietMs?: number | undefined
 }
-export const treeSorts = ['activity', 'own'] as const
+/** `stack`: Den Baum gibt der Aufbau vor, nicht der Nutzer; Geschwister stehen nach Aktivität. */
+export const treeSorts = ['activity', 'own', 'stack'] as const
 export type TreeSort = (typeof treeSorts)[number]
 
 /** Was zugeklappt ist; `before`: was es war, bevor alles zugeklappt wurde. */
@@ -57,7 +58,7 @@ function treeOf<Item extends TreeItem>(items: readonly Item[], sort: TreeSort): 
       return { item, kids, below, quiet: Math.min(item.quietMs ?? Infinity, ...kids.map(({ quiet }) => quiet)) }
     })
     const newest = (a: Node<Item>, b: Node<Item>): number => (a.quiet === b.quiet ? 0 : a.quiet - b.quiet)
-    if (sort === 'activity') return nodes.sort(newest)
+    if (sort !== 'own') return nodes.sort(newest)
     return nodes.sort((a, b) => (a.item.place ?? -1) - (b.item.place ?? -1) || newest(a, b))
   }
   return level('')

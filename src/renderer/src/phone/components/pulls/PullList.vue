@@ -11,9 +11,12 @@ import { usePhone } from '../../composables/use-phone'
 import { usePullMoves } from '../../composables/use-pull-moves'
 import { useRemoteText } from '../../composables/use-remote-text'
 import { createRow, useRowFocus } from '../../composables/use-view-focus'
-import { isFlat, pullLines, pullsIn } from '../../pulls/pull-list'
+import { foldsOf, isFlat, isStack, pullLines, pullsIn, withFolds } from '../../pulls/pull-list'
 import { pullWays } from '../../pulls/pull-order'
-import { foldedAll, foldState, toggled } from '../../tree-list'
+import { pullsBelow, stacked, stackGroups } from '../../pulls/pull-stack'
+import { pullNumber } from '../../pulls/pull-words'
+import { foldedAll, foldState, toggled, type TreeFolds } from '../../tree-list'
+import GroupTitle from '../ui/GroupTitle.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import NoProject from '../ui/NoProject.vue'
 import TreeList from '../ui/TreeList.vue'
@@ -47,15 +50,30 @@ useRowFocus(
 )
 const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
-const lines = computed(() => pullLines(all.value, filter.value))
+const stack = computed(() => isStack(filter.value))
+/** Die Zeilen im Baum, der gerade gilt. */
+const inTree = computed(() => (stack.value ? stacked(all.value) : all.value))
+const lines = computed(() => pullLines(inTree.value, filter.value))
+/** „Nach Aufbau“ steht je Ziel für sich, sonst ist es eine Liste ohne Überschrift. */
+const groups = computed(() =>
+  stack.value ? stackGroups(lines.value) : lines.value.length ? [{ base: '', lines: lines.value }] : []
+)
+const below = computed(() => (stack.value ? pullsBelow(all.value) : undefined))
+/** „auf #372“; hat der darunter keine Nummer, sein Branch. */
+const ontoOf = ({ id, base }: RemotePull): string | undefined => {
+  const under = below.value?.get(id)
+  return below.value && ((under && pullNumber(under)) ?? base)
+}
 const flat = computed(() => isFlat(filter.value))
 /** In einer flachen Liste: unter wem er sonst steht. */
 const aboveOf = ({ under }: RemotePull) => (flat.value && under ? all.value.find(({ id }) => id === under) : undefined)
-const { move, undo, said, close } = usePullMoves(all, filter)
+const { move, undo, said, tell, close } = usePullMoves(all, filter)
+/** Was dort beim langen Drücken stand, gilt in den anderen Sortierungen nicht. */
+watch(stack, (on) => on || close())
 /** Die Ordnung liegt am Rechner und gilt je Projekt. */
 const arrangeable = computed(() => device.value.control && online.value && !!project.value)
 /** Was sich an jedem ohne Ziehen ändern lässt; gerechnet mit dem ganzen Baum, denn es geht auch in einer gefilterten Liste. */
-const ways = computed(() => (arrangeable.value ? pullWays(all.value, filter.value.sort) : undefined))
+const ways = computed(() => (arrangeable.value && !stack.value ? pullWays(all.value, filter.value.sort) : undefined))
 /** Für den gerade jemand wählt, unter wen er soll. */
 const nesting = shallowRef<{ pull: RemotePull; choices: RemotePull[] }>()
 function nest(at: string): void {
@@ -64,8 +82,8 @@ function nest(at: string): void {
   if (own !== undefined) void move(own, { how: 'into', at })
 }
 /** Ohne Baum gibt es nichts zuzuklappen; der Knopf behält seinen Platz. */
-const folded = computed(() => (flat.value ? 'none' : foldState(all.value, filter.value.folds)))
-const fold = (folds: typeof filter.value.folds): void => void (filter.value = { ...filter.value, folds })
+const folded = computed(() => (flat.value ? 'none' : foldState(inTree.value, foldsOf(filter.value))))
+const fold = (folds: TreeFolds): void => void (filter.value = withFolds(filter.value, folds))
 /** Wartet hier nichts mehr, geht der Schalter aus: Sonst verschwände die Liste beim nächsten Mal von selbst. */
 watch(
   () => !!filter.value.waiting && all.value.length > 0 && !all.value.some(pullNeedsYou),
@@ -105,7 +123,7 @@ const elsewhere = computed(
             square
             :aria-label="folded === 'shut' ? t.pulls.unfold : t.pulls.foldAll"
             :disabled="folded === 'none'"
-            @click="fold(foldedAll(all, filter.folds))"
+            @click="fold(foldedAll(inTree, foldsOf(filter)))"
           />
           <UButton
             :icon="RefreshCw"
@@ -149,34 +167,41 @@ const elsewhere = computed(
           >
         </ViewEmpty>
         <ViewEmpty v-else-if="!lines.length && known" :icon="GitPullRequest" :title="t.pulls.empty" />
-        <TreeList
-          :rows="lines"
-          :name-of="({ title }) => title"
-          :movable="arrangeable && !flat"
-          @fold="fold(toggled(filter.folds, $event))"
-          @move="move"
-        >
-          <template #row="{ item, below, shut, lifted }">
-            <PullRow
-              :pull="item"
-              :named="item.project !== project"
-              :hidden="shut ? below : []"
-              :carried="lifted ? below.length : 0"
-              :above="aboveOf(item)"
-              :aria-current="selected === item.id || undefined"
-              @click="navigation.go({ tab: 'pulls', pull: item })"
-            />
-          </template>
-          <template #menu="{ item }">
-            <PullMenu
-              v-if="ways"
-              :pull="item"
-              :ways="ways.get(item.id)"
-              @move="move(item.id, $event)"
-              @nest="nesting = { pull: item, choices: ways?.get(item.id)?.choices() ?? [] }"
-            />
-          </template>
-        </TreeList>
+        <template v-for="group in groups" :key="group.base ?? ''">
+          <GroupTitle v-if="stack">{{ group.base ?? t.pulls.noBase }}</GroupTitle>
+          <TreeList
+            :rows="group.lines"
+            :name-of="({ title }) => title"
+            :movable="arrangeable && !flat && !stack"
+            :fixed="stack"
+            :dense="stack"
+            @fold="fold(toggled(foldsOf(filter), $event))"
+            @move="move"
+            @locked="tell(t.pulls.order.fixed)"
+          >
+            <template #row="{ item, below, shut, lifted }">
+              <PullRow
+                :pull="item"
+                :named="item.project !== project"
+                :hidden="shut ? below : []"
+                :carried="lifted ? below.length : 0"
+                :above="aboveOf(item)"
+                :onto="ontoOf(item)"
+                :aria-current="selected === item.id || undefined"
+                @click="navigation.go({ tab: 'pulls', pull: item })"
+              />
+            </template>
+            <template #menu="{ item }">
+              <PullMenu
+                v-if="ways"
+                :pull="item"
+                :ways="ways.get(item.id)"
+                @move="move(item.id, $event)"
+                @nest="nesting = { pull: item, choices: ways?.get(item.id)?.choices() ?? [] }"
+              />
+            </template>
+          </TreeList>
+        </template>
         <NestSheet
           v-if="nesting"
           :pull="nesting.pull"

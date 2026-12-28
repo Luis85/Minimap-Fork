@@ -27,6 +27,8 @@ const props = defineProps<{
   carried?: number
   /** In einer gefilterten Liste: unter wem er sonst steht. */
   above?: RemotePull | undefined
+  /** Worauf er aufbaut; steht statt der letzten Aktivität da. */
+  onto?: string | undefined
 }>()
 const t = useRemoteText()
 const messages = usePrMessages()
@@ -43,9 +45,10 @@ const tones = { yours: 'text-warning', broken: 'text-error', quiet: 'text-muted'
     <span class="flex-none">{{ pullNumber(pull) ?? t.pulls.row.noNumber }}</span>
     <StageBadge v-if="pull.stage" :stage="pull.stage" />
     <StateWord v-if="pull.ci" mark :look="ciLook(pull.ci)" :text="t.pulls.ci[pull.ci]" />
+    <span v-if="onto" data-slot="row-onto" class="min-w-0 truncate">{{ t.pulls.row.onto(onto) }}</span>
     <!-- Auf schmalem Schirm reicht der Platz nicht für alles: Von einem Alter bliebe nur ein Zeichen. -->
     <AgeWord
-      v-if="pull.quietMs !== undefined"
+      v-else-if="pull.quietMs !== undefined"
       class="min-w-0 truncate"
       :class="count ? 'max-[439px]:hidden' : 'max-[359px]:hidden'"
       :ms="pull.quietMs"

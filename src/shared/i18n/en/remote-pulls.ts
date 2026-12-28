@@ -12,11 +12,17 @@ export const remotePulls: typeof german = {
   /** Über dem Backlog (`PullFilters.vue`). */
   filter: { name: 'Filter and sort', sort: 'Sort', waiting: 'Needs you', stage: 'Stage', clear: 'Clear filters' },
   /** `short` steht im Knopf, `name` in der Auswahl. */
-  sorts: { activity: { name: 'Last activity', short: 'Activity' }, own: { name: 'My order', short: 'Own' } },
+  sorts: {
+    activity: { name: 'Last activity', short: 'Activity' },
+    own: { name: 'My order', short: 'Own' },
+    stack: { name: 'By structure', short: 'Structure' }
+  },
+  noBase: 'Target unknown',
   foldAll: 'Collapse all',
   unfold: 'Expand again',
   row: {
     noNumber: 'No number',
+    onto: (target: string): string => `on ${target}`,
     waits: {
       answer: 'Waiting for your answer',
       ci: 'Check failed',
@@ -38,6 +44,7 @@ export const remotePulls: typeof german = {
     free: 'Take out',
     under: 'Put under',
     moved: 'Moved',
+    fixed: 'This order follows what builds on what. Dragging works in the other sort orders.',
     nested: (above) => `Now under “${above}”`,
     freed: 'Now on its own',
     undo: 'Undo',

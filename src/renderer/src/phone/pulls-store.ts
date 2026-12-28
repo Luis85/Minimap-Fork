@@ -34,15 +34,17 @@ export function storePulls(value: KeptPulls): void {
 export const forgetPulls = (): void => remove(KEY)
 
 const FILTER = 'minimap-pull-filter'
+const folds = v.fallback(
+  v.object({ shut: v.array(v.string()), before: v.fallback(v.optional(v.array(v.string())), undefined) }),
+  () => ({ shut: [] })
+)
 /** Was sich nicht lesen lässt oder nicht mehr gibt, gilt wie nicht gewählt. */
 const pullFilter = v.object({
   waiting: v.fallback(v.optional(v.literal(true)), undefined),
   stage: v.fallback(v.optional(remotePull.entries.stage.wrapped), undefined),
   sort: v.fallback(v.picklist(treeSorts), noFilter().sort),
-  folds: v.fallback(
-    v.object({ shut: v.array(v.string()), before: v.fallback(v.optional(v.array(v.string())), undefined) }),
-    () => noFilter().folds
-  )
+  folds,
+  stackFolds: folds
 })
 
 export function storedFilter(): PullFilter {

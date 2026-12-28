@@ -16,8 +16,12 @@ const props = defineProps<{
   nameOf: (item: Item) => string
   /** Ob sich die Zeilen gerade umstellen lassen. */
   movable?: boolean
+  /** Die Ordnung steht fest: Ein langer Druck meldet `locked`, statt etwas anzuheben. */
+  fixed?: boolean
+  /** Für tiefe Bäume: kleinere Schritte beim Einzug, dafür eine Ebene mehr. */
+  dense?: boolean
 }>()
-const emit = defineEmits<{ fold: [id: string]; move: [id: string, spot: TreeSpot] }>()
+const emit = defineEmits<{ fold: [id: string]; move: [id: string, spot: TreeSpot]; locked: [] }>()
 defineSlots<{
   /** `lifted`: Sie hängt am Finger, samt allem darunter. */
   row(line: TreeRow<Item> & { lifted: boolean }): unknown
@@ -25,10 +29,9 @@ defineSlots<{
   menu?(line: TreeRow<Item>): unknown
 }>()
 const t = useRemoteText()
-/** Ab der fünften Ebene wächst der Einzug nicht weiter: Der Titel bleibt lesbar. */
-const DEEPEST = 3
-const STEP = 18
-const indent = (depth: number): string => `${Math.min(depth, DEEPEST) * STEP}px`
+/** Ab der fünften Ebene (dicht: der sechsten) wächst der Einzug nicht weiter: Der Titel bleibt lesbar. */
+const indent = (depth: number): string =>
+  props.dense ? `${Math.min(depth, 4) * 14}px` : `${Math.min(depth, 3) * 18}px`
 /** Unter dem Finger verschiebt kein neuer Stand etwas. */
 const kept = shallowRef<TreeRow<Item>[]>()
 const lines = computed(() => kept.value ?? props.rows)
@@ -39,6 +42,10 @@ const { drag, press, swallow, quiet, shiftOf, carried, gap } = useRowDrag(useTem
   drop(from, { spot: { how, at } }) {
     const [own, beside] = [lines.value[from], lines.value[at]]
     if (own && beside) emit('move', own.item.id, { how, at: beside.item.id })
+  },
+  ready() {
+    if (props.fixed) emit('locked')
+    return !props.fixed
   },
   depths: () => lines.value.map(({ depth }) => depth)
 })
@@ -66,7 +73,7 @@ const liftedBy = (depth: number) => ({
   <ul
     ref="list"
     class="relative -mx-2 my-0 list-none p-0"
-    :class="{ 'select-none [-webkit-touch-callout:none]': movable }"
+    :class="{ 'select-none [-webkit-touch-callout:none]': movable || fixed }"
     @click.capture="swallow"
     @contextmenu="quiet"
   >
@@ -86,7 +93,7 @@ const liftedBy = (depth: number) => ({
         { transform: shiftOf(at) }
       ]"
       :data-lifted="drag?.from === at ? '' : undefined"
-      @pointerdown="movable && press($event, at)"
+      @pointerdown="(movable || fixed) && press($event, at)"
     >
       <span
         v-if="drag?.from === at && change"

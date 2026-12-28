@@ -57,5 +57,7 @@ export function usePullMoves(all: ComputedRef<RemotePull[]>, filter: WritableCom
     restore(back.filter)
     await run({ pull: back.pull, spot: { how: 'back' }, seen: [] }, { text: t.value.pulls.order.undone })
   }
-  return { move, undo, said, close: () => (said.value = undefined) }
+  /** Eine Meldung ohne Schritt davor. */
+  const tell = (text: string): void => void (said.value = { text })
+  return { move, undo, said, tell, close: () => (said.value = undefined) }
 }
