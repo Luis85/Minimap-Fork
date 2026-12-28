@@ -61,3 +61,4 @@ Der Nutzer am 27.12.2026: „die action buttons am ende des more about modal geh
   - Lässt sich mit einem Chat nichts tun, fehlt „⋯“, etwa ohne das Recht dazu.
   - **Im Browser gemessen:** Das Menü ist 403 px hoch und rollt weder bei 390 × 844 noch bei 320 × 568. Alle Einträge sind mindestens 44 px hoch. Mit offener Tastatur ist es nur im Browser, nicht am iPhone geprüft.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3, 4, 6 belegt. Offen: 5: Test für Wischen und Leseposition. 7: Test für Hervorhebung und Tastatur. 1: Nutzer.
+- 28.12.2026, Umsetzung: Fehlende Tests ergänzt: Wischen und Esc schließen nur das Menü, die Leseposition bleibt, der Fokus beginnt am Titel und kehrt zum Knopf zurück (5, 7; `Swipe.test.ts`, `ChatMenu.test.ts`). Kriterien nach grüner CI.

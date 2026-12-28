@@ -63,3 +63,4 @@ Der Nutzer am 27.12.2026: „ich möchte auch sehen auf welchem worktree eine se
   - Ein Branch ganz ohne Datensatz gilt als „Keiner“, denn das Backlog am Handy kann ihn nicht öffnen.
   - Offen: Der Knopf im Kopf nimmt weiter den Pull Request aus der Liste, der bis zu 15 Sekunden alt sein kann und Verknüpfungen vorzieht. Er kann nach einem Branchwechsel vom Blatt abweichen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 4, 5, 7, 8 belegt. Offen: 6: Test mit zwei gleich benannten Worktrees. 9: Messung. 1–3, 10: E2E.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`about.test.ts`): Zwei gleich benannte Worktrees unterscheiden sich über den Namen ihres Projekts (6). Heißen auch die Projekte gleich, unterscheidet das Handy sie nicht. Kriterien nach grüner CI.

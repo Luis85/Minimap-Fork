@@ -52,6 +52,18 @@ export function pricesFor(turn: Turn, prices?: PriceTable) {
   if (input.kind === 'estimated' && output.kind === 'estimated')
     return { input: input.usd, output: output.usd, total: input.usd + output.usd }
 }
+/**
+ * Eine Zahl, in der die Eingabe steckt, mit dem Wort `short`, wenn sie zu klein ist: Ältere Läufe von Claude kennen ihren
+ * Zwischenspeicher nicht (remote-control/257).
+ */
+export function withIncoming<T extends string | number>(
+  { provider, inputTokens, meter }: Turn,
+  count: T | null,
+  short: string
+): T | string | null {
+  const lacks = count !== null && inputTokens !== null && isClaudeInstance(provider) && !meter?.cached
+  return lacks ? `${count} · ${short}` : count
+}
 export function failures(turn: Turn) {
   const open = new Map<string, number>()
   const attempts = new Set<number>()

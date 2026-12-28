@@ -41,3 +41,18 @@ it('nennt den Grund, solange ein Update anhält, und sonst nichts', async () => 
   await vi.advanceTimersByTimeAsync(30_000)
   expect(page.text()).not.toMatch(/Update/)
 })
+
+it('kommt später ganz unten dazu und verschiebt nichts (remote-control/287)', async () => {
+  page = await pairedPage()
+  await openTab(page, 'Einstellungen')
+  await settle()
+  const parts = () => [...page.get('[data-slot=of-device]').element.children]
+  const before = parts()
+  expect(page.text()).not.toMatch(/Letztes Update/)
+  computer.state.update = { failed: { target: 'a'.repeat(40), running: 'b'.repeat(40) }, held: 'dependencies' }
+  await vi.advanceTimersByTimeAsync(30_000)
+  const after = parts()
+  expect(after.slice(0, before.length)).toEqual(before)
+  expect(after).toHaveLength(before.length + 1)
+  expect(after.at(-1)!.textContent).toContain('Letztes Update')
+})

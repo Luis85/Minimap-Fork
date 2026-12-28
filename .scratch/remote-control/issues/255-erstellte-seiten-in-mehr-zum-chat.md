@@ -49,3 +49,4 @@ Der Nutzer am 27.12.2026: „In der more about this chat modal sollten die erste
   - **Grenze:** Das gilt für Chats aus Minimap. Seiten fremder Sessions behalten die 30 Tage, und dort gibt es kein „Erstellt“.
   - „Zurück“ aus einer Seite führt in denselben Reiter auf dieselbe Zeile.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 4 belegt. Offen: 3: Integrationstest. 6: Test der Liste an einem Zweig. 2, 5: Nutzer.
+- 28.12.2026, Umsetzung: Fehlende Tests ergänzt (`chat-doings.test.ts`): Erstellte Seiten nach dem Ende, einem Neustart und dem Archiv (3) und am Zweig (6). Kriterien nach grüner CI.

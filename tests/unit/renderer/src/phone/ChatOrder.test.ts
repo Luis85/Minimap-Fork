@@ -257,6 +257,37 @@ describe('Langes Drücken (remote-control/224)', () => {
     expect(titles()).toEqual(['Drei', 'Zweig', 'Eins', 'Zwei'])
   })
 
+  it('rollt am Rand der Liste mit, in ihrer Mitte nicht, und hört mit dem Loslassen auf', async () => {
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => frames.push(next))
+    vi.stubGlobal('cancelAnimationFrame', () => void frames.splice(0))
+    const roll = () => {
+      for (const next of frames.splice(0)) next(0)
+    }
+    page = await pairedPage()
+    layOut()
+    const scroller = page.get<HTMLElement>('.master .scroll').element
+    scroller.style.overflowY = 'auto'
+    scroller.scrollTop = 100
+    await rest(1)
+    await to('pointermove', 400)
+    roll()
+    expect(scroller.scrollTop).toBe(100)
+    await to('pointermove', 790)
+    roll()
+    const down = scroller.scrollTop
+    expect(down).toBeGreaterThan(100)
+    roll()
+    expect(scroller.scrollTop).toBeGreaterThan(down)
+    await to('pointermove', 5)
+    for (let step = 0; step < 4; step++) roll()
+    const up = scroller.scrollTop
+    expect(up).toBeLessThan(down)
+    await to('pointerup', 5)
+    roll()
+    expect(scroller.scrollTop).toBe(up)
+  })
+
   it('sagt bei anderer Sortierung, warum nichts geht, und stellt erst auf Wunsch um', async () => {
     page = await pairedPage()
     const sorting = page.get<HTMLSelectElement>('select[aria-label="Sortierung"]')

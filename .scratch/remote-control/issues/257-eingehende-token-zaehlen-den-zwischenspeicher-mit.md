@@ -82,3 +82,4 @@ Eine Zeile „82,4 Mio. ein · 373.155 aus“, darunter klein „davon 79,6 Mio.
   - Alte Aufträge lassen sich nicht sicher nachtragen; dann steht „Ältere Aufträge unvollständig“ an der Zahl.
   - Die Laufansicht am Rechner rechnet mit denselben Summen und jeden Teil mit seinem Preis. **Offen:** Bei alten Läufen steht dort kein Hinweis, dass die Zahl zu klein ist.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 4, 5 belegt. Offen: 6: Die Laufansicht am Rechner zeigt bei alten Läufen keinen Hinweis. 3: Codex-Test mit mehreren Modellaufrufen. 7: Nutzer.
+- 28.12.2026, Umsetzung: **Fehler gefunden und behoben:** Meldet Codex nur sein Kontingent, schickt es den letzten Tokenstand noch einmal mit, und Minimap zählte ihn doppelt. Jetzt zählt jeder Modellaufruf einmal (3, `agent-usage.test.ts`). Die Laufansicht nennt bei älteren Läufen von Claude die Eingabe „Unvollständig“ (6, `metrics.test.ts`). Kriterien nach grüner CI.

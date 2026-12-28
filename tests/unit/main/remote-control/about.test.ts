@@ -191,6 +191,30 @@ it('gibt weder Pfade noch Konten hinaus', async () => {
   expect(await chat.abouts.read(crypto.randomUUID())).toBeUndefined()
 })
 
+it('unterscheidet gleich benannte Worktrees zweier Projekte über das Projekt, ohne ihren Pfad (remote-control/237)', async () => {
+  const { chat, rows, sources } = await computer({
+    sources: { quota: accounts().ofChat, branchOf: async () => 'export' }
+  })
+  const at = (tree: string) => inTerminal(tree, { cwd: tree, worktree: tree })
+  rows.push(at('/other/.claude/worktrees/export'))
+  sources.list.environmentList = async (path) => ({
+    revision: 1,
+    sessions: path === '/other' ? rows : [at('/root/.claude/worktrees/export')]
+  })
+  // Der nachgestellte Rechner nennt beide Projekte gleich.
+  const pages = sources.registry.environmentPages
+  sources.registry.environmentPages = () =>
+    pages().map((open) =>
+      open.environment.path === '/other' ? { ...open, environment: { ...open.environment, name: 'B' } } : open
+    )
+  const shown = (await chat.list()).filter(({ worktree }) => worktree)
+  expect(shown.map(({ worktree }) => worktree)).toEqual(['export', 'export'])
+  expect(shown.map(({ project }) => project).toSorted()).toEqual(['A', 'B'])
+  const abouts = await Promise.all(shown.map(({ id: session }) => chat.abouts.read(session)))
+  expect(abouts.map((about) => about?.worktree)).toEqual(['export', 'export'])
+  expect(abouts.map((about) => about?.project)).toEqual(shown.map(({ project }) => project))
+})
+
 it('liest über den Server jedes gekoppelte Gerät; dauert das Kontingent, fragt es noch einmal', async () => {
   const about = { quota: [], project: 'A' }
   let ready = () => {}

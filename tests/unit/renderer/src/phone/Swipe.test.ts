@@ -3,7 +3,7 @@
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeComputer } from './fake-computer'
-import { click, narrow, open, openTab, pairedPage, settle } from './phone-page'
+import { click, narrow, open, openMenu, openTab, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 const WIDTH = 390
@@ -319,4 +319,20 @@ describe('Mitten im Inhalt (remote-control/225)', () => {
     await settle()
     expect(heading(page)).toBe('Suchindex')
   })
+})
+
+it('schließt über einem offenen Menü nur das Menü, nicht den Chat (remote-control/260)', async () => {
+  computer.state.control = true
+  computer.add({ id: 'b', title: 'Mit Menü', kind: 'native', nth: 1 }, { writable: true })
+  const page = await pairedPage()
+  await page
+    .findAll('[data-slot=row]')
+    .find((row) => row.text().includes('Mit Menü'))!
+    .trigger('click')
+  await settle()
+  await openMenu(page)
+  await swipe(page.get('dialog').element, [5, 300], [40, 302], [90, 305], [120, 305])
+  await settle()
+  expect(page.find('dialog').exists()).toBe(false)
+  expect(heading(page)).toBe('Mit Menü')
 })

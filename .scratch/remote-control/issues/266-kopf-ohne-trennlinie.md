@@ -35,3 +35,4 @@ Der Nutzer am 27.12.2026: „der header title braucht keinen border bottom“
 - 27.12.2026, Projektleitung: Freigegeben, mit dem nächsten Push der Handyseite (150, 259).
 - 27.12.2026, Umsetzung: **gebaut**, die CI steht aus. Die Linie ist in der gemeinsamen Leiste weg, damit in jeder Ansicht. Im Browser bei 390 und 320 px angesehen: Der Verlauf endet an der Unterkante des Kopfs, ein Hinweis darunter behält Fläche und Linie. Die Reiter im Pull Request behalten ihre Linie im Code, ein Bild davon habe ich nicht gemacht. Am iPhone offen.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft: noch kein Kriterium ganz belegt. Offen: 1: Der Test deckt Reiter und Chat ab, nicht Pull Request und Einstellungen. 3: Bild der Reiter. 2: iPhone.
+- 28.12.2026, Umsetzung: Test erweitert (`PhoneApp.test.ts`): Auch Pull Request und Einstellungen haben unter dem Titel keine Linie (1). Kriterien nach grüner CI.

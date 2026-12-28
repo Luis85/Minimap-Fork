@@ -318,4 +318,41 @@ describe('Aktivität (remote-control/242)', () => {
     expect(text).toMatch(/Gescheitert oder abgelehnt\s*2/)
     expect(text).toMatch(/Aktive Abos\s*0/)
   })
+  async function lead(page: VueWrapper, name: string): Promise<void> {
+    await sheet(page).get(`button[aria-label="${name}"]`).trigger('click')
+    await settle()
+  }
+  it('führt zu den abgezweigten Chats und zu den Abos; was dieses Gerät nicht sieht, steht dort nicht', async () => {
+    const more = { ...fresh, activity: { ...activity, begun: 2 } }
+    computer.abouts.set('chat', { known: more, fresh: more })
+    const projectId = '7d1f0c52-6f0b-4a55-8a2e-1b2f3c4d5e6f'
+    Object.assign(computer.rows[0]!, { projectId })
+    computer.add({ id: 'zweig', title: 'Sichtbar', projectId, nth: 2, origins: [{ session: 'chat' }] })
+    const item = { id: 'e', links: 'all', once: false, until: now + 3_600_000 }
+    Object.assign(computer.views.get('chat')!, { events: { allowed: true, items: [item] } })
+    const page = await opened()
+    await openPart(page, 'Verlauf')
+    await lead(page, 'Aktive Abos: 1')
+    expect(sheet(page).get('h2').text()).toBe('Wecken durch den Agenten')
+    history.back()
+    await settle()
+    await settle()
+    if (!sheet(page).exists()) await page.get('.meter').trigger('click')
+    await settle()
+    await openPart(page, 'Verlauf')
+    await lead(page, 'Abgezweigte Chats: 2')
+    expect(sheet(page).exists()).toBe(false)
+    expect(page.get('.view').text()).toContain('Sichtbar')
+    // Zwei hat er begonnen, einen davon sieht dieses Gerät: Vom anderen steht hier auch kein Platzhalter.
+    expect(page.findAll('.view .node').length).toBe(2)
+  })
+
+  it('führt nirgends hin, wo es nichts zu sehen gibt', async () => {
+    const more = { ...fresh, activity: { ...activity, begun: 2 } }
+    computer.abouts.set('chat', { known: more, fresh: more })
+    const page = await opened()
+    await openPart(page, 'Verlauf')
+    expect(sheet(page).text()).toMatch(/Abgezweigte Chats\s*2/)
+    expect(sheet(page).find('button[aria-label^="Abgezweigte Chats"]').exists()).toBe(false)
+  })
 })

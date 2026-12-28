@@ -44,3 +44,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Neue Tests:** Die Zahl am Reiter und „Braucht dich“ meinen dieselben Einträge; Chat und Pull Request führen hin und zurück.
   - **Offen:** Typen der umgestellten Komponenten (örtlich zu wenig Speicher), E2E, helles Farbschema, iPhone.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 2, 3 belegt. Offen: 6: Reste in `phone.css`. 4: E2E. 5: nur dunkel und deutsch gemessen. 1: Bilder.
+- 28.12.2026, Umsetzung: `phone.css` durchgesehen: Jede Regel dort wird noch gebraucht, alte Stile sind keine mehr übrig (6). Kriterien nach grüner CI.

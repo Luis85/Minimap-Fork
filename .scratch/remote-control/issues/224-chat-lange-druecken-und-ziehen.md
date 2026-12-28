@@ -45,3 +45,4 @@ Das Ziehen über „Ordnen“ klappt am iPhone; das hat der Nutzer am 26.12.2026
 - 26.12.2026, Projektleitung: Angenommen, zusammen mit 133, weil dort dieselbe Liste umzieht.
 - 27.12.2026, Umsetzung: **Gebaut**, zusammen mit 133, örtlich auf `halt/133`. Nach 450 ms hebt sich die Zeile; bis dahin darf der Finger 8 px zittern. Mit der Maus zieht weiter nur der Griff unter „Ordnen“. Am iPhone zu prüfen: kein markierter Text, kein Menü von iOS, die Dauer. Dass die Liste am Rand mitrollt, ist derselbe Code wie beim Griff; einen eigenen Test dafür gibt es nicht.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 5, 6 belegt. Offen: 4: Test für das Mitrollen am Rand. 1–3: iPhone.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`ChatOrder.test.ts`): Am Rand rollt die Liste mit, in der Mitte nicht, und nach dem Loslassen steht sie (4). Kriterien nach grüner CI.

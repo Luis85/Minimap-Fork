@@ -53,3 +53,4 @@ Der Nutzer am 26.12.2026: „Was noch fehlt ist, wenn ich ein Bild schicke möch
   - **Geprüft:** Unit- und Komponententests, darunter fremder Chat, falsche Kennung und Pfad. Im Browser mit 390 und 320 px: Kacheln 88 × 88 px, Höhe des Verlaufs vor und nach dem Laden gleich, geladen wird nur Sichtbares, zwei Finger vergrößern nur das Bild und nicht die Seite, „Zurück“ führt an dieselbe Stelle und auf dieselbe Kachel.
   - **Offen:** iPhone, Vorleser, ein echter Chat mit Bildern.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4, 6 belegt. Offen: 5: Test, dass Bilder nicht im Zwischenspeicher des Browsers bleiben. 1, 2, 7: Neustart, iPhone, Vorleser von Hand.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`chat-images.test.ts`): Der Rechner schickt Bilder mit `no-store`, und nach dem Entkoppeln gibt er keines mehr heraus (5). Kriterien nach grüner CI.

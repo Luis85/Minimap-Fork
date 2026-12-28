@@ -56,3 +56,4 @@ Plan: [Informationsarchitektur](https://github.com/MichaelKayos/Minimap/blob/fea
   - **Offen:** Alte Stile in `phone.css` brauchen noch Ansichten aus 135 bis 137; sie gehen mit dem letzten dieser Tickets.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 4 belegt. Offen: 8: Alte Stile stehen noch in `phone.css`. 7: Kontrast von Rückfrage, Freigabe und Platzhaltern nicht gemessen. 2: Mit der Mindmap stehen drei Aktionen im Kopf; das ist in 274 erlaubt, das Kriterium nennt noch zwei. 5: am iPhone. 1, 6: Bilder, Liste der E2E.
 - 27.12.2026, Projektleitung: Kriterium zum Kopf an die Zusage zu 274 angepasst.
+- 28.12.2026, Umsetzung: `phone.css` durchgesehen: Jede Regel dort wird noch gebraucht, alte Stile sind keine mehr übrig (8). Kriterien nach grüner CI.

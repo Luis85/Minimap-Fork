@@ -1,10 +1,11 @@
 // Jeder Ablauf der Handyseite gegen einen nachgestellten Rechner (remote-control/03).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { remotePaths } from '@src/shared/remote'
 import { fakeComputer, holdOrders } from './fake-computer'
 import { SURE_MS } from '@src/renderer/src/phone/composables/use-sure-gone'
 import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
-import { button, click, open, openPage, pairedPage, settle } from './phone-page'
+import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 
@@ -191,6 +192,20 @@ describe('Chat', () => {
     await page.get('form').trigger('submit')
     await settle()
     expect(page.get('[role="alert"]').text()).toBe(words)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it('sagt, wenn das Gerät nicht mehr darf, genau das und nicht, die Session sei geändert (remote-control/262)', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+      path === remotePaths.prompt ? new Response('', { status: 403 }) : computer.fetch(path, init)
+    )
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toBe('Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.')
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
@@ -418,7 +433,9 @@ describe('Verbindung', () => {
   })
 })
 
-it('zeigt unter dem Titel keine Linie, im Reiter und im Chat', async () => {
+it('zeigt unter dem Titel keine Linie, im Reiter, im Chat, im Pull Request und in den Einstellungen', async () => {
+  computer.state.pulls = true
+  computer.addPull({ id: 'pr', title: 'Export' })
   computer.add({ id: ID, title: 'Suchindex' })
   const page = await pairedPage()
   const lines = () =>
@@ -426,5 +443,12 @@ it('zeigt unter dem Titel keine Linie, im Reiter und im Chat', async () => {
   expect(page.findAll('header').length).toBeGreaterThan(0)
   expect(lines()).toEqual([])
   await open(page)
+  expect(lines()).toEqual([])
+  await page.get('.back').trigger('click')
+  await openTab(page, 'Einstellungen')
+  expect(lines()).toEqual([])
+  await openTab(page, 'Backlog')
+  await open(page)
+  expect(page.get('.view h1').text()).toBe('Export')
   expect(lines()).toEqual([])
 })

@@ -82,3 +82,4 @@ Der Nutzer am 27.12.2026: „wir müssen ausserdem auch files und items von mini
   - **Offen:** E2E, VoiceOver und Tastatur am iPhone, ein echter Lauf mit einem Anbieter.
   - **Mitbehoben:** Das Feld „Umbenennen“ stand mit 14 px da; Safari vergrößert die Seite dann beim Antippen. Jetzt 16 px.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 3, 5, 6, 7, 8, 9, 10 belegt. Stufe 1. 2: Komponententest für jede Art, nicht nur Ticket und Datei. 1, 4, 11: E2E und iPhone.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`Mentions.test.ts`): Session, Ticket, Feature, Epic und Datei lassen sich wählen, stehen mit Zeichen und Titel da und einzeln entfernen (2). „Zurück“ schließt jetzt die Suche statt des Chats, siehe 243. Kriterien nach grüner CI.

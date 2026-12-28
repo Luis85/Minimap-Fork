@@ -41,7 +41,8 @@ import { useWaitingPulls } from './use-waiting-pulls'
 import { useWays } from './use-ways'
 import { useWide } from './use-wide'
 
-function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
+type Over = Parameters<typeof useRoute>[2]
+function createPhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
   const t = useRemoteText()
   const { forget, defaults, mentions } = providePage()
   const { paired, pairing, unsaved, barred, device } = useConnection()
@@ -61,22 +62,26 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
     wayBack,
     wayForward,
     reading
-  } = useRoute(kept.routes, (before) => {
-    // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
-    if ((before.about && !before.page) || before.menu || before.picture) return
-    // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
-    const over =
-      before.spot ??
-      before.ticket ??
-      before.pageFrom ??
-      before.page?.id ??
-      before.session?.id ??
-      before.pull?.id ??
-      (before.feature && featureRow(before.feature)) ??
-      before.inbox?.id ??
-      (before.agent && agentKey(before.agent))
-    settle(before.form ? (over ? undefined : createRow) : over)
-  })
+  } = useRoute(
+    kept.routes,
+    (before) => {
+      // Das Blatt, das Menü und ein Bild über einer Session geben ihn selbst zurück (`ContextMeter.vue`, `MenuButton.vue`, `SentImage.vue`).
+      if ((before.about && !before.page) || before.menu || before.picture) return
+      // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
+      const over =
+        before.spot ??
+        before.ticket ??
+        before.pageFrom ??
+        before.page?.id ??
+        before.session?.id ??
+        before.pull?.id ??
+        (before.feature && featureRow(before.feature)) ??
+        before.inbox?.id ??
+        (before.agent && agentKey(before.agent))
+      settle(before.form ? (over ? undefined : createRow) : over)
+    },
+    over
+  )
   const wide = useWide()
   const settleFocus = useViewFocus(panes)
   // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
@@ -362,9 +367,12 @@ function createPhone(panes: Readonly<Ref<HTMLElement | null>>) {
 type Phone = ReturnType<typeof createPhone>['phone']
 const phoneKey: InjectionKey<Phone> = Symbol('phone')
 
-/** Einmal, in `PhoneApp.vue`; `panes`: worin der Fokus beim Wechsel der Ansicht landet. Die Rückgabe gilt dem Rahmen. */
-export function providePhone(panes: Readonly<Ref<HTMLElement | null>>) {
-  const { phone, frame } = createPhone(panes)
+/**
+ * Einmal, in `PhoneApp.vue`; `panes`: worin der Fokus beim Wechsel der Ansicht landet, `over`: was gerade über ihr liegt. Die
+ * Rückgabe gilt dem Rahmen.
+ */
+export function providePhone(panes: Readonly<Ref<HTMLElement | null>>, over: Over) {
+  const { phone, frame } = createPhone(panes, over)
   provide(phoneKey, phone)
   provideOpening(phone.navigation.openReference)
   return { ...frame, phone }

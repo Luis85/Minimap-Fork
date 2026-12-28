@@ -68,3 +68,4 @@ Aus dem Code und den Zeiten abgeleitet, nicht in der App nachgestellt:
   - **Meldungen:** „Inzwischen geändert“, „Diese Session gibt es am Rechner nicht mehr“ und „Dieses Gerät darf das nicht“ stehen jetzt getrennt.
   - **Belegt:** `message-moment.test.ts`, örtlich grün. Offen: am iPhone.
 - 27.12.2026, Umsetzung: Am Code von `81b2c7b844` geprüft (CI grün): Kriterien 1, 2, 3, 4, 5 belegt. Offen: 6: Komponententest für „Dieses Gerät darf das nicht“. 7: iPhone.
+- 28.12.2026, Umsetzung: Fehlender Test ergänzt (`PhoneApp.test.ts`): Fehlt dem Gerät das Recht, steht genau das da, und der Text bleibt im Feld (6). Kriterien nach grüner CI.
