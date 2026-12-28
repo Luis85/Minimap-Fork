@@ -25,7 +25,7 @@ import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
 import { mcpEndpoint } from './mcp-endpoint'
 import { environmentFile } from './environment-file'
-import { minimapAgents } from './minimap-agents'
+import { operationCalls } from './operation-calls'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
@@ -116,7 +116,7 @@ const coreContract = {
   agentAccess,
   agentDoor,
   clientTokens,
-  minimapAgents,
+  operationCalls,
   workContexts,
   workContextSources,
   workContextDerivations,

@@ -5,10 +5,11 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { GrantLevel } from '../../../shared/agent-api/access'
-import { minimapAgents, type AgentOverview, type AgentThoughtRef } from '../../../shared/contract/minimap-agents'
+import type { AgentOverview, AgentThoughtRef } from '../../../shared/contract/minimap-agents'
 import { shippedAgentProfile } from '../../../shared/agent-profiles/shipped-agent'
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
-import { followValue } from '../../../shared/contract/follow-value'
+import { agentsChanged, agentsList, agentsStop } from '../../../shared/agent-api/operations/manage-agents'
+import { followStream } from '../app/follow-stream'
 import { inboxRequest } from '../agent-inbox/ipc'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -25,22 +26,19 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
 
   let revision = 0
   const follow = followOnce(() => {
-    const initial = ++revision
-    agents.value = []
+    const accept = (value: AgentOverview[]) => {
+      ++revision
+      agents.value = value
+    }
+    accept([])
     return [
-      followValue(
-        api.minimapAgents.onChanged,
-        // Ohne Vorgabe antwortet der Ersatz der API im Test nichts.
-        api.minimapAgents.list,
-        (value, event) => {
-          if (!event && revision !== initial) return
-          ++revision
-          agents.value = value ?? []
-        },
+      followStream<typeof agentsChanged>(
+        agentsChanged.id,
+        {},
         {
-          onError: () => {
-            if (initial === revision) agents.value = []
-          }
+          snapshot: accept,
+          change: accept,
+          failed: () => accept([])
         }
       ),
       () => {
@@ -49,19 +47,24 @@ export const useInboxAgents = defineStore('inbox-agents', () => {
     ]
   })
   /** Stoppt einen Gedanken; die Nachricht bleibt, und der neue Stand kommt über `changed`. */
-  function stop(thought: AgentThoughtRef): Promise<{ ok: true } | { reason: 'not-running' }> {
+  async function stop(thought: AgentThoughtRef): Promise<{ ok: true } | { reason: 'not-running' }> {
     const refused = { reason: 'not-running' } as const
-    return inboxRequest(minimapAgents.stop.input, thought, api.minimapAgents.stop, {
-      invalid: refused,
-      failed: refused
-    })
+    const reply = await inboxRequest(
+      agentsStop.input,
+      thought,
+      (input) => api.operationCalls.write({ operation: agentsStop.id, input }),
+      { invalid: refused, failed: refused }
+    )
+    return 'ok' in reply ? reply.value : refused
   }
 
   /** Ein ruhendes Projektprofil löst keinen Takt aus. Ein neueres Ereignis hat Vorrang vor der Antwort. */
   async function refresh(): Promise<void> {
     const request = ++revision
-    const value = await Promise.resolve(api.minimapAgents.list()).catch(() => undefined)
-    if (request === revision && value) agents.value = value
+    const reply = await Promise.resolve(api.operationCalls.read({ operation: agentsList.id, input: {} })).catch(
+      () => undefined
+    )
+    if (request === revision && reply && 'ok' in reply) agents.value = reply.value
   }
 
   async function previewActivation(agent: string) {

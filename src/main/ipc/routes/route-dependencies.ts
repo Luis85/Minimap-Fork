@@ -73,7 +73,6 @@ import type { AgentOperationParts, WindowServiceParts } from './agent-operations
 import type { AutopilotProposalDependencies } from './autopilot-proposals'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
-import type { MinimapAgentsDependencies } from './minimap-agents'
 
 /**
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
@@ -86,8 +85,7 @@ export interface RouteDependencies
     AgentAccessDependencies,
     ClientTokensDependencies,
     AutopilotProposalDependencies,
-    AgentDoorDependencies,
-    MinimapAgentsDependencies {
+    AgentDoorDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */

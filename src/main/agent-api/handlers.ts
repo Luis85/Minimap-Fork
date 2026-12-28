@@ -1,3 +1,5 @@
+import { minimapAgentHandlers } from './minimap-agents'
+import type { MinimapAgents } from '../ports/minimap-agents'
 import { preflightHandlers } from './sessions/preflight'
 import { turnHandlers } from './sessions/turns'
 import { sessionCommands } from './sessions/commands'
@@ -77,7 +79,11 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   WorkflowRunHandlerParts &
   WorkflowAssistantHandlerParts &
   AccessHandlerParts &
-  DeviceHandlerParts & { sessionReaders?: SessionReaders | undefined; autopilots: AutopilotHandlerParts }
+  DeviceHandlerParts & {
+    minimapAgents?: (() => MinimapAgents | undefined) | undefined
+    sessionReaders?: SessionReaders | undefined
+    autopilots: AutopilotHandlerParts
+  }
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations>
 export function agentApiHandlers(parts: { probe: true }): OperationHandlers<typeof probeOperations>
@@ -92,6 +98,7 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
   }
   return withViews<KernelOperations, typeof deviceOperations>(
     {
+      ...minimapAgentHandlers(parts.minimapAgents),
       ...sessionHandlers(parts.sessionReaders),
       ...sessionCommands(parts.sessionReaders),
       ...turnHandlers(parts.sessionReaders),

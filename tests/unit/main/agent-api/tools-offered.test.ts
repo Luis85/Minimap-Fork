@@ -174,6 +174,8 @@ const WITHOUT_TOOL = [
   'project-kit.preview',
   'project-kit.write',
   'project-kit.remove',
+  'minimap-agents.list',
+  'minimap-agents.stop',
   'sessions.list',
   'sessions.get',
   'sessions.read',

@@ -19,6 +19,7 @@
  *
  * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg), die Geräte und das Tor.
  */
+import type { MinimapAgents } from '../ports/minimap-agents'
 import type { AgentActivationFiles } from '../ports/agent-activations'
 import { createAgentActivations } from '../agents'
 import { composeActivations, type Activations } from './agent-activation-parts'
@@ -183,6 +184,7 @@ export function composeAgentApiWiring(
   remoteCertificate: RemoteCertificate | undefined
   /** Nimmt den Dienst der Vorschläge an; er entsteht erst mit den Routen (workflows/78). */
   connectProposals(service: AutopilotProposals): void
+  connectAgents(service: MinimapAgents): void
   doorVariables(): Record<string, string>
   /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
   operationsIn(environment: AbsolutePath): readonly string[]
@@ -203,6 +205,7 @@ export function composeAgentApiWiring(
     log: api.log
   })
   const nameOf = holderNameOf(() => clients.list(), holderId)
+  let minimapAgents: MinimapAgents | undefined
   let proposals: AutopilotProposals | undefined
   const composed = composeAccess({
     ...sources,
@@ -275,6 +278,7 @@ export function composeAgentApiWiring(
   const { gate } = sources.own(
     composeAgentApi({
       sessionReaders: api.sessionReaders,
+      minimapAgents: () => minimapAgents,
       endpoint: api.endpoint,
       settings: sources.settings,
       access: activations
@@ -345,6 +349,7 @@ export function composeAgentApiWiring(
     activations,
     gate,
     accessRequests: () => createAccessRequests({ register: composed.access, nameOf }),
+    connectAgents: (service) => void (minimapAgents = service),
     connectProposals: (service) => void (proposals = service),
     clientTokens,
     devices,

@@ -1,5 +1,5 @@
 /**
- * Vertrag der Agenten-Verwaltung (agents-actors-and-personas/71): die Minimap-Agenten der Umgebung des Fensters mit
+ * Daten der Agenten-Verwaltung (agents-actors-and-personas/71): die Minimap-Agenten der Umgebung des Fensters mit
  * Status als Wort und dem „Warum?“ zum letzten Beschluss ihres Mini-Brains. Geschrieben wird ihnen über den Composer
  * der Inbox, nicht hier; `stop` bricht einen Gedanken ab. Jede Änderung kommt über `changed` mit dem neuen Stand.
  *
@@ -10,7 +10,6 @@ import * as v from 'valibot'
 import { turnFailureReasonSchema } from '../agent-provider'
 import { GRANT_LEVELS } from '../agent-api/access'
 import { profileIdSchema } from '../agent-profiles/model'
-import { event, none, request } from './define'
 
 /**
  * Der Status eines Agenten. `brain-failed` und `delivery-failed` tragen einen Grund (E152), bis ein Gedanke bzw. eine
@@ -78,7 +77,7 @@ export type AgentStep = v.InferOutput<typeof agentStepSchema>
 
 const workId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(400))
 /** Ein Gedanke, wie der Chat ihn kennt: die Nachricht, über die der Agent nachdenkt. */
-const thoughtRefSchema = v.object({ agent: profileIdSchema, chat: workId, message: workId })
+export const thoughtRefSchema = v.object({ agent: profileIdSchema, chat: workId, message: workId })
 export type AgentThoughtRef = v.InferOutput<typeof thoughtRefSchema>
 
 /**
@@ -145,15 +144,4 @@ const agentOverviewSchema = v.object({
 export type AgentOverview = v.InferOutput<typeof agentOverviewSchema>
 
 export const MAX_AGENT_OVERVIEWS = 1_000
-const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(MAX_AGENT_OVERVIEWS))
-
-export const minimapAgents = {
-  /** Die Agenten der Umgebung dieses Fensters; ohne Umgebung oder ohne Inbox keine. Fragt neu, ob sie denken können. */
-  list: request('minimap-agents.list', { in: none, out: agentOverviewsSchema, reads: true }),
-  /** Bricht genau diesen Gedanken ab, einen laufenden oder einen, der `stoppable` wartet; die Nachricht bleibt im Chat, wartende kommen danach an die Reihe. */
-  stop: request('minimap-agents.stop', {
-    in: thoughtRefSchema,
-    out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.literal('not-running') })])
-  }),
-  changed: event('minimap-agents.changed', agentOverviewsSchema, { role: 'state' })
-}
+export const agentOverviewsSchema = v.pipe(v.array(agentOverviewSchema), v.maxLength(MAX_AGENT_OVERVIEWS))

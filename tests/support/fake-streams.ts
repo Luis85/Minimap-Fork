@@ -4,6 +4,7 @@
  * Strom ohne Vorgabe beginnt und bleibt still.
  */
 import * as v from 'valibot'
+import { agentsChanged } from '../../src/shared/agent-api/operations/manage-agents'
 import type { AgentStream } from '../../src/shared/agent-api/define-operation'
 import { nothingAsked } from '../../src/shared/contract/git-watch'
 import { claimStands, type ClaimStream } from '../../src/shared/pull-request-claim'
@@ -35,6 +36,7 @@ const pullRequestsClaims = {
 } satisfies StreamShape<ClaimStream>
 
 const operations = [
+  agentsChanged,
   ...[boardWatch, boardWatchConfig, boardWatchTemplates, boardWatchMap],
   ...[gitWatchRequirement, gitWatchBranch, gitWatchCheckout, gitWatchWorktrees],
   ...[pullRequestsWatch, pullRequestsClaims]
