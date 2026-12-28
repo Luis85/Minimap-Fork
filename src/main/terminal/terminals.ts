@@ -107,8 +107,9 @@ export function createTerminals({
   /** Das laufende Beenden je Session. */
   const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
-  const directCommands = createDirectCommands((sessionId, owner) =>
-    dispatch({ type: 'direct-expired', sessionId, owner })
+  const directCommands = createDirectCommands(
+    (sessionId, owner) => dispatch({ type: 'direct-expired', sessionId, owner }),
+    (id, owner) => Object.values(state.attaching).some((attempt) => attempt.sessionId === id && attempt.owner === owner)
   )
 
   const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
@@ -233,9 +234,10 @@ export function createTerminals({
         folders: worktreeRootsOf(steps.environment)
       })
     })
+    directCommands.syncDeadline(sessionId)
     // Nach dem Eintrag: Ist der Bereich schon zu Ende, gilt das sofort auch für dieses Anhängen.
     endWithWindow(asking, scope)
-    return result
+    return result.finally(() => directCommands.syncDeadline(sessionId))
   }
 
   /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
