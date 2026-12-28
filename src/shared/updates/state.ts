@@ -33,7 +33,7 @@ export function transition(state: UpdateState, action: Action): UpdateState {
     case 'download':
       return state.status === 'available' ? { status: 'downloading', release: state.release } : state
     case 'downloaded':
-      return state.status === 'downloading'
+      return state.status === 'downloading' || state.status === 'ready'
         ? { status: 'ready', release: state.release, ...(action.deferred && { deferred: action.deferred }) }
         : state
     case 'failed':

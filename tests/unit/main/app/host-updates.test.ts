@@ -36,3 +36,13 @@ it('bleibt beim Wiederherstellen der bisherigen Version im abgesicherten Modus',
     process.argv = argv
   }
 })
+
+it('startet nach einer abgelehnten AppImage-Installation die Datei statt des flüchtigen Mounts', () => {
+  vi.stubEnv('APPIMAGE', '/opt/Minimap.AppImage')
+  try {
+    hostParts(parts('linux').platform).recoverUpdate?.()
+    expect(app.relaunch).toHaveBeenLastCalledWith(expect.objectContaining({ execPath: '/opt/Minimap.AppImage' }))
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

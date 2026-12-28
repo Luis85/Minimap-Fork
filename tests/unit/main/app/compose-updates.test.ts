@@ -59,7 +59,7 @@ it('meldet den Fehler der bestätigten Installation und startet die alte Fassung
   const app = compose({ ...given, updater: () => updater, recoverUpdate }, shell)
   try {
     await settle()
-    await invoke('updates.restart', { id: 1, pageId: 1 }, { requestId: 1, request: undefined })
+    await invoke('updates.restart', { id: 1, pageId: 1 })
     expect(spy.quit).toHaveBeenCalledOnce()
     const quit = { preventDefault: vi.fn() }
     emit('before-quit', quit)

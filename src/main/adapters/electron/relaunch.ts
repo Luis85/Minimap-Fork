@@ -11,6 +11,6 @@ export function relaunchArgs(argv: readonly string[], safeMode: boolean): string
   return safeMode ? [...kept, SAFE_MODE_SWITCH] : kept
 }
 
-export function relaunchApp(safeMode: boolean): void {
-  app.relaunch({ args: relaunchArgs(process.argv, safeMode) })
+export function relaunchApp(safeMode: boolean, execPath?: string): void {
+  app.relaunch({ ...(execPath && { execPath }), args: relaunchArgs(process.argv, safeMode) })
 }

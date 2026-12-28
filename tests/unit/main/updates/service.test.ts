@@ -148,3 +148,27 @@ it.each(['busy', 'unknown'])('meldet den voraussichtlichen Aufschub (%s) bereits
   port.windowsProcesses.mockResolvedValue(reason === 'busy' ? ['server.exe'] : undefined)
   expect(await service.check()).toEqual({ status: 'ready', release, deferred: reason })
 })
+
+it('aktualisiert den Aufschub vor der Anzeige ohne erneute Suche oder zweiten Download', async () => {
+  const { service, port, changed } = setup()
+  port.windowsProcesses.mockResolvedValueOnce(['server.exe'])
+  expect(await service.check()).toMatchObject({ deferred: 'busy' })
+  expect(await service.displayState()).toEqual({ status: 'ready', release })
+  expect(changed).toHaveBeenLastCalledWith({ status: 'ready', release })
+  port.windowsProcesses.mockResolvedValue(undefined)
+  expect(await service.check()).toMatchObject({ deferred: 'unknown' })
+  expect(port.check).toHaveBeenCalledOnce()
+  expect(port.download).toHaveBeenCalledOnce()
+})
+
+it('holt eine verworfene Vorabversion nach verspäteter Prozessprüfung nicht zurück', async () => {
+  const { service, port, prereleases } = setup()
+  prereleases.mockReturnValue(true)
+  port.check.mockResolvedValue({ value: { ...release, version: '1.0.0-beta.1' } })
+  await service.check()
+  port.windowsProcesses.mockResolvedValue(undefined)
+  const pending = service.displayState()
+  prereleases.mockReturnValue(false)
+  service.channelChanged()
+  expect(await pending).toEqual({ status: 'idle', checked: false })
+})
