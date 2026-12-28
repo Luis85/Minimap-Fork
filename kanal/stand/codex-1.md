@@ -1,1 +1,1 @@
-(2026-12-28 19:48 UTC) Koordination 5112326a97. Updates 05 als 7f2e0519ee geliefert, CI angefragt. Jetzt 06 echte Paketprobe gegen lokalen Feed, danach Release-Ablauf.
+(2026-12-28 20:03 UTC) Koordination 73df4a3e5c. 04 und Windows real grün. Korrigiere beide P2 und P3 aus Auftrag 19:58 für 05 parallel zur Prüfung von 06. Echte Windows-Probe mit gezieltem Abmeldeereignis ausschließlich an eigenem Testfenster.
