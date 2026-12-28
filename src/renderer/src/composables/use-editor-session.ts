@@ -53,8 +53,16 @@ export function createEditorSession(options: EditorSessionOptions) {
 
   /** Die Ansicht ist weg; ihr Wächter kann noch gelten (`parked-drafts.ts`), von selbst sichert er nicht mehr. */
   let disposed = false
-  // Beim Einhängen setzt das Modell zuerst den Grundstand. Das allein ist noch keine Eingabe.
+  // Beim Laden setzt das Modell zuerst den Grundstand und erst dann den Text. Auch nach einer Rücknahme
+  // oder einem erfolgreichen Schreiben darf dieser Zwischenstand keine Zustimmung zum Beenden widerrufen.
   const hasInput = shallowRef(false)
+  const stopTrackingInput = watch(
+    model.dirty,
+    (dirty) => {
+      if (!dirty) hasInput.value = false
+    },
+    { flush: 'sync' }
+  )
   // „Verwerfen“ stoppt sofort die Automatik. Solange der Wechsel noch scheitern kann, bleibt die Sicherung
   // erhalten. Die nächste Eingabe hebt beides auf, auch wenn sie wieder denselben Text ergibt (dateien/101).
   const discard = shallowRef<{ text: string; state: NonNullable<HeldDraft['discarded']>; input: symbol }>()
@@ -130,13 +138,13 @@ export function createEditorSession(options: EditorSessionOptions) {
         input: held.discardedInput ?? Symbol()
       }
       model.restore(held)
-      hasInput.value = true
+      hasInput.value = model.dirty.value
     },
     /** Der Nutzer tippt: Der Text im Editor ist neu, die Frist beginnt. */
     input(text: string): void {
       discard.value = undefined
       model.input(text)
-      hasInput.value = true
+      hasInput.value = model.dirty.value
       schedule()
     },
     /** „Neu laden“. */
@@ -159,6 +167,7 @@ export function createEditorSession(options: EditorSessionOptions) {
     dispose(): void {
       disposed = true
       stopWatching()
+      stopTrackingInput()
       autoSaver.cancel()
     }
   }

@@ -338,3 +338,71 @@ it.each([
   expect(await retry).toBe(allowed)
   current().detach()
 })
+
+it.each(['Rücknahme', 'Speichern', 'Neu laden'])(
+  'widerruft nach „%s“ das Beenden erst bei einer neuen Eingabe im nachgeladenen Feld',
+  async (action) => {
+    const { api, edits, current, pane } = await setup()
+    const update = (value: string, hash: string) =>
+      api.emit('preview.update', { slot: pane, path, preview: text(value, hash) })
+    edits.follow()
+    current().input('ZWEI')
+    await tick()
+    if (action === 'Rücknahme') current().input('x')
+    if (action === 'Speichern') {
+      api.answer(contract.preview.save, () => ({ ok: true, hash: 'h2' }) as const)
+      expect(await current().saveNow()).toBe(true)
+    }
+    if (action === 'Neu laden') {
+      update('DREI', 'h3')
+      current().reloadFromDisk()
+    }
+    expect(current().guard.isDirty()).toBe(false)
+    api.emit('app.leaveRequested', 17)
+    await tick()
+    update('VIER', 'h4')
+    expect(current().model.draft.value).toBe('VIER')
+    expect(current().guard.isDirty()).toBe(false)
+    expect(api.app.answerLeave).toHaveBeenCalledExactlyOnceWith({ requestId: 17, allowed: true })
+    current().input('ZWEI')
+    expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 17, allowed: false })
+    current().detach()
+  }
+)
+
+it.each([
+  { name: 'im selben Feld', park: false },
+  { name: 'nach dem erneuten Einhängen', park: true }
+])('schützt die Rücknahme während eines laufenden Schreibens beim Beenden $name', async ({ park }) => {
+  const { api, edits, current, pane, showAgain, stored } = await setup()
+  const writing = deferred<void>()
+  api.answer(contract.preview.save, async () => {
+    await writing.promise
+    return { ok: true, hash: 'h2' } as const
+  })
+  edits.follow()
+  api.emit('preview.update', { slot: pane, path, preview: text('ZWEI', 'h0') })
+  current().input('EINS')
+  const saving = current().saveNow()
+  await tick()
+  expect(api.preview.save).toHaveBeenCalledOnce()
+  current().input('ZWEI')
+  await tick()
+  if (park) current().detach()
+  api.emit('app.leaveRequested', 17)
+  writing.resolve()
+  expect(await saving).toBe(true)
+  await tick()
+  if (park) await showAgain(text('EINS', 'h2'))
+  expect(current().guard.isDirty()).toBe(true)
+  expect(current().model.base.value?.text).toBe('EINS')
+  expect(current().model.draft.value).toBe('ZWEI')
+  expect(stored()?.text).toBe('ZWEI')
+  expect(api.app.answerLeave).not.toHaveBeenCalled()
+  edits.asking!.resolve('discard')
+  await tick()
+  expect(api.app.answerLeave).toHaveBeenCalledWith(expect.objectContaining({ requestId: 17, allowed: true }))
+  current().input('ZWEI')
+  expect(api.app.answerLeave).toHaveBeenLastCalledWith({ requestId: 17, allowed: false })
+  current().detach()
+})
