@@ -57,12 +57,14 @@ Nichts: Der Unit-Test und eine Probe mit einem echten `npm exec` decken es ab.
 
 ## Prüfung
 
+Örtlich grün: Unit-Tests zum Dienst (42), Typen von `scripts/`, ESLint und Format der geänderten Dateien, die Regeltests aus `check:push`, `quality:change` gegen `feature/idee-bis-backlog`. `check:push` als Ganzes brach mangels Speicher ab, weil es gegen `main` 5464 Dateien prüft; das typbasierte `oxlint` prüft die CI.
+
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
 - [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
