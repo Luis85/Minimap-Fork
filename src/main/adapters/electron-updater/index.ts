@@ -47,13 +47,27 @@ export function updateMode(platform: PlatformId, image: string | undefined, canW
   return canWrite(dirname(image)) ? 'download' : 'notice'
 }
 
-async function updaterFor(platform: PlatformId) {
+// Bei selbst gewähltem Dateinamen ersetzt v7 die Datei ohne Umbenennungsereignis.
+function appImageRestart(image: string, schedule: (image: string) => void) {
+  let destination = image
+  return {
+    renamed(path: string) {
+      destination = path
+    },
+    restartImage() {
+      schedule(destination)
+    }
+  }
+}
+
+async function updaterFor(platform: PlatformId, image?: ReturnType<typeof appImageRestart>) {
   const { NsisUpdater, AppImageUpdater, MacUpdater } = await import('electron-updater')
   const UpdaterClass = { win32: NsisUpdater, linux: AppImageUpdater, darwin: MacUpdater }[platform]
   const client = new UpdaterClass()
   // Schon vor dem ersten await nach dem Konstruktor: v7 prüft selbst auf einen vorgemerkten Start.
   client.autoInstallEvent = 'manual'
   client.logger = null
+  if (image) client.on('appimage-filename-updated', image.renamed)
   return client
 }
 
@@ -75,14 +89,18 @@ export function createUpdater(
   read = installedMetadata,
   own: () => readonly number[] = () => [],
   folder?: string,
-  report?: (reason: ProcessFailure) => void
+  report?: (reason: ProcessFailure) => void,
+  scheduleRestart?: (image: string) => void
 ): Updater | undefined {
   const current = installedVersion(read)
   if (!current) return undefined
   // APPIMAGE und APPDIR können aus dem Terminal einer anderen Anwendung stammen.
   if (platform === 'linux' && !ownAppImage(process.env['APPDIR'], process.execPath)) return undefined
-  const mode = updateMode(platform, process.env['APPIMAGE'])
+  const image = process.env['APPIMAGE']
+  const mode = updateMode(platform, image)
   if (!mode) return undefined
+  const restart = platform === 'linux' && image && scheduleRestart ? appImageRestart(image, scheduleRestart) : undefined
+  if (platform === 'linux' && mode === 'download' && !restart) return undefined
   const expected = folder && mode === 'download' ? expectedUpdate(folder) : undefined
   return {
     missedVersion: expected?.missed(current),
@@ -91,7 +109,8 @@ export function createUpdater(
       ...(expected && { expected }),
       current,
       mode,
-      load: () => updaterFor(platform),
+      load: () => updaterFor(platform, restart),
+      ...(restart && { restartImage: restart.restartImage }),
       windowsProcesses: platform === 'win32' ? () => windowsProcesses(own, report) : async () => []
     })
   }

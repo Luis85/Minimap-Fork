@@ -46,7 +46,7 @@ import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
-import { relaunchApp } from '../adapters/electron/relaunch'
+import { relaunchApp, scheduleAppImageRestart } from '../adapters/electron/relaunch'
 import { ownUpdateProcesses, updateWait } from '../adapters/electron/update-processes'
 import { createUpdater, releaseBuild } from '../adapters/electron-updater'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
@@ -160,7 +160,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     releaseBuild,
     updateWait,
-    updater: (folder, report) => createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report),
+    updater: (folder, report) =>
+      createUpdater(platform.id, undefined, ownUpdateProcesses, folder, report, (image) =>
+        scheduleAppImageRestart(image, [])
+      ),
     recoverUpdate: () => relaunchApp(process.argv.includes(SAFE_MODE_SWITCH), platform.id),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform, mainEntry),

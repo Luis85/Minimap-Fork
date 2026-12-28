@@ -20,6 +20,7 @@ interface Client extends Pick<AppUpdater, 'crossOriginHeaders' | 'requestHeaders
 }
 
 interface Options {
+  restartImage?: () => void
   expected?: { remember(version: string): void; clear(): void }
   current: string
   mode: UpdateRelease['mode']
@@ -49,7 +50,7 @@ function releaseOf(data: unknown, current: string, mode: UpdateRelease['mode'], 
   }
 }
 
-export function updateClient({ current, mode, load, windowsProcesses, expected }: Options): Updater {
+export function updateClient({ current, mode, load, windowsProcesses, expected, restartImage }: Options): Updater {
   let client: Client | undefined
   let available: UpdateRelease | undefined
   let ready = false
@@ -127,10 +128,12 @@ export function updateClient({ current, mode, load, windowsProcesses, expected }
         ready = false
         // installAsync übergibt das Paket. Nur die App selbst löst das Beenden aus.
         expected?.remember(available.version)
-        if (!(await client.installAsync(true, restart))) {
+        // v7 startet das AppImage sonst sofort, während dieses Profil noch gesperrt ist.
+        if (!(await client.installAsync(true, restart && !restartImage))) {
           expected?.clear()
           return { reason: errorReason ?? 'install' }
         }
+        if (restart) restartImage?.()
         return { value: true }
       } catch (error) {
         expected?.clear()
