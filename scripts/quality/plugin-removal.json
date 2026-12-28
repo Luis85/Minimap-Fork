@@ -743,6 +743,8 @@
       "tests/unit/renderer/src/components/workflows/autopilots/AutopilotPulls.test.ts",
       "tests/unit/renderer/src/plugins/pull-requests/**",
       "tests/unit/shared/plugins/pull-requests/**",
+      "tests/unit/main/ipc/plugins/pull-request-capabilities.testutil.ts",
+      "tests/unit/main/ipc/plugins/pull-request-sessions.test.ts",
       "tests/unit/main/ipc/plugins/pull-request-view.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ],

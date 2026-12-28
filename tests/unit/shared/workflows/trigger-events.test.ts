@@ -124,29 +124,6 @@ describe('Pfade außerhalb des Wächters der Umgebung', () => {
       expect(result.canPublish).toBe(false)
     }
   )
-  /** Was die Prüfung an einem Start mit diesem Auslöser bemängelt. */
-  const codes = (event: string, where?: object) => {
-    const definition = fixture('file')
-    const start = definition.nodes.find((node) => node.kind === 'start')
-    if (!start) throw new Error('Start fehlt')
-    start.settings = { trigger: { kind: 'event', event, ...(where && { where }) } }
-    return validateWorkflow(definition).findings.map(({ code }) => code)
-  }
-  it('weist Commits in einem Branch ohne ganzen Branchnamen ab (remote-control/236)', () => {
-    const pushed = 'pull-requests.branch-pushed'
-    expect(codes(pushed)).toContain('missingBranch')
-    expect(codes(pushed, { branch: { prefix: 'feature/' } })).toContain('missingBranch')
-    expect(codes(pushed, { branch: 'main' })).not.toContain('missingBranch')
-  })
-  it('weist Kommentare Fremder als Auslöser ab und hört sonst nur auf Schreibberechtigte (remote-control/236)', () => {
-    const comment = 'pull-requests.comment-added'
-    expect(codes(comment, { author: 'outsider' })).toContain('foreignComments')
-    expect(codes(comment)).not.toContain('foreignComments')
-    for (const where of [undefined, { number: '7' }, { author: 'writer' }])
-      expect(wakesOf({ kind: 'event', event: comment, ...(where && { where }) }, '/shop')).toEqual([
-        expect.objectContaining({ name: comment, where: expect.objectContaining({ author: 'writer' }) })
-      ])
-  })
   it('lässt sichtbare Pfade zu', () => {
     expect(unwatchedPath({ kind: 'file', path: 'a/b/c/d/e/f/g/h.md' })).toBe(false)
     expect(unwatchedPath({ kind: 'feature', path: '.scratch/x/spec.md' })).toBe(false)
