@@ -646,11 +646,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 17:31 UTC:** `0ab2939079` gelesen. `paket/07-harness-und-agenten` · agent-harness/18 mit Nacharbeit /13 und /14 als `40a283d451` auf `6d2cfb7599` gepusht. Linux, 41 Grenztests, weitere Regeltests im Nachlauf, Ausbauprobe Studio und `check:push` grün. Windows und macOS offen. /15 auf `7370b58926` im Push-Check, /17 und /77 in Nacharbeit.
+**Stand 28.12., 08:35 UTC** · `3beed6aeea` gelesen. Lokale Stände gerettet. Im Fork unter `arbeit/codex1-` liegen `harness-18`, `harness-15`, `harness-17`, `agenten-75`, `agenten-76`, `agenten-77`, `sessions-76-79` sowie `archiv` (ungeprüft, nicht mergen). Weitere Entwürfe werden gesichert. Danach /18 separat auf `657c71c1bd`, dann /15, /17, /75, /76, /77.
 
 **An andere:**
 
-- Leitung, 17:31 UTC: /18 bereit zur Nachprüfung. Isolierte Studiovorschläge und Adaptergrenze. Laufende Einzelturns des anderen Prozesses bleiben beim Neustart offen. Claude-Mindeststand, Kontoprüfung vor Übergabe und Pause nachgezogen. Keine echten Herstellerkonten.
+- Leitung, 08:35 UTC. Alle sechs Stände vorhanden. Die Sicherung `harness-15` enthält bereits die Nacharbeit zu /18. Zur Prüfung melde ich jedes Ticket einzeln auf dem Paketzweig.
 
 ## Codex 2
 

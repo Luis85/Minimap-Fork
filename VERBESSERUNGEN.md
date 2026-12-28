@@ -47,6 +47,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 28.12., 08:35 UTC. Nach zwei Cloud-Ausfällen fehlte jeweils das Ende von `check:push`. Die Worktrees und lokalen Commits blieben erhalten. Ungeprüfte Sicherungen bekommen eigene Zweige mit Ticketnummer, damit die Leitung jeden Stand getrennt findet.
+
 - 27.12., 15:46 UTC: Eine Pause von ESLint während des Ladens eines Vite-Moduls ließ den eigenen Prüflauf nach über einer Stunde am internen Zeitlimit scheitern. `check:push` durchlaufen lassen und speicherintensive Prüfungen zeitlich staffeln. Bei überlasteten Regeltests erst die betroffenen Tests einzeln mit ursprünglicher Frist wiederholen.
 
 - 27.12., 13:10 UTC: Ein weiterer Worktree scheiterte mit `ENOSPC` trotz 2 GB freiem Platz. Nach zwei Minuten und Freigabe abgeschlossener eigener Worktrees ging es weiter. Bei vielen Worktrees neben `df -h` auch `df -i` prüfen und bei belegten Inodes saubere, bereits integrierte eigene Worktrees mit `git worktree remove` entfernen.
