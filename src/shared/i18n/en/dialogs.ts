@@ -25,7 +25,8 @@ export const dialogs: DialogsMessages = {
     failed: (reason) => `Update failed: ${reason}`,
     retry: 'Try again',
     close: 'Close',
-    deferredBusy: 'Minimap programs are still running. Minimap will check again before installing on quit.',
+    deferredBusy:
+      'Minimap programs were still running at the last check. Minimap will check again before installing on quit.',
     deferredUnknown:
       'Minimap could not check running programs. Installation on quit will be postponed unless the check succeeds.'
   },
