@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { answerQuitQuestion } from './quit-question.mjs'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { forwardLogs } from './forward-logs.mjs'
-import { definedEnvironment, hasEnded, killHard, killTree } from './app-process.mjs'
+import { launchOptions, hasEnded, killHard, killTree } from './app-process.mjs'
 import { reportIntervention, runningCase } from './interventions.mjs'
 import { explainLaunchFailure, profileOwners } from './profile-holder.mjs'
 import * as caseErrors from './logged-errors.mjs'
@@ -129,20 +129,7 @@ async function startOnce(env, args) {
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
-  // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
-  const options = {
-    // updates/03 misst den echten Paketnamen in einer eigenen Kopie, ohne weitere Electron-Apps im Ordner.
-    ...(args.includes('--measure-update-processes')
-      ? { executablePath: join(e2eRoot, 'update-bin', 'Minimap.exe') }
-      : {}),
-    args: [
-      entry,
-      `--user-data-dir=${profile}`,
-      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
-      ...args
-    ],
-    env: { ...definedEnvironment(), ...env }
-  }
+  const options = launchOptions(entry, e2eRoot, env, args)
   const app = await launchWithin((timeout) => _electron.launch({ ...options, timeout }), 30_000).catch(async (error) =>
     Promise.reject(await explainLaunchFailure(error, profile))
   )
