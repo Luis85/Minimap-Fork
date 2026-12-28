@@ -42,7 +42,7 @@ Sections `## Jetzt`, `## Danach`, `## Später`, `## Nicht`; one `###` per undert
 **Warum:** …
 **Fertig, wenn:** … (something one can see happen)
 **Entschieden:** 2026-12-24 · <GitHub login>
-**Gehört dazu:** `epic:early-access-release`, `release-workflow`
+**Gehört dazu:** `epic:releasing-and-publishing`
 ```
 
 (a blank line between the fields.) `Gehört dazu` selects the tickets: epics (`epic:<id>`), areas (folder under `.scratch/`), `alle` (every ticket), `bugs` (every bug ticket), minus `ohne:<area>`. A pull request belongs to the undertaking its description names (`**Vorhaben:** <title>`); list `#<n>` here only for one that names none, after reading what it does. Renaming an undertaking means correcting the open pull requests that name it. Keep numbers out of the text; the command computes the progress. The documents are for everyone who works on the project: they address nobody as "du". The chat does.
