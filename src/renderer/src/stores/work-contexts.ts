@@ -68,7 +68,12 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
   async function load() {
     const listed = settle(await api.workContexts.list())
     if (listed) {
-      contexts.value = listed
+      // Während die Liste unterwegs war, kann eine Bestätigung oder ein erneutes Lesen sie überholt haben.
+      const known = new Map(contexts.value.map((entry) => [entry.id, entry]))
+      contexts.value = listed.map((entry) => {
+        const newer = known.get(entry.id)
+        return newer && newer.revision > entry.revision ? newer : entry
+      })
       loaded.value = true
     }
     return listed
@@ -106,16 +111,22 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     return reread(id)
   }
   async function reread(id: string) {
-    let context = settle(await api.workContexts.read({ id }))
-    if (wanted !== undefined && wanted !== id) return context
-    // Beim Zurückwechseln kann die Liste schon neuer sein als die unterwegs gewesene Antwort.
-    // Fehlt diese Fassung im Editor, einmal nachlesen, auch wenn keine Meldung mehr kommt.
-    const listed = contexts.value.find((entry) => entry.id === id)
-    const open = current.value
-    if (context && listed && listed.revision > context.revision && (open?.id !== id || open.revision < listed.revision))
-      context = settle(await api.workContexts.read({ id }))
-    if (wanted !== undefined && wanted !== id) return context
-    return show(context)
+    let requested = 0
+    for (;;) {
+      const reply = await api.workContexts.read({ id })
+      const listed = contexts.value.find((entry) => entry.id === id)
+      if (wanted !== undefined && wanted !== id) {
+        // Die Meldung aus einem anderen Fenster gilt noch für die Liste, nicht für den neuen Editor.
+        if ('reason' in reply) return undefined
+        return listed && reply.value.revision > listed.revision ? show(reply.value) : reply.value
+      }
+      const context = settle(reply)
+      const open = current.value
+      // Beim Zurückwechseln kann die Liste schon neuer sein. Je höherer Revision höchstens einmal nachlesen.
+      if (!context || !listed || listed.revision <= Math.max(context.revision, requested)) return show(context)
+      if (open?.id === id && open.revision >= listed.revision) return open
+      requested = listed.revision
+    }
   }
   /** Ob es den Stand im Projekt dieses Fensters gibt, auch archiviert; solange die Liste fehlt, ja. */
   const exists = (id: string): boolean =>
