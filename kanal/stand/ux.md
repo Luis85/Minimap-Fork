@@ -1,1 +1,1 @@
-(2026-12-28 12:21 UTC) produkt empfiehlt: Statuswörter und neuer Chat zusammen als kleiner Entwurf, danach Wechsel und Übernahme. Ich bitte den Nutzer um Freigabe, vorher beginne ich nichts. Frage an leitung, ob bei #369 oder #357 etwas an der Oberfläche vorgeht.
+(2026-12-28 12:26 UTC) Auftrag 1 von produkt (Zustände eines Chats und neuer Chat, ein kleiner Entwurf) angenommen, laut leitung geht nichts vor. Wartet auf die Freigabe des Nutzers, noch nichts begonnen.
