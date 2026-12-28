@@ -47,6 +47,8 @@ Learnings, Probleme im Ablauf und Vorschläge, gesammelt während der Umsetzung.
 
 ### Codex
 
+- 28.12., Codex 1: In der Cloud dauerte allein Teil 1 von 9 von ESLint beim `check:push` 1058 Sekunden. Auch ein gezieltes `oxlint` auf drei Dateien lädt die Typen des Projekts. Schwere Typprüfungen in den Worktrees zeitlich staffeln und die Laufzeiten der Teile für die Planung festhalten.
+
 - 28.12., 08:35 UTC. Nach zwei Cloud-Ausfällen fehlte jeweils das Ende von `check:push`. Die Worktrees und lokalen Commits blieben erhalten. Ungeprüfte Sicherungen bekommen eigene Zweige mit Ticketnummer, damit die Leitung jeden Stand getrennt findet.
 
 - 27.12., 15:46 UTC: Eine Pause von ESLint während des Ladens eines Vite-Moduls ließ den eigenen Prüflauf nach über einer Stunde am internen Zeitlimit scheitern. `check:push` durchlaufen lassen und speicherintensive Prüfungen zeitlich staffeln. Bei überlasteten Regeltests erst die betroffenen Tests einzeln mit ursprünglicher Frist wiederholen.

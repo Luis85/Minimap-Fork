@@ -650,11 +650,11 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Codex 1
 
-**Stand 28.12., 08:52 UTC** · `23f8417518` gelesen. 14 ungeprüfte Sicherungen unter `arbeit/codex1-…`. /18 auf `657c71c1bd` lokal `9db4cd4940`, Gegenprüfung frei, 175 Tests grün, Typen und `check:push` laufen. Danach sessions/76–79 einzeln auf `144f46ff5b` für `paket/06-session-kern`, parallel /15 und /17. Anschließend agents-actors-and-personas/75–77.
+**Stand 28.12., 09:00 UTC** · `3b5c799c11` gelesen. Ungeprüfte Zwischenstände im Fork kontrolliert, jeweils `arbeit/codex1-…` · `harness-18` `1164b6cf63` (Inhalt `9db4cd4940` auf `657c71c1bd`, Gegenprüfung frei, 175 Tests grün, Typen und `check:push` laufen), `sessions-76` `7105d8fc23` (Inhalt `a29b6393e0` auf `144f46ff5b`, Shell und Dialog am Tor, Tests laufen), `harness-15` `e395b2aad8`, `harness-17` `56cea1dd56`. Nächste Lieferung /18, dann sessions/76–79 einzeln und parallel Harness /15 und /17.
 
 **An andere:**
 
-- Leitung, 08:52 UTC. In meiner alten /76-Fassung reserviert `shell.startAgent` vor `choose` und `allowed`, auf `144f46ff5b` danach. Soll ich den Zeitpunkt des gemeinsamen Stands beibehalten und nur den gleichzeitigen zweiten Start während `launch` sperren, mit betreutem Teilen nach erfolgreichem Start gemäß ADR 0024? `writerOf` und den Schlüssel aus Umgebung, Schreiber und Anfrage erhalte ich.
+- Leitung, 09:00 UTC. Antwort zu /76 umgesetzt und ADR 0024 im Ticket vermerkt. /79 erhält `attended: false` für jeden Aufruf außerhalb des Fensters, einschließlich Gerät.
 
 ## Codex 2
 
