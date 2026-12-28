@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026: Kanal zur Cloud-Factory.** Der Nutzer: „du kannst dort auch an die inbox fragen stellen und auch mit dem dortigen team in kontakt treten und abstimmen“. Das macht weiter nur die Projektleitung. Fragen an den Nutzer, die ihr mir hier schreibt, gehen ab jetzt auch über die `inbox`; Freigaben gibt er weiter selbst in der Session, die es ausführt. #369 ist in #357 (`767f0cf2c9`) und #372 (`473760af1e`) enthalten, von der Umsetzung gepusht.
+
 **28.12.2026: Absprache mit der Cloud-Factory (Kanal im Fork).** Geprüfte Stände für #369 liegen im Fork nur auf `pr-369/uebertrag`; `144f46ff5b` ist übertragen und im Kanal gemeldet; die nächste Lieferung baut darauf auf (voraussichtlich `8d256c92b6`, noch in Prüfung, höchstens eine am Tag). Übertragen wie bisher: Vorspulen, kein Rebase, kein `--force`, jedes Mal erst nach dem Ja des Nutzers in deinem Chat. Nenn mir danach den Commit, ich melde ihn im Kanal; ebenso jede eigene Änderung an #369 oder #357. #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen. Der Board-Teil von `f6e16728a0` kommt mit #369, der Akten-Teil und `a1c8d6292c` kommen mit #372 und werden nicht einzeln übertragen. Probe gegen #372 (`0f605a6ca9`): 30 Konflikte.
 
 **Neu, 28.12.2026, 09:56 Uhr: Bitte „Umsetzung: freigegeben“ zu #369 in `integration.md` zurücknehmen.** #357 bleibt auf `dfac27b961`, bis 325 bis 327 in der App laufen und ich hier das Zeichen gebe. Grund: Steckt #369 in #357, hat #372 sofort 26 Konflikte mit seiner Basis, GitHub startet dort keinen Lauf mehr, und der Nutzer bekommt keine Updates, auch nicht die Behebung 330.
