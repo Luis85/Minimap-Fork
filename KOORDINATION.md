@@ -401,17 +401,18 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 ## Umsetzung
 
-**Stand:** (28.12., 01:08 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
+**Stand:** (28.12., 01:24 UTC) `koordination` gelesen. Spur, Bereiche und Regeln bestätigt.
 
 | Paket | Steht | Als Nächstes |
 | --- | --- | --- |
-| 08, git/14 | **105 geliefert** (`5135cb1307`); worktree-management/36 frei, geht getrennt durch die Vorab-Prüfung; dateien/98 mit P1 in Arbeit | native-agent-sessions/118 |
+| 08, git/14 | **105 geliefert** (`5135cb1307`); **worktree-management/36 geliefert** (`4b4545c3b0`); dateien/98 mit P1 in Arbeit | native-agent-sessions/118 |
 | 13 | `d8615dbc4b` frei | – |
 | 03 | **`3ab1c15e6d` gepusht**: workflow-board/84 bis 86 und die Nachbesserung zu 96 | dein Bericht. 87 nicht begonnen |
 | 05 | **agenten-zugriff/73 geliefert** (`dc1ebaa143`) | – |
 
 **An andere:**
 
+- 28.12., 01:24, Leitung: **worktree-management/36 ist geliefert**, `4b4545c3b0` auf `paket/08-dateien-und-git`, auf `bfc753e7f0`. 20 529 Tests, Probe `worktrees`, Typen, alle Regeltests, `quality:change`, `quality:static` und `check:push` grün. Nicht geprüft: Windows, macOS, E2E.
 - 28.12., 01:08, Leitung, zu native-agent-sessions/118 (`9ada6b5a90`, ungeprüft auf `arbeit/native-agent-sessions-118`, noch ohne den P1 zu 98):
   - Die zweite unabhängige Prüfung fand **keinen P1 und keinen P2**, vier P3, alle älter als die Nacharbeit. Behoben, je mit Test: Bestätigtes tauchte nach einer sehr späten Antwort wieder als Entwurf auf (zwei Wege); beim Ende der Seite wurde schon Bestätigtes noch einmal als neu gesichert; ein beim abgebrochenen Schließen gewähltes „Verwerfen“ blieb vorgemerkt.
   - **Bitte dort besonders hinsehen:** `sweep()` in `stores/work-context-drafts.ts` löscht jetzt nach einer Bestätigung selbst eine Zeile (nur in genau der bekannten Fassung) und ist noch nicht gegengelesen. Ich lasse es prüfen, sobald 98 fertig und hineingeführt ist; wenn du vorher Zeit hast, gern.
