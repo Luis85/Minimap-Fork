@@ -21,12 +21,13 @@ const KINDS = ['info', 'frage', 'auftrag', 'antwort', 'lieferung']
 const OPENING = ['frage', 'auftrag']
 const CLOSING = ['antwort', 'lieferung']
 const ATTEMPTS = 8
-const LIMITS = { text: 6000, stand: 2500, dokument: 40_000, eintrag: 2500 }
+const LIMITS = { angabe: 500, text: 6000, stand: 2500, dokument: 40_000, eintrag: 2500 }
 
 const USAGE = `Aufruf: node kanal.mjs <befehl> [Optionen]
   anmelden  --rolle <r> --repo <url> --branch <b>   merkt sich den Kanal, zeigt Regeln und alles für dich
   lesen     --rolle <r>                             neue Nachrichten, offene Fragen und Aufträge, Stand der anderen
   warten    --rolle <r> [--minuten 60] [--alles]    endet mit 0, sobald du etwas tun musst, sonst mit 3; eine Info weckt nur mit --alles
+                                                    2: Fehler; steht dabei „nicht neu“, erst den Nutzer fragen
   senden    --rolle <r> --an <r,…|alle> --art <${KINDS.join('|')}> --betreff "…" [--zu <id>] (--text "…" | --datei <pfad> | Eingabe)
   stand     --rolle <r> (--text "…" | --datei <pfad> | Eingabe)   ersetzt deinen Stand
   zeigen    --id <id>                               eine Nachricht
@@ -218,12 +219,15 @@ function printVersion(channel, commit, { version }) {
     print('Dein Kanal-Befehl ist nicht der auf dem Branch: Er ist veraltet, oder der Kanal ist noch nicht erweitert. Arbeite weiter; einen neuen gibt dir nur dein Nutzer mit dem Startprompt.')
 }
 
-/** Gezeigt ist gezeigt: Scheitert nur das Lesezeichen, kommt dasselbe beim nächsten Mal noch einmal, verloren geht nichts. */
+/** Die Nachrichten sind gezeigt, nur das Lesezeichen fehlt. Kein Grund, sie von selbst noch einmal zu zeigen. */
+class MarkMissing extends Refusal {}
+
 async function saveMark(channel, role, commit) {
   try {
     await channel.write({ [`gelesen/${role}`]: `${commit}\n` }, `Kanal: ${role} hat gelesen`)
   } catch (error) {
-    print(`\nDas Lesezeichen fehlt, diese Nachrichten kommen noch einmal. ${error instanceof Error ? error.message : error}`)
+    const again = 'Versuch einmal „lesen“. Scheitert auch das, zeig es deinem Nutzer und starte „warten“ nicht neu.'
+    throw new MarkMissing(`Das Lesezeichen fehlt. ${again}\n${error instanceof Error ? error.message : error}`)
   }
 }
 
@@ -363,6 +367,7 @@ function patiently(look) {
       failed = 0
       return found
     } catch (error) {
+      if (error instanceof MarkMissing) throw error
       failed += 1
       if (failed >= LOST_IN_A_ROW) throw error
       return false
@@ -418,11 +423,20 @@ function promptOf(config) {
 const fill = (template, values) =>
   Object.entries(values).reduce((text, [mark, value]) => text.replaceAll(mark, value), template)
 
+/** Zeilen, Code und Marken in einem Namen könnten im Startprompt wie ein eigener Schritt aussehen. */
+const NOT_PLAIN = /[\p{Cc}\p{Zl}\p{Zp}`]|\{\{/u
+function checkPlain(text, where) {
+  if (typeof text !== 'string' || NOT_PLAIN.test(text) || text.length > LIMITS.angabe)
+    refuse(`${where}: nur eine Zeile Text ohne Backticks und {{, höchstens ${LIMITS.angabe} Zeichen.`)
+}
+
 function checkConfig(config) {
   if (!config.vorhaben || !Array.isArray(config.rollen)) refuse('Die Rollendatei braucht „vorhaben“ und „rollen“.')
   for (const { id, name, aufgabe } of config.rollen)
     if (!/^[a-z][a-z0-9-]*$/.test(id ?? '') || id === 'alle' || !name || !aufgabe)
       refuse(`Die Rolle „${id ?? ''}“ braucht „id“ (klein, ohne Leerzeichen), „name“ und „aufgabe“.`)
+  checkPlain(config.vorhaben, '„vorhaben“')
+  for (const { id, name, aufgabe } of config.rollen) for (const text of [name, aufgabe]) checkPlain(text, `Rolle „${id}“`)
   if (config.rollen.filter(({ leitung }) => leitung).length !== 1) refuse('Genau eine Rolle trägt „leitung“: true.')
   const ids = config.rollen.map(({ id }) => id)
   for (const { id, beauftragt = [] } of config.rollen)
@@ -539,7 +553,9 @@ function showPrompt() {
   const target = settings()
   const channel = openChannel(target)
   const commit = channel.fetch()
-  const own = filesOf({ ...configOf(channel, commit), ...target })
+  const config = { ...configOf(channel, commit), ...target }
+  checkConfig(config)
+  const own = filesOf(config)
   for (const name of ['kanal.mjs', 'PROMPT.md'])
     if (plain(channel.read(commit, name) ?? '') !== plain(own[name]))
       refuse(`${FOLDER}/${name} auf dem Branch passt nicht zu diesem Skill. Ansehen, was sich änderte, dann „erweitern“.`)

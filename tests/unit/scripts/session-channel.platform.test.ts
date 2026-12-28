@@ -198,19 +198,32 @@ exec '${real}' "$@"
     expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Kasse steht') })
   })
 
-  it('lässt sich das Lesezeichen nicht setzen, endet warten trotzdem und zeigt die Frage einmal', async () => {
+  /** Ab jetzt lehnt das Repository jeden Push ab; der Rückgabewert hebt das wieder auf. */
+  function lock() {
+    const hook = join(root, 'laden.git', 'hooks', 'pre-receive')
+    mkdirSync(join(hook, '..'), { recursive: true })
+    writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    return () => rmSync(hook)
+  }
+
+  it('lässt sich das Lesezeichen nicht setzen, zeigt warten die Frage einmal und rät vom Neustart ab', async () => {
     await setUp()
     const lead = await enter('leitung')
     const one = await enter('codex-1')
     await lead.send('codex-1', 'frage', 'Wie weit')
-    const hook = join(root, 'laden.git', 'hooks', 'pre-receive')
-    mkdirSync(join(hook, '..'), { recursive: true })
-    writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 })
+    const unlock = lock()
     const woken = await one.call('warten', '--minuten', '0.05', '--takt', '0.2')
-    expect(woken).toMatchObject({ code: 0, out: expect.stringContaining('Lesezeichen fehlt') })
+    expect(woken).toMatchObject({ code: 2, err: expect.stringContaining('starte „warten“ nicht neu') })
     expect(woken.out.split('Text zu Wie weit')).toHaveLength(2)
-    rmSync(hook)
-    expect((await one.call('lesen')).out).toContain('Text zu Wie weit')
+    expect((await one.call('lesen')).code).toBe(2)
+    unlock()
+    expect(await one.call('lesen')).toMatchObject({ code: 0, out: expect.stringContaining('Text zu Wie weit') })
+  })
+
+  it('ohne das Recht zu pushen gilt eine Anmeldung nicht als gelungen', async () => {
+    await setUp()
+    lock()
+    expect((await enter('codex-1')).first).toMatchObject({ code: 2, err: expect.stringContaining('Push scheiterte') })
   })
 
   it('Frage, Auftrag, Antwort und Lieferung wecken', async () => {

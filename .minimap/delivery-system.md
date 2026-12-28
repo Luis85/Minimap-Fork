@@ -47,7 +47,7 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 - **Tickets:** `slice-tickets` fragt bei einem abgelösten Weg, was dabei verloren gehen könnte.
 - **Cloud-Sessions:** Rauchtest im Browser und Bilder vom Clickdummy laufen nach Anleitung.
 
-**Umstieg:** Ein Projekt muss nichts tun. Ein laufendes Team arbeitet unverändert weiter. Für den neuen Kanal führt sein Delivery Manager `erweitern` aus (nach `product-team`: `erneuern`), danach gibt der Nutzer jeder Session den neuen Startprompt, und zwar genau die Ausgabe dieses Befehls. Alle Sessions gleich nacheinander: Wer noch die alten Regeln kennt, schickt Eiliges als Info, und die weckt neue Sessions nicht.
+**Umstieg:** Ein Projekt muss nichts tun. Ein laufendes Team arbeitet unverändert weiter. Für den neuen Kanal führt sein Delivery Manager `erweitern` aus (nach `product-team`: `erneuern`), danach gibt der Nutzer jeder Session den neuen Startprompt, und zwar genau die Ausgabe dieses Befehls. Vorhaben, Namen und Aufgaben der Rollen dürfen dabei nur noch eine Zeile Text ohne Backticks sein, höchstens 500 Zeichen. Alle Sessions gleich nacheinander: Wer noch die alten Regeln kennt, schickt Eiliges als Info, und die weckt neue Sessions nicht.
 
 ### 1.0 · 28. Dezember 2026
 

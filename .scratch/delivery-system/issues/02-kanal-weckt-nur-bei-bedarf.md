@@ -49,5 +49,8 @@ Plan: [Delivery System](../spec.md) · Entscheidungen D6
 - Nicht geprüft: Windows, macOS und die Wirkung im Betrieb. Die misst der Agile Coach nach drei Arbeitstagen.
 - 2026-12-28, unabhängige Prüfung über den Delivery Manager: A und B frei, vor dem Umstieg ein P2 und drei P3. Behoben:
   - P2: `prompt` erzeugt den Startprompt aus dem Skill und lehnt ab, wenn Befehl oder Prompt auf dem Branch nicht dazu passen; die abgelegte Kopie gibt keinen mehr aus. Namen und Aufgaben der Rollen kommen weiter vom Branch, darum verlangt SKILL.md, sie vor dem Weitergeben zu lesen.
-  - P3: Der Hinweis auf einen anderen Befehl nennt beide Richtungen. Regeln, Skill und Umstieg sagen, was als Auftrag oder Antwort zu schicken ist, weil eine Info niemanden weckt. Lässt sich das Lesezeichen nicht setzen, endet `warten` trotzdem mit 0 und zeigt die Nachricht einmal; `lesen` endet dann ebenfalls mit 0 und nennt den Grund.
+  - P3: Der Hinweis auf einen anderen Befehl nennt beide Richtungen. Regeln, Skill und Umstieg sagen, was als Auftrag oder Antwort zu schicken ist, weil eine Info niemanden weckt. Ein nicht setzbares Lesezeichen: siehe nächste Runde.
   - Die Tests zur Version stehen seitdem in `tests/unit/scripts/session-channel-version.platform.test.ts`, die gemeinsamen Hilfen in `session-channel.testutil.ts`: Eine Datei war über der Zeilengrenze.
+- 2026-12-28, Nachprüfung über den Delivery Manager: A und B frei für `delivery-system/v1`, vor dem Umstieg drei P2. Behoben:
+  - Vorhaben, Namen und Aufgaben sind eine Zeile Text ohne Backticks und Marken, höchstens 500 Zeichen; `einrichten`, `erweitern` und `prompt` lehnen anderes ab. So kann ein Text vom Branch keinen eigenen Schritt im Startprompt vortäuschen.
+  - Scheitert das Lesezeichen, zeigen `anmelden`, `lesen` und `warten` die Nachrichten einmal und enden mit 2. `warten` versucht es nicht von selbst weiter und rät vom Neustart ab; das verhindert eine Schleife, die Kontingent kostet.
