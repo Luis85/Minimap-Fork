@@ -42,9 +42,10 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 ### 1.3 · noch nicht im Einsatz
 
 - **Dashboard:** Ein Befehl macht aus dem Kanal eine HTML-Seite für den Nutzer: was auf ihn wartet, wer woran arbeitet, jeder Auftrag mit allem, was darauf kam, Entscheidungen und Verlauf. Derselbe Stand des Kanals ergibt dieselbe Seite, kein Modell formuliert etwas.
+- **Datenverlust behoben:** Lässt sich eine Datei im Kanal kurz nicht lesen, gilt sie nicht mehr als leer. Bisher konnte der nächste Eintrag ein gemeinsames Dokument überschreiben. Der Befehl zeigt jetzt auch aus einem Unterordner alle Nachrichten.
 - **Fortschritt:** `fortschritt` rechnet mit `--commit` für einen festen Stand des Kanals und gibt mit `--json --alles` auch Nachrichten und Dokumente aus.
 
-**Umstieg:** Laufende Sessions müssen nichts tun. Wer das Dashboard baut, braucht nur den Skill in dieser Version. Einen Startprompt für neue Sessions gibt dieser Skill erst aus, wenn der Delivery Manager den Kanal mit `erweitern` erneuert hat.
+**Umstieg:** Ein Projekt muss nichts tun. Ein laufendes Team sollte wegen des behobenen Datenverlusts umsteigen: Der Delivery Manager führt `erweitern` aus, danach bekommt jede Session, die in gemeinsame Dokumente schreibt, den neuen Startprompt. Wer das Dashboard baut, braucht nur den Skill in dieser Version. Einen Startprompt für neue Sessions gibt dieser Skill erst aus, wenn der Delivery Manager den Kanal mit `erweitern` erneuert hat.
 
 ### 1.2 · 28. Dezember 2026
 
