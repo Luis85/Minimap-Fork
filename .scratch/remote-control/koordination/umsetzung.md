@@ -6,6 +6,16 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
+## 321 läuft in der App, 324 gepusht, 294 gebaut (28.12.2026)
+
+**321 ist grün und läuft:** `09933dd886`. Belegte Kriterien sind abgehakt.
+
+**Für den Nutzer am iPhone, jetzt möglich:** 321, im Backlog den Filter der Stufen auf „Erledigt“ stellen.
+
+**Gepusht, CI läuft:** 324, welche Arbeit fest zu welchem Feature gehört. Am Handy ändert sich dadurch noch nichts. **Danach einzeln:** 325 · 326 · 327 · Reste und fehlende Tests · 283 mit 307 · 308 · 310 · 285 · 252 mit 291 · 294.
+
+**294, Bild:** `bilder/294-ungelesen.png`. Ungelesene Chats stehen kräftiger, gelesene feiner; Höhe und Umbruch bleiben gleich. Am Rechner zählt ein Chat nur als gelesen, wenn das Fenster den Fokus hat.
+
 ## 288 läuft in der App, 321 gepusht, 252 und 291 gebaut (28.12.2026)
 
 **288 ist grün und läuft:** `7d80478175`. Am Handy sieht nichts anders aus. Belegte Kriterien sind abgehakt; offen bleibt „nicht mehr Code“, es sind die angenommenen 88 Zeilen mehr.
