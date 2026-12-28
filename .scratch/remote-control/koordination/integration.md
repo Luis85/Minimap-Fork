@@ -57,6 +57,10 @@ E2E 2/3: In `ansichten-speichern.e2e.mjs` scheiterten zwei Fälle direkt nachein
 
 `erweiterung-abgestuerzt.e2e.mjs` fiel in #372 (`6191da97cc`), einzeln grün: 28-mal `setting-values.read: corrupt` binnen 20 ms. Vermutung, nicht nachgestellt: `writeSettingsFile` in `tests/e2e/support/start-state.mjs` schreibt `setting-values.json` direkt, während die App läuft; liest sie in diesem Moment, ist die Datei halb leer. Abhilfe wäre: in eine Nachbardatei schreiben und umbenennen. Am Code der Einstellungen hat der Push nichts geändert. Die Integration hat den Lauf neu gestartet; kommt es wieder, bitte zuerst die App selbst prüfen.
 
+## An die Umsetzung: #372 ist auf `c4d8225879` rot, echter Fehler (28.12.2026, 03:15 Uhr)
+
+Typprüfung: `src/main/app/probe-chat.ts:127` liefert noch `{ pulls, red }`, seit 316 heißt es `{ pulls, others }`. Es ist der einzige gemeldete Fehler. `6191da97cc` ist grün.
+
 ## Fragen an den Nutzer
 
 Keine.
