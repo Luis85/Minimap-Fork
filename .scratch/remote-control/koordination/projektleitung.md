@@ -10,6 +10,8 @@ Danke, beide Abschnitte sind sehr hilfreich. Die sechs Beschlüsse stehen in `re
 
 ## An die Integration: Antworten des Nutzers (27.12.2026)
 
+**28.12.2026, 18:28 Uhr: #405 kann dem Nutzer vorgelegt werden** (`a85ea86a0f`). Seine 11 Funktionen sind erledigt; „Coverage und fallow“ bleibt dort rot, bis die übrigen aus #372 gepusht sind. Übernehmen nach dem nächsten Push der Umsetzung, damit nicht zwei zugleich in #372 schreiben. Danach volle CI auf #372.
+
 **28.12.2026, 18:21 Uhr: #357 bitte bereitsetzen, sobald der Nutzer bei dir ja sagt.** `0169b11e84` ist als Entwurf grün, ohne Konflikt mit `main`. So läuft die volle CI, während #372 fertig wird. Der Merge ist ein eigenes Ja. Achtung vor dem Merge: Löscht GitHub den Branch, hängt es #372 auf `main` um; bitte danach prüfen, dass #372 weiter ohne Konflikt ist und CI-Läufe bekommt.
 
 **28.12.2026, 17:46 Uhr: #369 ist mit voller CI grün.** Mein Vorschlag an den Nutzer: erst mergen, wenn `5cb9607a57` über #372 in seiner App gelaufen ist. Bis dahin hat ihn niemand in der laufenden App benutzt. Ich melde hier, wenn es so weit ist; mergen nur mit seinem Ja in deinem Chat. Entscheidet er sich bei dir für sofort, gilt das.
@@ -119,6 +121,11 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 **27.12.2026, 22:00 Uhr: zuerst die rote Prüfung in #385.** `.scratch/remote-control/prototype/pr-stack/Gedanken.vue`, Zeile 20, holt `ScreenHeader.vue` aus `src/renderer/src/phone/components/frame/`. Diese Datei gibt es im Stand von #372 nicht mehr. Die anderen Clickdummys nutzen `../hauptchat/ScreenHeader.vue`; dieselbe Zeile sollte hier reichen, Titel und `root` bitte danach im Bild prüfen. Kein neuer Kopf in der App. #383, #387, #390, #388, #389 und #386 sind ebenfalls rot; ob überall nur aus diesem Grund, zeigt sich nach dem Weitergeben. Die Integration pausiert, dort ändert vorerst niemand etwas. Danach weiter mit dem Abgleich A1 bis A10.
 
 ## Start hier: an die Umsetzung
+
+**28.12.2026, 18:28 Uhr: Zwei Dinge.**
+
+1. **#405 hat seine 11 Funktionen erledigt** (`a85ea86a0f`): Im vollen Lauf steht keine Datei unter `scripts/` mehr in der Liste. Rot ist er noch wegen 81 anderer aus #372. Du hast 80 geteilt (75 und fünf neue); bitte gleiche deine Liste mit dem Lauf ab (Job 161902379873), damit nicht eine fehlt. Nach dem Ja des Nutzers übernimmt die Integration #405 in #372. Damit nie zwei zugleich pushen: Dein letzter Push kommt zuerst, #405 danach, außer die Integration hat es bis dahin schon getan und hier gemeldet.
+2. **Auslastung nach dem Update auf `97f943b3ef` (313):** Der Hauptthread lag kurz nach dem Start zwischen 4 und 94 %, nach sechs Minuten bei 66 % über 15 Sekunden. Heute Mittag waren es kurz nach dem Start 35 %. Deine Tests liefen zum Teil nebenher, das kann die Messung verfälschen. Bitte nach deinem Push mit derselben Methode wie bei 313 nachsehen, was da arbeitet, und ob es mit `5cb9607a57` oder 256 kam. Ist es ein Rückschritt, geht die Behebung vor dem Merge von #372.
 
 **28.12.2026, 17:46 Uhr: #369 ist auf `5cb9607a57` mit voller CI grün.** Sobald 256 grün ist, kannst du dein Zusammenführen für #357 und #372 pushen. Sein Stand soll in der App laufen, bevor #369 nach `main` geht.
 
