@@ -139,7 +139,7 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
-  # Die Unit-Tests mit Coverage in drei Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
+  # Die Unit-Tests mit Coverage in vier Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
   # Testdateien nach Pfad auf, nicht nach Laufzeit. Jeder Teil schreibt einen Blob-Bericht samt Coverage nach
   # .vitest/blob/; die Schwellen prüft erst der Sammeljob (ein Teil misst nur einen Ausschnitt, vitest.config.ts).
   # Ohne fail-fast: Ein roter Teil bricht die anderen nicht ab, alle Fehler stehen in einem Lauf.
@@ -200,7 +200,7 @@ jobs:
           TEILE: ${{ strategy.job-total }}
 
   # Führt die Blob-Berichte der Teile zusammen: das Ergebnis aller Tests, coverage/coverage-final.json wie vorher aus
-  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach drei grünen Teilen.
+  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach vier grünen Teilen.
   coverage:
     name: Coverage und fallow (Linux)
     needs: [schnellpruefung, umfang, unit]
