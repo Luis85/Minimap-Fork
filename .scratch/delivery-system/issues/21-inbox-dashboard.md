@@ -42,6 +42,7 @@ Plan: [Delivery System](../spec.md)
 ## Comments
 
 - 2026-12-28: Erste Fassung von der Inbox auf Wort des Nutzers gebaut, Plan vorher mit dem Product Owner abgestimmt. Die Prüfung des Product Owners steht unten, die des Delivery Managers steht aus.
+- 2026-12-28, Delivery Manager: unabhängig geprüft an d4aef85046, ein P2 und sechs P3, alle behoben. P2: „Keine offene Frage an dich“ stand auch da, wenn die Inbox nur einen Zwischenstand geschickt hatte. Jetzt antwortet sie erst mit dem Wort des Nutzers (Rollenvorlage), und die Überschrift sagt nur, was der Kanal weiß. Dazu: „haben sich zuletzt gemeldet“ statt „arbeiten“, überzählige Tabellenzellen und Codeblöcke bleiben erhalten, gleiche Kurznamen stehen ausgeschrieben, Fragen an alle zählen, Nachrichten ohne gültige Zeit werden genannt, Umstieg 1.3 berichtigt.
 - Der laufende Kanal (431 Nachrichten) braucht unter Linux rund 5 s und ergibt rund 780 KB; der größte Teil sind einzelne Git-Aufrufe, siehe Ticket 20.
 - „Angenommen“ zählt auch alte Aufträge, die nur beantwortet wurden. Die Seite sagt das; ändern soll es Inkrement I an `fortschritt`, nicht das Dashboard.
 - Ändert sich nichts im Kanal, bleibt der Stand stehen: Schweigt das ganze Team, zeigt nur das Alter oben, dass Zeit vergangen ist.

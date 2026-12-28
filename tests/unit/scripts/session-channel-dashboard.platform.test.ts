@@ -1,9 +1,22 @@
 /** Das Dashboard aus dem Kanal (delivery-system/21): gleicher Commit, gleiche Seite, und fremder Text bleibt Text. */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { SCRIPT, closeShop, enter, env, git, idOf, openShop, roles, root, run, setUp } from './session-channel.testutil'
+import {
+  BRANCH,
+  SCRIPT,
+  closeShop,
+  enter,
+  env,
+  git,
+  idOf,
+  openShop,
+  roles,
+  root,
+  run,
+  setUp
+} from './session-channel.testutil'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 
@@ -83,6 +96,51 @@ it('eine Antwort fehlt auch dann nicht, wenn die Uhr der anderen Session nachgeh
   expect(idOf(note.out) < taken).toBe(true)
   const { text } = await build(lead)
   expect(text('#arbeit .task .ref b').toSorted()).toEqual(['antwort', 'auftrag', 'info'])
+})
+
+it('ein Zwischenstand der Anlaufstelle beantwortet keine Frage, erst ihre Antwort', async () => {
+  await setUp(team)
+  const one = await enter('codex-1')
+  const inbox = await enter('inbox')
+  const question = idOf((await one.send('inbox', 'frage', 'Welches Holz')).out)
+  await inbox.send('codex-1', 'info', 'Liegt beim Nutzer', '--zu', question)
+  expect((await build(one)).text('h1')).toEqual(['1 Frage wartet auf dich'])
+  await inbox.send('codex-1', 'antwort', 'Buche', '--zu', question)
+  expect((await build(one)).text('h1')).toEqual(['Keine unbeantwortete Frage im Kanal'])
+})
+
+it('verschluckt nichts: Tabellenzellen, Code, gleiche Namen und Nachrichten von Hand', async () => {
+  await setUp([
+    ...team,
+    { id: 'bau-1', name: 'Bau (Claude)', aufgabe: 'Baut.' },
+    { id: 'bau-2', name: 'Bau (Codex)', aufgabe: 'Baut.' }
+  ])
+  const lead = await enter('leitung')
+  await lead.call(
+    'stand',
+    '--text',
+    'Stand:\n\n| A | B |\n| --- | --- |\n| eins | `x | y` |\n\n```\n# kein Titel\n```\nDanach'
+  )
+  const byHand = (id: string, zeit: string) => {
+    const head = `von: leitung\nan: alle\nart: frage\nbetreff: ${id}\nzeit: ${zeit}`
+    mkdirSync(join(lead.cwd, 'kanal', 'nachrichten'), { recursive: true })
+    writeFileSync(join(lead.cwd, 'kanal', 'nachrichten', `${id}.md`), `---\n${head}\n---\n\nText\n`)
+  }
+  git(lead.cwd, 'fetch', '-q', 'origin', BRANCH)
+  git(lead.cwd, 'switch', '-q', '--detach', 'FETCH_HEAD')
+  byHand('an-alle', new Date().toISOString())
+  byHand('ohne-zeit', 'gestern')
+  git(lead.cwd, 'add', 'kanal')
+  git(lead.cwd, 'commit', '-q', '-m', 'von Hand')
+  git(lead.cwd, 'push', '-q', 'origin', `HEAD:refs/heads/${BRANCH}`)
+
+  const { page, text } = await build(lead)
+  expect(text('#r-leitung td')).toEqual(['eins', 'x | y'])
+  expect(text('#r-leitung pre')).toEqual(['# kein Titel'])
+  expect(page.querySelectorAll('#r-leitung h4')).toHaveLength(0)
+  expect(text('#team h3')).toEqual(expect.arrayContaining(['Bau (Claude)', 'Bau (Codex)']))
+  expect(text('#wartet article h3')).toEqual(['an-alle'])
+  expect(text('#verlauf .note')[0]).toContain('1 Nachricht ohne gültige Zeit fehlt hier')
 })
 
 it('ein leerer Kanal ohne Anlaufstelle und Entscheidungen sagt, was fehlt', async () => {

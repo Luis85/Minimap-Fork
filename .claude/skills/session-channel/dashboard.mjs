@@ -69,7 +69,9 @@ function tasksOf({ nachrichten, rollen }, art, done) {
     thread
       .filter((one) => one.art === art)
       .map((message) => {
-        const states = message.an.map((role) => ({ role, state: waiting.get(`${message.id} ${role}`) ?? done }))
+        const everyone = rollen.map(({ id }) => id).filter((id) => id !== message.von)
+        const to = message.an.includes('alle') ? everyone : message.an
+        const states = to.map((role) => ({ role, state: waiting.get(`${message.id} ${role}`) ?? done }))
         const worst = ['offen', 'angenommen'].find((state) => states.some((one) => one.state === state)) ?? done
         const replies = repliesTo(message, thread)
         return { message, states, state: worst, replies, last: replies.at(-1)?.zeit ?? message.zeit }

@@ -27,8 +27,10 @@ const cellsOf = (line) =>
 
 function table(lines) {
   const [head, , ...rows] = lines.map(cellsOf)
+  // Ein Strich in Codeschrift trennt auch: Was über die Spalten hinausgeht, bleibt in der letzten stehen.
+  const fitted = (cells) => (cells.length > head.length ? [...cells.slice(0, head.length - 1), cells.slice(head.length - 1).join(' | ')] : cells)
   const row = (cells) => `<tr>${head.map((name, index) => `<td data-l="${esc(name)}">${inline(cells[index] ?? '')}</td>`).join('')}</tr>`
-  return `<table><thead><tr>${head.map((name) => `<th>${inline(name)}</th>`).join('')}</tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`
+  return `<table><thead><tr>${head.map((name) => `<th>${inline(name)}</th>`).join('')}</tr></thead><tbody>${rows.map(fitted).map(row).join('')}</tbody></table>`
 }
 
 const ITEM = /^\s*(?:[-*]|\d+\.)\s+/
@@ -46,9 +48,23 @@ const BLOCKS = [
   [/\S/, (lines) => `<p>${lines.map(inline).join('<br>')}</p>`]
 ]
 
+const FENCE = /^\s*(```|~~~)/
+
+/** Was zwischen zwei Zäunen steht, bleibt, wie es ist; ein Zaun ohne Ende reicht bis zum Schluss. */
 function markdown(text) {
+  const lines = text.split('\n')
+  const start = lines.findIndex((line) => FENCE.test(line))
+  if (start < 0) return prose(lines)
+  const [, sign] = FENCE.exec(lines[start])
+  const length = lines.slice(start + 1).findIndex((line) => line.trim() === sign)
+  const end = length < 0 ? lines.length : start + 1 + length
+  const code = `<pre><code>${esc(lines.slice(start + 1, end).join('\n'))}</code></pre>`
+  return prose(lines.slice(0, start)) + code + markdown(lines.slice(end + 1).join('\n'))
+}
+
+function prose(lines) {
   const groups = []
-  for (const line of text.split('\n')) {
+  for (const line of lines) {
     const kind = BLOCKS.findIndex(([pattern]) => pattern.test(line))
     if (kind >= 0 && groups.at(-1)?.kind === kind) groups.at(-1).lines.push(line)
     else groups.push({ kind, lines: [line] })
@@ -62,7 +78,10 @@ const word = (state) => `<span class="state ${esc(state.toLowerCase().replaceAll
 
 /** Zeichner mit den Angaben dieses Kanals: Namen der Rollen und der Beleg auf GitHub. */
 function drawer({ rollen, repo, commit }) {
-  const names = new Map(rollen.map(({ id, name }) => [id, name.replace(/ \([^)]*\)$/, '')]))
+  const short = (name) => name.replace(/ \([^)]*\)$/, '')
+  // Der Zusatz in Klammern fällt nur weg, wenn die Namen dann noch verschieden sind.
+  const isUnique = (name) => rollen.filter((one) => short(one.name) === short(name)).length === 1
+  const names = new Map(rollen.map(({ id, name }) => [id, isUnique(name) ? short(name) : name]))
   const nameOf = (id) => names.get(id) ?? id
   const base = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(repo ?? '') ? repo.replace(/\.git$/, '') : undefined
   const source = (path, label) => (base ? `<a href="${esc(`${base}/blob/${commit}/kanal/${path}`)}">${label}</a>` : '')
@@ -81,10 +100,10 @@ function drawer({ rollen, repo, commit }) {
     `<article><h3>${esc(message.betreff)}</h3><p class="meta">${esc(message.art)} von ${esc(nameOf(message.von))} · ${time(message.zeit)} ${source(`nachrichten/${message.id}.md`, 'Beleg')}</p>${markdown(message.text)}</article>`
   const entry = (message) =>
     `<details class="entry" id="m-${esc(message.id)}" data-a="${esc(message.art)}" data-r="${esc([message.von, ...message.an].join(' '))}"><summary>${time(message.zeit)} <b>${esc(message.art)}</b> <span class="what">${esc(message.betreff)}</span><small>${way(message)}</small></summary><div class="body">${markdown(message.text)}<p class="meta">${source(`nachrichten/${message.id}.md`, 'Beleg auf GitHub')}</p></div></details>`
-  const role = ({ id, name, zustand, seit, offen, angenommen, lieferungen, stand }) => {
+  const role = ({ id, zustand, seit, offen, angenommen, lieferungen, stand }) => {
     const facts = [offen.length && `${offen.length} offen`, angenommen.length && `${angenommen.length} angenommen`, lieferungen.length && count(lieferungen.length, 'Lieferung', 'Lieferungen')]
     const since = seit ? `zuletzt ${esc(`${seit.slice(8, 10)}.${seit.slice(5, 7)}. ${seit.slice(11)}`)}` : 'noch nie gemeldet'
-    return `<li id="r-${esc(id)}"><div><h3>${esc(name.replace(/ \([^)]*\)$/, ''))}</h3>${word(zustand)}<p class="meta">${[since, ...facts.filter(Boolean)].join('<br>')}</p></div><div class="stand">${stand ? markdown(stand) : '<p>Noch kein Stand.</p>'}</div></li>`
+    return `<li id="r-${esc(id)}"><div><h3>${esc(nameOf(id))}</h3>${word(zustand)}<p class="meta">${[since, ...facts.filter(Boolean)].join('<br>')}</p></div><div class="stand">${stand ? markdown(stand) : '<p>Noch kein Stand.</p>'}</div></li>`
   }
   const document = ({ name, zweck, besitzer, text }) =>
     `<details class="doc"><summary><span class="what">${esc(zweck)}</span><small>${esc(name)}, geführt von ${esc(nameOf(besitzer))}</small></summary><div class="body">${markdown(text)}<p class="meta">${source(`dokumente/${name}`, 'Beleg auf GitHub')}</p></div></details>`
@@ -101,13 +120,13 @@ function decisions(dokumente) {
 
 function waitingPart({ hatAnlaufstelle, wartet }, draw) {
   if (!hatAnlaufstelle) return ['', '<p class="empty">Keine Rolle ist als deine Anlaufstelle eingetragen („anlaufstelle“ in der Rollendatei). Darum lässt sich nicht sagen, was auf dich wartet.</p>']
-  const note = 'Fragen an deine Anlaufstelle ohne Antwort. Was eine Rolle dich direkt in ihrer Session fragt, steht nicht im Kanal, höchstens in ihrem Stand.'
+  const note = 'Fragen an deine Anlaufstelle, die im Kanal noch keine Antwort haben. Was eine Rolle dich direkt in ihrer Session fragt, steht nicht im Kanal, höchstens in ihrem Stand.'
   return [note, wartet.map(draw.waiting).join('') || '<p class="empty">Nichts.</p>']
 }
 
 const headline = ({ wartet, hatAnlaufstelle }) => {
   if (!hatAnlaufstelle) return 'Stand des Teams'
-  return wartet.length ? `${count(wartet.length, 'Frage wartet', 'Fragen warten')} auf dich` : 'Keine offene Frage an dich'
+  return wartet.length ? `${count(wartet.length, 'Frage wartet', 'Fragen warten')} auf dich` : 'Keine unbeantwortete Frage im Kanal'
 }
 
 const section = (id, title, note, content) =>
@@ -127,10 +146,10 @@ const group = (tasks, wanted, draw, empty) => tasks.filter(({ state }) => wanted
 
 export function pageOf(view) {
   const draw = drawer(view)
-  const { auftraege, fragen, verlauf, dokumente, rollen, days, aelter } = view
+  const { auftraege, fragen, verlauf, dokumente, rollen, days, aelter, ohneZeit } = view
   const number = (tasks, state) => tasks.filter((one) => one.state === state).length
   const figures = [
-    [rollen.filter(({ zustand }) => zustand === 'arbeitet').length, `von ${rollen.length} Rollen arbeiten`, 'team'],
+    [rollen.filter(({ zustand }) => zustand === 'arbeitet').length, `von ${rollen.length} Rollen haben sich zuletzt gemeldet`, 'team'],
     [number(auftraege, 'offen'), 'Aufträge ohne Antwort', 'arbeit'],
     [number(auftraege, 'angenommen'), 'angenommen, ohne Lieferung', 'arbeit'],
     [number(auftraege, 'geliefert'), 'geliefert', 'arbeit'],
@@ -145,7 +164,7 @@ export function pageOf(view) {
     section('fragen', 'Fragen im Team', '', `<h3>Offen</h3>${group(fragen, ['offen', 'angenommen'], draw.task, 'Keine.')}<details class="more"><summary>Beantwortet, letzte ${days} Tage (${number(fragen, 'beantwortet')})</summary>${group(fragen, ['beantwortet'], draw.task, 'Keine.')}</details>`),
     section('entscheidungen', 'Deine Entscheidungen', '', decisions(dokumente)),
     dokumente.some((one) => !isDecisions(one)) && section('dokumente', 'Gemeinsame Dokumente', '', dokumente.filter((one) => !isDecisions(one)).map(draw.document).join('')),
-    section('verlauf', 'Verlauf', `${count(verlauf.length, 'Nachricht', 'Nachrichten')} aus ${count(days, 'Tag', 'Tagen')}, neueste zuerst.${aelter ? ` ${count(aelter, 'ältere steht', 'ältere stehen')} nur im Kanal.` : ''}`, filters(view, draw.nameOf) + verlauf.map(draw.entry).join(''))
+    section('verlauf', 'Verlauf', `${count(verlauf.length, 'Nachricht', 'Nachrichten')} aus ${count(days, 'Tag', 'Tagen')}, neueste zuerst.${aelter ? ` ${count(aelter, 'ältere steht', 'ältere stehen')} nur im Kanal.` : ''}${ohneZeit ? ` ${count(ohneZeit, 'Nachricht', 'Nachrichten')} ohne gültige Zeit ${ohneZeit === 1 ? 'fehlt' : 'fehlen'} hier.` : ''}`, filters(view, draw.nameOf) + verlauf.map(draw.entry).join(''))
   ].filter(Boolean)
   const links = sections.map((html) => /^<section id="(\w+)"><h2>([^<]+)/.exec(html)).map(([, id, title]) => `<a href="#${id}">${title}</a>`)
   return `<!DOCTYPE html>
@@ -169,7 +188,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 header,main{max-width:1120px;margin:auto;padding:28px max(16px,4vw)}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;font-weight:650}
 h2{font-size:26px;line-height:1.2;margin:0 0 6px;font-weight:650}h3{font-size:17px;margin:22px 0 8px}h4{font-size:16px;margin:14px 0 4px}
-p{margin:0 0 10px}a{color:var(--link)}code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+p{margin:0 0 10px}a{color:var(--link)}code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;margin:0 0 10px}
 .meta,.note,small,time{color:var(--soft);font-size:14px}.note{max-width:70ch}.empty{color:var(--soft)}
 .figures{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 32px}
 .figures a{color:inherit;text-decoration:none;display:block;padding:6px 0}.figures b{font-size:28px;font-weight:650;margin-right:4px}.figures a:hover{color:var(--link)}

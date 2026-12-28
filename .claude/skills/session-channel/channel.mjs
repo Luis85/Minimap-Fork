@@ -498,12 +498,14 @@ function pointOf(channel, wanted) {
 /** Alles, was eine Ansicht des Kanals braucht. Der Text bleibt Angabe anderer Sessions. */
 function contentOf(channel, commit) {
   const { vorhaben, repo, dokumente = [] } = configOf(channel, commit)
-  const nachrichten = readMessages(channel, commit)
+  // Ohne Absender ist es keine Nachricht, sondern die Erklärung des Ordners.
+  const alle = readMessages(channel, commit).filter(({ von }) => von)
+  const nachrichten = alle
     .filter(({ zeit }) => ISO.test(zeit))
     .map(({ body, ...head }) => ({ ...head, text: visible(body) }))
     .toSorted((a, b) => (a.zeit + a.id < b.zeit + b.id ? -1 : 1))
   const texts = dokumente.map((one) => ({ ...one, text: visible(channel.read(commit, `dokumente/${one.name}`) ?? '') }))
-  return { vorhaben, repo, nachrichten, dokumente: texts }
+  return { vorhaben, repo, nachrichten, ohneZeit: alle.length - nachrichten.length, dokumente: texts }
 }
 
 function showProgress(channel, { json, alles, commit: wanted }) {
