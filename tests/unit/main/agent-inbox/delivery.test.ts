@@ -54,6 +54,70 @@ describe('Zusteller mit dauerhaftem Journal und Ersatz-Runtime', () => {
     return join(journalDir, file)
   }
 
+  it('wartet auch bei Post zwischen Agenten auf Aktivierung und übergibt das Profil genau einmal', async () => {
+    const calls: TurnInput[] = []
+    const active = new Set<string>()
+    const runtime = fixtureRuntime({
+      async *startTurn(input) {
+        calls.push(input)
+        yield noReply
+      }
+    })
+    const providerFor = vi.fn<NonNullable<DeliveryRuntime['providerFor']>>(() => runtime.provider)
+    const { engine, completed } = await build({
+      ...runtime,
+      providerFor,
+      activeProfile: async (folder, profile) => folder === root && active.has(profile.id)
+    })
+    const first = message(1)
+    await engine.observe(snapshot([first]))
+    expect(runtime.provider.authStatus).not.toHaveBeenCalled()
+    expect(engine.snapshot().deliveries[0]).toMatchObject({ status: 'queued', attempt: 0 })
+    active.add('architekt')
+    await engine.refresh()
+    await completed(0)
+    const relay = message(2, {
+      from: 'agent:architekt',
+      to: ['agent:tester'],
+      threadId: uid(901),
+      correlationId: first.id
+    })
+    const state = snapshot([first, relay])
+    const tester = state.profiles.find(({ id }) => id === 'tester')!
+    tester.provider = 'codex'
+    tester.model = 'test-model'
+    tester.effort = 'high'
+    tester.body = 'Prüfe die Ergebnisse des Architekten.'
+    await engine.observe(state)
+    expect(calls).toHaveLength(1)
+    expect(engine.snapshot().deliveries[1]).toMatchObject({ status: 'queued', attempt: 0 })
+    active.add('tester')
+    await engine.refresh()
+    await completed(1)
+    await engine.observe(state)
+    expect(providerFor).toHaveBeenCalledWith('codex', undefined)
+    expect(calls.map(({ agentId }) => agentId)).toEqual(['architekt', 'tester'])
+    expect(calls[1]).toMatchObject({
+      model: tester.model,
+      effort: tester.effort,
+      capabilityProfile: tester.capabilityProfile
+    })
+    expect(calls[1]!.prompt).toContain(tester.body)
+  })
+
+  it('reserviert nach einem Widerruf während der Anbieterprüfung keine Session', async () => {
+    const runtime = fixtureRuntime()
+    let active = true
+    runtime.provider.authStatus.mockImplementation(async () => {
+      active = false
+      return 'signed-in'
+    })
+    const { engine } = await build({ ...runtime, activeProfile: async () => active })
+    await engine.observe(snapshot([message(1)]))
+    expect(active).toBe(false)
+    expect(engine.snapshot().deliveries[0]).toMatchObject({ status: 'queued', attempt: 0 })
+  })
+
   it('reserviert eine neue Session vor einem einmaligen Neuaufbau nach fehlendem Verlauf', async () => {
     const calls: TurnInput[] = []
     const runtime = fixtureRuntime({

@@ -31,6 +31,7 @@ import type { Prompts } from '../../../prompts'
 import { inboxReviewThreads } from '../../routes/inbox-review'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
+import type { MinimapAgents } from '../../../ports/minimap-agents'
 import type { AgentProvider } from '../../../ports/agent-provider'
 import type { ReviewProfile } from '../../../ports/review-profile'
 import type { AppTraySection } from '../../../ports/app-tray'
@@ -90,6 +91,7 @@ interface InboxCore {
   git: Pick<Git, 'inbox' | 'checkout'>
   watcher: FileWatcher
   log: Logger
+  minimapAgents?: Pick<MinimapAgents, 'projectInbox'> | undefined
   agentProvider: AgentProvider
   providers: ProviderRegistry
   /** Das Standardkonto des Ordners, in dem die Turns laufen (mehrere-konten/08). */
@@ -318,6 +320,7 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     watcher: true,
     log: true,
     agentProvider: true,
+    minimapAgents: { projectInbox: true },
     providers: true,
     unattendedAccount: true,
     platform: { id: true },

@@ -71,22 +71,25 @@ it('beachtet den Beginn im Anspruchsjournal auch ohne Desktop-Zeile, je Empfäng
   }
 })
 
-it('schützt die schon beantwortete Gruppenpost beim Wechsel zum Postfach je Adresse', () => {
-  const request = message(1, { to: ['agent:architekt', 'agent:tester'] })
-  const response = message(2, {
-    from: request.to[0]!,
-    to: [request.from],
-    replyTo: request.id,
-    kind: 'response',
-    expectsResponse: false
-  })
-  const scan = { ...snapshot([request, response]), complete: true, seenMessageIds: new Set<string>() }
-  for (const profile of scan.profiles) profile.provider = 'mailbox'
-  const { threadId, id, from: actor, fingerprint } = request
-  const publications = [{ threadId, id, actor, fingerprint, origin: 'verified' as const }]
-  const rows = candidates(scan, publications, { trust: 'verified', grants: [] })
-  expect(rows.map(({ profile, answered }) => [profile.id, answered])).toEqual([
-    ['architekt', true],
-    ['tester', false]
-  ])
-})
+it.each(['mailbox', 'codex'] as const)(
+  'schützt die schon beantwortete Gruppenpost beim Wechsel zu %s je Adresse',
+  (provider) => {
+    const request = message(1, { to: ['agent:architekt', 'agent:tester'] })
+    const response = message(2, {
+      from: request.to[0]!,
+      to: [request.from],
+      replyTo: request.id,
+      kind: 'response',
+      expectsResponse: false
+    })
+    const scan = { ...snapshot([request, response]), complete: true, seenMessageIds: new Set<string>() }
+    for (const profile of scan.profiles) profile.provider = provider
+    const { threadId, id, from: actor, fingerprint } = request
+    const publications = [{ threadId, id, actor, fingerprint, origin: 'verified' as const }]
+    const rows = candidates(scan, publications, { trust: 'verified', grants: [] })
+    expect(rows.map(({ profile, answered }) => [profile.id, answered])).toEqual([
+      ['architekt', true],
+      ['tester', false]
+    ])
+  }
+)

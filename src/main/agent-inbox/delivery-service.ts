@@ -48,6 +48,7 @@ type WatchInbox = (
 interface DeliveryServiceParts extends DeliveryRuntime, StopParts {
   openJournal: OpenDeliveryJournal & Pick<OpenInboxJournal, 'inspect'>
   watchInbox: WatchInbox
+  onActivation?: ((listener: (root: AbsolutePath) => void) => Disposable) | undefined
   log: Pick<Logger, 'error'>
 }
 
@@ -158,14 +159,25 @@ class EnvironmentDelivery {
         .catch((error: unknown) => this.parts.log.error('Inbox-Zustellung abgleichen', error))
     }
     const watch = this.parts.watchInbox(this.root, receive)
-    this.watch = watch
-    void this.engine.then((engine) => {
-      if (this.watch === watch) engine?.resume()
+    const read = () =>
+      watch
+        .read()
+        .then(receive)
+        .catch((error: unknown) => this.parts.log.error('Inbox für Zustellungen lesen', error))
+    const activation = this.parts.onActivation?.((root) => {
+      if (root === this.root) void read()
     })
-    void watch
-      .read()
-      .then(receive)
-      .catch((error: unknown) => this.parts.log.error('Inbox für Zustellungen lesen', error))
+    const subscription = {
+      dispose() {
+        activation?.dispose()
+        watch.dispose()
+      }
+    }
+    this.watch = subscription
+    void this.engine.then((engine) => {
+      if (this.watch === subscription) engine?.resume()
+    })
+    void read()
     // Bei belegter Session oder fehlender Anmeldung erneut nachsehen. Eine leere Warteschlange bleibt still.
     this.timer = setInterval(() => {
       void this.engine

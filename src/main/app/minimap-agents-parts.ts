@@ -163,7 +163,11 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
       },
       promptText: (id) => sources.prompts.filled(id)
     },
-    definitions: async (root) => [shippedAgent, ...((await sources.activations?.definitions(root)) ?? [])],
+    definitions: async (root) => {
+      // Änderungen weiterhin erkennen, aber Projektpost ausschließlich von der Inbox zustellen lassen (/77).
+      await sources.activations?.definitions(root)
+      return [shippedAgent]
+    },
     activation: (root, id) => sources.activations?.activation(root, id),
     ...(sources.activations && {
       validate: sources.activations.validate,
@@ -200,6 +204,9 @@ export function composeMinimapAgents(sources: MinimapAgentsSources): MinimapAgen
     }
   ]
   return {
+    ...(sources.activations && {
+      projectInbox: { active: sources.activations.inboxActive, onChange: sources.activations.onChange }
+    }),
     async overview(root, options) {
       const rows = await runtime.overview(root, options)
       return sources.activations && contributions.agentChats() ? sources.activations.withRevocable(root, rows) : rows

@@ -22,21 +22,14 @@ const active = async () => true
  */
 type Reconciled = 'changed' | 'unchanged' | 'unsettled'
 
-/** Nur Postfächer gehören der Inbox. Projektagenten lesen über die Agentenlaufzeit, auch nach einem Neustart. */
+/** MCP bietet nur externe Postfächer an. Projektagenten startet der Desktop. */
 export function createMailboxDispatch(
   coordinator: InboxCoordinator,
   claims: InboxClaims,
   access: Access,
   files: EnvironmentFiles
 ) {
-  return createInboxDispatch(
-    coordinator,
-    claims,
-    access,
-    files,
-    (scan, { profile }) =>
-      profile.provider === 'mailbox' && (!ownsProfile(scan, profile.id) || scan.profiles.includes(profile))
-  )
+  return createInboxDispatch(coordinator, claims, access, files, (_, { profile }) => profile.provider === 'mailbox')
 }
 
 export function createInboxDispatch(
@@ -65,7 +58,13 @@ export function createInboxDispatch(
         ...(await resumable(resolved.value, scan, coordinator.claimProof, rows.value, policy.value, pending))
       )
     }
-    const found = sources.filter((item) => accepts(scan, item))
+    const found = sources.filter(
+      (item) =>
+        accepts(scan, item) &&
+        (item.profile.provider !== 'mailbox' ||
+          !ownsProfile(scan, item.profile.id) ||
+          scan.profiles.includes(item.profile))
+    )
     const checked = new Map<string, boolean>()
     for (const item of found) {
       const actor = item.profile.id

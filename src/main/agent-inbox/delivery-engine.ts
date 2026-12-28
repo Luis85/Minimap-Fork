@@ -138,7 +138,7 @@ export class DeliveryEngine {
       await this.projection.run()
       for (const turn of this.active.values()) {
         const revoked = rowsOf(turn).some((row) => input.revokesDelivery(row, turn.profile, this.journal))
-        if (revoked) this.controls.abort(turn, 'shutdown')
+        if (revoked || !(await this.activated(turn.profile))) this.controls.abort(turn, 'shutdown')
       }
       this.changed()
       await this.pump()
@@ -248,6 +248,7 @@ export class DeliveryEngine {
 
   private async canStart(rows: DeliveryRecord[], profile: AgentProfile, bound?: SessionId): Promise<boolean> {
     if (bound && (await this.runtime.sessionBusy?.(bound).catch(() => true))) return false
+    if (!(await this.activated(profile))) return false
     // Noch ist nichts reserviert: Nach dem Fortsetzen beginnt der Auftrag von vorn.
     return !this.select.stopping() && this.select.current(rows, profile)
   }
@@ -265,15 +266,20 @@ export class DeliveryEngine {
     return undefined
   }
 
+  private activated(profile: AgentProfile) {
+    return this.runtime.activeProfile?.(this.root, profile).catch(() => false) ?? true
+  }
+
   private async startable(originals: Bundle) {
+    const profile = this.input.profile(leading(originals).row.recipient)
+    if (!profile || !(await this.activated(profile))) return undefined
     const before = rowsIn(originals)
     const ready = await this.readyProvider(before, leading(originals).row)
     if (!ready) return undefined
     const blocked = before.filter(({ status }) => status === 'blocked')
     if (blocked.length && !(await this.setAll(blocked, 'queued'))) return undefined
     const items = this.select.refreshed(before)
-    const profile = this.input.profile(leading(originals).row.recipient)
-    if (!items || !profile) return undefined
+    if (!items) return undefined
     const rows = rowsIn(items)
     if (!this.select.current(rows, profile)) return undefined
     const unapproved = profile.activation === 'manual' ? rows.filter(({ approved }) => !approved) : []
@@ -388,7 +394,7 @@ export class DeliveryEngine {
     turn.row = leading(reservation).row
     turn.resumes = false
     turn.members = reservation.slice(0, -1).map(({ row }) => row)
-    if (!live()) return undefined
+    if (!(await this.activated(turn.profile)) || !live()) return undefined
     const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
     return { ...ready, input: prepareTurnInput(this.root, reservation, turn.profile, timing) }
   }

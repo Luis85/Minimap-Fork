@@ -7,6 +7,7 @@ import { counterStream } from '@tests/fakes/agent-stream'
 import { follow, peek } from '@tests/support/agent-api-example'
 import { createAgentActivations } from '@src/main/agents'
 import { composeActivations } from '@src/main/app/agent-activation-parts'
+import { readProfileFile } from '@src/shared/agent-profiles/read'
 import { agentIdSchema } from '@src/shared/agent-api/caller'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { folderKey, type PathPlatform } from '@src/shared/path-containment'
@@ -250,4 +251,26 @@ it.each(['Widerruf', 'Senkung'])('überholt keinen späteren Beschluss im zweite
   expect(give).toHaveBeenCalledTimes(withdraw ? 1 : 2)
   const saved = await start().preview(first, agentId)
   expect(saved?.granted).toBe(withdraw ? undefined : 'view')
+})
+
+it('bindet Inbox-Starts an die aktuelle Aktivierung und genau das gelesene Profil', async () => {
+  const { api, files } = setup()
+  const queued = readProfileFile('helper.md', profile)
+  if ('reason' in queued) throw new Error(queued.reason)
+  const allowed = () => api.inboxActive(environment, queued)
+  expect(await allowed()).toBe(false)
+  const shown = await api.preview(owner, agentId)
+  await api.activate(owner, agentId, shown!.revision, 'view')
+  expect(await allowed()).toBe(true)
+  expect(await api.inboxActive(environment, { ...queued, id: 'minimap' })).toBe(false)
+  expect(await api.inboxActive(environment, { ...queued, body: 'Veraltete Rolle' })).toBe(false)
+  expect(await allowed()).toBe(true)
+  await files.writeText(environment, file, profile + 'neu', 'any')
+  expect(await allowed()).toBe(false)
+  await files.writeText(environment, file, profile, 'any')
+  expect(await allowed()).toBe(false)
+  await api.activate(owner, agentId, shown!.revision, 'view')
+  expect(await allowed()).toBe(true)
+  api.revoke(owner, agentId)
+  expect(await allowed()).toBe(false)
 })
