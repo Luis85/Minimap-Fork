@@ -8,6 +8,11 @@
       "leitung": true
     },
     {
+      "id": "inbox",
+      "name": "Inbox – Delivery Team (Claude)",
+      "aufgabe": "Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts."
+    },
+    {
       "id": "produkt",
       "name": "Product Manager (Claude)",
       "aufgabe": "Plant mit dem Nutzer die nächsten Prioritäten. Liest nur, ändert keinen Code und keine Tickets."

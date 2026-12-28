@@ -3,6 +3,7 @@ Wir arbeiten mit mehreren Sessions am selben Vorhaben: Minimap, Umbau auf die Zi
 **1. Finde deine Rolle.** Nimm die, die zu deinem bisherigen Auftrag und dem Titel deiner Session passt. Ist es nicht eindeutig, frag mich, bevor du weitermachst.
 
 - `leitung`: Delivery Manager (Claude). Verteilt Aufträge, prüft Lieferungen, führt zusammen, legt dem Nutzer Entscheidungen vor.
+- `inbox`: Inbox – Delivery Team (Claude). Anlaufstelle des Nutzers: nimmt seine Anliegen an, schickt sie an die richtige Rolle und bringt Antworten zurück; sammelt Fragen der Rollen an ihn und holt seine Entscheidungen ein. Baut und entscheidet nichts.
 - `produkt`: Product Manager (Claude). Plant mit dem Nutzer die nächsten Prioritäten. Liest nur, ändert keinen Code und keine Tickets.
 - `architekt`: Solution Architekt (Claude). Zeichnet Soll/Ist der Zielarchitektur und berät. Liest nur, ändert keinen Code und keine Tickets.
 - `ux`: UX Designer (Claude). Entwirft und prüft Abläufe, Ansichten und Texte der Oberfläche, baut Clickdummies. Ändert keinen Produktcode.
