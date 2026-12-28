@@ -2,7 +2,7 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 15:26 Uhr. Pause und „So lassen wie heute“ sind angekommen.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 16:07 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
 
@@ -10,11 +10,15 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
 
-## 283 mit 307, 308, 310 und 285 laufen in der App, 252 mit 291 gepusht (28.12.2026)
+**Stand:** Der Hauptprozess, die Testhelfer und die Hälfte der Handyseite sind örtlich geteilt und getestet, am Verhalten ändert sich nichts. An den großen Vorlagen der Handyseite arbeite ich noch. Gepusht wird nach den Paketen.
+
+## 283 mit 307, 308, 310, 285 und 252 mit 291 laufen in der App, 294 gepusht (28.12.2026)
 
 **#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
 
-**Gepusht, CI läuft:** 252 mit 291.
+**Gepusht, CI läuft:** 294. Es war schon fertig geprüft, darum kommt 334 mit dem nächsten Paket (296 Teil 2).
+
+**252 mit 291 ist grün und läuft:** `a4c0f32717`, Bilder `bilder/252-mitteilen.png` und `bilder/291-meine-ansicht.png`. Für den Nutzer am iPhone: im Menü am Plus „Meine Ansicht“ anhängen.
 
 **285 ist grün und läuft:** `7850de2a7a`, Bild `bilder/285-menue-der-zeile.png`. Für den Nutzer am iPhone: in der Übersicht über „⋯“ umbenennen und die Umgebung ansehen, auch an einem Zweig.
 
@@ -24,7 +28,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **283 mit 307 ist grün und läuft:** `2565267405`. Für den Nutzer am iPhone: Wörter im Eingabefeld nur bei Abweichung, Knopf zur Mindmap im Eingabefeld eines Gesprächs mit mehreren Chats. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
 
-**Danach nur noch die gebauten Pakete,** je einzeln: 294 · 296 Teil 2 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
+**Danach nur noch die gebauten Pakete,** je einzeln: 296 Teil 2 mit 334 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
 
 ## #369 ist in #357 und #372 (28.12.2026)
 
