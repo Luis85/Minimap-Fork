@@ -1,6 +1,6 @@
 # Factory am Backlog
 
-Stand 28. Dezember 2026 · Entwurf, noch nicht entschieden und nicht in Tickets geschnitten.
+Stand 28. Dezember 2026 · Entwurf, in Klärung, noch nicht in Tickets geschnitten.
 
 ## Wunsch im Wortlaut
 
@@ -30,9 +30,13 @@ Nutzer, 28.12.2026: „Auf der Remote Control Work Backlog View möchte ich eine
 | Handy | Backlog mit offenen Pull Requests; Sessions starten und Inbox mit eigenem Recht. | Kein Knopf, keine Factory-Ansicht. Merge geht dort bewusst nicht. |
 | Abarbeiten | Autopiloten übernehmen Pull Requests; ein Anspruch je Rechner verhindert doppelte Arbeit (ADR 0052). | Factory und Autopilot dürfen sich nicht denselben Pull Request nehmen. |
 
+## Entscheidungen
+
+- **F1 · Mergen durch das Team** · Nutzer, 28.12.2026 („mach freigabe“ auf die Frage, ob das Team nach diesen Regeln selbst nach `main` mergen darf): Das Team einer Factory mergt nach `main`, wenn die CI grün ist, jemand anderes unabhängig geprüft hat und alle Abnahmekriterien belegt sind. Änderungen an Rechten, Datenformaten und Veröffentlichung legt es dem Nutzer vor. Der Nutzer schaltet das beim Einrichten je Projekt ein. Es gilt für die künftige Factory, nicht für laufende Teams; bis dahin bleibt die Regel in `AGENTS.md` unverändert.
+
 ## Offene Entscheidungen
 
-1. **Darf das Team selbst mergen und schließen?** Heute gilt überall: Nur der Nutzer mergt und schließt Tickets; unbeaufsichtigte Läufe sperren den Merge-Befehl. A6 und A7 gehen nur mit einer ausdrücklichen Änderung dieser Regel.
+1. **Darf das Team Einträge ohne Merge und Tickets selbst schließen?** Heute schließt nur der Nutzer.
 2. **Wo laufen die Sessions des Teams?** In Minimap auf dem gekoppelten Rechner oder in der Cloud.
 3. **Wie verhält sich die Factory zum Autopiloten?** Ersetzt sie ihn im Projekt, oder nutzt sie ihn zum Bauen.
 4. **Was heißt „ändern“ zuerst?** Vorschlag: Grenzen und Zahl der Bauenden, danach Rollen.
