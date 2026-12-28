@@ -53,6 +53,21 @@ function problemAt(index: number): string | undefined {
   return problem && words.value.problems[problem]
 }
 
+/** Eine Zeile je Feld, das leere zuletzt. */
+const rows = computed(() =>
+  drafts.value.map((draft, index) => {
+    const problem = problemAt(index)
+    const name = props.names[index] ?? ''
+    const isLast = isNew(index)
+    return {
+      ...{ isNew: isLast, key: isLast ? 'new' : index, label: isLast ? words.value.newName[props.list] : name },
+      ...{ name, problem, isEmpty: draft.trim() === '' },
+      /** Was der Vorleser zum Feld nennt, wenn sein Muster nicht geht. */
+      invalid: problem === undefined ? {} : { 'aria-invalid': true, 'aria-describedby': `${id}-${index}` }
+    }
+  })
+)
+
 /** Seit dem letzten Klick auf „Entfernen“ kam ein Muster dazu. */
 let justAdded = false
 
@@ -85,44 +100,31 @@ function remove(index: number, { detail }: MouseEvent): void {
   <div class="credential-names" role="group" :aria-labelledby="id">
     <p :id="id" class="credential-names-title">{{ words[list] }}</p>
     <p v-if="!names.length" class="settings-empty">{{ words.none[list] }}</p>
-    <form
-      v-for="(_draft, index) in drafts"
-      :key="isNew(index) ? 'new' : index"
-      class="credential-name"
-      @submit.prevent="commit(index)"
-    >
+    <form v-for="(row, index) in rows" :key="row.key" class="credential-name" @submit.prevent="commit(index)">
       <input
         v-model="drafts[index]"
+        v-bind="row.invalid"
         type="text"
         :name="`credential-${list}-${index}`"
-        :aria-label="isNew(index) ? words.newName[list] : names[index]"
-        :aria-invalid="problemAt(index) !== undefined || undefined"
-        :aria-describedby="problemAt(index) ? `${id}-${index}` : undefined"
+        :aria-label="row.label"
         :maxlength="CREDENTIAL_PATTERN_MAX"
         spellcheck="false"
         autocomplete="off"
         @change="commit(index)"
       />
-      <button
-        v-if="isNew(index)"
-        class="button quiet"
-        type="submit"
-        :aria-disabled="!drafts[index]?.trim() || undefined"
-      >
+      <button v-if="row.isNew" class="button quiet" type="submit" :aria-disabled="row.isEmpty || undefined">
         {{ words.add }}
       </button>
       <button
         v-else
         class="button quiet"
         type="button"
-        :aria-label="words.removeName(names[index] ?? '')"
+        :aria-label="words.removeName(row.name)"
         @click="remove(index, $event)"
       >
         {{ t.settingsPage.remove }}
       </button>
-      <span v-if="problemAt(index)" :id="`${id}-${index}`" class="state error" role="status">{{
-        problemAt(index)
-      }}</span>
+      <span v-if="row.problem" :id="`${id}-${index}`" class="state error" role="status">{{ row.problem }}</span>
     </form>
     <p v-if="preset" class="credential-preset">{{ words.preset(preset.join(', ')) }}</p>
   </div>
