@@ -178,3 +178,77 @@ describe.each(['pull', 'form'] as const)('Herkunft im Dienst bei %s', (way) => {
     }
   )
 })
+
+it.each(['  ## Kommentare', '##\tKommentare', 'Kommentare\n-----------', '## **Kommentare**'])(
+  'hält beim Ändern der Tickets den folgenden Absatz unter „%s“ vollständig',
+  async (next) => {
+    const { pull, form, body, shown } = await open()
+    const after = next + '\n\nAus der Beschreibung\n\n## Danach\n\nEnde'
+    const description = 'Anfang\n\n## Tickets\n\n- `' + ticket + '`\n\n' + after
+    await pull(description)
+    const selected = ['.scratch/a/issues/02-neu.md']
+    await form(description, selected)
+    const updated = (await shown()).item
+    expect(updated.tickets).toEqual(selected)
+    expect(updated.description).toBe(description.replace(ticket, selected[0]!))
+    expect(await body()).toContain(own)
+  }
+)
+
+it('liest und ersetzt für die Auswahl nur die Ticketliste außerhalb der Codebeispiele', async () => {
+  const { pull, form, shown } = await open()
+  const example = '~~~md\n## Tickets\n\n- `' + ticket + '`\n~~~\n\nBeschreibung'
+  await pull(example)
+  expect((await shown()).item.tickets).toEqual([])
+  const selected = '.scratch/a/issues/02-neu.md'
+  await form(example, [selected])
+  const updated = (await shown()).item
+  expect(updated.description).toBe(example + '\n\n## Tickets\n\n- `' + selected + '`')
+  expect(updated.tickets).toEqual([selected])
+})
+
+it('grenzt ein erst nach dem Holen geschriebenes Log von der offenen Codeprobe des Pull Requests ab', async () => {
+  const { pull, now, shown, write, body } = await open()
+  const desc = 'Zeile\n\n~~~sh\n# Beispiel'
+  const local = '~~~log\nNur lokal\n~~~'
+  await pull(desc)
+  await write((await now())!.trimEnd() + '\n\n' + local + '\n')
+  expect((await shown()).item.description).toBe(desc)
+  await pull('Neu')
+  expect(await body()).toContain(own)
+  expect(await body()).toContain(local)
+})
+
+it('erhält Anmerkungen und ein Codebeispiel innerhalb des Ticketabschnitts', async () => {
+  const { pull, form, shown } = await open()
+  const aside = 'Eigene Begründung\n\n~~~md\n- `.scratch/b/issues/15-beispiel.md`\n~~~'
+  const original = 'Tickets\n-------\n\n- `' + ticket + '`\n\n' + aside
+  const next = '.scratch/a/issues/03-neu.md'
+  await pull(original)
+  expect((await shown()).item.tickets).toEqual([ticket])
+  await form(original, [next])
+  expect((await shown()).item).toMatchObject({ description: original.replace(ticket, next), tickets: [next] })
+})
+
+it('behält beim Hinzufügen eines Tickets den Prüfstand der bisherigen Auswahl', async () => {
+  const { pull, form, shown } = await open()
+  const original = '## Tickets\n\n- `' + ticket + '` · gebaut, Kontrolle der zweiten Seite offen'
+  const other = '.scratch/a/issues/03-neu.md'
+  await pull(original)
+  await form(original, [ticket, other])
+  expect((await shown()).item).toMatchObject({
+    description: original + '\n- `' + other + '`',
+    tickets: [ticket, other]
+  })
+})
+
+it('erhält beim Abwählen die Erklärung mit einem Ticketverweis im Satz', async () => {
+  const { pull, form, shown } = await open()
+  const original = '## Tickets\n\nSiehe `' + ticket + '` für den Test. Noch offen ist der Abbruch.'
+  await pull(original)
+  await form(original, [])
+  const { item } = await shown()
+  expect(item.tickets).toEqual([])
+  expect(item.description).toContain('für den Test. Noch offen ist der Abbruch.')
+  expect(item.description).toContain('Siehe')
+})
