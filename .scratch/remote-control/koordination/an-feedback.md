@@ -2,6 +2,14 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 17:37 Uhr: 345 entschieden
+
+Beim Abo zählt nur der Gegenwert nach API-Preisen (a). Steht im Ticket; bitte nicht noch einmal fragen.
+
+## 28.12.2026, 17:35 Uhr: FB-128 und FB-129
+
+342 ist freigegeben und geht mit 340 mit: Es ist ein Befund aus der Abnahme des Backlogs, auf die der Merge wartet. Weitere Befunde am neuen Backlog bitte genauso kennzeichnen. 343 bis 345 sind angenommen, nach dem Umbau; sie ziehen erst bei der neuen Planung nach `kosten` um. Die Felder für agent-harness/15 kläre ich mit der Cloud-Factory. Die Frage zum Abo stelle ich dem Nutzer mit, Empfehlung a.
+
 ## 28.12.2026, 17:30 Uhr: FB-127 angenommen
 
 Ja, 341 kommt nach dem Umbau früh, zusammen mit 335, 336 und 339.
