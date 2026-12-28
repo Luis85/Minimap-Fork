@@ -9,6 +9,17 @@ import { added, openWindow, saved, twoWindows } from './work-context-drafts.wind
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
+function delayFirst({ api, confirm }: Pick<Awaited<ReturnType<typeof twoWindows>>, 'api' | 'confirm'>) {
+  const late = deferred<void>()
+  api.answer(contract.workContexts.update, async (request) => {
+    api.answer(contract.workContexts.update, confirm)
+    const reply = await confirm(request)
+    await late.promise
+    return reply
+  })
+  return late
+}
+
 /** Fenster eins legt den Eintrag an, SQLite bestätigt ihn. Nur die Antwort geht verloren.
  * Fenster zwei hat die Änderung gesehen und bearbeitet Titel und Eintrag. */
 async function lost(saveBefore = false) {
@@ -55,13 +66,7 @@ it('der Abgleich überholt die erste Antwort, ohne fremden Text, Titel oder List
   const contexts = useWorkContextsStore()
   const note = added('A')
   const edit = (text: string) => ({ kind: 'edit', id: note.entry.id, text }) as const
-  const late = deferred<void>()
-  api.answer(contract.workContexts.update, async (request) => {
-    api.answer(contract.workContexts.update, confirm)
-    const reply = await confirm(request)
-    await late.promise
-    return reply
-  })
+  const late = delayFirst({ api, confirm })
   mine.change(id, 1, note)
   mine.rename(id, 1, 'A')
   const original = mine.commit(id)
@@ -81,6 +86,28 @@ it('der Abgleich überholt die erste Antwort, ohne fremden Text, Titel oder List
   expect(await entries()).toEqual(['F'])
   expect(contexts.current).toMatchObject({ title: 'F', revision: 4 })
   expect(contexts.contexts[0]).toMatchObject({ title: 'F', revision: 4 })
+})
+
+it('eine überholte Bestätigung holt nach dem Wechsel weder den alten Editor noch den alten Titel zurück', async () => {
+  const { id, api, second: mine, first: other, confirm } = await twoWindows()
+  const contexts = useWorkContextsStore()
+  await contexts.open(id)
+  const late = delayFirst({ api, confirm })
+  mine.rename(id, 1, 'A')
+  const original = mine.commit(id)
+  await vi.advanceTimersByTimeAsync(0)
+  other.rename(id, 2, 'F')
+  await other.commit(id)
+  mine.rename(id, 1, 'B')
+  const result = await mine.commit(id)
+  expect(result).toMatchObject({ title: 'F', revision: 4 })
+  const next = { ...result!, id: crypto.randomUUID(), title: 'Anderer Stand', revision: 1, conflicts: [] }
+  api.answer(contract.workContexts.read, () => ({ value: next }))
+  await contexts.open(next.id)
+  late.resolve()
+  await original
+  expect(contexts.current).toEqual(next)
+  expect(contexts.contexts.find((entry) => entry.id === id)).toMatchObject({ title: 'F', revision: 4 })
 })
 
 it('nach erneutem Öffnen zeigt der Abgleich die heutige Fassung ohne die Vorgangsrevision', async () => {

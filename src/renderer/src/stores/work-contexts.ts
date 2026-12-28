@@ -50,9 +50,12 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
     const open = current.value
     // Eine überholte Antwort darf auch die Liste nicht auf den alten Stand zurücksetzen.
     if (open?.id === context.id && open.revision > context.revision) return context
-    current.value = context
     const { entries: _entries, conflicts: _conflicts, ...summary } = context
     const at = contexts.value.findIndex(({ id }) => id === context.id)
+    if (wanted === undefined || wanted === context.id) current.value = context
+    // Nach einem Wechsel kann nur noch die Liste die neuere Fassung kennen.
+    const listed = contexts.value[at]
+    if (listed && listed.revision > context.revision) return context
     const others = archivedIds.value.filter((id) => id !== context.id)
     archivedIds.value = summary.state === 'archived' ? [...others, context.id] : others
     // Archivierte stehen nur im Archiv (Ticket 57), auch wenn der Editor sie zeigt.
