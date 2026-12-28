@@ -7,6 +7,8 @@
  * sie *frei* ist; „Zurückhalten“ bricht ab. Höchstens ein wartender Auftrag je
  * Session. Was wartet, hält nur dieser Lauf der App: Ein „Wartet“ im Journal
  * aus einem früheren Lauf gilt als „Zurückgehalten“ und geht nie von selbst.
+ * Abschalten beendet auch die laufende Vorbereitung. Bereits angelegte Dateien
+ * bleiben zurückgehalten, bereits bestätigtes Enter zählt als gesendet.
  *
  * Getippt wird wie beim Umbenennen (`src/main/rename/index.ts`): erst wenn die
  * Eingabe leer ist, Enter getrennt und erst, wenn genau der Verweis darin steht.
@@ -90,6 +92,15 @@ const POLL_MS = 1_000
 
 type Typed = 'sent' | 'wait' | 'stuck'
 
+type Target = Pick<HandoffRecord, 'id' | 'prototype' | 'session'>
+interface Preparation extends Target {
+  environment: AbsolutePath
+  key: symbol
+  result?: Promise<HandoffResult>
+}
+
+const stopped: Refused<'failed'> = { reason: 'failed' }
+
 /** Der Ordner des Fensters relativ zum Arbeitsordner einer Session im Worktree, mit `/` (D33). */
 const windowFrom = (cwd: string, environment: AbsolutePath): string => relative(cwd, environment).split(sep).join('/')
 
@@ -97,8 +108,9 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   const { journal, log } = parts
   /** Was in diesem Lauf der App wartet, nach Auftrags-ID; nur das geht von selbst hinaus (N5). */
   const live = new Map<string, { environment: AbsolutePath; key: symbol }>()
-  /** Aufträge, die gerade angelegt werden, mit Umgebung, Prototyp und Session. */
-  const creating = new Map<string, { environment: AbsolutePath; prototype: string; session: SessionId; key: symbol }>()
+  /** Auch die Vorprüfung von „Fortsetzen und senden“ und „Übernehmen“ zählt beim Abschalten. */
+  const preparing = new Map<string, Preparation>()
+  let disposed = false
   /** Der laufende Versuch je Auftrag: Nie zwei zugleich, sonst tippte die App den Verweis zweimal. */
   const inflight = new Map<string, Promise<boolean>>()
   /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
@@ -108,7 +120,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   let poller: ReturnType<typeof poll> | undefined
 
   /** Beim ersten Zustellversuch steht derselbe Auftrag noch in beiden Listen. */
-  const runningKeys = () => [...new Set([...creating.values(), ...live.values()].map(({ key }) => key))]
+  const runningKeys = () => [...new Set([...preparing.values(), ...live.values()].map(({ key }) => key))]
 
   const recordOf = (environment: AbsolutePath, id: string): HandoffRecord | undefined =>
     journal.of(environment).find((record) => record.id === id)
@@ -123,13 +135,12 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   function save(
     environment: AbsolutePath,
     record: HandoffRecord,
-    state: HandoffState,
-    key?: symbol
+    state: HandoffState
   ): HandoffRecord | Refused<'failed'> {
     const next = { ...record, state, updatedAt: parts.now().toISOString() }
     // Erst `live`, dann das Journal: Scheitert das Schreiben nach Enter, tippt die App nie ein zweites Mal.
     // Beim Anlegen bleibt es derselbe Auftrag. Erneutes Zustellen nach Zurückhalten bekommt eine neue Marke.
-    if (state === 'waiting') live.set(record.id, { environment, key: key ?? Symbol() })
+    if (state === 'waiting') live.set(record.id, { environment, key: preparing.get(record.id)?.key ?? Symbol() })
     else live.delete(record.id)
     const put = journal.put(environment, next)
     if ('reason' in put) {
@@ -138,8 +149,10 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       live.delete(record.id)
       if (state === 'sent') unsaved.set(record.id, state)
     } else unsaved.delete(record.id)
-    parts.changed(environment)
-    syncPoller()
+    if (!disposed) {
+      parts.changed(environment)
+      syncPoller()
+    }
     return 'reason' in put ? put : next
   }
 
@@ -157,6 +170,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   async function appears(terminal: HandoffTerminal, matches: (screen: TerminalScreen) => boolean): Promise<boolean> {
     for (let look = 0; look < LOOKS; look += 1) {
       await parts.pause(LOOK_EVERY_MS)
+      if (disposed) return false
       const screen = await terminal.screen()
       if (screen && matches(screen)) return true
     }
@@ -171,7 +185,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     { terminal, input }: { terminal: HandoffTerminal; input: PromptReader }
   ): Promise<Typed> {
     const listed = await parts.listedAfresh(sessionId)
-    if (!input.isFree(listed) || parts.isChanging(sessionId)) return 'wait'
+    if (disposed || !input.isFree(listed) || parts.isChanging(sessionId)) return 'wait'
     const before = await terminal.screen()
     if (!before || !input.showsEmptyPrompt(before, listed.name)) return 'wait'
     // „Zurückhalten“ während des Nachsehens bricht ab.
@@ -194,11 +208,12 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       return true
     }
     const known = await sessionNow(environment, record.session)
+    if (disposed) return true
     const session = known?.id ?? record.session
     const input = promptReaderOf(known?.providerId)
     const terminal = parts.terminalOf(session)
     const facts = { listed: await parts.listedNow(session), attached: !!terminal, changing: parts.isChanging(session) }
-    if (deliveryStep(facts) !== 'type' || !terminal || !input || !parts.beginTyping(session)) return false
+    if (disposed || deliveryStep(facts) !== 'type' || !terminal || !input || !parts.beginTyping(session)) return false
     let typed: Typed
     try {
       typed = await typeReference(environment, record, session, { terminal, input })
@@ -253,8 +268,10 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       const record = recordOf(environment, id)
       if (!record) continue
       const session = (await sessionNow(environment, record.session).catch(() => undefined))?.id ?? record.session
+      if (disposed) break
       // Was sich nicht abfragen lässt, zählt als unbekannt; die übrigen Aufträge gehen weiter.
       const listed = await parts.listedNow(session).catch(() => undefined)
+      if (disposed) break
       seen.push(`${id}:${listed?.status}:${listed?.location}:${!!parts.terminalOf(session)}`)
     }
     return seen.join('|')
@@ -281,15 +298,37 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       .some((record) => record.id !== except && record.session === session && live.has(record.id))
   }
 
-  /** Ein zweiter Aufruf mit derselben ID: der Stand des ersten, keine zweite Datei, kein zweites Tippen. */
-  function already(environment: AbsolutePath, id: string): HandoffResult | undefined {
-    const known = recordOf(environment, id)
-    if (known) return { ok: true, state: shown(known).state }
-    return creating.has(id) ? { ok: true, state: 'waiting' } : undefined
+  /** Zwei Klicks auf denselben Auftrag teilen sich die Arbeit und erfahren beide, wenn sie abbricht. */
+  async function prepare(
+    environment: AbsolutePath,
+    target: Target,
+    start: () => Promise<HandoffResult>
+  ): Promise<HandoffResult> {
+    const { id, prototype, session } = target
+    const current = preparing.get(id)
+    if (current) return current.environment === environment && current.result ? current.result : { reason: 'gone' }
+    const work: Preparation = { environment, id, prototype, session, key: live.get(id)?.key ?? Symbol() }
+    preparing.set(id, work)
+    work.result = run()
+    return work.result
+
+    async function run(): Promise<HandoffResult> {
+      try {
+        const result = await start()
+        // Auch „Zurückgehalten“ mit ok würde im Fenster die Session fortsetzen.
+        return disposed ? stopped : result
+      } catch (error) {
+        if (disposed) return stopped
+        throw error
+      } finally {
+        preparing.delete(id)
+      }
+    }
   }
 
   async function recipient(environment: AbsolutePath, id: SessionId, requestId: string) {
     const session = await sessionNow(environment, id)
+    if (disposed) return stopped
     if (!session) return { reason: 'no-session' } as const
     if (!receivesStudioFeedback(session)) return { reason: 'unsupported-session' } as const
     if (waitingFor(environment, session.id, requestId)) return { reason: 'queued' } as const
@@ -325,7 +364,17 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     const earlier = unjournaled.get(request.id)
     const createdAt = earlier?.createdAt ?? parts.now().toISOString()
     const via = resultWayOf(request, session.id)
-    const written = await freezeHandoff(parts.files, environment, workFolder, request, {
+    // Das Lesen kann den Abbau überdauern. Vor dem Anlegen fragt auch der Datei-Port noch einmal.
+    const files: EnvironmentFiles = {
+      ...parts.files,
+      makeFolder: async (...args) => (disposed ? stopped : parts.files.makeFolder(...args)),
+      createExclusive: async (folder, entry, text, allowed, mode) => {
+        if (disposed) return stopped
+        const canPublish = async () => (!allowed || (await allowed())) && !disposed
+        return parts.files.createExclusive(folder, entry, text, canPublish, mode)
+      }
+    }
+    const written = await freezeHandoff(files, environment, workFolder, request, {
       createdAt,
       words: deliveryWords(via),
       adopt: earlier?.workFolder === workFolder,
@@ -341,6 +390,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     sessionId: SessionId
   ): Promise<HandoffResult> {
     const session = await recipient(environment, sessionId, request.id)
+    if (disposed) return stopped
     if ('reason' in session) return session
     const frozen = await freezeForSession(environment, request, session)
     if ('reason' in frozen) return frozen
@@ -358,7 +408,9 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       ...(via && { via }),
       ...(request.apply && { apply: { ...request.apply } })
     }
-    const saved = save(environment, record, 'waiting', creating.get(request.id)?.key)
+    // Ist die Datei schon veröffentlicht, bleibt sie auch nach dem Abbau im Journal auffindbar.
+    const saved = save(environment, record, disposed ? 'held' : 'waiting')
+    if (disposed) return stopped
     if ('reason' in saved) {
       unjournaled.set(request.id, { createdAt, workFolder })
       return saved
@@ -375,17 +427,25 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     /**
      * „Senden“ aus der Vorschau: legt den Auftrag im Arbeitsordner der Session
      * an und stellt ihn zu, sobald sie *frei* ist. Die ID entsteht mit der
-     * Vorschau; ein zweiter Klick ändert nichts.
+     * Vorschau; ein zweiter Klick ändert nichts. Beim „Übernehmen“ liest
+     * `readApply` das Designsystem erst nach der Anmeldung des Auftrags.
      */
-    async send(environment: AbsolutePath, request: HandoffRequest, session: SessionId): Promise<HandoffResult> {
-      const known = already(environment, request.id)
-      if (known) return known
-      creating.set(request.id, { environment, prototype: request.prototype, session, key: Symbol() })
-      try {
-        return await create(environment, request, session)
-      } finally {
-        creating.delete(request.id)
-      }
+    async send(
+      environment: AbsolutePath,
+      request: HandoffRequest,
+      session: SessionId,
+      readApply?: () => Promise<NonNullable<HandoffRequest['apply']> | Refused<'gone'>>
+    ): Promise<HandoffResult> {
+      if (disposed) return stopped
+      const known = recordOf(environment, request.id)
+      if (known && !preparing.has(request.id)) return { ok: true, state: shown(known).state }
+      return prepare(environment, { id: request.id, prototype: request.prototype, session }, async () => {
+        if (!readApply) return create(environment, request, session)
+        const apply = await readApply()
+        if (disposed) return stopped
+        if ('reason' in apply) return apply
+        return create(environment, { ...request, apply }, session)
+      })
     },
 
     /**
@@ -393,26 +453,32 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
      * Er wartet wieder und geht hinaus, sobald die Session *frei* ist.
      */
     async deliver(environment: AbsolutePath, id: string): Promise<HandoffResult> {
-      const receiver = recordOf(environment, id)?.session
-      const session = receiver && (await sessionNow(environment, receiver).catch(() => undefined))
-      // Ohne Muster ihres Anbieters wartete der Auftrag für immer.
-      if (session && !promptReaderOf(session.providerId)) return { reason: 'unsupported-session' }
-      // Erst jetzt gelesen: Zwischen Stand und Speichern liegt kein `await`, sonst tippten zwei Klicks zweimal.
-      const record = recordOf(environment, id)
-      const state = record && shown(record).state
-      if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
-      if (!live.has(id)) {
-        if (waitingFor(environment, record.session, id)) return { reason: 'queued' }
-        const saved = save(environment, record, 'waiting')
-        if ('reason' in saved) return saved
-      }
-      await attempt(id, true)
-      poller?.now()
-      return { ok: true, state: shown(recordOf(environment, id) ?? record).state }
+      if (disposed) return stopped
+      const target = recordOf(environment, id)
+      if (!target || target.state === 'sent' || target.state === 'discarded') return { reason: 'gone' }
+      return prepare(environment, target, async () => {
+        const session = await sessionNow(environment, target.session).catch(() => undefined)
+        if (disposed) return stopped
+        // Ohne Muster ihres Anbieters wartete der Auftrag für immer.
+        if (session && !promptReaderOf(session.providerId)) return { reason: 'unsupported-session' }
+        // Erst jetzt gelesen: Zwischen Stand und Speichern liegt kein `await`, sonst tippten zwei Klicks zweimal.
+        const record = recordOf(environment, id)
+        const state = record && shown(record).state
+        if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
+        if (!live.has(id)) {
+          if (waitingFor(environment, record.session, id)) return { reason: 'queued' }
+          const saved = save(environment, record, 'waiting')
+          if ('reason' in saved) return saved
+        }
+        await attempt(id, true)
+        poller?.now()
+        return { ok: true, state: shown(recordOf(environment, id) ?? record).state }
+      })
     },
 
     /** „Zurückhalten“: Ein wartender Auftrag geht nicht hinaus. Die Datei bleibt, wie sie ist (S8). */
     hold(environment: AbsolutePath, id: string): HandoffResult {
+      if (disposed) return stopped
       const record = recordOf(environment, id)
       if (!record || shown(record).state !== 'waiting') return { reason: 'gone' }
       return answer(save(environment, record, 'held'))
@@ -420,6 +486,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
 
     /** „Verwerfen“: nur im Journal; die Datei bleibt, wie sie ist (S8). */
     discard(environment: AbsolutePath, id: string): HandoffResult {
+      if (disposed) return stopped
       const record = recordOf(environment, id)
       const state = record && shown(record).state
       if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
@@ -427,7 +494,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     },
 
     /**
-     * Wie viele Aufträge dieses Laufs angelegt werden, warten oder gerade getippt werden (N5, wie `pending`):
+     * Wie viele Aufträge dieses Laufs vorbereitet werden, warten oder gerade getippt werden (N5, wie `pending`):
      * Arbeit, nach der Beenden und Abschalten des Studios fragen (erweiterungen/36).
      */
     running: (): number => runningKeys().length,
@@ -435,13 +502,13 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
 
     /**
      * Ob für den Prototyp oder die Session in dieser Umgebung ein Auftrag
-     * angelegt wird, wartet oder gerade getippt wird (N5): Gleich ist sie nicht
+     * vorbereitet wird, wartet oder gerade getippt wird (N5): Gleich ist sie nicht
      * mehr frei. Die Token-Blöcke warten dann (design-systems/08, D23).
      */
     pending(environment: AbsolutePath, prototype: string, session: SessionId | undefined): boolean {
       const about = (one: { prototype: string; session: SessionId }) =>
         one.prototype === prototype || (session !== undefined && one.session === session)
-      for (const one of creating.values()) if (one.environment === environment && about(one)) return true
+      for (const one of preparing.values()) if (one.environment === environment && about(one)) return true
       for (const [id, { environment: of }] of live) {
         const record = of === environment ? recordOf(of, id) : undefined
         if (record && about(record)) return true
@@ -450,6 +517,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     },
 
     dispose(): void {
+      disposed = true
+      preparing.clear()
       poller?.close()
       poller = undefined
       live.clear()

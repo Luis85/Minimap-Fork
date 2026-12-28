@@ -151,11 +151,11 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
       inEnvironment(sender, (environment) => queue.send(environment, request, session)),
     // „Übernehmen“ (design-systems/09): Designsystem und Hash liest der Hauptprozess, die Anweisung kommt aus dem Katalog.
     apply: ({ id, prototype, session }, sender) =>
-      inEnvironment(sender, async (environment) => {
-        const apply = await applyFor(parts.files, environment, prototype)
-        if ('reason' in apply) return apply
-        return queue.send(environment, { id, prototype, instruction: '', items: [], apply }, session)
-      }),
+      inEnvironment(sender, (environment) =>
+        queue.send(environment, { id, prototype, instruction: '', items: [] }, session, () =>
+          applyFor(parts.files, environment, prototype)
+        )
+      ),
     deliver: ({ id }, sender) => inEnvironment(sender, (environment) => queue.deliver(environment, id)),
     hold: ({ id }, sender) => inEnvironment(sender, (environment) => queue.hold(environment, id)),
     discard: ({ id }, sender) => inEnvironment(sender, (environment) => queue.discard(environment, id))
