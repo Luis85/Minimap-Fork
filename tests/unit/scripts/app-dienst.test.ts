@@ -6,6 +6,7 @@ import {
   LOOK_MS,
   TRIAL_MS,
   opensOwnFolder,
+  scopeRule,
   sessionEnvironment,
   unitOf,
   verdictOf,
@@ -55,6 +56,7 @@ describe('Die App am Laufen halten', () => {
     const stop = new AbortController()
     const state = {
       ...{ time: 0, over: false, phone: 'yes' as 'yes' | 'no' | 'offline', expected: true, known: {} as Known },
+      starved: false,
       pending: undefined as string | undefined,
       next: {} as Next | Error
     }
@@ -91,7 +93,7 @@ describe('Die App am Laufen halten', () => {
           events.push('beendet')
           end(0)
         }
-        return { ended, end: quit }
+        return { ended, end: quit, starved: () => state.starved }
       },
       request: {
         put: (target: string) => void (state.pending = target),
@@ -179,6 +181,31 @@ describe('Die App am Laufen halten', () => {
     expect(events).toEqual(['startet', 'startet', 'startet'])
     expect(state.time).toBeGreaterThan(30_000)
     expect(parts.say.mock.lastCall![0]).toContain('gibt auf')
+  })
+
+  it('startet neu, wenn systemd die App nach einem Speichermangel beendete, auch bei Code 0 (remote-control/329)', async () => {
+    const { parts, state, events, script, end } = computer()
+    script.push(
+      () => {
+        state.starved = true
+        end(0)
+      },
+      // Die Pause vor dem neuen Start.
+      () => void (state.starved = false),
+      () => end(0)
+    )
+    await keepRunning(parts)
+    expect(events).toEqual(['startet', 'startet'])
+    expect(parts.say.mock.calls.flat().join()).toContain('Speichermangel')
+  })
+
+  it('gibt nach dreimal Speichermangel auf und nennt ihn als Grund', async () => {
+    const { parts, state, events, end } = computer()
+    state.starved = true
+    endsWith(parts, end, [0, 0, 0, 0])
+    await keepRunning(parts)
+    expect(events).toEqual(['startet', 'startet', 'startet'])
+    expect(parts.say.mock.lastCall![0]).toMatch(/gibt auf.*Speichermangel/)
   })
 
   it('geht nach dem Absturz eines neuen Standes auf den vorigen zurück und sagt es dem Handy', async () => {
@@ -343,6 +370,12 @@ it('schützt Pfade in der Unit und lässt Sessions im Hintergrund am Leben', () 
   expect(unit).toContain('ExecStart="/usr/bin/node" "/home/x/$$a \\"b\\"/dienst.mjs"\n')
   expect(unit).toContain('Environment="PATH=/bin:/x%%y"\n')
   expect(unit).toContain('KillMode=process\n')
+})
+
+it('lässt die App laufen, wenn der Kernel ein Programm in ihrem Scope beendet', () => {
+  // systemd wendet den Ordner auf jeden Scope an, dessen Name so beginnt, etwa `app-minimap-2772670.scope`.
+  expect(scopeRule.folder).toBe('app-minimap-.scope.d')
+  expect(scopeRule.text).toBe('[Scope]\nOOMPolicy=continue\n')
 })
 
 it('liest die Umgebung der Anmeldung', () => {
