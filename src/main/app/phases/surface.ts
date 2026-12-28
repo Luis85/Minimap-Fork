@@ -17,7 +17,7 @@ import { startWhenReady } from '../ready-parts'
 import { routeRequests } from '../request-routes'
 import { confirmLogout } from '../unseen-dialog'
 import { windowSurroundings } from '../serve-windows'
-import { quitsWhenAllClosed } from '../window-lifecycle'
+import { lastWindowQuit, quitsWhenAllClosed } from '../window-lifecycle'
 import type { Base, Start } from './base'
 import type { ProviderPhase } from './providers'
 import type { WindowPhase } from './windows'
@@ -173,9 +173,21 @@ export function composeSurface(
   // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
   // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
   // Der Kern aus `minimap serve` gehört seinem Terminal, nicht dem Fenster: Er läuft weiter (E18).
+  const autoQuit = own(
+    lastWindowQuit({
+      localEvents,
+      terminals,
+      request: quitting.request,
+      hasOpenWindow: windows.hasOpenWindow,
+      allowed: () =>
+        !serve &&
+        !quitting.isQuitting() &&
+        !contributions.keepsAlive() &&
+        quitsWhenAllClosed(platform.id, windows.hidesOnClose())
+    })
+  )
   on('window-all-closed', () => {
     surroundings?.allClosed()
-    const quitNow = !serve && !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
-    historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
+    historyGuard.lastWindowClosed(autoQuit.lastWindowClosed())
   })
 }

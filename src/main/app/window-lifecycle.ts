@@ -50,3 +50,40 @@ export function showOnActivate(
   if (shows === 'start') windows.showStartWindow()
   else if (shows === 'last') windows.bringAppToFront()
 }
+
+/** Eine direkte PTY verschiebt nur das automatische Beenden nach dem letzten Fenster.
+ * Der Kern bekommt terminal.ended auch ohne Fenster, noch während der Terminal-Zustand wechselt. */
+export function lastWindowQuit({
+  localEvents,
+  terminals,
+  allowed,
+  hasOpenWindow,
+  request
+}: {
+  localEvents: Pick<import('../page/local-events').LocalEvents, 'on'>
+  terminals: { hasDirectSessions(): boolean }
+  allowed(): boolean
+  hasOpenWindow(): boolean
+  request(): void
+}) {
+  let waiting = false
+  function afterExit() {
+    if (!waiting || terminals.hasDirectSessions()) return
+    waiting = false
+    if (!hasOpenWindow() && allowed()) request()
+  }
+  const stop = localEvents.on('terminal.ended', ({ payload }) => {
+    if (waiting && payload.kind === 'direct') queueMicrotask(afterExit)
+  })
+  return {
+    lastWindowClosed() {
+      const quit = allowed()
+      waiting = quit && terminals.hasDirectSessions()
+      return quit && !waiting ? request : undefined
+    },
+    dispose() {
+      waiting = false
+      stop()
+    }
+  }
+}
