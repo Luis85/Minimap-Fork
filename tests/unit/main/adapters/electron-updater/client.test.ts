@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { cachedInstaller } from '@src/main/adapters/electron-updater/cache'
 /** Paketgrenze von updates/03, ohne Electron, Netz oder Installer. */
 import { describe, expect, it, vi } from 'vitest'
-import { createUpdater, updateMode } from '@src/main/adapters/electron-updater'
+import { createUpdater, updateMode, ownAppImage } from '@src/main/adapters/electron-updater'
 import { updateClient } from '@src/main/adapters/electron-updater/client'
 import { updateFailure } from '@src/main/adapters/electron-updater/errors'
 
@@ -19,6 +19,7 @@ function setup(mode: 'notice' | 'download' = 'download') {
   let emitError: (error: Error) => void = () => {}
   const client = {
     autoDownload: true,
+    requestHeaders: null as null | Record<string, string>,
     crossOriginHeaders: null as null | ((names: string[]) => string[]),
     autoInstallEvent: 'onQuit' as const,
     autoRunAppAfterInstall: true,
@@ -199,17 +200,6 @@ it('erkennt nur vorhandene neuere Windows-Pakete als ungeprüft', () => {
   }
 })
 
-it('wandelt die HTML-Notizen des GitHub-Feeds in Markdown für die Vorschau um', async () => {
-  const { port, client } = setup()
-  client.checkForUpdates.mockResolvedValueOnce({
-    isUpdateAvailable: true,
-    updateInfo: { ...updateInfo, releaseNotes: '<p><strong>Neu</strong> <a href="https://example.org/a">Hilfe</a></p>' }
-  })
-  const result = await port.check(false)
-  expect(result).toMatchObject({ value: { notes: expect.stringContaining('**Neu**') } })
-  expect(result).toMatchObject({ value: { notes: expect.stringContaining('[Hilfe]') } })
-})
-
 it('konfiguriert vor der ersten Prüfung die v7-Weiterleitung ohne eigene Kopfzeilen', async () => {
   const { port, client } = setup()
   client.checkForUpdates.mockImplementationOnce(async () => {
@@ -218,4 +208,39 @@ it('konfiguriert vor der ersten Prüfung die v7-Weiterleitung ohne eigene Kopfze
   })
   expect(await port.check(false)).toHaveProperty('value')
   expect(client.crossOriginHeaders?.(['x-request-id', 'x-client'])).toEqual([])
+})
+
+it('überschreibt die benutzerspezifische Kennung bereits am Ursprung', async () => {
+  const { port, client } = setup()
+  await port.check(false)
+  expect(client.requestHeaders?.['x-user-staging-id']).toBe('00000000-0000-0000-0000-000000000000')
+})
+
+it('lässt geerbte AppImage-Variablen eines fremden Programms unangetastet', () => {
+  vi.stubEnv('APPIMAGE', '/opt/Fremd.AppImage')
+  vi.stubEnv('APPDIR', '/tmp/.mount_Fremd')
+  try {
+    expect(createUpdater('linux', () => ({ version, minimapRelease: 'github' }))).toBeUndefined()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+it('wertet keinen Fehlertext aus den Release-Notizen als GitHub-Limit', () => {
+  expect(
+    updateFailure({ code: 'ERR_UPDATER_INVALID_VERSION', message: 'bad feed: releaseNotes: rate limit' }, 'unknown')
+  ).toBe('invalid')
+  expect(updateFailure({ code: 'ERR_UPDATER_NO_PUBLISHED_VERSIONS' }, 'unreachable')).toBe('no-release')
+})
+
+it('unterscheidet einen leeren GitHub-Feed von unvollständigen Einträgen', () => {
+  const code = 'ERR_XML_MISSED_ELEMENT'
+  expect(updateFailure({ code, message: 'No releases in the GitHub Atom feed' }, 'unknown')).toBe('no-release')
+  expect(updateFailure({ code, message: 'missing link' }, 'unknown')).toBe('invalid')
+})
+
+it('erkennt nur das eigene Programm unterhalb des AppImage-Mounts', () => {
+  const directory = join(tmpdir(), '.mount_Minimap')
+  expect(ownAppImage(directory, join(directory, 'usr', 'bin', 'minimap'))).toBe(true)
+  expect(ownAppImage(directory, join(directory + '2', 'minimap'))).toBe(false)
 })

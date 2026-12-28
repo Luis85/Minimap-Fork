@@ -144,3 +144,9 @@ describe('Update-Eintrag im Kopf', () => {
     expect(api.updates.restart).not.toHaveBeenCalled()
   })
 })
+
+it('erklärt die verschobene Installation, wenn Windows keine Prozessliste liefert', async () => {
+  const { details } = mountEntry({ status: 'ready', release, deferred: 'unknown' })
+  await flushPromises()
+  expect((await details()).get('h1').text()).toContain('laufenden Programme')
+})
