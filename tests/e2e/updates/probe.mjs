@@ -153,8 +153,41 @@ async function attempt(evaluate, action) {
 
 async function normalQuit(page) {
   app.quit()
+  await confirmQuit(page)
+}
+
+async function confirmQuit(page) {
   await until('Rückfrage beim Beenden', () => page("Boolean(document.querySelector('.quit-question .keep'))"))
   await page("document.querySelector('.quit-question .keep').click()")
+}
+
+// Nur den ersten Prozess startet der Läufer. Beide Neustarts laufen über den echten
+// Befehl der Erweiterungseinstellungen und die Rückfrage bei offener Umgebung.
+async function safeModeRestart(evaluate) {
+  const started = existsSync(join(folder, 'safe-start'))
+  const returned = existsSync(join(folder, 'safe-entered'))
+  const safe = started && !returned
+  if (started) {
+    const previous = returned ? 'safe-entered' : 'safe-start'
+    const { pid } = JSON.parse(readFileSync(join(folder, previous), 'utf8'))
+    assert.notEqual(process.pid, pid)
+    await until('Ende des vorigen AppImage-Prozesses', () => !existsSync('/proc/' + pid))
+  }
+  assert.equal(app.getVersion(), '0.1.1')
+  assert.equal(readFileSync(join(app.getPath('userData'), 'probe.txt'), 'utf8'), project)
+  assert.ok(existsSync(join(process.resourcesPath, 'app.asar')))
+  assert.equal(process.argv.includes('--safe-mode'), safe)
+  assert.equal((await evaluate('window.minimap.userExtensions.mode()')).safeMode, safe)
+  const info = JSON.stringify({ pid: process.pid, image: process.env.APPIMAGE, mount: process.env.APPDIR })
+  if (returned) {
+    signal('safe-returned', info)
+    app.exit(0)
+    return
+  }
+  const page = await openEnvironment(evaluate)
+  signal(safe ? 'safe-entered' : 'safe-start', info)
+  await page(`window.minimap.userExtensions.restart({ safeMode: ${!safe} })`)
+  await confirmQuit(page)
 }
 
 async function oldVersion(evaluate, action) {
@@ -196,6 +229,7 @@ async function exercise(win) {
   }
   if (stage === 'new') return about(win)
   const action = process.env.TEST_UPDATE_ACTION ?? ''
+  if (action === 'safe-mode') return safeModeRestart(evaluate)
   if (existsSync(join(folder, 'rejected')) && !existsSync(join(folder, 'returned')))
     return oldVersion(evaluate, 'returned')
   if (['first-start', 'second-start', 'during-install'].includes(action)) return oldVersion(evaluate, action)
