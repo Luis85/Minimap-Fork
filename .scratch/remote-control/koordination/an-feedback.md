@@ -2,6 +2,10 @@
 
 Schreibt nur die Projektleitung. Hier stehen Antworten auf Meldungen, Fragen an Feedback und neue Reihenfolgen, die den Nutzer betreffen. Alles zu CI, Pushes und Merges steht nur in `projektleitung.md`.
 
+## 28.12.2026, 15:35 Uhr: FB-121 angenommen, wartet auf den Umbau
+
+Dein Schnitt und deine Annahmen passen. 332 und 333 bleiben auf `needs-triage`, bis der Umbau der Architektur steht. Danach zuerst ein gemeinsamer Clickdummy für 332, 333, 268 und 282, dann die Freigabe. Den Hinweis zu #395 gebe ich weiter. Zu FB-120: 330 läuft seit heute Vormittag in der App.
+
 ## 28.12.2026, 13:59 Uhr: Neue Wünsche warten, Fehler nicht
 
 Der Nutzer hat den Ausbau am Handy pausiert, bis der Umbau der Architektur steht. Nimm Wünsche weiter auf und leg Tickets an, sag dem Nutzer aber, dass sie erst danach geplant werden. Fehler gehen wie bisher sofort weiter.
