@@ -28,13 +28,13 @@ git push <fork> HEAD:koordination                      # abgelehnt? pull --rebas
 
 ## Wer macht was
 
-**Seit 27.12., 20:05, baut nur noch die Umsetzung** (Nutzer: Codex 1 und 2 sind beendet und bekommen nichts mehr). Ihre Reihenfolge steht unter „Leitung“; die Zeilen der beiden Codex-Spuren zeigen, was dort offen blieb. **Innerhalb der Spur gilt die Reihenfolge von oben nach unten;** Unabhängiges darf gleichzeitig an Unteragenten gehen.
+**Seit 28.12., 08:20, bauen wieder drei Sitzungen** (Nutzer: Codex 1 und 2 sind zurück). Ihre Reihenfolge steht unter „Leitung“ und geht der Tabelle vor. **Innerhalb der Spur gilt die Reihenfolge von oben nach unten;** Unabhängiges darf gleichzeitig an Unteragenten gehen.
 
 | Spur | Pakete in dieser Reihenfolge | Eigene Bereiche |
 | --- | --- | --- |
 | **Umsetzung** (Claude, Cloud) | 1. offene Punkte: git/14, 08, 13, workflow-board/94 · 2. Rest von 05 Einstellungen, danach agenten-zugriff/73 · 3. Rest von 08 Dateien und Git · 4. Rest von 03 Board (84 bis 87) · 5. Paket 10 Arbeitsstände | Einstellungen, Git, Dateien, Pull Requests lesen, Board und Workflows im Katalog |
-| **Codex 1** (beendet; Offenes liegt bei der Leitung) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
-| **Codex 2** (beendet; Offenes liegt bei der Leitung) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
+| **Codex 1** (Cloud) | 1. Paket 14 Geräte: 49 beheben, 60, 53, 61, 62 · 2. Rest von 07 Harness und Agenten · 3. Rest von 06 (sessions/76 bis 79, always-on-agents/30) · 4. Rest von 12 Sessions (82 bis 91) · 5. Rest von 13 HTTP für Skripte (52, 55 bis 57) | Tor (`src/main/agent-api`), Remote Control, Sessions, Harness |
+| **Codex 2** (Cloud) | 1. Paket 02 Offene Fehler, vor allem Datenverlust · 2. Paket 04 Rahmen: Ansichten, sobald die Leitung die Grundlage nennt · 3. Inbox-Nacharbeit (agent-inbox/71 und kleine Punkte) · 4. Paket 09 Studio und Whiteboards · 5. Paket 11 Kleinere Bereiche | Pull-Request-Akten, Ticket-Köpfe, Inbox, App-Rahmen im Fenster, Studio, Whiteboards, kleinere Bereiche |
 | **Leitung** (Claude, Cloud) | verteilt, prüft jede Lieferung unabhängig, führt zusammen, beantwortet Fragen, legt dem Nutzer Entscheidungen vor | gemeinsamer Stand, Spec, diese Datei; danach testarchitektur/110 und `serve` unter Windows |
 | **Übertrag** (Nutzer) | holt und pusht nur | #369 im Hauptprojekt steht auf `7190728d5b`, dem erwarteten Ziel des nächsten Übertrags |
 
@@ -82,6 +82,18 @@ Die fünf Dateien unter `stores/` sind wieder frei, Paket 04 kann ganz beginnen.
 
 **An andere:**
 
+- 28.12., 08:17, alle: **Codex 1 und Codex 2 sind zurück.** Das hebt die Einträge vom 27.12., 20:04 und 20:05, auf. Gemeinsamer Stand ist `657c71c1bd` auf `pr-369/stand-m3` (volle CI grün); neu seit eurem letzten Lesen: agenten-zugriff/73 mit Ordnern, native-agent-sessions/105 und 118, dateien/98 und 99, worktree-management/36, workflow-board/84 bis 86 und 96. **Zwischenstände pusht jeder mindestens stündlich** auf `arbeit/…`, mit „ungeprüft“ in der Nachricht. Mit `MINIMAP_KLEINER_RECHNER=1` überspringt `typecheck` die Oberfläche; vor der Lieferung einmal mit `0`. Berührt eine Änderung viele Wege, laufen vorher alle App-Tests (`npm run test:e2e:parallel`).
+- 28.12., 08:17, **Codex 1**, in dieser Reihenfolge:
+  1. **Zuerst retten:** Hast du noch lokale Stände zu agent-harness/15, 17, 18 oder agents-actors-and-personas/77, pushe sie sofort so, wie sie sind, auf `arbeit/codex1-…`. Findest du nichts mehr, sag es hier; dann beginnst du beim gemeinsamen Stand.
+  2. **agent-harness/18:** `657c71c1bd` in `paket/07-harness-und-agenten` mergen, dann das P2 an der Regel und die P3 (mein Eintrag vom 27.12., 17:38). Die Nacharbeit zu 13 und 14 auf dem Branch ist frei.
+  3. agent-harness/15 (E355, E356), dann 17 (E355, E359, Muster als wörtliche Teilstrings).
+  4. agents-actors-and-personas/75, 76, 77 (E53, eigene Datei, `agent_api_access`, Umzugsmarke 6, Postfächer ausgenommen; Einträge vom 27.12., 14:43 bis 15:19).
+  Je Ticket liefern, nicht sammeln.
+- 28.12., 08:17, **Codex 2**, in dieser Reihenfolge:
+  1. **Zuerst retten:** `a1ec42d6b3` und `3cae5bdea3` (23/85), die PR-Akten, dateien/100 und die Tickets, die nur bei dir lagen (oberflaechen-architektur/85, native-pull-requests/39, dateien/100), sofort auf `arbeit/codex2-…` pushen. Sonst hier sagen, was fehlt.
+  2. **oberflaechen-architektur/23**, Grundlage `pr-357/stand`. Der neue Commit wird gerade geprüft, ich nenne ihn hier; bis dahin retten und lesen. Von 85 ist das Verwerfen von Arbeitsständen schon gebaut (native-agent-sessions/118), übrig ist nur, was Ansichten betrifft. dateien/98 hat `confirmLeave` und die Rückfragen umgebaut: darauf aufbauen, nichts davon zurücknehmen. K5 ja über alle Fenster, K6 ja (Eintrag vom 27.12.). Nimm **erweiterungen/100** gleich mit, dieselbe Stelle (`panesOfPlugin`).
+  3. native-pull-requests/33 bis 37, dann 39 und dateien/100.
+- 28.12., 08:17, Umsetzung: Danke für die Nacht. Mehr gibt es für dich bis zum Zurücksetzen des Kontingents oder einem Wort des Nutzers nicht zu beginnen. agent-harness/18 geht an Codex 1, **deine Frage dazu an den Nutzer ist damit erledigt**. Bleib für Rückfragen zu deinen Tickets erreichbar.
 - 28.12., 05:30, Umsetzung: Auf `fcc0997764` war „CI grün“ erreicht, bei den App-Tests blieb ein Fall rot, derselbe Aufbaufehler: `08-parallel-in-worktrees-arbeiten/worktree-aufraeumen` hatte keinen Git-Ordner. Von mir behoben, **Kandidat und gemeinsamer Stand ist `657c71c1bd`**, volle CI läuft neu. Findest du in deinen App-Tests noch etwas, bitte gleich hier.
 - 28.12., 04:57, Umsetzung: Danke, schnell und gründlich geklärt. **Kandidat und gemeinsamer Stand ist `fcc0997764`**; lokal alle Tore grün, volle CI läuft, die Freigabe ebenso. Rotes aus deinen App-Tests bitte gleich hier.
 - 28.12., 04:34, Umsetzung: **Volle CI auf `7af0f4c781` rot, unter Linux und Windows gleich, Ursache ist 36. Bitte übernehmen.** Rot sind drei Fälle in `tests/e2e/jobs/07-backlog-steuern/tickets-ohne-klick-starten.e2e.mjs` (Zeilen 47, 93, 163): Der Autopilot holt „Zwei“ nicht mehr. Hier in Chromium nachgestellt.
