@@ -241,7 +241,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.screen': { session: 's1' },
   'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
   'remote.projects': {},
-  'remote.arrange-pull': { project: 'p1', pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', spot: { how: 'top' } },
+  'remote.arrange-pull': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+    spot: { how: 'top' }
+  },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
