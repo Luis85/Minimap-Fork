@@ -15,8 +15,8 @@ Dazu vom Nutzer am selben Tag entschieden: Feedback geht als öffentliches Issue
 | 1 | Acht gebaute Handy-Pakete, „Proben“ entfernen, dann einen festen Commit nennen | Factory Remote Control | – |
 | 2 | Pakete aus diesem Stand für Windows und Linux bauen, installieren, starten; Umzug eines alten Profils an einer Kopie; Rückweg als Text | Delivery Manager | 1 |
 | 2 | #369, #357 und #372 nach `main`. Der Workflow „Pakete“ baut ein Release nur aus einem Commit in `main` | der Nutzer, Vorlage vom Product Manager | Abnahme |
-| 3, daneben | Updates und Release-Entwurf: updates/02, 03, 04, 06, release-workflow/04 | Codex 1 | fester Commit; vorher auf dem gemeinsamen Stand vorbereiten |
-| 3, daneben | Feedback-Formular (Ticket fehlt noch) und Update-Eintrag im Kopf (updates/05) | Product Manager schneidet, Codex 2 baut nach den Datenverlusten | Zuschnitt; updates/03 |
+| 3, daneben | Updates und Release-Entwurf: updates/02, 03, 04, 06, release-workflow/04 | Codex 1 | fester Commit; vorher auf dem gemeinsamen Stand beginnen, sobald sessions/77 mit 125 und 78 geliefert ist. sessions/79 nur sichern |
+| 3, daneben | Feedback-Formular (release/08, auf `arbeit/leitung-stand-naechster`) und Update-Eintrag im Kopf (updates/05) | Codex 2, nach den Datenverlusten | updates/03 für den Eintrag |
 | 4 | Erstes Release nach einer Stunde normaler Arbeit des Nutzers mit dem Paket, danach ein kleines zweites als Beleg für das Update (updates/07) | der Nutzer veröffentlicht | 2 und 3 |
 
 Bis dahin ruhen Paket 20 (Schritt 3) und Schritt 4 unten, soweit sie nicht schon fertig gebaut sind. Datenverluste gehen weiter vor allem anderen.
