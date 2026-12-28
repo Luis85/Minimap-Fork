@@ -7,9 +7,11 @@ import { runRevision } from './revision-edit'
 import { deleteRemote } from './panel-delete'
 import { discardFiles } from './panel-discard'
 /**
- * Die schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04).
+ * Die schreibenden Git-Aktionen je Umgebung (ADR 0022, git-integration/04, git/10).
+ * Jeder Lauf hat eine Kennung vom Kern; Abbruch, Ausgabe, Eingabe und Größe nennen
+ * Umgebung und Kennung. Was ein Fenster dazu beiträgt, steht in `git-run.ts`.
  * Höchstens eine je Ordner zugleich: Eine zweite, während die erste läuft,
- * endet sofort mit `busy` (auch aus einem zweiten Fenster derselben Umgebung).
+ * endet sofort mit `busy`, gleich wer sie startet.
  * Nur im Hauptordner (I12): Ohne Repo `missing`, in einem Worktree `worktree`.
  * Die Befehle laufen in der Wurzel des Checkouts, weil `git status` die Pfade
  * von dort aus nennt. Danach liest `refresh` den Zustand gleich neu, wie die
@@ -23,18 +25,22 @@ import { visibleArgs } from '../../shared/git/action-args'
 import { parseCheckoutStatus } from '../../shared/git/checkout-status'
 import { panelCommit } from './panel-commit'
 import { intended, publishCommit, publishThrough } from './panel-push'
-import type { PanelRun, PanelQuestion } from './panel-run'
+import type { PanelRun } from './panel-run'
+import { createEnvironmentRuns } from './environment-runs'
+import { createRunOutput, type OutputSoFar } from './run-output'
+import { isConfirmed, type GitAuthorization, type GitQuestion, type GitRunEnd, type GitRunOptions } from './git-run'
 import { actionResources, type Resources } from './action-resources'
 import { pathRulesFor } from '../platform'
 import { gitMessageOf } from '../../shared/git/git-message'
 import {
   isVisibleAction,
+  needsSessionGuard,
   type GitAction,
   type GitActionReason,
   type GitActionOutcome,
   type VisibleAction
 } from '../../shared/git/git-actions'
-import type { CheckoutLease } from '../ports/native-folders'
+import type { Disposable } from '../ports/disposable'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { GitCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
@@ -51,44 +57,48 @@ interface GitActionParts {
   refresh(folder: AbsolutePath): void
   platform: PathPlatform
   paths?: path.PlatformPath
-}
-
-/** Ein Lauf aus einem Fenster: dessen `id`, die `requestId` der Anfrage und wohin die Ausgabe des Terminals geht. */
-export interface ActionCaller {
-  page: number
-  requestId: number
-  current?(): boolean
+  /**
+   * Prüft die Belegung des Ordners für einen Aufrufer ohne Fenster. Ohne sie und ohne eigene des Aufrufers läuft keine
+   * Aktion, die vorher nach Sessions fragt (I4).
+   */
   authorize?: GitAuthorization
-  confirm?(question: PanelQuestion): Promise<boolean>
-  publishing?(force: boolean): void
-  output(data: string): void
-  prompt(): void
 }
 
-export type GitAuthorization = (
-  folder: AbsolutePath,
-  root: string,
-  action: GitAction,
-  caller: ActionCaller
-) => Promise<CheckoutLease | GitActionReason>
+/** Ein gestarteter Lauf. */
+interface StartedGitRun {
+  id: string
+  done: Promise<GitRunEnd>
+}
 
 interface Request {
-  page: number
+  options: GitRunOptions
+  output: ReturnType<typeof createRunOutput>
   current(): boolean
   cancel(): void
+  /** Beendet den laufenden Prozess, ohne dass der Lauf als abgebrochen gilt. */
+  stop(): void
   visible?: VisibleGitRun
   unsafe?: boolean
   settled?: Promise<void>
+  /** Die unbeantwortete Rückfrage, an der dieser Lauf endet. */
+  question?: GitQuestion
+  made?: string
+  /** Git fragte, und niemand kann antworten; `guessed`, wenn nur eine angefangene Zeile stehen blieb. */
+  input?: 'asked' | 'guessed'
 }
 
-function requestFor(caller: ActionCaller): Request {
+function requestFor(options: GitRunOptions): Request {
   let cancelled = false
   return {
-    page: caller.page,
-    current: () => !cancelled && caller.current?.() !== false,
+    options,
+    output: createRunOutput(),
+    current: () => !cancelled && options.window?.current() !== false,
     cancel() {
       if (cancelled) return
       cancelled = true
+      this.stop()
+    },
+    stop() {
       if (this.visible?.cancel()) this.settled = new Promise((resolve) => setTimeout(resolve, 1000))
     }
   }
@@ -96,6 +106,30 @@ function requestFor(caller: ActionCaller): Request {
 
 const fail = (reason: GitActionReason, gitMessage?: string): GitActionOutcome =>
   gitMessage === undefined ? { ok: false, reason } : { ok: false, reason, gitMessage }
+
+/** Der Commit allein, wenn der Auftrag ihn auch gleich veröffentlichen wollte. */
+function withoutPublishing(action: GitAction): GitAction | undefined {
+  if (action.kind !== 'commit' || !action.publish) return undefined
+  const { publish: _publish, ...commit } = action
+  return commit
+}
+
+/** Das Ende eines Laufs: eine offene Rückfrage oder Eingabe wird ihr eigener Grund. */
+function endOf(request: Request, action: GitAction, outcome: GitActionOutcome): GitRunEnd {
+  if (outcome.ok) return outcome
+  const { question, made, input } = request
+  if (question) {
+    const instead = made === undefined ? withoutPublishing(action) : undefined
+    return {
+      ...{ ok: false, reason: 'confirm', question, declined: outcome },
+      ...(made !== undefined && { made }),
+      ...(instead && { instead })
+    }
+  }
+  // Nach einem ungewissen Ende bleibt es dabei: Dann belegt die Abfrage nicht, dass vorher nichts geschah.
+  if (!input || request.unsafe || (input === 'guessed' && outcome.reason === 'uncertain')) return outcome
+  return { ok: false, reason: 'input-needed', ...(outcome.commitKept && { commitKept: true }) }
+}
 
 /** Zeitüberschreitung belegt nicht, dass die Änderung ausgeblieben ist. */
 function portReason(reason: string): GitActionReason {
@@ -128,9 +162,8 @@ export function createGitActions(parts: GitActionParts) {
   const paths = parts.paths ?? pathRulesFor(parts.platform)
   const resources = actionResources(parts.files, paths, parts.platform)
   const pendingReview = new Map<string, Set<string>>()
-  const runs = new Map<string, Request>()
+  const runs = createEnvironmentRuns<Request>(parts.platform)
   let disposed = false
-  const runKey = (page: number, requestId: number): string => `${page}:${requestId}`
 
   async function checkoutAfter(repo: string) {
     const run = await parts.cli.status(repo)
@@ -171,12 +204,9 @@ export function createGitActions(parts: GitActionParts) {
     return before.ahead === null ? fail('no-upstream') : undefined
   }
 
-  function panel(
-    target: Resources,
-    caller: ActionCaller,
-    request: Request,
-    validate: () => Promise<boolean>
-  ): PanelRun {
+  function panel(target: Resources, request: Request, validate: () => Promise<boolean>): PanelRun {
+    const { options } = request
+    const { window } = options
     const current = () => !request.unsafe && request.current()
     return {
       cli: parts.cli,
@@ -188,16 +218,31 @@ export function createGitActions(parts: GitActionParts) {
       uncertain: () => {
         request.unsafe = true
       },
-      confirm: (question) => (current() && caller.confirm ? caller.confirm(question) : Promise.resolve(false)),
+      confirm(question) {
+        if (isConfirmed(options, question)) return current()
+        request.question ??= question
+        return false
+      },
+      answers: options.answers ?? [],
+      made: options.made,
+      committed: (head) => {
+        request.made = head
+      },
+      wantedInput: () => request.input === 'asked',
       async launch(args, verify, { indexFile, publishing } = {}) {
         if (!current()) return { reason: 'cancelled' }
-        if (publishing !== undefined) caller.publishing?.(publishing)
+        if (publishing !== undefined) window?.publishing?.(publishing)
+        delete request.input
         const run = runVisibleGit(parts.visible, target.root, args, {
           output: (text) => {
-            if (current()) caller.output(text)
+            if (current()) request.output.push(text)
           },
-          prompt: () => {
-            if (current()) caller.prompt()
+          attended: window !== undefined,
+          prompt: (known) => {
+            if (!current()) return
+            if (window) return window.prompt()
+            request.input = known ? 'asked' : 'guessed'
+            request.stop()
           },
           validate: async () => (await validate()) && current() && (await verify()) && current(),
           current,
@@ -266,72 +311,95 @@ export function createGitActions(parts: GitActionParts) {
     return quiet(run.target.root, action, request, run.validate)
   }
 
-  async function execute(
+  /** Die Arbeitskopie dieses Laufs, oder warum er dort nicht beginnt. */
+  async function targetOf(
     folder: AbsolutePath,
     action: GitAction,
-    caller: ActionCaller,
     request: Request
-  ): Promise<GitActionOutcome> {
+  ): Promise<Resources | GitActionReason> {
     const target = await resources.resolve(folder)
-    if (!request.current()) return fail('cancelled')
+    if (!request.current()) return 'cancelled'
+    if (typeof target === 'string') return target
+    const reviewed = action.kind === 'commit' || action.kind === 'amend'
+    if (reviewed && action.review?.location !== commitLocation(target)) return 'refused'
+    return resources.occupied(target) ? 'busy' : target
+  }
+
+  /** Prüft die Belegung; ohne Prüfung gibt es nichts freizugeben. */
+  async function permit(folder: AbsolutePath, target: Resources, action: GitAction, { options, current }: Request) {
+    const authorize = options.authorize ?? parts.authorize
+    const { approval } = options
+    const permission = await authorize?.(folder, target.root, action, { current, ...(approval && { approval }) })
+    return typeof permission === 'string' && !current() ? 'cancelled' : permission
+  }
+
+  async function execute(folder: AbsolutePath, action: GitAction, request: Request): Promise<GitActionOutcome> {
+    const target = await targetOf(folder, action, request)
     if (typeof target === 'string') return fail(target)
-    if ((action.kind === 'commit' || action.kind === 'amend') && action.review?.location !== commitLocation(target))
-      return fail('refused')
-    if (resources.occupied(target)) return fail('busy')
-    const permission = await caller.authorize?.(folder, target.root, action, { ...caller, current: request.current })
-    if (typeof permission === 'string') return fail(request.current() ? permission : 'cancelled')
+    const permission = await permit(folder, target, action, request)
+    if (typeof permission === 'string') return fail(permission)
     const release = resources.reserve(target)
     try {
       if (!release) return fail('busy')
       const validate = () => resources.matches(folder, target, parts.cli, permission?.checkWriters)
-      if (!request.current()) return fail('cancelled')
-      const valid = await validate()
+      const valid = request.current() && (await validate())
       if (!request.current()) return fail('cancelled')
       if (!valid) return fail('refused')
-      return await dispatch(action, request, panel(target, caller, request, validate))
+      return await dispatch(action, request, panel(target, request, validate))
     } finally {
       // Ohne bestätigtes Prozessende bleibt die Arbeitskopie bis zum App-Ende geschützt.
       if (!request.unsafe) {
         release?.()
         permission?.dispose()
       }
-      if (release) parts.refresh(folder)
+      // Eine offene Rückfrage hat noch nichts geändert.
+      if (release && (!request.question || request.made)) parts.refresh(folder)
     }
   }
 
-  async function run(folder: AbsolutePath, action: GitAction, caller: ActionCaller): Promise<GitActionOutcome> {
-    if (disposed || caller.current?.() === false) return fail('cancelled')
+  async function end(folder: AbsolutePath, action: GitAction, request: Request): Promise<GitRunEnd> {
+    if (disposed || !request.current()) return fail('cancelled')
+    const { options } = request
     if (unsupported(action)) return fail('refused')
-    const key = runKey(caller.page, caller.requestId)
-    if (runs.has(key)) return fail('busy')
-    const request = requestFor(caller)
-    runs.set(key, request)
+    if (needsSessionGuard(action.kind) && !options.authorize && !parts.authorize) return fail('refused')
     try {
-      return await execute(folder, action, caller, request)
+      return endOf(request, action, await execute(folder, action, request))
     } catch {
       return fail('failed')
-    } finally {
-      runs.delete(key)
     }
   }
 
-  function terminal(page: number, requestId: number) {
-    const request = runs.get(runKey(page, requestId))
+  const terminal = (environment: AbsolutePath, id: string) => {
+    const request = runs.of(environment, id)
     return request?.current() ? request.visible : undefined
   }
 
   return {
-    run,
-    input: (page: number, requestId: number, data: string): void => terminal(page, requestId)?.input(data),
-    resize: (page: number, requestId: number, cols: number, rows: number): void =>
-      terminal(page, requestId)?.resize(cols, rows),
-    cancel: (page: number, requestId: number): void => runs.get(runKey(page, requestId))?.cancel(),
-    cancelPage(page: number): void {
-      for (const entry of runs.values()) if (entry.page === page) entry.cancel()
+    /** Startet eine Aktion im Hauptordner der Umgebung; Rückfragen enden als Grund (`git-run.ts`). */
+    start(environment: AbsolutePath, action: GitAction, options: GitRunOptions = {}): StartedGitRun {
+      const request = requestFor(options)
+      const { id, ended } = runs.add(environment, request)
+      return { id, done: end(environment, action, request).finally(ended) }
     },
+    /** Die Ausgabe eines laufenden sichtbaren Laufs: was schon da ist und jede weitere. */
+    follow(
+      environment: AbsolutePath,
+      id: string,
+      listener: (data: string) => void
+    ): (Disposable & { output: OutputSoFar }) | undefined {
+      return runs.of(environment, id)?.output.follow(listener)
+    },
+    input: (environment: AbsolutePath, id: string, data: string): void => terminal(environment, id)?.input(data),
+    resize: (environment: AbsolutePath, id: string, cols: number, rows: number): void =>
+      terminal(environment, id)?.resize(cols, rows),
+    cancel: (environment: AbsolutePath, id: string): void => runs.of(environment, id)?.cancel(),
+    /** Die Umgebung endet: Kein Lauf und kein Prozess darin bleibt. */
+    environmentClosed: (environment: AbsolutePath): void => runs.cancelAll(environment),
     dispose(): void {
       disposed = true
-      for (const entry of runs.values()) entry.cancel()
+      runs.cancelAll()
     }
   }
 }
+
+export type GitActions = ReturnType<typeof createGitActions>

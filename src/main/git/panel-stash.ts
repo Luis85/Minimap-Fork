@@ -48,11 +48,11 @@ export async function removeStash(run: PanelRun, action: Removal): Promise<GitAc
   if (action.kind === 'stash-drop') {
     const words = messages().gitStashes
     if (
-      !(await run.confirm({
+      !run.confirm({
         title: words.dropTitle(item.index),
         body: [item.message ?? words.wip(item.branch), item.hash].join('\n'),
         action: words.dropAction
-      }))
+      })
     )
       return failure('cancelled')
     return change(run, action, false)
