@@ -2,9 +2,24 @@
 
 Eine Seite für alle, die am Umbau (#369) und am App-Rahmen (#357) arbeiten. Führt der **Delivery Manager** (im Kanal `leitung`); er verantwortet Betrieb und Delivery Team; das System selbst entwickelt dessen Product Owner weiter. Der Branch `koordination` in `Luis85/Minimap-Fork` wird nie gemergt. Gespräche laufen im Kanal ([Regeln](kanal/REGELN.md)), Einzelheiten stehen in den Tickets. Alles bis zum 28.12., 12:50 UTC, liegt unverändert im [Archiv](archiv/KOORDINATION-bis-2026-12-28.md) und gilt nur noch, soweit es hier steht.
 
+## Ziel: das erste Release
+
+Der Nutzer will Minimap so schnell wie möglich produktiv einsetzen (28.12.): ein Stand, der sich für Linux und Windows bauen lässt, Updates über GitHub Releases, und Feedback, das ein Nutzer in der App vorbereitet, lokal speichert und als Issue veröffentlicht. **Entschieden (Nutzer, 28.12., gegenüber dem Delivery Manager): Das Release kommt aus dem Umbau-Stand (#369, #357, #372), nicht aus dem heutigen `main`.**
+
+| Schritt | Was | Wer | Wartet auf |
+| --- | --- | --- | --- |
+| A | Nächste Lieferung für #369, danach App-Rahmen nachführen | Delivery Manager, überträgt Factory Remote Control | CI; Ja des Nutzers zum Übertrag |
+| B | #369, #357 und #372 nach `main`. Der Workflow „Pakete“ baut ein Release nur aus einem Commit in `main` | der Nutzer | A, Vorlage des Product Managers |
+| C | Updates: updates/02, 03, 04, 06 und release-workflow/04 | Codex 1, nach sessions/77 bis 79 | – |
+| C | Update-Eintrag im Kopf: updates/05 | Codex 2 | updates/03 |
+| C | Feedback als GitHub Issue: Ticket fehlt noch, release/06 deckt nur Vorlagen und Diagnose-Export ab | Product Manager schneidet, Codex 2 baut nach den Datenverlusten | Zuschnitt, Ziel des Issues (Nutzer) |
+| D | Pakete für Windows und Linux auf echten Rechnern abnehmen, dazu Umzug eines vorhandenen Profils und Update von einer Version zur nächsten (updates/07) | Delivery Manager mit dem Nutzer | B und C |
+
+Bis dahin ruhen Paket 20 (Schritt 3) und Schritt 4 unten, soweit sie nicht schon fertig gebaut sind. Datenverluste gehen weiter vor allem anderen.
+
 ## Reihenfolge
 
-Vom Nutzer am 28.12. bestätigt (über den Product Manager).
+Vom Nutzer am 28.12. bestätigt (über den Product Manager). Das Ziel oben geht seitdem vor.
 
 | Schritt | Was | Wer |
 | --- | --- | --- |
@@ -38,7 +53,7 @@ Vom Nutzer am 28.12. bestätigt (über den Product Manager).
 | Linie | Branch im Fork | Commit |
 | --- | --- | --- |
 | Umbau (#369), Grundlage für neue Arbeit | `pr-369/stand-m3` | `b1abf98761` |
-| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `ed6621c2ad`, Tore grün, volle CI läuft |
+| Nächster gemeinsamer Stand | `arbeit/leitung-stand-naechster` | `ed6621c2ad`, Tore grün; CI: Windows-Plattform rot (Kanal-Befehl), Behebung liegt zur Freigabe |
 | App-Rahmen (#357) | `pr-357/stand` | `31748e9572`; der nächste folgt nach dem Umbau, mit #357 aus dem Hauptprojekt (`767f0cf2c9`) |
 | Hauptprojekt | – | #369 `144f46ff5b`, #357 `767f0cf2c9`, #372 `473760af1e` |
 
@@ -64,5 +79,6 @@ Weitere Vereinbarungen zum Ablauf stehen in [VERBESSERUNGEN.md](VERBESSERUNGEN.m
 
 ## Wartet auf eine Entscheidung
 
+- **Wohin geht Feedback aus der App?** Empfehlung: als Issue ins öffentliche Repository von Minimap, über das `gh`, das der Nutzer schon eingerichtet hat.
 - **Codex 2 übernimmt auch Git und Board** von der beendeten Umsetzung. Der Nutzer sagt es ihm selbst in seiner Session. Daran hängen git/09, 15, 16 und workflow-board/98; keines davon ist gerade an der Reihe.
 - Alles Weitere steht im Improvement Backlog unter „Braucht den Nutzer“.
