@@ -35,7 +35,7 @@ it('erhält bei HTML aus Atom die Gliederung und den Link zum Vergleich, aber ke
 
 it('lässt Markdown aus dem Manifest auch mit eingebetteten HTML-Beispielen unverändert', async () => {
   const port = fakeUpdater()
-  const value = { ...release, notes: '## Neu\n\n- **Text**\n\n```html\n<p>Beispiel</p>\n```' }
+  const value = { ...release, notes: '<!-- Hinweis -->\n## Neu\n\n- **Text**\n\n```html\n<p>Beispiel</p>\n```' }
   port.check.mockResolvedValue({ value })
   expect(await withReleaseNotes(port).check(false)).toEqual({ value })
 })

@@ -20,7 +20,12 @@ const ready: UpdateState = { status: 'ready', release }
 const notice: UpdateState = { status: 'notice', release: { ...release, mode: 'notice' } }
 
 function mountEntry(initial: UpdateState, host: 'win32' | 'darwin' | 'linux' = 'win32', language: 'de' | 'en' = 'de') {
-  const { wrapper, api } = mountWithApp(UpdateEntry, { attach: true, api: { host: { id: host } }, language })
+  const { wrapper, api } = mountWithApp(UpdateEntry, {
+    attach: true,
+    stubs: { teleport: false },
+    api: { host: { id: host } },
+    language
+  })
   api.updates.state.mockResolvedValue(initial)
   api.updates.check.mockResolvedValue({ status: 'idle', checked: true })
   api.updates.restart.mockResolvedValue(undefined)
@@ -35,7 +40,7 @@ function mountEntry(initial: UpdateState, host: 'win32' | 'darwin' | 'linux' = '
     await wrapper.get('button.update-entry').trigger('click')
     await vi.dynamicImportSettled()
     await flushPromises()
-    return wrapper.get('dialog')
+    return wrapper.getComponent(ModalDialog)
   }
   return { wrapper, api, details, scope, store }
 }
@@ -78,7 +83,7 @@ describe('Update-Eintrag im Kopf', () => {
     const { wrapper, api, details } = mountEntry(ready)
     await flushPromises()
     expect(wrapper.get('button.update-entry').attributes('aria-haspopup')).toBe('dialog')
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     const dialog = await details()
     expect(dialog.get('h1').text()).toContain(release.version)
     expect(dialog.get('time').attributes('datetime')).toBe(release.date)
@@ -95,7 +100,7 @@ describe('Update-Eintrag im Kopf', () => {
     await restart.trigger('click')
     await flushPromises()
     expect(api.updates.restart).toHaveBeenCalledOnce()
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
   })
 
   it.each(['darwin', 'linux'] as const)('bietet bei einem Hinweis auf %s nur den Download an', async (host) => {
@@ -105,7 +110,7 @@ describe('Update-Eintrag im Kopf', () => {
     expect(wrapper.get('button.update-entry').text()).toBe(
       english ? 'Update available · 0.2.0' : 'Update verfügbar · 0.2.0'
     )
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     const dialog = await details()
     expect(dialog.find('button.primary').exists()).toBe(false)
     const link = dialog.get(`a[href="${release.url}"]`)
@@ -113,7 +118,7 @@ describe('Update-Eintrag im Kopf', () => {
     await link.trigger('click')
     expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: release.url })
     await dialog.trigger('cancel')
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     expect(api.updates.restart).not.toHaveBeenCalled()
   })
 
@@ -121,14 +126,14 @@ describe('Update-Eintrag im Kopf', () => {
     const { wrapper, api, details } = mountEntry({ status: 'failed', manual: true, reason: 'incomplete' })
     await flushPromises()
     expect(wrapper.get('button.update-entry').text()).toBe('Update gescheitert')
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     const dialog = await details()
     expect(dialog.get('h1').text()).toContain('Download unvollständig')
     const retry = dialog.get('button.primary')
     expect(retry.text()).toBe('Erneut versuchen')
     await retry.trigger('click')
     expect(api.updates.check).toHaveBeenCalledOnce()
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
   })
 
   it('bietet bei einem ungeprüften Paket nur die Prüfung an und öffnet die Details nach einem Wechsel nicht von selbst', async () => {
@@ -139,11 +144,11 @@ describe('Update-Eintrag im Kopf', () => {
     expect(dialog.get('button.primary').text()).toBe('Nach Updates suchen …')
     api.emit('updates.changed', { status: 'checking' })
     await nextTick()
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     api.emit('updates.changed', ready)
     await flushPromises()
     expect(wrapper.get('button.update-entry').text()).toBe('Update bereit · 0.2.0')
-    expect(wrapper.find('dialog').exists()).toBe(false)
+    expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
     expect(api.updates.restart).not.toHaveBeenCalled()
   })
 })
@@ -178,19 +183,19 @@ it('behält die Details bis zur Antwort sichtbar und sperrt weitere Neustarts im
     })
   )
   await restart.trigger('click')
-  expect(wrapper.find('dialog').exists()).toBe(true)
+  expect(wrapper.findComponent(ModalDialog).exists()).toBe(true)
   expect(restart.attributes('disabled')).toBeDefined()
   expect(restart.attributes('aria-busy')).toBe('true')
   expect(restart.text()).toBe('Neustart wird vorbereitet …')
   expect(dialog.get('[role=status]').text()).toContain('Minimap prüft')
   expect(dialog.get('button.quiet').attributes('disabled')).toBeDefined()
   await dialog.trigger('cancel')
-  expect(wrapper.find('dialog').exists()).toBe(true)
+  expect(wrapper.findComponent(ModalDialog).exists()).toBe(true)
   void store.restart()
   expect(api.updates.restart).toHaveBeenCalledOnce()
   finish()
   await flushPromises()
-  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
 })
 
 it('erlaubt nach einer abgelehnten IPC-Anfrage einen weiteren Neustart und zeigt nur den übersetzten Grund', async () => {
@@ -206,7 +211,7 @@ it('erlaubt nach einer abgelehnten IPC-Anfrage einen weiteren Neustart und zeigt
   await retry.trigger('click')
   await flushPromises()
   expect(api.updates.restart).toHaveBeenCalledTimes(2)
-  expect(wrapper.find('dialog').exists()).toBe(false)
+  expect(wrapper.findComponent(ModalDialog).exists()).toBe(false)
 })
 
 it('gibt den Fokus beim Schließen an den Update-Knopf zurück', async () => {

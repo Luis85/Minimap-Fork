@@ -15,7 +15,8 @@ export function withReleaseNotes(port: Updater): Updater {
       const result = await port.check(prerelease)
       if ('reason' in result || !result.value) return result
       const { notes } = result.value
-      if (!/^\s*<(?:!--|(?:p|hr|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b)/i.test(notes)) return result
+      const start = notes.replace(/<!--[\s\S]*?-->/g, '').trimStart()
+      if (!/^<(?:p|hr|div|ul|ol|h[1-6]|pre|blockquote|table|details|a|strong)\b/i.test(start)) return result
       return { value: { ...result.value, notes: fromHtml(notes) } }
     }
   }
