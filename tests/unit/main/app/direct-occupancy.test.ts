@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { createSessionOwnership } from '@src/main/providers'
 import { nativeOccupancy } from '@src/main/app/native-lifecycle'
 import { createSessionRegister } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
@@ -31,6 +32,8 @@ it('hält Gemini zwischen der Leihe und der ersten Liste auch für eine ältere 
   try {
     const before = await occupied(root)
     expect(before(root)).toBe(false)
+    const lease = createSessionOwnership(book).reserve(id, 'terminal')
+    expect(lease).toBeDefined()
     const pty = book.terminal({
       handle: id,
       terminalId: 'pty',
@@ -53,7 +56,11 @@ it('hält Gemini zwischen der Leihe und der ersten Liste auch für eine ältere 
     expect((await occupied(root))(root)).toMatchObject({ ids: [id] })
     hidden.add(id)
     expect((await occupied(root))(root)).toBe('blocked')
-    pty.end('ended')
+    hidden.clear()
+    pty.end('unknown')
+    expect(current(root)).toBe('blocked')
+    expect((await occupied(root))(root)).toBe('blocked')
+    lease!.release(true)
     expect((await occupied(root))(root)).toBe(false)
   } finally {
     sessions.dispose()
