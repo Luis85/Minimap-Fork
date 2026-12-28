@@ -33,9 +33,11 @@ Das ist die gemeinsame Ursache hinter mehreren Grenzen aus 105: Schließen, das 
   - Prüfung: critical · Zufallsprobe `work-context-drafts.random.testutil.ts`: Die Ausnahmen `LOST_BY_DISCARD` sind leer, ein größerer Lauf mit neuen Startwerten bleibt ohne Verlust · manual
   - Beleg: test · work-context-drafts.random.node.test.ts bestanden, die drei Listen sind weg, ihre Startwerte laufen mit · 6860d97a1
   - Beleg: befehl · Probe mit neuen Startwerten ohne Verlust: 900001 bis 905000 offen, 910001 bis 915000 mit Schließen, 920001 bis 922000 `abrupt` · 30042e407
+  - Beleg: test · „endet die Seite nach weiterem Tippen neben einem laufenden Sichern …“ und „endet sie, während die Bestätigung noch läuft …“ in work-context-drafts.discard.node.test.ts bestanden, ohne die Behebung rot · 962d113a7
 - [x] Ein vom Nutzer verworfener Entwurf, den kein anderes Fenster geändert hat, verschwindet wie heute.
   - Prüfung: standard · Test · manual
   - Beleg: test · „ein Entwurf, den kein anderes Fenster änderte, verschwindet …“ in work-context-drafts.discard.node.test.ts bestanden · 6860d97a1
+  - Beleg: test · „sichert ein anderes Fenster denselben Text noch einmal, verschwindet er beim Verwerfen trotzdem“ in work-context-drafts.discard.node.test.ts bestanden, ohne die Behebung rot · 962d113a7
 - [x] Vorhandene Entwürfe bleiben nach dem Update lesbar. Braucht der Bestand dafür einen neuen Schritt, nennt `docs/breaking-changes.md`, was eine ältere App damit tut.
   - Prüfung: critical · Test vom heutigen Bestand · manual
   - Beleg: test · „liest, sichert und verwirft Entwürfe eines vorhandenen Bestands …“ in work-context-drafts.test.ts bestanden; kein neuer Schritt am Schema · 6860d97a1
