@@ -9,7 +9,7 @@ type Word = (text: Text) => string
 /** Über dem Text: wo und wofür. */
 export type ComposerAbove = 'folder' | 'spot' | 'later'
 /** Unter dem Text: wohin und womit, als Zeichen (remote-control/283). `target`: der Weg zu einer laufenden Session. */
-export type ComposerBelow = 'target' | 'project' | 'contact' | 'start' | 'access' | 'pull' | 'deny' | 'type'
+export type ComposerBelow = 'target' | 'project' | 'contact' | 'start' | 'access' | 'split' | 'pull' | 'deny' | 'type'
 
 interface ComposerPlace {
   /** Ein neuer Chat, eine neue Unterhaltung, der Agent einer Unterhaltung, die Session selbst oder ihre offene Frage. */
@@ -33,7 +33,7 @@ interface ComposerPlace {
 const same = (id: string): string => id
 /** Die angefangene Antwort auf eine Frage liegt neben dem Auftrag an dieselbe Session. */
 export const answerKey = (id: string): string => `${id} answer`
-/** Neben der Mindmap: `id` ist der Chat, bei dem sie steht. */
+/** Was aus Zweigen der Mindmap entsteht: `id` ist der Chat, der darin gerade aktiv ist. */
 export const treeForm = (id: string): string => `tree ${id}`
 const message: Word = (text) => text.placeholder
 const order: Word = (text) => text.prompt
@@ -94,16 +94,10 @@ export const COMPOSER_PLACES = {
   },
   terminal: { ...terminal, name: message, empty: message, button: 'arrow' },
   'busy-terminal': { ...terminal, name: (text) => text.type, empty: (text) => text.type, button: 'none' },
-  map: {
-    ...start,
-    name: thought,
-    empty: thought,
-    button: branch,
-    files: false,
-    above: ['spot'],
-    below: [],
-    draft: treeForm
-  }
+  /** Die Session, die in der Mindmap aktiv ist (remote-control/308). */
+  map: { ...chat, above: [], below: ['split'] },
+  'map-branch': { ...chat, to: 'chat', empty: thought, button: branch, above: ['spot'], below: [] },
+  concept: { ...start, name: thought, empty: thought, files: false, below: [], draft: treeForm }
 } as const satisfies Record<string, ComposerPlace>
 export type ComposerPlaceName = keyof typeof COMPOSER_PLACES
 

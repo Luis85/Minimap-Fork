@@ -276,15 +276,19 @@ describe('Mindmap', () => {
   }
   const nodes = (page: VueWrapper) => page.findAll('[data-slot=node]')
 
-  it('zeigt jeden Chat mit Kern oder offener Frage und Stand und öffnet ihn', async () => {
+  it('zeigt jeden Chat mit Kern oder offener Frage und Stand; ein Tipp wählt, der zweite öffnet ihn', async () => {
     const page = await map()
     expect(page.get('.view h1').text()).toBe('Export')
     expect(nodes(page).map((node) => node.text())).toEqual([
       'ExportNachts.frei',
       'JSONSchema stehtfreiaus „Export“',
-      'RechteWer darf?braucht dichaus „Export“'
+      'RechteWer darf?braucht dichGewählt, noch einmal tippen öffnet den Chataus „Export“'
     ])
     expect(page.get('[data-slot=node][aria-current]').text()).toContain('Rechte')
+    await nodes(page)[1]!.trigger('click')
+    await settle()
+    expect(page.get('.view h1').text()).toBe('Export')
+    expect(page.get('[data-slot=node][aria-current]').text()).toContain('JSON')
     await nodes(page)[1]!.trigger('click')
     await settle()
     expect(page.get('.view h1').text()).toBe('JSON')
@@ -306,6 +310,8 @@ describe('Mindmap', () => {
   it('zweigt mit einem Gedanken ab dem Chat ab, bei dem sie steht', async () => {
     const page = await map()
     computer.starts.push({ row: begun('neu', 'Nur Admins') })
+    expect(page.find('.view .phone-composer .place').exists()).toBe(false)
+    await page.get('.view .phone-composer .split').trigger('click')
     expect(page.get('.view .phone-composer .place').text()).toBe('Ab „Rechte“')
     await page.get('.view textarea').setValue('Nur Admins')
     await page.get('.view form').trigger('submit')

@@ -2,7 +2,7 @@
 
 /* Fingerbreit als Ziel, zu sehen ist eine kleinere runde Fläche. */
 .round,
-.beside :deep(.way),
+:is(.beside, .options) :deep(.way),
 .options :deep(:is(.choice, .pull)) {
   position: relative;
   isolation: isolate;
@@ -17,7 +17,7 @@
 }
 
 .round::before,
-.beside :deep(.way)::before,
+:is(.beside, .options) :deep(.way)::before,
 .options :deep(.pull)::before,
 .phone-composer :deep(.choice.differs)::before {
   position: absolute;
@@ -123,13 +123,13 @@
   height: 20px;
 }
 
-.beside :deep(.way),
+:is(.beside, .options) :deep(.way),
 .options :deep(.pull) {
   display: grid;
   place-items: center;
   padding: 0;
 }
 
-.options :deep(.pull) {
+.options :deep(:is(.pull, .split)) {
   margin-left: auto;
 }

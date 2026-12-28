@@ -231,9 +231,10 @@ const places: Record<string, [enter: () => Promise<VueWrapper>, expected: Expect
       return page
     },
     {
-      words: ['Gedanke', 'Gedanke', 'Abzweigen'],
-      ...{ rests: true, draft: ['orders', 'tree a'] },
-      sent: { ...start, folder: 'branch', branches: [{ session: 'a' }] }
+      words: ['Nachricht', 'Nachricht', 'Senden'],
+      choices: ['Abzweigen'],
+      ...{ files: true, rests: true, draft: ['drafts', 'a'] },
+      sent: { ...prompt, id: 'a' }
     }
   ],
   'verknüpfte Session': [
