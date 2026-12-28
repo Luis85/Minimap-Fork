@@ -49,7 +49,7 @@ function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteR
   return { reason: reason === 'wrong-run' || reason === 'wrong-request' ? 'changed' : 'failed' }
 }
 
-const notNow: readonly NativeReason[] = ['busy', 'session-busy', 'wrong-run']
+const notNow: readonly NativeReason[] = ['busy', 'folder-busy', 'session-busy', 'wrong-run']
 /** Der Lauf begann oder endete genau in diesem Moment, oder ein anderer schreibt dort: Es ging nichts hinaus. */
 const missed = (result: { value: unknown } | { reason: NativeReason }): boolean =>
   'reason' in result && notNow.includes(result.reason)

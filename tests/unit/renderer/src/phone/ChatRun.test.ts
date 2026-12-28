@@ -169,6 +169,18 @@ describe('Lauf', () => {
     expect(page.find('section[aria-label="Wartende Nachrichten"]').exists()).toBe(false)
   })
 
+  it('nennt den Arbeitsordner als Grund, ohne zu pausieren oder etwas zu fragen (remote-control/330)', async () => {
+    const messages = [{ id: 'm', text: 'Danach' }]
+    computer.add({ id: ID, status: 'running' }, { writable: false, queues: true, waiting: { messages, folder: true } })
+    const page = await pairedPage()
+    await open(page)
+    const waiting = page.get('section[aria-label="Wartende Nachrichten"]')
+    expect(waiting.text()).toContain('Wartet auf den Arbeitsordner')
+    expect(page.find('.paused').exists()).toBe(false)
+    expect(() => button(page, 'Jetzt senden')).toThrow()
+    expect(button(page, 'Zurücknehmen').attributes('disabled')).toBeUndefined()
+  })
+
   // remote-control/244
   const paused = (fields: object) => ({ messages: [{ id: 'm', text: 'Danach' }], paused: true as const, ...fields })
 

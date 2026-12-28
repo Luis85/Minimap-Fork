@@ -21,6 +21,7 @@ Vorher die App beenden, die von Hand läuft. `git` und `gh` müssen angemeldet s
 - Danach übernimmt er den Stand und startet die App. Die Projekte, die offen waren, sind wieder offen.
 - Ein neuer Stand gilt erst, wenn die Handyseite antwortet. Bleibt das zwei Minuten aus oder endet die App vorher, startet er wieder den vorigen Stand und versucht den gescheiterten nicht noch einmal, erst einen neueren grünen. War Remote Control vorher aus oder fehlt das Netzwerk, genügt es, dass die App so lange läuft.
 - Läuft auch der vorige Stand dreimal nacheinander nicht, gibt er auf. Ein letzter Versuch, bei dem nur die Handyseite schweigt, bleibt offen.
+- Geht dem Rechner der Speicher aus und der Kernel beendet ein Programm eines Agenten, läuft die App weiter. Dafür legt `einrichten` neben die Unit eine Ergänzung für den Scope der App (`app-minimap-.scope.d/speichermangel.conf`). Endet die App trotzdem durch Speichermangel, startet er sie neu; nach drei Versuchen gibt er auf und nennt den Grund im Protokoll.
 - Beendest du die App selbst, bleibt sie bis zur nächsten Anmeldung zu.
 
 Auf dem Handy steht unter „Einstellungen“, ob das letzte Update scheiterte, welcher Stand läuft und was ein neues anhält.
@@ -40,7 +41,7 @@ npm run app:dienst -- fortsetzen
 
 `systemctl --user stop minimap-app` beendet auch die App. Läuft darin noch etwas, fragt sie nach.
 
-Ändert sich der Dienst selbst, gilt das ab seinem nächsten Start.
+Ändert sich der Dienst selbst, gilt das ab seinem nächsten Start. Ändern sich Unit oder Ergänzung, einmal `einrichten` wiederholen; die App läuft dabei weiter.
 
 ## Entfernen
 

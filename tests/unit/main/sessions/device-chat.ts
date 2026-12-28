@@ -17,7 +17,10 @@ import { setup } from './native-session-setup'
 
 /** Ein Chat für Geräte, ohne Ideen, Weckungen und Einträge. */
 export function deviceAccess(registry: NativeSessions, item: NativeItem) {
-  const waiting = messageQueue({ heldMessages: jsonHeldMessages(memoryAppData().appData) })
+  const waiting = messageQueue({
+    heldMessages: jsonHeldMessages(memoryAppData().appData),
+    log: { info: () => {}, warn: () => {}, error: () => {} }
+  })
   const arrivals = remoteArrivals()
   const parts = {
     ...{ promptText: catalogueTexts('de'), files: {}, publisher: {}, links: {}, waiting, arrivals },
