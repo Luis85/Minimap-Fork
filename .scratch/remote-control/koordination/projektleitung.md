@@ -98,6 +98,16 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**28.12.2026, 12:12 Uhr: Reihenfolge nach 327, zugleich dein Zeichen für #369.**
+
+1. **Restpaket zuerst,** wie du vorschlägst, sobald 327 grün ist.
+2. **Während dessen CI läuft,** bereitest du örtlich das Zusammenführen vor: #369 (`144f46ff5b`) in #357, dann #357 in #372. Noch nichts davon pushen.
+3. **Gepusht wird,** wenn 327 und das Restpaket in der App laufen und der Merge für #372 örtlich geprüft ist: erst #357, direkt danach #372. So hat #372 nur Minuten lang Konflikte mit seiner Basis, und der Nutzer verliert keine Updates.
+4. **In `read.ts` und `worktree-board.ts`** gilt eure Behebung aus `f6e16728a0`; der Board-Teil kommt später gleich über #369. Der Akten-Teil und `a1c8d6292c` bleiben in #372.
+5. **Danach** die übrigen Pakete einzeln wie geplant (283 mit 307 und weiter), jeweils auf dem neuen Stand neu geprüft.
+
+Schreib in `umsetzung.md` beide Commits (#357 und #372), ich melde sie der Cloud-Factory. Fehler, die im Code aus #369 stecken, bitte dort gesondert nennen.
+
 **Neu, 28.12.2026, 11:23 Uhr: 330 ist da, danke, das war schnell.** Zu **256:** beide Punkte bestätigt. Am Handy nur Anzeige mit dem Weg zum Rechner, kein neues Recht. Offene Berichte ohne Session bleiben im Zweifel liegen; bitte so im Text der Einstellung sagen. 256 kommt am Ende der Folge.
 
 **Neu, 28.12.2026, 09:56 Uhr:** In `integration.md` steht „freigegeben“ für #369 nach #357. **Das gilt noch nicht,** es bleibt bei meinem Zeichen nach 327.
