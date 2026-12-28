@@ -3,6 +3,8 @@ import { flushPromises } from '@vue/test-utils'
 import { effectScope, nextTick } from 'vue'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
+import TitleBarShell from '@src/renderer/src/components/frame/TitleBarShell.vue'
+import ModalDialog from '@src/renderer/src/components/ui/ModalDialog.vue'
 import UpdateEntry from '@src/renderer/src/components/frame/UpdateEntry.vue'
 import { useUpdatesStore } from '@src/renderer/src/stores/updates'
 import type { UpdateRelease, UpdateState } from '@src/shared/updates/types'
@@ -91,6 +93,7 @@ describe('Update-Eintrag im Kopf', () => {
     const restart = dialog.get('button.primary')
     expect(restart.text()).toBe('Neu starten und aktualisieren')
     await restart.trigger('click')
+    await flushPromises()
     expect(api.updates.restart).toHaveBeenCalledOnce()
     expect(wrapper.find('dialog').exists()).toBe(false)
   })
@@ -148,7 +151,9 @@ describe('Update-Eintrag im Kopf', () => {
 it('erklärt die verschobene Installation, wenn Windows keine Prozessliste liefert', async () => {
   const { details } = mountEntry({ status: 'ready', release, deferred: 'unknown' })
   await flushPromises()
-  expect((await details()).get('h1').text()).toContain('laufenden Programme')
+  const dialog = await details()
+  expect(dialog.get('h1').text()).toBe('Update bereit · 0.2.0')
+  expect(dialog.text()).toContain('laufenden Programme')
 })
 
 it('liest die Prozesslage für den Dialog neu, ohne das Paket erneut zu laden', async () => {
@@ -157,6 +162,89 @@ it('liest die Prozesslage für den Dialog neu, ohne das Paket erneut zu laden', 
   api.updates.state.mockResolvedValue(ready)
   const dialog = await details()
   expect(api.updates.state).toHaveBeenCalledTimes(2)
-  expect(dialog.get('h1').text()).not.toContain('liefen noch')
+  expect(dialog.text()).not.toContain('liefen noch')
   expect(api.updates.check).not.toHaveBeenCalled()
+})
+
+it('behält die Details bis zur Antwort sichtbar und sperrt weitere Neustarts im ganzen Fenster', async () => {
+  const { wrapper, api, details, store } = mountEntry(ready)
+  await flushPromises()
+  const dialog = await details()
+  const restart = dialog.get('button.primary')
+  let finish!: () => void
+  api.updates.restart.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      finish = resolve
+    })
+  )
+  await restart.trigger('click')
+  expect(wrapper.find('dialog').exists()).toBe(true)
+  expect(restart.attributes('disabled')).toBeDefined()
+  expect(restart.attributes('aria-busy')).toBe('true')
+  expect(restart.text()).toBe('Neustart wird vorbereitet …')
+  expect(dialog.get('[role=status]').text()).toContain('Minimap prüft')
+  expect(dialog.get('button.quiet').attributes('disabled')).toBeDefined()
+  await dialog.trigger('cancel')
+  expect(wrapper.find('dialog').exists()).toBe(true)
+  void store.restart()
+  expect(api.updates.restart).toHaveBeenCalledOnce()
+  finish()
+  await flushPromises()
+  expect(wrapper.find('dialog').exists()).toBe(false)
+})
+
+it('erlaubt nach einer abgelehnten IPC-Anfrage einen weiteren Neustart und zeigt nur den übersetzten Grund', async () => {
+  const { wrapper, api, details } = mountEntry(ready, 'win32', 'en')
+  await flushPromises()
+  api.updates.restart.mockRejectedValueOnce(new Error('interner Fehler'))
+  const dialog = await details()
+  await dialog.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(dialog.get('[role=alert]').text()).toBe('Could not request a restart.')
+  const retry = dialog.get('button.primary')
+  expect(retry.attributes('disabled')).toBeUndefined()
+  await retry.trigger('click')
+  await flushPromises()
+  expect(api.updates.restart).toHaveBeenCalledTimes(2)
+  expect(wrapper.find('dialog').exists()).toBe(false)
+})
+
+it('gibt den Fokus beim Schließen an den Update-Knopf zurück', async () => {
+  const { wrapper, details } = mountEntry(notice)
+  await flushPromises()
+  const entry = wrapper.get('button.update-entry').element as HTMLButtonElement
+  entry.focus()
+  const dialog = await details()
+  expect(wrapper.getComponent(ModalDialog).props('returnFocus')).toBe(true)
+  const close = dialog.get('button.quiet')
+  ;(close.element as HTMLButtonElement).focus()
+  await close.trigger('click')
+  await nextTick()
+  expect(document.activeElement).toBe(entry)
+})
+
+it('zeigt den Eintrag schon in der Titelzeile der Startseite und setzt beim erneuten Prüfen den Fokus in die Suche', async () => {
+  const { wrapper, api } = mountWithApp(TitleBarShell, { attach: true })
+  onTestFinished(() => wrapper.unmount())
+  const store = useUpdatesStore()
+  expect(wrapper.find('.update-entry').exists()).toBe(false)
+  store.state = { status: 'failed', manual: true, reason: 'offline' }
+  await nextTick()
+  await vi.dynamicImportSettled()
+  const entry = wrapper.get('header.title-bar button.update-entry')
+  expect(entry.text()).toBe('Update gescheitert')
+  ;(entry.element as HTMLButtonElement).focus()
+  await entry.trigger('click')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  api.updates.check.mockImplementationOnce(async () => {
+    store.state = { status: 'checking' }
+    return { status: 'idle' as const, checked: true }
+  })
+  const retry = wrapper.get('dialog button.primary')
+  ;(retry.element as HTMLButtonElement).focus()
+  await retry.trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.update-entry').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('button.app-search-toggle').element)
 })
