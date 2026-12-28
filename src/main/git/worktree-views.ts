@@ -9,7 +9,7 @@ import type { Disposable } from '../ports/disposable'
 import { createStateSource } from '../page/state-source'
 
 export function createWorktreeViews<Owner>() {
-  const shown = new Map<Owner, { environmentPath: string; views: ViewWithChanges[] }>()
+  const shown = new Map<Owner, { environmentPath: string; views: ViewWithChanges[]; incomplete?: true | undefined }>()
   /** Wer erfährt, dass sich die gemeldeten Worktrees einer Umgebung geändert haben. */
   const listeners = createStateSource<[environmentPath: string]>()
 
@@ -32,9 +32,14 @@ export function createWorktreeViews<Owner>() {
       return [...shown.values()].some((entry) => entry.environmentPath === environmentPath)
     },
 
+    /** Fehlt in `viewsOf` ein bekannter Worktree, nur weil Git nicht jeden nannte (worktree-management/36)? */
+    viewsIncomplete(environmentPath: string): boolean {
+      return [...shown.values()].some((entry) => entry.environmentPath === environmentPath && entry.incomplete)
+    },
+
     /** Der neue Stand eines Beobachters; `undefined`: Er beobachtet nicht mehr. */
-    setViews(owner: Owner, environmentPath: string, views: ViewWithChanges[] | undefined): void {
-      if (views) shown.set(owner, { environmentPath, views })
+    setViews(owner: Owner, environmentPath: string, views: ViewWithChanges[] | undefined, incomplete?: true): void {
+      if (views) shown.set(owner, { environmentPath, views, incomplete })
       else if (!shown.delete(owner)) return
       listeners.emit(environmentPath)
     },

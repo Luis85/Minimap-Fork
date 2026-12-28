@@ -47,6 +47,7 @@ function save(list: keyof CredentialFiles, names: string[]): void {
       </button>
     </span>
   </h2>
+  <p class="settings-line">{{ words.help }}</p>
   <SettingsCredentialNames
     v-for="list in LISTS"
     :key="list"

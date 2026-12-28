@@ -69,6 +69,8 @@ export interface Door {
   look<T>(target: string, step: (path: string) => Promise<T>): Promise<T | DoorRefusal>
   /** Handelt am Eintrag in seinem Ordner, ob es ihn gibt oder nicht; einem Verweis dort folgt der Schritt nicht. */
   near<T>(target: string, step: (path: string) => Promise<T>, options?: NearOptions): Promise<T | DoorRefusal>
+  /** Dieselbe Tür für Einträge dieses Projekts: Ab ihm zählen die Pfade der Liste der Zugangsdaten (agenten-zugriff/73). */
+  within(project: string): Door
   /** Die Regel; ohne eine ist alles offen. Allein nur für Antworten ohne Zugriff (es fehlt, es zeigt ins Leere). */
   closed?: ClosedAt
 }
@@ -79,8 +81,14 @@ const unchecked: Opened = async () => {}
 export const openDoor: Door = {
   read: (target, step) => step(target, unchecked),
   look: (target, step) => step(target),
-  near: (target, step) => step(target)
+  near: (target, step) => step(target),
+  within: () => openDoor
 }
+
+const inProject =
+  (closed: ClosedAt, project: string): ClosedAt =>
+  (path, options = {}) =>
+    closed(path, { ...options, projects: [...(options.projects ?? []), project] })
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code
 
@@ -132,6 +140,7 @@ export function heldDoor(closed: ClosedAt): Door {
     })
   return {
     closed,
+    within: (project) => heldDoor(inProject(closed, project)),
     near,
     read: (target, step, { content = true } = {}) => near(target, (path) => step(path, unchecked), { content }),
     look: (target, step) =>
@@ -183,6 +192,7 @@ export function watchedDoor(closed: ClosedAt): Door {
   const sameEntry = (before: Chain, after: Chain) => sameFolders(before, after) && before.own === after.own
   return {
     closed,
+    within: (project) => watchedDoor(inProject(closed, project)),
     near: (target, step, options = {}) => between(target, step, { ...options, same: sameFolders }),
     look: (target, step) => between(target, step, { same: sameEntry }),
     async read(target, step, { content = true } = {}) {

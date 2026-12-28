@@ -3,7 +3,7 @@
  * Datei: `git status` und ein Baum nennen Zehntausende.
  */
 import { join } from 'node:path'
-import type { DataFolder, PathCaller } from '../ports/data-folder'
+import type { DataFolder, NamesFrom, PathCaller } from '../ports/data-folder'
 import type { NamedFile } from '../ports/repository-view'
 
 /** Unter welchen Namen eine Datei zählt. */
@@ -19,18 +19,20 @@ async function inBatches<T>(items: readonly T[], run: (item: T) => Promise<void>
 /** Die Dateien aus `files`, die an einem der Orte `places` Zugangsdaten enthalten, unter jedem Namen (agenten-zugriff/73). */
 export async function credentialRows<T extends NamedFile>(
   files: readonly T[],
-  places: readonly string[],
+  places: readonly NamesFrom[],
   rule: DataFolder,
   viewer: PathCaller
 ): Promise<T[]> {
-  const isListed = rule.credentialNames(viewer)
+  const listed = places.map((place) => rule.credentialNames(viewer, place))
   const found = new Set<T>()
   await inBatches(files, async (file) => {
-    const names = namesOf(file).filter((name) => !name.endsWith('/'))
-    // Der Name genügt meist; am Ort selbst zählt noch das Ziel eines Verweises und unter Windows ein kurzer Name.
-    if (names.some(isListed)) return void found.add(file)
-    for (const place of places)
-      for (const name of names) if (await rule.credentials(join(place, name), viewer)) return void found.add(file)
+    const names = namesOf(file)
+    // Der Pfad genügt meist; am Ort selbst zählt noch das Ziel eines Verweises und unter Windows ein kurzer Name.
+    if (names.some((name) => listed.some((isListed) => isListed(name)))) return void found.add(file)
+    for (const { folder, projects } of places)
+      for (const name of names)
+        if (!name.endsWith('/') && (await rule.credentials(join(folder, name), viewer, { projects })))
+          return void found.add(file)
   })
   return files.filter((file) => found.has(file))
 }

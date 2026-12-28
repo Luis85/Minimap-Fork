@@ -84,7 +84,10 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
     const { dataFolder } = files
     if (isTrusted(sender) || !dataFolder) return false
     const path = join(environment, entry)
-    return (await dataFolder.closed(path, MAIN_PART)) || (entry !== '' && dataFolder.credentials(path, MAIN_PART))
+    return (
+      (await dataFolder.closed(path, MAIN_PART)) ||
+      (entry !== '' && dataFolder.credentials(path, MAIN_PART, { projects: [environment] }))
+    )
   }
   /** Das Fenster der Umgebung, wenn eines sie zeigt. */
   const pageOf = (environment: AbsolutePath): WindowConnection | undefined =>

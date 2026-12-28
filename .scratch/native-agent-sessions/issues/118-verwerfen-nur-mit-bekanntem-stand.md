@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 118: Verwerfen löscht nur die Fassung, die der Nutzer gesehen hat
 
 **What to build:** Verwirft ein Fenster einen Entwurf eines Arbeitsstands, löscht Minimap nur die Fassung, die dieses Fenster kennt. Hat ein anderes Fenster desselben Projekts inzwischen weitergeschrieben, bleibt dessen neuere Fassung erhalten.

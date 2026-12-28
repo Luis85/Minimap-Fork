@@ -1,7 +1,7 @@
 import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Session } from '../../shared/session'
-import type { IndependentState } from '../../shared/workflow/independent-review'
+import type { IndependentState, IndependentSwitch } from '../../shared/workflow/independent-review'
 import type { ReviewProfile } from '../ports/review-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git, GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
@@ -9,15 +9,15 @@ import type { Board } from './board'
 import type { ReviewThreadsMain } from './review-threads'
 
 /** Die Lesungen aus dem Worktree eines Tickets: Ansicht aus `worktrees`, Diff und Text aus `review` des Ports `Git`. */
-export type ReviewTrees = Pick<GitWorktrees, 'details' | 'viewsOf' | 'linkedFolders'> & {
+export type ReviewTrees = Pick<GitWorktrees, 'details' | 'viewsOf' | 'everyLinkedFolder'> & {
   reviewDiff: GitReview['diff']
   reviewText: GitReview['text']
 }
 
 /** Die Lesungen eines Tickets aus dem Port `Git` (architecture/134). */
 export function reviewTreesOf({ worktrees, review }: Pick<Git, 'worktrees' | 'review'>): ReviewTrees {
-  const { details, viewsOf, linkedFolders } = worktrees
-  return { details, viewsOf, linkedFolders, reviewDiff: review.diff, reviewText: review.text }
+  const { details, viewsOf, everyLinkedFolder } = worktrees
+  return { details, viewsOf, everyLinkedFolder, reviewDiff: review.diff, reviewText: review.text }
 }
 export interface ReturnSources {
   git?: Pick<GitWorkflow, 'changedFiles' | 'isMerged'>
@@ -31,7 +31,12 @@ export interface ReturnSources {
 export interface ReviewParts {
   returnSources?: ReturnSources
   reviewBusy?: (root: AbsolutePath, path: string) => boolean | Promise<boolean>
-  automaticReview?: { read(root: AbsolutePath, path: string): Promise<IndependentState> } | undefined
+  automaticReview?:
+    | {
+        read(root: AbsolutePath, path: string): Promise<IndependentState>
+        set(root: AbsolutePath, on: boolean): IndependentSwitch
+      }
+    | undefined
   /**
    * Die Gespräche der Prüfung (Fähigkeit `review-threads`, erweiterungen/27), bei jeder Frage neu gelesen: Geht der
    * Anbieter aus, gilt ohne Neustart der Weg ohne Gespräch.

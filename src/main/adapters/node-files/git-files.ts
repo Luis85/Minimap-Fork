@@ -27,7 +27,7 @@ import { guardedGitFiles } from './guarded-git-files'
 import { readBytesAt, readTextAt, type ReadResult } from './read'
 import { textSeenAt } from './seen-places'
 import { codeOf } from './write'
-import type { ClosedAt } from '../../ports/data-folder'
+import { bothClosed, type ClosedAt } from '../../ports/data-folder'
 
 /** Größer ist keine Datei, die die Vorbereitung steuert. */
 const CONFIG_LIMIT = 256 * 1024
@@ -174,6 +174,13 @@ export const nodeGitFiles: NodeGitFiles = {
     return found === 'directory' || found === 'file' ? found : undefined
   },
   sureKind,
+  async namesIn(folder) {
+    try {
+      return await readdir(folder)
+    } catch {
+      return undefined
+    }
+  },
   async readText(file) {
     try {
       // Nie größer als ein paar Zeilen. Mehr ist kein `HEAD` und keine `.git`-Datei.
@@ -272,15 +279,15 @@ function guardedFiles(closed: ClosedAt): NodeGitFiles {
   return {
     ...nodeGitFiles,
     ...guarded,
-    readReviewFile: (...args) => reviewFile(door, ...args),
+    readReviewFile: (...args) => reviewFile(door.within(args[0]), ...args),
     async readTextInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
-      return target === undefined ? undefined : textSeenAt(door, target, maxBytes)
+      return target === undefined ? undefined : textSeenAt(door.within(root), target, maxBytes)
     },
     async readStartInside(root, relative, maxBytes) {
       const target = await targetInside(root, relative)
-      return target === undefined ? undefined : startSeen(door, target, maxBytes)
+      return target === undefined ? undefined : startSeen(door.within(root), target, maxBytes)
     },
-    guarded: (also) => guardedFiles(async (...asked) => (await closed(...asked)) || also(...asked))
+    guarded: (also, projects) => guardedFiles(bothClosed(closed, also, projects))
   }
 }

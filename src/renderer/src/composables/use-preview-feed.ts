@@ -87,7 +87,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
     path: inputs.path,
     name: inputs.name,
     save: (request) => edits.savePreview(request),
-    confirmOverwrite: () => edits.askOverwrite(inputs.name),
+    confirmOverwrite: (holds) => edits.askOverwrite(inputs.name, holds),
     show(shown) {
       preview.value = shown
       services.clearFailure()
@@ -135,7 +135,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   function resume(draft: ParkedDraft): void {
     settled.value = draft.settled
     if (draft.draft === undefined) return
-    model.restore(draft)
+    session.restore(draft)
     session.autoSaveChanged(edits.autoSave)
   }
 

@@ -4,6 +4,7 @@
  */
 import { lookupSession, nativeHistory, terminalHistory } from '../../sessions'
 import { createImageResources } from '../../page/image-resources'
+import { createSerially } from '../../../shared/util/serially'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import { disposeAll } from '../../lifecycle'
 import { worksInFolder } from '../../quit'
@@ -46,18 +47,24 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
   let extensions: RunningExtensions = { running: () => false }
   /** Wie viele Aufträge der Workflow-Läufe unterwegs sind; vor den Routen keiner. */
   let workflowJobs = (): number => 0
-  /** Unabhängige Prüfung, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
+  /** Unabhängige und laufende Prüfungen, Gespräche und Quellen einer Rückgabe; sie entstehen mit den Routen (`connectReview`). */
   let review: ReviewSources | undefined
   /** Der Anbieter der Assistenten und die Vorschau je Fenster; ebenso erst mit den Routen. */
   let assistant: AssistantRuntime | undefined
   let previews: PreviewWatch | undefined
+  // Bibliothek der Workflows, Skills und Einrichtung schreiben je Projekt nacheinander, über Fenster und CLI.
+  const projectWrites = createSerially()
   // Die Dienste je Umgebung (agenten-zugriff/54); sie enden mit ihr, spätestens mit der App.
   const services = own(
     composeEnvironmentServices(
       {
         board: {
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
-          registry: { environmentPages: () => late.get('windows').registry.environmentPages() },
+          registry: {
+            environmentPages: () => late.get('windows').registry.environmentPages(),
+            environmentOf: (page) => late.get('windows').registry.environmentOf(page)
+          },
+          workflows: profile.workflows,
           costProfile: profile.costs,
           pathPlatform: pathPlatformFor(platform.id)
         },
@@ -83,8 +90,13 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
           ...{ board: core.board, boardConfig: core.boardConfig, files, appFiles, log },
           markdownSource: parts.workflowPorts.markdownSource,
           importPlanner: parts.workflowPorts.importPlanner,
+          async worktreesOf(environment) {
+            await core.board.state.worktreesLooked?.(environment)
+            return late.get('git').worktrees.rootsOf(environment)
+          },
           pathPlatform: pathPlatformFor(platform.id)
         },
+        projectWrites,
         assistant: () => assistant,
         workflowRuns: (environment) => late.get('workflowRuns')(environment)
       },
@@ -264,8 +276,8 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     services.environmentOpened()
   }
   return {
-    ...{ windows, registry, services, connectWorkflowRuns, images, agentApi, previewFields },
-    ...{ sandboxes, opener, diagnostics },
+    ...{ windows, registry, services, projectWrites, connectWorkflowRuns, images, agentApi },
+    ...{ previewFields, sandboxes, opener, diagnostics },
     workflowJobs: () => workflowJobs(),
     connectExtensions: (running: RunningExtensions) => void (extensions = running),
     connectReview: (sources: ReviewSources) => void (review = sources),

@@ -18,7 +18,7 @@ import { fakeApi } from '../../../api-module'
 export const LOST_BY_DISCARD_BEFORE = [31543, 33574, 51638, 52934, 32187, 32895, 50358, 52487, 53511] as const
 
 /** Ebenso mit Fenstern, die schließen (`closes`), auch zwischen dem Nachsehen und dem Ende der Seite. */
-export const LOST_BY_DISCARD_CLOSING_BEFORE = [1273, 2551, 800646, 805711, 809231] as const
+export const LOST_BY_DISCARD_CLOSING_BEFORE = [1273, 2551, 800646, 805711, 801622] as const
 
 /** Startwerte mit `closes`, bei denen eine frühere Fassung beim Schließen Text verlor, den nur noch dieses Fenster hatte. */
 export const LOST_BY_CLOSING_BEFORE = [871, 2286] as const

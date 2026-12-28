@@ -9,6 +9,7 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import { pathRulesFor } from '../platform'
 import type { ClosedAt, KnowsDataFolder } from '../ports/data-folder'
 import type { GitFiles, SureKind } from '../ports/git-files'
+import type { CheckoutView } from '../ports/repository-view'
 
 interface GitFolders {
   /** Ob ein Pfad unter `root`, wie Git ihn nennt, in einem bekannten Git-Ordner liegt; einmal aufgelöst, für Listen. */
@@ -96,11 +97,15 @@ export async function createGitFolders(
 
 /**
  * `files` zum Lesen in einem Checkout: Prüfen und Lesen sind ein Griff, wie beim Datenordner (`guarded`). Ohne `closed`
- * (der Besitzer) der Port, wie er ist; ebenso eine Attrappe, die weder Datenordner noch `guarded` kennt.
+ * (der Besitzer) der Port, wie er ist; ebenso eine Attrappe, die weder Datenordner noch `guarded` kennt. Die Liste der
+ * Zugangsdaten zählt ab dem Checkout und ab `projects`.
  */
-export function readingFiles<F extends KnowsDataFolder>(files: F, closed: ClosedAt | undefined): F {
+export function readingFiles<F extends KnowsDataFolder>(
+  files: F,
+  { closed, projects }: Pick<CheckoutView, 'closed' | 'projects'>
+): F {
   if (!closed) return files
-  const seen = files.guarded?.(closed)
+  const seen = files.guarded?.(closed, projects)
   if (!seen && files.dataFolder) throw new Error('guarded')
   return { ...files, ...seen }
 }

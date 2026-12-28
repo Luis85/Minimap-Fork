@@ -7,6 +7,7 @@ import { m } from '../composables/use-i18n'
 import { isConfirmedIn, isEmpty, isIn, rebase, withChange, withTitle, type LocalDraft } from '../work-contexts/draft'
 import { localDraftOf } from '../work-contexts/editor'
 import { useDomEvent } from '../composables/use-dom-event'
+import { LEAVE_SAVE_MS } from '../explorer/leave-wait'
 import { useEditingStore } from './editing'
 import { useWorkContextsStore } from './work-contexts'
 
@@ -19,8 +20,7 @@ interface Ancestry {
 
 type Problem = Exclude<WorkContextAccess<WorkContext>, { value: WorkContext }>
 
-/** Wie lange das Sichern beim Schließen höchstens dauern darf, bevor die Rückfrage kommt. */
-export const LEAVE_SAVE_MS = 3_000
+export { LEAVE_SAVE_MS }
 /** Verzögerung, mit der Eingaben als Entwurf gesichert werden. */
 export const DRAFT_DELAY_MS = 300
 /** So lange wartet das Sichern auf die Antwort zu einer Bestätigung genau dieses Entwurfs; kürzer als `LEAVE_SAVE_MS`. */

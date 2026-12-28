@@ -12,9 +12,11 @@ import {
   parseWorktreeList,
   type WorktreeEntry
 } from '../../shared/git/worktree-output'
+import { everyWorktreeListed } from '../../shared/git/worktree-completeness'
 import { linkedWorktrees, worktreeState, type WorktreeState } from '../../shared/git/worktrees'
 import { sameContentOf, squashPathsOf } from '../../shared/git/worktree-squash'
 import type { PathPlatform } from '../../shared/path-containment'
+import { pathRulesFor } from '../platform'
 import type { GitCli } from '../ports/git-cli'
 import type { WorktreeFiles } from '../ports/git-files'
 import type { WorktreeMemory } from './worktree-memory'
@@ -35,15 +37,21 @@ export async function worktreesAvailable(
   return gitSilent(version, head) ? undefined : gitAvailability(version, head) === 'present'
 }
 
+/** Was ein Blick auf die Liste braucht. */
+interface ListSources {
+  cli: Pick<GitCli, 'listWorktrees'>
+  files: WorktreeFiles
+  platform: PathPlatform
+}
+
 /**
- * Ein Blick: der Hauptordner und seine verknüpften Worktrees. `undefined`: Git
- * sagte gerade nichts Lesbares. Verglichen werden die echten Pfade beider
+ * Ein Blick: der Hauptordner und seine verknüpften Worktrees. `complete` sagt,
+ * ob Git dabei jeden Worktree nannte (worktree-management/36); erst die Frage
+ * liest dafür Dateien. Wer aus dem Fehlen in der Liste etwas ändert, muss sie
+ * stellen, wer nur anzeigt, nicht. `undefined`: Git sagte gerade nichts Lesbares. Verglichen werden die echten Pfade beider
  * Seiten, so zählt ein Fenster über eine Verknüpfung als derselbe Ordner.
  */
-export async function listOf(
-  environmentPath: string,
-  { cli, files, platform }: { cli: Pick<GitCli, 'listWorktrees'>; files: WorktreeFiles; platform: PathPlatform }
-) {
+export async function listOf(environmentPath: string, { cli, files, platform }: ListSources) {
   const run = await cli.listWorktrees(environmentPath)
   if ('reason' in run || run.exitCode !== 0) return undefined
   const entries = parseWorktreeList(run.stdout)
@@ -53,7 +61,14 @@ export async function listOf(
   const [mainPath, environment] = await Promise.all([main && real(main.path), real(environmentPath)])
   const resolved = main && mainPath !== undefined ? [{ ...main, path: mainPath }, ...rest] : entries
   const linked = linkedWorktrees(resolved, environment, platform)
-  return linked ? { main, linked } : NOT_MAIN
+  const complete = () => everyWorktreeListed(entries, files, pathRulesFor(platform), platform)
+  return linked ? { main, linked, complete } : NOT_MAIN
+}
+
+/** Ein frischer Blick, der nur gilt, wenn Git jeden Worktree nannte: vor allem, was aus dem Fehlen in der Liste folgt. */
+export async function completeListOf(environmentPath: string, sources: ListSources) {
+  const list = await listOf(environmentPath, sources)
+  return typeof list === 'object' && (await list.complete()) ? list : undefined
 }
 
 /**
@@ -240,4 +255,18 @@ export async function stateOf(
 export async function linkedFolders(root: string, sources: Parameters<typeof listOf>[1]) {
   const list = await listOf(root, sources)
   return typeof list === 'object' ? list.linked.map((item) => item.path) : []
+}
+
+/**
+ * Jeder Worktree der Umgebung (worktree-management/36). `undefined`: Git nannte vielleicht nicht jeden, oder die Liste
+ * ließ sich nicht lesen; dann heißt Fehlen nicht „keiner“. Leer, wenn Git dort sicher nicht taugt, etwa ohne Repository.
+ */
+export async function everyLinkedFolder(
+  root: string,
+  sources: ListSources & Parameters<typeof worktreesAvailable>[1]
+): Promise<string[] | undefined> {
+  const list = await listOf(root, sources)
+  if (list === undefined) return (await worktreesAvailable(root, sources)) === false ? [] : undefined
+  if (list === NOT_MAIN) return []
+  return (await list.complete()) ? list.linked.map((item) => item.path) : undefined
 }
