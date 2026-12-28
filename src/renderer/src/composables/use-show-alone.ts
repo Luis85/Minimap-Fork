@@ -30,9 +30,9 @@ export function useShowAlone() {
 
   /**
    * Wohin die Session geht, `undefined`: Sie steht schon in einem anderen Fenster und kommt dort nach vorn (ein Ort
-   * über alle Fenster, Entscheidung 17), oder der Wunsch ist überholt. Sonst, ob sie als Leseansicht aufgeht.
+   * über alle Fenster, Entscheidung 17), oder der Wunsch ist überholt. Sonst der Inhalt für das eigene Fenster.
    */
-  async function placeHere(session: Session, provisional: boolean): Promise<{ reading: boolean } | undefined> {
+  async function placeHere(session: Session, provisional: boolean) {
     // Zählt als zuletzt verwendet (suche/05), auch wenn die Session schon woanders steht.
     recent.note('session', session.id)
     const stillWanted = terminals.newFocusIntent()
@@ -44,13 +44,12 @@ export function useShowAlone() {
       (await terminals.showElsewhere(session.id, stillWanted)) !== 'unavailable'
     )
       return undefined
-    return stillWanted() ? { reading } : undefined
+    return stillWanted() ? terminals.sessionContent(session, reading) : undefined
   }
 
   async function openSession(session: Session, provisional = false): Promise<void> {
     const here = await placeHere(session, provisional)
-    if (here && (await mainViewOpen.showAlone({ kind: 'session', id: session.id, reading: here.reading })))
-      await focus()
+    if (here && (await mainViewOpen.showAlone(here))) await focus()
   }
 
   /**
@@ -58,10 +57,8 @@ export function useShowAlone() {
    * Session; steht sie schon in einem Tab, kommt dieser nach vorn. Wie beim Öffnen zuerst das andere Fenster.
    */
   async function openSessionInNewTab(session: Session): Promise<void> {
-    const here = await placeHere(session, false)
-    if (!here) return
-    const content = { kind: 'session', id: session.id, reading: here.reading } as const
-    if (await mainViewTabs.openInNewTab({ content })) await focus()
+    const content = await placeHere(session, false)
+    if (content && (await mainViewTabs.openInNewTab({ content }))) await focus()
   }
 
   /** Ebenso ein Terminal; eine Shell gehört nur zu ihrem Fenster, ein anderes kennt sie nicht. */

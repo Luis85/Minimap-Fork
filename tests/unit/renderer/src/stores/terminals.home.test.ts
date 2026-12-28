@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
 import type { Content } from '@src/renderer/src/frame/layout'
+import { session } from '@tests/unit/builders'
+import { useShowAlone } from '@src/renderer/src/composables/use-show-alone'
+import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
@@ -98,4 +101,36 @@ describe('zwei Fenster (Entscheidung 17)', () => {
     expect(api.terminal.showElsewhere).toHaveBeenCalledWith(sid('anders'))
     expect(viewTabs.sessionsInPanes.has(sid('anders'))).toBe(false)
   })
+})
+
+it.each(['Liste', 'neuer Tab', 'terminal.show', 'Store'])(
+  'holt den Codex-Tab nach vorn, ohne ein zweites Terminal anzuhängen (%s)',
+  async (source) => {
+    const row = session({ id: 's', kind: 'terminal', status: 'running', location: 'app' })
+    terminals.follow()
+    await viewTabs.showWorkspace()
+    const shellId = 'agent-' + row.id
+    await useShellsStore().attachAgent({ shellId, agent: 'codex', folder: row.cwd })
+    const home = viewTabs.frontTab!.id
+    await viewTabs.newWorkspaceTab()
+    terminals.syncWithSessions([row])
+    expect(terminals.isHere(row.id)).toBe(true)
+    if (source === 'Liste') await useShowAlone().openSession(row)
+    else if (source === 'neuer Tab') await useShowAlone().openSessionInNewTab(row)
+    else if (source === 'Store') await terminals.open(row.id)
+    else api.emit('terminal.show', row.id)
+
+    await vi.waitFor(() => expect(viewTabs.frontTab?.id).toBe(home))
+    expect(view.contentOf(view.activePane)).toEqual({ kind: 'shell', shell: shellId })
+    expect(terminals.openIds).toEqual([])
+    expect(api.terminal.showElsewhere).not.toHaveBeenCalled()
+  }
+)
+
+it('eine beendete Agentenansicht belegt die Session nicht mehr', async () => {
+  const shells = useShellsStore()
+  shells.shells = [{ id: 'agent-s', agent: 'codex', state: 'ended', connected: true }]
+  await terminals.open(sid('s'))
+  expect(api.terminal.focusElsewhere).toHaveBeenCalledWith(1)
+  expect(terminals.openIds).toEqual([])
 })

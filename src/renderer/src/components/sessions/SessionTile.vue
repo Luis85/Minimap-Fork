@@ -22,6 +22,7 @@ import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/st
 import { providerOf } from '../../sessions/session-identity'
 import { useAccountsStore } from '../../stores/accounts'
 import { useAgentMarksStore } from '../../stores/agent-marks'
+import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -57,6 +58,7 @@ const emit = defineEmits<{
 }>()
 
 const terminals = useTerminalsStore()
+const shells = useShellsStore()
 const marks = useAgentMarksStore()
 const inventory = useSessionsStore()
 const accounts = useAccountsStore()
@@ -106,7 +108,7 @@ const statusText = computed(
 /** Das Model kurz (`model-name.ts`); der Tooltip nennt es ganz. */
 const modelText = computed(() => shortModel(props.session.model))
 /** Ohne Terminal-Fläche: wo die Session läuft oder ihre letzten Nachrichten. */
-const summary = computed(() => tileSummary(props.session))
+const summary = computed(() => tileSummary(props.session, !!props.session.id && !!shells.agentTab(props.session.id)))
 /** Die startende Kachel hat noch keine letzte Aktivität. */
 const lastActivity = computed(() => (props.provisional ? undefined : props.session.lastActivity))
 /** Ob die Session schon steht, in der rechten Seitenleiste oder in der Anordnung; und das Wort dafür. */

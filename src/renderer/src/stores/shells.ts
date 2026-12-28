@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Refused } from '../../../shared/file-problem'
-import type { TerminalId } from '../../../shared/brands'
+import type { SessionId, TerminalId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
 import { isCallRefusal, type CallRefusal } from '../../../shared/cli-calls/types'
 import type { PtyExit, ShellKept, ShellOpened } from '../../../shared/terminal'
@@ -128,6 +128,12 @@ export const useShellsStore = defineStore('shells', () => {
 
   function byId(id: string): ShellEntry | undefined {
     return shells.value.find((shell) => shell.id === id)
+  }
+
+  /** Die Session einer direkten PTY kann bereits als Agenten-Tab dieses Fensters offen sein. */
+  function agentTab(sessionId: SessionId): string | undefined {
+    const entry = byId('agent-' + sessionId)
+    return entry?.agent && entry.state === 'open' ? entry.id : undefined
   }
 
   function change(id: string, update: Partial<Omit<ShellEntry, 'id'>>): void {
@@ -528,6 +534,7 @@ export const useShellsStore = defineStore('shells', () => {
     agentIds,
     inArrangement,
     byId,
+    agentTab,
     titleOf,
     rename,
     folderOf,

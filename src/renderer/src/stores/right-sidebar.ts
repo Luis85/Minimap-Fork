@@ -109,6 +109,8 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     slots.studioFrame?.showChat()
   }
   function moveSession(session: Session): void {
+    const tab = shells.agentTab(session.id)
+    if (tab) return showShell(tab)
     if (!canMoveSession(session)) return
     takeOver()
     const pane = sessionPane(session.id)

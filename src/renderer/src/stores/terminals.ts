@@ -119,7 +119,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
    * Die Session gehört zu diesem Fenster: ihr Terminal ist hier offen, oder es hat ein Feld in einem seiner Tabs, auch
    * einem dahinter, der es noch nicht angehängt hat. Dann geht es nicht ins andere Fenster (`showElsewhere`).
    */
-  const isHere = (sessionId: SessionId): boolean => openIds.value.includes(sessionId) || shownInPane(sessionId)
+  const isHere = (sessionId: SessionId): boolean =>
+    openIds.value.includes(sessionId) || shownInPane(sessionId) || !!useShellsStore().agentTab(sessionId)
 
   function remove(sessionId: SessionId): void {
     failed.delete(sessionId)
@@ -208,6 +209,8 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   function show(sessionId: SessionId): void {
+    const tab = useShellsStore().agentTab(sessionId)
+    if (tab) return void viewOpen.open({ kind: 'shell', shell: tab })
     // Jede Session ist höchstens einmal offen: Ist sie schon in einem Feld, wird dieses aktiv, auch in einem Tab dahinter (app-rahmen/92).
     const pane = paneIn(sessionId)
     // Eine native Session hat kein Terminal, das Feld zeigt ihren Chat (workflows/82).
@@ -353,14 +356,18 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   /** Wie die Session in einem Feld steht: als Leseansicht oder als Terminal, wie beim Klick auf die Kachel. */
-  function sessionContent(session: Session): Extract<Content, { kind: 'session' }> {
-    return { kind: 'session', id: session.id, reading: isReadOnly(session) }
+  function sessionContent(
+    session: Session,
+    reading = isReadOnly(session)
+  ): Extract<Content, { kind: 'session' | 'shell' }> {
+    const tab = useShellsStore().agentTab(session.id)
+    return tab ? { kind: 'shell', shell: tab } : { kind: 'session', id: session.id, reading }
   }
 
   /** Die Seitenleiste hängt ein Terminal selbst an; im Workspace folgt es der bestätigten Navigation. */
-  function contentFor(session: Session): Extract<Content, { kind: 'session' }> {
+  function contentFor(session: Session) {
     const content = sessionContent(session)
-    if (!content.reading) add(content.id)
+    if (content.kind === 'session' && !content.reading) add(content.id)
     return content
   }
 
@@ -371,9 +378,10 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function openSessionAt(target: DropTarget, sessionId: SessionId): void {
     const session = openable(sessionId)
     if (!session || !view.layout) return
-    const existing = viewTabs.paneOfSession(sessionId)
+    const content = sessionContent(session)
+    const existing = viewTabs.homeOf(content)
     if (existing !== undefined) return viewPanes.activate(existing)
-    viewPanes.splitAt(target, sessionContent(session))
+    viewPanes.splitAt(target, content)
   }
 
   /** Eine neu gestartete Session kommt in das Feld, das beim Start für sie leer blieb, und bekommt die Tastatur. */
@@ -540,6 +548,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
     /** Randzonen, äußerer Rand und das Popup mit dem Raster. */
     openSessionAt,
     contentFor,
+    sessionContent,
     openSessionInto,
     replaceWithSession,
     /** „Daneben öffnen“ im Session-Baum (sessions/42). */

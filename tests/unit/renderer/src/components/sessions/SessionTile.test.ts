@@ -6,6 +6,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { unexpected } from '@src/shared/failure'
 import type { TileSession } from '@src/renderer/src/sessions/raster-tiles'
 import { attachBuild, fail, startBuild } from '@src/renderer/src/sessions/start-steps'
+import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
@@ -273,6 +274,16 @@ describe('SessionTile', () => {
     expect(wrapper.find('.summary .transcript').exists()).toBe(false)
     await wrapper.setProps({ session: { ...held, detached: undefined } })
     expect(wrapper.get('.summary .elsewhere').text()).toBe('In einem anderen Fenster offen.')
+  })
+
+  it('zeigt den eigenen Agenten-Tab nicht als fremdes Fenster', () => {
+    const row = session({ kind: 'terminal', location: 'app', status: 'running' })
+    const { wrapper } = tile(row, {
+      prepare() {
+        useShellsStore().shells = [{ id: 'agent-' + row.id, agent: 'codex', state: 'open', connected: true }]
+      }
+    })
+    expect(wrapper.get('.summary .elsewhere').text()).toBe('Terminal offen')
   })
 
   it('ohne Terminal sagt sie, wo die Session läuft, oder zeigt ihre letzten Nachrichten', () => {
