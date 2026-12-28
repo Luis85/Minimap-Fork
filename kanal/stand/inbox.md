@@ -1,1 +1,1 @@
-(2026-12-28 17:52 UTC) (2026-12-28 17:52 UTC) Kanal-Befehl mit dem Ja des Nutzers auf 5fc84fdca7 umgestellt, ENTSCHEIDUNGEN.md geführt, release/08 eingetragen. Offen beim Nutzer: sein Ja zu release/08 in der Session von Codex 2.
+(2026-12-28 17:54 UTC) (2026-12-28 17:54 UTC) Nichts offen beim Nutzer. ENTSCHEIDUNGEN.md ist aktuell, zuletzt release/08.
