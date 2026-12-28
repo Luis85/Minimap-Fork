@@ -43,14 +43,7 @@ import {
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import { handOver, type HandoverTarget } from '../../shared/interactions/handover'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
-import {
-  expireIfDue,
-  isDue,
-  isFinal,
-  isOpen,
-  type Interaction,
-  type Owner
-} from '../../shared/interactions/interaction'
+import { expireIfDue, isDue, isFinal, isOpen, type Interaction } from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
 import {
   interactionCapabilities,
@@ -75,19 +68,13 @@ import { memoryKeeping, type BookKeeping } from './book-keeping'
 import { waitListeners, waitOnBook } from './book-wait'
 import { isCoreRequest } from './core-request'
 import { createExpiryTimer } from './expiry-timer'
+import { ownerOf } from './owner-of'
 
 interface BookControllerParts {
   now(): number
   newId(): InteractionId
   newEventId(): InteractionEventId
 }
-
-const ownerOf = ({ environmentId, workdir, principal, sessionId }: InteractionCaller): Owner => ({
-  environmentId,
-  ...(workdir !== undefined && { workdir }),
-  principal,
-  sessionId
-})
 
 const answer = (result: object | Refusal): InteractionAnswer => ('reason' in result ? result : { value: result })
 
