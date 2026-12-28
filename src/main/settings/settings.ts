@@ -156,7 +156,12 @@ export function createSettings({
    * auch ohne Änderung (das Häkchen im Menü hat Electron beim Klick schon umgelegt).
    * `seen` ist, was der Wählende sah; ohne Angabe, was hier zuletzt galt.
    */
-  function change(next: SettingChange, caller: SettingCaller = CORE, seen: unknown = values()[next.key]): void {
+  function change(
+    next: SettingChange,
+    caller: SettingCaller = CORE,
+    seen: unknown = values()[next.key],
+    onSwitches?: (kept: SettingValue<'pluginSwitches'>) => void
+  ): void {
     const { key } = next
     if (store.refuses?.(key, caller)) {
       log.error('settings.write', 'not-allowed')
@@ -174,6 +179,7 @@ export function createSettings({
     // Die Schicht kann den Wert anders halten, etwa mit leerem Eintrag statt keinem.
     const kept = choices.read(key)
     if (kept) current = { ...values(), [key]: kept.value }
+    if (changed && key === 'pluginSwitches') onSwitches?.(values().pluginSwitches)
     for (const listener of [...listeners]) listener(key)
     if (changed) tell(key)
   }
@@ -183,8 +189,14 @@ export function createSettings({
    * was die Fenster sahen: Es kann nicht entfernt haben, was es nicht zeigte. Von einem Wert je Ordner zählt außerdem nur
    * der Ordner des Fensters (`folder`). Was ein Worktree nur erbt, bleibt geerbt, solange das Fenster nichts daran ändert;
    * danach hat er einen eigenen Eintrag mit allem, was dort galt, auch einen leeren.
+   * Beim Abschalten einer Erweiterung meldet `onSwitches` die wirksame Wahl noch vor den Hörern (Rahmen 23).
    */
-  function fromWindow(next: SettingChange, window: WindowConnection, folder: AbsolutePath | undefined): void {
+  function fromWindow(
+    next: SettingChange,
+    window: WindowConnection,
+    folder: AbsolutePath | undefined,
+    onSwitches?: (kept: SettingValue<'pluginSwitches'>) => void
+  ): void {
     const { key } = next
     if (!isShown(key)) {
       change(next, window)
@@ -192,7 +204,7 @@ export function createSettings({
     }
     const seen = shown.has(key) ? shown.get(key) : applied(key)
     if (!isApplied(key)) {
-      change(next, window, seen)
+      change(next, window, seen, onSwitches)
       return
     }
     if (folder === undefined) return

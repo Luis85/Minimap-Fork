@@ -7,6 +7,7 @@
 import { settings as settingsContract } from '../../../shared/contract/settings'
 import type { McpServerChange } from '../../../shared/local-agent/mcp-servers'
 import type { OpenedSettings } from '../../settings'
+import type { SwitchOff } from '../plugins/switch-off'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -16,11 +17,21 @@ export type SettingsRouteParts = Pick<OpenedSettings, 'all' | 'fromWindow' | 'st
 export function routeSettings(
   router: AppRouter,
   settings: SettingsRouteParts,
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  switchOff?: Pick<SwitchOff, 'commit'>
 ): Disposable {
   return router.area(settingsContract, {
     all: () => settings.all(),
-    set: (change, sender) => settings.fromWindow(change, sender, registry.environmentOf(sender)?.path),
+    set(change, sender) {
+      const folder = registry.environmentOf(sender)?.path
+      if (!('round' in change)) return settings.fromWindow(change, sender, folder)
+      const { round, key, value } = change
+      switchOff?.commit(round, sender, value, (accepted, plugin) =>
+        settings.fromWindow({ key, value }, sender, folder, (kept) => {
+          if (kept[plugin] === 'off') accepted()
+        })
+      )
+    },
     standing: () => settings.standing(),
     async saveServers({ all, folder }, sender) {
       // Den Ordner sagt das Fenster, nie die Eingabe.

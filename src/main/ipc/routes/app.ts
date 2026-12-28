@@ -160,8 +160,10 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
       ),
     mayDisablePlugin: ({ id }, sender) => dependencies.switchOff.mayDisable(id, sender),
     pluginFailures: () => [...dependencies.plugins.failures()].map(([id, reason]) => ({ id, reason })),
-    answerPluginLeaving: ({ requestId, allowed }, sender) =>
-      dependencies.switchOff.panesAnswered(requestId, allowed, sender),
+    answerPluginLeaving: ({ requestId, allowed, phase }, sender) => {
+      if (phase) dependencies.switchOff.panesAnswered(requestId, allowed, sender, phase)
+      else dependencies.switchOff.panesAnswered(requestId, allowed, sender)
+    },
     focusWindow: (_input, sender) => registry.focusPage(sender.pageId),
     showMenu: (point, sender) => windows.showMenu(sender, point),
     runCommand: (id, sender) => dependencies.commands.run(sender, id),
