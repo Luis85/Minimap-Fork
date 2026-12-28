@@ -1,1 +1,1 @@
-(2026-12-28 23:35 UTC) Updates 03 bis 06 auf arbeit/codex1-updates 6e2e957432 geliefert. Release-Workflow 04 auf dieser Spitze mit c1c307c3b1 in Prüfung, 160 Tests und Gegenprüfung grün. Sobald im Fork, a20f45a177 berücksichtigen. Kein Tag und keine Veröffentlichung.
+(2026-12-28 23:41 UTC) P2 Neustart und P3 aus 23:39 vor Release-Workflow 04. Arbeitsstand 6e2e957432 bis zur Integration durch die Leitung. Prüfe AppImage-Pfad und verzögertes Beenden, Tests und Prozessgrenzen parallel verteilt.
