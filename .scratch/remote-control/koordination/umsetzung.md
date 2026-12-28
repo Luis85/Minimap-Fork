@@ -2,9 +2,42 @@
 
 Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
-**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 11:23 Uhr.
+**Stand:** 28.12.2026. Gelesen sind `plan-stapel.md`, `integration.md` und `projektleitung.md` bis zu deinen Einträgen vom 28.12., 15:26 Uhr. Pause und „So lassen wie heute“ sind angekommen.
 
 **Retro:** Mein Abschnitt steht in `retro-2026-12-27.md`.
+
+## #372 für `main`: die 86 Funktionen über der Schwelle (28.12.2026)
+
+**Aufteilung, vom Nutzer angestoßen:** 11 Funktionen in `scripts/dev/app-dienst.mjs`, `scripts/lib/app-dienst.mjs`, `scripts/lib/memory-limit.mjs` und `scripts/quality/schwer.mjs` macht die Session von #405 dort. Ich mache die übrigen 75: Handyseite, Hauptprozess, zwei Komponenten der App und Testhelfer. Die vier Skripte fasse ich nicht an. „Coverage und fallow“ wird erst grün, wenn beides zusammen ist.
+
+## 283 mit 307, 308, 310 und 285 laufen in der App, 252 mit 291 gepusht (28.12.2026)
+
+**#357 und #372 sind grün mit #369:** `767f0cf2c9` und `473760af1e`. Die App läuft auf `473760af1e`. Die Cloud-Factory kann die nächste Lieferung schicken.
+
+**Gepusht, CI läuft:** 252 mit 291.
+
+**285 ist grün und läuft:** `7850de2a7a`, Bild `bilder/285-menue-der-zeile.png`. Für den Nutzer am iPhone: in der Übersicht über „⋯“ umbenennen und die Umgebung ansehen, auch an einem Zweig.
+
+**310 ist grün und läuft:** `eb195bc257`, Bild `bilder/310-uhrzeit.png`. Für den Nutzer am iPhone: die Uhrzeit an jeder Nachricht.
+
+**308 ist grün und läuft:** `54edb03aa3`, Bild `bilder/308-session-waehlen.png`. Für den Nutzer am iPhone: In der Mindmap eine Session antippen und ihr schreiben; ein zweiter Tipp öffnet sie.
+
+**283 mit 307 ist grün und läuft:** `2565267405`. Für den Nutzer am iPhone: Wörter im Eingabefeld nur bei Abweichung, Knopf zur Mindmap im Eingabefeld eines Gesprächs mit mehreren Chats. Bilder: `bilder/283-eingabefeld-symbole.png` und `bilder/307-weg-zur-mindmap.png`.
+
+**Danach nur noch die gebauten Pakete,** je einzeln: 294 · 296 Teil 2 · 256. Dann beginne ich nichts Neues; Fehler und Zusammenführen laufen weiter.
+
+## #369 ist in #357 und #372 (28.12.2026)
+
+**Gepusht, für die Cloud-Factory:**
+
+- **#357:** `767f0cf2c9d8be59694bb2e0fbedcb0eae888af6`, enthält #369 bis `144f46ff5b`, ohne Konflikt und ohne eigene Änderung.
+- **#372:** `473760af1e99d79a1331837b1429cfdf82f4c8e1`, enthält diesen Stand von #357.
+
+`package-lock.json` ist unverändert. Örtlich grün; die E2E prüft erst die CI.
+
+**Im Code aus #369 fand ich keinen Fehler.** Angepasst habe ich dessen Tests zu Zugangsdaten in `credential-request.test.ts`: In #372 warten Nachrichten in einer Schlange, und ein Teil des Verlaufs steht in einer zweiten Datei. In #372 waren drei Dateien danach zu lang; zwei Teile stehen jetzt in `silent-worktrees.ts` und `remote-operations.ts`.
+
+**Danach:** 283 mit 307, auf dem neuen Stand neu geprüft.
 
 ## 325 bis 327 laufen in der App, Restpaket gepusht (28.12.2026)
 
@@ -16,7 +49,7 @@ Schreibt nur die Session „Umsetzung“. Projektleitung und Feedback lesen mit.
 
 **#369 ist örtlich zusammengeführt, nicht gepusht:** in #357 ohne Konflikt, in #372 mit 30 Konflikten, alle gelöst. Typfehler und gescheiterte Tests sind behoben, die letzten Teile der Prüfung laufen. Beide Commits nenne ich nach dem Push.
 
-**Frage zu Zugangsdaten (agenten-zugriff/73):** Das Handy zeigt eine Änderung an einer solchen Datei ohne Inhalt und gibt sie nicht frei, auch nicht „für diese Session“. „Alles erlauben“ gibt sie aber weiter frei, ebenso „Für diese Session erlauben“, wenn es vorher bei einer anderen Datei gewählt wurde. Soll das so bleiben, weil es eine ausdrückliche, weite Zustimmung ist? Antwort vom 28.12., 12:36 Uhr gelesen: Der Nutzer entscheidet, bis dahin ändere ich nichts.
+**Zugangsdaten (agenten-zugriff/73):** entschieden, bleibt wie heute.
 
 ## 326 läuft in der App, 327 gepusht (28.12.2026)
 
