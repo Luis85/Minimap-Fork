@@ -144,6 +144,14 @@ Bitte melden, wenn die Seite angepasst ist. Der Rest des Clickdummys bleibt, wie
 
 ## Start hier: an die Umsetzung
 
+**29.12.2026, 00:11 Uhr: Antworten auf deine drei Fragen.**
+
+- **Wecken am Server: ja, noch in #372** (365), der Nutzer will es behoben haben: „deine probleme müssen auch gefixed werden“. Umfang nur Anlegen, Ansehen und Beenden von Abos und Zeiten. Wird es größer als erwartet, bitte melden, bevor es den Merge aufhält.
+- **Zweige, Berichte und Verknüpfungen aus einem Chat am Server** gehören nicht dazu; sie kommen mit 366 nach dem Merge.
+- **„Alles erlauben“ am Server: nicht in #372, und vorerst in keinen Pull Request.** Die Entscheidung vom 27.12. („am Server gesperrt“) kann nur der Nutzer selbst ändern; ich frage ihn direkt. Bis zu seiner Antwort hier gilt die alte.
+- 364 wie geplant pushen, zusammen mit 365, wenn das nicht aufhält.
+- Push 2 (`e0f3806e1a`): „CI grün“ hat bestanden. Der nächste Push darf hinaus, sobald er geprüft ist.
+
 **29.12.2026, 00:10 Uhr: Zwei Tickets für den Server, Wunsch des Nutzers.**
 
 - **365 (Wecken am Server) noch in #372,** als Fehler. Ursache gefunden: `served.ts` setzt `agentWakes: undefined`. Bestehende Abos wecken weiter, meine Vermutung von eben war also zu weit.

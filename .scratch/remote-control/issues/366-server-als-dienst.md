@@ -39,6 +39,8 @@ Der Nutzer hat die App am 28.12.2026 beendet und arbeitet über den Server. „d
   - Prüfung: standard · Einstellung der Unit · manual
 - [ ] Geräte, Rechte und Entfernen gehen nach den Kriterien von 148, und kein Agent kann diesen Weg benutzen.
   - Prüfung: critical · Aufruf aus einer Session wird abgewiesen · manual
+- [ ] Ein Chat am Server kann abzweigen, Berichte erbitten und Verknüpfungen setzen wie in der App; was ohne Fenster nicht geht, nennt den Grund.
+  - Prüfung: standard · Test je Operation am Server (`chat.branch`, `chat.request-pages`, `chat.links`) · standard
 
 ## Comments
 
