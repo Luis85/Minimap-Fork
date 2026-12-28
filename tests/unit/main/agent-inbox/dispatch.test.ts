@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { SHIPPED_AGENT_ADDRESS, SHIPPED_AGENT_ID } from '@src/shared/agent-profiles/shipped-agent'
 import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
 import * as v from 'valibot'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
@@ -103,13 +104,13 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     )
     if (approve) await approveRole()
   }
-  async function publish(expectsResponse = true) {
+  async function publish(expectsResponse = true, recipient = target) {
     const result = await coordinator.publish(
       root,
       {
         actor: owner,
         inboxId,
-        to: [target],
+        to: [recipient],
         idempotencyKey: randomUUID(),
         body: 'Prüfen',
         kind: 'assignment',
@@ -182,6 +183,29 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
     }))
     await service.observe(v.parse(inboxSnapshotSchema, { ...scan, revision: 1, baseline: 1, threads, checkout }))
   }
+
+  it('startet im Hauptordner keine für einen anderen Worktree bestimmte Projektpost', async () => {
+    await profile()
+    const { messageId } = await publish()
+    const known = vi.spyOn(coordinator, 'environmentsOf').mockResolvedValueOnce({
+      value: new Map([[messageId, absolutePath(join(root, 'worktree'))]]),
+      assistantOrigins: new Map()
+    })
+    expect(await dispatch().offer(root)).toEqual({ value: [] })
+    known.mockRestore()
+    expect(await dispatch().offer(root)).toMatchObject({ value: [{ messageId }] })
+  })
+
+  it('übernimmt mit einem neuen Projektprofil keine offene Post des mitgelieferten Agenten', async () => {
+    await publish(true, SHIPPED_AGENT_ADDRESS)
+    await writeFile(
+      join(root, '.minimap', 'agents', SHIPPED_AGENT_ID + '.md'),
+      `---\nschema_version: 2\nid: ${SHIPPED_AGENT_ID}\nname: Prüfung\nprovider: codex\nactivation: addressed\ncapability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n`
+    )
+    await approveRole()
+    const { messageId } = await publish(true, SHIPPED_AGENT_ADDRESS)
+    expect(await dispatch().offer(root)).toMatchObject({ value: [{ messageId }] })
+  })
 
   it('liest passive Chats nur beim betroffenen Dateiereignis und prüft beim nächsten Auftrag erneut', async () => {
     const existing = await publish(false)
